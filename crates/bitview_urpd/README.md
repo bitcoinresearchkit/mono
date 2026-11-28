@@ -11,9 +11,13 @@ include every raw, linear, and logarithmic bucket edge, so each exact creation
 price belongs to one stored cell. The compact price range ends at $42,949,672.94.
 A higher creation price returns an error. The UTXO Set plugin records each block's
 age crossings, creations, and spends as cell changes. Its `CellHistory` journal
-writes the nonzero cells every 250 blocks. A point query restores its block
-from the nearer published checkpoint. This replays at most 125 blocks between two
-checkpoints and at most 249 blocks at an unfinished tip.
+writes the nonzero cells every 250 blocks. A point query of the producer's last
+committed block projects the producer's own cells, shared after each commit. Any
+other point restores just its cohort's ages from the nearer published checkpoint,
+an unweighted query's summed into one column. This replays at most 125 blocks
+between two checkpoints and at most 249 blocks at an unfinished tip. A reader
+still holding the shared cells when the next block arrives makes the producer copy
+them once (about 0.5 ms at today's tip).
 
 `Reader::state_at(end)` reconstructs an arbitrary block from the nearest matching
 snapshot and its following diffs. A `Cursor` applies the same diffs to resident

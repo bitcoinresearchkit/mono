@@ -3,6 +3,11 @@ use brk_types::Sats;
 
 use crate::{ProjectedBucket, price_place::Row};
 
+/// One bit per age range, at its index.
+pub(crate) fn age_mask(ages: &[AgeRangeId]) -> u32 {
+    ages.iter().fold(0, |mask, age| mask | (1 << age.index()))
+}
+
 /// Per-block weights and filters in the histogram's age order. Bucket projection
 /// multiplies each occupied age once per model, rounding only after aggregation.
 pub(crate) struct Projection<const N: usize, const C: usize> {
@@ -13,8 +18,7 @@ pub(crate) struct Projection<const N: usize, const C: usize> {
 
 impl<const N: usize, const C: usize> Projection<N, C> {
     pub fn new(weights: &[Option<&AgeRange<f64>>; N], cohorts: [&[AgeRangeId]; C]) -> Self {
-        let cohorts =
-            cohorts.map(|cohort| cohort.iter().fold(0, |mask, age| mask | (1 << age.index())));
+        let cohorts = cohorts.map(age_mask);
         let ages = cohorts.iter().fold(0, |union, mask| union | mask);
         Self {
             weights: AGE_RANGE_IDS

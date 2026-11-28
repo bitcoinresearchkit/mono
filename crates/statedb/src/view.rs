@@ -1,6 +1,6 @@
 use std::{io::Result, path::Path};
 
-use crate::{Creations, History, Live, Reader, Spends};
+use crate::{Creations, History, SharedState, Reader, Spends};
 
 /// Read-only files of the published history. Snapshot writes never change what an open view reads;
 /// the caller keeps producers from rewinding below the ceiling it reads at. No writer locks,
@@ -17,7 +17,7 @@ impl View {
         history_path: &Path,
         spends_path: &Path,
         creations_path: &Path,
-        live: Live,
+        live: SharedState,
     ) -> Result<Self> {
         Ok(Self {
             history: History::open_reader(history_path, live)?,

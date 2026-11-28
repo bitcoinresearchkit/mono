@@ -223,7 +223,9 @@ impl Query {
                 "Block is outside the published URPD history".into(),
             ));
         }
-        let cells = history.at(end, ceiling)?;
+        // Unweighted, a projection needs only the cohort's total at each price.
+        let unweighted = weight == UrpdWeight::None;
+        let cells = history.cohort_at(end, ceiling, ages, unweighted)?;
         if cells.hash() != *hash {
             return Err(Error::Internal(
                 "URPD history does not match the published chain",
@@ -238,7 +240,7 @@ impl Query {
             aggregation,
             close: plugins.price.spot.cents.height.collect_one(height).data()?,
         };
-        if weight == UrpdWeight::None {
+        if unweighted {
             header.build(
                 cells
                     .project_buckets(aggregation, &[], [ages])
