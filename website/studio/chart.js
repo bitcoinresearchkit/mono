@@ -1289,6 +1289,13 @@ function updateValues() {
 }
 function strip(element) {
   element.addEventListener("scroll", () => fitSoon(element), { passive: true });
+  // (A legend's: how many of its keys aren't whole before its end, a press bringing the first of them to its start.
+  // The faded edge alone left a key cut at its mark to read as broken.)
+  if (element.classList.contains("legend")) {
+    const more = Object.assign(document.createElement("button"), { type: "button", className: "legend-more" });
+    more.addEventListener("click", () => element.scrollBy({ left: cutsOf(element, more.offsetWidth).next, behavior: reduced() ? "auto" : "smooth" }));
+    element.after(more);
+  }
   element.addEventListener("wheel", (event) => {
     if (!element.classList.contains("overflows")) return;
     event.stopPropagation();
@@ -1306,19 +1313,35 @@ function fitSoon(/** @type {HTMLElement} */ element, down = false) {
 }
 function fitStrip(element, down = false) {
   const [at, size, full] = down ? [element.scrollTop, element.clientHeight, element.scrollHeight] : [element.scrollLeft, element.clientWidth, element.scrollWidth];
-  edges(element, at, size, full, down ? undefined : cutsOf(element));
+  const next = element.nextElementSibling, more = !down && next instanceof HTMLElement && next.classList.contains("legend-more") ? next : null;
+  // (A legend's count stands over its end while there's more that way: what's cut is cut where the count begins, so
+  // a value cut there fades into it, never stops clean as another number.)
+  const cut = down ? undefined : cutsOf(element, more && full - size - at > 1 ? more.offsetWidth : 0);
+  edges(element, at, size, full, cut);
+  if (!more || !cut) return;
+  const said = cut.past ? `+${cut.past}` : "";
+  if (more.textContent === said) return;
+  more.textContent = said;
+  element.classList.toggle("counted", !!said);
+  more.ariaLabel = `${cut.past} more in the legend`;
 }
 /**
  * A faded edge says there's more where something's cut, not where the edge falls between two (a shelf stepped to its
- * next tiles, each whole: a fade there read as the last one cut off). Read before what's written.
+ * next tiles, each whole: a fade there read as the last one cut off). Read before what's written. `skip`: what stands
+ * over its end, that wide. `past`: its buttons not whole before that end; `next`: how far the first of them is from its
+ * start.
  * @param {HTMLElement} element
  */
-function cutsOf(element) {
-  const box = element.getBoundingClientRect(), cut = { start: false, end: false };
+function cutsOf(element, skip = 0) {
+  const box = element.getBoundingClientRect(), end = box.right - skip, cut = { start: false, end: false, past: 0, next: 0 };
   for (const child of element.children) {
     const r = child.getBoundingClientRect();
     if (r.left < box.left - 1 && r.right > box.left + 1) cut.start = true;
-    if (r.left < box.right - 1 && r.right > box.right + 1) cut.end = true;
+    if (r.left < end - 1 && r.right > end + 1) cut.end = true;
+    // (A hidden one has no box. One wider than the row is at its start already: the next is the one after.)
+    if (!r.width || r.right <= end + 1 || child.tagName !== "BUTTON") continue;
+    cut.past++;
+    if (!cut.next && r.left > box.left + 1) cut.next = r.left - box.left;
   }
   return cut;
 }

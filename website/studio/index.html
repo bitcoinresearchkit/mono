@@ -1978,8 +1978,9 @@
         }
       }
 
+      /* (`--edge-skip`: what stands over its end, a legend's count; the fade ends before it.) */
       :is(.strip, .chart-list, .belt-row, .shelf-row).overflows {
-        mask-image: linear-gradient(var(--along, to right), transparent, #000 var(--edge-start, 0px), #000 calc(100% - var(--edge-end, 0px)), transparent);
+        mask-image: linear-gradient(var(--along, to right), transparent, #000 var(--edge-start, 0px), #000 calc(100% - var(--edge-skip, 0px) - var(--edge-end, 0px)), transparent calc(100% - var(--edge-skip, 0px)));
       }
 
       #full {
@@ -1995,13 +1996,60 @@
       }
 
       @media (min-width: 761px) and (min-height: 501px) {
-        body:is([data-panel="open"], [data-peek]) .legend {
+        body:is([data-panel="open"], [data-peek]) :is(.legend, .legend-more) {
           display: none;
         }
       }
 
       @media (max-width: 760px), (max-height: 500px) {
-        body[data-sheet="panel"] .legend {
+        body[data-sheet="panel"] :is(.legend, .legend-more) {
+          display: none;
+        }
+      }
+
+      :is(.legend, .legend-more) {
+        --legend-more: max(36px, var(--control-hit));
+      }
+
+      /* How many of a legend's keys are past its end, over that end, the row fading out before it (`counted`); a press
+         brings the next in. (No reach past its box: around it is the plot, which pans. Over the row, not beside it:
+         the row's width is the chart's to lay its keys in, and a row that changed it with its own count never
+         settled.) */
+      .legend.counted {
+        --edge-skip: var(--legend-more);
+      }
+
+      .legend-more {
+        position: absolute;
+        top: 4px;
+        right: 8px;
+        z-index: 4;
+        width: var(--legend-more);
+        height: 22px;
+        border: 0;
+        border-radius: var(--radius-md);
+        padding: 0;
+        color: var(--soft);
+        background: var(--card);
+        box-shadow: inset 0 0 0 1px var(--line);
+        font: 510 12px/22px var(--sans);
+        font-variant-numeric: tabular-nums;
+        pointer-events: auto;
+
+        &::before {
+          content: none;
+        }
+
+        &:hover:where(.can-hover *) {
+          color: var(--ink);
+        }
+
+        /* (Not `display`: the row is cut where the count would begin, by its width.) */
+        &:empty {
+          visibility: hidden;
+        }
+
+        .legend[hidden] + & {
           display: none;
         }
       }
@@ -2760,10 +2808,12 @@
         bottom: calc(var(--stage-foot-height) + 8px);
       }
 
+      /* (Ends above the chart's time axis, 26px over the 8px under the chart: its reach covered the full-screen button
+         in that row's corner, by a third and more where the price scale is narrow.) */
       #panel-grip {
         --grip-line: calc(var(--grip-reach) - var(--grip-inner));
         right: calc(var(--panel-width) - var(--grip-inner));
-        bottom: var(--stage-foot-height);
+        bottom: calc(var(--stage-foot-height) + 34px);
       }
 
       @media (min-width: 761px) and (min-height: 501px) {
@@ -4616,7 +4666,7 @@
         :root {
           --bar-h: 58px;
           --bar-y: max(12px, calc(env(safe-area-inset-bottom) - 13px));
-          --bar-room: calc(var(--bar-y) + var(--bar-h) + 8px);
+          --bar-room: calc(var(--bar-y) + var(--bar-h) + 12px);
         }
 
         .toast {
@@ -4647,12 +4697,13 @@
         }
 
         .stage-foot .navigator {
+          margin-block: 0;
           transition: height var(--dur-layout) var(--ease-layout), margin var(--dur-layout) var(--ease-layout), opacity var(--dur-micro) var(--ease), visibility 0s;
         }
 
         body[data-sheet="panel"]:not([data-sheet-size="full"]) .navigator {
           height: 0;
-          margin-block: 0 -8px;
+          margin-block: 0 -12px;
           opacity: 0;
           visibility: hidden;
           transition-delay: 0s, 0s, 0s, var(--dur-layout);
@@ -4715,8 +4766,13 @@
           transition: opacity var(--dur-micro) var(--ease);
         }
 
+        /* One edge, 12px, for every row's first mark (the title's words, a legend's first key, the navigator, the
+           controls, the bar), and one step, 12px, between the rows under the chart. The head is a phone's bar: 44px for
+           a 16px title, a clear step over the chart's 12px (one row of that height: a title that can be edited is 44px tall
+           for the finger, a preset's 28px, and the bar the same under both). */
         .card-head {
-          padding: calc(4px + env(safe-area-inset-top)) 12px 4px;
+          grid-template-rows: 44px;
+          padding: env(safe-area-inset-top) 12px 0;
         }
 
         .head-title {
@@ -4727,6 +4783,18 @@
           flex: 1;
           min-width: 4rem;
           max-width: none;
+          height: 28px;
+          font-size: 16px;
+          line-height: 28px;
+          letter-spacing: -0.02em;
+        }
+
+        .preview-note {
+          margin-right: 0;
+        }
+
+        .legend {
+          left: 7px;
         }
 
         .panel {
@@ -4968,9 +5036,21 @@
         .stage-foot {
           flex-wrap: wrap;
           height: auto;
-          gap: 8px;
-          padding: 3px 12px;
+          gap: 12px 8px;
+          padding: 8px 12px 0;
           box-shadow: none;
+
+          /* (A finger's 44px for each row out of the 12px around it: the navigator's reach sits 2px up, over the gap
+             to the chart, the controls' 4px down, over the gap to the bar, and they meet in the gap between.) */
+          @media (pointer: coarse) {
+            .navigator::before {
+              translate: 0 -2px;
+            }
+
+            button::before {
+              translate: 0 4px;
+            }
+          }
 
           #ranges {
             flex: 1;
@@ -5612,7 +5692,7 @@
           height: calc(var(--control-hit) + 1px);
         }
 
-        .legend {
+        :is(.legend, .legend-more) {
           top: 11px;
         }
 
