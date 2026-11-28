@@ -1694,6 +1694,9 @@
           summaryData: null,
           // The figures last shown and the measure they are of: kept, dimmed, while the shown day's load.
           lastFigures: null,
+          // The figures shown (shownFigures) and what they were picked for: rewritten once per change, in render.
+          figures: { stats: null, stale: false },
+          figuresKey: "",
           summaryCache: new Map(),
           summaryTimer: 0,
           summaryController: null,
@@ -1950,6 +1953,16 @@
 
         // A phone's readout: the day's share in profit (its net P&L for that measure), or what a touch or a held range
         // reads. Its numbers come from the same places as the summary's and the pills'.
+        // The figure rows, rewritten in render as the readout is, so every figure changes in the same frame.
+        function syncSummary() {
+          // (The phone's figures are compact: a layout change rewrites them.)
+          const key = [state.summaryKey, state.summaryStatus, state.metric, shownDate(), state.phone].join(":");
+          if (key === state.figuresKey) return;
+          state.figuresKey = key;
+          state.figures = shownFigures();
+          renderSummary(summaryDefinition(state.metric), state.figures);
+        }
+
         function syncReadout(profile) {
           if (!state.phone) return;
           const date = shownDate() ?? "";
@@ -1957,7 +1970,7 @@
           // touch read on it belong to another date, so the readout shows the shown day's figures.)
           const reading = date === state.dates[state.selectedIndex] ? profile : null;
           const price = reading ? displayedPrice(reading) : NaN;
-          const key = [state.summaryKey, state.summaryStatus, state.metric, date, Boolean(reading), price, state.range, state.hoverPriceCoordinate].join(":");
+          const key = [state.figuresKey, Boolean(reading), price, state.range, state.hoverPriceCoordinate].join(":");
           if (key === state.readoutKey) return;
           state.readoutKey = key;
           let value, label, tone = "", amount = "", stale = false;
@@ -1972,9 +1985,8 @@
             value = percent === null ? "—" : `${Math.round(percent)}%`;
             label = `${side} ${at}`;
           } else {
-            const figures = shownFigures();
-            const stats = figures.stats;
-            stale = figures.stale;
+            const { stats } = state.figures;
+            stale = state.figures.stale;
             const [net, inProfit] = summaryDefinition(state.metric).labels;
             const pnl = state.metric === "unrealized_pnl";
             const failed = state.summaryStatus === "error";
@@ -2193,7 +2205,6 @@
 
         function updateSummary(delay = SUMMARY_LOAD_DELAY) {
           state.projectedUiKey = "";
-          const definition = summaryDefinition(state.metric);
           const request = currentSummaryRequest();
           const key = request?.key ?? "";
           if (key !== state.summaryKey) {
@@ -2223,7 +2234,7 @@
                 state.summaryStatus === "loading",
             ),
           );
-          renderSummary(definition, shownFigures());
+          scheduleRender();
           scheduleSummaryLoad(request, delay);
         }
 
@@ -6445,6 +6456,7 @@
           if (!state.width || !state.height) return;
           state.lastRenderAt = performance.now();
           context.clearRect(0, 0, state.width, state.height);
+          syncSummary();
 
           if (!state.dates.length) {
             setProjectedUiReady(false);
@@ -7496,8 +7508,6 @@
             clearHoverState();
             setPriceRange(getScaleProfile(previewIndex));
             updateSummary();
-          } else {
-            renderSummary(summaryDefinition(state.metric), shownFigures());
           }
           scheduleRender();
           return true;
