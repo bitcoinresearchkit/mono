@@ -169,6 +169,43 @@ const pen = {
     (this.on = on), (this.has = has), (this.cut = cut), (this.y = at), (this.runX = runX), (this.px = px), (this.py = py);
     if (drew) this.color = 0;
   },
+  /**
+   * `trail` for #walk's vertices, a color and a cut each (null: none): `to(x, y, color, cut)` in one loop, a pass
+   * drawing only its color's. Apart from `trail`, so a solid line's loop asks nothing of them.
+   * @param {Float64Array} xs @param {Float64Array} ys @param {Int32Array} ids @param {number} count
+   * @param {Uint16Array | null} colors @param {Uint8Array | null} cuts
+   */
+  mixed(xs, ys, ids, count, colors, cuts) {
+    if (this.period || this.ruling) {
+      for (let v = 0; v < count; v++) xs[v] === xs[v] ? ((this.id = ids[v]), this.to(xs[v], ys[v], colors ? colors[v] : 0, cuts ? cuts[v] === 1 : false)) : this.lift();
+      return;
+    }
+    const g = /** @type {CanvasRenderingContext2D} */ (this.g), dpr = this.dpr, pass = this.pass;
+    let on = this.on, has = this.has, cut = this.cut, color = this.color, at = this.y, runX = this.runX, px = this.px, py = this.py;
+    for (let v = 0; v < count; v++) {
+      const x = xs[v], draws = has && !cut && x === x && (pass < 0 || color === pass);
+      if (!draws) {
+        if (on && runX === runX) g.lineTo(runX, at);
+        (on = false), (runX = NaN);
+        if (x !== x) {
+          has = false;
+          continue;
+        }
+      }
+      const y = Math.round(ys[v] * dpr) / dpr;
+      if (draws) {
+        if (!on) g.moveTo(px, py), (on = true), (at = py), (runX = NaN);
+        if (y === at) runX = x;
+        else {
+          if (runX === runX) g.lineTo(runX, at);
+          g.lineTo(x, y);
+          (at = y), (runX = NaN);
+        }
+      }
+      (has = true), (px = x), (py = y), (color = colors ? colors[v] : 0), (cut = cuts ? cuts[v] === 1 : false);
+    }
+    (this.on = on), (this.has = has), (this.cut = cut), (this.color = color), (this.y = at), (this.runX = runX), (this.px = px), (this.py = py);
+  },
   lift() {
     this.close();
     this.has = false;
@@ -177,36 +214,6 @@ const pen = {
     if (this.on && this.runX === this.runX) /** @type {CanvasRenderingContext2D} */ (this.g).lineTo(this.runX, this.y);
     if (this.on && this.period) this.longest = Math.max(this.longest, this.length - this.subStart);
     (this.on = false), (this.runX = NaN);
-  },
-};
-
-const run = {
-  first: NaN,
-  lo: Infinity,
-  hi: -Infinity,
-  firstAt: 0,
-  lastAt: 0,
-  loAt: 0,
-  hiAt: 0,
-  start() {
-    (this.first = NaN), (this.lo = Infinity), (this.hi = -Infinity);
-  },
-  /** @param {number} v @param {number} i */
-  add(v, i) {
-    if (this.first !== this.first) (this.first = v), (this.firstAt = i);
-    this.lastAt = i;
-    if (v < this.lo) (this.lo = v), (this.loAt = i);
-    if (v > this.hi) (this.hi = v), (this.hiAt = i);
-  },
-
-  /** @param {import("./timeline.js").Timeline} time @param {import("./scale.js").Scale} scale @param {Uint8Array | Uint16Array | null} colors @param {Uint8Array | null} breaks */
-  end(time, scale, colors, breaks) {
-    if (this.first !== this.first) return;
-    const color = colors ? colors[this.firstAt] : 0, cut = breaks ? breaks[this.lastAt] === 1 : false, loFirst = this.loAt <= this.hiAt;
-    pen.to(time.x(loFirst ? this.loAt : this.hiAt), scale.y(loFirst ? this.lo : this.hi), color, false);
-    pen.id = -1;
-    pen.to(time.x(loFirst ? this.hiAt : this.loAt), scale.y(loFirst ? this.hi : this.lo), color, cut);
-    this.start();
   },
 };
 
@@ -232,6 +239,8 @@ class Columns {
  */
 const TRAIL = 128, XS = new Float64Array(TRAIL + 3), YS = new Float64Array(TRAIL + 3), IDS = new Int32Array(TRAIL + 3);
 let ORDER = new Int32Array(0), STARTS = new Int32Array(0);
+/** #walk's vertices, a color and a cut each: every pass of a stroke draws from them. */
+let WX = new Float64Array(1024), WY = new Float64Array(1024), WID = new Int32Array(1024), WC = new Uint16Array(1024), WCUT = new Uint8Array(1024);
 /**
  * A counting sort: one walk, not one a color.
  * @param {Uint8Array | Uint16Array} colors @param {number} count @param {number} a @param {number} b
@@ -555,6 +564,9 @@ export class Line {
     const dash = this.dash, period = dash && !measuring && !(this.curve && !this.steps) ? periodOf(dash) : 0;
     const phase = period > 0 && time.x(0) - 1 <= x1 && time.x(this.values.length - 1) + 1 >= x0 ? this.#anchor(g, time, scale, x0, x1, dpr, colors) : 0;
     if (dash) g.setLineDash(dash);
+    // (Zoomed out with colors or breaks, its columns are walked once: each pass draws from their vertices.)
+    const walked = time.spacing < 1 && (colors || this.breaks) ? this.#walk(time, scale, x0, x1, colors) : -1;
+    const trace = () => (walked < 0 ? this.#trace(time, scale, x0, x1, colors) : this.#columns(time, scale, x0, x1, colors, walked));
     const held = time.spacing >= 1 ? this.#held(scale) : -1, partialDash = held < 0 ? SOLID : PARTIAL_DASH.map((part) => part * this.width);
     const tail = (/** @type {number} */ pass) => {
       if (held < 0) return;
@@ -575,7 +587,7 @@ export class Line {
       for (let pass = passes ? 0 : -1; pass < passes; pass++) {
         g.beginPath();
         pen.start(g, dpr, pass, phase, dash ?? SOLID, period);
-        this.#trace(time, scale, x0, x1, colors);
+        trace();
         pen.lift();
         g.stroke();
         tail(pass);
@@ -596,7 +608,7 @@ export class Line {
       g.strokeStyle = zones && !spans ? (this.strokeFill ??= new Fill()).zoned(g, color, zones, scale, scale.height) : gradient ? (this.strokeFill ??= new Fill()).graded(g, gradient, scale, scale.height) : color;
       g.beginPath();
       pen.start(g, dpr, spans ? -1 : pass, phase, dash ?? SOLID, period);
-      this.#trace(time, scale, x0, x1, colors);
+      trace();
       pen.lift();
       g.stroke();
       tail(spans ? -1 : pass);
@@ -706,24 +718,58 @@ export class Line {
     this.#columns(time, scale, x0, x1, colors);
   }
 
-  /** @param {import("./timeline.js").Timeline} time @param {import("./scale.js").Scale} scale
-   * @param {number} x0 @param {number} x1 @param {Uint8Array | Uint16Array | null} colors */
-  #columns(time, scale, x0, x1, colors) {
+  /**
+   * `walked`: its vertices already in WX and the rest, that many.
+   * @param {import("./timeline.js").Timeline} time @param {import("./scale.js").Scale} scale
+   * @param {number} x0 @param {number} x1 @param {Uint8Array | Uint16Array | null} colors @param {number} [walked]
+   */
+  #columns(time, scale, x0, x1, colors, walked = this.#walk(time, scale, x0, x1, colors)) {
+    pen.mixed(WX, WY, WID, walked, colors ? WC : null, this.breaks ? WCUT : null);
+  }
+
+  /**
+   * A zoomed-out line's vertices into WX and the rest, and their count: a column's points in runs of one color, ended
+   * at a break too, each run its low and high at their own points' x, a gap a lift. One loop with a run's state in
+   * locals, as #plain's.
+   * @param {import("./timeline.js").Timeline} time @param {import("./scale.js").Scale} scale
+   * @param {number} x0 @param {number} x1 @param {Uint8Array | Uint16Array | null} colors
+   */
+  #walk(time, scale, x0, x1, colors) {
     const values = this.values, breaks = this.breaks, n = values.length, log = scale.mode === "log";
+    let count = 0;
     // (Columns at whole pixels and points at whole indices: a whole-pixel pan holds the same columns.)
     for (let x = Math.floor(x0) - 1; x <= Math.ceil(x1) + 1; x++) {
       const a = Math.max(0, Math.ceil(time.index(x) - NOISE)), b = Math.min(n - 1, Math.ceil(time.index(x + 1) - NOISE) - 1);
-      run.start();
-      pen.id = a;
-      for (let i = a; i <= b; i++) {
-        const v = values[i];
-        if (log ? v > 0 : v === v) {
-          if (colors && run.first === run.first && colors[i] !== colors[run.firstAt]) run.end(time, scale, colors, breaks);
-          run.add(v, i);
-          if (breaks && breaks[i] === 1) run.end(time, scale, colors, breaks);
-        } else run.end(time, scale, colors, breaks), pen.lift();
+      // (Only a column's first vertex carries its first point, for the dash ruler.)
+      let id = a, first = -1, last = 0, lo = 0, hi = 0, loAt = 0, hiAt = 0;
+      for (let i = a; i <= b + 1; i++) {
+        const v = i <= b ? values[i] : NaN, point = i <= b && (log ? v > 0 : v === v);
+        // (A run ends before a point of another color or none, after a break, and with its column.)
+        if (first >= 0 && (!point || (colors !== null && colors[i] !== colors[first]) || (breaks !== null && breaks[last] === 1))) {
+          if (count + 3 > WX.length) grow();
+          const color = colors ? colors[first] : 0, loFirst = loAt <= hiAt;
+          (WX[count] = time.x(loFirst ? loAt : hiAt)), (WY[count] = scale.y(loFirst ? lo : hi)), (WC[count] = color), (WCUT[count] = 0), (WID[count++] = id);
+          (WX[count] = time.x(loFirst ? hiAt : loAt)), (WY[count] = scale.y(loFirst ? hi : lo)), (WC[count] = color), (WCUT[count] = breaks && breaks[last] === 1 ? 1 : 0), (WID[count++] = -1);
+          (id = -1), (first = -1);
+        }
+        if (i > b) break;
+        if (!point) {
+          if (count + 1 > WX.length) grow();
+          WX[count++] = NaN;
+        } else if (first < 0) (first = last = loAt = hiAt = i), (lo = hi = v);
+        else {
+          last = i;
+          if (v < lo) (lo = v), (loAt = i);
+          if (v > hi) (hi = v), (hiAt = i);
+        }
       }
-      run.end(time, scale, colors, breaks);
     }
+    return count;
   }
+}
+
+function grow() {
+  const size = WX.length * 2, wx = new Float64Array(size), wy = new Float64Array(size), wid = new Int32Array(size), wc = new Uint16Array(size), wcut = new Uint8Array(size);
+  wx.set(WX), wy.set(WY), wid.set(WID), wc.set(WC), wcut.set(WCUT);
+  (WX = wx), (WY = wy), (WID = wid), (WC = wc), (WCUT = wcut);
 }
