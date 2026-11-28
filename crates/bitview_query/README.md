@@ -14,8 +14,8 @@ let selection = SeriesSelection::from((
 let resolved = query.resolve(selection, usize::MAX)?;
 let data = query.format(resolved)?;
 
-let hash = query.resolve_block_hash(Height::new(840_000))?;
-let status = query.block_status(&hash)?;
+let (hash, _settled) = query.resolve_block_hash(Height::new(840_000))?;
+let (status, _settled) = query.block_status(&hash)?;
 
 let tx = query.resolve_transaction(&txid)?;
 

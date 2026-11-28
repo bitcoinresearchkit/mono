@@ -7,16 +7,23 @@ use crate::{Error, OptionData, Query, Result};
 
 impl Query {
     /// As Esplora (mempool.space's backend) answers: a block outside the published best chain,
-    /// orphaned or never seen, is `in_best_chain: false`, not missing.
-    pub fn block_status(&self, hash: &BlockHash) -> Result<BlockStatus> {
+    /// orphaned or never seen, is `in_best_chain: false`, not missing. And whether the answer
+    /// is settled: it names the next block, so that block must lie below the reorg window.
+    pub fn block_status(&self, hash: &BlockHash) -> Result<(BlockStatus, bool)> {
         let guard = self.pin_safe_lengths()?;
         match self.height_by_hash_at(hash, &guard) {
-            Ok(height) => self.block_status_at_height(height, &guard),
-            Err(Error::NotFound(_)) => Ok(BlockStatus {
-                in_best_chain: false,
-                height: None,
-                next_best: None,
-            }),
+            Ok(height) => Ok((
+                self.block_status_at_height(height, &guard)?,
+                guard.lengths().is_settled(height.incremented()),
+            )),
+            Err(Error::NotFound(_)) => Ok((
+                BlockStatus {
+                    in_best_chain: false,
+                    height: None,
+                    next_best: None,
+                },
+                false,
+            )),
             Err(error) => Err(error),
         }
     }

@@ -370,7 +370,8 @@ pub(super) fn add_routes(router: ApiRouter<AppState>) -> ApiRouter<AppState> {
                        RequestState(state): RequestState| {
                     state
                         .respond(&headers, state.chain(), move |q| {
-                            Ok(Answer::built(Content::json(&q.block_status(&path.hash)?)?))
+                            let (status, settled) = q.block_status(&path.hash)?;
+                            Ok(Answer::built(Content::json(&status)?).settled(settled))
                         })
                         .await
                 },
