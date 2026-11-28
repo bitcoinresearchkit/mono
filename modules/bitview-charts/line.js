@@ -388,6 +388,11 @@ export class Line {
     return measure(this, time, scale, x, y);
   }
 
+  /** What the crosshair's level says with the pointer on it. @param {number} i */
+  reading(i) {
+    return this.values[i];
+  }
+
   /** @param {number} i */
   colorAt(i) {
     if (this.zones) return zoneOf(this.zones, this.values[i], this.color);
