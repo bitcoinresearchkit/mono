@@ -2516,13 +2516,13 @@
           const params = new URLSearchParams(location.search);
           const stored = readStoredSettings();
 
-          // A phone opens in 2D whatever was stored; an address that names one still wins.
+          // The layout's default, unless the reader chose the other (stored) or the address names one.
           state.dimension = resolveChoice(
             "dimension",
             dimensionInputs.map((input) => input.value),
             defaultDimension(),
             params,
-            state.phone ? {} : stored,
+            stored,
           );
           state.metric = resolveSetting(
             "data",
