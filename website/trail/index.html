@@ -332,6 +332,11 @@
         letter-spacing: 0.01em;
       }
 
+      /* Figures of the last day shown, kept while the shown day's load: dimmed until they are swapped. */
+      .is-stale :is(output, #lead-label) {
+        opacity: 0.4;
+      }
+
       .profitability-separator {
         margin-inline: -3px;
         opacity: 0.34;
@@ -1684,6 +1689,8 @@
           chunkGeneration: 0,
           summaryKey: "",
           summaryData: null,
+          // The figures last shown and the measure they are of: kept, dimmed, while the shown day's load.
+          lastFigures: null,
           summaryCache: new Map(),
           summaryTimer: 0,
           summaryController: null,
@@ -1906,8 +1913,9 @@
           setSummaryTone(row.element, tone);
         }
 
-        function renderSummary(definition, stats) {
+        function renderSummary(definition, { stats, stale }) {
           summaryElement.setAttribute("aria-label", definition.ariaLabel);
+          summaryElement.classList.toggle("is-stale", stale);
           renderSummaryRow(
             summaryRows.total,
             definition.labels[0],
@@ -1931,6 +1939,7 @@
         }
 
         const readout = {
+          lead: byId("lead-value").parentElement,
           value: byId("lead-value"),
           label: byId("lead-label"),
           sub: byId("readout-sub"),
@@ -1948,7 +1957,7 @@
           const key = [state.summaryKey, state.summaryStatus, state.metric, date, elsewhere, price, state.range, state.hoverPriceCoordinate].join(":");
           if (key === state.readoutKey) return;
           state.readoutKey = key;
-          let value, label, tone = "", amount = "";
+          let value, label, tone = "", amount = "", stale = false;
           if (profile && state.range) {
             const [low, high] = state.range;
             const inside = rangeAmount(profile, low, high);
@@ -1960,7 +1969,9 @@
             value = percent === null ? "—" : `${Math.round(percent)}%`;
             label = `${side} ${at}`;
           } else {
-            const stats = shownSummaryStats();
+            const figures = shownFigures();
+            const stats = figures.stats;
+            stale = figures.stale;
             const [net, inProfit] = summaryDefinition(state.metric).labels;
             const pnl = state.metric === "unrealized_pnl";
             const failed = state.summaryStatus === "error";
@@ -1971,6 +1982,7 @@
           setText(readout.value, value);
           setText(readout.label, label);
           setSummaryTone(readout.label, tone);
+          readout.lead.classList.toggle("is-stale", stale);
           const day = date ? dayFormatter.format(new Date(`${date}T00:00:00Z`)) : "";
           setText(readout.sub, Number.isFinite(price) ? `${amount}${formatPrice(price)} · ${day}` : day);
         }
@@ -2208,7 +2220,7 @@
                 state.summaryStatus === "loading",
             ),
           );
-          renderSummary(definition, shownSummaryStats());
+          renderSummary(definition, shownFigures());
           scheduleSummaryLoad(request, delay);
         }
 
@@ -2486,11 +2498,18 @@
           return state.dates[state.selectedIndex];
         }
 
-        // The summary's figures while they are the shown day's (the drawn row can be another, while the date moves).
-        function shownSummaryStats() {
-          return state.summaryData && shownDate() === state.dates[state.selectedIndex]
+        // The summary's figures: the shown day's (the drawn row can be another while the date moves), or while those
+        // load, the last ones shown of the same measure, stale. Never another row's figures as the shown day's.
+        function shownFigures() {
+          const measure = `${state.metric}:${state.cohort}:${state.weight}`;
+          const stats = state.summaryData && shownDate() === state.dates[state.selectedIndex]
             ? summaryStats(state.metric, state.summaryData)
             : null;
+          if (stats) state.lastFigures = { measure, stats };
+          else if (state.summaryStatus !== "error" && state.lastFigures?.measure === measure) {
+            return { stats: state.lastFigures.stats, stale: true };
+          }
+          return { stats, stale: false };
         }
 
         function restoreSettings() {
@@ -7474,7 +7493,7 @@
             setPriceRange(getScaleProfile(previewIndex));
             updateSummary();
           } else {
-            renderSummary(summaryDefinition(state.metric), shownSummaryStats());
+            renderSummary(summaryDefinition(state.metric), shownFigures());
           }
           scheduleRender();
           return true;
