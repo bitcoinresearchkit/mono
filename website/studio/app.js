@@ -3095,7 +3095,7 @@ glideRows(/** @type {HTMLElement} */ (document.querySelector(".palette-foot")), 
 glideRows($("layer-list"), ".layer-row");
 glideRows($("belt"), ".belt :is(.cap, .btn)");
 const EMPTY = /** @type {Float64Array} */ (new Float64Array(0));
-const CLOUD = { xs: new Float64Array(64), highs: new Float64Array(64), lows: new Float64Array(64), ats: new Float64Array(64) };
+const CLOUD = { xs: new Float64Array(64), highs: new Float64Array(64), lows: new Float64Array(64), ats: new Float64Array(64), ys: new Float64Array(64), heres: new Float64Array(64) };
 const SPAN = new Float64Array(2);
 const measure = /** @type {CanvasRenderingContext2D} */ (document.createElement("canvas").getContext("2d"));
 let figuresFont = "";

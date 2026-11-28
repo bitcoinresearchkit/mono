@@ -1902,9 +1902,23 @@ class Cloud {
    */
   #bands(g, time, scale, h, from, to) {
     const look = this.look, members = this.members, { xs, highs, lows } = CLOUD, v = h, TOP = -1, BOTTOM = -2, floor = scale.height * v;
-    const n = members.length;
+    const n = members.length, count = to - from;
     const pairs = /** @type {[number, number][]} */ ([...Array.from({ length: Math.max(0, n - 1) }, (_, m) => [m, m + 1]), ...(look.top && n ? [[TOP, 0]] : []), ...(look.bottom && n ? [[n - 1, BOTTOM]] : [])]);
+    // (Each bar's column and each line's y there once, for every pair that reads them: a line is in two pairs, and a call
+    // a bar and pair cost more than the bar without a JIT. NaN: no bar, or no line there.)
+    if (CLOUD.heres.length < count) CLOUD.heres = new Float64Array(count * 2);
+    if (CLOUD.ys.length < n * count) CLOUD.ys = new Float64Array(n * count * 2);
+    const heres = CLOUD.heres, ys = CLOUD.ys;
+    for (let i = from; i < to; i++) heres[i - from] = this.high[i] === this.high[i] && this.low[i] === this.low[i] ? time.snap(time.x(i), h) * h : NaN;
+    for (let m = 0; m < n; m++) {
+      const values = members[m], at = m * count;
+      for (let j = 0; j < count; j++) {
+        const value = values[from + j], y = heres[j] === heres[j] && Number.isFinite(value) ? scale.y(value) * v : NaN;
+        ys[at + j] = Number.isFinite(y) ? y : NaN;
+      }
+    }
     for (const [a, b] of pairs) {
+      const atA = a * count, atB = b * count;
       let k = 0, color = "", last = NaN, over = 0, column = 0, before0 = NaN, before1 = NaN, shared = false, split = false, splitPaint = "";
       const fill = () => {
         g.fillStyle = color;
@@ -1918,7 +1932,6 @@ class Cloud {
         }
         (k = 0), (shared = false);
       };
-      const yOf = (/** @type {number} */ who, /** @type {number} */ i) => (who === TOP ? 0 : who === BOTTOM ? floor : ((value) => (Number.isFinite(value) ? scale.y(value) * v : NaN))(members[who][i]));
       const settle = () => {
         if (!split) return;
         split = false;
@@ -1927,16 +1940,17 @@ class Cloud {
         fill();
         (xs[0] = x0), (highs[0] = high0), (lows[0] = low0), (k = 1), (color = splitPaint), (shared = true);
       };
-      for (let i = from; i < to; i++) {
-        if (!(this.high[i] === this.high[i] && this.low[i] === this.low[i])) continue;
-        const ya = yOf(a, i), yb = yOf(b, i);
+      for (let j = 0; j < count; j++) {
+        const here = heres[j];
+        if (here !== here) continue;
+        const i = from + j, ya = a === TOP ? 0 : ys[atA + j], yb = b === BOTTOM ? floor : ys[atB + j];
         if (i !== last + 1) settle(), fill();
         last = i;
-        if (!Number.isFinite(ya) || !Number.isFinite(yb)) {
+        if (ya !== ya || yb !== yb) {
           settle(), fill();
           continue;
         }
-        const now = ya < yb || (ya === yb && over === a) ? a : b, here = time.snap(time.x(i), h) * h, paint = look.bands[now < 0 ? (now === a ? b : a) : now] ?? look.color;
+        const now = ya < yb || (ya === yb && over === a) ? a : b, paint = look.bands[now < 0 ? (now === a ? b : a) : now] ?? look.color;
         if (k && xs[k - 1] === here) {
           // Bars narrower than a pixel: one column, as high and as low as any of them. Kept in the run, the run took
                     // the new color whole from wherever it began: a stretch's color changing as the zoom put its bars in columns.
