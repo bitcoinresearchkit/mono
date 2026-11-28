@@ -3,7 +3,7 @@
 //! EOF (an error mid-response) or the I/O timeout.
 
 use std::{
-    error, fmt,
+    fmt,
     io::{self, BufRead, BufReader, ErrorKind, Read, Write},
     net::{TcpStream, ToSocketAddrs},
     path::PathBuf,
@@ -13,7 +13,6 @@ use std::{
 };
 
 use brk_error::Result;
-use corepc_jsonrpc::{Request, Response, Transport, error::Error as JsonRpcError};
 use parking_lot::{Mutex, RwLock};
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::{from_slice, to_vec};
@@ -23,6 +22,8 @@ use crate::{
     auth::{basic, read_cookie},
     endpoint::Endpoint,
 };
+
+use super::wire::CallError;
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(3);
 /// Per read or write: a long response keeps flowing, a silent node fails the exchange.
@@ -37,7 +38,6 @@ const MAX_LINE_BYTES: usize = 1024;
 const MAX_PREALLOC: usize = 16 * 1024 * 1024;
 
 /// Why an exchange failed below JSON-RPC.
-#[derive(Debug)]
 pub enum HttpError {
     /// The node answered this status without a JSON-RPC body.
     Status(u16),
@@ -57,8 +57,6 @@ impl fmt::Display for HttpError {
         }
     }
 }
-
-impl error::Error for HttpError {}
 
 impl From<io::Error> for HttpError {
     fn from(error: io::Error) -> Self {
@@ -91,12 +89,14 @@ impl Http {
         })
     }
 
-    fn post<T: DeserializeOwned>(&self, payload: &impl Serialize) -> StdResult<T, JsonRpcError> {
+    /// Sends `payload` as JSON and reads the answer's JSON, whatever its status: the node answers
+    /// its errors under 4xx and 5xx.
+    pub fn post<T: DeserializeOwned>(&self, payload: &impl Serialize) -> StdResult<T, CallError> {
         let body = to_vec(payload)?;
-        let (status, bytes) = self.exchange(&body).map_err(transport)?;
+        let (status, bytes) = self.exchange(&body)?;
         match from_slice(&bytes) {
             Ok(response) => Ok(response),
-            Err(_) if !(200..300).contains(&status) => Err(transport(HttpError::Status(status))),
+            Err(_) if !(200..300).contains(&status) => Err(HttpError::Status(status).into()),
             Err(error) => Err(error.into()),
         }
     }
@@ -186,26 +186,15 @@ impl Http {
     }
 }
 
-impl Transport for Http {
-    fn send_request(&self, request: Request) -> StdResult<Response, JsonRpcError> {
-        self.post(&request)
-    }
-
-    fn send_batch(&self, requests: &[Request]) -> StdResult<Vec<Response>, JsonRpcError> {
-        self.post(&requests)
-    }
-
-    fn fmt_target(&self, f: &mut fmt::Formatter) -> fmt::Result {
+/// The target alone: the rest holds credentials.
+impl fmt::Debug for Http {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         write!(
             f,
-            "http://{}{}",
+            "Http(http://{}{})",
             self.endpoint.authority, self.endpoint.path
         )
     }
-}
-
-fn transport(error: HttpError) -> JsonRpcError {
-    JsonRpcError::Transport(Box::new(error))
 }
 
 struct Connection(BufReader<TcpStream>);

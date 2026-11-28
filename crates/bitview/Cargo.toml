@@ -26,7 +26,6 @@ brk_mempool = { workspace = true, optional = true }
 brk_reader = { workspace = true }
 brk_rpc = { workspace = true }
 lexopt = "0.3"
-owo-colors = { workspace = true }
 libc = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

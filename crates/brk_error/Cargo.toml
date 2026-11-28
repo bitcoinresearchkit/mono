@@ -9,18 +9,18 @@ repository.workspace = true
 
 [features]
 bitcoin = ["dep:bitcoin"]
-corepc = ["dep:corepc-jsonrpc"]
 fjall = ["dep:fjall"]
 jiff = ["dep:jiff"]
+rpc = ["dep:serde", "serde_json/raw_value"]
 serde_json = ["dep:serde_json"]
 tokio = ["dep:tokio"]
 vecdb = ["dep:vecdb"]
 
 [dependencies]
 bitcoin = { workspace = true, optional = true }
-corepc-jsonrpc = { workspace = true, optional = true }
 fjall = { workspace = true, optional = true }
 jiff = { workspace = true, optional = true }
+serde = { workspace = true, features = ["derive"], optional = true }
 serde_json = { workspace = true, optional = true }
 thiserror = { workspace = true }
 tokio = { workspace = true, optional = true }

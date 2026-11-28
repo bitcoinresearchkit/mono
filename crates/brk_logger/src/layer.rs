@@ -4,13 +4,12 @@ use std::{
 };
 
 use jiff::{Timestamp, tz::TimeZone};
-use owo_colors::OwoColorize;
 use tracing::{Event, Subscriber};
 use tracing_subscriber::{Layer, layer::Context};
 
 use crate::{
     file::LogFile,
-    format::{Fields, WITH_TARGET, level_color, level_str},
+    format::{Fields, GRAY, WITH_TARGET, level_color, level_str, paint},
     tail,
 };
 
@@ -56,9 +55,9 @@ impl<S: Subscriber> Layer<S> for Logger {
         let text = fields.text(false).to_string();
         let console = format!(
             "{} {target}{gap}{} {} {}\n",
-            time.bright_black(),
-            "-".bright_black(),
-            level.color(level_color(*meta.level())),
+            paint(GRAY, &time),
+            paint(GRAY, "-"),
+            paint(level_color(*meta.level()), level),
             fields.text(true)
         );
         report("console", io::stdout().lock().write_all(console.as_bytes()));

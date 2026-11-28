@@ -6,7 +6,6 @@ use bitcoin::{
 };
 use brk_error::{Error, Result};
 use brk_types::{Bitcoin, BlockHash, FeeRate, Height, MempoolEntryInfo, Sats, TxOut, Txid, Vout};
-use corepc_jsonrpc::error::Error as JsonRpcError;
 use rapidhash::RapidHashMap;
 use serde_json::{from_str, json, value::RawValue};
 use tracing::{debug, info, warn};
@@ -167,7 +166,7 @@ impl Client {
         }
         let raw = match raw {
             Ok(raw) => raw,
-            Err(Error::CorepcRPC(JsonRpcError::Rpc(rpc))) if rpc.code == -32601 => {
+            Err(Error::Rpc(rpc)) if rpc.code == -32601 => {
                 debug!("getprioritisedtransactions unsupported: local projection uses base fees");
                 return Ok(Box::default());
             }
@@ -310,7 +309,7 @@ impl Client {
     fn pool_item<T>(result: Result<T>, method: &str, txid: &Txid) -> Option<T> {
         match result {
             Ok(value) => Some(value),
-            Err(Error::CorepcRPC(JsonRpcError::Rpc(rpc))) if rpc.code == RPC_NOT_FOUND => None,
+            Err(Error::Rpc(rpc)) if rpc.code == RPC_NOT_FOUND => None,
             Err(error) => {
                 debug!(method, %txid, %error, "mempool RPC batch item failed");
                 None
@@ -322,7 +321,7 @@ impl Client {
     pub fn is_in_best_chain(&self, hash: &BlockHash) -> Result<bool> {
         match self.get_block_header_info(hash) {
             Ok(info) => Ok(info.confirmations > 0),
-            Err(Error::CorepcRPC(JsonRpcError::Rpc(rpc))) if rpc.code == RPC_NOT_FOUND => Ok(false),
+            Err(Error::Rpc(rpc)) if rpc.code == RPC_NOT_FOUND => Ok(false),
             Err(e) => Err(e),
         }
     }
@@ -409,7 +408,7 @@ mod priority_tests {
     use super::*;
 
     fn rpc_error(code: i32) -> Error {
-        Error::CorepcRPC(JsonRpcError::Rpc(serde_json::from_value(json!({"code": code, "message": "fixture"})).unwrap()))
+        Error::Rpc(serde_json::from_value(json!({"code": code, "message": "fixture"})).unwrap())
     }
 
     #[test]

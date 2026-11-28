@@ -14,7 +14,6 @@ use lexopt::{
     Arg::{Long, Short},
     Parser, ValueExt,
 };
-use owo_colors::OwoColorize;
 use serde::Serialize;
 use serde_json::{Value, to_value};
 
@@ -71,8 +70,8 @@ macro_rules! settings {
                 $(
                     // Every description starts in the same column.
                     let pad = 23usize.saturating_sub(stringify!($key).len() + $value.len());
-                    print!("    --{} {}{:pad$}{}", stringify!($key), $value.bright_black(), "", $help);
-                    $(print!(" {}", format!("[{}]", $default).bright_black());)?
+                    print!("    --{} {}{:pad$}{}", stringify!($key), gray($value), "", $help);
+                    $(print!(" {}", gray(format!("[{}]", $default)));)?
                     println!();
                 )*
             )*
@@ -299,47 +298,47 @@ impl Config {
     fn print_help(command: &str) {
         let v = env!("CARGO_PKG_VERSION");
 
-        println!("{} {}", command.bold(), v.bright_black());
+        println!("{} {}", bold(command), gray(v));
         println!("Self-hosted Bitcoin data platform built on BRK");
         println!();
-        println!("{}", "USAGE:".bold());
+        println!("{}", bold("USAGE:"));
         println!(
             "    {} {command} {}",
-            "[ENV]".bright_black(),
-            "[OPTIONS]".bright_black()
+            gray("[ENV]"),
+            gray("[OPTIONS]")
         );
         println!();
-        println!("{}", "OPTIONS:".bold());
+        println!("{}", bold("OPTIONS:"));
         println!("    -h, --help                Print help");
         println!("    -V, --version             Print version");
         println!(
             "    --dumpconfig              Print the settings given, file and flags, as {} lines",
-            "config.toml".bright_black()
+            gray("config.toml")
         );
         #[cfg(feature = "full-api")]
         println!("    --checkaudits <DIR>       Check an audit store copy before it goes into <bitviewdir>/mempool/audits/import");
         print_settings();
         println!();
-        println!("{}", "ENVIRONMENT:".bold());
+        println!("{}", bold("ENVIRONMENT:"));
         println!(
             "    LOG={}               Log level {}",
-            "<LEVEL>".bright_black(),
-            "[info]".bright_black()
+            gray("<LEVEL>"),
+            gray("[info]")
         );
         println!(
             "    RUST_LOG={}          Full log filter",
-            "<RULES>".bright_black()
+            gray("<RULES>")
         );
         println!();
-        println!("{}", "CONFIG:".bold());
+        println!("{}", bold("CONFIG:"));
         println!(
             "    Edit {} to persist settings:",
-            "~/.bitview/config.toml".bright_black()
+            gray("~/.bitview/config.toml")
         );
-        println!("    {}", "bitviewdir = \"/path/to/data\"".bright_black());
+        println!("    {}", gray("bitviewdir = \"/path/to/data\""));
         println!(
             "    {}",
-            "bitcoindir = \"/path/to/.bitcoin\"".bright_black()
+            gray("bitcoindir = \"/path/to/.bitcoin\"")
         );
     }
 
@@ -413,6 +412,15 @@ impl Config {
             cache_budget: self.cachebudget.unwrap_or(DEFAULT_CACHE_BUDGET),
         })
     }
+}
+
+// `--help`'s two styles, as ANSI escapes.
+fn bold(text: impl Display) -> String {
+    format!("\x1b[1m{text}\x1b[0m")
+}
+
+fn gray(text: impl Display) -> String {
+    format!("\x1b[90m{text}\x1b[39m")
 }
 
 /// The text of a `config.toml` value, as its setting's parsing reads it: a bare word, an integer

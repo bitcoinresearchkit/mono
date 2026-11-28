@@ -17,11 +17,10 @@ hyper = { version = "1", features = ["client", "http1"], optional = true }
 hyper-util = { version = "0.1", features = ["tokio"], optional = true }
 tokio = { workspace = true, features = ["fs", "time", "net", "macros"], optional = true }
 bitcoin = { workspace = true }
-brk_error = { workspace = true, features = ["corepc", "serde_json"] }
+brk_error = { workspace = true, features = ["rpc", "serde_json"] }
 brk_types = { workspace = true }
-corepc-jsonrpc = { workspace = true }
 parking_lot = { workspace = true }
 rapidhash = { workspace = true }
-serde = { workspace = true }
-serde_json = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true, features = ["raw_value"] }
 tracing = { workspace = true }
