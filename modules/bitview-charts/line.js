@@ -171,7 +171,8 @@ const pen = {
   },
   /**
    * `trail` for #walk's vertices, a color and a cut each (null: none): `to(x, y, color, cut)` in one loop, a pass
-   * drawing only its color's. Apart from `trail`, so a solid line's loop asks nothing of them.
+   * drawing only its color's. Apart from `trail`, so a solid line's loop asks nothing of them (one shared loop cost solid
+   * lines 2–2.5% more instructions without a JIT).
    * @param {Float64Array} xs @param {Float64Array} ys @param {Int32Array} ids @param {number} count
    * @param {Uint16Array | null} colors @param {Uint8Array | null} cuts
    */
