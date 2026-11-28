@@ -1644,22 +1644,22 @@
               if (layer.width !== g.canvas.width || layer.height !== g.canvas.height) (layer.width = g.canvas.width), (layer.height = g.canvas.height);
               pen.resetTransform(), pen.clearRect(0, 0, layer.width, layer.height), pen.setTransform(g.getTransform());
               (pen.strokeStyle = `rgb(${red} ${green} ${blue} / ${CROWD})`), (pen.lineWidth = Math.max(1, pane.height / 400)), (pen.lineJoin = "round");
-              const whole = b - a > weeks / 2, xs = new Float64Array(b - a + 1);
-              if (!whole) for (let w = a; w <= b; w++) xs[w - a] = over.a * day(w) + over.e;
-              let line = 0;
-              for (const values of sent) for (let row = 0; row < values.length; row += weeks, line++) {
-                if (whole) {
-                  const placed = new Path2D();
-                  placed.addPath(paths[line], over), pen.stroke(placed);
-                  continue;
+              if (b - a > weeks / 2) for (const path of paths) {
+                const placed = new Path2D();
+                placed.addPath(path, over), pen.stroke(placed);
+              }
+              else {
+                const xs = new Float64Array(b - a + 1);
+                for (let w = a; w <= b; w++) xs[w - a] = over.a * day(w) + over.e;
+                for (const values of sent) for (let row = 0; row < values.length; row += weeks) {
+                  pen.beginPath();
+                  for (let w = a, down = false; w <= b; w++) {
+                    const v = values[row + w];
+                    if (!(v > 0)) down = false;
+                    else down ? pen.lineTo(xs[w - a], over.d * Math.log10(v) + over.f) : (pen.moveTo(xs[w - a], over.d * Math.log10(v) + over.f), (down = true));
+                  }
+                  pen.stroke();
                 }
-                pen.beginPath();
-                for (let w = a, down = false; w <= b; w++) {
-                  const v = values[row + w];
-                  if (!(v > 0)) down = false;
-                  else down ? pen.lineTo(xs[w - a], over.d * Math.log10(v) + over.f) : (pen.moveTo(xs[w - a], over.d * Math.log10(v) + over.f), (down = true));
-                }
-                pen.stroke();
               }
             }
             g.save(), g.resetTransform(), (g.globalAlpha = deepest), g.drawImage(layer, 0, 0), g.restore();
