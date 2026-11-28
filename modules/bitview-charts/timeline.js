@@ -160,11 +160,14 @@ export class Timeline {
   }
 
   /**
+   * About the point at `x`; from the room past the last point, about that point: the room is width, not time, and
+   * would grow with the bars.
    * @param {number} x @param {number} factor
    */
   zoom(x, factor) {
-    const at = this.index(x), next = this.within((this.to - this.from) * factor);
-    this.from = at - (x / this.width) * next;
+    const last = this.length - 1, past = last >= this.from && this.index(x) > last;
+    const at = past ? last : this.index(x), next = this.within((this.to - this.from) * factor);
+    this.from = at - ((past ? this.x(last) : x) / this.width) * next;
     this.to = this.from + next;
     this.limit();
   }

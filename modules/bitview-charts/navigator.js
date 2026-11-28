@@ -123,7 +123,13 @@ export class Navigator {
     const delta = (x - drag.x) * drag.perPixel;
     let { from, to } = drag.range;
     if (drag.mode === "pan") (from += delta), (to += delta);
-    else if (drag.mode === "left") from = Math.min(from + delta, to - FEWEST);
+    else if (drag.mode === "left") {
+      // (Its other end held: past the last point that point is, so the room after the data keeps its width, as a
+      // zoom's does; kept in bars, a view narrowed to days was mostly that room.)
+      const last = this.#chart.time.length - 1, held = to > last && last > from ? last : to, share = (held - from) / (to - from);
+      from = Math.min(from + delta, held - FEWEST * share);
+      to = from + (held - from) / share;
+    }
     else to = Math.max(to + delta, from + FEWEST);
     const view = hooks.within({ from, to }, drag.mode === "left" ? "to" : drag.mode === "right" ? "from" : "middle");
     this.#chart.setRange(view.from, view.to);

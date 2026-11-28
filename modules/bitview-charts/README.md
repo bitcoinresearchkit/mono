@@ -60,7 +60,7 @@ chart.show(365);                                 // the last 365 points in view
   `corner`, a page's own element in the corner beside the time axis, under the price axis (its buttons: it takes the
   pointer).
 - Input: a drag pans (a finger's flick glides on, slowing as a list does, a little sooner; a mouse or pen's drag stops where it's
-  let go), a pinch or the wheel zooms about that point (the point
+  let go), a pinch or the wheel zooms about that point (from the room after the last point, about that point: the room keeps its width; the point
   there stays there; a pinch let go with both fingers at once zooms on, slowing as a flick does), a trackpad's sideways scroll pans (a diagonal swipe pans and zooms at once). The crosshair: where a mouse or pen is; a
   finger held still for 240 ms shows it, and moves it then; a finger pans once it's moved 6 pixels; none over a page's
   own element over the chart (a legend); its level across at the pointer, or on the line the pointer's on at its value
@@ -88,7 +88,7 @@ chart.show(365);                                 // the last 365 points in view
   only a listener before it on the window itself could stop them. It returns its stop (`end` untold).
 - Navigator (`navigator.js`): `new Navigator(strip, chart, hooks)` gives a strip of the whole history (the page paints
   it) its drags: the window dragged pans the view, an edge (within `grip` CSS pixels) moves that end (10 points at
-  least), a press off it glides the view there (centred, held on the data) and a drag goes on from where the glide
+  least; the left one holds the last point where it is when the view ends after it, so the room there keeps its width), a press off it glides the view there (centred, held on the data) and a drag goes on from where the glide
   has got to; a change of the page's `data()` or of the strip's width mid-drag takes it up again from the view. A
   finger's mostly vertical swipe on the strip scrolls the page (`touch-action: pan-y`, set on it): a finger's press is
   taken once it moves more sideways than up or down, or lifts, so a scroll begun there neither jumps nor stops the view.
