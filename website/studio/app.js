@@ -1087,6 +1087,11 @@ const indexCatalog = (() => {
 })();
 /** @type {Chart} */
 let chart = chartById(library.active) ?? library.charts[0];
+// (Declared with the chart: Firefox can fire the window's focus as the chart's engine is made, while this module still
+// runs, and a listener asks what's shown.)
+/** @type {{ doc: Chart, look: string } | null} */
+let displayed = null;
+const chartShown = () => Boolean(chart && displayed && displayed.doc.id === chart.id);
 let selected = "";
 const layerPicks = new Set();
 let layerPickLast = "", pickHead = "";
@@ -2593,9 +2598,6 @@ let resolved = null;
 let dataRevision = 0;
 let drawVersion = 0;
 let asking = { key: "", look: "", index: "" };
-/** @type {{ doc: Chart, look: string } | null} */
-let displayed = null;
-const chartShown = () => Boolean(chart && displayed && displayed.doc.id === chart.id);
 const pending = () => drawVersion > (resolved?.version ?? 0);
 let buildAsked = 0, buildRefit = false;
 
