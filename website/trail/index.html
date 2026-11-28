@@ -3125,7 +3125,7 @@
               );
           app.style.setProperty("--stage-scale", String(scale));
           state.stageScale = scale;
-          state.ui = state.phone ? 1 : Math.max(1, MIN_UI_TEXT / (UI_FONT_SIZE * scale));
+          state.ui = Math.max(1, MIN_UI_TEXT / (UI_FONT_SIZE * scale));
           app.style.setProperty("--ui", String(state.ui));
           app.classList.add("is-fit");
         }
@@ -3428,8 +3428,7 @@
               ui(STAGE_EDGE_PADDING),
           );
 
-          // (A phone's title stands above the ticks, not beside them.)
-          const valueLabels = state.phone ? [] : [valueAxisTitle()];
+          const valueLabels = valueAxisSideLabels();
           for (const { value } of valueTicks()) {
             valueLabels.push(formatAxisValue(value));
           }
@@ -3523,7 +3522,7 @@
             const far = along(near, outward, depth);
             return [along(near, direction, -width / 2), along(near, direction, width / 2), along(far, direction, -width / 2), along(far, direction, width / 2)];
           };
-          const valueLabels = measureMonoText([...(state.phone ? [] : [valueAxisTitle(), VALUE_AXIS_NOTE]), ...valueTicks().map(({ value }) => formatAxisValue(value))]);
+          const valueLabels = measureMonoText([...valueAxisSideLabels(), ...valueTicks().map(({ value }) => formatAxisValue(value))]);
           const layoutAt = (f) => {
             const priceWidth = f * (1 - timeShare), depthX = (f * timeShare) / totalTimeExtent;
             const at = (price, relative, up = 0) => ({
@@ -4077,6 +4076,13 @@
           return currency
             ? `${sign}$${text}${suffix}`
             : `${sign}${text}${suffix}${state.phone ? "" : " BTC"}`;
+        }
+
+        // The words beside the value axis' ticks: its title, and in 3D the note on its scale (2D has it above the plot).
+        // A phone's title stands above the ticks and its notes are in the page's text, so none.
+        function valueAxisSideLabels() {
+          if (state.phone) return [];
+          return state.dimension === "2d" ? [valueAxisTitle()] : [valueAxisTitle(), VALUE_AXIS_NOTE];
         }
 
         function valueAxisTitle() {
