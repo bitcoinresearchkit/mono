@@ -145,23 +145,19 @@ impl Query {
             .collect_range_at(begin, end);
 
         // Effective fee rates: CPFP-adjusted.
-        let frd = &plugins.transactions.fees.effective_fee_rate.distribution;
-        let fr_min = frd.min.height.collect_range_at(begin, end);
-        let fr_p10 = frd.p10.height.collect_range_at(begin, end);
-        let fr_p25 = frd.p25.height.collect_range_at(begin, end);
-        let fr_median = frd.median.height.collect_range_at(begin, end);
-        let fr_p75 = frd.p75.height.collect_range_at(begin, end);
-        let fr_p90 = frd.p90.height.collect_range_at(begin, end);
-        let fr_max = frd.max.height.collect_range_at(begin, end);
-
-        let fad = &plugins.transactions.fees.fee.distribution;
-        let fa_min = fad.min.height.collect_range_at(begin, end);
-        let fa_p10 = fad.p10.height.collect_range_at(begin, end);
-        let fa_p25 = fad.p25.height.collect_range_at(begin, end);
-        let fa_median = fad.median.height.collect_range_at(begin, end);
-        let fa_p75 = fad.p75.height.collect_range_at(begin, end);
-        let fa_p90 = fad.p90.height.collect_range_at(begin, end);
-        let fa_max = fad.max.height.collect_range_at(begin, end);
+        let mut fr = plugins
+            .transactions
+            .fees
+            .effective_fee_rate
+            .distribution
+            .map_with_suffix(|_, v| v.height.collect_range_at(begin, end));
+        // Fee amounts, in sats.
+        let mut fa = plugins
+            .transactions
+            .fees
+            .fee
+            .distribution
+            .map_with_suffix(|_, v| v.height.collect_range_at(begin, end));
 
         if [
             blockhashes.len(),
@@ -175,22 +171,10 @@ impl Query {
             utxo_set_sizes.len(),
             input_volumes.len(),
             prices.len(),
-            fr_min.len(),
-            fr_p10.len(),
-            fr_p25.len(),
-            fr_median.len(),
-            fr_p75.len(),
-            fr_p90.len(),
-            fr_max.len(),
-            fa_min.len(),
-            fa_p10.len(),
-            fa_p25.len(),
-            fa_median.len(),
-            fa_p75.len(),
-            fa_p90.len(),
-            fa_max.len(),
         ]
         .into_iter()
+        .chain(fr.as_mut_array().map(|column| column.len()))
+        .chain(fa.as_mut_array().map(|column| column.len()))
         .any(|len| len != count)
         {
             return Err(Error::Internal("Incomplete extended block data"));
@@ -266,15 +250,15 @@ impl Query {
 
                 let extras = BlockExtras {
                     total_fees,
-                    median_fee: mempool_fee_rate(fr_median[i]),
+                    median_fee: mempool_fee_rate(fr.median[i]),
                     fee_range: [
-                        fr_min[i],
-                        fr_p10[i],
-                        fr_p25[i],
-                        fr_median[i],
-                        fr_p75[i],
-                        fr_p90[i],
-                        fr_max[i],
+                        fr.min[i],
+                        fr.p10[i],
+                        fr.p25[i],
+                        fr.median[i],
+                        fr.p75[i],
+                        fr.p90[i],
+                        fr.max[i],
                     ]
                     .map(mempool_fee_rate),
                     reward,
@@ -293,15 +277,15 @@ impl Query {
                     total_inputs,
                     total_outputs,
                     total_output_amt,
-                    median_fee_amt: fa_median[i],
+                    median_fee_amt: fa.median[i],
                     fee_percentiles: [
-                        fa_min[i],
-                        fa_p10[i],
-                        fa_p25[i],
-                        fa_median[i],
-                        fa_p75[i],
-                        fa_p90[i],
-                        fa_max[i],
+                        fa.min[i],
+                        fa.p10[i],
+                        fa.p25[i],
+                        fa.median[i],
+                        fa.p75[i],
+                        fa.p90[i],
+                        fa.max[i],
                     ],
                     segwit_total_txs: u32::from(*segwit_txs[i]),
                     segwit_total_size: u64::from(*segwit_sizes[i]),

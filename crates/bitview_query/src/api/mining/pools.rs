@@ -174,10 +174,7 @@ impl Query {
         time_period: Option<TimePeriod>,
     ) -> Result<Vec<PoolHashrateEntry>> {
         let tip = at.height;
-        let start = match time_period {
-            Some(tp) => start_height(self, tp, tip)?.to_usize(),
-            None => 0,
-        };
+        let start = start_height(self, time_period.unwrap_or(TimePeriod::All), tip)?.to_usize();
 
         let samples = self.hashrate_samples(start, tip)?;
         // The pools that mined in the last week, as mempool.space charts them.

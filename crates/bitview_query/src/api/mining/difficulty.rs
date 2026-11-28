@@ -1,8 +1,9 @@
 use bitview_primitives::DifficultyEpoch;
-use bitview_types::DifficultyAdjustment;
+use bitview_types::{DifficultyAdjustment, DifficultyAdjustmentEntry, TimePeriod};
 use brk_types::Height;
-use vecdb::ReadableVec;
+use vecdb::{ReadableVec, VecIndex};
 
+use super::{epochs::difficulty_epochs, start_height};
 use crate::{OptionData, Query, Result, TipPin};
 
 /// Target block time in seconds (10 minutes)
@@ -138,5 +139,21 @@ impl Query {
             time_offset: 0,
             expected_blocks,
         })
+    }
+
+    /// The retargets whose first block lies within `time_period`'s timestamp lookback from the
+    /// tip, newest first; `None` walks every epoch from genesis.
+    pub fn difficulty_adjustments(
+        &self,
+        at: &TipPin,
+        time_period: Option<TimePeriod>,
+    ) -> Result<Vec<DifficultyAdjustmentEntry>> {
+        let tip = at.height;
+        let end = tip.to_usize();
+        let start = start_height(self, time_period.unwrap_or(TimePeriod::All), tip)?.to_usize();
+
+        let mut entries = difficulty_epochs(self.plugins(), start, end)?;
+        entries.reverse();
+        Ok(entries)
     }
 }

@@ -24,10 +24,7 @@ impl Query {
         let end_day1 = plugins.mappings.height.day1.collect_one(tip).data()?;
 
         let end = tip.to_usize();
-        let start = match time_period {
-            Some(tp) => start_height(self, tp, tip)?.to_usize(),
-            None => 0,
-        };
+        let start = start_height(self, time_period.unwrap_or(TimePeriod::All), tip)?.to_usize();
 
         let start_day1 = plugins
             .mappings
