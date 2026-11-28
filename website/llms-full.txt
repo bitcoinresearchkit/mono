@@ -148,7 +148,7 @@ Returns: JSON `SeriesName[]`
 
 Get series info
 
-Returns the optional description, supported indexes, the indexes whose values can be null, the value type, the optional unit (what the value type measures), and the accumulation (how its values combine over time) of the specified series. The decoded series name is limited to 1024 UTF-8 bytes.
+Returns the optional description, supported indexes, the indexes whose values can be null, the value type, the optional unit (what the values measure), and the accumulation (how its values combine over time) of the specified series. The decoded series name is limited to 1024 UTF-8 bytes.
 
 Parameters:
 - `series` (path, SeriesName, required)
@@ -2044,7 +2044,7 @@ Returns: JSON `BlindbitUtxo[]`
 - `indexes`: `Index[]` (required)
 - `nullable`: `Index[]` (required) — Indexes whose values can be null: a missing value (e.g. a period without blocks) or an undefined one (e.g. NaN)
 - `type`: `string` (required) — Value type (e.g. "Ratio", "Sats", "Cents")
-- `unit`: `string | null` — What the value type measures, when documented (e.g. "A duration in days.")
+- `unit`: `string | null` — What the values measure, when documented: the series' own unit, else its value type's (e.g. "A duration in days.")
 - `accumulation`: `Accumulation` (required) — How values combine over time: a `flow` sums over a window, a `level` is read at a point, and a `cumulative` series is already a running total, its flow the difference.
 
 ### `SeriesLeafWithSchema`
@@ -2055,6 +2055,7 @@ Returns: JSON `BlindbitUtxo[]`
 - `nullable`: `Index[]` (required) — Indexes whose values can be null: a missing value (e.g. a period without blocks) or an undefined one (e.g. NaN).
 - `description`: `string | null` — Human-readable metric definition, when documented.
 - `accumulation`: `Accumulation` (required) — How its values combine over time: summed over a window, read at a point, or differenced across one.
+- `unit`: `string | null` — What its values measure, when that isn't its value type's unit (e.g. dollars that are a price per bitcoin, not an amount).
 - `type`: `JsonType` (required) — What the values are on the wire.
 
 ### `SeriesList`

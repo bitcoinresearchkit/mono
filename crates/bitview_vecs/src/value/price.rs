@@ -10,7 +10,7 @@ use crate::{IndexSources, LazyPerBlock, PerBlock};
 #[derive(Clone, Traversable)]
 #[traversable(merge)]
 pub struct Price<C, U = LazyPerBlock<Dollars, Cents>> {
-    /// Reported in USD per BTC.
+    #[traversable(unit = "A price in US dollars per bitcoin.")]
     pub usd: U,
     /// Reported in cents per BTC.
     #[traversable(hidden)]

@@ -125,13 +125,13 @@ macro_rules! ohlc {
 ohlc!(
     /// OHLC (Open, High, Low, Close) data in cents
     OHLCCents(Cents),
-    schema: "Open, high, low and close prices in cents: [open, high, low, close]."
+    schema: "Open, high, low and close prices in cents per bitcoin: [open, high, low, close]."
 );
 
 ohlc!(
     /// OHLC (Open, High, Low, Close) data in dollars
     OHLCDollars(Dollars),
-    schema: "Open, high, low and close prices in US dollars: [open, high, low, close]."
+    schema: "Open, high, low and close prices in US dollars per bitcoin: [open, high, low, close]."
 );
 
 /// A single price is a flat candle: every role takes it.

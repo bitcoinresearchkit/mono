@@ -88,8 +88,8 @@ impl<'a> SeriesRegistry<'a> {
             excluded,
             value_type_conflicts,
         } = builder.resolve();
-        // An id two plugins publish at one index takes its metadata (description and
-        // accumulation) from the plugin serving it alone, its fields saying nothing included: a
+        // An id two plugins publish at one index takes its metadata (description, accumulation
+        // and unit) from the plugin serving it alone, its fields saying nothing included: a
         // copy elsewhere documents nothing. An id spanning plugins through different indexes must
         // carry the same.
         let mut series_metadata = BTreeMap::new();
@@ -105,21 +105,28 @@ impl<'a> SeriesRegistry<'a> {
                     btree_map::Entry::Occupied(entry) => {
                         debug_assert!(
                             bitview_traversable::same_metadata(entry.get(), &fragments),
-                            "Conflicting descriptions or accumulations for series {series}"
+                            "Conflicting descriptions, accumulations or units for series {series}"
                         );
                     }
                 }
             }
         }
         let mut interned_descriptions = BTreeMap::<_, Arc<str>>::new();
+        let mut interned_units = BTreeMap::<_, Arc<str>>::new();
         let mut descriptions = BTreeMap::new();
         for (series, fragments) in series_metadata {
             let Some(entry) = builder.by_series.get_mut(series) else {
                 debug_assert!(false, "Metadata references unknown series: {series}");
                 continue;
             };
-            let (fragments, accumulation, priced) = bitview_traversable::split_metadata(&fragments);
+            let bitview_traversable::Metadata {
+                description: fragments,
+                accumulation,
+                unit,
+                priced,
+            } = bitview_traversable::split_metadata(&fragments);
             entry.accumulation = accumulation;
+            entry.unit = unit.map(|unit| interned_units.entry(unit).or_insert_with(|| Arc::from(unit)).clone());
             entry.priced = priced;
             if fragments.is_empty() {
                 continue;
@@ -134,11 +141,12 @@ impl<'a> SeriesRegistry<'a> {
         catalog.set_descriptions(&descriptions);
         catalog.for_each_leaf_mut(&mut |leaf| {
             let name = leaf.leaf.name.as_str();
-            leaf.leaf.accumulation = builder
+            let series = builder
                 .by_series
                 .get(name)
-                .unwrap_or_else(|| panic!("Catalog leaf {name} has no series"))
-                .accumulation;
+                .unwrap_or_else(|| panic!("Catalog leaf {name} has no series"));
+            leaf.leaf.accumulation = series.accumulation;
+            leaf.leaf.unit.clone_from(&series.unit);
         });
         // A collision that lost the id keeps no leaf under its own plugin.
         if let TreeNode::Branch(root) = &mut catalog {

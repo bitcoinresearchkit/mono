@@ -996,7 +996,7 @@
  * @typedef {number} Multiple
  */
 /**
- * Open, high, low and close prices in US dollars: [open, high, low, close].
+ * Open, high, low and close prices in US dollars per bitcoin: [open, high, low, close].
  *
  * @typedef {Dollars[]} OHLCDollars
  */
@@ -1454,7 +1454,8 @@
  * @property {Index[]} nullable - Indexes whose values can be null: a missing value (e.g. a period without blocks) or an
  *   undefined one (e.g. NaN)
  * @property {string} type - Value type (e.g. "Ratio", "Sats", "Cents")
- * @property {?string=} unit - What the value type measures, when documented (e.g. "A duration in days.")
+ * @property {?string=} unit - What the values measure, when documented: the series' own unit, else its value type's
+ *   (e.g. "A duration in days.")
  * @property {Accumulation} accumulation - How values combine over time: a `flow` sums over a window, a `level` is read at a point, and a `cumulative` series is already a running total, its flow the difference.
  */
 /**
@@ -1469,6 +1470,8 @@
  * @property {?string=} description - Human-readable metric definition, when documented.
  * @property {Accumulation} accumulation - How its values combine over time: summed over a window, read at a point, or differenced
  *   across one.
+ * @property {?string=} unit - What its values measure, when that isn't its value type's unit (e.g. dollars that are a
+ *   price per bitcoin, not an amount).
  * @property {JsonType} type - What the values are on the wire.
  */
 /**
@@ -7363,7 +7366,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.13.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "a139ba1952423dd8568ddff7777cbd2fa8c41126cdfcdedaf7a4b179ef1b5cd5";
+  static HASH = "fd09642a2acda3672cca3ceb23ec2d5adf1308ec7902fd0860ca9670c42c38ca";
 
   INDEXES = /** @type {const} */ ([
     "minute10",
@@ -8394,7 +8397,7 @@ class BitviewClient extends BitviewClientBase {
   /**
    * Get series info
    *
-   * Returns the optional description, supported indexes, the indexes whose values can be null, the value type, the optional unit (what the value type measures), and the accumulation (how its values combine over time) of the specified series. The decoded series name is limited to 1024 UTF-8 bytes.
+   * Returns the optional description, supported indexes, the indexes whose values can be null, the value type, the optional unit (what the values measure), and the accumulation (how its values combine over time) of the specified series. The decoded series name is limited to 1024 UTF-8 bytes.
    *
    * Endpoint: `GET /api/series/{series}`
    *

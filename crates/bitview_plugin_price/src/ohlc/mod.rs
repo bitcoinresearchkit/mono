@@ -2,9 +2,8 @@ mod candle;
 
 use bitview_primitives::{OHLCCents, OHLCDollars};
 use bitview_traversable::Traversable;
-use bitview_vecs::{AggResolutions, IndexSources, LazyIndexes, Price};
+use bitview_vecs::{AggResolutions, IndexSources, LazyIndexes};
 use brk_types::{Cents, Height, Version};
-use derive_more::Deref;
 use vecdb::{Convert, ReadableBoxedVec};
 
 use candle::Ohlc;
@@ -13,9 +12,15 @@ const COMPUTE_VERSION: Version = Version::new(3);
 
 pub(crate) type OhlcCents = AggResolutions<OHLCCents, Cents, Ohlc>;
 
-/// OHLC candles of the spot price per resolution: cents, with a lazy USD view.
-#[derive(Clone, Deref, Traversable)]
-pub(crate) struct OhlcPrice(Price<OhlcCents, LazyIndexes<OHLCDollars, OHLCCents>>);
+/// OHLC candles of the spot price per resolution: cents, with a lazy USD view. Not a `Price`, whose
+/// unit is a single price: a candle's is its value type's.
+#[derive(Clone, Traversable)]
+#[traversable(merge)]
+pub(crate) struct OhlcPrice {
+    usd: LazyIndexes<OHLCDollars, OHLCCents>,
+    #[traversable(hidden)]
+    pub(crate) cents: OhlcCents,
+}
 
 impl OhlcPrice {
     pub(crate) fn new(
@@ -31,6 +36,6 @@ impl OhlcPrice {
             indexes,
         );
         let usd = LazyIndexes::from_resolutions::<Convert>(name, version, &cents);
-        Self(Price { usd, cents })
+        Self { usd, cents }
     }
 }

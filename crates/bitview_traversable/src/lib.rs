@@ -49,35 +49,52 @@ pub enum Fragment {
 }
 
 /// A piece of a series' metadata, from a field on its path: a piece of its description, an
-/// accumulation (`#[traversable(accumulation = Flow)]`), the nearest one on its path the
-/// series' own, or `Priced` (`#[traversable(priced)]`): its values depend on the BTC/USD price,
-/// whatever its type.
+/// accumulation (`#[traversable(accumulation = Flow)]`) or a unit (`#[traversable(unit = "..")]`),
+/// for each the nearest one on its path the series' own, or `Priced` (`#[traversable(priced)]`):
+/// its values depend on the BTC/USD price, whatever its type.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MetadataFragment {
     Description(Fragment),
     Accumulation(Accumulation),
+    /// What the series' values measure, in place of its value type's unit: a type can hold more
+    /// than one kind of quantity (dollars are an amount, or a price per bitcoin).
+    Unit(&'static str),
     Priced,
 }
 
-/// A series' metadata fragments, apart: its description's, in path order, its accumulation,
-/// the one declared nearest it ([`Accumulation::UNDECLARED`] if none is), and whether a field on
-/// its path is priced.
-pub fn split_metadata(fragments: &[MetadataFragment]) -> (Vec<Fragment>, Accumulation, bool) {
-    let mut description = Vec::with_capacity(fragments.len());
-    let mut accumulation = Accumulation::UNDECLARED;
-    let mut priced = false;
-    for &fragment in fragments {
-        match fragment {
-            MetadataFragment::Description(fragment) => description.push(fragment),
-            MetadataFragment::Accumulation(declared) => accumulation = declared,
-            MetadataFragment::Priced => priced = true,
-        }
-    }
-    (description, accumulation, priced)
+/// A series' metadata, from its path's fragments.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Metadata {
+    /// Its description's fragments, in path order.
+    pub description: Vec<Fragment>,
+    /// The one declared nearest it ([`Accumulation::UNDECLARED`] if none is).
+    pub accumulation: Accumulation,
+    /// The one declared nearest it, if any: its value type's otherwise.
+    pub unit: Option<&'static str>,
+    /// Whether a field on its path is priced.
+    pub priced: bool,
 }
 
-/// Whether two paths give a series the same metadata: the same accumulation may be declared at
-/// another depth, or be the undeclared one by name.
+pub fn split_metadata(fragments: &[MetadataFragment]) -> Metadata {
+    let mut metadata = Metadata {
+        description: Vec::with_capacity(fragments.len()),
+        accumulation: Accumulation::UNDECLARED,
+        unit: None,
+        priced: false,
+    };
+    for &fragment in fragments {
+        match fragment {
+            MetadataFragment::Description(fragment) => metadata.description.push(fragment),
+            MetadataFragment::Accumulation(declared) => metadata.accumulation = declared,
+            MetadataFragment::Unit(declared) => metadata.unit = Some(declared),
+            MetadataFragment::Priced => metadata.priced = true,
+        }
+    }
+    metadata
+}
+
+/// Whether two paths give a series the same metadata: the same accumulation or unit may be
+/// declared at another depth, or the accumulation be the undeclared one by name.
 pub fn same_metadata(a: &[MetadataFragment], b: &[MetadataFragment]) -> bool {
     split_metadata(a) == split_metadata(b)
 }
