@@ -788,7 +788,6 @@
 
         .today {
           grid-area: today;
-          position: relative;
           align-self: center;
           padding: 0 0 0 12px;
           border: 0;
@@ -1705,8 +1704,7 @@
           currency: "USD",
           maximumFractionDigits: 0,
         });
-        // (A phone's figures share a narrow row: dollars to four digits and a letter.)
-        // (A phone's columns are narrow: its amounts keep four significant digits.)
+        // (A phone's figures share a narrow row: its amounts, dollars and bitcoin, keep four significant digits.)
         const compactCurrencyFormatter = new Intl.NumberFormat("en", {
           style: "currency",
           currency: "USD",
@@ -1943,18 +1941,20 @@
         function syncReadout(profile) {
           if (!state.phone) return;
           const date = shownDate() ?? "";
-          // (While the date is dragged the terrain still shows the last loaded day: its price would belong to another date.)
+          // (While the date is dragged the terrain shows the nearest loaded row, not the dragged day: its price, its
+          // summary and a range read on it belong to another date.)
+          const elsewhere = date !== state.dates[state.selectedIndex];
           const price = state.timeDragging ? NaN : displayedPrice(profile);
-          const key = [state.summaryKey, state.summaryStatus, state.metric, date, price, state.range, state.hoverPriceCoordinate].join(":");
+          const key = [state.summaryKey, state.summaryStatus, state.metric, date, elsewhere, price, state.range, state.hoverPriceCoordinate].join(":");
           if (key === state.readoutKey) return;
           state.readoutKey = key;
           let value, label, tone = "", amount = "";
           if (profile && state.range) {
             const [low, high] = state.range;
             const inside = rangeAmount(profile, low, high);
-            value = inside ? formatPercent(inside.share * 100) : "—";
+            value = inside && !elsewhere ? formatPercent(inside.share * 100) : "—";
             label = `from ${formatAxisPrice(low)} to ${formatAxisPrice(high)}`;
-            if (inside) amount = `${formatMetricAmount(inside.inside)} · `;
+            if (inside && !elsewhere) amount = `${formatMetricAmount(inside.inside)} · `;
           } else if (profile && state.hoverPriceCoordinate !== null) {
             const { price: at, percent, side } = priceReading(profile, clamp(state.hoverPriceCoordinate, 0, 1));
             value = percent === null ? "—" : `${Math.round(percent)}%`;
@@ -1964,7 +1964,7 @@
             const [net, inProfit] = summaryDefinition(state.metric).labels;
             const pnl = state.metric === "unrealized_pnl";
             const failed = state.summaryStatus === "error";
-            value = (pnl ? stats?.total : stats?.positivePrimary) ?? "—";
+            value = (elsewhere ? null : pnl ? stats?.total : stats?.positivePrimary) ?? "—";
             label = failed ? "couldn’t load" : (pnl ? net : inProfit).replace(/^./, (first) => first.toLowerCase());
             tone = failed ? "loss" : pnl ? stats?.totalTone ?? "" : "profit";
           }
@@ -2731,9 +2731,14 @@
           state.projectedUiKey = "";
         }
 
+        // A split cohort shows its parts only with amounts.
+        function splitShown() {
+          return Boolean(state.split) && state.mode === "value";
+        }
+
         function syncSplit() {
           syncTerrainKey();
-          const shown = Boolean(state.split) && state.mode === "value", legend = byId("split-legend");
+          const shown = splitShown(), legend = byId("split-legend");
           if (legend.hidden === shown) {
             legend.hidden = !shown;
             state.projectedUiKey = "";
@@ -3419,7 +3424,7 @@
               ? ui(UI_FONT_SIZE * 2)
               : Math.max(170, (screenBoxInStage(brandLink)?.bottom ?? 0) + identityElement.offsetHeight + 18) + ui(FLAT_NOTE_ROOM);
             const bottom = state.phone
-              ? ui(pillHeight(state.split && state.mode === "value" ? 3 : 2) + PILL_AXIS_GAP + 3)
+              ? ui(pillHeight(splitShown() ? 3 : 2) + PILL_AXIS_GAP + 3)
               : ui(TWO_LINE_PILL_HEIGHT + FLAT_FOOTER_GAP + STAGE_EDGE_PADDING) + footerHeight();
             const available = Math.max(
               240,
@@ -3818,7 +3823,7 @@
             cache.cumulativeLoss &&
             targetPrice === priceAtTerrainCoordinate(priceCoordinate(profile.close))
           ) return 0;
-          const lossSide = cache.cumulativeLoss && targetPrice > profile.close;
+          const lossSide = cache.cumulativeLoss && !readsAbove(profile, targetPrice);
           const cumulative = lossSide ? cache.cumulativeLoss : cache.cumulative;
           const total = lossSide ? cache.totalLoss : cache.total;
           if (!(total > 0)) return null;
@@ -3838,13 +3843,17 @@
           return (cumulative[index] / total) * 100;
         }
 
-        // (P&L's profit side counts from the price up to the day's: its share is of the profit above the price.)
+        // P&L's profit side counts from a price up to the day's: its share is of the profit above that price.
+        function readsAbove(profile, price) {
+          return state.metric === "unrealized_pnl" && price <= Number(profile?.close);
+        }
+
         function priceReading(profile, coordinate) {
           const price = priceAtTerrainCoordinate(coordinate);
           return {
             price: formatAxisPrice(price),
             percent: cumulativeMetricPercent(profile, coordinate),
-            side: state.metric === "unrealized_pnl" && price <= Number(profile?.close) ? "above" : "below",
+            side: readsAbove(profile, price) ? "above" : "below",
           };
         }
 
@@ -4705,6 +4714,7 @@
           };
         }
 
+        // (Asked only of the stage's own layout: a phone's chrome is laid out by its CSS, and no caller asks there.)
         function footClearance() {
           let inset = 0, top = state.height;
           for (const element of [brandLink, corner]) {
@@ -4814,7 +4824,7 @@
 
         function hoverPillText(profile, coordinate) {
           const splitProfiles =
-            state.mode === "value" ? ensureSplit(state.selectedIndex) : null;
+            splitShown() ? ensureSplit(state.selectedIndex) : null;
           const parts = splitProfiles
             ? splitSharesAt(splitProfiles, nearestPriceIndex(coordinate))
                 .slice(0, 2)
@@ -7770,9 +7780,9 @@
               event.offsetX - selectedPoint.x,
               event.offsetY - selectedPoint.y,
             ) <= handleRadius;
-          // (Where the page scrolls over the terrain, a touch off the date's handle is the page's until it lifts: a
-          // tap there jumps to its date, a swipe scrolls.)
-          if (state.phone && event.pointerType === "touch" && !grabsHandle) {
+          // (Where the page scrolls over the terrain and the date runs up the strip, as the page scrolls, a touch off the
+          // date's handle is the page's until it lifts: a tap there jumps to its date, a swipe scrolls.)
+          if (state.phone && state.dimension === "2d" && event.pointerType === "touch" && !grabsHandle) {
             state.timeTap = { pointerId: event.pointerId, date };
             return;
           }
