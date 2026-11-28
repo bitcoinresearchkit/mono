@@ -1613,6 +1613,12 @@
         // (Stroked again only when what it shows moves: its days, its scale, its size, or more lines in. Redrawn for
         // anything else, a line chosen or the price's candles, it is laid on as it was: hundreds of lines a frame.)
         let stroked = "";
+        // (Each line's path, made once in days by the log of its price, where a view's two scales are straight lines.
+        // With most of its weeks in view a line is laid on whole by those scales alone, no point walked in script: about
+        // half the work of walking them all (a phone without a JIT, all the lines: 8 against 14.5 ms). With fewer, a view
+        // zoomed in or a pan's strip, walking only theirs is less: a whole path costs the same however little shows.)
+        const paths = /** @type {Path2D[]} */ ([]);
+        let pathed = 0;
         const crowded = pane.add(new Custom({
           draw(g, { time, scale, x0, x1 }) {
             if (!crowd) return;
@@ -1620,20 +1626,38 @@
             const a = Math.max(0, weekOf(Math.floor(time.index(x0))) - first - 1), b = Math.min(weeks - 1, weekOf(Math.ceil(time.index(x1))) - first + 1);
             // (A strip clear of its weeks: nothing of it there.)
             if (b < a) return;
-            const xs = new Float64Array(b - a + 1);
-            for (let w = a; w <= b; w++) xs[w - a] = time.x(Math.min(last, (first + w) * WEEK.days + WEEK.day));
-            const now = `${xs[0]} ${xs[b - a]} ${scale.y(1)} ${scale.y(10)} ${g.canvas.width}x${g.canvas.height} ${g.getTransform()} ${pane.height} ${sent.length}`;
+            const day = (/** @type {number} */ w) => Math.min(last, (first + w) * WEEK.days + WEEK.day);
+            for (; pathed < sent.length; pathed++) for (let values = sent[pathed], row = 0; row < values.length; row += weeks) {
+              const path = new Path2D();
+              for (let w = 0, down = false; w < weeks; w++) {
+                const v = values[row + w];
+                if (!(v > 0)) down = false;
+                else down ? path.lineTo(day(w), Math.log10(v)) : (path.moveTo(day(w), Math.log10(v)), (down = true));
+              }
+              paths.push(path);
+            }
+            // (A day to its x, a price's log to its y.)
+            const over = { a: time.x(1) - time.x(0), d: scale.y(10) - scale.y(1), e: time.x(0), f: scale.y(1) };
+            const now = `${a} ${b} ${over.a} ${over.e} ${over.d} ${over.f} ${g.canvas.width}x${g.canvas.height} ${g.getTransform()} ${pane.height} ${paths.length}`;
             if (now !== stroked) {
               stroked = now;
               if (layer.width !== g.canvas.width || layer.height !== g.canvas.height) (layer.width = g.canvas.width), (layer.height = g.canvas.height);
               pen.resetTransform(), pen.clearRect(0, 0, layer.width, layer.height), pen.setTransform(g.getTransform());
               (pen.strokeStyle = `rgb(${red} ${green} ${blue} / ${CROWD})`), (pen.lineWidth = Math.max(1, pane.height / 400)), (pen.lineJoin = "round");
-              for (const values of sent) for (let row = 0; row < values.length; row += weeks) {
+              const whole = b - a > weeks / 2, xs = new Float64Array(b - a + 1);
+              if (!whole) for (let w = a; w <= b; w++) xs[w - a] = over.a * day(w) + over.e;
+              let line = 0;
+              for (const values of sent) for (let row = 0; row < values.length; row += weeks, line++) {
+                if (whole) {
+                  const placed = new Path2D();
+                  placed.addPath(paths[line], over), pen.stroke(placed);
+                  continue;
+                }
                 pen.beginPath();
                 for (let w = a, down = false; w <= b; w++) {
                   const v = values[row + w];
                   if (!(v > 0)) down = false;
-                  else down ? pen.lineTo(xs[w - a], scale.y(v)) : (pen.moveTo(xs[w - a], scale.y(v)), (down = true));
+                  else down ? pen.lineTo(xs[w - a], over.d * Math.log10(v) + over.f) : (pen.moveTo(xs[w - a], over.d * Math.log10(v) + over.f), (down = true));
                 }
                 pen.stroke();
               }
