@@ -1959,6 +1959,7 @@
           const key = [state.summaryKey, state.summaryStatus, state.metric, shownDate(), state.phone].join(":");
           if (key === state.figuresKey) return;
           state.figuresKey = key;
+          if (state.summaryData || state.summaryStatus === "error") summaryElement.classList.add("is-loaded");
           state.figures = shownFigures();
           renderSummary(summaryDefinition(state.metric), state.figures);
         }
@@ -3649,9 +3650,6 @@
           if (todayButton.hidden === earlier) {
             todayButton.hidden = !earlier;
             state.projectedUiKey = "";
-          }
-          if (state.summaryData || state.summaryStatus === "error") {
-            summaryElement.classList.add("is-loaded");
           }
           // (A phone's chrome is laid out by its CSS, off the stage.)
           if (state.phone) return;
