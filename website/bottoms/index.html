@@ -1613,11 +1613,14 @@
         // (Stroked again only when what it shows moves: its days, its scale, its size, or more lines in. Redrawn for
         // anything else, a line chosen or the price's candles, it is laid on as it was: hundreds of lines a frame.)
         let stroked = "";
-        // (Each line's path, made once in days by the log of its price, where a view's two scales are straight lines.
-        // With most of its weeks in view a line is laid on whole by those scales alone, no point walked in script: about
-        // half the work of walking them all (a phone without a JIT, all the lines: 8 against 14.5 ms). With fewer, a view
-        // zoomed in or a pan's strip, walking only theirs is less: a whole path costs the same however little shows.)
-        const paths = /** @type {Path2D[]} */ ([]);
+        // (Each line's path, made once in days by the log of its price, where a view's two scales are straight lines: whole,
+        // and in chunks of CHUNK weeks, each from a week back so where two meet the line turns as one. With most of its
+        // weeks in view a line is laid on by those scales alone, no point walked in script: about half the work of walking
+        // them all (a phone without a JIT, all the lines: 8 against 14.5 ms). Whole while that hides fewer weeks than a
+        // chunk, else the chunks that cover the view: Firefox paints on the CPU and pays for hidden weeks too (the whole
+        // path cost it 12% at three quarters of the span). With fewer in view, a zoom in or a pan's strip, walking only
+        // theirs is less: a path costs the same however little shows.)
+        const CHUNK = 64, paths = /** @type {Path2D[]} */ ([]), chunks = /** @type {Path2D[][]} */ ([]);
         let pathed = 0;
         const crowded = pane.add(new Custom({
           draw(g, { time, scale, x0, x1 }) {
@@ -1627,14 +1630,19 @@
             // (A strip clear of its weeks: nothing of it there.)
             if (b < a) return;
             const day = (/** @type {number} */ w) => Math.min(last, (first + w) * WEEK.days + WEEK.day);
-            for (; pathed < sent.length; pathed++) for (let values = sent[pathed], row = 0; row < values.length; row += weeks) {
+            /** A line's weeks from..to as a path. */
+            const traced = (/** @type {Float32Array} */ values, /** @type {number} */ row, /** @type {number} */ from, /** @type {number} */ to) => {
               const path = new Path2D();
-              for (let w = 0, down = false; w < weeks; w++) {
+              for (let w = from, down = false; w <= to; w++) {
                 const v = values[row + w];
                 if (!(v > 0)) down = false;
                 else down ? path.lineTo(day(w), Math.log10(v)) : (path.moveTo(day(w), Math.log10(v)), (down = true));
               }
-              paths.push(path);
+              return path;
+            };
+            for (; pathed < sent.length; pathed++) for (let values = sent[pathed], row = 0; row < values.length; row += weeks) {
+              paths.push(traced(values, row, 0, weeks - 1));
+              chunks.push(Array.from({ length: Math.ceil(weeks / CHUNK) }, (_, k) => traced(values, row, Math.max(0, k * CHUNK - 1), Math.min(weeks - 1, (k + 1) * CHUNK))));
             }
             // (A day to its x, a price's log to its y.)
             const over = { a: time.x(1) - time.x(0), d: scale.y(10) - scale.y(1), e: time.x(0), f: scale.y(1) };
@@ -1644,9 +1652,14 @@
               if (layer.width !== g.canvas.width || layer.height !== g.canvas.height) (layer.width = g.canvas.width), (layer.height = g.canvas.height);
               pen.resetTransform(), pen.clearRect(0, 0, layer.width, layer.height), pen.setTransform(g.getTransform());
               (pen.strokeStyle = `rgb(${red} ${green} ${blue} / ${CROWD})`), (pen.lineWidth = Math.max(1, pane.height / 400)), (pen.lineJoin = "round");
-              if (b - a > weeks / 2) for (const path of paths) {
-                const placed = new Path2D();
-                placed.addPath(path, over), pen.stroke(placed);
+              if (b - a > weeks / 2) {
+                const whole = a + weeks - 1 - b < CHUNK, k0 = Math.floor(a / CHUNK), k1 = Math.floor(b / CHUNK);
+                for (let n = 0; n < paths.length; n++) {
+                  const placed = new Path2D();
+                  if (whole) placed.addPath(paths[n], over);
+                  else for (let k = k0; k <= k1; k++) placed.addPath(chunks[n][k], over);
+                  pen.stroke(placed);
+                }
               }
               else {
                 const xs = new Float64Array(b - a + 1);
