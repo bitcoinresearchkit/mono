@@ -1944,7 +1944,7 @@
           // (While the date is dragged the terrain shows the nearest loaded row, not the dragged day: its price, its
           // summary and a range read on it belong to another date.)
           const elsewhere = date !== state.dates[state.selectedIndex];
-          const price = state.timeDragging ? NaN : displayedPrice(profile);
+          const price = elsewhere ? NaN : displayedPrice(profile);
           const key = [state.summaryKey, state.summaryStatus, state.metric, date, elsewhere, price, state.range, state.hoverPriceCoordinate].join(":");
           if (key === state.readoutKey) return;
           state.readoutKey = key;
@@ -1960,13 +1960,13 @@
             value = percent === null ? "—" : `${Math.round(percent)}%`;
             label = `${side} ${at}`;
           } else {
-            const stats = state.summaryData ? summaryStats(state.metric, state.summaryData) : null;
+            const stats = shownSummaryStats();
             const [net, inProfit] = summaryDefinition(state.metric).labels;
             const pnl = state.metric === "unrealized_pnl";
             const failed = state.summaryStatus === "error";
-            value = (elsewhere ? null : pnl ? stats?.total : stats?.positivePrimary) ?? "—";
+            value = (pnl ? stats?.total : stats?.positivePrimary) ?? "—";
             label = failed ? "couldn’t load" : (pnl ? net : inProfit).replace(/^./, (first) => first.toLowerCase());
-            tone = failed ? "loss" : pnl ? stats?.totalTone ?? "" : "profit";
+            tone = failed ? "loss" : !stats ? "" : pnl ? stats.totalTone ?? "" : "profit";
           }
           setText(readout.value, value);
           setText(readout.label, label);
@@ -2208,12 +2208,7 @@
                 state.summaryStatus === "loading",
             ),
           );
-          renderSummary(
-            definition,
-            state.summaryData
-              ? summaryStats(state.metric, state.summaryData)
-              : null,
-          );
+          renderSummary(definition, shownSummaryStats());
           scheduleSummaryLoad(request, delay);
         }
 
@@ -2484,11 +2479,18 @@
           return state.phone ? "2d" : "3d";
         }
 
-        // The day the page is on: while the date is dragged, the one under the finger.
+        // The day the page is on: while the date is dragged, the one under the finger; while it loads, the one it goes to.
         function shownDate() {
-          return state.timeDragging && isIsoDate(state.timeDragTargetDate)
-            ? state.timeDragTargetDate
-            : state.dates[state.selectedIndex];
+          if (state.timeDragging && isIsoDate(state.timeDragTargetDate)) return state.timeDragTargetDate;
+          if (isIsoDate(state.navigationTargetDate)) return state.navigationTargetDate;
+          return state.dates[state.selectedIndex];
+        }
+
+        // The summary's figures while they are the shown day's (the drawn row can be another, while the date moves).
+        function shownSummaryStats() {
+          return state.summaryData && shownDate() === state.dates[state.selectedIndex]
+            ? summaryStats(state.metric, state.summaryData)
+            : null;
         }
 
         function restoreSettings() {
@@ -7471,6 +7473,8 @@
             clearHoverState();
             setPriceRange(getScaleProfile(previewIndex));
             updateSummary();
+          } else {
+            renderSummary(summaryDefinition(state.metric), shownSummaryStats());
           }
           scheduleRender();
           return true;
@@ -7780,36 +7784,50 @@
               event.offsetX - selectedPoint.x,
               event.offsetY - selectedPoint.y,
             ) <= handleRadius;
-          // (Where the page scrolls over the terrain and the date runs up the strip, as the page scrolls, a touch off the
-          // date's handle is the page's until it lifts: a tap there jumps to its date, a swipe scrolls.)
-          if (state.phone && state.dimension === "2d" && event.pointerType === "touch" && !grabsHandle) {
-            state.timeTap = { pointerId: event.pointerId, date };
+          // (Where the page scrolls over the terrain, a touch off the date's handle is the page's until it shows
+          // otherwise: lifted where it landed, it jumps to that date; moved sideways, which the page never scrolls, it
+          // drags the date; a vertical swipe scrolls.)
+          if (state.phone && event.pointerType === "touch" && !grabsHandle) {
+            state.timeTap = { pointerId: event.pointerId, date, x: event.offsetX, y: event.offsetY };
             return;
           }
           event.preventDefault();
+          if (grabsHandle) startTimeDrag(event, state.dates[state.selectedIndex], event.offsetX - selectedPoint.x, event.offsetY - selectedPoint.y);
+          else startTimeDrag(event, date);
+        });
+
+        // A date drag from this pointer, to `date`, its handle held `offsetX`, `offsetY` from the finger.
+        function startTimeDrag(event, date, offsetX = 0, offsetY = 0) {
           cancelNavigationLoad();
           state.lastPointerAt = performance.now();
           state.timeDragging = true;
           state.timePointerId = event.pointerId;
           state.timeDragTargetDate = state.dates[state.selectedIndex];
           invalidateSummaryForMovement();
-          state.timeDragOffsetX = grabsHandle ? event.offsetX - selectedPoint.x : 0;
-          state.timeDragOffsetY = grabsHandle ? event.offsetY - selectedPoint.y : 0;
+          state.timeDragOffsetX = offsetX;
+          state.timeDragOffsetY = offsetY;
           const hoverChanged = clearHoverState();
           canvas.setPointerCapture?.(event.pointerId);
           setTerrainCursor("grabbing");
-          const targetDate = grabsHandle ? state.dates[state.selectedIndex] : date;
-          if (targetDate === state.dates[state.selectedIndex] && hoverChanged) {
+          if (date === state.dates[state.selectedIndex] && hoverChanged) {
             scheduleRender();
           } else {
-            queueTimeDragDate(targetDate);
+            queueTimeDragDate(date);
           }
-        });
+        }
 
         canvas.addEventListener(
           "pointermove",
           (event) => {
             state.lastPointerAt = performance.now();
+            const tap = state.timeTap;
+            if (tap && event.pointerId === tap.pointerId) {
+              const dx = Math.abs(event.offsetX - tap.x), dy = Math.abs(event.offsetY - tap.y);
+              if (dx <= 6 || dx < dy) return;
+              state.timeTap = null;
+              startTimeDrag(event, timeDateAtPointer(event.offsetX, event.offsetY, true, "touch") ?? tap.date);
+              return;
+            }
             const gesture = state.rangeGesture;
             if (gesture && event.pointerId === gesture.pointerId) {
               const moved = Math.hypot(event.offsetX - gesture.x, event.offsetY - gesture.y) > 6;
