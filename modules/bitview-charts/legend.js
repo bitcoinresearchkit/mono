@@ -70,8 +70,11 @@ export class Legend {
     const row = this.element, style = getComputedStyle(row);
     const room = Math.max(0, row.clientWidth - element.offsetWidth) / 2;
     const left = element.offsetLeft - Math.min(room, parseFloat(style.scrollPaddingInlineStart) || 0), right = element.offsetLeft + element.offsetWidth + Math.min(room, parseFloat(style.scrollPaddingInlineEnd) || 0);
-    if (left < row.scrollLeft) row.scrollLeft = left;
-    else if (right > row.scrollLeft + row.clientWidth) row.scrollLeft = right - row.clientWidth;
+    // The least scroll that shows it, as scrollIntoView's "nearest" does: a key wider than the row that spans it already
+    // stays, else showing its start would pull back a row scrolled to its end.
+    const at = row.scrollLeft, view = row.clientWidth;
+    if (left < at && right < at + view) row.scrollLeft = Math.max(left, right - view);
+    else if (right > at + view && left > at) row.scrollLeft = Math.min(left, right - view);
   }
 
   /**

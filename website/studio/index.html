@@ -144,6 +144,8 @@
         color-scheme: light dark;
         --panel-width: 300px;
         --control-hit: 24px;
+        /* (How far a control's reach goes from its middle.) */
+        --control-reach: calc(var(--control-hit) / 2);
         --stage-foot-height: 44px;
         --row-value-size: 12px;
         --row-change-size: 11px;
@@ -1978,9 +1980,21 @@
         }
       }
 
-      /* (`--edge-skip`: what stands over its end, a legend's count; the fade ends before it.) */
+      /* (A strip's faded edges, set by script as it scrolls: not inherited, or each change restyled all it holds.) */
+      @property --edge-start {
+        syntax: "<length>";
+        inherits: false;
+        initial-value: 0px;
+      }
+
+      @property --edge-end {
+        syntax: "<length>";
+        inherits: false;
+        initial-value: 0px;
+      }
+
       :is(.strip, .chart-list, .belt-row, .shelf-row).overflows {
-        mask-image: linear-gradient(var(--along, to right), transparent, #000 var(--edge-start, 0px), #000 calc(100% - var(--edge-skip, 0px) - var(--edge-end, 0px)), transparent calc(100% - var(--edge-skip, 0px)));
+        mask-image: linear-gradient(var(--along, to right), transparent, #000 var(--edge-start), #000 calc(100% - var(--edge-end)), transparent);
       }
 
       #full {
@@ -2007,16 +2021,18 @@
         }
       }
 
+      /* How many of a legend's keys aren't whole before its end, beside it, a press bringing the next in. Beside, not
+         over it: no key's words are ever under it. The row makes room for it (`counted`) while its last key's words end
+         past all the room it has, wherever it's scrolled, so the room it gives never changes what's counted. 28px, "+99"
+         whole. Its reach is the shared one, over the plot's corner (to the frame's top and edge on a touch screen): the
+         gap between it and the row is a pixel more than what the reach adds on that side, and 4px at least, so it never
+         meets a key, even where a tap's point rounds to the next pixel. */
       :is(.legend, .legend-more) {
-        --legend-more: max(36px, var(--control-hit));
+        --legend-more: 28px;
       }
 
-      /* How many of a legend's keys are past its end, over that end, the row fading out before it (`counted`); a press
-         brings the next in. (No reach past its box: around it is the plot, which pans. Over the row, not beside it:
-         the row's width is the chart's to lay its keys in, and a row that changed it with its own count never
-         settled.) */
       .legend.counted {
-        --edge-skip: var(--legend-more);
+        margin-right: calc(var(--legend-more) + max(4px, var(--control-reach) - var(--legend-more) / 2 + 1px));
       }
 
       .legend-more {
@@ -2036,15 +2052,11 @@
         font-variant-numeric: tabular-nums;
         pointer-events: auto;
 
-        &::before {
-          content: none;
-        }
-
         &:hover:where(.can-hover *) {
           color: var(--ink);
         }
 
-        /* (Not `display`: the row is cut where the count would begin, by its width.) */
+        /* (Its end reached, it says none and stays out of sight: the row keeps its width, so its keys hold still.) */
         &:empty {
           visibility: hidden;
         }
@@ -5677,7 +5689,7 @@
           content: "";
           position: absolute;
           z-index: -1;
-          inset: min(0px, calc(50% - var(--control-hit) / 2));
+          inset: min(0px, calc(50% - var(--control-reach)));
         }
       }
 
