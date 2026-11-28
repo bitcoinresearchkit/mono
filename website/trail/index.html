@@ -1694,9 +1694,12 @@
           summaryData: null,
           // The figures last shown and the measure they are of: kept, dimmed, while the shown day's load.
           lastFigures: null,
-          // The figures shown (shownFigures) and what they were picked for: rewritten once per change, in render.
+          // The figures shown (shownFigures), what they were picked for and from, and a count of their rewrites (the
+          // readout's key): rewritten once per change, in render.
           figures: { stats: null, stale: false },
           figuresKey: "",
+          figuresData: null,
+          figuresVersion: 0,
           summaryCache: new Map(),
           summaryTimer: 0,
           summaryController: null,
@@ -1951,19 +1954,22 @@
           sub: byId("readout-sub"),
         };
 
-        // A phone's readout: the day's share in profit (its net P&L for that measure), or what a touch or a held range
-        // reads. Its numbers come from the same places as the summary's and the pills'.
         // The figure rows, rewritten in render as the readout is, so every figure changes in the same frame.
         function syncSummary() {
-          // (The phone's figures are compact: a layout change rewrites them.)
+          // (The phone's figures are compact: a layout change rewrites them. A refresh that lands new data under the same
+          // key rewrites them too.)
           const key = [state.summaryKey, state.summaryStatus, state.metric, shownDate(), state.phone].join(":");
-          if (key === state.figuresKey) return;
+          if (key === state.figuresKey && state.summaryData === state.figuresData) return;
           state.figuresKey = key;
+          state.figuresData = state.summaryData;
+          state.figuresVersion++;
           if (state.summaryData || state.summaryStatus === "error") summaryElement.classList.add("is-loaded");
           state.figures = shownFigures();
           renderSummary(summaryDefinition(state.metric), state.figures);
         }
 
+        // A phone's readout: the day's share in profit (its net P&L for that measure), or what a touch or a held range
+        // reads. Its numbers come from the same places as the summary's and the pills'.
         function syncReadout(profile) {
           if (!state.phone) return;
           const date = shownDate() ?? "";
@@ -1971,7 +1977,7 @@
           // touch read on it belong to another date, so the readout shows the shown day's figures.)
           const reading = date === state.dates[state.selectedIndex] ? profile : null;
           const price = reading ? displayedPrice(reading) : NaN;
-          const key = [state.figuresKey, Boolean(reading), price, state.range, state.hoverPriceCoordinate].join(":");
+          const key = [state.figuresVersion, Boolean(reading), price, state.range, state.hoverPriceCoordinate].join(":");
           if (key === state.readoutKey) return;
           state.readoutKey = key;
           let value, label, tone = "", amount = "", stale = false;
