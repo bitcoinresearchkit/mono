@@ -79,7 +79,7 @@ impl AppState {
         }
     }
 
-    /// Oracle replays (histograms and payments at a height).
+    /// Oracle reads (histograms and payments at a height).
     #[cfg(feature = "full-api")]
     pub fn oracle(&self) -> Gate<'_> {
         Gate::waiting(&self.oracle_replays)
