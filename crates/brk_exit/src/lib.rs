@@ -61,11 +61,18 @@ impl Exit {
         self.cleanup_callbacks.lock().push(Box::new(callback));
     }
 
+    /// Whether a shutdown signal arrived: optional work then returns instead of starting. A
+    /// thread that others join, perhaps from under an [`ExitGuard`], asks this and returns.
+    pub fn is_shutting_down(&self) -> bool {
+        SIGNAL_RECEIVED.load(Ordering::Relaxed)
+    }
+
     /// Blocks the calling thread for good once a shutdown signal arrived, so it starts no new
     /// critical section: back-to-back work would otherwise keep the shutdown thread waiting.
-    /// The shutdown thread exits the process when the current sections end.
+    /// The shutdown thread exits the process when the current sections end, so only a thread
+    /// that none of them waits on may park here.
     pub fn park_if_shutting_down(&self) {
-        while SIGNAL_RECEIVED.load(Ordering::Relaxed) {
+        while self.is_shutting_down() {
             thread::park();
         }
     }
