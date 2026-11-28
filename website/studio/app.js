@@ -2423,6 +2423,8 @@ resized.observe($("overview"));
 const engine = createChart($("chart").appendChild(Object.assign(document.createElement("div"), { style: `width: ${$("chart").clientWidth}px; height: ${$("chart").clientHeight}px` })));
 engine.theme = chartTheme();
 const RIGHT_AXIS = engine.axis;
+// (The panel's grip ends above the chart's time axis, as tall as the chart makes it.)
+$("panel-grip").style.setProperty("--time-axis", `${engine.timeHeight}px`);
 engine.time.minSpacing = MIN_BAR_SPACING;
 engine.crosshair.setFormat((time) => pointLabel(time));
 let chartSize = { width: $("chart").clientWidth, height: $("chart").clientHeight };

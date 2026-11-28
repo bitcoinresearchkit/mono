@@ -2820,12 +2820,13 @@
         bottom: calc(var(--stage-foot-height) + 8px);
       }
 
-      /* (Ends above the chart's time axis, 26px over the 8px under the chart: its reach covered the full-screen button
-         in that row's corner, by a third and more where the price scale is narrow.) */
+      /* (Ends above the chart's time axis, `--time-axis` (the chart's, set by script) over the 8px under the chart: its
+         reach covered the full-screen button in that row's corner, by a third and more where the price scale is
+         narrow.) */
       #panel-grip {
         --grip-line: calc(var(--grip-reach) - var(--grip-inner));
         right: calc(var(--panel-width) - var(--grip-inner));
-        bottom: calc(var(--stage-foot-height) + 34px);
+        bottom: calc(var(--stage-foot-height) + 8px + var(--time-axis));
       }
 
       @media (min-width: 761px) and (min-height: 501px) {
