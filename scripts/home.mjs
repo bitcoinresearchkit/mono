@@ -318,6 +318,7 @@ const CARDS = {
   compass: { url: "/compass/" },
   bedrock: { url: "/bedrock/" },
   bottoms: { url: "/bottoms/" },
+  never: { url: "/never/" },
   calendar: { url: "/calendar/" },
   miners: { url: "/miners/" },
   catalog: { url: "/catalog/?series=hashrate" },
@@ -488,6 +489,7 @@ const PICTURES = {
   compass: { url: "/compass/", cover: [130, 60, 1088, 680] },
   bedrock: { url: "/bedrock/", cover: [660, 110, 768, 480] },
   bottoms: { url: "/bottoms/", cover: [44, 186, 992, 620] },
+  never: { url: "/never/", cover: [360, 366, 816, 510] },
   calendar: { url: "/calendar/", cover: [105, 100, 384, 240], banner: [105, 100, 863, 400] },
   miners: { url: "/miners/", cover: [240, 40, 960, 600] },
 };
