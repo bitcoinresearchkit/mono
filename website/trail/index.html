@@ -1953,22 +1953,22 @@
         function syncReadout(profile) {
           if (!state.phone) return;
           const date = shownDate() ?? "";
-          // (While the date is dragged the terrain shows the nearest loaded row, not the dragged day: its price, its
-          // summary and a range read on it belong to another date.)
-          const elsewhere = date !== state.dates[state.selectedIndex];
-          const price = elsewhere ? NaN : displayedPrice(profile);
-          const key = [state.summaryKey, state.summaryStatus, state.metric, date, elsewhere, price, state.range, state.hoverPriceCoordinate].join(":");
+          // (While the date moves, the terrain shows the nearest loaded row, not the shown day: its price, a range or a
+          // touch read on it belong to another date, so the readout shows the shown day's figures.)
+          const reading = date === state.dates[state.selectedIndex] ? profile : null;
+          const price = reading ? displayedPrice(reading) : NaN;
+          const key = [state.summaryKey, state.summaryStatus, state.metric, date, Boolean(reading), price, state.range, state.hoverPriceCoordinate].join(":");
           if (key === state.readoutKey) return;
           state.readoutKey = key;
           let value, label, tone = "", amount = "", stale = false;
-          if (profile && state.range) {
+          if (reading && state.range) {
             const [low, high] = state.range;
-            const inside = rangeAmount(profile, low, high);
-            value = inside && !elsewhere ? formatPercent(inside.share * 100) : "—";
+            const inside = rangeAmount(reading, low, high);
+            value = inside ? formatPercent(inside.share * 100) : "—";
             label = `from ${formatAxisPrice(low)} to ${formatAxisPrice(high)}`;
-            if (inside && !elsewhere) amount = `${formatMetricAmount(inside.inside)} · `;
-          } else if (profile && state.hoverPriceCoordinate !== null) {
-            const { price: at, percent, side } = priceReading(profile, clamp(state.hoverPriceCoordinate, 0, 1));
+            if (inside) amount = `${formatMetricAmount(inside.inside)} · `;
+          } else if (reading && state.hoverPriceCoordinate !== null) {
+            const { price: at, percent, side } = priceReading(reading, clamp(state.hoverPriceCoordinate, 0, 1));
             value = percent === null ? "—" : `${Math.round(percent)}%`;
             label = `${side} ${at}`;
           } else {
