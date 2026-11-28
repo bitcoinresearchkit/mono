@@ -18,7 +18,6 @@ export function windowOn(left, right, width, least) {
  * @property {() => Range | null} overview null: nothing to navigate
  * @property {() => number} length
  * @property {() => unknown} data
- * @property {(range: Range, keep: "from" | "to" | "middle") => Range} within
  * @property {(range: Range) => void} glide
  * @property {HTMLElement} window
  * @property {number} least
@@ -93,7 +92,7 @@ export class Navigator {
     let start = range;
     if (mode === "pan" && (x < left || x > right)) {
       const half = (range.to - range.from) / 2, time = this.#chart.time;
-      start = hooks.within({ from: at(x) - half, to: at(x) + half }, "middle");
+      start = { from: at(x) - half, to: at(x) + half };
       const by = time.length ? time.held(start.from, start.to) : 0;
       if (by) start = { from: start.from + by, to: start.to + by };
       hooks.glide(start);
@@ -120,19 +119,21 @@ export class Navigator {
       if (!now || !hooks.overview()) return;
       Object.assign(drag, { x, perPixel: hooks.length() / rect.width, range: now, data: hooks.data(), width: rect.width });
     }
-    const delta = (x - drag.x) * drag.perPixel;
+    const delta = (x - drag.x) * drag.perPixel, time = this.#chart.time;
     let { from, to } = drag.range;
     if (drag.mode === "pan") (from += delta), (to += delta);
-    else if (drag.mode === "left") {
-      // (Its other end held: past the last point that point is, so the room after the data keeps its width, as a
-      // zoom's does; kept in bars, a view narrowed to days was mostly that room.)
-      const last = this.#chart.time.length - 1, held = to > last && last > from ? last : to, share = (held - from) / (to - from);
-      from = Math.min(from + delta, held - FEWEST * share);
-      to = from + (held - from) / share;
+    else {
+      // An edge moves and what it holds stays, at its share of the view: the right edge the view's start; the left its
+      // end, or past the last point that point, so the room after the data keeps its width as a zoom's does (kept in
+      // bars, a view narrowed to days was mostly that room). The span, moved by the edge over that share's distance from
+      // it, is bounded here about what's held: the timeline bounds a view about its middle, which moved the held end (at
+      // the widest, each further pixel panned the view into the room).
+      const span = to - from, right = drag.mode === "right", held = right ? from : time.about(to, from), share = (held - from) / span;
+      const next = time.within(Math.max(span + delta / ((right ? 1 : 0) - share), FEWEST));
+      from = held - share * next;
+      to = from + next;
     }
-    else to = Math.max(to + delta, from + FEWEST);
-    const view = hooks.within({ from, to }, drag.mode === "left" ? "to" : drag.mode === "right" ? "from" : "middle");
-    this.#chart.setRange(view.from, view.to);
+    this.#chart.setRange(from, to);
   }
 
   #drop() {

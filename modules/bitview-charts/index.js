@@ -551,9 +551,9 @@ export class Chart {
       if (!findAxis(x, y)) return null;
       const pane = foundPane, scale = foundSide === "left" ? pane?.left : pane?.scale;
       if (pane && scale) return { pane, side: foundSide, a: scale.lo, b: scale.hi, at: y - pane.top };
-      // (A share of the plot's width, so an axis widening meanwhile keeps it in the plot.)
-      const last = time.length - 1, held = last >= 0 && time.x(last) >= 0 && time.x(last) <= time.width ? time.x(last) / time.width : 1;
-      return { pane: null, side: "right", a: time.spacing, b: held < 1 ? last : time.to, held, at: x - this.left };
+      // (What a change of span holds, as a share of the plot's width, so an axis widening meanwhile keeps it in the plot.)
+      const b = time.about(time.to);
+      return { pane: null, side: "right", a: time.spacing, b, held: time.x(b) / time.width, at: x - this.left };
     };
     /**
      * @param {Axis} axis @param {number} x @param {number} y

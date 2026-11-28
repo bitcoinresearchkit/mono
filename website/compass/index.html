@@ -2106,10 +2106,6 @@
         overview: () => (days ? panSpan() : null),
         length: () => { const d = /** @type {Days} */ (days); return d.last - d.first + 1; },
         data: () => days,
-        within: ({ from, to }, keep) => {
-          const over = to - from - time.within(to - from);
-          return keep === "to" ? { from: from + over, to } : keep === "from" ? { from, to: to - over } : { from: from + over / 2, to: to - over / 2 };
-        },
         glide: ({ from, to }) => controller.viewTo(fit(from, to - from), GLIDE),
         window: pan,
         least: PAN_LEAST,

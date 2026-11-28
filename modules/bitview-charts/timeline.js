@@ -165,11 +165,20 @@ export class Timeline {
    * @param {number} x @param {number} factor
    */
   zoom(x, factor) {
-    const last = this.length - 1, past = last >= this.from && this.index(x) > last;
-    const at = past ? last : this.index(x), next = this.within((this.to - this.from) * factor);
-    this.from = at - ((past ? this.x(last) : x) / this.width) * next;
+    const at = this.about(this.index(x)), next = this.within((this.to - this.from) * factor);
+    this.from = at - (this.x(at) / this.width) * next;
     this.to = this.from + next;
     this.limit();
+  }
+
+  /**
+   * The point a change of span about `at` holds where it is: past the last point, in a view from `from` holding it,
+   * that point (the room after it is width, not time).
+   * @param {number} at @param {number} [from]
+   */
+  about(at, from = this.from) {
+    const last = this.length - 1;
+    return at > last && last > from ? last : at;
   }
 
   /**

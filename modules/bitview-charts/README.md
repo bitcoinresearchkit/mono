@@ -93,10 +93,11 @@ chart.show(365);                                 // the last 365 points in view
   finger's mostly vertical swipe on the strip scrolls the page (`touch-action: pan-y`, set on it): a finger's press is
   taken once it moves more sideways than up or down, or lifts, so a scroll begun there neither jumps nor stops the view.
   Hooks: `overview()` (the points across the strip as painted now; null, nothing to navigate), `length()` (across it
-  at rest: a drag's scale), `data()`, `within(range, keep)` (a view as long as the page lets one be), `glide(range)`,
-  `window` (the element `dragging` while held), `least` (the window's least width, which `windowOn(left, right,
-  width, least)` applies to what the page paints), `grip`, `pressed?()`, `dropped?()`, `signal?`. `dragging` says
-  whether it's held.
+  at rest: a drag's scale), `data()`, `glide(range)`, `window` (the element `dragging` while held), `least` (the
+  window's least width, which `windowOn(left, right, width, least)` applies to what the page paints), `grip`,
+  `pressed?()`, `dropped?()`, `signal?`. An edge's drag keeps what it holds where it is (the right edge the view's
+  start, the left its end or the last point), its span bounded by the timeline's `within`.
+  `dragging` says whether it's held.
 - Forgotten touches: iOS WebKit can hand a touch to a native gesture and send it neither pointerup nor pointercancel
   (WebKit bug 239014). A press on such a touch ends (with null) once it's proved gone, and a press the chart took
   meanwhile as a pinch's second finger is pressed again alone. Only the browser's proof counts: a

@@ -1703,14 +1703,13 @@ function edgeOf(logical, times) {
 }
 const mostBars = () => (engine.time.width ? engine.time.width / engine.time.minSpacing : Infinity);
 /**
- * No wider than the chart shows: wider, it would fold the view to a sliver; a wider one keeps its middle, or the end
- * `keep` names.
- * @param {{ from: number, to: number }} range @param {"middle" | "from" | "to"} [keep]
+ * No wider than the chart shows: wider, it would fold the view to a sliver; a wider one keeps its middle, or its end.
+ * @param {{ from: number, to: number }} range @param {"middle" | "to"} [keep]
  */
 function within({ from, to }, keep = "middle", most = mostBars()) {
   const over = to - from - most;
   if (over <= 0) return { from, to };
-  return keep === "to" ? { from: from + over, to } : keep === "from" ? { from, to: to - over } : { from: from + over / 2, to: to - over / 2 };
+  return keep === "to" ? { from: from + over, to } : { from: from + over / 2, to: to - over / 2 };
 }
 /** @param {{ from: number, to: number }} range */
 function ontoData(range) {
@@ -3588,7 +3587,6 @@ const navBar = new Navigator($("navigator"), engine, {
   overview: () => ((n) => (n < 2 ? null : overviewSpan(n)))(resolved?.times.length ?? 0),
   length: () => (resolved?.times.length ?? 0) - 1,
   data: () => resolved?.times,
-  within,
   glide: (range) => glide(range),
   window: $("brush"),
   least: BRUSH_MIN,
