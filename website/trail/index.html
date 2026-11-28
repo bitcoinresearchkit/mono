@@ -1602,6 +1602,9 @@
         const state = {
           phone: phoneLayout(),
           dimension: "3d",
+          // The reader's own 2D/3D pick (from the address, storage or the toggle), "" for none: a layout change never
+          // moves it, and with none the dimension follows the layout's default.
+          dimensionChoice: "",
           cohort: "all",
           cohortChoice: "all",
           split: null,
@@ -2516,14 +2519,14 @@
           const params = new URLSearchParams(location.search);
           const stored = readStoredSettings();
 
-          // The layout's default, unless the reader chose the other (stored) or the address names one.
-          state.dimension = resolveChoice(
+          state.dimensionChoice = resolveChoice(
             "dimension",
             dimensionInputs.map((input) => input.value),
-            defaultDimension(),
+            "",
             params,
             stored,
           );
+          state.dimension = state.dimensionChoice || defaultDimension();
           state.metric = resolveSetting(
             "data",
             metricSelect,
@@ -2582,8 +2585,8 @@
             weight: state.weight,
             cohort: state.cohortChoice,
           };
-          // (Only a dimension chosen against the layout's default is kept, so a shared link opens in the reader's.)
-          if (state.dimension !== defaultDimension()) settings.dimension = state.dimension;
+          // (Only a reader's pick is kept, so a link from one who never picked opens in the layout's default.)
+          if (state.dimensionChoice) settings.dimension = state.dimensionChoice;
           if (isIsoDate(state.preferredDate)) {
             settings.date = state.preferredDate;
           }
@@ -3121,7 +3124,8 @@
           state.phone = phoneLayout();
           fitStage();
           if (state.phone !== wasPhone) {
-            syncProjectionTransforms();
+            if (!state.dimensionChoice && state.dimension !== defaultDimension()) showDimension(defaultDimension());
+            else syncProjectionTransforms();
             updateSummary();
           }
           syncMenuWords();
@@ -8035,22 +8039,27 @@
           scheduleRender();
         });
 
-        function setDimension(dimension) {
-          if (dimension === state.dimension) return;
+        // Shows a dimension. Its caller sizes the canvas next (resize, which loads the window when the size changes),
+        // so the first frame draws the view once.
+        function showDimension(dimension) {
           clearHoverState();
           state.dimension = dimension;
           for (const input of dimensionInputs) input.checked = input.value === dimension;
           syncProjectionTransforms();
           invalidateTerrainChunks();
-          persistSettings();
-          // (A phone's box takes the new dimension's size: sized now, the first frame draws the view once, at that
-          // size, rather than at the old one and again when the observer sees the box change.)
-          resize();
-          scheduleWindowLoad(0);
         }
 
         for (const input of dimensionInputs) {
-          input.addEventListener("change", () => input.checked && setDimension(input.value));
+          input.addEventListener("change", () => {
+            if (!input.checked) return;
+            state.dimensionChoice = input.value;
+            showDimension(input.value);
+            persistSettings();
+            // (A phone's box takes the new dimension's size: sized now, the first frame draws at that size, rather
+            // than at the old one and again when the observer sees the box change.)
+            resize();
+            scheduleWindowLoad(0);
+          });
         }
 
         todayButton.addEventListener("click", () => void navigateToDate(latestAvailableDate(), 1));
