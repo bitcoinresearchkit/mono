@@ -8024,7 +8024,9 @@
           syncProjectionTransforms();
           invalidateTerrainChunks();
           persistSettings();
-          scheduleRender();
+          // (A phone's box takes the new dimension's size: sized now, the first frame draws the view once, at that
+          // size, rather than at the old one and again when the observer sees the box change.)
+          resize();
           scheduleWindowLoad(0);
         }
 
