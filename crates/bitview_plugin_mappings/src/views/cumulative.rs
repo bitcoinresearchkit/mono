@@ -46,7 +46,7 @@ where
     }
 
     fn for_each_input(&self, from: usize, to: usize, mut each: impl FnMut(&[S])) {
-        let len = self.len();
+        let len = self.visible_len();
         let to = to.min(len);
         if from >= to {
             return;
@@ -106,7 +106,7 @@ where
     }
 
     fn read_into_at(&self, from: usize, to: usize, buf: &mut Vec<Count>) {
-        buf.reserve(to.min(self.len()).saturating_sub(from));
+        buf.reserve(to.min(self.visible_len()).saturating_sub(from));
         self.for_each_input(from, to, |values| {
             buf.extend(values.iter().copied().map(Count::from));
         });
@@ -137,10 +137,11 @@ where
     }
 
     fn collect_one_at(&self, index: usize) -> Option<Count> {
-        if index >= self.len() {
+        let len = self.visible_len();
+        if index >= len {
             return None;
         }
-        let next = if index + 1 < self.len() {
+        let next = if index + 1 < len {
             self.first_indexes.collect_one_at(index + 1)?
         } else {
             S::from(self.terminal_len.get())
@@ -149,7 +150,7 @@ where
     }
 
     fn read_sorted_into_at(&self, indices: &[usize], out: &mut Vec<Count>) {
-        let len = self.len();
+        let len = self.visible_len();
         let terminal = S::from(self.terminal_len.get());
         let indices = &indices[..indices.partition_point(|&i| i < len)];
         if let (Some(&first), Some(&last)) = (indices.first(), indices.last())
