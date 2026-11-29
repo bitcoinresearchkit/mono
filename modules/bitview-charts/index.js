@@ -667,8 +667,8 @@ export class Chart {
       }
       if (held === event.pointerId) return void ((at.x = event.clientX), (at.y = event.clientY), point(event));
       if (!at.panning) {
-        // A finger pans only past a 6 px slop, else a hold would move the chart a little.
-        if (Math.hypot(event.clientX - at.startX, event.clientY - at.startY) <= 6) return;
+        // A finger pans once it has moved the 6 px slop that counts as moved, else a hold would move the chart a little.
+        if (Math.hypot(event.clientX - at.startX, event.clientY - at.startY) < 6) return;
         (at.panning = true), clearTimeout(this.holding), (this.holding = 0);
       }
       if (down.size === 1 && at.axis) {
