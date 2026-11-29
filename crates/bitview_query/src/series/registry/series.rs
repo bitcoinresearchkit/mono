@@ -9,6 +9,8 @@ pub(super) struct Series<'a> {
     pub(super) description: Option<Arc<str>>,
     /// Its metadata's, set at the registry's build.
     pub(super) accumulation: Accumulation,
+    /// Its metadata's unit, in place of its value type's.
+    pub(super) unit: Option<Arc<str>>,
     /// Whether its metadata says its values depend on the price, whatever their type.
     pub(super) priced: bool,
 }
@@ -20,6 +22,7 @@ impl Default for Series<'_> {
             entries: Vec::new(),
             description: None,
             accumulation: Accumulation::UNDECLARED,
+            unit: None,
             priced: false,
         }
     }

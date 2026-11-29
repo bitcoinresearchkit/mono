@@ -20,6 +20,10 @@ pub struct SeriesLeaf {
     /// How its values combine over time: summed over a window, read at a point, or differenced
     /// across one.
     pub accumulation: Accumulation,
+    /// What its values measure, when that isn't its value type's unit (e.g. dollars that are a
+    /// price per bitcoin, not an amount).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unit: Option<Arc<str>>,
 }
 
 impl SeriesLeaf {
@@ -30,8 +34,9 @@ impl SeriesLeaf {
             indexes,
             nullable: BTreeSet::new(),
             description: None,
-            // The series' own, set from its metadata when the registry is built.
+            // The series' own, set from its metadata when the registry is built, as is its unit.
             accumulation: Accumulation::UNDECLARED,
+            unit: None,
         }
     }
 

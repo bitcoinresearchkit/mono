@@ -249,7 +249,7 @@ ErrorType = Literal["invalid_request", "not_found", "unavailable", "timeout", "i
 ErrorCode = Literal["not_found", "invalid_address", "invalid_network", "unsupported_type", "no_series", "series_unsupported_index", "weight_exceeded", "too_many_utxos", "limit_exceeded", "unknown_after_txid", "unknown_address", "unknown_txid", "unknown_pool", "out_of_range", "unindexable_date", "no_data", "series_not_found", "mempool_not_available", "state_updating", "internal_error", "bad_request", "overloaded", "timeout", "method_not_allowed"]
 # An amount in US dollars.
 Dollars = float
-# Open, high, low and close prices in US dollars: [open, high, low, close].
+# Open, high, low and close prices in US dollars per bitcoin: [open, high, low, close].
 OHLCDollars = List[Dollars]
 # US dollars multiplied by days, per bitcoin: coin days valued at the spot price, per
 # bitcoin of supply.
@@ -1889,9 +1889,11 @@ class SeriesLeafWithSchema(_SeriesLeafWithSchemaRequired, total=False):
         nullable: Indexes whose values can be null: a missing value (e.g. a period without blocks) or an undefined one (e.g. NaN).
         description: Human-readable metric definition, when documented.
         accumulation: How its values combine over time: summed over a window, read at a point, or differenced across one.
+        unit: What its values measure, when that isn't its value type's unit (e.g. dollars that are a price per bitcoin, not an amount).
         type: What the values are on the wire.
     """
     description: Optional[str]
+    unit: Optional[str]
 
 class _SeriesInfoRequired(TypedDict):
     indexes: List[Index]
@@ -1905,7 +1907,7 @@ class SeriesInfo(_SeriesInfoRequired, total=False):
         description: Human-readable metric definition, when documented
         nullable: Indexes whose values can be null: a missing value (e.g. a period without blocks) or an undefined one (e.g. NaN)
         type: Value type (e.g. "Ratio", "Sats", "Cents")
-        unit: What the value type measures, when documented (e.g. "A duration in days.")
+        unit: What the values measure, when documented: the series' own unit, else its value type's (e.g. "A duration in days.")
         accumulation: How values combine over time: a `flow` sums over a window, a `level` is read at a point, and a `cumulative` series is already a running total, its flow the difference.
     """
     description: Optional[str]
@@ -6494,7 +6496,7 @@ class BitviewClient(BitviewClientBase):
     def get_series_info(self, series: SeriesName) -> SeriesInfo:
         """Get series info.
 
-        Returns the optional description, supported indexes, the indexes whose values can be null, the value type, the optional unit (what the value type measures), and the accumulation (how its values combine over time) of the specified series. The decoded series name is limited to 1024 UTF-8 bytes.
+        Returns the optional description, supported indexes, the indexes whose values can be null, the value type, the optional unit (what the values measure), and the accumulation (how its values combine over time) of the specified series. The decoded series name is limited to 1024 UTF-8 bytes.
 
         Endpoint: `GET /api/series/{series}`"""
         return self.get_json(f'/api/series/{_segment(series)}')
