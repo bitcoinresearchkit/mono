@@ -21,7 +21,7 @@ chart.show(365);                                 // the last 365 points in view
 ## Chart
 
 - `createChart(element, { theme, axis, leftAxis, timeHeight, maxSpacing, dateFormat, embedded })`: `theme` is `DARK`
-  (default) or `LIGHT`, or your own (`background`, `text`, `grid`, `font`, `crosshair` and `across`, its lines down
+  (default) or `LIGHT`, or your own (`background`, any CSS color, a page's `var(--…)` too: set on `element` as given, read back as it resolves there for the canvases, so the element is in the document; the canvases hold resolved colours, so a page whose colours are `light-dark()` sets the theme again when the colour scheme flips; `text`, `grid`, `font`, `crosshair` and `across`, its lines down
   and across, `badge`, `separator`; its `font`, every word on the chart in one face and one size: axes, tags, marks,
   the crosshair's, its legends', as `--bc-font` on `element`; `DARK` and `LIGHT`: `12px system-ui, sans-serif`);
   `axis`, whether there's an axis at the right (0, none) and its width till drawn:
@@ -63,7 +63,8 @@ chart.show(365);                                 // the last 365 points in view
   let go), a pinch or the wheel zooms about that point (the point
   there stays there; a pinch let go with both fingers at once zooms on, slowing as a flick does), a trackpad's sideways scroll pans (a diagonal swipe pans and zooms at once). The crosshair: where a mouse or pen is; a
   finger held still for 240 ms shows it, and moves it then; a finger pans once it's moved 6 pixels; none over a page's
-  own element over the chart (a legend); its value's badge over its axis' tags (each still read beside it), its date's
+  own element over the chart (a legend); its level across at the pointer, or on the line the pointer's on at its value
+  there (a `Custom`'s `reading`), its value's badge over its axis' tags (each still read beside it), its date's
   covering the time axis' labels it touches (none shows cut beside it); a dot on each line at its point, the line
   pointed at's larger, ringed in its color (`crosshair.pointed`: a page's line, null none; left undefined, the one a
   pointer's on, as its listeners are told). Lines first, dots over them: its lines, a page's own that go with it (a
@@ -146,7 +147,7 @@ clears); avoid reflecting programmatic calls. A programmatic
 
 - `Line({ values, color, width, colors, palette, breaks, tag, priceLine, stroke, format, outline, dots, marker })`:
   `colors` (a `Uint8Array` of indices into `palette`) colors each segment by its first point; `breaks` (a
-  `Uint8Array`, 1 at a point) stops the line after it; `tag`, its value on the axis: its last in view (the crosshair's own tag says the pointer's; written by
+  `Uint8Array`, 1 at a point) stops the line after it; `tag`, its value on the axis: its last in view (the crosshair's own tag says the pointer's, the line's own with the pointer on it; written by
   `format`, else as its side writes values, given its axis's step there; a side's tags laid top to bottom, each at its
   line or just under the one over it, the last cut off at the foot, one where lines read the same, none for a line out of the pane); `priceLine`, a dotted line across at it (drawn with it: the series added after it, their marks too, over it); `stroke: false`, no line (its tag and price
   line kept); `outline`, a color it's edged in (over a heatmap, a cloud, another line: it stands off them); `dots`, a
@@ -269,10 +270,11 @@ clears); avoid reflecting programmatic calls. A programmatic
   (a negative member counted as none), `scale` the factor taken (100 over the whole).
 - Lines, bars and candles: `setValues(...)`, `set(i, ...)` (a live point), `setStyle(...)`; bands: `set({ lower, upper,
   color, below })`; then `chart.invalidate()`.
-- `Custom({ draw, extent, first, distance, axisTags, timeTags, margins, viewed }, { fixed, over, behind, crosshair })`: a page's own
+- `Custom({ draw, extent, first, distance, reading, axisTags, timeTags, margins, viewed }, { fixed, over, behind, crosshair })`: a page's own
   (bubbles, a heatmap, drawings, marks), drawn by its hooks as part of its pane's picture (see custom.js); its own tags
   on a price axis or the time axis (a drawing's value, its date), a price axis' over its lines'; `viewed`, told before each draw of its pane (what it
-  draws found again from the view, once); `fixed`, held in place as the view moves (its pane drawn whole on a
+  draws found again from the view, once); `reading`, the value the crosshair's level says with the pointer on it (of
+  many lines, the one it's nearest); `fixed`, held in place as the view moves (its pane drawn whole on a
   view or content change, kept while unchanged); `over`, over everything, the crosshair too, on a layer of its own drawn whole each frame (labels and handles
   placed in the plot); `behind`, behind every series; `crosshair`, drawn with the crosshair, each frame it shows, over
   its lines and under its dots (a line down its day); `changed()` after a change.

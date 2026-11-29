@@ -29,15 +29,15 @@ function widen(series, a, b, positive, out, time) {
   series.fit ? series.fit(a, b, positive, out) : series.extent(a, b, positive, out, time);
 }
 const TAG = PILL;
-/** Nearer a tag than this, an axis label is dropped. */
-const COVER = TAG / 2 + 10;
 /**
  * More than two tags burying more than this share of the labels that would show yield: only the price's and the focused
  * series' stay. Two, the price and one line, always fit. (Swept over 632 presets at 382 and 1440: sides of 3 or 4 tags
  * bury a quarter or a third, one or two labels in six to eight; the many-line ones 0.43 and up, as SMA and EMA compare
- * at 1440. Set in the gap, so a pan's label more or less rarely tips a side.)
+ * at 1440. Set in the gap, so a pan's label more or less rarely tips a side.) Measured with labels within CROWDED of a
+ * tag counted buried, whatever the font: a label kept closer still reads as crowded, and nearer, at 16 px, no share
+ * told the same sides apart (swept 11-28 over the 8,258: at 0.4 none of the 41 gave way, lower ones took in others).
  */
-const BURIED = 0.4;
+const BURIED = 0.4, CROWDED = 19;
 /**
  * `fixed`: never moved; `dashed`: never stretched; `immovable`: nor panned; `over`: own layer, drawn whole each frame;
  * `scaled: false`: not on its side's scale; `viewed`: brought to the view before each draw; `crosshair`: never pictured.
@@ -59,6 +59,7 @@ const BURIED = 0.4;
  *   timeTags?(add: (x: number, text: string, color: string, ink?: string) => void): void,
  *   first(i: number): number,
  *   distance(i: number, y: number, scale: Scale, x: number, time: import("./timeline.js").Timeline): number,
+ *   reading?(i: number, y: number, scale: Scale, time: import("./timeline.js").Timeline): number,
  *   extent(a: number, b: number, positive: boolean, out: Float64Array, time?: import("./timeline.js").Timeline): void,
  *   viewed?(time: import("./timeline.js").Timeline): void,
  *   draw(g: CanvasRenderingContext2D, time: import("./timeline.js").Timeline, scale: Scale, x0: number, x1: number, dpr: number, theme: Theme): void,
@@ -70,6 +71,11 @@ const BURIED = 0.4;
 /** By original pane indices. @typedef {{ scale: Scale, side: number, indices: number[] }} ScaleGroup */
 
 export class Pane {
+  /** Nearer a tag than this, an axis label is dropped: where the two would touch, two pixels apart, by the digits of
+   * the font the axis writes in (a 12px label's stand 4.5px either side of its line). */
+  #cover = TAG / 2 + 6.5;
+  #coverFont = "";
+
   /**
    * @param {{ share?: number, scale?: ConstructorParameters<typeof Scale>[0], left?: ConstructorParameters<typeof Scale>[0], format?: (v: number) => string }} [options]
    */
@@ -770,26 +776,31 @@ export class Pane {
     g.font = theme.font;
     g.textBaseline = "middle";
     g.textAlign = side ? "right" : "left";
+    if (theme.font !== this.#coverFont) {
+      const digits = g.measureText("0123456789");
+      (this.#cover = TAG / 2 + Math.max(digits.actualBoundingBoxAscent, digits.actualBoundingBoxDescent) + 2), (this.#coverFont = theme.font);
+    }
+    const clear = this.#cover;
     let need = 0;
     const count = scale.ticks(this.axisTicks), at = side ? x + width - 8 : x + 8, slot = this.#slot(scale), texts = this.tickWriters[slot] ? this.#tickTexts(slot, count) : null;
     if (this.drawnTicks[slot].length < count) this.drawnTicks[slot] = new Float64Array(this.axisTicks.length);
     this.drawnTicks[slot].set(this.axisTicks.subarray(0, count));
     this.drawnTickCounts[slot] = count;
     const stepAt = (/** @type {number} */ v) => this.stepAt(v, scale);
-    // (Tags placed first: a label within COVER of one is dropped.)
+    // (Tags placed first: a label nearer one than `clear` is dropped.)
     const page = this.pageTags[side], labels = this.drawnLabels[side], place = this.tagPlace;
     (page.count = 0), (page.length = this.height);
     for (let k = 0; k < this.series.length; k++) if (!this.series[k].hidden && !this.series[k].faint) this.series[k].axisTags?.(side, page.add, scale, stepAt);
     for (let k = 0; k < page.count; k++) page.at[k] = Math.min(Math.max(page.at[k], TAG / 2), this.height - TAG / 2);
-    const fits = (/** @type {number} */ y) => y > 6 && y < this.height - 6 && !page.covers(y, COVER);
-    const tagged = (/** @type {number} */ y, /** @type {number} */ n) => {
-      for (let t = 0; t < n; t++) if (Math.abs(place[t] - y) < COVER) return true;
+    const fits = (/** @type {number} */ y, near = clear) => y > 6 && y < this.height - 6 && !page.covers(y, near);
+    const tagged = (/** @type {number} */ y, /** @type {number} */ n, near = clear) => {
+      for (let t = 0; t < n; t++) if (Math.abs(place[t] - y) < near) return true;
       return false;
     };
     let tags = this.#placeTags(scale, time, side, false), fit = 0, buried = 0;
     for (let k = 0; k < count; k++) {
       const y = scale.own(this.axisTicks[k]);
-      if (fits(y)) fit++, tagged(y, tags) && buried++;
+      if (fits(y, CROWDED)) fit++, tagged(y, tags, CROWDED) && buried++;
     }
     // (Too many to read beside their labels: the legend, name and value, holds the rest.)
     this.yields[side] = tags > 2 && buried > BURIED * fit;
@@ -817,11 +828,11 @@ export class Pane {
      * @param {CanvasRenderingContext2D} g @param {number} side @param {number} y @param {number} top @param {number} x @param {number} width @param {Theme} theme
      */
   cover(g, side, y, top, x, width, theme) {
-    const labels = this.drawnLabels[side];
+    const labels = this.drawnLabels[side], clear = this.#cover;
     g.fillStyle = theme.background;
     for (let k = 0; k < labels.count; k++) {
-      if (Math.abs(labels.at[k] - y) >= COVER) continue;
-      const from = Math.max(0, labels.at[k] - COVER / 2), to = Math.min(this.height, labels.at[k] + COVER / 2);
+      if (Math.abs(labels.at[k] - y) >= clear) continue;
+      const from = Math.max(0, labels.at[k] - clear / 2), to = Math.min(this.height, labels.at[k] + clear / 2);
       g.fillRect(x, top + from, width, to - from);
     }
   }

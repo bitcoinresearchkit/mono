@@ -1,0 +1,524 @@
+<!doctype html>
+<!-- (data-drawing until it's drawn: home.mjs waits on it before shooting the page.) -->
+<html lang="en" data-drawing>
+  <head>
+    <meta charset="utf-8" />
+    <script src="/assets/launch/launch.js" data-app="Never" data-color="#f7931a" data-wait></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#faf8f3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#131210" media="(prefers-color-scheme: dark)" />
+    <title>Never · Bitview</title>
+    <meta name="description" content="The shortest weekly average Bitcoin has never closed a day below, how far the price sits above it now, and every average that held the title before." />
+    <link rel="canonical" href="https://bitview.space/never/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://bitview.space/never/" />
+    <meta property="og:site_name" content="Bitview" />
+    <meta property="og:title" content="Never · Bitview" />
+    <meta property="og:description" content="The shortest weekly average Bitcoin has never closed a day below, how far the price sits above it now, and every average that held the title before." />
+    <meta property="og:image" content="https://bitview.space/assets/cards/never.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Never: the shortest weekly average Bitcoin has never closed a day below, the price's room above it now, and the daily price over every weekly average up to it, each ending at its first close under, the title holder's line stepping down through them" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg" />
+    <link rel="modulepreload" href="/modules/bitview-client/core.js" />
+    <link rel="modulepreload" href="/modules/bitview-charts/index.js" />
+    <link rel="preload" href="/assets/fonts/Fraunces.never.woff2" as="font" type="font/woff2" crossorigin />
+    <style>
+      /* craft rules */
+      /* Written into every page by home.mjs: headings balance their lines and text pretties its last, so no one-word last
+         lines (zero specificity, a page's own text-wrap wins); digits are equal width, so a number that changes never
+         shifts what sits beside it (a face without equal-width digits, like Instrument Serif, can't: its box is fixed). */
+      :where(h1, h2, h3, h4, h5, h6) {
+        text-wrap: balance;
+      }
+      :where(p, li, dd, blockquote, figcaption) {
+        text-wrap: pretty;
+      }
+      html body {
+        font-variant-numeric: tabular-nums;
+      }
+      /* /craft rules */
+      @font-face {
+        font-family: Inter;
+        src: url("/assets/fonts/InterVariable.core.woff2") format("woff2");
+        font-weight: 100 900;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: Fraunces;
+        src: url("/assets/fonts/Fraunces.never.woff2") format("woff2");
+        font-weight: 600;
+        font-display: swap;
+      }
+
+      /* (The chart reads its colours here.) */
+      :root {
+        color-scheme: light dark;
+        --sans: Inter, -apple-system, system-ui, sans-serif;
+        --serif: Fraunces, "Iowan Old Style", Georgia, serif;
+        --gutter: max(20px, env(safe-area-inset-left));
+        --column: 680px;
+        --paper: light-dark(#faf8f3, #131210);
+        --ink: light-dark(#1b1a17, #ece8df);
+        --text: light-dark(#3a3833, #c9c4ba);
+        --soft: light-dark(#6f6a62, #948f85);
+        --rule: light-dark(rgb(27 26 23 / 0.11), rgb(236 232 223 / 0.12));
+        --gray: light-dark(rgb(27 26 23 / 0.17), rgb(236 232 223 / 0.17));
+        --lit: light-dark(rgb(27 26 23 / 0.55), rgb(236 232 223 / 0.6));
+        --orange: light-dark(oklch(62% 0.19 44), oklch(70% 0.18 50));
+        /* (Small orange words: on the light paper the line's orange reads 3.7:1, this 5.2:1.) */
+        --orange-text: light-dark(oklch(53% 0.16 42), var(--orange));
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        background: var(--paper);
+        -webkit-text-size-adjust: 100%;
+      }
+
+      body {
+        margin: 0;
+        color: var(--text);
+        font: 15px/1.55 var(--sans);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--orange);
+        outline-offset: 2px;
+      }
+
+      .bar {
+        padding: env(safe-area-inset-top) var(--gutter) 0;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        color: var(--ink);
+        font-weight: 600;
+        font-size: 15px;
+        text-decoration: none;
+
+        img {
+          width: 20px;
+          height: 20px;
+        }
+      }
+
+      main {
+        max-width: calc(var(--column) + 2 * var(--gutter));
+        margin: 0 auto;
+        padding: 0 var(--gutter) calc(88px + env(safe-area-inset-bottom));
+      }
+
+      /* (Held at three lines and one, as the sentence and its note take on a phone and in a desk's column, so nothing
+         moves as the numbers land.) */
+      h1 {
+        min-height: 3lh;
+        margin: 10px 0 0;
+        color: var(--ink);
+        font: 600 clamp(31px, 8.3vw, 54px) / 1.08 var(--serif);
+        letter-spacing: -0.02em;
+
+        .star {
+          color: var(--orange);
+        }
+
+        b {
+          color: var(--orange);
+          font-weight: inherit;
+          white-space: nowrap;
+        }
+      }
+
+      .note {
+        min-height: 1lh;
+        margin: 12px 0 0;
+        color: var(--soft);
+        font-size: 14px;
+
+        i {
+          margin-right: 2px;
+          color: var(--orange-text);
+          font: 600 17px/0 var(--serif);
+        }
+      }
+
+      .today {
+        display: grid;
+        grid-template-columns: repeat(3, auto);
+        justify-content: start;
+        gap: 0 28px;
+        margin: 18px 0 0;
+
+        dt {
+          color: var(--soft);
+          font-size: 12px;
+          white-space: nowrap;
+        }
+
+        dd {
+          min-height: 1lh;
+          margin: 0;
+          color: var(--ink);
+          font: 600 19px/1.3 var(--sans);
+          white-space: nowrap;
+        }
+
+        .gap dd {
+          color: var(--orange-text);
+        }
+
+        small {
+          margin-left: 5px;
+          color: var(--soft);
+          font-size: 13px;
+          font-weight: 500;
+        }
+
+        @media (max-width: 420px) {
+          gap: 0 18px;
+        }
+      }
+
+      #finding,
+      .note,
+      .said {
+        transition: opacity 0.4s ease-out;
+      }
+
+      body:not(.ready) :is(#finding, .note, .said) {
+        opacity: 0;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #finding,
+        .note,
+        .said {
+          transition: none;
+        }
+      }
+
+      figure {
+        margin: 20px calc(-1 * var(--gutter)) 0;
+
+        @media (min-width: 900px) {
+          margin-inline: -110px;
+        }
+      }
+
+      #chart {
+        height: clamp(360px, 62svh, 600px);
+      }
+
+      /* (The key and a pointer's reading take the same two lines, so nothing under them moves.) */
+      figcaption {
+        display: flex;
+        flex-wrap: wrap;
+        align-content: flex-start;
+        gap: 2px 18px;
+        min-height: 2lh;
+        margin: 10px var(--gutter) 0;
+        color: var(--soft);
+        font-size: 13px;
+
+        @media (min-width: 900px) {
+          margin-inline: 110px;
+        }
+
+        span::before {
+          content: "";
+          display: inline-block;
+          width: 14px;
+          height: 2px;
+          margin-right: 7px;
+          vertical-align: middle;
+          background: var(--key, var(--soft));
+        }
+
+        b {
+          color: var(--ink);
+          font-weight: 600;
+        }
+      }
+
+      section {
+        margin-top: 64px;
+        padding-top: 22px;
+        border-top: 1px solid var(--rule);
+      }
+
+      h2 {
+        margin: 0 0 6px;
+        color: var(--ink);
+        font: 600 25px/1.15 var(--serif);
+        letter-spacing: -0.01em;
+      }
+
+      section > p {
+        max-width: 36em;
+        margin: 0 0 14px;
+        color: var(--soft);
+        font-size: 14px;
+      }
+
+      .aside {
+        margin-top: 22px;
+        padding-left: 14px;
+        border-left: 2px solid var(--rule);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+
+      th {
+        padding: 20px 0 6px;
+        color: var(--soft);
+        font-weight: 500;
+        font-size: 12px;
+        text-align: left;
+      }
+
+      td {
+        padding: 10px 0;
+        border-top: 1px solid var(--rule);
+        vertical-align: baseline;
+      }
+
+      /* (An average's name never breaks: "218-week" over two lines reads as two things.) */
+      td:first-child {
+        padding-right: 16px;
+        color: var(--ink);
+        white-space: nowrap;
+      }
+
+      td:last-child {
+        text-align: right;
+      }
+
+      /* (A holder's days never break from their count, and its span breaks only between its two days.) */
+      #holders td:nth-child(2) {
+        padding-right: 12px;
+      }
+
+      #holders td:last-child {
+        white-space: nowrap;
+      }
+
+      .nowrap {
+        white-space: nowrap;
+      }
+
+      tr.row {
+        cursor: pointer;
+
+        td {
+          height: 44px;
+          padding-block: 0;
+          vertical-align: middle;
+        }
+
+        &[aria-pressed="true"] td {
+          color: var(--orange-text);
+          font-weight: 600;
+        }
+
+        &:focus-visible {
+          outline-offset: -2px;
+        }
+
+        @media (hover: hover) {
+          &:hover td {
+            color: var(--orange-text);
+          }
+        }
+      }
+
+      td.never {
+        color: var(--orange-text);
+        font: 600 18px/1 var(--serif);
+      }
+
+      .rules {
+        margin: 0;
+        padding: 0 0 0 1.1em;
+        color: var(--soft);
+        font-size: 14px;
+
+        li {
+          margin: 6px 0;
+        }
+      }
+
+      /* No prices, no page: only what went wrong. */
+      body.failed :is(.today, figure, section) {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="bar">
+      <a class="brand" href="/"><img src="/assets/logo/logo.svg" alt="" />Bitview</a>
+    </header>
+    <main>
+      <h1 id="finding"></h1>
+      <p class="note" id="note"></p>
+      <dl class="today said" id="today">
+        <div><dt id="today-average">The average</dt><dd></dd></div>
+        <div><dt id="today-close">Last close</dt><dd></dd></div>
+        <div class="gap"><dt>Above it</dt><dd></dd></div>
+      </dl>
+
+      <figure>
+        <div id="chart" role="img" aria-label="Bitcoin's daily price over every weekly average up to the first it has never closed under, each in gray from its first value to the first close under it, and in orange the shortest one not yet closed under on each day, stepping down each time it was."></div>
+        <figcaption id="read" aria-live="polite"></figcaption>
+      </figure>
+
+      <section>
+        <h2>The title has changed hands</h2>
+        <p class="said" id="holders-note"></p>
+        <table id="holders"></table>
+        <p class="said aside" id="from-start"></p>
+      </section>
+
+      <section>
+        <h2>Last closed under</h2>
+        <p class="said" id="runs-note"></p>
+        <table id="runs"></table>
+      </section>
+
+      <section>
+        <h2>The rules</h2>
+        <ul class="rules">
+          <li>An N-week average is the simple average of the last 7N daily closes, the day itself included, as charts draw it.</li>
+          <li>A break is a daily close under that day's average. Wicks don't count.</li>
+          <li class="said" id="start"></li>
+          <li>Completed days only (UTC).</li>
+          <li class="said" id="lows"></li>
+        </ul>
+      </section>
+    </main>
+
+    <script type="module">
+      import { BitviewClientBase } from "/modules/bitview-client/core.js";
+      import { reduced } from "/modules/motion/reduced.js";
+      import { sweep, read } from "./never.js";
+      import { build, dated, usd } from "./chart.js";
+
+      const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
+      /** A custom property's colour as the browser resolves it (light-dark() answered for the scheme in use). */
+      const resolved = (/** @type {string} */ name) => {
+        const probe = document.body.appendChild(document.createElement("i"));
+        probe.style.color = `var(--${name})`;
+        const value = getComputedStyle(probe).color;
+        probe.remove();
+        return value;
+      };
+      const count = (/** @type {number} */ n) => n.toLocaleString("en-US");
+
+      /** @type {Awaited<ReturnType<typeof read>>} */
+      let days;
+      try {
+        days = await read(new BitviewClientBase({ baseUrl: location.origin, memCache: false, browserCache: false }));
+      } catch (error) {
+        document.body.classList.add("failed", "ready"), document.documentElement.removeAttribute("data-drawing");
+        $("finding").textContent = "The prices didn't load.";
+        $("note").textContent = `Bitview's server didn't answer (${error instanceof Error ? error.message : error}). Reload to try again.`;
+        /** @type {any} */ (window).bitviewLaunch?.ready();
+        throw error;
+      }
+      const swept = sweep(days.close), { date } = days, last = swept.days - 1, N = swept.shortest, born = swept.born(N);
+
+      // (The asterisks are the eye's: a reader hears the sentence whole, then the note.)
+      $("finding").innerHTML = `Bitcoin has never<span class="star" aria-hidden="true">*</span> closed a day below its <b>${N}-week</b> average.`;
+      $("note").innerHTML = `<i aria-hidden="true">*</i>Since ${dated(date[born])}, the day it got its first value.`;
+
+      const now = swept.average(N, last), above = days.close[last] - now, [average, close, gap] = $("today").querySelectorAll("dd");
+      $("today-average").textContent = `${N}-week average`;
+      $("today-close").textContent = `Close, ${dated(date[last]).slice(0, -5)}`;
+      (average.textContent = usd(now)), (close.textContent = usd(days.close[last]));
+      gap.innerHTML = `${((100 * above) / now).toFixed(1)}%<small>${usd(above)}</small>`;
+
+      const key = `<span style="--key: var(--orange)">Title holder, day by day</span><span>1- to ${N}-week, each to its first close under</span>`;
+      const reading = (/** @type {number} */ weeks, /** @type {number} */ day) => {
+        if (!weeks) return key;
+        if (day >= 0) {
+          const reign = /** @type {import("./never.js").Reign} */ (swept.reigns.find((reign) => reign.from <= day && day <= reign.to));
+          const held = reign.to === last ? `since ${dated(date[reign.from])}` : `${dated(date[reign.from])} – ${dated(date[reign.to])}`;
+          return `<span style="--key: var(--orange)"><b>${weeks}w</b> · held the title ${held} · ${usd(swept.average(weeks, day))} that day</span>`;
+        }
+        const first = swept.born(weeks), end = swept.firstBreak[weeks];
+        if (weeks === N) return `<span><b>${N}w</b> · never closed under since ${dated(date[first])} · ${count(last - first + 1)} days</span>`;
+        if (end === first) return `<span><b>${weeks}w</b> · closed under on its first day, ${dated(date[end])}</span>`;
+        return `<span><b>${weeks}w</b> · ${count(end - first)} days never closed under · ended ${dated(date[end])}</span>`;
+      };
+      const said = (/** @type {number} */ weeks, /** @type {number} */ day) => void ($("read").innerHTML = reading(weeks, day));
+      said(0, -1);
+
+      // (Built again when the scheme changes, as its canvases hold resolved colours: on the same view, the same row lit.)
+      const look = () => ({ ground: "var(--paper)", ink: resolved("ink"), soft: resolved("soft"), gray: resolved("gray"), lit: resolved("lit"), orange: resolved("orange"), rule: resolved("rule"), font: `500 12px ${getComputedStyle(document.documentElement).getPropertyValue("--sans")}` });
+      /** The row pressed. @type {import("./never.js").Run | null} */
+      let lit = null;
+      let view = build($("chart"), { days, swept, look: look(), read: said });
+      matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+        const range = view.range();
+        view.chart.destroy();
+        view = build($("chart"), { days, swept, look: look(), lit, range, read: said });
+      });
+
+      const long = swept.reigns.filter((reign) => reign.to - reign.from >= 365);
+      $("holders-note").textContent = `${count(swept.reigns.length)} averages have held the title, the shortest one Bitcoin had never closed under. ${long.length} kept it for more than a year. Each was the answer until it wasn't.`;
+      $("holders").innerHTML = long.map((reign) =>
+        `<tr><td>${reign.weeks}-week</td><td>${reign.to === last ? `<span class="nowrap">since ${dated(date[reign.from])}</span>` : `<span class="nowrap">${dated(date[reign.from])}</span> to <span class="nowrap">${dated(date[reign.to])}</span>`}</td><td>${count(reign.to - reign.from + 1)} days</td></tr>`).join("");
+      const { fromStart } = swept;
+      $("from-start").textContent = `Counted from Bitcoin's first price instead, ` + (!fromStart.shortest
+        ? `every average has been broken. Even the average of every close so far last broke on ${dated(date[fromStart.lastOfAll])}.`
+        : `the shortest never closed under is ${fromStart.shortest > swept.longest ? "the average of every close so far" : `the ${fromStart.shortest}-week average`}.`);
+
+      let closest = born;
+      for (let i = born; i <= last; i++) if (days.close[i] / swept.average(N, i) < days.close[closest] / swept.average(N, closest)) closest = i;
+      const shorter = swept.lastBreak[N - 1], weeks = (/** @type {number} */ n) => `<span class="nowrap">${n}-week</span>`;
+      $("runs-note").innerHTML = `Every average by the latest day Bitcoin closed under it. On the chart, a line ends at the first. ` +
+        `The ${weeks(N - 1)}, one week shorter, was last closed under on ${dated(date[shorter])}, ` +
+        `${closest === shorter ? "the day" : `and on ${dated(date[closest])}`} Bitcoin closed ${usd(days.close[closest] - swept.average(N, closest), true)} above the ${weeks(N)}: its closest call.`;
+      const month = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+      let heading = "";
+      $("runs").innerHTML = swept.runs.map((run, k) => {
+        const words = run.last < 0 ? "Never" : month.format(new Date(date[run.last]));
+        const head = words === heading ? "" : `<tr><th colspan="2">${words}</th></tr>`;
+        heading = words;
+        const name = run.to === swept.longest ? `${run.from}-week and up` : run.from === run.to ? `${run.from}-week` : `${run.from} to ${run.to}-week`;
+        return `${head}<tr class="row" data-run="${k}" tabindex="0" role="button" aria-pressed="false"><td>${name}</td><td class="${run.last < 0 ? "never" : ""}">${run.last < 0 ? "never*" : dated(date[run.last])}</td></tr>`;
+      }).join("");
+      const pick = (/** @type {Event} */ event) => {
+        const row = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (event.target).closest("tr.row"));
+        if (!row || (event instanceof KeyboardEvent && event.key !== "Enter" && event.key !== " ")) return;
+        event.preventDefault();
+        const on = row.getAttribute("aria-pressed") !== "true";
+        for (const each of $("runs").querySelectorAll("tr.row")) each.setAttribute("aria-pressed", String(on && each === row));
+        lit = on ? swept.runs[Number(row.dataset.run)] : null;
+        view.focus(lit);
+        if (on) $("chart").scrollIntoView({ behavior: reduced() ? "instant" : "smooth", block: "center" });
+      };
+      $("runs").addEventListener("click", pick), $("runs").addEventListener("keydown", pick);
+
+      $("start").textContent = `An average exists from its first full window. Price starts on ${dated(date[0])}.`;
+      const lows = sweep(days.close, days.low).shortest;
+      $("lows").textContent = lows === N ? `Held on daily lows instead of closes, the answer is the same.` : `Held on daily lows instead of closes, the answer is ${lows} weeks.`;
+      document.body.classList.add("ready");
+      requestAnimationFrame(() => document.documentElement.removeAttribute("data-drawing"));
+      /** @type {any} */ (window).bitviewLaunch?.ready();
+    </script>
+  </body>
+</html>
