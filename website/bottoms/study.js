@@ -9,6 +9,8 @@ const DAY = 864e5, DAY0 = Date.UTC(2009, 0, 1);
 export const dayOf = (/** @type {string} */ iso) => Math.round((Date.parse(iso) - DAY0) / DAY);
 
 export const PRICE = "price_close", EPOCH = "halving_epoch";
+/** The line the running cycle's fall must close under to count (score.js `bottoms`): one of the ranked lines. */
+export const GATE = "bedrock_awake_floor_p95";
 /** The judged period starts in 2017: only bottoms from then on are ranked on. */
 export const FROM = dayOf("2017-01-01");
 /** The first day the page's chart shows: a year before the judged period, so the first fall is seen whole. */
@@ -93,8 +95,11 @@ export function linesOf(/** @type {Set<string>} */ served) {
 // ── The bottoms ──
 
 /** @typedef {import("./score.js").Bottom} Bottom */
-/** The bottoms the lines are ranked on: those of the judged period. @returns {Bottom[]} */
-export const lowsOf = (/** @type {Float64Array} */ close, /** @type {Float64Array} */ epoch) => bottoms(close, epoch).filter((l) => l.low >= FROM);
+/** The bottoms the lines are ranked on, those of the judged period; and the running cycle's fall not counted yet. */
+export function lowsOf(/** @type {Float64Array} */ close, /** @type {Float64Array} */ epoch, /** @type {Float64Array} */ gate) {
+  const { lows, waiting } = bottoms(close, epoch, gate);
+  return { lows: lows.filter((l) => l.low >= FROM), waiting };
+}
 /** @typedef {{ day: number, lows: Bottom[], ranked: Ranked[], ceilings: Made[] }} Board a ranking as the page shows it: the last day it was made from, its bottoms, its lines in order, and the lines left out as ceilings */
 /**
  * The days each line is read on for the ranking, a span per bottom: its fall from its high through the evening before

@@ -1414,7 +1414,7 @@
       <section class="part" id="bottom">
         <div class="shell">
           <h2>Each four-year cycle has one bottom: the low of its deepest fall.</h2>
-          <p class="body">A cycle runs between two halvings, the cuts to new-coin issuance that come about every four years. A fall runs from an all-time high to the lowest close before the next one, and counts when the price has at least halved.</p>
+          <p class="body">A cycle runs between two halvings, the cuts to new-coin issuance that come about every four years. A fall runs from an all-time high to the lowest close before the next one. A finished cycle's deepest fall counts, however deep. The running cycle's counts, so far, only through a gate that is Bedrock's: once the price has closed, during that fall, under the Bedrock awake 95% floor as it stood the evening before.</p>
           <div class="table results"><ol class="rank" id="falls"></ol></div>
           <p class="note" id="sofar"></p>
         </div>
@@ -1511,9 +1511,10 @@
       /** @typedef {import("./study.js").Ranked} Ranked */
       /** @typedef {import("./study.js").Bottom} Bottom */
       /** @typedef {import("./score.js").At} At */
-      /** The price by day, its bottoms, the ranking shown (the stored one, then today's) with the bottoms it was made
-       * on, the first three lines' values (once read whole) and the price's candles (read last). */
-      let close = new Float64Array(0), lows = /** @type {Bottom[]} */ ([]), ranked = /** @type {Ranked[]} */ ([]), judged = /** @type {Bottom[]} */ ([]);
+      /** The price by day, its bottoms (and the running cycle's fall not counted yet), the ranking shown (the stored
+       * one, then today's) with the bottoms it was made on, the first three lines' values (once read whole) and the
+       * price's candles (read last). */
+      let close = new Float64Array(0), lows = /** @type {Bottom[]} */ ([]), waiting = /** @type {Bottom | null} */ (null), ranked = /** @type {Ranked[]} */ ([]), judged = /** @type {Bottom[]} */ ([]);
       /** The ranking shown: the stored one until today's is in; and the stored one, which every ranking of today's is told apart from. @type {import("./study.js").Board & { live: boolean } | null} */
       let board = null, stored = /** @type {import("./study.js").Board | null} */ (null);
       /** @type {Map<string, Float64Array>} */ const lines = new Map();
@@ -1815,19 +1816,20 @@
         return { x, y, put };
       }
 
-      /** The bottoms, a round a row: its fall drawn from its high to its low (through today for the one still forming), every fall on one scale, so a deeper one is drawn deeper. */
+      /** The bottoms, a round a row: its fall drawn from its high to its low (through today for the one still forming), every fall on one scale, so a deeper one is drawn deeper. The running cycle's fall, while not counted, is the last row, with no number. */
       function falls() {
-        const last = close.length - 1, deepest = Math.max(...lows.map((l) => Math.log(close[l.peak] / close[l.low])));
+        const last = close.length - 1, shown = waiting ? [...lows, waiting] : lows, deepest = Math.max(...shown.map((l) => Math.log(close[l.peak] / close[l.low])));
         const end = (/** @type {string} */ cls, /** @type {string} */ what, /** @type {number} */ day) => { const cell = el("span", cls); cell.append(el("small", "fine", what), el("b", "num", usd(close[day])), dated(day)); return cell; };
-        $("falls").replaceChildren(...lows.map((l, k) => {
-          const li = el("li");
-          li.append(el("i", "n", String(k + 1)), el("span", "who", bottomName(l)));
+        $("falls").replaceChildren(...shown.map((l, k) => {
+          const li = el("li"), counted = l !== waiting;
+          li.append(el("i", "n", counted ? String(k + 1) : "–"), el("span", "who", counted ? bottomName(l) : `${month(l.low)}, not yet counted`));
           sketch(li.appendChild(el("div", "sketch")), l.peak, l.open ? last : l.low, [{ values: close }], 0.12, 100, deepest).put("dot", l.low, close[l.low]);
           li.append(end("at first", "High", l.peak), end("at", "Low", l.low), el("b", "score num", `−${Math.round((1 - close[l.low] / close[l.peak]) * 100)}%`));
           return li;
         }));
         const open = lows.find((l) => l.open), above = open ? (close[last] / close[open.low] - 1) * 100 : 0;
-        $("sofar").textContent = open ? `${capital(month(open.low))} is this cycle's bottom so far. ${open.low === last ? "It is today's price." : `Today's price, ${usd(close[last])}, is ${above < 10 ? above.toFixed(1) : Math.round(above)}% above it.`} If the price closes lower, the bottom moves, and the ranking with it.` : "This cycle has had no fall of half or more, so it has no bottom yet.";
+        $("sofar").textContent = open ? `${capital(month(open.low))} is this cycle's bottom so far. ${open.low === last ? "It is today's price." : `Today's price, ${usd(close[last])}, is ${above < 10 ? above.toFixed(1) : Math.round(above)}% above it.`} If the price closes lower, the bottom moves, and the ranking with it.`
+          : waiting ? `The fall to ${month(waiting.low)} isn't counted yet: the price hasn't closed under the Bedrock awake 95% floor during it. This cycle's deepest fall counts once it has, or when the cycle ends.` : "This cycle has had no fall of its own yet, so it has no bottom.";
       }
 
       /** What a miss is, drawn on the first line: large at the bottom it missed by the most, then small at every bottom. */
@@ -1987,7 +1989,7 @@
       const broke = (/** @type {ErrorEvent} */ event) => fail(event.message || "its worker couldn't start");
       const took = (/** @type {MessageEvent} */ { data }) => {
         if (data.type === "price") {
-          (close = data.close), (lows = data.lows);
+          (close = data.close), (lows = data.lows), (waiting = data.waiting);
           lows.forEach((l, k) => {
             const to = $("spans").appendChild(el("button", "", String(dateOf(l.low).getUTCFullYear())));
             (/** @type {HTMLButtonElement} */ (to).type = "button"), (to.dataset.view = String(k)), to.setAttribute("aria-pressed", "false"), to.setAttribute("aria-label", `The fall to the ${month(l.low)} bottom`);
