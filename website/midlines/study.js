@@ -182,16 +182,23 @@ export function board(/** @type {Float64Array} */ close, /** @type {Made[]} */ m
 
 /** A share as every place shows it: to one decimal. */
 export const percent = (/** @type {number} */ v) => `${v.toFixed(1)}%`;
-/** The ranking's score as the tables show it: the mean log gap, as a percent (e^x − 1). */
-const SCORE = { name: "Score", short: "Score", said: (/** @type {Row} */ r) => percent(100 * Math.expm1(r.score)) };
-/** The numbers beside every line, in every table: what each is called, and in short where room is scarce, and how it is written. */
+/**
+ * The numbers beside every line, in every table: what each is called, and in short where room is scarce, how it is
+ * written, and the order it puts the lines in, its natural one first (`by`, smallest first; `sort`, which way the values
+ * run then; `order`, that order and its reverse in words): the score's and the gap's smallest first, the share above
+ * nearest half first, crossings and beta most first.
+ * @type {{ name: string, short: string, said: (r: Row) => string, by: (r: Row) => number, sort: "ascending" | "descending" | "other", order: [string, string] }[]}
+ */
 export const COLUMNS = [
-  SCORE,
-  { name: "Typical gap", short: "Gap", said: (/** @type {Row} */ r) => percent(r.gap) },
-  { name: "Above", short: "Above", said: (/** @type {Row} */ r) => percent(r.above) },
-  { name: "Crossings a year", short: "Crosses", said: (/** @type {Row} */ r) => r.crossings.toFixed(1) },
-  { name: `${FOLLOW}-day beta`, short: "Beta", said: (/** @type {Row} */ r) => r.beta.toFixed(2).replace("-", "−") },
+  // (The score as the mean log gap, as a percent: e^x − 1.)
+  { name: "Score", short: "Score", said: (r) => percent(100 * Math.expm1(r.score)), by: (r) => r.score, sort: "ascending", order: ["By score, closest first", "By score, furthest first"] },
+  { name: "Typical gap", short: "Gap", said: (r) => percent(r.gap), by: (r) => r.gap, sort: "ascending", order: ["By typical gap, smallest first", "By typical gap, largest first"] },
+  { name: "Above", short: "Above", said: (r) => percent(r.above), by: (r) => Math.abs(r.above - 50), sort: "other", order: ["By days above, nearest 50% first", "By days above, furthest from 50% first"] },
+  { name: "Crossings a year", short: "Crosses", said: (r) => r.crossings.toFixed(1), by: (r) => -r.crossings, sort: "descending", order: ["By crossings a year, most first", "By crossings a year, fewest first"] },
+  { name: `${FOLLOW}-day beta`, short: "Beta", said: (r) => r.beta.toFixed(2).replace("-", "−"), by: (r) => -r.beta, sort: "descending", order: ["By beta, highest first", "By beta, lowest first"] },
 ];
+/** The score, as the tables write it. */
+const [SCORE] = COLUMNS;
 /** @typedef {{ row: Row, rank: number }} Placed a line in the order */
 /** Whether a row on the board is a candidate's: the board keeps the periods, years and half-life for theirs alone. @param {Row} row @returns {row is Candidate} */
 const ranks = (row) => row.periods !== undefined;
@@ -209,7 +216,7 @@ export const described = (/** @type {string} */ html) => {
   return [`since ${yearOf(FROM)}`, `${LONG} days`].filter((part) => !said.includes(part)).map((part) => `the page's description doesn't say "${part}"`).join("; ");
 };
 /** A list as words: `a, b and c`. */
-const listed = (/** @type {string[]} */ said) => said.slice(0, -1).join(", ") + (said.length > 1 ? " and " : "") + said.at(-1);
+export const listed = (/** @type {string[]} */ said) => said.slice(0, -1).join(", ") + (said.length > 1 ? " and " : "") + said.at(-1);
 /** A line's full name inside a sentence. */
 const inSentence = (/** @type {Made} */ m) => { const full = fullName(m); return /^.[a-z]/.test(full) ? full[0].toLowerCase() + full.slice(1) : full; };
 /**

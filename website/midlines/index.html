@@ -251,22 +251,23 @@
       .answer .name {
         color: var(--line-ink);
       }
-      /* What the claim is, and isn't: in view with the answer, quiet. */
-      .scope {
+      /* Under the answer, quiet, one line: how rare today's gap is, or where a chosen line stands and the way back. */
+      .also {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
         margin-top: 6px;
-        font-size: 12.5px;
-        line-height: 1.45;
+        min-height: 1.45em;
+        font-size: 13.5px;
         color: var(--soft);
-        max-width: 46em;
       }
       .picked {
         display: inline-flex;
         align-items: center;
         min-height: 44px;
-        margin: -6px 0 -10px -8px;
+        margin: -12px 0 -12px 4px;
         padding: 0 8px;
-        color: var(--soft);
-        font-size: 13px;
+        color: var(--text);
         font-weight: 500;
       }
       .failed-say {
@@ -323,27 +324,8 @@
         vertical-align: 0.3em;
         background: var(--line);
       }
-      .reading .mark,
-      .values .mark {
+      .reading .mark {
         margin: 0 -0.2em;
-      }
-      .further {
-        margin-top: 6px;
-        min-height: 1.45em;
-        font-size: 14px;
-        color: var(--text);
-      }
-      .values {
-        display: flex;
-        gap: 18px;
-        margin-top: 4px;
-        font-size: 13px;
-        color: var(--soft);
-      }
-      .values b {
-        margin-left: 6px;
-        font: 500 13px/1 var(--face);
-        color: var(--ink);
       }
       
 
@@ -422,6 +404,10 @@
         color: var(--soft);
         max-width: 44em;
       }
+      .lede strong {
+        color: var(--line-ink);
+        font-weight: 600;
+      }
       .measures {
         display: none;
         margin: 10px 0 0 -3px;
@@ -432,65 +418,103 @@
       .measures button span {
         padding: 4px 9px;
       }
+      /* The ranking, a table: each row one button, its name's, stretched over the row; a value's name orders the rows by
+         it, the order said in words above them. */
       .table {
-        margin-top: 12px;
-      }
-      .cols,
-      .row {
-        display: grid;
-        grid-template-columns: 1.6rem minmax(0, 1fr) 4.5rem repeat(5, 3.3rem);
-        align-items: center;
-        column-gap: 10px;
-      }
-      .cols {
-        padding: 6px 0;
-        border-bottom: 1px solid var(--rule);
-        font-size: 12px;
-        color: var(--soft);
-      }
-      .cols span:nth-child(n + 4),
-      .row .num {
-        text-align: right;
-      }
-      .cols span:nth-child(3) {
-        display: flex;
-        justify-content: space-between;
-      }
-      .row {
         width: 100%;
-        min-height: 44px;
-        padding: 6px 0;
-        border-bottom: 1px solid var(--rule);
-        text-align: left;
+        margin-top: 12px;
+        border-collapse: collapse;
+        table-layout: fixed;
         font-size: 13.5px;
         line-height: 1.3;
       }
+      .table caption {
+        padding-bottom: 2px;
+        text-align: left;
+        font-size: 12px;
+        color: var(--soft);
+      }
+      .table th,
+      .table td {
+        height: 44px;
+        padding: 0 0 0 10px;
+        border-bottom: 1px solid var(--rule);
+        text-align: right;
+        font-weight: 400;
+      }
+      .table .n {
+        width: 1.6rem;
+        padding-left: 0;
+        text-align: left;
+        font-size: 13px;
+        color: var(--soft);
+      }
+      .table .who {
+        text-align: left;
+      }
+      .table .share {
+        width: calc(4.5rem + 10px);
+      }
+      .table .num {
+        width: calc(3.3rem + 10px);
+      }
+      .table thead th {
+        font-size: 12px;
+        color: var(--soft);
+      }
+      .table thead .share span {
+        display: flex;
+        justify-content: space-between;
+      }
+      .table thead button {
+        width: 100%;
+        min-height: 44px;
+        text-align: right;
+      }
+      .table th[aria-sort] button {
+        color: var(--ink);
+        font-weight: 600;
+      }
+      .table tbody tr {
+        position: relative;
+      }
+      .table .pick {
+        text-align: left;
+        color: var(--ink);
+      }
+      .table .pick::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+      }
+      .table .pick:focus-visible {
+        outline: none;
+      }
+      .table tr:has(.pick:focus-visible) {
+        outline: 2px solid currentColor;
+        outline-offset: -2px;
+      }
       @media (hover: hover) {
-        .row:hover .who {
+        .table tbody tr:hover .pick {
           text-decoration: underline;
           text-decoration-color: var(--soft);
           text-underline-offset: 3px;
         }
       }
-      .row .n {
-        font-size: 13px;
-        color: var(--soft);
-      }
-      .row .who {
-        color: var(--ink);
-      }
-      .row.is-known .who {
+      .table .is-known .pick {
         font-weight: 600;
       }
-      .row.is-named .who {
+      .table .is-named .pick,
+      .table .pick[aria-pressed="true"] {
         color: var(--line-ink);
         font-weight: 600;
       }
-      .row[aria-pressed="true"] .who {
-        color: var(--line-ink);
-        font-weight: 600;
-      }
-      .row .num:first-of-type {
+      /* The value the rows are ordered by, in ink. */
+      .table[data-col="0"] tbody [data-k="0"],
+      .table[data-col="1"] tbody [data-k="1"],
+      .table[data-col="2"] tbody [data-k="2"],
+      .table[data-col="3"] tbody [data-k="3"],
+      .table[data-col="4"] tbody [data-k="4"] {
         color: var(--ink);
         font-weight: 600;
       }
@@ -526,24 +550,9 @@
         border-radius: 50%;
         background: var(--ink);
       }
-      .row.is-named .balance b,
-      .row[aria-pressed="true"] .balance b {
+      .table .is-named .balance b,
+      .table tr:has(.pick[aria-pressed="true"]) .balance b {
         background: var(--line);
-      }
-      .ghost .row {
-        visibility: hidden;
-      }
-      .folded li:nth-child(n + 11) {
-        display: none;
-      }
-      .all {
-        min-height: 44px;
-        margin-top: 4px;
-        color: var(--ink);
-        font-size: 14px;
-        font-weight: 600;
-        text-decoration: underline;
-        text-underline-offset: 3px;
       }
       .legend {
         display: grid;
@@ -561,26 +570,30 @@
         color: var(--text);
         font-weight: 600;
       }
+      /* (A phone shows one value a row, the one its switch picks, which is also the one the rows are ordered by.) */
       @media (max-width: 760px) {
         .measures {
           display: flex;
         }
-        .cols {
-          display: none;
-        }
-        .row {
-          grid-template-columns: 1.4rem minmax(0, 1fr) 4.6rem 3.4rem;
+        .table {
           font-size: 15px;
         }
-        .row .num {
+        .table .n {
+          width: 1.4rem;
+        }
+        .table .share {
+          width: calc(4.6rem + 10px);
+        }
+        .table .num {
           display: none;
+          width: calc(3.4rem + 10px);
         }
         .table[data-col="0"] .num[data-k="0"],
         .table[data-col="1"] .num[data-k="1"],
         .table[data-col="2"] .num[data-k="2"],
         .table[data-col="3"] .num[data-k="3"],
         .table[data-col="4"] .num[data-k="4"] {
-          display: block;
+          display: table-cell;
         }
       }
 
@@ -695,11 +708,7 @@
         </header>
         <div class="answer" id="answer" aria-live="polite">
           <h1 class="reading"><span class="lead"><span id="when"></span>Bitcoin <span id="verb">is</span></span> <span class="big"><b class="num" id="gap">&nbsp;</b> <span class="side" id="side"></span></span> <span class="ref"><i class="key" aria-hidden="true"></i><span class="name" id="name">&nbsp;</span></span></h1>
-          <p class="further" id="further">&nbsp;</p>
-          <p class="values"><span>Price<b id="priceval"></b></span><span>Line<b id="lineval"></b></span></p>
-          
-          <p class="scope" id="scope">&nbsp;</p>
-          <button type="button" class="picked" id="picked" hidden>Back to #1 ×</button>
+          <div class="also"><p class="further" id="further">&nbsp;</p><button type="button" class="picked" id="picked" hidden>Back to #1 ×</button></div>
         </div>
         <figure class="chart" id="chart" tabindex="0" aria-label="Above, Bitcoin's price and the line in dollars, every other candidate in grey behind them; under it, the price's gap to the line, above it or below"></figure>
         <p class="key" id="key"></p>
@@ -707,16 +716,16 @@
       </section>
 
       <div class="side shell">
-        <p class="known" id="known" role="group" aria-label="Lines often quoted: where each stands"></p>
         <section class="part" id="ranking">
           <h2>The candidates</h2>
-          <p class="lede">Every line by its score, the price's average gap to it since <span data-n="from"></span>. Sitting to one side already costs a line: its score is lowest where the price is above it half the time. Press one to draw it.</p>
-          <div class="measures" id="rank-measures" role="group" aria-label="The number shown beside each line"></div>
-          <div class="table" data-col="0">
-            <div class="cols" aria-hidden="true" id="rank-cols"></div>
-            <ol class="rank ghost folded" id="rank"></ol>
-          </div>
-          <button type="button" class="all" id="all" hidden>Show all lines</button>
+          <p class="lede" id="why" hidden></p>
+          <p class="known" id="known" role="group" aria-label="Lines often quoted: where each stands"></p>
+          <div class="measures" id="measures" role="group" aria-label="The value each line shows, and the order of the lines"></div>
+          <table class="table" id="table" data-col="0">
+            <caption id="sorted"></caption>
+            <thead><tr id="heads"></tr></thead>
+            <tbody id="rank"></tbody>
+          </table>
           <dl class="legend" id="legend"></dl>
           <p class="note" id="left"></p>
           <p class="note" id="unranked"></p>
@@ -782,7 +791,7 @@
       const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
       /** @type {Event[]} */ const early = [];
       worker.onmessage = worker.onerror = (event) => void early.push(event);
-      const [{ Line, Custom, LINE_WIDTH }, { fullName, percent, ranking, words, NUMBERS, dated, ratioOn, further, SAME_DAY, COLUMNS, KNOWN, HOLD, FOLLOW, SHOWN, FROM, rival }, { heroChart, priceSeries, usd, short }, { chooser }, { missedNote }] = await Promise.all([import("/modules/bitview-charts/index.js"), import("./study.js"), import("../assets/lines/chart.js"), import("../assets/lines/choice.js"), import("../assets/lines/missed.js")]);
+      const [{ Line, Custom, LINE_WIDTH }, { fullName, ranking, words, NUMBERS, dated, ratioOn, further, SAME_DAY, COLUMNS, KNOWN, HOLD, FOLLOW, SHOWN, FROM, listed }, { heroChart, priceSeries, short }, { chooser }, { missedNote }] = await Promise.all([import("/modules/bitview-charts/index.js"), import("./study.js"), import("../assets/lines/chart.js"), import("../assets/lines/choice.js"), import("../assets/lines/missed.js")]);
 
       // (The method's numbers in the page's own words, from the study, none typed twice.)
       for (const e of document.querySelectorAll("[data-n]")) e.textContent = NUMBERS[/** @type {keyof typeof NUMBERS} */ (/** @type {HTMLElement} */ (e).dataset.n)];
@@ -942,8 +951,7 @@
       const put = (/** @type {string} */ id, /** @type {(string | Node)[]} */ ...what) => $(id).replaceChildren(...what);
       /**
        * The answer for the day read: how far the price was above or below the line, and how that sits among all the days
-       * judged (today, the named line's, from its stored spread), else that day's two values; a chosen line, where it
-       * stands and why.
+       * judged (today, the named line's, from its stored spread); a chosen line, where it stands.
        */
       function now() {
         const id = about(), line = lines.get(id), last = close.length - 1, day = reading ?? last, row = ranked.find((r) => r.row.id === id)?.row;
@@ -960,18 +968,15 @@
         if (document.activeElement === retry) $("chart").focus({ preventScroll: true });
         if (!line || !ratio || !(line[day] > 0)) return void (put("gap", "\u00a0"), put("side", ""), put("further", "\u00a0"));
         const r = ratio[day], side = r >= 1 ? "above" : "below", today = day === last;
-        put("gap", ...digits(sized(r))), put("side", side), put("verb", today ? "is" : "was"), put("priceval", ...digits(usd(close[day]))), put("lineval", ...digits(usd(line[day])));
+        put("gap", ...digits(sized(r))), put("side", side), put("verb", today ? "is" : "was");
         put("when", today ? "" : `On ${dated(day)}, `);
         const own = id === first(), spread = own ? row?.spread : undefined;
         put("further", !row ? "\u00a0" : !own ? standing(row) : spread && today ? `Further ${side} than on ${further(spread, r)}% of days since ${NUMBERS.from}.` : "\u00a0");
       }
       /** A number's marks set apart, so a face's own spacing of them can be drawn in (a monospaced face's full-width point). */
       const digits = (/** @type {string} */ text) => text.split(/([.,])/).map((part, i) => (i % 2 ? el("span", "mark", part) : part));
-      /** Where a chosen line stands: its place, and the share of days the price closed above it. */
-      const standing = (/** @type {import("./study.js").Row} */ row) => {
-        const placed = ranked.find((r) => r.row === row);
-        return `#${placed?.rank} of ${ranked.length} by closeness: the price closed above it on ${percent(row.above)} of days.`;
-      };
+      /** Where a chosen line stands: its place by closeness. */
+      const standing = (/** @type {import("./study.js").Row} */ row) => `#${ranked.find((r) => r.row === row)?.rank} of ${ranked.length} by closeness.`;
       /** A line's name inside a sentence: a common one lowered, after "the"; a proper one (True Market Mean, Burger's power law) as it is. */
       const proper = (/** @type {string} */ n) => /^[A-Z][a-z]*('s|\s[A-Z])/.test(n);
       const inSentence = (/** @type {string} */ id) => { const n = nameOf(id); return proper(n) ? n : n[0].toLowerCase() + n.slice(1); };
@@ -982,64 +987,69 @@
        */
       const retry = Object.assign(el("button", "again"), { type: "button" });
       retry.addEventListener("click", () => void (choice.id ? retry.dataset.retry !== undefined && (retrying = choice.id) : missed.again("named")));
-      /** The answer's words: the line's name, and what the claim is and isn't, while it's the named line. */
+      /** The answer's words: the line's name, then the day's. */
       function top() {
         const row = ranked.find((r) => r.row.id === about())?.row;
         if (!row) return;
         put("name", withThe(row.id));
-        $("scope").hidden = !scope || row.id !== first();
         now();
       }
-      /** What the claim is and isn't, from the stored board's words. */
-      let scope = "";
-      /** A list as words: `a, b and c`. */
-      const listed = (/** @type {string[]} */ said) => said.slice(0, -1).join(", ") + (said.length > 1 ? " and " : "") + said.at(-1);
       /**
-       * The claim's reach, every number from the board: closest so far among how many lines since when, and the lines
-       * within chance of it.
+       * Why the closest line, the ranking's lead-in, every number from the board: since when, among how many lines, by
+       * what measure, the lines within chance of it, and what the claim isn't.
        */
-      const scoped = () => {
-        const rivals = ranked.filter((r) => rival(r.row)).map((r) => withThe(r.row.id)), n = ranked.length;
-        return `the line the price has sat closest to so far, of ${n} cost bases, models and long averages since ${NUMBERS.from}${rivals.length ? `; ${listed(rivals)} ${rivals.length === 1 ? "is" : "are"} within chance of it` : ""}. Not a forecast.`;
+      const why = (/** @type {{ near: string[] }} */ w) => {
+        const rivals = w.near.map(withThe);
+        return [`Since ${NUMBERS.from} the price has sat closer to `, el("strong", "", withThe(/** @type {string} */ (first()))), ` than to any other of these ${ranked.length} lines, by its average gap to each${rivals.length ? `; ${listed(rivals)} ${rivals.length === 1 ? "is" : "are"} within chance of it` : ""}. Closest so far, not a forecast. Press a line to draw it.`];
       };
 
       // ── The tables, from the tallies shown ──
 
-      /** The rows shown before "all": the lines nearest #1, where the answer is, the lines people know a press away above. */
-      const FOLD = 10;
+      /** Each line's row, made once a ranking: ordering them moves them. @type {Map<string, HTMLTableRowElement>} */
+      const rowOf = new Map();
       /**
-       * Each line a row to press, in the order of the ranking: its place, its name, its bar (the share of days the price
-       * closed above it, and half) and its numbers (`data-k`: which, for the one a phone shows); the first FOLD, then all.
+       * Each line a row, its name the button that draws it: its place by score, its name, its bar (the share of days the
+       * price closed above it, and half) and its values (`data-k`: which, for the one a phone shows).
        */
-      function rows(/** @type {string} */ id, /** @type {Placed[]} */ list) {
-        const scale = el("span");
+      function rows() {
+        rowOf.clear();
+        for (const r of ranked) {
+          const tr = el("tr", [KNOWN.includes(r.row.id) && "is-known", r.rank === 1 && "is-named"].filter(Boolean).join(" ")), name = el("th", "who"), pick = Object.assign(el("button", "pick", fullName(r.row)), { type: "button" }), cell = el("td", "share"), bar = el("span", "balance");
+          (name.scope = "row"), (pick.dataset.id = r.row.id), pick.setAttribute("aria-pressed", String(r.row.id === choice.id)), name.append(pick);
+          bar.style.setProperty("--a", `${r.row.above}%`), bar.setAttribute("aria-hidden", "true"), bar.append(el("b")), cell.append(bar);
+          tr.append(el("td", "n", String(r.rank)), name, cell, ...COLUMNS.map((c, k) => { const e = el("td", "num", c.said(r.row)); return (e.dataset.k = String(k)), e; }));
+          rowOf.set(r.row.id, tr);
+        }
+      }
+      /** The rows' order: by a value, in its natural order, reversed by pressing it again; the score's until then. */
+      const order = { k: 0, back: false };
+      /** The rows put in that order in one write, moved, not made again; the switch, the headers and the caption say which. */
+      function sorted() {
+        const c = COLUMNS[order.k], list = ranked.toSorted((a, b) => c.by(a.row) - c.by(b.row) || a.rank - b.rank);
+        if (order.back) list.reverse();
+        if (rowOf.size) $("rank").replaceChildren(...list.map((r) => /** @type {HTMLTableRowElement} */ (rowOf.get(r.row.id))));
+        ($("table").dataset.col = String(order.k)), ($("sorted").textContent = c.order[Number(order.back)]);
+        const way = c.sort === "other" ? "other" : (c.sort === "ascending") !== order.back ? "ascending" : "descending";
+        for (const th of /** @type {NodeListOf<HTMLElement>} */ ($("heads").querySelectorAll("[data-k]"))) Number(th.dataset.k) === order.k ? th.setAttribute("aria-sort", way) : th.removeAttribute("aria-sort");
+        for (const b of /** @type {HTMLCollectionOf<HTMLElement>} */ ($("measures").children)) b.setAttribute("aria-pressed", String(Number(b.dataset.sort) === order.k));
+      }
+      // (The values' names, a phone's switch and a wider screen's headers: either orders the rows by its value.)
+      $("measures").replaceChildren(...COLUMNS.map((c, k) => { const b = Object.assign(el("button"), { type: "button" }); return b.append(el("span", "", c.short)), (b.dataset.sort = String(k)), b; }));
+      {
         // (The bar's own scale, 0 to 100% of days; the Above column says the same share in figures.)
-        scale.append(el("span", "", "0"), el("span", "", "100%"));
-        $(`${id}-cols`).replaceChildren(el("span", "", "#"), el("span", "", "Line"), scale, ...COLUMNS.map((c) => el("span", "", c.short)));
-        $(id).replaceChildren(...list.map((r) => {
-          const b = Object.assign(el("button", `pick row${KNOWN.includes(r.row.id) ? " is-known" : ""}${r.rank === 1 ? " is-named" : ""}`), { type: "button" }), bar = el("span", "balance");
-          (b.dataset.id = r.row.id), b.setAttribute("aria-pressed", String(r.row.id === choice.id));
-          bar.style.setProperty("--a", `${r.row.above}%`), bar.setAttribute("aria-hidden", "true"), bar.append(el("b"));
-          b.append(el("span", "n", String(r.rank)), el("span", "who", fullName(r.row)), bar, ...COLUMNS.map((c, k) => { const e = el("span", "num", c.said(r.row)); return e.setAttribute("aria-label", `${c.name} ${c.said(r.row)}`), (e.dataset.k = String(k)), e; }));
-          const li = el("li");
-          return li.append(b), li;
-        }));
-        const all = $("all");
-        (all.hidden = list.length <= FOLD), (all.textContent = `Show all ${list.length} lines`);
+        const bar = el("th", "share"), scale = el("span");
+        scale.append(el("span", "", "0"), el("span", "", "100%")), scale.setAttribute("aria-hidden", "true"), bar.append(scale);
+        const head = (/** @type {string} */ cls, /** @type {string} */ text) => Object.assign(el("th", cls, text), { scope: "col" });
+        $("heads").replaceChildren(head("n", "#"), head("who", "Line"), bar, ...COLUMNS.map((c, k) => { const th = head("num", ""), b = Object.assign(el("button", "", c.short), { type: "button" }); return (th.dataset.k = String(k)), (b.dataset.sort = String(k)), th.append(b), th; }));
       }
-      /** On a phone, the one measure each row shows, picked above its table. */
-      function measures(/** @type {string} */ id) {
-        const group = $(`${id}-measures`), table = /** @type {HTMLElement} */ (group.nextElementSibling);
-        group.replaceChildren(...COLUMNS.map((c, k) => { const b = Object.assign(el("button"), { type: "button" }); return b.append(el("span", "", c.short)), (b.dataset.col = String(k)), b.setAttribute("aria-pressed", String(k === 0)), b; }));
+      for (const group of [$("measures"), $("heads")])
         group.addEventListener("click", (event) => {
-          const b = /** @type {HTMLElement} */ (event.target).closest?.("[data-col]");
+          const b = /** @type {HTMLElement} */ (event.target).closest?.("[data-sort]");
           if (!(b instanceof HTMLElement)) return;
-          table.dataset.col = /** @type {string} */ (b.dataset.col);
-          for (const other of group.children) other.setAttribute("aria-pressed", String(other === b));
+          const k = Number(b.dataset.sort);
+          (order.back = k === order.k && !order.back), (order.k = k), sorted();
         });
-      }
-      measures("rank");
-      $("all").addEventListener("click", () => { $("rank").classList.remove("folded"), ($("all").hidden = true); });
+      sorted();
       function tables() {
         $("legend").replaceChildren(...[
           ["Score", "the average of the price's gaps to the line, measured as ratios, as a percent."],
@@ -1050,7 +1060,7 @@
         ].map(([term, said]) => { const row = el("div"); row.append(el("dt", "", `${term}: `), el("dd", "", said)); return row; }));
         let w = null;
         try { w = board && words(board.rows); } catch {}
-        rows("rank", ranked), $("rank").classList.remove("ghost");
+        rows(), sorted();
         // (The lines people come with, each by its place, a press from drawing it.)
         $("known").replaceChildren(...ranked.filter((r) => KNOWN.includes(r.row.id)).map((r) => {
           const b = Object.assign(el("button", "pick"), { type: "button" }), chip = el("span");
@@ -1061,14 +1071,14 @@
         $("unranked").textContent = left.length ? `Not held, with no value on some days since ${NUMBERS.from}: ${left.map(fullName).join(", ")}.` : "";
         // (A board the claim and its facts no longer hold for, one made here from today's data, leaves them out, with
         // the method's words on them, and says so: the page never states a claim it can't stand by.)
-        for (const id of ["beside", "rule"]) $(id).hidden = !w;
+        for (const id of ["why", "beside", "rule"]) $(id).hidden = !w;
         $("left").textContent = w ? w.left : "The claim isn't shown for this ranking: its words were checked on another.";
         if (!w) return;
         const [before, name, after] = w.claim;
         $("said").replaceChildren(before, el("strong", "", name), after);
         $("facts").replaceChildren(...w.facts.map((fact) => el("li", "", fact)));
         $("rule").textContent = w.rule;
-        (scope = scoped()), ($("scope").textContent = scope[0].toUpperCase() + scope.slice(1));
+        $("why").replaceChildren(...why(w));
       }
       const CHART = /** @type {string} */ ($("chart").getAttribute("aria-label"));
       const UNDRAWN = "Above, Bitcoin's price in dollars and every other candidate in grey behind it, and not the line, which couldn't be read; under it, the gap to that line, not drawn either";
@@ -1078,9 +1088,11 @@
 
       // ── Taking what the worker says ──
 
-      const fail = (/** @type {string} */ why) => { const f = $("failed"); (f.hidden = false), (f.textContent = `The page couldn't be made: ${why}. Reload to try again.`), missed.failed(); };
+      const fail = (/** @type {string} */ why) => { const f = $("failed"); (f.hidden = false), (f.textContent = `The page couldn't be made: ${why}. Reload to try again.`), missed.failed(), paint(); };
       // (Placeholders while the ranking is on its way, so nothing moves as it lands.)
-      $("rank").replaceChildren(...Array.from({ length: 12 }, () => Object.assign(el("li"), { innerHTML: '<span class="row">&nbsp;</span>' })));
+      $("rank").replaceChildren(...Array.from({ length: 12 }, () => { const tr = el("tr"), td = el("td"); return (td.colSpan = 3 + COLUMNS.length), tr.append(td), tr; }));
+      /** The chart's first paint: the tables wait for it, so the long list never holds the answer back. */
+      const { promise: painted, resolve: paint } = Promise.withResolvers();
       const took = (/** @type {MessageEvent} */ { data }) => {
         if (data.type === "price") {
           close = data.close;
@@ -1090,9 +1102,9 @@
           // distance from the line.)
           gaps = hero.chart.addPane({ share: 0.6, scale: { mode: "log", inside: true, top: 0.1, bottom: 0.1 }, format: () => "" });
           gaps.setFormat(() => "", (/** @type {number[]} */ values) => values.map((v) => (Math.abs(v - 1) < 1e-9 ? "0%" : signed(v).replace(".0", ""))));
-          hero.drawn(), top();
+          hero.drawn(), top(), requestAnimationFrame(() => setTimeout(paint));
           /** @type {any} */ (window).bitviewLaunch?.ready();
-        } else if (data.type === "ranked") (board = data), (ranked = ranking(data.rows)), tables(), marked(), checked();
+        } else if (data.type === "ranked") (board = data), (ranked = ranking(data.rows)), marked(), checked(), painted.then(tables);
         else if (data.type === "lines") {
           for (const l of data.lines) lines.set(l.id, l.line);
           if (data.lines.some((/** @type {{ id: string }} */ l) => l.id === choice.unread)) choice.unread = null;
@@ -1104,7 +1116,9 @@
         else if (data.type === "unstored") (unstored = `The numbers stored with the page couldn't be read (${data.why}), so they're measured here.`), checked();
         else if (data.type === "missed") missed.missed(data.layer, data.why), hero?.drawn(), now();
         else if (data.type === "got") missed.got(data.layer) && hero?.drawn();
-        else if (data.type === "done") missed.done();
+        // (Drawn once the table is in as well, written after the chart's first paint: the place a reload or a Back puts
+        // back is a place on the whole page. "ranked" always comes before "done", so its table is written first.)
+        else if (data.type === "done") painted.then(missed.done);
         else fail(data.why);
       };
       (worker.onerror = (event) => fail(/** @type {ErrorEvent} */ (event).message || "its worker couldn't start")), (worker.onmessage = took);
