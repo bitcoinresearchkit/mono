@@ -2,13 +2,13 @@ use std::{
     env,
     error::Error,
     fs,
-    path::{Path, PathBuf},
+    path::Path,
     process::{Command, ExitCode},
 };
 
 use aide::axum::ApiRouter;
 use bitview_bindgen::{ClientOutputPaths, fill_site_pages, generate_clients};
-use bitview_devtools::import;
+use bitview_devtools::{import, workspace_root};
 use bitview_query::SeriesRegistry;
 use bitview_server::{ApiRoutes, MCP_DESCRIPTION, finish_openapi};
 use serde_json::{json, to_string, to_string_pretty};
@@ -112,14 +112,10 @@ fn generate(check: bool, scope: OutputScope) -> Result<()> {
 
     let (_, openapi) = finish_openapi(ApiRouter::new().add_api_routes());
 
-    let workspace_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .and_then(|p| p.parent())
-        .unwrap()
-        .to_path_buf();
+    let workspace_root = workspace_root();
 
     let output_root = if check {
-        let root = imported.dir.path().join("generated");
+        let root = imported.dir.join("generated");
         // Generation only updates these committed files, so the check starts from them.
         for path in [PACKAGE_JSON].iter().chain(SITE_PAGES) {
             let copy = root.join(path);
@@ -128,7 +124,7 @@ fn generate(check: bool, scope: OutputScope) -> Result<()> {
         }
         root
     } else {
-        workspace_root.clone()
+        workspace_root.to_path_buf()
     };
     let output_paths = output_paths(&output_root, scope);
 
@@ -144,7 +140,7 @@ fn generate(check: bool, scope: OutputScope) -> Result<()> {
     }
 
     if check {
-        verify_outputs(&output_root, &workspace_root, scope)?;
+        verify_outputs(&output_root, workspace_root, scope)?;
     }
 
     eprintln!(
