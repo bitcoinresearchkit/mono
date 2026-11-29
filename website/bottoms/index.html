@@ -1511,9 +1511,9 @@
       /** @typedef {import("./study.js").Ranked} Ranked */
       /** @typedef {import("./study.js").Bottom} Bottom */
       /** @typedef {import("./score.js").At} At */
-      /** The price by day, its bottoms (and the running cycle's fall not counted yet), the ranking shown (the stored
-       * one, then today's) with the bottoms it was made on, the first three lines' values (once read whole) and the
-       * price's candles (read last). */
+      /** The price by day, its bottoms (the stored ranking's until today's are worked out, with them the running cycle's
+       * fall not counted yet), the ranking shown (the stored one, then today's) with the bottoms it was made on, the
+       * first three lines' values (once read whole) and the price's candles (read last). */
       let close = new Float64Array(0), lows = /** @type {Bottom[]} */ ([]), waiting = /** @type {Bottom | null} */ (null), ranked = /** @type {Ranked[]} */ ([]), judged = /** @type {Bottom[]} */ ([]);
       /** The ranking shown: the stored one until today's is in; and the stored one, which every ranking of today's is told apart from. @type {import("./study.js").Board & { live: boolean } | null} */
       let board = null, stored = /** @type {import("./study.js").Board | null} */ (null);
@@ -1590,7 +1590,7 @@
       const GLIDE = 420;
       /** Each line of the chart's crowd on its layer: faint alone, deepening where lines run together, up to --crowd. */
       const CROWD = 0.12;
-      /** @type {{ destroy: () => void, drawn: () => void, crowded: () => void } | null} */
+      /** @type {{ destroy: () => void, drawn: () => void, crowded: () => void, bottomed: () => void } | null} */
       let heroChart = null;
       /** What the chart shows: every day from the first shown, one bottom's fall (its index), or the reader's own view (null). */
       let view = /** @type {"all" | number | null} */ ("all");
@@ -1781,7 +1781,9 @@
         press(), chart.show(last - SHOWN + 1), tell();
         if (view !== null && view !== "all") controller.viewTo(rangeOf(view), 0);
         drawn();
-        heroChart = { destroy: () => (heard.abort(), titled.disconnect(), chart.destroy()), drawn, crowded: () => (crowded.changed(), chart.invalidate(true)) };
+        /** Other bottoms: a view gone to one follows it, or goes back to all of them when it's gone; the marks drawn again. */
+        const bottomed = () => { if (typeof view === "number") glide(view < lows.length ? view : "all"); (was = ""), tell(), chart.invalidate(true); };
+        heroChart = { destroy: () => (heard.abort(), titled.disconnect(), chart.destroy()), drawn, crowded: () => (crowded.changed(), chart.invalidate(true)), bottomed };
       }
 
       // ── The small drawings: lines in a box that stretches, things placed over it by share of its size ──
@@ -1830,6 +1832,18 @@
         const open = lows.find((l) => l.open), above = open ? (close[last] / close[open.low] - 1) * 100 : 0;
         $("sofar").textContent = open ? `${capital(month(open.low))} is this cycle's bottom so far. ${open.low === last ? "It is today's price." : `Today's price, ${usd(close[last])}, is ${above < 10 ? above.toFixed(1) : Math.round(above)}% above it.`} If the price closes lower, the bottom moves, and the ranking with it.`
           : waiting ? `The fall to ${month(waiting.low)} isn't counted yet: the price hasn't closed under the Bedrock awake 95% floor during it. This cycle's deepest fall counts once it has, or when the cycle ends.` : "This cycle has had no fall of its own yet, so it has no bottom.";
+      }
+
+      /** The bottoms shown from now: a zoom button each, named by its year, and their marks on the chart. */
+      function bottomsAre(/** @type {Bottom[]} */ next) {
+        lows = next;
+        const buttons = all("#spans button:not([data-view=\"all\"])");
+        lows.forEach((l, k) => {
+          const to = /** @type {HTMLButtonElement} */ (buttons[k] ?? $("spans").appendChild(Object.assign(el("button"), { type: "button", ariaPressed: "false" })));
+          (to.textContent = String(dateOf(l.low).getUTCFullYear())), (to.dataset.view = String(k)), to.setAttribute("aria-label", `The fall to the ${month(l.low)} bottom`);
+        });
+        for (const gone of buttons.slice(lows.length)) gone.remove();
+        heroChart?.bottomed();
       }
 
       /** What a miss is, drawn on the first line: large at the bottom it missed by the most, then small at every bottom. */
@@ -1989,16 +2003,13 @@
       const broke = (/** @type {ErrorEvent} */ event) => fail(event.message || "its worker couldn't start");
       const took = (/** @type {MessageEvent} */ { data }) => {
         if (data.type === "price") {
-          (close = data.close), (lows = data.lows), (waiting = data.waiting);
-          lows.forEach((l, k) => {
-            const to = $("spans").appendChild(el("button", "", String(dateOf(l.low).getUTCFullYear())));
-            (/** @type {HTMLButtonElement} */ (to).type = "button"), (to.dataset.view = String(k)), to.setAttribute("aria-pressed", "false"), to.setAttribute("aria-label", `The fall to the ${month(l.low)} bottom`);
-          });
+          close = data.close;
           $("from-year").textContent = String(dateOf(FROM).getUTCFullYear());
-          hero(), falls(), /** @type {any} */ (window).bitviewLaunch?.ready();
-        } else if (data.type === "ranked") {
+          hero(), /** @type {any} */ (window).bitviewLaunch?.ready();
+        } else if (data.type === "lows") (waiting = data.waiting), bottomsAre(data.lows), falls();
+        else if (data.type === "ranked") {
           // (Today's ranking replaces the stored one, and says so only when it reads differently: each of today's, as the ceilings can make a second.)
-          if (!data.live) stored = data;
+          if (!data.live) (stored = data), bottomsAre(data.lows);
           else if (stored) against = told(stored) !== told(data) ? `Ranked again on today's data: it differs from the ranking of ${dated(stored.day)} shown first.` : "";
           (board = data), (ranked = data.ranked), (judged = data.lows), ranking(), marked(), checked(), miss();
         }
