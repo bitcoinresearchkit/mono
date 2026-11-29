@@ -59,13 +59,21 @@ const escape = (/** @type {string} */ text) => text.replace(/&/g, "&amp;").repla
 const attributes = (/** @type {string} */ tag) => Object.fromEntries([...tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g)].map(([, key, a, b, c]) => [key.toLowerCase(), a ?? b ?? c]));
 /** The page's tags of a name, each its attributes. */
 const tags = (/** @type {string} */ page, /** @type {string} */ name) => [...page.matchAll(new RegExp(`<${name}\\b([^>]*)>`, "gi"))].map(([, inside]) => attributes(inside));
+/** A page's launch tag (the script of /assets/launch/launch.js, on a line of its own): its attributes, its indent, and
+ * where its line ends. */
+const launchOf = (/** @type {string} */ page) => {
+  for (const line of page.matchAll(/^( *)<script\b([^>]*)><\/script>\n/gm)) {
+    const tag = attributes(line[2]);
+    if (tag.src?.includes("/launch.js")) return { tag, indent: line[1], end: /** @type {number} */ (line.index) + line[0].length };
+  }
+};
 /** An app's own page, by its address on the front page ("/oracle/"): its name and its words. */
 function own(/** @type {string} */ href) {
   const file = join(SITE, href, "index.html");
   if (!existsSync(file)) return problems.push(`${href}: no such app (no ${file})`), null;
   const page = readFileSync(file, "utf8");
   const title = plain(/<title>([^<]*)<\/title>/i.exec(page)?.[1] ?? "", href);
-  const app = tags(page, "script").find((tag) => tag.src?.includes("/launch.js"))?.["data-app"];
+  const app = launchOf(page)?.tag["data-app"];
   const name = title.endsWith(" · Bitview") ? title.slice(0, -" · Bitview".length) : app && plain(app, href);
   const about = tags(page, "meta").find((tag) => tag.name?.toLowerCase() === "description")?.content;
   if (!name) problems.push(`${href}: no name (neither a title "… · Bitview" nor a data-app on its launch tag)`);
@@ -249,26 +257,48 @@ const answeredFetch = `/* answered */
         }
       }
       /* /answered */`;
-// (Each block replaced whole, so a page holds exactly one opening marker and one closing marker after it, or the run
-// stops at it rather than cut what lies between. A page without one that wants it gets it at the top of its first <style>.)
+// ── Each launch tag's names and touch icon, written after it as plain HTML ──
+
+// (As launch.js named them before 11-29, so a home screen keeps them: read with the page, without a script to wait on.)
+const launchNames = (/** @type {string} */ page, /** @type {string} */ at) => {
+  const launch = launchOf(page);
+  if (!launch) return null;
+  const app = launch.tag["data-app"], name = app ? `Bitview ${app}` : "Bitview", icon = app ? label(at).split("/")[0] : "bitview";
+  return [`<!-- launch -->`, `<meta name="application-name" content="${escape(name)}" />`, `<meta name="apple-mobile-web-app-title" content="${escape(app ?? name)}" />`, `<meta name="apple-mobile-web-app-capable" content="yes" />`, `<link rel="apple-touch-icon" href="/assets/favicon/apps/${icon}.png" />`, `<!-- /launch -->`].join(`\n${launch.indent}`);
+};
+
+// ── The blocks home.mjs keeps written into pages ──
+
+// (Each its markers (a CSS comment unless said), its text for the page (null: nothing to write there), whether a page
+// without it takes it, and where it goes then (null: nowhere to). Each replaced whole wherever its markers are, so a
+// page holds exactly one opening marker and one closing marker after it, or the run stops at it rather than cut what
+// lies between.)
+const atFirstStyle = (/** @type {string} */ page, /** @type {string} */ block) => (/<style>/.test(page) ? page.replace(/<style>\n?/, (tag) => `${tag}      ${block}\n`) : null);
 const BLOCKS = [
-  { name: "fallback fonts", text: fallbackFonts, wanted: (/** @type {string} */ page) => /Inter Fallback|Lilex Fallback/.test(page) },
-  { name: "craft rules", text: craftRules, wanted: () => true },
-  { name: "answered", text: answeredFetch, wanted: () => false },
+  { name: "fallback fonts", text: () => fallbackFonts, wanted: (/** @type {string} */ page) => /Inter Fallback|Lilex Fallback/.test(page), place: atFirstStyle },
+  { name: "craft rules", text: () => craftRules, wanted: () => true, place: atFirstStyle },
+  { name: "answered", text: () => answeredFetch, wanted: () => false, place: atFirstStyle },
+  {
+    name: "launch", marks: ["<!-- launch -->", "<!-- /launch -->"], text: launchNames, wanted: (/** @type {string} */ page) => !!launchOf(page),
+    place: (/** @type {string} */ page, /** @type {string} */ block) => {
+      const { indent, end } = /** @type {NonNullable<ReturnType<typeof launchOf>>} */ (launchOf(page));
+      return page.slice(0, end) + indent + block + "\n" + page.slice(end);
+    },
+  },
 ];
 for (const [at, was] of sources) {
   let now = was;
-  for (const { name, text, wanted } of BLOCKS) {
-    const open = `/* ${name} */`, close = `/* /${name} */`, from = now.indexOf(open), to = now.indexOf(close);
+  for (const { name, marks: [open, close] = [`/* ${name} */`, `/* /${name} */`], text, wanted, place } of BLOCKS) {
+    const from = now.indexOf(open), to = now.indexOf(close), block = text(now, at);
     if (from < 0 && to < 0) {
-      if (wanted(now)) now = now.replace(/<style>\n?/, (tag) => `${tag}      ${text}\n`);
+      if (wanted(now)) now = (block !== null && place(now, block)) || (problems.push(`${label(at)}: nowhere to write its ${name}`), now);
     } else if (from < 0 || to < from || now.split(open).length !== 2 || now.split(close).length !== 2) {
       problems.push(`${label(at)}: needs exactly one "${open}" and one "${close}" after it`);
-    } else now = now.slice(0, from) + text + now.slice(to + close.length);
-    if (name === "craft rules" && !/<style>/.test(now)) problems.push(`${label(at)}: no <style> to hold the craft rules`);
+    } else if (block === null) problems.push(`${label(at)}: holds "${open}" with nothing to write there`);
+    else now = now.slice(0, from) + block + now.slice(to + close.length);
   }
   if (now === was) continue;
-  if (check) problems.push(`${label(at)}: its inline blocks (fallback fonts, craft rules, answered) are stale: run bun scripts/home.mjs`);
+  if (check) problems.push(`${label(at)}: its inline blocks (${BLOCKS.map(({ name }) => name).join(", ")}) are stale: run bun scripts/home.mjs`);
   else (writeFileSync(at, now), sources.set(at, now), at === resolve(PAGE) && (html = now), console.log(`${label(at)}: inline blocks written`));
 }
 
@@ -310,7 +340,7 @@ if (!check) {
 // ── Every app's icon ──
 
 // (Each app's, the front page's "bitview": Bitview's cube (assets/favicon/app-icon.svg) in its launch tag's colour
-// (data-color; the SVG's own orange if none), a file (assets/favicon/apps/NAME.png, as launch.js links it): a home
+// (data-color; the SVG's own orange if none), a file (assets/favicon/apps/NAME.png, as the page's launch names link it): a home
 // screen takes one best; Bitview's also the MCP server's, MCP_ICON. Made with --pictures or --icons. A page without
 // a launch tag, as the footer's legal ones, links no icon, so has none.)
 const MCP_ICON = join(REPO, "crates", "bitview_server", "mcp", "logo.png");
@@ -320,8 +350,8 @@ const TOUCH_ICONS = ["apple-touch-icon.png", "apple-touch-icon-precomposed.png"]
 const ICONS = /** @type {Record<string, string | undefined>} */ (Object.fromEntries([
   ["bitview", undefined],
   ...folders.flatMap((name) => {
-    const launch = tags(readFileSync(join(SITE, name, "index.html"), "utf8"), "script").find((tag) => tag.src?.includes("/launch.js"));
-    return launch ? [[name, launch["data-color"]]] : [];
+    const launch = launchOf(readFileSync(join(SITE, name, "index.html"), "utf8"));
+    return launch ? [[name, launch.tag["data-color"]]] : [];
   }),
 ]));
 

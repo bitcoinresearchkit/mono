@@ -9019,7 +9019,7 @@ async function start() {
   // build out of sight: see redrawChart.)
   refresh(!home);
   // (Rendered: the page shown, settling in whole; opened from a home screen, there whole at once, under its launch's
-  // orange, which drawing back is its way in: see /assets/launch/launch.js.)
+  // orange, which drawing back is its way in: see /assets/launch/app.js.)
   if ("launch" in document.documentElement.dataset) document.body.classList.remove("boot");
   document.documentElement.dataset.ready = "";
   if (picturing && shared) showPicture();
