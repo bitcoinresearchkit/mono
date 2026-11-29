@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use crate::{Date, Day1};
 
 #[cfg(feature = "storage")]
-use vecdb::{Pco, PrintableIndex};
+use vecdb::Pco;
 
 /// Index of a week.
 #[derive(
@@ -16,14 +16,11 @@ use vecdb::{Pco, PrintableIndex};
 pub struct Week1(u16);
 
 brk_types::impl_integer_index!(Week1, u16);
+brk_types::impl_index!(pub(crate) Week1, "week1");
 
 impl Week1 {
     pub fn to_timestamp(&self) -> Timestamp {
         Timestamp::from(Date::from(*self))
-    }
-
-    pub(crate) fn index_name() -> &'static str {
-        "week1"
     }
 }
 
@@ -50,12 +47,5 @@ impl TryFrom<Date> for Week1 {
         u16::try_from(days / 7)
             .map(Self)
             .map_err(|_| Error::UnindexableDate)
-    }
-}
-
-#[cfg(feature = "storage")]
-impl PrintableIndex for Week1 {
-    fn to_string() -> &'static str {
-        Self::index_name()
     }
 }

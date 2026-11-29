@@ -56,6 +56,12 @@ impl<'a> BoundedVec<'a> {
         self.bounds.scope(|| self.source.len().min(self.limit))
     }
 
+    /// The published bound of this vector's index: [`Self::visible_len`] ends below it where the
+    /// vector holds fewer rows.
+    pub fn bound(&self) -> usize {
+        self.limit
+    }
+
     fn range(&self, from: Option<usize>, to: Option<usize>) -> (usize, usize) {
         let len = self.visible_len();
         let to = to.unwrap_or(len).min(len);

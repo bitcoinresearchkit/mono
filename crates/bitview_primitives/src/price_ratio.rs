@@ -1,4 +1,4 @@
-use std::ops::{Add, AddAssign};
+use std::ops::Add;
 
 use brk_types::CheckedSub;
 use derive_more::Deref;
@@ -67,12 +67,7 @@ impl Add for PriceRatio {
     }
 }
 
-impl AddAssign for PriceRatio {
-    #[inline]
-    fn add_assign(&mut self, rhs: Self) {
-        *self = *self + rhs;
-    }
-}
+brk_types::impl_op_assign!(PriceRatio: AddAssign);
 
 impl CheckedSub for PriceRatio {
     #[inline]

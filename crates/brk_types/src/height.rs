@@ -20,7 +20,7 @@ use std::path::Path;
 #[cfg(feature = "storage")]
 use std::fs;
 #[cfg(feature = "storage")]
-use vecdb::{Bytes, Pco, PrintableIndex, Stamp, VecIndex};
+use vecdb::{Bytes, Pco, Stamp};
 
 /// A block height: how many blocks came before it.
 #[derive(
@@ -40,6 +40,7 @@ use vecdb::{Bytes, Pco, PrintableIndex, Stamp, VecIndex};
     From,
     Into,
 )]
+#[into(u32, u64)]
 #[cfg_attr(feature = "schemars", derive(JsonSchema))]
 #[cfg_attr(feature = "storage", derive(Pco))]
 #[allow(clippy::duplicated_attributes)]
@@ -90,11 +91,9 @@ impl Height {
                 .unwrap_or(0),
         )
     }
-
-    pub fn index_name() -> &'static str {
-        "height"
-    }
 }
+
+crate::impl_index!(pub Height, "height", capacity = 1_200_000);
 
 impl PartialEq<u64> for Height {
     fn eq(&self, other: &u64) -> bool {
@@ -126,11 +125,7 @@ impl Add<usize> for Height {
     }
 }
 
-impl CheckedSub<Height> for Height {
-    fn checked_sub(self, rhs: Self) -> Option<Self> {
-        self.0.checked_sub(rhs.0).map(Self)
-    }
-}
+crate::impl_checked_sub!(Height);
 
 impl CheckedSub<u32> for Height {
     fn checked_sub(self, rhs: u32) -> Option<Self> {
@@ -197,13 +192,6 @@ impl From<Height> for usize {
     }
 }
 
-impl From<Height> for u64 {
-    #[inline]
-    fn from(value: Height) -> Self {
-        value.0 as u64
-    }
-}
-
 impl From<AbsoluteHeight> for Height {
     #[inline]
     fn from(value: AbsoluteHeight) -> Self {
@@ -229,18 +217,6 @@ impl From<Height> for Stamp {
     fn from(value: Height) -> Self {
         Self::from(value.0 as u64)
     }
-}
-
-#[cfg(feature = "storage")]
-impl PrintableIndex for Height {
-    fn to_string() -> &'static str {
-        Self::index_name()
-    }
-}
-
-#[cfg(feature = "storage")]
-impl VecIndex for Height {
-    const INITIAL_CAPACITY: usize = 1_200_000;
 }
 
 crate::impl_int_format!(Height);

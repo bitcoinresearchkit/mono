@@ -65,6 +65,11 @@ impl Config {
         }
     }
 
+    /// The bins [`Oracle::search`](crate::Oracle::search) scores around `prev_bin`, if any.
+    pub fn search_range(self, prev_bin: f64) -> Option<Range<usize>> {
+        crate::stencil::search_range(prev_bin, self.search_below, self.search_above)
+    }
+
     /// Splits a block range at the regimes' starts: the heights before the oracle, then the slow
     /// EMA from [`START_HEIGHT_SLOW`], then the fast one from [`START_HEIGHT_FAST`].
     pub fn segments_for_range(range: Range<usize>) -> impl Iterator<Item = Range<usize>> {

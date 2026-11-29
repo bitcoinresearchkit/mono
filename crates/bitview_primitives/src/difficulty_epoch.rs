@@ -1,20 +1,23 @@
 use brk_types::Height;
+use derive_more::Into;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::FromCoarserIndex;
 
 #[cfg(feature = "storage")]
-use vecdb::{Pco, PrintableIndex};
+use vecdb::Pco;
 
 /// Index of a difficulty epoch on the active chain.
 #[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Serialize, Deserialize, JsonSchema,
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Serialize, Deserialize, JsonSchema, Into,
 )]
+#[into(f64)]
 #[cfg_attr(feature = "storage", derive(Pco))]
 pub struct DifficultyEpoch(u16);
 
 brk_types::impl_integer_index!(DifficultyEpoch, u16);
+brk_types::impl_index!(pub(crate) DifficultyEpoch, "difficulty_epoch");
 
 impl From<Height> for DifficultyEpoch {
     #[inline]
@@ -24,29 +27,10 @@ impl From<Height> for DifficultyEpoch {
     }
 }
 
-impl DifficultyEpoch {
-    pub(crate) fn index_name() -> &'static str {
-        "difficulty_epoch"
-    }
-}
-#[cfg(feature = "storage")]
-impl PrintableIndex for DifficultyEpoch {
-    fn to_string() -> &'static str {
-        Self::index_name()
-    }
-}
-
 impl From<f64> for DifficultyEpoch {
     #[inline]
     fn from(value: f64) -> Self {
         Self(value.round() as u16)
-    }
-}
-
-impl From<DifficultyEpoch> for f64 {
-    #[inline]
-    fn from(value: DifficultyEpoch) -> Self {
-        value.0 as f64
     }
 }
 

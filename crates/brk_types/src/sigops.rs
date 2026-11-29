@@ -3,7 +3,7 @@ use derive_more::{Add, AddAssign, Deref, From, Into, Sub, SubAssign, Sum};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use crate::{CheckedSub, SigOps32, VSize, Weight};
+use crate::{SigOps32, VSize, Weight};
 
 #[cfg(feature = "storage")]
 use vecdb::Pco;
@@ -112,11 +112,6 @@ impl From<SigOps> for f64 {
     }
 }
 
-impl CheckedSub for SigOps {
-    #[inline]
-    fn checked_sub(self, rhs: Self) -> Option<Self> {
-        self.0.checked_sub(rhs.0).map(Self)
-    }
-}
+crate::impl_checked_sub!(SigOps);
 
 crate::impl_int_format!(SigOps);

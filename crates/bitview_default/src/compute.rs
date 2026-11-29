@@ -491,12 +491,14 @@ impl ComputePluginSet for DefaultPlugins {
             let _step = serial::step(bitview_plugin_indexer::ID);
             self.indexer.prepare_commit()?
         };
+        // The day series' open days, as every plugin computed them: published with the lengths.
+        let open_days = self.open_days.snapshot();
         // Address state changes in place: it is published with the lengths, under the lock its
         // readers take before they pin, so they read the state of the publication they pin.
         let _step = serial::step(bitview_plugin_addresses::ID);
         self.addresses.publish_state_with(|| {
             let _step = serial::step(bitview_plugin_indexer::ID);
-            self.indexer.publish(lengths, complete)
+            self.indexer.publish(lengths, complete, open_days)
         })
     }
 

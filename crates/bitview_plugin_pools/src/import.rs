@@ -4,7 +4,7 @@ use bitview_plugin::ImportContext;
 use bitview_plugin_mappings::Vecs as MappingsVecs;
 use bitview_primitives::{Hashrate, POOL_ATTRIBUTION_VERSION};
 use bitview_vecs::{
-    CumulativeRolling, LazyWindowStartVec, PerBlockCumulativeRolling, shapes::Windows,
+    CumulativeRolling, LazyWindowStartVec, OpenDayBook, PerBlockCumulativeRolling, shapes::Windows,
 };
 use brk_error::Result;
 use brk_types::Height;
@@ -20,6 +20,7 @@ impl Vecs {
         mappings: &MappingsVecs,
         window_starts: &Windows<&LazyWindowStartVec>,
         network: &Windows<&impl ReadableCloneableVec<Height, Hashrate>>,
+        open_days: &OpenDayBook,
     ) -> Result<Self> {
         let db = STORAGE.open_database(context, 100_000)?;
         let pools = pools();
@@ -50,8 +51,13 @@ impl Vecs {
             heights,
             by_slug,
             pools,
-            concentration: Concentration::import(&db, "", version)?,
-            concentration_grouped: Concentration::import(&db, "_antpool_group_as_one", version)?,
+            concentration: Concentration::import(&db, "", version, open_days)?,
+            concentration_grouped: Concentration::import(
+                &db,
+                "_antpool_group_as_one",
+                version,
+                open_days,
+            )?,
             antpool_group: CumulativeRolling::import(
                 &db,
                 "pool_antpool_group_block_count",

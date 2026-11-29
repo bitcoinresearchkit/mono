@@ -7,7 +7,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use super::{Bitcoin, Cents, CentsSats};
-use crate::{CheckedSub, unlikely};
+use crate::unlikely;
 
 #[cfg(feature = "storage")]
 use vecdb::{OverflowVecValue, Pco, SaturatingAdd, Version};
@@ -33,6 +33,8 @@ use vecdb::{OverflowVecValue, Pco, SaturatingAdd, Version};
     From,
     Into,
 )]
+#[from(u8, u64)]
+#[into(u64, u128)]
 #[cfg_attr(feature = "schemars", derive(JsonSchema))]
 #[cfg_attr(feature = "storage", derive(Pco))]
 #[cfg_attr(feature = "schemars", schemars(
@@ -137,11 +139,7 @@ impl Sats {
     }
 }
 
-impl CheckedSub for Sats {
-    fn checked_sub(self, rhs: Self) -> Option<Self> {
-        self.0.checked_sub(rhs.0).map(Self::from)
-    }
-}
+crate::impl_checked_sub!(Sats);
 
 #[cfg(feature = "storage")]
 impl SaturatingAdd for Sats {
@@ -161,13 +159,6 @@ impl Mul<f64> for Sats {
     type Output = Self;
     fn mul(self, rhs: f64) -> Self::Output {
         Sats::from((self.0 as f64 * rhs) as u64)
-    }
-}
-
-impl From<u8> for Sats {
-    #[inline]
-    fn from(value: u8) -> Self {
-        Self(value as u64)
     }
 }
 
@@ -231,13 +222,6 @@ impl From<u128> for Sats {
     fn from(value: u128) -> Self {
         debug_assert!(value <= u64::MAX as u128, "u128 value does not fit Sats");
         Self(value as u64)
-    }
-}
-
-impl From<Sats> for u128 {
-    #[inline]
-    fn from(value: Sats) -> Self {
-        value.0 as u128
     }
 }
 

@@ -5,13 +5,13 @@ use bitview_plugin_mappings::Vecs as MappingsVecs;
 use bitview_plugin_price::Vecs as PriceVecs;
 use bitview_primitives::{Day1, Days, Flag, Float, Mood};
 use bitview_traversable::Traversable;
-use bitview_vecs::CostBasisByDollar;
+use bitview_vecs::{CostBasisByDollar, DayVec, OpenDayBook};
 use brk_error::Result;
 use brk_exit::Exit;
 use brk_types::{Dollars, Height, Version};
 use vecdb::{
-    AnyStoredVec, AnyVec, Database, ImportableVec, PcoVec, ReadableBoxedVec, ReadableCloneableVec,
-    ReadableVec, Rw, StorageMode, WritableVec,
+    AnyStoredVec, AnyVec, Database, ReadableBoxedVec, ReadableCloneableVec, ReadableVec, Rw,
+    StorageMode,
 };
 
 /// Days before the index and the extremes start: with fewer behind it, a place outside a cloud
@@ -33,7 +33,7 @@ fn weight(day: usize) -> f64 {
 /// Where the price sits against what young and old coins cost (bitview.space/compass): two clouds,
 /// each spanning its three holder groups' 40th and 60th percentiles and average cost basis by
 /// dollar, and the price above, inside or below each. Read at each day's close from that day and
-/// the days before it alone; the current day's moves with its blocks.
+/// the days before it alone; the open day's moves with its blocks.
 #[derive(Traversable)]
 pub struct Compass<M: StorageMode = Rw> {
     /// Each coin counted by how likely it is ever to be spent, so lost coins weigh little.
@@ -60,7 +60,7 @@ pub struct CompassSeries<M: StorageMode = Rw> {
     #[traversable(
         lead = "Compass index: 0 is the compass's Fear corner, 100 its Optimism corner."
     )]
-    index: M::Stored<PcoVec<Day1, Float>>,
+    index: M::Stored<DayVec<Float>>,
     /// The price against the short-term cloud (coins held under 4, 5 and 6 months), -1 to 1:
     /// inside, its log place between the cloud's edges, the middle third; outside, the weighted
     /// rank of its log distance among the earlier days on that side, a day counting half as much
@@ -68,13 +68,13 @@ pub struct CompassSeries<M: StorageMode = Rw> {
     #[traversable(
         lead = "Position against the short-term cloud, what young coins cost: -1 far below, 1 far above."
     )]
-    short_term_cloud_position: M::Stored<PcoVec<Day1, Float>>,
+    short_term_cloud_position: M::Stored<DayVec<Float>>,
     /// The price against the long-term cloud (coins held over 4, 5 and 6 months), as the
     /// short-term position.
     #[traversable(
         lead = "Position against the long-term cloud, what old coins cost: -1 far below, 1 far above."
     )]
-    long_term_cloud_position: M::Stored<PcoVec<Day1, Float>>,
+    long_term_cloud_position: M::Stored<DayVec<Float>>,
     /// The day's mood, the price above, inside or below each cloud: 0 Optimism, 1 Calm, 2 Anxiety
     /// (above the long-term cloud; above, inside, below the short-term one), 3 Hope, 4 Doubt,
     /// 5 Worry (inside the long-term one), 6 Relief, 7 Apathy, 8 Fear (below it). A day missing
@@ -82,18 +82,18 @@ pub struct CompassSeries<M: StorageMode = Rw> {
     #[traversable(
         lead = "Compass mood: 0 Optimism to 8 Fear, by the price above, inside or below each cloud."
     )]
-    mood: M::Stored<PcoVec<Day1, Mood>>,
+    mood: M::Stored<DayVec<Mood>>,
     /// 1 when the day's position against either cloud is in the outer 1% of the earlier days'
     /// positions, either way: those below it, or those above it, hold under 1% of all their
     /// weight, days weighted as the positions weigh them. Null for the first year.
     #[traversable(
         lead = "Compass extreme: 1 when under 1% of the earlier days, by weight, sat lower than the day, or higher, against either cloud."
     )]
-    extreme: M::Stored<PcoVec<Day1, Flag>>,
+    extreme: M::Stored<DayVec<Flag>>,
     /// Days into the mood's current run so far, the day itself included; never the run's final
     /// length.
     #[traversable(lead = "Days in the mood so far: the current run's days up to the day.")]
-    mood_days: M::Stored<PcoVec<Day1, Days>>,
+    mood_days: M::Stored<DayVec<Days>>,
     /// The short-term cloud's nine lines, then the long-term cloud's.
     #[traversable(skip)]
     lines: [[ReadableBoxedVec<Day1, Option<Dollars>>; 9]; 2],
@@ -109,6 +109,7 @@ impl Compass {
         cointime: &CointimeVecs,
         coinflow: &CoinflowVecs,
         price: &PriceVecs,
+        open_days: &OpenDayBook,
     ) -> Result<Self> {
         let (mobile, awake) = (&coinflow.aggregate.cohorts, &cointime.aggregate.cohorts);
         let mobile = [
@@ -121,8 +122,8 @@ impl Compass {
             [&awake.over_4m, &awake.lth, &awake.over_6m].map(|c| &c.awake.cost_basis.by_dollar),
         ];
         Ok(Self {
-            mobile: CompassSeries::import(db, "mobile", version, mobile)?,
-            awake: CompassSeries::import(db, "awake", version, awake)?,
+            mobile: CompassSeries::import(db, "mobile", version, mobile, open_days)?,
+            awake: CompassSeries::import(db, "awake", version, awake, open_days)?,
             close: price.spot.usd.day1.read_only_boxed_clone(),
             day_of_height: mappings.height.day1.read_only_boxed_clone(),
         })
@@ -144,6 +145,7 @@ impl CompassSeries {
         weighting: &str,
         version: Version,
         clouds: [[&CostBasisByDollar; 3]; 2],
+        open_days: &OpenDayBook,
     ) -> Result<Self> {
         let name = |metric: &str| format!("{weighting}_compass_{metric}");
         let lines = clouds.map(|groups| {
@@ -157,20 +159,22 @@ impl CompassSeries {
             std::array::from_fn(|_| lines.next().unwrap())
         });
         Ok(Self {
-            index: PcoVec::import(db, &name("index"), version)?,
-            short_term_cloud_position: PcoVec::import(
+            index: DayVec::import(db, &name("index"), version, open_days)?,
+            short_term_cloud_position: DayVec::import(
                 db,
                 &name("short_term_cloud_position"),
                 version,
+                open_days,
             )?,
-            long_term_cloud_position: PcoVec::import(
+            long_term_cloud_position: DayVec::import(
                 db,
                 &name("long_term_cloud_position"),
                 version,
+                open_days,
             )?,
-            mood: PcoVec::import(db, &name("mood"), version)?,
-            extreme: PcoVec::import(db, &name("extreme"), version)?,
-            mood_days: PcoVec::import(db, &name("mood_days"), version)?,
+            mood: DayVec::import(db, &name("mood"), version, open_days)?,
+            extreme: DayVec::import(db, &name("extreme"), version, open_days)?,
+            mood_days: DayVec::import(db, &name("mood_days"), version, open_days)?,
             lines,
             folded: Default::default(),
         })
@@ -216,9 +220,10 @@ impl CompassSeries {
             let today = folded.read(day, inputs);
             // A day's extreme scans every earlier day: only for the days written.
             if day >= start_day {
-                self.push(today.as_ref().map(|today| (today, folded.extreme(today))));
+                let open = day + 1 == end;
+                self.push(today.as_ref().map(|today| (today, folded.extreme(today))), open);
             }
-            // The last day may have more blocks to come: written, not folded.
+            // The last day may have more blocks to come: published, not folded.
             if day + 1 < end
                 && let Some(today) = &today
             {
@@ -230,14 +235,17 @@ impl CompassSeries {
         Ok(())
     }
 
-    fn push(&mut self, day: Option<(&Day, bool)>) {
+    /// Pushes the next day, `open` for the tip's.
+    fn push(&mut self, day: Option<(&Day, bool)>, open: bool) {
         let Some((day, extreme)) = day else {
-            self.index.push(Float::from(f64::NAN));
-            self.short_term_cloud_position.push(Float::from(f64::NAN));
-            self.long_term_cloud_position.push(Float::from(f64::NAN));
-            self.mood.push(Mood::NAN);
-            self.extreme.push(Flag::NAN);
-            self.mood_days.push(Days::from(f64::NAN));
+            self.index.push_day(Float::from(f64::NAN), open);
+            self.short_term_cloud_position
+                .push_day(Float::from(f64::NAN), open);
+            self.long_term_cloud_position
+                .push_day(Float::from(f64::NAN), open);
+            self.mood.push_day(Mood::NAN, open);
+            self.extreme.push_day(Flag::NAN, open);
+            self.mood_days.push_day(Days::from(f64::NAN), open);
             return;
         };
         let [x, y] = day.places.map(|place| place.value);
@@ -246,19 +254,20 @@ impl CompassSeries {
         } else {
             f64::NAN
         };
-        self.index.push(Float::from(index));
+        self.index.push_day(Float::from(index), open);
         self.short_term_cloud_position
-            .push(Float::from(f64::from(x)));
+            .push_day(Float::from(f64::from(x)), open);
         self.long_term_cloud_position
-            .push(Float::from(f64::from(y)));
-        self.mood.push(Mood::new(day.mood));
-        self.extreme.push(if day.indexed {
+            .push_day(Float::from(f64::from(y)), open);
+        self.mood.push_day(Mood::new(day.mood), open);
+        let extreme = if day.indexed {
             Flag::new(i8::from(extreme))
         } else {
             Flag::NAN
-        });
+        };
+        self.extreme.push_day(extreme, open);
         self.mood_days
-            .push(Days::from((day.day + 1 - day.run_start) as f64));
+            .push_day(Days::from((day.day + 1 - day.run_start) as f64), open);
     }
 
     fn outputs(&mut self) -> [&mut dyn AnyStoredVec; 6] {

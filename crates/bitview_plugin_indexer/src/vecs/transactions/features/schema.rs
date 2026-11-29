@@ -47,7 +47,9 @@ macro_rules! with_transaction_features {
                 #[traversable(lead = "Transactions with invalid or burn public keys, often data written as keys.")]
                 fake_pubkey: has_fake_pubkey, FAKE_PUBKEY = 11;
                 /// Transactions containing a consecutive run of P2WSH outputs whose 32-byte programs encode a
-                /// big-endian two-byte payload length and the required zero padding in the final program.
+                /// big-endian two-byte payload length and the required zero padding in the final program. A
+                /// payload that fills its programs exactly, with no padding, counts only if it takes two outputs
+                /// or more, the last holding at most 10,000 sats.
                 #[traversable(lead = "Transactions with fake script hashes, encoding data.")]
                 fake_scripthash: has_fake_scripthash, FAKE_SCRIPTHASH = 12;
                 /// Transactions where at least one Taproot script-path input contains the Ordinals envelope prefix

@@ -16,10 +16,11 @@ use bitview_distribution::walk::Walk;
 use bitview_plugin::{Plugin, PluginId, PluginStorage};
 use bitview_primitives::Count;
 use bitview_traversable::Traversable;
+use bitview_urpd::SharedUrpd;
 use bitview_vecs::{CachedSeries, LazyPerBlock, PerBlock};
 use brk_error::Result;
 use brk_types::{Bitcoin, Sats, Version};
-use statedb::{Creations, History, Live, Reader, Spends, View};
+use statedb::{Creations, History, SharedState, Reader, Spends, View};
 use vecdb::{Database, Rw, StorageMode};
 
 const STORAGE: PluginStorage = PluginStorage::new(PluginId::new("utxo_set"), Version::ONE);
@@ -39,7 +40,10 @@ pub struct Vecs<M: StorageMode = Rw> {
     creations_path: PathBuf,
     /// The history's live state, shared with the read-only clone's views.
     #[traversable(skip)]
-    live: Live,
+    live: SharedState,
+    /// The URPD history's shared cells, for the read-only clone's readers.
+    #[traversable(skip)]
+    urpd_shared: SharedUrpd,
     history: M::WriteOnly<History>,
     urpd: M::WriteOnly<UrpdHistory>,
     /// The one walk of the history, its state kept between updates.
@@ -92,6 +96,6 @@ impl<M: StorageMode> Vecs<M> {
     /// Open the published URPD history; its appends never change what a reader reads below
     /// its ceiling.
     pub fn urpd(&self) -> Result<UrpdHistory> {
-        UrpdHistory::open_reader(&self.db.path().join(URPD))
+        UrpdHistory::open_reader(&self.db.path().join(URPD), self.urpd_shared.clone())
     }
 }

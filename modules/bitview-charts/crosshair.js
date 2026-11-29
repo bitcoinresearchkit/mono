@@ -70,9 +70,10 @@ export class Crosshair {
     const plot = time.width, x = Math.round(time.x(i) * dpr) / dpr + 0.5 / dpr;
     g.lineWidth = 1;
     if (x >= 0 && x <= plot) (g.strokeStyle = theme.crosshair), g.beginPath(), g.moveTo(x, 0), g.lineTo(x, room), g.stroke();
-    const pane = panes[this.pane];
-    if (pane && this.y >= pane.top && this.y <= pane.top + pane.height) {
-      const y = Math.round(this.y * dpr) / dpr + 0.5 / dpr;
+    // (The level follows the line under the pointer, never one a page keeps lit: off every line it is the pointer's own price.)
+    const pane = panes[this.pane], pointed = this.pointed !== undefined ? this.pointed : this.hit, level = levelOf(pane, this.hit, i, this.y, time);
+    if (pane && level >= pane.top && level <= pane.top + pane.height) {
+      const y = Math.round(level * dpr) / dpr + 0.5 / dpr;
       g.strokeStyle = theme.across;
       g.setLineDash(DASH);
       g.beginPath();
@@ -111,7 +112,6 @@ export class Crosshair {
       g.restore();
     }
     if (on) {
-      const pointed = this.pointed !== undefined ? this.pointed : this.hit;
       let focus = NaN, focusY = NaN, focusColor = "", focusMarker = 0;
       for (let p = 0; p < panes.length; p++) {
         const each = panes[p];
@@ -170,11 +170,11 @@ export class Crosshair {
     g.textBaseline = "middle";
     const within = this.#within;
     (within[0] = -left), (within[1] = this.width - left);
-    if (pane && this.y >= pane.top && this.y <= pane.top + pane.height) {
-      const value = pane.scale.value(this.y - pane.top), words = pane.axisLabel(value, pane.scale, pane.stepAt(value));
-      if (words) pane.cover(g, 0, this.y - pane.top, pane.top, plot, pane.width - pane.plot, theme), pill(g, words, theme.badge, inkOn(theme.badge), plot, this.y, "left", PILL, "", within);
-      const leftValue = pane.left && left ? pane.left.value(this.y - pane.top) : NaN, leftWords = pane.left && left ? pane.axisLabel(leftValue, pane.left, pane.stepAt(leftValue, pane.left)) : "";
-      if (leftWords) pane.cover(g, 1, this.y - pane.top, pane.top, -left, left, theme), pill(g, leftWords, theme.badge, inkOn(theme.badge), 0, this.y, "right", PILL, "", within);
+    if (pane && level >= pane.top && level <= pane.top + pane.height) {
+      const value = pane.scale.value(level - pane.top), words = pane.axisLabel(value, pane.scale, pane.stepAt(value));
+      if (words) pane.cover(g, 0, level - pane.top, pane.top, plot, pane.width - pane.plot, theme), pill(g, words, theme.badge, inkOn(theme.badge), plot, level, "left", PILL, "", within);
+      const leftValue = pane.left && left ? pane.left.value(level - pane.top) : NaN, leftWords = pane.left && left ? pane.axisLabel(leftValue, pane.left, pane.stepAt(leftValue, pane.left)) : "";
+      if (leftWords) pane.cover(g, 1, level - pane.top, pane.top, -left, left, theme), pill(g, leftWords, theme.badge, inkOn(theme.badge), 0, level, "right", PILL, "", within);
     }
     const times = time.times, k = Math.round(i), at = time.timeAt(k), m = times.length;
     const words = at === at && x >= 0 && x <= plot ? (m > 1 && (k < m - 1 ? times[k + 1] - times[k] : times[m - 1] - times[m - 2]) < DAY ? this.fine : this.day)(at) : "";
@@ -191,6 +191,19 @@ export class Crosshair {
 }
 
 const DASH = [6, 6], NONE = /** @type {number[]} */ ([]);
+
+/**
+ * The level across and its tags: on the series under the pointer, where it reads a value there (a line, the one of a
+ * page's many its pointer's nearest), so the tag says what the eye is on; else at the pointer.
+ * @param {import("./pane.js").Pane | undefined} pane @param {any} series @param {number} i @param {number} y
+ * @param {import("./timeline.js").Timeline} time
+ */
+function levelOf(pane, series, i, y, time) {
+  const s = pane && series?.reading ? pane.series.indexOf(series) : -1;
+  if (!pane || s < 0) return y;
+  const at = pane.top + pane.y(series, series.reading(i, y - pane.top, pane.scaleOf(s), time), time);
+  return at >= pane.top && at <= pane.top + pane.height ? at : y;
+}
 
 /** @param {number} t @param {boolean} fine */
 function dateOf(t, fine) {

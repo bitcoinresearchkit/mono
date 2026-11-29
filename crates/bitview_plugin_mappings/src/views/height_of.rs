@@ -41,16 +41,17 @@ impl<I: VecIndex, K: VecIndex + VecValue> HeightOfVec<I, K> {
         to: usize,
         mut each: impl FnMut(Option<Height>) -> Result<(), E>,
     ) -> Result<(), E> {
-        let keys = self.source.collect_range_at(from, to);
         let map = self.heights.load();
-        keys.into_iter().try_for_each(|key| each(Self::height(&map, key)))
+        self.source
+            .try_fold_range_at(from, to, (), |(), key| each(Self::height(&map, key)))
     }
 
+    // Not through `try_for_each_value`: the source's fallible fold reads chunk by chunk, with
+    // a new reader and decoder for each.
     fn for_each_value(&self, from: usize, to: usize, mut each: impl FnMut(Option<Height>)) {
-        let Ok(()) = self.try_for_each_value(from, to, |value| {
-            each(value);
-            Ok::<_, !>(())
-        });
+        let map = self.heights.load();
+        self.source
+            .fold_range_at(from, to, (), |(), key| each(Self::height(&map, key)))
     }
 }
 

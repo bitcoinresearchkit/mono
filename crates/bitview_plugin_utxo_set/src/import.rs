@@ -29,13 +29,15 @@ impl Vecs {
             mappings,
         );
         let history = History::open(db.path())?;
+        let urpd = UrpdHistory::open(&db.path().join(URPD))?;
         let this = Self {
             supply,
             circulating_supply,
             count: PerBlock::import(&db, "utxo_count", version + Version::ONE, mappings)?,
             live: history.live(),
             history,
-            urpd: UrpdHistory::open(&db.path().join(URPD))?,
+            urpd_shared: urpd.shared(),
+            urpd,
             walk: Walk::default(),
             spends_path,
             creations_path,

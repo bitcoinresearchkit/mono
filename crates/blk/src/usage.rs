@@ -4,8 +4,6 @@ use std::{
     sync::OnceLock,
 };
 
-use owo_colors::OwoColorize;
-
 use crate::fields::{self, Fields};
 
 const SEL_W: usize = 5; // longest selector token: "tip-N"
@@ -171,11 +169,11 @@ fn ex(cmd: &str, note: &str) {
 }
 
 fn bold(s: &str) -> String {
-    if colors() { s.bold().to_string() } else { s.to_owned() }
+    if colors() { format!("\x1b[1m{s}\x1b[0m") } else { s.to_owned() }
 }
 
 fn dim(s: &str) -> String {
-    if colors() { s.bright_black().to_string() } else { s.to_owned() }
+    if colors() { format!("\x1b[90m{s}\x1b[39m") } else { s.to_owned() }
 }
 
 /// Whether stdout takes colors, as supports-color decides: FORCE_COLOR, or else CLICOLOR_FORCE,

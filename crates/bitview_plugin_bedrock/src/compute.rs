@@ -12,12 +12,13 @@ use bitview_plugin::{ComputePlugin, UpdateContext, compute_items};
 use bitview_primitives::{Day1, Ratio};
 use bitview_traversable::Traversable;
 use bitview_urpd::COMPUTE_VERSION as URPD_COMPUTE_VERSION;
+use bitview_vecs::DayVec;
 use brk_error::{OptionData, Result};
 use brk_exit::Exit;
 use brk_types::{Cents, Height, Version};
 use log::info;
 use statedb::Reader;
-use vecdb::{AnyVec, PcoVec, ReadableVec, VecIndex, WritableVec};
+use vecdb::{AnyVec, ReadableVec, VecIndex};
 
 use crate::{BlockResult, Calibration, CumulativeBucket, Dependencies, ModeVecs, Modes, Vecs};
 
@@ -90,10 +91,11 @@ impl ComputePlugin for Vecs {
             );
         }
         // The ranks resume on their own: with the walk, or before it where they are behind (new
-        // or reset), observing those blocks without thresholds.
+        // or reset), observing those blocks without thresholds. They hold every closed day, and
+        // the open day's blocks are observed: they're behind only before the day after them.
         let observed = self
             .first_height
-            .collect_one(Day1::from(ranked_days))
+            .collect_one(Day1::from(ranked_days + 1))
             .map_or(start, usize::from)
             .min(start);
         let mut calibration = self
@@ -111,7 +113,8 @@ impl ComputePlugin for Vecs {
             });
         // Thresholds follow the stored loss shares alone, so one sequential pass fixes them
         // and the URPD evaluation can walk in parallel.
-        // The ranks from the block before, already observed: the day it closes is rewritten.
+        // The ranks from the block before, already observed: its day, open until this update, is
+        // written again.
         let ranked_from = observed.saturating_sub(1);
         let mut ranks = Vec::with_capacity(end - ranked_from);
         let thresholds = {
@@ -239,10 +242,11 @@ impl Vecs {
             "the ranks resume within the days they hold"
         );
         let none = Modes::from_fn(|_| f64::NAN);
-        for close in closes {
+        for (day, close) in (first_day..).zip(closes) {
             let values = close.map_or(&none, |height| &ranks[height - from]);
             for (vecs, &value) in self.modes.iter_mut().zip(values.iter()) {
-                vecs.supply_in_profit_share_rank.push(Ratio::from(value));
+                vecs.supply_in_profit_share_rank
+                    .push_day(Ratio::from(value), day == last_day);
             }
         }
         write_locked(rank_vecs(&mut self.modes), exit)
@@ -281,7 +285,7 @@ impl Vecs {
     }
 }
 
-fn rank_vecs(modes: &mut Modes<ModeVecs>) -> Vec<&mut PcoVec<Day1, Ratio>> {
+fn rank_vecs(modes: &mut Modes<ModeVecs>) -> Vec<&mut DayVec<Ratio>> {
     modes
         .iter_mut()
         .map(|vecs| &mut vecs.supply_in_profit_share_rank)

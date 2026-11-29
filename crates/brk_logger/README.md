@@ -7,7 +7,7 @@ most 100 lines a second there, so a chatty level can neither fill the disk nor c
 others. Log files modified more than seven days ago are removed at start, then once a day by a
 thread of their own, so however long a process runs, busy or quiet, it keeps about a week of them.
 
-Default filters turn off bitcoin, corepc, tracing, aide, fjall, lsm_tree and tower_http.
+Default filters turn off bitcoin, tracing, aide, fjall, lsm_tree and tower_http.
 `register_hook` installs the process's single hook, which receives every event the filter admits.
 
 The last 1,000 lines stay in memory: `recent` returns them, or those after a given line. Each line

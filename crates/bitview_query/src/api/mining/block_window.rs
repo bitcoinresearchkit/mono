@@ -4,7 +4,7 @@ use bitview_types::TimePeriod;
 use brk_types::{Cents, Dollars, Height, Timestamp};
 use vecdb::{ReadableVec, VecIndex, VecValue};
 
-use super::{block_bucket::BlockBucket, period_start::start_height};
+use super::start_height;
 use crate::{Error, Query, Result};
 
 /// Time-bucket divisor in seconds: blocks are grouped by `timestamp / div`.
@@ -38,6 +38,13 @@ pub struct BlockWindow {
     /// The window in height order, as runs of blocks sharing a bucket.
     runs: Vec<Run>,
     pub buckets: Vec<BlockBucket>,
+}
+
+/// One time-bucket of blocks in a `BlockWindow`.
+pub struct BlockBucket {
+    pub avg_height: Height,
+    pub avg_timestamp: Timestamp,
+    count: u32,
 }
 
 /// Consecutive blocks of one bucket: from the run before's end up to `end`.

@@ -1,6 +1,6 @@
 use std::{
     iter::Sum,
-    ops::{Add, AddAssign, Div, Mul, Sub, SubAssign},
+    ops::{Add, Div, Mul, Sub},
 };
 
 use derive_more::Deref;
@@ -222,13 +222,6 @@ impl Add for Cents {
     }
 }
 
-impl AddAssign for Cents {
-    #[inline]
-    fn add_assign(&mut self, rhs: Self) {
-        *self = *self + rhs;
-    }
-}
-
 impl Sum for Cents {
     fn sum<I: Iterator<Item = Self>>(iter: I) -> Self {
         iter.fold(Self::ZERO, |sum, value| sum + value)
@@ -243,12 +236,7 @@ impl Sub for Cents {
     }
 }
 
-impl SubAssign for Cents {
-    #[inline]
-    fn sub_assign(&mut self, rhs: Self) {
-        *self = *self - rhs;
-    }
-}
+crate::impl_op_assign!(Cents: AddAssign, SubAssign);
 
 impl Mul<u64> for Cents {
     type Output = Self;

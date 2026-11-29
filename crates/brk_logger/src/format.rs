@@ -3,7 +3,6 @@ use std::{
     result::Result as StdResult,
 };
 
-use owo_colors::{AnsiColors, OwoColorize};
 use tracing::{
     Level,
     field::{Field, Visit},
@@ -24,21 +23,34 @@ pub const fn level_str(level: Level) -> &'static str {
     }
 }
 
-pub const fn level_color(level: Level) -> AnsiColors {
+// The console's foreground colors, as ANSI escapes.
+const RED: &str = "\x1b[31m";
+const GREEN: &str = "\x1b[32m";
+const YELLOW: &str = "\x1b[33m";
+const BLUE: &str = "\x1b[34m";
+const CYAN: &str = "\x1b[36m";
+pub const GRAY: &str = "\x1b[90m";
+
+/// `text` in `color`, then back to the default foreground.
+pub fn paint(color: &str, text: impl Display) -> impl Display {
+    fmt::from_fn(move |w| write!(w, "{color}{text}\x1b[39m"))
+}
+
+pub const fn level_color(level: Level) -> &'static str {
     match level {
-        Level::ERROR => AnsiColors::Red,
-        Level::WARN => AnsiColors::Yellow,
-        Level::INFO => AnsiColors::Green,
-        Level::DEBUG => AnsiColors::Blue,
-        Level::TRACE => AnsiColors::Cyan,
+        Level::ERROR => RED,
+        Level::WARN => YELLOW,
+        Level::INFO => GREEN,
+        Level::DEBUG => BLUE,
+        Level::TRACE => CYAN,
     }
 }
 
-const fn status_color(status: u64) -> AnsiColors {
+const fn status_color(status: u64) -> &'static str {
     match status {
-        200..=299 => AnsiColors::Green,
-        300..=399 => AnsiColors::BrightBlack,
-        _ => AnsiColors::Red,
+        200..=299 => GREEN,
+        300..=399 => GRAY,
+        _ => RED,
     }
 }
 
@@ -62,7 +74,7 @@ impl Fields {
         fmt::from_fn(move |w| {
             if let Some(status) = self.status {
                 if ansi {
-                    write!(w, "{}", status.color(status_color(status)))?;
+                    write!(w, "{}", paint(status_color(status), status))?;
                 } else {
                     write!(w, "{status}")?;
                 }
@@ -71,7 +83,7 @@ impl Fields {
                 }
                 if let Some(latency) = &self.latency {
                     if ansi {
-                        write!(w, " {}", latency.bright_black())?;
+                        write!(w, " {}", paint(GRAY, latency))?;
                     } else {
                         write!(w, " {latency}")?;
                     }

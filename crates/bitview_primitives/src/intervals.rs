@@ -1,13 +1,11 @@
-use std::ops::Add;
-
-use brk_types::{CheckedSub, Timestamp};
+use brk_types::Timestamp;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::INDEX_EPOCH;
 
 #[cfg(feature = "storage")]
-use vecdb::{Pco, PrintableIndex, VecIndex};
+use vecdb::Pco;
 
 /// A fixed-length period index counted from [`INDEX_EPOCH`], with its `Index` name.
 macro_rules! fixed_interval {
@@ -33,50 +31,10 @@ macro_rules! fixed_interval {
             pub fn to_timestamp(&self) -> Timestamp {
                 Timestamp::new(INDEX_EPOCH + self.0 * $interval)
             }
-
-            pub(crate) fn index_name() -> &'static str {
-                $index_name
-            }
         }
 
-        impl From<$name> for usize {
-            #[inline]
-            fn from(value: $name) -> Self {
-                value.0 as usize
-            }
-        }
-
-        impl From<usize> for $name {
-            #[inline]
-            fn from(value: usize) -> Self {
-                Self(value as u32)
-            }
-        }
-
-        impl Add<usize> for $name {
-            type Output = Self;
-            fn add(self, rhs: usize) -> Self::Output {
-                Self(self.0 + rhs as u32)
-            }
-        }
-
-        impl CheckedSub for $name {
-            fn checked_sub(self, rhs: Self) -> Option<Self> {
-                self.0.checked_sub(rhs.0).map(Self)
-            }
-        }
-
-        #[cfg(feature = "storage")]
-        impl PrintableIndex for $name {
-            fn to_string() -> &'static str {
-                Self::index_name()
-            }
-        }
-
-        #[cfg(feature = "storage")]
-        impl VecIndex for $name {}
-
-        brk_types::impl_int_format!($name);
+        brk_types::impl_integer_index!($name, u32);
+        brk_types::impl_index!(pub(crate) $name, $index_name);
     };
 }
 

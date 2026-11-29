@@ -5,7 +5,7 @@ use bitview_plugin_age::Vecs as Age;
 use bitview_plugin_mappings::Vecs as Mappings;
 use bitview_plugin_price::Vecs as Price;
 use bitview_plugin_profitability::CostBasisVecs;
-use bitview_vecs::{LazyIndexedVec, LazyWindowStartVec, shapes::Windows};
+use bitview_vecs::{LazyIndexedVec, LazyWindowStartVec, OpenDayBook, shapes::Windows};
 use brk_error::Result;
 use brk_types::{Cents, Height, Sats};
 use vecdb::{ReadableBoxedVec, ReadableCloneableVec};
@@ -13,6 +13,7 @@ use vecdb::{ReadableBoxedVec, ReadableCloneableVec};
 use crate::{STORAGE, Vecs, columns::Columns, day_models::DayModels, section::Imports};
 
 impl Vecs {
+    #[allow(clippy::too_many_arguments)]
     pub fn import(
         context: ImportContext<'_>,
         mappings: &Mappings,
@@ -21,6 +22,7 @@ impl Vecs {
         supply: &ReadableBoxedVec<Height, Sats>,
         age: &Age,
         cost_basis: &CostBasisVecs,
+        open_days: &OpenDayBook,
     ) -> Result<Self> {
         let under_1h = &age.ranges.under_1h;
         let db = STORAGE.open_database(context, 20_000_000)?;
@@ -51,6 +53,7 @@ impl Vecs {
             version,
             mappings.height.day1.read_only_boxed_clone(),
             mappings.day1.first_height.read_only_boxed_clone(),
+            open_days,
         )?;
         STORAGE.finalize_database(&db)?;
         Ok(Self {

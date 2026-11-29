@@ -75,8 +75,8 @@ impl Replay for Vecs {
 impl Vecs {
     fn truncate_outputs(&mut self, len: usize) -> Result<()> {
         // Only when band rows go (all of them on a reset, which can find them emptied). A plain
-        // restart truncates nothing and keeps the open day, which this update's compute then
-        // rewrites alone.
+        // restart truncates nothing: the days written are closed, and this update's compute
+        // stages the open one.
         if len == 0 || len < self.cohorts.amounts.split().0.utxos.count.stored.len() {
             self.amount_gini.truncate(len)?;
         }

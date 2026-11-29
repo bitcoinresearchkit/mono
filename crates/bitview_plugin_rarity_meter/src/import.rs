@@ -4,6 +4,7 @@ use bitview_plugin_cointime::Vecs as CointimeVecs;
 use bitview_plugin_holders::Vecs as HoldersVecs;
 use bitview_plugin_mappings::Vecs as MappingsVecs;
 use bitview_plugin_price::Vecs as PriceVecs;
+use bitview_vecs::OpenDayBook;
 use brk_error::Result;
 
 use crate::{STORAGE, Vecs, compass, components, extremes, inner};
@@ -16,6 +17,7 @@ impl Vecs {
         cointime: &CointimeVecs,
         coinflow: &CoinflowVecs,
         price: &PriceVecs,
+        open_days: &OpenDayBook,
     ) -> Result<Self> {
         let db = STORAGE.open_database(context, 100_000)?;
         let version = STORAGE.schema_version();
@@ -27,7 +29,9 @@ impl Vecs {
             full: inner::RarityMeterInner::import(&db, "rarity_meter", version, mappings)?,
             local: inner::RarityMeterInner::import(&db, "local_rarity_meter", version, mappings)?,
             cycle: inner::RarityMeterInner::import(&db, "cycle_rarity_meter", version, mappings)?,
-            compass: compass::Compass::import(&db, version, mappings, cointime, coinflow, price)?,
+            compass: compass::Compass::import(
+                &db, version, mappings, cointime, coinflow, price, open_days,
+            )?,
             db,
         };
         STORAGE.finalize_database(&this.db)?;

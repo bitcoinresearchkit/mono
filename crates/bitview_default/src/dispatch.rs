@@ -26,7 +26,8 @@ pub type Root<'s> = Box<dyn FnOnce() -> Result<()> + Send + 's>;
 /// join or a spawn; the caller's copy does nothing, or `own`'s waits would take roots. Call it with
 /// the pool otherwise idle: a worker already waiting inside another job would run roots there. In
 /// the bench's serial CPU recompute `own` runs, then the roots in order. Once a shutdown is pending, no root
-/// starts: the drainers park, and the process exits when the running ones' sections end.
+/// starts (the drainers park) and a running one parks at its next plugin: the process exits when the
+/// sections under way end.
 ///
 /// Inside a root, the same holds for every join: its pushed side can be taken by a worker waiting
 /// in any other join and is run to its end first. So a root never pushes a stage that walks every

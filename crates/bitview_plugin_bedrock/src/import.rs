@@ -1,9 +1,11 @@
 use bitview_plugin::ImportContext;
 use bitview_plugin_mappings::Vecs as MappingsVecs;
-use bitview_vecs::{IndexSources, LazyPerBlock, Price, import_cached, ops::BoundedToPercent};
+use bitview_vecs::{
+    DayVec, IndexSources, LazyPerBlock, OpenDayBook, Price, import_cached, ops::BoundedToPercent,
+};
 use brk_error::Result;
 use brk_types::{Cents, Height, Version};
-use vecdb::{Database, ImportableVec, PcoVec, ReadableBoxedVec, ReadableCloneableVec};
+use vecdb::{Database, ReadableBoxedVec, ReadableCloneableVec};
 
 use crate::{
     EntryVecs, ModeVecs, Modes, Percentiles, PriceBands, ProfitPercentiles, STORAGE, Vecs,
@@ -16,6 +18,7 @@ impl ModeVecs {
         version: Version,
         mappings: &IndexSources,
         spot_price: &ReadableBoxedVec<Height, Cents>,
+        open_days: &OpenDayBook,
     ) -> Result<Self> {
         let version = version + Version::new(4);
         let supply_in_loss_share_threshold_stored = Percentiles::try_from_fn(|id| {
@@ -58,10 +61,11 @@ impl ModeVecs {
         });
         let floor = EntryVecs::import(db, name, version, mappings, spot_price)?;
         Ok(Self {
-            supply_in_profit_share_rank: PcoVec::import(
+            supply_in_profit_share_rank: DayVec::import(
                 db,
                 &format!("{name}_supply_in_profit_share_rank"),
                 version,
+                open_days,
             )?,
             supply_in_profit_share_threshold,
             supply_in_loss_share_threshold,
@@ -78,6 +82,7 @@ impl Vecs {
         context: ImportContext<'_>,
         mappings: &MappingsVecs,
         spot_price: &ReadableBoxedVec<Height, Cents>,
+        open_days: &OpenDayBook,
     ) -> Result<Self> {
         let db = STORAGE.open_database(context, 100_000)?;
         let version = STORAGE.schema_version();
@@ -90,6 +95,7 @@ impl Vecs {
                 version,
                 mappings,
                 spot_price,
+                open_days,
             )
         })?;
         let this = Self {

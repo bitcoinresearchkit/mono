@@ -6,14 +6,18 @@ use bitcoin::consensus::encode::Error as EncodeError;
 use bitcoin::consensus::encode::FromHexError;
 #[cfg(feature = "bitcoin")]
 use bitcoin::hex::HexToArrayError;
-#[cfg(feature = "corepc")]
-use corepc_jsonrpc::error::Error as JsonRpcError;
 #[cfg(feature = "fjall")]
 use fjall::Error as FjallError;
 #[cfg(feature = "jiff")]
 use jiff::Error as JiffError;
+#[cfg(feature = "rpc")]
+use serde::Deserialize;
 #[cfg(feature = "serde_json")]
 use serde_json::Error as SerdeJsonError;
+#[cfg(feature = "rpc")]
+use serde_json::value::RawValue;
+#[cfg(feature = "rpc")]
+use std::fmt;
 use std::{borrow::Cow, io, panic::Location, path::{Path, PathBuf}, result::Result as StdResult};
 
 use thiserror::Error;
@@ -37,6 +41,22 @@ impl<T> OptionData<T> for Option<T> {
     #[inline]
     fn data(self) -> Result<T> {
         self.ok_or(Error::Internal("data unavailable"))
+    }
+}
+
+/// The error object of a node's JSON-RPC answer.
+#[cfg(feature = "rpc")]
+#[derive(Debug, Deserialize)]
+pub struct RpcError {
+    pub code: i32,
+    pub message: String,
+    pub data: Option<Box<RawValue>>,
+}
+
+#[cfg(feature = "rpc")]
+impl fmt::Display for RpcError {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "RPC error response: {self:?}")
     }
 }
 
@@ -81,9 +101,16 @@ pub enum Error {
         source: Box<Error>,
     },
 
-    #[cfg(feature = "corepc")]
-    #[error(transparent)]
-    CorepcRPC(#[from] JsonRpcError),
+    /// The node answered an RPC call with an error.
+    #[cfg(feature = "rpc")]
+    #[error("{0}")]
+    Rpc(RpcError),
+
+    /// An RPC call that failed otherwise: in transport, or on an answer that doesn't read or
+    /// doesn't match its request.
+    #[cfg(feature = "rpc")]
+    #[error("{0}")]
+    RpcFailed(String),
 
     #[cfg(feature = "jiff")]
     #[error(transparent)]

@@ -9,7 +9,7 @@
 // featured app's banner with Bitview's mark and name; every app's icon (assets/favicon/apps/, Bitview's the MCP
 // server's too, and the touch icons at /apple-touch-icon.png and its -precomposed twin) and the favicon at /favicon.ico; and every page's share card (assets/cards/NAME.jpg, as CARDS makes it). Each
 // page's head checked as a link to it previews and a search engine reads it, the sitemap (sitemap.xml) written from
-// the rows, every preloaded file there, fallback fonts kept inline in every page that uses them and the craft rules (balanced headings, pretty text, equal-width digits) in every page, and the stars on GitHub written into every page that counts them. Run it after changing an app, and
+// the rows, every preloaded file there, fallback fonts kept inline in every page that uses them and the craft rules (balanced headings, pretty text, equal-width digits) in every page, answered() (a fetch given up when no answer begins) in every page that holds its markers, and the stars on GitHub written into every page that counts them. Run it after changing an app, and
 // before a release:
 //
 //   bun scripts/home.mjs [server]              writes FROM_APPS and Bottoms' stored ranking (by the server's data), then checks
@@ -227,11 +227,34 @@ const craftRules = `/* craft rules */
         font-variant-numeric: tabular-nums;
       }
       /* /craft rules */`;
+// ── The fetch with a limit on an answer beginning, inline in the pages that call it: a module of its own cost a request ──
+
+// (A page that calls it holds the block's two markers in its module script.)
+const answeredFetch = `/* answered */
+      /* Written into the page by home.mjs, so it costs no request. fetch, limited only until the answer begins, so a slow
+         link's body is never cut off. A caller's signal ends either part. */
+      /** @param {string} url @param {RequestInit & { limit?: number }} [init] */
+      async function answered(url, { signal, limit = 30_000, ...init } = {}) {
+        const late = new AbortController(), timer = setTimeout(() => late.abort(), limit);
+        const joined = signal ? AbortSignal.any([signal, late.signal]) : late.signal;
+        // https://bugs.webkit.org/show_bug.cgi?id=329251: remove once Safari ships 325360@main.
+        joined.addEventListener("abort", () => {});
+        try {
+          return await fetch(url, { ...init, signal: joined });
+        } catch (error) {
+          // Told by the signal: browsers name an aborted fetch differently.
+          throw late.signal.aborted ? new Error("This server didn't answer in time.") : error;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+      /* /answered */`;
 // (Each block replaced whole, so a page holds exactly one opening marker and one closing marker after it, or the run
 // stops at it rather than cut what lies between. A page without one that wants it gets it at the top of its first <style>.)
 const BLOCKS = [
   { name: "fallback fonts", text: fallbackFonts, wanted: (/** @type {string} */ page) => /Inter Fallback|Lilex Fallback/.test(page) },
   { name: "craft rules", text: craftRules, wanted: () => true },
+  { name: "answered", text: answeredFetch, wanted: () => false },
 ];
 for (const [at, was] of sources) {
   let now = was;
@@ -245,7 +268,7 @@ for (const [at, was] of sources) {
     if (name === "craft rules" && !/<style>/.test(now)) problems.push(`${label(at)}: no <style> to hold the craft rules`);
   }
   if (now === was) continue;
-  if (check) problems.push(`${label(at)}: its inline blocks (fallback fonts, craft rules) are stale: run bun scripts/home.mjs`);
+  if (check) problems.push(`${label(at)}: its inline blocks (fallback fonts, craft rules, answered) are stale: run bun scripts/home.mjs`);
   else (writeFileSync(at, now), sources.set(at, now), at === resolve(PAGE) && (html = now), console.log(`${label(at)}: inline blocks written`));
 }
 
@@ -318,6 +341,7 @@ const CARDS = {
   compass: { url: "/compass/" },
   bedrock: { url: "/bedrock/" },
   bottoms: { url: "/bottoms/" },
+  never: { url: "/never/" },
   calendar: { url: "/calendar/" },
   miners: { url: "/miners/" },
   catalog: { url: "/catalog/?series=hashrate" },
@@ -487,6 +511,7 @@ const PICTURES = {
   compass: { url: "/compass/", cover: [130, 60, 1088, 680] },
   bedrock: { url: "/bedrock/", cover: [660, 110, 768, 480] },
   bottoms: { url: "/bottoms/", cover: [44, 186, 992, 620] },
+  never: { url: "/never/", cover: [360, 366, 816, 510] },
   calendar: { url: "/calendar/", cover: [105, 100, 384, 240], banner: [105, 100, 863, 400] },
   miners: { url: "/miners/", cover: [240, 40, 960, 600] },
 };

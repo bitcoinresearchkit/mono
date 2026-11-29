@@ -1,4 +1,4 @@
-mod aviv_nupl;
+mod aviv;
 mod compute;
 mod import;
 mod vecs;

@@ -3,12 +3,13 @@ use bitview_compute::{day_closes, prepare_days, write_locked};
 use bitview_plugin_mappings::Vecs as MappingsVecs;
 use bitview_primitives::{Day1, Float};
 use bitview_traversable::Traversable;
+use bitview_vecs::{DayVec, OpenDayBook};
 use brk_error::{OptionData, Result};
 use brk_exit::Exit;
 use brk_types::{Height, Version};
 use vecdb::{
-    AnyStoredVec, AnyVec, Database, ImportableVec, PcoVec, ReadableBoxedVec, ReadableCloneableVec,
-    ReadableVec, Rw, StorageMode, StoredVec, VecIndex, WritableVec,
+    AnyStoredVec, AnyVec, Database, ReadableBoxedVec, ReadableCloneableVec, ReadableVec, Rw,
+    StorageMode, StoredVec, VecIndex,
 };
 
 use crate::metrics::{CohortVecs, ZeroVecs};
@@ -25,7 +26,7 @@ pub struct AmountGini<M: StorageMode = Rw> {
     #[traversable(
         lead = "Gini coefficient of UTXO amounts: 0 when every unspent output holds the same, toward 1 as a few hold it all."
     )]
-    amount_gini: M::Stored<PcoVec<Day1, Float>>,
+    amount_gini: M::Stored<DayVec<Float>>,
     #[traversable(skip)]
     day_of_height: ReadableBoxedVec<Height, Day1>,
     #[traversable(skip)]
@@ -33,9 +34,14 @@ pub struct AmountGini<M: StorageMode = Rw> {
 }
 
 impl AmountGini {
-    pub(crate) fn import(db: &Database, version: Version, mappings: &MappingsVecs) -> Result<Self> {
+    pub(crate) fn import(
+        db: &Database,
+        version: Version,
+        mappings: &MappingsVecs,
+        open_days: &OpenDayBook,
+    ) -> Result<Self> {
         Ok(Self {
-            amount_gini: PcoVec::import(db, "utxo_amount_gini", version)?,
+            amount_gini: DayVec::import(db, "utxo_amount_gini", version, open_days)?,
             day_of_height: mappings.height.day1.read_only_boxed_clone(),
             first_height: mappings.day1.first_height.read_only_boxed_clone(),
         })
@@ -103,9 +109,9 @@ impl AmountGini {
                 supplies.each_ref().map(|s| u64::from(s[at]) as f64),
             )
         });
-        for close in closes {
+        for (day, close) in (first_day..).zip(closes) {
             let value = close.map_or(f64::NAN, |_| values.next().unwrap());
-            self.amount_gini.push(Float::from(value));
+            self.amount_gini.push_day(Float::from(value), day == last_day);
         }
         write_locked([&mut self.amount_gini], exit)
     }

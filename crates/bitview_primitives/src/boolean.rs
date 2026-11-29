@@ -3,7 +3,7 @@ use std::{
     fmt::{Display, Formatter, Result},
 };
 
-use derive_more::Deref;
+use derive_more::{Deref, From, Into};
 use schemars::{JsonSchema, Schema, SchemaGenerator};
 use serde::{Deserialize, Serialize};
 
@@ -12,8 +12,10 @@ use vecdb::{Formattable, Pco};
 
 /// Yes or no (stored as u8; JSON `true`/`false`).
 #[derive(
-    Debug, Deref, Clone, Default, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize,
+    Debug, Deref, Clone, Default, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, From, Into,
 )]
+#[from(bool)]
+#[into(usize)]
 #[serde(from = "bool", into = "bool")]
 #[cfg_attr(feature = "storage", derive(Pco))]
 pub struct Boolean(u8);
@@ -38,24 +40,10 @@ impl Boolean {
     }
 }
 
-impl From<bool> for Boolean {
-    #[inline]
-    fn from(value: bool) -> Self {
-        Self(u8::from(value))
-    }
-}
-
 impl From<Boolean> for bool {
     #[inline]
     fn from(value: Boolean) -> Self {
         value.is_true()
-    }
-}
-
-impl From<Boolean> for usize {
-    #[inline]
-    fn from(value: Boolean) -> Self {
-        value.0 as usize
     }
 }
 

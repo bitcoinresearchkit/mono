@@ -26,6 +26,8 @@ pub trait ComputePlugin: Plugin {
     /// update's deferred work, computes, then schedules compaction on success.
     /// The sync runs before `compute_state`, so state it takes survives a failed sync.
     /// Implement [`Self::compute_state`]; do not override this method.
+    /// Once a shutdown is pending it parks instead of starting, so call it holding no exit
+    /// guard.
     ///
     /// The composition publishes every plugin's rows together when it commits.
     fn compute(
@@ -33,6 +35,9 @@ pub trait ComputePlugin: Plugin {
         dependencies: Self::Dependencies<'_>,
         context: UpdateContext<'_>,
     ) -> Result<()> {
+        // A guard held elsewhere would let this computation's own guards pass the pending
+        // shutdown and keep it waiting.
+        context.exit().park_if_shutting_down();
         if !self.storage().available() {
             return Ok(());
         }

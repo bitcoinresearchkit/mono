@@ -7,11 +7,9 @@ use bitview_vecs::{
 };
 use brk_error::Result;
 use brk_types::{Bitcoin, Cents, CentsSigned, Dollars, Height, Sats, Timestamp, Version};
-use vecdb::{
-    Database, Ident, ImportableVec, PcoVec, ReadableBoxedVec, ReadableCloneableVec,
-};
+use vecdb::{Database, Ident, ReadableBoxedVec, ReadableCloneableVec};
 
-use super::{Vecs, aviv_nupl::AvivNupl};
+use super::{Vecs, aviv::AvivNupl};
 
 impl Vecs {
     pub(crate) fn import(
@@ -34,8 +32,9 @@ impl Vecs {
         let active_cents = import_cached(db, "active_price_cents", version, mappings)?;
         let true_market_mean_cents =
             import_cached(db, "true_market_mean_cents", version + Version::ONE, mappings)?;
-        let value_days_destroyed_sum = PcoVec::import(db, "value_days_destroyed_sum", version)?;
-        let average_cap = PcoVec::import(db, "average_cap", version)?;
+        let value_days_destroyed_sum =
+            import_cached(db, "value_days_destroyed_sum", version, mappings)?;
+        let average_cap = import_cached(db, "average_cap", version, mappings)?;
         let timestamps = &mappings.timestamp.monotonic;
         // The market's age from the genesis block's day, as RHODL weighs it.
         let genesis = genesis_day().to_timestamp();
@@ -57,10 +56,11 @@ impl Vecs {
         );
         let supply = &all_chain.supply;
         let realized_cap = &all_chain.realized_cap;
+        // ONE: its stored ratio comes from the capitalizations.
         let true_market_mean = PriceWithRatio::import(
             db,
             "true_market_mean",
-            version,
+            version + Version::ONE,
             &true_market_mean_cents,
             mappings,
         )?;

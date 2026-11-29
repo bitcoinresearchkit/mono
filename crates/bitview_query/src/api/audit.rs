@@ -6,7 +6,7 @@ use brk_types::{BlockHash, Height, Timestamp, Txid};
 use rustc_hash::FxHashMap;
 use vecdb::{ReadableVec, VecIndex};
 
-use crate::{Error, OptionData, Query, ReadPin, Result, block_span};
+use crate::{Error, OptionData, Query, ReadPin, Result, block_span, check_bound};
 
 impl Query {
     /// Loads every committed audit summary, once at startup.
@@ -106,8 +106,9 @@ impl Query {
 
     pub fn audit_scores(&self, height: Option<Height>) -> Result<Vec<AuditScore>> {
         let pin = self.pin_safe_lengths()?;
-        let tip = pin.lengths().last_height().data()?;
+        let tip = Self::tip_height(&pin)?;
         let height = height.unwrap_or(tip);
+        check_bound(&pin, height, pin.lengths().height)?;
         if height > tip { return Err(Error::InvalidParam("Audit height exceeds tip".into())); }
         let end = usize::from(height) + 1;
         Ok(self.audit_range(end.saturating_sub(16), end, &pin)?.into_iter().flatten().map(score_body).collect())

@@ -215,7 +215,6 @@ dependencies = [
  "brk_rpc",
  "lexopt",
  "libc",
- "owo-colors",
  "serde",
  "serde_json",
  "tokio",
@@ -377,7 +376,6 @@ dependencies = [
  "brk_reader",
  "brk_rpc",
  "serde_json",
- "tempfile",
  "tokio",
  "tower",
  "vecdb",
@@ -1057,6 +1055,8 @@ dependencies = [
  "brk_types",
  "derive_more",
  "http-body-util",
+ "hyper",
+ "hyper-util",
  "jiff",
  "percent-encoding",
  "schemars",
@@ -1184,7 +1184,6 @@ dependencies = [
  "brk_error",
  "brk_exit",
  "brk_logger",
- "brk_reader",
  "brk_types",
  "libc",
  "parking_lot",
@@ -1211,7 +1210,6 @@ dependencies = [
  "brk_reader",
  "brk_rpc",
  "brk_types",
- "owo-colors",
  "serde_json",
 ]
 
@@ -1250,7 +1248,7 @@ dependencies = [
  "bitcoin",
  "brk_fjall",
  "jiff",
- "jsonrpc",
+ "serde",
  "serde_json",
  "thiserror",
  "tokio",
@@ -1280,7 +1278,6 @@ name = "brk_logger"
 version = "0.13.0"
 dependencies = [
  "jiff",
- "owo-colors",
  "parking_lot",
  "tracing",
  "tracing-log",
@@ -1320,7 +1317,6 @@ dependencies = [
  "brk_rpc",
  "brk_store",
  "brk_types",
- "derive_more",
  "lz4_flex",
  "rapidhash",
  "rustc-hash",
@@ -1375,7 +1371,6 @@ dependencies = [
  "http-body-util",
  "hyper",
  "hyper-util",
- "jsonrpc",
  "parking_lot",
  "rapidhash",
  "serde",
@@ -1896,16 +1891,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "jsonrpc"
-version = "0.19.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "629d2b4ae586d04b6bae3c75879d7ddd39325c2b67a9c87634f4ec88a488dc65"
-dependencies = [
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "lazy_static"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2035,12 +2020,6 @@ name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
-
-[[package]]
-name = "owo-colors"
-version = "4.4.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "13c45bb4a6ae1280ec0803b1ef9d3455eb50f01efbbe1447ab020f1d54fba9d8"
 
 [[package]]
 name = "parking_lot"

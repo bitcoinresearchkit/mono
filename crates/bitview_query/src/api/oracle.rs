@@ -1,12 +1,12 @@
 use std::{collections::HashMap, sync::Arc};
 
-use bitview_plugin_price::{block_payments, block_tally, feed_blocks_with, warm_oracle};
+use bitview_plugin_price::{block_payments, block_tally, warm_oracle};
 use bitview_primitives::Lengths;
 use bitview_types::{
     OracleAmount, OracleBlock, OracleBlockPayments, OracleFit, OraclePayments, PricePoint,
 };
 use brk_oracle::{
-    Oracle, ROUND_DOLLARS, START_HEIGHT_FAST, Tally, bin_to_cents, dollars_bin_offset,
+    Config, Oracle, ROUND_DOLLARS, START_HEIGHT_FAST, Tally, bin_to_cents, dollars_bin_offset,
     one_dollar_bin,
 };
 use brk_types::{BlockHash, Height, Timestamp};
@@ -21,9 +21,9 @@ pub const ORACLE_PAYMENTS_CHUNK: usize = 144;
 /// A payments bucket's width, in oracle bins: a tenth, 0.115% of price.
 pub const PAYMENT_STEP: f64 = 0.1;
 
-/// The blocks an oracle answer replays, pinned: `start..end` on the chain where the last of them
-/// is `hash`. Their heights, that hash and the release name the answer before any replay, and
-/// the replay reads under the same pin.
+/// The blocks an oracle answer reads, pinned: `start..end` on the chain where the last of them
+/// is `hash`. Their heights, that hash and the release name the answer before any block is read,
+/// and the blocks are read under the same pin.
 pub struct ResolvedOracleBlocks {
     pin: ReadPin,
     start: usize,
@@ -129,52 +129,48 @@ impl Query {
             hash: last,
             settled,
         } = chunk;
-        // (Replayed once: a settled chunk for good, the others once per publication; either only
+        // (Computed once: a settled chunk for good, the others once per publication; either only
         // while its last block is still on the chain, which a rollback past settlement replaces.)
         let hit = self.0.payment_chunks.lock().get(start, pin.revision());
         if let Some(payments) = hit.filter(|payments| payments.hash == last) {
             return Ok(payments);
         }
-        let range = start..end;
         let safe = pin.lengths();
-        // (Each block's search window, from the block before's answer as stored, as
-        // `oracle_block` finds it.)
-        let prevs = (start - 1..end - 1)
-            .map(|height| self.seed_bin_at(height))
-            .collect::<Result<Vec<_>>>()?;
-        let mut oracle = warm_oracle(self.indexer(), prevs[0], start, Some(&safe))?;
-        let mut windows = HashMap::with_capacity(range.len());
-        feed_blocks_with(
-            &mut oracle,
-            self.indexer(),
-            range.clone(),
-            Some(&safe),
-            |height, oracle, _| {
-                if let Some(search) = oracle.search(prevs[height - start]) {
-                    windows.insert(height, (search.first_bin, search.scores.len()));
-                }
-            },
-        )?;
+        // (Each block's answer before, as stored: where its search window lies.)
+        let prevs = self
+            .plugins()
+            .price
+            .oracle_bin
+            .collect_range_at(start - 1, end - 1);
+        if prevs.len() != end - start {
+            return Err(no_oracle_prices());
+        }
         let per_bin = (1.0 / PAYMENT_STEP).round() as i64;
         let offsets = ROUND_DOLLARS.map(|dollars| dollars_bin_offset(dollars) / PAYMENT_STEP);
-        let mut blocks = Vec::with_capacity(range.len());
+        let mut blocks = Vec::with_capacity(prevs.len());
         block_payments(
             self.indexer(),
-            range.clone(),
+            start..end,
             Some(&safe),
             |height, payments| {
-                let Some(&(first_bin, bins)) = windows.get(&height) else {
+                let prev = f64::from(prevs[height - start]);
+                let Some(window) = Config::for_height(height).search_range(prev) else {
                     return;
                 };
                 // (A bin spans half a bin either side of it: the window's first bucket starts there.)
-                let first = first_bin as i64 * per_bin - per_bin / 2;
-                let mut counts = vec![0u32; bins * per_bin as usize];
+                let first = window.start as i64 * per_bin - per_bin / 2;
+                let mut counts = vec![0u32; window.len() * per_bin as usize];
+                // (Most readings miss the window: past a bucket either side, none rounds into it.)
+                let near = (first - 1) as f64..(first + counts.len() as i64 + 1) as f64;
                 for sats in payments {
                     let at = one_dollar_bin(sats) / PAYMENT_STEP;
                     for offset in offsets {
+                        let at = at - offset;
+                        if !near.contains(&at) {
+                            continue;
+                        }
                         // (A reading on a bucket's edge, as $25 in 25,000 sats is $100,000 exactly, can land
                         // a hair under it in floating point: within a millionth of a bucket is on it.)
-                        let at = at - offset;
                         let edge = at.round();
                         let bucket = if (at - edge).abs() < 1e-6 {
                             edge
@@ -278,9 +274,7 @@ impl Query {
         };
         let safe = pin.lengths();
         let height = safe.height.to_usize();
-        let last = height
-            .checked_sub(1)
-            .ok_or_else(|| Error::NotFound("oracle prices not yet computed".to_owned()))?;
+        let last = height.checked_sub(1).ok_or_else(no_oracle_prices)?;
         let seed_bin = self.seed_bin_at(last)?;
         let mut oracle = self
             .0
@@ -326,7 +320,7 @@ impl Query {
             .oracle_bin
             .collect_one_at(height)
             .map(f64::from)
-            .ok_or_else(|| Error::NotFound("oracle prices not yet computed".to_string()))
+            .ok_or_else(no_oracle_prices)
     }
 
     /// The hash of confirmed block `height`.
@@ -356,6 +350,11 @@ impl Query {
         }
         Ok(())
     }
+}
+
+/// A stored answer the oracle hasn't published yet.
+fn no_oracle_prices() -> Error {
+    Error::NotFound("oracle prices not yet computed".to_string())
 }
 
 /// How far the fit reaches from the answer, in bins: a factor of about 4 (10^(120/200)) either way.
@@ -411,7 +410,7 @@ struct LiveOracle {
     pin: ReadPin,
 }
 
-/// Payment chunks already replayed: a settled one kept for good (it never changes), the others for
+/// Payment chunks already computed: a settled one kept for good (it never changes), the others for
 /// the publication they were read at; past [`Self::MAX`], the least recently used go first.
 pub struct OracleChunks<T> {
     /// Each chunk by its start: the revision it was read at (none once settled), when it was last

@@ -1,15 +1,24 @@
 use axum::{extract::Query, http::HeaderMap, response::Response};
 use bitview_types::{LogLevel, LogLine, Logs};
 use brk_logger::{Line, Recent};
+use schemars::JsonSchema;
+use serde::Deserialize;
 use tracing::Level;
 
 use crate::{
     Error,
     answer::{Answer, Content},
     error::Result,
-    params::LogsQuery,
     request_state::RequestState,
 };
+
+/// Where a reader of the log left off.
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct LogsQuery {
+    /// The last answer's `next`: only the lines since. From a process that's since restarted, or none, every kept line.
+    after: Option<String>,
+}
 
 pub async fn get(
     headers: HeaderMap,

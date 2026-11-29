@@ -1,7 +1,4 @@
-use std::{
-    iter::Sum,
-    ops::{Add, AddAssign},
-};
+use std::{iter::Sum, ops::Add};
 
 use bitcoin::Weight as BitcoinWeight;
 use derive_more::{Deref, From, Into, Sub, SubAssign};
@@ -9,7 +6,7 @@ use derive_more::{Deref, From, Into, Sub, SubAssign};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use crate::{CheckedSub, VSize};
+use crate::VSize;
 
 #[cfg(feature = "storage")]
 use vecdb::Pco;
@@ -33,6 +30,7 @@ use vecdb::Pco;
     From,
     Into,
 )]
+#[into(u32, u64, f64)]
 #[cfg_attr(feature = "schemars", derive(JsonSchema))]
 #[cfg_attr(feature = "storage", derive(Pco))]
 #[cfg_attr(feature = "schemars", schemars(
@@ -93,20 +91,6 @@ impl From<f64> for Weight32 {
     }
 }
 
-impl From<Weight32> for f64 {
-    #[inline]
-    fn from(value: Weight32) -> Self {
-        value.0 as f64
-    }
-}
-
-impl From<Weight32> for u64 {
-    #[inline]
-    fn from(value: Weight32) -> Self {
-        u64::from(value.0)
-    }
-}
-
 impl Add for Weight32 {
     type Output = Self;
     fn add(self, rhs: Self) -> Self::Output {
@@ -116,11 +100,7 @@ impl Add for Weight32 {
     }
 }
 
-impl AddAssign for Weight32 {
-    fn add_assign(&mut self, rhs: Self) {
-        *self = *self + rhs
-    }
-}
+crate::impl_op_assign!(Weight32: AddAssign);
 
 impl Sum for Weight32 {
     fn sum<I: Iterator<Item = Self>>(iter: I) -> Self {
@@ -130,11 +110,6 @@ impl Sum for Weight32 {
     }
 }
 
-impl CheckedSub for Weight32 {
-    #[inline]
-    fn checked_sub(self, rhs: Self) -> Option<Self> {
-        self.0.checked_sub(rhs.0).map(Self)
-    }
-}
+crate::impl_checked_sub!(Weight32);
 
 crate::impl_int_format!(Weight32);

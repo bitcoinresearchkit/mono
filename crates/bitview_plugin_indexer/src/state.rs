@@ -7,6 +7,7 @@ use std::{
 use arc_swap::ArcSwap;
 use bitview_primitives::Lengths;
 use brk_types::BlockHash;
+use vecdb::ReadSnapshot;
 
 use crate::{SafeLengths, stores::AddrUnspentViews};
 
@@ -21,6 +22,9 @@ pub(crate) struct Published {
     /// The address-unspent stores as of `lengths`: `None` exactly while the publication is
     /// lowered, the stores holding rows past it, which spends there may have deleted.
     pub(crate) unspent: Option<AddrUnspentViews>,
+    /// What the plugins publish beside their rows (the day series' open days): `None` while
+    /// lowered, as for `unspent`, and until the first update published.
+    pub(crate) snapshot: Option<ReadSnapshot>,
     /// Shared by every publication since the last rollback: a rollback waits until no reader
     /// holds one of the publications before it.
     era: Arc<()>,
@@ -41,8 +45,14 @@ impl State {
     }
 
     /// Publishes `next`, ending with block `tip`, with the address-unspent stores as of `next`
-    /// (`None` when the stores hold more).
-    pub fn finish_update(&self, next: Lengths, tip: BlockHash, unspent: Option<AddrUnspentViews>) {
+    /// (`None` when the stores hold more) and the plugins' snapshot of it.
+    pub fn finish_update(
+        &self,
+        next: Lengths,
+        tip: BlockHash,
+        unspent: Option<AddrUnspentViews>,
+        snapshot: Option<ReadSnapshot>,
+    ) {
         let current = self.published.load_full();
         debug_assert!(
             {
@@ -57,6 +67,7 @@ impl State {
             revision: current.revision + 1,
             tip,
             unspent,
+            snapshot,
             era: Arc::clone(&current.era),
         }));
     }
@@ -82,6 +93,7 @@ impl State {
             revision,
             tip,
             unspent: None,
+            snapshot: None,
             era: Arc::default(),
         }));
         // New readers pin the lowered prefix; the earlier ones finish their reads.

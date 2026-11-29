@@ -1,4 +1,5 @@
 use bitcoin::absolute::LockTime;
+use derive_more::Into;
 #[cfg(feature = "schemars")]
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -7,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use vecdb::Pco;
 
 /// Transaction locktime. Values below 500,000,000 are interpreted as block heights; values at or above are Unix timestamps.
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, Into)]
 #[cfg_attr(feature = "schemars", derive(JsonSchema))]
 #[cfg_attr(feature = "storage", derive(Pco))]
 #[cfg_attr(feature = "schemars", schemars(extend("examples" = [0, 840000, 840001, 1713571200])))]
@@ -31,13 +32,6 @@ impl From<RawLockTime> for LockTime {
     #[inline]
     fn from(value: RawLockTime) -> Self {
         Self::from_consensus(value.0)
-    }
-}
-
-impl From<RawLockTime> for u32 {
-    #[inline]
-    fn from(value: RawLockTime) -> Self {
-        value.0
     }
 }
 

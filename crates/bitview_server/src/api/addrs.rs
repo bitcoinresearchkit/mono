@@ -5,19 +5,19 @@ use axum::{
     response::Response,
 };
 use bitview_primitives::BlockHashPrefix;
-use bitview_types::{AddressHashPrefixMatches, AddressStats, AddressValidation, Utxo};
-use brk_types::{Address, Transaction, Txid, txs_json};
+use bitview_types::{
+    AddressHashPrefixMatches, AddressStats, AddressValidation, ErrorCode, Utxo,
+};
+use brk_types::{Address, AddressOutputType, Transaction, Txid, txs_json};
+use schemars::JsonSchema;
+use serde::Deserialize;
 
 use crate::{
-    AppState,
+    AppState, Error,
     answer::{Answer, Content, JSON},
     api::tags,
     extended::TransformResponseExtended,
-    params::{
-        AddressAfterTxidParam, AddressChainTxsQuery, AddressHashPrefixParam,
-        AddressMempoolTxsQuery, AddressParam, AddressTxsQuery, Empty, ValidateAddressParam,
-        page_size,
-    },
+    params::Empty,
     request_state::RequestState,
 };
 
@@ -26,6 +26,96 @@ use crate::{
 /// the rest), `/txs/chain` up to `CHAIN_PAGE`.
 const TXS_PAGE: usize = 50;
 const CHAIN_PAGE: usize = 25;
+
+#[derive(Deserialize, JsonSchema)]
+struct AddressAfterTxidParam {
+    #[serde(rename = "address")]
+    addr: Address,
+
+    /// Last txid from the previous page (return transactions strictly older than this)
+    after_txid: Txid,
+}
+
+#[derive(Deserialize, JsonSchema)]
+struct AddressHashPrefixParam {
+    address_type: AddressOutputType,
+    /// First 1–16 hexadecimal nibbles of the RapidHash v3 hash over the raw
+    /// address payload bytes.
+    #[schemars(extend("pattern" = "^[0-9a-f]{1,16}$"))]
+    prefix: String,
+}
+
+#[derive(Deserialize, JsonSchema)]
+struct AddressParam {
+    #[serde(rename = "address")]
+    addr: Address,
+}
+
+/// A page of an address's transactions, mempool ones first.
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct AddressTxsQuery {
+    /// Continue after this transaction, a mempool or a confirmed one: the older ones (a confirmed
+    /// cursor skips the mempool). One that is neither answers 422.
+    after_txid: Option<Txid>,
+    /// Transactions to return, at most 50 (the default); larger values return 50.
+    #[serde(default, deserialize_with = "bitview_types::de_plain")]
+    max_txs: Option<usize>,
+}
+
+/// A page of an address's confirmed transactions.
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct AddressChainTxsQuery {
+    /// Transactions to return, at most 25 (the default); larger values return 25.
+    #[serde(default, deserialize_with = "bitview_types::de_plain")]
+    max_txs: Option<usize>,
+}
+
+/// A page of an address's mempool transactions.
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct AddressMempoolTxsQuery {
+    /// Transactions to return, at most 50 (the default); larger values return 50.
+    #[serde(default, deserialize_with = "bitview_types::de_plain")]
+    max_txs: Option<usize>,
+}
+
+/// `max_txs` within `page`, the route's default and maximum, as mempool.space's Esplora caps it.
+fn page_size(max_txs: Option<usize>, page: usize) -> usize {
+    max_txs.map_or(page, |max_txs| max_txs.min(page))
+}
+
+#[derive(Deserialize, JsonSchema)]
+struct ValidateAddressParam {
+    /// Bitcoin address to validate: 2 to 130 letters and digits (a P2PK public key in hex is 130);
+    /// anything else answers 400, as mempool.space does
+    #[schemars(
+        example = &"04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f",
+        example = &"1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
+        example = &"notavalidaddr",
+        example = &"bc1qinvalid"
+    )]
+    #[serde(rename = "address")]
+    addr: String,
+}
+
+impl ValidateAddressParam {
+    /// The address when it could be one by its characters, as mempool.space checks before asking
+    /// its node; 400 otherwise.
+    fn checked(&self) -> Result<&str, Error> {
+        let len = self.addr.len();
+        if (2..=130).contains(&len) && self.addr.bytes().all(|byte| byte.is_ascii_alphanumeric()) {
+            Ok(&self.addr)
+        } else {
+            Err(Error::new(
+                axum::http::StatusCode::BAD_REQUEST,
+                ErrorCode::InvalidAddress,
+                "Invalid address",
+            ))
+        }
+    }
+}
 
 impl AppState {
     /// A page of an address's confirmed transactions: named by the newest block holding one of
@@ -53,180 +143,89 @@ impl AppState {
 }
 
 pub(super) fn add_routes(router: ApiRouter<AppState>) -> ApiRouter<AppState> {
-    router.api_route(
-        "/api/address/hash-prefix/{address_type}/{prefix}",
-        get_with(async |
-            headers: HeaderMap,
-            Path(path): Path<AddressHashPrefixParam>,
-            _: Empty,
-            RequestState(state): RequestState
-        | {
-            state
-                .respond(&headers, state.chain(), move |q| {
-                    let matches = q.addr_hash_prefix_matches(path.address_type, &path.prefix)?;
-                    Ok(Answer::built(Content::json(&matches)?))
-                })
-                .await
-        }, |op| op
-            .id("get_address_hash_prefix_matches")
-            .tag(tags::ADDRESSES)
-            .summary("Address hash-prefix matches")
+    router.api_route("/api/address/hash-prefix/{address_type}/{prefix}", get_with(
+        async |headers: HeaderMap, Path(path): Path<AddressHashPrefixParam>, _: Empty, RequestState(state): RequestState| {
+            state.respond(&headers, state.chain(), move |q| {
+                let matches = q.addr_hash_prefix_matches(path.address_type, &path.prefix)?;
+                Ok(Answer::built(Content::json(&matches)?))
+            }).await
+        },
+        |op| op.id("get_address_hash_prefix_matches").tag(tags::ADDRESSES).summary("Address hash-prefix matches")
             .description("Find addresses by address type and by the first 1-16 hex nibbles of RapidHash v3 over the raw address payload bytes. Intended for privacy-preserving client-side wallet discovery without sending raw addresses or xpubs. Fetch metadata with `GET /api/address/{address}`.")
-            .json_response::<AddressHashPrefixMatches>()
-            .not_modified()
-        ),
-    )
-    .api_route(
-        "/api/address/{address}",
-        get_with(async |
-            headers: HeaderMap,
-            Path(path): Path<AddressParam>,
-            _: Empty,
-            RequestState(state): RequestState
-        | {
-            state
-                .respond(&headers, state.chain(), move |q| {
-                    Ok(Answer::built(Content::json(&q.addr(path.addr)?)?))
-                })
-                .await
-        }, |op| op
-            .id("get_address")
-            .tag(tags::ADDRESSES)
-            .summary("Address information")
+            .json_response::<AddressHashPrefixMatches>().not_modified(),
+    )).api_route("/api/address/{address}", get_with(
+        async |headers: HeaderMap, Path(path): Path<AddressParam>, _: Empty, RequestState(state): RequestState| {
+            state.respond(&headers, state.chain(), move |q| {
+                Ok(Answer::built(Content::json(&q.addr(path.addr)?)?))
+            }).await
+        },
+        |op| op.id("get_address").tag(tags::ADDRESSES).summary("Address information")
             .description("Balance and transaction counts. Supports P2PKH, P2SH, P2WPKH, P2WSH, P2TR and P2A addresses, and P2PK public keys in hex (33 or 65 bytes).\n\n*[Mempool.space docs](https://mempool.space/docs/api/rest#get-address)*")
-            .json_response::<AddressStats>()
-            .not_modified()
-        ),
-    )
-    .api_route(
-        "/api/address/{address}/txs",
-        get_with(async |
-            headers: HeaderMap,
-            Path(path): Path<AddressParam>,
-            Query(query): Query<AddressTxsQuery>,
-            RequestState(state): RequestState
-        | {
+            .json_response::<AddressStats>().not_modified(),
+    )).api_route("/api/address/{address}/txs", get_with(
+        async |headers: HeaderMap, Path(path): Path<AddressParam>, Query(query): Query<AddressTxsQuery>,
+               RequestState(state): RequestState| {
             serve_txs(state, &headers, path.addr, query).await
-        }, |op| op
-            .id("get_address_txs")
-            .tag(tags::ADDRESSES)
-            .summary("Address transactions")
+        },
+        |op| op.id("get_address_txs").tag(tags::ADDRESSES).summary("Address transactions")
             .description("Get transaction history for an address, newest first: up to `max_txs` (50 by default and at most), mempool transactions first and confirmed ones filling the rest. To continue, pass the last returned txid as `after_txid`, or request `GET /api/address/{address}/txs/chain/{after_txid}` for confirmed history.\n\n*[Mempool.space docs](https://mempool.space/docs/api/rest#get-address-transactions)*")
-            .json_response::<Vec<Transaction>>()
-            .not_modified()
-            .unknown_cursor()
-        ),
-    )
-    .api_route(
-        "/api/address/{address}/txs/chain",
-        get_with(async |
-            headers: HeaderMap,
-            Path(path): Path<AddressParam>,
-            Query(query): Query<AddressChainTxsQuery>,
-            RequestState(state): RequestState
-        | {
+            .json_response::<Vec<Transaction>>().not_modified().unknown_cursor(),
+    )).api_route("/api/address/{address}/txs/chain", get_with(
+        async |headers: HeaderMap, Path(path): Path<AddressParam>, Query(query): Query<AddressChainTxsQuery>,
+               RequestState(state): RequestState| {
             state.respond_addr_chain_txs(&headers, path.addr, None, query.max_txs).await
-        }, |op| op
-            .id("get_address_confirmed_txs")
-            .tag(tags::ADDRESSES)
-            .summary("Address confirmed transactions")
+        },
+        |op| op.id("get_address_confirmed_txs").tag(tags::ADDRESSES).summary("Address confirmed transactions")
             .description("Get the newest confirmed transactions for an address, up to `max_txs` (25 by default and at most). For pagination, request `GET /api/address/{address}/txs/chain/{after_txid}` with the last returned txid.\n\n*[Mempool.space docs](https://mempool.space/docs/api/rest#get-address-transactions-chain)*")
-            .json_response::<Vec<Transaction>>()
-            .not_modified()
-        ),
-    )
-    .api_route(
-        "/api/address/{address}/txs/chain/{after_txid}",
-        get_with(async |
-            headers: HeaderMap,
-            Path(path): Path<AddressAfterTxidParam>,
-            Query(query): Query<AddressChainTxsQuery>,
-            RequestState(state): RequestState
-        | {
-            state
-                .respond_addr_chain_txs(&headers, path.addr, Some(path.after_txid), query.max_txs)
-                .await
-        }, |op| op
-            .id("get_address_confirmed_txs_after")
-            .tag(tags::ADDRESSES)
-            .summary("Address confirmed transactions (paginated)")
+            .json_response::<Vec<Transaction>>().not_modified(),
+    )).api_route("/api/address/{address}/txs/chain/{after_txid}", get_with(
+        async |headers: HeaderMap, Path(path): Path<AddressAfterTxidParam>, Query(query): Query<AddressChainTxsQuery>,
+               RequestState(state): RequestState| {
+            state.respond_addr_chain_txs(&headers, path.addr, Some(path.after_txid), query.max_txs).await
+        },
+        |op| op.id("get_address_confirmed_txs_after").tag(tags::ADDRESSES).summary("Address confirmed transactions (paginated)")
             .description("Get the next confirmed transactions strictly older than `after_txid`, up to `max_txs` (25 by default and at most); a txid outside the address's history answers `[]` (Esplora-canonical pagination form, matches mempool.space).\n\n*[Mempool.space docs](https://mempool.space/docs/api/rest#get-address-transactions-chain)*")
-            .json_response::<Vec<Transaction>>()
-            .not_modified()
-        ),
-    )
-    .api_route(
-        "/api/address/{address}/txs/mempool",
-        get_with(async |
-            headers: HeaderMap,
-            Path(path): Path<AddressParam>,
-            Query(query): Query<AddressMempoolTxsQuery>,
-            RequestState(state): RequestState
-        | {
-            state
-                .respond_resolved(
-                    &headers,
-                    JSON,
-                    Answer::settled,
-                    move |q| {
-                        let resolved = q.resolve_addr_mempool_txs(
-                            &path.addr,
-                            page_size(query.max_txs, TXS_PAGE),
-                        )?;
-                        let identity = resolved.identity();
-                        Ok((resolved, identity, false))
-                    },
-                    |_, resolved| Ok(resolved.json()),
-                )
-                .await
-        }, |op| op
-            .id("get_address_mempool_txs")
-            .tag(tags::ADDRESSES)
-            .summary("Address mempool transactions")
+            .json_response::<Vec<Transaction>>().not_modified(),
+    )).api_route("/api/address/{address}/txs/mempool", get_with(
+        async |headers: HeaderMap, Path(path): Path<AddressParam>, Query(query): Query<AddressMempoolTxsQuery>,
+               RequestState(state): RequestState| {
+            state.respond_resolved(
+                &headers,
+                JSON,
+                Answer::settled,
+                move |q| {
+                    let resolved = q.resolve_addr_mempool_txs(
+                        &path.addr,
+                        page_size(query.max_txs, TXS_PAGE),
+                    )?;
+                    let identity = resolved.identity();
+                    Ok((resolved, identity, false))
+                },
+                |_, resolved| Ok(resolved.json()),
+            ).await
+        },
+        |op| op.id("get_address_mempool_txs").tag(tags::ADDRESSES).summary("Address mempool transactions")
             .description("Get unconfirmed transactions for an address from the mempool, newest first, up to `max_txs` (50 by default and at most).\n\n*[Mempool.space docs](https://mempool.space/docs/api/rest#get-address-transactions-mempool)*")
-            .json_response::<Vec<Transaction>>()
-            .not_modified()
-        ),
-    )
-    .api_route(
-        "/api/address/{address}/utxo",
-        get_with(async |
-            headers: HeaderMap,
-            Path(path): Path<AddressParam>,
-            _: Empty,
-            RequestState(state): RequestState
-        | {
+            .json_response::<Vec<Transaction>>().not_modified(),
+    )).api_route("/api/address/{address}/utxo", get_with(
+        async |headers: HeaderMap, Path(path): Path<AddressParam>, _: Empty, RequestState(state): RequestState| {
             serve_utxos(state, &headers, path.addr).await
-        }, |op| op
-            .id("get_address_utxos")
-            .tag(tags::ADDRESSES)
-            .summary("Address UTXOs")
+        },
+        |op| op.id("get_address_utxos").tag(tags::ADDRESSES).summary("Address UTXOs")
             .description("Get unspent transaction outputs (UTXOs) for an address, including unconfirmed ones; outputs that mempool transactions spend are left out.\n\n*[Mempool.space docs](https://mempool.space/docs/api/rest#get-address-utxo)*")
-            .json_response::<Vec<Utxo>>()
-            .not_modified()
-        ),
-    )
-    .api_route(
-        "/api/v1/validate-address/{address}",
-        get_with(async |
-            headers: HeaderMap,
-            Path(path): Path<ValidateAddressParam>,
-            _: Empty,
-            RequestState(state): RequestState
-        | -> crate::error::Result<Response> {
+            .json_response::<Vec<Utxo>>().not_modified(),
+    )).api_route("/api/v1/validate-address/{address}", get_with(
+        async |headers: HeaderMap, Path(path): Path<ValidateAddressParam>, _: Empty,
+               RequestState(state): RequestState| -> crate::error::Result<Response> {
             let validation = AddressValidation::from_addr(path.checked()?);
             // The URL fixes the address and the build prefix covers changes to validation.
             let answer = Answer::ready("d".to_owned(), Content::json(&validation)?).settled(true);
             Ok(state.respond_now(&headers, answer))
-        }, |op| op
-            .id("validate_address")
-            .tag(tags::ADDRESSES)
-            .summary("Validate address")
+        },
+        |op| op.id("validate_address").tag(tags::ADDRESSES).summary("Validate address")
             .description("Validate a Bitcoin address and get information about its type and scriptPubKey. Returns `isvalid: false` with an error message for invalid addresses; a string that isn't 2 to 130 letters and digits answers 400.\n\n*[Mempool.space docs](https://mempool.space/docs/api/rest#get-address-validate)*")
-            .json_response::<AddressValidation>()
-            .not_modified()
-        ),
-    )
+            .json_response::<AddressValidation>().not_modified(),
+    ))
 }
 
 async fn serve_txs(

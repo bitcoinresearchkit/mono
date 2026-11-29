@@ -17,6 +17,8 @@ use bitview_types::{
     SeriesInfo, SeriesListQuery, SeriesNameWithIndex, SeriesSelection,
 };
 use brk_types::Version;
+use schemars::JsonSchema;
+use serde::Deserialize;
 use serde_json::Value;
 
 use crate::{
@@ -25,9 +27,14 @@ use crate::{
     api::tags,
     error::Result,
     extended::TransformResponseExtended,
-    params::{Empty, SeriesParam},
+    params::Empty,
     request_state::RequestState,
 };
+
+#[derive(Deserialize, JsonSchema)]
+struct SeriesParam {
+    series: SeriesName,
+}
 
 /// A page of the names, at most a thousand of them, from the registry in memory: settled, as only
 /// a release changes it.
@@ -214,260 +221,101 @@ fn output_to_bytes(out: Output) -> Bytes {
 }
 
 pub(super) fn add_routes(router: ApiRouter<AppState>) -> ApiRouter<AppState> {
-    router.api_route(
-        "/api/series",
-        get_with(
-            async |headers: HeaderMap, _: Empty, RequestState(state): RequestState| {
-                state.respond_now(&headers, state.series_bodies.catalog.answer())
-            },
-            |op| op
-                .id("get_series_tree")
-                .tag(tags::SERIES)
-                .mcp_ignore()
-                .summary("Series catalog")
-                .description(
-                    "The available series as a tree of categories and subcategories."
-                )
-                .json_response::<TreeNode>()
-                .not_modified(),
-        ),
-    )
-    .api_route(
-        "/api/series/count",
-        get_with(
-            async |
-                headers: HeaderMap,
-                _: Empty,
-                RequestState(state): RequestState
-            | {
-                state.respond_now(&headers, state.series_bodies.count.answer())
-            },
-            |op| op
-                .id("get_series_count")
-                .tag(tags::SERIES)
-                .summary("Series count")
-                .description("Returns the number of series available per index type.")
-                .json_response::<DetailedSeriesCount>()
-                .not_modified(),
-        ),
-    )
-    .api_route(
-        "/api/series/indexes",
-        get_with(
-            async |
-                headers: HeaderMap,
-                _: Empty,
-                RequestState(state): RequestState
-            | {
-                state.respond_now(&headers, state.series_bodies.indexes.answer())
-            },
-            |op| op
-                .id("list_indexes")
-                .tag(tags::SERIES)
-                .summary("List available indexes")
-                .description(
-                    "Returns every index a series can be read at, by the name series routes take."
-                )
-                .json_response::<Vec<Index>>()
-                .not_modified(),
-        ),
-    )
-    .api_route(
-        "/api/series/list",
-        get_with(
-            async |
-                headers: HeaderMap,
-                RequestState(state): RequestState,
-                Query(query): Query<SeriesListQuery>
-            | {
-                serve_list(state, &headers, query)
-            },
-            |op| op
-                .id("list_series")
-                .tag(tags::SERIES)
-                .summary("Series list")
-                .description(&format!("Paginated flat list of the available series names: all of them, or with `q` only those that contain that text as written (a plain match, unlike `search_series`; at most {MAX_INPUT_BYTES} UTF-8 bytes)."))
-                .json_response::<PaginatedSeries>()
-                .not_modified(),
-        ),
-    )
-    .api_route(
-        "/api/series/search",
-        get_with(
-            async |
-                headers: HeaderMap,
-                RequestState(state): RequestState,
-                Query(query): Query<SearchQuery>
-            | {
-                serve_search(state, &headers, query).await
-            },
-            |op| op
-                .id("search_series")
-                .tag(tags::SERIES)
-                .summary("Search series")
-                .description(&format!("Find on-chain metrics by plain words: MVRV, realized price, SOPR, NUPL, supply held by long-term or short-term holders, coin age, addresses by balance, hashrate, fees, volume, and thousands more. Start here for any metric question: it returns the series ids to pass to `get_series_latest` or `get_series`. Results prioritize whole query words in names, then names matching every word by its start, joined words or a plural, then descriptions holding every word whole, singular or plural (never a part of a word or a typo), then names with a typo. Word order does not matter. Descriptions provide cohort terminology and formulas. The decoded q parameter is limited to {MAX_INPUT_BYTES} UTF-8 bytes."))
-                .json_response::<Vec<SeriesName>>()
-                .not_modified(),
-        ),
-    )
-    .api_route(
-        "/api/series/{series}",
-        get_with(
-            async |
-                headers: HeaderMap,
-                _: Empty,
-                RequestState(state): RequestState,
-                Path(path): Path<SeriesParam>
-            | -> Result<Response> {
-                serve_series_info(state, &headers, path.series).await
-            },
-            |op| op
-                .id("get_series_info")
-                .tag(tags::SERIES)
-                .summary("Get series info")
-                .description(&format!("Returns the optional description, supported indexes, the indexes whose values can be null, the value type, the optional unit (what the values measure), and the accumulation (how its values combine over time) of the specified series. The decoded series name is limited to {MAX_INPUT_BYTES} UTF-8 bytes."))
-                .json_response::<SeriesInfo>()
-                .not_modified()
-                .not_found(),
-        ),
-    )
-    .api_route(
-        "/api/series/{series}/{index}",
-        get_with(
-            async |headers: HeaderMap,
-                   RequestState(state): RequestState,
-                   Path(path): Path<SeriesNameWithIndex>,
-                   Query(range): Query<DataRangeFormat>|
-                   -> Response {
-                let params = SeriesSelection::from((path.index, path.series, range));
-                serve(state, &headers, params, |q, r| q.format(r).map(output_to_bytes))
-                    .await
-                    .into_response()
-            },
-            |op| op
-                .id("get_series")
-                .tag(tags::SERIES)
-                .summary("Get series data")
-                .description(
-                    "History of an on-chain metric, by the series id from `search_series`: rows selected by a range of positions, dates or timestamps, as JSON or CSV."
-                )
-                .json_response::<SeriesData>()
-                .csv_response()
-                .not_modified()
-                .not_found(),
-        ),
-    )
-    .api_route(
-        "/api/series/{series}/{index}/data",
-        get_with(
-            async |headers: HeaderMap,
-                   RequestState(state): RequestState,
-                   Path(path): Path<SeriesNameWithIndex>,
-                   Query(range): Query<DataRangeFormat>|
-                   -> Response {
-                let params = SeriesSelection::from((path.index, path.series, range));
-                serve(state, &headers, params, |q, r| q.format_raw(r).map(output_to_bytes))
-                    .await
-                    .into_response()
-            },
-            |op| op
-                .id("get_series_data")
-                .tag(tags::SERIES)
-                .mcp_ignore()
-                .summary("Get raw series data")
-                .description(
-                    "The data array without the `SeriesData` wrapper. \
-                    Supports the same range and format parameters as \
-                    `GET /api/series/{series}/{index}`."
-                )
-                .json_response::<Vec<Value>>()
-                .csv_response()
-                .not_modified()
-                .not_found(),
-        ),
-    )
-    .api_route(
-        "/api/series/{series}/{index}/latest",
-        get_with(
-            async |headers: HeaderMap,
-                   _: Empty,
-                   RequestState(state): RequestState,
-                   Path(path): Path<SeriesNameWithIndex>| {
-                serve_latest(state, &headers, path.series, path.index).await
-            },
-            |op| op
-                .id("get_series_latest")
-                .tag(tags::SERIES)
-                .summary("Get latest series value")
-                .description(
-                    "Current value of an on-chain metric, by the series id from `search_series`. Returns the value alone, not inside a SeriesData object."
-                )
-                .json_response::<Value>()
-                .not_modified()
-                .not_found(),
-        ),
-    )
-    .api_route(
-        "/api/series/{series}/{index}/len",
-        get_with(
-            async |headers: HeaderMap,
-                   _: Empty,
-                   RequestState(state): RequestState,
-                   Path(path): Path<SeriesNameWithIndex>| {
-                serve_len(state, &headers, path.series, path.index).await
-            },
-            |op| op
-                .id("get_series_len")
-                .tag(tags::SERIES)
-                .summary("Get series data length")
-                .json_response::<usize>()
-                .not_modified()
-                .not_found(),
-        ),
-    )
-    .api_route(
-        "/api/series/{series}/{index}/version",
-        get_with(
-            async |headers: HeaderMap,
-                   _: Empty,
-                   RequestState(state): RequestState,
-                   Path(path): Path<SeriesNameWithIndex>|
-                   -> Result<Response> {
-                serve_version(state, &headers, path.series, path.index).await
-            },
-            |op| op
-                .id("get_series_version")
-                .tag(tags::SERIES)
-                .summary("Get series version")
-                .description("Returns the vector's schema/computation version, not its length or latest update. Appends and reorgs do not by themselves change this version.")
-                .json_response::<Version>()
-                .not_modified()
-                .not_found(),
-        ),
-    )
-    .api_route(
-        "/api/series/bulk",
-        get_with(
-            async |headers: HeaderMap,
-                   Query(params): Query<SeriesSelection>,
-                   RequestState(state): RequestState|
-                   -> Response {
-                serve(state, &headers, params, |q, r| q.format_bulk(r).map(output_to_bytes))
-                    .await
-                    .into_response()
-            },
-            |op| op
-                .id("get_series_bulk")
-                .tag(tags::SERIES)
-                .summary("Bulk series data")
-                .not_found()
-                .description(
-                    "Fetch multiple series in a single request. Supports filtering by index and date range. \
-                    Returns an array of SeriesData objects. For a single series, use `get_series` instead."
-                )
-                .json_response::<Vec<SeriesData>>()
-                .csv_response()
-                .not_modified(),
-        ),
-    )
+    router.api_route("/api/series", get_with(
+        async |headers: HeaderMap, _: Empty, RequestState(state): RequestState| {
+            state.respond_now(&headers, state.series_bodies.catalog.answer())
+        },
+        |op| op.id("get_series_tree").tag(tags::SERIES).mcp_ignore().summary("Series catalog")
+            .description("The available series as a tree of categories and subcategories.")
+            .json_response::<TreeNode>().not_modified(),
+    )).api_route("/api/series/count", get_with(
+        async |headers: HeaderMap, _: Empty, RequestState(state): RequestState| {
+            state.respond_now(&headers, state.series_bodies.count.answer())
+        },
+        |op| op.id("get_series_count").tag(tags::SERIES).summary("Series count")
+            .description("Returns the number of series available per index type.")
+            .json_response::<DetailedSeriesCount>().not_modified(),
+    )).api_route("/api/series/indexes", get_with(
+        async |headers: HeaderMap, _: Empty, RequestState(state): RequestState| {
+            state.respond_now(&headers, state.series_bodies.indexes.answer())
+        },
+        |op| op.id("list_indexes").tag(tags::SERIES).summary("List available indexes")
+            .description("Returns every index a series can be read at, by the name series routes take.")
+            .json_response::<Vec<Index>>().not_modified(),
+    )).api_route("/api/series/list", get_with(
+        async |headers: HeaderMap, RequestState(state): RequestState, Query(query): Query<SeriesListQuery>| {
+            serve_list(state, &headers, query)
+        },
+        |op| op.id("list_series").tag(tags::SERIES).summary("Series list")
+            .description(&format!("Paginated flat list of the available series names: all of them, or with `q` only those that contain that text as written (a plain match, unlike `search_series`; at most {MAX_INPUT_BYTES} UTF-8 bytes)."))
+            .json_response::<PaginatedSeries>().not_modified(),
+    )).api_route("/api/series/search", get_with(
+        async |headers: HeaderMap, RequestState(state): RequestState, Query(query): Query<SearchQuery>| {
+            serve_search(state, &headers, query).await
+        },
+        |op| op.id("search_series").tag(tags::SERIES).summary("Search series")
+            .description(&format!("Find on-chain metrics by plain words: MVRV, realized price, SOPR, NUPL, supply held by long-term or short-term holders, coin age, addresses by balance, hashrate, fees, volume, and thousands more. Start here for any metric question: it returns the series ids to pass to `get_series_latest` or `get_series`. Results prioritize whole query words in names, then names matching every word by its start, joined words or a plural, then descriptions holding every word whole, singular or plural (never a part of a word or a typo), then names with a typo. Word order does not matter. Descriptions provide cohort terminology and formulas. The decoded q parameter is limited to {MAX_INPUT_BYTES} UTF-8 bytes."))
+            .json_response::<Vec<SeriesName>>().not_modified(),
+    )).api_route("/api/series/{series}", get_with(
+        async |headers: HeaderMap, _: Empty, RequestState(state): RequestState, Path(path): Path<SeriesParam>| -> Result<Response> {
+            serve_series_info(state, &headers, path.series).await
+        },
+        |op| op.id("get_series_info").tag(tags::SERIES).summary("Get series info")
+            .description(&format!("Returns the optional description, supported indexes, the indexes whose values can be null, the value type, the optional unit (what the values measure), and the accumulation (how its values combine over time) of the specified series. The decoded series name is limited to {MAX_INPUT_BYTES} UTF-8 bytes."))
+            .json_response::<SeriesInfo>().not_modified().not_found(),
+    )).api_route("/api/series/{series}/{index}", get_with(
+        async |headers: HeaderMap, RequestState(state): RequestState, Path(path): Path<SeriesNameWithIndex>,
+               Query(range): Query<DataRangeFormat>| -> Response {
+            let params = SeriesSelection::from((path.index, path.series, range));
+            serve(state, &headers, params, |q, r| q.format(r).map(output_to_bytes))
+                .await
+                .into_response()
+        },
+        |op| op.id("get_series").tag(tags::SERIES).summary("Get series data")
+            .description("History of an on-chain metric, by the series id from `search_series`: rows selected by a range of positions, dates or timestamps, as JSON or CSV.")
+            .json_response::<SeriesData>().csv_response().not_modified().not_found(),
+    )).api_route("/api/series/{series}/{index}/data", get_with(
+        async |headers: HeaderMap, RequestState(state): RequestState, Path(path): Path<SeriesNameWithIndex>,
+               Query(range): Query<DataRangeFormat>| -> Response {
+            let params = SeriesSelection::from((path.index, path.series, range));
+            serve(state, &headers, params, |q, r| q.format_raw(r).map(output_to_bytes))
+                .await
+                .into_response()
+        },
+        |op| op.id("get_series_data").tag(tags::SERIES).mcp_ignore().summary("Get raw series data")
+            .description("The data array without the `SeriesData` wrapper. \
+                Supports the same range and format parameters as \
+                `GET /api/series/{series}/{index}`.")
+            .json_response::<Vec<Value>>().csv_response().not_modified().not_found(),
+    )).api_route("/api/series/{series}/{index}/latest", get_with(
+        async |headers: HeaderMap, _: Empty, RequestState(state): RequestState, Path(path): Path<SeriesNameWithIndex>| {
+            serve_latest(state, &headers, path.series, path.index).await
+        },
+        |op| op.id("get_series_latest").tag(tags::SERIES).summary("Get latest series value")
+            .description("Current value of an on-chain metric, by the series id from `search_series`. Returns the value alone, not inside a SeriesData object.")
+            .json_response::<Value>().not_modified().not_found(),
+    )).api_route("/api/series/{series}/{index}/len", get_with(
+        async |headers: HeaderMap, _: Empty, RequestState(state): RequestState, Path(path): Path<SeriesNameWithIndex>| {
+            serve_len(state, &headers, path.series, path.index).await
+        },
+        |op| op.id("get_series_len").tag(tags::SERIES).summary("Get series data length")
+            .json_response::<usize>().not_modified().not_found(),
+    )).api_route("/api/series/{series}/{index}/version", get_with(
+        async |headers: HeaderMap, _: Empty, RequestState(state): RequestState, Path(path): Path<SeriesNameWithIndex>| -> Result<Response> {
+            serve_version(state, &headers, path.series, path.index).await
+        },
+        |op| op.id("get_series_version").tag(tags::SERIES).summary("Get series version")
+            .description("Returns the vector's schema/computation version, not its length or latest update. Appends and reorgs do not by themselves change this version.")
+            .json_response::<Version>().not_modified().not_found(),
+    )).api_route("/api/series/bulk", get_with(
+        async |headers: HeaderMap, Query(params): Query<SeriesSelection>, RequestState(state): RequestState| -> Response {
+            serve(state, &headers, params, |q, r| q.format_bulk(r).map(output_to_bytes))
+                .await
+                .into_response()
+        },
+        |op| op.id("get_series_bulk").tag(tags::SERIES).summary("Bulk series data").not_found()
+            .description("Fetch multiple series in a single request. Supports filtering by index and date range. \
+                Returns an array of SeriesData objects. For a single series, use `get_series` instead.")
+            .json_response::<Vec<SeriesData>>().csv_response().not_modified(),
+    ))
 }

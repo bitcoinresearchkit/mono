@@ -1,3 +1,6 @@
+//! Impl macros shared by the type crates. Lossless conversions are derived (`derive_more`'s
+//! `From`/`Into`); any cast that can lose, round or clamp is written out at its type.
+
 /// `Display` and `Formattable` for an integer newtype `$t(int)`: the integer's decimal digits.
 ///
 /// `nullable`: the type's `is_nan()` sentinel is undefined, written as JSON `null` and an empty CSV
@@ -46,6 +49,79 @@ macro_rules! impl_int_format {
     };
 }
 
+/// `CheckedSub` for newtypes `$t(inner)`: the inner value's checked subtraction, `None` on
+/// underflow. NaN-aware types and mixed-type subtractions keep their own impl. The `@int` arm gives
+/// the integers the trait in builds without `storage` (with it, `vecdb`'s identical trait has them).
+#[macro_export]
+macro_rules! impl_checked_sub {
+    (@int $($t:ty)*) => {$(
+        impl $crate::CheckedSub for $t {
+            #[inline]
+            fn checked_sub(self, rhs: Self) -> Option<Self> {
+                <$t>::checked_sub(self, rhs)
+            }
+        }
+    )*};
+    ($($t:ty),+) => {$(
+        impl $crate::CheckedSub for $t {
+            #[inline]
+            fn checked_sub(self, rhs: Self) -> Option<Self> {
+                $crate::CheckedSub::checked_sub(self.0, rhs.0).map(Self)
+            }
+        }
+    )+};
+}
+
+/// `AddAssign` / `SubAssign` through the type's own `Add` / `Sub` (`*self = *self + rhs`), so a
+/// NaN-aware or clamping operator keeps its rule.
+#[macro_export]
+macro_rules! impl_op_assign {
+    ($t:ty: $($op:ident),+) => {$( $crate::impl_op_assign!(@$op $t); )+};
+    (@AddAssign $t:ty) => {
+        impl ::std::ops::AddAssign for $t {
+            #[inline]
+            fn add_assign(&mut self, rhs: Self) {
+                *self = *self + rhs;
+            }
+        }
+    };
+    (@SubAssign $t:ty) => {
+        impl ::std::ops::SubAssign for $t {
+            #[inline]
+            fn sub_assign(&mut self, rhs: Self) {
+                *self = *self - rhs;
+            }
+        }
+    };
+}
+
+/// A series index: its name (`index_name()`, at `$vis`, also used without `storage`),
+/// `PrintableIndex` and `VecIndex`, with an optional initial capacity.
+///
+/// The `vecdb` impls follow the calling crate's `storage` feature, which must enable `vecdb`.
+#[macro_export]
+macro_rules! impl_index {
+    ($vis:vis $t:ty, $name:literal $(, capacity = $capacity:expr)?) => {
+        impl $t {
+            $vis fn index_name() -> &'static str {
+                $name
+            }
+        }
+
+        #[cfg(feature = "storage")]
+        impl vecdb::PrintableIndex for $t {
+            fn to_string() -> &'static str {
+                Self::index_name()
+            }
+        }
+
+        #[cfg(feature = "storage")]
+        impl vecdb::VecIndex for $t {
+            $(const INITIAL_CAPACITY: usize = $capacity;)?
+        }
+    };
+}
+
 /// The impls every integer index newtype (`struct $t($inner)`) shares: arithmetic with itself and
 /// `usize`, checked subtraction, conversions with `$inner` and `usize` (a `usize` is cast to
 /// `$inner`, so it must fit), and formatting through [`impl_int_format`]. Sentinels, other
@@ -76,12 +152,7 @@ macro_rules! impl_integer_index {
             }
         }
 
-        impl $crate::CheckedSub<$t> for $t {
-            #[inline]
-            fn checked_sub(self, rhs: Self) -> Option<Self> {
-                self.0.checked_sub(rhs.0).map(Self)
-            }
-        }
+        $crate::impl_checked_sub!($t);
 
         impl From<$inner> for $t {
             #[inline]

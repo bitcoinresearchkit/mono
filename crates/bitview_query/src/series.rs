@@ -159,9 +159,10 @@ impl Query {
     pub fn latest_json(&self, series: &SeriesName, index: Index) -> Result<Vec<u8>> {
         let entry = self.get_entry(series, index)?;
         let read = SeriesRead::new(self, vec![entry])?;
+        let rows = read.rows()?;
         let vec = read.columns().next().unwrap();
         let mut value = Vec::new();
-        if let Some(last) = vec.visible_len().checked_sub(1) {
+        if let Some(last) = rows.checked_sub(1) {
             vec.write_json_value_at(last, &mut value)?;
         }
         if value.is_empty() {
@@ -172,8 +173,7 @@ impl Query {
 
     pub fn len(&self, series: &SeriesName, index: Index) -> Result<usize> {
         let entry = self.get_entry(series, index)?;
-        let read = SeriesRead::new(self, vec![entry])?;
-        Ok(read.columns().next().unwrap().visible_len())
+        SeriesRead::new(self, vec![entry])?.rows()
     }
 
     /// Metadata lookup without missing-name suggestions. Unsupported indexes
@@ -207,11 +207,8 @@ impl Query {
         let read = SeriesRead::new(self, self.search_entries(&params)?)?;
         let index = params.index;
 
-        let (mut total, mut version) = (usize::MAX, Version::ZERO);
-        for vec in read.columns() {
-            total = total.min(vec.visible_len());
-            version = version + vec.version();
-        }
+        let total = read.rows()?;
+        let version = read.columns().map(|vec| vec.version()).sum::<Version>();
 
         let resolve_bound =
             |ri: RangeIndex| -> Result<(i64, bool)> { self.range_index_to_i64(ri, index, &read) };

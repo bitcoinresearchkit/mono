@@ -1,60 +1,41 @@
 use crate::{
-    Amount, Creations, Cursor, Diffs, Reader, Spends, State,
+    Amount, Creations, Cursor, Diffs, Reader, Shared, Spends, State,
     snapshot::{PAGE, Snapshot},
     snapshots::Snapshots,
     util::invalid,
 };
-use std::{
-    fs,
-    io::Result,
-    path::Path,
-    sync::{Arc, Mutex},
-};
+use std::{fs, io::Result, path::Path, sync::Arc};
 
 /// Blocks between full snapshots: a restore loads the nearest one and replays fewer than this many
 /// diffs. A history laid out at another interval lays its snapshots out again on its next advance.
 pub const SNAPSHOT_INTERVAL: usize = 500;
 
-/// The producer's state after its last advance and the versions it was made from, shared with
-/// the views of its history: a read near the tip copies it instead of reading the tip snapshot.
-/// The producer takes it while it advances, so it never copies the state for a block.
-#[derive(Clone, Default)]
-pub struct Live(Arc<Mutex<Option<Versioned>>>);
-/// A state and the producers' versions it was made from.
-type Versioned = (Arc<State>, (u64, u64));
-impl Live {
-    fn take(&self) -> Option<Versioned> {
-        self.0.lock().unwrap().take()
-    }
-    fn get(&self) -> Option<Versioned> {
-        self.0.lock().unwrap().clone()
-    }
-    fn set(&self, state: State, versions: (u64, u64)) {
-        *self.0.lock().unwrap() = Some((Arc::new(state), versions));
-    }
-}
+/// The producer's state after its last advance and the producers' versions it was made from,
+/// shared with the views of its history: a read near the tip copies it instead of reading the
+/// tip snapshot.
+pub type SharedState = Shared<State, (u64, u64)>;
 
 /// Owns full snapshots. Spends and creations remain their sole, separately produced diff columns.
 pub struct History {
     snapshots: Snapshots,
-    live: Live,
+    live: SharedState,
 }
 impl History {
     pub fn open(path: &Path) -> Result<Self> {
         fs::create_dir_all(path)?;
         Ok(Self {
             snapshots: Snapshots::open(&path.join("snapshots"), true)?,
-            live: Live::default(),
+            live: SharedState::default(),
         })
     }
-    pub(crate) fn open_reader(path: &Path, live: Live) -> Result<Self> {
+    pub(crate) fn open_reader(path: &Path, live: SharedState) -> Result<Self> {
         Ok(Self {
             snapshots: Snapshots::open(&path.join("snapshots"), false)?,
             live,
         })
     }
     /// The producer's state, for the views of this history.
-    pub fn live(&self) -> Live {
+    pub fn live(&self) -> SharedState {
         self.live.clone()
     }
     /// A reader of the published history: as far as its newest snapshot the producers carry.
@@ -202,7 +183,7 @@ impl History {
                     .latest(versions)?
                     .is_some_and(|s| s.len == end && s.hash() == state.hash()))
         {
-            self.live.set(state, versions);
+            self.live.set(Arc::new(state), versions);
             return Ok(());
         }
         let base = (from, state.hash());
@@ -232,7 +213,7 @@ impl History {
             )?;
         }
         self.snapshots.publish(&state, versions, base, &changed)?;
-        self.live.set(state, versions);
+        self.live.set(Arc::new(state), versions);
         Ok(())
     }
     /// Drops the snapshots past `len`, as a history laid out at another interval lacks some.

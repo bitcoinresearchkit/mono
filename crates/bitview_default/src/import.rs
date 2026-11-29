@@ -26,7 +26,7 @@ use bitview_plugin_supply::{ID as SUPPLY_ID, Vecs as Supply};
 use bitview_plugin_transactions::{ID as TRANSACTIONS_ID, Vecs as Transactions};
 use bitview_plugin_utxo_set::{ID as UTXO_SET_ID, Vecs as UtxoSet};
 use bitview_plugin_utxos::{ID as UTXOS_ID, Vecs as Utxos};
-use bitview_vecs::shapes::Windows;
+use bitview_vecs::{OpenDayBook, shapes::Windows};
 use brk_error::Result;
 use brk_reader::Reader;
 use tracing::info;
@@ -38,6 +38,7 @@ impl DefaultPlugins {
     pub fn import(context: ImportContext<'_>, reader: &Reader) -> Result<Self> {
         let import_start = Instant::now();
         let indexer = timed_import(INDEXER_ID, || Indexer::import(context, reader))?;
+        let open_days = OpenDayBook::default();
 
         let large_stack_thread = || thread::Builder::new().stack_size(STACK_SIZE);
 
@@ -107,7 +108,7 @@ impl DefaultPlugins {
                         _1m: &rate.sma._1m.height,
                         _1y: &rate.sma._1y.height,
                     };
-                    Pools::import(context, &mappings, &window_starts, &network)
+                    Pools::import(context, &mappings, &window_starts, &network, &open_days)
                 })?;
                 let inputs = inputs_handle.join().unwrap()?;
                 let outputs = outputs_handle.join().unwrap()?;
@@ -152,7 +153,7 @@ impl DefaultPlugins {
             capital: &all_capital,
         };
         let utxos = timed_import(UTXOS_ID, || {
-            Utxos::import(context, &mappings, &window_starts, &price, totals)
+            Utxos::import(context, &mappings, &window_starts, &price, totals, &open_days)
         })?;
 
         let addresses = timed_import(ADDRESSES_ID, || {
@@ -176,6 +177,7 @@ impl DefaultPlugins {
                 &utxo_set.supply.read_only_boxed_clone(),
                 &age,
                 &profitability.cost_basis,
+                &open_days,
             )
         })?;
         let all_chain = holders.all_chain_sources();
@@ -215,6 +217,7 @@ impl DefaultPlugins {
                             context,
                             &mappings,
                             &price.spot.cents.height.read_only_boxed_clone(),
+                            &open_days,
                         )
                     })
                 })?;
@@ -252,7 +255,15 @@ impl DefaultPlugins {
             })?;
             let rarity_meter = large_stack_thread().spawn_scoped(scope, || {
                 timed_import(RARITY_METER_ID, || {
-                    RarityMeter::import(context, &mappings, &holders, &cointime, &coinflow, &price)
+                    RarityMeter::import(
+                        context,
+                        &mappings,
+                        &holders,
+                        &cointime,
+                        &coinflow,
+                        &price,
+                        &open_days,
+                    )
                 })
             })?;
             Ok((supply.join().unwrap()?, rarity_meter.join().unwrap()?))
@@ -285,6 +296,7 @@ impl DefaultPlugins {
             utxo_set,
             op_return,
             silent_payments,
+            open_days,
         })
     }
 }

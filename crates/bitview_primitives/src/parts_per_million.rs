@@ -1,7 +1,7 @@
-use std::ops::{Add, AddAssign, Sub, SubAssign};
+use std::ops::{Add, Sub};
 
 use brk_types::CheckedSub;
-use derive_more::Deref;
+use derive_more::{Deref, Into};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -31,6 +31,7 @@ macro_rules! parts_per_million {
             Serialize,
             Deserialize,
             JsonSchema,
+            Into,
         )]
         #[cfg_attr(feature = "storage", derive(Pco))]
         pub struct $name($repr);
@@ -66,13 +67,6 @@ macro_rules! parts_per_million {
             #[inline]
             fn from(value: $repr) -> Self {
                 Self::new(value)
-            }
-        }
-
-        impl From<$name> for $repr {
-            #[inline]
-            fn from(value: $name) -> Self {
-                value.0
             }
         }
 
@@ -118,12 +112,7 @@ macro_rules! parts_per_million {
             }
         }
 
-        impl AddAssign for $name {
-            #[inline]
-            fn add_assign(&mut self, rhs: Self) {
-                *self = *self + rhs;
-            }
-        }
+        brk_types::impl_op_assign!($name: AddAssign);
 
         impl Sub for $name {
             type Output = Self;
@@ -232,12 +221,7 @@ impl From<f64> for PartsPerMillionSigned32 {
     }
 }
 
-impl SubAssign for PartsPerMillionSigned32 {
-    #[inline]
-    fn sub_assign(&mut self, rhs: Self) {
-        *self = *self - rhs;
-    }
-}
+brk_types::impl_op_assign!(PartsPerMillionSigned32: SubAssign);
 
 parts_per_million!(
     /// Signed parts per million stored as i64.
@@ -263,9 +247,4 @@ impl From<f64> for PartsPerMillionSigned64 {
     }
 }
 
-impl SubAssign for PartsPerMillionSigned64 {
-    #[inline]
-    fn sub_assign(&mut self, rhs: Self) {
-        *self = *self - rhs;
-    }
-}
+brk_types::impl_op_assign!(PartsPerMillionSigned64: SubAssign);

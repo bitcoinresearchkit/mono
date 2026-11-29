@@ -13,6 +13,7 @@ mod history;
 mod journal;
 mod journal_reader;
 mod reader;
+mod shared;
 mod snapshot;
 mod snapshots;
 mod spends;
@@ -28,8 +29,9 @@ pub use cells::CellHistory;
 pub use creations::Creations;
 pub use cursor::Cursor;
 pub use diffs::Diffs;
-pub use history::{History, Live, SNAPSHOT_INTERVAL};
+pub use history::{History, SNAPSHOT_INTERVAL, SharedState};
 pub use reader::Reader;
+pub use shared::Shared;
 pub use spends::Spends;
 pub use state::State;
 

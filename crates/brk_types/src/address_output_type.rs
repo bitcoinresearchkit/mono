@@ -2,6 +2,7 @@
 use std::borrow::Cow;
 use std::fmt;
 
+use derive_more::Into;
 #[cfg(feature = "schemars")]
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::{Deserialize, Serialize};
@@ -10,7 +11,7 @@ use crate::{AddressBytes, OutputType};
 
 /// The output type of an address: any `OutputType` but `p2ms`, `op_return`, `empty_script` and
 /// `unknown_script`. Parsing another type fails, naming the address types.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Into)]
 #[serde(try_from = "OutputType", into = "OutputType")]
 pub struct AddressOutputType(OutputType);
 
@@ -61,12 +62,6 @@ impl TryFrom<OutputType> for AddressOutputType {
                 names.join(", ")
             ))
         }
-    }
-}
-
-impl From<AddressOutputType> for OutputType {
-    fn from(value: AddressOutputType) -> Self {
-        value.0
     }
 }
 

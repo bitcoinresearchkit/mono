@@ -8,6 +8,25 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 
 ## Unreleased
 
+- Calendar, Changes, Globe and Miners no longer wait for good on a server that never begins to answer: they give a
+  request up after 30 s (Calendar after 1 min and Miners after 2, as they ask for many things at once) and say so. An
+  answer that has begun is never cut off. The Logs feed and Globe's live blocks, which ask again and again, give
+  a whole request 30 s and go on updating. Changes also says when the release notes or the closest series ids can't be
+  read, instead of leaving them out without a word; it no longer prints the browser's error text, and a reload keeps
+  the release asked for. Globe's Try again says it is loading.
+- `fake_scripthash` (data written as fake P2WSH hashes, as Bitcoin Stamps' OLGA does) no longer counts hundreds of
+  ordinary payments. A payload filling its outputs exactly leaves no zero padding to check, so any P2WSH output whose
+  hash happened to open with `0x001e` counted. Such a payload now counts only over two outputs or more, the last
+  holding at most 10,000 sats: through block 978,022, 853 transactions drop out (837 have since spent one of those
+  outputs, which no fake hash can), 424 of them before block 833,000, where OLGA Stamps begin. The indexer stores the
+  flag, so it changes with the re-index.
+- AVIV and `true_market_mean_ratio` are computed from the capitalizations (active over investor), not from True Market
+  Mean in whole cents, which put AVIV at 7.0 for 4.77 on 2010-08-18 and more than 1% off on 126 days of 2010 and 2011.
+  Both are now defined wherever investor capitalization is positive (from block 74,641, as AVIV NUPL, near 3,300 there
+  while investor capitalization is a few dollars), so one minus one over AVIV is AVIV NUPL; True Market Mean's rarity
+  bands follow. Those columns recompute at the first start.
+- In Safari, a JavaScript client request given a signal now ends on the caller's abort and on the client's time limit.
+  Safari dropped the signal that joined the two, so the request ran on, and could never end if the server stayed silent.
 - Ledger no longer opens blank, or on its title page instead of the day asked, when its first reads fail or never
   answer: it says so, with Try again, and asks again by itself after 30 s.
 - Ledger's live day keeps updating when a request never answers: the request gives up after 30 s and the next check,

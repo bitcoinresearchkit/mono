@@ -1,29 +1,40 @@
-use std::{io, ops::Range, path::Path};
+use std::{io, ops::Range, path::Path, sync::Arc};
 
-use bitview_cohort::{AGE_RANGE_COUNT, AgeRange, AgeRangeId};
+use bitview_cohort::{AGE_RANGE_COUNT, AGE_RANGE_IDS, AgeRange, AgeRangeId};
 use bitview_types::UrpdAggregation;
 use brk_error::{Error, Result};
 use brk_types::{Cents, Height, Version};
-use statedb::CellHistory;
+use statedb::{CellHistory, Shared};
 
-use crate::{ProjectedBucket, price_place::{GRID, PLACE_BITS, PLACE_MASK}, projection::Projection};
+use crate::{
+    ProjectedBucket,
+    price_place::{GRID, PLACE_BITS, PLACE_MASK},
+    projection::{Projection, age_mask},
+};
 
 /// Revision of the cells' layout and meaning, part of their version.
 const FORMAT: Version = Version::new(3);
 
 /// The UTXO set's realized price distribution after every block: an age range's sats at one
 /// creation-price interval is a cell, ordered by age and then descending price, kept as each block's
-/// changes with periodic checkpoints. A read restores one block's cells without the origins.
+/// changes with periodic checkpoints. A read restores one block's cells without the origins, or
+/// at the producer's last commit shares its cells.
 pub struct UrpdHistory {
     cells: CellHistory,
     live: Option<Live>,
+    /// The live cells as of the last commit, shared with readers.
+    shared: SharedUrpd,
     /// The block being pushed's cell changes.
     changes: Vec<(u32, i64)>,
 }
 
+/// The producer's cells after the blocks it last committed, tagged with their count and
+/// version: a read of that block projects them instead of restoring them.
+pub type SharedUrpd = Shared<UrpdCells, (usize, Version)>;
+
 /// Where the producer stands after its blocks, kept between updates.
 struct Live {
-    urpd: UrpdCells,
+    urpd: Arc<UrpdCells>,
     /// Each origin's price place.
     places: Vec<u32>,
 }
@@ -33,16 +44,24 @@ impl UrpdHistory {
         Ok(Self {
             cells: CellHistory::open(path)?,
             live: None,
+            shared: SharedUrpd::default(),
             changes: Vec::new(),
         })
     }
 
-    pub fn open_reader(path: &Path) -> Result<Self> {
+    /// A reader of the published history; `shared` is the producer's ([`Self::shared`]).
+    pub fn open_reader(path: &Path, shared: SharedUrpd) -> Result<Self> {
         Ok(Self {
             cells: CellHistory::open_reader(path)?,
             live: None,
+            shared,
             changes: Vec::new(),
         })
+    }
+
+    /// The producer's shared cells, for its readers.
+    pub fn shared(&self) -> SharedUrpd {
+        self.shared.clone()
     }
 
     /// The blocks recorded.
@@ -60,9 +79,55 @@ impl UrpdHistory {
     }
 
     /// The cells after `end` blocks, reading nothing past `ceiling` blocks.
-    pub fn at(&self, end: usize, ceiling: usize) -> Result<UrpdCells> {
+    pub(crate) fn at(&self, end: usize, ceiling: usize) -> Result<UrpdCells> {
+        self.restore_ages(end, ceiling, &AGE_RANGE_IDS, false)
+    }
+
+    /// A cohort's cells after `end` blocks, reading nothing past `ceiling` blocks: the producer's
+    /// shared cells when they stand there, or else the cohort's ages restored alone. `merged`, for a
+    /// projection of the cohort's total, sums them into its first age's column.
+    pub fn cohort_at(
+        &self,
+        end: usize,
+        ceiling: usize,
+        ages: &[AgeRangeId],
+        merged: bool,
+    ) -> Result<Arc<UrpdCells>> {
+        // The restore's bounds, so both answer alike.
+        if end <= ceiling
+            && ceiling <= self.len()
+            && let Some((urpd, tag)) = self.shared.get()
+            && tag == (end, self.version())
+        {
+            return Ok(urpd);
+        }
+        Ok(Arc::new(self.restore_ages(end, ceiling, ages, merged)?))
+    }
+
+    /// The cells of `ages` alone after `end` blocks, all in the first one's column when `merged`.
+    /// Sats are whole and every cell stays at or above zero through a restore, so a merged
+    /// column holds the exact sum of the cohort's cells, nonzero where any of them is: every
+    /// unweighted projection of the cohort reads the same totals. It no longer sees one cell
+    /// pass below zero, which only corrupt data could do.
+    fn restore_ages(
+        &self,
+        end: usize,
+        ceiling: usize,
+        ages: &[AgeRangeId],
+        merged: bool,
+    ) -> Result<UrpdCells> {
+        let cohort = age_mask(ages);
+        let first = cohort.trailing_zeros() << PLACE_BITS;
         let mut urpd = UrpdCells::default();
-        urpd.hash = self.cells.restore(end, ceiling, |key, change| urpd.add(key, change))?;
+        urpd.hash = self.cells.restore(end, ceiling, |key, change| {
+            match (key >> PLACE_BITS) as usize {
+                // `add` refuses it.
+                AGE_RANGE_COUNT.. => urpd.add(key, change),
+                age if cohort & (1 << age) == 0 => Ok(()),
+                _ if merged => urpd.add(first | (key & PLACE_MASK), change),
+                _ => urpd.add(key, change),
+            }
+        })?;
         Ok(urpd)
     }
 
@@ -111,6 +176,7 @@ impl UrpdHistory {
         // A changed version starts the cells over, and the live cells then resume nothing.
         if self.cells.version() != version {
             self.live = None;
+            self.shared.take();
         }
         self.cells.validate_version(version)?;
         Ok(from.min(self.cells.len()))
@@ -125,15 +191,18 @@ impl UrpdHistory {
     /// last one's hash `hash`: the cells from their own record, each block's place from `prices`.
     pub fn restore(&mut self, start: usize, hash: [u8; 32], prices: &[Cents]) -> Result<()> {
         self.live = None;
+        self.shared.take();
         self.cells.truncate(start)?;
         let urpd = self.at(start, start)?;
         if urpd.hash != hash {
             return Err(Error::Internal("URPD history does not match the UTXO set history"));
         }
         self.live = Some(Live {
-            urpd,
+            urpd: Arc::new(urpd),
             places: price_places(prices)?,
         });
+        // The truncate committed these blocks, and the cells just restored follow them.
+        self.share();
         Ok(())
     }
 
@@ -145,8 +214,13 @@ impl UrpdHistory {
         prices: &[Cents],
         changes: impl IntoIterator<Item = (AgeRangeId, usize, i64)>,
     ) -> Result<()> {
-        let Live { urpd, places } = (self.live.as_mut())
+        // Out while the block applies: one that fails partway is never resumed or shared.
+        let mut live = (self.live.take())
             .ok_or(Error::Internal("URPD history pushed to before its restore"))?;
+        // Unshared, the cells change in place; a reader still holding them keeps its copy.
+        self.shared.take();
+        let urpd = Arc::make_mut(&mut live.urpd);
+        let places = &mut live.places;
         if places.len() < prices.len() {
             places.extend(price_places(&prices[places.len()..])?);
         }
@@ -170,12 +244,22 @@ impl UrpdHistory {
         }
         urpd.hash = hash;
         self.cells.push(urpd.hash, cells, || urpd.nonzero())?;
+        self.live = Some(live);
         Ok(())
     }
 
-    /// Commits the blocks pushed since the last commit.
+    /// Commits the blocks pushed since the last commit, then shares the cells after them.
     pub fn commit(&mut self) -> Result<()> {
-        Ok(self.cells.commit()?)
+        self.cells.commit()?;
+        self.share();
+        Ok(())
+    }
+
+    /// Shares the live cells, which stand after every recorded block.
+    fn share(&self) {
+        if let Some(live) = &self.live {
+            self.shared.set(Arc::clone(&live.urpd), (self.len(), self.version()));
+        }
     }
 }
 
@@ -205,8 +289,10 @@ fn price_places(prices: &[Cents]) -> Result<Vec<u32>> {
 }
 
 /// One block's distribution: each age range's sats over every price place, with each place's
-/// nonzero ages, so a projection walks the occupied places in price order.
-#[derive(Default)]
+/// nonzero ages, so a projection walks the occupied places in price order. A cohort's restore
+/// holds only its ages, and an unweighted one their sum under its first age: either answers
+/// projections of that cohort alone, the merged one only unweighted ones.
+#[derive(Clone, Default)]
 pub struct UrpdCells {
     /// Only the prefix an age has reached. Most of the full grid is above historical prices.
     amounts: [Vec<u64>; AGE_RANGE_COUNT],
@@ -215,7 +301,7 @@ pub struct UrpdCells {
 }
 
 // The first allocation is zero-filled by the allocator. Most checkpoint columns
-// reach their final length on their first entry.
+// reach their final length on their first entry; a merged one grows at most once per age.
 #[cold]
 fn grow<T: Clone + Default>(column: &mut Vec<T>, len: usize) {
     if column.is_empty() {

@@ -271,18 +271,15 @@ impl<'a> CandidateScorer<'a> {
     }
 }
 
-fn search_range(prev_bin: f64, search_below: usize, search_above: usize) -> Option<Range<usize>> {
+pub(crate) fn search_range(prev_bin: f64, below: usize, above: usize) -> Option<Range<usize>> {
     // A zero historical price maps to +infinity. It has no searchable bin;
     // preserve that price while the histogram window continues to advance.
     if !prev_bin.is_finite() {
         return None;
     }
     let center = prev_bin.round() as usize;
-    let search_start = center.saturating_sub(search_below);
-    let search_end = center
-        .saturating_add(search_above)
-        .saturating_add(1)
-        .min(NUM_BINS);
+    let search_start = center.saturating_sub(below);
+    let search_end = center.saturating_add(above).saturating_add(1).min(NUM_BINS);
 
     (search_start < search_end).then_some(search_start..search_end)
 }

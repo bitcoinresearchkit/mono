@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use crate::{Date, INDEX_EPOCH};
 
 #[cfg(feature = "storage")]
-use vecdb::{Pco, PrintableIndex};
+use vecdb::Pco;
 
 const DAY3_INTERVAL: u32 = 259200;
 
@@ -18,6 +18,7 @@ const DAY3_INTERVAL: u32 = 259200;
 pub struct Day3(u16);
 
 brk_types::impl_integer_index!(Day3, u16);
+brk_types::impl_index!(pub(crate) Day3, "day3");
 
 impl Day3 {
     pub fn from_timestamp(ts: Timestamp) -> Self {
@@ -26,10 +27,6 @@ impl Day3 {
 
     pub fn to_timestamp(&self) -> Timestamp {
         Timestamp::new(INDEX_EPOCH - 86400 + self.0 as u32 * DAY3_INTERVAL)
-    }
-
-    pub(crate) fn index_name() -> &'static str {
-        "day3"
     }
 }
 
@@ -46,12 +43,5 @@ impl TryFrom<Date> for Day3 {
         u16::try_from(days / 3)
             .map(Self)
             .map_err(|_| Error::UnindexableDate)
-    }
-}
-
-#[cfg(feature = "storage")]
-impl PrintableIndex for Day3 {
-    fn to_string() -> &'static str {
-        Self::index_name()
     }
 }

@@ -6,17 +6,17 @@ use std::{
 use aide::axum::ApiRouter;
 use bitview_bindgen::client_paths;
 use bitview_catalog::{TreeNode, extract_json_type};
-use bitview_default::DefaultPlugins;
 use bitview_query::SeriesRegistry;
 use bitview_server::{ApiRoutes, finish_openapi};
 use brk_error::{Error, Result};
 
-use crate::{Snapshot, errors::render_errors};
+use crate::{Imported, Snapshot, errors::render_errors};
 
 /// The series tree as clients see it: one line per leaf (with a schema id), descriptions,
 /// accumulations and value schemas; the typed path of every leaf in each generated client; the OpenAPI document;
 /// the HTTP responses of client-visible error scenarios.
-pub fn render_api(plugins: &DefaultPlugins) -> Result<Vec<Snapshot>> {
+pub fn render_api(imported: &Imported) -> Result<Vec<Snapshot>> {
+    let plugins = &imported.plugins;
     let registry = SeriesRegistry::build(plugins);
     check_value_types(&registry)?;
     let mut leaves = Leaves::default();
@@ -101,7 +101,7 @@ pub fn render_api(plugins: &DefaultPlugins) -> Result<Vec<Snapshot>> {
             file: "openapi.json",
             contents: openapi,
         },
-        render_errors(plugins)?,
+        render_errors(plugins, &imported.dir)?,
     ])
 }
 

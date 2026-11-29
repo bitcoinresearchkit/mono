@@ -1,16 +1,14 @@
-use bitview_compute::{prepare_computed, write_locked};
+use bitview_compute::{prepare_days, write_locked};
 use bitview_plugin_mappings::Vecs as MappingsVecs;
 use bitview_primitives::{Count32, Day1, PoolSlug};
+use bitview_vecs::{DayVec, OpenDayBook};
 
 use crate::antpool_group::{ANTPOOL_GROUP_VERSION, in_antpool_group};
 use bitview_traversable::Traversable;
 use brk_error::{OptionData, Result};
 use brk_exit::Exit;
 use brk_types::{Height, Version};
-use vecdb::{
-    AnyVec, BytesVec, Database, ImportableVec, PcoVec, ReadableVec, Rw, StorageMode, VecIndex,
-    WritableVec,
-};
+use vecdb::{AnyVec, BytesVec, Database, ReadableVec, Rw, StorageMode, VecIndex};
 
 const CONCENTRATION_VERSION: Version = Version::new(1);
 
@@ -20,24 +18,32 @@ const CONCENTRATION_VERSION: Version = Version::new(1);
 pub(crate) struct Concentration<M: StorageMode = Rw> {
     /// Blocks found that day by its 2 largest pools.
     #[traversable(lead = "The day's blocks found by its 2 largest pools.", accumulation = Flow)]
-    top2: M::Stored<PcoVec<Day1, Count32>>,
+    top2: M::Stored<DayVec<Count32>>,
     /// Blocks found that day by its 3 largest pools.
     #[traversable(lead = "The day's blocks found by its 3 largest pools.", accumulation = Flow)]
-    top3: M::Stored<PcoVec<Day1, Count32>>,
+    top3: M::Stored<DayVec<Count32>>,
     /// Blocks found that day by its 4 largest pools.
     #[traversable(lead = "The day's blocks found by its 4 largest pools.", accumulation = Flow)]
-    top4: M::Stored<PcoVec<Day1, Count32>>,
+    top4: M::Stored<DayVec<Count32>>,
     /// Blocks found that day by its 5 largest pools.
     #[traversable(lead = "The day's blocks found by its 5 largest pools.", accumulation = Flow)]
-    top5: M::Stored<PcoVec<Day1, Count32>>,
+    top5: M::Stored<DayVec<Count32>>,
     /// Blocks found that day by its 6 largest pools.
     #[traversable(lead = "The day's blocks found by its 6 largest pools.", accumulation = Flow)]
-    top6: M::Stored<PcoVec<Day1, Count32>>,
+    top6: M::Stored<DayVec<Count32>>,
 }
 
 impl Concentration {
-    pub(crate) fn import(db: &Database, suffix: &str, version: Version) -> Result<Self> {
-        let top = |n| PcoVec::import(db, &format!("top_{n}_pools{suffix}_block_count"), version);
+    pub(crate) fn import(
+        db: &Database,
+        suffix: &str,
+        version: Version,
+        open_days: &OpenDayBook,
+    ) -> Result<Self> {
+        let top = |n| {
+            let name = format!("top_{n}_pools{suffix}_block_count");
+            DayVec::import(db, &name, version, open_days)
+        };
         Ok(Self {
             top2: top(2)?,
             top3: top(3)?,
@@ -47,7 +53,7 @@ impl Concentration {
         })
     }
 
-    fn all_mut(&mut self) -> [&mut PcoVec<Day1, Count32>; 5] {
+    fn all_mut(&mut self) -> [&mut DayVec<Count32>; 5] {
         [
             &mut self.top2,
             &mut self.top3,
@@ -57,13 +63,13 @@ impl Concentration {
         ]
     }
 
-    /// Appends one day from its blocks per pool.
-    fn push_day(&mut self, blocks: &mut [u32]) {
+    /// Appends one day from its blocks per pool, `open` for the tip's.
+    fn push_day(&mut self, blocks: &mut [u32], open: bool) {
         blocks.sort_unstable_by(|a, b| b.cmp(a));
         let mut total = blocks.first().copied().unwrap_or(0);
         for (top, column) in self.all_mut().into_iter().enumerate() {
             total += blocks.get(top + 1).copied().unwrap_or(0);
-            column.push(Count32::from(total));
+            column.push_day(Count32::from(total), open);
         }
     }
 }
@@ -91,16 +97,17 @@ pub(crate) fn compute(
         .collect_one(Height::from(end - 1))
         .data()?
         .to_usize();
-    // The first replacement can land on a later day than an orphan. Rewind to the shared block.
-    let predecessor = from.decremented().unwrap_or(Height::ZERO);
-    let from_day = day_of_height
-        .collect_one(predecessor.min(Height::from(end - 1)))
-        .data()?
-        .to_usize();
     let columns = plain
         .iter_any_stored_mut()
         .chain(grouped.iter_any_stored_mut());
-    let first_day = prepare_computed(columns.collect::<Vec<_>>(), version, from_day, exit)?;
+    let first_day = prepare_days(
+        columns.collect::<Vec<_>>(),
+        version,
+        day_of_height,
+        from,
+        last_day + 1,
+        exit,
+    )?;
 
     let start_of = |day: usize| {
         first_height
@@ -126,10 +133,11 @@ pub(crate) fn compute(
             let in_group = in_antpool_group(slug, height);
             grouped_counts[if in_group { PoolSlug::AntPool } else { slug } as usize] += 1;
         }
+        let open = day == last_day;
         collect_counts(&mut counts, &mut blocks);
-        plain.push_day(&mut blocks);
+        plain.push_day(&mut blocks, open);
         collect_counts(&mut grouped_counts, &mut blocks);
-        grouped.push_day(&mut blocks);
+        grouped.push_day(&mut blocks, open);
         start = next;
     }
     write_locked(

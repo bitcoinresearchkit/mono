@@ -10,7 +10,8 @@ use super::terminal_len::TerminalLen;
 
 /// Per-item count derived by subtracting adjacent values in one first-index
 /// source, whose values widen to `u64` (index types or their packed forms).
-/// Range reads borrow source chunks and carry their shared boundary.
+/// Range reads borrow source chunks and carry their shared boundary. The final
+/// count uses the terminal length visible to the read.
 #[derive(Clone)]
 pub struct LazyIndexCountVec<I, S>
 where
@@ -52,7 +53,7 @@ where
     }
 
     fn for_each_input(&self, from: usize, to: usize, mut each: impl FnMut(Option<Count>, &[S])) {
-        let len = self.len();
+        let len = self.visible_len();
         let to = to.min(len);
         if from >= to {
             return;
@@ -143,7 +144,7 @@ where
     }
 
     fn read_into_at(&self, from: usize, to: usize, buf: &mut Vec<Count>) {
-        buf.reserve(to.min(self.len()).saturating_sub(from));
+        buf.reserve(to.min(self.visible_len()).saturating_sub(from));
         self.for_each_input(from, to, |first, boundaries| {
             buf.extend(first);
             buf.extend(
@@ -173,7 +174,7 @@ where
     }
 
     fn read_sorted_into_at(&self, indices: &[usize], out: &mut Vec<Count>) {
-        let len = self.len();
+        let len = self.visible_len();
         let terminal = self.terminal_len.get() as u64;
         let indices = &indices[..indices.partition_point(|&i| i < len)];
         if indices.len() > 1
