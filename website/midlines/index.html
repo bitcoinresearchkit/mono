@@ -34,6 +34,12 @@
       html body {
         font-variant-numeric: tabular-nums;
       }
+      /* While a page builds (data-drawing on its root, until what it reads is drawn), the place the browser put back on
+         a reload or a Back holds by the pixel: what lands above it a moment later would carry it down the page through
+         scroll anchoring, and the built page is laid out as the one the reader left, so the same pixel is the same place. */
+      html[data-drawing] {
+        overflow-anchor: none;
+      }
       /* /craft rules */
       @font-face {
         font-family: Inter;
@@ -642,6 +648,26 @@
         color: var(--soft);
       }
     </style>
+    <!-- place -->
+    <script>
+      // Written into the page by home.mjs. A reload or a Back lands where the reader was: what the browser put back while
+      // the page was building, short of rows that landed later, is put right once it's built, unless the reader moved.
+      {
+        const root = document.documentElement, place = history.state?.place, moved = new AbortController();
+        // (Kept as each scroll ends: a reload drops what pagehide writes in Chromium and Firefox; pagehide for the rest.)
+        for (const type of ["scrollend", "pagehide"]) addEventListener(type, () => history.state?.place !== scrollY && history.replaceState({ ...history.state, place: scrollY }, ""));
+        if (place > 0) {
+          for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => moved.abort(), { once: true, passive: true, signal: moved.signal });
+          new MutationObserver((_, watch) => {
+            if (root.hasAttribute("data-drawing")) return;
+            watch.disconnect();
+            if (!moved.signal.aborted) scrollTo({ top: place, behavior: "instant" });
+            moved.abort();
+          }).observe(root, { attributeFilter: ["data-drawing"] });
+        }
+      }
+    </script>
+    <!-- /place -->
   </head>
   <body>
     <div class="page">

@@ -9,7 +9,7 @@
 // featured app's banner with Bitview's mark and name; every app's icon (assets/favicon/apps/, Bitview's the MCP
 // server's too, and the touch icons at /apple-touch-icon.png and its -precomposed twin) and the favicon at /favicon.ico; and every page's share card (assets/cards/NAME.jpg, as CARDS makes it). Each
 // page's head checked as a link to it previews and a search engine reads it, the sitemap (sitemap.xml) written from
-// the rows, every preloaded file there, fallback fonts kept inline in every page that uses them and the craft rules (balanced headings, pretty text, equal-width digits) in every page, answered() (a fetch given up when no answer begins) in every page that holds its markers, and the stars on GitHub written into every page that counts them. Run it after changing an app, and
+// the rows, every preloaded file there, fallback fonts kept inline in every page that uses them and the craft rules (balanced headings, pretty text, equal-width digits, a place kept while it builds) in every page, the reader's place put right once built in every page that builds after it loads, answered() (a fetch given up when no answer begins) in every page that holds its markers, and the stars on GitHub written into every page that counts them. Run it after changing an app, and
 // before a release:
 //
 //   bun scripts/home.mjs [server]              writes FROM_APPS and Bottoms' stored ranking (by the server's data), then checks
@@ -231,7 +231,7 @@ const fallbackFonts = `/* fallback fonts */
         line-gap-override: 0%;
       }
       /* /fallback fonts */`;
-// ── The craft rules every page has (balanced headings, pretty text, equal-width digits), inline like the fallback fonts: no request ──
+// ── The craft rules every page has (balanced headings, pretty text, equal-width digits, a place kept while it builds), inline like the fallback fonts: no request ──
 
 // (`html body` is more specific than any page's `body { font: … }`, which resets font-variant-numeric, so the digits rule
 // wins wherever it sits; an element's own `font:` shorthand resets it again, and ui-checks' digits check finds those.)
@@ -247,6 +247,12 @@ const craftRules = `/* craft rules */
       }
       html body {
         font-variant-numeric: tabular-nums;
+      }
+      /* While a page builds (data-drawing on its root, until what it reads is drawn), the place the browser put back on
+         a reload or a Back holds by the pixel: what lands above it a moment later would carry it down the page through
+         scroll anchoring, and the built page is laid out as the one the reader left, so the same pixel is the same place. */
+      html[data-drawing] {
+        overflow-anchor: none;
       }
       /* /craft rules */`;
 // ── The fetch with a limit on an answer beginning, inline in the pages that call it: a module of its own cost a request ──
@@ -271,6 +277,31 @@ const answeredFetch = `/* answered */
         }
       }
       /* /answered */`;
+// ── The reader's place kept on a page that builds after it loads, inline in each one (data-drawing on its root) ──
+
+// (The browser puts the place back once, while the page is still short of the rows that land later, and stops at the
+// load event: a place past the page's first height comes back cut short. Kept in the entry's history state, the
+// browser's own restore keeps everything else: same-page steps, a page from the back-forward cache.)
+const placeKept = `<!-- place -->
+    <script>
+      // Written into the page by home.mjs. A reload or a Back lands where the reader was: what the browser put back while
+      // the page was building, short of rows that landed later, is put right once it's built, unless the reader moved.
+      {
+        const root = document.documentElement, place = history.state?.place, moved = new AbortController();
+        // (Kept as each scroll ends: a reload drops what pagehide writes in Chromium and Firefox; pagehide for the rest.)
+        for (const type of ["scrollend", "pagehide"]) addEventListener(type, () => history.state?.place !== scrollY && history.replaceState({ ...history.state, place: scrollY }, ""));
+        if (place > 0) {
+          for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => moved.abort(), { once: true, passive: true, signal: moved.signal });
+          new MutationObserver((_, watch) => {
+            if (root.hasAttribute("data-drawing")) return;
+            watch.disconnect();
+            if (!moved.signal.aborted) scrollTo({ top: place, behavior: "instant" });
+            moved.abort();
+          }).observe(root, { attributeFilter: ["data-drawing"] });
+        }
+      }
+    </script>
+    <!-- /place -->`;
 // ── Each launch tag's names and touch icon, written after it as plain HTML ──
 
 // (As launch.js named them before 11-29, so a home screen keeps them: read with the page, without a script to wait on.)
@@ -292,6 +323,10 @@ const BLOCKS = [
   { name: "fallback fonts", text: () => fallbackFonts, wanted: (/** @type {string} */ page) => /Inter Fallback|Lilex Fallback/.test(page), place: atFirstStyle },
   { name: "craft rules", text: () => craftRules, wanted: () => true, place: atFirstStyle },
   { name: "answered", text: () => answeredFetch, wanted: () => false, place: atFirstStyle },
+  {
+    name: "place", marks: ["<!-- place -->", "<!-- /place -->"], text: () => placeKept, wanted: (/** @type {string} */ page) => /<html[^>]*\sdata-drawing[\s>]/.test(page),
+    place: (/** @type {string} */ page, /** @type {string} */ block) => (/\n {2}<\/head>/.test(page) ? page.replace(/\n {2}<\/head>/, `\n    ${block}\n  </head>`) : null),
+  },
   {
     name: "launch", marks: ["<!-- launch -->", "<!-- /launch -->"], text: launchNames, wanted: (/** @type {string} */ page) => !!launchOf(page),
     place: (/** @type {string} */ page, /** @type {string} */ block) => {
