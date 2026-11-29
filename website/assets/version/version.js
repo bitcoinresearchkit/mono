@@ -1,5 +1,5 @@
 // @ts-check
-// Says a newer version is served (loaded by `/assets/launch/launch.js`).
+// Says a newer version is served (loaded after the page's load by `/assets/launch/late.js`).
 // The version is the `Bitview-Version` header, not the ETag, which a CDN that rewrites pages drops.
 // Never reloaded on its own; said once a version, even after a dismissal or a reload to a still-old page.
 (() => {
@@ -21,8 +21,6 @@
       const now = await served();
       if (!now || now === (await was) || now === told() || showing) return;
       showing = true;
-      // Before the page's body, it waits for it: told only once it's shown.
-      if (!document.body) await new Promise((resolve) => document.addEventListener("DOMContentLoaded", resolve, { once: true }));
       say();
       tell(now);
     } catch {}
