@@ -12,7 +12,7 @@ use serde_json::{Value, to_value};
 use smallvec::SmallVec;
 
 use crate::{
-    MempoolBlockSource, ReadOnlyState, State,
+    MempoolBlockSource, Mined, Pooled, ReadOnlyState, State,
     snapshot::Rebuilder,
     snapshot::{
         SnapTx, Snapshot, TxIndex,
@@ -392,15 +392,23 @@ fn pending_views_settle_what_newer_blocks_mined_or_conflicted() {
     let conflict = id(&raw(confirmed(81), 1));
     let to_spend = |outpoint: bitcoin::OutPoint| (Txid::from(outpoint.txid), Vout::from(0usize));
     let reader = BlockHash::from(bitcoin::BlockHash::from_byte_array([2; 32]));
-    let spends = || -> brk_error::Result<_> {
-        Ok([
+    let mined = |pooled: Pooled<'_>| -> brk_error::Result<_> {
+        let spends = [
             (to_spend(confirmed(80)), id(&m)),
             (to_spend(confirmed(81)), conflict),
-        ])
+        ];
+        Ok(Mined {
+            txids: spends.iter().map(|(_, spender)| *spender).collect(),
+            unpooled_spends: spends
+                .iter()
+                .filter(|(_, spender)| !pooled.contains(spender))
+                .map(|(outpoint, _)| *outpoint)
+                .collect(),
+        })
     };
-    let behind = read.view_behind(reader, 0, spends).unwrap();
+    let behind = read.view_behind(reader, 0, mined).unwrap();
     let again = read
-        .view_behind(reader, 0, || -> brk_error::Result<[_; 0]> {
+        .view_behind(reader, 0, |_| -> brk_error::Result<Mined> {
             panic!("read once for the moment")
         })
         .unwrap();
@@ -450,7 +458,12 @@ fn pending_views_settle_what_newer_blocks_mined_or_conflicted() {
     );
     // Past a reorg that left the pool's tip block: what only it mined (its coinbase aside) and
     // what the pool holds spending from it (h, and hc from h) are in limbo, out of the view.
-    let none = || -> brk_error::Result<[((Txid, Vout), Txid); 0]> { Ok([]) };
+    let none = |_: Pooled<'_>| -> brk_error::Result<_> {
+        Ok(Mined {
+            txids: Vec::new(),
+            unpooled_spends: Vec::new(),
+        })
+    };
     let forked = read.view_behind(hash(3), 1, none).unwrap();
     for (txid, limbo) in [
         (spent_by_h, true),

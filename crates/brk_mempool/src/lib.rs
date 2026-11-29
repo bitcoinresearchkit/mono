@@ -29,8 +29,8 @@ mod template;
 mod tests;
 
 pub use api::{
-    MempoolBlockSource, PendingUtxos, PendingView, PublishedEntry, PublishedTx, RbfForTx,
-    RbfNode, ResolvedMempoolBlockDiff, Spends,
+    MempoolBlockSource, Mined, PendingUtxos, PendingView, Pooled, PublishedEntry, PublishedTx,
+    RbfForTx, RbfNode, ResolvedMempoolBlockDiff, Spends,
 };
 pub use chain_waker::ChainWaker;
 pub use json::JsonBody;

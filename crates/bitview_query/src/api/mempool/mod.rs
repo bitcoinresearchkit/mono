@@ -1,15 +1,13 @@
 use std::sync::Arc;
 
-use brk_mempool::{DatedTemplate, JsonBody, PendingView, ReadOnlyState, TipFacts};
+use brk_mempool::{DatedTemplate, JsonBody, Mined, PendingView, Pooled, ReadOnlyState, TipFacts};
 pub use brk_mempool::{MempoolBlockSource, ResolvedMempoolBlockDiff};
-use brk_types::{BlockHash, Height, MempoolBlockHash, MempoolBlockIndex, OutPoint, TxIndex, Txid};
+use brk_types::{BlockHash, Height, MempoolBlockHash, MempoolBlockIndex, OutPoint, Txid};
 use serde::Serialize;
 use serde_json::to_vec;
 use vecdb::{ReadableVec, VecIndex};
 
-use crate::{
-    Error, OptionData, Query, ReadPin, RepresentationId, Result, first_at,
-};
+use crate::{Error, OptionData, Query, ReadPin, RepresentationId, Result, first_at, read_sorted};
 
 pub mod rbf;
 
@@ -114,28 +112,63 @@ impl Query {
         if usize::from(lengths.height) - usize::from(height) > MAX_POOL_LAG + 1 {
             return Ok(None);
         }
-        // Every input of the pin's blocks past the common one, as the outpoint and its spender.
-        // Only the first reader of this publication and tip runs this.
-        let spends = || -> Result<Vec<_>> {
+        // What the pin's blocks past the common one mined: their transactions and inputs, each
+        // read as one run, and the parents of the inputs whose spender the pool lacks (a few)
+        // read sorted. The pool holds nearly every mined transaction, whose parents it already
+        // knows. Only the first reader of this publication and tip runs this.
+        let mined = |pooled: Pooled<'_>| -> Result<Mined> {
             let vecs = self.indexer().vecs();
-            let total = lengths.txin_index.to_usize();
-            let first = first_at(&vecs.inputs.first_txin_index, height.incremented(), lengths, total)?;
-            let mut outpoint = vecs.inputs.outpoint.cursor();
-            let mut spender = vecs.inputs.tx_index.cursor();
-            let txid = vecs.transactions.txid.reader();
-            let inputs = first..total;
-            let mut spends = Vec::with_capacity(inputs.len());
-            for input in inputs {
-                let spent: OutPoint = outpoint.get(input).data()?;
-                if spent.is_coinbase() {
-                    continue;
-                }
-                let tx: TxIndex = spender.get(input).data()?;
-                spends.push(((txid.get(spent.tx_index()), spent.vout()), txid.get(tx)));
+            let next = height.incremented();
+            let (tx_end, txin_end) = (lengths.tx_index.to_usize(), lengths.txin_index.to_usize());
+            let txs = first_at(&vecs.transactions.first_tx_index, next, lengths, tx_end)?..tx_end;
+            let inputs =
+                first_at(&vecs.inputs.first_txin_index, next, lengths, txin_end)?..txin_end;
+            let txids = vecs.transactions.txid.collect_range_at(txs.start, txs.end);
+            let outpoints = vecs
+                .inputs
+                .outpoint
+                .collect_range_at(inputs.start, inputs.end);
+            let spenders = vecs
+                .inputs
+                .tx_index
+                .collect_range_at(inputs.start, inputs.end);
+            if txids.len() != txs.len()
+                || outpoints.len() != inputs.len()
+                || spenders.len() != inputs.len()
+            {
+                return Err(Error::Internal("Incomplete pending view transactions"));
             }
-            Ok(spends)
+            let unpooled: Vec<bool> = txids.iter().map(|txid| !pooled.contains(txid)).collect();
+            let mut spent: Vec<OutPoint> = outpoints
+                .into_iter()
+                .zip(spenders)
+                .filter(|&(outpoint, spender)| {
+                    outpoint.is_not_coinbase() && unpooled[usize::from(spender) - txs.start]
+                })
+                .map(|(outpoint, _)| outpoint)
+                .collect();
+            // Outpoints order by their transaction first.
+            spent.sort_unstable();
+            let mut parents: Vec<usize> = spent
+                .iter()
+                .map(|outpoint| usize::from(outpoint.tx_index()))
+                .collect();
+            parents.dedup();
+            let parent_txids = read_sorted(&vecs.transactions.txid, &parents)?;
+            let unpooled_spends = spent
+                .iter()
+                .map(|outpoint| {
+                    let tx_index = usize::from(outpoint.tx_index());
+                    let parent = parents.partition_point(|&index| index < tx_index);
+                    (parent_txids[parent], outpoint.vout())
+                })
+                .collect();
+            Ok(Mined {
+                txids,
+                unpooled_spends,
+            })
         };
-        Ok(Some((mempool, mempool.view_behind(tip, left, spends)?)))
+        Ok(Some((mempool, mempool.view_behind(tip, left, mined)?)))
     }
 
     /// Builds the pool's view at the chain's tip now, for the publication step: the chain

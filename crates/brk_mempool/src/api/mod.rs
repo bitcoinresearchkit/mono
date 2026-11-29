@@ -16,7 +16,7 @@ pub mod tx;
 
 pub use addr::{PendingUtxos, Spends};
 pub use mempool_block::MempoolBlockSource;
-pub use pending::PendingView;
+pub use pending::{Mined, PendingView, Pooled};
 pub use published_tx::{PublishedEntry, PublishedTx};
 pub use rbf::{RbfForTx, RbfNode};
 
