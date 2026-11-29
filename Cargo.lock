@@ -376,7 +376,6 @@ dependencies = [
  "brk_reader",
  "brk_rpc",
  "serde_json",
- "tempfile",
  "tokio",
  "tower",
  "vecdb",

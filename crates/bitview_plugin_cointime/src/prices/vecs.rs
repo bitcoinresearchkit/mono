@@ -26,14 +26,16 @@ pub struct Vecs<M: StorageMode = Rw> {
     /// cumulative issuance-date USD value of the derived block-subsidy
     /// component, divided by active supply in BTC. Active supply is circulating
     /// supply multiplied by liveliness. Undefined (null) unless both investor
-    /// capitalization and active supply are positive.
+    /// capitalization and active supply are positive. Its spot ratio is AVIV,
+    /// computed from the two capitalizations rather than from this price in cents.
     #[traversable(client = "CointimePriceWithRatio")]
     #[traversable(lead = "True market mean: the realized cap without what miners received, per coin of the supply in use.")]
     pub true_market_mean: PriceWithRatio<M>,
     /// AVIV: active capitalization divided by investor capitalization, which
     /// equals spot price divided by True Market Mean (the same series as
-    /// `true_market_mean_ratio`). Undefined (null) while True Market Mean is
-    /// null or rounds to zero cents.
+    /// `true_market_mean_ratio`). Computed from the two capitalizations, so True
+    /// Market Mean in whole cents does not round it. Undefined (null) unless
+    /// investor capitalization is positive.
     #[traversable(wrap = "true_market_mean", rename = "aviv")]
     #[traversable(lead = "AVIV: the price against the true market mean.")]
     pub(super) aviv: LazyPerBlock<Multiple>,

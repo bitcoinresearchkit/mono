@@ -4,6 +4,6 @@ use std::process::ExitCode;
 
 fn main() -> ExitCode {
     bitview_devtools::run("api", || {
-        bitview_devtools::render_api(&bitview_devtools::import()?.plugins)
+        bitview_devtools::render_api(&bitview_devtools::import()?)
     })
 }

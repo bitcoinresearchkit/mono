@@ -8,6 +8,11 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 
 ## Unreleased
 
+- AVIV and `true_market_mean_ratio` are computed from the capitalizations (active over investor), not from True Market
+  Mean in whole cents, which put AVIV at 7.0 for 4.77 on 2010-08-18 and more than 1% off on 126 days of 2010 and 2011.
+  Both are now defined wherever investor capitalization is positive (from block 74,641, as AVIV NUPL, near 3,300 there
+  while investor capitalization is a few dollars), so one minus one over AVIV is AVIV NUPL; True Market Mean's rarity
+  bands follow. Those columns recompute at the first start.
 - In Safari, a JavaScript client request given a signal now ends on the caller's abort and on the client's time limit.
   Safari dropped the signal that joined the two, so the request ran on, and could never end if the server stayed silent.
 - Ledger no longer opens blank, or on its title page instead of the day asked, when its first reads fail or never
