@@ -3,8 +3,8 @@ use bitview_traversable::Traversable;
 use bitview_vecs::{
     CachedSeries, LazyPerBlock, LazyRatioPerBlock, Price, PriceWithMvrv, PriceWithRatio,
 };
-use brk_types::{Cents, Dollars, Height};
-use vecdb::{PcoVec, Rw, StorageMode};
+use brk_types::{Cents, Dollars};
+use vecdb::{Rw, StorageMode};
 
 #[derive(Traversable)]
 pub struct Vecs<M: StorageMode = Rw> {
@@ -86,11 +86,11 @@ pub struct Vecs<M: StorageMode = Rw> {
     pub delta: Price<LazyPerBlock<Cents>>,
     /// Running sum of coin days destroyed times spot price in USD, in USD-days.
     #[traversable(hidden)]
-    pub(crate) value_days_destroyed_sum: M::Stored<PcoVec<Height, Float64>>,
+    pub(crate) value_days_destroyed_sum: CachedSeries<Float64, M>,
     /// Average capitalization in USD: market capitalization's mean over time since the first price,
     /// each block's cap held until the next block; zero before it, as market capitalization is.
     #[traversable(hidden)]
-    pub(crate) average_cap: M::Stored<PcoVec<Height, Dollars>>,
+    pub(crate) average_cap: CachedSeries<Dollars, M>,
     #[traversable(hidden)]
     pub(super) vaulted_cents: CachedSeries<Cents, M>,
     #[traversable(hidden)]

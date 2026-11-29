@@ -1,4 +1,5 @@
 use bitview_traversable::Traversable;
+use bitview_vecs::CachedSeries;
 use brk_types::{FeeRate, Height, Sats, TxIndex};
 use vecdb::{PcoVec, Rw, StorageMode};
 
@@ -27,7 +28,7 @@ pub struct Vecs<M: StorageMode = Rw> {
     pub total: M::Stored<PcoVec<Height, Sats>>,
     /// Fees of every block through this one: the denominator of fee chain shares.
     #[traversable(hidden)]
-    pub total_cumulative: M::Stored<PcoVec<Height, Sats>>,
+    pub total_cumulative: CachedSeries<Sats, M>,
     /// Raw transaction fee rate in sat/vB: fee divided by virtual size and
     /// rounded upward to the nearest 0.001 sat/vB. Coinbase and zero-fee
     /// transactions are zero.
