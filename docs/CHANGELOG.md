@@ -1375,9 +1375,11 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 - `/api/server/sync` answers when the node doesn't (was 500), from the height recorded at the node's last new tip
 - `/health` reports the node's `tip_height` and the real `blocks_behind` (they were the indexed height and 0)
 - Clients that stop reading large chain responses (256 KiB or more) hold up only other large ones: eight of them
-  made every transaction, block, address and BlindBit read answer 504. A connection that takes nothing for 3 seconds
-  is closed, within a waiting read's deadline; slow readers keep theirs, as any progress starts it over. The accept queue is 4096, capped by the kernel
-  (128 before: past it, a burst of connections was reset)
+  made every transaction, block, address and BlindBit read answer 504. A connection that takes nothing for 45 seconds
+  is closed, long enough for a slow reader, whose socket takes nothing while it empties a large part of its buffer
+  (block downloads at 16 KiB/s complete on macOS); until then it holds its response's place, so a request that finds
+  all of them held that way can answer 504. The accept queue is 4096, capped by the kernel (128 before: past it, a
+  burst of connections was reset)
 - The server's log tail (`/api/server/logs`) keeps at most 1,024 bytes of a line: a request's URI is whatever its
   client sent, and every read of the tail copies all of them
 - `GET /api/v1/mining/reward-stats/0` answers 400 from the path itself ("expected a nonzero usize")
