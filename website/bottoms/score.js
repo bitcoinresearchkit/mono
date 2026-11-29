@@ -7,21 +7,34 @@
 
 /**
  * The cycle bottoms. A fall runs from an all-time-high price to the lowest price before the next all-time high; each
- * halving cycle's bottom is the low of its deepest fall, if that fall is of half or more. A fall belongs to the cycle
- * its low is in, so the days a cycle opens on, still under an old high, are never its bottom.
+ * halving cycle's bottom is the low of its deepest fall. A fall belongs to the cycle its low is in, so the days a cycle
+ * opens on, still under an old high, are never its bottom. A finished cycle's counts however deep. The running cycle's
+ * (the last day's) counts, `open`, once the price has closed under `gate` during that fall, each day held against the
+ * gate as it stood the evening before; till then it isn't among the `lows` but `waiting`.
  */
-export function bottoms(/** @type {Float64Array} */ price, /** @type {Float64Array} */ epoch) {
-  /** Each cycle's deepest fall. @type {{ peak: number, low: number }[]} */ const deepest = [];
+export function bottoms(/** @type {Float64Array} */ price, /** @type {Float64Array} */ epoch, /** @type {Float64Array} */ gate) {
+  /** Each cycle's deepest fall. `under`: the price closed under the gate during it. @type {{ peak: number, low: number, under: boolean }[]} */ const deepest = [];
   const left = (/** @type {{ peak: number, low: number }} */ f) => price[f.low] / price[f.peak];
-  /** @type {{ peak: number, low: number } | undefined} */ let fall;
-  const done = () => { if (!fall) return; const e = epoch[fall.low]; if (!deepest[e] || left(fall) < left(deepest[e])) deepest[e] = fall; };
+  /** @type {{ peak: number, low: number, under: boolean } | undefined} */ let fall;
+  let running = -1;
+  // (A high with nothing lower before the next is no fall.)
+  const done = () => { if (!fall || fall.low === fall.peak) return; const e = epoch[fall.low]; if (!deepest[e] || left(fall) < left(deepest[e])) deepest[e] = fall; };
   for (let d = 0; d < price.length; d++) {
     if (!(price[d] > 0) || !(epoch[d] === epoch[d])) continue;
-    if (!fall || price[d] > price[fall.peak]) done(), (fall = { peak: d, low: d });
-    else if (price[d] < price[fall.low]) fall.low = d;
+    running = epoch[d];
+    if (!fall || price[d] > price[fall.peak]) { done(), (fall = { peak: d, low: d, under: false }); continue; }
+    if (price[d] < price[fall.low]) fall.low = d;
+    if (price[d] < gate[d - 1]) fall.under = true;
   }
   done();
-  return deepest.flatMap((f, e) => (left(f) <= 0.5 ? [/** @type {Bottom} */ ({ ...f, open: e === deepest.length - 1 })] : []));
+  /** @type {Bottom[]} */ const lows = [];
+  let waiting = /** @type {Bottom | null} */ (null);
+  deepest.forEach(({ peak, low, under }, e) => {
+    const found = { peak, low, open: e === running };
+    if (found.open && !under) waiting = found;
+    else lows.push(found);
+  });
+  return { lows, waiting };
 }
 
 /** @typedef {{ met: number, price: number, miss: number }} At (`met`: the day the falling price met the line, -1 never; `price`: the line's price there, or on the bottom's day; `miss`: percent) */
