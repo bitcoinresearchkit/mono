@@ -9,6 +9,7 @@ use vecdb::{ComputeVec, ReadableVec};
 use super::{
     super::{cap, supply},
     Vecs,
+    aviv::Aviv,
 };
 
 impl Vecs {
@@ -112,16 +113,22 @@ impl Vecs {
         Ok(())
     }
 
-    /// Spot divided by each price, stored.
+    /// Spot divided by each price, stored; True Market Mean's from the capitalizations ([`Aviv`]).
     pub(crate) fn compute_ratios(
         &mut self,
         from: Height,
         spot: &impl ReadableVec<Height, Cents>,
+        cap: &cap::Vecs,
         exit: &Exit,
     ) -> Result<()> {
         self.vaulted.compute_ratio(from, spot, exit)?;
         self.active.compute_ratio(from, spot, exit)?;
-        self.true_market_mean.compute_ratio(from, spot, exit)?;
+        self.true_market_mean.relative.fixed.height.compute_binary::<_, _, Aviv>(
+            from,
+            &cap.active.height,
+            &cap.investor.cents.height,
+            exit,
+        )?;
         self.cointime.compute_ratio(from, spot, exit)
     }
 }
