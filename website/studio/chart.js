@@ -1299,6 +1299,8 @@ function strip(element) {
   // The faded edge alone left a key cut at its mark to read as broken.)
   if (element.classList.contains("legend")) {
     const more = Object.assign(document.createElement("button"), { type: "button", className: "legend-more" });
+    // (Its reach over the plot takes a tap, never a drag: one pans the chart.)
+    more.dataset.pans = "";
     // (A press measures from where the last one aimed until a scroll ends, else from where the row is: measured from
     // the row mid-scroll, a second press aimed at the same key.)
     let aim = NaN;

@@ -589,28 +589,34 @@ export class Chart {
       element.setPointerCapture(id);
       return press(event, { captor: element, signal, end: (release, lost) => ended(id, release, lost) });
     };
-    /** @param {PointerEvent} event @param {number} on */
-    const size = (event, on) => {
-      hold(event);
-      // (A drag's lift may still send a click (WebKit's, on what slid under the press): taken till the next press; a key's
-      // (detail 0) never.)
+    // (A drag's lift may still send a click (WebKit's, on what slid under the press): taken till the next press; a key's
+    // (detail 0) never.)
+    const swallowClick = () => {
       const swallow = (/** @type {MouseEvent} */ click) => click.detail && (click.stopPropagation(), click.preventDefault());
       addEventListener("click", swallow, { capture: true, once: true, signal });
       addEventListener("pointerdown", () => removeEventListener("click", swallow, true), { capture: true, once: true, signal });
+    };
+    /** @param {PointerEvent} event @param {number} on */
+    const size = (event, on) => {
+      hold(event);
+      swallowClick();
       (sizing = [this.panes[on], this.panes[this.#next(on)]]), (sizer = event.pointerId), (this.resizing = true), (this.separatorLit = this.panes[on]), this.controller.stop(), this.#clearPointer();
     };
+    // (A press on a page's element held till it moves: on a separator, a drag up or down sizes its panes; from an element
+    // that lets drags through, `data-pans`, any drag is the chart's. Unmoved, it stays the element's.)
     let banded = /** @type {{ id: number, x: number, y: number, on: number } | null} */ (null);
-    const take = (/** @type {PointerEvent} */ event) => {
+    /** @param {PointerEvent} event @param {{ x: number, y: number } | null} [from] a held press it continues */
+    const take = (event, from = null) => {
       banded = null;
-      if (event.button || sizer >= 0) return;
-      const touch = !fine(event), page = touch && this.embedded, y = event.clientY - element.getBoundingClientRect().top, on = down.size || page ? -1 : separator(y, touch);
+      if ((!from && event.button) || sizer >= 0) return;
+      const touch = !fine(event), page = touch && this.embedded, y = event.clientY - element.getBoundingClientRect().top, on = down.size || page || from ? -1 : separator(y, touch);
       // (A press on a page's own element is the page's, unless it joins the chart's own.)
-      if (!down.size && event.target !== element && !this.#owns(event.target)) return void (on >= 0 && (banded = { id: event.pointerId, x: event.clientX, y: event.clientY, on }));
+      if (!from && !down.size && event.target !== element && !this.#owns(event.target)) return void ((on >= 0 || (event.target instanceof Element && event.target.closest("[data-pans]"))) && (banded = { id: event.pointerId, x: event.clientX, y: event.clientY, on }));
       if (on >= 0) return size(event, on);
       const id = event.pointerId, stop = hold(event);
       const box = element.getBoundingClientRect(), found = down.size ? null : axisAt(event.clientX - box.left, y), axis = page && found?.pane ? null : found;
       const caught = this.controller.grab();
-      down.set(event.pointerId, { x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, panning: !touch, moved: false, axis, pane: this.panes.find((pane) => y >= pane.top && y < pane.top + pane.height) ?? null, beside: down.size ? event : null, stop, caught });
+      down.set(event.pointerId, { x: event.clientX, y: event.clientY, startX: from?.x ?? event.clientX, startY: from?.y ?? event.clientY, panning: !touch, moved: false, axis, pane: this.panes.find((pane) => y >= pane.top && y < pane.top + pane.height) ?? null, beside: down.size ? event : null, stop, caught });
       clearTimeout(this.holding);
       if (this.letting) cancelAnimationFrame(this.letting), this.#clearPointer();
       this.holding = this.letting = 0;
@@ -636,7 +642,8 @@ export class Chart {
       if (banded?.id === event.pointerId) {
         // (A mouse let go elsewhere: no press.)
         const dx = Math.abs(event.clientX - banded.x), dy = Math.abs(event.clientY - banded.y), pressed = !fine(event) || event.buttons;
-        if (pressed && dy >= 6 && dy > dx) size(event, banded.on);
+        if (pressed && banded.on >= 0 && dy >= 6 && dy > dx) size(event, banded.on);
+        else if (pressed && banded.on < 0 && (dx >= 6 || dy >= 6)) return void (take(event, banded), swallowClick());
         if (!pressed || dx >= 6 || dy >= 6) banded = null;
         return;
       }

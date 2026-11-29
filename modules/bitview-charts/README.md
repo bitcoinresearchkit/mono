@@ -98,6 +98,9 @@ chart.show(365);                                 // the last 365 points in view
   `pressed?()`, `dropped?()`, `signal?`. An edge's drag keeps what it holds where it is (the right edge the view's
   start, the left its end or the last point), its span bounded by the timeline's `within`.
   `dragging` says whether it's held.
+- A page's own element over the chart: a press on it is the page's. On a pane separator, one dragged 6px up or down
+  sizes the panes; on an element inside `[data-pans]` (a control whose reach lies over the plot), one dragged 6px any
+  way becomes the chart's, panning from there (its click swallowed); unmoved, it stays the element's.
 - Forgotten touches: iOS WebKit can hand a touch to a native gesture and send it neither pointerup nor pointercancel
   (WebKit bug 239014). A press on such a touch ends (with null) once it's proved gone, and a press the chart took
   meanwhile as a pinch's second finger is pressed again alone. Only the browser's proof counts: a
