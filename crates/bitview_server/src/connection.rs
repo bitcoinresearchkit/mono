@@ -31,11 +31,18 @@ const HEAD_TIMEOUT: Duration = Duration::from_secs(150);
 
 /// How long a write may make no progress. A client that stops reading would otherwise hold its
 /// response, and the admission a large one keeps until sent, for as long as it likes. It's enforced
-/// on the socket: while one is blocked, no one polls the response's body. Slow readers keep their
-/// connection: any progress starts this over. Long enough for a lost packet to be sent again, and
-/// under a read's 4 s deadline: a request waiting for the admission a stalled client holds gets it
-/// in time.
-const SEND_STALL: Duration = Duration::from_secs(3);
+/// on the socket: while one is blocked, no one polls the response's body.
+///
+/// Any progress starts it over, but a slow reader's socket takes nothing for a while too: its kernel
+/// keeps the window shut until the reader has emptied a large part of its buffer, so a stall lasts
+/// about that part divided by the read rate (32 s at 16 KiB/s on macOS, over loopback). The limit
+/// therefore picks the slowest reader kept: 15 s kept 64 KiB/s but cut about half the downloads of
+/// a 4 MB block at 16 KiB/s, which this one keeps. `TCP_NOTSENT_LOWAT` didn't shorten the stall,
+/// and more downloads were cut with it. The price: a client that reads nothing holds its admission
+/// this long past the last byte it takes (50 to 55 s after its request on macOS), beyond
+/// `REQUEST_TIMEOUT`, so while such clients hold a whole budget (some have only 2 permits),
+/// requests needing it answer 504.
+const SEND_STALL: Duration = Duration::from_secs(45);
 
 /// Serves `app` over HTTP/1 on every connection `listener` accepts, for as long as it runs.
 /// (`axum::serve` gives hyper no timer, without which hyper times nothing.)
