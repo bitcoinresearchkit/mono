@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- (data-drawing until its last layer is drawn: home.mjs waits on it before shooting the page.) -->
+<!-- (data-drawing until every layer is drawn and none missed: home.mjs waits on it before shooting the page.) -->
 <html lang="en" data-drawing>
   <head>
     <meta charset="utf-8" />
@@ -74,7 +74,7 @@
         --soft: light-dark(#5f636b, #91959c);
         --rule: light-dark(rgb(16 17 20 / 0.14), rgb(241 240 236 / 0.16));
         /* Every other line, behind the price, at most this deep where hundreds run together: each line faint on its own
-           (the chart's CROWD), the deepening capped here, a haze under the price and the three, not a band of ink. */
+           (assets/lines/chart.js' FAINT), the deepening capped here, a haze under the price and the three, not a band of ink. */
         --crowd: light-dark(rgb(16 17 20 / 0.4), rgb(241 240 236 / 0.4));
         --one: light-dark(#cc350d, #ff6a45);
         --two: light-dark(#622cb5, #9167ea);
@@ -432,7 +432,26 @@
         }
 
         /* The line a reader chose, after its colour (faint while it's read), with its place and worst miss: pressed, it
-           comes off the chart. Its name on two lines at most. */
+           comes off the chart. Its name on two lines at most. Beside it, while it couldn't be read, a way to read it again. */
+        .chosen {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        }
+        .again:not([hidden]) {
+          flex: none;
+          padding: 13px 0;
+          margin: -11px 0 -13px;
+          border: 0;
+          background: none;
+          color: var(--ink);
+          font-size: 12px;
+          font-weight: 600;
+          text-decoration: underline;
+          text-underline-offset: 3px;
+          cursor: pointer;
+          pointer-events: auto;
+        }
         .picked:not([hidden]) {
           display: flex;
           max-width: 100%;
@@ -1395,7 +1414,7 @@
         <h1>Bottoms</h1>
         <p id="said">Every price line, ranked by how close it came to Bitcoin's cycle bottoms.</p>
         <p class="read" id="read" aria-hidden="true"><span id="when"></span><span></span><span data-n="1"></span><span data-n="2"></span><span data-n="3"></span><span data-n="4"></span></p>
-        <button type="button" class="picked" id="picked" hidden></button>
+        <div class="chosen"><button type="button" class="picked" id="picked" hidden></button><button type="button" class="again" id="again" data-retry hidden>try again</button></div>
       </div>
       <figure class="chart" id="chart" tabindex="0" aria-label="Bitcoin's price day by day, its cycle bottoms marked, every ranked line in grey behind it and the three that came closest in colour"></figure>
       <div class="failed" id="failed" role="alert" hidden></div>
@@ -1494,23 +1513,17 @@
       const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
       /** @type {Event[]} */ const early = [];
       worker.onmessage = worker.onerror = (event) => void early.push(event);
-      const [{ createChart, Candles, Custom, Line, lastIn }, { fullName, weekOf, percent, told, FROM, SHOWN, WEEK }, { reduced }] = await Promise.all([import("/modules/bitview-charts/index.js"), import("./study.js"), import("/modules/motion/reduced.js")]);
+      const [{ Candles, Custom, Line }, { fullName, percent, told, dateOf, dated, FROM, SHOWN }, { heroChart, usd, short }, { chooser }, { missedNote }] = await Promise.all([import("/modules/bitview-charts/index.js"), import("./study.js"), import("../assets/lines/chart.js"), import("../assets/lines/choice.js"), import("../assets/lines/missed.js")]);
 
       const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
       const all = (/** @type {string} */ selector) => /** @type {HTMLElement[]} */ ([...document.querySelectorAll(selector)]);
       const el = (/** @type {string} */ tag, /** @type {string} */ cls = "", /** @type {string} */ text = "") => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
-      const DAY = 86400e3, EPOCH = Date.UTC(2009, 0, 1);
-      const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-      const dateOf = (/** @type {number} */ day) => new Date(EPOCH + day * DAY);
-      const dated = (/** @type {number} */ day) => { const d = dateOf(day); return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`; };
+      const MONTH = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
       /** A bottom by its month, as the page names it. */
-      const month = (/** @type {number} */ day) => { const d = dateOf(day); return `${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
-      const WHOLE = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
-      const usd = (/** @type {number} */ v) => (v >= 100 ? `$${WHOLE.format(v)}` : v >= 1 ? `$${v.toFixed(2)}` : `$${v.toPrecision(2)}`);
+      const month = (/** @type {number} */ day) => MONTH.format(dateOf(day));
       const NUMBERS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
       const worded = (/** @type {number} */ n) => NUMBERS[n] ?? String(n);
       const capital = (/** @type {string} */ s) => s[0].toUpperCase() + s.slice(1);
-      const dark = matchMedia("(prefers-color-scheme: dark)");
 
       // ── What the worker read and measured ──
 
@@ -1533,263 +1546,102 @@
 
       /** The chart's own label, said again with the chosen line's name. */
       const CHART = /** @type {string} */ ($("chart").getAttribute("aria-label"));
-      /** Its id, or null; in the address, so a link shares it. */
-      let chosen = new URLSearchParams(location.search).get("line");
       /** Whether the ceilings the ranking leaves out are today's: till then, a line chosen from among them may yet be ranked. */
       let settled = false;
-      /** The chosen line when its read failed (pressing its chip asks again), and the name it was chosen from (focus goes back to it). */
-      let unread = /** @type {string | null} */ (null), from = /** @type {HTMLElement | null} */ (null);
       /** A line's colour on the chart, by number: its place's among the first three, else the fourth. */
       const toneOf = (/** @type {string} */ id) => { const k = ranked.findIndex((r) => r.row.id === id); return String(k >= 0 && k < 3 ? k + 1 : 4); };
       /** The choice said everywhere: the address, the names' buttons, the chip under the chart's key (with the line's place
        * and worst miss, and whether it's still being read), the chart and its label, and the worker asked for the line
        * (it reads it once). */
       function marked() {
-        const r = chosen ? ranked.find((r) => r.row.id === chosen) : undefined;
+        const r = choice.id ? ranked.find((r) => r.row.id === choice.id) : undefined;
         // (A line today's ranking doesn't rank, from an old link, isn't chosen: only once today's is in, as the stored one,
         // shown first, may lack a line added since; a ceiling only once today's ceilings are.)
-        if (chosen && board?.live && !r && (settled || !board.ceilings.some((m) => m.id === chosen))) chosen = null;
-        const address = `${location.pathname}${chosen ? `?line=${encodeURIComponent(chosen)}` : ""}${location.hash}`;
-        if (address !== location.pathname + location.search + location.hash) history.replaceState(history.state, "", address);
-        if (r && !lines.has(r.row.id) && unread !== r.row.id) worker.postMessage({ id: r.row.id });
-        const tone = chosen ? toneOf(chosen) : "";
-        // (Only the names whose state changes: hundreds of rows.)
-        for (const b of all('.pick[aria-pressed="true"]')) b.setAttribute("aria-pressed", "false"), (b.dataset.tone = "");
-        if (chosen) for (const b of all(`.pick[data-id="${CSS.escape(chosen)}"]`)) b.setAttribute("aria-pressed", "true"), (b.dataset.tone = tone);
-        const picked = $("picked"), name = r ? fullName(r.row) : "", ready = !!r && lines.has(r.row.id), failed = !!r && unread === r.row.id;
-        // (Focus on the chip as it goes, goes back to the name it was chosen from.)
-        if (!r && document.activeElement === picked) {
-          const back = from?.isConnected ? from : from && document.querySelector(`.pick[data-id="${CSS.escape(/** @type {string} */ (from.dataset.id))}"]`);
-          /** @type {HTMLElement} */ (back ?? $("chart")).focus({ preventScroll: true });
-        }
+        if (choice.id && board?.live && !r && (settled || !board.ceilings.some((m) => m.id === choice.id))) choice.id = null;
+        if (r && !lines.has(r.row.id) && choice.unread !== r.row.id) worker.postMessage({ id: r.row.id });
+        choice.said(choice.id ? toneOf(choice.id) : "", !!r);
+        const picked = $("picked"), name = r ? fullName(r.row) : "", ready = !!r && lines.has(r.row.id), failed = !!r && choice.unread === r.row.id;
         picked.hidden = !r;
         if (r) {
-          picked.replaceChildren(el("span", "name", name), el("span", "at", failed ? "couldn't be read · try again" : ready ? `#${r.rank} · ${percent(r.worst)}` : "loading…"));
-          (picked.dataset.tone = tone), picked.toggleAttribute("aria-busy", !ready && !failed);
-          picked.setAttribute("aria-label", failed ? `${name} couldn't be read: try again` : `${name}, place ${r.rank}, worst miss ${percent(r.worst)}${ready ? "" : ", being read"}: take it off the chart`);
+          picked.replaceChildren(el("span", "name", name), el("span", "at", failed ? "couldn't be read" : ready ? `#${r.rank} · ${percent(r.worst)}` : "loading…"));
+          (picked.dataset.tone = toneOf(r.row.id)), picked.toggleAttribute("aria-busy", !ready && !failed);
+          picked.setAttribute("aria-label", failed ? `${name} couldn't be read: take it off the chart` : `${name}, place ${r.rank}, worst miss ${percent(r.worst)}${ready ? "" : ", being read"}: take it off the chart`);
+          $("again").setAttribute("aria-label", `${name} couldn't be read: try again`);
         }
+        $("again").hidden = !failed;
         $("chart").setAttribute("aria-label", `${CHART}${r ? `, and ${name} in blue, chosen` : ""}`);
-        heroChart?.drawn();
+        hero?.drawn();
       }
-      // A name pressed: its line chosen (a new step in the history, so going back undoes it and returns to where the
-      // reader was), or taken off when it was, as the chip takes it off (or asks again for a line that couldn't be read).
-      document.addEventListener("click", (event) => {
-        const b = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (event.target).closest?.(".pick[data-id], #picked"));
-        if (!b) return;
-        if (b.id === "picked" && unread === chosen) return void ((unread = null), marked());
-        const id = b.id === "picked" || b.dataset.id === chosen ? null : /** @type {string} */ (b.dataset.id);
-        if (!id) return void (history.state?.chose ? history.back() : ((chosen = null), marked()));
-        if (!chosen) history.pushState({ chose: true }, "");
-        (chosen = id), (unread = null), (from = b), marked();
-        // (Brought into view when its chip isn't: focus then goes to the chip, which names it; else it stays on the name.)
-        const chip = $("picked").getBoundingClientRect();
-        if (chip.top < 0 || chip.bottom > innerHeight) scrollTo({ top: 0, behavior: reduced() ? "instant" : "smooth" }), $("picked").focus({ preventScroll: true });
-      });
-      addEventListener("popstate", () => ((chosen = new URLSearchParams(location.search).get("line")), marked()));
+      const choice = chooser(marked);
       // ── The hero: the price, its bottoms, and the three closest lines ──
 
-      /** A colour of the page's, as the browser resolves it now (its scheme's). */
-      const probe = document.body.appendChild(el("i"));
-      probe.hidden = true;
-      const colour = (/** @type {string} */ name) => { probe.style.color = `var(--${name})`; return getComputedStyle(probe).color; };
       const FONT = "500 12px Archivo, -apple-system, system-ui, sans-serif";
-      const GLIDE = 420;
-      /** Each line of the chart's crowd on its layer: faint alone, deepening where lines run together, up to --crowd. */
-      const CROWD = 0.12;
-      /** @type {{ destroy: () => void, drawn: () => void, crowded: () => void, bottomed: () => void } | null} */
-      let heroChart = null;
-      /** What the chart shows: every day from the first shown, one bottom's fall (its index), or the reader's own view (null). */
-      let view = /** @type {"all" | number | null} */ ("all");
-
-      function hero() {
-        heroChart?.destroy();
-        const box = $("chart"), ink = colour("ink"), paper = colour("paper"), soft = colour("soft"), tones = ["one", "two", "three", "four"].map(colour);
-        const n = close.length, last = n - 1, times = Float64Array.from({ length: n }, (_, i) => EPOCH / 1000 + i * 86400);
-        const chart = createChart(box, { theme: { background: paper, text: soft, grid: "transparent", font: FONT, crosshair: ink, across: "transparent", badge: ink, separator: "transparent", active: "transparent" }, axis: 0, leftAxis: 0, timeHeight: 28, embedded: true, dateFormat: (t) => dated(Math.round((t * 1000 - EPOCH) / DAY)) });
-        const pane = chart.addPane({ scale: { mode: "log", top: 0, bottom: 0 }, format: () => "" });
-        chart.setTimes(times);
-        // (The view holds on the days shown: no day before the first, and past the last a quarter of the room at most.)
-        (chart.time.first = SHOWN), (chart.time.minDataShare = 1);
-        chart.onLayout(() => (chart.time.minEndShare = (0.75 * chart.time.dataWidth) / chart.time.width));
-        // The crowd: every line by week behind everything, each stroked faint (CROWD) on a layer of its own, the layer laid
-        // on once at --crowd's alpha, so where many run together the tone deepens to that and no further. Drawn again as
-        // each ask's lines land.
-        const [red, green, blue, deepest = 1] = /** @type {number[]} */ (colour("crowd").match(/[\d.]+/g)?.map(Number));
-        const layer = document.createElement("canvas"), pen = layer.getContext("2d");
-        if (!pen) throw new Error("the crowd's layer has no 2D context");
-        // (Stroked again only when what it shows moves: its days, its scale, its size, or more lines in. Redrawn for
-        // anything else, a line chosen or the price's candles, it is laid on as it was: hundreds of lines a frame.)
-        let stroked = "";
-        // (Each line's path, made once in days by the log of its price, where a view's two scales are straight lines: whole,
-        // and in chunks of CHUNK weeks, each from a week back so where two meet the line turns as one. With most of its
-        // weeks in view a line is laid on by those scales alone, no point walked in script: about half the work of walking
-        // them all (a phone without a JIT, all the lines: 8 against 14.5 ms). Whole while that hides fewer weeks than a
-        // chunk, else the chunks that cover the view: Firefox paints on the CPU and pays for hidden weeks too (the whole
-        // path cost it 12% at three quarters of the span). With fewer in view, a zoom in or a pan's strip, walking only
-        // theirs is less: a path costs the same however little shows.)
-        const CHUNK = 64, paths = /** @type {Path2D[]} */ ([]), chunks = /** @type {Path2D[][]} */ ([]);
-        let pathed = 0;
-        const crowded = pane.add(new Custom({
-          draw(g, { time, scale, x0, x1 }) {
-            if (!crowd) return;
-            const { from: first, weeks, sent } = crowd;
-            const a = Math.max(0, weekOf(Math.floor(time.index(x0))) - first - 1), b = Math.min(weeks - 1, weekOf(Math.ceil(time.index(x1))) - first + 1);
-            // (A strip clear of its weeks: nothing of it there.)
-            if (b < a) return;
-            const day = (/** @type {number} */ w) => Math.min(last, (first + w) * WEEK.days + WEEK.day);
-            /** A line's weeks from..to as a path. */
-            const traced = (/** @type {Float32Array} */ values, /** @type {number} */ row, /** @type {number} */ from, /** @type {number} */ to) => {
-              const path = new Path2D();
-              for (let w = from, down = false; w <= to; w++) {
-                const v = values[row + w];
-                if (!(v > 0)) down = false;
-                else down ? path.lineTo(day(w), Math.log10(v)) : (path.moveTo(day(w), Math.log10(v)), (down = true));
-              }
-              return path;
-            };
-            for (; pathed < sent.length; pathed++) for (let values = sent[pathed], row = 0; row < values.length; row += weeks) {
-              paths.push(traced(values, row, 0, weeks - 1));
-              chunks.push(Array.from({ length: Math.ceil(weeks / CHUNK) }, (_, k) => traced(values, row, Math.max(0, k * CHUNK - 1), Math.min(weeks - 1, (k + 1) * CHUNK))));
-            }
-            // (A day to its x, a price's log to its y.)
-            const over = { a: time.x(1) - time.x(0), d: scale.y(10) - scale.y(1), e: time.x(0), f: scale.y(1) };
-            const now = `${a} ${b} ${over.a} ${over.e} ${over.d} ${over.f} ${g.canvas.width}x${g.canvas.height} ${g.getTransform()} ${pane.height} ${paths.length}`;
-            if (now !== stroked) {
-              stroked = now;
-              if (layer.width !== g.canvas.width || layer.height !== g.canvas.height) (layer.width = g.canvas.width), (layer.height = g.canvas.height);
-              pen.resetTransform(), pen.clearRect(0, 0, layer.width, layer.height), pen.setTransform(g.getTransform());
-              (pen.strokeStyle = `rgb(${red} ${green} ${blue} / ${CROWD})`), (pen.lineWidth = Math.max(1, pane.height / 400)), (pen.lineJoin = "round");
-              if (b - a > weeks / 2) {
-                const whole = a + weeks - 1 - b < CHUNK, k0 = Math.floor(a / CHUNK), k1 = Math.floor(b / CHUNK);
-                for (let n = 0; n < paths.length; n++) {
-                  const placed = new Path2D();
-                  if (whole) placed.addPath(paths[n], over);
-                  else for (let k = k0; k <= k1; k++) placed.addPath(chunks[n][k], over);
-                  pen.stroke(placed);
-                }
-              }
-              else {
-                const xs = new Float64Array(b - a + 1);
-                for (let w = a; w <= b; w++) xs[w - a] = over.a * day(w) + over.e;
-                for (const values of sent) for (let row = 0; row < values.length; row += weeks) {
-                  pen.beginPath();
-                  for (let w = a, down = false; w <= b; w++) {
-                    const v = values[row + w];
-                    if (!(v > 0)) down = false;
-                    else down ? pen.lineTo(xs[w - a], over.d * Math.log10(v) + over.f) : (pen.moveTo(xs[w - a], over.d * Math.log10(v) + over.f), (down = true));
-                  }
-                  pen.stroke();
-                }
-              }
-            }
-            g.save(), g.resetTransform(), (g.globalAlpha = deepest), g.drawImage(layer, 0, 0), g.restore();
-          },
-        }, { behind: true }));
-        /** The price: its closes as a line, and once its candles are read, candles in a view zoomed in. @type {InstanceType<typeof Line> | InstanceType<typeof Candles>} */
-        let price = pane.add(new Line({ values: close, color: ink, outline: paper }));
-        /** The three closest lines by place, then the one a reader chose, if it isn't one of them. @type {InstanceType<typeof Line>[]} */
-        let coloured = [];
-        /** @type {(Float64Array | undefined)[]} */ let tops = [];
-        function drawn() {
-          if (candles && !(price instanceof Candles)) pane.remove(price), (price = pane.add(new Candles({ ...candles, close, up: paper, down: ink, upWick: ink, downWick: ink, upBorder: ink, downBorder: ink, color: ink, outline: paper })));
-          for (const line of coloured) pane.remove(line);
-          tops = ranked.slice(0, 3).map((r) => lines.get(r.row.id));
-          if (chosen && toneOf(chosen) === "4") tops.push(lines.get(chosen));
-          coloured = tops.flatMap((values, k) => (values ? [new Line({ values, color: tones[k], width: k === 1 || k === 2 ? 1.5 : 2 })] : []));
-          // (None widens the scale: the price alone sets it.)
-          for (const line of coloured) (line.fit = () => {}), pane.add(line);
-          // (The price over the rest, as a line or as candles; the three over the chosen line, the first over the third.)
-          const mine = tops[3] ? coloured.slice(-1) : [], three = tops[3] ? coloured.slice(0, -1) : coloured;
-          pane.order([...mine, ...three.toReversed(), price]), chart.invalidate(true), tell();
-        }
-        // (Over everything: each bottom marked on the price and named at the foot, with where each coloured line was
-        // that day.)
-        const marks = new Float64Array(128), short = (/** @type {number} */ v) => (v >= 1e6 ? `$${+(v / 1e6).toPrecision(3)}M` : v >= 1e3 ? `$${+(v / 1e3).toPrecision(3)}k` : `$${+v.toPrecision(3)}`);
-        const ten = (/** @type {number} */ v) => { const power = Math.log10(v); return Math.abs(power - Math.round(power)) < 1e-9; };
-        pane.add(new Custom({
-          draw(g, { time, scale }) {
-            const w = time.width;
-            (g.textBaseline = "middle"), (g.lineJoin = "round");
-            // The price's scale, quiet at the plot's left edge under the title (clear of where the price starts): its powers
-            // of ten where two are in view, else its round numbers, each with room from the last.
-            const count = scale.ticks(marks), top = scale.top * pane.height, foot = pane.height - 44;
-            let tens = 0;
-            for (let i = 0; i < count; i++) { const y = scale.y(marks[i]); tens += +(ten(marks[i]) && y >= top && y <= foot); }
-            (g.font = FONT), (g.textAlign = "left"), (g.lineWidth = 3), (g.strokeStyle = paper), (g.fillStyle = soft);
-            for (let i = 0, free = foot; i < count; i++) {
-              const v = marks[i], y = scale.y(v);
-              if ((tens > 1 && !ten(v)) || y > free || y < top) continue;
-              g.strokeText(short(v), 6, y), g.fillText(short(v), 6, y), (free = y - 40);
-            }
-            g.font = FONT.replace("500", "700");
-            /** The right end of each row of names at the foot. @type {number[]} */ const taken = [];
-            for (const low of lows) {
-              const x = time.x(low.low);
-              if (x < -20 || x > w + 20) continue;
-              const y = scale.y(close[low.low]), text = bottomName(low), half = g.measureText(text).width / 2, at = Math.max(half + 12, Math.min(w - half - 12, x));
-              let row = 0;
-              while (taken[row] > at - half - 8) row++;
-              taken[row] = at + half;
-              const foot = pane.height - 12 - row * 17;
-              (g.strokeStyle = ink), (g.lineWidth = 1), g.beginPath(), g.moveTo(x, y), g.lineTo(x, foot - 9), g.stroke();
-              (g.textAlign = "center"), (g.lineWidth = 4), (g.strokeStyle = paper), g.strokeText(text, at, foot), (g.fillStyle = ink), g.fillText(text, at, foot);
-              tops.forEach((line, m) => { const v = line?.[low.low]; if (!(/** @type {number} */ (v) > 0)) return; g.beginPath(), g.arc(x, scale.y(/** @type {number} */ (v)), 3.5, 0, 6.2832), (g.fillStyle = tones[m]), g.fill(), (g.lineWidth = 1.5), (g.strokeStyle = paper), g.stroke(); });
-              g.beginPath(), g.arc(x, y, 5, 0, 6.2832), (g.fillStyle = ink), g.fill(), (g.lineWidth = 2), (g.strokeStyle = paper), g.stroke();
-            }
-          },
-        }, { over: true }));
-
-        // The reading: the day under the pointer, else the bottom the view is on, else the last day in view.
-        const [when, ...reads] = all("#read span"), KEY = ["Bitcoin's price", "1st", "2nd", "3rd", ""];
-        let hovered = /** @type {number | null} */ (null), was = "";
-        function tell() {
-          const g = chart.controller.target ?? chart.time, shown = lastIn(close, g.from, g.to), day = hovered ?? (typeof view === "number" ? lows[view].low : shown >= SHOWN ? shown : last);
-          const now = `${day} ${hovered === null} ${ranked.length} ${lines.size} ${chosen}`;
-          if (now === was) return;
-          was = now;
-          // (At rest the chart's key: what is black, and which colour is which place. Under the pointer, that day's prices in their places.)
-          const read = hovered !== null;
-          when.textContent = !read ? "" : day === last ? "Today" : dated(day);
-          reads[4].textContent = "";
-          [close, ...tops].forEach((line, k) => { const v = line?.[day]; reads[k].textContent = !line ? "" : !read ? KEY[k] : /** @type {number} */ (v) > 0 ? usd(/** @type {number} */ (v)) : ""; });
-        }
-        chart.onCrosshair((index, _pane, _y, input) => {
-          if (!input) return;
-          const next = index === index ? Math.max(SHOWN, Math.min(last, index)) : null;
-          if (next !== hovered) (hovered = next), tell();
-        });
-        chart.onRange(tell);
-        const title = $("title"), { time, controller } = chart;
-        /** The days a view shows: all of them, or a bottom's fall from a month before its high to 200 days after its low. */
-        const rangeOf = (/** @type {"all" | number} */ v) => { const every = time.shown(last - SHOWN + 1); return v === "all" ? every : { from: lows[v].peak - 30, to: Math.min(lows[v].low + 200, every.to) }; };
-        const fit = () => {
-          const h = pane.height;
-          // (No wider than the days shown.)
-          time.minSpacing = time.dataWidth / (last - SHOWN);
-          // (The room over the price is the name's; under it, the bottoms' names'.)
-          if (h > 0) pane.setScale("right", { top: (title.getBoundingClientRect().bottom - box.getBoundingClientRect().top + 14) / h, bottom: 0.2 }), chart.invalidate(true);
-        };
+      /** The chart, once the price is in (assets/lines/chart.js: the crowd, the views, the colours). @type {ReturnType<typeof heroChart> | null} */
+      let hero = null;
+      /** The three closest lines by place, then the one a reader chose, if it isn't one of them. @type {(Float64Array | undefined)[]} */
+      let tops = [];
+      /** Their colours by place, and the ink and paper of the price and the bottoms' marks, as the scheme resolves them. */
+      let tones = /** @type {string[]} */ ([]), ink = "", paper = "";
+      // (Over everything: each bottom marked on the price and named at the foot, with where each coloured line was
+      // that day.)
+      const marks = new Custom({
+        draw(g, { time, scale }) {
+          const w = time.width;
+          (g.textBaseline = "middle"), (g.lineJoin = "round");
+          g.font = FONT.replace("500", "700");
+          /** The right end of each row of names at the foot. @type {number[]} */ const taken = [];
+          for (const low of lows) {
+            const x = time.x(low.low);
+            if (x < -20 || x > w + 20) continue;
+            const y = scale.y(close[low.low]), text = bottomName(low), half = g.measureText(text).width / 2, at = Math.max(half + 12, Math.min(w - half - 12, x));
+            let row = 0;
+            while (taken[row] > at - half - 8) row++;
+            taken[row] = at + half;
+            const foot = scale.height - 12 - row * 17;
+            (g.strokeStyle = ink), (g.lineWidth = 1), g.beginPath(), g.moveTo(x, y), g.lineTo(x, foot - 9), g.stroke();
+            (g.textAlign = "center"), (g.lineWidth = 4), (g.strokeStyle = paper), g.strokeText(text, at, foot), (g.fillStyle = ink), g.fillText(text, at, foot);
+            tops.forEach((line, m) => { const v = line?.[low.low]; if (!(/** @type {number} */ (v) > 0)) return; g.beginPath(), g.arc(x, scale.y(/** @type {number} */ (v)), 3.5, 0, 6.2832), (g.fillStyle = tones[m]), g.fill(), (g.lineWidth = 1.5), (g.strokeStyle = paper), g.stroke(); });
+            g.beginPath(), g.arc(x, y, 5, 0, 6.2832), (g.fillStyle = ink), g.fill(), (g.lineWidth = 2), (g.strokeStyle = paper), g.stroke();
+          }
+        },
+      }, { over: true });
+      /** The page's own series on the chart: the coloured lines, the price (its closes as a line, and once its candles are read, candles in a view zoomed in), and the marks. @type {any[]} */
+      let own = [];
+      function drawn(/** @type {{ pane: any, tone: (name: string) => string }} */ { pane, tone }) {
+        for (const series of own) pane.remove(series);
+        (ink = tone("ink")), (paper = tone("paper")), (tones = ["one", "two", "three", "four"].map(tone));
+        const price = candles ? new Candles({ ...candles, close, up: paper, down: ink, upWick: ink, downWick: ink, upBorder: ink, downBorder: ink, color: ink, outline: paper, tag: true, format: short }) : new Line({ values: close, color: ink, outline: paper, tag: true, format: short });
+        tops = ranked.slice(0, 3).map((r) => lines.get(r.row.id));
+        if (choice.id && toneOf(choice.id) === "4") tops.push(lines.get(choice.id));
+        // (None widens the scale: the price alone sets it.)
+        const coloured = tops.flatMap((values, k) => (values ? [Object.assign(new Line({ values, color: tones[k], width: k === 1 || k === 2 ? 1.5 : 2 }), { fit: () => {} })] : []));
+        own = [...coloured, price, marks];
+        for (const series of own) pane.add(series);
+        // (The price over the rest, as a line or as candles; the three over the chosen line, the first over the third.)
+        const mine = tops[3] ? coloured.slice(-1) : [], three = tops[3] ? coloured.slice(0, -1) : coloured;
+        pane.order([...mine, ...three.toReversed(), price]);
+      }
+      // The reading: the day under the pointer, else the bottom the view is on, else the last day in view.
+      const [when, ...reads] = all("#read span"), KEY = ["Bitcoin's price", "1st", "2nd", "3rd", ""];
+      let was = "";
+      function tell(/** @type {import("../assets/lines/chart.js").Reading} */ { hovered, view, inView }) {
+        const last = close.length - 1, day = hovered ?? (view !== null && view !== "all" ? lows[Number(view)].low : inView);
+        const now = `${day} ${hovered === null} ${ranked.length} ${lines.size} ${choice.id}`;
+        if (now === was) return;
+        was = now;
+        // (At rest the chart's key: what is black, and which colour is which place. Under the pointer, that day's prices in their places.)
+        const read = hovered !== null;
+        when.textContent = !read ? "" : day === last ? "Today" : dated(day);
+        reads[4].textContent = "";
+        [close, ...tops].forEach((line, k) => { const v = line?.[day]; reads[k].textContent = !line ? "" : !read ? KEY[k] : /** @type {number} */ (v) > 0 ? usd(/** @type {number} */ (v)) : ""; });
+      }
+      /** The chart, on the price: a span button's view is a bottom's fall, from a month before its high to 200 days after its low; the room over the price is the title's, under it the bottoms' names'. */
+      function heroed() {
+        const box = $("chart"), title = $("title");
+        hero = heroChart(box, { close, shown: SHOWN, font: FONT, look: { top: 0, bottom: 0 }, crowd: () => crowd, spans: $("spans"), span: (v) => { const l = lows[Number(v)]; return { from: l.peak - 30, to: Math.min(l.low + 200, close.length - 1) }; }, drawn, tell });
+        const { chart, pane } = hero, fit = () => { const h = pane.height; if (h > 0) pane.setScale("right", { top: (title.getBoundingClientRect().bottom - box.getBoundingClientRect().top + 14) / h, bottom: 0.2 }), chart.invalidate(true); };
         // (Again when the title's own size changes: its sentence is longer once the ranking is in.)
-        const titled = new ResizeObserver(fit);
-        chart.onLayout(fit), titled.observe(title);
-        const press = () => { for (const b of all("[data-view]")) b.setAttribute("aria-pressed", String(b.dataset.view === String(view))); tell(); };
-        let goal = /** @type {{ from: number, to: number } | null} */ (null);
-        const glide = (/** @type {"all" | number} */ v) => { view = v; press(); controller.viewTo((goal = rangeOf(v)), GLIDE); };
-        const heard = new AbortController();
-        $("spans").addEventListener("click", (event) => { const v = /** @type {HTMLElement} */ (event.target).closest?.("[data-view]")?.getAttribute("data-view"); if (v) glide(v === "all" ? v : Number(v)); }, { signal: heard.signal });
-        chart.onLayout(() => { if (view !== null && !controller.target) controller.viewTo(rangeOf(view), 0); });
-        chart.onRange((a, b) => {
-          if (view === null || (controller.target && controller.target === goal)) return;
-          const g = rangeOf(view);
-          if (Math.abs(g.from - a) * time.spacing >= 1 || Math.abs(g.to - b) * time.spacing >= 1) (view = null), press();
-        });
-        chart.onTimeReset(() => glide("all"));
-        press(), chart.show(last - SHOWN + 1), tell();
-        if (view !== null && view !== "all") controller.viewTo(rangeOf(view), 0);
-        drawn();
-        /** Other bottoms: a view gone to one follows it, or goes back to all of them when it's gone; the marks drawn again. */
-        const bottomed = () => { if (typeof view === "number") glide(view < lows.length ? view : "all"); (was = ""), tell(), chart.invalidate(true); };
-        heroChart = { destroy: () => (heard.abort(), titled.disconnect(), chart.destroy()), drawn, crowded: () => (crowded.changed(), chart.invalidate(true)), bottomed };
+        chart.onLayout(fit), new ResizeObserver(fit).observe(title);
       }
 
       // ── The small drawings: lines in a box that stretches, things placed over it by share of its size ──
@@ -1849,7 +1701,7 @@
           (to.textContent = String(dateOf(l.low).getUTCFullYear())), (to.dataset.view = String(k)), to.setAttribute("aria-label", `The fall to the ${month(l.low)} bottom`);
         });
         for (const gone of buttons.slice(lows.length)) gone.remove();
-        heroChart?.bottomed();
+        (was = ""), hero?.spanned();
       }
 
       /** What a miss is, drawn on the first line: large at the bottom it missed by the most, then small at every bottom. */
@@ -1916,7 +1768,7 @@
         li.setAttribute("role", "row");
         li.appendChild(cell(el("i", "n", String(r.rank)))).dataset.n = String(r.rank);
         const name = Object.assign(el("button", "pick", fullName(r.row)), { type: "button" });
-        (name.dataset.id = r.row.id), name.setAttribute("aria-describedby", "press"), name.setAttribute("aria-pressed", String(r.row.id === chosen)), r.row.id === chosen && (name.dataset.tone = toneOf(chosen));
+        (name.dataset.id = r.row.id), name.setAttribute("aria-describedby", "press"), name.setAttribute("aria-pressed", String(r.row.id === choice.id)), r.row.id === choice.id && (name.dataset.tone = toneOf(choice.id));
         const who = cell(el("span", "who"), "rowheader");
         li.append(who), who.append(name);
         r.row.at.forEach((at, k) => li.append(cell(el("span", `at${k ? "" : " first"}${at?.miss === r.worst ? " worst" : ""}${k === sortedBy ? " by" : ""}`, at ? percent(at.miss) : "–"))));
@@ -1980,38 +1832,23 @@
         failed.textContent = `Bitview's data didn't load (${why}).${board?.live === false ? ` The ranking shown is that of ${dated(board.day)}.` : ""} Try again in a minute.`;
         const again = failed.appendChild(el("button", "again", "Try again"));
         (/** @type {HTMLButtonElement} */ (again).type = "button"), again.addEventListener("click", () => location.reload());
-        failed.hidden = false;
+        (failed.hidden = false), missed.failed();
       };
       /** The note under the ranking's head: how today's ranking compares with the one shown first (or that none was), and what each layer the worker couldn't read leaves out, with a way to try it again. */
       let against = "";
-      /** By layer: what going without it means and why, and whether it's being read again. */
-      const missed = /** @type {Map<string, { said: string, trying: boolean }>} */ (new Map());
+      const missed = missedNote($("checked"), worker, { lines: "Some of the three closest lines couldn't be read, so they aren't drawn", crowd: "Some grey lines couldn't be read, so today's ceilings weren't checked", ceilings: "Today's ceilings couldn't be applied, so the ranking keeps the earlier ones", candles: "The price's candles couldn't be read, so it stays a line" });
       const checked = () => {
         // (The closest lines are left out only while one of the first three isn't drawn: those of an earlier ranking can
         // land, or fail, after.)
-        if (ranked.slice(0, 3).every((r) => lines.has(r.row.id))) missed.delete("lines");
-        // (A button with focus keeps it as the note is made again.)
-        const focused = /** @type {HTMLElement} */ (document.activeElement).dataset.layer;
-        $("checked").replaceChildren(against, ...[...missed].flatMap(([layer, { said, trying }]) => {
-          const again = /** @type {HTMLButtonElement} */ (el("button", "again", trying ? "Trying again…" : "Try again"));
-          (again.type = "button"), (again.dataset.layer = layer), again.setAttribute("aria-disabled", String(trying));
-          return [` ${said} `, again];
-        }));
-        if (focused) /** @type {HTMLElement | null} */ ($("checked").querySelector(`[data-layer="${focused}"]`))?.focus({ preventScroll: true });
-        // (Drawn whole: the candles, the worker's last, are in and nothing is left out.)
-        if (candles && !missed.size) document.documentElement.removeAttribute("data-drawing");
+        if (ranked.slice(0, 3).every((r) => lines.has(r.row.id))) missed.got("lines");
+        missed.say(against);
       };
-      const WITHOUT = { lines: "Some of the three closest lines couldn't be read, so they aren't drawn", crowd: "Some grey lines couldn't be read, so today's ceilings weren't checked", ceilings: "Today's ceilings couldn't be applied, so the ranking keeps the earlier ones", candles: "The price's candles couldn't be read, so it stays a line" };
-      $("checked").addEventListener("click", (event) => {
-        const layer = /** @type {HTMLElement} */ (event.target).dataset.layer, left = layer && missed.get(layer);
-        if (left && !left.trying) (left.trying = true), checked(), worker.postMessage({ again: layer });
-      });
       const broke = (/** @type {ErrorEvent} */ event) => fail(event.message || "its worker couldn't start");
       const took = (/** @type {MessageEvent} */ { data }) => {
         if (data.type === "price") {
           close = data.close;
           $("from-year").textContent = String(dateOf(FROM).getUTCFullYear());
-          hero(), /** @type {any} */ (window).bitviewLaunch?.ready();
+          heroed(), /** @type {any} */ (window).bitviewLaunch?.ready();
         } else if (data.type === "lows") (waiting = data.waiting), bottomsAre(data.lows), falls();
         else if (data.type === "ranked") {
           // (Today's ranking replaces the stored one, and says so only when it reads differently: each of today's, as the ceilings can make a second.)
@@ -2022,24 +1859,21 @@
         else if (data.type === "settled") (settled = true), marked();
         else if (data.type === "lines") {
           for (const l of data.lines) lines.set(l.id, l.line);
-          if (data.lines.some((l) => l.id === unread)) unread = null;
+          if (data.lines.some((l) => l.id === choice.unread)) choice.unread = null;
           checked(), marked(), miss();
         }
-        else if (data.type === "unread") (unread = data.id), marked();
-        else if (data.type === "candles") (candles = data), heroChart?.drawn(), checked();
-        else if (data.type === "crowd") (crowd ??= { from: data.from, weeks: data.weeks, sent: /** @type {Float32Array[]} */ ([]) }).sent.push(data.values), heroChart?.crowded();
+        else if (data.type === "unread") (choice.unread = data.id), marked();
+        else if (data.type === "candles") (candles = data), hero?.drawn();
+        else if (data.type === "crowd") (crowd ??= { from: data.from, weeks: data.weeks, sent: /** @type {Float32Array[]} */ ([]) }).sent.push(data.values), hero?.crowded();
         else if (data.type === "unstored") (against = `The ranking stored with the page couldn't be read (${data.why}): it's ranked on today's data alone.`), checked();
-        else if (data.type === "missed") missed.set(data.layer, { said: `${WITHOUT[/** @type {keyof typeof WITHOUT} */ (data.layer)]} (${data.why}).`, trying: false }), checked(), miss();
+        else if (data.type === "missed") missed.missed(data.layer, data.why), miss();
         // (The closest lines' note goes by what's drawn, in `checked`.)
-        else if (data.type === "got") data.layer !== "lines" && missed.delete(data.layer) && (checked(), miss());
+        else if (data.type === "got") data.layer !== "lines" && missed.got(data.layer) && miss();
+        else if (data.type === "done") missed.done();
         else fail(data.why);
       };
       (worker.onerror = broke), (worker.onmessage = took);
       for (const event of early) event instanceof MessageEvent ? took(event) : broke(/** @type {ErrorEvent} */ (event));
-      // (The chart's colours are the scheme's, and its room over the price the title's: made again when the scheme
-      // changes, and once the page's face is in.)
-      const again = () => { if (close.length) hero(); };
-      dark.addEventListener("change", again), document.fonts.load(FONT).then(again);
     </script>
   </body>
 </html>

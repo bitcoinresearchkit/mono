@@ -25,7 +25,8 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, w
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { told, weekOf } from "../website/bottoms/study.js";
+import { told as bottomsTold, weekOf } from "../website/bottoms/study.js";
+import { told as midlinesTold, described } from "../website/midlines/study.js";
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SITE = join(REPO, "website");
@@ -111,18 +112,25 @@ if ((existsSync(SITEMAP) ? readFileSync(SITEMAP, "utf8") : "") !== sitemapXml) {
   else (writeFileSync(SITEMAP, sitemapXml), console.log(`sitemap.xml written: ${1 + apps.length + dev.length} pages`));
 }
 
-// ── Bottoms' stored ranking (bottoms/ranking.json): shown at once while the page ranks today's data, and where its
-// reads start. Its worker run here on SERVER's data to its last complete day, so it's of the release being made. Written
-// when it changed (its day aside); checked by running it again on the data to the stored day, so what the chain did since
-// fails nothing, and only a change a reader would see does (the code's rules, the server's lines or their values). ──
+// ── The ranking pages' stored rankings (bottoms/ranking.json, midlines/ranking.json): shown at once while the page
+// ranks today's data, and where its reads start. Each page's worker run here on SERVER's data to its last complete day,
+// so it's of the release being made. Written when it changed (its day aside); checked by running it again on the data to
+// the stored day, so what the chain did since fails nothing, and only a change a reader would see does (the code's
+// rules, the server's lines or their values). ──
 
-const RANKING = join(SITE, "bottoms", "ranking.json");
-/** The page's worker run here on SERVER's data up to day `to`: its last ranking of today's, as it'd be posted. */
-async function ranked(/** @type {number} */ to) {
+/** Each ranking page: its folder, how a reader tells two of its rankings apart, and what stops a release on a ranking's numbers (Midlines': a fact its words no longer hold, as telling it throws, and a description that doesn't name the method's days). */
+const RANKED = [
+  { page: "bottoms", told: bottomsTold, wrong: () => "" },
+  { page: "midlines", told: midlinesTold, wrong: (/** @type {any} */ b) => (midlinesTold(b), described(readFileSync(join(SITE, "midlines", "index.html"), "utf8"))) },
+];
+/** A page's worker run here on SERVER's data up to day `to`, until it's done: its last ranking of today's, as it'd be posted. */
+async function ranked(/** @type {string} */ page, /** @type {number} */ to) {
   const real = globalThis.fetch;
-  // (The worker asks its own origin, here SERVER, and its own files as a server would answer them. Series are cut at
-  // `to`, by week to the last week over by then, so a later run on the same day's data makes the same.)
-  const own = (/** @type {URL} */ url) => (existsSync(fileURLToPath(url)) ? new Response(Bun.file(fileURLToPath(url))) : new Response(null, { status: 404 }));
+  // (The worker asks its own origin, here SERVER, and its own files as a server would answer them, but for the ranking
+  // stored with the page: without it, the worker makes the ranking whole from the data, never carried on from the one
+  // being checked or replaced. Series are cut at `to`, by week to the last week over by then, so a later run on the same
+  // day's data makes the same.)
+  const own = (/** @type {URL} */ url) => (!url.pathname.endsWith("/ranking.json") && existsSync(fileURLToPath(url)) ? new Response(Bun.file(fileURLToPath(url))) : new Response(null, { status: 404 }));
   const cut = (/** @type {string} */ path) => {
     const url = new URL(path, SERVER);
     const end = url.searchParams.get("index") === "day1" ? to + 1 : url.searchParams.get("index") === "week1" ? weekOf(to + 1) : null;
@@ -130,35 +138,41 @@ async function ranked(/** @type {number} */ to) {
     return url.href;
   };
   globalThis.fetch = Object.assign((/** @type {any} */ url, /** @type {any} */ init) => (url instanceof URL && url.protocol === "file:" ? Promise.resolve(own(url)) : real(typeof url === "string" && url.startsWith("/") ? cut(url) : url, init)), real);
-  // (Left in place after: on a failure the worker's other asks still run, and nothing else here asks either of these.)
   /** @type {any} */ let last = null;
+  // (Put back once the worker is done, for the next page's run; on a failure left in place, so the worker's other asks still run.)
   return new Promise((done, fail) => {
     /** @type {any} */ (globalThis).self = { postMessage: (/** @type {any} */ message) => {
       if (message.type === "ranked" && message.live) last = message;
-      else if (message.type === "candles") done(last);
+      else if (message.type === "done") (globalThis.fetch = real), done(last);
       else if (message.type === "failed" || message.type === "missed") fail(new Error(message.why));
     } };
-    import(join(SITE, "bottoms", "worker.js")).catch(fail);
+    import(join(SITE, page, "worker.js")).catch(fail);
   });
 }
 if (!pictures && !icons) {
-  try {
-    const old = existsSync(RANKING) ? JSON.parse(readFileSync(RANKING, "utf8")) : null;
-    if (check && !old) throw new Error("it's missing");
-    const body = await (await fetch(`${SERVER}/api/series/price_close/day1?start=-1`, { signal: AbortSignal.timeout(10_000) })).json();
-    // (The server's last day is still running.)
-    const complete = body.start + body.data.length - 2;
-    if (!Number.isInteger(complete)) throw new Error("the server's last day couldn't be read");
-    if (check && old.day > complete) throw new Error(`the server's data ends before its day (${old.day}, the server's last complete day ${complete})`);
-    const { day, lows, ranked: lines, ceilings } = await ranked(check ? old.day : complete);
-    const now = { lows, ranked: lines, ceilings };
-    if (check) {
-      if (told(old) !== told(now)) problems.push(`bottoms/ranking.json is stale: it reads other than the code makes it of ${SERVER}'s data to its day: run bun scripts/home.mjs ${SERVER}`);
-    } else if (JSON.stringify(old && { lows: old.lows, ranked: old.ranked, ceilings: old.ceilings }) !== JSON.stringify(now)) {
-      writeFileSync(RANKING, `${JSON.stringify({ day, ...now })}\n`), console.log(`bottoms/ranking.json written: ${lines.length} lines ranked`);
+  // (The server's last complete day, its last still running; or why it couldn't be read, listed for each page below
+  // rather than ending the run, whose other checks don't need the server.)
+  const complete = await fetch(`${SERVER}/api/series/price_close/day1?start=-1`, { signal: AbortSignal.timeout(10_000) })
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+    .then((body) => body.start + body.data.length - 2, (/** @type {Error} */ error) => error);
+  for (const { page, told, wrong } of RANKED) {
+    const file = join(SITE, page, "ranking.json");
+    try {
+      if (complete instanceof Error || !Number.isInteger(complete)) throw new Error(`the server's last day couldn't be read: ${complete instanceof Error ? complete.message : "no day in its answer"}`);
+      const old = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
+      if (check && !old) throw new Error("it's missing");
+      if (check && old.day > complete) throw new Error(`the server's data ends before its day (${old.day}, the server's last complete day ${complete})`);
+      const { type, live, day, ...now } = await ranked(page, check ? old.day : complete);
+      const stop = wrong(now);
+      if (stop) throw new Error(`${stop}: the release stops until it's decided`);
+      if (check) {
+        if (told(old) !== told(now)) problems.push(`${page}/ranking.json is stale: it reads other than the code makes it of ${SERVER}'s data to its day: run bun scripts/home.mjs ${SERVER}`);
+      } else if (JSON.stringify(old && { ...old, day: undefined }) !== JSON.stringify({ day: undefined, ...now })) {
+        writeFileSync(file, `${JSON.stringify({ day, ...now })}\n`), console.log(`${page}/ranking.json written`);
+      }
+    } catch (error) {
+      problems.push(`${page}/ranking.json ${check ? "unchecked" : "not written"} (${SERVER}): ${/** @type {Error} */ (error).message}`);
     }
-  } catch (error) {
-    problems.push(`bottoms/ranking.json ${check ? "unchecked" : "not written"} (${SERVER}): ${/** @type {Error} */ (error).message}`);
   }
 }
 
@@ -306,7 +320,7 @@ const folders = pages.map((file) => file.split("/")[0]).filter((name) => !name.s
 // (On it: in its rows, APPS or DEV, or linked from its footer; or unlisted, in UNLISTED: served at its address,
 // with its icon, but off the front page and the sitemap, until it's ready to be listed.)
 const footer = tags(/<footer\b[^>]*>([\s\S]*?)<\/footer>/i.exec(html)?.[1] ?? "", "a").map((tag) => tag.href);
-const UNLISTED = ["/ledger/"];
+const UNLISTED = ["/ledger/", "/midlines/"];
 for (const href of UNLISTED) if ([...apps, ...dev, ...footer].includes(href)) problems.push(`${href}: on the front page and in UNLISTED (take it out of UNLISTED)`);
 for (const name of folders)
   if (![...apps, ...dev, ...footer, ...UNLISTED].includes(`/${name}/`))

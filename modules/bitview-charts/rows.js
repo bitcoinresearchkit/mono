@@ -111,7 +111,8 @@ export class Rows {
     if (a > b) return;
     const [band, size] = this.#band(scale), half = time.spacing / 2, left = (time.x(a) - half) * dpr, right = (time.x(b) + half) * dpr, top = band * dpr, h = size * dpr;
     const smooth = g.imageSmoothingEnabled, quality = g.imageSmoothingQuality;
-    g.setTransform(1, 0, 0, 1, 0, 0);
+    const { e, f } = g.getTransform();
+    g.setTransform(1, 0, 0, 1, e, f);
     g.imageSmoothingEnabled = time.spacing * dpr < 1;
     g.imageSmoothingQuality = "medium";
     for (let k = 0; k < n; k++) {
@@ -120,7 +121,7 @@ export class Rows {
     }
     (g.imageSmoothingEnabled = smooth), (g.imageSmoothingQuality = quality);
     if (this.below && this.outline) this.#outline(g, time, a, b, top, h, dpr);
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.setTransform(dpr, 0, 0, dpr, e, f);
   }
 
   /**

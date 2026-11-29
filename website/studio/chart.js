@@ -20,6 +20,7 @@ import {
 } from "/studio/app.js";
 import { $, all$, closest, escapeHtml, keyText, focusKey, restoreFocus } from "/studio/dom.js";
 import { motionTime } from "/modules/motion/clock.js";
+import { layer as canvasLayer } from "/modules/bitview-charts/layer.js";
 import { clamp, lowerBound } from "/studio/math.js";
 import {
   amount, AXIS_CHARS, axisTicks, dateLabel, format, growth, MONTHS, precise, PRECISE, SI_UNITS, unitOf, WIDEST_VALUES,
@@ -842,21 +843,40 @@ function placeFoot(height) {
  * @param {number | null} shown
  */
 function stretchDrawn(shown) {
-  const element = engine.element, canvases = [...engine.panes.flatMap((pane) => [pane.canvas, pane.overCanvas ?? []]).flat(), engine.timeAxis.canvas];
-  const edged = [...all$(LEGENDS, element), ...engine.panes.flatMap((pane) => (pane.leftCanvas ? [pane.leftCanvas] : []))];
+  const element = engine.element, panes = engine.panes, canvases = [...panes.flatMap((pane) => (pane.overCanvas ? [pane.overCanvas] : [])), engine.timeAxis.canvas], legends = all$(LEGENDS, element);
   if (shown === null || !drawnStretch) {
     for (const [item, overflow] of drawnStretch?.clipped ?? []) item.style.overflow = overflow;
     drawnStretch = null;
-    for (const item of [...canvases, ...edged]) Object.assign(item.style, { transform: "", transformOrigin: "" });
-    for (const legend of all$(LEGENDS, element)) legend.style.clipPath = "";
+    for (const item of [...canvases, ...panes.map((pane) => pane.canvas), ...legends]) Object.assign(item.style, { transform: "", transformOrigin: "", clipPath: "" });
+    for (const axes of axesHeld.values()) axes.forEach((axis) => axis.remove());
+    axesHeld.clear();
     return;
   }
   const { to, sides, left, leftAxis, room, lead, ranged } = drawnStretch, from = Math.max(1, shown - sides);
   const held = ranged && to - lead - room > 1, gap = held ? rightGap(from) : 0, k = held ? (from - lead - gap) / (to - lead - room) : from / to;
-  for (const canvas of canvases) Object.assign(canvas.style, { transformOrigin: leftAxis ? "left" : "right", transform: leftAxis ? `translateX(${held ? lead * (1 - k) : 0}px) scaleX(${k})` : `translateX(${held ? k * room - gap : 0}px) scaleX(${k})` });
-  if (!leftAxis) for (const item of left ? edged : all$(LEGENDS, element)) item.style.transform = `translateX(${to - from}px)`;
+  const transform = leftAxis ? `translateX(${held ? lead * (1 - k) : 0}px) scaleX(${k})` : `translateX(${held ? k * room - gap : 0}px) scaleX(${k})`;
+  for (const canvas of canvases) Object.assign(canvas.style, { transformOrigin: leftAxis ? "left" : "right", transform });
+  // (A pane's axes share its plot's canvas: that stretched held to its plot, about the plot's own edge, so it lands
+  // where the time axis does, and its axes copied each frame where they stand, unstretched.)
+  for (const pane of panes) {
+    Object.assign(pane.canvas.style, { transformOrigin: `${leftAxis ? left : left + pane.plot}px`, transform, clipPath: `inset(0 ${pane.width - pane.plot}px 0 ${left}px)` });
+    let axes = axesHeld.get(pane);
+    if (!axes) axesHeld.set(pane, (axes = [axisCopy(), axisCopy()]));
+    const source = pane.canvas, h = source.height;
+    for (const [axis, x, w, at, wide] of [[axes[0], 0, pane.plotAt, 0, left], [axes[1], pane.plotAt + pane.plotPixels, source.width - pane.plotAt - pane.plotPixels, left + pane.plot, pane.width - pane.plot]]) {
+      if (axis.width !== w || axis.height !== h) (axis.width = w), (axis.height = h);
+      if (w) axis.getContext("2d")?.drawImage(source, x, 0, w, h, 0, 0, w, h);
+      Object.assign(axis.style, { left: `${at}px`, top: source.style.top, width: `${wide}px`, height: source.style.height, display: w ? "block" : "none" });
+      if (!axis.isConnected) source.after(axis);
+    }
+    axes[0].style.transform = leftAxis ? "" : `translateX(${to - from}px)`;
+  }
+  if (!leftAxis) for (const legend of legends) legend.style.transform = `translateX(${to - from}px)`;
   if (!leftAxis) for (const [legend, at, wide] of drawnStretch.legends) legend.style.clipPath = at + wide > from ? `inset(0 ${at + wide - from}px 0 0)` : "";
 }
+/** A pane's axes while its canvas is stretched, left and right (see stretchDrawn). @type {Map<any, HTMLCanvasElement[]>} */
+const axesHeld = new Map();
+const axisCopy = () => canvasLayer("position: absolute; display: block; pointer-events: none");
 /** @type {Map<string, any>} */
 const drawn = new Map();
 /** A series' options without its format and scale (a restyle keeps both, and applying them again costs a pass over every point). */
@@ -957,7 +977,15 @@ function build(doc, data, refit) {
 }
 
 let revealing = 0;
-const maskPlots = (/** @type {string} */ mask) => engine.panes.forEach((pane) => [pane.canvas, pane.overCanvas].forEach((canvas) => canvas && (canvas.style.maskImage = canvas.style.webkitMaskImage = mask)));
+/** `fade` on the plots alone: a pane's canvas holds its axes too, shown whole. */
+const maskPlots = (/** @type {string} */ fade) => {
+  const whole = "linear-gradient(#000 0 0)", left = engine.left;
+  for (const pane of engine.panes) {
+    const mask = fade && `${whole} 0 0 / ${left}px 100% no-repeat, ${fade} ${left}px 0 / ${pane.plot}px 100% no-repeat, ${whole} ${left + pane.plot}px 0 / ${pane.width - pane.plot}px 100% no-repeat`;
+    pane.canvas.style.mask = pane.canvas.style.webkitMask = mask;
+    if (pane.overCanvas) pane.overCanvas.style.maskImage = pane.overCanvas.style.webkitMaskImage = fade;
+  }
+};
 let inReveal = /** @type {{ join: number, outward: -1 | 1 } | null} */ (null);
 const endReveal = () => (revealing++, (inReveal = null), maskPlots(""));
 function reveal(/** @type {number} */ join, /** @type {-1 | 1} */ outward) {
@@ -1915,7 +1943,8 @@ class Cloud {
     const n = this.high.length, from = Math.max(0, Math.floor(time.index(x0 - 4) - 1)), to = Math.min(n, Math.ceil(time.index(x1 + 4) + 1) + 1);
     if (from >= to) return;
     if (CLOUD.xs.length < (to - from) * 2 + 2) for (const key of /** @type {const} */ (["xs", "highs", "lows", "ats"])) CLOUD[key] = new Float64Array((to - from) * 4 + 2);
-    g.setTransform(1, 0, 0, 1, 0, 0);
+    const { e, f } = g.getTransform();
+    g.setTransform(1, 0, 0, 1, e, f);
     if (this.look.banded) this.#bands(g, time, scale, dpr, from, to);
     else this.#runs(g, time, scale, dpr, from, to);
   }
