@@ -16,11 +16,13 @@ use axum::{
 };
 use http_body_util::BodyExt;
 use serde_json::json;
+use tokio::time::timeout;
 
 use super::{
     AppState, PATH,
     protocol::{self, Answer, SUPPORTED_PROTOCOL_VERSIONS},
 };
+use crate::REQUEST_TIMEOUT;
 
 const PROTOCOL_VERSION_HEADER: &str = "mcp-protocol-version";
 const JSON: &str = "application/json";
@@ -50,13 +52,18 @@ pub async fn post(State(state): State<Arc<AppState>>, request: Request) -> Respo
         return plain(StatusCode::UNSUPPORTED_MEDIA_TYPE, "Unsupported Media Type: Content-Type must be application/json");
     }
 
-    let bytes = match read_capped(body, MAX_REQUEST_BYTES).await {
-        Ok(bytes) => bytes,
-        Err(BodyError::TooLarge) => {
+    // One deadline for the whole body: a client trickling it can't hold the request past it.
+    let bytes = match timeout(REQUEST_TIMEOUT, read_capped(body, MAX_REQUEST_BYTES)).await {
+        Ok(Ok(bytes)) => bytes,
+        Ok(Err(BodyError::TooLarge)) => {
             return plain(StatusCode::PAYLOAD_TOO_LARGE, format!("Payload Too Large: request body exceeds {MAX_REQUEST_BYTES} bytes"));
         }
-        Err(BodyError::Failed(error)) => {
-            return plain(StatusCode::INTERNAL_SERVER_ERROR, format!("Failed to read request body: {error}"));
+        Ok(Err(BodyError::Failed(error))) => {
+            return plain(StatusCode::BAD_REQUEST, format!("Failed to read request body: {error}"));
+        }
+        Err(_) => {
+            let limit = REQUEST_TIMEOUT.as_secs();
+            return plain(StatusCode::REQUEST_TIMEOUT, format!("Request Timeout: request body not received within {limit} s"));
         }
     };
 

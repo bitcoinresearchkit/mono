@@ -15,7 +15,7 @@ use axum::{
 use base64::{Engine as _, prelude::BASE64_STANDARD};
 use serde_json::{Map, Value, json};
 use tower::ServiceExt;
-use tower_http::{cors::CorsLayer, timeout::RequestBodyTimeoutLayer};
+use tower_http::cors::CorsLayer;
 
 use catalog::Catalog;
 use protocol::{Results, ToolResult, server_meta};
@@ -40,8 +40,6 @@ const DISPLAY_NAME: &str = "Bitview";
 /// and more is past what an assistant reads.
 const MAX_ANSWER_BYTES: usize = 2 * 1024 * 1024;
 const MAX_API_ERROR_BYTES: usize = 2_048;
-/// The longest a request body may go without sending more.
-const REQUEST_BODY_TIMEOUT: Duration = Duration::from_secs(10);
 /// How long browsers may reuse a CORS preflight.
 const PREFLIGHT_MAX_AGE: Duration = Duration::from_secs(24 * 60 * 60);
 
@@ -96,8 +94,6 @@ pub fn router(api: Router, site_url: &str) -> Router {
         .merge(site_pages)
         .merge(discovery::router(DISPLAY_NAME, site_url, &public_url, &logo_url))
         .layer(middleware::from_fn(transport::page_guard))
-        // A POST's body may not stall: it would hold its connection.
-        .layer(RequestBodyTimeoutLayer::new(REQUEST_BODY_TIMEOUT))
         // Any page may call and read any route: the data is public and the server takes no credentials.
         .layer(CorsLayer::permissive().max_age(PREFLIGHT_MAX_AGE))
 }

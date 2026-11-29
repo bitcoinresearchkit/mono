@@ -6,6 +6,11 @@ the state published when it started, or fails fast with a status the client can 
 - **One deadline per request.** HTTP handling and admission waits share five seconds from
   arrival; past them the response is 504 `timeout`. Blocking work keeps its admission until it
   exits, even after the HTTP future times out.
+- **Connection limits.** A request's head must arrive within 150 s of the connection opening
+  or of the last answer being written, so a silent, slow or idle connection closes then (a
+  proxy in front should keep idle connections for less). A write that takes no byte for 3 s
+  closes it too. A body has five seconds: within the request's deadline, and for
+  `POST /mcp` on its own, past which the response is 408.
 - **One pin per read.** A read pins the published lengths (`SafeLengths`): rows below them stay
   put while the pin lives, updates append past them, and a rollback or rebuild lowers the
   publication before rewriting. A read reaching rows a lowered publication is rewriting, or
