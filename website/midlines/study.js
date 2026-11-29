@@ -75,7 +75,7 @@ export const NUMBERS = { from: String(yearOf(FROM)), long: String(LONG), follow:
  * standard error), and `tAt`, the same at each block length of `SWEEP`.
  * @typedef {{ score: number, gap: number, above: number, crossings: number, beta: number, periods?: number[], years?: number[], sides?: number[], half?: number, t?: number, tAt?: number[] }} Measured
  */
-/** @typedef {Made & Measured} Row */
+/** @typedef {Made & Measured & { spread?: number[] }} Row `spread`: the closest line's alone, see spreadOf */
 /** @typedef {Made & Required<Omit<Measured, "t" | "tAt">> & { t?: number, tAt?: number[] }} Candidate a candidate's row, with everything */
 /** @typedef {{ day: number, rows: Row[], unranked: Made[] }} Board the page's numbers: the last day judged, each line's, and the lines with no value on some day they read */
 
@@ -139,6 +139,28 @@ function leads(/** @type {Candidate[]} */ them, /** @type {Float64Array[]} */ ga
     (row.t = t(BLOCK)), (row.tAt = SWEEP.map(t));
   });
 }
+/** The steps of a line's spread: its percentiles, 0 to 100. */
+const STEPS = 100;
+/**
+ * How the price sat against a line on the judged days, each close over the line's value that same day (the pair the
+ * page shows): the ratio at every percentile of the days, the lowest first, to 5 digits. Stored with the closest line,
+ * so any day's gap is placed among them (`further`).
+ */
+function spreadOf(/** @type {Float64Array} */ close, /** @type {Float64Array} */ line) {
+  const r = Float64Array.from({ length: N }, (_, j) => ratioOn(close, line, FROM + j, SAME_DAY)).sort();
+  return Array.from({ length: STEPS + 1 }, (_, k) => Number(r[Math.round((k / STEPS) * (N - 1))].toPrecision(5)));
+}
+/**
+ * The share of the judged days, in whole percent and rounded down (it claims at most), on which the price sat nearer
+ * the line on the same side or across it than at `ratio`: for a close under the line, the days it closed higher against
+ * it; over, lower. Read off the stored spread, between its percentiles.
+ */
+export function further(/** @type {number[]} */ spread, /** @type {number} */ ratio) {
+  let k = 0;
+  while (k < STEPS && spread[k + 1] <= ratio) k++;
+  const at = k >= STEPS || ratio <= spread[0] ? (ratio <= spread[0] ? 0 : STEPS) : k + (ratio - spread[k]) / (spread[k + 1] - spread[k]);
+  return Math.floor(ratio < 1 ? STEPS - at : at);
+}
 /** The page's numbers, from the price and the lines, each on the server's days (NaN where it had no value). @returns {Board} */
 export function board(/** @type {Float64Array} */ close, /** @type {Made[]} */ made, /** @type {(id: string) => Float64Array} */ lineOf) {
   for (let d = FROM - FOLLOW; d <= TO; d++) if (!(close[d] > 0)) throw new Error(`the price has no close on day ${d}`);
@@ -151,6 +173,8 @@ export function board(/** @type {Float64Array} */ close, /** @type {Made[]} */ m
     else { const { periods, years, sides, half, ...shown } = t.said; rows.push({ ...m, ...shown }); }
   }
   leads(them, gaps);
+  const top = them.toSorted(byScore)[0];
+  if (top) top.spread = spreadOf(close, lineOf(top.id));
   return { day: TO, rows, unranked };
 }
 
@@ -230,5 +254,5 @@ export function words(/** @type {Row[]} */ rows) {
 /** What a reader sees of a board, to tell two apart: the ranking's places and numbers as printed, the lines within chance, the words, and the lines left out. */
 export const told = (/** @type {Board} */ b) => {
   const w = words(b.rows);
-  return JSON.stringify([ranking(b.rows).map(({ row, rank }) => [row.id, rank, rival(row), ...COLUMNS.map((c) => c.said(row)), row.t?.toFixed(2), row.tAt?.map((t) => t.toFixed(2))]), [w.claim, w.near, w.facts, w.rule, w.left], b.unranked.map((m) => m.id)]);
+  return JSON.stringify([ranking(b.rows).map(({ row, rank }) => [row.id, rank, rival(row), ...COLUMNS.map((c) => c.said(row)), row.t?.toFixed(2), row.tAt?.map((t) => t.toFixed(2))]), [w.claim, w.near, w.facts, w.rule, w.left], b.unranked.map((m) => m.id), ranking(b.rows)[0]?.row.spread]);
 };

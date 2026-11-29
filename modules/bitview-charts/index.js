@@ -9,7 +9,7 @@ import { Crosshair } from "./crosshair.js";
 import { painted } from "./color.js";
 
 export { Timeline, Pane, TimeAxis, lastIn, rightBlank };
-export { Line, FAINT } from "./line.js";
+export { Line, FAINT, LINE_WIDTH } from "./line.js";
 export { Band } from "./band.js";
 export { Bars, PARTIAL } from "./bars.js";
 export { Candles, BODIES_FROM } from "./candles.js";

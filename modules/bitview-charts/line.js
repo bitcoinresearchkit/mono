@@ -257,12 +257,15 @@ function byColor(colors, count, a, b) {
   STARTS[0] = 0;
 }
 
+/** A line's stroke unless it says otherwise, in CSS pixels: Studio's and every page's. */
+export const LINE_WIDTH = 1.5;
+
 export class Line {
   /**
      * `dash` moves with its path; `partial`: its last point's period still running, the segment to it dashed.
      * @param {{ values?: Float64Array, color?: string, width?: number, breaks?: Uint8Array | null, colors?: Uint8Array | Uint16Array | null, palette?: string[], tag?: boolean, priceLine?: boolean, stroke?: boolean, format?: ((v: number, step?: number) => string) | null, outline?: string | null, dots?: number, marker?: number, steps?: boolean, dash?: number[] | null, curve?: boolean, zones?: readonly import("./color.js").Zone[] | null, gradient?: import("./color.js").Gradient | null, partial?: boolean }} [options]
      */
-  constructor({ values = new Float64Array(0), color = "#f7f8f8", width = 1.5, breaks = null, colors = null, palette = [], tag = false, priceLine = false, stroke = true, format = null, outline = null, dots = 0, marker = 3, steps = false, dash = null, curve = false, zones = null, gradient = null, partial = false } = {}) {
+  constructor({ values = new Float64Array(0), color = "#f7f8f8", width = LINE_WIDTH, breaks = null, colors = null, palette = [], tag = false, priceLine = false, stroke = true, format = null, outline = null, dots = 0, marker = 3, steps = false, dash = null, curve = false, zones = null, gradient = null, partial = false } = {}) {
     this.color = color;
     this.width = width;
     this.breaks = breaks;

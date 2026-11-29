@@ -16,10 +16,11 @@
     <meta name="theme-color" content="#f4f3ef" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0e1113" media="(prefers-color-scheme: dark)" />
     <title>Midlines · Bitview</title>
-    <meta name="description" content="Which line Bitcoin's price has sat closest to since 2017, held to it every day, among price models, the price's averages of a year or more, and cost bases of the whole supply, of its long-term, awake and mobile holders and of coins 150 days old or more." />
+    <meta name="description" content="How far Bitcoin's price is from the line it has sat closest to since 2017, and how rare a gap that wide has been, among price models, the price's averages of a year or more, and cost bases of the whole supply, of its long-term, awake and mobile holders and of coins 150 days old or more." />
     <link rel="canonical" href="https://bitview.space/midlines/" />
     <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg" />
     <link rel="preload" href="/assets/fonts/InterVariable.core.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="/assets/fonts/MartianMono.midlines.woff2" as="font" type="font/woff2" crossorigin />
     <style>
       /* craft rules */
       /* Written into every page by home.mjs: headings balance their lines and text pretties its last, so no one-word last
@@ -47,13 +48,34 @@
         font-weight: 100 900;
         font-display: swap;
       }
+      /* The page's own face, for its name and its answer, cut to the letters, digits and signs they write; until it
+         lands, a local face stretched to its measures holds its place, so nothing moves when it does. */
+      @font-face {
+        font-family: "Martian Mono";
+        src: url("/assets/fonts/MartianMono.midlines.woff2") format("woff2");
+        font-weight: 560;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Martian Mono Fallback";
+        src: local("Helvetica Neue");
+        size-adjust: 139.6%;
+        ascent-override: 71.6%;
+        descent-override: 14.3%;
+        line-gap-override: 0%;
+      }
+      :root {
+        --face: "Martian Mono", "Martian Mono Fallback", ui-monospace, monospace;
+        --face-weight: 560;
+        /* Bitview's orange, the logo's: the page's one colour is the brand's. */
+        --line: light-dark(oklch(0.5977 0.191 44.41), oklch(0.6764 0.191 44.41));
+        --line-ink: light-dark(#c44500, #f2660f);
+      }
+      
 
-      /* Paper and ink, the price in ink as everywhere on Bitview; every hue one of Bitview's named colours, as named on
-         dark paper and on light as Studio's light theme sets them (studio/color.js TONE): the line the page is about in
-         emerald, a line a reader chose in fuchsia; the price over a line in amber and under it in blue, warm against
-         cool, two sides rather than good and bad, two hues for every kind of colour vision. Each `-ink` is its colour's
-         words, moved only as far as 4.5:1 on the grounds they sit on takes (bitview-charts' legible()). The chart reads its colours
-         from here. */
+      /* Paper and ink, the price in ink as everywhere on Bitview, and one colour: the line the price is held to, the
+         named one or a reader's pick. Above or below it is said by where the price is, never by a second colour; the
+         gap between them is the same grey either side. */
       :root {
         color-scheme: light dark;
         --sans: Inter, -apple-system, system-ui, sans-serif;
@@ -66,19 +88,10 @@
         --wash: light-dark(rgb(17 19 21 / 0.06), rgb(240 239 234 / 0.09));
         /* Every other line, behind the price, at one steady alpha. */
         --crowd: light-dark(rgb(17 19 21 / 0.08), rgb(240 239 234 / 0.08));
-        --mid: light-dark(oklch(0.605 0.1575 162.85), oklch(0.646 0.1575 162.85));
-        --mid-ink: light-dark(#007f51, #00aa71);
-        --four: light-dark(oklch(0.609 0.294 322.52), oklch(0.629 0.294 322.52));
-        /* (On a chip's wash too; on dark a hair past legible()'s #e52efd, which WebKit paints at 4.48:1 there.) */
-        --four-ink: light-dark(#b200c8, #e83cfd);
-        --over: light-dark(oklch(0.6308 0.1835 64.2), oklch(0.7175 0.1835 64.2));
-        --over-ink: light-dark(#af5700, #f08500);
-        --under: light-dark(oklch(0.6197 0.2295 261.35), oklch(0.5845 0.2295 261.35));
-        --under-ink: light-dark(#1667eb, #2674ff);
-        /* Their fills under the price's gap, at Compass's fill strengths; the band half the days fell in. */
-        --over-fill: light-dark(oklch(0.6308 0.1835 64.2 / 0.34), oklch(0.7175 0.1835 64.2 / 0.42));
-        --under-fill: light-dark(oklch(0.6197 0.2295 261.35 / 0.34), oklch(0.5845 0.2295 261.35 / 0.42));
-        --half: light-dark(rgb(17 19 21 / 0.07), rgb(240 239 234 / 0.08));
+        /* The gap between the price and the line, either side of it. */
+        --gap-fill: light-dark(rgb(17 19 21 / 0.1), rgb(240 239 234 / 0.13));
+        /* The ranking's bars' rail. */
+        --rail: light-dark(rgb(17 19 21 / 0.1), rgb(240 239 234 / 0.12));
       }
 
       *,
@@ -133,8 +146,8 @@
         padding: 0 var(--gutter);
       }
 
-      /* ── The page: the hero (the line, the chart), then the claim and the ranking; on a desk side by side, the hero
-         held in view while the ranking scrolls past it ── */
+      /* ── The page: the answer and the chart, then the ranking; on a desk side by side, the answer and the chart held in
+         view while the ranking scrolls past them ── */
       .page {
         max-width: 1480px;
         margin: 0 auto;
@@ -142,8 +155,8 @@
       @media (min-width: 1000px) {
         .page {
           display: grid;
-          grid-template-columns: minmax(0, 1fr) minmax(640px, 0.95fr);
-          column-gap: 16px;
+          grid-template-columns: minmax(0, 1fr) minmax(660px, 0.95fr);
+          column-gap: 32px;
           align-items: start;
           padding: 0 16px;
         }
@@ -152,7 +165,10 @@
           top: 0;
         }
         .side {
-          padding-top: 30px;
+          padding-top: 56px;
+        }
+        .side .part:first-of-type {
+          padding-top: 20px;
         }
       }
 
@@ -161,6 +177,10 @@
         align-items: center;
         justify-content: space-between;
         height: 48px;
+      }
+      .bar > div {
+        display: flex;
+        align-items: center;
       }
       .brand {
         display: inline-flex;
@@ -174,6 +194,14 @@
       .brand img {
         width: 22px;
         height: 22px;
+      }
+      /* The page's name, in its own face. */
+      .app {
+        margin-left: 10px;
+        padding-left: 10px;
+        border-left: 1px solid var(--rule);
+        color: var(--ink);
+        font: var(--face-weight) 19px/1 var(--face);
       }
       .spans {
         display: flex;
@@ -202,181 +230,152 @@
       .measures button[aria-pressed="true"] span {
         background: var(--wash);
       }
-
-      .bar > div {
-        display: flex;
-        align-items: center;
-      }
-      .app {
-        margin-left: 10px;
-        padding-left: 10px;
-        border-left: 1px solid var(--rule);
-        color: var(--soft);
-        font-weight: 600;
-      }
       .hero {
         display: flex;
         flex-direction: column;
         height: 100svh;
-        min-height: 460px;
+        min-height: 480px;
         max-height: 980px;
         padding-bottom: 4px;
       }
-      /* The header, Apple Stocks' way: the line's name; then the price's gap to it, the number a visitor comes for, the
-         day's two values under or beside it, and how all days split around the line. A day read under the pointer or a
-         finger fills the same boxes, so nothing moves. */
-      .title {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 12px;
+
+      /* ── The answer: where the price is against the line, by how much, how unusual that is, and what the line is ── */
+      .answer {
+        position: relative;
+        padding-top: 2px;
       }
-      .hero h1 {
-        min-width: 0;
-        font: 650 clamp(20px, 1.9vw, 26px) / 1.2 var(--sans);
-        letter-spacing: -0.02em;
-        color: var(--mid-ink);
+      .answer b,
+      .answer strong {
+        font-weight: inherit;
       }
-      .hero h1.is-chosen {
-        color: var(--four-ink);
+      .answer .name {
+        color: var(--line-ink);
+      }
+      /* What the claim is, and isn't: in view with the answer, quiet. */
+      .scope {
+        margin-top: 6px;
+        font-size: 12.5px;
+        line-height: 1.45;
+        color: var(--soft);
+        max-width: 46em;
       }
       .picked {
-        position: relative;
-        z-index: 1;
-        flex: none;
-        display: flex;
+        display: inline-flex;
+        align-items: center;
         min-height: 44px;
-        /* (Its reach runs down over the gap's row, not up into the spans', its words on the title's line.) */
-        margin: 0 -4px -20px 0;
-        padding: 3px 4px 0;
+        margin: -6px 0 -10px -8px;
+        padding: 0 8px;
         color: var(--soft);
         font-size: 13px;
         font-weight: 500;
       }
-      .now {
-        display: grid;
-        grid-template: "gap split" auto "day day" auto / minmax(0, 1fr) auto;
-        align-items: end;
-        column-gap: 16px;
-        margin-top: 4px;
-      }
-      .gap {
-        grid-area: gap;
-        font: 700 28px/1.15 var(--sans);
-        font-variant-numeric: tabular-nums;
-        letter-spacing: -0.02em;
-        color: var(--ink);
-        white-space: nowrap;
-      }
-      .gap[data-side="over"] {
-        color: var(--over-ink);
-      }
-      .gap[data-side="under"] {
-        color: var(--under-ink);
-      }
-      .gap .side {
-        font-weight: 600;
-        font-size: 0.66em;
-        letter-spacing: 0;
-      }
-      .gap.failed {
-        font-size: 20px;
-      }
-      .day {
-        grid-area: day;
-        min-height: 20px;
-        font-size: 13.5px;
-        color: var(--text);
-        white-space: nowrap;
-      }
-      .day b {
-        font-weight: 600;
+      .failed-say {
         color: var(--ink);
       }
-      .split {
-        grid-area: split;
+      .again {
+        color: var(--ink);
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .further .again {
+        display: inline-block;
+        padding: 12px;
+        margin: -12px;
+      }
+
+      /* B: the answer as one sentence read at a glance, Apple Stocks' big number inside it: "Bitcoin is / 27.3% below / the
+         line", the line keyed to its stroke on the chart. */
+      .reading {
+        color: var(--ink);
+      }
+      .reading > span {
         display: block;
-        padding-bottom: 6px;
+      }
+      .reading .lead {
+        font: 500 16px/1.35 var(--sans);
+        color: var(--text);
+      }
+      .reading .big {
+        margin: 2px 0 1px;
+        white-space: nowrap;
+      }
+      .reading .num {
+        font: var(--face-weight) clamp(42px, 4.2vw, 56px) / 1.04 var(--face);
+        letter-spacing: -0.04em;
+      }
+      .reading .side {
+        font: 650 22px/1 var(--sans);
+      }
+      .reading .ref {
+        font: 600 17px/1.3 var(--sans);
+      }
+      /* (In ink, keyed to its stroke: a coloured name reads as a link.) */
+      .reading .name {
+        color: var(--ink);
+      }
+      .reading .key {
+        display: inline-block;
+        width: 18px;
+        height: 3px;
+        margin: 0 8px 0 1px;
+        border-radius: 2px;
+        vertical-align: 0.3em;
+        background: var(--line);
+      }
+      .reading .mark,
+      .values .mark {
+        margin: 0 -0.2em;
+      }
+      .further {
+        margin-top: 6px;
+        min-height: 1.45em;
+        font-size: 14px;
+        color: var(--text);
+      }
+      .values {
+        display: flex;
+        gap: 18px;
+        margin-top: 4px;
         font-size: 13px;
         color: var(--soft);
-        white-space: nowrap;
-        text-align: right;
       }
-      .split b {
-        font-weight: 600;
+      .values b {
+        margin-left: 6px;
+        font: 500 13px/1 var(--face);
+        color: var(--ink);
       }
-      .split .o {
-        color: var(--over-ink);
-      }
-      .split .u {
-        color: var(--under-ink);
-      }
-      /* (On a phone the split says its numbers alone: with "of days" it would run into the gap.) */
-      .split .wide {
-        display: none;
-      }
-      /* On a wide hero one row: the gap as wide as any day's, so a day read never moves what follows. */
-      @media (min-width: 700px) {
-        .now {
-          grid-template: "gap day split" auto / auto minmax(0, 1fr) auto;
-          align-items: baseline;
-        }
-        .gap {
-          min-width: 5.6em;
-          font-size: 32px;
-        }
-        .gap.failed {
-          min-width: 0;
-        }
-        .split .wide {
-          display: inline;
-        }
-        .split {
-          align-self: end;
-        }
-      }
-      /* The beam: the days under the line and over it, a tick at half. A middle balances on it. */
-      .beam {
-        position: relative;
-        display: block;
-        height: 6px;
-        border-radius: 3px;
-        background: linear-gradient(to right, var(--under) 0 calc(100% - var(--a)), var(--over) calc(100% - var(--a)) 100%);
-      }
-      .beam::after {
-        content: "";
-        position: absolute;
-        left: calc(50% - 1px);
-        top: -3px;
-        width: 2px;
-        height: 12px;
-        border-radius: 1px;
-        background: var(--ink);
-      }
-      .split .beam {
-        width: 100%;
-        margin-top: 5px;
-      }
+      
+
       .chart {
         position: relative;
         flex: 1 1 0;
-        min-height: 240px;
+        min-height: 250px;
         margin: 8px calc(-1 * var(--gutter)) 0;
         touch-action: pan-y;
       }
-      .failed {
-        color: var(--ink);
+      @media (min-width: 1000px) {
+        .chart {
+          margin-left: 0;
+          margin-right: 0;
+        }
       }
-      /* The lines people know, wherever they rank: one press puts each on the chart. */
+      .key {
+        min-height: 1.4em;
+        font-size: 12px;
+        color: var(--soft);
+      }
+      .key:empty {
+        min-height: 0;
+      }
+      /* The lines people know, wherever they stand: one press puts each on the chart. */
       .known {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
+        margin: 8px 0 0 -3px;
         font-size: 13px;
         color: var(--soft);
-      }
-      .known {
-        margin-left: -3px;
       }
       .known .pick {
         min-height: 44px;
@@ -384,12 +383,12 @@
         color: var(--text);
         font-weight: 500;
       }
-      /* (A name's digits proportional: WebKit sets the rank after equal-width digits as far as they'd reach, wider
-         than it paints them, so "200-week average" stood 2.7 px farther from its rank than the other names.) */
+      /* (A name's digits proportional: WebKit sets what follows equal-width digits as far as they'd reach, wider than it
+         paints them.) */
       .known .pick > span {
         display: inline-block;
         font-variant-numeric: normal;
-        padding: 4px 8px;
+        padding: 4px 9px;
         border-radius: 7px;
         background: var(--wash);
       }
@@ -398,60 +397,12 @@
         font-weight: 400;
         font-variant-numeric: tabular-nums;
       }
-      .known .pick[aria-pressed="true"] {
-        color: var(--four-ink);
+      .known .pick[aria-pressed="true"] > span {
+        color: var(--line-ink);
+        box-shadow: inset 0 0 0 1.5px var(--line);
       }
 
-      /* ── What the page says ── */
-      .lede {
-        margin-top: 6px;
-        color: var(--text);
-      }
-      /* The chart's key, under it rather than on its data: the band's swatch and words. */
-      .key {
-        min-height: 1.4em;
-        margin-top: 2px;
-        font-size: 12px;
-        color: var(--soft);
-      }
-      .key .band {
-        display: inline-block;
-        width: 14px;
-        height: 9px;
-        margin-right: 6px;
-        border-radius: 2px;
-        background: var(--half);
-        box-shadow: inset 0 0 0 1px var(--rule);
-      }
-      .said {
-        padding-top: 12px;
-        font-size: 18px;
-        line-height: 1.5;
-        color: var(--ink);
-        max-width: 34em;
-      }
-      .said strong {
-        font-weight: 600;
-        color: var(--mid-ink);
-      }
-      .note {
-        margin-top: 10px;
-        font-size: 13px;
-        color: var(--soft);
-        max-width: 44em;
-      }
-      .again {
-        color: var(--ink);
-        font-weight: 600;
-        text-decoration: underline;
-        text-underline-offset: 3px;
-      }
-      /* (The hero's, alone on its line: reached over 44 px, its words where they were.) */
-      .day .again {
-        display: inline-block;
-        padding: 12px;
-        margin: -12px;
-      }
+      /* ── The ranking ── */
       .part {
         padding-top: 48px;
       }
@@ -460,24 +411,17 @@
         letter-spacing: -0.01em;
         color: var(--ink);
       }
-      .body {
+      .lede {
+        margin-top: 6px;
+        max-width: 38em;
+        color: var(--text);
+      }
+      .note {
         margin-top: 10px;
-        max-width: 36em;
+        font-size: 13px;
+        color: var(--soft);
+        max-width: 44em;
       }
-      .facts {
-        display: grid;
-        gap: 14px;
-        margin-top: 14px;
-        font-size: 15px;
-      }
-      .facts li {
-        padding-top: 12px;
-        border-top: 1px solid var(--rule);
-        max-width: 30em;
-      }
-
-      /* ── The ranking: a line a row, its place, its name, its beam and its numbers; on a phone one number, the measure
-         picked above it. A row pressed puts its line on the chart. ── */
       .measures {
         display: none;
         margin: 10px 0 0 -3px;
@@ -489,12 +433,12 @@
         padding: 4px 9px;
       }
       .table {
-        margin-top: 14px;
+        margin-top: 12px;
       }
       .cols,
       .row {
         display: grid;
-        grid-template-columns: 1.6rem minmax(0, 1fr) 3rem repeat(5, 3.4rem);
+        grid-template-columns: 1.6rem minmax(0, 1fr) 4.5rem repeat(5, 3.3rem);
         align-items: center;
         column-gap: 10px;
       }
@@ -507,6 +451,10 @@
       .cols span:nth-child(n + 4),
       .row .num {
         text-align: right;
+      }
+      .cols span:nth-child(3) {
+        display: flex;
+        justify-content: space-between;
       }
       .row {
         width: 100%;
@@ -535,26 +483,67 @@
         font-weight: 600;
       }
       .row.is-named .who {
-        color: var(--mid-ink);
+        color: var(--line-ink);
         font-weight: 600;
       }
       .row[aria-pressed="true"] .who {
-        color: var(--four-ink);
+        color: var(--line-ink);
         font-weight: 600;
-      }
-      .row .beam {
-        height: 4px;
-      }
-      .row .beam::after {
-        width: 1.5px;
-        height: 10px;
       }
       .row .num:first-of-type {
         color: var(--ink);
         font-weight: 600;
       }
+      /* Each row's bar: the share of days the price closed above the line (the dot) against half (the tick). */
+      .balance {
+        position: relative;
+        display: block;
+        height: 14px;
+      }
+      .balance::before {
+        content: "";
+        position: absolute;
+        inset: 6px 0;
+        border-radius: 1px;
+        background: var(--rail);
+      }
+      .balance::after {
+        content: "";
+        position: absolute;
+        left: calc(50% - 0.75px);
+        top: 1px;
+        width: 1.5px;
+        height: 12px;
+        background: var(--soft);
+      }
+      .balance b {
+        position: absolute;
+        z-index: 1;
+        top: 3px;
+        left: calc(var(--a) - 4px);
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--ink);
+      }
+      .row.is-named .balance b,
+      .row[aria-pressed="true"] .balance b {
+        background: var(--line);
+      }
       .ghost .row {
         visibility: hidden;
+      }
+      .folded li:nth-child(n + 11) {
+        display: none;
+      }
+      .all {
+        min-height: 44px;
+        margin-top: 4px;
+        color: var(--ink);
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 3px;
       }
       .legend {
         display: grid;
@@ -580,7 +569,7 @@
           display: none;
         }
         .row {
-          grid-template-columns: 1.7rem minmax(0, 1fr) 2.6rem 3.5rem;
+          grid-template-columns: 1.4rem minmax(0, 1fr) 4.6rem 3.4rem;
           font-size: 15px;
         }
         .row .num {
@@ -592,15 +581,39 @@
         .table[data-col="3"] .num[data-k="3"],
         .table[data-col="4"] .num[data-k="4"] {
           display: block;
-          color: var(--ink);
-          font-weight: 600;
         }
       }
 
-      /* ── The rest: the method, under both columns ── */
+      /* ── The rest: the claim's limits and the method, under both columns ── */
       .rest {
         max-width: 1112px;
         margin: 0 auto;
+      }
+      .said {
+        margin-top: 12px;
+        font-size: 17px;
+        line-height: 1.5;
+        color: var(--ink);
+        max-width: 36em;
+      }
+      .said strong {
+        font-weight: 600;
+        color: var(--line-ink);
+      }
+      .body {
+        margin-top: 10px;
+        max-width: 36em;
+      }
+      .facts {
+        display: grid;
+        gap: 12px;
+        margin-top: 14px;
+        font-size: 15px;
+      }
+      .facts li {
+        padding-top: 12px;
+        border-top: 1px solid var(--rule);
+        max-width: 36em;
       }
       .pair {
         display: grid;
@@ -680,42 +693,45 @@
             <button type="button" data-view="365" aria-pressed="false" aria-label="The last year"><span>1Y</span></button>
           </div>
         </header>
-        <div class="title"><h1 id="name">&nbsp;</h1><button type="button" class="picked" id="picked" hidden>Back to #1 ×</button></div>
-        <div class="now" id="now">
-          <p class="gap" id="gap">&nbsp;</p>
-          <p class="day" id="day">&nbsp;</p>
-          <div class="split" aria-label="The days the price closed under the line and over it"><span id="split">&nbsp;</span><span class="beam" id="beam" style="--a: 50%"></span></div>
+        <div class="answer" id="answer" aria-live="polite">
+          <h1 class="reading"><span class="lead"><span id="when"></span>Bitcoin <span id="verb">is</span></span> <span class="big"><b class="num" id="gap">&nbsp;</b> <span class="side" id="side"></span></span> <span class="ref"><i class="key" aria-hidden="true"></i><span class="name" id="name">&nbsp;</span></span></h1>
+          <p class="further" id="further">&nbsp;</p>
+          <p class="values"><span>Price<b id="priceval"></b></span><span>Line<b id="lineval"></b></span></p>
+          
+          <p class="scope" id="scope">&nbsp;</p>
+          <button type="button" class="picked" id="picked" hidden>Back to #1 ×</button>
         </div>
-        <figure class="chart" id="chart" tabindex="0" aria-label="Above, Bitcoin's price and the line in dollars, every other candidate in grey behind them; under it, the price's gap to the line, over it in amber and under it in blue, the band half of all days fell in shaded"></figure>
+        <figure class="chart" id="chart" tabindex="0" aria-label="Above, Bitcoin's price and the line in dollars, every other candidate in grey behind them; under it, the price's gap to the line, above it or below"></figure>
         <p class="key" id="key"></p>
-        <p class="known" id="known" role="group" aria-label="Lines often quoted, by their place"></p>
-        <div class="failed" id="failed" role="alert" hidden></div>
+        <div class="failed-say" id="failed" role="alert" hidden></div>
       </section>
 
       <div class="side shell">
+        <p class="known" id="known" role="group" aria-label="Lines often quoted: where each stands"></p>
         <section class="part" id="ranking">
-          <h2>The ranking</h2>
-          <p class="lede">Every candidate, closest first: the closer the price kept to a line, the lower its score. A line the price sits to one side of pays for it in the score, by as far as the price sits from it; each row's bar is its share of days above. Press one to draw it.</p>
-          <p class="note" id="checked"></p>
+          <h2>The candidates</h2>
+          <p class="lede">Every line by its score, the price's average gap to it since <span data-n="from"></span>. Sitting to one side already costs a line: its score is lowest where the price is above it half the time. Press one to draw it.</p>
           <div class="measures" id="rank-measures" role="group" aria-label="The number shown beside each line"></div>
           <div class="table" data-col="0">
             <div class="cols" aria-hidden="true" id="rank-cols"></div>
-            <ol class="rank ghost" id="rank"></ol>
+            <ol class="rank ghost folded" id="rank"></ol>
           </div>
+          <button type="button" class="all" id="all" hidden>Show all lines</button>
+          <dl class="legend" id="legend"></dl>
           <p class="note" id="left"></p>
           <p class="note" id="unranked"></p>
-          <dl class="legend" id="legend"></dl>
-        </section>
-
-        <section class="part" id="beside" hidden>
-          <h2>The claim</h2>
-          <p class="said" id="said"></p>
-          <ol class="facts" id="facts"></ol>
+          <p class="note" id="checked"></p>
         </section>
       </div>
     </div>
 
     <main class="rest">
+      <section class="part shell" id="beside" hidden>
+        <h2>The claim, and what it leaves out</h2>
+        <p class="said" id="said"></p>
+        <ol class="facts" id="facts"></ol>
+      </section>
+
       <section class="part" id="measured">
         <div class="shell">
           <h2>How the gap is measured</h2>
@@ -760,18 +776,17 @@
         </div>
       </footer>
     </main>
-
     <script type="module">
       // (The worker starts before the page's own modules load, so its reads run beside them. What it says before the
       // page can take it is kept, then taken in order.)
       const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
       /** @type {Event[]} */ const early = [];
       worker.onmessage = worker.onerror = (event) => void early.push(event);
-      const [{ Line, Custom }, { fullName, percent, ranking, words, NUMBERS, dated, ratioOn, SAME_DAY, COLUMNS, KNOWN, HOLD, FOLLOW, SHOWN, FROM }, { heroChart, priceSeries, usd, short }, { chooser }, { missedNote }] = await Promise.all([import("/modules/bitview-charts/index.js"), import("./study.js"), import("../assets/lines/chart.js"), import("../assets/lines/choice.js"), import("../assets/lines/missed.js")]);
+      const [{ Line, Custom, LINE_WIDTH }, { fullName, percent, ranking, words, NUMBERS, dated, ratioOn, further, SAME_DAY, COLUMNS, KNOWN, HOLD, FOLLOW, SHOWN, FROM, rival }, { heroChart, priceSeries, usd, short }, { chooser }, { missedNote }] = await Promise.all([import("/modules/bitview-charts/index.js"), import("./study.js"), import("../assets/lines/chart.js"), import("../assets/lines/choice.js"), import("../assets/lines/missed.js")]);
 
-      const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
       // (The method's numbers in the page's own words, from the study, none typed twice.)
       for (const e of document.querySelectorAll("[data-n]")) e.textContent = NUMBERS[/** @type {keyof typeof NUMBERS} */ (/** @type {HTMLElement} */ (e).dataset.n)];
+      const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
       const el = (/** @type {string} */ tag, /** @type {string} */ cls = "", /** @type {string} */ text = "") => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 
       // ── What the worker read and measured ──
@@ -794,9 +809,9 @@
       const first = () => ranked[0]?.row.id ?? null;
       const about = () => choice.id ?? first();
       function marked() {
+        const r = choice.id ? ranked.find((r) => r.row.id === choice.id) : undefined;
         // (A line today's tallies don't hold, from an old link, isn't chosen, nor the closest, which is drawn unchosen.)
         if (choice.id && board && !ranked.some((r) => r.row.id === choice.id && r.rank > 1)) choice.id = null;
-        const r = choice.id ? ranked.find((r) => r.row.id === choice.id) : undefined;
         if (r && !lines.has(r.row.id) && choice.unread !== r.row.id) worker.postMessage({ id: r.row.id });
         choice.said("", !!r);
         $("picked").hidden = !r;
@@ -849,13 +864,14 @@
       };
 
       /**
-       * The gap pane in one pass: half of all days' band, the price over the line as one path filled over and under 1×
-       * and stroked in ink, 1× in the line's colour (today's gap is the header's: a tag here would cover the pane's 0%
-       * and −50%). Zoomed out, each pixel column draws its lowest and highest day, in their order: the same picture, its
-       * work the columns' (a pinch's whole draws at 4× CPU: walking every day each frame was most of the pane's cost).
-       * @param {Float64Array} ratio @param {number} half @param {{ half: string, over: string, under: string, level: string, ink: string }} c
+       * The gap pane in one pass: the price over the line as one path, the gap to 1× filled in one grey either side and
+       * the path stroked in ink, 1× in the line's colour, both at a line's width (today's gap is the answer's: a tag here
+       * would cover the pane's 0% and −50%). Zoomed out, each pixel column draws its lowest and highest day, in their
+       * order: the same picture, its work the columns' (a pinch's whole draws at 4× CPU: walking every day each frame was
+       * most of the pane's cost).
+       * @param {Float64Array} ratio @param {{ fill: string, level: string, ink: string }} c
        */
-      const gapView = (ratio, half, c) => {
+      const gapView = (ratio, c) => {
         const first = ratio.findIndex((v) => v > 0), lastDay = ratio.length - 1, within = extremes(ratio);
         return new Custom({
           extent(/** @type {number} */ a, /** @type {number} */ b, /** @type {boolean} */ _positive, /** @type {Float64Array} */ out) {
@@ -867,10 +883,9 @@
             if (ratio[high] > out[1]) out[1] = ratio[high];
           },
           draw(/** @type {CanvasRenderingContext2D} */ g, /** @type {any} */ { time, scale, x0, x1 }) {
-            // (The band and 1× span the days drawn, not the blank past today.)
-            const base = scale.y(1), top = scale.y(1 + half), path = new Path2D(), area = new Path2D(), from = Math.max(x0, time.x(first)), to = Math.min(x1, time.x(lastDay));
+            // (1× spans the days drawn, not the blank past today.)
+            const base = scale.y(1), path = new Path2D(), area = new Path2D(), from = Math.max(x0, time.x(first)), to = Math.min(x1, time.x(lastDay));
             if (from >= to) return;
-            if (half) (g.fillStyle = c.half), g.fillRect(from, top, to - from, scale.y(1 - half) - top);
             let open = false, last = 0;
             const put = (/** @type {number} */ x, /** @type {number} */ i) => {
               const v = ratio[i];
@@ -890,30 +905,30 @@
                 low === high ? put(time.x(low), low) : low < high ? (put(x, low), put(x, high)) : (put(x, high), put(x, low));
               }
             if (open) area.lineTo(last, base), area.closePath();
-            for (const [y0, y1, fill] of /** @type {const} */ ([[0, base, c.over], [base, scale.height, c.under]])) g.save(), g.beginPath(), g.rect(from, y0, to - from, y1 - y0), g.clip(), (g.fillStyle = fill), g.fill(area), g.restore();
-            (g.strokeStyle = c.level), (g.lineWidth = 2), g.beginPath(), g.moveTo(from, base), g.lineTo(to, base), g.stroke();
-            (g.strokeStyle = c.ink), (g.lineWidth = 1.1), (g.lineJoin = "round"), g.stroke(path);
+            (g.fillStyle = c.fill), g.fill(area);
+            (g.strokeStyle = c.level), (g.lineWidth = LINE_WIDTH), g.beginPath(), g.moveTo(from, base), g.lineTo(to, base), g.stroke();
+            // (Bevelled, as the engine's lines are: as round at a line's width, and cheaper to stroke.)
+            (g.strokeStyle = c.ink), (g.lineWidth = LINE_WIDTH), (g.lineJoin = "bevel"), g.stroke(path);
           },
         });
       };
 
       function drawn(/** @type {{ pane: any, tone: (name: string) => string }} */ { pane, tone }) {
         for (const series of own) pane.remove(series);
-        const id = about(), line = lines.get(id), colour = tone(id === first() ? "mid" : "four");
+        const id = about(), line = lines.get(id), colour = tone("line");
         ratio = line ? overLine(line) : null;
-        // (The line over the price, the strongest stroke; each tagged with today's value at the axis. The price a line
-        // zoomed out, and candles zoomed in once they're read. A chosen line doesn't widen the scale: the price and the
-        // named line set it, and the crowd runs off it.)
-        const it = line && Object.assign(new Line({ values: line, color: colour, width: 2.5, tag: true, format: short }), id === first() ? {} : { fit: () => {} });
-        own = [priceSeries(close, candles, tone, { width: 1.25 }), it].filter(Boolean);
+        // (The line over the price, both at a line's width as everywhere on Bitview, its colour what sets it apart; each
+        // tagged with today's value at the axis. The price a line zoomed out, and candles zoomed in once they're read. A
+        // chosen line doesn't widen the scale: the price and the named line set it, and the crowd runs off it.)
+        const it = line && Object.assign(new Line({ values: line, color: colour, tag: true, format: short }), id === first() ? {} : { fit: () => {} });
+        own = [priceSeries(close, candles, tone), it].filter(Boolean);
         for (const series of own) pane.add(series);
         pane.order(own);
         if (!gaps) return;
         for (const series of ownGap) gaps.remove(series);
-        const gap = ranked.find((r) => r.row.id === id)?.row.gap ?? 0, half = gap / 100;
-        ownGap = ratio ? [gapView(ratio, half, { half: tone("half"), over: tone("over-fill"), under: tone("under-fill"), level: colour, ink: tone("ink") })] : [];
+        ownGap = ratio ? [gapView(ratio, { fill: tone("gap-fill"), level: colour, ink: tone("ink") })] : [];
         const failed = !line && unreadable();
-        $("key").replaceChildren(...(ratio && half ? [el("i", "band"), `Half of all days, within ±${percent(gap)} of the line`] : failed ? [`${nameOf(id)} couldn't be read, so neither it nor the price's gap to it is drawn.`] : []));
+        $("key").textContent = failed ? `${nameOf(id)} couldn't be read, so neither it nor the price's gap to it is drawn.` : "";
         $("chart").setAttribute("aria-label", failed ? UNDRAWN : CHART);
         for (const series of ownGap) gaps.add(series);
       }
@@ -923,54 +938,94 @@
       function tell(/** @type {import("../assets/lines/chart.js").Reading} */ { hovered }) {
         if (hovered !== reading) (reading = hovered), now();
       }
-      /** The price's gap to the line on the day read, and that day's two values. */
+      /** Sets an element's words. */
+      const put = (/** @type {string} */ id, /** @type {(string | Node)[]} */ ...what) => $(id).replaceChildren(...what);
+      /**
+       * The answer for the day read: how far the price was above or below the line, and how that sits among all the days
+       * judged (today, the named line's, from its stored spread), else that day's two values; a chosen line, where it
+       * stands and why.
+       */
       function now() {
-        const line = lines.get(about()), last = close.length - 1, day = reading ?? last, gap = $("gap");
+        const id = about(), line = lines.get(id), last = close.length - 1, day = reading ?? last, row = ranked.find((r) => r.row.id === id)?.row;
         const failed = !line && unreadable();
-        gap.classList.toggle("failed", failed);
         if (failed) {
           const again = trying();
           (retry.textContent = again ? "Trying again…" : "Try again"), retry.setAttribute("aria-disabled", String(again));
-          retry.setAttribute("aria-label", `${nameOf(about())} couldn't be read: ${again ? "trying again" : "try again"}`);
+          retry.setAttribute("aria-label", `${nameOf(id)} couldn't be read: ${again ? "trying again" : "try again"}`);
           choice.id && !again ? (retry.dataset.retry = "") : delete retry.dataset.retry;
-          (gap.textContent = "Couldn't be read"), delete gap.dataset.side, $("day").firstChild === retry || $("day").replaceChildren(retry);
+          put("gap", "—"), put("side", ""), put("further", `${nameOf(id)} couldn't be read. `, retry);
           return;
         }
         // (A retry that goes, its line read, hands focus to the chart, where the line now is.)
         if (document.activeElement === retry) $("chart").focus({ preventScroll: true });
-        if (!line || !ratio || !(line[day] > 0)) return void ((gap.textContent = "\u00a0"), delete gap.dataset.side, ($("day").textContent = "\u00a0"));
-        const r = ratio[day];
-        gap.replaceChildren(sized(r), el("span", "side", r >= 1 ? " over" : " under")), (gap.dataset.side = r >= 1 ? "over" : "under");
-        $("day").replaceChildren(el("b", "", day === last ? "Today" : dated(day)), ` · price ${usd(close[day])} · line ${usd(line[day])}`);
+        if (!line || !ratio || !(line[day] > 0)) return void (put("gap", "\u00a0"), put("side", ""), put("further", "\u00a0"));
+        const r = ratio[day], side = r >= 1 ? "above" : "below", today = day === last;
+        put("gap", ...digits(sized(r))), put("side", side), put("verb", today ? "is" : "was"), put("priceval", ...digits(usd(close[day]))), put("lineval", ...digits(usd(line[day])));
+        put("when", today ? "" : `On ${dated(day)}, `);
+        const own = id === first(), spread = own ? row?.spread : undefined;
+        put("further", !row ? "\u00a0" : !own ? standing(row) : spread && today ? `Further ${side} than on ${further(spread, r)}% of days since ${NUMBERS.from}.` : "\u00a0");
       }
+      /** A number's marks set apart, so a face's own spacing of them can be drawn in (a monospaced face's full-width point). */
+      const digits = (/** @type {string} */ text) => text.split(/([.,])/).map((part, i) => (i % 2 ? el("span", "mark", part) : part));
+      /** Where a chosen line stands: its place, and the share of days the price closed above it. */
+      const standing = (/** @type {import("./study.js").Row} */ row) => {
+        const placed = ranked.find((r) => r.row === row);
+        return `#${placed?.rank} of ${ranked.length} by closeness: the price closed above it on ${percent(row.above)} of days.`;
+      };
+      /** A line's name inside a sentence: a common one lowered, after "the"; a proper one (True Market Mean, Burger's power law) as it is. */
+      const proper = (/** @type {string} */ n) => /^[A-Z][a-z]*('s|\s[A-Z])/.test(n);
+      const inSentence = (/** @type {string} */ id) => { const n = nameOf(id); return proper(n) ? n : n[0].toLowerCase() + n.slice(1); };
+      const withThe = (/** @type {string} */ id) => (proper(nameOf(id)) ? nameOf(id) : `the ${inSentence(id)}`);
       /**
        * The hero's retry while its line couldn't be read: one button, kept as the day read changes and while it's read
        * again, so focus stays on it. A chosen line's asks through the chooser (`data-retry`); the named line's through the note.
        */
       const retry = Object.assign(el("button", "again"), { type: "button" });
       retry.addEventListener("click", () => void (choice.id ? retry.dataset.retry !== undefined && (retrying = choice.id) : missed.again("named")));
-      /** The hero's words: the line, how all days split around it, and the day read. */
+      /** The answer's words: the line's name, and what the claim is and isn't, while it's the named line. */
       function top() {
         const row = ranked.find((r) => r.row.id === about())?.row;
         if (!row) return;
-        $("name").textContent = fullName(row), $("name").classList.toggle("is-chosen", row.id !== first());
-        $("split").replaceChildren(el("b", "u", percent(100 - row.above)), el("span", "wide", " of days"), " under · ", el("b", "o", percent(row.above)), " over");
-        $("beam").style.setProperty("--a", `${row.above}%`);
+        put("name", withThe(row.id));
+        $("scope").hidden = !scope || row.id !== first();
         now();
       }
+      /** What the claim is and isn't, from the stored board's words. */
+      let scope = "";
+      /** A list as words: `a, b and c`. */
+      const listed = (/** @type {string[]} */ said) => said.slice(0, -1).join(", ") + (said.length > 1 ? " and " : "") + said.at(-1);
+      /**
+       * The claim's reach, every number from the board: closest so far among how many lines since when, and the lines
+       * within chance of it.
+       */
+      const scoped = () => {
+        const rivals = ranked.filter((r) => rival(r.row)).map((r) => withThe(r.row.id)), n = ranked.length;
+        return `the line the price has sat closest to so far, of ${n} cost bases, models and long averages since ${NUMBERS.from}${rivals.length ? `; ${listed(rivals)} ${rivals.length === 1 ? "is" : "are"} within chance of it` : ""}. Not a forecast.`;
+      };
 
       // ── The tables, from the tallies shown ──
 
-      /** Each line a row to press: its place, its name, its beam and its numbers (`data-k`: which, for the one a phone shows). */
+      /** The rows shown before "all": the lines nearest #1, where the answer is, the lines people know a press away above. */
+      const FOLD = 10;
+      /**
+       * Each line a row to press, in the order of the ranking: its place, its name, its bar (the share of days the price
+       * closed above it, and half) and its numbers (`data-k`: which, for the one a phone shows); the first FOLD, then all.
+       */
       function rows(/** @type {string} */ id, /** @type {Placed[]} */ list) {
-        $(`${id}-cols`).replaceChildren(...["#", "Line", "", ...COLUMNS.map((c) => c.short)].map((name) => el("span", "", name)));
+        const scale = el("span");
+        // (The bar's own scale, 0 to 100% of days; the Above column says the same share in figures.)
+        scale.append(el("span", "", "0"), el("span", "", "100%"));
+        $(`${id}-cols`).replaceChildren(el("span", "", "#"), el("span", "", "Line"), scale, ...COLUMNS.map((c) => el("span", "", c.short)));
         $(id).replaceChildren(...list.map((r) => {
-          const b = Object.assign(el("button", `pick row${KNOWN.includes(r.row.id) ? " is-known" : ""}${r.rank === 1 ? " is-named" : ""}`), { type: "button" }), beam = el("span", "beam");
-          (b.dataset.id = r.row.id), b.setAttribute("aria-pressed", String(r.row.id === choice.id)), beam.style.setProperty("--a", `${r.row.above}%`), beam.setAttribute("aria-hidden", "true");
-          b.append(el("span", "n", String(r.rank)), el("span", "who", fullName(r.row)), beam, ...COLUMNS.map((c, k) => { const e = el("span", "num", c.said(r.row)); return e.setAttribute("aria-label", `${c.name} ${c.said(r.row)}`), (e.dataset.k = String(k)), e; }));
+          const b = Object.assign(el("button", `pick row${KNOWN.includes(r.row.id) ? " is-known" : ""}${r.rank === 1 ? " is-named" : ""}`), { type: "button" }), bar = el("span", "balance");
+          (b.dataset.id = r.row.id), b.setAttribute("aria-pressed", String(r.row.id === choice.id));
+          bar.style.setProperty("--a", `${r.row.above}%`), bar.setAttribute("aria-hidden", "true"), bar.append(el("b"));
+          b.append(el("span", "n", String(r.rank)), el("span", "who", fullName(r.row)), bar, ...COLUMNS.map((c, k) => { const e = el("span", "num", c.said(r.row)); return e.setAttribute("aria-label", `${c.name} ${c.said(r.row)}`), (e.dataset.k = String(k)), e; }));
           const li = el("li");
           return li.append(b), li;
         }));
+        const all = $("all");
+        (all.hidden = list.length <= FOLD), (all.textContent = `Show all ${list.length} lines`);
       }
       /** On a phone, the one measure each row shows, picked above its table. */
       function measures(/** @type {string} */ id) {
@@ -984,16 +1039,19 @@
         });
       }
       measures("rank");
+      $("all").addEventListener("click", () => { $("rank").classList.remove("folded"), ($("all").hidden = true); });
       function tables() {
         $("legend").replaceChildren(...[
           ["Score", "the average of the price's gaps to the line, measured as ratios, as a percent."],
           ["Gap", "how far the price was from the line on a typical day: closer on half the days, further on the other half."],
-          ["Above", "the share of days the price closed above it, drawn in each row's bar."],
+          ["Above", "the share of days the price closed above it, the dot on its bar; the tick is half."],
           ["Crosses", `how often a year the price changed side of it, counted once it held the new side ${HOLD} days.`],
           ["Beta", `how much it moves with the price over ${FOLLOW} days: 1, as much; 0, not at all.`],
         ].map(([term, said]) => { const row = el("div"); row.append(el("dt", "", `${term}: `), el("dd", "", said)); return row; }));
+        let w = null;
+        try { w = board && words(board.rows); } catch {}
         rows("rank", ranked), $("rank").classList.remove("ghost");
-        // (In the ranking's order, by their place, as the group says.)
+        // (The lines people come with, each by its place, a press from drawing it.)
         $("known").replaceChildren(...ranked.filter((r) => KNOWN.includes(r.row.id)).map((r) => {
           const b = Object.assign(el("button", "pick"), { type: "button" }), chip = el("span");
           chip.append(fullName(r.row), " ", el("span", "", `#${r.rank}`)), b.append(chip), (b.dataset.id = r.row.id), b.setAttribute("aria-pressed", String(r.row.id === choice.id));
@@ -1003,9 +1061,6 @@
         $("unranked").textContent = left.length ? `Not held, with no value on some days since ${NUMBERS.from}: ${left.map(fullName).join(", ")}.` : "";
         // (A board the claim and its facts no longer hold for, one made here from today's data, leaves them out, with
         // the method's words on them, and says so: the page never states a claim it can't stand by.)
-        if (!board) return;
-        let w = null;
-        try { w = words(board.rows); } catch {}
         for (const id of ["beside", "rule"]) $(id).hidden = !w;
         $("left").textContent = w ? w.left : "The claim isn't shown for this ranking: its words were checked on another.";
         if (!w) return;
@@ -1013,6 +1068,7 @@
         $("said").replaceChildren(before, el("strong", "", name), after);
         $("facts").replaceChildren(...w.facts.map((fact) => el("li", "", fact)));
         $("rule").textContent = w.rule;
+        (scope = scoped()), ($("scope").textContent = scope[0].toUpperCase() + scope.slice(1));
       }
       const CHART = /** @type {string} */ ($("chart").getAttribute("aria-label"));
       const UNDRAWN = "Above, Bitcoin's price in dollars and every other candidate in grey behind it, and not the line, which couldn't be read; under it, the gap to that line, not drawn either";

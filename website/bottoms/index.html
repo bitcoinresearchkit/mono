@@ -1539,7 +1539,7 @@
       const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
       /** @type {Event[]} */ const early = [];
       worker.onmessage = worker.onerror = (event) => void early.push(event);
-      const [{ Custom, Line }, { fullName, percent, told, dateOf, dated, FROM, SHOWN }, { heroChart, priceSeries, usd, short }, { chooser }, { missedNote }] = await Promise.all([import("/modules/bitview-charts/index.js"), import("./study.js"), import("../assets/lines/chart.js"), import("../assets/lines/choice.js"), import("../assets/lines/missed.js")]);
+      const [{ Custom, Line, LINE_WIDTH }, { fullName, percent, told, dateOf, dated, FROM, SHOWN }, { heroChart, priceSeries, usd, short }, { chooser }, { missedNote }] = await Promise.all([import("/modules/bitview-charts/index.js"), import("./study.js"), import("../assets/lines/chart.js"), import("../assets/lines/choice.js"), import("../assets/lines/missed.js")]);
 
       const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
       const all = (/** @type {string} */ selector) => /** @type {HTMLElement[]} */ ([...document.querySelectorAll(selector)]);
@@ -1640,7 +1640,7 @@
         tops = ranked.slice(0, 3).map((r) => lines.get(r.row.id));
         if (choice.id && toneOf(choice.id) === "4") tops.push(lines.get(choice.id));
         // (None widens the scale: the price alone sets it.)
-        const coloured = tops.flatMap((values, k) => (values ? [Object.assign(new Line({ values, color: tones[k], width: k === 1 || k === 2 ? 1.5 : 2 }), { fit: () => {} })] : []));
+        const coloured = tops.flatMap((values, k) => (values ? [Object.assign(new Line({ values, color: tones[k], width: k === 1 || k === 2 ? LINE_WIDTH : 2 }), { fit: () => {} })] : []));
         own = [...coloured, price, marks];
         for (const series of own) pane.add(series);
         // (The price over the rest, as a line or as candles; the three over the chosen line, the first over the third.)
