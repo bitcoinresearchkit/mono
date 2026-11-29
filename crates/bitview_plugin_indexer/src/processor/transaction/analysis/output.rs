@@ -3,6 +3,11 @@ use brk_types::OutputType;
 
 use crate::{TxFeatureFlags, processor::txout::ProcessedOutput};
 
+/// The most the last output of a payload filling its outputs exactly may hold. Embeds burn their
+/// sats, so keep them near dust: through block 978,022 none such holds over 1,000 an output,
+/// while 90 of the 100 other matches of two outputs or more end above this.
+const MAX_UNPADDED_EMBED_SATS: u64 = 10_000;
+
 #[derive(Default)]
 pub struct Scanner {
     p2wsh_count: usize,
@@ -71,7 +76,14 @@ impl Scanner {
                 let output_count = (self.payload_size + 33) / 32;
                 if self.p2wsh_count == output_count {
                     let padding = output_count * 32 - self.payload_size - 2;
-                    if program[32 - padding..].iter().all(|byte| *byte == 0) {
+                    // Zero padding confirms the length prefix. With none, any hash opening
+                    // with a fitting length would match, so the payload must take two outputs
+                    // or more, the last holding little.
+                    let embeds = match padding {
+                        0 => output_count > 1 && txout.value.to_sat() <= MAX_UNPADDED_EMBED_SATS,
+                        _ => program[32 - padding..].iter().all(|byte| *byte == 0),
+                    };
+                    if embeds {
                         flags.insert(TxFeatureFlags::FAKE_SCRIPTHASH);
                     }
                 }
