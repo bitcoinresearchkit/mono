@@ -79,9 +79,9 @@
         --text: light-dark(#33363c, #c6c7ca);
         --soft: light-dark(#5f636b, #91959c);
         --rule: light-dark(rgb(16 17 20 / 0.14), rgb(241 240 236 / 0.16));
-        /* Every other line, behind the price, at most this deep where hundreds run together: each line faint on its own
-           (assets/lines/chart.js' FAINT), the deepening capped here, a haze under the price and the three, not a band of ink. */
-        --crowd: light-dark(rgb(16 17 20 / 0.4), rgb(241 240 236 / 0.4));
+        /* Every other line, behind the price, at one steady alpha (assets/lines/chart.js lays the crowd on as one tone,
+           however many run together): a haze under the price and the three, not a band of ink. */
+        --crowd: light-dark(rgb(16 17 20 / 0.12), rgb(241 240 236 / 0.12));
         --one: light-dark(#cc350d, #ff6a45);
         --two: light-dark(#622cb5, #9167ea);
         --three: light-dark(#00a99c, #41dfcf);

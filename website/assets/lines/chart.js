@@ -182,7 +182,7 @@ export function heroChart(box, { close, shown, font, look, crowd, spans, span, d
     if (next !== hovered) (hovered = next), said();
   });
   chart.onTimeReset(() => glide("all"));
-  const draw = () => (drawn({ pane, tone }), chart.invalidate(true), said());
+  const draw = () => (drawn({ pane, tone }), chart.fitAxes(), chart.invalidate(true), said());
   // (In place: the chart and its view stay, its colours and words are made again.)
   const paint = () => (tones.clear(), (chart.theme = theme()), draw());
   DARK.addEventListener("change", paint), document.fonts.load(font).then(paint);
