@@ -413,7 +413,7 @@
     <script type="module">
       import { BitviewClientBase } from "/modules/bitview-client/core.js";
       import { reduced } from "/modules/motion/reduced.js";
-      import { sweep, read } from "./never.js";
+      import { sweep, shortest, read } from "./never.js";
       import { build, dated, usd } from "./chart.js";
 
       const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -514,7 +514,7 @@
       $("runs").addEventListener("click", pick), $("runs").addEventListener("keydown", pick);
 
       $("start").textContent = `An average exists from its first full window. Price starts on ${dated(date[0])}.`;
-      const lows = sweep(days.close, days.low).shortest;
+      const lows = shortest(days.close, days.low);
       $("lows").textContent = lows === N ? `Held on daily lows instead of closes, the answer is the same.` : `Held on daily lows instead of closes, the answer is ${lows} weeks.`;
       document.body.classList.add("ready");
       requestAnimationFrame(() => document.documentElement.removeAttribute("data-drawing"));
