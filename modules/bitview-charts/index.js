@@ -551,9 +551,9 @@ export class Chart {
       if (!findAxis(x, y)) return null;
       const pane = foundPane, scale = foundSide === "left" ? pane?.left : pane?.scale;
       if (pane && scale) return { pane, side: foundSide, a: scale.lo, b: scale.hi, at: y - pane.top };
-      // (A share of the plot's width, so an axis widening meanwhile keeps it in the plot.)
-      const last = time.length - 1, held = last >= 0 && time.x(last) >= 0 && time.x(last) <= time.width ? time.x(last) / time.width : 1;
-      return { pane: null, side: "right", a: time.spacing, b: held < 1 ? last : time.to, held, at: x - this.left };
+      // (What a change of span holds, as a share of the plot's width, so an axis widening meanwhile keeps it in the plot.)
+      const b = time.about(time.to);
+      return { pane: null, side: "right", a: time.spacing, b, held: time.x(b) / time.width, at: x - this.left };
     };
     /**
      * @param {Axis} axis @param {number} x @param {number} y
@@ -589,28 +589,35 @@ export class Chart {
       element.setPointerCapture(id);
       return press(event, { captor: element, signal, end: (release, lost) => ended(id, release, lost) });
     };
-    /** @param {PointerEvent} event @param {number} on */
-    const size = (event, on) => {
-      hold(event);
-      // (A drag's lift may still send a click (WebKit's, on what slid under the press): taken till the next press; a key's
-      // (detail 0) never.)
+    // (A drag's lift may still send a click (WebKit's, on what slid under the press): taken till the next press; a key's
+    // (detail 0) never.)
+    const swallowClick = () => {
       const swallow = (/** @type {MouseEvent} */ click) => click.detail && (click.stopPropagation(), click.preventDefault());
       addEventListener("click", swallow, { capture: true, once: true, signal });
       addEventListener("pointerdown", () => removeEventListener("click", swallow, true), { capture: true, once: true, signal });
+    };
+    /** @param {PointerEvent} event @param {number} on */
+    const size = (event, on) => {
+      hold(event);
+      swallowClick();
       (sizing = [this.panes[on], this.panes[this.#next(on)]]), (sizer = event.pointerId), (this.resizing = true), (this.separatorLit = this.panes[on]), this.controller.stop(), this.#clearPointer();
     };
+    // (A press on a page's element held till it moves: on a separator, a drag up or down sizes its panes; from an element
+    // that lets drags through, `data-pans`, any drag is the chart's. Unmoved, it stays the element's.)
     let banded = /** @type {{ id: number, x: number, y: number, on: number } | null} */ (null);
-    const take = (/** @type {PointerEvent} */ event) => {
+    /** @param {PointerEvent} event @param {{ x: number, y: number } | null} [from] a held press it continues, from where it went down */
+    const take = (event, from = null) => {
       banded = null;
-      if (event.button || sizer >= 0) return;
-      const touch = !fine(event), page = touch && this.embedded, y = event.clientY - element.getBoundingClientRect().top, on = down.size || page ? -1 : separator(y, touch);
+      if ((!from && event.button) || sizer >= 0) return;
+      const x0 = from?.x ?? event.clientX, y0 = from?.y ?? event.clientY;
+      const touch = !fine(event), page = touch && this.embedded, y = y0 - element.getBoundingClientRect().top, on = down.size || page || from ? -1 : separator(y, touch);
       // (A press on a page's own element is the page's, unless it joins the chart's own.)
-      if (!down.size && event.target !== element && !this.#owns(event.target)) return void (on >= 0 && (banded = { id: event.pointerId, x: event.clientX, y: event.clientY, on }));
+      if (!from && !down.size && event.target !== element && !this.#owns(event.target)) return void ((on >= 0 || (event.target instanceof Element && event.target.closest("[data-pans]"))) && (banded = { id: event.pointerId, x: event.clientX, y: event.clientY, on }));
       if (on >= 0) return size(event, on);
       const id = event.pointerId, stop = hold(event);
-      const box = element.getBoundingClientRect(), found = down.size ? null : axisAt(event.clientX - box.left, y), axis = page && found?.pane ? null : found;
+      const box = element.getBoundingClientRect(), found = down.size ? null : axisAt(x0 - box.left, y), axis = page && found?.pane ? null : found;
       const caught = this.controller.grab();
-      down.set(event.pointerId, { x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, panning: !touch, moved: false, axis, pane: this.panes.find((pane) => y >= pane.top && y < pane.top + pane.height) ?? null, beside: down.size ? event : null, stop, caught });
+      down.set(event.pointerId, { x: x0, y: y0, startX: x0, startY: y0, panning: !touch, moved: false, axis, pane: this.panes.find((pane) => y >= pane.top && y < pane.top + pane.height) ?? null, beside: down.size ? event : null, stop, caught });
       clearTimeout(this.holding);
       if (this.letting) cancelAnimationFrame(this.letting), this.#clearPointer();
       this.holding = this.letting = 0;
@@ -636,9 +643,12 @@ export class Chart {
       if (banded?.id === event.pointerId) {
         // (A mouse let go elsewhere: no press.)
         const dx = Math.abs(event.clientX - banded.x), dy = Math.abs(event.clientY - banded.y), pressed = !fine(event) || event.buttons;
-        if (pressed && dy >= 6 && dy > dx) size(event, banded.on);
+        if (pressed && banded.on >= 0 && dy >= 6 && dy > dx) size(event, banded.on);
+        else if (pressed && banded.on < 0 && (dx >= 6 || dy >= 6)) take(event, banded), swallowClick();
         if (!pressed || dx >= 6 || dy >= 6) banded = null;
-        return;
+        // (Taken, the press goes on with this move as one begun on the plot would: past the slop, so it pans, the hold
+        // that would light the crosshair under a moving finger never left to fire.)
+        if (!down.has(event.pointerId)) return;
       }
       if (sizer === event.pointerId) return void (sizing && !this.#size(sizing[0], sizing[1], event.clientY - element.getBoundingClientRect().top) && stopSizing());
       if (this.resizing) return;
@@ -657,8 +667,8 @@ export class Chart {
       }
       if (held === event.pointerId) return void ((at.x = event.clientX), (at.y = event.clientY), point(event));
       if (!at.panning) {
-        // A finger pans only past a 6 px slop, else a hold would move the chart a little.
-        if (Math.hypot(event.clientX - at.startX, event.clientY - at.startY) <= 6) return;
+        // A finger pans once it has moved the 6 px slop that counts as moved, else a hold would move the chart a little.
+        if (Math.hypot(event.clientX - at.startX, event.clientY - at.startY) < 6) return;
         (at.panning = true), clearTimeout(this.holding), (this.holding = 0);
       }
       if (down.size === 1 && at.axis) {

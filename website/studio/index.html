@@ -150,6 +150,8 @@
         color-scheme: light dark;
         --panel-width: 300px;
         --control-hit: 24px;
+        /* (How far a control's reach goes from its middle.) */
+        --control-reach: calc(var(--control-hit) / 2);
         --stage-foot-height: 44px;
         --row-value-size: 12px;
         --row-change-size: 11px;
@@ -1984,8 +1986,21 @@
         }
       }
 
+      /* (A strip's faded edges, set by script as it scrolls: not inherited, or each change restyled all it holds.) */
+      @property --edge-start {
+        syntax: "<length>";
+        inherits: false;
+        initial-value: 0px;
+      }
+
+      @property --edge-end {
+        syntax: "<length>";
+        inherits: false;
+        initial-value: 0px;
+      }
+
       :is(.strip, .chart-list, .belt-row, .shelf-row).overflows {
-        mask-image: linear-gradient(var(--along, to right), transparent, #000 var(--edge-start, 0px), #000 calc(100% - var(--edge-end, 0px)), transparent);
+        mask-image: linear-gradient(var(--along, to right), transparent, #000 var(--edge-start), #000 calc(100% - var(--edge-end)), transparent);
       }
 
       #full {
@@ -2001,13 +2016,58 @@
       }
 
       @media (min-width: 761px) and (min-height: 501px) {
-        body:is([data-panel="open"], [data-peek]) .legend {
+        body:is([data-panel="open"], [data-peek]) :is(.legend, .legend-more) {
           display: none;
         }
       }
 
       @media (max-width: 760px), (max-height: 500px) {
-        body[data-sheet="panel"] .legend {
+        body[data-sheet="panel"] :is(.legend, .legend-more) {
+          display: none;
+        }
+      }
+
+      /* How many of a legend's keys aren't whole before its end, beside it, a press bringing the next in. Beside, not
+         over it: no key's words are ever under it. The row makes room for it (`counted`) while its last key's words end
+         past all the room it has, wherever it's scrolled, so the room it gives never changes what's counted. 28px, "+99"
+         whole. Its reach is the shared one, over the plot's corner (to the frame's top and edge on a touch screen): the
+         gap between it and the row is a pixel more than what the reach adds on that side, and 4px at least, so it never
+         meets a key, even where a tap's point rounds to the next pixel. */
+      :is(.legend, .legend-more) {
+        --legend-more: 28px;
+      }
+
+      .legend.counted {
+        margin-right: calc(var(--legend-more) + max(4px, var(--control-reach) - var(--legend-more) / 2 + 1px));
+      }
+
+      .legend-more {
+        position: absolute;
+        top: 4px;
+        right: 8px;
+        z-index: 4;
+        width: var(--legend-more);
+        height: 22px;
+        border: 0;
+        border-radius: var(--radius-md);
+        padding: 0;
+        color: var(--soft);
+        background: var(--card);
+        box-shadow: inset 0 0 0 1px var(--line);
+        font: 510 12px/22px var(--sans);
+        font-variant-numeric: tabular-nums;
+        pointer-events: auto;
+
+        &:hover:where(.can-hover *) {
+          color: var(--ink);
+        }
+
+        /* (Its end reached, it says none and stays out of sight: the row keeps its width, so its keys hold still.) */
+        &:empty {
+          visibility: hidden;
+        }
+
+        .legend[hidden] + & {
           display: none;
         }
       }
@@ -2766,10 +2826,13 @@
         bottom: calc(var(--stage-foot-height) + 8px);
       }
 
+      /* (Ends above the chart's time axis, `--time-axis` (the chart's, set by script) over the 8px under the chart: its
+         reach covered the full-screen button in that row's corner, by a third and more where the price scale is
+         narrow.) */
       #panel-grip {
         --grip-line: calc(var(--grip-reach) - var(--grip-inner));
         right: calc(var(--panel-width) - var(--grip-inner));
-        bottom: var(--stage-foot-height);
+        bottom: calc(var(--stage-foot-height) + 8px + var(--time-axis));
       }
 
       @media (min-width: 761px) and (min-height: 501px) {
@@ -4622,7 +4685,7 @@
         :root {
           --bar-h: 58px;
           --bar-y: max(12px, calc(env(safe-area-inset-bottom) - 13px));
-          --bar-room: calc(var(--bar-y) + var(--bar-h) + 8px);
+          --bar-room: calc(var(--bar-y) + var(--bar-h) + 12px);
         }
 
         .toast {
@@ -4653,12 +4716,13 @@
         }
 
         .stage-foot .navigator {
+          margin-block: 0;
           transition: height var(--dur-layout) var(--ease-layout), margin var(--dur-layout) var(--ease-layout), opacity var(--dur-micro) var(--ease), visibility 0s;
         }
 
         body[data-sheet="panel"]:not([data-sheet-size="full"]) .navigator {
           height: 0;
-          margin-block: 0 -8px;
+          margin-block: 0 -12px;
           opacity: 0;
           visibility: hidden;
           transition-delay: 0s, 0s, 0s, var(--dur-layout);
@@ -4721,8 +4785,13 @@
           transition: opacity var(--dur-micro) var(--ease);
         }
 
+        /* One edge, 12px, for every row's first mark (the title's words, a legend's first key, the navigator, the
+           controls, the bar), and one step, 12px, between the rows under the chart. The head is a phone's bar: 44px for
+           a 16px title, a clear step over the chart's 12px (one row of that height: a title that can be edited is 44px tall
+           for the finger, a preset's 28px, and the bar the same under both). */
         .card-head {
-          padding: calc(4px + env(safe-area-inset-top)) 12px 4px;
+          grid-template-rows: 44px;
+          padding: env(safe-area-inset-top) 12px 0;
         }
 
         .head-title {
@@ -4733,6 +4802,18 @@
           flex: 1;
           min-width: 4rem;
           max-width: none;
+          height: 28px;
+          font-size: 16px;
+          line-height: 28px;
+          letter-spacing: -0.02em;
+        }
+
+        .preview-note {
+          margin-right: 0;
+        }
+
+        .legend {
+          left: 7px;
         }
 
         .panel {
@@ -4974,9 +5055,21 @@
         .stage-foot {
           flex-wrap: wrap;
           height: auto;
-          gap: 8px;
-          padding: 3px 12px;
+          gap: 12px 8px;
+          padding: 8px 12px 0;
           box-shadow: none;
+
+          /* (A finger's 44px for each row out of the 12px around it: the navigator's reach sits 2px up, over the gap
+             to the chart, the controls' 4px down, over the gap to the bar, and they meet in the gap between.) */
+          @media (pointer: coarse) {
+            .navigator::before {
+              translate: 0 -2px;
+            }
+
+            button::before {
+              translate: 0 4px;
+            }
+          }
 
           #ranges {
             flex: 1;
@@ -5603,7 +5696,7 @@
           content: "";
           position: absolute;
           z-index: -1;
-          inset: min(0px, calc(50% - var(--control-hit) / 2));
+          inset: min(0px, calc(50% - var(--control-reach)));
         }
       }
 
@@ -5618,7 +5711,7 @@
           height: calc(var(--control-hit) + 1px);
         }
 
-        .legend {
+        :is(.legend, .legend-more) {
           top: 11px;
         }
 

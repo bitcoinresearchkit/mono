@@ -30,14 +30,14 @@ function widen(series, a, b, positive, out, time) {
 }
 const TAG = PILL;
 /**
- * More than two tags burying more than this share of the labels that would show yield: only the price's and the focused
- * series' stay. Two, the price and one line, always fit. (Swept over 632 presets at 382 and 1440: sides of 3 or 4 tags
- * bury a quarter or a third, one or two labels in six to eight; the many-line ones 0.43 and up, as SMA and EMA compare
- * at 1440. Set in the gap, so a pan's label more or less rarely tips a side.) Measured with labels within CROWDED of a
- * tag counted buried, whatever the font: a label kept closer still reads as crowded, and nearer, at 16 px, no share
- * told the same sides apart (swept 11-28 over the 8,258: at 0.4 none of the 41 gave way, lower ones took in others).
+ * A side of more tagged lines than this draws only its lead's tag (the price's, or with no price its top line's, the
+ * last added) and the focused series': by their number, never by where they fall. (Six stacked are 108px: a phone's
+ * pane, some 150px, holds them and most often still shows its scale beside the stack's ends; where it wouldn't, the
+ * placing keeps two of its labels, dropping tags from the foot.)
  */
-const BURIED = 0.4, CROWDED = 19;
+const MOST = 6;
+/** A price line's tag against another's in the stack: it stays at its line, the others make room. */
+const PINNED = 1e6;
 /**
  * `fixed`: never moved; `dashed`: never stretched; `immovable`: nor panned; `over`: own layer, drawn whole each frame;
  * `scaled: false`: not on its side's scale; `viewed`: brought to the view before each draw; `crosshair`: never pictured.
@@ -165,8 +165,8 @@ export class Pane {
     this.tagAt = new Int32Array(8);
     this.tagIndex = new Int32Array(8);
     this.pageTags = [new Tags(), new Tags()];
-    /** @type {{ lines: Series[], at: Float64Array, step: number }[]} */
-    this.drawnTags = [{ lines: [], at: new Float64Array(8), step: 0 }, { lines: [], at: new Float64Array(8), step: 0 }];
+    /** @type {{ lines: Series[], at: Float64Array }[]} */
+    this.drawnTags = [{ lines: [], at: new Float64Array(8) }, { lines: [], at: new Float64Array(8) }];
     this.drawnLabels = [{ at: new Float64Array(16), count: 0 }, { at: new Float64Array(16), count: 0 }];
     this.axisNeed = [0, 0];
     this.axesEnd = NaN;
@@ -174,7 +174,10 @@ export class Pane {
     this.tagsOut = -1;
     this.tagY = new Float64Array(8);
     this.tagPlace = new Float64Array(8);
-    this.tagStep = 0;
+    /** The labels a side shows before its value tags, by their y. */
+    this.tagOpen = new Float64Array(8);
+    /** The stack's runs of touching tags: each one's summed place, weight and count. */
+    this.tagRuns = [new Float64Array(8), new Float64Array(8), new Int32Array(8)];
     /** The series pointed at (the legend's lit one), set by the chart each frame. @type {Series | null} */
     this.focus = null;
     this.drawnFocus = /** @type {Series | null} */ (null);
@@ -523,7 +526,7 @@ export class Pane {
   /** 0: the right; 1: the left. @param {number} side @param {number} y */
   lineAt(side, y) {
     const drawn = this.drawnTags[side];
-    for (let k = drawn.lines.length - 1; k >= 0; k--) if (Math.abs(drawn.at[k] - y) <= drawn.step / 2) return drawn.lines[k];
+    for (let k = drawn.lines.length - 1; k >= 0; k--) if (Math.abs(drawn.at[k] - y) <= TAG / 2) return drawn.lines[k];
     return null;
   }
 
@@ -797,14 +800,11 @@ export class Pane {
       for (let t = 0; t < n; t++) if (Math.abs(place[t] - y) < near) return true;
       return false;
     };
-    let tags = this.#placeTags(scale, time, side, false), fit = 0, buried = 0;
-    for (let k = 0; k < count; k++) {
-      const y = scale.own(this.axisTicks[k]);
-      if (fits(y, CROWDED)) fit++, tagged(y, tags, CROWDED) && buried++;
-    }
-    // (Too many to read beside their labels: the legend, name and value, holds the rest.)
-    this.yields[side] = tags > 2 && buried > BURIED * fit;
-    if (this.yields[side]) tags = this.#placeTags(scale, time, side, true);
+    // (The labels the page's own tags leave, read before the value tags: those may take all but two.)
+    if (this.tagOpen.length < count) this.tagOpen = new Float64Array(count * 2);
+    let opened = 0;
+    for (let k = 0; k < count; k++) ((y) => fits(y) && (this.tagOpen[opened++] = y))(scale.own(this.axisTicks[k]));
+    const tags = this.#placeTags(scale, time, side, opened, clear);
     const free = (/** @type {number} */ y) => fits(y) && !tagged(y, tags);
     // (Each label on its gridline, or none: never moved off the line it names.)
     if (labels.at.length < count) labels.at = new Float64Array(count * 2);
@@ -908,31 +908,38 @@ export class Pane {
   }
 
   /**
-     * Into tagLines, tagIndex, tagAt and tagPlace; returns their count. `yielded`: the price's and the focus' alone.
-     * @param {Scale} scale @param {import("./timeline.js").Timeline} time @param {number} side @param {boolean} yielded
+     * Into tagLines, tagIndex, tagAt and tagPlace; returns their count. More than MOST tagged lines on the side: its
+     * lead's and the focus' alone (`yields`), the legend holding the rest by name and value. Of those, only as many as
+     * leave two of the `opened` labels in tagOpen clear of them (`clear` apart), or all of them where there are fewer,
+     * a price line's kept whatever it covers.
+     * @param {Scale} scale @param {import("./timeline.js").Timeline} time @param {number} side @param {number} opened @param {number} clear
      */
-  #placeTags(scale, time, side, yielded) {
+  #placeTags(scale, time, side, opened, clear) {
     const log = scale.mode === "log", relative = scale.relative, from = this.#from(time), lines = this.tagLines, owners = this.tagSeries, end = time.lastVisible;
     lines.length = 0;
     owners.length = 0;
+    let tagged = 0, priced = false;
     for (let k = 0; k < this.series.length; k++) {
-      if (this.sides[k] !== side) continue;
-      const series = this.series[k], line = lineOf(series);
-      if (!line || !line.tag || series.hidden || series.faint || series.overlay || (yielded && !line.priceLine && series !== this.focus && line !== this.focus)) continue;
+      const series = this.series[k], line = this.sides[k] === side ? lineOf(series) : null;
+      if (line && line.tag && !series.hidden && !series.faint && !series.overlay) (lines[tagged] = line), (owners[tagged++] = series), (priced ||= line.priceLine);
+    }
+    const yielded = (this.yields[side] = tagged > MOST);
+    let n = 0;
+    for (let k = 0; k < tagged; k++) {
+      const series = owners[k], line = lines[k];
+      if (yielded && !(priced ? line.priceLine : k === tagged - 1) && series !== this.focus && line !== this.focus) continue;
       // (A price line's at its line, whatever the view's end: never the line without its tag.)
       const base = relative ? line.first(from) : 1, i = line.priceLine ? line.last(log) : line.lastBy(end, log);
       if (i >= 0 && i < from && i > this.tagsOut) this.tagsOut = i;
       if (i < from || !base || base !== base) continue;
       if (i < this.tagsFrom) this.tagsFrom = i;
       if (!painted(line.colorAt(i))) continue;
-      if (this.tagIndex.length <= lines.length) ((grown) => (grown.set(this.tagIndex), (this.tagIndex = grown)))(new Int32Array(lines.length * 2 + 8));
-      this.tagIndex[lines.length] = i;
-      lines.push(line);
-      owners.push(series);
+      if (this.tagIndex.length <= n) ((grown) => (grown.set(this.tagIndex), (this.tagIndex = grown)))(new Int32Array(n * 2 + 8));
+      (this.tagIndex[n] = i), (lines[n] = line), (owners[n++] = series);
     }
-    const n = lines.length;
+    lines.length = owners.length = n;
     if (!n) return 0;
-    if (this.tagY.length < n) (this.tagY = new Float64Array(n * 2)), (this.tagAt = new Int32Array(n * 2)), (this.tagPlace = new Float64Array(n * 2));
+    if (this.tagY.length < n) (this.tagY = new Float64Array(n * 2)), (this.tagAt = new Int32Array(n * 2)), (this.tagPlace = new Float64Array(n * 2)), (this.tagRuns = [new Float64Array(n * 2), new Float64Array(n * 2), new Int32Array(n * 2)]);
     const ys = this.tagY, order = this.tagAt, at = this.tagPlace, index = this.tagIndex;
     for (let k = 0; k < n; k++) {
       if (relative) scale.setBase(lines[k].first(from));
@@ -943,20 +950,52 @@ export class Pane {
         const swap = order[j];
         (order[j] = order[j - 1]), (order[j - 1] = swap);
       }
-    // (Each at its line or just under the one above; past the foot the lowest go; only equal readings share one.)
-    const top = TAG / 2, foot = this.height - TAG / 2;
-    this.tagStep = TAG;
-    if (foot < top) return 0;
+    // (Whole or not at all: where the pane can't hold them all, the lowest go; only equal readings share one.)
+    const top = TAG / 2, foot = this.height - TAG / 2, room = Math.floor((foot - top) / TAG) + 1;
     let m = 0, last = NaN;
-    for (let k = 0; k < n; k++) {
+    for (let k = 0; k < n && m < room; k++) {
       const y0 = ys[order[k]];
-      if (!(y0 > -0.5 && y0 < this.height + 0.5)) continue;
-      if (Math.abs(y0 - last) < 1e-6) continue;
-      const line = Math.min(Math.max(y0, top), foot), y = m ? Math.max(line, at[m - 1] + TAG) : line;
-      if (y > foot) break;
-      (order[m] = order[k]), (at[m++] = y), (last = y0);
+      if (!(y0 > -0.5 && y0 < this.height + 0.5) || Math.abs(y0 - last) < 1e-6) continue;
+      (order[m++] = order[k]), (last = y0);
+    }
+    // (And only while two of the scale's labels stay beside them, so a scale is never only tags: the lowest go first, the
+    // legend keeping the values of those that go. Never a price line's: its tag names the dotted line drawn across the
+    // plot, and a line pointing at nothing is a defect, so the rule goes by kind, not by count.)
+    const keep = Math.min(2, opened), open = this.tagOpen;
+    for (this.#stack(m, top, foot); m; this.#stack(m, top, foot)) {
+      let kept = 0;
+      for (let j = 0; j < opened && kept < keep; j++) {
+        let t = 0;
+        while (t < m && Math.abs(at[t] - open[j]) >= clear) t++;
+        if (t === m) kept++;
+      }
+      if (kept === keep) break;
+      let drop = m - 1;
+      while (drop >= 0 && lines[order[drop]].priceLine) drop--;
+      if (drop < 0) break;
+      order.copyWithin(drop, drop + 1, m--);
     }
     return m;
+  }
+
+  /**
+   * Tags order[0..m) each as near its line as they fit a tag apart inside the pane, into tagPlace: the placing that
+   * moves them least in all (squared), which is the pooled means of tag k's line less k tags, in order, held to the
+   * pane. (Pushed down from the top one instead, lines that end near the foot lost their tags past it.)
+   * @param {number} m @param {number} top @param {number} foot
+   */
+  #stack(m, top, foot) {
+    const ys = this.tagY, order = this.tagAt, at = this.tagPlace, lines = this.tagLines, [sum, weight, size] = this.tagRuns;
+    let runs = 0;
+    for (let k = 0; k < m; k++) {
+      const w = lines[order[k]].priceLine ? PINNED : 1;
+      (sum[runs] = w * (Math.min(Math.max(ys[order[k]], top), foot) - k * TAG)), (weight[runs] = w), (size[runs++] = 1);
+      for (; runs > 1 && sum[runs - 2] * weight[runs - 1] > sum[runs - 1] * weight[runs - 2]; runs--) (sum[runs - 2] += sum[runs - 1]), (weight[runs - 2] += weight[runs - 1]), (size[runs - 2] += size[runs - 1]);
+    }
+    for (let run = 0, k = 0; run < runs; run++) {
+      const first = Math.min(Math.max(sum[run] / weight[run], top), foot - (m - 1) * TAG);
+      for (const to = k + size[run]; k < to; k++) at[k] = first + k * TAG;
+    }
   }
 
   /**
@@ -964,13 +1003,12 @@ export class Pane {
    * @param {number} x @param {number} width @param {number} side @param {number} n
    */
   #tags(g, scale, time, theme, x, width, side, n) {
-    const relative = scale.relative, from = this.#from(time), lines = this.tagLines, order = this.tagAt, at = this.tagPlace, index = this.tagIndex, step = this.tagStep;
+    const relative = scale.relative, from = this.#from(time), lines = this.tagLines, order = this.tagAt, at = this.tagPlace, index = this.tagIndex;
     g.font = theme.font;
     g.textBaseline = "middle";
     const drawn = this.drawnTags[side];
     drawn.lines.length = 0;
     if (drawn.at.length < n) drawn.at = new Float64Array(n * 2);
-    drawn.step = step;
     for (let k = 0; k < n; k++) {
       const line = lines[order[k]], i = index[order[k]], y = at[k];
       (drawn.lines[k] = this.tagSeries[order[k]]), (drawn.at[k] = y);
@@ -980,7 +1018,7 @@ export class Pane {
       const v = relative ? line.values[i] * scale.m + scale.c : line.values[i], by = this.stepAt(v, scale);
       const words = relative ? this.axisLabel(v, scale, by) : (line.format ?? this.labels[side])(v, by);
       const look = tint(color);
-      this.axisNeed[side] = Math.max(this.axisNeed[side], pill(g, words, look.fill, look.ink, side ? x + width : x, y, side ? "right" : "left", Math.max(1, step)) + 4);
+      this.axisNeed[side] = Math.max(this.axisNeed[side], pill(g, words, look.fill, look.ink, side ? x + width : x, y, side ? "right" : "left") + 4);
     }
   }
 

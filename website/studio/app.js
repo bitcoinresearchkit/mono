@@ -1087,6 +1087,11 @@ const indexCatalog = (() => {
 })();
 /** @type {Chart} */
 let chart = chartById(library.active) ?? library.charts[0];
+// (Declared with the chart: Firefox can fire the window's focus as the chart's engine is made, while this module still
+// runs, and a listener asks what's shown.)
+/** @type {{ doc: Chart, look: string } | null} */
+let displayed = null;
+const chartShown = () => Boolean(chart && displayed && displayed.doc.id === chart.id);
 let selected = "";
 const layerPicks = new Set();
 let layerPickLast = "", pickHead = "";
@@ -1703,14 +1708,13 @@ function edgeOf(logical, times) {
 }
 const mostBars = () => (engine.time.width ? engine.time.width / engine.time.minSpacing : Infinity);
 /**
- * No wider than the chart shows: wider, it would fold the view to a sliver; a wider one keeps its middle, or the end
- * `keep` names.
- * @param {{ from: number, to: number }} range @param {"middle" | "from" | "to"} [keep]
+ * No wider than the chart shows: wider, it would fold the view to a sliver; a wider one keeps its middle, or its end.
+ * @param {{ from: number, to: number }} range @param {"middle" | "to"} [keep]
  */
 function within({ from, to }, keep = "middle", most = mostBars()) {
   const over = to - from - most;
   if (over <= 0) return { from, to };
-  return keep === "to" ? { from: from + over, to } : keep === "from" ? { from, to: to - over } : { from: from + over / 2, to: to - over / 2 };
+  return keep === "to" ? { from: from + over, to } : { from: from + over / 2, to: to - over / 2 };
 }
 /** @param {{ from: number, to: number }} range */
 function ontoData(range) {
@@ -2424,6 +2428,8 @@ resized.observe($("overview"));
 const engine = createChart($("chart").appendChild(Object.assign(document.createElement("div"), { style: `width: ${$("chart").clientWidth}px; height: ${$("chart").clientHeight}px` })));
 engine.theme = chartTheme();
 const RIGHT_AXIS = engine.axis;
+// (The panel's grip ends above the chart's time axis, as tall as the chart makes it.)
+$("panel-grip").style.setProperty("--time-axis", `${engine.timeHeight}px`);
 engine.time.minSpacing = MIN_BAR_SPACING;
 engine.crosshair.setFormat((time) => pointLabel(time));
 let chartSize = { width: $("chart").clientWidth, height: $("chart").clientHeight };
@@ -2592,9 +2598,6 @@ let resolved = null;
 let dataRevision = 0;
 let drawVersion = 0;
 let asking = { key: "", look: "", index: "" };
-/** @type {{ doc: Chart, look: string } | null} */
-let displayed = null;
-const chartShown = () => Boolean(chart && displayed && displayed.doc.id === chart.id);
 const pending = () => drawVersion > (resolved?.version ?? 0);
 let buildAsked = 0, buildRefit = false;
 
@@ -3588,7 +3591,6 @@ const navBar = new Navigator($("navigator"), engine, {
   overview: () => ((n) => (n < 2 ? null : overviewSpan(n)))(resolved?.times.length ?? 0),
   length: () => (resolved?.times.length ?? 0) - 1,
   data: () => resolved?.times,
-  within,
   glide: (range) => glide(range),
   window: $("brush"),
   least: BRUSH_MIN,
@@ -7417,7 +7419,7 @@ function presentLegends() {
   if (lit) (profileLit = null), paintProfileItems();
   const spot = spotlit;
   spotlight(null);
-  for (const [legend] of strips) Object.assign(legend.style, { display: hidden.has(legend.dataset.pane ?? "") ? "none" : "flex", flexWrap: "wrap", overflow: "visible", maskImage: "none", rowGap: "2px", height: "auto" });
+  for (const [legend] of strips) Object.assign(legend.style, { display: hidden.has(legend.dataset.pane ?? "") ? "none" : "flex", flexWrap: "wrap", overflow: "visible", maskImage: "none", rowGap: "2px", height: "auto", marginRight: "0" });
   for (const [key] of keys) Object.assign(key.style, { flexWrap: "wrap", flexShrink: "1", minWidth: "0" });
   for (const [button] of buttons) {
     // (Its rows wrapped, none scrolling: an item no wider than its line, its name cut short past that, never its value.)
