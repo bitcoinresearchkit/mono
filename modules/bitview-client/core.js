@@ -451,7 +451,10 @@ class BitviewClientBase {
    */
   _signal(signal) {
     const timeout = AbortSignal.timeout(this.timeout);
-    return signal ? AbortSignal.any([timeout, signal]) : timeout;
+    const joined = signal ? AbortSignal.any([timeout, signal]) : timeout;
+    // https://bugs.webkit.org/show_bug.cgi?id=329251: remove once Safari ships 325360@main.
+    joined.addEventListener('abort', () => {});
+    return joined;
   }
 
   /**
