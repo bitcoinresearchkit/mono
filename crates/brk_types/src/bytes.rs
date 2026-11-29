@@ -241,17 +241,10 @@ macro_rules! hex_bytes {
     ($($(#[$meta:meta])* $name:ident($len:literal),)+) => {
         $(
             $(#[$meta])*
-            #[derive(Debug, Clone, ::derive_more::Deref, PartialEq, Eq, PartialOrd, Ord, Hash)]
+            #[derive(Debug, Clone, ::derive_more::Deref, ::derive_more::From, PartialEq, Eq, PartialOrd, Ord, Hash)]
             #[cfg_attr(feature = "schemars", derive(::schemars::JsonSchema))]
             #[cfg_attr(feature = "storage", derive(::vecdb::Bytes))]
             pub struct $name(#[cfg_attr(feature = "schemars", schemars(with = "String"))] [u8; $len]);
-
-            impl From<[u8; $len]> for $name {
-                #[inline]
-                fn from(value: [u8; $len]) -> Self {
-                    Self(value)
-                }
-            }
 
             /// Panics unless `value` holds exactly the type's length.
             impl From<&[u8]> for $name {

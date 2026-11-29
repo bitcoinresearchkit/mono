@@ -1,10 +1,10 @@
 use std::fmt::{Display, Formatter, Result};
 
-use derive_more::Deref;
+use derive_more::{Deref, From};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Deref, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Deref, From, Serialize, Deserialize, JsonSchema)]
 #[serde(transparent)]
 #[schemars(
     with = "String",
@@ -14,13 +14,6 @@ use serde::{Deserialize, Serialize};
     example = &"realized_price"
 )]
 pub struct SeriesName(String);
-
-impl From<String> for SeriesName {
-    #[inline]
-    fn from(series: String) -> Self {
-        Self(series)
-    }
-}
 
 impl From<&str> for SeriesName {
     #[inline]

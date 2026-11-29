@@ -15,7 +15,7 @@ storage = ["dep:rayon", "dep:vecdb", "brk_types/storage"]
 bitcoin = { workspace = true }
 brk_error = { workspace = true, features = ["bitcoin", "jiff", "serde_json"] }
 brk_types = { workspace = true, features = ["schemars"] }
-derive_more = { workspace = true }
+derive_more = { workspace = true, features = ["from", "into"] }
 itoa = { workspace = true }
 jiff = { workspace = true }
 rapidhash = { workspace = true }

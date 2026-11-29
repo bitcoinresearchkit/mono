@@ -4,7 +4,6 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use super::{Bitcoin, Sats};
-use crate::CheckedSub;
 
 #[cfg(feature = "storage")]
 use vecdb::Pco;
@@ -36,11 +35,7 @@ use vecdb::Pco;
 #[cfg_attr(feature = "storage", derive(Pco))]
 pub struct SatsSigned(i64);
 
-impl CheckedSub for SatsSigned {
-    fn checked_sub(self, rhs: Self) -> Option<Self> {
-        self.0.checked_sub(rhs.0).map(Self)
-    }
-}
+crate::impl_checked_sub!(SatsSigned);
 
 impl From<usize> for SatsSigned {
     #[inline]

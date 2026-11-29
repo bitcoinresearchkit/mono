@@ -1,11 +1,14 @@
+use derive_more::{From, Into};
 #[cfg(feature = "schemars")]
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 /// Index of the output being spent in the previous transaction (coinbase inputs: 4294967295)
 #[derive(
-    Debug, Default, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, Hash,
+    Debug, Default, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, Hash, From, Into,
 )]
+#[from(u16, u32)]
+#[into(u32, u64)]
 #[cfg_attr(feature = "schemars", derive(JsonSchema))]
 #[cfg_attr(feature = "schemars", schemars(extend("examples" = [0, 1, 2, 5, 10])))]
 pub struct Vout(u32);
@@ -20,20 +23,6 @@ impl Vout {
     }
 }
 
-impl From<u16> for Vout {
-    #[inline]
-    fn from(value: u16) -> Self {
-        Self(u32::from(value))
-    }
-}
-
-impl From<u32> for Vout {
-    #[inline]
-    fn from(value: u32) -> Self {
-        Self(value)
-    }
-}
-
 impl From<usize> for Vout {
     #[inline]
     fn from(value: usize) -> Self {
@@ -42,20 +31,6 @@ impl From<usize> for Vout {
             "vout {value} does not fit a u32"
         );
         Self(value as u32)
-    }
-}
-
-impl From<Vout> for u32 {
-    #[inline]
-    fn from(value: Vout) -> Self {
-        value.0
-    }
-}
-
-impl From<Vout> for u64 {
-    #[inline]
-    fn from(value: Vout) -> Self {
-        u64::from(value.0)
     }
 }
 

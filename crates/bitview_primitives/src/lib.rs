@@ -43,8 +43,6 @@ mod txin_index;
 mod txout_index;
 mod type_index;
 mod units;
-#[cfg(feature = "storage")]
-mod vec_index;
 mod week1;
 mod year1;
 mod year10;

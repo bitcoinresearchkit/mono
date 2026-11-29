@@ -91,6 +91,8 @@ macro_rules! scalar {
             Ord,
             Hash,
             ::derive_more::Deref,
+            ::derive_more::From,
+            ::derive_more::Into,
             ::serde::Serialize,
             ::serde::Deserialize,
             ::schemars::JsonSchema,
@@ -105,20 +107,6 @@ macro_rules! scalar {
             #[inline]
             pub const fn new(value: $repr) -> Self {
                 Self(value)
-            }
-        }
-
-        impl From<$repr> for $name {
-            #[inline]
-            fn from(value: $repr) -> Self {
-                Self(value)
-            }
-        }
-
-        impl From<$name> for $repr {
-            #[inline]
-            fn from(value: $name) -> Self {
-                value.0
             }
         }
 
@@ -208,6 +196,8 @@ macro_rules! scalar {
             Clone,
             Copy,
             ::derive_more::Deref,
+            ::derive_more::From,
+            ::derive_more::Into,
             ::serde::Serialize,
             ::serde::Deserialize,
             ::schemars::JsonSchema,
@@ -227,20 +217,6 @@ macro_rules! scalar {
             #[inline]
             pub fn is_nan(self) -> bool {
                 self.0.is_nan()
-            }
-        }
-
-        impl From<$repr> for $name {
-            #[inline]
-            fn from(value: $repr) -> Self {
-                Self(value)
-            }
-        }
-
-        impl From<$name> for $repr {
-            #[inline]
-            fn from(value: $name) -> Self {
-                value.0
             }
         }
 

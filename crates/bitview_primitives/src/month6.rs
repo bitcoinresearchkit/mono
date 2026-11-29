@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use crate::{Date, Month1};
 
 #[cfg(feature = "storage")]
-use vecdb::{Pco, PrintableIndex};
+use vecdb::Pco;
 
 /// Index of a half-year (6 months).
 #[derive(
@@ -16,14 +16,11 @@ use vecdb::{Pco, PrintableIndex};
 pub struct Month6(u8);
 
 brk_types::impl_integer_index!(Month6, u8);
+brk_types::impl_index!(pub(crate) Month6, "month6");
 
 impl Month6 {
     pub fn to_timestamp(&self) -> Timestamp {
         Timestamp::from(Date::from(*self))
-    }
-
-    pub(crate) fn index_name() -> &'static str {
-        "month6"
     }
 }
 
@@ -43,12 +40,5 @@ impl From<Month1> for Month6 {
     #[inline]
     fn from(value: Month1) -> Self {
         Self((usize::from(value) / 6) as u8)
-    }
-}
-
-#[cfg(feature = "storage")]
-impl PrintableIndex for Month6 {
-    fn to_string() -> &'static str {
-        Self::index_name()
     }
 }

@@ -3,7 +3,7 @@ use derive_more::{Add, AddAssign, Deref, From, Into, Sub, SubAssign, Sum};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use crate::{CheckedSub, Weight, Weight32};
+use crate::{Weight, Weight32};
 
 #[cfg(feature = "storage")]
 use vecdb::Pco;
@@ -29,6 +29,7 @@ use vecdb::Pco;
     From,
     Into,
 )]
+#[from(u32, u64)]
 #[cfg_attr(feature = "schemars", derive(JsonSchema))]
 #[cfg_attr(feature = "storage", derive(Pco))]
 #[cfg_attr(feature = "schemars", schemars(
@@ -60,13 +61,6 @@ impl VSize {
     pub fn bounds_entry(self, weight: Weight) -> bool {
         (Weight::new(1)..=Weight::MAX_BLOCK).contains(&weight)
             && (Self::new(1)..=Self::MAX_BLOCK).contains(&self)
-    }
-}
-
-impl From<u32> for VSize {
-    #[inline]
-    fn from(value: u32) -> Self {
-        Self(u64::from(value))
     }
 }
 
@@ -107,11 +101,6 @@ impl From<VSize> for f64 {
     }
 }
 
-impl CheckedSub for VSize {
-    #[inline]
-    fn checked_sub(self, rhs: Self) -> Option<Self> {
-        self.0.checked_sub(rhs.0).map(Self)
-    }
-}
+crate::impl_checked_sub!(VSize);
 
 crate::impl_int_format!(VSize);

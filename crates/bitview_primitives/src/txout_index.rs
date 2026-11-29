@@ -6,7 +6,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 #[cfg(feature = "storage")]
-use vecdb::{Pco, PrintableIndex, VecIndex};
+use vecdb::Pco;
 
 /// Index of a transaction output.
 #[derive(
@@ -35,29 +35,14 @@ impl TxOutIndex {
     pub fn is_coinbase(self) -> bool {
         self == Self::COINBASE
     }
-
-    pub(crate) fn index_name() -> &'static str {
-        "txout_index"
-    }
 }
 
 brk_types::impl_integer_index!(TxOutIndex, u64);
+brk_types::impl_index!(pub(crate) TxOutIndex, "txout_index", capacity = 4_700_000_000);
 
 impl Add<Vout> for TxOutIndex {
     type Output = Self;
     fn add(self, rhs: Vout) -> Self::Output {
         Self(self.0 + u64::from(rhs))
     }
-}
-
-#[cfg(feature = "storage")]
-impl PrintableIndex for TxOutIndex {
-    fn to_string() -> &'static str {
-        Self::index_name()
-    }
-}
-
-#[cfg(feature = "storage")]
-impl VecIndex for TxOutIndex {
-    const INITIAL_CAPACITY: usize = 4_700_000_000;
 }

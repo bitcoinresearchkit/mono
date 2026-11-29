@@ -1,36 +1,28 @@
 use brk_error::{Error, Result};
 use brk_types::Timestamp;
+use derive_more::Into;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::{Date, Day1, Month1};
 
 #[cfg(feature = "storage")]
-use vecdb::{Pco, PrintableIndex};
+use vecdb::Pco;
 
 /// Index of a year.
 #[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Serialize, Deserialize, JsonSchema,
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Serialize, Deserialize, JsonSchema, Into,
 )]
+#[into(u64)]
 #[cfg_attr(feature = "storage", derive(Pco))]
 pub struct Year1(u8);
 
 brk_types::impl_integer_index!(Year1, u8);
+brk_types::impl_index!(pub(crate) Year1, "year1");
 
 impl Year1 {
     pub fn to_timestamp(&self) -> Timestamp {
         Timestamp::from(Date::from(*self))
-    }
-
-    pub(crate) fn index_name() -> &'static str {
-        "year1"
-    }
-}
-
-impl From<Year1> for u64 {
-    #[inline]
-    fn from(value: Year1) -> Self {
-        value.0 as u64
     }
 }
 
@@ -61,12 +53,5 @@ impl From<Month1> for Year1 {
     #[inline]
     fn from(value: Month1) -> Self {
         Self((usize::from(value) / 12) as u8)
-    }
-}
-
-#[cfg(feature = "storage")]
-impl PrintableIndex for Year1 {
-    fn to_string() -> &'static str {
-        Self::index_name()
     }
 }

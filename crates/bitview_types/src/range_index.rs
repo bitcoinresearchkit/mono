@@ -2,16 +2,18 @@ use std::{borrow::Cow, fmt};
 
 use bitview_primitives::Date;
 use brk_types::Timestamp;
+use derive_more::From;
 use jiff::Timestamp as JiffTimestamp;
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::{Deserialize, Deserializer, de::Error};
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, From)]
 pub enum RangeIndex {
     Int(i64),
     Date(Date),
     /// An instant, to the nanosecond (see [`Self::Timestamp`]'s uses: a calendar bucket floors it,
     /// a block search rounds it up, as blocks are stamped in whole seconds).
+    #[from(skip)]
     Timestamp(JiffTimestamp),
 }
 
@@ -43,18 +45,6 @@ impl JsonSchema for RangeIndex {
                 }
             ]
         })
-    }
-}
-
-impl From<i64> for RangeIndex {
-    fn from(i: i64) -> Self {
-        Self::Int(i)
-    }
-}
-
-impl From<Date> for RangeIndex {
-    fn from(d: Date) -> Self {
-        Self::Date(d)
     }
 }
 
