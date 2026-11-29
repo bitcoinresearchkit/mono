@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use bitcoin::Weight as BitcoinWeight;
 
-use crate::{CheckedSub, VSize, Weight32};
+use crate::{VSize, Weight32};
 
 #[cfg(feature = "storage")]
 use vecdb::Pco;
@@ -140,11 +140,6 @@ impl From<Weight> for f64 {
     }
 }
 
-impl CheckedSub for Weight {
-    #[inline]
-    fn checked_sub(self, rhs: Self) -> Option<Self> {
-        self.0.checked_sub(rhs.0).map(Self)
-    }
-}
+crate::impl_checked_sub!(Weight);
 
 crate::impl_int_format!(Weight);

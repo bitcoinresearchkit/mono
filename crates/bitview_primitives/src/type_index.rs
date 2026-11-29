@@ -3,13 +3,12 @@ use std::{
     ops::Add,
 };
 
-use brk_types::CheckedSub;
-use derive_more::{Deref, DerefMut};
+use derive_more::{Deref, DerefMut, From, Into};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 #[cfg(feature = "storage")]
-use vecdb::{Formattable, Pco, PrintableIndex, VecIndex};
+use vecdb::{Formattable, Pco};
 
 /// An index within its type (0 for the first P2WPKH address).
 #[derive(
@@ -25,7 +24,10 @@ use vecdb::{Formattable, Pco, PrintableIndex, VecIndex};
     Deserialize,
     JsonSchema,
     Hash,
+    From,
+    Into,
 )]
+#[into(u32, u64)]
 #[cfg_attr(feature = "storage", derive(Pco))]
 pub struct TypeIndex(u32);
 
@@ -47,29 +49,10 @@ impl TypeIndex {
     }
 }
 
-impl From<u32> for TypeIndex {
-    #[inline]
-    fn from(value: u32) -> Self {
-        Self(value)
-    }
-}
-impl From<TypeIndex> for u32 {
-    #[inline]
-    fn from(value: TypeIndex) -> Self {
-        value.0
-    }
-}
-
 impl From<u64> for TypeIndex {
     #[inline]
     fn from(value: u64) -> Self {
         Self(value as u32)
-    }
-}
-impl From<TypeIndex> for u64 {
-    #[inline]
-    fn from(value: TypeIndex) -> Self {
-        value.0 as u64
     }
 }
 
@@ -108,11 +91,7 @@ impl Add<TypeIndex> for TypeIndex {
 
 brk_types::impl_store_value!(TypeIndex, u32);
 
-impl CheckedSub<TypeIndex> for TypeIndex {
-    fn checked_sub(self, rhs: Self) -> Option<Self> {
-        self.0.checked_sub(rhs.0).map(Self)
-    }
-}
+brk_types::impl_checked_sub!(TypeIndex);
 
 brk_types::impl_int_format!(TypeIndex);
 
@@ -135,37 +114,13 @@ macro_rules! typed_index {
             Serialize,
             Deserialize,
             JsonSchema,
+            From,
+            Into,
         )]
+        #[from(TypeIndex, u32)]
+        #[into(TypeIndex, u32, u64)]
         #[cfg_attr(feature = "storage", derive(Pco))]
         pub struct $name(TypeIndex);
-
-        impl From<TypeIndex> for $name {
-            #[inline]
-            fn from(value: TypeIndex) -> Self {
-                Self(value)
-            }
-        }
-
-        impl From<$name> for TypeIndex {
-            #[inline]
-            fn from(value: $name) -> Self {
-                value.0
-            }
-        }
-
-        impl From<u32> for $name {
-            #[inline]
-            fn from(value: u32) -> Self {
-                Self(TypeIndex::from(value))
-            }
-        }
-
-        impl From<$name> for u32 {
-            #[inline]
-            fn from(value: $name) -> Self {
-                Self::from(value.0)
-            }
-        }
 
         impl From<usize> for $name {
             #[inline]
@@ -181,13 +136,6 @@ macro_rules! typed_index {
             }
         }
 
-        impl From<$name> for u64 {
-            #[inline]
-            fn from(value: $name) -> Self {
-                Self::from(value.0)
-            }
-        }
-
         impl Add<usize> for $name {
             type Output = Self;
             #[inline]
@@ -196,30 +144,8 @@ macro_rules! typed_index {
             }
         }
 
-        impl CheckedSub for $name {
-            #[inline]
-            fn checked_sub(self, rhs: Self) -> Option<Self> {
-                CheckedSub::checked_sub(self.0, rhs.0).map(Self)
-            }
-        }
-
-        impl $name {
-            pub(crate) fn index_name() -> &'static str {
-                $index_name
-            }
-        }
-
-        #[cfg(feature = "storage")]
-        impl PrintableIndex for $name {
-            fn to_string() -> &'static str {
-                Self::index_name()
-            }
-        }
-
-        #[cfg(feature = "storage")]
-        impl VecIndex for $name {
-            const INITIAL_CAPACITY: usize = $capacity;
-        }
+        brk_types::impl_checked_sub!($name);
+        brk_types::impl_index!(pub(crate) $name, $index_name, capacity = $capacity);
 
         impl Display for $name {
             fn fmt(&self, f: &mut Formatter<'_>) -> Result {

@@ -2,6 +2,7 @@ use std::{borrow::Cow, fmt, str::FromStr};
 
 use bitview_primitives::Date;
 use brk_types::Height;
+use derive_more::From;
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::{
     Deserialize, Deserializer, Serialize, Serializer,
@@ -11,22 +12,10 @@ use serde::{
 use crate::deser::plain_number;
 
 /// A confirmed point of the chain: a block height (`840000`) or a UTC calendar day (`YYYY-MM-DD`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, From)]
 pub enum HeightOrDate {
     Height(Height),
     Date(Date),
-}
-
-impl From<Height> for HeightOrDate {
-    fn from(height: Height) -> Self {
-        Self::Height(height)
-    }
-}
-
-impl From<Date> for HeightOrDate {
-    fn from(date: Date) -> Self {
-        Self::Date(date)
-    }
 }
 
 impl fmt::Display for HeightOrDate {

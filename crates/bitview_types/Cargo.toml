@@ -13,7 +13,7 @@ bitview_cohort = { workspace = true }
 bitview_primitives = { workspace = true }
 brk_oracle = { workspace = true, features = ["schemars"] }
 brk_types = { workspace = true }
-derive_more = { workspace = true }
+derive_more = { workspace = true, features = ["from", "into"] }
 itoa = { workspace = true }
 jiff = { workspace = true }
 schemars = { workspace = true }

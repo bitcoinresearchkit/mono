@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use crate::{Date, Day1, Year1};
 
 #[cfg(feature = "storage")]
-use vecdb::{Pco, PrintableIndex};
+use vecdb::Pco;
 
 /// Index of a decade.
 #[derive(
@@ -16,14 +16,11 @@ use vecdb::{Pco, PrintableIndex};
 pub struct Year10(u8);
 
 brk_types::impl_integer_index!(Year10, u8);
+brk_types::impl_index!(pub(crate) Year10, "year10");
 
 impl Year10 {
     pub fn to_timestamp(&self) -> Timestamp {
         Timestamp::from(Date::from(*self))
-    }
-
-    pub(crate) fn index_name() -> &'static str {
-        "year10"
     }
 }
 
@@ -59,12 +56,5 @@ impl From<Year1> for Year10 {
         } else {
             Self((((v - 1) / 10) + 1) as u8)
         }
-    }
-}
-
-#[cfg(feature = "storage")]
-impl PrintableIndex for Year10 {
-    fn to_string() -> &'static str {
-        Self::index_name()
     }
 }

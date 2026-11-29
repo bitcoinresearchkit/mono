@@ -29,6 +29,7 @@ use vecdb::Pco;
     From,
     Into,
 )]
+#[from(f32, f64)]
 #[cfg_attr(feature = "schemars", derive(JsonSchema))]
 #[cfg_attr(feature = "storage", derive(Pco))]
 #[cfg_attr(feature = "schemars", schemars(
@@ -60,13 +61,6 @@ impl Dollars {
 
     pub fn to_cents(self) -> Cents {
         Cents::from(self)
-    }
-}
-
-impl From<f32> for Dollars {
-    #[inline]
-    fn from(value: f32) -> Self {
-        Self(value as f64)
     }
 }
 

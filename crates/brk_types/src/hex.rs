@@ -1,27 +1,16 @@
 use std::{fmt, ops::Deref};
 
+use derive_more::{From, Into};
 #[cfg(feature = "schemars")]
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 /// Hex-encoded data as a JSON string.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, From, Into)]
 #[cfg_attr(feature = "schemars", derive(JsonSchema))]
 #[serde(transparent)]
 #[cfg_attr(feature = "schemars", schemars(extend("pattern" = "^([0-9a-f]{2})*$")))]
 pub struct Hex(String);
-
-impl From<String> for Hex {
-    fn from(s: String) -> Self {
-        Self(s)
-    }
-}
-
-impl From<Hex> for String {
-    fn from(h: Hex) -> Self {
-        h.0
-    }
-}
 
 impl Deref for Hex {
     type Target = str;

@@ -1,10 +1,10 @@
-use derive_more::{Deref, DerefMut};
+use derive_more::{Deref, DerefMut, Into};
 #[cfg(feature = "schemars")]
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 #[cfg(feature = "storage")]
-use vecdb::{Pco, PrintableIndex, VecIndex};
+use vecdb::Pco;
 
 /// Chain-wide transaction index (0 = the genesis coinbase). For an
 /// in-block position, use `BlockTxIndex` instead.
@@ -22,7 +22,9 @@ use vecdb::{Pco, PrintableIndex, VecIndex};
     Serialize,
     Deserialize,
     Hash,
+    Into,
 )]
+#[into(u64)]
 #[cfg_attr(feature = "schemars", derive(JsonSchema))]
 #[cfg_attr(feature = "storage", derive(Pco))]
 #[cfg_attr(feature = "schemars", schemars(example = 0))]
@@ -37,11 +39,9 @@ impl TxIndex {
     pub fn incremented(self) -> Self {
         Self(*self + 1)
     }
-
-    pub fn index_name() -> &'static str {
-        "tx_index"
-    }
 }
+
+crate::impl_index!(pub TxIndex, "tx_index", capacity = 1_700_000_000);
 
 crate::impl_integer_index!(TxIndex, u32);
 
@@ -51,23 +51,5 @@ impl From<u64> for TxIndex {
         Self(value as u32)
     }
 }
-impl From<TxIndex> for u64 {
-    #[inline]
-    fn from(value: TxIndex) -> Self {
-        value.0 as u64
-    }
-}
 
 crate::impl_store_value!(TxIndex, u32);
-
-#[cfg(feature = "storage")]
-impl PrintableIndex for TxIndex {
-    fn to_string() -> &'static str {
-        Self::index_name()
-    }
-}
-
-#[cfg(feature = "storage")]
-impl VecIndex for TxIndex {
-    const INITIAL_CAPACITY: usize = 1_700_000_000;
-}

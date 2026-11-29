@@ -1,12 +1,12 @@
 use std::borrow::Cow;
 
-use derive_more::Deref;
+use derive_more::{Deref, Into};
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::{Deserialize, Serialize};
 
 /// How many results one response holds: 1 to 1,000. Parsing anything else fails, naming the
 /// range.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deref, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deref, Into, Serialize, Deserialize)]
 #[serde(try_from = "usize", into = "usize")]
 pub struct PageSize(usize);
 
@@ -34,12 +34,6 @@ impl TryFrom<usize> for PageSize {
                 Self::MAX
             ))
         }
-    }
-}
-
-impl From<PageSize> for usize {
-    fn from(size: PageSize) -> Self {
-        size.0
     }
 }
 

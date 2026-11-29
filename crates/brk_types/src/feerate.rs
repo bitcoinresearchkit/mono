@@ -2,7 +2,7 @@ use std::{
     cmp::Ordering,
     fmt::{Display, Formatter, Result as FmtResult},
     iter::Sum,
-    ops::{Add, AddAssign, Div, Mul},
+    ops::{Add, Div, Mul},
 };
 
 use ryu::Buffer;
@@ -219,11 +219,7 @@ impl Add for FeeRate {
     }
 }
 
-impl AddAssign for FeeRate {
-    fn add_assign(&mut self, rhs: Self) {
-        *self = *self + rhs;
-    }
-}
+crate::impl_op_assign!(FeeRate: AddAssign);
 
 impl Sum for FeeRate {
     fn sum<I: Iterator<Item = Self>>(iter: I) -> Self {

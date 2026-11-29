@@ -1,20 +1,23 @@
 use brk_types::Height;
+use derive_more::Into;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::FromCoarserIndex;
 
 #[cfg(feature = "storage")]
-use vecdb::{Pco, PrintableIndex};
+use vecdb::Pco;
 
 /// Index of a subsidy halving epoch on the active chain.
 #[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Serialize, Deserialize, JsonSchema,
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Serialize, Deserialize, JsonSchema, Into,
 )]
+#[into(f64)]
 #[cfg_attr(feature = "storage", derive(Pco))]
 pub struct HalvingEpoch(u8);
 
 brk_types::impl_integer_index!(HalvingEpoch, u8);
+brk_types::impl_index!(pub(crate) HalvingEpoch, "halving_epoch");
 
 impl From<Height> for HalvingEpoch {
     #[inline]
@@ -30,29 +33,12 @@ impl HalvingEpoch {
     pub fn last_height() -> Height {
         Height::new((u32::from(u8::MAX) + 1) * brk_types::chain().halving_interval - 1)
     }
-
-    pub(crate) fn index_name() -> &'static str {
-        "halving_epoch"
-    }
-}
-#[cfg(feature = "storage")]
-impl PrintableIndex for HalvingEpoch {
-    fn to_string() -> &'static str {
-        Self::index_name()
-    }
 }
 
 impl From<f64> for HalvingEpoch {
     #[inline]
     fn from(value: f64) -> Self {
         Self(value.round() as u8)
-    }
-}
-
-impl From<HalvingEpoch> for f64 {
-    #[inline]
-    fn from(value: HalvingEpoch) -> Self {
-        value.0 as f64
     }
 }
 

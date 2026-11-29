@@ -1,4 +1,4 @@
-use std::ops::{Add, AddAssign, Sub, SubAssign};
+use std::ops::{Add, Sub};
 
 #[cfg(feature = "schemars")]
 use schemars::JsonSchema;
@@ -71,13 +71,6 @@ impl Add for CentsSigned {
     }
 }
 
-impl AddAssign for CentsSigned {
-    #[inline]
-    fn add_assign(&mut self, rhs: Self) {
-        *self = *self + rhs;
-    }
-}
-
 /// NaN when either is (an overflow panics, as `i64`'s).
 impl Sub for CentsSigned {
     type Output = Self;
@@ -91,12 +84,7 @@ impl Sub for CentsSigned {
     }
 }
 
-impl SubAssign for CentsSigned {
-    #[inline]
-    fn sub_assign(&mut self, rhs: Self) {
-        *self = *self - rhs;
-    }
-}
+crate::impl_op_assign!(CentsSigned: AddAssign, SubAssign);
 
 impl From<i64> for CentsSigned {
     #[inline]

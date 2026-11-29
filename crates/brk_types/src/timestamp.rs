@@ -1,11 +1,9 @@
 use bitcoin::locktime::absolute::Time;
-use derive_more::{Add, AddAssign, Deref, From};
+use derive_more::{Add, AddAssign, Deref, From, Into};
 use jiff::Timestamp as JiffTimestamp;
 #[cfg(feature = "schemars")]
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-
-use crate::CheckedSub;
 
 #[cfg(feature = "storage")]
 use vecdb::Pco;
@@ -26,7 +24,9 @@ use vecdb::Pco;
     Add,
     AddAssign,
     From,
+    Into,
 )]
+#[into(u64, f64)]
 #[cfg_attr(feature = "schemars", derive(JsonSchema))]
 #[cfg_attr(feature = "storage", derive(Pco))]
 #[cfg_attr(feature = "schemars", schemars(
@@ -112,18 +112,7 @@ impl From<Timestamp> for usize {
     }
 }
 
-impl From<Timestamp> for u64 {
-    #[inline]
-    fn from(value: Timestamp) -> Self {
-        u64::from(value.0)
-    }
-}
-
-impl CheckedSub<Timestamp> for Timestamp {
-    fn checked_sub(self, rhs: Self) -> Option<Self> {
-        self.0.checked_sub(rhs.0).map(Self)
-    }
-}
+crate::impl_checked_sub!(Timestamp);
 
 impl From<f64> for Timestamp {
     #[inline]
@@ -131,13 +120,6 @@ impl From<f64> for Timestamp {
         let value = value.max(0.0);
         debug_assert!(value <= u32::MAX as f64);
         Self(value as u32)
-    }
-}
-
-impl From<Timestamp> for f64 {
-    #[inline]
-    fn from(value: Timestamp) -> Self {
-        value.0 as f64
     }
 }
 
