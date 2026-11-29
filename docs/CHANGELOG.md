@@ -8,6 +8,12 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 
 ## Unreleased
 
+- `fake_scripthash` (data written as fake P2WSH hashes, as Bitcoin Stamps' OLGA does) no longer counts hundreds of
+  ordinary payments. A payload filling its outputs exactly leaves no zero padding to check, so any P2WSH output whose
+  hash happened to open with `0x001e` counted. Such a payload now counts only over two outputs or more, the last
+  holding at most 10,000 sats: through block 978,022, 853 transactions drop out (837 have since spent one of those
+  outputs, which no fake hash can), 424 of them before block 833,000, where OLGA Stamps begin. The indexer stores the
+  flag, so it changes with the re-index.
 - AVIV and `true_market_mean_ratio` are computed from the capitalizations (active over investor), not from True Market
   Mean in whole cents, which put AVIV at 7.0 for 4.77 on 2010-08-18 and more than 1% off on 126 days of 2010 and 2011.
   Both are now defined wherever investor capitalization is positive (from block 74,641, as AVIV NUPL, near 3,300 there

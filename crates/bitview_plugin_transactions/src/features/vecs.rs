@@ -109,7 +109,8 @@ pub struct Scripts<M: StorageMode = Rw> {
     )]
     pub fake_pubkey: Flagged<FlagView, Windowed<M>>,
     /// Transactions containing a consecutive run of P2WSH outputs whose 32-byte programs encode a big-endian two-byte
-    /// payload length and the required zero padding in the final program.
+    /// payload length and the required zero padding in the final program. A payload that fills its programs exactly,
+    /// with no padding, counts only if it takes two outputs or more, the last holding at most 10,000 sats.
     #[traversable(lead = "Transactions with fake script hashes, encoding data.")]
     pub fake_scripthash: Flagged<FlagView, Windowed<M>>,
 }
