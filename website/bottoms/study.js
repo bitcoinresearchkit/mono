@@ -100,6 +100,11 @@ export function lowsOf(/** @type {Float64Array} */ close, /** @type {Float64Arra
   const { lows, waiting } = bottoms(close, epoch, gate);
   return { lows: lows.filter((l) => l.low >= FROM), waiting };
 }
+/** Every fall a ranking may be held to, whatever the gate says: the gate only decides whether the running cycle's counts, so with none of it that one is the one `waiting`. @returns {Bottom[]} */
+export function mayCount(/** @type {Float64Array} */ close, /** @type {Float64Array} */ epoch) {
+  const { lows, waiting } = lowsOf(close, epoch, new Float64Array(0));
+  return waiting ? [...lows, waiting] : lows;
+}
 /** @typedef {{ day: number, lows: Bottom[], ranked: Ranked[], ceilings: Made[] }} Board a ranking as the page shows it: the last day it was made from, its bottoms, its lines in order, and the lines left out as ceilings */
 /**
  * The days each line is read on for the ranking, a span per bottom: its fall from its high through the evening before
@@ -116,12 +121,12 @@ export function spans(/** @type {Bottom[]} */ lows, /** @type {string[]} */ ids,
     return ids.map((id) => { const met = k >= 0 ? at.get(id)?.[k]?.met ?? -1 : -1; return { id, from: peak, to: (met > peak && met <= low ? met : low) - 1 }; });
   });
 }
-/** The spans read short of their bottom's eve (`spans`) whose line `ranked` left unscored there: the rest of the fall, to read. */
+/** The spans read short of their bottom's eve (`spans`) whose line `ranked` left unscored there: the rest of the fall, to read. (A span of a fall that isn't among `lows` asks nothing more.) */
 export function stale(/** @type {Bottom[]} */ lows, /** @type {ReturnType<typeof spans>} */ read, /** @type {Ranked[]} */ ranked) {
   const rows = new Map(ranked.map((r) => [r.row.id, r.row]));
   return read.flatMap(({ id, from, to }) => {
     const k = lows.findIndex((l) => l.peak === from), row = rows.get(id);
-    return row && to < lows[k].low - 1 && !row.at[k] ? [{ id, from: to + 1, to: lows[k].low - 1 }] : [];
+    return row && k >= 0 && to < lows[k].low - 1 && !row.at[k] ? [{ id, from: to + 1, to: lows[k].low - 1 }] : [];
   });
 }
 

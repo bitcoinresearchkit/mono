@@ -1,14 +1,14 @@
 // @ts-check
 // The page's reading and measuring, off the main thread, in the order the eye waits on: the ranking stored with the
-// page (shown at once), the price (the chart starts on it; with it the cycles and the line that gates the running
-// cycle's bottom; beside them the server's catalog, which says what the lines are), the first three lines whole and
-// any the page asks for (the chart draws them), every line by week (the chart's crowd, drawn as it lands),
-// every line on the days it's held to (today's ranking, which only confirms or replaces the stored one; with the
-// crowd's weeks it says which lines are ceilings), and last the price's candles. Every ask is tried twice. The page
-// fails only without the price or today's ranking: what fails past that is a layer, left out and said, and read
-// again when the page asks.
+// page (shown at once, its bottoms with it), the price (the chart starts on it; beside it the server's catalog, which
+// says what the lines are), the line that gates the running cycle's bottom over that fall (today's bottoms), the first
+// three lines whole and any the page asks for (the chart draws them), every line by week (the chart's crowd, drawn as
+// it lands), every line on the days it may be held to (today's ranking, which only confirms or replaces the stored one;
+// with the crowd's weeks it says which lines are ceilings), and last the price's candles. Every ask is tried twice.
+// The page fails only without the price, today's bottoms or today's ranking: what fails past that is a layer, left out
+// and said, and read again when the page asks.
 
-import { PRICE, EPOCH, GATE, SHOWN, NAMED, weekOf, lowsOf, linesOf, spans, stale, ranking, ceiling } from "./study.js";
+import { PRICE, EPOCH, GATE, SHOWN, NAMED, weekOf, lowsOf, mayCount, linesOf, spans, stale, ranking, ceiling } from "./study.js";
 
 const WAIT = 30000;
 /** What the server's bulk route takes in one ask: this many series, and this many of their values in all (it weighs a line's value at 16, and takes 320,000). */
@@ -81,18 +81,14 @@ async function main() {
   named.catch(() => {});
   // (Without the stored ranking nothing is known ahead: that is said, and today's is read in full.)
   const known = stored().then((board) => (post({ type: "ranked", live: false, ...board }), board), (error) => (post({ type: "unstored", why: why(error) }), null));
-  const [price, epochs, gate] = await read([PRICE, EPOCH, GATE], 0), n = price.start + price.data.length, last = n - 1;
+  const [price, epochs] = await read([PRICE, EPOCH], 0), n = price.start + price.data.length, last = n - 1;
   /** What was read of each series, on the price's days: NaN where nothing was. @type {Map<string, Float64Array>} */ const got = new Map();
   const put = (/** @type {string} */ id, /** @type {{ start: number, data: (number | null)[] }} */ body) => {
     const out = got.get(id) ?? new Float64Array(n).fill(NaN);
     for (let i = 0, end = Math.min(body.data.length, n - body.start); i < end; i++) out[body.start + i] = body.data[i] ?? NaN;
     return got.set(id, out), out;
   };
-  /** Reads lines' days from `a` up to `b`; the gate, a line too, is already read whole. */
-  const fill = async (/** @type {string[]} */ ids, /** @type {number} */ a, /** @type {number} */ b) => {
-    const more = ids.filter((id) => id !== GATE);
-    (await read(more, a, b)).forEach((body, i) => put(more[i], body));
-  };
+  const fill = async (/** @type {string[]} */ ids, /** @type {number} */ a, /** @type {number} */ b) => (await read(ids, a, b)).forEach((body, i) => put(ids[i], body));
   /** Spans of many lines in a few asks: those of one fall together, by their last day, each ask as many as the server takes. */
   const spanned = async (/** @type {ReturnType<typeof spans>} */ plan) => {
     /** @type {ReturnType<typeof spans>[]} */ const asks = [];
@@ -103,8 +99,19 @@ async function main() {
     }
     await Promise.all(asks.map((ask) => fill(ask.map((s) => s.id), ask[0].from, /** @type {{ to: number }} */ (ask.at(-1)).to + 1)));
   };
-  const close = put(PRICE, price), { lows, waiting } = lowsOf(close, put(EPOCH, epochs), put(GATE, gate));
-  post({ type: "price", close: close.slice(), lows, waiting });
+  const close = put(PRICE, price), epoch = put(EPOCH, epochs);
+  post({ type: "price", close: close.slice() });
+  // (Every fall that may count is known before the gate is, so no span waits on it. Of the gate, `bottoms` asks only
+  // the running fall, from its high to today: read ahead on its own, and left out of the ranking's spans.)
+  const may = mayCount(close, epoch), running = may.find((l) => l.open);
+  const gated = fill([GATE], running?.peak ?? last, n);
+  /** Today's bottoms, worked out and posted as the gate lands (after the stored ranking, whose bottoms the page shows till then). */
+  const bottomed = Promise.all([gated, known]).then(() => {
+    const found = lowsOf(close, epoch, /** @type {Float64Array} */ (got.get(GATE)));
+    post({ type: "lows", ...found });
+    return found.lows;
+  });
+  bottomed.catch(() => {});
   // (The chart draws the first three over every day it shows, and a line the page asks for: each read whole once, the
   // stored ranking's first three not waiting for the catalog, as the stored ranking is of the same release as the server
   // it's served with; ahead of the ranking's reads. One that fails can be asked again.)
@@ -145,9 +152,9 @@ async function main() {
   const first = drawn.then(crowd);
   // (Awaited where it's needed: a failure is said there, once.)
   first.catch(() => {});
-  const plan = spans(lows, ids, board);
+  const plan = spans(may, ids, board);
   // (Beside the first three, not after them: held back, the ranking would wait on their bytes on a slow link.)
-  await spanned(plan);
+  const [lows] = await Promise.all([bottomed, spanned(plan.filter((s) => s.id !== GATE || s.from !== running?.peak))]);
   const all = made.map((m) => ({ ...m, line: /** @type {Float64Array} */ (got.get(m.id)) }));
   /** Today's ranking without the lines taken as ceilings, its stale spans read through first. */
   const rank = async (/** @type {Set<string>} */ ceilings) => {
