@@ -1526,19 +1526,23 @@
         return memo.get(key);
       };
       const priceAt = (h) => once(`price ${h}`, async () => (await series("price", "height", h, h + 1))[0]);
-      // The values of the series `ids` at each of `heights`: one read each of the heights they span, or past a read's
-      // cap, one per run of them that fits one.
+      // The values of the series `ids` at each of `heights`, one bulk read per run of them: a height joins the run before
+      // it within GAP blocks, while the run fits one read.
       const atHeights = async (ids, heights) => {
         const sorted = [...new Set(heights)].sort((a, b) => a - b), runs = [];
-        for (const h of sorted) if (!runs.length || h - runs.at(-1)[0] >= SPAN) runs.push([h, h]); else runs.at(-1)[1] = h;
-        const read = await Promise.all(runs.map(([from, to]) => Promise.all(ids.map((id) => series(id, "height", from, to + 1)))));
+        for (const h of sorted) if (runs.length && h - runs.at(-1)[1] <= GAP && h - runs.at(-1)[0] < SPAN / ids.length) runs.at(-1)[1] = h; else runs.push([h, h]);
+        const read = await Promise.all(runs.map(([from, to]) => get(`/series/bulk?series=${ids.join(",")}&index=height&start=${from}&end=${to + 1}`)));
         return (h) => {
           const k = runs.findLastIndex(([from]) => from <= h);
-          return read[k].map((values) => values[h - runs[k][0]]);
+          return read[k].map(({ data }) => data[h - runs[k][0]]);
         };
       };
-      // A mined block's never change (a reorg's replacement has another hash).
       const SPAN = 40000; // the server caps a read at 320,000 bytes, 8 a number
+      // A block read between two heights costs ~21 bytes of price and time (~7 compressed), an ask ~750 of headers and
+      // envelope (~300 on a warm connection): they break even ~40 blocks apart, rounded up as cold asks cost more. (No
+      // cap on asks: a 1,199-input consolidation's coins cluster into 58, 24 KB; one held to 256 asks read 126 KB.)
+      const GAP = 64;
+      // A mined block's never change (a reorg's replacement has another hash).
       const blockTxs = new Map();
       let asked = null;
       const txsOf = (b) => {
@@ -2467,7 +2471,7 @@
           return b.confirmed ? { height: b.block_height, time: b.block_time, price: await priceAt(b.block_height) } : null;
         };
         // A mined transaction's coins: the blocks they were born in, read over its inputs' indexes, then those blocks'
-        // prices and times in one read of the heights they span.
+        // prices and times (atHeights).
         const minedBirths = async () => {
           const [first] = await series("first_txin_index", "tx_index", tx.index, tx.index + 1);
           const reads = [];
