@@ -1,5 +1,5 @@
-//! Day-level series: one row a day, read at the day's close (its last block, UTC), the current day
-//! rewritten as its blocks arrive.
+//! Day-level series: one row a day, read at the day's close (its last block, UTC). The rows
+//! written are the closed days; the open day, the tip's, is published apart (`DayVec`).
 
 use std::ops::Range;
 
@@ -13,23 +13,22 @@ use crate::prepare_computed;
 
 /// [`prepare_computed`] for day-level outputs, once the blocks from `from` on may have changed,
 /// returning the first day to write. That is the day of the block before `from` (the first block a
-/// rewrite replaces can fall on a later day than the one it removed), at the latest the last day
-/// written among the `days` the inputs cover: it was written open, and a stop between the inputs
-/// crossing its midnight and this update would otherwise leave it at an older tip.
+/// rewrite replaces can fall on a later day than the one it removed), at the latest the last of
+/// the `days` the inputs cover: the open day, never stored. A normal update of the tip's day
+/// writes nothing before it, so nothing a reader holds is truncated.
 pub fn prepare_days<'a, V: AnyStoredVec + ?Sized + 'a>(
-    mut outputs: impl AsMut<[&'a mut V]>,
+    outputs: impl AsMut<[&'a mut V]>,
     version: Version,
     day_of_height: &impl ReadableVec<Height, Day1>,
     from: Height,
     days: usize,
     exit: &Exit,
 ) -> Result<usize> {
-    let written = outputs.as_mut().iter().map(|vec| vec.len()).min().unwrap_or(0);
     let before = from.to_usize().saturating_sub(1);
     let from_day = day_of_height
         .collect_one_at(before.min(day_of_height.len().saturating_sub(1)))
         .map_or(0, |day| day.to_usize())
-        .min(days.min(written).saturating_sub(1));
+        .min(days.saturating_sub(1));
     prepare_computed(outputs, version, from_day, exit)
 }
 

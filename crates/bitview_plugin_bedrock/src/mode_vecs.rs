@@ -1,8 +1,8 @@
-use bitview_primitives::{BoundedRatio, Day1, Percent, Ratio};
+use bitview_primitives::{BoundedRatio, Percent, Ratio};
 use bitview_traversable::Traversable;
-use bitview_vecs::{CachedSeries, LazyPerBlock, Price};
+use bitview_vecs::{CachedSeries, DayVec, LazyPerBlock, Price};
 use brk_types::Cents;
-use vecdb::{AnyStoredVec, PcoVec, Rw, StorageMode, WritableVec};
+use vecdb::{AnyStoredVec, Rw, StorageMode, WritableVec};
 
 use super::{EntryVecs, ModeResult, Percentiles, PriceBands, ProfitPercentiles};
 
@@ -27,7 +27,7 @@ pub struct ModeVecs<M: StorageMode = Rw> {
     /// close's supply-in-loss share reaches the 99th-percentile threshold, and under 0.01 only
     /// then; so for the others. Null where the thresholds are.
     #[traversable(lead = "Profit rank: the part of earlier blocks with less of the supply in profit than today.")]
-    pub supply_in_profit_share_rank: M::Stored<PcoVec<Day1, Ratio>>,
+    pub supply_in_profit_share_rank: M::Stored<DayVec<Ratio>>,
     #[traversable(flatten)]
     /// Bedrock maps historically stressed supply-in-loss shares onto the
     /// represented block's mode-weighted distribution of UTXO creation prices to

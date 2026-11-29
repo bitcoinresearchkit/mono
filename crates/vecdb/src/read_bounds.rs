@@ -1,4 +1,5 @@
 use std::{
+    any::Any,
     cell::{Cell, RefCell},
     collections::BTreeMap,
     marker::PhantomData,
@@ -13,7 +14,18 @@ mod bounded_writer;
 pub use bounded_vec::BoundedVec;
 pub use bounded_writer::BoundedWriter;
 
-type Bounds = Arc<BTreeMap<&'static str, usize>>;
+/// What a publication's reads need besides their bounds, published with them by a crate above
+/// vecdb (bitview_vecs' open days): `dyn Any` because vecdb can't name that crate's types, so the
+/// vectors that read it downcast it.
+pub type ReadSnapshot = Arc<dyn Any + Send + Sync>;
+
+#[derive(Clone, Default)]
+struct Inner {
+    limits: BTreeMap<&'static str, usize>,
+    snapshot: Option<ReadSnapshot>,
+}
+
+type Bounds = Arc<Inner>;
 
 thread_local! {
     /// This thread's live scopes, newest last, each with its number of guards: the newest applies.
@@ -21,7 +33,8 @@ thread_local! {
     static NEXT_SCOPE: Cell<u64> = const { Cell::new(0) };
 }
 
-/// Per-index limits applied while serving one published read snapshot.
+/// Per-index limits applied while serving one published read snapshot, and that publication's
+/// [`ReadSnapshot`].
 #[derive(Clone, Default)]
 pub struct ReadBounds(Bounds);
 
@@ -39,13 +52,18 @@ impl ReadBounds {
     }
 
     pub fn set(&mut self, index: &'static str, len: usize) {
-        Arc::make_mut(&mut self.0).insert(index, len);
+        Arc::make_mut(&mut self.0).limits.insert(index, len);
+    }
+
+    pub fn set_snapshot(&mut self, snapshot: Option<ReadSnapshot>) {
+        Arc::make_mut(&mut self.0).snapshot = snapshot;
     }
 
     /// Bind an exported vector to explicit limits. An unspecified index is
     /// rejected rather than silently exposing the vector's full length.
     pub fn bind<'a>(&'a self, source: &'a dyn AnyExportableVec) -> Option<BoundedVec<'a>> {
         self.0
+            .limits
             .get(source.index_type_name())
             .map(|&limit| BoundedVec::new(source, self, limit))
     }
@@ -94,12 +112,19 @@ impl Drop for ReadScope {
 
 /// `len` capped by this thread's bound for `index`, if a [`ReadScope`] sets one.
 pub fn visible_len(index: &str, len: usize) -> usize {
+    read_scope(index, |bound, _| bound).map_or(len, |bound| len.min(bound))
+}
+
+/// `f` of this thread's bound for `index` and its publication's snapshot, both `None` outside a
+/// [`ReadScope`]. `f` runs inside the thread-local's borrow: it copies out what it needs, and
+/// enters or drops no scope.
+pub fn read_scope<R>(index: &str, f: impl FnOnce(Option<usize>, Option<&ReadSnapshot>) -> R) -> R {
     SCOPES.with(|scopes| {
-        scopes
-            .borrow()
-            .last()
-            .and_then(|(_, bounds, _)| bounds.get(index))
-            .copied()
-            .map_or(len, |bound| len.min(bound))
+        let scopes = scopes.borrow();
+        let bounds = scopes.last().map(|(_, bounds, _)| bounds);
+        f(
+            bounds.and_then(|bounds| bounds.limits.get(index).copied()),
+            bounds.and_then(|bounds| bounds.snapshot.as_ref()),
+        )
     })
 }

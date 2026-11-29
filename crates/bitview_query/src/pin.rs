@@ -157,7 +157,8 @@ impl Query {
         }
     }
 
-    /// The read bounds of `pin`'s publication: cached for the newest one, built otherwise.
+    /// The read bounds of `pin`'s publication, with what its plugins published beside their rows:
+    /// cached for the newest one, built otherwise.
     #[cfg(feature = "series")]
     fn publication_bounds(&self, pin: &SafeLengths) -> ReadBounds {
         let cached = self.0.bounds.load();
@@ -167,7 +168,8 @@ impl Query {
             return cached.bounds.clone();
         }
         drop(cached);
-        let bounds = self.read_bounds(pin.lengths());
+        let mut bounds = self.read_bounds(pin.lengths());
+        bounds.set_snapshot(pin.snapshot());
         let published = Arc::new(PublishedBounds {
             revision: pin.revision(),
             bounds: bounds.clone(),

@@ -41,6 +41,16 @@ impl SeriesRead {
         })
     }
 
+    /// The rows every column holds. `StateUpdating` when a lowered publication ends a column
+    /// below its index's bound: a rollback is rewriting the day it hides (the tip's open day),
+    /// which is hidden, not missing, as in [`crate::check_bound`].
+    pub(crate) fn rows(&self) -> Result<usize> {
+        if self.pin.is_lowered() && self.columns().any(|vec| vec.visible_len() < vec.bound()) {
+            return Err(Error::updating());
+        }
+        Ok(self.columns().map(|vec| vec.visible_len()).min().unwrap_or(0))
+    }
+
     pub(super) fn pin(&self) -> &SafeLengths {
         &self.pin
     }

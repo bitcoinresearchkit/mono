@@ -26,6 +26,7 @@ use bitview_plugin_transactions::Vecs as Transactions;
 use bitview_plugin_utxo_set::Vecs as UtxoSet;
 use bitview_plugin_utxos::Vecs as Utxos;
 use bitview_traversable::Traversable;
+use bitview_vecs::OpenDayBook;
 use vecdb::{Rw, StorageMode};
 
 mod compute;
@@ -94,4 +95,7 @@ pub struct DefaultPlugins<M: StorageMode = Rw> {
     coinflow: Box<Coinflow<M>>,
     bedrock: Box<Bedrock<M>>,
     rarity_meter: Box<RarityMeter<M>>,
+    /// The day series' open days, published with each commit.
+    #[plugin_set(skip)]
+    open_days: M::WriteOnly<OpenDayBook>,
 }

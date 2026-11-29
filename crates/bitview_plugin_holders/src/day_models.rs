@@ -3,20 +3,18 @@ use std::collections::VecDeque;
 use bitview_compute::{Retained, day_closes, prepare_days, write_locked};
 use bitview_primitives::{Day1, Float};
 use bitview_traversable::Traversable;
+use bitview_vecs::{DayVec, OpenDayBook};
 use brk_error::{OptionData, Result};
 use brk_exit::Exit;
 use brk_types::{Cents, Height, Sats, Version};
-use vecdb::{
-    AnyStoredVec, AnyVec, Database, ImportableVec, PcoVec, ReadableBoxedVec, ReadableVec, Rw,
-    StorageMode, VecIndex, WritableVec,
-};
+use vecdb::{AnyStoredVec, AnyVec, Database, ReadableBoxedVec, ReadableVec, Rw, StorageMode, VecIndex};
 
 /// Seller exhaustion's volatility window, in daily returns.
 const RETURNS: usize = 30;
 
 /// Two published models read at each day's close (the day's last block, UTC), from the whole
 /// market's coins and the price. Each day's value uses only the days up to it, and is written
-/// once its day ends; the current day's moves with its blocks, as every day value does.
+/// once its day ends; the open day's moves with its blocks, as every day value does.
 #[derive(Traversable)]
 pub struct DayModels<M: StorageMode = Rw> {
     /// MVRV Z-score (Awe & Wonder, 2018, on the MVRV of Mahmudov and Puell, 2018): market cap
@@ -28,7 +26,7 @@ pub struct DayModels<M: StorageMode = Rw> {
     #[traversable(
         lead = "MVRV Z-score: market cap less realized cap, in standard deviations of the market cap so far."
     )]
-    mvrv_z: M::Stored<PcoVec<Day1, Float>>,
+    mvrv_z: M::Stored<DayVec<Float>>,
     /// Seller exhaustion constant (ARK Invest, 2021): the share of supply in profit (as a
     /// fraction) times the price's 30-day volatility, the sample standard deviation of the
     /// day's and the 29 days before's daily log returns (drift removed) scaled by √30. Null
@@ -36,7 +34,7 @@ pub struct DayModels<M: StorageMode = Rw> {
     #[traversable(
         lead = "Seller exhaustion: the share of coins in profit times the price's 30-day volatility; low marks capitulation."
     )]
-    seller_exhaustion: M::Stored<PcoVec<Day1, Float>>,
+    seller_exhaustion: M::Stored<DayVec<Float>>,
     #[traversable(skip)]
     day_of_height: ReadableBoxedVec<Height, Day1>,
     #[traversable(skip)]
@@ -133,10 +131,11 @@ impl DayModels {
         version: Version,
         day_of_height: ReadableBoxedVec<Height, Day1>,
         first_height: ReadableBoxedVec<Day1, Height>,
+        open_days: &OpenDayBook,
     ) -> Result<Self> {
         Ok(Self {
-            mvrv_z: PcoVec::import(db, "mvrv_z", version)?,
-            seller_exhaustion: PcoVec::import(db, "seller_exhaustion", version)?,
+            mvrv_z: DayVec::import(db, "mvrv_z", version, open_days)?,
+            seller_exhaustion: DayVec::import(db, "seller_exhaustion", version, open_days)?,
             day_of_height,
             first_height,
             folded: Default::default(),
@@ -210,10 +209,11 @@ impl DayModels {
                     || (Float::from(f64::NAN), Float::from(f64::NAN)),
                     |close| folded.models(close),
                 );
-                self.mvrv_z.push(mvrv_z);
-                self.seller_exhaustion.push(seller_exhaustion);
+                self.mvrv_z.push_day(mvrv_z, day == last_day);
+                self.seller_exhaustion
+                    .push_day(seller_exhaustion, day == last_day);
             }
-            // The last day may have more blocks to come: written, not folded.
+            // The last day may have more blocks to come: published, not folded.
             if day < last_day
                 && let Some(close) = &close
             {

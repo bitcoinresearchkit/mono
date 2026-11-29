@@ -24,8 +24,8 @@ use brk_types::{BlkPosition, BlockHash, Height};
 use crossbeam_channel::{Receiver, SendError, bounded};
 use tracing::{debug, error, info, warn};
 use vecdb::{
-    AnyExportableVec, AnyVec, Database, ReadOnlyClone, ReadableVec, Ro, Rw, StorageMode,
-    WritableVec, unlikely,
+    AnyExportableVec, AnyVec, Database, ReadOnlyClone, ReadSnapshot, ReadableVec, Ro, Rw,
+    StorageMode, WritableVec, unlikely,
 };
 
 use constants::*;
@@ -257,7 +257,7 @@ impl Indexer {
         let unspent = (published == lengths).then(|| indexer.stores.addr_unspent_views());
         indexer
             .state
-            .finish_update(published, indexer.tip_of(&published), unspent);
+            .finish_update(published, indexer.tip_of(&published), unspent, None);
         Ok(indexer)
     }
 
@@ -680,12 +680,18 @@ impl Indexer {
     }
 
     /// Publishes `lengths` from [`Self::prepare_commit`] as the pipeline-wide safe-lengths
-    /// snapshot. A `complete` update (every plugin computed) also clears the rollback floor.
-    pub fn publish(&mut self, lengths: Lengths, complete: bool) -> Result<()> {
+    /// snapshot, with the plugins' `snapshot` of them. A `complete` update (every plugin
+    /// computed) also clears the rollback floor.
+    pub fn publish(
+        &mut self,
+        lengths: Lengths,
+        complete: bool,
+        snapshot: ReadSnapshot,
+    ) -> Result<()> {
         // `prepare_commit` waited for the stores' ingestion: they hold exactly `lengths`.
         let unspent = self.stores.addr_unspent_views();
         self.state
-            .finish_update(lengths, self.tip_of(&lengths), Some(unspent));
+            .finish_update(lengths, self.tip_of(&lengths), Some(unspent), Some(snapshot));
         if complete {
             self.floor.clear()?;
         }
