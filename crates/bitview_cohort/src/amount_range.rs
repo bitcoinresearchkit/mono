@@ -96,24 +96,51 @@ pub struct AmountRange<T, Z = T> {
     over_100k_btc: T,
 }
 
-define_cohort_id!(
-    AmountRangeId for AmountRange {
-        Zero => _0_sats,
-        From1SatTo10Sats => _1_to_10_sats,
-        From10SatsTo100Sats => _10_to_100_sats,
-        From100SatsTo1KSats => _100_to_1k_sats,
-        From1KSatsTo10KSats => _1k_to_10k_sats,
-        From10KSatsTo100KSats => _10k_to_100k_sats,
-        From100KSatsTo1MSats => _100k_to_1m_sats,
-        From1MSatsTo10MSats => _1m_to_10m_sats,
-        From10MTo100MSats => _10m_to_100m_sats,
-        From1BtcTo10Btc => _1_to_10_btc,
-        From10BtcTo100Btc => _10_to_100_btc,
-        From100BtcTo1KBtc => _100_to_1k_btc,
-        From1KBtcTo10KBtc => _1k_to_10k_btc,
-        From10KBtcTo100KBtc => _10k_to_100k_btc,
-        Over100kBtc => over_100k_btc,
-    }
+/// The band list, written once: the ids, and the methods that take the zero band apart.
+macro_rules! amount_ranges {
+    (Zero => $zero:ident, $($variant:ident => $field:ident),+ $(,)?) => {
+        define_cohort_id!(AmountRangeId for AmountRange { Zero => $zero, $($variant => $field),+ });
+
+        impl<T, Z> AmountRange<T, Z> {
+            /// The zero band and the 14 others, apart.
+            pub fn split(&self) -> (&Z, [&T; 14]) {
+                (&self.$zero, [$(&self.$field),+])
+            }
+
+            pub fn split_mut(&mut self) -> (&mut Z, [&mut T; 14]) {
+                (&mut self.$zero, [$(&mut self.$field),+])
+            }
+
+            /// Builds the zero band with `zero` and the others with `band`.
+            pub fn try_from_fns<E>(
+                zero: impl FnOnce(AmountRangeId) -> Result<Z, E>,
+                mut band: impl FnMut(AmountRangeId) -> Result<T, E>,
+            ) -> Result<Self, E> {
+                Ok(Self {
+                    $zero: zero(AmountRangeId::Zero)?,
+                    $($field: band(AmountRangeId::$variant)?),+
+                })
+            }
+        }
+    };
+}
+
+amount_ranges!(
+    Zero => _0_sats,
+    From1SatTo10Sats => _1_to_10_sats,
+    From10SatsTo100Sats => _10_to_100_sats,
+    From100SatsTo1KSats => _100_to_1k_sats,
+    From1KSatsTo10KSats => _1k_to_10k_sats,
+    From10KSatsTo100KSats => _10k_to_100k_sats,
+    From100KSatsTo1MSats => _100k_to_1m_sats,
+    From1MSatsTo10MSats => _1m_to_10m_sats,
+    From10MTo100MSats => _10m_to_100m_sats,
+    From1BtcTo10Btc => _1_to_10_btc,
+    From10BtcTo100Btc => _10_to_100_btc,
+    From100BtcTo1KBtc => _100_to_1k_btc,
+    From1KBtcTo10KBtc => _1k_to_10k_btc,
+    From10KBtcTo100KBtc => _10k_to_100k_btc,
+    Over100kBtc => over_100k_btc,
 );
 
 impl<T> AmountRange<T> {
@@ -127,77 +154,6 @@ impl<T> AmountRange<T> {
             .iter()
             .zip(self.iter())
             .map(|(bounds, value)| (bounds.start, value))
-    }
-}
-
-impl<T, Z> AmountRange<T, Z> {
-    /// The zero band and the 14 others, apart.
-    pub fn split(&self) -> (&Z, [&T; 14]) {
-        (
-            &self._0_sats,
-            [
-                &self._1_to_10_sats,
-                &self._10_to_100_sats,
-                &self._100_to_1k_sats,
-                &self._1k_to_10k_sats,
-                &self._10k_to_100k_sats,
-                &self._100k_to_1m_sats,
-                &self._1m_to_10m_sats,
-                &self._10m_to_100m_sats,
-                &self._1_to_10_btc,
-                &self._10_to_100_btc,
-                &self._100_to_1k_btc,
-                &self._1k_to_10k_btc,
-                &self._10k_to_100k_btc,
-                &self.over_100k_btc,
-            ],
-        )
-    }
-
-    pub fn split_mut(&mut self) -> (&mut Z, [&mut T; 14]) {
-        (
-            &mut self._0_sats,
-            [
-                &mut self._1_to_10_sats,
-                &mut self._10_to_100_sats,
-                &mut self._100_to_1k_sats,
-                &mut self._1k_to_10k_sats,
-                &mut self._10k_to_100k_sats,
-                &mut self._100k_to_1m_sats,
-                &mut self._1m_to_10m_sats,
-                &mut self._10m_to_100m_sats,
-                &mut self._1_to_10_btc,
-                &mut self._10_to_100_btc,
-                &mut self._100_to_1k_btc,
-                &mut self._1k_to_10k_btc,
-                &mut self._10k_to_100k_btc,
-                &mut self.over_100k_btc,
-            ],
-        )
-    }
-
-    /// Builds the zero band with `zero` and the others with `band`.
-    pub fn try_from_fns<E>(
-        zero: impl FnOnce(AmountRangeId) -> Result<Z, E>,
-        mut band: impl FnMut(AmountRangeId) -> Result<T, E>,
-    ) -> Result<Self, E> {
-        Ok(Self {
-            _0_sats: zero(AmountRangeId::Zero)?,
-            _1_to_10_sats: band(AmountRangeId::From1SatTo10Sats)?,
-            _10_to_100_sats: band(AmountRangeId::From10SatsTo100Sats)?,
-            _100_to_1k_sats: band(AmountRangeId::From100SatsTo1KSats)?,
-            _1k_to_10k_sats: band(AmountRangeId::From1KSatsTo10KSats)?,
-            _10k_to_100k_sats: band(AmountRangeId::From10KSatsTo100KSats)?,
-            _100k_to_1m_sats: band(AmountRangeId::From100KSatsTo1MSats)?,
-            _1m_to_10m_sats: band(AmountRangeId::From1MSatsTo10MSats)?,
-            _10m_to_100m_sats: band(AmountRangeId::From10MTo100MSats)?,
-            _1_to_10_btc: band(AmountRangeId::From1BtcTo10Btc)?,
-            _10_to_100_btc: band(AmountRangeId::From10BtcTo100Btc)?,
-            _100_to_1k_btc: band(AmountRangeId::From100BtcTo1KBtc)?,
-            _1k_to_10k_btc: band(AmountRangeId::From1KBtcTo10KBtc)?,
-            _10k_to_100k_btc: band(AmountRangeId::From10KBtcTo100KBtc)?,
-            over_100k_btc: band(AmountRangeId::Over100kBtc)?,
-        })
     }
 }
 
