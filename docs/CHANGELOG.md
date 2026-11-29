@@ -8,6 +8,8 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 
 ## Unreleased
 
+- In Safari, a JavaScript client request given a signal now ends on the caller's abort and on the client's time limit.
+  Safari dropped the signal that joined the two, so the request ran on, and could never end if the server stayed silent.
 - Ledger no longer opens blank, or on its title page instead of the day asked, when its first reads fail or never
   answer: it says so, with Try again, and asks again by itself after 30 s.
 - Ledger's live day keeps updating when a request never answers: the request gives up after 30 s and the next check,
