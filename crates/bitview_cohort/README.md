@@ -66,5 +66,8 @@ With zero-based, half-open band indices:
   at 14, 13, ..., 5, 4, 3, 2.
 - In loss: `[15, 25)`; at least 10%, 20%, ..., 80% loss: suffixes starting at 16, 17, ..., 23.
 
+The bands sit on the price grid (`bitview_plugin_profitability`'s README), so `[0, 15)` can exceed `supply_in_profit`
+by the coins priced above spot within its grid step; read `supply_in_profit` for the exact split.
+
 Sum the selected bands at the same block for the same filter, then derive ratios. Capital bands are differences
 of rounded cumulative totals, so a filter's bands sum exactly to its rounded total.
