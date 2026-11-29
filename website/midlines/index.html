@@ -767,7 +767,7 @@
       const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
       /** @type {Event[]} */ const early = [];
       worker.onmessage = worker.onerror = (event) => void early.push(event);
-      const [{ Line, Custom }, { fullName, percent, ranking, words, NUMBERS, dated, ratioOn, SAME_DAY, COLUMNS, KNOWN, HOLD, FOLLOW, SHOWN, FROM }, { heroChart, usd, short }, { chooser }, { missedNote }] = await Promise.all([import("/modules/bitview-charts/index.js"), import("./study.js"), import("../assets/lines/chart.js"), import("../assets/lines/choice.js"), import("../assets/lines/missed.js")]);
+      const [{ Line, Custom }, { fullName, percent, ranking, words, NUMBERS, dated, ratioOn, SAME_DAY, COLUMNS, KNOWN, HOLD, FOLLOW, SHOWN, FROM }, { heroChart, priceSeries, usd, short }, { chooser }, { missedNote }] = await Promise.all([import("/modules/bitview-charts/index.js"), import("./study.js"), import("../assets/lines/chart.js"), import("../assets/lines/choice.js"), import("../assets/lines/missed.js")]);
 
       const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
       // (The method's numbers in the page's own words, from the study, none typed twice.)
@@ -783,6 +783,8 @@
       /** @type {Map<string, Float64Array>} */ const lines = new Map();
       /** Every line by week from the week `from`, `weeks` values a line, as the worker sends them: the chart's crowd. */
       let crowd = /** @type {{ from: number, weeks: number, sent: Float32Array[] } | null} */ (null);
+      /** The price's candles, read last: the price stays a line until they're in. */
+      let candles = /** @type {{ open: Float64Array, high: Float64Array, low: Float64Array } | null} */ (null);
       /** What the note under the claim says beside its days when the numbers are made here. */
       let unstored = "";
 
@@ -899,10 +901,11 @@
         for (const series of own) pane.remove(series);
         const id = about(), line = lines.get(id), colour = tone(id === first() ? "mid" : "four");
         ratio = line ? overLine(line) : null;
-        // (The line over the price, the strongest stroke; each tagged with today's value at the axis. A chosen line
-        // doesn't widen the scale: the price and the named line set it, and the crowd runs off it.)
+        // (The line over the price, the strongest stroke; each tagged with today's value at the axis. The price a line
+        // zoomed out, and candles zoomed in once they're read. A chosen line doesn't widen the scale: the price and the
+        // named line set it, and the crowd runs off it.)
         const it = line && Object.assign(new Line({ values: line, color: colour, width: 2.5, tag: true, format: short }), id === first() ? {} : { fit: () => {} });
-        own = [new Line({ values: close, color: tone("ink"), width: 1.25, tag: true, format: short }), it].filter(Boolean);
+        own = [priceSeries(close, candles, tone, { width: 1.25 }), it].filter(Boolean);
         for (const series of own) pane.add(series);
         pane.order(own);
         if (!gaps) return;
@@ -1014,7 +1017,7 @@
       const CHART = /** @type {string} */ ($("chart").getAttribute("aria-label"));
       const UNDRAWN = "Above, Bitcoin's price in dollars and every other candidate in grey behind it, and not the line, which couldn't be read; under it, the gap to that line, not drawn either";
       /** The note under the claim: its days, the numbers made here, and what the worker couldn't read, with a way to read it again. */
-      const missed = missedNote($("checked"), worker, { named: "The closest line couldn't be read, so it isn't drawn", crowd: "Some grey lines couldn't be read, so they aren't drawn" }, () => now());
+      const missed = missedNote($("checked"), worker, { named: "The closest line couldn't be read, so it isn't drawn", crowd: "Some grey lines couldn't be read, so they aren't drawn", candles: "The price's candles couldn't be read, so it stays a line" }, () => now());
       const checked = () => missed.say([board ? `Measured ${dated(FROM)} to ${dated(board.day)}, the days the method was set down for.` : "", unstored].filter(Boolean).join(" "));
 
       // ── Taking what the worker says ──
@@ -1040,6 +1043,7 @@
           if (data.lines.some((/** @type {{ id: string }} */ l) => l.id === retrying)) retrying = null;
           marked();
         } else if (data.type === "unread") (choice.unread = data.id), retrying === data.id && (retrying = null), marked();
+        else if (data.type === "candles") (candles = data), hero?.drawn();
         else if (data.type === "crowd") (crowd ??= { from: data.from, weeks: data.weeks, sent: [] }).sent.push(data.values), hero?.crowded();
         else if (data.type === "unstored") (unstored = `The numbers stored with the page couldn't be read (${data.why}), so they're measured here.`), checked();
         else if (data.type === "missed") missed.missed(data.layer, data.why), hero?.drawn(), now();

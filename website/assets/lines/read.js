@@ -75,6 +75,12 @@ export function store(/** @type {number} */ n, /** @type {number} */ shown, /** 
   };
   return { got: (/** @type {string} */ id) => /** @type {Float64Array} */ (got.get(id)), put, fill, draw };
 }
+/** The price's candles on its `n` days from `from` (open, high and low, NaN where none), for a view zoomed in: a layer, posted as "candles". Read last, off the first paint. */
+export const candles = (/** @type {number} */ n, /** @type {number} */ from) => layer("candles", read(["price_ohlc"], from).then(([ohlc]) => {
+  const columns = [0, 1, 2].map(() => new Float64Array(n).fill(NaN));
+  ohlc.data.forEach((day, i) => { if (day) for (let k = 0; k < 3; k++) columns[k][ohlc.start + i] = day[k]; });
+  post({ type: "candles", open: columns[0], high: columns[1], low: columns[2] }, columns.map((c) => c.buffer));
+}));
 /** The series the server serves whose names contain one of `named`: its catalog list, read a page an ask for each (the first says how many there are). */
 export async function catalog(/** @type {string[]} */ named) {
   const read = async (/** @type {string} */ q) => {

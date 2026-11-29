@@ -1,14 +1,15 @@
 // @ts-check
 // The page's reading and measuring, off the main thread, in the order the eye waits on: the numbers stored with the
 // page (shown at once), the price (the chart starts on it; beside it the server's catalog, which says what the lines
-// are), the closest line by the numbers and any the page asks for (the chart draws them), and every candidate by week
-// (the chart's crowd). The numbers are of the registered days, which are past, so they're made once, at a release, when
-// none is stored (scripts/home.mjs), never on a visit. Every ask is tried twice. The page fails only without the price
-// or the numbers: the closest line or the crowd failing (the catalog too, which only the crowd needs once the numbers
-// are stored) is a layer, left out and said, and read again when the page asks; "done" once each is in or said.
+// are), the closest line by the numbers and any the page asks for (the chart draws them), every candidate by week (the
+// chart's crowd), and last the price's candles. The numbers are of the registered days, which are past, so they're
+// made once, at a release, when none is stored (scripts/home.mjs), never on a visit. Every ask is tried twice. The page
+// fails only without the price or the numbers: the closest line, the crowd or the candles failing (the catalog too,
+// which only the crowd needs once the numbers are stored) is a layer, left out and said, and read again when the page
+// asks; "done" once each is in or said.
 
 import { PRICE, SHOWN, EVE, TO, NAMED, weekOf, midLines, candidate, board, ranking } from "./study.js";
-import { why, json, read, catalog, store, post, layer, listen } from "../assets/lines/read.js";
+import { why, json, read, catalog, store, post, layer, listen, candles } from "../assets/lines/read.js";
 
 /** The numbers stored with the page at its release: shown at once, and all a visit shows. @returns {Promise<import("./study.js").Board>} */
 async function stored() {
@@ -50,9 +51,11 @@ async function main() {
     post({ type: "crowd", from, weeks, values }, [values.buffer]);
   };
   const crowd = (again = false) => layer("crowd", lined(again).then((made) => read(made.filter(candidate).map((m) => m.id).filter((id) => !sent.has(id)), from, from + weeks, "week1", send)));
-  heard.again((name) => void (name === "named" ? named() : crowd(true)));
+  const candled = () => candles(n, SHOWN);
+  heard.again((name) => void { named, crowd: () => crowd(true), candles: candled }[/** @type {"named" | "crowd" | "candles"} */ (name)]());
   const settled = Promise.all([named(), crowd()]);
   await numbers, await settled;
+  await candled();
   post({ type: "done" });
 }
 main().catch((error) => post({ type: "failed", why: why(error) }));

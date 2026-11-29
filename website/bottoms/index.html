@@ -1539,7 +1539,7 @@
       const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
       /** @type {Event[]} */ const early = [];
       worker.onmessage = worker.onerror = (event) => void early.push(event);
-      const [{ Candles, Custom, Line }, { fullName, percent, told, dateOf, dated, FROM, SHOWN }, { heroChart, usd, short }, { chooser }, { missedNote }] = await Promise.all([import("/modules/bitview-charts/index.js"), import("./study.js"), import("../assets/lines/chart.js"), import("../assets/lines/choice.js"), import("../assets/lines/missed.js")]);
+      const [{ Custom, Line }, { fullName, percent, told, dateOf, dated, FROM, SHOWN }, { heroChart, priceSeries, usd, short }, { chooser }, { missedNote }] = await Promise.all([import("/modules/bitview-charts/index.js"), import("./study.js"), import("../assets/lines/chart.js"), import("../assets/lines/choice.js"), import("../assets/lines/missed.js")]);
 
       const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
       const all = (/** @type {string} */ selector) => /** @type {HTMLElement[]} */ ([...document.querySelectorAll(selector)]);
@@ -1636,7 +1636,7 @@
       function drawn(/** @type {{ pane: any, tone: (name: string) => string }} */ { pane, tone }) {
         for (const series of own) pane.remove(series);
         (ink = tone("ink")), (paper = tone("paper")), (tones = ["one", "two", "three", "four"].map(tone));
-        const price = candles ? new Candles({ ...candles, close, up: paper, down: ink, upWick: ink, downWick: ink, upBorder: ink, downBorder: ink, color: ink, outline: paper, tag: true, format: short }) : new Line({ values: close, color: ink, outline: paper, tag: true, format: short });
+        const price = priceSeries(close, candles, tone, { outline: paper });
         tops = ranked.slice(0, 3).map((r) => lines.get(r.row.id));
         if (choice.id && toneOf(choice.id) === "4") tops.push(lines.get(choice.id));
         // (None widens the scale: the price alone sets it.)

@@ -9,7 +9,7 @@
 // and said, and read again when the page asks.
 
 import { PRICE, EPOCH, GATE, SHOWN, NAMED, weekOf, lowsOf, mayCount, bottomLines, spans, stale, ranking, ceiling } from "./study.js";
-import { MOST, VALUES, why, json, read, catalog, store, post, layer, listen } from "../assets/lines/read.js";
+import { MOST, VALUES, why, json, read, catalog, store, post, layer, listen, candles } from "../assets/lines/read.js";
 
 /** The ranking stored with the page at its release (scripts/home.mjs writes it from the release's server): shown at once, and where its reads start. @returns {Promise<import("./study.js").Board>} */
 async function stored() {
@@ -105,12 +105,7 @@ async function main() {
   };
   /** The crowd, then today's ceilings once it's whole. */
   const judge = async (reading = crowd()) => { if (await layer("crowd", reading)) await layer("ceilings", settle()); };
-  /** The price as candles, for a view zoomed in: a column each. */
-  const candled = () => layer("candles", read(["price_ohlc"], SHOWN).then(([ohlc]) => {
-    const candles = [0, 1, 2].map(() => new Float64Array(n).fill(NaN));
-    ohlc.data.forEach((day, i) => { if (day) for (let k = 0; k < 3; k++) candles[k][ohlc.start + i] = day[k]; });
-    post({ type: "candles", open: candles[0], high: candles[1], low: candles[2] }, candles.map((c) => c.buffer));
-  }));
+  const candled = () => candles(n, SHOWN);
   heard.again((name) => void { lines: closest, crowd: judge, ceilings: judge, candles: candled }[/** @type {Layer} */ (name)]());
   const redrawn = closest();
   await judge(first);
