@@ -5,12 +5,12 @@ use std::{
 
 use brk_error::{Error, Result};
 use brk_types::{BlockHash, TagHasher, Txid, Vout};
-use rapidhash::RapidHashMap;
 use rustc_hash::FxHashSet;
 
 use crate::{
     ReadOnlyState,
     state::{BehindSlot, Pool},
+    stores::ReadOnlyTxStore,
 };
 
 /// How many reader tips past the pool's own tip keep a view. Readers of one moment share a tip, and
@@ -93,18 +93,19 @@ impl ReadOnlyState {
     /// The view for a reader whose tip isn't the pool's.
     ///
     /// `left` counts the pool's newest blocks that the reader's chain doesn't hold: zero when the
-    /// pool only trails the reader, more after a reorg. `spends` yields every input of the reader's
-    /// blocks past the newest block both chains share, as the outpoint spent and the spending
-    /// transaction.
+    /// pool only trails the reader, more after a reorg. `mined` reads what the reader's blocks past
+    /// the newest block both chains share mined ([`Mined`]), given which transactions the pool
+    /// holds.
     ///
     /// Each publication builds one view per reader tip. Readers of that tip wait for the first
-    /// build and share it; readers of other tips don't wait. Costs O(those inputs, plus the inputs
-    /// and outputs of the transactions hidden), and O(the pool's inputs) when `left` isn't zero.
-    pub fn view_behind<E: From<Error>, S: IntoIterator<Item = ((Txid, Vout), Txid)>>(
+    /// build and share it; readers of other tips don't wait. Costs O(those transactions, plus the
+    /// inputs and outputs of the transactions hidden), and O(the pool's inputs) when `left` isn't
+    /// zero.
+    pub fn view_behind<E: From<Error>>(
         &self,
         reader: BlockHash,
         left: usize,
-        spends: impl FnOnce() -> std::result::Result<S, E>,
+        mined: impl FnOnce(Pooled<'_>) -> std::result::Result<Mined, E>,
     ) -> std::result::Result<Arc<PendingView>, E> {
         let pool = self.pool()?;
         let slot = slot_for(pool, reader);
@@ -112,12 +113,12 @@ impl ReadOnlyState {
         if let Some(view) = built.as_ref() {
             return Ok(view.clone());
         }
-        let spends: Spends = spends()?.into_iter().collect();
-        let mut settled = settled_by(pool, &spends);
+        let mined = mined(Pooled(&pool.txs))?;
+        let mut settled = settled_by(pool, &mined);
         let limbo = if left == 0 {
             FxHashSet::default()
         } else {
-            limbo(pool, left, &spends, &mut settled)
+            limbo(pool, left, &mined.txids, &mut settled)
         };
         let view = Arc::new(PendingView {
             tip: pool.tip,
@@ -130,8 +131,24 @@ impl ReadOnlyState {
     }
 }
 
-/// The inputs of the reader's blocks: each outpoint spent, with its spending transaction.
-type Spends = RapidHashMap<(Txid, Vout), Txid>;
+/// Which transactions the pool holds, as [`ReadOnlyState::view_behind`] lends it.
+pub struct Pooled<'a>(&'a ReadOnlyTxStore);
+
+impl Pooled<'_> {
+    pub fn contains(&self, txid: &Txid) -> bool {
+        self.0.contains(txid)
+    }
+}
+
+/// What the reader's blocks past the newest block both chains share mined.
+pub struct Mined {
+    /// Every transaction they hold.
+    pub txids: Vec<Txid>,
+    /// The outpoints spent by those the pool doesn't hold. Only they can conflict a pooled
+    /// transaction: a pooled one that was mined spends its own outpoints, which no other pooled
+    /// transaction spends.
+    pub unpooled_spends: Vec<(Txid, Vout)>,
+}
 
 /// `reader`'s slot in `pool`, created if missing. The oldest slot goes when all are taken.
 fn slot_for(pool: &Pool, reader: BlockHash) -> BehindSlot {
@@ -150,37 +167,24 @@ fn slot_for(pool: &Pool, reader: BlockHash) -> BehindSlot {
     slot
 }
 
-/// The pooled transactions `spends` settles.
-///
-/// A pooled transaction spending one of those outpoints was either mined (the spender is itself)
-/// or conflicted (the spender is another). Whatever spends from a conflicted one can't confirm
-/// either, so its descendants are settled too. A mined transaction's children stay pending.
-fn settled_by(pool: &Pool, spends: &Spends) -> FxHashSet<Txid> {
-    let mut candidates: Vec<Txid> = spends
-        .keys()
-        .filter_map(|outpoint| pool.outpoint_spends.get(outpoint))
-        .collect();
-    candidates.sort_unstable();
-    candidates.dedup();
-    let mut settled = FxHashSet::default();
-    let mut conflicted = Vec::new();
-    for record in candidates
+/// The pooled transactions `mined` settles: those it mined, and those it conflicted, spending an
+/// outpoint a transaction the pool lacks spent. Whatever spends from a conflicted one can't
+/// confirm either, so its descendants are settled too. A mined transaction's children stay
+/// pending.
+fn settled_by(pool: &Pool, mined: &Mined) -> FxHashSet<Txid> {
+    let mut settled: FxHashSet<Txid> = mined
+        .txids
         .iter()
-        .filter_map(|txid| pool.txs.record(txid))
-    {
-        let tx = &record.tx;
-        let Some(spender) = tx
-            .input
-            .iter()
-            .find_map(|input| spends.get(&(input.txid, input.vout)))
-        else {
-            continue;
-        };
-        settled.insert(record.entry.txid);
-        if *spender != tx.txid {
-            conflicted.push(record);
-        }
-    }
+        .filter(|txid| pool.txs.contains(txid))
+        .copied()
+        .collect();
+    let mut conflicted: Vec<_> = mined
+        .unpooled_spends
+        .iter()
+        .filter_map(|outpoint| pool.outpoint_spends.get(outpoint))
+        .filter_map(|txid| pool.txs.record(&txid))
+        .filter(|record| settled.insert(record.entry.txid))
+        .collect();
     while let Some(record) = conflicted.pop() {
         for child in pool.outpoint_spends.children(&pool.txs, &record.tx) {
             if settled.insert(child.entry.txid) {
@@ -194,19 +198,18 @@ fn settled_by(pool: &Pool, spends: &Spends) -> FxHashSet<Txid> {
 /// The transactions in limbo for a reader whose chain left the pool's `left` newest blocks. Pooled
 /// ones are added to `settled`, which hides them.
 ///
-/// Limbo starts with what those blocks mined and the reader's blocks didn't. Every transaction a
-/// block mines spends an input, so `spends` names all the reader's non-coinbase ones. Coinbases are
-/// skipped: an abandoned block's coinbase is gone for good, and nothing pooled can spend one so
-/// young. Limbo then grows by every pooled transaction spending from it, transitively.
+/// Limbo starts with what those blocks mined and the reader's blocks (`mined`) didn't. Coinbases
+/// are skipped: an abandoned block's coinbase is gone for good, and nothing pooled can spend one
+/// so young. Limbo then grows by every pooled transaction spending from it, transitively.
 fn limbo(
     pool: &Pool,
     left: usize,
-    spends: &Spends,
+    mined: &[Txid],
     settled: &mut FxHashSet<Txid>,
 ) -> FxHashSet<Txid> {
     let blocks = pool.ancestry.blocks();
     debug_assert!(left < blocks.len(), "the common block is one of the pool's");
-    let reader_mined: FxHashSet<&Txid> = spends.values().collect();
+    let reader_mined: FxHashSet<&Txid> = mined.iter().collect();
     let mut limbo: FxHashSet<Txid> = blocks[blocks.len().saturating_sub(left)..]
         .iter()
         .flat_map(|block| block.txids.iter().skip(1))
