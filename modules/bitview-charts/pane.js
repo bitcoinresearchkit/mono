@@ -31,9 +31,9 @@ function widen(series, a, b, positive, out, time) {
 const TAG = PILL;
 /**
  * A side of more tagged lines than this draws only its lead's tag (the price's, or with no price its top line's, the
- * last added) and the focused series': by their number, never by where they fall, so a pane's height, a pan or a new
- * point can't turn a side's tags on or off, and a scale is never without a reading. (Six stacked are 108px: a phone's
- * pane, some 150px, holds them and still shows its scale beside the stack's ends.)
+ * last added) and the focused series': by their number, never by where they fall. (Six stacked are 108px: a phone's
+ * pane, some 150px, holds them and most often still shows its scale beside the stack's ends; where it wouldn't, the
+ * placing keeps two of its labels, dropping tags from the foot.)
  */
 const MOST = 6;
 /** A price line's tag against another's in the stack: it stays at its line, the others make room. */
@@ -174,6 +174,8 @@ export class Pane {
     this.tagsOut = -1;
     this.tagY = new Float64Array(8);
     this.tagPlace = new Float64Array(8);
+    /** The labels a side shows before its value tags, by their y. */
+    this.tagOpen = new Float64Array(8);
     /** The stack's runs of touching tags: each one's summed place, weight and count. */
     this.tagRuns = [new Float64Array(8), new Float64Array(8), new Int32Array(8)];
     /** The series pointed at (the legend's lit one), set by the chart each frame. @type {Series | null} */
@@ -798,7 +800,11 @@ export class Pane {
       for (let t = 0; t < n; t++) if (Math.abs(place[t] - y) < near) return true;
       return false;
     };
-    const tags = this.#placeTags(scale, time, side);
+    // (The labels the page's own tags leave, read before the value tags: those may take all but two.)
+    if (this.tagOpen.length < count) this.tagOpen = new Float64Array(count * 2);
+    let opened = 0;
+    for (let k = 0; k < count; k++) ((y) => fits(y) && (this.tagOpen[opened++] = y))(scale.own(this.axisTicks[k]));
+    const tags = this.#placeTags(scale, time, side, opened, clear);
     const free = (/** @type {number} */ y) => fits(y) && !tagged(y, tags);
     // (Each label on its gridline, or none: never moved off the line it names.)
     if (labels.at.length < count) labels.at = new Float64Array(count * 2);
@@ -903,10 +909,11 @@ export class Pane {
 
   /**
      * Into tagLines, tagIndex, tagAt and tagPlace; returns their count. More than MOST tagged lines on the side: its
-     * lead's and the focus' alone (`yields`), the legend holding the rest by name and value.
-     * @param {Scale} scale @param {import("./timeline.js").Timeline} time @param {number} side
+     * lead's and the focus' alone (`yields`), the legend holding the rest by name and value. Of those, only as many as
+     * leave two of the `opened` labels in tagOpen clear of them (`clear` apart), or all of them where there are fewer.
+     * @param {Scale} scale @param {import("./timeline.js").Timeline} time @param {number} side @param {number} opened @param {number} clear
      */
-  #placeTags(scale, time, side) {
+  #placeTags(scale, time, side, opened, clear) {
     const log = scale.mode === "log", relative = scale.relative, from = this.#from(time), lines = this.tagLines, owners = this.tagSeries, end = time.lastVisible;
     lines.length = 0;
     owners.length = 0;
@@ -948,23 +955,45 @@ export class Pane {
     for (let k = 0; k < n && m < room; k++) {
       const y0 = ys[order[k]];
       if (!(y0 > -0.5 && y0 < this.height + 0.5) || Math.abs(y0 - last) < 1e-6) continue;
-      (order[m] = order[k]), (at[m++] = Math.min(Math.max(y0, top), foot)), (last = y0);
+      (order[m++] = order[k]), (last = y0);
     }
-    // Each as near its line as they fit a tag apart inside the pane: the placing that moves them least in all (squared),
-    // which is the pooled means of tag k's line less k tags, in order, held to the pane. Pushed down from the top one
-    // instead, lines that end near the foot lost their tags past it.
-    const [sum, weight, size] = this.tagRuns;
+    // (And only while two of the scale's labels stay beside them, so a scale is never only tags: the lowest go first, a
+    // price line's last, the legend keeping the values of those that go.)
+    const keep = Math.min(2, opened), open = this.tagOpen;
+    for (this.#stack(m, top, foot); m; this.#stack(m, top, foot)) {
+      let kept = 0;
+      for (let j = 0; j < opened && kept < keep; j++) {
+        let t = 0;
+        while (t < m && Math.abs(at[t] - open[j]) >= clear) t++;
+        if (t === m) kept++;
+      }
+      if (kept === keep) break;
+      let drop = m - 1;
+      while (drop > 0 && lines[order[drop]].priceLine) drop--;
+      if (lines[order[drop]].priceLine) drop = m - 1;
+      order.copyWithin(drop, drop + 1, m--);
+    }
+    return m;
+  }
+
+  /**
+   * Tags order[0..m) each as near its line as they fit a tag apart inside the pane, into tagPlace: the placing that
+   * moves them least in all (squared), which is the pooled means of tag k's line less k tags, in order, held to the
+   * pane. (Pushed down from the top one instead, lines that end near the foot lost their tags past it.)
+   * @param {number} m @param {number} top @param {number} foot
+   */
+  #stack(m, top, foot) {
+    const ys = this.tagY, order = this.tagAt, at = this.tagPlace, lines = this.tagLines, [sum, weight, size] = this.tagRuns;
     let runs = 0;
     for (let k = 0; k < m; k++) {
       const w = lines[order[k]].priceLine ? PINNED : 1;
-      (sum[runs] = w * (at[k] - k * TAG)), (weight[runs] = w), (size[runs++] = 1);
+      (sum[runs] = w * (Math.min(Math.max(ys[order[k]], top), foot) - k * TAG)), (weight[runs] = w), (size[runs++] = 1);
       for (; runs > 1 && sum[runs - 2] * weight[runs - 1] > sum[runs - 1] * weight[runs - 2]; runs--) (sum[runs - 2] += sum[runs - 1]), (weight[runs - 2] += weight[runs - 1]), (size[runs - 2] += size[runs - 1]);
     }
     for (let run = 0, k = 0; run < runs; run++) {
       const first = Math.min(Math.max(sum[run] / weight[run], top), foot - (m - 1) * TAG);
       for (const to = k + size[run]; k < to; k++) at[k] = first + k * TAG;
     }
-    return m;
   }
 
   /**
