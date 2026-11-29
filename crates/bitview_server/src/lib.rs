@@ -14,7 +14,6 @@ use axum::{
     Extension, Router,
     middleware::{from_fn, map_response},
     response::{IntoResponse, Response},
-    serve,
 };
 #[cfg(feature = "series")]
 use bitview_query::SharedSeries;
@@ -28,13 +27,13 @@ use tower_http::{catch_panic::CatchPanicLayer, cors::CorsLayer};
 use tracing::info;
 
 use api::*;
-use stall_limit::StallLimitListener;
 use state::*;
 
 mod answer;
 mod api;
 mod canonical_url;
 mod config;
+mod connection;
 mod error;
 mod etag;
 mod extended;
@@ -51,7 +50,6 @@ mod request_state;
 mod response_time;
 #[cfg(feature = "series")]
 mod series_bodies;
-mod stall_limit;
 mod state;
 
 pub use answer::CdnCacheMode;
@@ -84,7 +82,8 @@ fn build_version() -> &'static str {
     VERSION.get().copied().unwrap_or(concat!("v", env!("CARGO_PKG_VERSION")))
 }
 
-/// Per-request timeout. Hits return 504 Gateway Timeout.
+/// Per-request timeout. Hits return 504 Gateway Timeout, or 408 while a `POST /mcp` body is
+/// still arriving.
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// How long browsers may reuse a CORS preflight.
@@ -129,9 +128,7 @@ impl Server {
         let Self { app, listener } = self;
         info!("Server listening on http://{}", listener.local_addr()?);
 
-        serve(StallLimitListener(listener), app).await?;
-
-        Ok(())
+        connection::serve(listener, app).await
     }
 }
 
