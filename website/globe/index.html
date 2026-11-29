@@ -806,6 +806,25 @@
       // @ts-check
       import { FLICK_LEAST, FLICK_RATE, thrown, velocityTracker } from "/modules/motion/physics.js";
       import { reduced, whenReduced } from "/modules/motion/reduced.js";
+      /* answered */
+      /* Written into the page by home.mjs, so it costs no request. fetch, limited only until the answer begins, so a slow
+         link's body is never cut off. A caller's signal ends either part. */
+      /** @param {string} url @param {RequestInit & { limit?: number }} [init] */
+      async function answered(url, { signal, limit = 30_000, ...init } = {}) {
+        const late = new AbortController(), timer = setTimeout(() => late.abort(), limit);
+        const joined = signal ? AbortSignal.any([signal, late.signal]) : late.signal;
+        // https://bugs.webkit.org/show_bug.cgi?id=329251: remove once Safari ships 325360@main.
+        joined.addEventListener("abort", () => {});
+        try {
+          return await fetch(url, { ...init, signal: joined });
+        } catch (error) {
+          // Told by the signal: browsers name an aborted fetch differently.
+          throw late.signal.aborted ? new Error("This server didn't answer in time.") : error;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+      /* /answered */
 
       const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
       /** One formatter: a number's toLocaleString makes one per call. */
@@ -1011,7 +1030,7 @@
       }
 
       const json = (/** @type {string} */ path, /** @type {AbortSignal | undefined} */ signal = undefined) =>
-        fetch(path, { signal }).then((response) => (response.ok ? response.json() : Promise.reject(new Error(`The server answered ${response.status}.`))));
+        answered(path, { signal }).then((response) => (response.ok ? response.json() : Promise.reject(new Error(`The server answered ${response.status}.`))));
       /** @type {Map<string, { asked: Promise<Snapshot>, stop: AbortController }>} */
       const periods = new Map();
       function loadPeriod(/** @type {string} */ p) {
@@ -1142,7 +1161,10 @@
       }
       function failure(/** @type {Error} */ error, /** @type {() => void} */ again) {
         const message = Object.assign(document.createElement("li"), { className: "message" }), retry = Object.assign(document.createElement("button"), { type: "button", className: "play", textContent: "Try again" });
-        retry.addEventListener("click", again);
+        retry.addEventListener("click", () => {
+          message.textContent = "Loading…";
+          again();
+        });
         message.append(Object.assign(document.createElement("p"), { textContent: error instanceof TypeError ? "This server couldn't be reached." : error.message }), retry);
         return message;
       }
@@ -1577,7 +1599,8 @@
       /** @type {{ height: number, pool: string, time: number }[]} */
       let latest = [];
       async function blocks(/** @type {number} */ start, /** @type {number} */ end) {
-        const [pools, times] = await json(`/api/series/bulk?${new URLSearchParams({ series: "block_pool,timestamp", index: "height", start: String(start), end: String(end) })}`);
+        // The poll waits on this read: the limit is on all of it, so a body that stalls can't end the polling.
+        const [pools, times] = await json(`/api/series/bulk?${new URLSearchParams({ series: "block_pool,timestamp", index: "height", start: String(start), end: String(end) })}`, AbortSignal.timeout(30_000));
         return pools.data.map((pool, i) => ({ height: pools.start + i, pool, time: times.data[i] }));
       }
       const ago = (/** @type {number} */ time) => {
@@ -1612,9 +1635,9 @@
         try {
           invalidate();
           // By hash: a new block or a reorg both change it. seen (chain tip) and tip (series' last) can differ.
-          const hash = await fetch("/api/blocks/tip/hash").then((response) => (response.ok ? response.text() : Promise.reject()));
+          const hash = await fetch("/api/blocks/tip/hash", { signal: AbortSignal.timeout(30_000) }).then((response) => (response.ok ? response.text() : Promise.reject()));
           if (hash !== tipHash) {
-            const height = Number(await fetch("/api/blocks/tip/height").then((response) => (response.ok ? response.text() : Promise.reject())));
+            const height = Number(await fetch("/api/blocks/tip/height", { signal: AbortSignal.timeout(30_000) }).then((response) => (response.ok ? response.text() : Promise.reject())));
             if (!Number.isFinite(height)) return;
             const first = !seen;
             if (seen && height <= seen) rereading = true;
@@ -1665,7 +1688,6 @@
         showHistory(allTime.pools);
       }
       function begin() {
-        $("countries").replaceChildren();
         start().catch((error) => {
           $("countries").replaceChildren(failure(error, begin));
           $("history-message").textContent = "Shown once the page has loaded.";

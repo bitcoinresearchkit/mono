@@ -1530,7 +1530,8 @@
 
       async function poll() {
         try {
-          const response = await fetch(`/api/server/logs${cursor === null ? "" : `?after=${encodeURIComponent(cursor)}`}`, { cache: "no-store" });
+          // (A stalled read would stop the polling for good.)
+          const response = await fetch(`/api/server/logs${cursor === null ? "" : `?after=${encodeURIComponent(cursor)}`}`, { cache: "no-store", signal: AbortSignal.timeout(30_000) });
           if (!response.ok) throw new Error(`${response.status}`);
           const logs = await response.json();
           if (started !== null && logs.started_unix_ms !== started) {

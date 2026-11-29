@@ -684,14 +684,35 @@
     <footer>Every number here is read from the chain by this server. Each day and block opens its block.</footer>
     <script type="module">
       import { logo as poolLogo } from "/assets/pools/logos.js";
+      /* answered */
+      /* Written into the page by home.mjs, so it costs no request. fetch, limited only until the answer begins, so a slow
+         link's body is never cut off. A caller's signal ends either part. */
+      /** @param {string} url @param {RequestInit & { limit?: number }} [init] */
+      async function answered(url, { signal, limit = 30_000, ...init } = {}) {
+        const late = new AbortController(), timer = setTimeout(() => late.abort(), limit);
+        const joined = signal ? AbortSignal.any([signal, late.signal]) : late.signal;
+        // https://bugs.webkit.org/show_bug.cgi?id=329251: remove once Safari ships 325360@main.
+        joined.addEventListener("abort", () => {});
+        try {
+          return await fetch(url, { ...init, signal: joined });
+        } catch (error) {
+          // Told by the signal: browsers name an aborted fetch differently.
+          throw late.signal.aborted ? new Error("This server didn't answer in time.") : error;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+      /* /answered */
       const COUNT_PAGE = 40_000, POOL_PAGE = 320_000;
       const POOL_READ_GAP = 2016;
       const LIST_ROWS = 20;
       const RECENT = 2016;
       const BIP110_ASSIGNED = Date.UTC(2025, 11, 3);
 
+      // A longer limit: every read is asked at once, and over HTTP/1.1 most wait their turn before the server can
+      // begin to answer.
       const json = async (path) => {
-        const response = await fetch(path);
+        const response = await answered(path, { limit: 120_000 });
         if (!response.ok) throw new Error(`${path}: ${response.status}`);
         return response.json();
       };

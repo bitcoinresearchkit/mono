@@ -935,6 +935,25 @@
     <script type="module">
       // @ts-check
       import { LOGOS, logo as poolLogo } from "/assets/pools/logos.js";
+      /* answered */
+      /* Written into the page by home.mjs, so it costs no request. fetch, limited only until the answer begins, so a slow
+         link's body is never cut off. A caller's signal ends either part. */
+      /** @param {string} url @param {RequestInit & { limit?: number }} [init] */
+      async function answered(url, { signal, limit = 30_000, ...init } = {}) {
+        const late = new AbortController(), timer = setTimeout(() => late.abort(), limit);
+        const joined = signal ? AbortSignal.any([signal, late.signal]) : late.signal;
+        // https://bugs.webkit.org/show_bug.cgi?id=329251: remove once Safari ships 325360@main.
+        joined.addEventListener("abort", () => {});
+        try {
+          return await fetch(url, { ...init, signal: joined });
+        } catch (error) {
+          // Told by the signal: browsers name an aborted fetch differently.
+          throw late.signal.aborted ? new Error("This server didn't answer in time.") : error;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+      /* /answered */
       const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
       const DAY = 86_400_000, GENESIS = "2009-01-03";
       const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -986,7 +1005,7 @@
       }
 
       const json = (/** @type {string} */ path, /** @type {AbortSignal} */ signal) =>
-        fetch(path, { signal }).then((response) => (response.ok ? response.json() : response.json().then((body) => Promise.reject(new Error(body?.error?.message ?? `The server answered ${response.status}.`)), () => Promise.reject(new Error(`The server answered ${response.status}.`)))));
+        answered(path, { signal }).then((response) => (response.ok ? response.json() : response.json().then((body) => Promise.reject(new Error(body?.error?.message ?? `The server answered ${response.status}.`)), () => Promise.reject(new Error(`The server answered ${response.status}.`)))));
       async function byHeight(/** @type {string[]} */ series, /** @type {string} */ from, /** @type {string | null} */ to, /** @type {AbortSignal} */ signal) {
         const query = new URLSearchParams({ series: series.join(","), index: "height", start: from, ...(to ? { end: to } : {}) });
         return /** @type {{ start: number, end: number, data: any[] }[]} */ (await json(`/api/series/bulk?${query}`, signal));
@@ -1008,7 +1027,8 @@
           // Over a day before today it won't change: read on its own, no view's abort ending it, and kept.
           if (!(end && end <= shift(today(), -1))) return byHeight(series, /** @type {string} */ (start), end, signal);
           const part = byHeight(series, /** @type {string} */ (start), end, new AbortController().signal);
-          quarters.set(key, part.catch((error) => (quarters.delete(key), Promise.reject(error))));
+          quarters.set(key, part);
+          part.catch(() => quarters.delete(key));
           return part;
         }));
         return parts.flatMap(([days, pools, times]) =>
