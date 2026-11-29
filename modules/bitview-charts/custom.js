@@ -1,5 +1,6 @@
 // @ts-check
-// `axisTags` are asked only as the axis is drawn, so a change of them is a change of it; `timeTags` each frame.
+// `axisTags` are asked only as the axis is drawn, so a change of them is a change of it; `timeTags` each frame. `reading`,
+// asked with the pointer on it, is the value its crosshair level then says (NaN: the pointer's own).
 // After a change of what it draws, `changed()`, then the chart's invalidate().
 
 /**
@@ -8,7 +9,8 @@
  *   draw: (g: CanvasRenderingContext2D, view: View) => void,
  *   extent?: (a: number, b: number, positive: boolean, out: Float64Array) => void,
  *   first?: (i: number) => number,
- *   distance?: (i: number, y: number, scale: import("./scale.js").Scale, x: number) => number,
+ *   distance?: (i: number, y: number, scale: import("./scale.js").Scale, x: number, time: import("./timeline.js").Timeline) => number,
+ *   reading?: (i: number, y: number, scale: import("./scale.js").Scale, time: import("./timeline.js").Timeline) => number,
  *   axisTags?: (side: number, add: (y: number, text: string, color: string, ink?: string) => void, scale: import("./scale.js").Scale, stepAt: (v: number) => number) => void,
  *   timeTags?: (add: (x: number, text: string, color: string, ink?: string) => void) => void,
  *   margins?: (spacing: number, out: Float64Array, time: import("./timeline.js").Timeline, positive: boolean) => void,
@@ -56,9 +58,14 @@ export class Custom {
     this.hooks.margins?.(spacing, out, time, positive);
   }
 
-  /** @param {number} i @param {number} y @param {import("./scale.js").Scale} scale @param {number} x */
-  distance(i, y, scale, x) {
-    return this.hooks.distance ? this.hooks.distance(i, y, scale, x) : Infinity;
+  /** @param {number} i @param {number} y @param {import("./scale.js").Scale} scale @param {number} x @param {import("./timeline.js").Timeline} time */
+  distance(i, y, scale, x, time) {
+    return this.hooks.distance ? this.hooks.distance(i, y, scale, x, time) : Infinity;
+  }
+
+  /** @param {number} i @param {number} y @param {import("./scale.js").Scale} scale @param {import("./timeline.js").Timeline} time */
+  reading(i, y, scale, time) {
+    return this.hooks.reading ? this.hooks.reading(i, y, scale, time) : NaN;
   }
 
   /**

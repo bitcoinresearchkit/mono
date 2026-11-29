@@ -6,6 +6,7 @@ import { Controller } from "./controller.js";
 import { Pane } from "./pane.js";
 import { TimeAxis } from "./axis.js";
 import { Crosshair } from "./crosshair.js";
+import { painted } from "./color.js";
 
 export { Timeline, Pane, TimeAxis, lastIn, rightBlank };
 export { Line, FAINT } from "./line.js";
@@ -349,9 +350,14 @@ export class Chart {
   }
 
   set theme(theme) {
-    this.#theme = theme;
+    // (Its background goes on the box as given, a page's palette variable too, and the canvases take it back as the
+    // box resolves it.)
     this.element.style.background = theme.background;
     this.element.style.setProperty("--bc-font", theme.font);
+    // (Clear when its variable is unset there, or the box is out of the document: canvases drawn on nothing.)
+    const resolved = getComputedStyle(this.element).backgroundColor;
+    if (!resolved || !painted(resolved)) throw new Error(`bitview-charts: the theme's background ${theme.background} resolves to ${resolved || "nothing"} on its box (${theme.background.includes("var(") ? "a variable unset there" : "a clear colour"}, or a box out of the document)`);
+    this.#theme = { ...theme, background: resolved };
   }
 
   /**
