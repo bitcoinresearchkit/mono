@@ -722,7 +722,7 @@
           <p class="known" id="known" role="group" aria-label="Lines often quoted: where each stands"></p>
           <div class="measures" id="measures" role="group" aria-label="The value each line shows, and the order of the lines"></div>
           <table class="table" id="table" data-col="0">
-            <caption id="sorted"></caption>
+            <caption><span id="sorted"></span> Press a line to draw it.</caption>
             <thead><tr id="heads"></tr></thead>
             <tbody id="rank"></tbody>
           </table>
@@ -995,12 +995,14 @@
         now();
       }
       /**
-       * Why the closest line, the ranking's lead-in, every number from the board: since when, among how many lines, by
-       * what measure, the lines within chance of it, and what the claim isn't.
+       * Why the closest line, the ranking's lead-in, in two sentences, every name and number from the board: since when,
+       * of how many lines, the one the price sat closest to on average; then the lines within chance of it, and so what
+       * the claim is: closest so far, not a forecast.
        */
       const why = (/** @type {{ near: string[] }} */ w) => {
-        const rivals = w.near.map(withThe);
-        return [`Since ${NUMBERS.from} the price has sat closer to `, el("strong", "", withThe(/** @type {string} */ (first()))), ` than to any other of these ${ranked.length} lines, by its average gap to each${rivals.length ? `; ${listed(rivals)} ${rivals.length === 1 ? "is" : "are"} within chance of it` : ""}. Closest so far, not a forecast. Press a line to draw it.`];
+        const near = listed(w.near.map(withThe));
+        return [`Since ${NUMBERS.from}, of these ${ranked.length} lines, the price has sat closest on average to `, el("strong", "", withThe(/** @type {string} */ (first()))), ". ",
+          w.near.length ? `${near[0].toUpperCase() + near.slice(1)} ${w.near.length === 1 ? "is" : "are"} within chance of it, so it's closest so far, not a forecast.` : "Its lead over each of the others is beyond chance; still, it's closest so far, not a forecast."];
       };
 
       // ── The tables, from the tallies shown ──
@@ -1028,7 +1030,7 @@
         const c = COLUMNS[order.k], list = ranked.toSorted((a, b) => c.by(a.row) - c.by(b.row) || a.rank - b.rank);
         if (order.back) list.reverse();
         if (rowOf.size) $("rank").replaceChildren(...list.map((r) => /** @type {HTMLTableRowElement} */ (rowOf.get(r.row.id))));
-        ($("table").dataset.col = String(order.k)), ($("sorted").textContent = c.order[Number(order.back)]);
+        ($("table").dataset.col = String(order.k)), ($("sorted").textContent = `${c.order[Number(order.back)]}.`);
         const way = c.sort === "other" ? "other" : (c.sort === "ascending") !== order.back ? "ascending" : "descending";
         for (const th of /** @type {NodeListOf<HTMLElement>} */ ($("heads").querySelectorAll("[data-k]"))) Number(th.dataset.k) === order.k ? th.setAttribute("aria-sort", way) : th.removeAttribute("aria-sort");
         for (const b of /** @type {HTMLCollectionOf<HTMLElement>} */ ($("measures").children)) b.setAttribute("aria-pressed", String(Number(b.dataset.sort) === order.k));
