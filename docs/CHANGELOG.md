@@ -9,8 +9,8 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 ## Unreleased
 
 - Calendar, Changes, Globe and Miners no longer wait for good on a server that never begins to answer: they give a
-  request up after 30 s (Miners, which asks for everything at once, after 2 min) and say so. An answer that has begun
-  is never cut off, so a slow link still loads. The Logs feed and Globe's live blocks, which ask again and again, give
+  request up after 30 s (Calendar after 1 min and Miners after 2, as they ask for many things at once) and say so. An
+  answer that has begun is never cut off. The Logs feed and Globe's live blocks, which ask again and again, give
   a whole request 30 s and go on updating. Changes also says when the release notes or the closest series ids can't be
   read, instead of leaving them out without a word; it no longer prints the browser's error text, and a reload keeps
   the release asked for. Globe's Try again says it is loading.

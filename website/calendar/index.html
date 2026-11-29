@@ -1004,8 +1004,10 @@
         mark.setAttribute("aria-hidden", "true");
       }
 
+      // A longer limit: a year's four quarters and its names are asked at once, and on a slow link the later answers
+      // begin only after the earlier ones' bodies (measured: up to 51 s at 50 kbit/s over HTTP/2).
       const json = (/** @type {string} */ path, /** @type {AbortSignal} */ signal) =>
-        answered(path, { signal }).then((response) => (response.ok ? response.json() : response.json().then((body) => Promise.reject(new Error(body?.error?.message ?? `The server answered ${response.status}.`)), () => Promise.reject(new Error(`The server answered ${response.status}.`)))));
+        answered(path, { signal, limit: 60_000 }).then((response) => (response.ok ? response.json() : response.json().then((body) => Promise.reject(new Error(body?.error?.message ?? `The server answered ${response.status}.`)), () => Promise.reject(new Error(`The server answered ${response.status}.`)))));
       async function byHeight(/** @type {string[]} */ series, /** @type {string} */ from, /** @type {string | null} */ to, /** @type {AbortSignal} */ signal) {
         const query = new URLSearchParams({ series: series.join(","), index: "height", start: from, ...(to ? { end: to } : {}) });
         return /** @type {{ start: number, end: number, data: any[] }[]} */ (await json(`/api/series/bulk?${query}`, signal));
