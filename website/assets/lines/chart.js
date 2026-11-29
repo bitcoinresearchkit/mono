@@ -104,6 +104,18 @@ const GLIDE = 420, DARK = matchMedia("(prefers-color-scheme: dark)");
 
 /** @typedef {{ hovered: number | null, view: string | null, inView: number }} Reading the day under the pointer, if any; the view (a `data-view`, or null, the reader's own); the last day in view */
 /**
+ * The price as it's drawn everywhere: its closes as a line, and once its candles are read, candles in a view zoomed in
+ * (up open in the paper's colour, down filled in ink, both edged in ink), tagged with today's close. `line`: the page's
+ * own look of it (Bottoms' paper outline).
+ * @param {Float64Array} close @param {{ open: Float64Array, high: Float64Array, low: Float64Array } | null} candles
+ * @param {(name: string) => string} tone @param {{ outline?: string }} [line]
+ */
+export function priceSeries(close, candles, tone, line = {}) {
+  const ink = tone("ink"), paper = tone("paper"), look = { color: ink, tag: true, format: short, ...line };
+  return candles ? new Candles({ ...candles, close, up: paper, down: ink, upWick: ink, downWick: ink, upBorder: ink, downBorder: ink, ...look }) : new Line({ values: close, ...look });
+}
+
+/**
  * A ranking page's hero chart in `box`: the price's closes `close` from the day `shown`, on a log scale quiet in the
  * axis the chart keeps right of the plot, with today's tags, as wide as its widest label or tag, so none sits over the
  * price (its powers of ten where two are in view, else its round numbers, only beside the room the price is fitted to:
@@ -119,17 +131,6 @@ const GLIDE = 420, DARK = matchMedia("(prefers-color-scheme: dark)");
  * @param {HTMLElement} box
  * @param {{ close: Float64Array, shown: number, font: string, look: { top: number, bottom: number }, crowd: () => Crowd | null, spans: HTMLElement, span: (view: string) => { from: number, to: number }, drawn: (on: { pane: any, tone: (name: string) => string }) => void, tell: (reading: Reading) => void }} options
  */
-/**
- * The price as it's drawn everywhere: its closes as a line, and once its candles are read, candles in a view zoomed in
- * (up open in the paper's colour, down filled in ink, both edged in ink), tagged with today's close. `line`: the page's own look of it.
- * @param {Float64Array} close @param {{ open: Float64Array, high: Float64Array, low: Float64Array } | null} candles
- * @param {(name: string) => string} tone @param {{ width?: number, outline?: string }} [line]
- */
-export function priceSeries(close, candles, tone, line = {}) {
-  const ink = tone("ink"), paper = tone("paper"), look = { color: ink, tag: true, format: short, ...line };
-  return candles ? new Candles({ ...candles, close, up: paper, down: ink, upWick: ink, downWick: ink, upBorder: ink, downBorder: ink, ...look }) : new Line({ values: close, ...look });
-}
-
 export function heroChart(box, { close, shown, font, look, crowd, spans, span, drawn, tell }) {
   const last = close.length - 1, t0 = dateOf(0).getTime() / 1000;
   // (Each colour read once a scheme, from a probe's computed style.)

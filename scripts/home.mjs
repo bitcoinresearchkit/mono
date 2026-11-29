@@ -123,6 +123,26 @@ const RANKED = [
   { page: "bottoms", told: bottomsTold, wrong: () => "" },
   { page: "midlines", told: midlinesTold, wrong: (/** @type {any} */ b) => (midlinesTold(b), described(readFileSync(join(SITE, "midlines", "index.html"), "utf8"))) },
 ];
+/**
+ * A fraction to 6 significant digits, never onto a half a coarser rounding reads: digits ending in 5 (then zeros) step
+ * one unit toward the value, as 16.01499… stored as 16.0150 would print as 16.02%.
+ */
+const sixDigits = (/** @type {number} */ x) => {
+  const r = Number(x.toPrecision(6));
+  if (r === x || !/5$/.test(r.toExponential(5).split("e")[0].replace(".", "").replace(/0+$/, ""))) return r;
+  return Number((r + Math.sign(x - r) * 10 ** (Math.floor(Math.log10(Math.abs(r))) - 5)).toPrecision(6));
+};
+/**
+ * A ranking as stored: its fractions to 6 significant digits, its whole numbers as they are (it's on the path to the
+ * page's first line: Midlines' gzipped 18.6 -> 9.6 kB, Bottoms' 22.0 -> 15.3); whole if that reads otherwise to `told`,
+ * as a number printed through a sum, like Midlines' Score (e^x - 1 of its stored log), can past sixDigits' rule.
+ */
+const stored = (/** @type {any} */ board, /** @type {(board: any) => string} */ told, /** @type {string} */ page) => {
+  const it = JSON.parse(JSON.stringify(board, (_, v) => (typeof v === "number" && !Number.isInteger(v) ? sixDigits(v) : v)));
+  if (told(it) === told(board)) return it;
+  console.log(`${page}/ranking.json stored whole: to 6 digits a printed number would read otherwise`);
+  return board;
+};
 /** A page's worker run here on SERVER's data up to day `to`, until it's done: its last ranking of today's, as it'd be posted. */
 async function ranked(/** @type {string} */ page, /** @type {number} */ to) {
   const real = globalThis.fetch;
@@ -162,7 +182,7 @@ if (!pictures && !icons) {
       const old = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
       if (check && !old) throw new Error("it's missing");
       if (check && old.day > complete) throw new Error(`the server's data ends before its day (${old.day}, the server's last complete day ${complete})`);
-      const { type, live, day, ...now } = await ranked(page, check ? old.day : complete);
+      const { type, live, day, ...made } = await ranked(page, check ? old.day : complete), now = stored(made, told, page);
       const stop = wrong(now);
       if (stop) throw new Error(`${stop}: the release stops until it's decided`);
       if (check) {
@@ -288,17 +308,20 @@ const placeKept = `<!-- place -->
       // the page was building, short of rows that landed later, is put right once it's built, unless the reader moved.
       {
         const root = document.documentElement, place = history.state?.place, moved = new AbortController();
-        // (Kept as each scroll ends: a reload drops what pagehide writes in Chromium and Firefox; pagehide for the rest.)
-        for (const type of ["scrollend", "pagehide"]) addEventListener(type, () => history.state?.place !== scrollY && history.replaceState({ ...history.state, place: scrollY }, ""));
-        if (place > 0) {
-          for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => moved.abort(), { once: true, passive: true, signal: moved.signal });
+        for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => moved.abort(), { once: true, passive: true, signal: moved.signal });
+        const keep = () => history.state?.place !== scrollY && history.replaceState({ ...history.state, place: scrollY }, "");
+        // (Kept as each scroll ends: a reload drops what pagehide writes in Chromium and Firefox; pagehide for a scroll
+        // still moving. While it builds, only the reader's own scrolls: not the browser's restore, cut short by the short
+        // page, nor where the page is at pagehide, which WebKit fires after failing its cancelled reads.)
+        addEventListener("scrollend", () => (!root.hasAttribute("data-drawing") || moved.signal.aborted) && keep());
+        addEventListener("pagehide", () => !root.hasAttribute("data-drawing") && keep());
+        if (place > 0)
           new MutationObserver((_, watch) => {
             if (root.hasAttribute("data-drawing")) return;
             watch.disconnect();
             if (!moved.signal.aborted) scrollTo({ top: place, behavior: "instant" });
             moved.abort();
           }).observe(root, { attributeFilter: ["data-drawing"] });
-        }
       }
     </script>
     <!-- /place -->`;

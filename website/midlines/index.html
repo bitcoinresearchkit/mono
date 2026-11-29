@@ -602,17 +602,6 @@
         max-width: 1112px;
         margin: 0 auto;
       }
-      .said {
-        margin-top: 12px;
-        font-size: 17px;
-        line-height: 1.5;
-        color: var(--ink);
-        max-width: 36em;
-      }
-      .said strong {
-        font-weight: 600;
-        color: var(--line-ink);
-      }
       .body {
         margin-top: 10px;
         max-width: 36em;
@@ -680,17 +669,20 @@
       // the page was building, short of rows that landed later, is put right once it's built, unless the reader moved.
       {
         const root = document.documentElement, place = history.state?.place, moved = new AbortController();
-        // (Kept as each scroll ends: a reload drops what pagehide writes in Chromium and Firefox; pagehide for the rest.)
-        for (const type of ["scrollend", "pagehide"]) addEventListener(type, () => history.state?.place !== scrollY && history.replaceState({ ...history.state, place: scrollY }, ""));
-        if (place > 0) {
-          for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => moved.abort(), { once: true, passive: true, signal: moved.signal });
+        for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => moved.abort(), { once: true, passive: true, signal: moved.signal });
+        const keep = () => history.state?.place !== scrollY && history.replaceState({ ...history.state, place: scrollY }, "");
+        // (Kept as each scroll ends: a reload drops what pagehide writes in Chromium and Firefox; pagehide for a scroll
+        // still moving. While it builds, only the reader's own scrolls: not the browser's restore, cut short by the short
+        // page, nor where the page is at pagehide, which WebKit fires after failing its cancelled reads.)
+        addEventListener("scrollend", () => (!root.hasAttribute("data-drawing") || moved.signal.aborted) && keep());
+        addEventListener("pagehide", () => !root.hasAttribute("data-drawing") && keep());
+        if (place > 0)
           new MutationObserver((_, watch) => {
             if (root.hasAttribute("data-drawing")) return;
             watch.disconnect();
             if (!moved.signal.aborted) scrollTo({ top: place, behavior: "instant" });
             moved.abort();
           }).observe(root, { attributeFilter: ["data-drawing"] });
-        }
       }
     </script>
     <!-- /place -->
@@ -736,8 +728,7 @@
 
     <main class="rest">
       <section class="part shell" id="beside" hidden>
-        <h2>The claim, and what it leaves out</h2>
-        <p class="said" id="said"></p>
+        <h2>What its lead leaves out</h2>
         <ol class="facts" id="facts"></ol>
       </section>
 
@@ -791,7 +782,7 @@
       const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
       /** @type {Event[]} */ const early = [];
       worker.onmessage = worker.onerror = (event) => void early.push(event);
-      const [{ Line, Custom, LINE_WIDTH }, { fullName, ranking, words, NUMBERS, dated, ratioOn, further, SAME_DAY, COLUMNS, KNOWN, HOLD, FOLLOW, SHOWN, FROM, listed }, { heroChart, priceSeries, short }, { chooser }, { missedNote }] = await Promise.all([import("/modules/bitview-charts/index.js"), import("./study.js"), import("../assets/lines/chart.js"), import("../assets/lines/choice.js"), import("../assets/lines/missed.js")]);
+      const [{ Line, Custom, LINE_WIDTH }, { fullName, ranking, words, Unheld, NUMBERS, dated, ratioOn, further, SAME_DAY, COLUMNS, KNOWN, HOLD, FOLLOW, SHOWN, FROM, listed }, { heroChart, priceSeries, short }, { chooser }, { missedNote }] = await Promise.all([import("/modules/bitview-charts/index.js"), import("./study.js"), import("../assets/lines/chart.js"), import("../assets/lines/choice.js"), import("../assets/lines/missed.js")]);
 
       // (The method's numbers in the page's own words, from the study, none typed twice.)
       for (const e of document.querySelectorAll("[data-n]")) e.textContent = NUMBERS[/** @type {keyof typeof NUMBERS} */ (/** @type {HTMLElement} */ (e).dataset.n)];
@@ -1027,8 +1018,8 @@
       const order = { k: 0, back: false };
       /** The rows put in that order in one write, moved, not made again; the switch, the headers and the caption say which. */
       function sorted() {
-        const c = COLUMNS[order.k], list = ranked.toSorted((a, b) => c.by(a.row) - c.by(b.row) || a.rank - b.rank);
-        if (order.back) list.reverse();
+        // (Reversed by its value alone: lines tied on it keep the score's order either way.)
+        const c = COLUMNS[order.k], dir = order.back ? -1 : 1, list = ranked.toSorted((a, b) => dir * (c.by(a.row) - c.by(b.row)) || a.rank - b.rank);
         if (rowOf.size) $("rank").replaceChildren(...list.map((r) => /** @type {HTMLTableRowElement} */ (rowOf.get(r.row.id))));
         ($("table").dataset.col = String(order.k)), ($("sorted").textContent = `${c.order[Number(order.back)]}.`);
         const way = c.sort === "other" ? "other" : (c.sort === "ascending") !== order.back ? "ascending" : "descending";
@@ -1061,7 +1052,11 @@
           ["Beta", `how much it moves with the price over ${FOLLOW} days: 1, as much; 0, not at all.`],
         ].map(([term, said]) => { const row = el("div"); row.append(el("dt", "", `${term}: `), el("dd", "", said)); return row; }));
         let w = null;
-        try { w = board && words(board.rows); } catch {}
+        try {
+          w = board && words(board.rows);
+        } catch (error) {
+          if (!(error instanceof Unheld)) throw error;
+        }
         rows(), sorted();
         // (The lines people come with, each by its place, a press from drawing it.)
         $("known").replaceChildren(...ranked.filter((r) => KNOWN.includes(r.row.id)).map((r) => {
@@ -1071,13 +1066,11 @@
         }));
         const left = board?.unranked ?? [];
         $("unranked").textContent = left.length ? `Not held, with no value on some days since ${NUMBERS.from}: ${left.map(fullName).join(", ")}.` : "";
-        // (A board the claim and its facts no longer hold for, one made here from today's data, leaves them out, with
+        // (A board the words' facts no longer hold on, one made here from today's data, leaves them out, with
         // the method's words on them, and says so: the page never states a claim it can't stand by.)
         for (const id of ["why", "beside", "rule"]) $(id).hidden = !w;
         $("left").textContent = w ? w.left : "The claim isn't shown for this ranking: its words were checked on another.";
         if (!w) return;
-        const [before, name, after] = w.claim;
-        $("said").replaceChildren(before, el("strong", "", name), after);
         $("facts").replaceChildren(...w.facts.map((fact) => el("li", "", fact)));
         $("rule").textContent = w.rule;
         $("why").replaceChildren(...why(w));

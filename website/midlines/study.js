@@ -219,11 +219,14 @@ export const described = (/** @type {string} */ html) => {
 export const listed = (/** @type {string[]} */ said) => said.slice(0, -1).join(", ") + (said.length > 1 ? " and " : "") + said.at(-1);
 /** A line's full name inside a sentence. */
 const inSentence = (/** @type {Made} */ m) => { const full = fullName(m); return /^.[a-z]/.test(full) ? full[0].toLowerCase() + full.slice(1) : full; };
+/** A board the words' facts no longer hold on: the page leaves them out, and a release stops until they're decided again. */
+export class Unheld extends Error {
+  name = "Unheld";
+}
 /**
- * What the page says of the closest line, every number from the board, only the wording fixed: its claim (its name in
- * the middle, to press) in the scope of the candidates' kinds, the facts beside it, the lines within chance of it and
- * the rule that finds them, and the note on the lines left out by kind. A board a fact no longer holds on throws, which
- * stops a release until the words are decided again (scripts/home.mjs).
+ * What the page says of the closest line, every number from the board, only the wording fixed: the lines within chance
+ * of it and the rule that finds them, the facts its lead leaves out, and the note on the lines left out by kind. A
+ * board a fact no longer holds on throws Unheld (scripts/home.mjs stops a release on it).
  */
 export function words(/** @type {Row[]} */ rows) {
   const them = ranking(rows).map((p) => /** @type {Candidate} */ (p.row)), line = them[0];
@@ -235,7 +238,7 @@ export function words(/** @type {Row[]} */ rows) {
   const matched = rows.filter((r) => r.role === "average").reduce((a, b) => (Math.abs(b.beta - line.beta) < Math.abs(a.beta - line.beta) ? b : a));
   // (Left out by kind, not by fit: the lines that sit closer, that average among them, say so.)
   const closer = rows.filter((r) => !ranks(r) && r.score < line.score);
-  if (!closer.includes(matched)) throw new Error(`the facts on following no longer hold: ${matched.id}, the average that follows the price as much, is ${ranks(matched) ? "a candidate" : `farther, a score of ${SCORE.said(matched)} against ${SCORE.said(line)}`}`);
+  if (!closer.includes(matched)) throw new Unheld(`the facts on following no longer hold: ${matched.id}, the average that follows the price as much, is ${ranks(matched) ? "a candidate" : `farther, a score of ${SCORE.said(matched)} against ${SCORE.said(line)}`}`);
   // (Which lines are within chance at each other block length, the lengths with the same lines told together.)
   const swept = SWEEP.map((len, k) => ({ len, near: them.filter((r) => within(r.tAt?.[k])) })).reduce((groups, at) => {
     const last = groups.at(-1), same = last && last.near.length === at.near.length && last.near.every((r, i) => r === at.near[i]);
@@ -244,8 +247,6 @@ export function words(/** @type {Row[]} */ rows) {
   const lines = (/** @type {Candidate[]} */ some) => (some.length ? listed(some.map((r) => `the ${inSentence(r)}`)) : "none");
   const betas = matched.beta.toFixed(2) === line.beta.toFixed(2) ? `the same ${FOLLOW}-day beta, ${line.beta.toFixed(2)}` : `a ${FOLLOW}-day beta of ${matched.beta.toFixed(2)} against ${line.beta.toFixed(2)}`;
   return {
-    claim: [`Of the ${n} lines of these kinds (cost bases of the whole supply and of its long-term, awake and mobile holders, of coins ${LONG} days old or more, price models, and the price's averages of a year or more), the price has sat closest so far to the `, name, `: since ${yearOf(FROM)}, on half of all days within ${percent(line.gap)} of it, and above it on ${percent(line.above)} of days. ${near.length ? `${near.length === 1 ? "One line sits" : `${near.length === 2 ? "Two" : near.length} lines sit`} within chance of it: ${listed(near.map((r) => `the ${inSentence(r)}`))}.` : "No other line sits within chance of it."}`],
-    line,
     near: near.map((r) => r.id),
     facts: [
       `Part of its lead is following: the price's own ${inSentence(matched)}, with ${betas}, sits closer (a score of ${SCORE.said(matched)} against ${SCORE.said(line)}).`,
@@ -261,5 +262,5 @@ export function words(/** @type {Row[]} */ rows) {
 /** What a reader sees of a board, to tell two apart: the ranking's places and numbers as printed, the lines within chance, the words, and the lines left out. */
 export const told = (/** @type {Board} */ b) => {
   const w = words(b.rows);
-  return JSON.stringify([ranking(b.rows).map(({ row, rank }) => [row.id, rank, rival(row), ...COLUMNS.map((c) => c.said(row)), row.t?.toFixed(2), row.tAt?.map((t) => t.toFixed(2))]), [w.claim, w.near, w.facts, w.rule, w.left], b.unranked.map((m) => m.id), ranking(b.rows)[0]?.row.spread]);
+  return JSON.stringify([ranking(b.rows).map(({ row, rank }) => [row.id, rank, rival(row), ...COLUMNS.map((c) => c.said(row)), row.t?.toFixed(2), row.tAt?.map((t) => t.toFixed(2))]), [w.near, w.facts, w.rule, w.left], b.unranked.map((m) => m.id), ranking(b.rows)[0]?.row.spread]);
 };
