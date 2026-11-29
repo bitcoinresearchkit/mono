@@ -9,7 +9,7 @@ import { Crosshair } from "./crosshair.js";
 import { painted } from "./color.js";
 
 export { Timeline, Pane, TimeAxis, lastIn, rightBlank };
-export { Line, FAINT } from "./line.js";
+export { Line, FAINT, LINE_WIDTH } from "./line.js";
 export { Band } from "./band.js";
 export { Bars, PARTIAL } from "./bars.js";
 export { Candles, BODIES_FROM } from "./candles.js";
@@ -234,7 +234,7 @@ export class Chart {
     const pane = new Pane(options);
     this.panes.push(pane);
     // (In paint order, before the time axis' and the crosshair's: a page drawing them in turn sees them as shown.)
-    this.timeAxis.canvas.before(pane.canvas, pane.axisCanvas);
+    this.timeAxis.canvas.before(pane.canvas);
     this.element.append(pane.frame);
     pane.onLayout = () => this.layout();
     this.layout();
@@ -394,20 +394,17 @@ export class Chart {
     this.dpr = devicePixelRatio || 1;
     this.width = box.width;
     this.height = box.height;
-    const room = Math.max(0, box.height - this.timeHeight), shares = this.panes.reduce((sum, pane) => sum + pane.share, 0) || 1;
+    // (Every edge on a whole device pixel, as the canvases' own are, so no pixel of the box is left unpainted between them:
+    // the plot from the pixel its left edge rounds to the one its right edge does, the panes' room within the box.)
+    const dpr = this.dpr, room = Math.floor(Math.max(0, box.height - this.timeHeight) * dpr) / dpr, shares = this.panes.reduce((sum, pane) => sum + pane.share, 0) || 1;
     const left = (this.left = this.panes.some((pane) => pane.left) ? this.leftShown : 0), width = Math.max(1, box.width - left), axis = this.axisShown;
+    const at = Math.round(left * dpr), plot = Math.max(1, Math.round((left + width - axis) * dpr) - at) / dpr;
     if (this.pointerX === this.pointerX) this.pointerX += wasLeft - left;
     let top = 0;
     const last = this.panes.findLastIndex((pane) => pane.share > 0);
     for (const [k, pane] of this.panes.entries()) {
-      const bottom = !pane.share ? top : k === last ? room : Math.round(top + (room * pane.share) / shares);
-      pane.place(top, width, bottom - top, axis, this.dpr);
-      pane.canvas.style.left = pane.frame.style.left = `${left}px`;
-      pane.axisCanvas.style.left = `${left + pane.plot}px`;
-      const had = pane.leftCanvas;
-      pane.placeLeft(top, left, this.dpr);
-      if (pane.leftCanvas && !had) this.timeAxis.canvas.before(pane.leftCanvas);
-      if (pane.leftCanvas) pane.leftCanvas.style.display = left ? "block" : "none";
+      const bottom = !pane.share ? top : k === last ? room : Math.round((top + (room * pane.share) / shares) * dpr) / dpr;
+      pane.place(top, left, width, bottom - top, plot, dpr);
       if (pane.overCanvas) {
         if (!pane.overCanvas.parentNode) this.element.append(pane.overCanvas);
         pane.overCanvas.style.left = `${left}px`;
@@ -415,12 +412,12 @@ export class Chart {
       pane.separated = true;
       top = bottom;
     }
-    this.timeAxis.place(room, Math.max(1, width - axis), this.timeHeight, this.dpr);
+    this.timeAxis.place(room, plot, this.timeHeight, dpr);
     this.timeAxis.canvas.style.left = `${left}px`;
     const cornerWidth = axis || left;
-    Object.assign(this.corner.style, { left: `${axis ? left + Math.max(1, width - axis) : 0}px`, top: `${room}px`, width: `${cornerWidth}px`, height: `${this.timeHeight}px`, display: cornerWidth ? "block" : "none" });
-    this.crosshair.place(box.width, box.height, this.dpr);
-    this.time.resize(Math.max(1, width - axis));
+    Object.assign(this.corner.style, { left: `${axis ? left + plot : 0}px`, top: `${room}px`, width: `${cornerWidth}px`, height: `${this.timeHeight}px`, display: cornerWidth ? "block" : "none" });
+    this.crosshair.place(box.width, box.height, dpr);
+    this.time.resize(plot);
     this.#recross();
     this.invalidate(true);
     const listeners = this.layoutListeners;
@@ -753,7 +750,7 @@ export class Chart {
   /** @param {EventTarget | null} target */
   #owns(target) {
     if (target === this.timeAxis.canvas) return true;
-    for (const pane of this.panes) if (target === pane.canvas || target === pane.axisCanvas || target === pane.leftCanvas) return true;
+    for (const pane of this.panes) if (target === pane.canvas) return true;
     return false;
   }
 
@@ -808,6 +805,6 @@ export class Chart {
 
 /** Its chart no longer told of it, so a page keeping it keeps no chart. @param {Pane} pane */
 function detach(pane) {
-  for (const element of [pane.canvas, pane.axisCanvas, pane.leftCanvas, pane.overCanvas, pane.frame]) element?.remove();
+  for (const element of [pane.canvas, pane.overCanvas, pane.frame]) element?.remove();
   pane.onLayout = () => {};
 }

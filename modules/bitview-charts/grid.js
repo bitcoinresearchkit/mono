@@ -108,7 +108,8 @@ export class Grid {
     if (!log && !by) return;
     const a = Math.max(0, Math.floor(time.from - 1)), b = Math.min(columns.length - 1, Math.ceil(time.to + 1)), half = time.spacing / 2, height = scale.height;
     const smooth = g.imageSmoothingEnabled;
-    g.setTransform(1, 0, 0, 1, 0, 0);
+    const { e, f } = g.getTransform();
+    g.setTransform(1, 0, 0, 1, e, f);
     let viewed = 0;
     const draw = (/** @type {number} */ owner, /** @type {number} */ left, /** @type {number} */ right) => {
       viewed++;
@@ -134,7 +135,7 @@ export class Grid {
     }
     if (owner >= 0) draw(owner, left, right);
     g.imageSmoothingEnabled = smooth;
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.setTransform(dpr, 0, 0, dpr, e, f);
     this.kept = Math.max(KEPT, 2 * viewed);
   }
 

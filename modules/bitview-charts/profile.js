@@ -148,7 +148,8 @@ export class Profile {
    */
   #bars(g, edges, sums, totals, count, most, line, right, width, dpr) {
     const bins = totals.length, groups = this.groups;
-    g.setTransform(1, 0, 0, 1, 0, 0);
+    const { e, f } = g.getTransform();
+    g.setTransform(1, 0, 0, 1, e, f);
     const gap = Math.max(1, Math.round(dpr)), tops = new Int32Array(bins), bottoms = new Int32Array(bins);
     let leftmost = Infinity;
     g.fillStyle = this.backdrop;
@@ -177,7 +178,7 @@ export class Profile {
         }
       }
     });
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.setTransform(dpr, 0, 0, dpr, e, f);
     return leftmost / dpr;
   }
 

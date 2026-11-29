@@ -77,10 +77,11 @@ export class Pane {
   #coverFont = "";
 
   /**
-   * @param {{ share?: number, scale?: ConstructorParameters<typeof Scale>[0], left?: ConstructorParameters<typeof Scale>[0], format?: (v: number) => string }} [options]
+   * @param {{ share?: number, scale?: import("./scale.js").Look, left?: import("./scale.js").Look, format?: (v: number) => string }} [options]
    */
   constructor({ share = 1, scale, left, format = compact } = {}) {
-    // (Plot and right axis on canvases of their own: a page can move or stretch the plot alone.)
+    // (Its left axis, plot and right axis on one canvas, in that order: one layer to paint and lay on a frame, where
+    // each on its own was three (a phone without a JIT: a left axis on a canvas of its own tripled a pinch's late frames).)
     this.canvas = layer("position: absolute; left: 0; display: block");
     /** @type {Legend | null} */
     this.legend = null;
@@ -89,8 +90,6 @@ export class Pane {
     const g = this.canvas.getContext("2d", { alpha: false });
     if (!g) throw new Error("bitview-charts: no 2D canvas");
     this.g = g;
-    this.axisCanvas = layer("position: absolute; left: 0; display: block");
-    this.axisG = /** @type {CanvasRenderingContext2D} */ (this.axisCanvas.getContext("2d", { alpha: false }));
     this.share = share;
     this.scale = new Scale(scale);
     this.auto = true;
@@ -100,11 +99,10 @@ export class Pane {
     this.leftOptions = left;
     /** @type {[number, number] | null} */
     this.leftRange = null;
-    /** @type {HTMLCanvasElement | null} */
-    this.leftCanvas = null;
-    /** @type {CanvasRenderingContext2D | null} */
-    this.leftG = null;
     this.leftWidth = 0;
+    /** Device pixels: where its plot starts, after its left axis, and how wide it is. */
+    this.plotAt = 0;
+    this.plotPixels = 0;
     /** @type {HTMLCanvasElement | null} */
     this.overCanvas = null;
     /** @type {CanvasRenderingContext2D | null} */
@@ -167,11 +165,10 @@ export class Pane {
     this.pageTags = [new Tags(), new Tags()];
     /** @type {{ lines: Series[], at: Float64Array }[]} */
     this.drawnTags = [{ lines: [], at: new Float64Array(8) }, { lines: [], at: new Float64Array(8) }];
+    /** Each side's lines with a tag as its axis last chose them, and the point each read. */
+    this.placed = [{ lines: /** @type {Series[]} */ ([]), index: new Int32Array(8) }, { lines: /** @type {Series[]} */ ([]), index: new Int32Array(8) }];
     this.drawnLabels = [{ at: new Float64Array(16), count: 0 }, { at: new Float64Array(16), count: 0 }];
     this.axisNeed = [0, 0];
-    this.axesEnd = NaN;
-    this.tagsFrom = Infinity;
-    this.tagsOut = -1;
     this.tagY = new Float64Array(8);
     this.tagPlace = new Float64Array(8);
     /** The labels a side shows before its value tags, by their y. */
@@ -379,7 +376,7 @@ export class Pane {
 
   /**
    * Kept for a left scale made later.
-   * @param {"right" | "left"} side @param {{ mode?: import("./scale.js").ScaleMode, top?: number, bottom?: number }} look
+   * @param {"right" | "left"} side @param {import("./scale.js").Look} look
    */
   setScale(side, look) {
     if (side === "left") this.leftOptions = { ...this.leftOptions, ...look };
@@ -388,6 +385,7 @@ export class Pane {
     if (look.mode !== undefined) scale.mode = look.mode;
     if (look.top !== undefined) scale.top = look.top;
     if (look.bottom !== undefined) scale.bottom = look.bottom;
+    if (look.inside !== undefined) scale.inside = look.inside;
   }
 
   /**
@@ -401,26 +399,28 @@ export class Pane {
   }
 
   /**
-   * @param {number} top @param {number} width @param {number} height @param {number} axis @param {number} dpr
+   * `left`: its left axis' width; `width`: its plot's and right axis'; `plot`: its plot's, on whole device pixels.
+   * @param {number} top @param {number} left @param {number} width @param {number} height @param {number} plot @param {number} dpr
    */
-  place(top, width, height, axis, dpr) {
+  place(top, left, width, height, plot, dpr) {
     this.top = top;
+    this.leftWidth = left;
     this.width = width;
     this.height = height;
-    this.plot = Math.max(1, width - axis);
-    const w = Math.round(this.plot * dpr), h = Math.round(height * dpr), aw = Math.round((width - this.plot) * dpr);
+    this.plot = plot;
+    const w = Math.round((left + width) * dpr), h = Math.round(height * dpr), at = Math.round(left * dpr);
     if (this.canvas.width !== w || this.canvas.height !== h) (this.canvas.width = w), (this.canvas.height = h), (this.drawnFrom = NaN);
-    Object.assign(this.canvas.style, { top: `${top}px`, width: `${this.plot}px`, height: `${height}px`, transform: "" });
-    Object.assign(this.frame.style, { top: `${top}px`, width: `${this.plot}px`, height: `${height}px` });
-    if (this.axisCanvas.width !== aw || this.axisCanvas.height !== h) (this.axisCanvas.width = aw), (this.axisCanvas.height = h), (this.drawnFrom = NaN);
-    Object.assign(this.axisCanvas.style, { top: `${top}px`, width: `${width - this.plot}px`, height: `${height}px`, transform: "" });
+    if (this.plotAt !== at) (this.plotAt = at), (this.drawnFrom = NaN);
+    this.plotPixels = Math.round(plot * dpr);
+    Object.assign(this.canvas.style, { top: `${top}px`, width: `${left + width}px`, height: `${height}px`, transform: "" });
+    Object.assign(this.frame.style, { left: `${left}px`, top: `${top}px`, width: `${this.plot}px`, height: `${height}px` });
     this.scale.height = height;
     if (this.left) this.left.height = height;
     const ticks = Math.ceil(height / EVERY_POWER) + 4;
     if (this.ticks.length < ticks) (this.ticks = new Float64Array(ticks)), (this.axisTicks = new Float64Array(ticks));
     const over = this.overCanvas;
     if (over) {
-      const ow = Math.round(this.plot * dpr);
+      const ow = this.plotPixels;
       if (over.width !== ow || over.height !== h) (over.width = ow), (over.height = h), (this.drawnFrom = NaN);
       Object.assign(over.style, { top: `${top}px`, width: `${this.plot}px`, height: `${height}px`, transform: "" });
     }
@@ -459,22 +459,6 @@ export class Pane {
       else series.drawOver?.(g, time, scale, 0, this.plot, dpr, /** @type {Theme} */ (this.drawnTheme), this.drewOver);
       g.globalAlpha = 1;
     }
-  }
-
-  /**
-     * @param {number} top @param {number} width @param {number} dpr
-     */
-  placeLeft(top, width, dpr) {
-    this.leftWidth = width;
-    if (!width) return;
-    if (!this.leftCanvas) {
-      this.leftCanvas = layer("position: absolute; left: 0; display: block");
-      this.leftG = this.leftCanvas.getContext("2d", { alpha: false });
-    }
-    const canvas = this.leftCanvas;
-    const w = Math.round(width * dpr), h = Math.round(this.height * dpr);
-    if (canvas.width !== w || canvas.height !== h) (canvas.width = w), (canvas.height = h), (this.drawnFrom = NaN);
-    Object.assign(canvas.style, { top: `${top}px`, width: `${width}px`, height: `${this.height}px`, transform: "" });
   }
 
   /** @param {Scale} scale */
@@ -696,16 +680,16 @@ export class Pane {
       }
       const keep = (plot - Math.abs(by)) * dpr, h = this.canvas.height, from = by < 0 ? -by * dpr : 0, to = by > 0 ? by * dpr : 0;
       g.setTransform(1, 0, 0, 1, 0, 0);
-      g.drawImage(this.canvas, from, 0, keep, h, to, 0, keep, h);
+      g.drawImage(this.canvas, this.plotAt + from, 0, keep, h, this.plotAt + to, 0, keep, h);
       by > 0 ? this.#strip(time, theme, dpr, 0, by + 1) : this.#strip(time, theme, dpr, plot + by - 1, plot);
     } else if (stretches) {
       const left = (this.snapFrom - time.from) * spacing, width = plot * stretch, right = left + width;
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.save();
       g.beginPath();
-      g.rect(0, 0, plot * dpr, this.canvas.height);
+      g.rect(this.plotAt, 0, plot * dpr, this.canvas.height);
       g.clip();
-      g.drawImage(/** @type {HTMLCanvasElement} */ (this.snapshot), 0, 0, plot * dpr, this.canvas.height, left * dpr, 0, width * dpr, this.canvas.height);
+      g.drawImage(/** @type {HTMLCanvasElement} */ (this.snapshot), 0, 0, plot * dpr, this.canvas.height, this.plotAt + left * dpr, 0, width * dpr, this.canvas.height);
       g.restore();
       if (left > 0) this.#strip(time, theme, dpr, 0, Math.min(plot, Math.ceil(left) + 1));
       if (right < plot) this.#strip(time, theme, dpr, Math.max(0, Math.floor(right) - 1), plot);
@@ -719,9 +703,9 @@ export class Pane {
     }
     if (moves || stretches) {
       this.sharp = false;
-      // (Its tags read the view's end: its axes drawn again where that's another point.)
-      const first = Math.max(0, time.firstVisible);
-      if (overs !== this.drawnOvers || refocus || ((time.lastVisible !== this.axesEnd || first > this.tagsFrom || first <= this.tagsOut) && this.#tagged())) this.#axes(time, theme, dpr);
+      // (Its scale unchanged, so are its labels and its series' own tags: its axes painted again only once a line's tag,
+      // which reads the view's ends, moved.)
+      if (overs !== this.drawnOvers || refocus || this.#tagsMoved(time)) this.#axes(time, theme, dpr);
     }
     this.scale.drawnNow();
     this.left?.drawnNow();
@@ -741,29 +725,37 @@ export class Pane {
 
   /** @param {import("./timeline.js").Timeline} time @param {Theme} theme @param {number} dpr */
   #axes(time, theme, dpr) {
-    (this.tagsFrom = Infinity), (this.tagsOut = -1), (this.drawnFocus = this.focus);
-    this.axisG.setTransform(dpr, 0, 0, dpr, 0, 0);
-    this.#axis(this.axisG, this.scale, time, theme, dpr, 0, this.width - this.plot, 0);
-    if (this.leftG && this.leftWidth) {
-      const lg = this.leftG;
-      lg.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (this.left) this.#axis(lg, this.left, time, theme, dpr, 0, this.leftWidth, 1);
-      else {
-        lg.fillStyle = theme.background;
-        lg.fillRect(0, 0, this.leftWidth, this.height);
-        if (this.separated) this.#separator(lg, theme, dpr, 0, this.leftWidth);
-        (this.drawnTags[1].lines.length = 0), (this.yields[1] = false);
-      }
+    this.drawnFocus = this.focus;
+    const g = this.g;
+    // (Each painted only in its own room, from the plot's edge outward, so nothing of an axis lands on the plot, and
+    // sized in device pixels: a box ending inside one would leave its rest unpainted. No clip: a zoom paints both each step.)
+    g.setTransform(dpr, 0, 0, dpr, this.plotAt + this.plotPixels, 0);
+    this.#axis(g, this.scale, time, theme, dpr, 0, (this.canvas.width - this.plotAt - this.plotPixels) / dpr, 0);
+    if (!this.leftWidth) return;
+    const room = this.plotAt / dpr;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (this.left) this.#axis(g, this.left, time, theme, dpr, 0, room, 1);
+    else {
+      g.fillStyle = theme.background;
+      g.fillRect(0, 0, room, this.height);
+      if (this.separated) this.#separator(g, theme, dpr, 0, room);
+      (this.drawnTags[1].lines.length = 0), (this.yields[1] = false);
     }
-    this.axesEnd = time.lastVisible;
   }
 
-  #tagged() {
-    for (let k = 0; k < this.series.length; k++) {
-      const series = this.series[k];
-      if (series.hidden || series.faint) continue;
-      const line = lineOf(series);
-      if (line ? line.tag : series instanceof Custom && series.hooks.axisTags) return true;
+  /**
+   * Whether a side's tags are of other lines or read other points than its axis chose: with its scale and labels the
+   * same, all that moves where the tags stand, and so which labels they leave.
+   * @param {import("./timeline.js").Timeline} time
+   */
+  #tagsMoved(time) {
+    for (let side = 0; side < 2; side++) {
+      const scale = side ? this.left : this.scale, placed = this.placed[side], lines = this.tagSeries;
+      // (A left axis not shown places none.)
+      if (!scale || (side && !this.leftWidth)) continue;
+      this.#chooseTags(scale, time, side);
+      if (lines.length !== placed.lines.length) return true;
+      for (let k = 0; k < lines.length; k++) if (lines[k] !== placed.lines[k] || this.tagIndex[k] !== placed.index[k]) return true;
     }
     return false;
   }
@@ -805,6 +797,10 @@ export class Pane {
     let opened = 0;
     for (let k = 0; k < count; k++) ((y) => fits(y) && (this.tagOpen[opened++] = y))(scale.own(this.axisTicks[k]));
     const tags = this.#placeTags(scale, time, side, opened, clear);
+    const placed = this.placed[side], n = this.tagSeries.length;
+    if (placed.index.length < n) placed.index = new Int32Array(n * 2);
+    placed.lines.length = n;
+    for (let k = 0; k < n; k++) (placed.lines[k] = this.tagSeries[k]), (placed.index[k] = this.tagIndex[k]);
     const free = (/** @type {number} */ y) => fits(y) && !tagged(y, tags);
     // (Each label on its gridline, or none: never moved off the line it names.)
     if (labels.at.length < count) labels.at = new Float64Array(count * 2);
@@ -812,8 +808,10 @@ export class Pane {
     for (let k = 0; k < count; k++) {
       const y = scale.own(this.axisTicks[k]);
       if (!free(y)) continue;
-      labels.at[labels.count++] = y;
+      // (A tick its writer leaves blank has no label: nothing to draw, measure or keep clear of the crosshair.)
       const words = texts ? (texts[k] ?? "") : this.axisLabel(this.axisTicks[k], scale);
+      if (!words) continue;
+      labels.at[labels.count++] = y;
       g.fillText(words, at, y);
       need = Math.max(need, g.measureText(words).width + 16);
     }
@@ -842,7 +840,7 @@ export class Pane {
    */
   #strip(time, theme, dpr, x0, x1) {
     const g = this.g;
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.setTransform(dpr, 0, 0, dpr, this.plotAt, 0);
     g.save();
     g.beginPath();
     g.rect(x0, 0, x1 - x0, this.height);
@@ -908,13 +906,12 @@ export class Pane {
   }
 
   /**
-     * Into tagLines, tagIndex, tagAt and tagPlace; returns their count. More than MOST tagged lines on the side: its
-     * lead's and the focus' alone (`yields`), the legend holding the rest by name and value. Of those, only as many as
-     * leave two of the `opened` labels in tagOpen clear of them (`clear` apart), or all of them where there are fewer,
-     * a price line's kept whatever it covers.
-     * @param {Scale} scale @param {import("./timeline.js").Timeline} time @param {number} side @param {number} opened @param {number} clear
+     * The lines a side tags and the point each reads, into tagLines, tagSeries and tagIndex; returns their count. More
+     * than MOST tagged lines on the side: its lead's and the focus' alone (`yields`), the legend holding the rest by name
+     * and value.
+     * @param {Scale} scale @param {import("./timeline.js").Timeline} time @param {number} side
      */
-  #placeTags(scale, time, side, opened, clear) {
+  #chooseTags(scale, time, side) {
     const log = scale.mode === "log", relative = scale.relative, from = this.#from(time), lines = this.tagLines, owners = this.tagSeries, end = time.lastVisible;
     lines.length = 0;
     owners.length = 0;
@@ -930,14 +927,23 @@ export class Pane {
       if (yielded && !(priced ? line.priceLine : k === tagged - 1) && series !== this.focus && line !== this.focus) continue;
       // (A price line's at its line, whatever the view's end: never the line without its tag.)
       const base = relative ? line.first(from) : 1, i = line.priceLine ? line.last(log) : line.lastBy(end, log);
-      if (i >= 0 && i < from && i > this.tagsOut) this.tagsOut = i;
       if (i < from || !base || base !== base) continue;
-      if (i < this.tagsFrom) this.tagsFrom = i;
       if (!painted(line.colorAt(i))) continue;
       if (this.tagIndex.length <= n) ((grown) => (grown.set(this.tagIndex), (this.tagIndex = grown)))(new Int32Array(n * 2 + 8));
       (this.tagIndex[n] = i), (lines[n] = line), (owners[n++] = series);
     }
     lines.length = owners.length = n;
+    return n;
+  }
+
+  /**
+     * The chosen tags (#chooseTags) placed, into tagAt and tagPlace; returns how many stand. Only as many as leave two of
+     * the `opened` labels in tagOpen clear of them (`clear` apart), or all of them where there are fewer, a price line's
+     * kept whatever it covers.
+     * @param {Scale} scale @param {import("./timeline.js").Timeline} time @param {number} side @param {number} opened @param {number} clear
+     */
+  #placeTags(scale, time, side, opened, clear) {
+    const n = this.#chooseTags(scale, time, side), relative = scale.relative, from = this.#from(time), lines = this.tagLines;
     if (!n) return 0;
     if (this.tagY.length < n) (this.tagY = new Float64Array(n * 2)), (this.tagAt = new Int32Array(n * 2)), (this.tagPlace = new Float64Array(n * 2)), (this.tagRuns = [new Float64Array(n * 2), new Float64Array(n * 2), new Int32Array(n * 2)]);
     const ys = this.tagY, order = this.tagAt, at = this.tagPlace, index = this.tagIndex;
@@ -1024,11 +1030,11 @@ export class Pane {
 
   /** @param {number} dpr */
   #snap(dpr) {
-    const w = this.canvas.width, h = this.canvas.height;
+    const w = this.plotPixels, h = this.canvas.height;
     this.snapshot ??= document.createElement("canvas");
     if (this.snapshot.width !== w || this.snapshot.height !== h) (this.snapshot.width = w), (this.snapshot.height = h);
     const sg = /** @type {CanvasRenderingContext2D} */ (this.snapshot.getContext("2d", { alpha: false }));
-    sg.drawImage(this.canvas, 0, 0, this.plot * dpr, h, 0, 0, this.plot * dpr, h);
+    sg.drawImage(this.canvas, this.plotAt, 0, this.plot * dpr, h, 0, 0, this.plot * dpr, h);
     this.snapFrom = this.drawnFrom;
     this.snapSpacing = this.drawnSpacing;
   }

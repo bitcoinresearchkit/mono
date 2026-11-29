@@ -9,7 +9,7 @@
 // featured app's banner with Bitview's mark and name; every app's icon (assets/favicon/apps/, Bitview's the MCP
 // server's too, and the touch icons at /apple-touch-icon.png and its -precomposed twin) and the favicon at /favicon.ico; and every page's share card (assets/cards/NAME.jpg, as CARDS makes it). Each
 // page's head checked as a link to it previews and a search engine reads it, the sitemap (sitemap.xml) written from
-// the rows, every preloaded file there, fallback fonts kept inline in every page that uses them and the craft rules (balanced headings, pretty text, equal-width digits) in every page, answered() (a fetch given up when no answer begins) in every page that holds its markers, and the stars on GitHub written into every page that counts them. Run it after changing an app, and
+// the rows, every preloaded file there, fallback fonts kept inline in every page that uses them and the craft rules (balanced headings, pretty text, equal-width digits, a place kept while it builds) in every page, the reader's place put right once built in every page that builds after it loads, answered() (a fetch given up when no answer begins) in every page that holds its markers, and the stars on GitHub written into every page that counts them. Run it after changing an app, and
 // before a release:
 //
 //   bun scripts/home.mjs [server]              writes FROM_APPS and Bottoms' stored ranking (by the server's data), then checks
@@ -25,7 +25,8 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, w
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { told, weekOf } from "../website/bottoms/study.js";
+import { told as bottomsTold, weekOf } from "../website/bottoms/study.js";
+import { told as midlinesTold, described } from "../website/midlines/study.js";
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SITE = join(REPO, "website");
@@ -111,18 +112,45 @@ if ((existsSync(SITEMAP) ? readFileSync(SITEMAP, "utf8") : "") !== sitemapXml) {
   else (writeFileSync(SITEMAP, sitemapXml), console.log(`sitemap.xml written: ${1 + apps.length + dev.length} pages`));
 }
 
-// ── Bottoms' stored ranking (bottoms/ranking.json): shown at once while the page ranks today's data, and where its
-// reads start. Its worker run here on SERVER's data to its last complete day, so it's of the release being made. Written
-// when it changed (its day aside); checked by running it again on the data to the stored day, so what the chain did since
-// fails nothing, and only a change a reader would see does (the code's rules, the server's lines or their values). ──
+// ── The ranking pages' stored rankings (bottoms/ranking.json, midlines/ranking.json): shown at once while the page
+// ranks today's data, and where its reads start. Each page's worker run here on SERVER's data to its last complete day,
+// so it's of the release being made. Written when it changed (its day aside); checked by running it again on the data to
+// the stored day, so what the chain did since fails nothing, and only a change a reader would see does (the code's
+// rules, the server's lines or their values). ──
 
-const RANKING = join(SITE, "bottoms", "ranking.json");
-/** The page's worker run here on SERVER's data up to day `to`: its last ranking of today's, as it'd be posted. */
-async function ranked(/** @type {number} */ to) {
+/** Each ranking page: its folder, how a reader tells two of its rankings apart, and what stops a release on a ranking's numbers (Midlines': a fact its words no longer hold, as telling it throws, and a description that doesn't name the method's days). */
+const RANKED = [
+  { page: "bottoms", told: bottomsTold, wrong: () => "" },
+  { page: "midlines", told: midlinesTold, wrong: (/** @type {any} */ b) => (midlinesTold(b), described(readFileSync(join(SITE, "midlines", "index.html"), "utf8"))) },
+];
+/**
+ * A fraction to 6 significant digits, never onto a half a coarser rounding reads: digits ending in 5 (then zeros) step
+ * one unit toward the value, as 16.01499… stored as 16.0150 would print as 16.02%.
+ */
+const sixDigits = (/** @type {number} */ x) => {
+  const r = Number(x.toPrecision(6));
+  if (r === x || !/5$/.test(r.toExponential(5).split("e")[0].replace(".", "").replace(/0+$/, ""))) return r;
+  return Number((r + Math.sign(x - r) * 10 ** (Math.floor(Math.log10(Math.abs(r))) - 5)).toPrecision(6));
+};
+/**
+ * A ranking as stored: its fractions to 6 significant digits, its whole numbers as they are (it's on the path to the
+ * page's first line: Midlines' gzipped 18.6 -> 9.6 kB, Bottoms' 22.0 -> 15.3); whole if that reads otherwise to `told`,
+ * as a number printed through a sum, like Midlines' Score (e^x - 1 of its stored log), can past sixDigits' rule.
+ */
+const stored = (/** @type {any} */ board, /** @type {(board: any) => string} */ told, /** @type {string} */ page) => {
+  const it = JSON.parse(JSON.stringify(board, (_, v) => (typeof v === "number" && !Number.isInteger(v) ? sixDigits(v) : v)));
+  if (told(it) === told(board)) return it;
+  console.log(`${page}/ranking.json stored whole: to 6 digits a printed number would read otherwise`);
+  return board;
+};
+/** A page's worker run here on SERVER's data up to day `to`, until it's done: its last ranking of today's, as it'd be posted. */
+async function ranked(/** @type {string} */ page, /** @type {number} */ to) {
   const real = globalThis.fetch;
-  // (The worker asks its own origin, here SERVER, and its own files as a server would answer them. Series are cut at
-  // `to`, by week to the last week over by then, so a later run on the same day's data makes the same.)
-  const own = (/** @type {URL} */ url) => (existsSync(fileURLToPath(url)) ? new Response(Bun.file(fileURLToPath(url))) : new Response(null, { status: 404 }));
+  // (The worker asks its own origin, here SERVER, and its own files as a server would answer them, but for the ranking
+  // stored with the page: without it, the worker makes the ranking whole from the data, never carried on from the one
+  // being checked or replaced. Series are cut at `to`, by week to the last week over by then, so a later run on the same
+  // day's data makes the same.)
+  const own = (/** @type {URL} */ url) => (!url.pathname.endsWith("/ranking.json") && existsSync(fileURLToPath(url)) ? new Response(Bun.file(fileURLToPath(url))) : new Response(null, { status: 404 }));
   const cut = (/** @type {string} */ path) => {
     const url = new URL(path, SERVER);
     const end = url.searchParams.get("index") === "day1" ? to + 1 : url.searchParams.get("index") === "week1" ? weekOf(to + 1) : null;
@@ -130,35 +158,41 @@ async function ranked(/** @type {number} */ to) {
     return url.href;
   };
   globalThis.fetch = Object.assign((/** @type {any} */ url, /** @type {any} */ init) => (url instanceof URL && url.protocol === "file:" ? Promise.resolve(own(url)) : real(typeof url === "string" && url.startsWith("/") ? cut(url) : url, init)), real);
-  // (Left in place after: on a failure the worker's other asks still run, and nothing else here asks either of these.)
   /** @type {any} */ let last = null;
+  // (Put back once the worker is done, for the next page's run; on a failure left in place, so the worker's other asks still run.)
   return new Promise((done, fail) => {
     /** @type {any} */ (globalThis).self = { postMessage: (/** @type {any} */ message) => {
       if (message.type === "ranked" && message.live) last = message;
-      else if (message.type === "candles") done(last);
+      else if (message.type === "done") (globalThis.fetch = real), done(last);
       else if (message.type === "failed" || message.type === "missed") fail(new Error(message.why));
     } };
-    import(join(SITE, "bottoms", "worker.js")).catch(fail);
+    import(join(SITE, page, "worker.js")).catch(fail);
   });
 }
 if (!pictures && !icons) {
-  try {
-    const old = existsSync(RANKING) ? JSON.parse(readFileSync(RANKING, "utf8")) : null;
-    if (check && !old) throw new Error("it's missing");
-    const body = await (await fetch(`${SERVER}/api/series/price_close/day1?start=-1`, { signal: AbortSignal.timeout(10_000) })).json();
-    // (The server's last day is still running.)
-    const complete = body.start + body.data.length - 2;
-    if (!Number.isInteger(complete)) throw new Error("the server's last day couldn't be read");
-    if (check && old.day > complete) throw new Error(`the server's data ends before its day (${old.day}, the server's last complete day ${complete})`);
-    const { day, lows, ranked: lines, ceilings } = await ranked(check ? old.day : complete);
-    const now = { lows, ranked: lines, ceilings };
-    if (check) {
-      if (told(old) !== told(now)) problems.push(`bottoms/ranking.json is stale: it reads other than the code makes it of ${SERVER}'s data to its day: run bun scripts/home.mjs ${SERVER}`);
-    } else if (JSON.stringify(old && { lows: old.lows, ranked: old.ranked, ceilings: old.ceilings }) !== JSON.stringify(now)) {
-      writeFileSync(RANKING, `${JSON.stringify({ day, ...now })}\n`), console.log(`bottoms/ranking.json written: ${lines.length} lines ranked`);
+  // (The server's last complete day, its last still running; or why it couldn't be read, listed for each page below
+  // rather than ending the run, whose other checks don't need the server.)
+  const complete = await fetch(`${SERVER}/api/series/price_close/day1?start=-1`, { signal: AbortSignal.timeout(10_000) })
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+    .then((body) => body.start + body.data.length - 2, (/** @type {Error} */ error) => error);
+  for (const { page, told, wrong } of RANKED) {
+    const file = join(SITE, page, "ranking.json");
+    try {
+      if (complete instanceof Error || !Number.isInteger(complete)) throw new Error(`the server's last day couldn't be read: ${complete instanceof Error ? complete.message : "no day in its answer"}`);
+      const old = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
+      if (check && !old) throw new Error("it's missing");
+      if (check && old.day > complete) throw new Error(`the server's data ends before its day (${old.day}, the server's last complete day ${complete})`);
+      const { type, live, day, ...made } = await ranked(page, check ? old.day : complete), now = stored(made, told, page);
+      const stop = wrong(now);
+      if (stop) throw new Error(`${stop}: the release stops until it's decided`);
+      if (check) {
+        if (told(old) !== told(now)) problems.push(`${page}/ranking.json is stale: it reads other than the code makes it of ${SERVER}'s data to its day: run bun scripts/home.mjs ${SERVER}`);
+      } else if (JSON.stringify(old && { ...old, day: undefined }) !== JSON.stringify({ day: undefined, ...now })) {
+        writeFileSync(file, `${JSON.stringify({ day, ...now })}\n`), console.log(`${page}/ranking.json written`);
+      }
+    } catch (error) {
+      problems.push(`${page}/ranking.json ${check ? "unchecked" : "not written"} (${SERVER}): ${/** @type {Error} */ (error).message}`);
     }
-  } catch (error) {
-    problems.push(`bottoms/ranking.json ${check ? "unchecked" : "not written"} (${SERVER}): ${/** @type {Error} */ (error).message}`);
   }
 }
 
@@ -217,7 +251,7 @@ const fallbackFonts = `/* fallback fonts */
         line-gap-override: 0%;
       }
       /* /fallback fonts */`;
-// ── The craft rules every page has (balanced headings, pretty text, equal-width digits), inline like the fallback fonts: no request ──
+// ── The craft rules every page has (balanced headings, pretty text, equal-width digits, a place kept while it builds), inline like the fallback fonts: no request ──
 
 // (`html body` is more specific than any page's `body { font: … }`, which resets font-variant-numeric, so the digits rule
 // wins wherever it sits; an element's own `font:` shorthand resets it again, and ui-checks' digits check finds those.)
@@ -233,6 +267,12 @@ const craftRules = `/* craft rules */
       }
       html body {
         font-variant-numeric: tabular-nums;
+      }
+      /* While a page builds (data-drawing on its root, until what it reads is drawn), the place the browser put back on
+         a reload or a Back holds by the pixel: what lands above it a moment later would carry it down the page through
+         scroll anchoring, and the built page is laid out as the one the reader left, so the same pixel is the same place. */
+      html[data-drawing] {
+        overflow-anchor: none;
       }
       /* /craft rules */`;
 // ── The fetch with a limit on an answer beginning, inline in the pages that call it: a module of its own cost a request ──
@@ -257,6 +297,34 @@ const answeredFetch = `/* answered */
         }
       }
       /* /answered */`;
+// ── The reader's place kept on a page that builds after it loads, inline in each one (data-drawing on its root) ──
+
+// (The browser puts the place back once, while the page is still short of the rows that land later, and stops at the
+// load event: a place past the page's first height comes back cut short. Kept in the entry's history state, the
+// browser's own restore keeps everything else: same-page steps, a page from the back-forward cache.)
+const placeKept = `<!-- place -->
+    <script>
+      // Written into the page by home.mjs. A reload or a Back lands where the reader was: what the browser put back while
+      // the page was building, short of rows that landed later, is put right once it's built, unless the reader moved.
+      {
+        const root = document.documentElement, place = history.state?.place, moved = new AbortController();
+        for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => moved.abort(), { once: true, passive: true, signal: moved.signal });
+        const keep = () => history.state?.place !== scrollY && history.replaceState({ ...history.state, place: scrollY }, "");
+        // (Kept as each scroll ends: a reload drops what pagehide writes in Chromium and Firefox; pagehide for a scroll
+        // still moving. While it builds, only the reader's own scrolls: not the browser's restore, cut short by the short
+        // page, nor where the page is at pagehide, which WebKit fires after failing its cancelled reads.)
+        addEventListener("scrollend", () => (!root.hasAttribute("data-drawing") || moved.signal.aborted) && keep());
+        addEventListener("pagehide", () => !root.hasAttribute("data-drawing") && keep());
+        if (place > 0)
+          new MutationObserver((_, watch) => {
+            if (root.hasAttribute("data-drawing")) return;
+            watch.disconnect();
+            if (!moved.signal.aborted) scrollTo({ top: place, behavior: "instant" });
+            moved.abort();
+          }).observe(root, { attributeFilter: ["data-drawing"] });
+      }
+    </script>
+    <!-- /place -->`;
 // ── Each launch tag's names and touch icon, written after it as plain HTML ──
 
 // (As launch.js named them before 11-29, so a home screen keeps them: read with the page, without a script to wait on.)
@@ -278,6 +346,10 @@ const BLOCKS = [
   { name: "fallback fonts", text: () => fallbackFonts, wanted: (/** @type {string} */ page) => /Inter Fallback|Lilex Fallback/.test(page), place: atFirstStyle },
   { name: "craft rules", text: () => craftRules, wanted: () => true, place: atFirstStyle },
   { name: "answered", text: () => answeredFetch, wanted: () => false, place: atFirstStyle },
+  {
+    name: "place", marks: ["<!-- place -->", "<!-- /place -->"], text: () => placeKept, wanted: (/** @type {string} */ page) => /<html[^>]*\sdata-drawing[\s>]/.test(page),
+    place: (/** @type {string} */ page, /** @type {string} */ block) => (/\n {2}<\/head>/.test(page) ? page.replace(/\n {2}<\/head>/, `\n    ${block}\n  </head>`) : null),
+  },
   {
     name: "launch", marks: ["<!-- launch -->", "<!-- /launch -->"], text: launchNames, wanted: (/** @type {string} */ page) => !!launchOf(page),
     place: (/** @type {string} */ page, /** @type {string} */ block) => {
@@ -306,7 +378,7 @@ const folders = pages.map((file) => file.split("/")[0]).filter((name) => !name.s
 // (On it: in its rows, APPS or DEV, or linked from its footer; or unlisted, in UNLISTED: served at its address,
 // with its icon, but off the front page and the sitemap, until it's ready to be listed.)
 const footer = tags(/<footer\b[^>]*>([\s\S]*?)<\/footer>/i.exec(html)?.[1] ?? "", "a").map((tag) => tag.href);
-const UNLISTED = ["/ledger/"];
+const UNLISTED = ["/ledger/", "/midlines/"];
 for (const href of UNLISTED) if ([...apps, ...dev, ...footer].includes(href)) problems.push(`${href}: on the front page and in UNLISTED (take it out of UNLISTED)`);
 for (const name of folders)
   if (![...apps, ...dev, ...footer, ...UNLISTED].includes(`/${name}/`))
