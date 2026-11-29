@@ -910,7 +910,8 @@ export class Pane {
   /**
      * Into tagLines, tagIndex, tagAt and tagPlace; returns their count. More than MOST tagged lines on the side: its
      * lead's and the focus' alone (`yields`), the legend holding the rest by name and value. Of those, only as many as
-     * leave two of the `opened` labels in tagOpen clear of them (`clear` apart), or all of them where there are fewer.
+     * leave two of the `opened` labels in tagOpen clear of them (`clear` apart), or all of them where there are fewer,
+     * a price line's kept whatever it covers.
      * @param {Scale} scale @param {import("./timeline.js").Timeline} time @param {number} side @param {number} opened @param {number} clear
      */
   #placeTags(scale, time, side, opened, clear) {
@@ -957,8 +958,9 @@ export class Pane {
       if (!(y0 > -0.5 && y0 < this.height + 0.5) || Math.abs(y0 - last) < 1e-6) continue;
       (order[m++] = order[k]), (last = y0);
     }
-    // (And only while two of the scale's labels stay beside them, so a scale is never only tags: the lowest go first, a
-    // price line's last, the legend keeping the values of those that go.)
+    // (And only while two of the scale's labels stay beside them, so a scale is never only tags: the lowest go first, the
+    // legend keeping the values of those that go. Never a price line's: its tag names the dotted line drawn across the
+    // plot, and a line pointing at nothing is a defect, so the rule goes by kind, not by count.)
     const keep = Math.min(2, opened), open = this.tagOpen;
     for (this.#stack(m, top, foot); m; this.#stack(m, top, foot)) {
       let kept = 0;
@@ -969,8 +971,8 @@ export class Pane {
       }
       if (kept === keep) break;
       let drop = m - 1;
-      while (drop > 0 && lines[order[drop]].priceLine) drop--;
-      if (lines[order[drop]].priceLine) drop = m - 1;
+      while (drop >= 0 && lines[order[drop]].priceLine) drop--;
+      if (drop < 0) break;
       order.copyWithin(drop, drop + 1, m--);
     }
     return m;
