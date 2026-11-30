@@ -187,8 +187,8 @@ impl Vecs {
         )?;
 
         let first_txout_index = indexer.vecs().transactions.first_txout_index.reader();
-        let output_type = &indexer.vecs().outputs.output_type;
-        let type_index = &indexer.vecs().outputs.type_index;
+        let output_type = indexer.vecs().outputs.output_type.reader();
+        let type_index = indexer.vecs().outputs.type_index.reader();
         let addr_readers = indexer.vecs().addrs.addr_readers();
 
         let unknown = self.pools.unknown();
@@ -200,7 +200,7 @@ impl Vecs {
             .transactions
             .first_tx_index
             .collect_range_at(min, len);
-        let output_len = output_type.len();
+        let output_len = indexer.vecs().outputs.output_type.len();
         let pool_slugs = first_tx_indexes
             .into_par_iter()
             .enumerate()
@@ -213,15 +213,11 @@ impl Vecs {
 
                 // mempool.space's order: the first pool in the list that matches, by one of the
                 // coinbase's addresses or by its tag.
-                // One range read per column: the coinbase's outputs are contiguous.
-                let (from, to) = (out_start.to_usize(), out_end.to_usize());
-                let by_addr = output_type
-                    .collect_range_at(from, to)
-                    .into_iter()
-                    .zip(type_index.collect_range_at(from, to))
-                    .filter_map(|(output_type, type_index)| {
+                let by_addr = (*out_start..*out_end)
+                    .map(TxOutIndex::from)
+                    .filter_map(|txout_index| {
                         addr_readers
-                            .get(output_type, type_index)
+                            .get(output_type.get(txout_index), type_index.get(txout_index))
                             .and_then(|addr| self.pools.find_from_addr(&addr))
                     })
                     .min_by_key(|pool| pool.slug);

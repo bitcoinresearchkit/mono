@@ -147,8 +147,8 @@ fn classify(
     let mut input_type = vecs.inputs.output_type.cursor();
     let mut input_type_index = vecs.inputs.type_index.cursor();
     let output_value = vecs.outputs.value.reader();
-    let mut output_type = vecs.outputs.output_type.cursor();
-    let mut output_type_index = vecs.outputs.type_index.cursor();
+    let output_type = vecs.outputs.output_type.reader();
+    let output_type_index = vecs.outputs.type_index.reader();
 
     let mut candidate = Candidate::default();
     let mut flags = Vec::with_capacity(end_tx - start_tx);
@@ -188,8 +188,8 @@ fn classify(
                 }) && (first_txout..next_txout).all(|index| {
                     candidate.add(
                         output_value.get_at(index),
-                        output_type.get(index).expect("aligned output type"),
-                        output_type_index.get(index).expect("aligned type index"),
+                        output_type.get_at(index),
+                        output_type_index.get_at(index),
                     )
                 })
             };
