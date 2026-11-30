@@ -1,0 +1,12 @@
+{
+  "id": "/",
+  "name": "Bitview",
+  "short_name": "Bitview",
+  "description": "Bitcoin read straight from its chain: thousands of on-chain charts, an explorer for every block, transaction and address, and apps on price, mining and holders. Free and open source.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#08090a",
+  "background_color": "#e65b00",
+  "icons": [{ "src": "/apple-touch-icon.png", "sizes": "512x512", "type": "image/png" }]
+}

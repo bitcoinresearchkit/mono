@@ -6,8 +6,8 @@
 // against its logos, and written where it's shown (docs/README.md, /dev's strip, /api's line). With --pictures, its pictures made
 // again from the apps as they are now (each from its app's own screen, cut where PICTURES says): after an app's
 // redesign, as well as its words; its share card (assets/home/og.jpg, 1200×630, as links to it show it), the first
-// featured app's banner with Bitview's mark and name; every app's icon (assets/favicon/apps/, Bitview's the MCP
-// server's too, and the touch icons at /apple-touch-icon.png and its -precomposed twin) and the favicon at /favicon.ico; and every page's share card (assets/cards/NAME.jpg, as CARDS makes it). Each
+// featured app's banner with Bitview's mark and name; Bitview's icon (the touch icons at /apple-touch-icon.png and its
+// -precomposed twin, the installed app's, and the MCP server's) and the favicon at /favicon.ico; and every page's share card (assets/cards/NAME.jpg, as CARDS makes it). Each
 // page's head checked as a link to it previews and a search engine reads it, the sitemap (sitemap.xml) written from
 // the rows, every preloaded file there, fallback fonts kept inline in every page that uses them and the craft rules (balanced headings, pretty text, equal-width digits, a place kept while it builds) in every page, the reader's place put right once built in every page that builds after it loads, answered() (a fetch given up when no answer begins) in every page that holds its markers, and the stars on GitHub written into every page that counts them. Run it after changing an app, and
 // before a release:
@@ -17,9 +17,9 @@
 //                                                than the code makes it of that server's data to its day, or a check fails
 //   bun scripts/home.mjs --pictures [server]   also makes its pictures again (a Chromium: CHROMIUM=path, if not found), shot from this checkout's pages with bitview.space's data (server serves only the series check); an API answer that fails, fails the run
 //   ... --pictures --data URL                    shot with that server's data instead (a page reading what bitview.space doesn't serve yet)
-//   bun scripts/home.mjs --icons [server]      also makes every app's icon again, its pictures left (a colour changed)
+//   bun scripts/home.mjs --icons [server]      also makes Bitview's icon and the favicon again, its pictures left
 //   ... --page FILE                              another page than website/index.html (a draft of it)
-//   ... --pictures --only ID                     that app's pictures, icon and card alone (a new app's), the front
+//   ... --pictures --only ID                     that app's pictures and card alone (a new app's), the front
 //                                                page's share card too if it's its picture
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -325,14 +325,15 @@ const placeKept = `<!-- place -->
       }
     </script>
     <!-- /place -->`;
-// ── Each launch tag's names and touch icon, written after it as plain HTML ──
+// ── Each launch tag's app, written after it as plain HTML ──
 
-// (As launch.js named them before 11-29, so a home screen keeps them: read with the page, without a script to wait on.)
-const launchNames = (/** @type {string} */ page, /** @type {string} */ at) => {
+// (One app, Bitview, whichever page it's added from: its manifest (manifest.webmanifest, which names it and its icon
+// for every browser and opens it at home), the name iOS's home screen gives it, else the page's title, and
+// apple-mobile-web-app-capable, without which iOS keeps no launch image and an installed app opens white.)
+const launchApp = (/** @type {string} */ page) => {
   const launch = launchOf(page);
   if (!launch) return null;
-  const app = launch.tag["data-app"], name = app ? `Bitview ${app}` : "Bitview", icon = app ? label(at).split("/")[0] : "bitview";
-  return [`<!-- launch -->`, `<meta name="application-name" content="${escape(name)}" />`, `<meta name="apple-mobile-web-app-title" content="${escape(app ?? name)}" />`, `<meta name="apple-mobile-web-app-capable" content="yes" />`, `<link rel="apple-touch-icon" href="/assets/favicon/apps/${icon}.png" />`, `<!-- /launch -->`].join(`\n${launch.indent}`);
+  return [`<!-- launch -->`, `<link rel="manifest" href="/manifest.webmanifest" />`, `<meta name="apple-mobile-web-app-title" content="Bitview" />`, `<meta name="apple-mobile-web-app-capable" content="yes" />`, `<!-- /launch -->`].join(`\n${launch.indent}`);
 };
 
 // ── The blocks home.mjs keeps written into pages ──
@@ -351,7 +352,7 @@ const BLOCKS = [
     place: (/** @type {string} */ page, /** @type {string} */ block) => (/\n {2}<\/head>/.test(page) ? page.replace(/\n {2}<\/head>/, `\n    ${block}\n  </head>`) : null),
   },
   {
-    name: "launch", marks: ["<!-- launch -->", "<!-- /launch -->"], text: launchNames, wanted: (/** @type {string} */ page) => !!launchOf(page),
+    name: "launch", marks: ["<!-- launch -->", "<!-- /launch -->"], text: launchApp, wanted: (/** @type {string} */ page) => !!launchOf(page),
     place: (/** @type {string} */ page, /** @type {string} */ block) => {
       const { indent, end } = /** @type {NonNullable<ReturnType<typeof launchOf>>} */ (launchOf(page));
       return page.slice(0, end) + indent + block + "\n" + page.slice(end);
@@ -411,21 +412,12 @@ if (!check) {
 
 // ── Every app's icon ──
 
-// (Each app's, the front page's "bitview": Bitview's cube (assets/favicon/app-icon.svg) in its launch tag's colour
-// (data-color; the SVG's own orange if none), a file (assets/favicon/apps/NAME.png, as the page's launch names link it): a home
-// screen takes one best; Bitview's also the MCP server's, MCP_ICON. Made with --pictures or --icons. A page without
-// a launch tag, as the footer's legal ones, links no icon, so has none.)
+// (Bitview's cube (assets/favicon/app-icon.svg) at 512 px, at the root, where iOS and link previews ask for it, and the
+// manifest names it; the MCP server's too, MCP_ICON. Made with --pictures or --icons.)
 const MCP_ICON = join(REPO, "crates", "bitview_server", "mcp", "logo.png");
 /** The touch icons at the root, Bitview's own icon: iOS asks for the precomposed one first, then the other, and link
  * previews for either. */
 const TOUCH_ICONS = ["apple-touch-icon.png", "apple-touch-icon-precomposed.png"];
-const ICONS = /** @type {Record<string, string | undefined>} */ (Object.fromEntries([
-  ["bitview", undefined],
-  ...folders.flatMap((name) => {
-    const launch = launchOf(readFileSync(join(SITE, name, "index.html"), "utf8"));
-    return launch ? [[name, launch.tag["data-color"]]] : [];
-  }),
-]));
 
 // ── Each page's head: its address, and how a link to it previews ──
 
@@ -617,7 +609,7 @@ const PICTURES = {
   calendar: { url: "/calendar/", cover: [105, 100, 384, 240], banner: [105, 100, 863, 400] },
   miners: { url: "/miners/", cover: [240, 40, 960, 600] },
 };
-if (onlyAt >= 0 && !(ONLY && (Object.hasOwn(PICTURES, ONLY) || Object.hasOwn(ICONS, ONLY) || Object.hasOwn(CARDS, ONLY)))) throw new Error(`--only ${ONLY ?? ""}: not an app (${[...new Set([...Object.keys(PICTURES), ...Object.keys(ICONS), ...Object.keys(CARDS)])].join(", ")})`);
+if (onlyAt >= 0 && !(ONLY && (ONLY === "bitview" || Object.hasOwn(PICTURES, ONLY) || Object.hasOwn(CARDS, ONLY)))) throw new Error(`--only ${ONLY ?? ""}: not an app (${[...new Set(["bitview", ...Object.keys(PICTURES), ...Object.keys(CARDS)])].join(", ")})`);
 const featured = [...(/const FEATURED = \[([^\]]*)\]/.exec(html)?.[1] ?? "").matchAll(/"([a-z]+)"/g)].map(([, id]) => id);
 const appIds = [...(/const APPS = [^\[]*\[([\s\S]*?)\n      \]/.exec(html)?.[1] ?? "").matchAll(/id: "([a-z]+)"/g)].map(([, id]) => id);
 for (const id of appIds) if (!(id in PICTURES)) problems.push(`${id}: no cover's making in PICTURES`);
@@ -659,8 +651,7 @@ if (!/<meta property="og:image" content="https:\/\/bitview\.space\/assets\/home\
 if (!existsSync(join(SITE, "assets", "home", "og.jpg"))) problems.push("No share card, assets/home/og.jpg: run with --pictures");
 
 if (pictures || icons) await makePictures();
-// (Every app's icon there, the favicon, and every card, once any were made.)
-for (const name of Object.keys(ICONS)) if (!existsSync(join(SITE, "assets", "favicon", "apps", `${name}.png`))) problems.push(`${name}: no icon, assets/favicon/apps/${name}.png: run with --icons`);
+// (Bitview's icon, the favicon, and every card, once any were made.)
 for (const file of ["favicon.ico", ...TOUCH_ICONS]) if (!existsSync(join(SITE, file))) problems.push(`No ${file}: run with --icons`);
 for (const name of Object.keys(CARDS)) if (!existsSync(join(SITE, "assets", "cards", `${name}.jpg`))) problems.push(`${name}: no card, assets/cards/${name}.jpg: run with --pictures --only ${name}`);
 
@@ -740,22 +731,14 @@ async function makePictures() {
         await tab.close();
       }
     }
-    // (Each app's icon, at 512 px: a home screen's 180, a manifest's 512.)
-    const svg = readFileSync(join(SITE, "assets", "favicon", "app-icon.svg"), "utf8");
-    for (const [name, color] of Object.entries(pictures || icons ? ICONS : {})) {
-      if (ONLY && name !== ONLY) continue;
-      const icon = (color ? svg.replace(/--color: [^;"]+/, `--color: ${color}`) : svg).replace("<svg", '<svg width="512" height="512"');
+    // (Bitview's icon, at 512 px: a home screen's 180, a manifest's 512.)
+    if (!ONLY || ONLY === "bitview") {
+      const icon = readFileSync(join(SITE, "assets", "favicon", "app-icon.svg"), "utf8").replace("<svg", '<svg width="512" height="512"');
       const tab = await screen(port, `${origin}/llms.txt`, [512, 512], 1, 300, undefined, `<style>body { margin: 0 } svg { display: block }</style>${icon}`);
       try {
         const shot = await tab.send("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width: 512, height: 512, scale: 1 } });
-        writeFileSync(join(SITE, "assets", "favicon", "apps", `${name}.png`), Buffer.from(shot.data, "base64"));
-        console.log(`made apps/${name}.png`);
-        // (Bitview's is the MCP server's icon too: its page's and the MCP registry's; and the one at the root, for what asks
-        // there rather than reading a page's, as iOS and link previews do.)
-        if (name === "bitview") {
-          for (const file of [MCP_ICON, ...TOUCH_ICONS.map((icon) => join(SITE, icon))]) writeFileSync(file, Buffer.from(shot.data, "base64"));
-          console.log(`made the MCP server's logo.png, ${TOUCH_ICONS.join(" and ")}`);
-        }
+        for (const file of [MCP_ICON, ...TOUCH_ICONS.map((icon) => join(SITE, icon))]) writeFileSync(file, Buffer.from(shot.data, "base64"));
+        console.log(`made the MCP server's logo.png, ${TOUCH_ICONS.join(" and ")}`);
       } finally {
         await tab.close();
       }
