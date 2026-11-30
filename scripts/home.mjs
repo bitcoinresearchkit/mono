@@ -447,7 +447,7 @@ const CARDS = {
   benchmarks: { url: "/benchmarks/" },
 };
 // (Every page in the rows: its canonical address and its preview's its own on bitview.space, wherever it's served from
-// (next.bitview.space, someone's own server: one page, not copies); its preview named, described and pictured, the
+// (a mini's own host, someone's own server: one page, not copies); its preview named, described and pictured, the
 // picture its card, shown large. Studio's and the Explorer's address is each place's, set as it opens, so theirs isn't checked.)
 for (const href of [...apps, ...dev]) {
   const file = join(SITE, href, "index.html");
