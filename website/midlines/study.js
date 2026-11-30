@@ -72,10 +72,9 @@ export const NUMBERS = { from: String(yearOf(FROM)), long: String(LONG), follow:
  * |close ÷ line − 1|, in percent; `above`: the share of days above it, in percent; `crossings`: the times a year the
  * price changed side of it, held `HOLD` days; `beta`: the slope of its `FOLLOW`-day log moves on the price's. A
  * candidate's alone: `periods` and `years`, the score over each; `sides`, the share of days above it in each period;
- * `half`, the days in which its gap halves, on average (the gap's one-day AR(1)); and but the closest's, `t`, how far
- * the closest's lead over it is from chance (the mean of their daily |gap| differences over its block-bootstrap
- * standard error), and `tAt`, the same at each block length of `SWEEP`.
- * @typedef {{ score: number, gap: number, above: number, crossings: number, beta: number, periods?: number[], years?: number[], sides?: number[], half?: number, t?: number, tAt?: number[] }} Measured
+ * and but the closest's, `t`, how far the closest's lead over it is from chance (the mean of their daily |gap|
+ * differences over its block-bootstrap standard error), and `tAt`, the same at each block length of `SWEEP`.
+ * @typedef {{ score: number, gap: number, above: number, crossings: number, beta: number, periods?: number[], years?: number[], sides?: number[], t?: number, tAt?: number[] }} Measured
  */
 /** @typedef {Made & Measured & { spread?: number[] }} Row `spread`: the closest line's alone, see spreadOf */
 /** @typedef {Made & Required<Omit<Measured, "t" | "tAt">> & { t?: number, tAt?: number[] }} Candidate a candidate's row, with everything */
@@ -92,7 +91,7 @@ const median = (/** @type {ArrayLike<number>} */ a) => { const s = Float64Array.
 /** A line's numbers and its daily log gaps, or null when it had no value on a day they read: every line is held to every day. */
 function measure(/** @type {Float64Array} */ close, /** @type {Float64Array} */ line) {
   const g = new Float64Array(N);
-  let crossed = 0, side = 0, pending = 0, up = 0, x = 0, y = 0, xx = 0, xy = 0, gx = 0, gy = 0, gxx = 0, gxy = 0;
+  let crossed = 0, side = 0, pending = 0, up = 0, x = 0, y = 0, xx = 0, xy = 0;
   for (let j = 0; j < N; j++) {
     const d = FROM + j, eve = line[d - 1], was = line[d - 1 - FOLLOW];
     if (!(eve > 0 && was > 0)) return null;
@@ -100,15 +99,13 @@ function measure(/** @type {Float64Array} */ close, /** @type {Float64Array} */ 
     if (!side || now === side) (side = now), (pending = 0);
     else if (++pending === HOLD) crossed++, (side = now), (pending = 0);
     (up += +(now > 0)), (x += moved), (y += followed), (xx += moved * moved), (xy += moved * followed);
-    if (j) (gx += g[j - 1]), (gy += g[j]), (gxx += g[j - 1] * g[j - 1]), (gxy += g[j - 1] * g[j]);
   }
   const mean = (/** @type {number} */ a, /** @type {number} */ b) => { let s = 0; for (let d = a; d <= b; d++) s += Math.abs(g[d - FROM]); return s / (b - a + 1); };
   const over = (/** @type {number} */ a, /** @type {number} */ b) => { let n = 0; for (let d = a; d <= b; d++) n += g[d - FROM] > 0 ? 1 : 0; return (100 * n) / (b - a + 1); };
-  const slope = (gxy - (gx * gy) / (N - 1)) / (gxx - (gx * gx) / (N - 1));
   return {
     said: /** @type {Required<Omit<Measured, "t" | "tAt">>} */ ({
       score: mean(FROM, TO), gap: 100 * median(Array.from(g, (v) => Math.abs(Math.expm1(v)))), above: (100 * up) / N, crossings: (365.25 * crossed) / N, beta: (xy - (x * y) / N) / (xx - (x * x) / N),
-      periods: PERIODS.map(([, a, b]) => mean(a, b)), years: YEARS.map(([, a, b]) => mean(a, b)), sides: PERIODS.map(([, a, b]) => over(a, b)), half: Math.log(0.5) / Math.log(slope),
+      periods: PERIODS.map(([, a, b]) => mean(a, b)), years: YEARS.map(([, a, b]) => mean(a, b)), sides: PERIODS.map(([, a, b]) => over(a, b)),
     }),
     g,
   };
@@ -170,9 +167,9 @@ export function board(/** @type {Float64Array} */ close, /** @type {Made[]} */ m
   for (const m of made) {
     const t = measure(close, lineOf(m.id));
     if (!t) unranked.push(m);
-    // (What only the candidates are shown with, the periods, years, sides and half-life, is kept for them alone.)
+    // (What only the candidates are shown with, the periods, years and sides, is kept for them alone.)
     else if (candidate(m)) { const row = /** @type {Candidate} */ ({ ...m, ...t.said }); rows.push(row), them.push(row), gaps.push(t.g); }
-    else { const { periods, years, sides, half, ...shown } = t.said; rows.push({ ...m, ...shown }); }
+    else { const { periods, years, sides, ...shown } = t.said; rows.push({ ...m, ...shown }); }
   }
   leads(them, gaps);
   const top = them.toSorted(byScore)[0];
@@ -207,7 +204,7 @@ export const COLUMNS = [
 /** The score, as the tables write it. */
 const [SCORE] = COLUMNS;
 /** @typedef {{ row: Row, rank: number }} Placed a line in the order */
-/** Whether a row on the board is a candidate's: the board keeps the periods, years and half-life for theirs alone. @param {Row} row @returns {row is Candidate} */
+/** Whether a row on the board is a candidate's: the board keeps the periods, years and sides for theirs alone. @param {Row} row @returns {row is Candidate} */
 const ranks = (row) => row.periods !== undefined;
 /** The ranking: every candidate by the score, the closest first. @returns {Placed[]} */
 export const ranking = (/** @type {Row[]} */ rows) => rows.filter(ranks).sort(byScore).map((row, i) => ({ row, rank: i + 1 }));
@@ -257,7 +254,6 @@ export function words(/** @type {Row[]} */ rows) {
     near: near.map((r) => r.id),
     facts: [
       `Part of its lead is following: the price's own ${inSentence(matched)}, with ${betas}, sits closer (a score of ${SCORE.said(matched)} against ${SCORE.said(line)}).`,
-      `The price has swung back toward it: since ${yearOf(FROM)}, the gap to it halved in about ${Math.round(line.half)} days on average.`,
       led.length === PERIODS.length ? `It is the closest line in each of ${listed(led)}.` : `It is the closest line in ${led.length ? listed(led) : "none of the periods"}; ${listed(tops.filter((l) => l.top !== line).map((l) => `in ${l.p} the ${inSentence(l.top)} is`))}.`,
       `In ${least.p}, its least even period, the price has been above it on ${least.above < 50 ? "only " : ""}${percent(least.above)} of days.`,
       `Year by year, it sits closest in ${years.filter((y) => y.place === 1).length} of the ${YEARS.length} years, and ranks worst in ${worst.year}, at #${worst.place} of ${n}.`,
