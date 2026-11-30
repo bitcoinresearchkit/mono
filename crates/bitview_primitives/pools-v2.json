@@ -1849,5 +1849,12 @@
     "addresses": [],
     "tags": ["/trustpool/"],
     "link": "https://trustpool.cc"
+  },
+  {
+    "id": 173,
+    "name": "2Miners",
+    "addresses": [],
+    "tags": ["2Miners"],
+    "link": "https://2miners.com"
   }
 ]

@@ -8,6 +8,8 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 
 ## Unreleased
 
+- 2Miners is pool 173 (`2miners`), with its logos, following mempool's list: its tag first appears in block 978,078,
+  attributed to no pool until now. Pool attribution is computed again at the first start (`POOL_ATTRIBUTION_VERSION` 6).
 - Calendar, Changes, Globe and Miners no longer wait for good on a server that never begins to answer: they give a
   request up after 30 s (Calendar after 1 min and Miners after 2, as they ask for many things at once) and say so. An
   answer that has begun is never cut off. The Logs feed and Globe's live blocks, which ask again and again, give
