@@ -29,11 +29,16 @@ use bitview_traversable::Traversable;
 use bitview_vecs::OpenDayBook;
 use vecdb::{Rw, StorageMode};
 
+#[cfg(feature = "bench-cpu")]
+mod aside;
 mod compute;
 mod dispatch;
 mod import;
 pub mod serial;
 mod timing;
+
+#[cfg(feature = "bench-cpu")]
+pub use aside::Aside;
 
 /// The stack of every thread a plugin imports or computes on: the plugins' frames outgrow the
 /// default 2 MiB. Virtual memory: only the pages a thread touches are committed.
