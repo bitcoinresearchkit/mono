@@ -10,6 +10,7 @@ curl -fL \
 
 # Logos are named like the website's pool slug: the name's lowercase letters and digits. The pages draw only the logos
 # assets/pools/logos.js lists, written here from the folder (a logo added by hand too: run again).
+# A logo the folder holds is kept, since some are redrawn here: delete one to fetch it again.
 python3 - <<'PY'
 import json, os, re, textwrap, urllib.request
 
@@ -29,11 +30,13 @@ default = fetch("default.svg")
 saved = 0
 for pool in json.load(open("pools-v2.json")):
     slug = re.sub(r"[^a-z0-9]", "", pool["name"].lower())
+    if os.path.exists(f"{ASSETS}/{slug}.svg"):
+        continue
     logo = fetch(f"{slug}.svg")
     if logo and logo != default:
         open(f"{ASSETS}/{slug}.svg", "wb").write(logo)
         saved += 1
-print(f"{saved} pool logos")
+print(f"{saved} new pool logos")
 
 # Each list a line of slugs filled to the width before the next.
 files = sorted(name for name in os.listdir(ASSETS) if name.endswith(".svg"))
