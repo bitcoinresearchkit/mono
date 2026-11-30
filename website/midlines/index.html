@@ -782,7 +782,7 @@
       const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
       /** @type {Event[]} */ const early = [];
       worker.onmessage = worker.onerror = (event) => void early.push(event);
-      const [{ Line, Custom, LINE_WIDTH }, { fullName, ranking, words, Unheld, NUMBERS, dated, ratioOn, further, SAME_DAY, COLUMNS, KNOWN, HOLD, FOLLOW, SHOWN, FROM, listed }, { heroChart, priceSeries, short }, { chooser }, { missedNote }] = await Promise.all([import("/modules/bitview-charts/index.js"), import("./study.js"), import("../assets/lines/chart.js"), import("../assets/lines/choice.js"), import("../assets/lines/missed.js")]);
+      const [{ Line, Custom, LINE_WIDTH }, { apart, fullName, ranking, words, Unheld, NUMBERS, dated, ratioOn, further, SAME_DAY, COLUMNS, KNOWN, HOLD, FOLLOW, SHOWN, FROM, listed }, { heroChart, priceSeries, short }, { chooser }, { missedNote }] = await Promise.all([import("/modules/bitview-charts/index.js"), import("./study.js"), import("../assets/lines/chart.js"), import("../assets/lines/choice.js"), import("../assets/lines/missed.js")]);
 
       // (The method's numbers in the page's own words, from the study, none typed twice.)
       for (const e of document.querySelectorAll("[data-n]")) e.textContent = NUMBERS[/** @type {keyof typeof NUMBERS} */ (/** @type {HTMLElement} */ (e).dataset.n)];
@@ -841,9 +841,9 @@
       // would cost 181% more bytes a line drawn, for the same values.)
       let ratio = /** @type {Float64Array | null} */ (null);
       const overLine = (/** @type {Float64Array} */ line) => { const r = new Float64Array(close.length).fill(NaN); for (let d = SHOWN; d < close.length; d++) if (line[d] > 0) r[d] = ratioOn(close, line, d, SAME_DAY); return r; };
-      /** A gap's size: how far over or under the line, as a share of it; and signed, as the gap pane's scale says it. */
-      const sized = (/** @type {number} */ r) => `${Math.abs(100 * (r - 1)).toFixed(1)}%`;
-      const signed = (/** @type {number} */ r) => `${r >= 1 ? "+" : "−"}${sized(r)}`;
+      /** The gap at a ratio, the price over the line, as the answer writes it; and signed, as the gap pane's scale does. */
+      const sized = (/** @type {number} */ r, sign = "") => apart(Math.abs(100 * (r - 1)), sign);
+      const signed = (/** @type {number} */ r) => sized(r, r >= 1 ? "+" : "−");
 
       /**
        * Each power-of-two run of days' lowest and highest day (a sparse table, made once a line): any run's extremes are two
@@ -1045,7 +1045,7 @@
       sorted();
       function tables() {
         $("legend").replaceChildren(...[
-          ["Score", "the average of the price's gaps to the line, measured as ratios, as a percent."],
+          ["Score", "the average of the price's gaps to the line, measured as ratios."],
           ["Gap", "how far the price was from the line on a typical day: closer on half the days, further on the other half."],
           ["Above", "the share of days the price closed above it, the dot on its bar; the tick is half."],
           ["Crosses", `how often a year the price changed side of it, counted once it held the new side ${HOLD} days.`],
