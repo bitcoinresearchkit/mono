@@ -188,6 +188,13 @@
         font-display: swap;
       }
 
+      @font-face {
+        font-family: "Martian Mono";
+        src: url("/assets/fonts/MartianMono.midlines.woff2") format("woff2");
+        font-weight: 560;
+        font-display: swap;
+      }
+
       :root {
         color-scheme: light dark;
         --app: light-dark(#f3f1ec, #0d0c0b);
@@ -968,6 +975,12 @@
           font-stretch: 118%;
           letter-spacing: -0.03em;
           text-transform: uppercase;
+        }
+
+        &[data-face="midlines"] {
+          font-family: "Martian Mono", var(--mono);
+          font-weight: 560;
+          letter-spacing: -0.04em;
         }
 
         &[data-face="never"] {
@@ -2292,7 +2305,7 @@
         </div>
         <div id="footer-apps">
           <h3>Apps</h3>
-          <a href="/studio/">Studio</a><a href="/oracle/">Oracle</a><a href="/explorer/">Explorer</a><a href="/globe/">Globe</a><a href="/trail/">The Satoshi Trail</a><a href="/stack/">Stack</a><a href="/compass/">Compass</a><a href="/bedrock/">Bedrock</a><a href="/bottoms/">Bottoms</a><a href="/never/">Never</a><a href="/calendar/">Calendar</a><a href="/miners/">Miners</a>
+          <a href="/studio/">Studio</a><a href="/oracle/">Oracle</a><a href="/explorer/">Explorer</a><a href="/globe/">Globe</a><a href="/trail/">The Satoshi Trail</a><a href="/stack/">Stack</a><a href="/compass/">Compass</a><a href="/bedrock/">Bedrock</a><a href="/bottoms/">Bottoms</a><a href="/midlines/">Midlines</a><a href="/never/">Never</a><a href="/calendar/">Calendar</a><a href="/miners/">Miners</a>
         </div>
         <div>
           <h3>Developers</h3>
@@ -2363,6 +2376,7 @@
         { id: "compass", kind: "Market", line: "Where the market stands, and which way it's heading.", href: "/compass/", made: "The price, and long- and short-term holders' cost basis" },
         { id: "bedrock", kind: "Floors", line: "The ground under the price, and how rarely it's reached.", href: "/bedrock/", made: "Every day's share of active coins in profit, ranked against the days before" },
         { id: "bottoms", kind: "Market", line: "Which price lines came closest to Bitcoin's bottoms.", href: "/bottoms/", made: "The daily price and the lines drawn with it, each held against Bitcoin's cycle bottoms" },
+        { id: "midlines", kind: "Market", line: "The price line Bitcoin has stayed closest to, and its gap today.", href: "/midlines/", made: "The daily price and the lines drawn with it, each held against every day since 2017" },
         { id: "never", kind: "Floors", line: "The shortest weekly average Bitcoin has never closed a day below.", href: "/never/", made: "The daily price, and every weekly average of it" },
         { id: "calendar", kind: "Mining", line: "Every day's leading pool, every block of any day.", href: "/calendar/", live: true, made: "Each block's mining pool" },
         { id: "miners", kind: "Mining", line: "Which pool did each new thing first, and which left coins unclaimed.", href: "/miners/", made: "Each block's mining pool, version and coinbase" },
@@ -2389,6 +2403,7 @@
         "/compass/": { "name": "Compass", "about": "Where Bitcoin's market stands, day by day since 2011: price against its long-term and short-term holders' cost basis: nine moods from Fear to Optimism, in three trends, and how long each has lasted." },
         "/bedrock/": { "name": "Bedrock", "about": "How Bedrock finds the ground under Bitcoin's price, in four steps: weigh the coins, count the ones in profit, rank today's share, and turn the rarest ranks back into prices." },
         "/bottoms/": { "name": "Bottoms", "about": "Every price line, ranked by how close it came to Bitcoin's cycle bottoms." },
+        "/midlines/": { "name": "Midlines", "about": "How far Bitcoin's price is from the line it has sat closest to since 2017, and how rare a gap that wide has been, among price models, the price's averages of a year or more, and cost bases of the whole supply, of its long-term, awake and mobile holders and of coins 150 days old or more." },
         "/never/": { "name": "Never", "about": "The shortest weekly average Bitcoin has never closed a day below, how far the price sits above it now, and every average that held the title before." },
         "/calendar/": { "name": "Calendar", "about": "Every day of every year since 2009, the mining pool that found the most Bitcoin blocks, and every block of any day." },
         "/miners/": { "name": "Miners", "about": "What Bitcoin's miners have done: which pool first spent or created each new kind of output, which signal an upgrade, and every block that left coins unclaimed." },

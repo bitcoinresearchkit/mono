@@ -378,7 +378,7 @@ const folders = pages.map((file) => file.split("/")[0]).filter((name) => !name.s
 // (On it: in its rows, APPS or DEV, or linked from its footer; or unlisted, in UNLISTED: served at its address,
 // with its icon, but off the front page and the sitemap, until it's ready to be listed.)
 const footer = tags(/<footer\b[^>]*>([\s\S]*?)<\/footer>/i.exec(html)?.[1] ?? "", "a").map((tag) => tag.href);
-const UNLISTED = ["/ledger/", "/midlines/"];
+const UNLISTED = ["/ledger/"];
 for (const href of UNLISTED) if ([...apps, ...dev, ...footer].includes(href)) problems.push(`${href}: on the front page and in UNLISTED (take it out of UNLISTED)`);
 for (const name of folders)
   if (![...apps, ...dev, ...footer, ...UNLISTED].includes(`/${name}/`))
@@ -443,6 +443,7 @@ const CARDS = {
   compass: { url: "/compass/" },
   bedrock: { url: "/bedrock/" },
   bottoms: { url: "/bottoms/" },
+  midlines: { url: "/midlines/" },
   never: { url: "/never/" },
   calendar: { url: "/calendar/" },
   miners: { url: "/miners/" },
@@ -613,6 +614,7 @@ const PICTURES = {
   compass: { url: "/compass/", cover: [130, 60, 1088, 680] },
   bedrock: { url: "/bedrock/", cover: [660, 110, 768, 480] },
   bottoms: { url: "/bottoms/", cover: [44, 186, 992, 620] },
+  midlines: { url: "/midlines/", cover: [31, 212, 612, 383] },
   never: { url: "/never/", cover: [360, 366, 816, 510] },
   calendar: { url: "/calendar/", cover: [105, 100, 384, 240], banner: [105, 100, 863, 400] },
   miners: { url: "/miners/", cover: [240, 40, 960, 600] },
