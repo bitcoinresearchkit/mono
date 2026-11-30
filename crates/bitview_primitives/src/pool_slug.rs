@@ -237,7 +237,7 @@ pool_slugs! {
     Noderunners => "noderunners",
     Dmnd => "dmnd",
     TrustPool => "trustpool",
-    #[serde(skip)] Dummy173 => "dummy173",
+    TwoMiners => "2miners",
     #[serde(skip)] Dummy174 => "dummy174",
     #[serde(skip)] Dummy175 => "dummy175",
     #[serde(skip)] Dummy176 => "dummy176",

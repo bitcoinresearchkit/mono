@@ -4,7 +4,7 @@
 
 /** The pools with a logo (`<slug>.svg`). */
 export const LOGOS = new Set([
-  "1thash", "antpool", "arkpool", "binancepool", "bitcoincom", "bitfufupool", "bitfury", "braiinspool",
+  "1thash", "2miners", "antpool", "arkpool", "binancepool", "bitcoincom", "bitfufupool", "bitfury", "braiinspool",
   "braiinssolo", "btclab", "btctop", "cloverpool", "default", "dmnd", "emcdpool", "est3lar", "f2pool", "foundryusa",
   "gdpool", "huobipool", "innopolistech", "kucoinpool", "luxor", "marapool", "maxipool", "minerium", "miningsquared",
   "mononaut", "neopool", "nicehash", "noderunners", "ocean", "okexpool", "okkong", "parasite", "pegapool", "phoenix",
@@ -13,7 +13,7 @@ export const LOGOS = new Set([
 ]);
 /** Those with one of their own for a light ground (`<slug>.light.svg`), a dark ground's not showing on it. */
 export const LIGHT = new Set([
-  "default", "foundryusa", "ultimuspool", "unknown", "whitepool",
+  "2miners", "default", "foundryusa", "ultimuspool", "unknown", "whitepool",
 ]);
 
 /**

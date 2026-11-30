@@ -2237,6 +2237,7 @@ pub mod tree {
         noderunners: Pool = "*_noderunners",
         dmnd: Pool = "*_dmnd",
         trustpool: Pool = "*_trustpool",
+        _2miners: Pool = "*_2miners",
         concentration: Concentration = "pools_block_count",
         concentration_grouped: Concentration = "pools_antpool_group_as_one_block_count",
         groups: Groups = "*_antpool_group_block_count",
