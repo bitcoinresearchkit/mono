@@ -554,6 +554,13 @@
       .table tr:has(.pick[aria-pressed="true"]) .balance b {
         background: var(--line);
       }
+      /* (Orange is the line drawn: while a chosen one is, the closest's name and dot are ink.) */
+      :root[data-chosen] :is(.lede strong, .table .is-named .pick) {
+        color: var(--ink);
+      }
+      :root[data-chosen] .table .is-named .balance b {
+        background: var(--ink);
+      }
       .legend {
         display: grid;
         gap: 4px;
@@ -736,7 +743,7 @@
         <div class="shell">
           <h2>How the gap is measured</h2>
           <p class="body">Each day, the price closes some distance above or below a line. A line's typical gap is the middle of those distances: on half the days since <span data-n="from"></span> the price was closer to it, on the other half further.</p>
-          <p class="body">Its score is the average of the gaps, measured as ratios: a fall from $100,000 to $50,000 weighs the same as one from $1,000 to $500, and a price twice the line the same as one half of it. It's the mean of the gaps' logarithms, shown as a percent.</p>
+          <p class="body">Its score is the average of the gaps, measured as ratios: a fall from $100,000 to $50,000 weighs the same as one from $1,000 to $500, and a price twice the line the same as one half of it. It's the mean of the gaps' logarithms, written as the gap it comes to: a percent, or from <span data-n="times"></span> times the line, how many times it.</p>
           <p class="body">The chart's lower pane draws each day's close over the line's value that same day, the pair its upper pane shows: above 0% the price closed over the line, below it under. The ranking holds each close against the line as it stood the evening before, since a line's value for a day is known only once the day is over.</p>
           <p class="body" id="rule" hidden></p>
         </div>
@@ -782,7 +789,7 @@
       const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
       /** @type {Event[]} */ const early = [];
       worker.onmessage = worker.onerror = (event) => void early.push(event);
-      const [{ Line, Custom, LINE_WIDTH }, { fullName, ranking, words, Unheld, NUMBERS, dated, ratioOn, further, SAME_DAY, COLUMNS, KNOWN, HOLD, FOLLOW, SHOWN, FROM, listed }, { heroChart, priceSeries, short }, { chooser }, { missedNote }] = await Promise.all([import("/modules/bitview-charts/index.js"), import("./study.js"), import("../assets/lines/chart.js"), import("../assets/lines/choice.js"), import("../assets/lines/missed.js")]);
+      const [{ Line, Custom, LINE_WIDTH }, { apart, fullName, ranking, words, Unheld, NUMBERS, dated, ratioOn, further, SAME_DAY, COLUMNS, KNOWN, HOLD, FOLLOW, SHOWN, FROM, listed }, { heroChart, priceSeries, short }, { chooser }, { missedNote }] = await Promise.all([import("/modules/bitview-charts/index.js"), import("./study.js"), import("../assets/lines/chart.js"), import("../assets/lines/choice.js"), import("../assets/lines/missed.js")]);
 
       // (The method's numbers in the page's own words, from the study, none typed twice.)
       for (const e of document.querySelectorAll("[data-n]")) e.textContent = NUMBERS[/** @type {keyof typeof NUMBERS} */ (/** @type {HTMLElement} */ (e).dataset.n)];
@@ -809,12 +816,13 @@
       const first = () => ranked[0]?.row.id ?? null;
       const about = () => choice.id ?? first();
       function marked() {
-        const r = choice.id ? ranked.find((r) => r.row.id === choice.id) : undefined;
         // (A line today's tallies don't hold, from an old link, isn't chosen, nor the closest, which is drawn unchosen.)
         if (choice.id && board && !ranked.some((r) => r.row.id === choice.id && r.rank > 1)) choice.id = null;
+        const r = choice.id ? ranked.find((r) => r.row.id === choice.id) : undefined;
         if (r && !lines.has(r.row.id) && choice.unread !== r.row.id) worker.postMessage({ id: r.row.id });
         choice.said("", !!r);
         $("picked").hidden = !r;
+        document.documentElement.toggleAttribute("data-chosen", !!r);
         hero?.drawn(), top();
       }
       const choice = chooser(marked, first);
@@ -841,9 +849,9 @@
       // would cost 181% more bytes a line drawn, for the same values.)
       let ratio = /** @type {Float64Array | null} */ (null);
       const overLine = (/** @type {Float64Array} */ line) => { const r = new Float64Array(close.length).fill(NaN); for (let d = SHOWN; d < close.length; d++) if (line[d] > 0) r[d] = ratioOn(close, line, d, SAME_DAY); return r; };
-      /** A gap's size: how far over or under the line, as a share of it; and signed, as the gap pane's scale says it. */
-      const sized = (/** @type {number} */ r) => `${Math.abs(100 * (r - 1)).toFixed(1)}%`;
-      const signed = (/** @type {number} */ r) => `${r >= 1 ? "+" : "−"}${sized(r)}`;
+      /** The gap at a ratio, the price over the line, as the answer writes it; and signed, as the gap pane's scale does. */
+      const sized = (/** @type {number} */ r, sign = "") => apart(Math.abs(100 * (r - 1)), sign);
+      const signed = (/** @type {number} */ r) => sized(r, r >= 1 ? "+" : "−");
 
       /**
        * Each power-of-two run of days' lowest and highest day (a sparse table, made once a line): any run's extremes are two
@@ -958,8 +966,9 @@
         // (A retry that goes, its line read, hands focus to the chart, where the line now is.)
         if (document.activeElement === retry) $("chart").focus({ preventScroll: true });
         if (!line || !ratio || !(line[day] > 0)) return void (put("gap", "\u00a0"), put("side", ""), put("further", "\u00a0"));
-        const r = ratio[day], side = r >= 1 ? "above" : "below", today = day === last;
-        put("gap", ...digits(sized(r))), put("side", side), put("verb", today ? "is" : "was");
+        const r = ratio[day], side = r >= 1 ? "above" : "below", today = day === last, gap = sized(r);
+        // (A gap said as times the line takes no side: "Bitcoin is 65× the …".)
+        put("gap", ...digits(gap)), put("side", gap.endsWith("×") ? "" : side), put("verb", today ? "is" : "was");
         put("when", today ? "" : `On ${dated(day)}, `);
         const own = id === first(), spread = own ? row?.spread : undefined;
         put("further", !row ? "\u00a0" : !own ? standing(row) : spread && today ? `Further ${side} than on ${further(spread, r)}% of days since ${NUMBERS.from}.` : "\u00a0");
@@ -1045,7 +1054,7 @@
       sorted();
       function tables() {
         $("legend").replaceChildren(...[
-          ["Score", "the average of the price's gaps to the line, measured as ratios, as a percent."],
+          ["Score", `the average of the price's gaps to the line, measured as ratios, written as a percent, or from ${NUMBERS.times} times the line, how many times it.`],
           ["Gap", "how far the price was from the line on a typical day: closer on half the days, further on the other half."],
           ["Above", "the share of days the price closed above it, the dot on its bar; the tick is half."],
           ["Crosses", `how often a year the price changed side of it, counted once it held the new side ${HOLD} days.`],
