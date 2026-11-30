@@ -30,7 +30,7 @@ const REPO = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CHANGES = join(REPO, "website", "changes");
 const args = process.argv.slice(2);
 const toAt = args.indexOf("--to");
-const servers = args.filter((arg, i) => !arg.startsWith("--") && i !== toAt + 1);
+const servers = args.filter((arg, i) => !arg.startsWith("--") && (toAt < 0 || i !== toAt + 1));
 const OLD = (servers[0] ?? "https://bitview.space").replace(/\/$/, "");
 const NEW = (servers[1] ?? "https://next.bitview.space").replace(/\/$/, "");
 const CACHE = args.includes("--cache") ? join(REPO, "target", "changes") : null;
