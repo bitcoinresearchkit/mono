@@ -614,7 +614,7 @@ const PICTURES = {
   compass: { url: "/compass/", cover: [130, 60, 1088, 680] },
   bedrock: { url: "/bedrock/", cover: [660, 110, 768, 480] },
   bottoms: { url: "/bottoms/", cover: [44, 186, 992, 620] },
-  midlines: { url: "/midlines/", cover: [31, 212, 612, 383] },
+  midlines: { url: "/midlines/", screen: [736, 900], cover: [0, 192, 672, 420] },
   never: { url: "/never/", cover: [360, 366, 816, 510] },
   calendar: { url: "/calendar/", cover: [105, 100, 384, 240], banner: [105, 100, 863, 400] },
   miners: { url: "/miners/", cover: [240, 40, 960, 600] },
