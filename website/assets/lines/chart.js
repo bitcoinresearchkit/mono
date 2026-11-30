@@ -4,7 +4,7 @@
 // page's colours, read again in place when the scheme changes. Each page draws its own lines on it.
 
 import { createChart, Candles, Custom, Line, lastIn } from "/modules/bitview-charts/index.js";
-import { WEEK, weekOf, dateOf, dated } from "./lines.js";
+import { WEEK, weekOf, dateOf, dated, WHOLE } from "./lines.js";
 
 /** Every line by week from the week `from`, `weeks` values a line, as the worker sends them, an ask's lines an array. @typedef {{ from: number, weeks: number, sent: Float32Array[] }} Crowd */
 /** The weeks of a chunk of a line's path (see crowdLayer). */
@@ -88,7 +88,6 @@ function crowdLayer({ pane, colour, last, crowd }) {
   }, { behind: true });
 }
 
-const WHOLE = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 /** A price as the pages write it: whole dollars from $100, cents under, two digits under $1. */
 export const usd = (/** @type {number} */ v) => (v >= 100 ? `$${WHOLE.format(v)}` : v >= 1 ? `$${v.toFixed(2)}` : `$${v.toPrecision(2)}`);
 /** A price as the scale writes it: $1k, $10k, $1.2M. */

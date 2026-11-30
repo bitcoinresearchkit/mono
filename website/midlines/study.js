@@ -3,7 +3,7 @@
 // (the shared rule's, assets/lines), held to the price's daily close on the days the method was registered on. No DOM:
 // the page's worker runs it, at a release (scripts/home.mjs), which stores what it makes with the page.
 
-import { linesOf, fullName, dayOf, dateOf, SPAN, FROM } from "../assets/lines/lines.js";
+import { linesOf, fullName, dayOf, dateOf, SPAN, FROM, WHOLE } from "../assets/lines/lines.js";
 
 export { NAMED, fullName, PRICE, FROM, weekOf, dated } from "../assets/lines/lines.js";
 /** The first day the chart shows: the first judged day, so the chart shows what the page judges. */
@@ -59,8 +59,10 @@ export const EVE = FROM - 1 - FOLLOW;
 const BLOCK = 200, CHANCE = 0.05;
 /** The other block lengths the lines within chance are told at, from a season to a year, so the page says what turns on `BLOCK`. */
 const SWEEP = [90, 126, 180, 270, 365];
+/** From this many times a line, a gap is written as times it: in percent it's a row of digits (+999900%). */
+const TIMES = 10;
 /** The method's numbers the page's own words say (`data-n` there), so none is typed twice. */
-export const NUMBERS = { from: String(yearOf(FROM)), long: String(LONG), follow: String(FOLLOW) };
+export const NUMBERS = { from: String(yearOf(FROM)), long: String(LONG), follow: String(FOLLOW), times: String(TIMES) };
 
 // ── Each line, held to the price ──
 
@@ -183,6 +185,11 @@ export function board(/** @type {Float64Array} */ close, /** @type {Made[]} */ m
 /** A share as every place shows it: to one decimal. */
 export const percent = (/** @type {number} */ v) => `${v.toFixed(1)}%`;
 /**
+ * A gap as every place writes it, from `v`, the percent apart: that percent, `sign` before it; from `TIMES` the line,
+ * how many times it (38×), which the price over a line, the score and the typical gap reach.
+ */
+export const apart = (/** @type {number} */ v, sign = "") => { const times = 1 + v / 100; return times < TIMES ? `${sign}${percent(v)}` : `${WHOLE.format(times)}×`; };
+/**
  * The numbers beside every line, in every table: what each is called, and in short where room is scarce, how it is
  * written, and the order it puts the lines in, its natural one first (`by`, smallest first; `sort`, which way the values
  * run then; `order`, that order and its reverse in words): the score's and the gap's smallest first, the share above
@@ -190,9 +197,9 @@ export const percent = (/** @type {number} */ v) => `${v.toFixed(1)}%`;
  * @type {{ name: string, short: string, said: (r: Row) => string, by: (r: Row) => number, sort: "ascending" | "descending" | "other", order: [string, string] }[]}
  */
 export const COLUMNS = [
-  // (The score as the mean log gap, as a percent: e^x − 1.)
-  { name: "Score", short: "Score", said: (r) => percent(100 * Math.expm1(r.score)), by: (r) => r.score, sort: "ascending", order: ["By score, closest first", "By score, furthest first"] },
-  { name: "Typical gap", short: "Gap", said: (r) => percent(r.gap), by: (r) => r.gap, sort: "ascending", order: ["By typical gap, smallest first", "By typical gap, largest first"] },
+  // (The score as the mean log gap, as a gap: e^x − 1, in percent.)
+  { name: "Score", short: "Score", said: (r) => apart(100 * Math.expm1(r.score)), by: (r) => r.score, sort: "ascending", order: ["By score, closest first", "By score, furthest first"] },
+  { name: "Typical gap", short: "Gap", said: (r) => apart(r.gap), by: (r) => r.gap, sort: "ascending", order: ["By typical gap, smallest first", "By typical gap, largest first"] },
   { name: "Above", short: "Above", said: (r) => percent(r.above), by: (r) => Math.abs(r.above - 50), sort: "other", order: ["By days above, nearest 50% first", "By days above, furthest from 50% first"] },
   { name: "Crossings a year", short: "Crosses", said: (r) => r.crossings.toFixed(1), by: (r) => -r.crossings, sort: "descending", order: ["By crossings a year, most first", "By crossings a year, fewest first"] },
   { name: `${FOLLOW}-day beta`, short: "Beta", said: (r) => r.beta.toFixed(2).replace("-", "−"), by: (r) => -r.beta, sort: "descending", order: ["By beta, highest first", "By beta, lowest first"] },
