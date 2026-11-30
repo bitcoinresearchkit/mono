@@ -6,7 +6,7 @@
 // written out, and those gone for good grouped by cohort and by measure. Run it before a release, both servers synced to
 // the same tip:
 //
-//   bun scripts/api-changes.mjs [old server] [new server]   writes <old version>.json, and lists it on the page
+//   bun scripts/api-changes.mjs OLD_SERVER NEW_SERVER       writes <old version>.json, and lists it on the page
 //   ... --to VERSION                                                 the version about to be released (the old one's
 //                                                                    next minor, by default: 0.12.2 to 0.13.0)
 //   ... --cache                                                      keeps what it fetched in target/changes, for
@@ -31,8 +31,8 @@ const CHANGES = join(REPO, "website", "changes");
 const args = process.argv.slice(2);
 const toAt = args.indexOf("--to");
 const servers = args.filter((arg, i) => !arg.startsWith("--") && (toAt < 0 || i !== toAt + 1));
-const OLD = (servers[0] ?? "https://bitview.space").replace(/\/$/, "");
-const NEW = (servers[1] ?? "https://next.bitview.space").replace(/\/$/, "");
+if (servers.length !== 2) throw new Error("name both servers: the old (prod, https://bitview.space) and the new (a next mini's own host, https://m4-N.bitview.space)");
+const [OLD, NEW] = servers.map((server) => server.replace(/\/$/, ""));
 const CACHE = args.includes("--cache") ? join(REPO, "target", "changes") : null;
 const OFFLINE = Boolean(CACHE) && args.includes("--offline");
 // (Requests at once, per server: gentle on a prod server that may be serving alone.)
