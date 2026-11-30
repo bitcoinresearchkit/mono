@@ -789,7 +789,7 @@
       const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
       /** @type {Event[]} */ const early = [];
       worker.onmessage = worker.onerror = (event) => void early.push(event);
-      const [{ Line, Custom, LINE_WIDTH }, { apart, fullName, ranking, words, Unheld, NUMBERS, dated, ratioOn, further, SAME_DAY, COLUMNS, KNOWN, HOLD, FOLLOW, SHOWN, FROM, listed }, { heroChart, priceSeries, short }, { chooser }, { missedNote }] = await Promise.all([import("/modules/bitview-charts/index.js"), import("./study.js"), import("../assets/lines/chart.js"), import("../assets/lines/choice.js"), import("../assets/lines/missed.js")]);
+      const [{ Line, Custom, LINE_WIDTH }, { apart, fullName, inSentence, ranking, words, Unheld, NUMBERS, dated, ratioOn, further, SAME_DAY, COLUMNS, KNOWN, HOLD, FOLLOW, SHOWN, FROM, listed }, { heroChart, priceSeries, short }, { chooser }, { missedNote }] = await Promise.all([import("/modules/bitview-charts/index.js"), import("./study.js"), import("../assets/lines/chart.js"), import("../assets/lines/choice.js"), import("../assets/lines/missed.js")]);
 
       // (The method's numbers in the page's own words, from the study, none typed twice.)
       for (const e of document.querySelectorAll("[data-n]")) e.textContent = NUMBERS[/** @type {keyof typeof NUMBERS} */ (/** @type {HTMLElement} */ (e).dataset.n)];
@@ -977,10 +977,8 @@
       const digits = (/** @type {string} */ text) => text.split(/([.,])/).map((part, i) => (i % 2 ? el("span", "mark", part) : part));
       /** Where a chosen line stands: its place by closeness. */
       const standing = (/** @type {import("./study.js").Row} */ row) => `#${ranked.find((r) => r.row === row)?.rank} of ${ranked.length} by closeness.`;
-      /** A line's name inside a sentence: a common one lowered, after "the"; a proper one (True Market Mean, Burger's power law) as it is. */
-      const proper = (/** @type {string} */ n) => /^[A-Z][a-z]*('s|\s[A-Z])/.test(n);
-      const inSentence = (/** @type {string} */ id) => { const n = nameOf(id); return proper(n) ? n : n[0].toLowerCase() + n.slice(1); };
-      const withThe = (/** @type {string} */ id) => (proper(nameOf(id)) ? nameOf(id) : `the ${inSentence(id)}`);
+      /** A ranked line's name inside a sentence. */
+      const said = (/** @type {string} */ id) => inSentence(/** @type {Placed} */ (ranked.find((r) => r.row.id === id)).row);
       /**
        * The hero's retry while its line couldn't be read: one button, kept as the day read changes and while it's read
        * again, so focus stays on it. A chosen line's asks through the chooser (`data-retry`); the named line's through the note.
@@ -991,7 +989,7 @@
       function top() {
         const row = ranked.find((r) => r.row.id === about())?.row;
         if (!row) return;
-        put("name", withThe(row.id));
+        put("name", inSentence(row));
         now();
       }
       /**
@@ -1000,8 +998,8 @@
        * the claim is: closest so far, not a forecast.
        */
       const why = (/** @type {{ near: string[] }} */ w) => {
-        const near = listed(w.near.map(withThe));
-        return [`Since ${NUMBERS.from}, of these ${ranked.length} lines, the price has sat closest on average to `, el("strong", "", withThe(/** @type {string} */ (first()))), ". ",
+        const near = listed(w.near.map(said));
+        return [`Since ${NUMBERS.from}, of these ${ranked.length} lines, the price has sat closest on average to `, el("strong", "", said(/** @type {string} */ (first()))), ". ",
           w.near.length ? `${near[0].toUpperCase() + near.slice(1)} ${w.near.length === 1 ? "is" : "are"} within chance of it, so it's closest so far, not a forecast.` : "Its lead over each of the others is beyond chance; still, it's closest so far, not a forecast."];
       };
 

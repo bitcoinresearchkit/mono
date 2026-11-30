@@ -124,29 +124,35 @@ export function linesOf(/** @type {Set<string>} */ served) {
 
 // ── The lines' names: every one from its definition above, so a name says exactly which line it is ──
 
+// (Each is written as a sentence says it, which a name's capitals alone can't tell: a common one lowercase after "the",
+// a proper one as its own name is written, with "the" or without.)
 const NAMES = /** @type {Record<string, string>} */ ({
-  cvdd: "CVDD", balanced_price: "Balanced price", delta_price: "Delta price", burger_power_law_floor: "Burger's power-law floor",
-  mooij_power_law_floor: "Mooij's power-law floor", burger_power_law: "Burger's power law", sminston_power_law_floor: "Sminston With's power-law floor", rainbow_lowest_band: "Rainbow chart's lowest band",
-  transferred_price: "Transferred price", active_price: "Active price", vaulted_price: "Vaulted price", cointime_price: "Cointime price", true_market_mean: "True Market Mean",
-  rarity_meter: "Rarity meter", local_rarity_meter: "Local rarity meter", cycle_rarity_meter: "Cycle rarity meter",
+  cvdd: "CVDD", balanced_price: "the balanced price", delta_price: "the delta price", burger_power_law_floor: "Burger's power-law floor",
+  mooij_power_law_floor: "Mooij's power-law floor", burger_power_law: "Burger's power law", sminston_power_law_floor: "Sminston With's power-law floor", rainbow_lowest_band: "the Rainbow chart's lowest band",
+  transferred_price: "the transferred price", active_price: "the active price", vaulted_price: "the vaulted price", cointime_price: "the Cointime price", true_market_mean: "True Market Mean",
+  rarity_meter: "the rarity meter", local_rarity_meter: "the local rarity meter", cycle_rarity_meter: "the cycle rarity meter",
 });
 const UNIT = /** @type {Record<string, string>} */ ({ h: "hour", d: "day", w: "week", m: "month", y: "year" });
-/** A base's name, from its id's parts; a Bedrock floor's with its level, as Bedrock names its floors. */
+/** A base's name in a sentence, from its id's parts; a Bedrock floor's with its level, as Bedrock names its floors. */
 function baseName(/** @type {string} */ id, /** @type {number | undefined} */ level) {
   if (NAMES[id]) return NAMES[id];
   let m = /^price_(sma|ema|min)_(\d+)([a-z])$/.exec(id);
-  if (m) return `${m[2]}-${UNIT[m[3]]} ${{ sma: "average", ema: "exponential average", min: "low" }[m[1]]}`;
-  if ((m = /^age_(\d+)([a-z])_to_(\d+)([a-z])_realized_price$/.exec(id))) return `${m[1]}-${UNIT[m[2]]} to ${m[3]}-${UNIT[m[4]]} coins' realized price`;
-  if ((m = /^bedrock_(\w+)_floor$/.exec(id))) return `Bedrock ${m[1]} ${level}% floor`;
+  if (m) return `the ${m[2]}-${UNIT[m[3]]} ${{ sma: "average", ema: "exponential average", min: "low" }[m[1]]}`;
+  if ((m = /^age_(\d+)([a-z])_to_(\d+)([a-z])_realized_price$/.exec(id))) return `the ${m[1]}-${UNIT[m[2]]} to ${m[3]}-${UNIT[m[4]]} coins' realized price`;
+  if ((m = /^bedrock_(\w+)_floor$/.exec(id))) return `the Bedrock ${m[1]} ${level}% floor`;
   // (A cost basis by coin is a realized price, by dollar a capitalized one: the median by coin is the median realized price.)
   if ((m = /^(lth_|sth_)?(awake_|mobile_)?(?:(median_)?(realized|capitalized)_price|cost_basis_by_(coin|dollar)_p(\d+))$/.exec(id))) {
-    const said = `${m[1] ? `${m[1] === "lth_" ? "long" : "short"}-term holders' ` : ""}${m[2]?.replace("_", " ") ?? ""}${m[3] ? "median " : m[6] ? `${m[6]}th percentile ` : ""}${m[4] ?? (m[5] === "coin" ? "realized" : "capitalized")} price`;
-    return said[0].toUpperCase() + said.slice(1);
+    return `the ${m[1] ? `${m[1] === "lth_" ? "long" : "short"}-term holders' ` : ""}${m[2]?.replace("_", " ") ?? ""}${m[3] ? "median " : m[6] ? `${m[6]}th percentile ` : ""}${m[4] ?? (m[5] === "coin" ? "realized" : "capitalized")} price`;
   }
   throw new Error(`a line with no name: ${id}`);
 }
-/** A line's name, from its definition: its base's, then for a rarity line its level, as the share of days it is rarer than (the meters are rarity lines by their own name). */
-export function fullName(/** @type {Pick<Made, "base" | "kind" | "level">} */ m) {
+/** A line's name in a sentence, from its definition: its base's, then for a rarity line its level, as the share of days it is rarer than (the meters are rarity lines by their own name). */
+export function inSentence(/** @type {Pick<Made, "base" | "kind" | "level">} */ m) {
   const base = baseName(m.base, m.level);
   return m.kind === "rarity" ? `${base}, ${+(100 - /** @type {number} */ (m.level)).toFixed(1)}% ${m.base.endsWith("rarity_meter") ? "" : "rarity "}line` : base;
+}
+/** A line's name on its own, as a label writes it: without "the", its first letter a capital. */
+export function fullName(/** @type {Pick<Made, "base" | "kind" | "level">} */ m) {
+  const said = inSentence(m).replace(/^the /, "");
+  return said[0].toUpperCase() + said.slice(1);
 }

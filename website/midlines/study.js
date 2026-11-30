@@ -3,9 +3,9 @@
 // (the shared rule's, assets/lines), held to the price's daily close on the days the method was registered on. No DOM:
 // the page's worker runs it, at a release (scripts/home.mjs), which stores what it makes with the page.
 
-import { linesOf, fullName, dayOf, dateOf, SPAN, FROM, WHOLE } from "../assets/lines/lines.js";
+import { linesOf, fullName, inSentence, dayOf, dateOf, SPAN, FROM, WHOLE } from "../assets/lines/lines.js";
 
-export { NAMED, fullName, PRICE, FROM, weekOf, dated } from "../assets/lines/lines.js";
+export { NAMED, fullName, inSentence, PRICE, FROM, weekOf, dated } from "../assets/lines/lines.js";
 /** The first day the chart shows: the first judged day, so the chart shows what the page judges. */
 export const SHOWN = FROM;
 
@@ -221,8 +221,6 @@ export const described = (/** @type {string} */ html) => {
 };
 /** A list as words: `a, b and c`. */
 export const listed = (/** @type {string[]} */ said) => said.slice(0, -1).join(", ") + (said.length > 1 ? " and " : "") + said.at(-1);
-/** A line's full name inside a sentence. */
-const inSentence = (/** @type {Made} */ m) => { const full = fullName(m); return /^.[a-z]/.test(full) ? full[0].toLowerCase() + full.slice(1) : full; };
 /** A board the words' facts no longer hold on: the page leaves them out, and a release stops until they're decided again. */
 export class Unheld extends Error {
   name = "Unheld";
@@ -234,7 +232,7 @@ export class Unheld extends Error {
  */
 export function words(/** @type {Row[]} */ rows) {
   const them = ranking(rows).map((p) => /** @type {Candidate} */ (p.row)), line = them[0];
-  const n = them.length, name = inSentence(line), near = them.filter(rival);
+  const n = them.length, near = them.filter(rival);
   const years = YEARS.map(([year], k) => ({ year, place: 1 + them.filter((r) => r.years[k] < line.years[k]).length })), worst = years.reduce((a, b) => (b.place > a.place ? b : a));
   const tops = PERIODS.map(([p], k) => ({ p, top: them.toSorted((a, b) => a.periods[k] - b.periods[k] || a.id.localeCompare(b.id))[0] })), led = tops.filter((l) => l.top === line).map((l) => l.p);
   const least = PERIODS.map(([p], k) => ({ p, above: line.sides[k] })).reduce((a, b) => (Math.abs(b.above - 50) > Math.abs(a.above - 50) ? b : a));
@@ -248,18 +246,20 @@ export function words(/** @type {Row[]} */ rows) {
     const last = groups.at(-1), same = last && last.near.length === at.near.length && last.near.every((r, i) => r === at.near[i]);
     return same ? (last.lens.push(at.len), groups) : [...groups, { lens: [at.len], near: at.near }];
   }, /** @type {{ lens: number[], near: Candidate[] }[]} */ ([]));
-  const lines = (/** @type {Candidate[]} */ some) => (some.length ? listed(some.map((r) => `the ${inSentence(r)}`)) : "none");
+  const lines = (/** @type {Candidate[]} */ some) => (some.length ? listed(some.map(inSentence)) : "none");
+  // (That average as "the price's own" names it, without the "the" it has alone.)
+  const own = inSentence(matched).replace(/^the /, "");
   const betas = matched.beta.toFixed(2) === line.beta.toFixed(2) ? `the same ${FOLLOW}-day beta, ${line.beta.toFixed(2)}` : `a ${FOLLOW}-day beta of ${matched.beta.toFixed(2)} against ${line.beta.toFixed(2)}`;
   return {
     near: near.map((r) => r.id),
     facts: [
-      `Part of its lead is following: the price's own ${inSentence(matched)}, with ${betas}, sits closer (a score of ${SCORE.said(matched)} against ${SCORE.said(line)}).`,
-      led.length === PERIODS.length ? `It is the closest line in each of ${listed(led)}.` : `It is the closest line in ${led.length ? listed(led) : "none of the periods"}; ${listed(tops.filter((l) => l.top !== line).map((l) => `in ${l.p} the ${inSentence(l.top)} is`))}.`,
+      `Part of its lead is following: the price's own ${own}, with ${betas}, sits closer (a score of ${SCORE.said(matched)} against ${SCORE.said(line)}).`,
+      led.length === PERIODS.length ? `It is the closest line in each of ${listed(led)}.` : `It is the closest line in ${led.length ? listed(led) : "none of the periods"}; ${listed(tops.filter((l) => l.top !== line).map((l) => `in ${l.p} ${inSentence(l.top)} is`))}.`,
       `In ${least.p}, its least even period, the price has been above it on ${least.above < 50 ? "only " : ""}${percent(least.above)} of days.`,
       `Year by year, it sits closest in ${years.filter((y) => y.place === 1).length} of the ${YEARS.length} years, and ranks worst in ${worst.year}, at #${worst.place} of ${n}.`,
     ],
-    rule: `A line sits within chance of the closest when the closest's lead over it could be chance: redrawing the days in ${BLOCK}-day blocks, a lead that size comes up by chance more than ${100 * CHANCE}% of the time, one-sided, each line tested on its own. ${near.length ? `Here that is ${listed(near.map((r) => `the ${inSentence(r)} (t ${/** @type {number} */ (r.t).toFixed(2)})`))}; the closest's lead over every other line is beyond chance.` : "Here the closest's lead over every other line is beyond chance."} ${swept.length === 1 ? `Blocks of ${SWEEP[0]} to ${SWEEP.at(-1)} days find the same.` : `Which lines are within chance turns on the block length: ${swept.map((g) => `with ${listed(g.lens.map(String))}-day blocks, ${lines(g.near)}`).join("; ")}.`}`,
-    left: `Not candidates, by kind: the price's averages under a year and the lines of coins under ${LONG} days old, the short-term holders' among them. They aren't left out for how they fit: ${closer.length === 1 ? "one sits" : `${closer.length} sit`} closer to the price than the ${name}, the price's ${inSentence(matched)} among them.`,
+    rule: `A line sits within chance of the closest when the closest's lead over it could be chance: redrawing the days in ${BLOCK}-day blocks, a lead that size comes up by chance more than ${100 * CHANCE}% of the time, one-sided, each line tested on its own. ${near.length ? `Here that is ${listed(near.map((r) => `${inSentence(r)} (t ${/** @type {number} */ (r.t).toFixed(2)})`))}; the closest's lead over every other line is beyond chance.` : "Here the closest's lead over every other line is beyond chance."} ${swept.length === 1 ? `Blocks of ${SWEEP[0]} to ${SWEEP.at(-1)} days find the same.` : `Which lines are within chance turns on the block length: ${swept.map((g) => `with ${listed(g.lens.map(String))}-day blocks, ${lines(g.near)}`).join("; ")}.`}`,
+    left: `Not candidates, by kind: the price's averages under a year and the lines of coins under ${LONG} days old, the short-term holders' among them. They aren't left out for how they fit: ${closer.length === 1 ? "one sits" : `${closer.length} sit`} closer to the price than ${inSentence(line)}, the price's ${own} among them.`,
   };
 }
 /** What a reader sees of a board, to tell two apart: the ranking's places and numbers as printed, the lines within chance, the words, and the lines left out. */
