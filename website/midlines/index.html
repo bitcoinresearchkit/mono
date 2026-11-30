@@ -146,30 +146,16 @@
         padding: 0 var(--gutter);
       }
 
-      /* ── The page: the answer and the chart, then the ranking; on a desk side by side, the answer and the chart held in
-         view while the ranking scrolls past them ── */
+      /* ── The page, one column at every width: the answer and the chart fill the first screen, the ranking under them
+         with every value it has room for; pressing a line brings the chart back into view. ── */
       .page {
         max-width: 1480px;
         margin: 0 auto;
       }
-      @media (min-width: 1000px) {
-        .page {
-          display: grid;
-          grid-template-columns: minmax(0, 1fr) minmax(660px, 0.95fr);
-          column-gap: 32px;
-          align-items: start;
-          padding: 0 16px;
-        }
-        .hero {
-          position: sticky;
-          top: 0;
-        }
-        .side {
-          padding-top: 56px;
-        }
-        .side .part:first-of-type {
-          padding-top: 20px;
-        }
+      /* (The ranking in the column the text under it keeps: a row read across a whole wide screen loses its line.) */
+      .side {
+        max-width: 1112px;
+        margin: 0 auto;
       }
 
       .bar {
@@ -335,12 +321,6 @@
         min-height: 250px;
         margin: 8px calc(-1 * var(--gutter)) 0;
         touch-action: pan-y;
-      }
-      @media (min-width: 1000px) {
-        .chart {
-          margin-left: 0;
-          margin-right: 0;
-        }
       }
       .key {
         min-height: 1.4em;
