@@ -1236,6 +1236,20 @@
           > li {
             flex: none;
           }
+
+          /* No tile alone on a row: at a width where the count would leave one (the script says which), the first takes
+             two columns. */
+          > li.wide-2 {
+            @media (width < 720px) {
+              grid-column: span 2;
+            }
+          }
+
+          > li.wide-4 {
+            @media (width >= 720px) {
+              grid-column: span 2;
+            }
+          }
         }
       }
 
@@ -2567,17 +2581,22 @@
         return button;
       }
 
-      function cover(/** @type {Title} */ t) {
+      /** At the apps grid's 2 columns, and its 4 from 720 px (CSS .apps-grid): whether its last row would hold one tile. */
+      const [alone2, alone4] = [2, 4].map((columns) => APPS.length % columns === 1);
+      function cover(/** @type {Title} */ t, /** @type {boolean} */ first) {
         const name = el("span", { className: "name" }, t.name);
         if (t.face) name.dataset.face = t.face;
-        const picture = el("img", { alt: "", loading: "lazy", srcset: `${poster(t.id).replace(".webp", "@720.webp")} 720w, ${poster(t.id)} 960w`, sizes: "(min-width: 1100px) calc(25vw - 40px), (min-width: 720px) calc(30vw - 36px), calc(60vw - 26px)", src: poster(t.id) });
+        const wide2 = first && alone2, wide4 = first && alone4;
+        // (Sized by the width the cover is drawn at: past its tile where that's narrower than 16:10, as a wide one never is.)
+        const sizes = `${wide4 ? "(min-width: 720px) calc(50vw - 40px)" : "(min-width: 1100px) calc(25vw - 40px), (min-width: 720px) calc(30vw - 36px)"}, ${wide2 ? "calc(100vw - 32px)" : "calc(60vw - 26px)"}`;
+        const picture = el("img", { alt: "", loading: "lazy", srcset: `${poster(t.id).replace(".webp", "@720.webp")} 720w, ${poster(t.id)} 960w`, sizes, src: poster(t.id) });
         const a = el("a", { className: "tile named", href: t.href }, picture, name);
         a.dataset.open = t.id;
-        return el("li", {}, a, info(t));
+        return el("li", { className: [wide2 && "wide-2", wide4 && "wide-4"].filter(Boolean).join(" ") }, a, info(t));
       }
 
       const apps = row("apps-title", "apps-grid");
-      for (const t of used(APPS)) apps.append(cover(t));
+      for (const [i, t] of used(APPS).entries()) apps.append(cover(t, !i));
 
       /** @type {Record<string, () => HTMLElement>} */
       const STATEMENTS = {
