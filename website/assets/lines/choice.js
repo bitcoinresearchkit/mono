@@ -37,9 +37,6 @@ export function chooser(changed, own = () => null) {
       }
     },
   };
-  /** The choice taken off: a step back when choosing made one, so Back and the chip agree; `then` runs once it's applied. */
-  let settled = () => {};
-  const off = (then = () => {}) => (history.state?.chose ? ((settled = then), history.back()) : ((me.id = null), changed(), then()));
   /**
    * The chart brought into view when it's out of it, focus following the view: to the chip, which names the line chosen,
    * or to the chart with none; else focus stays on the name.
@@ -47,6 +44,17 @@ export function chooser(changed, own = () => null) {
   const view = () => {
     const chart = /** @type {HTMLElement} */ (document.getElementById("chart")), at = chart.getBoundingClientRect();
     if (at.top < 0 || at.bottom > innerHeight) scrollTo({ top: 0, behavior: reduced() ? "instant" : "smooth" }), /** @type {HTMLElement} */ (me.id ? document.getElementById("picked") : chart).focus({ preventScroll: true });
+  };
+  /** What runs once a step back of the page's own is applied. */
+  let settled = () => {};
+  /**
+   * The choice taken off, the reader kept where they are and the chart brought into view: by a step back when choosing
+   * made one, so Back and the chip agree. (That step puts back the scroll the line was chosen at, down at the table when
+   * the chart isn't beside it, so the reader's own is put back over it.)
+   */
+  const off = () => {
+    const at = scrollY, then = () => (scrollTo({ top: at, behavior: "instant" }), view());
+    history.state?.chose ? ((settled = then), history.back()) : ((me.id = null), changed(), then());
   };
   // A name pressed: its line drawn (the page's own: none chosen) and the chart brought into view; the chip: the choice
   // taken off; a retry: the line asked again.
@@ -63,7 +71,7 @@ export function chooser(changed, own = () => null) {
     }
     if (b.id === "picked") return void off();
     const id = b.dataset.id === own() ? null : /** @type {string} */ (b.dataset.id);
-    if (!id) return void (me.id ? off(view) : view());
+    if (!id) return void (me.id ? off() : view());
     if (id !== me.id) {
       if (!me.id) history.pushState({ chose: true }, "");
       (me.id = id), (me.unread = null), (me.from = b), changed();
