@@ -152,10 +152,15 @@
         max-width: 1480px;
         margin: 0 auto;
       }
-      /* (The ranking in the column the text under it keeps: a row read across a whole wide screen loses its line.) */
-      .side {
-        max-width: 1112px;
+      /* (Under the chart, the ranking and the text after it in one column held to the hero's left edge, at a measure
+         that keeps a row one unit: across a whole wide screen a name loses its numbers.) */
+      .ranks,
+      .rest {
+        max-width: 1480px;
         margin: 0 auto;
+      }
+      :is(.ranks, .rest) > * {
+        max-width: calc(800px + 2 * var(--gutter));
       }
 
       .bar {
@@ -584,11 +589,7 @@
         }
       }
 
-      /* ── The rest: the claim's limits and the method, under both columns ── */
-      .rest {
-        max-width: 1112px;
-        margin: 0 auto;
-      }
+      /* ── The rest: the claim's limits and the method, under the ranking ── */
       .body {
         margin-top: 10px;
         max-width: 36em;
@@ -694,8 +695,8 @@
         <div class="failed-say" id="failed" role="alert" hidden></div>
       </section>
 
-      <div class="side shell">
-        <section class="part" id="ranking">
+      <div class="ranks">
+        <section class="part shell" id="ranking">
           <h2>The candidates</h2>
           <p class="lede" id="why" hidden></p>
           <p class="known" id="known" role="group" aria-label="Lines often quoted: where each stands"></p>
