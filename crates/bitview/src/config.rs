@@ -135,7 +135,13 @@ fn setting(key: &str) -> Option<&'static Setting> {
 
 impl Config {
     pub fn import() -> Result<RunConfig> {
-        let (flags, dump) = Self::parse_args()?;
+        Self::import_with(|_| false)
+    }
+
+    /// [`Self::import`] for a binary with switches of its own, bare `--name` flags: `own` takes one
+    /// it knows and answers true.
+    pub fn import_with(own: impl FnMut(&str) -> bool) -> Result<RunConfig> {
+        let (flags, dump) = Self::parse_args(own)?;
 
         // Without a home directory there's no config.toml: the flags alone.
         let mut config = match default_bitview_dir() {
@@ -163,7 +169,9 @@ impl Config {
 
     /// The flags' settings as given, in order, and whether `--dumpconfig` asks for the settings to be
     /// printed.
-    fn parse_args() -> Result<(Vec<(&'static Setting, String)>, bool)> {
+    fn parse_args(
+        mut own: impl FnMut(&str) -> bool,
+    ) -> Result<(Vec<(&'static Setting, String)>, bool)> {
         let mut flags = Vec::new();
         let mut dump = false;
         let mut parser = Parser::from_env();
@@ -190,6 +198,7 @@ impl Config {
                     exit(0);
                 }
                 Long("website") => return Err(Error::Parse(format!("--website: {WEBSITE_GONE}"))),
+                Long(name) if own(name) => {}
                 Long(name) => {
                     let Some(setting) = setting(name) else {
                         return Err(parse_error(arg.unexpected()));

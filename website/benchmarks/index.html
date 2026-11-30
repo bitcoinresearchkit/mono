@@ -1573,7 +1573,7 @@
         bars();
       });
 
-      const noCounts = (run) => (run.from_zero.legacy ? "it is from before the instruction counters" : run.resumed ? "a resumed run has no recompute" : run.recompute ? `its recompute ${run.recompute.status}` : "it is from before the recompute");
+      const noCounts = (run) => (run.from_zero.legacy ? "it is from before the instruction counters" : run.resumed ? "a resumed run has no recompute" : run.recompute ? `its recompute ${run.recompute.status}` : "this run has no recompute");
       function barList(el, rows, other, fmt, empty = "Not recorded for this run.") {
         const names = [...rows.map(([n]) => n), ...(other ?? []).map(([n]) => n).filter((n) => !rows.some(([m]) => m === n))];
         const max = Math.max(1e-9, ...rows.map(([, v]) => v), ...(other ?? []).map(([, v]) => v));

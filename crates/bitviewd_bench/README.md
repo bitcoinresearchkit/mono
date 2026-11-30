@@ -14,9 +14,10 @@ cargo run --release -p bitviewd_bench
 ```
 
 It reads `~/.bitview/config.toml` and accepts the same command-line options as
-`bitviewd`. Pass `--bitviewdir <EMPTY_PATH>` to measure a complete historical
-rebuild. Existing data is reused: such a run is marked resumed, its times aren't a
-full sync's, and it skips the serial recompute below.
+`bitviewd`, plus `--skip-serial-recompute` (below). Pass `--bitviewdir <EMPTY_PATH>`
+to measure a complete historical rebuild. Existing data is reused: such a run is
+marked resumed, its times aren't a full sync's, and it skips the serial recompute
+below.
 
 Each run is written to `<bitviewdir>/benches/<machine>/<revision>/<run-id>/`,
 regardless of the installation method or working directory, the layout of the
@@ -98,4 +99,6 @@ instructions of which 12.8 billion were unattributed; `run.csv`'s `serial_comput
 schedules for 5 s later (`bitview_plugin/src/update_context.rs`) runs at once, in the plugin's own
 step, so it is counted as that plugin's (`bitview_default::serial::compact`).
 
-A resumed run has no recompute: its times aren't a full sync's, so nothing compares them.
+A resumed run has no recompute: its times aren't a full sync's, so nothing compares them. Neither
+has a run given `--skip-serial-recompute`, for one whose instructions nobody reads: it ends once the
+timed run's report is written, with no `serial_compute.csv` and no `serial_compute` row.

@@ -25,11 +25,16 @@ fn main() -> ExitCode {
 }
 
 fn run() -> Result<()> {
+    let mut serial_recompute = true;
     let RunConfig {
         reader,
         server,
         cache_budget,
-    } = Config::import()?;
+    } = Config::import_with(|flag| {
+        let skip = flag == "skip-serial-recompute";
+        serial_recompute &= !skip;
+        skip
+    })?;
     Budgeted::init_global(cache_budget)?;
     init(Some(&server.logs_path()))?;
     raise_fd_limit();
@@ -58,6 +63,7 @@ fn run() -> Result<()> {
     benchmark.measure(
         ImportContext::new(&data_path, &exit),
         UpdateContext::new(&exit),
+        serial_recompute,
         |context| DefaultPlugins::import(context, &reader),
     )?;
     info!("Benchmark saved to {}", benchmark.path().display());

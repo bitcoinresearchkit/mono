@@ -147,13 +147,14 @@ impl Benchmark {
         &self.0.path
     }
 
-    /// Times the bootstrap of the plugins `import` makes, then, from an empty data directory,
-    /// bootstraps them again with every plugin but the indexer from zero, one at a time,
-    /// recording each one's retired instructions and cycles (see the README).
+    /// Times the bootstrap of the plugins `import` makes, then, from an empty data directory and
+    /// with `serial_recompute`, bootstraps them again with every plugin but the indexer from zero,
+    /// one at a time, recording each one's retired instructions and cycles (see the README).
     pub fn measure(
         &self,
         import_context: ImportContext<'_>,
         update_context: UpdateContext<'_>,
+        serial_recompute: bool,
         import: impl Fn(ImportContext<'_>) -> Result<DefaultPlugins>,
     ) -> Result<()> {
         let sync = || bootstrap(import_context, &import, update_context);
@@ -165,7 +166,7 @@ impl Benchmark {
         let outcome = if result.is_ok() { Outcome::Complete } else { Outcome::Failed };
         let finished = self.finish(outcome, Some(elapsed));
         let measured = match (result, finished) {
-            (Ok(plugins), Ok(())) if !self.0.resumed => {
+            (Ok(plugins), Ok(())) if serial_recompute && !self.0.resumed => {
                 let began = Instant::now();
                 *self.0.recompute.lock() = Some((began.duration_since(started_at), began));
                 serial_cpu::recompute(self.path(), plugins, import_context, sync)
