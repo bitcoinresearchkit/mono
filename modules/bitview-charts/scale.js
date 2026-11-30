@@ -1,6 +1,11 @@
 // @ts-check
 
 /** @typedef {"linear" | "log" | "percent" | "indexed"} ScaleMode */
+/**
+ * A scale's look. `top`, `bottom`: the shares of the height kept over and under its series. `inside`: ticks only in the
+ * room its series are fitted to, none in that kept room, which is the page's own (a title over the plot).
+ * @typedef {{ mode?: ScaleMode, top?: number, bottom?: number, inside?: boolean }} Look
+ */
 
 /** From 100 whatever the base's sign. @param {number} percent */
 export const indexed = (percent) => 100 + percent;
@@ -30,10 +35,11 @@ export class Scale {
   #span = 1;
   #room = 1;
   #foot = 1;
+  #inside = false;
 
-  /** @param {{ mode?: ScaleMode, top?: number, bottom?: number }} [options] */
-  constructor({ mode = "linear", top = 0.1, bottom = 0.08 } = {}) {
-    (this.#mode = mode), (this.#top = top), (this.#bottom = bottom);
+  /** @param {Look} [look] */
+  constructor({ mode = "linear", top = 0.1, bottom = 0.08, inside = false } = {}) {
+    (this.#mode = mode), (this.#top = top), (this.#bottom = bottom), (this.#inside = inside);
     this.askedAbove = 0;
     this.askedBelow = 0;
     this.empty = false;
@@ -47,6 +53,7 @@ export class Scale {
     this.drawnBottom = NaN;
     this.drawnAbove = NaN;
     this.drawnBelow = NaN;
+    this.drawnInside = false;
     this.drawnMode = "";
     this.drawnEmpty = false;
   }
@@ -76,6 +83,12 @@ export class Scale {
   }
   set bottom(bottom) {
     (this.#bottom = bottom), (this.#stale = true);
+  }
+  get inside() {
+    return this.#inside;
+  }
+  set inside(inside) {
+    this.#inside = inside;
   }
   get above() {
     return this.#above;
@@ -156,11 +169,11 @@ export class Scale {
   }
 
   get unchanged() {
-    return this.drawnLo === this.lo && this.drawnHi === this.hi && this.drawnHeight === this.height && this.drawnTop === this.top && this.drawnBottom === this.bottom && this.drawnAbove === this.above && this.drawnBelow === this.below && this.drawnMode === this.mode && this.drawnEmpty === this.empty;
+    return this.drawnLo === this.lo && this.drawnHi === this.hi && this.drawnHeight === this.height && this.drawnTop === this.top && this.drawnBottom === this.bottom && this.drawnAbove === this.above && this.drawnBelow === this.below && this.drawnInside === this.inside && this.drawnMode === this.mode && this.drawnEmpty === this.empty;
   }
 
   drawnNow() {
-    (this.drawnLo = this.lo), (this.drawnHi = this.hi), (this.drawnHeight = this.height), (this.drawnTop = this.top), (this.drawnBottom = this.bottom), (this.drawnAbove = this.above), (this.drawnBelow = this.below), (this.drawnMode = this.mode), (this.drawnEmpty = this.empty);
+    (this.drawnLo = this.lo), (this.drawnHi = this.hi), (this.drawnHeight = this.height), (this.drawnTop = this.top), (this.drawnBottom = this.bottom), (this.drawnAbove = this.above), (this.drawnBelow = this.below), (this.drawnInside = this.inside), (this.drawnMode = this.mode), (this.drawnEmpty = this.empty);
   }
 
   /**
@@ -168,11 +181,17 @@ export class Scale {
    */
   ticks(out) {
     if (this.empty) return 0;
-    const lo = this.value(this.height), hi = this.value(0), want = Math.max(2, this.height / EVERY);
+    if (this.#stale) this.#remap();
+    // (Inside, the room's ends are the fitted ends themselves, taken as they are: read back through pixels, a log scale's
+    // 2 comes out a hair under 2, and a tick on the end was dropped.)
+    const [from, to, lo, hi] = this.#inside ? [this.#foot, this.#foot - this.#room, this.#lo, this.#hi] : [this.height, 0, this.value(this.height), this.value(0)], tall = from - to;
+    // (No room, no ticks: the margins can fill a short pane, and a decade's step would then never advance.)
+    if (!(tall > 0)) return 0;
+    const want = Math.max(2, tall / EVERY);
     let count = 0;
     const decades = this.mode === "log" ? Math.log10(hi) - Math.log10(lo) : 0;
     if (decades > 0) {
-      const perDecade = this.height / decades;
+      const perDecade = tall / decades;
       let set = 0;
       while (set + 1 < DECADE.length && DECADE_GAP[set + 1] * perDecade >= EVERY) set++;
       const steps = DECADE[set], every10 = perDecade >= EVERY_POWER ? 1 : Math.ceil(EVERY_POWER / perDecade);
@@ -193,7 +212,7 @@ export class Scale {
       count += filled;
       if (decades >= 1) return count;
     }
-    const raw = this.mode === "log" ? (EVERY * hi * Math.LN10 * decades) / this.height : (hi - lo) / want, power = 10 ** Math.floor(Math.log10(raw)), unit = raw / power;
+    const raw = this.mode === "log" ? (EVERY * hi * Math.LN10 * decades) / tall : (hi - lo) / want, power = 10 ** Math.floor(Math.log10(raw)), unit = raw / power;
     const step = (unit <= 1 ? 1 : unit <= 2 ? 2 : unit <= 2.5 ? 2.5 : unit <= 5 ? 5 : 10) * power, round = ROUND.length < out.length ? (ROUND = new Float64Array(out.length)) : ROUND;
     let rounds = 0;
     for (let v = Math.ceil(lo / step) * step; v <= hi && rounds < out.length; v += step) round[rounds++] = Math.abs(v) < step * 1e-9 ? 0 : v;

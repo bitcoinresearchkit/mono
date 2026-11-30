@@ -60,7 +60,7 @@ chart.show(365);                                 // the last 365 points in view
   `corner`, a page's own element in the corner beside the time axis, under the price axis (its buttons: it takes the
   pointer).
 - Input: a drag pans (a finger's flick glides on, slowing as a list does, a little sooner; a mouse or pen's drag stops where it's
-  let go), a pinch or the wheel zooms about that point (the point
+  let go), a pinch or the wheel zooms about that point (from the room after the last point, about that point: the room keeps its width; the point
   there stays there; a pinch let go with both fingers at once zooms on, slowing as a flick does), a trackpad's sideways scroll pans (a diagonal swipe pans and zooms at once). The crosshair: where a mouse or pen is; a
   finger held still for 240 ms shows it, and moves it then; a finger pans once it's moved 6 pixels; none over a page's
   own element over the chart (a legend); its level across at the pointer, or on the line the pointer's on at its value
@@ -88,15 +88,19 @@ chart.show(365);                                 // the last 365 points in view
   only a listener before it on the window itself could stop them. It returns its stop (`end` untold).
 - Navigator (`navigator.js`): `new Navigator(strip, chart, hooks)` gives a strip of the whole history (the page paints
   it) its drags: the window dragged pans the view, an edge (within `grip` CSS pixels) moves that end (10 points at
-  least), a press off it glides the view there (centred, held on the data) and a drag goes on from where the glide
+  least; the left one holds the last point where it is when the view ends after it, so the room there keeps its width), a press off it glides the view there (centred, held on the data) and a drag goes on from where the glide
   has got to; a change of the page's `data()` or of the strip's width mid-drag takes it up again from the view. A
   finger's mostly vertical swipe on the strip scrolls the page (`touch-action: pan-y`, set on it): a finger's press is
   taken once it moves more sideways than up or down, or lifts, so a scroll begun there neither jumps nor stops the view.
   Hooks: `overview()` (the points across the strip as painted now; null, nothing to navigate), `length()` (across it
-  at rest: a drag's scale), `data()`, `within(range, keep)` (a view as long as the page lets one be), `glide(range)`,
-  `window` (the element `dragging` while held), `least` (the window's least width, which `windowOn(left, right,
-  width, least)` applies to what the page paints), `grip`, `pressed?()`, `dropped?()`, `signal?`. `dragging` says
-  whether it's held.
+  at rest: a drag's scale), `data()`, `glide(range)`, `window` (the element `dragging` while held), `least` (the
+  window's least width, which `windowOn(left, right, width, least)` applies to what the page paints), `grip`,
+  `pressed?()`, `dropped?()`, `signal?`. An edge's drag keeps what it holds where it is (the right edge the view's
+  start, the left its end or the last point), its span bounded by the timeline's `within`.
+  `dragging` says whether it's held.
+- A page's own element over the chart: a press on it is the page's. On a pane separator, one dragged 6px up or down
+  sizes the panes; on an element inside `[data-pans]` (a control whose reach lies over the plot), one dragged 6px any
+  way becomes the chart's, panning from there (its click swallowed); unmoved, it stays the element's.
 - Forgotten touches: iOS WebKit can hand a touch to a native gesture and send it neither pointerup nor pointercancel
   (WebKit bug 239014). A press on such a touch ends (with null) once it's proved gone, and a press the chart took
   meanwhile as a pinch's second finger is pressed again alone. Only the browser's proof counts: a
@@ -148,8 +152,8 @@ clears); avoid reflecting programmatic calls. A programmatic
 - `Line({ values, color, width, colors, palette, breaks, tag, priceLine, stroke, format, outline, dots, marker })`:
   `colors` (a `Uint8Array` of indices into `palette`) colors each segment by its first point; `breaks` (a
   `Uint8Array`, 1 at a point) stops the line after it; `tag`, its value on the axis: its last in view (the crosshair's own tag says the pointer's, the line's own with the pointer on it; written by
-  `format`, else as its side writes values, given its axis's step there; a side's tags laid top to bottom, each at its
-  line or just under the one over it, the last cut off at the foot, one where lines read the same, none for a line out of the pane); `priceLine`, a dotted line across at it (drawn with it: the series added after it, their marks too, over it); `stroke: false`, no line (its tag and price
+  `format`, else as its side writes values, given its axis's step there; a side's tags each as near its
+  line as they fit a tag apart inside the pane (the placing that moves them least; a price line's stays at its line), the lowest left out only where the pane can't hold them all, one where lines read the same, none for a line out of the pane; a side of more than six tagged lines draws only its lead's (its price line's, or with none its top line's, the last added) and the pointed series', by their number alone; and only as many as leave two of the side's scale labels, or all where it has fewer, the lowest going first, the legend keeping the values of those that go; never a price line's, which names its dotted line); `priceLine`, a dotted line across at it (drawn with it: the series added after it, their marks too, over it); `stroke: false`, no line (its tag and price
   line kept); `outline`, a color it's edged in (over a heatmap, a cloud, another line: it stands off them); `dots`, a
   dot at each point that radius; `marker`, the crosshair's dot on it (its radius, 3; 0: none); `steps`, drawn as steps
   (each value held flat to the next point, then straight up or down); `curve`, bowed through its points (zoomed in);

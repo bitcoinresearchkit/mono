@@ -4,6 +4,12 @@
   <head>
     <meta charset="UTF-8" />
     <script src="/assets/launch/launch.js" data-app="Trail" data-color="#ffa000"></script>
+    <!-- launch -->
+    <meta name="application-name" content="Bitview Trail" />
+    <meta name="apple-mobile-web-app-title" content="Trail" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="apple-touch-icon" href="/assets/favicon/apps/trail.png" />
+    <!-- /launch -->
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#edefe7" />
@@ -39,6 +45,12 @@
       html body {
         font-variant-numeric: tabular-nums;
       }
+      /* While a page builds (data-drawing on its root, until what it reads is drawn), the place the browser put back on
+         a reload or a Back holds by the pixel: what lands above it a moment later would carry it down the page through
+         scroll anchoring, and the built page is laid out as the one the reader left, so the same pixel is the same place. */
+      html[data-drawing] {
+        overflow-anchor: none;
+      }
       /* /craft rules */
       @font-face {
         font-family: "Lilex";
@@ -56,6 +68,14 @@
         unicode-range: U+018F, U+01A0-01B0, U+01CD-01FF, U+0218-021B, U+0237, U+0259, U+02C7, U+02D8-02D9, U+02DB, U+02DD, U+0300-0328, U+037E-0393, U+0395-03A1, U+03A4-03C2, U+03C4-03CE, U+0400-0475, U+0490-04F9, U+0524-0525, U+0E3F, U+1E28-1E29, U+1E80-1E85, U+1E9E-1EF9, U+2070-2089, U+20A1-20AB, U+20AD-20BD, U+2113-2116, U+2126-212E, U+2150-215E, U+2B0E-2B11, U+2B58, U+3000, U+E0A0-E0B3;
         font-style: normal;
         font-weight: 100 700;
+        font-display: block;
+      }
+
+      @font-face {
+        font-family: "Inter";
+        src: url("/assets/fonts/InterVariable.core.woff2") format("woff2");
+        unicode-range: U+0000-017F, U+0192, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0394, U+03A3, U+03C3, U+2000-206F, U+20AC, U+20BF, U+2122, U+2190-23FF, U+2500-25FF, U+2713-2715, U+FE0E-FE0F, U+FEFF, U+FFFD;
+        font-weight: 100 900;
         font-display: block;
       }
 
@@ -114,8 +134,10 @@
         text-transform: uppercase;
       }
 
+      /* (Browsers set none on a select: the page's capitals reach it only when asked.) */
       select {
         font: inherit;
+        text-transform: inherit;
       }
 
       .brand {
@@ -322,6 +344,11 @@
         letter-spacing: 0.01em;
       }
 
+      /* Figures of the last day shown, kept while the shown day's load: dimmed until they are swapped. */
+      .is-stale :is(output, #lead-label) {
+        opacity: 0.4;
+      }
+
       .profitability-separator {
         margin-inline: -3px;
         opacity: 0.34;
@@ -426,7 +453,7 @@
         }
 
         &[data-failed]::after {
-          content: "COULDN’T LOAD";
+          content: "Couldn’t load";
           color: var(--failed);
         }
       }
@@ -617,10 +644,451 @@
           }
         }
       }
+
+      .terrain {
+        display: contents;
+      }
+
+      .readout-lead,
+      .readout-sub,
+      .selector > .menu-word,
+      .explainer {
+        display: none;
+      }
+
+      /* The phone's layout: the one rule for a phone, read by the script too (--layout). The page scrolls, the terrain
+         is a box edge to edge, and the stage's own chrome steps out of it (display: contents) into this grid. */
+      @media (orientation: portrait) and (max-width: 600px) {
+        :root {
+          --layout: phone;
+          --gutter: 16px;
+          --sans: "Inter", system-ui, sans-serif;
+          /* The rows around the terrain, so it takes the rest of the first screen. */
+          --around: 214px;
+        }
+
+        html,
+        body {
+          height: auto;
+          overflow: visible;
+          text-transform: none;
+        }
+
+        body {
+          display: grid;
+          grid-template-columns: var(--gutter) minmax(0, 1fr) auto var(--gutter);
+          grid-template-areas:
+            ". brand view ."
+            ". title title ."
+            ". lead lead ."
+            ". sub today ."
+            "terrain terrain terrain terrain"
+            "menus menus menus menus"
+            ". facts facts ."
+            ". key key ."
+            ". explainer explainer .";
+          align-content: start;
+          padding-bottom: calc(env(safe-area-inset-bottom) + 48px);
+          font-family: var(--sans);
+        }
+
+        .app,
+        .topbar,
+        .identity,
+        .axis-ui,
+        .corner {
+          display: contents;
+        }
+
+        .axis-ui {
+          -webkit-text-stroke: 0;
+        }
+
+        .eyebrow,
+        .topbar .axis-hint,
+        .topbar.is-flat-rails .flat-axis-hint {
+          display: none;
+        }
+
+        .brand {
+          position: relative;
+          inset: auto;
+          grid-area: brand;
+          justify-self: start;
+          height: 36px;
+          font-size: 14px;
+          letter-spacing: 0;
+          gap: 8px;
+        }
+
+        .dimension-toggle {
+          grid-area: view;
+          gap: 4px;
+          font-size: 13px;
+          font-weight: 600;
+          letter-spacing: 0;
+        }
+
+        .dimension-icon,
+        .dimension-separator {
+          display: none;
+        }
+
+        .dimension-option-content {
+          justify-content: center;
+          min-width: 44px;
+          padding: 6px 11px;
+          border-radius: 999px;
+          color: var(--label);
+          opacity: 1;
+        }
+
+        .dimension-option input:checked + .dimension-option-content {
+          background: color-mix(in srgb, var(--foreground) 9%, transparent);
+        }
+
+        h1 {
+          grid-area: title;
+          text-align: start;
+          font-size: 22px;
+          line-height: 24px;
+          letter-spacing: 0.005em;
+        }
+
+        .readout-lead {
+          grid-area: lead;
+          display: flex;
+          align-items: baseline;
+          gap: 8px;
+          height: 48px;
+          margin: 0;
+          white-space: nowrap;
+          /* Rewritten on every touch reading: its own size, so its text never lays out the page again. */
+          contain: strict;
+        }
+
+        #lead-value {
+          font-variant-numeric: tabular-nums;
+          font-size: 44px;
+          line-height: 48px;
+          font-weight: 640;
+          letter-spacing: -0.035em;
+        }
+
+        #lead-label {
+          font-size: 17px;
+          font-weight: 500;
+          color: var(--muted);
+
+          &.profit {
+            color: var(--profit);
+          }
+
+          &.loss {
+            color: var(--loss);
+          }
+        }
+
+        .readout-sub {
+          grid-area: sub;
+          display: block;
+          contain: strict;
+          height: 18px;
+          margin: 0;
+          overflow: hidden;
+          color: var(--label);
+          font-size: 13px;
+          line-height: 18px;
+          white-space: nowrap;
+          text-overflow: ellipsis;
+        }
+
+        .today {
+          grid-area: today;
+          align-self: center;
+          padding: 0 0 0 12px;
+          border: 0;
+          color: var(--orange-ink);
+          font-size: 13px;
+          line-height: 18px;
+          letter-spacing: 0;
+
+          /* Its reach grows upward only: below it is the terrain's. */
+          &::before {
+            inset: -26px -2px 0;
+          }
+        }
+
+        .terrain {
+          grid-area: terrain;
+          position: relative;
+          display: block;
+          height: clamp(300px, 100svh - var(--around), 150vw);
+          margin-top: 2px;
+          overflow: hidden;
+
+          /* 3D's terrain is wider than tall: the width sets its size, and a taller box would only hold air. */
+          body:has(#dimension-3d:checked) & {
+            height: clamp(300px, 80vw, 100svh - var(--around));
+          }
+        }
+
+        /* Drawn on a stage of box ÷ scale and scaled back, so its labels keep their size in stage pixels. */
+        #terrain {
+          inset: 0 auto auto 0;
+          width: calc(100% / var(--stage-scale));
+          height: calc(100% / var(--stage-scale));
+          transform: scale(var(--stage-scale));
+          transform-origin: 0 0;
+          /* A swipe on the terrain scrolls the page; the script keeps a drag on the date and a held range. */
+          touch-action: pan-y;
+        }
+
+        .selectors {
+          grid-area: menus;
+          flex-wrap: nowrap;
+          align-items: center;
+          justify-content: flex-start;
+          gap: 22px;
+          height: 44px;
+          padding: 0 var(--gutter);
+          overflow-x: auto;
+          pointer-events: auto;
+          scrollbar-width: none;
+
+          &::-webkit-scrollbar {
+            display: none;
+          }
+
+          &[data-runs-on] {
+            mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent calc(100% - 4px));
+          }
+        }
+
+        /* A menu is its chosen word: the phone's own picker opens from the select laid over it, at 16px so iOS
+           doesn't zoom as it opens. */
+        .selector {
+          position: relative;
+          flex: none;
+          min-width: 44px;
+          height: 44px;
+          padding: 0;
+          border: 0;
+          border-radius: 0;
+          color: var(--foreground);
+          font-size: 14px;
+          letter-spacing: 0;
+
+          &::before {
+            content: none;
+          }
+
+          > span:not(.menu-word) {
+            display: none;
+          }
+
+          > .menu-word {
+            display: block;
+            color: inherit;
+            line-height: 44px;
+
+            &::after {
+              content: none;
+            }
+          }
+
+          &::after {
+            content: "";
+            width: 8px;
+            height: 5px;
+            margin-left: 5px;
+            background: currentColor;
+            opacity: 0.55;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 5'%3E%3Cpath d='M1 1l3 3 3-3' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+              center / contain no-repeat;
+          }
+
+          select {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            min-height: 0;
+            height: 100%;
+            padding: 0;
+            opacity: 0;
+            font-size: 16px;
+            appearance: none;
+          }
+        }
+
+        .selector:has(select:focus-visible) {
+          outline-offset: 0;
+          border-radius: 4px;
+        }
+
+        #summary {
+          grid-area: facts;
+          display: grid;
+          grid-template-columns: repeat(3, auto);
+          justify-content: space-between;
+          align-items: start;
+          gap: 0 12px;
+        }
+
+        .profitability-split {
+          display: contents;
+        }
+
+        .profitability-item {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 2px;
+          color: var(--label);
+          font-size: 12px;
+          line-height: 16px;
+          font-weight: 400;
+          letter-spacing: 0;
+
+          &.profit {
+            order: 1;
+          }
+
+          &.loss {
+            order: 2;
+          }
+
+          &#summary-total-row {
+            order: 3;
+          }
+
+          output {
+            font-size: 14px;
+            line-height: 20px;
+            font-weight: 500;
+            letter-spacing: 0;
+            white-space: nowrap;
+          }
+
+          /* The amount when there is one (the lead above gives the share), else the value itself. */
+          output:has(~ .profitability-amount:not([hidden])) {
+            display: none;
+          }
+
+          .profitability-amount {
+            opacity: 1;
+          }
+        }
+
+        .profitability-separator {
+          display: none;
+        }
+
+        .key {
+          grid-area: key;
+          justify-content: flex-start;
+          gap: 6px 16px;
+          margin-top: 22px;
+          color: var(--label);
+          font-size: 12px;
+          letter-spacing: 0;
+        }
+
+        .key-item {
+          gap: 6px;
+
+          .ramp {
+            width: 44px;
+            height: 6px;
+            border-radius: 3px;
+          }
+
+          i {
+            width: 8px;
+            height: 8px;
+          }
+
+          &#price-key i {
+            width: 14px;
+            height: 2px;
+            border-radius: 1px;
+          }
+
+          /* Every age's ramp takes the row, so its edge labels have room between them. */
+          &:has(.age-ramp) {
+            flex-basis: 100%;
+          }
+
+          .age-ramp {
+            flex: 1;
+          }
+
+          .age-ramp i {
+            flex: 1;
+            width: auto;
+            height: 6px;
+          }
+        }
+
+        .explainer {
+          grid-area: explainer;
+          display: block;
+          padding-top: 34px;
+
+          h2 {
+            margin: 26px 0 6px;
+            font-size: 17px;
+            line-height: 24px;
+            font-weight: 650;
+            letter-spacing: -0.01em;
+          }
+
+          section:first-child h2 {
+            margin-top: 0;
+          }
+
+          p {
+            max-width: 34em;
+            margin: 0 0 10px;
+            color: var(--muted);
+            font-size: 16px;
+            line-height: 24px;
+          }
+
+          b {
+            color: var(--foreground);
+            font-weight: 600;
+          }
+        }
+      }
     </style>
+    <!-- place -->
+    <script>
+      // Written into the page by home.mjs. A reload or a Back lands where the reader was: what the browser put back while
+      // the page was building, short of rows that landed later, is put right once it's built, unless the reader moved.
+      {
+        const root = document.documentElement, place = history.state?.place, moved = new AbortController();
+        for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => moved.abort(), { once: true, passive: true, signal: moved.signal });
+        const keep = () => history.state?.place !== scrollY && history.replaceState({ ...history.state, place: scrollY }, "");
+        // (Kept as each scroll ends: a reload drops what pagehide writes in Chromium and Firefox; pagehide for a scroll
+        // still moving. While it builds, only the reader's own scrolls: not the browser's restore, cut short by the short
+        // page, nor where the page is at pagehide, which WebKit fires after failing its cancelled reads.)
+        addEventListener("scrollend", () => (!root.hasAttribute("data-drawing") || moved.signal.aborted) && keep());
+        addEventListener("pagehide", () => !root.hasAttribute("data-drawing") && keep());
+        if (place > 0)
+          new MutationObserver((_, watch) => {
+            if (root.hasAttribute("data-drawing")) return;
+            watch.disconnect();
+            if (!moved.signal.aborted) scrollTo({ top: place, behavior: "instant" });
+            moved.abort();
+          }).observe(root, { attributeFilter: ["data-drawing"] });
+      }
+    </script>
+    <!-- /place -->
   </head>
   <body>
     <a class="brand" href="/"><img src="/assets/logo/logo.svg" alt="" />Bitview</a>
+    <p class="readout-lead"><output id="lead-value">—</output><span id="lead-label"></span></p>
+    <p id="readout-sub" class="readout-sub"></p>
     <div id="corner" class="corner">
     <fieldset
       id="dimension-toggle"
@@ -670,12 +1138,14 @@
     <button id="today" class="today" type="button" hidden>Back to today</button>
     </div>
     <main id="app" class="app">
-      <canvas
-        id="terrain"
-        role="img"
-        aria-describedby="date-axis-hint price-axis-hint"
-        aria-label="Moving terrain of Bitcoin supply by realized price and date"
-      ></canvas>
+      <div class="terrain">
+        <canvas
+          id="terrain"
+          role="img"
+          aria-describedby="date-axis-hint price-axis-hint"
+          aria-label="Moving terrain of Bitcoin supply by realized price and date"
+        ></canvas>
+      </div>
 
       <header id="projected-ui" class="topbar">
         <div id="identity" class="identity">
@@ -747,40 +1217,44 @@
           <div id="selectors" class="selectors">
             <label class="selector">
               <span>Measure</span>
+              <span class="menu-word" aria-hidden="true"></span>
               <select id="metric" aria-label="Measure">
-                <option value="supply">SUPPLY</option>
-                <option value="realized_cap">CAPITAL</option>
-                <option value="unrealized_pnl">UNREALIZED P&amp;L</option>
+                <option value="supply">Supply</option>
+                <option value="realized_cap">Capital</option>
+                <option value="unrealized_pnl">Unrealized P&amp;L</option>
               </select>
             </label>
             <label class="selector">
               <span>Show</span>
+              <span class="menu-word" aria-hidden="true"></span>
               <select id="mode" aria-label="Show">
-                <option value="value">AMOUNT</option>
-                <option value="1w">1W CHANGE</option>
-                <option value="1m">1M CHANGE</option>
-                <option value="3m">3M CHANGE</option>
-                <option value="6m">6M CHANGE</option>
-                <option value="1y">1Y CHANGE</option>
-                <option value="2y">2Y CHANGE</option>
-                <option value="4y">4Y CHANGE</option>
+                <option value="value">Amount</option>
+                <option value="1w">1-week change</option>
+                <option value="1m">1-month change</option>
+                <option value="3m">3-month change</option>
+                <option value="6m">6-month change</option>
+                <option value="1y">1-year change</option>
+                <option value="2y">2-year change</option>
+                <option value="4y">4-year change</option>
               </select>
             </label>
             <label class="selector">
               <span>Count</span>
+              <span class="menu-word" aria-hidden="true"></span>
               <select id="weight" aria-label="Count">
-                <option value="none">EVERY COIN</option>
-                <option value="wakefulness" title="Each coin by how much of its holding time it has spent">AWAKE COINS</option>
-                <option value="mobility" title="Each coin by how likely it is ever to move">MOBILE COINS</option>
+                <option value="none">Every coin</option>
+                <option value="wakefulness" title="Coins of each age by the share of their coin days already used">Awake coins</option>
+                <option value="mobility" title="Coins of each age by how likely they are ever to be spent">Mobile coins</option>
               </select>
             </label>
             <label class="selector">
               <span>Cohort</span>
+              <span class="menu-word" aria-hidden="true"></span>
               <select id="cohort" aria-label="Cohort">
-                <option value="all">ALL COINS</option>
-                <option value="sth">SHORT-TERM</option>
-                <option value="lth">LONG-TERM</option>
-                <optgroup label="AGE BANDS">
+                <option value="all">All coins</option>
+                <option value="sth">Short-term holders</option>
+                <option value="lth">Long-term holders</option>
+                <optgroup id="age-bands" label="Age bands">
                   <option value="age_under_1h">≤1H</option>
                   <option value="age_1h_to_1d">1H–1D</option>
                   <option value="age_1d_to_1w" data-edge="1D">1D–1W</option>
@@ -805,9 +1279,9 @@
                   <option value="age_12y_to_15y">12–15Y</option>
                   <option value="age_over_15y">15Y+</option>
                 </optgroup>
-                <optgroup label="TOGETHER, ON THE DAY">
-                  <option value="split:term">SHORT + LONG-TERM</option>
-                  <option value="split:age">EVERY AGE</option>
+                <optgroup label="Together, on the day">
+                  <option value="split:term">Short + long-term</option>
+                  <option value="split:age">Every age</option>
                 </optgroup>
               </select>
             </label>
@@ -826,6 +1300,35 @@
       </header>
 
     </main>
+
+    <article class="explainer">
+      <section>
+        <h2>What the terrain shows</h2>
+        <p>Every bitcoin last moved at some price. The terrain lines them up by that price, cheapest on the left. Where it rises, a lot of bitcoin last moved at that price.</p>
+        <p>The red line marks the price. Coins that last moved below it are in profit, and coins above it are in loss.</p>
+      </section>
+      <section>
+        <h2>Through time</h2>
+        <p>Behind the chosen day stand the weeks before it, back to 2018: in 3D they run into the distance, and in 2D they stand behind it, fainter. Drag the orange date to move through time.</p>
+      </section>
+      <section>
+        <h2>Reading it</h2>
+        <p>Touch the terrain to read a price and the share below it (for P&amp;L in profit, the share between it and the day’s price); a swipe that scrolls the page clears it. Hold, then drag, to measure a range: how much sits inside it, and its share of the whole. Tap again to clear it.</p>
+      </section>
+      <section>
+        <h2>The menus</h2>
+        <p><b>Supply</b> counts bitcoin. <b>Capital</b> counts the dollars it last moved for. <b>Unrealized P&amp;L</b> counts what it would gain or lose if sold at the day’s price.</p>
+        <p><b>Amount</b> shows the day itself. A <b>change</b> shows how much rose or fell at each price over the past week, month, and so on up to four years.</p>
+        <p><b>Every coin</b> counts each coin once. <b>Awake coins</b> weighs coins of each age by the share of their coin days already used, and <b>mobile coins</b> by how likely they are ever to be spent.</p>
+        <p>The last menu narrows it to short- or long-term holders or to one age, or shows them together on the chosen day.</p>
+      </section>
+      <section>
+        <h2>How it’s computed</h2>
+        <p>Bitview reads every unspent coin from the chain, with the price when it last moved, and adds them up in steps of $1,000. A coin is in profit when that price is at or below the day’s price.</p>
+        <p>The in profit, in loss and total figures are exact for the chosen day. A touch or a range reads the $1,000 steps.</p>
+        <p>Heights are compressed so small amounts stay visible. The scale beside the terrain gives the true amounts, and colour runs from little to the day’s most.</p>
+      </section>
+    </article>
 
     <script>
       // @ts-check
@@ -946,16 +1449,21 @@
         const UI_FONT_SIZE = 16;
         const MIN_UI_TEXT = 9.5;
         const ui = (px) => px * state.ui;
-        const smallScreen = () => state.ui > 1.2;
+        const smallScreen = () => state.phone || state.ui > 1.2;
+        // On a phone the stage is the terrain's own box at this scale: 16 stage pixels of text are 11 on screen.
+        const PHONE_STAGE_SCALE = 11 / 16;
+        // (A swipe on a phone's terrain scrolls the page: a touch reads its price only once it has stayed.)
+        const TOUCH_READ_DELAY_MS = 90;
+        const rootStyle = getComputedStyle(document.documentElement);
+        // The page's CSS owns what a phone is (its one media query sets --layout), so the script never asks a second rule.
+        const phoneLayout = () => rootStyle.getPropertyValue("--layout").trim() === "phone";
         const METRIC_NOUNS = { supply: "BTC", realized_cap: "CAPITAL", unrealized_pnl: "P&L" };
         const AXIS_GAP = 8;
         const PILL_PADDING_X = 6;
         const PILL_PADDING_Y = 4;
         const PILL_BORDER_WIDTH = 1.3;
-        const TWO_LINE_PILL_HEIGHT =
-          UI_FONT_SIZE * 2 +
-          PILL_PADDING_Y * 2 +
-          PILL_BORDER_WIDTH;
+        const pillHeight = (lines) => UI_FONT_SIZE * lines + PILL_PADDING_Y * 2 + PILL_BORDER_WIDTH;
+        const TWO_LINE_PILL_HEIGHT = pillHeight(2);
         const AXIS_LABEL_OFFSET = 11;
         const PILL_AXIS_GAP = 4;
         const RAIL_OFFSET = PILL_AXIS_GAP + TWO_LINE_PILL_HEIGHT + AXIS_GAP + AXIS_LABEL_OFFSET;
@@ -1125,13 +1633,13 @@
         const hoverQuery = window.matchMedia(
           "(hover: hover) and (pointer: fine)",
         );
-        const touchQuery = window.matchMedia("(hover: none) and (pointer: coarse)");
-        const touchPortraitQuery = window.matchMedia(
-          "(hover: none) and (pointer: coarse) and (orientation: portrait)",
-        );
 
         const state = {
+          phone: phoneLayout(),
           dimension: "3d",
+          // The reader's own 2D/3D pick (from the address, storage or the toggle), "" for none: a layout change never
+          // moves it, and with none the dimension follows the layout's default.
+          dimensionChoice: "",
           cohort: "all",
           cohortChoice: "all",
           split: null,
@@ -1196,6 +1704,9 @@
           rangeGesture: null,
           splitAsk: null,
           rangeHold: 0,
+          touchRead: 0,
+          timeTap: null,
+          readoutKey: "",
           metricCdfCache: new WeakMap(),
           timeDragging: false,
           timePointerId: null,
@@ -1216,6 +1727,14 @@
           chunkGeneration: 0,
           summaryKey: "",
           summaryData: null,
+          // The figures last shown and the measure they are of: kept, dimmed, while the shown day's load.
+          lastFigures: null,
+          // The figures shown (shownFigures), what they were picked for and from, and a count of their rewrites (the
+          // readout's key): rewritten once per change, in render.
+          figures: { stats: null, stale: false },
+          figuresKey: "",
+          figuresData: null,
+          figuresVersion: 0,
           summaryCache: new Map(),
           summaryTimer: 0,
           summaryController: null,
@@ -1236,11 +1755,32 @@
           currency: "USD",
           maximumFractionDigits: 0,
         });
+        // (A phone's figures share a narrow row: its amounts, dollars and bitcoin, keep four significant digits.)
+        const compactCurrencyFormatter = new Intl.NumberFormat("en", {
+          style: "currency",
+          currency: "USD",
+          notation: "compact",
+          maximumSignificantDigits: 4,
+        });
+        const compactSupplyFormatter = new Intl.NumberFormat("en", {
+          notation: "compact",
+          maximumSignificantDigits: 4,
+        });
+        const dayFormatter = new Intl.DateTimeFormat("en", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+          timeZone: "UTC",
+        });
 
         function setOutput(output, text) {
           if (output.value === text && output.textContent === text) return;
           output.value = text;
           output.textContent = text;
+        }
+
+        function setText(element, text) {
+          if (element.textContent !== text) element.textContent = text;
         }
 
         function setKeyHintActive(key, active) {
@@ -1265,12 +1805,14 @@
 
         function formatSupply(value) {
           return Number.isFinite(value)
-            ? `${supplyFormatter.format(value)} BTC`
+            ? `${(state.phone ? compactSupplyFormatter : supplyFormatter).format(value)} BTC`
             : "—";
         }
 
         function formatCurrency(value) {
-          return Number.isFinite(value) ? currencyFormatter.format(value) : "—";
+          return Number.isFinite(value)
+            ? (state.phone ? compactCurrencyFormatter : currencyFormatter).format(value)
+            : "—";
         }
 
         function formatPercent(value) {
@@ -1415,8 +1957,9 @@
           setSummaryTone(row.element, tone);
         }
 
-        function renderSummary(definition, stats) {
+        function renderSummary(definition, { stats, stale }) {
           summaryElement.setAttribute("aria-label", definition.ariaLabel);
+          summaryElement.classList.toggle("is-stale", stale);
           renderSummaryRow(
             summaryRows.total,
             definition.labels[0],
@@ -1437,6 +1980,82 @@
             stats?.negativeTone,
             stats?.negativeSecondary,
           );
+        }
+
+        const readout = {
+          lead: byId("lead-value").parentElement,
+          value: byId("lead-value"),
+          label: byId("lead-label"),
+          sub: byId("readout-sub"),
+        };
+
+        // The figure rows, rewritten in render as the readout is, so every figure changes in the same frame.
+        function syncSummary() {
+          // (The phone's figures are compact: a layout change rewrites them. A refresh that lands new data under the same
+          // key rewrites them too.)
+          const key = [state.summaryKey, state.summaryStatus, state.metric, shownDate(), state.phone].join(":");
+          if (key === state.figuresKey && state.summaryData === state.figuresData) return;
+          state.figuresKey = key;
+          state.figuresData = state.summaryData;
+          state.figuresVersion++;
+          if (state.summaryData || state.summaryStatus === "error") summaryElement.classList.add("is-loaded");
+          state.figures = shownFigures();
+          renderSummary(summaryDefinition(state.metric), state.figures);
+        }
+
+        // A phone's readout: the day's share in profit (its net P&L for that measure), or what a touch or a held range
+        // reads. Its numbers come from the same places as the summary's and the pills'.
+        function syncReadout(profile) {
+          if (!state.phone) return;
+          const date = shownDate() ?? "";
+          // (While the date moves, the terrain shows the nearest loaded row, not the shown day: its price, a range or a
+          // touch read on it belong to another date, so the readout shows the shown day's figures.)
+          const reading = date === state.dates[state.selectedIndex] ? profile : null;
+          const price = reading ? displayedPrice(reading) : NaN;
+          const key = [state.figuresVersion, Boolean(reading), price, state.range, state.hoverPriceCoordinate].join(":");
+          if (key === state.readoutKey) return;
+          state.readoutKey = key;
+          let value, label, tone = "", amount = "", stale = false;
+          if (reading && state.range) {
+            const [low, high] = state.range;
+            const inside = rangeAmount(reading, low, high);
+            value = inside ? formatPercent(inside.share * 100) : "—";
+            label = `from ${formatAxisPrice(low)} to ${formatAxisPrice(high)}`;
+            if (inside) amount = `${formatMetricAmount(inside.inside)} · `;
+          } else if (reading && state.hoverPriceCoordinate !== null) {
+            const { price: at, percent, side } = priceReading(reading, clamp(state.hoverPriceCoordinate, 0, 1));
+            value = percent === null ? "—" : `${Math.round(percent)}%`;
+            label = `${side} ${at}`;
+          } else {
+            const { stats } = state.figures;
+            stale = state.figures.stale;
+            const [net, inProfit] = summaryDefinition(state.metric).labels;
+            const pnl = state.metric === "unrealized_pnl";
+            const failed = state.summaryStatus === "error";
+            value = (pnl ? stats?.total : stats?.positivePrimary) ?? "—";
+            label = failed ? "couldn’t load" : (pnl ? net : inProfit).replace(/^./, (first) => first.toLowerCase());
+            tone = failed ? "loss" : !stats ? "" : pnl ? stats.totalTone ?? "" : "profit";
+          }
+          setText(readout.value, value);
+          setText(readout.label, label);
+          setSummaryTone(readout.label, tone);
+          readout.lead.classList.toggle("is-stale", stale);
+          const day = date ? dayFormatter.format(new Date(`${date}T00:00:00Z`)) : "";
+          setText(readout.sub, Number.isFinite(price) ? `${amount}${formatPrice(price)} · ${day}` : day);
+        }
+
+        const selectorsElement = byId("selectors");
+        const menuSelects = [metricSelect, modeSelect, weightSelect, cohortSelect];
+
+        // A phone shows each menu as its chosen word, the select laid over it unseen; a row that runs past the edge fades.
+        function syncMenuWords() {
+          for (const select of menuSelects) setText(select.previousElementSibling, selectLabel(select));
+          syncMenuFade();
+        }
+
+        function syncMenuFade() {
+          const { scrollLeft, scrollWidth, clientWidth } = selectorsElement;
+          selectorsElement.toggleAttribute("data-runs-on", scrollLeft + clientWidth < scrollWidth - 1);
         }
 
         function restoreSummaryCache() {
@@ -1628,7 +2247,6 @@
 
         function updateSummary(delay = SUMMARY_LOAD_DELAY) {
           state.projectedUiKey = "";
-          const definition = summaryDefinition(state.metric);
           const request = currentSummaryRequest();
           const key = request?.key ?? "";
           if (key !== state.summaryKey) {
@@ -1658,12 +2276,7 @@
                 state.summaryStatus === "loading",
             ),
           );
-          renderSummary(
-            definition,
-            state.summaryData
-              ? summaryStats(state.metric, state.summaryData)
-              : null,
-          );
+          scheduleRender();
           scheduleSummaryLoad(request, delay);
         }
 
@@ -1735,7 +2348,7 @@
         }
 
         function railsBeside() {
-          return state.dimension === "3d" && smallScreen() && state.width > state.height;
+          return !state.phone && state.dimension === "3d" && smallScreen() && state.width > state.height;
         }
 
         function syncProjectionTransforms() {
@@ -1929,18 +2542,44 @@
           return state.dates.indexOf(date);
         }
 
+        // A phone opens in 2D, a larger screen in 3D.
+        function defaultDimension() {
+          return state.phone ? "2d" : "3d";
+        }
+
+        // The day the page is on: while the date is dragged, the one under the finger; while it loads, the one it goes to.
+        function shownDate() {
+          if (state.timeDragging && isIsoDate(state.timeDragTargetDate)) return state.timeDragTargetDate;
+          if (isIsoDate(state.navigationTargetDate)) return state.navigationTargetDate;
+          return state.dates[state.selectedIndex];
+        }
+
+        // The summary's figures: the shown day's (the drawn row can be another while the date moves), or while those
+        // load, the last ones shown of the same measure, stale. Never another row's figures as the shown day's.
+        function shownFigures() {
+          const measure = `${state.metric}:${state.cohort}:${state.weight}`;
+          const stats = state.summaryData && shownDate() === state.dates[state.selectedIndex]
+            ? summaryStats(state.metric, state.summaryData)
+            : null;
+          if (stats) state.lastFigures = { measure, stats };
+          else if (state.summaryStatus !== "error" && state.lastFigures?.measure === measure) {
+            return { stats: state.lastFigures.stats, stale: true };
+          }
+          return { stats, stale: false };
+        }
+
         function restoreSettings() {
           const params = new URLSearchParams(location.search);
           const stored = readStoredSettings();
 
-          const touch = touchQuery.matches;
-          state.dimension = resolveChoice(
+          state.dimensionChoice = resolveChoice(
             "dimension",
             dimensionInputs.map((input) => input.value),
-            touch ? (touchPortraitQuery.matches ? "2d" : "3d") : state.dimension,
+            "",
             params,
-            touch ? {} : stored,
+            stored,
           );
+          state.dimension = state.dimensionChoice || defaultDimension();
           state.metric = resolveSetting(
             "data",
             metricSelect,
@@ -1991,18 +2630,16 @@
             clearTimeout(state.settingsTimer);
             state.settingsTimer = 0;
           }
-          const selectedDate =
-            state.timeDragging && isIsoDate(state.timeDragTargetDate)
-              ? state.timeDragTargetDate
-              : state.dates[state.selectedIndex];
+          const selectedDate = shownDate();
           if (isIsoDate(selectedDate)) state.preferredDate = selectedDate;
           const settings = {
-            dimension: state.dimension,
             data: state.metric,
             mode: state.mode,
             weight: state.weight,
             cohort: state.cohortChoice,
           };
+          // (Only a reader's pick is kept, so a link from one who never picked opens in the layout's default.)
+          if (state.dimensionChoice) settings.dimension = state.dimensionChoice;
           if (isIsoDate(state.preferredDate)) {
             settings.date = state.preferredDate;
           }
@@ -2018,10 +2655,10 @@
 
           try {
             const url = new URL(location.href);
+            for (const key of ["dimension", "date"]) url.searchParams.delete(key);
             for (const [key, value] of Object.entries(settings)) {
               url.searchParams.set(key, value);
             }
-            if (!settings.date) url.searchParams.delete("date");
             history.replaceState(history.state, "", url);
           } catch {
             // The visualization still works when its host forbids URL changes.
@@ -2106,12 +2743,12 @@
         function splitParts(choice) {
           if (choice === "split:term") {
             return [
-              { cohort: "sth", label: "SHORT-TERM", age: 0.12 },
-              { cohort: "lth", label: "LONG-TERM", age: 0.82 },
+              { cohort: "sth", label: "Short-term", age: 0.12 },
+              { cohort: "lth", label: "Long-term", age: 0.82 },
             ];
           }
           if (choice !== "split:age") return null;
-          const bands = [...cohortSelect.querySelectorAll('optgroup[label="AGE BANDS"] option')];
+          const bands = [...cohortSelect.querySelectorAll("#age-bands option")];
           return bands.map((option, index) => ({
             cohort: option.value,
             label: option.textContent,
@@ -2136,7 +2773,7 @@
           state.projectedUiKey = "";
           if (!state.split) return legend.replaceChildren();
           if (state.split.length === 2) {
-            legend.replaceChildren("SELECTED DAY", ...state.split.map(({ label, age }) => {
+            legend.replaceChildren("Selected day", ...state.split.map(({ label, age }) => {
               const item = Object.assign(document.createElement("span"), { className: "key-item" });
               const swatch = document.createElement("i");
               swatch.style.setProperty("--swatch", ageColor(age));
@@ -2154,7 +2791,7 @@
           }));
           const ages = Object.assign(document.createElement("span"), { className: "key-item" });
           ages.append(state.split[0].label, ramp, state.split.at(-1).label);
-          legend.replaceChildren("SELECTED DAY BY AGE", ages);
+          legend.replaceChildren("Selected day by age", ages);
         }
 
         function syncTerrainKey() {
@@ -2166,20 +2803,26 @@
             element.style.setProperty("--ramp", stops);
             return element;
           };
-          if (mode === "value") key.replaceChildren("LITTLE", ramp(paletteStops(scene.land)), "THE DAY’S MOST");
-          else key.replaceChildren("FELL", ramp(paletteStops(scene.water, true)), ramp(paletteStops(scene.land)), "ROSE");
+          if (mode === "value") key.replaceChildren("Little", ramp(paletteStops(scene.land)), "The day’s most");
+          else key.replaceChildren("Fell", ramp(paletteStops(scene.water, true)), ramp(paletteStops(scene.land)), "Rose");
           state.projectedUiKey = "";
+        }
+
+        // A split cohort shows its parts only with amounts.
+        function splitShown() {
+          return Boolean(state.split) && state.mode === "value";
         }
 
         function syncSplit() {
           syncTerrainKey();
-          const shown = Boolean(state.split) && state.mode === "value", legend = byId("split-legend");
+          const shown = splitShown(), legend = byId("split-legend");
           if (legend.hidden === shown) {
             legend.hidden = !shown;
             state.projectedUiKey = "";
           }
           for (const option of cohortSelect.querySelectorAll('option[value^="split:"]')) option.disabled = state.mode !== "value";
           cohortSelect.value = state.mode === "value" ? state.cohortChoice : state.cohort;
+          syncMenuWords();
         }
 
         function ensureSplit(index) {
@@ -2486,10 +3129,7 @@
 
         function pointerHitRadius(pointerType, mouseRadius, touchRadius) {
           return pointerType === "touch"
-            ? touchRadius / Math.max(
-                0.01,
-                Number(app.style.getPropertyValue("--stage-scale")) || 1,
-              )
+            ? touchRadius / Math.max(0.01, state.stageScale)
             : mouseRadius;
         }
 
@@ -2518,12 +3158,12 @@
         }
 
         function fitStage() {
-          const stageWidth = Math.max(1, app.clientWidth);
-          const stageHeight = Math.max(1, app.clientHeight);
-          const scale = Math.min(
-            window.innerWidth / stageWidth,
-            window.innerHeight / stageHeight,
-          );
+          const scale = state.phone
+            ? PHONE_STAGE_SCALE
+            : Math.min(
+                window.innerWidth / Math.max(1, app.clientWidth),
+                window.innerHeight / Math.max(1, app.clientHeight),
+              );
           app.style.setProperty("--stage-scale", String(scale));
           state.stageScale = scale;
           state.ui = Math.max(1, MIN_UI_TEXT / (UI_FONT_SIZE * scale));
@@ -2533,22 +3173,27 @@
 
         function resize() {
           const previousUi = state.ui;
+          const wasPhone = state.phone;
+          state.phone = phoneLayout();
           fitStage();
+          if (state.phone !== wasPhone) {
+            if (!state.dimensionChoice && state.dimension !== defaultDimension()) showDimension(defaultDimension());
+            else syncProjectionTransforms();
+            updateSummary();
+          }
+          syncMenuWords();
           const width = Math.max(1, Math.round(canvas.clientWidth));
           const height = Math.max(1, Math.round(canvas.clientHeight));
           const pixelLimitedDpr = Math.sqrt(
             MAX_CANVAS_PIXELS / Math.max(1, width * height),
           );
-          const shortest = Math.min(width, height);
-          const dprCap = shortest <= 260 ? 1 : shortest <= 480 ? 1.25 : 1.5;
+          // As sharp as the screen shows the stage (its pixels × the stage's scale), to the nearest quarter, within the
+          // pixel budget.
           const dpr = Math.max(
             1,
-            Math.floor(
-              Math.min(
-                window.devicePixelRatio || 1,
-                dprCap,
-                pixelLimitedDpr,
-              ) * 4,
+            Math.min(
+              Math.round((window.devicePixelRatio || 1) * state.stageScale * 4),
+              Math.floor(pixelLimitedDpr * 4),
             ) / 4,
           );
 
@@ -2812,6 +3457,7 @@
             state.mode,
             state.valueScale,
             state.ui,
+            state.phone,
           ].join(":");
           if (state.flatGuttersCache?.key === key) {
             return state.flatGuttersCache.value;
@@ -2823,7 +3469,7 @@
               ui(STAGE_EDGE_PADDING),
           );
 
-          const valueLabels = [valueAxisTitle()];
+          const valueLabels = valueAxisSideLabels();
           for (const { value } of valueTicks()) {
             valueLabels.push(formatAxisValue(value));
           }
@@ -2850,8 +3496,13 @@
           const signed = state.mode !== "value";
 
           if (state.dimension === "2d") {
-            const top = Math.max(170, (screenBoxInStage(brandLink)?.bottom ?? 0) + identityElement.offsetHeight + 18) + ui(FLAT_NOTE_ROOM);
-            const bottom = ui(TWO_LINE_PILL_HEIGHT + FLAT_FOOTER_GAP + STAGE_EDGE_PADDING) + footerHeight();
+            // (On a phone the box is the terrain's alone: only the value axis' title above, the pills below.)
+            const top = state.phone
+              ? ui(UI_FONT_SIZE * 2)
+              : Math.max(170, (screenBoxInStage(brandLink)?.bottom ?? 0) + identityElement.offsetHeight + 18) + ui(FLAT_NOTE_ROOM);
+            const bottom = state.phone
+              ? ui(pillHeight(splitShown() ? 3 : 2) + PILL_AXIS_GAP + 3)
+              : ui(TWO_LINE_PILL_HEIGHT + FLAT_FOOTER_GAP + STAGE_EDGE_PADDING) + footerHeight();
             const available = Math.max(
               240,
               state.height - top - bottom,
@@ -2912,7 +3563,7 @@
             const far = along(near, outward, depth);
             return [along(near, direction, -width / 2), along(near, direction, width / 2), along(far, direction, -width / 2), along(far, direction, width / 2)];
           };
-          const valueLabels = measureMonoText([valueAxisTitle(), VALUE_AXIS_NOTE, ...valueTicks().map(({ value }) => formatAxisValue(value))]);
+          const valueLabels = measureMonoText([...valueAxisSideLabels(), ...valueTicks().map(({ value }) => formatAxisValue(value))]);
           const layoutAt = (f) => {
             const priceWidth = f * (1 - timeShare), depthX = (f * timeShare) / totalTimeExtent;
             const at = (price, relative, up = 0) => ({
@@ -2922,6 +3573,8 @@
             return [
               at(0, -pastExtent), at(1, -pastExtent), at(0, futureExtent), at(1, futureExtent),
               at(0, -pastExtent, f * peak),
+              // (The first year's label hangs left of the floor's back corner: kept inside a phone's narrow margin.)
+              ...(state.phone ? [{ x: at(0, -pastExtent).x - ui(40), y: at(0, -pastExtent).y + ui(20) }] : []),
               along(at(1, 0, f * peak + ui(UI_FONT_SIZE * 3) + 8), priceDirection, valueLabels + ui(AXIS_LABEL_OFFSET)),
               ...(railsFlat
                 ? [along(at(0, 0), timeOutward, ui(42 + TWO_LINE_PILL_HEIGHT))]
@@ -2936,10 +3589,10 @@
             const minX = Math.min(...xs), minY = Math.min(...ys);
             return { minX, minY, width: Math.max(...xs) - minX, height: Math.max(...ys) - minY };
           };
-          const room = ui(36);
+          const room = ui(state.phone ? 8 : 36);
           const beside = railsBeside();
           const roomWidth = state.width - room * 2 - (beside ? state.width * RAIL_COLUMN_SHARE + room : 0);
-          const roomHeight = state.height - room * 2 - (railsFlat && !beside ? footerHeight() + ui(FLAT_UI_GAP) : 0);
+          const roomHeight = state.height - room * 2 - (railsFlat && !beside && !state.phone ? footerHeight() + ui(FLAT_UI_GAP) : 0);
           let narrow = 120, wide = state.width * 2;
           for (let step = 0; step < 24; step++) {
             const middle = (narrow + wide) / 2, { width, height } = bounds(layoutAt(middle));
@@ -3038,9 +3691,8 @@
             todayButton.hidden = !earlier;
             state.projectedUiKey = "";
           }
-          if (state.summaryData || state.summaryStatus === "error") {
-            summaryElement.classList.add("is-loaded");
-          }
+          // (A phone's chrome is laid out by its CSS, off the stage.)
+          if (state.phone) return;
           const key = [
             state.dimension,
             state.ui,
@@ -3245,7 +3897,7 @@
             cache.cumulativeLoss &&
             targetPrice === priceAtTerrainCoordinate(priceCoordinate(profile.close))
           ) return 0;
-          const lossSide = cache.cumulativeLoss && targetPrice > profile.close;
+          const lossSide = cache.cumulativeLoss && !readsAbove(profile, targetPrice);
           const cumulative = lossSide ? cache.cumulativeLoss : cache.cumulative;
           const total = lossSide ? cache.totalLoss : cache.total;
           if (!(total > 0)) return null;
@@ -3265,13 +3917,26 @@
           return (cumulative[index] / total) * 100;
         }
 
+        // P&L's profit side counts from a price up to the day's: its share is of the profit above that price.
+        function readsAbove(profile, price) {
+          return state.metric === "unrealized_pnl" && price <= Number(profile?.close);
+        }
+
+        function priceReading(profile, coordinate) {
+          const price = priceAtTerrainCoordinate(coordinate);
+          return {
+            price: formatAxisPrice(price),
+            percent: cumulativeMetricPercent(profile, coordinate),
+            side: readsAbove(profile, price) ? "above" : "below",
+          };
+        }
+
         function pricePillLabel(profile, coordinate) {
-          const priceLabel = formatAxisPrice(priceAtTerrainCoordinate(coordinate));
-          const percent = cumulativeMetricPercent(profile, coordinate);
+          const { price: priceLabel, percent, side } = priceReading(profile, coordinate);
           return `${priceLabel}\n${
             percent === null
               ? "—"
-              : `${Math.round(percent)}% ${smallScreen() ? "" : `OF ${METRIC_NOUNS[state.metric]} `}BELOW`
+              : `${Math.round(percent)}% ${smallScreen() ? "" : `OF ${METRIC_NOUNS[state.metric]} `}${side.toUpperCase()}`
           }`;
         }
 
@@ -3451,7 +4116,14 @@
           const sign = negative && text !== 0 ? "−" : "";
           return currency
             ? `${sign}$${text}${suffix}`
-            : `${sign}${text}${suffix} BTC`;
+            : `${sign}${text}${suffix}${state.phone ? "" : " BTC"}`;
+        }
+
+        // The words beside the value axis' ticks: its title, and in 3D the note on its scale (2D has it above the plot).
+        // A phone's title stands above the ticks and its notes are in the page's text, so none.
+        function valueAxisSideLabels() {
+          if (state.phone) return [];
+          return state.dimension === "2d" ? [valueAxisTitle()] : [valueAxisTitle(), VALUE_AXIS_NOTE];
         }
 
         function valueAxisTitle() {
@@ -3694,6 +4366,20 @@
           };
         }
 
+        // A pill stays on the stage: it slides along its own axis rather than be cut by the edge (on a phone the stage
+        // ends where the floor does). Its drawing, its hit area and the tick labels it hides all go through this.
+        function pillSlide(pill, x, baseline, down) {
+          if (Math.abs(baseline.x) < 0.0001) return 0;
+          const halfBorder = ui(PILL_BORDER_WIDTH) * 0.5;
+          const xs = [pill.boxX - halfBorder, pill.boxX + pill.boxWidth + halfBorder].flatMap((localX) =>
+            [-pill.boxHeight * 0.5 - halfBorder, pill.boxHeight * 0.5 + halfBorder].map(
+              (localY) => x + (pill.offsetX + localX) * baseline.x + (pill.offsetY + localY) * down.x,
+            ),
+          );
+          const over = Math.max(...xs) - (state.width - 1), under = 1 - Math.min(...xs);
+          return (over > 0 ? -over : under > 0 ? under : 0) / baseline.x;
+        }
+
         function pillContainsPoint(
           target,
           text,
@@ -3716,7 +4402,7 @@
             determinant;
           const pill = pillLayout(target, text, align, attachEdge);
           const halfBorder = ui(PILL_BORDER_WIDTH) * 0.5;
-          const left = pill.offsetX + pill.boxX - halfBorder;
+          const left = pill.offsetX + pill.boxX - halfBorder + pillSlide(pill, anchor.x, baseline, down);
           const right = left + pill.boxWidth + ui(PILL_BORDER_WIDTH);
           const top =
             pill.offsetY - pill.boxHeight * 0.5 - halfBorder;
@@ -3779,7 +4465,7 @@
           target.font = `500 ${fontSize}px ${MONO_FONT}`;
           target.textAlign = align;
           target.textBaseline = "middle";
-          target.translate(pill.offsetX, pill.offsetY);
+          target.translate(pill.offsetX + pillSlide(pill, x, baseline, down), pill.offsetY);
           target.fillStyle = background;
           target.beginPath();
           target.roundRect(
@@ -3894,7 +4580,8 @@
             10_000 * ([1, 2, 2.5, 5, 10].find((step) => priceSpan * step >= labelRoom(formatAxisPrice(axisMaxPrice))) ?? 10);
           const pillSpan = (text, point, alongWidth = true) => {
             const pill = pillLayout(context, text, "center", "top");
-            return { point, half: (alongWidth ? pill.boxWidth : pill.boxHeight) / 2 + ui(6) };
+            const kept = alongWidth ? offsetPoint(point, priceAxis, pillSlide(pill, point.x, priceAxis, priceOut)) : point;
+            return { point: kept, half: (alongWidth ? pill.boxWidth : pill.boxHeight) / 2 + ui(6) };
           };
           const covered = (point, half, pills, axis) =>
             pills.some((pill) => Math.abs((point.x - pill.point.x) * axis.x + (point.y - pill.point.y) * axis.y) < half + pill.half);
@@ -4062,21 +4749,33 @@
                 point.y + valueOut.y * 11,
               );
             }
-            drawValueLabel(
-              valueAxisTitle(),
-              valueTop.x + valueOut.x * 11,
-              valueTop.y +
-                valueOut.y * 11 -
-                ui(UI_FONT_SIZE) -
-                4,
-            );
-            // Heights are compressed, so a tall ridge isn't read as proportionally more.
-            context.fillStyle = scene.note;
-            if (flat) {
-              context.textAlign = "center";
-              context.fillText("ONE ROW A DAY · HEIGHT ON THE RIGHT, COMPRESSED", layout.left + layout.width / 2, layout.top - ui(UI_FONT_SIZE * 2) - 6);
+            // A phone's ticks drop the unit, and its title stands upright over them, ending at their right edge; the
+            // notes on the scale are in the page's text.
+            if (state.phone) {
+              const tickRoom = 11 + maxTextWidth(context, valueTicks().map(({ value }) => formatAxisValue(value)));
+              drawAxisLabel(
+                valueAxisTitle(),
+                flat ? state.width - ui(STAGE_EDGE_PADDING) / 2 : valueTop.x + valueOut.x * tickRoom,
+                valueTop.y + (flat ? -ui(UI_FONT_SIZE) - 4 : valueOut.y * tickRoom - ui(UI_FONT_SIZE) / 2 - 6),
+                "right",
+              );
             } else {
-              drawValueLabel(VALUE_AXIS_NOTE, valueTop.x + valueOut.x * 11, valueTop.y + valueOut.y * 11 - ui(UI_FONT_SIZE) * 2 - 8);
+              drawValueLabel(
+                valueAxisTitle(),
+                valueTop.x + valueOut.x * 11,
+                valueTop.y +
+                  valueOut.y * 11 -
+                  ui(UI_FONT_SIZE) -
+                  4,
+              );
+              // Heights are compressed, so a tall ridge isn't read as proportionally more.
+              context.fillStyle = scene.note;
+              if (flat) {
+                context.textAlign = "center";
+                context.fillText("ONE ROW A DAY · HEIGHT ON THE RIGHT, COMPRESSED", layout.left + layout.width / 2, layout.top - ui(UI_FONT_SIZE * 2) - 6);
+              } else {
+                drawValueLabel(VALUE_AXIS_NOTE, valueTop.x + valueOut.x * 11, valueTop.y + valueOut.y * 11 - ui(UI_FONT_SIZE) * 2 - 8);
+              }
             }
           }
           context.restore();
@@ -4096,6 +4795,7 @@
           };
         }
 
+        // (Asked only of the stage's own layout: a phone's chrome is laid out by its CSS, and no caller asks there.)
         function footClearance() {
           let inset = 0, top = state.height;
           for (const element of [brandLink, corner]) {
@@ -4205,11 +4905,11 @@
 
         function hoverPillText(profile, coordinate) {
           const splitProfiles =
-            state.mode === "value" ? ensureSplit(state.selectedIndex) : null;
+            splitShown() ? ensureSplit(state.selectedIndex) : null;
           const parts = splitProfiles
             ? splitSharesAt(splitProfiles, nearestPriceIndex(coordinate))
                 .slice(0, 2)
-                .map(({ part, share }) => `${part.label} ${Math.round(share * 100)}%`)
+                .map(({ part, share }) => `${part.label.toUpperCase()} ${Math.round(share * 100)}%`)
                 .join(" · ")
             : "";
           return `${pricePillLabel(profile, coordinate)}${parts ? `\n${parts}` : ""}`;
@@ -5801,6 +6501,7 @@
           if (!state.width || !state.height) return;
           state.lastRenderAt = performance.now();
           context.clearRect(0, 0, state.width, state.height);
+          syncSummary();
 
           if (!state.dates.length) {
             setProjectedUiReady(false);
@@ -5940,6 +6641,7 @@
             selected,
             selectedProfile,
           );
+          syncReadout(selectedProfile);
           // (Drawn whole: every day of the window up to the selected one, and its summary.)
           if (historyStart === start && state.summaryStatus === "ready") {
             document.documentElement.removeAttribute("data-drawing");
@@ -7113,8 +7815,17 @@
             event.preventDefault();
             canvas.setPointerCapture?.(event.pointerId);
             if (event.pointerType === "mouse") return;
-            state.pricePointerId = event.pointerId;
-            setHoverPrice(coordinate);
+            // (A touch reads its price once it has stayed TOUCH_READ_DELAY_MS, or at once when it lifts sooner, so a
+            // swipe that becomes the page's scroll reads nothing. A touch that clears a held range reads nothing.)
+            clearTimeout(state.touchRead);
+            state.touchRead = 0;
+            if (!state.range) {
+              state.pricePointerId = event.pointerId;
+              state.touchRead = setTimeout(() => {
+                state.touchRead = 0;
+                if (state.pricePointerId === event.pointerId) setHoverPrice(coordinate);
+              }, TOUCH_READ_DELAY_MS);
+            }
             clearTimeout(state.rangeHold);
             state.rangeHold = setTimeout(() => {
               const gesture = state.rangeGesture;
@@ -7134,13 +7845,6 @@
             { x: event.offsetX, y: event.offsetY },
             pointerHitRadius(event.pointerType, 2, 12),
           );
-          event.preventDefault();
-          cancelNavigationLoad();
-          state.lastPointerAt = performance.now();
-          state.timeDragging = true;
-          state.timePointerId = event.pointerId;
-          state.timeDragTargetDate = state.dates[state.selectedIndex];
-          invalidateSummaryForMovement();
           const selectedPoint = offsetPoint(
             projectAtTimeAxis(
               state.hoverModel.layout,
@@ -7158,23 +7862,50 @@
               event.offsetX - selectedPoint.x,
               event.offsetY - selectedPoint.y,
             ) <= handleRadius;
-          state.timeDragOffsetX = grabsHandle ? event.offsetX - selectedPoint.x : 0;
-          state.timeDragOffsetY = grabsHandle ? event.offsetY - selectedPoint.y : 0;
+          // (Where the page scrolls over the terrain, a touch off the date's handle is the page's until it shows
+          // otherwise: lifted where it landed, it jumps to that date; moved sideways, which the page never scrolls, it
+          // drags the date; a vertical swipe scrolls.)
+          if (state.phone && event.pointerType === "touch" && !grabsHandle) {
+            state.timeTap = { pointerId: event.pointerId, date, x: event.offsetX, y: event.offsetY };
+            return;
+          }
+          event.preventDefault();
+          if (grabsHandle) startTimeDrag(event, state.dates[state.selectedIndex], event.offsetX - selectedPoint.x, event.offsetY - selectedPoint.y);
+          else startTimeDrag(event, date);
+        });
+
+        // A date drag from this pointer, to `date`, its handle held `offsetX`, `offsetY` from the finger.
+        function startTimeDrag(event, date, offsetX = 0, offsetY = 0) {
+          cancelNavigationLoad();
+          state.lastPointerAt = performance.now();
+          state.timeDragging = true;
+          state.timePointerId = event.pointerId;
+          state.timeDragTargetDate = state.dates[state.selectedIndex];
+          invalidateSummaryForMovement();
+          state.timeDragOffsetX = offsetX;
+          state.timeDragOffsetY = offsetY;
           const hoverChanged = clearHoverState();
           canvas.setPointerCapture?.(event.pointerId);
           setTerrainCursor("grabbing");
-          const targetDate = grabsHandle ? state.dates[state.selectedIndex] : date;
-          if (targetDate === state.dates[state.selectedIndex] && hoverChanged) {
+          if (date === state.dates[state.selectedIndex] && hoverChanged) {
             scheduleRender();
           } else {
-            queueTimeDragDate(targetDate);
+            queueTimeDragDate(date);
           }
-        });
+        }
 
         canvas.addEventListener(
           "pointermove",
           (event) => {
             state.lastPointerAt = performance.now();
+            const tap = state.timeTap;
+            if (tap && event.pointerId === tap.pointerId) {
+              const dx = Math.abs(event.offsetX - tap.x), dy = Math.abs(event.offsetY - tap.y);
+              if (dx <= 6 || dx < dy) return;
+              state.timeTap = null;
+              startTimeDrag(event, timeDateAtPointer(event.offsetX, event.offsetY, true, "touch") ?? tap.date);
+              return;
+            }
             const gesture = state.rangeGesture;
             if (gesture && event.pointerId === gesture.pointerId) {
               const moved = Math.hypot(event.offsetX - gesture.x, event.offsetY - gesture.y) > 6;
@@ -7196,7 +7927,7 @@
               }
             }
             if (state.pricePointerId !== null) {
-              if (event.pointerId !== state.pricePointerId) return;
+              if (event.pointerId !== state.pricePointerId || state.touchRead) return;
               event.preventDefault();
               const coordinate = priceCoordinateAtPointer(
                 event.offsetX, event.offsetY, true,
@@ -7288,7 +8019,13 @@
           if (canvas.hasPointerCapture?.(event.pointerId)) {
             canvas.releasePointerCapture(event.pointerId);
           }
+          const pending = state.touchRead;
+          clearTimeout(pending);
+          state.touchRead = 0;
           if (event.type === "pointercancel") resetHover();
+          else if (pending && event.type === "pointerup") {
+            setHoverPrice(priceCoordinateAtPointer(event.offsetX, event.offsetY, true));
+          }
         };
         const endRange = (event) => {
           const gesture = state.rangeGesture;
@@ -7303,13 +8040,28 @@
             scheduleRender();
           }
         };
+        const endTimeTap = (event) => {
+          const tap = state.timeTap;
+          if (!tap || event.pointerId !== tap.pointerId) return;
+          state.timeTap = null;
+          if (event.type === "pointerup") void navigateToDate(tap.date, tap.date > state.dates[state.selectedIndex] ? 1 : -1);
+        };
         for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+          canvas.addEventListener(type, endTimeTap);
           canvas.addEventListener(type, endTimeDrag);
           canvas.addEventListener(type, endPriceDrag);
           canvas.addEventListener(type, endRange);
         }
         // A long press is a range's, not the page's menu.
         canvas.addEventListener("contextmenu", (event) => event.preventDefault());
+        // Where the terrain lets the page scroll (a phone), a date drag and a held range keep it still. (pointerdown,
+        // which fires first, has decided whether this touch drags the date.)
+        canvas.addEventListener("touchstart", (event) => {
+          if (state.timeDragging) event.preventDefault();
+        }, { passive: false });
+        canvas.addEventListener("touchmove", (event) => {
+          if (state.timeDragging || state.rangeGesture?.held) event.preventDefault();
+        }, { passive: false });
         window.addEventListener("keydown", (event) => {
           if (event.key !== "Escape" || !(state.range || state.rangeGesture)) return;
           const gesture = state.rangeGesture;
@@ -7342,23 +8094,32 @@
           scheduleRender();
         });
 
-        function setDimension(dimension) {
-          if (dimension === state.dimension) return;
+        // Shows a dimension. Its caller sizes the canvas next (resize, which loads the window when the size changes),
+        // so the first frame draws the view once.
+        function showDimension(dimension) {
           clearHoverState();
           state.dimension = dimension;
           for (const input of dimensionInputs) input.checked = input.value === dimension;
           syncProjectionTransforms();
           invalidateTerrainChunks();
-          persistSettings();
-          scheduleRender();
-          scheduleWindowLoad(0);
         }
 
         for (const input of dimensionInputs) {
-          input.addEventListener("change", () => input.checked && setDimension(input.value));
+          input.addEventListener("change", () => {
+            if (!input.checked) return;
+            state.dimensionChoice = input.value;
+            showDimension(input.value);
+            persistSettings();
+            // (A phone's box takes the new dimension's size: sized now, the first frame draws at that size, rather
+            // than at the old one and again when the observer sees the box change.)
+            resize();
+            scheduleWindowLoad(0);
+          });
         }
 
         todayButton.addEventListener("click", () => void navigateToDate(latestAvailableDate(), 1));
+        selectorsElement.addEventListener("change", syncMenuWords);
+        selectorsElement.addEventListener("scroll", syncMenuFade, { passive: true });
 
         cohortSelect.addEventListener("change", () => {
           const preserveDate = state.dates[state.selectedIndex];
@@ -7424,10 +8185,6 @@
         window.visualViewport?.addEventListener("resize", resize, {
           passive: true,
         });
-        touchPortraitQuery.addEventListener("change", () => {
-          resize();
-          if (touchQuery.matches) setDimension(touchPortraitQuery.matches ? "2d" : "3d");
-        });
         window.addEventListener("online", resumeUpdates);
         window.addEventListener("offline", () => {
           stopLiveUpdates();
@@ -7467,6 +8224,7 @@
         loadDates(state.cohort, state.preferredDate);
         startLiveUpdates();
         document.fonts?.ready.then(() => {
+          syncMenuFade();
           state.projectedUiKey = "";
           state.flatGuttersCache = null;
           scheduleRender();

@@ -2,7 +2,7 @@
 import { askRest, command, gestures, grid, heatmaps, inspector, loadRest, menus, pen, presetsEdit, withRest, xkcd } from "/studio/later.js";
 import { BitviewClientBase, _endpoint, dateToIndex, indexToDate } from "/modules/bitview-client/core.js";
 import { Navigator, windowOn } from "/modules/bitview-charts/navigator.js";
-import { createChart, press, picture as chartPicture, Candles, Gradient, Levels, compact as libraryWords, lastIn } from "/modules/bitview-charts/index.js";
+import { createChart, press, picture as chartPicture, Candles, Gradient, Levels, compact as libraryWords, lastIn, LINE_WIDTH } from "/modules/bitview-charts/index.js";
 import { barCorner as BAR_CORNER } from "/modules/bitview-charts/bar-style.js";
 import { holderColor, recencyColor, wheelColor } from "/studio/palette.js";
 import { hexToOklch, nameDistance, ofPalette, onCurve, pageInk, SWATCHES, TONE, warmLift, isColor } from "/studio/color.js";
@@ -1087,6 +1087,11 @@ const indexCatalog = (() => {
 })();
 /** @type {Chart} */
 let chart = chartById(library.active) ?? library.charts[0];
+// (Declared with the chart: Firefox can fire the window's focus as the chart's engine is made, while this module still
+// runs, and a listener asks what's shown.)
+/** @type {{ doc: Chart, look: string } | null} */
+let displayed = null;
+const chartShown = () => Boolean(chart && displayed && displayed.doc.id === chart.id);
 let selected = "";
 const layerPicks = new Set();
 let layerPickLast = "", pickHead = "";
@@ -1703,14 +1708,13 @@ function edgeOf(logical, times) {
 }
 const mostBars = () => (engine.time.width ? engine.time.width / engine.time.minSpacing : Infinity);
 /**
- * No wider than the chart shows: wider, it would fold the view to a sliver; a wider one keeps its middle, or the end
- * `keep` names.
- * @param {{ from: number, to: number }} range @param {"middle" | "from" | "to"} [keep]
+ * No wider than the chart shows: wider, it would fold the view to a sliver; a wider one keeps its middle, or its end.
+ * @param {{ from: number, to: number }} range @param {"middle" | "to"} [keep]
  */
 function within({ from, to }, keep = "middle", most = mostBars()) {
   const over = to - from - most;
   if (over <= 0) return { from, to };
-  return keep === "to" ? { from: from + over, to } : keep === "from" ? { from, to: to - over } : { from: from + over / 2, to: to - over / 2 };
+  return keep === "to" ? { from: from + over, to } : { from: from + over / 2, to: to - over / 2 };
 }
 /** @param {{ from: number, to: number }} range */
 function ontoData(range) {
@@ -2424,6 +2428,8 @@ resized.observe($("overview"));
 const engine = createChart($("chart").appendChild(Object.assign(document.createElement("div"), { style: `width: ${$("chart").clientWidth}px; height: ${$("chart").clientHeight}px` })));
 engine.theme = chartTheme();
 const RIGHT_AXIS = engine.axis;
+// (The panel's grip ends above the chart's time axis, as tall as the chart makes it.)
+$("panel-grip").style.setProperty("--time-axis", `${engine.timeHeight}px`);
 engine.time.minSpacing = MIN_BAR_SPACING;
 engine.crosshair.setFormat((time) => pointLabel(time));
 let chartSize = { width: $("chart").clientWidth, height: $("chart").clientHeight };
@@ -2592,9 +2598,6 @@ let resolved = null;
 let dataRevision = 0;
 let drawVersion = 0;
 let asking = { key: "", look: "", index: "" };
-/** @type {{ doc: Chart, look: string } | null} */
-let displayed = null;
-const chartShown = () => Boolean(chart && displayed && displayed.doc.id === chart.id);
 const pending = () => drawVersion > (resolved?.version ?? 0);
 let buildAsked = 0, buildRefit = false;
 
@@ -2762,7 +2765,7 @@ function buildChart(doc, data, refit) {
     const shown = !layer.hidden && !signal;
     const tags = { hidden: !shown, tag: shown && !foldedLayers.has(layer.id), priceLine: Boolean(layer.priceLine) && !stack && !signal, format: format.value, outline: Boolean(layer.outline) && OUTLINED.has(layer.type) ? css("--card") : null };
     const partial = periodAmount(layer);
-    const stroke = { width: lineWidth ?? 1.5, dash: dashFor(lineWidth, layer.dash), steps: lineTypeOf(layer) === LINE_TYPE.WithSteps, curve: lineTypeOf(layer) === LINE_TYPE.Curved, marker: MARKER.radius, stroke: true, dots: 0, partial };
+    const stroke = { width: lineWidth ?? LINE_WIDTH, dash: dashFor(lineWidth, layer.dash), steps: lineTypeOf(layer) === LINE_TYPE.WithSteps, curve: lineTypeOf(layer) === LINE_TYPE.Curved, marker: MARKER.radius, stroke: true, dots: 0, partial };
     const pane = paneIndex.get(layer.pane) ?? 0;
     const candles = layer.type === "candles" && result?.opens;
     const banded = layer.type === "cloud" && Boolean(layer.byLayers && result?.members?.length && result.memberIds);
@@ -2827,7 +2830,7 @@ function buildChart(doc, data, refit) {
       const zones = (/** @type {(look: Record<string, string>) => Record<string, string>} */ part) => (zoned ? zoned.map((step) => ({ value: step.value, ...part(looks(ink(step.color))) })) : null);
       const gradient = (/** @type {(look: Record<string, string>) => string} */ part) => (lookTable ? new Gradient(lookTable.map(part), lo, hi) : null);
       const lineZones = zones((look) => ({ color: lineOf(look) })), lineGradient = gradient(lineOf);
-      const [kind, look] = layer.type === "dots" ? ["line", { line: { color: paint.color, width: 1.5, dash: [], steps: false, curve: false, marker: MARKER.radius, stroke: false, dots: radius, zones: null, gradient: lineGradient, partial: false } }]
+      const [kind, look] = layer.type === "dots" ? ["line", { line: { color: paint.color, width: LINE_WIDTH, dash: [], steps: false, curve: false, marker: MARKER.radius, stroke: false, dots: radius, zones: null, gradient: lineGradient, partial: false } }]
         : layer.type === "area" || stackedLine ? ["band", { line: { ...stroke, color: paint.line, zones: lineZones, gradient: lineGradient }, band: { gradient: gradient((look) => look.fill), gradientFade: gradient((look) => look.fade), color: paint.fill, fade: paint.fade, below: null, belowFade: null, base: 0, to: layer.fill === "above" && !stackedLine ? "top" : "foot", steps: stroke.steps, curve: stroke.curve, zones: zones((look) => ({ color: look.fill, fade: look.fade })) } }]
         : layer.type === "histogram" ? ["bars", { bars: { color: paint.color, base, radius: stack ? 0 : BAR_CORNER, partial, gradient: lineGradient } }]
         : layer.type === "baseline" ? ["band", { line: { ...stroke, color: paint.under, zones: [{ value: base, color: paint.line }], gradient: null }, band: { gradient: null, gradientFade: null, color: paint.fill, fade: paint.fade, below: paint.below, belowFade: paint.belowFade, base, to: "base", steps: stroke.steps, curve: stroke.curve, zones: null } }]
@@ -3095,7 +3098,7 @@ glideRows(/** @type {HTMLElement} */ (document.querySelector(".palette-foot")), 
 glideRows($("layer-list"), ".layer-row");
 glideRows($("belt"), ".belt :is(.cap, .btn)");
 const EMPTY = /** @type {Float64Array} */ (new Float64Array(0));
-const CLOUD = { xs: new Float64Array(64), highs: new Float64Array(64), lows: new Float64Array(64), ats: new Float64Array(64) };
+const CLOUD = { xs: new Float64Array(64), highs: new Float64Array(64), lows: new Float64Array(64), ats: new Float64Array(64), ys: new Float64Array(64), heres: new Float64Array(64) };
 const SPAN = new Float64Array(2);
 const measure = /** @type {CanvasRenderingContext2D} */ (document.createElement("canvas").getContext("2d"));
 let figuresFont = "";
@@ -3588,7 +3591,6 @@ const navBar = new Navigator($("navigator"), engine, {
   overview: () => ((n) => (n < 2 ? null : overviewSpan(n)))(resolved?.times.length ?? 0),
   length: () => (resolved?.times.length ?? 0) - 1,
   data: () => resolved?.times,
-  within,
   glide: (range) => glide(range),
   window: $("brush"),
   least: BRUSH_MIN,
@@ -5840,7 +5842,7 @@ function deselect() {
 
 const DEFAULTS = {
   opacity: { is: (layer) => layer.opacity === undefined, set: (layer) => (layer.opacity = undefined), text: (layer) => `${Math.round(defaultOpacity(layer) * 100)}%`, focus: "#opacity" },
-  width: { is: (layer) => layer.width === 1.5, set: (layer) => (layer.width = 1.5), text: "1.5px", focus: "#width" },
+  width: { is: (layer) => layer.width === LINE_WIDTH, set: (layer) => (layer.width = LINE_WIDTH), text: `${LINE_WIDTH}px`, focus: "#width" },
   "fill-opacity": { is: (layer) => layer.fillOpacity === undefined, set: (layer) => (layer.fillOpacity = undefined), text: (layer) => `${Math.round(fillOf({ ...layer, fillOpacity: undefined }, inspector.stackedIn(layer))[0] * 100)}%`, focus: "#fill-opacity" },
   base: { is: (layer) => baseOf(layer) === 0, set: (layer) => (layer.base = undefined), text: "0", focus: "#base" },
   format: { is: (layer) => !layer.format, set: (layer) => (layer.format = undefined), text: "Automatic", focus: "#format" },
@@ -7417,7 +7419,7 @@ function presentLegends() {
   if (lit) (profileLit = null), paintProfileItems();
   const spot = spotlit;
   spotlight(null);
-  for (const [legend] of strips) Object.assign(legend.style, { display: hidden.has(legend.dataset.pane ?? "") ? "none" : "flex", flexWrap: "wrap", overflow: "visible", maskImage: "none", rowGap: "2px", height: "auto" });
+  for (const [legend] of strips) Object.assign(legend.style, { display: hidden.has(legend.dataset.pane ?? "") ? "none" : "flex", flexWrap: "wrap", overflow: "visible", maskImage: "none", rowGap: "2px", height: "auto", marginRight: "0" });
   for (const [key] of keys) Object.assign(key.style, { flexWrap: "wrap", flexShrink: "1", minWidth: "0" });
   for (const [button] of buttons) {
     // (Its rows wrapped, none scrolling: an item no wider than its line, its name cut short past that, never its value.)
@@ -9019,7 +9021,7 @@ async function start() {
   // build out of sight: see redrawChart.)
   refresh(!home);
   // (Rendered: the page shown, settling in whole; opened from a home screen, there whole at once, under its launch's
-  // orange, which drawing back is its way in: see /assets/launch/launch.js.)
+  // orange, which drawing back is its way in: see /assets/launch/app.js.)
   if ("launch" in document.documentElement.dataset) document.body.classList.remove("boot");
   document.documentElement.dataset.ready = "";
   if (picturing && shared) showPicture();

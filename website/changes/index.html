@@ -3,6 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <script src="/assets/launch/launch.js" data-app="Changes" data-color="#af4000"></script>
+    <!-- launch -->
+    <meta name="application-name" content="Bitview Changes" />
+    <meta name="apple-mobile-web-app-title" content="Changes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="apple-touch-icon" href="/assets/favicon/apps/changes.png" />
+    <!-- /launch -->
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="What each release of Bitview changed: its notes, and of its API, endpoints and parameters gone or changed and every series id renamed or removed, with where it went." />
     <link rel="canonical" href="https://bitview.space/changes/" />
@@ -32,6 +38,12 @@
       }
       html body {
         font-variant-numeric: tabular-nums;
+      }
+      /* While a page builds (data-drawing on its root, until what it reads is drawn), the place the browser put back on
+         a reload or a Back holds by the pixel: what lands above it a moment later would carry it down the page through
+         scroll anchoring, and the built page is laid out as the one the reader left, so the same pixel is the same place. */
+      html[data-drawing] {
+        overflow-anchor: none;
       }
       /* /craft rules */
       /* fallback fonts */
@@ -749,6 +761,25 @@
     <script type="module">
       import { index, read } from "./rules.js";
       import { releases } from "./changelog.js";
+      /* answered */
+      /* Written into the page by home.mjs, so it costs no request. fetch, limited only until the answer begins, so a slow
+         link's body is never cut off. A caller's signal ends either part. */
+      /** @param {string} url @param {RequestInit & { limit?: number }} [init] */
+      async function answered(url, { signal, limit = 30_000, ...init } = {}) {
+        const late = new AbortController(), timer = setTimeout(() => late.abort(), limit);
+        const joined = signal ? AbortSignal.any([signal, late.signal]) : late.signal;
+        // https://bugs.webkit.org/show_bug.cgi?id=329251: remove once Safari ships 325360@main.
+        joined.addEventListener("abort", () => {});
+        try {
+          return await fetch(url, { ...init, signal: joined });
+        } catch (error) {
+          // Told by the signal: browsers name an aborted fetch differently.
+          throw late.signal.aborted ? new Error("This server didn't answer in time.") : error;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+      /* /answered */
 
       // `<from>.json` beside this page, written by scripts/api-changes.mjs.
       const RELEASES = [["v0.12.2","v0.13.0"]];
@@ -758,10 +789,16 @@
       /** @param {string | undefined} from */
       function comparison(from) {
         if (!from) return;
-        if (!comparisons.has(from)) comparisons.set(from, fetch(`./${from}.json`).then((response) => {
-          if (!response.ok) throw new Error(`${from}.json: ${response.status}`);
-          return response.json();
-        }));
+        if (!comparisons.has(from)) {
+          comparisons.set(from, answered(`./${from}.json`).then((response) => {
+            if (!response.ok) throw new Error(`${from}.json: ${response.status}`);
+            return response.json();
+          }).catch((error) => {
+            // A failed read is forgotten, so opening its tab again asks anew.
+            comparisons.delete(from);
+            throw error;
+          }));
+        }
         return comparisons.get(from);
       }
 
@@ -923,10 +960,12 @@
         const url = new URL(location.href);
         if (tab === tabs[0]) url.searchParams.delete("release");
         else url.searchParams.set("release", tab.name);
-        history.replaceState(null, "", url);
+        // Without the changelog the tab asked for may be missing: the address stays, for a reload to ask again.
+        if (changelog !== null) history.replaceState(null, "", url);
         showTabs(tab);
         return load(tab, request).catch((error) => {
-          if (request === opening) $("lead").textContent = `The changes couldn't be read: ${error.message}.`;
+          console.error(error);
+          if (request === opening) $("lead").textContent = "The changes couldn't be read: reload to try again.";
         });
       }
 
@@ -942,11 +981,14 @@
             : released.length === 1
               ? `What ${version(released[0])} changed`
               : `What each ${escape(tab.name)} release changed, ${version(/** @type {Release} */ (released.at(-1)))} to ${version(released[0])}`;
-        if (!changes) return `${notes}.`;
+        // Without a changelog no tab has notes, which is said at once.
+        const unread = changelog === null ? "The release notes couldn't be read: reload to try again. " : "";
+        if (!changes) return notes ? `${notes}.` : unread;
         if (!tab.api) return `${notes}. Type an old series id above to see where it went.`;
         const [from, to] = versions(changes.from, changes.to);
         const api = `what ${escape(to)} changes of ${escape(from)}'s API. Type an id from ${escape(from)} above to see where it went.`;
-        return notes ? `${notes}: its notes, then ${api}` : api[0].toUpperCase() + api.slice(1);
+        if (notes) return `${notes}: its notes, then ${api}`;
+        return unread + api[0].toUpperCase() + api.slice(1);
       }
 
       /** @param {Tab} tab */
@@ -1141,7 +1183,7 @@
             served.delete(id);
             throw new Unanswered();
           };
-          served.set(id, fetch(`/api/series/${encodeURIComponent(id)}`).then((r) => (r.ok || r.status === 404 ? r.ok : unanswered()), unanswered));
+          served.set(id, answered(`/api/series/${encodeURIComponent(id)}`).then((r) => (r.ok || r.status === 404 ? r.ok : unanswered()), unanswered));
         }
         return /** @type {Promise<boolean>} */ (served.get(id));
       }
@@ -1186,7 +1228,7 @@
           const measure = !cohort && changes.removed.measures.find((/** @type {[string, number]} */ [name]) => id.endsWith(`_${name}`));
           const removed = cohort || measure || changes.removed.ids.includes(id);
           if (!removed && !linked) return "";
-          const near = await fetch(`/api/series/search?q=${encodeURIComponent(id)}&limit=5`).then((r) => (r.ok ? r.json() : []), () => []);
+          const near = await answered(`/api/series/search?q=${encodeURIComponent(id)}&limit=5`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
           const [from, to] = versions(changes.from, changes.to);
           const computed = [id, ...rules.suffixes.map(([unit]) => id.endsWith(`_${unit}`) && id.slice(0, -unit.length - 1))].find(
             (it) => it && Object.hasOwn(IN_STUDIO, it),
@@ -1198,7 +1240,7 @@
             (cohort ? `<p class="why">Its cohort, ${code(`${cohort[0]}…`)}, is gone, all ${grouped.format(cohort[1])} of its ids.</p>` : "") +
             (measure ? `<p class="why">Its measure, ${code(`…_${measure[0]}`)}, is gone from ${grouped.format(measure[1])} cohorts.</p>` : "") +
             (computed ? `<p class="why">Studio computes ${computed === id ? "it" : code(computed)} from the series served now: <a href="${IN_STUDIO[computed]}">its chart</a>, with its formula.</p>` : "") +
-            (near.length ? `<p class="why">Closest now: ${near.map(seriesLink).join(", ")}</p>` : "")
+            (!near ? `<p class="why">The closest ids couldn't be read: try again.</p>` : near.length ? `<p class="why">Closest now: ${near.map(seriesLink).join(", ")}</p>` : "")
           );
         })().catch((error) => {
           if (!(error instanceof Unanswered)) throw error;
@@ -1218,8 +1260,8 @@
       $("search-form").addEventListener("submit", (event) => (event.preventDefault(), lookUp()));
       const params = new URLSearchParams(location.search), asked0 = params.get("id"), wanted = params.get("release");
       if (asked0) /** @type {HTMLInputElement} */ ($("q")).value = asked0;
-      const changelog = await fetch("./CHANGELOG.md").then((response) => (response.ok ? response.text() : ""), () => "");
-      tabs = tabsOf(releases(changelog));
+      const changelog = await answered("./CHANGELOG.md").then((response) => (response.ok ? response.text() : null)).catch(() => null);
+      tabs = tabsOf(releases(changelog ?? ""));
       if (tabs.length) open(tabs.find((tab) => tab.name === wanted) ?? tabs[0]);
       else $("lead").textContent = "No release yet.";
     </script>

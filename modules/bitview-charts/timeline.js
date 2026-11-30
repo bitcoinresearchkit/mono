@@ -160,13 +160,25 @@ export class Timeline {
   }
 
   /**
+   * About the point at `x`; from the room past the last point, about that point: the room is width, not time, and
+   * would grow with the bars.
    * @param {number} x @param {number} factor
    */
   zoom(x, factor) {
-    const at = this.index(x), next = this.within((this.to - this.from) * factor);
-    this.from = at - (x / this.width) * next;
+    const at = this.about(this.index(x)), next = this.within((this.to - this.from) * factor);
+    this.from = at - (this.x(at) / this.width) * next;
     this.to = this.from + next;
     this.limit();
+  }
+
+  /**
+   * The point a change of span about `at` holds where it is: past the last point, in a view from `from` holding it,
+   * that point (the room after it is width, not time).
+   * @param {number} at @param {number} [from]
+   */
+  about(at, from = this.from) {
+    const last = this.length - 1;
+    return at > last && last > from ? last : at;
   }
 
   /**

@@ -3,6 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <script src="/assets/launch/launch.js" data-app="Compass" data-color="#2f5d8a" data-wait></script>
+    <!-- launch -->
+    <meta name="application-name" content="Bitview Compass" />
+    <meta name="apple-mobile-web-app-title" content="Compass" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="apple-touch-icon" href="/assets/favicon/apps/compass.png" />
+    <!-- /launch -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f1ea" />
@@ -291,6 +297,12 @@
       }
       html body {
         font-variant-numeric: tabular-nums;
+      }
+      /* While a page builds (data-drawing on its root, until what it reads is drawn), the place the browser put back on
+         a reload or a Back holds by the pixel: what lands above it a moment later would carry it down the page through
+         scroll anchoring, and the built page is laid out as the one the reader left, so the same pixel is the same place. */
+      html[data-drawing] {
+        overflow-anchor: none;
       }
       /* /craft rules */
       :root {
@@ -2106,10 +2118,6 @@
         overview: () => (days ? panSpan() : null),
         length: () => { const d = /** @type {Days} */ (days); return d.last - d.first + 1; },
         data: () => days,
-        within: ({ from, to }, keep) => {
-          const over = to - from - time.within(to - from);
-          return keep === "to" ? { from: from + over, to } : keep === "from" ? { from, to: to - over } : { from: from + over / 2, to: to - over / 2 };
-        },
         glide: ({ from, to }) => controller.viewTo(fit(from, to - from), GLIDE),
         window: pan,
         least: PAN_LEAST,

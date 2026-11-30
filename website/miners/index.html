@@ -3,6 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <script src="/assets/launch/launch.js" data-app="Miners" data-color="#b86a18"></script>
+    <!-- launch -->
+    <meta name="application-name" content="Bitview Miners" />
+    <meta name="apple-mobile-web-app-title" content="Miners" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="apple-touch-icon" href="/assets/favicon/apps/miners.png" />
+    <!-- /launch -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f1ec" />
@@ -36,6 +42,12 @@
       }
       html body {
         font-variant-numeric: tabular-nums;
+      }
+      /* While a page builds (data-drawing on its root, until what it reads is drawn), the place the browser put back on
+         a reload or a Back holds by the pixel: what lands above it a moment later would carry it down the page through
+         scroll anchoring, and the built page is laid out as the one the reader left, so the same pixel is the same place. */
+      html[data-drawing] {
+        overflow-anchor: none;
       }
       /* /craft rules */
       /* fallback fonts */
@@ -684,14 +696,35 @@
     <footer>Every number here is read from the chain by this server. Each day and block opens its block.</footer>
     <script type="module">
       import { logo as poolLogo } from "/assets/pools/logos.js";
+      /* answered */
+      /* Written into the page by home.mjs, so it costs no request. fetch, limited only until the answer begins, so a slow
+         link's body is never cut off. A caller's signal ends either part. */
+      /** @param {string} url @param {RequestInit & { limit?: number }} [init] */
+      async function answered(url, { signal, limit = 30_000, ...init } = {}) {
+        const late = new AbortController(), timer = setTimeout(() => late.abort(), limit);
+        const joined = signal ? AbortSignal.any([signal, late.signal]) : late.signal;
+        // https://bugs.webkit.org/show_bug.cgi?id=329251: remove once Safari ships 325360@main.
+        joined.addEventListener("abort", () => {});
+        try {
+          return await fetch(url, { ...init, signal: joined });
+        } catch (error) {
+          // Told by the signal: browsers name an aborted fetch differently.
+          throw late.signal.aborted ? new Error("This server didn't answer in time.") : error;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+      /* /answered */
       const COUNT_PAGE = 40_000, POOL_PAGE = 320_000;
       const POOL_READ_GAP = 2016;
       const LIST_ROWS = 20;
       const RECENT = 2016;
       const BIP110_ASSIGNED = Date.UTC(2025, 11, 3);
 
+      // A longer limit: every read is asked at once, and over HTTP/1.1 most wait their turn before the server can
+      // begin to answer.
       const json = async (path) => {
-        const response = await fetch(path);
+        const response = await answered(path, { limit: 120_000 });
         if (!response.ok) throw new Error(`${path}: ${response.status}`);
         return response.json();
       };

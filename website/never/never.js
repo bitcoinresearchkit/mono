@@ -10,26 +10,45 @@ export const WEEK = 7;
  * @typedef {{ weeks: number, from: number, to: number }} Reign the title holder, the shortest average not yet closed under, from day `from` to day `to`
  */
 
+const born = (/** @type {number} */ weeks) => weeks * WEEK - 1;
+
+/**
+ * What is held against the averages, and the closes' running sums, in whole cents; `under(weeks)` the first day
+ * held under that average, or with `last` the last (-1: none).
+ * @param {ArrayLike<number>} close @param {ArrayLike<number>} held
+ */
+function against(close, held) {
+  const days = close.length, cents = new Float64Array(days), sums = new Float64Array(days + 1);
+  for (let i = 0; i < days; i++) (cents[i] = Math.round(held[i] * 100)), (sums[i + 1] = sums[i] + Math.round(close[i] * 100));
+  const under = (/** @type {number} */ weeks, last = false) => {
+    const span = weeks * WEEK, step = last ? -1 : 1;
+    for (let i = last ? days - 1 : span - 1; i >= span - 1 && i < days; i += step) if (cents[i] * span < sums[i + 1] - sums[i + 1 - span]) return i;
+    return -1;
+  };
+  return { days, cents, sums, longest: Math.floor(days / WEEK), under };
+}
+
+/** `sweep(close, held).shortest` alone, each average read only to its first close under. @param {ArrayLike<number>} close @param {ArrayLike<number>} [held] */
+export function shortest(close, held = close) {
+  const { longest, under } = against(close, held);
+  for (let weeks = 1; weeks <= longest; weeks++) if (under(weeks) < 0) return weeks;
+  return 0;
+}
+
 /**
  * Every average against every close, from each average's first value (its first full window) on.
  * @param {ArrayLike<number>} close daily closes in dollars, from the first priced day, completed days only
  * @param {ArrayLike<number>} [held] what is held against the averages of closes: the closes themselves, or the lows
  */
 export function sweep(close, held = close) {
-  const days = close.length, cents = new Float64Array(days), sums = new Float64Array(days + 1);
-  for (let i = 0; i < days; i++) (cents[i] = Math.round(held[i] * 100)), (sums[i + 1] = sums[i] + Math.round(close[i] * 100));
-  const born = (/** @type {number} */ weeks) => weeks * WEEK - 1;
+  const { days, cents, sums, longest, under } = against(close, held);
   // (-1: never closed under.)
-  const longest = Math.floor(days / WEEK), firstBreak = new Int32Array(longest + 1).fill(-1), lastBreak = new Int32Array(longest + 1).fill(-1);
+  const firstBreak = new Int32Array(longest + 1).fill(-1), lastBreak = new Int32Array(longest + 1).fill(-1);
   let shortest = 0;
   for (let weeks = 1; weeks <= longest; weeks++) {
-    const span = weeks * WEEK;
-    for (let i = span - 1; i < days; i++)
-      if (cents[i] * span < sums[i + 1] - sums[i + 1 - span]) {
-        if (firstBreak[weeks] < 0) firstBreak[weeks] = i;
-        lastBreak[weeks] = i;
-      }
-    if (!shortest && lastBreak[weeks] < 0) shortest = weeks;
+    firstBreak[weeks] = under(weeks);
+    if (firstBreak[weeks] < 0) shortest ||= weeks;
+    else lastBreak[weeks] = under(weeks, true);
   }
   /** Averages in a row sharing their last break, shortest first. @type {Run[]} */
   const runs = [];

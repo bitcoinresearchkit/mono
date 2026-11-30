@@ -37,6 +37,12 @@
     <link rel="modulepreload" href="/assets/pools/logos.js" />
     <link rel="modulepreload" href="/modules/fee-rate/index.js" />
     <script src="/assets/launch/launch.js"></script>
+    <!-- launch -->
+    <meta name="application-name" content="Bitview" />
+    <meta name="apple-mobile-web-app-title" content="Bitview" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="apple-touch-icon" href="/assets/favicon/apps/bitview.png" />
+    <!-- /launch -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#0d0c0b" />
@@ -76,6 +82,12 @@
       }
       html body {
         font-variant-numeric: tabular-nums;
+      }
+      /* While a page builds (data-drawing on its root, until what it reads is drawn), the place the browser put back on
+         a reload or a Back holds by the pixel: what lands above it a moment later would carry it down the page through
+         scroll anchoring, and the built page is laid out as the one the reader left, so the same pixel is the same place. */
+      html[data-drawing] {
+        overflow-anchor: none;
       }
       /* /craft rules */
       /* fallback fonts */

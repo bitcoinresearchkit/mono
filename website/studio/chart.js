@@ -20,6 +20,7 @@ import {
 } from "/studio/app.js";
 import { $, all$, closest, escapeHtml, keyText, focusKey, restoreFocus } from "/studio/dom.js";
 import { motionTime } from "/modules/motion/clock.js";
+import { layer as canvasLayer } from "/modules/bitview-charts/layer.js";
 import { clamp, lowerBound } from "/studio/math.js";
 import {
   amount, AXIS_CHARS, axisTicks, dateLabel, format, growth, MONTHS, precise, PRECISE, SI_UNITS, unitOf, WIDEST_VALUES,
@@ -807,6 +808,8 @@ const sizeKeeping = (/** @type {number} */ width, /** @type {number} */ height) 
   sizeChart(width, height);
   keepStretch(was);
 };
+/** A legend and its count, moved and clipped as one. */
+const LEGENDS = ".legend, .legend-more";
 /** @type {{ legends: [HTMLElement, number, number][], to: number, sides: number, left: number, leftAxis: boolean, clipped: [HTMLElement, string][], room: number, lead: number, ranged: boolean } | null} */
 let drawnStretch = null;
 function stretchAcross(/** @type {number} */ run, /** @type {number} */ shown, /** @type {number} */ width) {
@@ -816,7 +819,9 @@ function stretchAcross(/** @type {number} */ run, /** @type {number} */ shown, /
   for (const [item] of clipped) item.style.overflow = "visible";
   const ranged = presetShown && !engine.controller.target && Boolean(resolved?.times.length), at = (/** @type {number | undefined} */ time) => (ranged && time !== undefined ? xOfTime(time) : null);
   const first = at(resolved && chart ? resolved.times[Math.min(firstShown(chart, resolved), resolved.times.length - 1)] : undefined), last = at(resolved?.times.at(-1));
-  drawnStretch = { legends: all$(".legend", element).map((legend) => /** @type {[HTMLElement, number, number]} */ ([legend, legend.offsetLeft, legend.offsetWidth])), to: width - left - right, sides: left + right, left, leftAxis: left > 0 && !(right > 0), clipped, room: last === null ? 0 : Math.max(0, width - left - right - last), lead: first !== null && first > 0.5 ? first : 0, ranged };
+  // (Each legend fitted first: its count's room is its width, recorded next.)
+  for (const legend of all$(".legend", element)) fitStrip(legend);
+  drawnStretch = { legends: all$(LEGENDS, element).map((legend) => /** @type {[HTMLElement, number, number]} */ ([legend, legend.offsetLeft, legend.offsetWidth])), to: width - left - right, sides: left + right, left, leftAxis: left > 0 && !(right > 0), clipped, room: last === null ? 0 : Math.max(0, width - left - right - last), lead: first !== null && first > 0.5 ? first : 0, ranged };
   stretchDrawn(shown);
   const frame = () => run === motionsSized && drawnStretch && (stretchDrawn(box.getBoundingClientRect().width), requestAnimationFrame(frame));
   requestAnimationFrame(frame);
@@ -838,21 +843,40 @@ function placeFoot(height) {
  * @param {number | null} shown
  */
 function stretchDrawn(shown) {
-  const element = engine.element, canvases = [...engine.panes.flatMap((pane) => [pane.canvas, pane.overCanvas ?? []]).flat(), engine.timeAxis.canvas];
-  const edged = [...all$(".legend", element), ...engine.panes.flatMap((pane) => (pane.leftCanvas ? [pane.leftCanvas] : []))];
+  const element = engine.element, panes = engine.panes, canvases = [...panes.flatMap((pane) => (pane.overCanvas ? [pane.overCanvas] : [])), engine.timeAxis.canvas], legends = all$(LEGENDS, element);
   if (shown === null || !drawnStretch) {
     for (const [item, overflow] of drawnStretch?.clipped ?? []) item.style.overflow = overflow;
     drawnStretch = null;
-    for (const item of [...canvases, ...edged]) Object.assign(item.style, { transform: "", transformOrigin: "" });
-    for (const legend of all$(".legend", element)) legend.style.clipPath = "";
+    for (const item of [...canvases, ...panes.map((pane) => pane.canvas), ...legends]) Object.assign(item.style, { transform: "", transformOrigin: "", clipPath: "" });
+    for (const axes of axesHeld.values()) axes.forEach((axis) => axis.remove());
+    axesHeld.clear();
     return;
   }
   const { to, sides, left, leftAxis, room, lead, ranged } = drawnStretch, from = Math.max(1, shown - sides);
   const held = ranged && to - lead - room > 1, gap = held ? rightGap(from) : 0, k = held ? (from - lead - gap) / (to - lead - room) : from / to;
-  for (const canvas of canvases) Object.assign(canvas.style, { transformOrigin: leftAxis ? "left" : "right", transform: leftAxis ? `translateX(${held ? lead * (1 - k) : 0}px) scaleX(${k})` : `translateX(${held ? k * room - gap : 0}px) scaleX(${k})` });
-  if (!leftAxis) for (const item of left ? edged : all$(".legend", element)) item.style.transform = `translateX(${to - from}px)`;
+  const transform = leftAxis ? `translateX(${held ? lead * (1 - k) : 0}px) scaleX(${k})` : `translateX(${held ? k * room - gap : 0}px) scaleX(${k})`;
+  for (const canvas of canvases) Object.assign(canvas.style, { transformOrigin: leftAxis ? "left" : "right", transform });
+  // (A pane's axes share its plot's canvas: that stretched held to its plot, about the plot's own edge, so it lands
+  // where the time axis does, and its axes copied each frame where they stand, unstretched.)
+  for (const pane of panes) {
+    Object.assign(pane.canvas.style, { transformOrigin: `${leftAxis ? left : left + pane.plot}px`, transform, clipPath: `inset(0 ${pane.width - pane.plot}px 0 ${left}px)` });
+    let axes = axesHeld.get(pane);
+    if (!axes) axesHeld.set(pane, (axes = [axisCopy(), axisCopy()]));
+    const source = pane.canvas, h = source.height;
+    for (const [axis, x, w, at, wide] of [[axes[0], 0, pane.plotAt, 0, left], [axes[1], pane.plotAt + pane.plotPixels, source.width - pane.plotAt - pane.plotPixels, left + pane.plot, pane.width - pane.plot]]) {
+      if (axis.width !== w || axis.height !== h) (axis.width = w), (axis.height = h);
+      if (w) axis.getContext("2d")?.drawImage(source, x, 0, w, h, 0, 0, w, h);
+      Object.assign(axis.style, { left: `${at}px`, top: source.style.top, width: `${wide}px`, height: source.style.height, display: w ? "block" : "none" });
+      if (!axis.isConnected) source.after(axis);
+    }
+    axes[0].style.transform = leftAxis ? "" : `translateX(${to - from}px)`;
+  }
+  if (!leftAxis) for (const legend of legends) legend.style.transform = `translateX(${to - from}px)`;
   if (!leftAxis) for (const [legend, at, wide] of drawnStretch.legends) legend.style.clipPath = at + wide > from ? `inset(0 ${at + wide - from}px 0 0)` : "";
 }
+/** A pane's axes while its canvas is stretched, left and right (see stretchDrawn). @type {Map<any, HTMLCanvasElement[]>} */
+const axesHeld = new Map();
+const axisCopy = () => canvasLayer("position: absolute; display: block; pointer-events: none");
 /** @type {Map<string, any>} */
 const drawn = new Map();
 /** A series' options without its format and scale (a restyle keeps both, and applying them again costs a pass over every point). */
@@ -953,7 +977,15 @@ function build(doc, data, refit) {
 }
 
 let revealing = 0;
-const maskPlots = (/** @type {string} */ mask) => engine.panes.forEach((pane) => [pane.canvas, pane.overCanvas].forEach((canvas) => canvas && (canvas.style.maskImage = canvas.style.webkitMaskImage = mask)));
+/** `fade` on the plots alone: a pane's canvas holds its axes too, shown whole. */
+const maskPlots = (/** @type {string} */ fade) => {
+  const whole = "linear-gradient(#000 0 0)", left = engine.left;
+  for (const pane of engine.panes) {
+    const mask = fade && `${whole} 0 0 / ${left}px 100% no-repeat, ${fade} ${left}px 0 / ${pane.plot}px 100% no-repeat, ${whole} ${left + pane.plot}px 0 / ${pane.width - pane.plot}px 100% no-repeat`;
+    pane.canvas.style.mask = pane.canvas.style.webkitMask = mask;
+    if (pane.overCanvas) pane.overCanvas.style.maskImage = pane.overCanvas.style.webkitMaskImage = fade;
+  }
+};
 let inReveal = /** @type {{ join: number, outward: -1 | 1 } | null} */ (null);
 const endReveal = () => (revealing++, (inReveal = null), maskPlots(""));
 function reveal(/** @type {number} */ join, /** @type {-1 | 1} */ outward) {
@@ -1208,6 +1240,8 @@ function paintProfileItems() {
     if ((button.dataset.lit ?? "") === lit) continue;
     lit ? (button.dataset.lit = lit) : delete button.dataset.lit;
     writeHtml(named, lit ? legendNameHtml(layer, `<svg class="series-mark" viewBox="0 0 16 12" aria-hidden="true">${profileMark([ink(profileColor(layer, lit))])}</svg>`, cohortName(lit)) : legendNameHtml(layer));
+    // (Its name and strip changed the row's width, not its box: no observer sees it.)
+    fitSoon(/** @type {HTMLElement} */ (button.closest(".legend")));
   }
 }
 /** @param {Chart} doc @param {Layer} layer @param {string} [name] */
@@ -1288,7 +1322,23 @@ function updateValues() {
   }
 }
 function strip(element) {
-  element.addEventListener("scroll", () => fitSoon(element), { passive: true });
+  element.addEventListener("scroll", () => fitSoon(element, false, true), { passive: true });
+  // (A legend's: how many of its keys aren't whole before its end, a press bringing the first of them to its start.
+  // The faded edge alone left a key cut at its mark to read as broken.)
+  if (element.classList.contains("legend")) {
+    const more = Object.assign(document.createElement("button"), { type: "button", className: "legend-more" });
+    // (Its reach over the plot takes a tap, never a drag: one pans the chart.)
+    more.dataset.pans = "";
+    // (A press measures from where the last one aimed until a scroll ends, else from where the row is: measured from
+    // the row mid-scroll, a second press aimed at the same key.)
+    let aim = NaN;
+    more.addEventListener("click", () => {
+      const from = Number.isNaN(aim) ? element.scrollLeft : aim, to = stopAfter(element, from);
+      if (to > from + 1) element.scrollTo({ left: (aim = to), behavior: reduced() ? "auto" : "smooth" });
+    });
+    element.addEventListener("scrollend", () => (aim = NaN));
+    element.after(more);
+  }
   element.addEventListener("wheel", (event) => {
     if (!element.classList.contains("overflows")) return;
     event.stopPropagation();
@@ -1298,36 +1348,94 @@ function strip(element) {
     element.scrollLeft += event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? element.clientWidth : 1);
   }, { passive: false });
 }
-const fitting = new WeakSet();
-function fitSoon(/** @type {HTMLElement} */ element, down = false) {
-  if (fitting.has(element)) return;
-  fitting.add(element);
-  requestAnimationFrame(() => (fitting.delete(element), fitStrip(element, down)));
+/** Strips due a fit, each with whether only a scroll asked (it moves what's shown, never what's there). */
+const fitting = new Map();
+/** @param {HTMLElement} element @param {boolean} [down] @param {boolean} [scrolled] */
+function fitSoon(element, down = false, scrolled = false) {
+  if (!fitting.has(element)) requestAnimationFrame(() => {
+    const scrolled = fitting.get(element);
+    fitting.delete(element);
+    fitStrip(element, down, scrolled);
+  });
+  fitting.set(element, scrolled && fitting.get(element) !== false);
 }
-function fitStrip(element, down = false) {
+/** @param {HTMLElement} element @param {boolean} [down] @param {boolean} [scrolled] */
+function fitStrip(element, down = false, scrolled = false) {
+  const next = element.nextElementSibling, more = !down && next instanceof HTMLElement && next.classList.contains("legend-more") ? next : null;
+  // (A legend's room for its count, while its last key's words end past the row's end without it, from the row's start:
+  // the same at either width and any scroll, so a scroll never asks. Read before it's written; a change lays it out
+  // again for what follows, once.)
+  if (more && !scrolled) element.classList.toggle("counted", wordsEnd(element) + element.scrollLeft > element.getBoundingClientRect().right + parseFloat(getComputedStyle(element).marginRight) + 1);
   const [at, size, full] = down ? [element.scrollTop, element.clientHeight, element.scrollHeight] : [element.scrollLeft, element.clientWidth, element.scrollWidth];
-  edges(element, at, size, full, down ? undefined : cutsOf(element));
+  const cut = down ? undefined : cutsOf(element, !!more);
+  edges(element, at, size, full, cut);
+  if (!more || !cut) return;
+  const said = cut.past ? `+${cut.past}` : "";
+  if (more.textContent === said) return;
+  // (Hidden as it empties, it would drop a keyboard's focus: the row's last key takes it.)
+  if (!said && document.activeElement === more) [.../** @type {NodeListOf<HTMLElement>} */ (element.querySelectorAll(":scope > button"))].findLast((key) => key.offsetWidth)?.focus({ preventScroll: true });
+  more.textContent = said;
+  more.ariaLabel = `Show the next key (${cut.past} more)`;
+}
+const crosses = (/** @type {{ left: number, right: number }} */ r, /** @type {number} */ x) => r.left < x - 1 && r.right > x + 1;
+/**
+ * A legend key's reach: what it holds, from its mark to its words' end, its padding not, whatever its state (a selected
+ * or lit key's ground cut in its padding alone is whole for the count, the fade and the room, so neither moves as a
+ * key lights); a child with nothing inside (a key's strip) is its box.
+ * @param {Element} key @param {DOMRect} own its box
+ */
+function wordsOf(key, own) {
+  const first = key.firstElementChild, last = key.lastElementChild;
+  return first && last ? { left: first.getBoundingClientRect().left, right: last.getBoundingClientRect().right } : own;
+}
+/** Where a legend's last shown child's words end, in the page; -Infinity with none. @param {HTMLElement} element */
+function wordsEnd(element) {
+  for (let key = element.lastElementChild; key; key = key.previousElementSibling) {
+    const own = key.getBoundingClientRect();
+    if (own.width) return wordsOf(key, own).right;
+  }
+  return -Infinity;
 }
 /**
  * A faded edge says there's more where something's cut, not where the edge falls between two (a shelf stepped to its
- * next tiles, each whole: a fade there read as the last one cut off). Read before what's written.
+ * next tiles, each whole: a fade there read as the last one cut off). Read before what's written. `byWords`: a legend's,
+ * its keys measured by wordsOf. `past`: its buttons not whole before its end.
  * @param {HTMLElement} element
  */
-function cutsOf(element) {
-  const box = element.getBoundingClientRect(), cut = { start: false, end: false };
+function cutsOf(element, byWords = false) {
+  const box = element.getBoundingClientRect(), cut = { start: false, end: false, past: 0 };
   for (const child of element.children) {
-    const r = child.getBoundingClientRect();
-    if (r.left < box.left - 1 && r.right > box.left + 1) cut.start = true;
-    if (r.left < box.right - 1 && r.right > box.right + 1) cut.end = true;
+    const own = child.getBoundingClientRect();
+    // (A hidden one has no box. Only one across an edge is read for its words: one wholly in or out is as its box.)
+    if (!own.width) continue;
+    const r = byWords && (crosses(own, box.left) || crosses(own, box.right)) ? wordsOf(child, own) : own;
+    if (crosses(r, box.left)) cut.start = true;
+    if (crosses(r, box.right)) cut.end = true;
+    if (r.right > box.right + 1 && child.tagName === "BUTTON") cut.past++;
   }
   return cut;
+}
+/**
+ * Where a press scrolls a legend from `from`: the first key not whole before its end there that isn't at its start
+ * already (one wider than the row is), at its start; else its end.
+ * @param {HTMLElement} element @param {number} from
+ */
+function stopAfter(element, from) {
+  const box = element.getBoundingClientRect(), shift = element.scrollLeft - from, end = element.scrollWidth - element.clientWidth;
+  for (const key of element.children) {
+    const own = key.getBoundingClientRect(), left = own.left + shift - box.left;
+    if (own.width && key.tagName === "BUTTON" && left > 1 && wordsOf(key, own).right + shift > box.right + 1) return Math.min(from + left, end);
+  }
+  return end;
 }
 /** @param {HTMLElement} element */
 function edges(element, /** @type {number} */ at, /** @type {number} */ size, /** @type {number} */ full, cut = { start: true, end: true }) {
   const overflows = full > size + 1;
   element.classList.toggle("overflows", overflows);
-  element.style.setProperty("--edge-start", `${overflows && cut.start ? clamp(at, 0, 28) : 0}px`);
-  element.style.setProperty("--edge-end", `${overflows && cut.end ? clamp(full - size - at, 0, 28) : 0}px`);
+  // (Three times what's left that way, to 28px: what's cut there is at most that, so it fades over thrice its width,
+  // never stopping almost clean, and the fade still ends with the scroll, never popping off.)
+  element.style.setProperty("--edge-start", `${overflows && cut.start ? clamp(3 * at, 0, 28) : 0}px`);
+  element.style.setProperty("--edge-end", `${overflows && cut.end ? clamp(3 * (full - size - at), 0, 28) : 0}px`);
 }
 /**
  * Come from none, it shows where it lands (no slide from where it last was). None lit, it fades where it is, then takes
@@ -1487,7 +1595,11 @@ function updateReadout() {
       since ? (element.dataset.asOf = since) : delete element.dataset.asOf;
       // A legend's slot as wide as it gets, its date too: read at another date, without it, nothing moves.
       const room = since && element.classList.contains("legend-value") ? valueSlot(layer, 12) + widest([` · ${since}`], 400, 12) : 0;
-      if (room > (parseFloat(element.style.minWidth) || 0)) element.style.minWidth = `${room}px`;
+      if (room > (parseFloat(element.style.minWidth) || 0)) {
+        element.style.minWidth = `${room}px`;
+        // (Its key widened, its row's box didn't: no observer sees it.)
+        fitSoon(/** @type {HTMLElement} */ (element.closest(".legend")));
+      }
     }
     const color = band ? cssColor(band.color) : "";
     if ((element.dataset.band ?? "") !== color) {
@@ -1831,7 +1943,8 @@ class Cloud {
     const n = this.high.length, from = Math.max(0, Math.floor(time.index(x0 - 4) - 1)), to = Math.min(n, Math.ceil(time.index(x1 + 4) + 1) + 1);
     if (from >= to) return;
     if (CLOUD.xs.length < (to - from) * 2 + 2) for (const key of /** @type {const} */ (["xs", "highs", "lows", "ats"])) CLOUD[key] = new Float64Array((to - from) * 4 + 2);
-    g.setTransform(1, 0, 0, 1, 0, 0);
+    const { e, f } = g.getTransform();
+    g.setTransform(1, 0, 0, 1, e, f);
     if (this.look.banded) this.#bands(g, time, scale, dpr, from, to);
     else this.#runs(g, time, scale, dpr, from, to);
   }
@@ -1902,9 +2015,23 @@ class Cloud {
    */
   #bands(g, time, scale, h, from, to) {
     const look = this.look, members = this.members, { xs, highs, lows } = CLOUD, v = h, TOP = -1, BOTTOM = -2, floor = scale.height * v;
-    const n = members.length;
+    const n = members.length, count = to - from;
     const pairs = /** @type {[number, number][]} */ ([...Array.from({ length: Math.max(0, n - 1) }, (_, m) => [m, m + 1]), ...(look.top && n ? [[TOP, 0]] : []), ...(look.bottom && n ? [[n - 1, BOTTOM]] : [])]);
+    // (Each bar's column and each line's y there once, for every pair that reads them: a line is in two pairs, and a call
+    // a bar and pair cost more than the bar without a JIT. NaN: no bar, or no line there.)
+    if (CLOUD.heres.length < count) CLOUD.heres = new Float64Array(count * 2);
+    if (CLOUD.ys.length < n * count) CLOUD.ys = new Float64Array(n * count * 2);
+    const heres = CLOUD.heres, ys = CLOUD.ys;
+    for (let i = from; i < to; i++) heres[i - from] = this.high[i] === this.high[i] && this.low[i] === this.low[i] ? time.snap(time.x(i), h) * h : NaN;
+    for (let m = 0; m < n; m++) {
+      const values = members[m], at = m * count;
+      for (let j = 0; j < count; j++) {
+        const value = values[from + j], y = heres[j] === heres[j] && Number.isFinite(value) ? scale.y(value) * v : NaN;
+        ys[at + j] = Number.isFinite(y) ? y : NaN;
+      }
+    }
     for (const [a, b] of pairs) {
+      const atA = a * count, atB = b * count;
       let k = 0, color = "", last = NaN, over = 0, column = 0, before0 = NaN, before1 = NaN, shared = false, split = false, splitPaint = "";
       const fill = () => {
         g.fillStyle = color;
@@ -1918,7 +2045,6 @@ class Cloud {
         }
         (k = 0), (shared = false);
       };
-      const yOf = (/** @type {number} */ who, /** @type {number} */ i) => (who === TOP ? 0 : who === BOTTOM ? floor : ((value) => (Number.isFinite(value) ? scale.y(value) * v : NaN))(members[who][i]));
       const settle = () => {
         if (!split) return;
         split = false;
@@ -1927,16 +2053,17 @@ class Cloud {
         fill();
         (xs[0] = x0), (highs[0] = high0), (lows[0] = low0), (k = 1), (color = splitPaint), (shared = true);
       };
-      for (let i = from; i < to; i++) {
-        if (!(this.high[i] === this.high[i] && this.low[i] === this.low[i])) continue;
-        const ya = yOf(a, i), yb = yOf(b, i);
+      for (let j = 0; j < count; j++) {
+        const here = heres[j];
+        if (here !== here) continue;
+        const i = from + j, ya = a === TOP ? 0 : ys[atA + j], yb = b === BOTTOM ? floor : ys[atB + j];
         if (i !== last + 1) settle(), fill();
         last = i;
-        if (!Number.isFinite(ya) || !Number.isFinite(yb)) {
+        if (ya !== ya || yb !== yb) {
           settle(), fill();
           continue;
         }
-        const now = ya < yb || (ya === yb && over === a) ? a : b, here = time.snap(time.x(i), h) * h, paint = look.bands[now < 0 ? (now === a ? b : a) : now] ?? look.color;
+        const now = ya < yb || (ya === yb && over === a) ? a : b, paint = look.bands[now < 0 ? (now === a ? b : a) : now] ?? look.color;
         if (k && xs[k - 1] === here) {
           // Bars narrower than a pixel: one column, as high and as low as any of them. Kept in the run, the run took
                     // the new color whole from wherever it began: a stretch's color changing as the zoom put its bars in columns.

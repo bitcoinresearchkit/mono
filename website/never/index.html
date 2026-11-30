@@ -4,6 +4,12 @@
   <head>
     <meta charset="utf-8" />
     <script src="/assets/launch/launch.js" data-app="Never" data-color="#f7931a" data-wait></script>
+    <!-- launch -->
+    <meta name="application-name" content="Bitview Never" />
+    <meta name="apple-mobile-web-app-title" content="Never" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="apple-touch-icon" href="/assets/favicon/apps/never.png" />
+    <!-- /launch -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#faf8f3" media="(prefers-color-scheme: light)" />
@@ -38,6 +44,12 @@
       }
       html body {
         font-variant-numeric: tabular-nums;
+      }
+      /* While a page builds (data-drawing on its root, until what it reads is drawn), the place the browser put back on
+         a reload or a Back holds by the pixel: what lands above it a moment later would carry it down the page through
+         scroll anchoring, and the built page is laid out as the one the reader left, so the same pixel is the same place. */
+      html[data-drawing] {
+        overflow-anchor: none;
       }
       /* /craft rules */
       @font-face {
@@ -366,6 +378,29 @@
         display: none;
       }
     </style>
+    <!-- place -->
+    <script>
+      // Written into the page by home.mjs. A reload or a Back lands where the reader was: what the browser put back while
+      // the page was building, short of rows that landed later, is put right once it's built, unless the reader moved.
+      {
+        const root = document.documentElement, place = history.state?.place, moved = new AbortController();
+        for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => moved.abort(), { once: true, passive: true, signal: moved.signal });
+        const keep = () => history.state?.place !== scrollY && history.replaceState({ ...history.state, place: scrollY }, "");
+        // (Kept as each scroll ends: a reload drops what pagehide writes in Chromium and Firefox; pagehide for a scroll
+        // still moving. While it builds, only the reader's own scrolls: not the browser's restore, cut short by the short
+        // page, nor where the page is at pagehide, which WebKit fires after failing its cancelled reads.)
+        addEventListener("scrollend", () => (!root.hasAttribute("data-drawing") || moved.signal.aborted) && keep());
+        addEventListener("pagehide", () => !root.hasAttribute("data-drawing") && keep());
+        if (place > 0)
+          new MutationObserver((_, watch) => {
+            if (root.hasAttribute("data-drawing")) return;
+            watch.disconnect();
+            if (!moved.signal.aborted) scrollTo({ top: place, behavior: "instant" });
+            moved.abort();
+          }).observe(root, { attributeFilter: ["data-drawing"] });
+      }
+    </script>
+    <!-- /place -->
   </head>
   <body>
     <header class="bar">
@@ -413,7 +448,7 @@
     <script type="module">
       import { BitviewClientBase } from "/modules/bitview-client/core.js";
       import { reduced } from "/modules/motion/reduced.js";
-      import { sweep, read } from "./never.js";
+      import { sweep, shortest, read } from "./never.js";
       import { build, dated, usd } from "./chart.js";
 
       const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -432,7 +467,9 @@
       try {
         days = await read(new BitviewClientBase({ baseUrl: location.origin, memCache: false, browserCache: false }));
       } catch (error) {
-        document.body.classList.add("failed", "ready"), document.documentElement.removeAttribute("data-drawing");
+        // (Failed isn't drawn: data-drawing stays, so a page shot fails, and the short page's place, as when a reload
+        // aborts the read, isn't kept as the reader's.)
+        document.body.classList.add("failed", "ready");
         $("finding").textContent = "The prices didn't load.";
         $("note").textContent = `Bitview's server didn't answer (${error instanceof Error ? error.message : error}). Reload to try again.`;
         /** @type {any} */ (window).bitviewLaunch?.ready();
@@ -514,7 +551,7 @@
       $("runs").addEventListener("click", pick), $("runs").addEventListener("keydown", pick);
 
       $("start").textContent = `An average exists from its first full window. Price starts on ${dated(date[0])}.`;
-      const lows = sweep(days.close, days.low).shortest;
+      const lows = shortest(days.close, days.low);
       $("lows").textContent = lows === N ? `Held on daily lows instead of closes, the answer is the same.` : `Held on daily lows instead of closes, the answer is ${lows} weeks.`;
       document.body.classList.add("ready");
       requestAnimationFrame(() => document.documentElement.removeAttribute("data-drawing"));

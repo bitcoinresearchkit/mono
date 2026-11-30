@@ -3,6 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <script src="/assets/launch/launch.js" data-app="Calendar" data-color="#b3261e"></script>
+    <!-- launch -->
+    <meta name="application-name" content="Bitview Calendar" />
+    <meta name="apple-mobile-web-app-title" content="Calendar" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="apple-touch-icon" href="/assets/favicon/apps/calendar.png" />
+    <!-- /launch -->
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f2ec" />
@@ -35,6 +41,12 @@
       }
       html body {
         font-variant-numeric: tabular-nums;
+      }
+      /* While a page builds (data-drawing on its root, until what it reads is drawn), the place the browser put back on
+         a reload or a Back holds by the pixel: what lands above it a moment later would carry it down the page through
+         scroll anchoring, and the built page is laid out as the one the reader left, so the same pixel is the same place. */
+      html[data-drawing] {
+        overflow-anchor: none;
       }
       /* /craft rules */
       /* fallback fonts */
@@ -935,6 +947,25 @@
     <script type="module">
       // @ts-check
       import { LOGOS, logo as poolLogo } from "/assets/pools/logos.js";
+      /* answered */
+      /* Written into the page by home.mjs, so it costs no request. fetch, limited only until the answer begins, so a slow
+         link's body is never cut off. A caller's signal ends either part. */
+      /** @param {string} url @param {RequestInit & { limit?: number }} [init] */
+      async function answered(url, { signal, limit = 30_000, ...init } = {}) {
+        const late = new AbortController(), timer = setTimeout(() => late.abort(), limit);
+        const joined = signal ? AbortSignal.any([signal, late.signal]) : late.signal;
+        // https://bugs.webkit.org/show_bug.cgi?id=329251: remove once Safari ships 325360@main.
+        joined.addEventListener("abort", () => {});
+        try {
+          return await fetch(url, { ...init, signal: joined });
+        } catch (error) {
+          // Told by the signal: browsers name an aborted fetch differently.
+          throw late.signal.aborted ? new Error("This server didn't answer in time.") : error;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+      /* /answered */
       const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
       const DAY = 86_400_000, GENESIS = "2009-01-03";
       const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -985,8 +1016,10 @@
         mark.setAttribute("aria-hidden", "true");
       }
 
+      // A longer limit: a year's four quarters and its names are asked at once, and on a slow link the later answers
+      // begin only after the earlier ones' bodies (measured: up to 51 s at 50 kbit/s over HTTP/2).
       const json = (/** @type {string} */ path, /** @type {AbortSignal} */ signal) =>
-        fetch(path, { signal }).then((response) => (response.ok ? response.json() : response.json().then((body) => Promise.reject(new Error(body?.error?.message ?? `The server answered ${response.status}.`)), () => Promise.reject(new Error(`The server answered ${response.status}.`)))));
+        answered(path, { signal, limit: 60_000 }).then((response) => (response.ok ? response.json() : response.json().then((body) => Promise.reject(new Error(body?.error?.message ?? `The server answered ${response.status}.`)), () => Promise.reject(new Error(`The server answered ${response.status}.`)))));
       async function byHeight(/** @type {string[]} */ series, /** @type {string} */ from, /** @type {string | null} */ to, /** @type {AbortSignal} */ signal) {
         const query = new URLSearchParams({ series: series.join(","), index: "height", start: from, ...(to ? { end: to } : {}) });
         return /** @type {{ start: number, end: number, data: any[] }[]} */ (await json(`/api/series/bulk?${query}`, signal));
@@ -1008,7 +1041,8 @@
           // Over a day before today it won't change: read on its own, no view's abort ending it, and kept.
           if (!(end && end <= shift(today(), -1))) return byHeight(series, /** @type {string} */ (start), end, signal);
           const part = byHeight(series, /** @type {string} */ (start), end, new AbortController().signal);
-          quarters.set(key, part.catch((error) => (quarters.delete(key), Promise.reject(error))));
+          quarters.set(key, part);
+          part.catch(() => quarters.delete(key));
           return part;
         }));
         return parts.flatMap(([days, pools, times]) =>
