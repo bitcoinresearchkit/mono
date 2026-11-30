@@ -7368,7 +7368,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.13.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "0cf4176b700a257f992a6707d18e87667c73acda18f047da88fe21c4c7d00b72";
+  static HASH = "a13423ae599b0860400b2348f8dcbf4d7090d412b9a78addaea8b044db64b773";
 
   INDEXES = /** @type {const} */ ([
     "minute10",
