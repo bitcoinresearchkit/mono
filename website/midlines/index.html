@@ -158,18 +158,13 @@
 
       /* ── The page, one column at every width: the answer and the chart fill the first screen, the ranking under them
          with every value it has room for; pressing a line brings the chart back into view. ── */
-      .page {
+      main {
         max-width: 1480px;
         margin: 0 auto;
       }
       /* (Under the chart, the ranking and the text after it in one column held to the hero's left edge, at a measure
          that keeps a row one unit: across a whole wide screen a name loses its numbers.) */
-      .ranks,
-      .rest {
-        max-width: 1480px;
-        margin: 0 auto;
-      }
-      :is(.ranks, .rest) > * {
+      .hero ~ * {
         max-width: calc(800px + 2 * var(--gutter));
       }
 
@@ -615,17 +610,9 @@
         border-top: 1px solid var(--rule);
         max-width: 36em;
       }
-      .pair {
-        display: grid;
-        gap: 48px;
-      }
-      @media (min-width: 860px) {
-        .pair {
-          grid-template-columns: 1fr 1fr;
-        }
-      }
       .names {
         display: grid;
+        max-width: 36em;
         gap: 12px;
         margin-top: 12px;
         font-size: 15px;
@@ -636,6 +623,7 @@
       }
       .rules {
         display: grid;
+        max-width: 36em;
         gap: 8px;
         margin-top: 12px;
         font-size: 15px;
@@ -686,7 +674,7 @@
     <!-- /place -->
   </head>
   <body>
-    <div class="page">
+    <main>
       <section class="hero shell" id="hero">
         <header class="bar">
           <div><a class="brand" href="/"><img src="/assets/logo/logo.svg" alt="" />Bitview</a><span class="app">Midlines</span></div>
@@ -705,66 +693,57 @@
         <div class="failed-say" id="failed" role="alert" hidden></div>
       </section>
 
-      <div class="ranks">
-        <section class="part shell" id="ranking">
-          <h2>The candidates</h2>
-          <p class="lede" id="why" hidden></p>
-          <p class="known" id="known" role="group" aria-label="Lines often quoted: where each stands"></p>
-          <div class="measures" id="measures" role="group" aria-label="The value each line shows, and the order of the lines"></div>
-          <table class="table" id="table" data-col="0">
-            <caption><span id="sorted"></span> Press a line to draw it.</caption>
-            <thead><tr id="heads"></tr></thead>
-            <tbody id="rank"></tbody>
-          </table>
-          <dl class="legend" id="legend"></dl>
-          <p class="note" id="left"></p>
-          <p class="note" id="unranked"></p>
-          <p class="note" id="checked"></p>
-        </section>
-      </div>
-    </div>
+      <section class="part shell" id="ranking">
+        <h2>The candidates</h2>
+        <p class="lede" id="why" hidden></p>
+        <p class="known" id="known" role="group" aria-label="Lines often quoted: where each stands"></p>
+        <div class="measures" id="measures" role="group" aria-label="The value each line shows, and the order of the lines"></div>
+        <table class="table" id="table" data-col="0">
+          <caption><span id="sorted"></span> Press a line to draw it.</caption>
+          <thead><tr id="heads"></tr></thead>
+          <tbody id="rank"></tbody>
+        </table>
+        <dl class="legend" id="legend"></dl>
+        <p class="note" id="left"></p>
+        <p class="note" id="unranked"></p>
+        <p class="note" id="checked"></p>
+      </section>
 
-    <main class="rest">
       <section class="part shell" id="beside" hidden>
         <h2>What its lead leaves out</h2>
         <ol class="facts" id="facts"></ol>
       </section>
 
-      <section class="part" id="measured">
-        <div class="shell">
-          <h2>How the gap is measured</h2>
-          <p class="body">Each day, the price closes some distance above or below a line. A line's typical gap is the middle of those distances: on half the days since <span data-n="from"></span> the price was closer to it, on the other half further.</p>
-          <p class="body">Its score is the average of the gaps, measured as ratios: a fall from $100,000 to $50,000 weighs the same as one from $1,000 to $500, and a price twice the line the same as one half of it. It's the mean of the gaps' logarithms, written as the gap it comes to: a percent, or from <span data-n="times"></span> times the line, how many times it.</p>
-          <p class="body">The chart's lower pane draws each day's close over the line's value that same day, the pair its upper pane shows: above 0% the price closed over the line, below it under. The ranking holds each close against the line as it stood the evening before, since a line's value for a day is known only once the day is over.</p>
-          <p class="body" id="rule" hidden></p>
-        </div>
+      <section class="part shell" id="measured">
+        <h2>How the gap is measured</h2>
+        <p class="body">Each day, the price closes some distance above or below a line. A line's typical gap is the middle of those distances: on half the days since <span data-n="from"></span> the price was closer to it, on the other half further.</p>
+        <p class="body">Its score is the average of the gaps, measured as ratios: a fall from $100,000 to $50,000 weighs the same as one from $1,000 to $500, and a price twice the line the same as one half of it. It's the mean of the gaps' logarithms, written as the gap it comes to: a percent, or from <span data-n="times"></span> times the line, how many times it.</p>
+        <p class="body">The chart's lower pane draws each day's close over the line's value that same day, the pair its upper pane shows: above 0% the price closed over the line, below it under. The ranking holds each close against the line as it stood the evening before, since a line's value for a day is known only once the day is over.</p>
+        <p class="body" id="rule" hidden></p>
       </section>
 
-      <section class="part">
-        <div class="shell pair">
-          <div>
-            <h2>What the names mean</h2>
-            <dl class="names">
-              <div><dt>Realized and capitalized price</dt><dd>The realized price is the average price at which the coins held today last moved. The capitalized price weighs each coin by the dollars it cost, so recent, dearer coins count for more.</dd></div>
-              <div><dt>Median</dt><dd>The price under which half the coins last moved, or half their dollars for a capitalized price.</dd></div>
-              <div><dt>Awake and mobile</dt><dd>Give more weight to coins that still move than to coins long idle. Awake counts each coin by how much of its age band's holding time has been spent, mobile by how likely its age band is ever to be spent.</dd></div>
-              <div><dt>Long- and short-term holders</dt><dd>Holders of coins that haven't moved for <span data-n="long"></span> days or more, and of those that have.</dd></div>
-            </dl>
-          </div>
-          <div>
-            <h2>How it's computed</h2>
-            <ol class="rules">
-              <li>Every line Bitview serves that is an average, a median or a published model in its own right, and the price's own averages.</li>
-              <li>No percentile or rarity level of a line: picking the best of a ladder's levels would rank the pick, not the line. That leaves out the awake median capitalized price's rarity median too: it is a fit of the price's own spread around that line.</li>
-              <li>The candidates are lines of these kinds: the cost basis of the whole supply, of a class of holders or of coins past <span data-n="long"></span> days old, the published models, and the price's own averages of a year or longer. That leaves out the short-term holders' lines, coins younger than <span data-n="long"></span> days and averages under a year, by kind, not by how close they sit or how much they follow the price.</li>
-              <li>Burger's and Mooij's power laws were fitted by their authors on years inside these days, so they are judged on days they were fitted to. Sminston With's floor is fitted point in time, each day on the days before it.</li>
-              <li>These rules were set after their results were seen. Earlier rules ranked only the lines the price sat above about half the time, within chance, and named the closest of them once it led each of the others beyond chance; a review found that which lines passed, and so whether a line was named, turned on where the bar was set, so the bar and the naming were dropped, and the closest is now only the closest so far. The kinds of lines, the days and the periods were set once the line was known.</li>
-              <li>Each day's close is held against the line as it stood the evening before.</li>
-              <li>A line is held to the price only if it had a value on every day since <span data-n="from"></span>, so every line is measured on the same days.</li>
-              <li>A line's beta is the slope of its <span data-n="follow"></span>-day moves on the price's, each line as it stood the evening before.</li>
-            </ol>
-          </div>
-        </div>
+      <section class="part shell">
+        <h2>What the names mean</h2>
+        <dl class="names">
+          <div><dt>Realized and capitalized price</dt><dd>The realized price is the average price at which the coins held today last moved. The capitalized price weighs each coin by the dollars it cost, so recent, dearer coins count for more.</dd></div>
+          <div><dt>Median</dt><dd>The price under which half the coins last moved, or half their dollars for a capitalized price.</dd></div>
+          <div><dt>Awake and mobile</dt><dd>Give more weight to coins that still move than to coins long idle. Awake counts each coin by how much of its age band's holding time has been spent, mobile by how likely its age band is ever to be spent.</dd></div>
+          <div><dt>Long- and short-term holders</dt><dd>Holders of coins that haven't moved for <span data-n="long"></span> days or more, and of those that have.</dd></div>
+        </dl>
+      </section>
+
+      <section class="part shell">
+        <h2>How it's computed</h2>
+        <ol class="rules">
+          <li>Every line Bitview serves that is an average, a median or a published model in its own right, and the price's own averages.</li>
+          <li>No percentile or rarity level of a line: picking the best of a ladder's levels would rank the pick, not the line. That leaves out the awake median capitalized price's rarity median too: it is a fit of the price's own spread around that line.</li>
+          <li>The candidates are lines of these kinds: the cost basis of the whole supply, of a class of holders or of coins past <span data-n="long"></span> days old, the published models, and the price's own averages of a year or longer. That leaves out the short-term holders' lines, coins younger than <span data-n="long"></span> days and averages under a year, by kind, not by how close they sit or how much they follow the price.</li>
+          <li>Burger's and Mooij's power laws were fitted by their authors on years inside these days, so they are judged on days they were fitted to. Sminston With's floor is fitted point in time, each day on the days before it.</li>
+          <li>These rules were set after their results were seen. Earlier rules ranked only the lines the price sat above about half the time, within chance, and named the closest of them once it led each of the others beyond chance; a review found that which lines passed, and so whether a line was named, turned on where the bar was set, so the bar and the naming were dropped, and the closest is now only the closest so far. The kinds of lines, the days and the periods were set once the line was known.</li>
+          <li>Each day's close is held against the line as it stood the evening before.</li>
+          <li>A line is held to the price only if it had a value on every day since <span data-n="from"></span>, so every line is measured on the same days.</li>
+          <li>A line's beta is the slope of its <span data-n="follow"></span>-day moves on the price's, each line as it stood the evening before.</li>
+        </ol>
       </section>
 
       <footer>
