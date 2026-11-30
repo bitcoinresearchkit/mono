@@ -134,7 +134,7 @@ fn setting(key: &str) -> Option<&'static Setting> {
 }
 
 impl Config {
-    pub fn import() -> Result<RunConfig> {
+    pub(crate) fn import() -> Result<RunConfig> {
         let (config, []) = Self::import_with([])?;
         Ok(config)
     }
