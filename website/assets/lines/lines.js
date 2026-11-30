@@ -14,6 +14,8 @@ export const dateOf = (/** @type {number} */ day) => new Date(DAY0 + day * DAY);
 const DATED = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 /** A day as the pages write it: Nov 27, 2026. */
 export const dated = (/** @type {number} */ day) => DATED.format(dateOf(day));
+/** A number to the whole, as the pages write it: 1,234. */
+export const WHOLE = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 
 /** The price every line is held to: its daily close. */
 export const PRICE = "price_close";

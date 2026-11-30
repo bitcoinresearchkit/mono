@@ -3,7 +3,7 @@
 // (the shared rule's, assets/lines), held to the price's daily close on the days the method was registered on. No DOM:
 // the page's worker runs it, at a release (scripts/home.mjs), which stores what it makes with the page.
 
-import { linesOf, fullName, dayOf, dateOf, SPAN, FROM } from "../assets/lines/lines.js";
+import { linesOf, fullName, dayOf, dateOf, SPAN, FROM, WHOLE } from "../assets/lines/lines.js";
 
 export { NAMED, fullName, PRICE, FROM, weekOf, dated } from "../assets/lines/lines.js";
 /** The first day the chart shows: the first judged day, so the chart shows what the page judges. */
@@ -59,8 +59,10 @@ export const EVE = FROM - 1 - FOLLOW;
 const BLOCK = 200, CHANCE = 0.05;
 /** The other block lengths the lines within chance are told at, from a season to a year, so the page says what turns on `BLOCK`. */
 const SWEEP = [90, 126, 180, 270, 365];
+/** From this many times a line, a gap is written as times it: in percent it's a row of digits (+999900%). */
+const TIMES = 10;
 /** The method's numbers the page's own words say (`data-n` there), so none is typed twice. */
-export const NUMBERS = { from: String(yearOf(FROM)), long: String(LONG), follow: String(FOLLOW) };
+export const NUMBERS = { from: String(yearOf(FROM)), long: String(LONG), follow: String(FOLLOW), times: String(TIMES) };
 
 // ── Each line, held to the price ──
 
@@ -182,14 +184,11 @@ export function board(/** @type {Float64Array} */ close, /** @type {Made[]} */ m
 
 /** A share as every place shows it: to one decimal. */
 export const percent = (/** @type {number} */ v) => `${v.toFixed(1)}%`;
-/** From this many times a line, a gap is written as times it: in percent it's a row of digits (+999900%). */
-const TIMES = 10;
-const WHOLE = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 /**
  * A gap as every place writes it, from `v`, the percent apart: that percent, `sign` before it; from `TIMES` the line,
- * how many times it (×38), which only a price over a line, or a score, reaches.
+ * how many times it (38×), which the price over a line, the score and the typical gap reach.
  */
-export const apart = (/** @type {number} */ v, sign = "") => { const times = 1 + v / 100; return times < TIMES ? `${sign}${percent(v)}` : `×${WHOLE.format(times)}`; };
+export const apart = (/** @type {number} */ v, sign = "") => { const times = 1 + v / 100; return times < TIMES ? `${sign}${percent(v)}` : `${WHOLE.format(times)}×`; };
 /**
  * The numbers beside every line, in every table: what each is called, and in short where room is scarce, how it is
  * written, and the order it puts the lines in, its natural one first (`by`, smallest first; `sort`, which way the values
