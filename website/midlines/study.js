@@ -3,7 +3,7 @@
 // (the shared rule's, assets/lines), held to the price's daily close on the days the method was registered on. No DOM:
 // the page's worker runs it, at a release (scripts/home.mjs), which stores what it makes with the page.
 
-import { linesOf, fullName, inSentence, dayOf, dateOf, SPAN, FROM, WHOLE } from "../assets/lines/lines.js";
+import { linesOf, bareName, fullName, inSentence, dayOf, dateOf, SPAN, FROM, WHOLE } from "../assets/lines/lines.js";
 
 export { NAMED, fullName, inSentence, PRICE, FROM, weekOf, dated } from "../assets/lines/lines.js";
 /** The first day the chart shows: the first judged day, so the chart shows what the page judges. */
@@ -247,8 +247,7 @@ export function words(/** @type {Row[]} */ rows) {
     return same ? (last.lens.push(at.len), groups) : [...groups, { lens: [at.len], near: at.near }];
   }, /** @type {{ lens: number[], near: Candidate[] }[]} */ ([]));
   const lines = (/** @type {Candidate[]} */ some) => (some.length ? listed(some.map(inSentence)) : "none");
-  // (That average as "the price's own" names it, without the "the" it has alone.)
-  const own = inSentence(matched).replace(/^the /, "");
+  const own = bareName(matched);
   const betas = matched.beta.toFixed(2) === line.beta.toFixed(2) ? `the same ${FOLLOW}-day beta, ${line.beta.toFixed(2)}` : `a ${FOLLOW}-day beta of ${matched.beta.toFixed(2)} against ${line.beta.toFixed(2)}`;
   return {
     near: near.map((r) => r.id),

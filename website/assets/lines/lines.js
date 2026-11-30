@@ -151,8 +151,12 @@ export function inSentence(/** @type {Pick<Made, "base" | "kind" | "level">} */ 
   const base = baseName(m.base, m.level);
   return m.kind === "rarity" ? `${base}, ${+(100 - /** @type {number} */ (m.level)).toFixed(1)}% ${m.base.endsWith("rarity_meter") ? "" : "rarity "}line` : base;
 }
-/** A line's name on its own, as a label writes it: without "the", its first letter a capital. */
+/** A line's name without the "the" a sentence puts before it, as "the price's own …" takes it. */
+export function bareName(/** @type {Pick<Made, "base" | "kind" | "level">} */ m) {
+  return inSentence(m).replace(/^the /, "");
+}
+/** A line's name on its own, as a label writes it: the bare name, its first letter a capital. */
 export function fullName(/** @type {Pick<Made, "base" | "kind" | "level">} */ m) {
-  const said = inSentence(m).replace(/^the /, "");
-  return said[0].toUpperCase() + said.slice(1);
+  const bare = bareName(m);
+  return bare[0].toUpperCase() + bare.slice(1);
 }
