@@ -135,7 +135,17 @@ fn setting(key: &str) -> Option<&'static Setting> {
 
 impl Config {
     pub fn import() -> Result<RunConfig> {
-        let (flags, dump) = Self::parse_args()?;
+        let (config, []) = Self::import_with([])?;
+        Ok(config)
+    }
+
+    /// [`Self::import`] for a binary with switches of its own, bare `--name` flags, each with its
+    /// `--help` line: answers which were given, in the same order.
+    pub fn import_with<const N: usize>(
+        switches: [(&str, &str); N],
+    ) -> Result<(RunConfig, [bool; N])> {
+        let mut given = [false; N];
+        let (flags, dump) = Self::parse_args(&switches, &mut given)?;
 
         // Without a home directory there's no config.toml: the flags alone.
         let mut config = match default_bitview_dir() {
@@ -158,12 +168,15 @@ impl Config {
         let runner = config.runner()?;
         fs::create_dir_all(&runner.server.data_path)?;
 
-        Ok(runner)
+        Ok((runner, given))
     }
 
     /// The flags' settings as given, in order, and whether `--dumpconfig` asks for the settings to be
     /// printed.
-    fn parse_args() -> Result<(Vec<(&'static Setting, String)>, bool)> {
+    fn parse_args(
+        switches: &[(&str, &str)],
+        given: &mut [bool],
+    ) -> Result<(Vec<(&'static Setting, String)>, bool)> {
         let mut flags = Vec::new();
         let mut dump = false;
         let mut parser = Parser::from_env();
@@ -172,7 +185,7 @@ impl Config {
         while let Some(arg) = parser.next().map_err(parse_error)? {
             match arg {
                 Short('h') | Long("help") => {
-                    Self::print_help(&command);
+                    Self::print_help(&command, switches);
                     exit(0);
                 }
                 Short('V') | Long("version") => {
@@ -191,6 +204,10 @@ impl Config {
                 }
                 Long("website") => return Err(Error::Parse(format!("--website: {WEBSITE_GONE}"))),
                 Long(name) => {
+                    if let Some(at) = switches.iter().position(|(switch, _)| *switch == name) {
+                        given[at] = true;
+                        continue;
+                    }
                     let Some(setting) = setting(name) else {
                         return Err(parse_error(arg.unexpected()));
                     };
@@ -295,7 +312,7 @@ impl Config {
             .unwrap_or_else(|| "bitviewd".to_owned())
     }
 
-    fn print_help(command: &str) {
+    fn print_help(command: &str, switches: &[(&str, &str)]) {
         let v = env!("CARGO_PKG_VERSION");
 
         println!("{} {}", bold(command), gray(v));
@@ -317,6 +334,9 @@ impl Config {
         );
         #[cfg(feature = "full-api")]
         println!("    --checkaudits <DIR>       Check an audit store copy before it goes into <bitviewdir>/mempool/audits/import");
+        for (switch, help) in switches {
+            println!("    --{switch:<24}{help}");
+        }
         print_settings();
         println!();
         println!("{}", bold("ENVIRONMENT:"));

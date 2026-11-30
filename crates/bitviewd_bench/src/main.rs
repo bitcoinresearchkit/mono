@@ -25,11 +25,17 @@ fn main() -> ExitCode {
 }
 
 fn run() -> Result<()> {
-    let RunConfig {
-        reader,
-        server,
-        cache_budget,
-    } = Config::import()?;
+    let (
+        RunConfig {
+            reader,
+            server,
+            cache_budget,
+        },
+        [skip_serial_recompute],
+    ) = Config::import_with([(
+        "skip-serial-recompute",
+        "End after the timed sync, without the serial recompute",
+    )])?;
     Budgeted::init_global(cache_budget)?;
     init(Some(&server.logs_path()))?;
     raise_fd_limit();
@@ -51,13 +57,14 @@ fn run() -> Result<()> {
     let cleanup = benchmark.clone();
     exit.register_cleanup(move || {
         if let Err(error) = cleanup.abort() {
-            eprintln!("Failed to save interrupted benchmark to {}: {error}", cleanup.path().display());
+            eprintln!("Failed to close the interrupted benchmark {}: {error}", cleanup.path().display());
         }
     });
 
     benchmark.measure(
         ImportContext::new(&data_path, &exit),
         UpdateContext::new(&exit),
+        !skip_serial_recompute,
         |context| DefaultPlugins::import(context, &reader),
     )?;
     info!("Benchmark saved to {}", benchmark.path().display());

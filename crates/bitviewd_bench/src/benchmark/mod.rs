@@ -13,7 +13,7 @@ use std::{
 };
 
 use bitview::{ImportContext, UpdateContext, bootstrap};
-use bitview_default::DefaultPlugins;
+use bitview_default::{Aside, DefaultPlugins};
 use brk_error::{Error, Result};
 use brk_logger::register_hook;
 use brk_types::{Height, Timestamp};
@@ -62,8 +62,16 @@ struct Inner {
     resumed: bool,
     stop: Arc<AtomicBool>,
     state: Mutex<State>,
-    /// When the recompute began, if it did, as an offset into the run and as an instant: what `close` ends, once.
-    recompute: Mutex<Option<(Duration, Instant)>>,
+    /// The recompute, while it runs: what `close` ends, once.
+    recompute: Mutex<Option<Recompute>>,
+}
+
+struct Recompute {
+    /// When it began, as an offset into the run and as an instant.
+    offset: Duration,
+    began: Instant,
+    /// The timed run's computed plugin data, to go back where it was.
+    aside: Aside,
 }
 
 enum State {
@@ -147,13 +155,15 @@ impl Benchmark {
         &self.0.path
     }
 
-    /// Times the bootstrap of the plugins `import` makes, then, from an empty data directory,
-    /// bootstraps them again with every plugin but the indexer from zero, one at a time,
-    /// recording each one's retired instructions and cycles (see the README).
+    /// Times the bootstrap of the plugins `import` makes, then, from an empty data directory and
+    /// with `serial_recompute`, bootstraps them again with every plugin but the indexer from zero,
+    /// one at a time, recording each one's retired instructions and cycles (see the README). The
+    /// data directory ends with the timed run's data.
     pub fn measure(
         &self,
         import_context: ImportContext<'_>,
         update_context: UpdateContext<'_>,
+        serial_recompute: bool,
         import: impl Fn(ImportContext<'_>) -> Result<DefaultPlugins>,
     ) -> Result<()> {
         let sync = || bootstrap(import_context, &import, update_context);
@@ -165,13 +175,15 @@ impl Benchmark {
         let outcome = if result.is_ok() { Outcome::Complete } else { Outcome::Failed };
         let finished = self.finish(outcome, Some(elapsed));
         let measured = match (result, finished) {
-            (Ok(plugins), Ok(())) if !self.0.resumed => {
-                let began = Instant::now();
-                *self.0.recompute.lock() = Some((began.duration_since(started_at), began));
-                serial_cpu::recompute(self.path(), plugins, import_context, sync)
+            (Ok(plugins), Ok(())) if serial_recompute && !self.0.resumed => {
+                drop(plugins);
+                self.set_aside(import_context, started_at)
+                    .and_then(|()| serial_cpu::recompute(self.path(), sync))
             }
             (result, finished) => result.map(drop).and(finished),
         };
+        // A shutdown waits for the data to be back, or, already under way, ends the run itself.
+        let _lock = import_context.exit().lock();
         let closed = self.close(if measured.is_ok() {
             Outcome::Complete
         } else {
@@ -180,28 +192,53 @@ impl Benchmark {
         measured.and(closed)
     }
 
+    /// Begins the recompute: moves the timed run's computed plugin data aside, for `close` to
+    /// move back, however far the move came.
+    fn set_aside(&self, context: ImportContext<'_>, started_at: Instant) -> Result<()> {
+        // Held until `close` can see it: a shutdown never finds data aside that it can't move back.
+        let _lock = context.exit().lock();
+        let began = Instant::now();
+        let aside = Aside::new(context)?;
+        let taken = aside.take();
+        *self.0.recompute.lock() = Some(Recompute {
+            offset: began.duration_since(started_at),
+            began,
+            aside,
+        });
+        taken
+    }
+
     pub fn abort(&self) -> Result<()> {
         let finished = self.finish(Outcome::Aborted, None);
         let closed = self.close(Outcome::Aborted);
         finished.and(closed)
     }
 
-    /// Adds the recompute's row to `run.csv` with `recompute` as its status, if it began; once. The
-    /// lock is held to the end, so a shutdown's `abort` waits for the line instead of exiting
-    /// before it.
-    fn close(&self, recompute: Outcome) -> Result<()> {
-        let mut began = self.0.recompute.lock();
-        let Some((offset, began)) = began.take() else {
+    /// Ends the recompute, if one runs; once: moves the timed run's plugin data back and adds the
+    /// recompute's row to `run.csv` with `status`. Under the exit lock, or in the shutdown that
+    /// closed it. The slot is held to the end, so a shutdown's `abort` waits for both instead of
+    /// exiting midway.
+    fn close(&self, status: Outcome) -> Result<()> {
+        let mut slot = self.0.recompute.lock();
+        let Some(Recompute {
+            offset,
+            began,
+            aside,
+        }) = slot.take()
+        else {
             return Ok(());
         };
+        let elapsed = began.elapsed();
+        let restored = aside.restore();
         let mut run = OpenOptions::new().append(true).open(self.0.path.join("run.csv"))?;
-        Ok(writeln!(
+        writeln!(
             run,
             "serial_compute,{:.3},{:.3},{}",
             offset.as_secs_f64() * 1_000.0,
-            began.elapsed().as_secs_f64() * 1_000.0,
-            recompute.as_str()
-        )?)
+            elapsed.as_secs_f64() * 1_000.0,
+            status.as_str()
+        )?;
+        restored
     }
 
     fn start(&self) -> Result<()> {

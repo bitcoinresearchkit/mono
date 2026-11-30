@@ -14,9 +14,10 @@ cargo run --release -p bitviewd_bench
 ```
 
 It reads `~/.bitview/config.toml` and accepts the same command-line options as
-`bitviewd`. Pass `--bitviewdir <EMPTY_PATH>` to measure a complete historical
-rebuild. Existing data is reused: such a run is marked resumed, its times aren't a
-full sync's, and it skips the serial recompute below.
+`bitviewd`, plus `--skip-serial-recompute` (below). Pass `--bitviewdir <EMPTY_PATH>`
+to measure a complete historical rebuild. Existing data is reused: such a run is
+marked resumed, its times aren't a full sync's, and it skips the serial recompute
+below.
 
 Each run is written to `<bitviewdir>/benches/<machine>/<revision>/<run-id>/`,
 regardless of the installation method or working directory, the layout of the
@@ -79,9 +80,9 @@ thread, so their small metadata reads are part of the recorded I/O.
 The timed run's plugins overlap on threads, and a plugin waiting in a rayon join runs other
 plugins' stolen work, so their durations say nothing about what each one spends (Market read
 327 s and 91 s in two runs of one commit). So after a fresh run, every plugin's data but the
-indexer's is removed and the bootstrap runs again on the indexed chain, with the composition's
-forks run one branch at a time: each plugin computes all of it from zero alone, and the process's
-counters (`proc_pid_rusage`: retired instructions and cycles; `getrusage`: user plus system CPU
+indexer's is moved aside, to `<bitviewdir>/plugins-aside`, and the bootstrap runs again on the
+indexed chain, with the composition's forks run one branch at a time: each plugin computes all
+of it from zero alone, and the process's counters (`proc_pid_rusage`: retired instructions and cycles; `getrusage`: user plus system CPU
 time) between its start and end are its own, less the steps nested in it (the shared history walk
 is its own `walk` step; Age, Profitability and URPD run inside it). A plugin's internal
 parallelism is unchanged, and what the indexer leaves running in the background (ingestion and
@@ -98,4 +99,12 @@ instructions of which 12.8 billion were unattributed; `run.csv`'s `serial_comput
 schedules for 5 s later (`bitview_plugin/src/update_context.rs`) runs at once, in the plugin's own
 step, so it is counted as that plugin's (`bitview_default::serial::compact`).
 
-A resumed run has no recompute: its times aren't a full sync's, so nothing compares them.
+When the recompute ends, complete, failed or interrupted, what it wrote is removed and the timed
+run's data moved back: the data directory then serves what the timed run wrote. Both copies are on
+disk until then, so the recompute needs room for a second one of every plugin but the indexer
+(about 55 GB at height 978,000). A killed process (`kill -9`) or a panic (the workspace aborts on one) leaves both, and a recompute fails
+while `plugins-aside` is there: delete it, or the whole data directory.
+
+A resumed run has no recompute: its times aren't a full sync's, so nothing compares them. Neither
+has a run given `--skip-serial-recompute`, for one whose instructions nobody reads: it ends once the
+timed run's report is written, with no `serial_compute.csv` and no `serial_compute` row.

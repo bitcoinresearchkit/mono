@@ -9,23 +9,16 @@ use std::{
     path::Path,
 };
 
-use bitview::ImportContext;
 use bitview_default::{DefaultPlugins, serial, serial::Counts};
 use brk_error::{Error, Result};
 
 use super::process::counts;
 
-/// Drops the timed run's `plugins` with every plugin's data but the indexer's, then runs the
-/// bootstrap `sync` again, serially, and writes each plugin's counters from zero, the whole
+/// Runs the bootstrap `sync` again, serially, over the indexer's data alone (the caller has
+/// set every other plugin's aside), and writes each plugin's counters from zero, the whole
 /// bootstrap's (`total`, the imports included) and what no plugin accounts for (`unattributed`:
 /// the imports, the schedule, logging and helpers between steps).
-pub fn recompute(
-    path: &Path,
-    plugins: DefaultPlugins,
-    import_context: ImportContext<'_>,
-    sync: impl FnOnce() -> Result<DefaultPlugins>,
-) -> Result<()> {
-    plugins.remove_computed(import_context)?;
+pub fn recompute(path: &Path, sync: impl FnOnce() -> Result<DefaultPlugins>) -> Result<()> {
     serial::start(|| counts().expect("reading the process counters"));
     let start = counts()?;
     drop(sync()?);
