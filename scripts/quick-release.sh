@@ -52,6 +52,17 @@ if [ -n "$(git -C "$ROOT_DIR" status --porcelain)" ]; then
     exit 1
 fi
 
+# main follows each release, by fast-forward only (branch protection refuses a force push): checked here, before
+# anything is published, against HEAD, which the release commit descends from, and moved last.
+fast_forwards_main() {
+    git -C "$ROOT_DIR" fetch -q origin refs/heads/main:refs/remotes/origin/main
+    git -C "$ROOT_DIR" merge-base --is-ancestor origin/main "$1" || {
+        echo "origin main ($(git -C "$ROOT_DIR" rev-parse --short origin/main)) isn't an ancestor of $(git -C "$ROOT_DIR" rev-parse --short "$1"): main can't fast-forward to the release"
+        exit 1
+    }
+}
+fast_forwards_main HEAD
+
 if [ -f "$SCRIPT_DIR/.tokens" ]; then
     source "$SCRIPT_DIR/.tokens"
 fi
@@ -146,6 +157,12 @@ echo ""
 echo ""
 echo "=== MCP Registry ==="
 "$SCRIPT_DIR/mcp-publish.sh" "$VERSION"
+echo ""
+
+echo "=== main ==="
+TAGGED=$(git -C "$ROOT_DIR" rev-parse "v$VERSION^{commit}")
+fast_forwards_main "$TAGGED"
+git -C "$ROOT_DIR" push origin "$TAGGED:refs/heads/main"
 echo ""
 
 echo "Released v$VERSION"
