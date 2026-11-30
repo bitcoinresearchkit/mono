@@ -328,11 +328,12 @@ const placeKept = `<!-- place -->
 // ── Each launch tag's app, written after it as plain HTML ──
 
 // (One app, Bitview, whichever page it's added from: its manifest (manifest.webmanifest, which names it and its icon
-// for every browser and opens it at home), and the name iOS's home screen gives it, else the page's title.)
+// for every browser and opens it at home), the name iOS's home screen gives it, else the page's title, and
+// apple-mobile-web-app-capable, without which iOS keeps no launch image and an installed app opens white.)
 const launchApp = (/** @type {string} */ page) => {
   const launch = launchOf(page);
   if (!launch) return null;
-  return [`<!-- launch -->`, `<link rel="manifest" href="/manifest.webmanifest" />`, `<meta name="apple-mobile-web-app-title" content="Bitview" />`, `<!-- /launch -->`].join(`\n${launch.indent}`);
+  return [`<!-- launch -->`, `<link rel="manifest" href="/manifest.webmanifest" />`, `<meta name="apple-mobile-web-app-title" content="Bitview" />`, `<meta name="apple-mobile-web-app-capable" content="yes" />`, `<!-- /launch -->`].join(`\n${launch.indent}`);
 };
 
 // ── The blocks home.mjs keeps written into pages ──
