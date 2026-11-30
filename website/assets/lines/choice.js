@@ -45,8 +45,8 @@ export function chooser(changed, own = () => null) {
     const chart = /** @type {HTMLElement} */ (document.getElementById("chart")), at = chart.getBoundingClientRect();
     if (at.top < 0 || at.bottom > innerHeight) scrollTo({ top: 0, behavior: reduced() ? "instant" : "smooth" }), /** @type {HTMLElement} */ (me.id ? document.getElementById("picked") : chart).focus({ preventScroll: true });
   };
-  /** What runs once a step back of the page's own is applied. */
-  let settled = () => {};
+  /** While a step back of the page's own is under way, what runs once it's applied. @type {(() => void) | null} */
+  let back = null;
   /**
    * The choice taken off, the reader kept where they are and the chart brought into view: by a step back when choosing
    * made one, so Back and the chip agree. (That step puts back the scroll the line was chosen at, down at the table when
@@ -54,13 +54,14 @@ export function chooser(changed, own = () => null) {
    */
   const off = () => {
     const at = scrollY, then = () => (scrollTo({ top: at, behavior: "instant" }), view());
-    history.state?.chose ? ((settled = then), history.back()) : ((me.id = null), changed(), then());
+    history.state?.chose ? ((back = then), history.back()) : ((me.id = null), changed(), then());
   };
   // A name pressed: its line drawn (the page's own: none chosen) and the chart brought into view; the chip: the choice
-  // taken off; a retry: the line asked again.
+  // taken off; a retry: the line asked again. None while the page's own step back is under way: a second step would
+  // leave the page.
   document.addEventListener("click", (event) => {
     const b = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (event.target).closest?.(".pick[data-id], #picked, [data-retry]"));
-    if (!b) return;
+    if (!b || back) return;
     if (b.dataset.retry !== undefined) {
       const focused = document.activeElement === b;
       (me.unread = null), changed();
@@ -81,8 +82,9 @@ export function chooser(changed, own = () => null) {
   // (A step back the page took runs its `then` a frame later: the browser puts back the step's scroll right after
   // popstate, in the same task (HTML: fire popstate, then restore persisted state), so a view any sooner is undone.)
   addEventListener("popstate", () => {
-    const then = settled;
-    (settled = () => {}), (me.id = asked()), changed(), requestAnimationFrame(then);
+    const then = back;
+    (back = null), (me.id = asked()), changed();
+    if (then) requestAnimationFrame(then);
   });
   return me;
 }
