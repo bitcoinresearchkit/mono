@@ -554,6 +554,13 @@
       .table tr:has(.pick[aria-pressed="true"]) .balance b {
         background: var(--line);
       }
+      /* (Orange is the line drawn: while a chosen one is, the closest's name and dot are ink.) */
+      :root[data-chosen] :is(.lede strong, .table .is-named .pick) {
+        color: var(--ink);
+      }
+      :root[data-chosen] .table .is-named .balance b {
+        background: var(--ink);
+      }
       .legend {
         display: grid;
         gap: 4px;
@@ -809,12 +816,13 @@
       const first = () => ranked[0]?.row.id ?? null;
       const about = () => choice.id ?? first();
       function marked() {
-        const r = choice.id ? ranked.find((r) => r.row.id === choice.id) : undefined;
         // (A line today's tallies don't hold, from an old link, isn't chosen, nor the closest, which is drawn unchosen.)
         if (choice.id && board && !ranked.some((r) => r.row.id === choice.id && r.rank > 1)) choice.id = null;
+        const r = choice.id ? ranked.find((r) => r.row.id === choice.id) : undefined;
         if (r && !lines.has(r.row.id) && choice.unread !== r.row.id) worker.postMessage({ id: r.row.id });
         choice.said("", !!r);
         $("picked").hidden = !r;
+        document.documentElement.toggleAttribute("data-chosen", !!r);
         hero?.drawn(), top();
       }
       const choice = chooser(marked, first);
