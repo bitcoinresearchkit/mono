@@ -49,6 +49,31 @@ const _DEFAULT_MEM_CACHE_SIZE = 1000;
 /** How long a server that is gone is passed over: a misconfigured `bitview-origin` costs at most
  * one retried request per period, and a restarted server is taken back after it. */
 const _REFUSE_MS = 600_000;
+/** A failed GET's first wait before it's asked again (doubling after), and how long after the call a retry may start. */
+const _RETRY_FIRST_MS = 1_000;
+const _RETRY_WITHIN_MS = 60_000;
+
+/**
+ * Resolves after `ms` or as the device comes back online, whichever is first, or rejects with the signal's reason
+ * once it aborts. Whichever ends it removes the others.
+ * @param {number} ms
+ * @param {AbortSignal} [signal]
+ * @returns {Promise<void>}
+ */
+const _sleep = (ms, signal) => new Promise((resolve, reject) => {
+  signal?.throwIfAborted();
+  const end = (/** @type {VoidFunction} */ settle) => () => {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', abort);
+    globalThis.removeEventListener?.('online', wake);
+    settle();
+  };
+  const wake = end(resolve);
+  const abort = end(() => reject(signal?.reason));
+  const timer = setTimeout(wake, ms);
+  signal?.addEventListener('abort', abort, { once: true });
+  globalThis.addEventListener?.('online', wake, { once: true });
+});
 
 /** @type {Map<string, string>} */
 const _camelNames = new Map();
@@ -458,6 +483,10 @@ class BitviewClientBase {
   }
 
   /**
+   * A failure from 502 up, or no answer, is asked again: after 1 s, doubling and jittered so pages that met one outage
+   * come back apart, never sooner than the server's `Retry-After` (in seconds), at once when the device comes back
+   * online, while the next try starts within 60 s of the call.
+   * Then the last failure is thrown.
    * @param {string} path
    * @param {{ signal?: AbortSignal, cache?: boolean, etag?: string | null }} [options]
    * @returns {Promise<Response>}
@@ -469,9 +498,28 @@ class BitviewClientBase {
     const revalidate = cache && etag && typeof location === 'undefined';
     if (revalidate) init.headers = { 'If-None-Match': etag };
     if (!cache) init.cache = 'no-store';
-    const res = await this._fetch(path, init, signal);
-    if (!res.ok && !(revalidate && res.status === 304)) throw await _responseError(res);
-    return res;
+    const last = performance.now() + _RETRY_WITHIN_MS;
+    for (let wait = _RETRY_FIRST_MS; ; wait *= 2) {
+      /** @type {Response | undefined} */
+      let res;
+      let failure;
+      try {
+        res = await this._fetch(path, init, signal);
+      } catch (e) {
+        if (signal?.aborted) throw e;
+        failure = e;
+      }
+      if (res && res.status < 502) {
+        if (!res.ok && !(revalidate && res.status === 304)) throw await _responseError(res);
+        return res;
+      }
+      // Retry-After in delta-seconds only: our server sends no HTTP-date.
+      const retryAfter = res?.headers.get('Retry-After') ?? '';
+      const delay = Math.max(/^\d+$/.test(retryAfter) ? Number(retryAfter) * 1000 : 0, wait * (0.5 + Math.random() / 2));
+      if (performance.now() + delay > last) throw res ? await _responseError(res) : failure;
+      await res?.body?.cancel();
+      await _sleep(delay, signal);
+    }
   }
 
   /**

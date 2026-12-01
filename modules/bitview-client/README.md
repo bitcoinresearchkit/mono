@@ -79,3 +79,11 @@ The memory cache retains parsed responses by URL and ETag. Node.js sends
 without downloading or parsing another body.
 Browsers handle HTTP revalidation themselves, preserving their HTTP cache and
 avoiding extra CORS preflights. Changed responses are parsed and replace the cached value.
+
+A GET the server fails (a 5xx from 502 up, or no answer: network error or the
+client's `timeout`, which bounds each try) is asked again on its own: after a
+second, then doubling, jittered and never sooner than the server's `Retry-After`
+in seconds, or at once when the device comes back online, while the next try
+would start within a minute of the call. Then the call throws the last failure.
+Calls are independent: one failing route never holds up another. The call's
+`signal` ends its wait at once. A POST is never sent twice.
