@@ -188,6 +188,11 @@
             }
           }
         }
+
+        /* (Its row tinted from the touch, and while its card is open.) */
+        &:is([aria-expanded="true"], [data-pressed], :active)::after {
+          background: color-mix(in srgb, currentColor 6%, transparent);
+        }
       }
 
       [data-tone="1"] {
@@ -575,6 +580,7 @@
           align-items: center;
           width: 100%;
           min-height: 34px;
+          padding-inline: var(--row-inset);
           border-top: 1px solid var(--rule);
           font-size: 13.5px;
           font-weight: 600;
@@ -1087,6 +1093,7 @@
       .rank li {
         display: grid;
         grid-template-columns: var(--grid);
+        padding-inline: var(--row-inset);
         column-gap: 14px;
         align-items: center;
       }
@@ -1517,7 +1524,7 @@
           <p class="note" id="caveat"></p>
           <p class="note" id="checked"></p>
           <figure class="field" id="field" role="img"></figure>
-          <p class="note" id="press">Press a line's name to see it on the chart.</p>
+          <p class="note" id="press">Press a line's name to draw it on the chart and read what it is.</p>
           <input class="find" id="find" type="search" placeholder="Find a line" aria-label="Find a line by its name" autocomplete="off" />
           <p class="note" id="found" aria-live="polite"></p>
           <div class="table" id="table" role="table" aria-label="Every line's misses, sorted by the column whose header is marked">
@@ -1542,7 +1549,7 @@
       const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
       /** @type {Event[]} */ const early = [];
       worker.onmessage = worker.onerror = (event) => void early.push(event);
-      const [{ Custom, Line, LINE_WIDTH }, { fullName, percent, told, dateOf, dated, FROM, SHOWN }, { heroChart, priceSeries, usd, short }, { chooser }, { missedNote }] = await Promise.all([import("/modules/bitview-charts/index.js"), import("./study.js"), import("../assets/lines/chart.js"), import("../assets/lines/choice.js"), import("../assets/lines/missed.js")]);
+      const [{ Custom, Line, LINE_WIDTH }, { fullName, percent, told, dateOf, dated, FROM, SHOWN }, { heroChart, priceSeries, usd, short }, { chooser }, { missedNote }, { term, define }] = await Promise.all([import("/modules/bitview-charts/index.js"), import("./study.js"), import("../assets/lines/chart.js"), import("../assets/lines/choice.js"), import("../assets/lines/missed.js"), import("../assets/terms/terms.js")]);
 
       const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
       const all = (/** @type {string} */ selector) => /** @type {HTMLElement[]} */ ([...document.querySelectorAll(selector)]);
@@ -1602,6 +1609,8 @@
         hero?.drawn();
       }
       const choice = chooser(marked);
+      /** A name's card's way to the chart, where a press drew its line. */
+      const onChart = { label: "See it on the chart", run: () => choice.view() };
       // ── The hero: the price, its bottoms, and the three closest lines ──
 
       const FONT = "500 12px Archivo, -apple-system, system-ui, sans-serif";
@@ -1766,8 +1775,8 @@
         $("miss-key").replaceChildren(el("span", "", "Bitcoin's price"), el("span", "line", name));
         const days = low - at.met;
         box.setAttribute("aria-label", `Bitcoin's price and ${name} around the ${month(low)} bottom`);
-        $("miss-said").textContent = met ? `Here is ${name}, the closest line, at the ${month(low)} bottom. On ${dated(at.met)} the falling price reached it, at ${usd(top)}. ${days ? `${capital(worded(days))} ${days === 1 ? "day" : "days"} later the price` : "That same day the price"} bottomed at ${usd(foot)}, ${said} lower. That ${said} is its miss.`
-          : `Here is ${name}, the closest line, at the ${month(low)} bottom. The price never came down to it. On ${dated(low)} the price bottomed at ${usd(top)}, and the line sat at ${usd(foot)}, ${said} under it. That ${said} is its miss.`;
+        $("miss-said").replaceChildren("Here is ", term(first.row.id, name), met ? `, the closest line, at the ${month(low)} bottom. On ${dated(at.met)} the falling price reached it, at ${usd(top)}. ${days ? `${capital(worded(days))} ${days === 1 ? "day" : "days"} later the price` : "That same day the price"} bottomed at ${usd(foot)}, ${said} lower. That ${said} is its miss.`
+          : `, the closest line, at the ${month(low)} bottom. The price never came down to it. On ${dated(low)} the price bottomed at ${usd(top)}, and the line sat at ${usd(foot)}, ${said} under it. That ${said} is its miss.`);
         $("miss-other").textContent = met ? "A line the price never reached misses by how far under the bottom it sat." : "A line the price did reach misses by how much further the price then fell.";
         // (Every bottom's on one scale: a larger miss is drawn larger.)
         const deepest = Math.max(...first.row.at.map((a, i) => { if (!a) return 0; const [lo, hi] = reach(...around(i), both); return Math.log(hi / lo); }));
@@ -1797,9 +1806,10 @@
         li.setAttribute("role", "row");
         li.appendChild(cell(el("i", "n", String(r.rank)))).dataset.n = String(r.rank);
         const name = Object.assign(el("button", "pick", fullName(r.row)), { type: "button" });
-        (name.dataset.id = r.row.id), name.setAttribute("aria-describedby", "press"), name.setAttribute("aria-pressed", String(r.row.id === choice.id)), r.row.id === choice.id && (name.dataset.tone = toneOf(choice.id));
+        // (A press draws its line and says what it is where it's read: the chart is its card's way there.)
+        (name.dataset.id = r.row.id), (name.dataset.stay = ""), name.setAttribute("aria-describedby", "press"), name.setAttribute("aria-pressed", String(r.row.id === choice.id)), r.row.id === choice.id && (name.dataset.tone = toneOf(choice.id));
         const who = cell(el("span", "who"), "rowheader");
-        li.append(who), who.append(name);
+        li.append(who), who.append(define(name, r.row.id, fullName(r.row), onChart, li));
         r.row.at.forEach((at, k) => li.append(cell(el("span", `at${k ? "" : " first"}${at?.miss === r.worst ? " worst" : ""}${k === sortedBy ? " by" : ""}`, at ? percent(at.miss) : "–"))));
         li.append(cell(el("b", "score num", scoreOf(r))));
         return li;
@@ -1830,7 +1840,8 @@
           const n = /** @type {HTMLElement} */ (li.querySelector(".n"));
           (n.textContent = String(r.rank)), (n.dataset.n = String(r.rank));
           const label = /** @type {HTMLElement} */ (li.querySelector(".label"));
-          (label.textContent = fullName(r.row)), (label.dataset.id = r.row.id), label.setAttribute("aria-pressed", "false"), label.setAttribute("aria-describedby", "press"), label.removeAttribute("disabled"), (/** @type {HTMLElement} */ (li.querySelector(".value")).textContent = scoreOf(r));
+          (label.textContent = fullName(r.row)), (label.dataset.id = r.row.id), (label.dataset.stay = ""), label.setAttribute("aria-pressed", "false"), label.setAttribute("aria-describedby", "press"), label.removeAttribute("disabled"), (/** @type {HTMLElement} */ (li.querySelector(".value")).textContent = scoreOf(r));
+          define(/** @type {HTMLButtonElement} */ (label), r.row.id, fullName(r.row), onChart, /** @type {HTMLElement} */ (li));
         });
         $("board-said").textContent = `${ranked.length} lines, closest first.`;
         $("caveat").textContent = `Ranked on the ${worded(judged.length)} ${judged.length === 1 ? "bottom" : "bottoms"} so far${open ? ", one still open" : ""}: the order will change as new ones come.`;

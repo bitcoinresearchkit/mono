@@ -5,7 +5,7 @@
 
 import { linesOf, bareName, fullName, inSentence, dayOf, dateOf, SPAN, FROM, WHOLE } from "../assets/lines/lines.js";
 
-export { NAMED, fullName, inSentence, PRICE, FROM, weekOf, dated } from "../assets/lines/lines.js";
+export { NAMED, fullName, inSentence, bareName, PRICE, FROM, weekOf, dated } from "../assets/lines/lines.js";
 /** The first day the chart shows: the first judged day, so the chart shows what the page judges. */
 export const SHOWN = FROM;
 
