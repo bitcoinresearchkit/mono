@@ -21,38 +21,47 @@ export const dollars = (amount) => `$${wholeDollars.format(amount)}`;
 
 /**
  * The ground: the realized cap (every coin at the price it last moved, summed) over bitcoin's whole history, on a log
- * scale, rising from the foot as warm land. Blurred by CSS, drawn when the series or the size or scheme change, never
- * animated. At a quarter of the page's pixels: it is out of focus, so more would only cost memory. The canvas runs past
- * the screen's edges by its CSS inset, and the land carries on into that margin, so the blur fades out of sight rather
- * than into a rim at the screen's edge.
+ * scale, rising from the foot as warm land, far out of focus. Drawn when the series or the size or scheme change, never
+ * animated, at a quarter of the page's pixels: it is out of focus, so more would only cost memory. The blur is baked
+ * into the canvas (the land's shadow, blurred, then coloured), not a CSS filter: WebKit blurs only the part of a filtered
+ * element that is on screen, so the screen's edges faded to black there. The land runs three blurs past every edge, so
+ * the blur never fades into a rim.
  * @param {HTMLCanvasElement} canvas
  */
 export function field(canvas) {
   /** @type {number[]} */ let logs = [];
   const dark = matchMedia("(prefers-color-scheme: dark)");
+  const scale = 4, sigma = 64 / scale, past = 3 * sigma, away = 1e4;
   const draw = () => {
     if (logs.length < 2) return;
-    // (The margin past the screen, in canvas pixels, read from the CSS inset.)
-    const b = -canvas.getBoundingClientRect().left / 4;
-    canvas.width = Math.ceil(canvas.clientWidth / 4);
-    canvas.height = Math.ceil(canvas.clientHeight / 4);
-    const [w, h] = [canvas.width - 2 * b, canvas.height - 2 * b], n = logs.length;
+    canvas.width = Math.ceil(canvas.clientWidth / scale);
+    canvas.height = Math.ceil(canvas.clientHeight / scale);
+    const [w, h] = [canvas.width, canvas.height], n = logs.length;
     const lo = Math.min(...logs), hi = Math.max(...logs), crest = 0.4;
     const x = (/** @type {number} */ i) => (i / (n - 1)) * w, y = (/** @type {number} */ v) => h * (1 - (1 - crest) * ((v - lo) / (hi - lo || 1)));
     const g = /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d"));
-    g.translate(b, b);
+    // (The land is drawn far off the canvas and only its shadow lands on it: a Gaussian blur every engine draws.)
+    g.shadowColor = "black";
+    g.shadowBlur = 2 * sigma;
+    g.shadowOffsetX = away;
+    g.translate(-away, 0);
+    g.beginPath();
+    g.moveTo(-past, h + past);
+    g.lineTo(-past, y(logs[0]));
+    logs.forEach((v, i) => g.lineTo(x(i), y(v)));
+    g.lineTo(w + past, y(logs[n - 1]));
+    g.lineTo(w + past, h + past);
+    g.fill();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.shadowColor = "transparent";
+    // (Then coloured where it landed, the land's own gradient over the blurred shape.)
     const shade = g.createLinearGradient(0, h * crest, 0, h);
-    const [top, foot] = dark.matches ? ["oklch(60% 0.17 48)", "oklch(24% 0.08 40)"] : ["oklch(80% 0.13 58)", "oklch(92% 0.06 70)"];
+    const [top, foot] = dark.matches ? ["oklch(60% 0.17 48)", "oklch(36% 0.12 42)"] : ["oklch(80% 0.13 58)", "oklch(92% 0.06 70)"];
     shade.addColorStop(0, top);
     shade.addColorStop(1, foot);
+    g.globalCompositeOperation = "source-in";
     g.fillStyle = shade;
-    g.beginPath();
-    g.moveTo(-b, h + b);
-    g.lineTo(-b, y(logs[0]));
-    logs.forEach((v, i) => g.lineTo(x(i), y(v)));
-    g.lineTo(w + b, y(logs[n - 1]));
-    g.lineTo(w + b, h + b);
-    g.fill();
+    g.fillRect(0, 0, w, h);
   };
   new ResizeObserver(draw).observe(canvas);
   dark.addEventListener("change", draw);

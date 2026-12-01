@@ -69,7 +69,7 @@
         --ink: light-dark(oklch(19% 0.01 70), oklch(96% 0.005 80));
         --soft: light-dark(oklch(48% 0.012 70), oklch(67% 0.008 75));
         --faint: light-dark(oklch(74% 0.01 75), oklch(42% 0.006 70));
-        --zero: light-dark(oklch(60% 0.01 75), oklch(60% 0.006 70));
+        --zero: light-dark(oklch(60% 0.01 75), oklch(62% 0.006 70));
         --accent: oklch(70% 0.18 50);
         --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
         --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
@@ -186,15 +186,17 @@
       }
 
       /* The card: two slots, each a fixed label over an amount's line; the lines trade slots on a swap. */
-      /* The ground: the realized cap's whole history rising in orange from the foot, far out of focus, still.
-         It runs two and a half blurs past the screen on every side, so the blur fades out of sight, never into a rim. */
+      /* The ground: the realized cap's whole history rising in orange from the foot, far out of focus, still. Solid and
+         fixed at the screen's top edge, so iOS colours its status area from it rather than laying a blur over the header. */
       .field {
         position: fixed;
-        inset: -160px;
+        top: 0;
+        left: 0;
         z-index: -1;
-        width: calc(100% + 320px);
-        height: calc(100% + 320px);
-        filter: blur(64px);
+        width: 100%;
+        background: var(--ground);
+        /* (The large viewport: the ground carries on under Safari's toolbars as they come and go.) */
+        height: 100lvh;
       }
       .card {
         position: relative;
