@@ -113,6 +113,7 @@
         --water-cap: light-dark(rgb(64 150 182 / 0.42), rgb(46 183 201 / 0.55));
         --ui-font-size: 16px;
         --ui: 1;
+        --sans: "Inter", system-ui, sans-serif;
       }
 
       * {
@@ -121,10 +122,7 @@
 
       html,
       body {
-        width: 100%;
-        height: 100%;
         margin: 0;
-        overflow: hidden;
         background: var(--background);
         color: var(--foreground);
         font-family:
@@ -139,8 +137,22 @@
         text-transform: inherit;
       }
 
+      /* The first screen holds the stage, as tall as the stage at the window's width, so the explainer under it starts
+         in view wherever the window is taller than the stage. Its clip keeps the unscaled stage from widening a mobile
+         layout viewport. */
+      .screen {
+        position: relative;
+        aspect-ratio: 1920 / 1080;
+        max-height: 100svh;
+        overflow: clip;
+
+        @media (orientation: portrait) {
+          aspect-ratio: 1080 / 1920;
+        }
+      }
+
       .brand {
-        position: fixed;
+        position: absolute;
         z-index: 10;
         top: calc(env(safe-area-inset-top) + 16px);
         left: calc(env(safe-area-inset-left) + 18px);
@@ -161,8 +173,7 @@
 
       .app {
         --stage-scale: 1;
-        /* Fixed: the unscaled stage must not widen a mobile layout viewport. */
-        position: fixed;
+        position: absolute;
         top: 50%;
         left: 50%;
         width: 1920px;
@@ -191,10 +202,11 @@
         height: 100%;
       }
 
-      /* A finger held on it holds a range: no selection or callout takes the press first. */
+      /* A finger held on it holds a range: no selection or callout takes the press first. A swipe on it scrolls the page
+         to the explainer; the script keeps a drag on the date and a held range. */
       #terrain {
         z-index: 1;
-        touch-action: none;
+        touch-action: pan-y;
         -webkit-touch-callout: none;
         -webkit-user-select: none;
         user-select: none;
@@ -344,7 +356,7 @@
       }
 
       /* Figures of the last day shown, kept while the shown day's load: dimmed until they are swapped. */
-      .is-stale :is(output, #lead-label) {
+      .is-stale output {
         opacity: 0.4;
       }
 
@@ -561,7 +573,7 @@
       }
 
       .corner {
-        position: fixed;
+        position: absolute;
         z-index: 10;
         bottom: calc(env(safe-area-inset-bottom) + 18px);
         left: calc(env(safe-area-inset-left) + 18px);
@@ -639,7 +651,7 @@
           &::before {
             content: "";
             position: absolute;
-            inset: min(0px, calc((100% - 44px) / 2)) 0;
+            inset: min(0px, calc((100% - 44px) / 2));
           }
         }
       }
@@ -648,49 +660,69 @@
         display: contents;
       }
 
-      .readout-lead,
-      .readout-sub,
-      .selector > .menu-word,
-      .explainer {
+      .selector > .menu-word {
         display: none;
       }
 
-      /* The phone's layout: the one rule for a phone, read by the script too (--layout). The page scrolls, the terrain
-         is a box edge to edge, and the stage's own chrome steps out of it (display: contents) into this grid. */
-      @media (orientation: portrait) and (max-width: 600px) {
+      /* Under the figure in every layout: plain sections, read in the body face. */
+      .explainer {
+        width: min(100% - 48px, 34em);
+        margin: 0 auto;
+        padding: 34px 0 calc(env(safe-area-inset-bottom) + 96px);
+        font-family: var(--sans);
+        text-transform: none;
+
+        h2 {
+          margin: 26px 0 6px;
+          font-size: 17px;
+          line-height: 24px;
+          font-weight: 650;
+          letter-spacing: -0.01em;
+        }
+
+        section:first-child h2 {
+          margin-top: 0;
+        }
+
+        p {
+          margin: 0 0 10px;
+          color: var(--muted);
+          font-size: 16px;
+          line-height: 24px;
+        }
+
+        b {
+          color: var(--foreground);
+          font-weight: 600;
+        }
+      }
+
+      /* The phone's layout, folded or open: the one rule for a phone, read by the script too (--layout, --band). The page
+         scrolls; its first screen is a slim row, the terrain as large as the screen allows and the terrain's menus, and
+         the stage's own chrome steps out of it (display: contents) into this grid. */
+      @media (orientation: portrait) and (max-width: 600px), (orientation: landscape) and (max-height: 600px) {
         :root {
           --layout: phone;
           --gutter: 16px;
-          --sans: "Inter", system-ui, sans-serif;
-          /* The rows around the terrain, so it takes the rest of the first screen. */
-          --around: 214px;
+          --row: 44px;
+          --menus-row: 48px;
+          /* The band at the terrain's top the day's split stands in, clear of the land. */
+          --band: 24px;
         }
 
         html,
         body {
-          height: auto;
-          overflow: visible;
           text-transform: none;
         }
 
         body {
           display: grid;
-          grid-template-columns: var(--gutter) minmax(0, 1fr) auto var(--gutter);
-          grid-template-areas:
-            ". brand view ."
-            ". title title ."
-            ". lead lead ."
-            ". sub today ."
-            "terrain terrain terrain terrain"
-            "menus menus menus menus"
-            ". facts facts ."
-            ". key key ."
-            ". explainer explainer .";
           align-content: start;
           padding-bottom: calc(env(safe-area-inset-bottom) + 48px);
           font-family: var(--sans);
         }
 
+        .screen,
         .app,
         .topbar,
         .identity,
@@ -714,7 +746,7 @@
           inset: auto;
           grid-area: brand;
           justify-self: start;
-          height: 36px;
+          height: var(--row);
           font-size: 14px;
           letter-spacing: 0;
           gap: 8px;
@@ -722,6 +754,7 @@
 
         .dimension-toggle {
           grid-area: view;
+          align-self: center;
           gap: 4px;
           font-size: 13px;
           font-weight: 600;
@@ -748,73 +781,27 @@
 
         h1 {
           grid-area: title;
+          align-self: center;
+          margin-left: 2px;
           text-align: start;
-          font-size: 22px;
+          font-size: 20px;
           line-height: 24px;
           letter-spacing: 0.005em;
-        }
-
-        .readout-lead {
-          grid-area: lead;
-          display: flex;
-          align-items: baseline;
-          gap: 8px;
-          height: 48px;
-          margin: 0;
-          white-space: nowrap;
-          /* Rewritten on every touch reading: its own size, so its text never lays out the page again. */
-          contain: strict;
-        }
-
-        #lead-value {
-          font-variant-numeric: tabular-nums;
-          font-size: 44px;
-          line-height: 48px;
-          font-weight: 640;
-          letter-spacing: -0.035em;
-        }
-
-        #lead-label {
-          font-size: 17px;
-          font-weight: 500;
-          color: var(--muted);
-
-          &.profit {
-            color: var(--profit);
-          }
-
-          &.loss {
-            color: var(--loss);
-          }
-        }
-
-        .readout-sub {
-          grid-area: sub;
-          display: block;
-          contain: strict;
-          height: 18px;
-          margin: 0;
-          overflow: hidden;
-          color: var(--label);
-          font-size: 13px;
-          line-height: 18px;
-          white-space: nowrap;
-          text-overflow: ellipsis;
         }
 
         .today {
           grid-area: today;
           align-self: center;
-          padding: 0 0 0 12px;
+          padding: 0 0 0 8px;
           border: 0;
           color: var(--orange-ink);
           font-size: 13px;
           line-height: 18px;
           letter-spacing: 0;
 
-          /* Its reach grows upward only: below it is the terrain's. */
+          /* Its reach stays in the slim row: below it is the terrain's. */
           &::before {
-            inset: -26px -2px 0;
+            inset: -12px -6px;
           }
         }
 
@@ -822,14 +809,7 @@
           grid-area: terrain;
           position: relative;
           display: block;
-          height: clamp(300px, 100svh - var(--around), 150vw);
-          margin-top: 2px;
           overflow: hidden;
-
-          /* 3D's terrain is wider than tall: the width sets its size, and a taller box would only hold air. */
-          body:has(#dimension-3d:checked) & {
-            height: clamp(300px, 80vw, 100svh - var(--around));
-          }
         }
 
         /* Drawn on a stage of box ÷ scale and scaled back, so its labels keep their size in stage pixels. */
@@ -839,8 +819,6 @@
           height: calc(100% / var(--stage-scale));
           transform: scale(var(--stage-scale));
           transform-origin: 0 0;
-          /* A swipe on the terrain scrolls the page; the script keeps a drag on the date and a held range. */
-          touch-action: pan-y;
         }
 
         .selectors {
@@ -849,7 +827,7 @@
           align-items: center;
           justify-content: flex-start;
           gap: 22px;
-          height: 44px;
+          height: var(--menus-row);
           padding: 0 var(--gutter);
           overflow-x: auto;
           pointer-events: auto;
@@ -968,7 +946,7 @@
             white-space: nowrap;
           }
 
-          /* The amount when there is one (the lead above gives the share), else the value itself. */
+          /* The amount when there is one (the terrain's split gives the share), else the value itself. */
           output:has(~ .profitability-amount:not([hidden])) {
             display: none;
           }
@@ -990,6 +968,23 @@
           color: var(--label);
           font-size: 12px;
           letter-spacing: 0;
+        }
+
+        /* In 2D the key stands in the plot's top band, beside the value axis' title, so the colours read on the first
+           screen at no cost to the land (a split cohort's two-line legend keeps its row). */
+        body:has(#dimension-2d:checked) .key:has(#split-legend[hidden]) {
+          position: relative;
+          z-index: 2;
+          grid-area: terrain;
+          align-self: start;
+          justify-self: start;
+          /* From the plot's left edge, clear of the year axis' labels. */
+          margin: calc(var(--band) + 3px) 0 0 58px;
+          font-size: 11px;
+
+          #price-key {
+            display: none;
+          }
         }
 
         .key-item {
@@ -1030,32 +1025,145 @@
 
         .explainer {
           grid-area: explainer;
-          display: block;
-          padding-top: 34px;
+          width: auto;
+          max-width: 34em;
+          margin: 0;
+          padding: 34px 0 0;
+        }
+      }
 
-          h2 {
-            margin: 26px 0 6px;
-            font-size: 17px;
-            line-height: 24px;
-            font-weight: 650;
-            letter-spacing: -0.01em;
+      /* Folded: the slim row is the logo, the title, Today and the toggle. */
+      @media (orientation: portrait) and (max-width: 600px) {
+        body {
+          grid-template-columns: var(--gutter) auto minmax(0, 1fr) auto auto var(--gutter);
+          grid-template-areas:
+            ". brand title today view ."
+            "terrain terrain terrain terrain terrain terrain"
+            "menus menus menus menus menus menus"
+            ". key key key key ."
+            ". facts facts facts facts ."
+            ". explainer explainer explainer explainer .";
+        }
+
+        /* The logo alone: the title beside it names the page, and the link keeps its name. */
+        .brand {
+          font-size: 0;
+          gap: 0;
+
+          img {
+            width: 20px;
+            height: 24px;
+          }
+        }
+
+        .terrain {
+          height: max(300px, 100svh - var(--row) - var(--menus-row));
+
+          /* 3D's terrain is wider than tall: the width sets its size, and a taller box would only hold air. */
+          body:has(#dimension-3d:checked) & {
+            height: clamp(300px, 80vw + var(--band), 100svh - var(--row) - var(--menus-row));
+          }
+        }
+      }
+
+      /* Open, a Duo unfolded or a phone on its side: the slim row is the logo, the toggle and Today, with the title
+         centred over the land. In 3D the land takes the whole height under the row, the title stands on its back plane as
+         on the stage, and the menus and key take the corners its parallelogram leaves; the land has sky enough above the
+         price for the day's split, so no band. */
+      @media (orientation: landscape) and (max-height: 600px) {
+        :root {
+          --gutter: 20px;
+          --row: 52px;
+
+          &:has(#dimension-3d:checked) {
+            --band: 0px;
+          }
+        }
+
+        body {
+          grid-template-columns: var(--gutter) auto auto auto minmax(0, 1fr) var(--gutter);
+          /* Sized, so the 3D land spanning them leaves them be. */
+          grid-template-rows: var(--row) auto;
+          grid-template-areas:
+            ". brand view today . ."
+            "terrain terrain terrain terrain terrain terrain"
+            ". menus menus menus menus ."
+            ". facts facts facts facts ."
+            ". key key key key ."
+            ". explainer explainer explainer explainer .";
+          column-gap: 14px;
+        }
+
+        h1 {
+          grid-area: 1 / 2 / 2 / 6;
+          justify-self: center;
+        }
+
+        .terrain {
+          height: calc(100svh - var(--row) - var(--menus-row));
+        }
+
+        .selectors {
+          padding: 0;
+        }
+
+        #summary,
+        .key,
+        .explainer {
+          width: min(100%, 34em);
+        }
+
+        body:has(#dimension-3d:checked) {
+          .terrain {
+            z-index: 1;
+            grid-row: 1 / 3;
+            height: 100svh;
           }
 
-          section:first-child h2 {
-            margin-top: 0;
+          .identity {
+            position: relative;
+            z-index: 0;
+            display: flex;
+            grid-area: 1 / 1 / 3 / -1;
+            align-self: start;
+            justify-self: start;
+            pointer-events: none;
+
+            h1 {
+              margin: 0;
+              font-size: var(--title-size);
+              line-height: 1;
+            }
+
+            .eyebrow {
+              display: block;
+              text-transform: uppercase;
+            }
           }
 
-          p {
-            max-width: 34em;
-            margin: 0 0 10px;
-            color: var(--muted);
-            font-size: 16px;
-            line-height: 24px;
+          .brand,
+          .dimension-toggle,
+          .today {
+            position: relative;
+            z-index: 2;
           }
 
-          b {
-            color: var(--foreground);
-            font-weight: 600;
+          .selectors,
+          .key {
+            position: relative;
+            z-index: 2;
+            grid-row: 2;
+            align-self: end;
+          }
+
+          .selectors {
+            justify-self: end;
+            margin-bottom: 4px;
+          }
+
+          .key {
+            justify-self: start;
+            margin: 0 0 18px;
           }
         }
       }
@@ -1085,9 +1193,8 @@
     <!-- /place -->
   </head>
   <body>
-    <a class="brand" href="/"><img src="/assets/logo/logo.svg" alt="" />Bitview</a>
-    <p class="readout-lead"><output id="lead-value">—</output><span id="lead-label"></span></p>
-    <p id="readout-sub" class="readout-sub"></p>
+    <div id="screen" class="screen">
+    <a class="brand" href="/" aria-label="Bitview"><img src="/assets/logo/logo.svg" alt="" />Bitview</a>
     <div id="corner" class="corner">
     <fieldset
       id="dimension-toggle"
@@ -1134,7 +1241,7 @@
         </span>
       </label>
     </fieldset>
-    <button id="today" class="today" type="button" hidden>Back to today</button>
+    <button id="today" class="today" type="button" hidden>Today</button>
     </div>
     <main id="app" class="app">
       <div class="terrain">
@@ -1299,6 +1406,7 @@
       </header>
 
     </main>
+    </div>
 
     <article class="explainer">
       <section>
@@ -1312,7 +1420,8 @@
       </section>
       <section>
         <h2>Reading it</h2>
-        <p>Touch the terrain to read a price and the share below it (for P&amp;L in profit, the share between it and the day’s price); a swipe that scrolls the page clears it. Hold, then drag, to measure a range: how much sits inside it, and its share of the whole. Tap again to clear it.</p>
+        <p><span class="for-touch">Touch</span><span class="for-keys">Point at</span> the terrain to read a price and the share below it (for P&amp;L in profit, the share between it and the day’s price)<span class="for-touch">; a swipe that scrolls the page clears it</span>. <span class="for-touch">Hold, then drag,</span><span class="for-keys">Drag across it</span> to measure a range: how much sits inside it, and its share of the whole. <span class="for-touch">Tap</span><span class="for-keys">Click</span> again to clear it.</p>
+        <p class="for-keys">The arrow keys move the price (← →) and the day (↑ ↓).</p>
       </section>
       <section>
         <h2>The menus</h2>
@@ -1451,7 +1560,7 @@
         const smallScreen = () => state.phone || state.ui > 1.2;
         // On a phone the stage is the terrain's own box at this scale: 16 stage pixels of text are 11 on screen.
         const PHONE_STAGE_SCALE = 11 / 16;
-        // (A swipe on a phone's terrain scrolls the page: a touch reads its price only once it has stayed.)
+        // (A swipe on the terrain scrolls the page: a touch reads its price only once it has stayed.)
         const TOUCH_READ_DELAY_MS = 90;
         const rootStyle = getComputedStyle(document.documentElement);
         // The page's CSS owns what a phone is (its one media query sets --layout), so the script never asks a second rule.
@@ -1546,6 +1655,7 @@
         /** @type {(id: string) => any} */
         const byId = (id) => document.getElementById(id);
         const app = byId("app");
+        const screenElement = byId("screen");
         const canvas = byId("terrain");
         const context = canvas.getContext("2d");
         const cohortSelect = byId("cohort");
@@ -1561,6 +1671,7 @@
         const identityElement = byId("identity");
         const dateAxisUi = byId("date-axis-ui");
         const todayButton = byId("today");
+        const dimensionToggle = byId("dimension-toggle");
         const corner = byId("corner");
         const priceAxisUi = byId("price-axis-ui");
         const flatAxisHint = byId("flat-axis-hint");
@@ -1592,6 +1703,9 @@
             reference: tone("reference"),
             wash: tone("wash"),
             waterCap: tone("water-cap"),
+            profit: tone("profit"),
+            loss: tone("loss"),
+            ink: tone("foreground"),
             /** @type {Map<string, string>} */
             colors: new Map(),
           };
@@ -1635,6 +1749,8 @@
 
         const state = {
           phone: phoneLayout(),
+          // As tall as wide or taller: the CSS' portrait, a folded phone's posture.
+          folded: innerHeight >= innerWidth,
           dimension: "3d",
           // The reader's own 2D/3D pick (from the address, storage or the toggle), "" for none: a layout change never
           // moves it, and with none the dimension follows the layout's default.
@@ -1658,6 +1774,11 @@
           height: 0,
           dpr: 1,
           stageScale: 1,
+          // A phone's band at the terrain's top for the day's split (--band), in stage px.
+          band: 0,
+          // Where the day's split stands with no band, over an open phone's 3D land: the slim row's line and the end of
+          // its controls, in stage px from the terrain's corner.
+          splitRow: { middle: 0, end: 0 },
           ui: 1,
           visibleCount: 721,
           halfWindow: 360,
@@ -1665,6 +1786,8 @@
           priceCoordinates: new Float64Array(0),
           priceCoordinateScale: 1,
           maxPrice: 260_000,
+          windowMaxPrice: 260_000,
+          sampleBins: 0,
           valueScale: 1,
           projectionCache: null,
           projectedUiKey: "",
@@ -1674,7 +1797,6 @@
           profileRequests: new Map(),
           dateCache: new Map(),
           sampleVersion: 0,
-          sampleGridKey: "",
           scaleVersion: 0,
           sceneVersion: 0,
           valueScaleKey: "",
@@ -1705,7 +1827,6 @@
           rangeHold: 0,
           touchRead: 0,
           timeTap: null,
-          readoutKey: "",
           metricCdfCache: new WeakMap(),
           timeDragging: false,
           timePointerId: null,
@@ -1728,12 +1849,10 @@
           summaryData: null,
           // The figures last shown and the measure they are of: kept, dimmed, while the shown day's load.
           lastFigures: null,
-          // The figures shown (shownFigures), what they were picked for and from, and a count of their rewrites (the
-          // readout's key): rewritten once per change, in render.
+          // The figures shown (shownFigures), and what they were picked for and from: rewritten once per change, in render.
           figures: { stats: null, stale: false },
           figuresKey: "",
           figuresData: null,
-          figuresVersion: 0,
           summaryCache: new Map(),
           summaryTimer: 0,
           summaryController: null,
@@ -1764,12 +1883,6 @@
         const compactSupplyFormatter = new Intl.NumberFormat("en", {
           notation: "compact",
           maximumSignificantDigits: 4,
-        });
-        const dayFormatter = new Intl.DateTimeFormat("en", {
-          month: "short",
-          day: "numeric",
-          year: "numeric",
-          timeZone: "UTC",
         });
 
         function setOutput(output, text) {
@@ -1981,14 +2094,7 @@
           );
         }
 
-        const readout = {
-          lead: byId("lead-value").parentElement,
-          value: byId("lead-value"),
-          label: byId("lead-label"),
-          sub: byId("readout-sub"),
-        };
-
-        // The figure rows, rewritten in render as the readout is, so every figure changes in the same frame.
+        // The figure rows, rewritten in render, so every figure changes in the frame the terrain does.
         function syncSummary() {
           // (The phone's figures are compact: a layout change rewrites them. A refresh that lands new data under the same
           // key rewrites them too.)
@@ -1996,51 +2102,9 @@
           if (key === state.figuresKey && state.summaryData === state.figuresData) return;
           state.figuresKey = key;
           state.figuresData = state.summaryData;
-          state.figuresVersion++;
           if (state.summaryData || state.summaryStatus === "error") summaryElement.classList.add("is-loaded");
           state.figures = shownFigures();
           renderSummary(summaryDefinition(state.metric), state.figures);
-        }
-
-        // A phone's readout: the day's share in profit (its net P&L for that measure), or what a touch or a held range
-        // reads. Its numbers come from the same places as the summary's and the pills'.
-        function syncReadout(profile) {
-          if (!state.phone) return;
-          const date = shownDate() ?? "";
-          // (While the date moves, the terrain shows the nearest loaded row, not the shown day: its price, a range or a
-          // touch read on it belong to another date, so the readout shows the shown day's figures.)
-          const reading = date === state.dates[state.selectedIndex] ? profile : null;
-          const price = reading ? displayedPrice(reading) : NaN;
-          const key = [state.figuresVersion, Boolean(reading), price, state.range, state.hoverPriceCoordinate].join(":");
-          if (key === state.readoutKey) return;
-          state.readoutKey = key;
-          let value, label, tone = "", amount = "", stale = false;
-          if (reading && state.range) {
-            const [low, high] = state.range;
-            const inside = rangeAmount(reading, low, high);
-            value = inside ? formatPercent(inside.share * 100) : "—";
-            label = `from ${formatAxisPrice(low)} to ${formatAxisPrice(high)}`;
-            if (inside) amount = `${formatMetricAmount(inside.inside)} · `;
-          } else if (reading && state.hoverPriceCoordinate !== null) {
-            const { price: at, percent, side } = priceReading(reading, clamp(state.hoverPriceCoordinate, 0, 1));
-            value = percent === null ? "—" : `${Math.round(percent)}%`;
-            label = `${side} ${at}`;
-          } else {
-            const { stats } = state.figures;
-            stale = state.figures.stale;
-            const [net, inProfit] = summaryDefinition(state.metric).labels;
-            const pnl = state.metric === "unrealized_pnl";
-            const failed = state.summaryStatus === "error";
-            value = (pnl ? stats?.total : stats?.positivePrimary) ?? "—";
-            label = failed ? "couldn’t load" : (pnl ? net : inProfit).replace(/^./, (first) => first.toLowerCase());
-            tone = failed ? "loss" : !stats ? "" : pnl ? stats.totalTone ?? "" : "profit";
-          }
-          setText(readout.value, value);
-          setText(readout.label, label);
-          setSummaryTone(readout.label, tone);
-          readout.lead.classList.toggle("is-stale", stale);
-          const day = date ? dayFormatter.format(new Date(`${date}T00:00:00Z`)) : "";
-          setText(readout.sub, Number.isFinite(price) ? `${amount}${formatPrice(price)} · ${day}` : day);
         }
 
         const selectorsElement = byId("selectors");
@@ -2543,8 +2607,12 @@
 
         // A phone opens in 2D, a larger screen in 3D.
         function defaultDimension() {
-          return state.phone ? "2d" : "3d";
+          return state.phone && state.folded ? "2d" : "3d";
         }
+
+        // An open phone's 3D: its land takes the whole height under the slim row, and its title stands on the back plane
+        // as on the stage.
+        const openLand = () => state.phone && state.dimension === "3d" && !state.folded;
 
         // The day the page is on: while the date is dragged, the one under the finger; while it loads, the one it goes to.
         function shownDate() {
@@ -3013,17 +3081,21 @@
         }
 
         function computeRenderBins() {
-          const maxPrice = state.maxPrice;
           const priceSpan = Math.max(
             PRICE_BUCKET_WIDTH,
-            maxPrice - MIN_TERRAIN_PRICE,
+            state.maxPrice - MIN_TERRAIN_PRICE,
           );
-          const count = Math.max(
-            1,
-            Math.ceil(priceSpan / PRICE_BUCKET_WIDTH),
+          const count = Math.ceil(priceSpan / PRICE_BUCKET_WIDTH);
+          // The samples cover the window's prices, so a 2D scale fitted to the days drawn changes only the bins shown.
+          const sampleBins = Math.max(
+            count,
+            Math.ceil((state.windowMaxPrice - MIN_TERRAIN_PRICE) / PRICE_BUCKET_WIDTH),
           );
-          const gridKey = `${count}:${MIN_TERRAIN_PRICE}:${maxPrice}`;
-          if (gridKey === state.sampleGridKey) return;
+          if (sampleBins !== state.sampleBins) {
+            state.sampleBins = sampleBins;
+            invalidateSamples();
+          }
+          if (priceSpan / PRICE_BUCKET_WIDTH === state.priceCoordinateScale && count === state.priceCoordinates.length) return;
           const coordinates = new Float64Array(count);
           for (let index = 0; index < count; index++) {
             coordinates[index] =
@@ -3032,8 +3104,6 @@
           state.binCount = count;
           state.priceCoordinates = coordinates;
           state.priceCoordinateScale = priceSpan / PRICE_BUCKET_WIDTH;
-          state.sampleGridKey = gridKey;
-          invalidateSamples();
         }
 
         function requestConcurrency() {
@@ -3160,8 +3230,8 @@
           const scale = state.phone
             ? PHONE_STAGE_SCALE
             : Math.min(
-                window.innerWidth / Math.max(1, app.clientWidth),
-                window.innerHeight / Math.max(1, app.clientHeight),
+                screenElement.clientWidth / Math.max(1, app.clientWidth),
+                screenElement.clientHeight / Math.max(1, app.clientHeight),
               );
           app.style.setProperty("--stage-scale", String(scale));
           state.stageScale = scale;
@@ -3172,15 +3242,17 @@
 
         function resize() {
           const previousUi = state.ui;
-          const wasPhone = state.phone;
+          const wasPhone = state.phone, wasFolded = state.folded;
           state.phone = phoneLayout();
+          state.folded = innerHeight >= innerWidth;
           fitStage();
-          if (state.phone !== wasPhone) {
+          if (state.phone !== wasPhone || state.folded !== wasFolded) {
             if (!state.dimensionChoice && state.dimension !== defaultDimension()) showDimension(defaultDimension());
             else syncProjectionTransforms();
             updateSummary();
           }
           syncMenuWords();
+          state.band = state.phone ? parseFloat(rootStyle.getPropertyValue("--band")) / state.stageScale : 0;
           const width = Math.max(1, Math.round(canvas.clientWidth));
           const height = Math.max(1, Math.round(canvas.clientHeight));
           const pixelLimitedDpr = Math.sqrt(
@@ -3222,7 +3294,10 @@
           scheduleWindowLoad(40);
         }
 
-        function setPriceRange(profile) {
+        // 3D's price scale spans the whole window, a frame the land grows into (as its depth in time does); 2D has no
+        // depth, so its scale spans only the days drawn, up to the shown one, and a past day's land fills the plot.
+        function setPriceRange(index) {
+          const profile = getScaleProfile(index);
           const previousMaxPrice = state.maxPrice;
           let close =
             profile?.date === latestAvailableDate() &&
@@ -3246,20 +3321,18 @@
 
           const minPrice = Math.max(0.01, close / 1_000);
           const { start, end } = visibleRange();
-          let maxPrice = Number(profile?.maxPrice) || 0;
-          maxPrice = Math.max(maxPrice, close + PRICE_BUCKET_WIDTH);
-          for (let index = start; index <= end; index++) {
-            const visibleProfile = getScaleProfile(index);
-            if (visibleProfile?.maxPrice > maxPrice) {
-              maxPrice = visibleProfile.maxPrice;
-            }
+          let drawnMaxPrice = Math.max(Number(profile?.maxPrice) || 0, close + PRICE_BUCKET_WIDTH);
+          let windowMaxPrice = drawnMaxPrice;
+          for (let framed = start; framed <= end; framed++) {
+            const framedMaxPrice = getScaleProfile(framed)?.maxPrice ?? 0;
+            windowMaxPrice = Math.max(windowMaxPrice, framedMaxPrice);
+            if (framed <= index) drawnMaxPrice = Math.max(drawnMaxPrice, framedMaxPrice);
           }
-          if (!(maxPrice > minPrice)) {
-            maxPrice = Math.max(minPrice * 100, close * 4);
-          }
-          state.maxPrice =
-            Math.ceil(maxPrice / PRICE_BUCKET_WIDTH) *
+          const scaleTop = (price) =>
+            Math.ceil((price > minPrice ? price : Math.max(minPrice * 100, close * 4)) / PRICE_BUCKET_WIDTH) *
             PRICE_BUCKET_WIDTH;
+          state.windowMaxPrice = scaleTop(windowMaxPrice);
+          state.maxPrice = scaleTop(state.dimension === "2d" ? drawnMaxPrice : windowMaxPrice);
           computeRenderBins();
           if (state.maxPrice !== previousMaxPrice) {
             invalidateTerrainChunks();
@@ -3285,7 +3358,7 @@
             return profile.sampledRaw;
           }
 
-          const values = new Float32Array(state.binCount);
+          const values = new Float32Array(state.sampleBins);
           const addProfile = (sourceProfile, multiplier) => {
             const source = metricSource(sourceProfile);
             if (!source) return;
@@ -3497,7 +3570,7 @@
           if (state.dimension === "2d") {
             // (On a phone the box is the terrain's alone: only the value axis' title above, the pills below.)
             const top = state.phone
-              ? ui(UI_FONT_SIZE * 2)
+              ? ui(UI_FONT_SIZE * 2) + state.band
               : Math.max(170, (screenBoxInStage(brandLink)?.bottom ?? 0) + identityElement.offsetHeight + 18) + ui(FLAT_NOTE_ROOM);
             const bottom = state.phone
               ? ui(pillHeight(splitShown() ? 3 : 2) + PILL_AXIS_GAP + 3)
@@ -3574,7 +3647,7 @@
               at(0, -pastExtent, f * peak),
               // (The first year's label hangs left of the floor's back corner: kept inside a phone's narrow margin.)
               ...(state.phone ? [{ x: at(0, -pastExtent).x - ui(40), y: at(0, -pastExtent).y + ui(20) }] : []),
-              along(at(1, 0, f * peak + ui(UI_FONT_SIZE * 3) + 8), priceDirection, valueLabels + ui(AXIS_LABEL_OFFSET)),
+              along(at(1, 0, f * peak + ui(UI_FONT_SIZE * (valueAxisSideLabels().length + 1)) + 8), priceDirection, valueLabels + ui(AXIS_LABEL_OFFSET)),
               ...(railsFlat
                 ? [along(at(0, 0), timeOutward, ui(42 + TWO_LINE_PILL_HEIGHT))]
                 : [
@@ -3591,7 +3664,7 @@
           const room = ui(state.phone ? 8 : 36);
           const beside = railsBeside();
           const roomWidth = state.width - room * 2 - (beside ? state.width * RAIL_COLUMN_SHARE + room : 0);
-          const roomHeight = state.height - room * 2 - (railsFlat && !beside && !state.phone ? footerHeight() + ui(FLAT_UI_GAP) : 0);
+          const roomHeight = state.height - state.band - room * 2 - (railsFlat && !beside && !state.phone ? footerHeight() + ui(FLAT_UI_GAP) : 0);
           let narrow = 120, wide = state.width * 2;
           for (let step = 0; step < 24; step++) {
             const middle = (narrow + wide) / 2, { width, height } = bounds(layoutAt(middle));
@@ -3601,7 +3674,7 @@
           const footprint = narrow;
           const fitted = bounds(layoutAt(footprint));
           const left = room + (roomWidth - fitted.width) / 2 - fitted.minX;
-          const baseY = room + (roomHeight - fitted.height) / 2 - fitted.minY;
+          const baseY = state.band + room + (roomHeight - fitted.height) / 2 - fitted.minY;
           const timeFootprint = footprint * timeShare;
           const depthX = timeFootprint / totalTimeExtent;
           const priceWidth = footprint - timeFootprint;
@@ -3690,8 +3763,10 @@
             todayButton.hidden = !earlier;
             state.projectedUiKey = "";
           }
-          // (A phone's chrome is laid out by its CSS, off the stage.)
-          if (state.phone) return;
+          // (A phone's chrome is laid out by its CSS, off the stage, but for an open phone's 3D title: it stands on the back
+          // plane as on the stage, placed in the terrain box's CSS px.)
+          const planeTitle = openLand();
+          if (state.phone && !planeTitle) return;
           const key = [
             state.dimension,
             state.ui,
@@ -3707,6 +3782,15 @@
             layout.depthY,
           ].join(":");
           if (key === state.projectedUiKey) return;
+          if (planeTitle) {
+            const terrainBox = canvas.getBoundingClientRect();
+            const toggleBox = dimensionToggle.getBoundingClientRect();
+            const rowRight = todayButton.hidden ? toggleBox.right : Math.max(toggleBox.right, todayButton.getBoundingClientRect().right);
+            state.splitRow = {
+              middle: (toggleBox.top + toggleBox.height / 2 - terrainBox.top) / state.stageScale,
+              end: (rowRight - terrainBox.left) / state.stageScale,
+            };
+          }
 
           const {
             priceLength,
@@ -3719,29 +3803,32 @@
           const titleSize = Math.min(96, priceLength * 0.082);
           identityElement.style.setProperty("--title-size", `${titleSize}px`);
           identityElement.style.setProperty("--eyebrow-size", `${Math.max(titleSize / 6, MIN_UI_TEXT / state.stageScale)}px`);
-          const railWidth = (share) =>
-            `${(railsBeside() ? state.width * RAIL_COLUMN_SHARE : flatRails() ? Math.min(state.dimension === "2d" ? layout.width : Infinity, state.width - 2 * Math.max(ui(36), footClearance().inset)) : state.width * share) / state.ui}px`;
-          priceAxisUi.style.maxWidth = railWidth(0.7);
-          dateAxisUi.style.maxWidth = railWidth(0.4);
-          flatAxisHint.style.maxWidth = railWidth(1);
           const anchorRail = (element, point) => {
             element.style.left = `${point.x - element.offsetWidth * 0.5}px`;
             element.style.top = `${point.y}px`;
           };
+          // (An open phone's rails are laid out by its CSS: only its title is placed here.)
+          if (!planeTitle) {
+            const railWidth = (share) =>
+              `${(railsBeside() ? state.width * RAIL_COLUMN_SHARE : flatRails() ? Math.min(state.dimension === "2d" ? layout.width : Infinity, state.width - 2 * Math.max(ui(36), footClearance().inset)) : state.width * share) / state.ui}px`;
+            priceAxisUi.style.maxWidth = railWidth(0.7);
+            dateAxisUi.style.maxWidth = railWidth(0.4);
+            flatAxisHint.style.maxWidth = railWidth(1);
 
-          if (flatRails()) {
-            const beside = railsBeside();
-            const centerX = state.dimension === "2d"
-              ? layout.left + layout.width * 0.5
-              : beside ? state.width * (1 - RAIL_COLUMN_SHARE / 2) - ui(36) : state.width * 0.5;
-            const footerTop =
-              state.dimension === "2d"
-                ? layout.floorY + ui(TWO_LINE_PILL_HEIGHT + FLAT_FOOTER_GAP)
-                : beside ? (state.height - footerHeight()) / 2 : state.height - ui(36) - footerHeight();
-            anchorRail(flatAxisHint, { x: centerX, y: footerTop });
-            const priceUiTop = footerTop + ui(flatAxisHint.offsetHeight + FLAT_UI_GAP);
-            anchorRail(priceAxisUi, { x: centerX, y: priceUiTop });
-            anchorRail(dateAxisUi, { x: centerX, y: priceUiTop + ui(priceAxisUi.offsetHeight + FLAT_UI_GAP) });
+            if (flatRails()) {
+              const beside = railsBeside();
+              const centerX = state.dimension === "2d"
+                ? layout.left + layout.width * 0.5
+                : beside ? state.width * (1 - RAIL_COLUMN_SHARE / 2) - ui(36) : state.width * 0.5;
+              const footerTop =
+                state.dimension === "2d"
+                  ? layout.floorY + ui(TWO_LINE_PILL_HEIGHT + FLAT_FOOTER_GAP)
+                  : beside ? (state.height - footerHeight()) / 2 : state.height - ui(36) - footerHeight();
+              anchorRail(flatAxisHint, { x: centerX, y: footerTop });
+              const priceUiTop = footerTop + ui(flatAxisHint.offsetHeight + FLAT_UI_GAP);
+              anchorRail(priceAxisUi, { x: centerX, y: priceUiTop });
+              anchorRail(dateAxisUi, { x: centerX, y: priceUiTop + ui(priceAxisUi.offsetHeight + FLAT_UI_GAP) });
+            }
           }
           if (state.dimension === "2d") {
             identityElement.style.left = `${layout.left}px`;
@@ -3790,8 +3877,10 @@
           const dateUiAnchor = offsetPoint(dateAxisCenter, timeOut, ui(RAIL_OFFSET));
           const priceUiAnchor = offsetPoint(priceAxisCenter, priceOut, ui(RAIL_OFFSET));
 
-          identityElement.style.left = `${titleAnchor.x}px`;
-          identityElement.style.top = `${titleAnchor.y}px`;
+          const placed = planeTitle ? state.stageScale : 1;
+          identityElement.style.left = `${titleAnchor.x * placed}px`;
+          identityElement.style.top = `${titleAnchor.y * placed}px`;
+          if (planeTitle) identityElement.style.transform = `scale(${placed}) ${pricePlaneTransform}`;
           if (!flatRails()) {
             anchorRail(dateAxisUi, dateUiAnchor);
             anchorRail(priceAxisUi, priceUiAnchor);
@@ -4118,10 +4207,10 @@
             : `${sign}${text}${suffix}${state.phone ? "" : " BTC"}`;
         }
 
-        // The words beside the value axis' ticks: its title, and in 3D the note on its scale (2D has it above the plot).
-        // A phone's title stands above the ticks and its notes are in the page's text, so none.
+        // The words laid beside the value axis' ticks: its title, and in 3D the note on its scale (2D has it above the
+        // plot). A phone's notes are in the page's text, and a folded phone's title stands upright above the ticks.
         function valueAxisSideLabels() {
-          if (state.phone) return [];
+          if (state.phone) return openLand() ? [valueAxisTitle()] : [];
           return state.dimension === "2d" ? [valueAxisTitle()] : [valueAxisTitle(), VALUE_AXIS_NOTE];
         }
 
@@ -4657,7 +4746,7 @@
               priceHandle.y + priceOut.y * floorHandleLength,
             );
             context.stroke();
-            // The price alone: its share in profit is the readout's, exact; left out under a pill that reads the same price.
+            // The price alone: its share in profit is the summary's, exact; left out under a pill that reads the same price.
             if (!covered(marketPill.point, marketPill.half, overPills, priceAxis))
               drawPill(context, formatPrice(selectedClose), priceHandle.x, priceHandle.y, priceAxis, priceOut, { background: PRICE_RED, attachEdge: "top" });
           }
@@ -4748,9 +4837,10 @@
                 point.y + valueOut.y * 11,
               );
             }
-            // A phone's ticks drop the unit, and its title stands upright over them, ending at their right edge; the
-            // notes on the scale are in the page's text.
-            if (state.phone) {
+            // A phone's ticks drop the unit, and the notes on the scale are in the page's text. A folded phone's title stands
+            // upright over its ticks, ending at their right edge; elsewhere the title lies over the ticks, in 3D on the price
+            // plane, where an open phone's clears the plane's own title as the stage's does.
+            if (state.phone && !openLand()) {
               const tickRoom = 11 + maxTextWidth(context, valueTicks().map(({ value }) => formatAxisValue(value)));
               drawAxisLabel(
                 valueAxisTitle(),
@@ -4767,7 +4857,9 @@
                   ui(UI_FONT_SIZE) -
                   4,
               );
-              // Heights are compressed, so a tall ridge isn't read as proportionally more.
+            }
+            // Heights are compressed, so a tall ridge isn't read as proportionally more.
+            if (!state.phone) {
               context.fillStyle = scene.note;
               if (flat) {
                 context.textAlign = "center";
@@ -4942,6 +5034,7 @@
         function drawRangeSelection(layout, dateIndex, row, profile) {
           if (!state.range || !row || !profile) return;
           const [low, high] = state.range;
+          if (low >= state.maxPrice) return;
           const from = terrainCoordinateOf(low), to = terrainCoordinateOf(high - PRICE_BUCKET_WIDTH);
           const first = nearestPriceIndex(from), last = nearestPriceIndex(to);
           const dateOffset = dateOffsetFromView(dateIndex);
@@ -5204,7 +5297,7 @@
           row,
           offsetX,
           offsetY,
-          bins = row.length,
+          bins = state.binCount,
         ) {
           for (let binIndex = 0; binIndex < bins; binIndex++) {
             const leftX = layout.priceEdgeX[binIndex] + offsetX;
@@ -5494,7 +5587,7 @@
           const offsetY = dateOffset * layout.timeYStep;
 
           for (
-            let binIndex = row.length - 1;
+            let binIndex = state.binCount - 1;
             binIndex >= 0;
             binIndex--
           ) {
@@ -6378,24 +6471,25 @@
           const dateOffset = dateOffsetFromView(dateIndex);
           const offsetX = dateOffset * layout.timeXStep;
           const offsetY = dateOffset * layout.timeYStep;
-          const totals = new Float32Array(row.length);
+          const count = state.binCount;
+          const totals = new Float32Array(count);
           for (const values of bins) {
-            for (let bin = 0; bin < row.length; bin++) totals[bin] += values[bin];
+            for (let bin = 0; bin < count; bin++) totals[bin] += values[bin];
           }
-          const below = new Float32Array(row.length);
+          const below = new Float32Array(count);
           const edgeY = (bin, edge, fraction) =>
             layout.priceEdgeYBase[edge] + offsetY - row[bin] * fraction * layout.heightScale;
           context.save();
           bins.forEach((values, part) => {
             context.beginPath();
-            for (let bin = 0; bin < row.length; bin++) {
+            for (let bin = 0; bin < count; bin++) {
               const upper = totals[bin] ? (below[bin] + values[bin]) / totals[bin] : 0;
               const leftX = layout.priceEdgeX[bin] + offsetX;
               if (bin === 0) context.moveTo(leftX, edgeY(bin, bin, upper));
               else context.lineTo(leftX, edgeY(bin, bin, upper));
               context.lineTo(layout.priceEdgeX[bin + 1] + offsetX, edgeY(bin, bin + 1, upper));
             }
-            for (let bin = row.length - 1; bin >= 0; bin--) {
+            for (let bin = count - 1; bin >= 0; bin--) {
               const lower = totals[bin] ? below[bin] / totals[bin] : 0;
               context.lineTo(layout.priceEdgeX[bin + 1] + offsetX, edgeY(bin, bin + 1, lower));
               context.lineTo(layout.priceEdgeX[bin] + offsetX, edgeY(bin, bin, lower));
@@ -6403,7 +6497,7 @@
             context.closePath();
             context.fillStyle = ageColor(state.split[part].age);
             context.fill();
-            for (let bin = 0; bin < row.length; bin++) below[bin] += values[bin];
+            for (let bin = 0; bin < count; bin++) below[bin] += values[bin];
           });
           context.restore();
         }
@@ -6425,7 +6519,7 @@
           context.lineJoin = "round";
           context.beginPath();
           const axisCoordinate = priceCoordinate(priceAxisMaximum(dateIndex)) ?? 1;
-          traceProfilePath(context, layout, row, offsetX, offsetY, Math.min(row.length, Math.ceil(axisCoordinate * row.length)));
+          traceProfilePath(context, layout, row, offsetX, offsetY, Math.min(state.binCount, Math.ceil(axisCoordinate * state.binCount)));
 
           context.globalAlpha = allReference ? 0.82 : 1;
           strokeOutlinedPath(
@@ -6448,7 +6542,7 @@
           const coordinate = priceCoordinate(
             displayedPrice(profile),
           );
-          if (coordinate === null) return;
+          if (coordinate === null) return null;
           const surface = priceRibbonPoint(
             layout,
             row,
@@ -6494,6 +6588,50 @@
 
           drawOutlinedDot(target, point, 4.3, PRICE_RED, 1.35);
           target.restore();
+          return point;
+        }
+
+        // A phone's split of the day, written at the terrain's top in its band, or with none, over an open phone's 3D land
+        // in the slim row's line past its controls: the share in profit on the left of the price line, in loss on its
+        // right. The line rises from the day's price into the pair; near an edge or the row's controls the pair slides
+        // inward and the line steps over to meet it.
+        function drawProfitSplit(point) {
+          const stats = state.figures.stats;
+          if (!state.phone || !stats?.positivePrimary || !stats.negativePrimary) return;
+          const [, profitLabel, lossLabel] = summaryDefinition(state.metric).labels.map((text) => text.toLowerCase());
+          const px = (value) => value / state.stageScale;
+          const size = px(14), gap = px(7), space = px(4), edge = px(14);
+          const row = openLand() ? state.splitRow : null;
+          const top = row ? row.middle - size / 2 : px(3);
+          const baseline = top + size * 0.86, foot = baseline + px(7);
+          const number = `600 ${size}px Inter, system-ui, sans-serif`, label = `500 ${size}px Inter, system-ui, sans-serif`;
+          const width = (font, text) => ((context.font = font), context.measureText(text).width);
+          const profitWord = width(label, profitLabel), lossNumber = width(number, stats.negativePrimary);
+          const leftWidth = width(number, stats.positivePrimary) + space + profitWord;
+          const rightWidth = lossNumber + space + width(label, lossLabel);
+          const x = clamp(point.x, Math.max(edge, row ? row.end + px(10) : 0) + leftWidth + gap, state.width - edge - rightWidth - gap);
+          context.save();
+          context.globalAlpha = state.figures.stale ? 0.4 : 1;
+          context.strokeStyle = PRICE_RED;
+          context.lineWidth = px(1.25);
+          context.beginPath();
+          context.moveTo(point.x, point.y - px(4));
+          context.lineTo(point.x, foot + px(8));
+          context.lineTo(x, foot);
+          context.lineTo(x, top - px(1));
+          context.stroke();
+          const write = (text, font, at, color) => {
+            context.font = font;
+            context.fillStyle = color;
+            context.fillText(text, at, baseline);
+          };
+          context.textAlign = "left";
+          context.textBaseline = "alphabetic";
+          write(stats.positivePrimary, number, x - gap - leftWidth, scene.ink);
+          write(profitLabel, label, x - gap - profitWord, scene.profit);
+          write(stats.negativePrimary, number, x + gap, scene.ink);
+          write(lossLabel, label, x + gap + lossNumber + space, scene.loss);
+          context.restore();
         }
 
         function render() {
@@ -6619,13 +6757,14 @@
               selectedDateIndex,
               selected,
             );
-            drawPriceCap(
+            const point = drawPriceCap(
               context,
               layout,
               selectedDateIndex,
               selected,
               selectedProfile,
             );
+            if (point) drawProfitSplit(point);
           }
           drawPlotAxes(layout, start, end, selected);
           drawRangeSelection(
@@ -6640,7 +6779,6 @@
             selected,
             selectedProfile,
           );
-          syncReadout(selectedProfile);
           // (Drawn whole: every day of the window up to the selected one, and its summary.)
           if (historyStart === start && state.summaryStatus === "ready") {
             document.documentElement.removeAttribute("data-drawing");
@@ -6831,13 +6969,12 @@
             }
             await Promise.all(selectedProfiles);
             if (generation !== state.loadGeneration) return;
-            const scaleProfile = getScaleProfile(selected);
             const pendingRequests = requests.filter(
               ({ date, cohort }) =>
                 !state.cache.has(profileKeyForDate(date, cohort)),
             );
             state.loading = pendingRequests.length;
-            setPriceRange(scaleProfile);
+            setPriceRange(selected);
             updateSummary();
             scheduleRender();
 
@@ -6880,7 +7017,7 @@
               ),
             );
             if (generation === state.loadGeneration) {
-              setPriceRange(scaleProfile);
+              setPriceRange(selected);
               scheduleRender();
               scheduleTerrainChunkBuild();
             }
@@ -7051,7 +7188,7 @@
             state.livePrice = price;
             if (state.selectedIndex === state.dates.length - 1) {
               if (price >= state.maxPrice) {
-                setPriceRange(getScaleProfile(state.selectedIndex));
+                setPriceRange(state.selectedIndex);
               }
               scheduleRender();
             }
@@ -7164,7 +7301,7 @@
             }
 
             invalidateTerrainChunks();
-            setPriceRange(getScaleProfile(latestIndex));
+            setPriceRange(state.selectedIndex);
             scheduleRender();
             scheduleTerrainChunkBuild();
             const summaryRequest = currentSummaryRequest();
@@ -7550,7 +7687,7 @@
           ) {
             state.selectedIndex = previewIndex;
             clearHoverState();
-            setPriceRange(getScaleProfile(previewIndex));
+            setPriceRange(previewIndex);
             updateSummary();
           }
           scheduleRender();
@@ -7644,7 +7781,7 @@
                 : 0,
             );
             clearHoverState();
-            setPriceRange(getScaleProfile(next));
+            setPriceRange(next);
             updateSummary();
             scheduleRender();
             state.navigationLastCommitAt = performance.now();
@@ -7760,6 +7897,9 @@
             return;
           }
           if (!ARROW_KEYS.has(event.key)) return;
+          // (The arrows are the terrain's while it is mostly in view; scrolled past its middle, they scroll the page.)
+          const terrainBox = canvas.getBoundingClientRect();
+          if (terrainBox.top + terrainBox.bottom < 0) return;
 
           event.preventDefault();
           setKeyHintActive(event.key, true);
@@ -7861,10 +8001,10 @@
               event.offsetX - selectedPoint.x,
               event.offsetY - selectedPoint.y,
             ) <= handleRadius;
-          // (Where the page scrolls over the terrain, a touch off the date's handle is the page's until it shows
-          // otherwise: lifted where it landed, it jumps to that date; moved sideways, which the page never scrolls, it
-          // drags the date; a vertical swipe scrolls.)
-          if (state.phone && event.pointerType === "touch" && !grabsHandle) {
+          // (The page scrolls over the terrain, so a touch off the date's handle is the page's until it shows otherwise:
+          // lifted where it landed, it jumps to that date; moved sideways, which the page never scrolls, it drags the
+          // date; a vertical swipe scrolls.)
+          if (event.pointerType === "touch" && !grabsHandle) {
             state.timeTap = { pointerId: event.pointerId, date, x: event.offsetX, y: event.offsetY };
             return;
           }
@@ -8053,8 +8193,8 @@
         }
         // A long press is a range's, not the page's menu.
         canvas.addEventListener("contextmenu", (event) => event.preventDefault());
-        // Where the terrain lets the page scroll (a phone), a date drag and a held range keep it still. (pointerdown,
-        // which fires first, has decided whether this touch drags the date.)
+        // The terrain lets the page scroll, but a date drag and a held range keep it still. (pointerdown, which fires
+        // first, has decided whether this touch drags the date.)
         canvas.addEventListener("touchstart", (event) => {
           if (state.timeDragging) event.preventDefault();
         }, { passive: false });
@@ -8100,6 +8240,7 @@
           state.dimension = dimension;
           for (const input of dimensionInputs) input.checked = input.value === dimension;
           syncProjectionTransforms();
+          if (state.dates.length) setPriceRange(state.selectedIndex);
           invalidateTerrainChunks();
         }
 
