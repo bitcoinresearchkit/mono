@@ -439,6 +439,7 @@ const CARDS = {
   bedrock: { url: "/bedrock/" },
   bottoms: { url: "/bottoms/" },
   midlines: { url: "/midlines/" },
+  growth: { url: "/growth/" },
   never: { url: "/never/" },
   calendar: { url: "/calendar/" },
   miners: { url: "/miners/" },
@@ -465,6 +466,7 @@ for (const href of [...apps, ...dev]) {
   }
   for (const key of ["og:type", "og:site_name", "og:title", "og:description", "og:image:alt"]) if (!meta[key]) wrong(`no ${key}`);
   if (meta["twitter:card"] !== "summary_large_image") wrong("its twitter:card isn't summary_large_image");
+  if (meta.robots?.includes("noindex")) wrong("a noindex robots meta on a listed page (a preview's: take it out)");
   if (meta["og:image:width"] !== "1200" || meta["og:image:height"] !== "630") wrong("its og:image isn't said 1200×630");
   const image = meta["og:image"]?.startsWith(`${ORIGIN}/`) ? join(SITE, meta["og:image"].slice(ORIGIN.length)) : null;
   const name = href.slice(1, -1);
@@ -610,6 +612,7 @@ const PICTURES = {
   bedrock: { url: "/bedrock/", cover: [660, 110, 768, 480] },
   bottoms: { url: "/bottoms/", cover: [44, 186, 992, 620] },
   midlines: { url: "/midlines/", screen: [736, 900], cover: [0, 192, 672, 420] },
+  growth: { url: "/growth/", cover: [528, 190, 912, 570] },
   never: { url: "/never/", cover: [360, 366, 816, 510] },
   calendar: { url: "/calendar/", cover: [105, 100, 384, 240], banner: [105, 100, 863, 400] },
   miners: { url: "/miners/", cover: [68, 44, 960, 600] },

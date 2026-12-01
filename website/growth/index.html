@@ -1,0 +1,569 @@
+<!doctype html>
+<!-- (data-drawing until every chart is drawn: shots wait on it, and the reader's place is put back after it.) -->
+<html lang="en" data-drawing>
+  <head>
+    <meta charset="utf-8" />
+    <script src="/assets/launch/launch.js" data-app="Growth" data-wait></script>
+    <!-- launch -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-title" content="Bitview" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <!-- /launch -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b0e13" media="(prefers-color-scheme: dark)" />
+    <title>Growth · Bitview</title>
+    <meta name="description" content="How fast Bitcoin's on-chain floor has grown a year, where its trend points as a rough guide, and how far the published Bitcoin power laws, and each refit of them, disagree." />
+    <link rel="canonical" href="https://bitview.space/growth/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://bitview.space/growth/" />
+    <meta property="og:site_name" content="Bitview" />
+    <meta property="og:title" content="Growth · Bitview" />
+    <meta property="og:description" content="How fast Bitcoin's on-chain floor has grown a year, and where its trend points as a rough guide." />
+    <meta property="og:image" content="https://bitview.space/assets/cards/growth.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Growth: how fast Bitcoin's on-chain floor has grown a year, drawn with the daily price and its trend's band to 2032" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg" />
+    <link rel="preload" href="/assets/fonts/InterVariable.core.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/Fraunces.growth.woff2" as="font" type="font/woff2" crossorigin />
+    <style>
+      /* craft rules */
+      /* Written into every page by home.mjs: headings balance their lines and text pretties its last, so no one-word last
+         lines (zero specificity, a page's own text-wrap wins); digits are equal width, so a number that changes never
+         shifts what sits beside it (a face without equal-width digits, like Instrument Serif, can't: its box is fixed). */
+      :where(h1, h2, h3, h4, h5, h6) {
+        text-wrap: balance;
+      }
+      :where(p, li, dd, blockquote, figcaption) {
+        text-wrap: pretty;
+      }
+      html body {
+        font-variant-numeric: tabular-nums;
+      }
+      /* While a page builds (data-drawing on its root, until what it reads is drawn), the place the browser put back on
+         a reload or a Back holds by the pixel: what lands above it a moment later would carry it down the page through
+         scroll anchoring, and the built page is laid out as the one the reader left, so the same pixel is the same place. */
+      html[data-drawing] {
+        overflow-anchor: none;
+      }
+      /* /craft rules */
+      @font-face {
+        font-family: Inter;
+        src: url("/assets/fonts/InterVariable.core.woff2") format("woff2");
+        font-weight: 100 900;
+        font-display: swap;
+      }
+      /* The page's own face, cut to what it writes: Fraunces for its numbers and sentences, at a text optical size so
+         its hairlines hold from 18px to the headline's numeral. Charts write in the page's sans. */
+      @font-face {
+        font-family: Fraunces;
+        src: url("/assets/fonts/Fraunces.growth.woff2") format("woff2");
+        font-weight: 700;
+        font-display: swap;
+      }
+      /* The floor, the measured truth, the one orange line; its trend's band a blue guide, every published power law a
+         grey hair fanning into 2032, the price a thin line of ink over them. Night is its own: a blue-black ground, the
+         hairs drawn as light on it and the colours lifted to glow there; day is white paper, the hairs cool grey, the
+         colours deepened to hold their contrast. */
+      :root {
+        color-scheme: light dark;
+        --paper: light-dark(#ffffff, #0b0e13);
+        --ink: light-dark(#121519, #eef0f3);
+        --soft: light-dark(#4b525b, #a4adba);
+        --rule: light-dark(#e7e9ed, #212831);
+        --field: light-dark(#cdd2d9, #3d4552);
+        --floor: light-dark(#e0540b, #ff7a2e);
+        --guide: light-dark(#2160e0, #6fb4ff);
+        --price: light-dark(rgb(18 21 25 / 0.9), rgb(238 240 243 / 0.85));
+        --band: light-dark(rgb(33 96 224 / 0.1), rgb(111 180 255 / 0.13));
+        --sans: Inter, system-ui, sans-serif;
+        --face: Fraunces, ui-serif, serif;
+        --gutter: max(16px, env(safe-area-inset-left));
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        background: var(--paper);
+        color: var(--ink);
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        font: 400 16px/1.5 var(--sans);
+        -webkit-font-smoothing: antialiased;
+        overflow-x: clip;
+      }
+      a {
+        color: inherit;
+        text-underline-offset: 3px;
+      }
+      p,
+      h1,
+      h2 {
+        margin: 0;
+      }
+      code {
+        font: inherit;
+        font-weight: 600;
+        color: var(--ink);
+      }
+      .bar {
+        position: absolute;
+        z-index: 2;
+        top: 0;
+        left: var(--gutter);
+        display: flex;
+        align-items: center;
+        height: 48px;
+      }
+      .brand {
+        display: inline-flex;
+        gap: 8px;
+        align-items: center;
+        min-height: 44px;
+        color: var(--ink);
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 15px;
+      }
+      .brand img {
+        width: 22px;
+        height: 22px;
+      }
+      .app {
+        margin-left: 10px;
+        padding-left: 10px;
+        border-left: 1px solid var(--rule);
+        font: 700 18px/1 var(--face);
+      }
+      .chart {
+        position: relative;
+        touch-action: pan-y;
+      }
+      .chart canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .tip {
+        position: absolute;
+        top: 8px;
+        z-index: 2;
+        display: none;
+        padding: 6px 8px;
+        border: 1px solid var(--rule);
+        border-radius: 8px;
+        background: var(--paper);
+        font-size: 12px;
+        line-height: 1.35;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+
+      /* The first screen: the fan fills it, the headline set over its empty top left. */
+      .first {
+        position: relative;
+        height: 100svh;
+        min-height: 500px;
+      }
+      .first > .chart {
+        position: absolute;
+        inset: 0;
+      }
+      .head {
+        position: absolute;
+        z-index: 1;
+        left: var(--gutter);
+        top: 60px;
+        width: max-content;
+      }
+      .head h1 {
+        font: 600 18px/1.25 var(--sans);
+      }
+      /* (The rate is the headline's one number: the display face, its figures closed up, sized by the screen's width
+         and its height, so a short landscape screen keeps room for the fan.) */
+      .head .rate {
+        display: block;
+        margin: 4px 0 6px;
+        font: 700 clamp(96px, min(17vw, 27svh), 240px) / 0.86 var(--face);
+        letter-spacing: -0.02em;
+        color: var(--floor);
+      }
+      /* The hero's key: each series a swatch drawn as on the chart and its name, in one row under the headline. */
+      .key {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+        /* (A phone's width, as the chart's; beside the chart, as wide as the headline, wrapping under it: the headline's
+           box takes its own width, never the key's.) */
+        width: calc(100vw - 2 * var(--gutter));
+        min-width: 100%;
+        margin-top: 14px;
+        padding: 0;
+        list-style: none;
+        font: 500 12px/1.4 var(--sans);
+        color: var(--soft);
+      }
+      .key li {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .key i {
+        width: 16px;
+        height: 10px;
+      }
+      .key .price {
+        height: 1.5px;
+        background: var(--price);
+      }
+      .key .floor {
+        height: 3px;
+        border-radius: 2px;
+        background: var(--floor);
+      }
+      .key .band {
+        background: var(--band);
+        border-block: 1px dashed var(--guide);
+      }
+      .key .paths {
+        height: 7px;
+        border-block: 1px solid var(--soft);
+        opacity: 0.4;
+      }
+
+      /* One theme a screen: a sentence, then its figure to the foot of the screen and both edges; the caption follows. */
+      .slide .top {
+        display: flex;
+        flex-direction: column;
+      }
+      .text {
+        display: contents;
+      }
+      .text > .cap {
+        order: 3;
+      }
+      .label,
+      .say,
+      .cap,
+      .more {
+        margin-inline: var(--gutter);
+      }
+      .label {
+        margin-top: 28px;
+        font: 700 13px/1.2 var(--sans);
+        color: var(--soft);
+      }
+      .say {
+        margin-top: 8px;
+        margin-bottom: 14px;
+        max-width: 22em;
+        font: 700 25px/1.18 var(--face);
+      }
+      /* (The label and a two-line sentence take 128px: the figure ends at the foot of the screen.) */
+      .figure {
+        order: 2;
+        height: calc(100svh - 128px);
+        min-height: 340px;
+      }
+      .cap {
+        margin-top: 14px;
+        max-width: 36em;
+        font-size: 15px;
+        font-weight: 450;
+        line-height: 1.5;
+        color: var(--soft);
+      }
+      .words {
+        padding: 40px 0 0;
+      }
+      /* A words section's small figure and tables: inside the text's measure, figures in the page's tabular digits. */
+      .small {
+        height: 240px;
+        max-width: 720px;
+        margin: 8px 0 4px;
+      }
+      .table {
+        margin: 16px var(--gutter);
+        max-width: 36em;
+        overflow-x: auto;
+      }
+      .table table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+        font-weight: 450;
+        line-height: 1.35;
+      }
+      .table th,
+      .table td {
+        padding: 7px 10px 7px 0;
+        border-bottom: 1px solid var(--rule);
+        text-align: left;
+        vertical-align: top;
+      }
+      .table thead th {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--soft);
+      }
+      .table tbody th {
+        font-weight: 600;
+      }
+      .table td {
+        white-space: nowrap;
+      }
+      .table small {
+        display: block;
+        font-size: 12px;
+        font-weight: 450;
+        color: var(--soft);
+      }
+      .table tbody tr:first-child {
+        color: var(--guide);
+      }
+      .more + .table,
+      .table + .more {
+        margin-top: 12px;
+      }
+      .more + .more {
+        margin-top: 12px;
+      }
+      .more {
+        max-width: 36em;
+        font-size: 15px;
+        font-weight: 450;
+        line-height: 1.5;
+      }
+      footer {
+        margin: 40px var(--gutter) 64px;
+        max-width: 36em;
+        font-size: 13px;
+        font-weight: 450;
+        line-height: 1.45;
+        color: var(--soft);
+      }
+      @media (min-width: 900px) {
+        :root {
+          --gutter: 40px;
+        }
+        .head {
+          top: 84px;
+        }
+        /* (On a landscape screen the chart takes the full height beside the headline, which sits centred in its column.) */
+        @media (min-aspect-ratio: 4/3) {
+          .head {
+            top: 50%;
+            translate: 0 -50%;
+          }
+        }
+        .head h1 {
+          font-size: 24px;
+        }
+        .key {
+          width: 0;
+          font-size: 13px;
+        }
+        /* The sentence beside its figure, centred on it; the figure keeps the screen's height and its right edge. */
+        .slide .top {
+          display: grid;
+          grid-template-columns: minmax(340px, 1fr) 2fr;
+          align-items: stretch;
+        }
+        .text {
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          padding-right: 32px;
+        }
+        /* (The column's own padding parts it from the figure: no gutter on that side too.) */
+        .text > * {
+          margin-right: 0;
+        }
+        .label {
+          margin-top: 0;
+        }
+        .say {
+          font-size: clamp(26px, 2.5vw, 38px);
+        }
+        .figure {
+          min-height: 0;
+          height: 100svh;
+        }
+        /* Every words section on the same two columns: what it says on the left, its evidence (figure, table,
+           reasons) on the right, from the same top. */
+        .words {
+          display: grid;
+          grid-template-columns: minmax(340px, 1fr) 2fr;
+          padding: 112px 0 8px;
+        }
+        /* (The evidence at one measure: figure, tables and text end on one edge.) */
+        .words .body {
+          max-width: 36em;
+          font-size: 15px;
+        }
+        .words .text {
+          justify-content: start;
+        }
+        .words .say {
+          margin-bottom: 0;
+          font-size: clamp(24px, 2vw, 30px);
+        }
+        .words .body > * {
+          max-width: none;
+          margin-inline: 0;
+        }
+        .words .body > :first-child {
+          margin-top: 0;
+        }
+      }
+    </style>
+    <!-- place -->
+    <script>
+      // Written into the page by home.mjs. A reload or a Back lands where the reader was: what the browser put back while
+      // the page was building, short of rows that landed later, is put right once it's built, unless the reader moved.
+      {
+        const root = document.documentElement, place = history.state?.place, moved = new AbortController();
+        for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => moved.abort(), { once: true, passive: true, signal: moved.signal });
+        const keep = () => history.state?.place !== scrollY && history.replaceState({ ...history.state, place: scrollY }, "");
+        // (Kept as each scroll ends: a reload drops what pagehide writes in Chromium and Firefox; pagehide for a scroll
+        // still moving. While it builds, only the reader's own scrolls: not the browser's restore, cut short by the short
+        // page, nor where the page is at pagehide, which WebKit fires after failing its cancelled reads.)
+        addEventListener("scrollend", () => (!root.hasAttribute("data-drawing") || moved.signal.aborted) && keep());
+        addEventListener("pagehide", () => !root.hasAttribute("data-drawing") && keep());
+        if (place > 0)
+          new MutationObserver((_, watch) => {
+            if (root.hasAttribute("data-drawing")) return;
+            watch.disconnect();
+            if (!moved.signal.aborted) scrollTo({ top: place, behavior: "instant" });
+            moved.abort();
+          }).observe(root, { attributeFilter: ["data-drawing"] });
+      }
+    </script>
+    <!-- /place -->
+  </head>
+  <body>
+    <main>
+      <section class="first">
+        <div class="chart" id="fan"><canvas></canvas><canvas></canvas><div class="tip"></div></div>
+        <header class="bar"><a class="brand" href="/"><img src="/assets/logo/logo.svg" alt="" />Bitview</a><span class="app">Growth</span></header>
+        <div class="head">
+          <h1>Bitcoin's floor has grown <span class="rate" data-say="rate">&nbsp;</span>a year over the last four years.</h1>
+          <ul class="key"><li><i class="price"></i>price</li><li><i class="floor"></i>the floor</li><li><i class="band"></i>its trend</li><li><i class="paths"></i>paths</li></ul>
+        </div>
+      </section>
+
+      <section class="slide">
+        <div class="top">
+          <div class="text">
+            <p class="label">The slowdown</p>
+            <h2 class="say" data-say="slowing">&nbsp;</h2>
+            <p class="cap" data-say="slowingCap">&nbsp;</p>
+          </div>
+          <div class="figure chart" id="slow"><canvas></canvas></div>
+        </div>
+      </section>
+
+      <section class="slide">
+        <div class="top">
+          <div class="text">
+            <p class="label">Price and the floor</p>
+            <h2 class="say" data-say="meets">&nbsp;</h2>
+            <p class="cap" data-say="meetsCap">&nbsp;</p>
+          </div>
+          <div class="figure chart" id="meet"><canvas></canvas></div>
+        </div>
+      </section>
+
+      <section class="slide">
+        <div class="top">
+          <div class="text">
+            <p class="label">The published laws</p>
+            <h2 class="say" data-say="spread">&nbsp;</h2>
+            <p class="cap" data-say="spreadCap">&nbsp;</p>
+          </div>
+          <div class="figure chart" id="field"><canvas></canvas><canvas></canvas><div class="tip"></div></div>
+        </div>
+      </section>
+
+      <section class="words">
+        <div class="text">
+          <p class="label">A power law moves when it's refitted</p>
+          <h2 class="say" data-say="moves">&nbsp;</h2>
+        </div>
+        <div class="body">
+          <div class="small chart" id="refits"><canvas></canvas></div>
+          <div class="table" data-say="movesTable"></div>
+          <p class="more" data-say="movesMore">&nbsp;</p>
+        </div>
+      </section>
+
+      <section class="words">
+        <div class="text">
+          <p class="label">Where the lines were crossed</p>
+          <h2 class="say" data-say="crossed">&nbsp;</h2>
+        </div>
+        <div class="body">
+          <p class="more" data-say="crossedLead">&nbsp;</p>
+          <div class="table" data-say="crossedTable"></div>
+          <p class="more" data-say="crossedMore">&nbsp;</p>
+        </div>
+      </section>
+
+      <section class="words">
+        <div class="text">
+          <p class="label">How the band is drawn</p>
+          <h2 class="say" data-say="how">&nbsp;</h2>
+        </div>
+        <div class="body">
+          <p class="more" data-say="howMore">&nbsp;</p>
+          <p class="more" data-say="pathsMore">&nbsp;</p>
+        </div>
+      </section>
+
+      <section class="words">
+        <div class="text">
+          <p class="label">The "power law of lows" posts</p>
+          <h2 class="say" data-say="posts">&nbsp;</h2>
+        </div>
+        <div class="body">
+          <p class="more" data-say="postsMore">&nbsp;</p>
+        </div>
+      </section>
+
+      <footer data-say="check"></footer>
+    </main>
+
+    <script type="module">
+      import { start, describe, drawn, lawChart, rateChart, meetChart, refitChart, X1 } from "./page.js";
+      import { dayOf, dateOf } from "../assets/lines/lines.js";
+      import { FREEZE_FROM } from "./law.js";
+      const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
+      const { g, say } = await start();
+      const from = dayOf("2016-01-01");
+      // (The fan rises under the headline: its scale gives the headline's box room.)
+      const clear = () => {
+        const at = $("fan").getBoundingClientRect(), head = /** @type {HTMLElement} */ (document.querySelector(".head")).getBoundingClientRect();
+        return { right: head.right - at.left, bottom: head.bottom - at.top };
+      };
+      lawChart($("fan"), g, { x0: FREEZE_FROM, x1: X1, y0: 250, y1: 2.4e6, price: true, clear, keyed: true, paths: true });
+      describe($("fan"), `Price and Bitcoin's floor from ${dateOf(FREEZE_FROM).getUTCFullYear()}, with the floor's trend as a band to 2032, and some of the ways price could go from today in grey: one reading of past data, not a forecast.`);
+      rateChart($("slow"), g, { x0: dayOf("2015-01-01"), x1: X1 });
+      describe($("slow"), `The floor's growth a year over four years: ${say.was} in 2017, ${say.rate} now; its trend's, ${say.will} by the end of 2032 if the floor keeps to it; and every published power law's.`);
+      meetChart($("meet"), g, { x0: from });
+      describe($("meet"), `Price over the floor from 2016, each bear-market low ringed with its year.`);
+      // (Its top just over the highest law's end.)
+      lawChart($("field"), g, { x0: dayOf("2024-01-01"), x1: X1, y0: 12e3, y1: 1.25 * Math.max(...g.field.map((l) => l.value(X1))), laws: true, rules: true });
+      describe($("field"), `The floor's trend band among ${g.field.length} published Bitcoin power laws, 2024 to 2032, each named where it ends.`);
+      refitChart($("refits"), g);
+      describe($("refits"), `The floor's trend's value for the end of 2032 as each monthly refit since 2016 put it.`);
+      drawn();
+    </script>
+  </body>
+</html>
