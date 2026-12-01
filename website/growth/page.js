@@ -90,11 +90,12 @@ function words(/** @type {Growth} */ g) {
   const { posts } = g.figures;
   const lowLaws = field.filter((l) => l.law.kind === "lows"), today = lowLaws.map((l) => l.value(done)), ks = lowLaws.map((l) => /** @type {{ k: number }} */ (l.law).k);
   const beneath = today.filter((v) => close[done] < v).length;
+  const was = early(floor);
   return {
     rate: pct(measured(floor, done)),
-    was: pct(measured(floor, FROM)),
+    was,
     will: pct(growth(law, END32)),
-    slowing: `Down from ${pct(measured(floor, FROM))} a year over the four years to 2017. If it keeps to its trend, about ${pct(growth(law, END32))} a year by 2032.`,
+    slowing: `Down from ${was} a year over four-year runs ending around 2017. If it keeps to its trend, about ${pct(growth(law, END32))} a year by 2032.`,
     slowingCap: `The floor's growth a year over the four years to each day. Its trend's, in blue, is a rough guide: ${pct(growth(law, open))} today, ${pct(g.likely[0])}–${pct(g.likely[1])} when the past years are resampled. Every published power law slows the same way.`,
     meets: met ? `Price has met the floor at every bear-market low, and is ${above(ratio)} it today.` : `Price is ${above(ratio)} the floor today; at the bear-market lows it closed ${list(lows.map(({ low }) => above(close[low] / floor[low])))} it.`,
     meetsCap: `The floor is the price under which about a fifth of Bitcoin's coins last moved, each coin counted by its age's estimated chance of ever being spent, so long-dormant coins count less. It is #1 on <a href="/bottoms/">Bottoms</a>, of every on-chain line the one that sat nearest under past bottoms. Price ÷ the floor by day; each ring is a bear-market low as Bottoms dates it. The floor was ranked for how near it sat under these same bottoms, so its meeting them is partly selection.`,
@@ -353,6 +354,13 @@ export function lawChart(box, g, o) {
   document.addEventListener("pointerdown", (e) => e.target !== over && hide());
 }
 
+/** The floor's growth a year over four-year runs ending around 2017, as a span: the four years to 2017 start the day
+ * before its 30% jump of 2 January 2013, so a day's shift moves that one rate from 200% to 181%. */
+const early = (/** @type {Float64Array} */ floor) => {
+  const near = Array.from({ length: 91 }, (_, i) => measured(floor, FROM - 45 + i)), tens = (/** @type {number} */ g) => Math.round(g * 10) * 10;
+  return `${tens(Math.min(...near))}–${tens(Math.max(...near))}%`;
+};
+
 /**
  * The floor's growth a year over four years, with its trend's as a guide and every other law's, 2017 to 2032, drawn to
  * the canvas's edges: where it started and today written on the floor's line, where the trend ends on its own.
@@ -382,8 +390,8 @@ export function rateChart(box, g, o) {
     for (const d of [FROM, done]) ctx.beginPath(), ctx.arc(X(d), Y(real(d)), 4.5, 0, 7), (ctx.fillStyle = main), ctx.fill();
     ctx.beginPath(), ctx.arc(X(END32), Y(trend(END32)), 4, 0, 7), (ctx.fillStyle = guide), ctx.fill();
     const big = `700 ${w < 600 ? 22 : 30}px ${display()}`, small = `${w < 600 ? 11 : 12}px ${sans()}`, gap = w < 600 ? 15 : 18;
-    ctx.font = big, put(pct(real(FROM)), X(FROM) + 14, Y(real(FROM)) + 4, main);
-    ctx.font = small, put("a year, in 2017", X(FROM) + 14, Y(real(FROM)) + 4 + gap, soft);
+    ctx.font = big, put(early(floor), X(FROM) + 14, Y(real(FROM)) + 4, main);
+    ctx.font = small, put("a year, to around 2017", X(FROM) + 14, Y(real(FROM)) + 4 + gap, soft);
     put("today", X(done), Y(Math.min(real(done), trend(done))) + 22, ink, "center");
     ctx.font = big, put(pct(trend(END32)), X(END32) + 4, Y(trend(END32)) + (w < 600 ? 32 : 40), guide, "right");
     ctx.font = small, put("a year by 2032, if it keeps to its trend", X(END32) + 4, Y(trend(END32)) + (w < 600 ? 32 : 40) + gap, soft, "right");
