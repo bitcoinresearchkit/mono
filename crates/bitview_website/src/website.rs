@@ -230,10 +230,15 @@ fn served() -> &'static Served {
     })
 }
 
+/// The site's own address, as a page names its files absolutely where only a whole address will do (a link preview's
+/// image, structured data's).
+const ORIGIN: &str = "https://bitview.space";
+
 /// A page as a release serves it: its import map first in its head, sending every module the page loads (static,
 /// dynamic, relative or absolute; addresses already a release's excepted) to the release's address, and each of the
 /// site's files it names by its path from the root (in `src`, `srcset`, `url()`, a `<link>`'s `href`, a script's
-/// string) written at the release's address. A link's (`<a href>`) stays where readers go.
+/// string), or at `ORIGIN` as a quoted value (a preview's `og:image`: a link preview keeps a picture per address, so a
+/// changed one needs a new address), written at the release's address. A link's (`<a href>`) stays where readers go.
 fn versioned(html: &str, release: &str, is_file: impl Fn(&str) -> bool) -> Result<String, String> {
     for tag in html
         .split("<script")
@@ -263,7 +268,10 @@ fn versioned(html: &str, release: &str, is_file: impl Fn(&str) -> bool) -> Resul
     let mut page = String::with_capacity(html.len() + 4096);
     let mut last = 0;
     for (at, _) in html.match_indices('/') {
-        let before = &html[..at];
+        let before = match html[..at].strip_suffix(ORIGIN) {
+            Some(opened) if opened.ends_with(['"', '\'']) => opened,
+            _ => &html[..at],
+        };
         if !(before.ends_with(['"', '\'', '(']) || before.ends_with(", ")) {
             continue;
         }
