@@ -10,7 +10,7 @@ use brk_types::{Cents, CentsSigned, Height, Version};
 use derive_more::{Deref, DerefMut};
 use vecdb::{BinaryTransform, Database, ReadableCloneableVec, Rw, StorageMode, WritableVec};
 
-use crate::families::import_stored;
+use crate::families::import_stored_rolling;
 
 /// A cohort's capital views over its stored cents: the capital, its realized-cap alias, its change
 /// over each window and its share of all capital. `name` gives each series name from its metric
@@ -100,7 +100,7 @@ impl CohortCapital {
         window_starts: &Windows<&LazyWindowStartVec>,
         all_capital: &impl ReadableCloneableVec<Height, Cents>,
     ) -> Result<Self> {
-        let stored = import_stored(db, &name("realized_cap_cents"), version, mappings)?;
+        let stored = import_stored_rolling(db, &name("realized_cap_cents"), version, mappings)?;
         Ok(Self {
             views: CapitalViews::new(name, version, &stored, all_capital, mappings, window_starts),
             stored,

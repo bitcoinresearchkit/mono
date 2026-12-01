@@ -1,5 +1,5 @@
 use bitview_primitives::Count;
-use bitview_vecs::{IndexSources, LazyWindowStartVec, import_cached, shapes::Windows};
+use bitview_vecs::{IndexSources, LazyWindowStartVec, import_cached_rolling, shapes::Windows};
 use brk_error::Result;
 use brk_types::{Height, Sats, Version};
 use vecdb::{Database, ImportableVec, PcoVec, ReadableCloneableVec};
@@ -43,7 +43,12 @@ impl Vecs {
 
         Ok(Vecs {
             total: PcoVec::import(db, "fee_total", fee_version)?,
-            total_cumulative: import_cached(db, "fee_total_cumulative", fee_version, mappings)?,
+            total_cumulative: import_cached_rolling(
+                db,
+                "fee_total_cumulative",
+                fee_version,
+                mappings,
+            )?,
             coinbase_value: PcoVec::import(db, "coinbase_value", fee_version)?,
             fee: PerTxDistribution::import(
                 db,

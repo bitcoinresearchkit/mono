@@ -5,7 +5,7 @@ use bitview_distribution::{
 };
 use bitview_primitives::Count;
 use bitview_traversable::Traversable;
-use bitview_vecs::{CachedSeries, import_cached};
+use bitview_vecs::{CachedSeries, import_cached_rolling};
 use brk_error::Result;
 use brk_types::{Cents, CentsSats, Height, Sats, Version};
 use vecdb::{ReadableBoxedVec, ReadableCloneableVec, ReadableVec, Rw, StorageMode, WritableVec};
@@ -231,7 +231,7 @@ impl Balances {
         ctx: &ImportContext<'_>,
         address_supply: &ReadableBoxedVec<Height, Sats>,
     ) -> Result<Self> {
-        let capital = import_cached(
+        let capital = import_cached_rolling(
             ctx.db,
             "address_capital_cents",
             ctx.version + Version::new(3),

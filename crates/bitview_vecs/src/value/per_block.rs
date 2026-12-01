@@ -29,19 +29,36 @@ impl ValuePerBlock {
         indexes: &IndexSources,
     ) -> Result<Self> {
         let sats = PerBlock::import(db, &format!("{name}_sats"), version, indexes)?;
-
-        let btc = LazyPerBlock::from_resolutions::<Convert>(name, version, &sats);
-
         let cents = PerBlock::import(db, &format!("{name}_cents"), version, indexes)?;
+        Ok(Self::from_amounts(name, version, sats, cents))
+    }
 
+    /// [`Self::import`] for an amount the standard trailing windows read.
+    pub(crate) fn import_rolling(
+        db: &Database,
+        name: &str,
+        version: Version,
+        indexes: &IndexSources,
+    ) -> Result<Self> {
+        let sats = PerBlock::import_rolling(db, &format!("{name}_sats"), version, indexes)?;
+        let cents = PerBlock::import_rolling(db, &format!("{name}_cents"), version, indexes)?;
+        Ok(Self::from_amounts(name, version, sats, cents))
+    }
+
+    fn from_amounts(
+        name: &str,
+        version: Version,
+        sats: PerBlock<Sats>,
+        cents: PerBlock<Cents>,
+    ) -> Self {
+        let btc = LazyPerBlock::from_resolutions::<Convert>(name, version, &sats);
         let usd =
             LazyPerBlock::from_resolutions::<Convert>(&format!("{name}_usd"), version, &cents);
-
-        Ok(Self {
+        Self {
             btc,
             sats,
             usd,
             cents,
-        })
+        }
     }
 }

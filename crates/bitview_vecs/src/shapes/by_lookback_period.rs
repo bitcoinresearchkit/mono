@@ -49,4 +49,25 @@ impl<T> ByLookbackPeriod<T> {
             _10y: f("10y", 10 * 365),
         }
     }
+
+    pub fn as_array(&self) -> [&T; 13] {
+        let Self {
+            _24h,
+            _1w,
+            _1m,
+            _3m,
+            _6m,
+            _1y,
+            _2y,
+            _3y,
+            _4y,
+            _5y,
+            _6y,
+            _8y,
+            _10y,
+        } = self;
+        [
+            _24h, _1w, _1m, _3m, _6m, _1y, _2y, _3y, _4y, _5y, _6y, _8y, _10y,
+        ]
+    }
 }

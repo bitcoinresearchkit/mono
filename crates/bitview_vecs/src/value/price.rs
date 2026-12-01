@@ -3,7 +3,7 @@ use brk_error::Result;
 use brk_types::{Cents, Dollars, Height, Version};
 use vecdb::{Convert, Database, Ident, ReadableCloneableVec};
 
-use crate::{IndexSources, LazyPerBlock, PerBlock};
+use crate::{IndexSources, LazyPerBlock, LazyWindowStartVec, PerBlock};
 
 /// A price in USD and cents per BTC. The field types preserve each family's source, sampling and
 /// rounding policy.
@@ -25,8 +25,25 @@ impl Price<PerBlock<Cents>> {
         indexes: &IndexSources,
     ) -> Result<Self> {
         let cents = PerBlock::import(db, &format!("{name}_cents"), version, indexes)?;
+        Ok(Self::from_cents(name, version, cents))
+    }
+
+    /// [`Self::import`] for a price `windows` read ([`PerBlock::import_windows`]).
+    pub fn import_windows(
+        db: &Database,
+        name: &str,
+        version: Version,
+        indexes: &IndexSources,
+        windows: &[&LazyWindowStartVec],
+    ) -> Result<Self> {
+        let cents =
+            PerBlock::import_windows(db, &format!("{name}_cents"), version, indexes, windows)?;
+        Ok(Self::from_cents(name, version, cents))
+    }
+
+    fn from_cents(name: &str, version: Version, cents: PerBlock<Cents>) -> Self {
         let usd = LazyPerBlock::from_resolutions::<Convert>(name, version, &cents);
-        Ok(Self { usd, cents })
+        Self { usd, cents }
     }
 }
 
