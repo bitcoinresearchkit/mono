@@ -5,7 +5,8 @@ import * as data from "./data.js";
 import { flow } from "./flow.js";
 import { apartOf, blocksOf, evidence, kinds, listed, mates, partOf, placeOf, read, reading, templatesOf, under, whose } from "./groups.js";
 import { audit, faces, matchText, part, signed } from "./parts.js";
-import { blockFacts, brand, btc, chart, el, frameSwitch, fullDate, grouped, hashrate, live, monthYear, pct, plural, poolFacts, svg, when } from "./kit.js";
+import { lineChart, share } from "./chart.js";
+import { blockFacts, brand, btc, el, frameSwitch, fullDate, grouped, hashrate, live, monthYear, pct, plural, poolFacts, svg, when } from "./kit.js";
 
 /** @typedef {import("./groups.js").Frame} Frame */
 
@@ -108,8 +109,8 @@ export async function pool(/** @type {HTMLElement} */ app, /** @type {string} */
     ),
   );
   against.replaceChildren(skyline(p.found));
-  chart(shareHost, { start: p.start, series: [{ name: "Share of blocks", cls: "builders", values: p.share }], max: Math.max(0.1, Math.ceil(f.peak.share * 10) / 10), ticks: [0.1, 0.2, 0.3, 0.4].filter((t) => t <= f.peak.share + 0.05), format: (v) => pct(v, 1), area: true, height: 200 });
-  chart(paidHost, { start: p.start, series: [{ name: "Paid per 30 days", cls: "pools", values: p.coinbaseMonth }], max: Math.max(...p.coinbaseMonth) * 1.05, ticks: [0.25, 0.5, 0.75].map((t) => Math.round((Math.max(...p.coinbaseMonth) * t) / 1000) * 1000).filter(Boolean), format: (v) => btc(v), height: 200 });
+  lineChart(shareHost, { start: p.start, series: [{ name: "Share of blocks", tone: "shared", values: p.share }], max: Math.max(0.1, Math.ceil(f.peak.share * 10) / 10), format: share, area: true, height: 200 });
+  lineChart(paidHost, { start: p.start, series: [{ name: "Paid per 30 days", tone: "ink", values: p.coinbaseMonth }], max: Math.max(...p.coinbaseMonth) * 1.05, format: (v, step) => btc(v, step === undefined ? undefined : 0), height: 200 });
   draw();
   live(async () => {
     const [fresh, found] = await Promise.all([read(), data.get(`/api/v1/mining/pool/${slug}/blocks`)]), mine = found.some((/** @type {any} */ b) => b.height > newest);
