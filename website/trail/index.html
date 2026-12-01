@@ -113,6 +113,7 @@
         --water-cap: light-dark(rgb(64 150 182 / 0.42), rgb(46 183 201 / 0.55));
         --ui-font-size: 16px;
         --ui: 1;
+        --sans: "Inter", system-ui, sans-serif;
       }
 
       * {
@@ -121,10 +122,7 @@
 
       html,
       body {
-        width: 100%;
-        height: 100%;
         margin: 0;
-        overflow: hidden;
         background: var(--background);
         color: var(--foreground);
         font-family:
@@ -139,8 +137,22 @@
         text-transform: inherit;
       }
 
+      /* The first screen holds the stage, as tall as the stage at the window's width, so the explainer under it starts
+         in view wherever the window is taller than the stage. Its clip keeps the unscaled stage from widening a mobile
+         layout viewport. */
+      .screen {
+        position: relative;
+        aspect-ratio: 1920 / 1080;
+        max-height: 100svh;
+        overflow: clip;
+
+        @media (orientation: portrait) {
+          aspect-ratio: 1080 / 1920;
+        }
+      }
+
       .brand {
-        position: fixed;
+        position: absolute;
         z-index: 10;
         top: calc(env(safe-area-inset-top) + 16px);
         left: calc(env(safe-area-inset-left) + 18px);
@@ -161,8 +173,7 @@
 
       .app {
         --stage-scale: 1;
-        /* Fixed: the unscaled stage must not widen a mobile layout viewport. */
-        position: fixed;
+        position: absolute;
         top: 50%;
         left: 50%;
         width: 1920px;
@@ -191,10 +202,11 @@
         height: 100%;
       }
 
-      /* A finger held on it holds a range: no selection or callout takes the press first. */
+      /* A finger held on it holds a range: no selection or callout takes the press first. A swipe on it scrolls the page
+         to the explainer; the script keeps a drag on the date and a held range. */
       #terrain {
         z-index: 1;
-        touch-action: none;
+        touch-action: pan-y;
         -webkit-touch-callout: none;
         -webkit-user-select: none;
         user-select: none;
@@ -561,7 +573,7 @@
       }
 
       .corner {
-        position: fixed;
+        position: absolute;
         z-index: 10;
         bottom: calc(env(safe-area-inset-bottom) + 18px);
         left: calc(env(safe-area-inset-left) + 18px);
@@ -650,9 +662,41 @@
 
       .readout-lead,
       .readout-sub,
-      .selector > .menu-word,
-      .explainer {
+      .selector > .menu-word {
         display: none;
+      }
+
+      /* Under the figure in every layout: plain sections, read in the body face. */
+      .explainer {
+        width: min(100% - 48px, 34em);
+        margin: 0 auto;
+        padding: 34px 0 calc(env(safe-area-inset-bottom) + 96px);
+        font-family: var(--sans);
+        text-transform: none;
+
+        h2 {
+          margin: 26px 0 6px;
+          font-size: 17px;
+          line-height: 24px;
+          font-weight: 650;
+          letter-spacing: -0.01em;
+        }
+
+        section:first-child h2 {
+          margin-top: 0;
+        }
+
+        p {
+          margin: 0 0 10px;
+          color: var(--muted);
+          font-size: 16px;
+          line-height: 24px;
+        }
+
+        b {
+          color: var(--foreground);
+          font-weight: 600;
+        }
       }
 
       /* The phone's layout: the one rule for a phone, read by the script too (--layout). The page scrolls, the terrain
@@ -661,15 +705,12 @@
         :root {
           --layout: phone;
           --gutter: 16px;
-          --sans: "Inter", system-ui, sans-serif;
           /* The rows around the terrain, so it takes the rest of the first screen. */
           --around: 214px;
         }
 
         html,
         body {
-          height: auto;
-          overflow: visible;
           text-transform: none;
         }
 
@@ -691,6 +732,7 @@
           font-family: var(--sans);
         }
 
+        .screen,
         .app,
         .topbar,
         .identity,
@@ -839,8 +881,6 @@
           height: calc(100% / var(--stage-scale));
           transform: scale(var(--stage-scale));
           transform-origin: 0 0;
-          /* A swipe on the terrain scrolls the page; the script keeps a drag on the date and a held range. */
-          touch-action: pan-y;
         }
 
         .selectors {
@@ -1030,33 +1070,10 @@
 
         .explainer {
           grid-area: explainer;
-          display: block;
-          padding-top: 34px;
-
-          h2 {
-            margin: 26px 0 6px;
-            font-size: 17px;
-            line-height: 24px;
-            font-weight: 650;
-            letter-spacing: -0.01em;
-          }
-
-          section:first-child h2 {
-            margin-top: 0;
-          }
-
-          p {
-            max-width: 34em;
-            margin: 0 0 10px;
-            color: var(--muted);
-            font-size: 16px;
-            line-height: 24px;
-          }
-
-          b {
-            color: var(--foreground);
-            font-weight: 600;
-          }
+          width: auto;
+          max-width: 34em;
+          margin: 0;
+          padding: 34px 0 0;
         }
       }
     </style>
@@ -1085,6 +1102,7 @@
     <!-- /place -->
   </head>
   <body>
+    <div id="screen" class="screen">
     <a class="brand" href="/"><img src="/assets/logo/logo.svg" alt="" />Bitview</a>
     <p class="readout-lead"><output id="lead-value">—</output><span id="lead-label"></span></p>
     <p id="readout-sub" class="readout-sub"></p>
@@ -1299,6 +1317,7 @@
       </header>
 
     </main>
+    </div>
 
     <article class="explainer">
       <section>
@@ -1312,7 +1331,8 @@
       </section>
       <section>
         <h2>Reading it</h2>
-        <p>Touch the terrain to read a price and the share below it (for P&amp;L in profit, the share between it and the day’s price); a swipe that scrolls the page clears it. Hold, then drag, to measure a range: how much sits inside it, and its share of the whole. Tap again to clear it.</p>
+        <p><span class="for-touch">Touch</span><span class="for-keys">Point at</span> the terrain to read a price and the share below it (for P&amp;L in profit, the share between it and the day’s price)<span class="for-touch">; a swipe that scrolls the page clears it</span>. <span class="for-touch">Hold, then drag,</span><span class="for-keys">Drag across it</span> to measure a range: how much sits inside it, and its share of the whole. <span class="for-touch">Tap</span><span class="for-keys">Click</span> again to clear it.</p>
+        <p class="for-keys">The arrow keys move the price (← →) and the day (↑ ↓).</p>
       </section>
       <section>
         <h2>The menus</h2>
@@ -1451,7 +1471,7 @@
         const smallScreen = () => state.phone || state.ui > 1.2;
         // On a phone the stage is the terrain's own box at this scale: 16 stage pixels of text are 11 on screen.
         const PHONE_STAGE_SCALE = 11 / 16;
-        // (A swipe on a phone's terrain scrolls the page: a touch reads its price only once it has stayed.)
+        // (A swipe on the terrain scrolls the page: a touch reads its price only once it has stayed.)
         const TOUCH_READ_DELAY_MS = 90;
         const rootStyle = getComputedStyle(document.documentElement);
         // The page's CSS owns what a phone is (its one media query sets --layout), so the script never asks a second rule.
@@ -1546,6 +1566,7 @@
         /** @type {(id: string) => any} */
         const byId = (id) => document.getElementById(id);
         const app = byId("app");
+        const screenElement = byId("screen");
         const canvas = byId("terrain");
         const context = canvas.getContext("2d");
         const cohortSelect = byId("cohort");
@@ -3160,8 +3181,8 @@
           const scale = state.phone
             ? PHONE_STAGE_SCALE
             : Math.min(
-                window.innerWidth / Math.max(1, app.clientWidth),
-                window.innerHeight / Math.max(1, app.clientHeight),
+                screenElement.clientWidth / Math.max(1, app.clientWidth),
+                screenElement.clientHeight / Math.max(1, app.clientHeight),
               );
           app.style.setProperty("--stage-scale", String(scale));
           state.stageScale = scale;
@@ -7760,6 +7781,9 @@
             return;
           }
           if (!ARROW_KEYS.has(event.key)) return;
+          // (The arrows are the terrain's while it is mostly in view; scrolled past its middle, they scroll the page.)
+          const terrainBox = canvas.getBoundingClientRect();
+          if (terrainBox.top + terrainBox.bottom < 0) return;
 
           event.preventDefault();
           setKeyHintActive(event.key, true);
@@ -7861,10 +7885,10 @@
               event.offsetX - selectedPoint.x,
               event.offsetY - selectedPoint.y,
             ) <= handleRadius;
-          // (Where the page scrolls over the terrain, a touch off the date's handle is the page's until it shows
-          // otherwise: lifted where it landed, it jumps to that date; moved sideways, which the page never scrolls, it
-          // drags the date; a vertical swipe scrolls.)
-          if (state.phone && event.pointerType === "touch" && !grabsHandle) {
+          // (The page scrolls over the terrain, so a touch off the date's handle is the page's until it shows otherwise:
+          // lifted where it landed, it jumps to that date; moved sideways, which the page never scrolls, it drags the
+          // date; a vertical swipe scrolls.)
+          if (event.pointerType === "touch" && !grabsHandle) {
             state.timeTap = { pointerId: event.pointerId, date, x: event.offsetX, y: event.offsetY };
             return;
           }
@@ -8053,8 +8077,8 @@
         }
         // A long press is a range's, not the page's menu.
         canvas.addEventListener("contextmenu", (event) => event.preventDefault());
-        // Where the terrain lets the page scroll (a phone), a date drag and a held range keep it still. (pointerdown,
-        // which fires first, has decided whether this touch drags the date.)
+        // The terrain lets the page scroll, but a date drag and a held range keep it still. (pointerdown, which fires
+        // first, has decided whether this touch drags the date.)
         canvas.addEventListener("touchstart", (event) => {
           if (state.timeDragging) event.preventDefault();
         }, { passive: false });
