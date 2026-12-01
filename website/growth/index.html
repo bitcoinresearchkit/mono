@@ -555,7 +555,7 @@
       lawChart($("fan"), g, { x0: FREEZE_FROM, x1: X1, y0: 250, y1: 2.4e6, price: true, clear, keyed: true, paths: true });
       describe($("fan"), `Price and Bitcoin's floor from ${dateOf(FREEZE_FROM).getUTCFullYear()}, with the floor's trend as a band to 2032, and some of the ways price could go from today in grey: one reading of past data, not a forecast.`);
       rateChart($("slow"), g, { x0: dayOf("2015-01-01"), x1: X1 });
-      describe($("slow"), `The floor's growth a year over four years: ${say.was} over the four years to 2017, ${say.rate} now; its trend's, ${say.will} by the end of 2032 if the floor keeps to it; and every published power law's.`);
+      describe($("slow"), `The floor's growth a year over four years: ${say.was} over four-year runs ending around 2017, ${say.rate} now; its trend's, ${say.will} by the end of 2032 if the floor keeps to it; and every published power law's.`);
       meetChart($("meet"), g, { x0: from });
       describe($("meet"), `Price over the floor from 2016, each bear-market low ringed with its year.`);
       // (Its top just over the highest law's end.)

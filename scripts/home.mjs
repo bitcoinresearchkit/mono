@@ -431,6 +431,7 @@ const TOUCH_ICONS = ["apple-touch-icon.png", "apple-touch-icon-precomposed.png"]
 const CARDS = {
   studio: { url: "/studio/presets/holders/age-bands/compare/realized-cap-share", screen: [1600, 840] },
   oracle: { url: "/oracle/" },
+  rate: { url: "/rate/" },
   explorer: { url: "/explorer/" },
   globe: { url: "/globe/" },
   trail: { url: "/trail/" },
@@ -604,6 +605,7 @@ const QUALITY = { jpeg: 60, webp: 70 };
 const PICTURES = {
   studio: { url: "/studio/presets/holders/age-bands/compare/realized-cap-share", screen: [2600, 1150], cover: [682, 70, 1488, 930], banner: [270, 70, 1900, 930] },
   oracle: { url: "/oracle/", cover: [0, 228, 928, 580], banner: [0, 244, 1440, 628] },
+  rate: { url: "/rate/", cover: [312, 196, 816, 510] },
   explorer: { url: "/explorer/", cover: [8, 60, 1344, 840] },
   globe: { url: "/globe/", hide: "text", cover: [166, 44, 720, 450], banner: [43, 64, 966, 450] },
   trail: { url: "/trail/", hide: "scene", cover: [230, 130, 960, 600], banner: [60, 80, 1360, 640] },

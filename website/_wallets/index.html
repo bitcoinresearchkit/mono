@@ -1197,6 +1197,8 @@
     <script type="module">
       // @ts-check
 
+      import { faintEnds, parts, SATS_PER_BTC } from "/modules/bitcoin-amount/index.js";
+
       const DEFAULT_SERVER = location.origin;
 
       /** Local and private-network hosts: your own node, which sees every address anyway. */
@@ -1225,7 +1227,6 @@
       })();
       const isLocalServer = isPrivateHost(new URL(SERVER).hostname);
       const REQUEST_TIMEOUT_MS = 15_000;
-      const SATS_PER_BTC = 100_000_000;
       const STORAGE_KEY = "bitview.wallets.v3";
 
       const GAP_LIMIT = 10;
@@ -1356,46 +1357,6 @@
 
       const MASK = "*****";
 
-      function pushPart(parts, text, muted) {
-        const last = parts.at(-1);
-        if (last?.muted === muted) last.text += text;
-        else parts.push({ text, muted });
-      }
-
-      function btcParts(sats, signed = false) {
-        const parts = [];
-        const absolute = Math.abs(sats);
-        const whole = Math.floor(absolute / SATS_PER_BTC);
-        const fraction = String(absolute % SATS_PER_BTC).padStart(8, "0");
-        const firstDigit = fraction.search(/[1-9]/);
-        const lastDigit = fraction.search(/0*$/) - 1;
-        const pushFraction = (isMuted, isSpaceMuted) => {
-          for (let index = 0; index < fraction.length; index += 1) {
-            pushPart(parts, fraction[index], isMuted(index));
-            if (index === 1 || index === 4) pushPart(parts, " ", isSpaceMuted(index));
-          }
-        };
-
-        if (signed && sats > 0) pushPart(parts, "+", false);
-        if (sats < 0) pushPart(parts, "-", false);
-        pushPart(parts, "₿", true);
-
-        if (whole === 0) {
-          const mutedUntil = firstDigit === -1 ? fraction.length : firstDigit;
-          pushPart(parts, "0.", true);
-          pushFraction((index) => index < mutedUntil, (index) => index < mutedUntil);
-        } else if (lastDigit === -1) {
-          pushPart(parts, String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, " "), false);
-          pushPart(parts, ".", true);
-          pushFraction(() => true, () => true);
-        } else {
-          pushPart(parts, `${String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, " ")}.`, false);
-          pushFraction((index) => index > lastDigit, (index) => index >= lastDigit);
-        }
-
-        return parts;
-      }
-
       const formatNumber = (value) => new Intl.NumberFormat("en-US").format(value);
       const formatUsd = (dollars) =>
         new Intl.NumberFormat("en-US", { currency: "USD", maximumFractionDigits: 0, style: "currency" }).format(dollars);
@@ -1446,7 +1407,16 @@
             element.textContent = MASK;
             return;
           }
-          element.replaceChildren(...btcParts(sats, signed).map(({ text, muted }) => (muted ? el("span", { "data-muted": true }, text) : text)));
+          const { sign, symbol, number } = parts(sats, "btc", { decimals: "exact", grouped: true, signed });
+          const { symbol: faintSymbol, lead, trail } = faintEnds(number);
+          const faint = (text) => (text ? el("span", { "data-muted": true }, text) : "");
+          element.replaceChildren(
+            sign,
+            faintSymbol ? faint(symbol) : symbol,
+            faint(number.slice(0, lead)),
+            number.slice(lead, number.length - trail),
+            faint(number.slice(number.length - trail)),
+          );
         });
       }
 
