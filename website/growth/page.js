@@ -94,10 +94,10 @@ function words(/** @type {Growth} */ g) {
     rate: pct(measured(floor, done)),
     was: pct(measured(floor, FROM)),
     will: pct(growth(law, END32)),
-    slowing: `Down from ${pct(measured(floor, FROM))} a year in 2017. If it keeps to its trend, about ${pct(growth(law, END32))} by 2032.`,
+    slowing: `Down from ${pct(measured(floor, FROM))} a year over the four years to 2017. If it keeps to its trend, about ${pct(growth(law, END32))} a year by 2032.`,
     slowingCap: `The floor's growth a year over the four years to each day. Its trend's, in blue, is a rough guide: ${pct(growth(law, open))} today, ${pct(g.likely[0])}–${pct(g.likely[1])} when the past years are resampled. Every published power law slows the same way.`,
     meets: met ? `Price has met the floor at every bear-market low, and is ${above(ratio)} it today.` : `Price is ${above(ratio)} the floor today; at the bear-market lows it closed ${list(lows.map(({ low }) => above(close[low] / floor[low])))} it.`,
-    meetsCap: `The floor is the price under which a fifth of Bitcoin's coins last moved: #1 on <a href="/bottoms/">Bottoms</a>, of every on-chain line the one that sat nearest under past bottoms. Price ÷ the floor by day; each ring is a bear-market low as Bottoms dates it. The floor was ranked for how near it sat under these same bottoms, so its meeting them is partly selection.`,
+    meetsCap: `The floor is the price under which about a fifth of Bitcoin's coins last moved, each coin counted by its age's estimated chance of ever being spent, so long-dormant coins count less. It is #1 on <a href="/bottoms/">Bottoms</a>, of every on-chain line the one that sat nearest under past bottoms. Price ÷ the floor by day; each ring is a bear-market low as Bottoms dates it. The floor was ranked for how near it sat under these same bottoms, so its meeting them is partly selection.`,
     spread: `The ${field.length} published power laws put 2032 anywhere from ${usdShort(Math.min(...ends))} to ${usdShort(Math.max(...ends))}.`,
     spreadCap: `${count(published.length).replace(/^./, (c) => c.toUpperCase())} are published formulas, each its author's latest, its support line where one was given, else its centre line; ${count(field.length - published.length)} are "lows" lines rebuilt by their posts' rules. Touch a line to name it. The floor's own trend, drawn as a band, runs ${span(lo32, hi32)} by then if the floor keeps to it.`,
     crossed: `Price has closed under the floor lines of ${count(new Set(crossed.map((c) => c.l.name)).size)} of ${count(new Set(windows.map((w) => w.l.name)).size)} authors.`,
@@ -266,7 +266,7 @@ export function lawChart(box, g, o) {
     // Where the band ends, under its lower edge's end: its figures, then what they are. Its top sits just under the
     // edge where the wider line starts, so the edge's last stretch never runs through it.
     const ex = X(END32), [end0, end1] = band(END32), ends = field.map((l) => l.value(END32)).filter((v) => v > 0).sort((a, b) => a - b);
-    const size = w < 600 ? 20 : 26, text = span(end0, end1), note = "its trend by 2032";
+    const size = w < 600 ? 20 : 26, text = span(end0, end1), note = "the floor by 2032, if it keeps to its trend";
     ctx.font = name();
     const noted = ctx.measureText(note).width;
     ctx.font = `700 ${size}px ${display()}`;
