@@ -1686,6 +1686,8 @@
           priceCoordinates: new Float64Array(0),
           priceCoordinateScale: 1,
           maxPrice: 260_000,
+          windowMaxPrice: 260_000,
+          sampleBins: 0,
           valueScale: 1,
           projectionCache: null,
           projectedUiKey: "",
@@ -1695,7 +1697,6 @@
           profileRequests: new Map(),
           dateCache: new Map(),
           sampleVersion: 0,
-          sampleGridKey: "",
           scaleVersion: 0,
           sceneVersion: 0,
           valueScaleKey: "",
@@ -3034,17 +3035,21 @@
         }
 
         function computeRenderBins() {
-          const maxPrice = state.maxPrice;
           const priceSpan = Math.max(
             PRICE_BUCKET_WIDTH,
-            maxPrice - MIN_TERRAIN_PRICE,
+            state.maxPrice - MIN_TERRAIN_PRICE,
           );
-          const count = Math.max(
-            1,
-            Math.ceil(priceSpan / PRICE_BUCKET_WIDTH),
+          const count = Math.ceil(priceSpan / PRICE_BUCKET_WIDTH);
+          // The samples cover the window's prices, so a 2D scale fitted to the days drawn changes only the bins shown.
+          const sampleBins = Math.max(
+            count,
+            Math.ceil((state.windowMaxPrice - MIN_TERRAIN_PRICE) / PRICE_BUCKET_WIDTH),
           );
-          const gridKey = `${count}:${MIN_TERRAIN_PRICE}:${maxPrice}`;
-          if (gridKey === state.sampleGridKey) return;
+          if (sampleBins !== state.sampleBins) {
+            state.sampleBins = sampleBins;
+            invalidateSamples();
+          }
+          if (priceSpan / PRICE_BUCKET_WIDTH === state.priceCoordinateScale && count === state.priceCoordinates.length) return;
           const coordinates = new Float64Array(count);
           for (let index = 0; index < count; index++) {
             coordinates[index] =
@@ -3053,8 +3058,6 @@
           state.binCount = count;
           state.priceCoordinates = coordinates;
           state.priceCoordinateScale = priceSpan / PRICE_BUCKET_WIDTH;
-          state.sampleGridKey = gridKey;
-          invalidateSamples();
         }
 
         function requestConcurrency() {
@@ -3243,7 +3246,10 @@
           scheduleWindowLoad(40);
         }
 
-        function setPriceRange(profile) {
+        // 3D's price scale spans the whole window, a frame the land grows into (as its depth in time does); 2D has no
+        // depth, so its scale spans only the days drawn, up to the shown one, and a past day's land fills the plot.
+        function setPriceRange(index) {
+          const profile = getScaleProfile(index);
           const previousMaxPrice = state.maxPrice;
           let close =
             profile?.date === latestAvailableDate() &&
@@ -3267,20 +3273,18 @@
 
           const minPrice = Math.max(0.01, close / 1_000);
           const { start, end } = visibleRange();
-          let maxPrice = Number(profile?.maxPrice) || 0;
-          maxPrice = Math.max(maxPrice, close + PRICE_BUCKET_WIDTH);
-          for (let index = start; index <= end; index++) {
-            const visibleProfile = getScaleProfile(index);
-            if (visibleProfile?.maxPrice > maxPrice) {
-              maxPrice = visibleProfile.maxPrice;
-            }
+          let drawnMaxPrice = Math.max(Number(profile?.maxPrice) || 0, close + PRICE_BUCKET_WIDTH);
+          let windowMaxPrice = drawnMaxPrice;
+          for (let framed = start; framed <= end; framed++) {
+            const framedMaxPrice = getScaleProfile(framed)?.maxPrice ?? 0;
+            windowMaxPrice = Math.max(windowMaxPrice, framedMaxPrice);
+            if (framed <= index) drawnMaxPrice = Math.max(drawnMaxPrice, framedMaxPrice);
           }
-          if (!(maxPrice > minPrice)) {
-            maxPrice = Math.max(minPrice * 100, close * 4);
-          }
-          state.maxPrice =
-            Math.ceil(maxPrice / PRICE_BUCKET_WIDTH) *
+          const scaleTop = (price) =>
+            Math.ceil((price > minPrice ? price : Math.max(minPrice * 100, close * 4)) / PRICE_BUCKET_WIDTH) *
             PRICE_BUCKET_WIDTH;
+          state.windowMaxPrice = scaleTop(windowMaxPrice);
+          state.maxPrice = scaleTop(state.dimension === "2d" ? drawnMaxPrice : windowMaxPrice);
           computeRenderBins();
           if (state.maxPrice !== previousMaxPrice) {
             invalidateTerrainChunks();
@@ -3306,7 +3310,7 @@
             return profile.sampledRaw;
           }
 
-          const values = new Float32Array(state.binCount);
+          const values = new Float32Array(state.sampleBins);
           const addProfile = (sourceProfile, multiplier) => {
             const source = metricSource(sourceProfile);
             if (!source) return;
@@ -4963,6 +4967,7 @@
         function drawRangeSelection(layout, dateIndex, row, profile) {
           if (!state.range || !row || !profile) return;
           const [low, high] = state.range;
+          if (low >= state.maxPrice) return;
           const from = terrainCoordinateOf(low), to = terrainCoordinateOf(high - PRICE_BUCKET_WIDTH);
           const first = nearestPriceIndex(from), last = nearestPriceIndex(to);
           const dateOffset = dateOffsetFromView(dateIndex);
@@ -5225,7 +5230,7 @@
           row,
           offsetX,
           offsetY,
-          bins = row.length,
+          bins = state.binCount,
         ) {
           for (let binIndex = 0; binIndex < bins; binIndex++) {
             const leftX = layout.priceEdgeX[binIndex] + offsetX;
@@ -5515,7 +5520,7 @@
           const offsetY = dateOffset * layout.timeYStep;
 
           for (
-            let binIndex = row.length - 1;
+            let binIndex = state.binCount - 1;
             binIndex >= 0;
             binIndex--
           ) {
@@ -6399,24 +6404,25 @@
           const dateOffset = dateOffsetFromView(dateIndex);
           const offsetX = dateOffset * layout.timeXStep;
           const offsetY = dateOffset * layout.timeYStep;
-          const totals = new Float32Array(row.length);
+          const count = state.binCount;
+          const totals = new Float32Array(count);
           for (const values of bins) {
-            for (let bin = 0; bin < row.length; bin++) totals[bin] += values[bin];
+            for (let bin = 0; bin < count; bin++) totals[bin] += values[bin];
           }
-          const below = new Float32Array(row.length);
+          const below = new Float32Array(count);
           const edgeY = (bin, edge, fraction) =>
             layout.priceEdgeYBase[edge] + offsetY - row[bin] * fraction * layout.heightScale;
           context.save();
           bins.forEach((values, part) => {
             context.beginPath();
-            for (let bin = 0; bin < row.length; bin++) {
+            for (let bin = 0; bin < count; bin++) {
               const upper = totals[bin] ? (below[bin] + values[bin]) / totals[bin] : 0;
               const leftX = layout.priceEdgeX[bin] + offsetX;
               if (bin === 0) context.moveTo(leftX, edgeY(bin, bin, upper));
               else context.lineTo(leftX, edgeY(bin, bin, upper));
               context.lineTo(layout.priceEdgeX[bin + 1] + offsetX, edgeY(bin, bin + 1, upper));
             }
-            for (let bin = row.length - 1; bin >= 0; bin--) {
+            for (let bin = count - 1; bin >= 0; bin--) {
               const lower = totals[bin] ? below[bin] / totals[bin] : 0;
               context.lineTo(layout.priceEdgeX[bin + 1] + offsetX, edgeY(bin, bin + 1, lower));
               context.lineTo(layout.priceEdgeX[bin] + offsetX, edgeY(bin, bin, lower));
@@ -6424,7 +6430,7 @@
             context.closePath();
             context.fillStyle = ageColor(state.split[part].age);
             context.fill();
-            for (let bin = 0; bin < row.length; bin++) below[bin] += values[bin];
+            for (let bin = 0; bin < count; bin++) below[bin] += values[bin];
           });
           context.restore();
         }
@@ -6446,7 +6452,7 @@
           context.lineJoin = "round";
           context.beginPath();
           const axisCoordinate = priceCoordinate(priceAxisMaximum(dateIndex)) ?? 1;
-          traceProfilePath(context, layout, row, offsetX, offsetY, Math.min(row.length, Math.ceil(axisCoordinate * row.length)));
+          traceProfilePath(context, layout, row, offsetX, offsetY, Math.min(state.binCount, Math.ceil(axisCoordinate * state.binCount)));
 
           context.globalAlpha = allReference ? 0.82 : 1;
           strokeOutlinedPath(
@@ -6852,13 +6858,12 @@
             }
             await Promise.all(selectedProfiles);
             if (generation !== state.loadGeneration) return;
-            const scaleProfile = getScaleProfile(selected);
             const pendingRequests = requests.filter(
               ({ date, cohort }) =>
                 !state.cache.has(profileKeyForDate(date, cohort)),
             );
             state.loading = pendingRequests.length;
-            setPriceRange(scaleProfile);
+            setPriceRange(selected);
             updateSummary();
             scheduleRender();
 
@@ -6901,7 +6906,7 @@
               ),
             );
             if (generation === state.loadGeneration) {
-              setPriceRange(scaleProfile);
+              setPriceRange(selected);
               scheduleRender();
               scheduleTerrainChunkBuild();
             }
@@ -7072,7 +7077,7 @@
             state.livePrice = price;
             if (state.selectedIndex === state.dates.length - 1) {
               if (price >= state.maxPrice) {
-                setPriceRange(getScaleProfile(state.selectedIndex));
+                setPriceRange(state.selectedIndex);
               }
               scheduleRender();
             }
@@ -7185,7 +7190,7 @@
             }
 
             invalidateTerrainChunks();
-            setPriceRange(getScaleProfile(latestIndex));
+            setPriceRange(state.selectedIndex);
             scheduleRender();
             scheduleTerrainChunkBuild();
             const summaryRequest = currentSummaryRequest();
@@ -7571,7 +7576,7 @@
           ) {
             state.selectedIndex = previewIndex;
             clearHoverState();
-            setPriceRange(getScaleProfile(previewIndex));
+            setPriceRange(previewIndex);
             updateSummary();
           }
           scheduleRender();
@@ -7665,7 +7670,7 @@
                 : 0,
             );
             clearHoverState();
-            setPriceRange(getScaleProfile(next));
+            setPriceRange(next);
             updateSummary();
             scheduleRender();
             state.navigationLastCommitAt = performance.now();
@@ -8124,6 +8129,7 @@
           state.dimension = dimension;
           for (const input of dimensionInputs) input.checked = input.value === dimension;
           syncProjectionTransforms();
+          if (state.dates.length) setPriceRange(state.selectedIndex);
           invalidateTerrainChunks();
         }
 
