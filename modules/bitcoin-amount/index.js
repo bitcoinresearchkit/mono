@@ -67,17 +67,18 @@ export const written = (sats, unit, style) => {
 };
 
 /**
- * How many characters at each end of a full ₿ number (`parts(sats, "btc", { decimals: "exact" })`, grouped or not) are
- * zeros that don't count, drawn faint so the digits that do stand out: under ₿1 the leading "0.00 " (what's left reads
- * as sats: ₿0.00 164 000), from ₿1 the trailing zeros, and the point when nothing follows it (₿1.50 000 000, ₿21.00 000 000).
+ * What of a full ₿ amount (`parts(sats, "btc", { decimals: "exact" })`, grouped or not) is drawn faint, so the digits
+ * that count stand out: under ₿1 the ₿ and the leading "0.00 " (what's left reads as sats: ₿0.00 164 000), from ₿1 the
+ * trailing zeros and the point when nothing follows it (₿1.50 000 000, ₿21.00 000 000), the ₿ bright.
  * @param {string} number
- * @returns {[number, number]} [at the start, at the end]
+ * @returns {{ symbol: boolean, lead: number, trail: number }} whether the ₿ is faint, and how many characters at the
+ *   number's start and end are
  */
 export function faintEnds(number) {
   if (number.startsWith("0.")) {
     const first = number.search(/[1-9]/);
-    return [first < 0 ? number.length : first, 0];
+    return { symbol: true, lead: first < 0 ? number.length : first, trail: 0 };
   }
   const trail = number.length - number.search(/\.?[0\s]*$/);
-  return [0, number.includes(".") ? trail : 0];
+  return { symbol: false, lead: 0, trail: number.includes(".") ? trail : 0 };
 }

@@ -1408,11 +1408,11 @@
             return;
           }
           const { sign, symbol, number } = parts(sats, "btc", { decimals: "exact", grouped: true, signed });
-          const [lead, trail] = faintEnds(number);
+          const { symbol: faintSymbol, lead, trail } = faintEnds(number);
           const faint = (text) => (text ? el("span", { "data-muted": true }, text) : "");
           element.replaceChildren(
             sign,
-            faint(symbol),
+            faintSymbol ? faint(symbol) : symbol,
             faint(number.slice(0, lead)),
             number.slice(lead, number.length - trail),
             faint(number.slice(number.length - trail)),
