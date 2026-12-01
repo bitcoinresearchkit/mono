@@ -66,7 +66,6 @@
         --lift: light-dark(oklch(35% 0.05 60 / 0.35), oklch(0% 0 0 / 0.7));
         --key: light-dark(oklch(95.2% 0.004 80), oklch(23.5% 0.005 70));
         --key-down: light-dark(oklch(90% 0.005 80), oklch(29% 0.006 70));
-        --hair: light-dark(oklch(22% 0.01 70 / 0.08), oklch(100% 0 0 / 0.07));
         --ink: light-dark(oklch(19% 0.01 70), oklch(96% 0.005 80));
         --soft: light-dark(oklch(48% 0.012 70), oklch(67% 0.008 75));
         --faint: light-dark(oklch(74% 0.01 75), oklch(42% 0.006 70));
@@ -239,6 +238,7 @@
         z-index: 1;
       }
       .line {
+        position: relative;
         display: flex;
         align-items: center;
         gap: 12px;
@@ -290,7 +290,6 @@
           font: inherit;
           letter-spacing: inherit;
           font-kerning: none;
-          font-feature-settings: "tnum";
           white-space: pre;
         }
         input {
@@ -429,9 +428,6 @@
           margin: -14px 0;
         }
       }
-      .line {
-        position: relative;
-      }
       /* Typed whole digits are sats; this offers them as whole bitcoin ("1" meant as ₿1), on the label's line at the right. */
       .whole {
         position: absolute;
@@ -466,6 +462,9 @@
         align-items: baseline;
         gap: 0.3em;
         white-space: nowrap;
+        &[hidden] {
+          display: none;
+        }
       }
       .dot {
         align-self: center;
@@ -558,9 +557,9 @@
     </main>
     <footer class="foot"><span class="corner" data-day>&nbsp;</span><span class="corner" data-high></span></footer>
     <script type="module">
-      import { Amounts, client, drawText, flip, typed, tilled, pressed, typedEnd, caretAt, fit, bare, EASE_OUT, EASE_IN_OUT, field } from "./rate.js";
+      import { Amounts, client, drawText, flip, typed, tilled, pressed, typedEnd, caretAt, fit, bare, dollars, EASE_OUT, EASE_IN_OUT, field } from "./rate.js";
       import { watchLivePrice } from "/modules/live-price/index.js";
-      import { parts, written, faintEnds } from "/modules/bitcoin-amount/index.js";
+      import { parts, written, faintEnds, SATS_PER_BTC } from "/modules/bitcoin-amount/index.js";
       import { reduced } from "/modules/motion/reduced.js";
 
       const amounts = new Amounts();
@@ -586,7 +585,7 @@
       function drawBitcoin() {
         const sats = amounts.sats;
         whole.hidden = !amounts.couldBeWhole;
-        if (!whole.hidden) whole.textContent = `Make it ₿${Number(amounts.raw).toLocaleString("en-US")}`;
+        if (!whole.hidden) whole.textContent = `Make it ${written(Number(amounts.raw) * SATS_PER_BTC, "btc")}`;
         btcInput.setAttribute("aria-label", sats ? `Bitcoin: ${written(sats, "btc")}, ${written(sats, "sats")}` : "Bitcoin");
         for (const side of /** @type {const} */ (["btc", "usd"])) lines[side].toggleAttribute("data-lead", side === amounts.lead && !!amounts.raw);
       }
@@ -604,8 +603,10 @@
             symbol.toggleAttribute("data-under", amounts.underCent);
             input.setAttribute("aria-label", amounts.underCent ? "Dollars: less than a cent" : "Dollars");
           }
+          const selected = document.activeElement === input && input.value !== "" && input.selectionStart === 0 && input.selectionEnd === input.value.length;
           // (Bitcoin is keyed at its end, so its input holds the placeholder too: the caret waits after it.)
           input.value = input.dataset.shown = side === "btc" ? text || empty : text;
+          if (selected) input.select();
           const sign = getComputedStyle(symbol);
           box.style.setProperty("--sym", `${(parseFloat(sign.left) + parseFloat(sign.width)) / parseFloat(sign.fontSize)}em`);
           const caret = edit?.side === side ? caretAt(text, edit.caret) : -1;
@@ -629,13 +630,13 @@
         if (amounts.price === null) return;
         const dollar = top() === "usd";
         $("[data-one]").textContent = dollar ? "$1" : "₿1";
-        $("[data-per]").textContent = dollar ? " sats" : "";
-        const value = dollar ? parts(Math.round(1e8 / amounts.price), "sats").number : `$${Math.round(amounts.price).toLocaleString("en-US")}`;
-        drawText(/** @type {HTMLElement} */ (rate.querySelector(".mirror")), value, { roll: dollar ? -tick : tick });
-        document.title = `₿1 = $${Math.round(amounts.price).toLocaleString("en-US")} · Rate · Bitview`;
+        const sats = parts(Math.round(SATS_PER_BTC / amounts.price), "sats");
+        $("[data-per]").textContent = dollar ? sats.unit : "";
+        drawText(/** @type {HTMLElement} */ (rate.querySelector(".mirror")), dollar ? sats.number : dollars(amounts.price), { roll: dollar ? -tick : tick });
+        document.title = `₿1 = ${dollars(amounts.price)} · Rate · Bitview`;
       }
 
-      let changedAt = 0, missedSince = 0;
+      let readAt = 0, missedSince = 0;
       const since = (/** @type {number} */ at) => {
         const s = Math.round((Date.now() - at) / 1000);
         return s < 60 ? "a moment ago" : s < 3600 ? `${Math.floor(s / 60)} min ago` : `at ${new Date(at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
@@ -643,7 +644,7 @@
       function drawLive() {
         const el = $("[data-live]");
         el.parentElement?.toggleAttribute("data-missed", !!missedSince);
-        el.textContent = missedSince ? `Last read ${since(changedAt)}` : "Live";
+        el.textContent = missedSince ? `Last read ${since(readAt)}` : "Live";
       }
 
       const edited = (/** @type {{ side: "btc" | "usd", caret: number, enter: boolean }} */ edit) => {
@@ -692,7 +693,6 @@
 
       // (Read again on each new block: the day's move and the high are per-block series, the block is the chain's tip.)
       const sign = (/** @type {number} */ v) => `${v < 0 ? "−" : "+"}${Math.abs(v).toFixed(1)}%`;
-      const dollars = (/** @type {number} */ v) => `$${Math.round(v).toLocaleString("en-US")}`;
       const ground = field(/** @type {HTMLCanvasElement} */ ($(".field")));
       client
         .getJson("/api/series/realized_cap/week1?start=0")
@@ -700,7 +700,8 @@
         .catch((error) => console.warn(error));
       let tip = -1;
       const corners = async () => {
-        try {
+        // (Not while the page is hidden: it's read again within 10 s of showing.)
+        if (!document.hidden) try {
           const height = Number(await client.getText("/api/blocks/tip/height"));
           if (height !== tip) {
             const [day, below, high] = (await client.getSeriesBulk({ series: "price_return_24h,price_drawdown,price_ath", index: "height", start: -1 })).map((s) => /** @type {number} */ (s.data.at(-1)));
@@ -709,7 +710,7 @@
             block.innerHTML = `Block <b>${height.toLocaleString("en-US")}</b>`;
             block.setAttribute("href", `/explorer/block/${height}`);
             $("[data-day]").innerHTML = `<b>${sign(day)}</b> in 24 h`;
-            $("[data-high]").innerHTML = below < -0.05 ? `<b>${Math.abs(below).toFixed(0)}%</b> below the ${dollars(high)} peak` : `At its peak, <b>${dollars(high)}</b>`;
+            $("[data-high]").innerHTML = Math.round(-below) >= 1 ? `<b>${Math.round(-below)}%</b> below the ${dollars(high)} peak` : `At its peak, <b>${dollars(high)}</b>`;
             block.hidden = false;
           }
         } catch (error) {
@@ -720,7 +721,7 @@
       corners();
 
       watchLivePrice(client, 1000, (reading) => {
-        [changedAt, missedSince] = [reading.changedAt, reading.missedSince];
+        [readAt, missedSince] = [reading.readAt, reading.missedSince];
         if (reading.price !== null && reading.price !== amounts.price) {
           const first = amounts.price === null, tick = first ? 0 : Math.sign(reading.price - amounts.price);
           amounts.price = reading.price;
@@ -730,7 +731,6 @@
           }
           drawRate(tick);
           draw(null, tick);
-          document.documentElement.dataset.drawn = "";
         }
         if (amounts.price === null && missedSince) $("[data-status]").textContent = "Can't reach the price yet; trying again";
         drawLive();

@@ -4,7 +4,7 @@
 /**
  * @typedef {object} Reading
  * @property {number | null} price dollars per bitcoin; null until the first answer
- * @property {number} changedAt when the price last changed (ms since the epoch), 0 before the first
+ * @property {number} readAt when the price was last read (ms since the epoch), 0 before the first
  * @property {number} missedSince when asking began to fail (ms since the epoch), 0 while it answers
  */
 
@@ -22,7 +22,7 @@
  */
 export function watchLivePrice(client, every, told) {
   /** @type {Reading} */
-  const reading = { price: null, changedAt: 0, missedSince: 0 };
+  const reading = { price: null, readAt: 0, missedSince: 0 };
   const stopped = new AbortController();
   let timer = 0, asking = false;
   const ask = async () => {
@@ -32,8 +32,9 @@ export function watchLivePrice(client, every, told) {
     try {
       const price = await client.getLivePrice({ signal: stopped.signal, memCache: false });
       if (typeof price !== "number" || !Number.isFinite(price)) throw new Error(`live price: not a number (${price})`);
+      reading.readAt = Date.now();
       if (price !== reading.price || reading.missedSince) {
-        if (price !== reading.price) [reading.price, reading.changedAt] = [price, Date.now()];
+        reading.price = price;
         reading.missedSince = 0;
         told({ ...reading });
       }
