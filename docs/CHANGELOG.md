@@ -8,6 +8,10 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 
 ## Unreleased
 
+- bitview-client: a GET answered 502 or above, or not at all (a network error or the client's timeout), is asked again
+  on its own for up to about 60 s, after 1 s and doubling, jittered, never sooner than the server's `Retry-After`
+  seconds, and at once when the device comes back online; then it fails with the last error. `timeout` now bounds each
+  try, not the whole call. A POST is never sent twice.
 - 2Miners is pool 173 (`2miners`), with its logos, following mempool's list: its tag first appears in block 978,078,
   attributed to no pool until now. Pool attribution is computed again at the first start (`POOL_ATTRIBUTION_VERSION` 6).
 - Calendar, Changes, Globe and Miners no longer wait for good on a server that never begins to answer: they give a

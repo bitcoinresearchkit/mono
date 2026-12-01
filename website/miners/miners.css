@@ -1,0 +1,1623 @@
+/* The Miners pages: the home's dark tiles on either ground, each builder in its own colour everywhere: the chart lights
+   the headline's two and tints the rest, and the latest blocks wear the colour of the builder that wrote them. Pools'
+   marks are drawn in one grey tone. */
+:root {
+  --app: light-dark(#f1efea, #0b0b0c);
+  --ink: light-dark(#16130f, #f6f3ee);
+  --soft: light-dark(#625a50, #a09a90);
+  --line: light-dark(rgb(22 19 15 / 0.12), rgb(246 243 238 / 0.12));
+  --tile: #161617;
+  --tile-ink: #f6f3ee;
+  --tile-soft: #a8a196;
+  --tile-line: rgb(255 255 255 / 0.09);
+  --shared: light-dark(#cf4a0c, #ef6a1d);
+  --rest: light-dark(#a39b8f, #5d564d);
+  --live: #d42c20;
+  --warn: #f2c94c;
+  --gutter: 16px;
+  --labels: 164px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --display: "Bricolage Grotesque", Inter, sans-serif;
+  --display-weight: 800;
+  --display-track: -0.025em;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --ui: Inter, system-ui, sans-serif;
+  @media (width >= 700px) {
+    --gutter: 40px;
+    --labels: 232px;
+  }
+}
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url(/miners/fonts/BricolageGrotesque-ExtraBold.miners.woff2) format("woff2");
+  font-weight: 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url(/miners/fonts/IBMPlexMono-Medium.miners.woff2) format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url(/miners/fonts/IBMPlexMono-SemiBold.miners.woff2) format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+body {
+  background: var(--app);
+  color: var(--ink);
+  font-family: var(--ui);
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-x: clip;
+}
+a {
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 2px;
+}
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.bar,
+main {
+  max-width: calc(1240px + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: 0 max(var(--gutter), env(safe-area-inset-right)) 0 max(var(--gutter), env(safe-area-inset-left));
+}
+main {
+  padding-bottom: 96px;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 48px;
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--soft);
+    a {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 44px;
+      text-decoration: none;
+      color: var(--ink);
+    }
+    [aria-current] {
+      color: var(--ink);
+    }
+  }
+  .tip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    font: 500 12px var(--mono);
+    text-decoration: none;
+    color: var(--soft);
+    b {
+      font-weight: 500;
+      color: var(--ink);
+    }
+    i {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: light-dark(#0c7642, #3ccf7c);
+    }
+  }
+}
+section {
+  & + section {
+    margin-top: clamp(64px, 11vh, 128px);
+  }
+  &.first {
+    margin-top: 6px;
+  }
+}
+.shelf-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-height: 36px;
+  margin-bottom: 8px;
+  h2 {
+    font: 700 20px/1.2 var(--ui);
+    letter-spacing: -0.015em;
+  }
+  .sub {
+    color: var(--soft);
+    font-size: 12.5px;
+  }
+  .live {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px 3px 7px;
+    border-radius: 6px;
+    background: var(--live);
+    color: #fff;
+    font: 700 11px/1.3 var(--ui);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    &::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+  }
+}
+.label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--soft);
+}
+.frames {
+  display: flex;
+  padding: 3px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  button {
+    position: relative;
+    height: 30px;
+    min-width: 44px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--soft);
+    font: 600 13px/1 var(--ui);
+    cursor: pointer;
+    &::before {
+      content: "";
+      position: absolute;
+      inset: -7px 0;
+    }
+    &[aria-checked="true"] {
+      background: var(--ink);
+      color: var(--app);
+    }
+  }
+}
+.machine,
+.board,
+.card {
+  color-scheme: dark;
+  background: var(--tile);
+  color: var(--tile-ink);
+  border: 1px solid var(--tile-line);
+  text-decoration: none;
+  /* The ring takes the tile's light ink, so it is drawn on the tile, not on the page around it. */
+  &:focus-visible {
+    outline-offset: -3px;
+  }
+}
+.logo {
+  flex: none;
+  display: block;
+  width: 20px;
+  height: 20px;
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  &.initials {
+    display: grid;
+    place-items: center;
+    border-radius: 26%;
+    background: rgb(255 255 255 / 0.1);
+    font: 600 11px/1 var(--mono);
+    letter-spacing: -0.04em;
+    color: var(--tile-soft);
+  }
+}
+
+.finding {
+  max-width: 64ch;
+  color: var(--soft);
+  b {
+    color: var(--ink);
+    font-weight: 700;
+  }
+}
+p.finding {
+  margin-bottom: 14px;
+  font-size: 16px;
+}
+h1.finding {
+  flex: 1 1 280px;
+  max-width: 22em;
+  font: var(--display-weight) 25px/1.08 var(--display);
+  letter-spacing: var(--display-track);
+  color: var(--ink);
+  text-wrap: balance;
+  b {
+    font-weight: inherit;
+  }
+  span {
+    color: var(--soft);
+  }
+  @media (width >= 1000px) {
+    font-size: 42px;
+  }
+}
+/* A section's sentence: its idea, in the face the page's finding is set in. */
+h2 {
+  max-width: 24em;
+  font: var(--display-weight) 23px/1.1 var(--display);
+  letter-spacing: var(--display-track);
+  text-wrap: balance;
+  @media (width >= 1000px) {
+    font-size: 34px;
+  }
+}
+:is(h1, h2) b {
+  font-weight: inherit;
+  &:not(.rest) {
+    color: var(--c);
+  }
+}
+.kicker {
+  margin-bottom: 8px;
+  font: 600 12px/1.3 var(--ui);
+  letter-spacing: 0.02em;
+  color: var(--soft);
+}
+.sub {
+  max-width: 64ch;
+  margin-top: 8px;
+  font-size: 14.5px;
+  color: var(--soft);
+  a {
+    color: inherit;
+  }
+}
+:is(h2, .sub) + :is(div, ol, details, figure) {
+  margin-top: 18px;
+}
+.note {
+  margin-top: 12px;
+  max-width: 70ch;
+  font-size: 12.5px;
+  color: var(--soft);
+  b {
+    color: var(--ink);
+  }
+}
+
+/* The hero: one dark tile where the latest blocks, the pools that found them and the builders that wrote them stand in
+   three tiers, so a new block is seen falling from its pool into its builder. */
+.machine {
+  margin-top: 10px;
+  padding: 10px 14px 12px;
+  border-radius: 22px;
+  @media (width >= 700px) {
+    padding: 16px 24px 18px;
+  }
+  .tier {
+    font-size: 11.5px;
+    line-height: 18px;
+    color: var(--tile-soft);
+    b {
+      color: var(--tile-ink);
+      font-weight: 600;
+    }
+  }
+}
+/* The flow: pools above, each ribbon falling into its builder below; a block as wide as the blocks it wrote. */
+.flow {
+  .plot {
+    position: relative;
+    margin-top: 2px;
+  }
+  .ribbons {
+    display: block;
+    overflow: visible;
+  }
+  .from,
+  .ribbon,
+  .block {
+    &.rest {
+      --c: #56504a;
+    }
+    &.unknown {
+      --c: #3d3935;
+    }
+  }
+  .from,
+  .block {
+    fill: var(--c);
+  }
+  /* (Every builder but the headline's two in a tint of its own colour: the colour names the pool, the brightness the story.) */
+  :is(.from, .ribbon, .block):not(.lead, .rest, .unknown, .focus) {
+    fill: color-mix(in oklab, var(--c) 34%, var(--tile));
+  }
+  text.name {
+    fill: var(--tile-soft);
+    font: 600 11px var(--ui);
+  }
+  .ribbon {
+    fill: var(--c);
+    transition: filter 300ms var(--ease-out);
+    /* (The ribbon a block is falling through, or of the pool named above the chart.) */
+    &.lit {
+      filter: brightness(1.3);
+    }
+    /* (On a pool's page, that pool's own blocks: its builder's colour at full strength, under a white bar.) */
+    &.focus {
+      fill: color-mix(in srgb, var(--c) 88%, var(--tile));
+      &:is(.rest, .unknown) {
+        fill: color-mix(in srgb, var(--tile-soft) 72%, var(--tile));
+      }
+    }
+  }
+  .from.focus {
+    fill: var(--tile-ink);
+  }
+  .block.landed {
+    animation: landed 1100ms var(--ease-out);
+  }
+  /* (The brackets under the blocks.) */
+  path.span {
+    fill: none;
+    stroke: var(--tile-ink);
+    stroke-width: 1.5;
+  }
+  .drop {
+    fill: var(--tile-ink);
+    stroke: var(--tile);
+    stroke-width: 2;
+  }
+  .cells {
+    position: absolute;
+    inset-inline: 0;
+  }
+  .cell {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    overflow: hidden;
+    color: var(--tile-ink);
+    &.lead {
+      color: var(--c-ink);
+    }
+    /* (A figure stands on its name's two lines, so every block's figure shares one baseline.) */
+    > * {
+      display: grid;
+      align-content: end;
+      gap: 3px;
+      height: 100%;
+      padding: 6px 6px 7px;
+      color: inherit;
+      text-decoration: none;
+      @media (width >= 700px) {
+        padding: 10px 10px 12px;
+      }
+    }
+    a:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: -4px;
+    }
+    strong {
+      font: var(--display-weight) 20px/0.95 var(--display);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.035em;
+      white-space: nowrap;
+    }
+    /* (A block's name and the pools it stands for hold the same room in every block, so the figures share a baseline.) */
+    .names {
+      display: block;
+      height: 68px;
+      padding: 0;
+      overflow: hidden;
+      @media (width >= 700px) {
+        height: 48px;
+      }
+    }
+    b {
+      display: block;
+      font: 600 11.5px/1.15 var(--ui);
+      @media (width >= 700px) {
+        font-size: 14px;
+      }
+    }
+    small {
+      display: block;
+      margin-top: 2px;
+      font: 500 11px/1.2 var(--ui);
+      @media (width >= 700px) {
+        font-size: 12px;
+      }
+    }
+  }
+  /* (Each bracket's words stand under it.) */
+  .base {
+    position: relative;
+    height: 18px;
+    margin-top: 3px;
+    &.named {
+      height: 34px;
+    }
+    &.lowered {
+      height: 52px;
+      > :first-child {
+        top: 34px;
+      }
+    }
+    > * {
+      position: absolute;
+      left: 0;
+      white-space: nowrap;
+      color: var(--tile-ink);
+    }
+    .aside {
+      display: grid;
+      text-decoration: none;
+      /* (A tap target a finger reaches, drawn where it stood.) */
+      min-width: 44px;
+      padding: 6px;
+      margin: -6px;
+      strong {
+        font: var(--display-weight) 15px/1.05 var(--display);
+        letter-spacing: -0.03em;
+      }
+      b {
+        font: 600 11px/1.3 var(--ui);
+      }
+    }
+  }
+}
+/* (Every end named: an unnamed one would fall back to the line's own opacity.) */
+@keyframes whole {
+  entry 0%,
+  entry 99.9% {
+    opacity: 0;
+  }
+  entry 100%,
+  exit 0% {
+    opacity: 1;
+  }
+  exit 0.1%,
+  exit 100% {
+    opacity: 0;
+  }
+}
+@keyframes landed {
+  from {
+    filter: brightness(1.45);
+  }
+}
+
+.behind {
+  margin-top: 14px;
+  color: var(--soft);
+  .note {
+    margin-top: 0;
+  }
+  b,
+  a {
+    color: var(--ink);
+  }
+}
+.board {
+  padding: 8px 16px 14px;
+  border-radius: 18px;
+  .shelf-head {
+    margin-bottom: 0;
+    .sub {
+      color: var(--tile-soft);
+    }
+    h2 {
+      font-size: 14px;
+      letter-spacing: 0;
+    }
+  }
+  .note {
+    color: var(--tile-soft);
+    b {
+      color: var(--tile-ink);
+    }
+  }
+}
+.rank {
+  &.rest {
+    --c: var(--tile-soft);
+  }
+  & + .rank {
+    border-top: 1px solid var(--tile-line);
+  }
+}
+.portrait {
+  display: grid;
+  grid-template: "n logo name pct" auto "n logo sub sub" auto / 22px 28px minmax(0, 1fr) auto;
+  align-content: center;
+  align-items: center;
+  gap: 1px 10px;
+  min-height: 56px;
+  padding: 7px 0;
+  color: inherit;
+  text-decoration: none;
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+  .n {
+    grid-area: n;
+    font: var(--display-weight) 20px/1 var(--display);
+    color: var(--c);
+  }
+  .logo {
+    grid-area: logo;
+    width: 28px;
+    height: 28px;
+  }
+  b {
+    grid-area: name;
+    overflow: hidden;
+    font: 600 14.5px/1.3 var(--ui);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    i {
+      font-style: normal;
+      color: var(--c);
+    }
+  }
+  strong {
+    grid-area: pct;
+    font: var(--display-weight) 19px/1.1 var(--display);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+  small {
+    grid-area: sub;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--tile-soft);
+  }
+  &.plain {
+    grid-template: "name pct" auto "sub sub" auto / minmax(0, 1fr) auto;
+  }
+}
+.halfway {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 26px;
+  font: 600 11.5px/1 var(--ui);
+  color: var(--tile-ink);
+  b {
+    order: 2;
+    font: 600 12px var(--mono);
+  }
+  &::after {
+    content: "";
+    flex: 1;
+    order: 1;
+    border-top: 1px solid currentColor;
+  }
+}
+
+.card {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 16px;
+  border-radius: 16px;
+  /* (A card taller than its words gives the room to its line, never to nothing.) */
+  grid-template-rows: auto auto auto 1fr;
+  .label {
+    color: var(--tile-soft);
+  }
+  strong {
+    font: 800 30px/1.1 var(--ui);
+    letter-spacing: -0.035em;
+  }
+  p {
+    font-size: 12.5px;
+    color: var(--tile-soft);
+    b {
+      color: var(--tile-ink);
+    }
+  }
+  &.chart-card p {
+    font-size: 14px;
+    margin-bottom: 8px;
+  }
+}
+/* (Cards stacked under a bento read as one grid with it: the bento's gap between them too.) */
+:is(.bento + .card, .card + .bento) {
+  margin-top: 12px;
+}
+.bento {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  @media (width >= 900px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    &.three {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  &.two,
+  &.three {
+    @media (width < 900px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  &.two {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  }
+}
+
+/* Every time frame as one bar, on a tile. */
+.lucky {
+  grid-template-rows: none;
+  strong {
+    font-size: 22px;
+    margin-bottom: 8px;
+  }
+}
+.frames-all {
+  display: grid;
+  gap: 9px;
+  .row {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr) 3ch;
+    min-height: 34px;
+    align-items: center;
+    gap: 8px;
+    &.scale {
+      min-height: 0;
+      margin-bottom: -6px;
+    }
+  }
+  .half {
+    justify-self: start;
+    margin-left: 50%;
+    translate: -50%;
+    font-size: 11px;
+    color: var(--tile-soft);
+  }
+  .when {
+    font-size: 12.5px;
+  }
+  /* (No gaps between the segments, so a share's length is its share of the bar: each is parted by a line drawn inside it.) */
+  .split {
+    position: relative;
+    display: flex;
+    height: 20px;
+    &::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      inset-block: -5px;
+      width: 1.5px;
+      background: var(--tile-ink);
+    }
+    i {
+      flex: 0 0 0;
+      min-width: 1px;
+      background: var(--rest);
+      box-shadow: inset -1.5px 0 0 var(--tile);
+      &:first-child {
+        border-radius: 3px 0 0 3px;
+      }
+      &:last-child {
+        border-radius: 0 3px 3px 0;
+      }
+      &.lead {
+        background: var(--tile-ink);
+      }
+      &.unknown {
+        background: repeating-linear-gradient(135deg, var(--rest) 0 2px, transparent 2px 5px);
+      }
+    }
+  }
+  .count {
+    justify-self: end;
+    font-variant-numeric: tabular-nums;
+    font-size: 12.5px;
+    line-height: 1.3;
+    color: var(--tile-soft);
+    white-space: nowrap;
+    b {
+      color: var(--tile-ink);
+    }
+  }
+}
+
+.chart {
+  position: relative;
+  svg {
+    overflow: visible;
+    touch-action: pan-y;
+  }
+  .tick {
+    font: 500 10.5px var(--mono);
+    fill: var(--soft);
+  }
+  .grid {
+    stroke: var(--line);
+  }
+  line.note {
+    stroke: var(--soft);
+    stroke-dasharray: 2 2;
+  }
+  .rule {
+    stroke: var(--ink);
+    stroke-dasharray: 2 3;
+  }
+  .line {
+    stroke: var(--ink);
+    stroke-width: 1.6;
+    stroke-linejoin: round;
+  }
+  .end {
+    fill: var(--ink);
+  }
+  .area {
+    fill: var(--ink);
+    opacity: 0.08;
+  }
+  .builders:is(.line) {
+    stroke: var(--shared);
+    stroke-width: 2.2;
+  }
+  .builders:is(.end, .area) {
+    fill: var(--shared);
+  }
+  .builders.area {
+    opacity: 0.16;
+  }
+  .cross {
+    stroke: var(--soft);
+  }
+  .readout {
+    position: absolute;
+    top: 0;
+    left: 0;
+    translate: var(--x) 0;
+    display: grid;
+    gap: 2px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: #2a2a2c;
+    color: var(--tile-ink);
+    font-size: 12px;
+    white-space: nowrap;
+    pointer-events: none;
+    span {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--tile-soft);
+      b {
+        margin-left: auto;
+        padding-left: 12px;
+        font: 500 12px var(--mono);
+        color: var(--tile-ink);
+      }
+    }
+    i {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--tile-ink);
+    }
+    .builders i {
+      background: #ff7a2f;
+    }
+  }
+}
+.card .chart {
+  --ink: var(--tile-ink);
+  --soft: var(--tile-soft);
+  --line: var(--tile-line);
+}
+
+/* The closest calls, under the history. */
+.calls {
+  margin-top: 20px;
+  .moments {
+    display: grid;
+    margin-top: 6px;
+    border-top: 1px solid var(--line);
+    @media (width >= 900px) {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0 24px;
+    }
+    li {
+      display: grid;
+      grid-template-columns: 76px minmax(0, 1fr);
+      gap: 10px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--line);
+      @media (width >= 900px) {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2px;
+        border-bottom: 0;
+      }
+    }
+    time {
+      font: 500 12px/1.6 var(--mono);
+      color: var(--soft);
+    }
+    p {
+      color: var(--soft);
+      :is(a, b) {
+        color: var(--ink);
+        font-weight: 650;
+      }
+    }
+  }
+}
+
+/* All pools, each a line from its first block to its last. */
+.directory {
+  .tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 20px;
+    align-items: center;
+    input {
+      flex: 1 1 220px;
+      height: 44px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: color-mix(in srgb, var(--ink) 4%, transparent);
+      font-size: 16px;
+    }
+    /* (As tall as the field beside it: 38 and the switch's 3px edges make its 44.) */
+    .frames {
+      flex: 1 1 290px;
+      button {
+        flex: 1;
+        height: 38px;
+        padding: 0 8px;
+        white-space: nowrap;
+      }
+    }
+  }
+  .scale,
+  .pools a {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 132px) 1fr 44px;
+    gap: 8px;
+    align-items: center;
+    @media (width >= 700px) {
+      grid-template-columns: 20px 200px 1fr 56px;
+      gap: 12px;
+    }
+  }
+  .scale {
+    margin-top: 16px;
+    font: 500 11px var(--mono);
+    color: var(--soft);
+    > :first-child {
+      grid-column: span 2;
+    }
+    > :last-child {
+      text-align: right;
+    }
+    .years {
+      position: relative;
+      height: 14px;
+      i {
+        position: absolute;
+        font-style: normal;
+        /* (Narrow, every other year is named: five would run into each other.) */
+        @media (width < 700px) {
+          &:nth-child(even) {
+            display: none;
+          }
+        }
+      }
+    }
+  }
+  .pools {
+    border-top: 1px solid var(--line);
+    &:empty::after {
+      content: attr(data-empty);
+      display: block;
+      padding: 14px 0;
+      color: var(--soft);
+    }
+    a {
+      height: 44px;
+      border-bottom: 1px solid var(--line);
+      text-decoration: none;
+      font-size: 13px;
+      @media (hover: hover) and (pointer: fine) {
+        height: 32px;
+        &:hover {
+          background: color-mix(in srgb, var(--ink) 5%, transparent);
+        }
+      }
+    }
+    .initials {
+      background: color-mix(in srgb, var(--ink) 10%, transparent);
+      color: var(--soft);
+    }
+    .name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 500;
+    }
+    b {
+      text-align: right;
+      font: 500 12px var(--mono);
+    }
+    .life {
+      position: relative;
+      height: 6px;
+      border-bottom: 1px dotted var(--line);
+      i {
+        position: absolute;
+        height: 6px;
+        border-radius: 3px;
+        background: var(--rest);
+      }
+      &.alive i {
+        background: var(--ink);
+      }
+    }
+  }
+}
+
+/* A pool's page: its sentence over the same tile as the main page, then what is known of the pool, section by section. */
+.sheet {
+  grid-template-rows: none;
+  dl {
+    margin-top: 4px;
+  }
+  dl > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 7px 0;
+    border-top: 1px solid var(--tile-line);
+    font-size: 13px;
+  }
+  dt {
+    color: var(--tile-soft);
+  }
+  dd {
+    text-align: right;
+    font: 500 12.5px var(--mono);
+    b {
+      font-weight: 600;
+    }
+    q {
+      display: block;
+    }
+  }
+}
+.table {
+  grid-template-rows: none;
+  padding: 6px 16px 10px;
+  overflow-x: auto;
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  th,
+  td {
+    padding: 8px 14px 8px 0;
+    text-align: left;
+    border-bottom: 1px solid var(--tile-line);
+  }
+  tbody tr:last-child :is(td, th) {
+    border-bottom: 0;
+  }
+  th {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--tile-soft);
+  }
+  td {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    &:last-child {
+      padding-right: 0;
+      text-align: right;
+    }
+  }
+  th:last-child {
+    padding-right: 0;
+    text-align: right;
+  }
+  small {
+    display: block;
+    margin-top: 3px;
+    font-size: 11.5px;
+    color: var(--tile-soft);
+  }
+  a {
+    color: inherit;
+  }
+  .more {
+    width: 100%;
+    margin: 6px 0 4px;
+    height: 36px;
+    padding: 0 14px;
+    border: 1px solid var(--tile-line);
+    border-radius: 10px;
+    background: none;
+    color: var(--tile-ink);
+    font: 600 13px/1 var(--ui);
+    cursor: pointer;
+  }
+}
+/* What each builder's blocks let in: a cell is as bright as the share of the builder's blocks that did the thing. */
+.habits {
+  padding-inline: 8px;
+  table {
+    table-layout: fixed;
+    font-variant-numeric: tabular-nums;
+  }
+  th,
+  td {
+    padding: 0;
+    height: 44px;
+    border-bottom: 2px solid var(--tile);
+  }
+  th:first-child {
+    width: 30%;
+    padding-left: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: left;
+    color: var(--tile-ink);
+    font-size: 12.5px;
+  }
+  small {
+    font: 500 11.5px var(--mono);
+  }
+  @media (width >= 700px) {
+    th,
+    td {
+      height: 34px;
+    }
+    th:first-child {
+      width: 28%;
+    }
+    small {
+      display: inline;
+      margin-left: 8px;
+    }
+  }
+  thead th {
+    height: 30px;
+    color: var(--tile-soft);
+    font-size: 11px;
+    &:not(:first-child) {
+      text-align: right;
+      padding-right: 4px;
+    }
+  }
+  td,
+  td:last-child {
+    text-align: right;
+    padding-right: 4px;
+    font-size: 12px;
+    background: color-mix(in srgb, var(--tile-ink) calc(var(--part, 0) * 34%), transparent);
+  }
+  .member th:first-child {
+    padding-left: 16px;
+    font-weight: 500;
+    color: var(--tile-soft);
+  }
+  .all :is(th, td) {
+    color: var(--tile-soft);
+  }
+  .wide {
+    display: none;
+  }
+  @media (width >= 900px) {
+    .wide {
+      display: inline;
+    }
+    .narrow {
+      display: none;
+    }
+  }
+}
+/* Every block that left coins unclaimed: a dot by its day and its sum. */
+.dots {
+  margin: 4px 0 26px;
+  svg {
+    display: block;
+    width: 100%;
+    height: 220px;
+    overflow: visible;
+  }
+  line {
+    stroke: var(--line);
+  }
+  text {
+    fill: var(--soft);
+    font: 500 10.5px var(--mono);
+  }
+  circle {
+    fill: var(--ink);
+    fill-opacity: 0.55;
+  }
+  figcaption {
+    margin-top: 24px;
+    font-size: 12.5px;
+    color: var(--soft);
+  }
+}
+.tools {
+  display: flex;
+  margin-bottom: 10px;
+}
+/* (A part read after the page is up holds its room.) */
+.wait {
+  min-height: 240px;
+}
+.marks {
+  grid-template-rows: none;
+  gap: 10px;
+  div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+  }
+  code,
+  .address {
+    font: 500 12px var(--mono);
+    overflow-wrap: anywhere;
+  }
+  code {
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: rgb(255 255 255 / 0.08);
+  }
+}
+
+.failed {
+  padding: 40px 0;
+  color: var(--soft);
+}
+
+/* The latest blocks, each under the builder that wrote its template. */
+/* One more-button for every list that holds some back. */
+.more {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin-top: 10px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: none;
+  color: var(--ink);
+  font: 600 13px/1 var(--ui);
+  cursor: pointer;
+  .card & {
+    border-color: var(--tile-line);
+    color: var(--tile-ink);
+  }
+}
+/* A list kept one tap away. */
+.fold {
+  margin-top: 14px;
+  border-block: 1px solid var(--line);
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+    &::-webkit-details-marker {
+      display: none;
+    }
+    &::after {
+      content: "+";
+      font: 400 20px/1 var(--mono);
+      color: var(--soft);
+    }
+  }
+  &[open] {
+    padding-bottom: 14px;
+    summary::after {
+      content: "−";
+    }
+  }
+  .wait {
+    min-height: 120px;
+  }
+}
+.directory.capped .pools li:nth-child(n + 11) {
+  display: none;
+}
+.lucky {
+  display: block;
+}
+/* A pool's last blocks as bars hanging from the expected block. */
+.skyline {
+  display: block;
+  .bars {
+    position: relative;
+    height: 150px;
+    touch-action: pan-y;
+    cursor: crosshair;
+    @media (width >= 700px) {
+      height: 200px;
+    }
+    &:focus-visible {
+      outline-offset: 4px;
+    }
+  }
+  svg {
+    width: 100%;
+    height: 100%;
+  }
+  rect {
+    fill: #8d867c;
+    &.low {
+      fill: var(--warn);
+    }
+    &.none {
+      fill: #57514b;
+    }
+    &.on {
+      fill: var(--tile-ink);
+    }
+  }
+  .scale {
+    position: absolute;
+    right: 0;
+    translate: 0 -100%;
+    padding-bottom: 2px;
+    padding-left: 5px;
+    background: var(--tile);
+    font: 500 10.5px/1 var(--mono);
+    color: var(--tile-soft);
+    pointer-events: none;
+    &.end {
+      top: 100%;
+    }
+  }
+  .bars::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: calc(4 / 29 * 100%);
+    border-top: 1px solid rgb(255 255 255 / 0.28);
+  }
+  .readout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+    margin-top: 12px;
+    font: 500 12.5px/1.5 var(--mono);
+    color: var(--tile-soft);
+    a {
+      color: var(--tile-ink);
+      font-weight: 600;
+    }
+  }
+  .key {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 14px;
+    margin-top: 10px;
+    font-size: 11.5px;
+    span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    i {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      background: #8d867c;
+      &.low {
+        background: var(--warn);
+      }
+      &.none {
+        background: #57514b;
+      }
+    }
+  }
+}
+/* A published fact carries where it was read; one nobody published says so. */
+section > .sheet {
+  max-width: 640px;
+}
+.sheet {
+  .told {
+    display: grid;
+    justify-items: end;
+    gap: 1px;
+    font-family: var(--ui);
+    font-size: 13.5px;
+  }
+  .src {
+    font: 500 11px var(--mono);
+    color: var(--tile-soft);
+  }
+  /* (What isn't published, in one line under the facts.) */
+  .none {
+    padding-top: 9px;
+    border-top: 1px solid var(--tile-line);
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--tile-soft);
+    b {
+      font-weight: 600;
+      color: var(--tile-ink);
+    }
+  }
+  /* (The first fact needs no rule over it: the card's edge is there.) */
+  dl > div:first-child {
+    border-top: 0;
+  }
+}
+.note.none {
+  font-style: italic;
+}
+
+/* The opening: the latest blocks as blocks of colour, newest first, sliding sideways by touch. A block is the colour of the builder that wrote it and wears the pool that found it: mark, name and base. */
+.opening {
+  container-type: inline-size;
+  margin-top: 18px;
+  .pace {
+    display: grid;
+    gap: 6px;
+    margin-bottom: 12px;
+    color: var(--soft);
+    font: 600 13px/1.3 var(--ui);
+    /* (The page's first heading, so its largest: the headline below follows it.) */
+    h2 {
+      font: var(--display-weight) 28px/1.05 var(--display);
+      letter-spacing: var(--display-track);
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+    .aim {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .slots {
+      display: flex;
+      gap: 3px;
+      i {
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 35%, transparent);
+        &.on {
+          background: var(--ink);
+          box-shadow: none;
+        }
+      }
+    }
+    @media (width >= 700px) {
+      margin-bottom: 14px;
+    }
+    @media (width >= 1000px) {
+      font-size: 15px;
+      h2 {
+        font-size: 48px;
+      }
+      .slots i {
+        width: 11px;
+        height: 11px;
+      }
+    }
+  }
+  & + .first {
+    margin-top: 44px;
+  }
+  @media (width >= 700px) {
+    margin-top: 28px;
+    & + .first {
+      margin-top: 64px;
+    }
+  }
+}
+.belt {
+  --wide: 196px;
+  --space: 12px;
+  --text: 12.5px;
+  --name: 15px;
+  --rate: 27px;
+  display: flex;
+  gap: var(--space);
+  /* (The belt runs from one edge of the screen to the other, its blocks starting at the column's edge.) */
+  margin-inline: calc(50% - 50vw);
+  padding: 6px calc(50vw - 50%) 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  /* (The belt holds its blocks in place itself as they come and as they resize.) */
+  overflow-anchor: none;
+  scrollbar-width: none;
+  list-style: none;
+  /* (From 700px a whole number of blocks spans the column.) */
+  @media (width >= 700px) {
+    --shown: 3;
+    --space: 16px;
+    --wide: calc((100cqi - (var(--shown) - 1) * var(--space)) / var(--shown));
+  }
+  @media (width >= 900px) {
+    --shown: 4;
+  }
+  @media (width >= 1100px) {
+    --shown: 5;
+  }
+  @media (width >= 1400px) {
+    --shown: 6;
+  }
+  /* (A wide screen's blocks are a third larger than a phone's, and their words grow with them.) */
+  @media (width >= 1000px) {
+    --text: 14px;
+    --name: min(17px, calc(var(--wide) * 0.08));
+    --rate: min(36px, calc(var(--wide) * 0.15));
+  }
+  li {
+    flex: none;
+    width: var(--wide);
+  }
+  /* (From 700px, a block the column's edge cuts shows its shape and colour but not its words, which cut read as broken:
+     each line of a block shows once it is wholly inside the column. The inset is the margin from the column to the
+     screen's edge. A phone's column holds one whole block, so there the next one's words show, cut, to be read.
+     Mullvad's Firefox has no scroll-driven animations yet: there every word shows.) */
+  @supports (animation-timeline: view()) {
+    @media (width >= 700px) {
+      :is(.face, .body) > * {
+        animation: whole linear both;
+        animation-timeline: view(inline calc((100vw - 100cqi) / 2));
+      }
+    }
+  }
+  li.more {
+    width: 1px;
+  }
+  /* A block as the chart draws one: its pool on top, the face, on the chart's dark ground; under it a body in the
+     colour of the builder that wrote it (the dark scheme's colours, as on the chart's blocks below). */
+  a,
+  .next > div {
+    color-scheme: dark;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    height: 100%;
+    aspect-ratio: 1;
+    overflow: clip;
+    border-radius: 16px;
+    background: var(--tile);
+    color: var(--tile-ink);
+    text-decoration: none;
+    font: 500 var(--text)/1.35 var(--ui);
+    font-variant-numeric: tabular-nums;
+    &:focus-visible {
+      outline: none;
+    }
+  }
+  /* (The ring is the item's, in the page's scheme: the block itself wears the dark one.) */
+  li:has(> a:focus-visible) {
+    border-radius: 16px;
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+  a.rest {
+    --c: var(--rest);
+    --c-ink: var(--tile-ink);
+  }
+  .face {
+    display: grid;
+    gap: 8px;
+    padding: 13px 14px 12px;
+  }
+  .who {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 24px;
+    min-width: 0;
+    b {
+      /* Prefixed: Firefox has no unprefixed line-clamp yet (bugzilla 1540681), and the prefixed trio works everywhere. */
+      display: -webkit-box;
+      overflow: hidden;
+      font: 600 var(--name)/1.2 var(--ui);
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+    .logo {
+      width: 24px;
+      height: 24px;
+    }
+  }
+  .base {
+    flex: none;
+    padding: 0 4px;
+    border: 1px solid var(--tile-line);
+    border-radius: 4px;
+    color: var(--tile-soft);
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .when {
+    display: flex;
+    justify-content: space-between;
+    color: var(--tile-soft);
+  }
+  /* The body fills with its builder's colour as far as the block is full; the rest of it is a tint of that colour, so
+     an empty block is an outline of its builder. */
+  .body {
+    display: grid;
+    align-content: end;
+    gap: 3px;
+    padding: 12px 14px 13px;
+    background: linear-gradient(to top, var(--c) calc(var(--full) * 100%), color-mix(in oklab, var(--c) 22%, var(--tile)) 0);
+    color: var(--c-ink);
+    &.light {
+      color: var(--tile-ink);
+    }
+    strong {
+      font: var(--display-weight) var(--rate)/1.1 var(--display);
+      letter-spacing: var(--display-track);
+      white-space: nowrap;
+    }
+  }
+  .on {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    align-self: start;
+    font-weight: 600;
+    &:empty {
+      display: none;
+    }
+    .logo {
+      width: 22px;
+      height: 22px;
+      padding: 3px;
+      border-radius: 6px;
+      background: var(--tile);
+    }
+  }
+  .row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    white-space: nowrap;
+    font-weight: 600;
+  }
+  /* The block not found yet: no colour of its own, a dashed edge, and the wait where a fee will stand. */
+  .next > div {
+    background: none;
+    outline: 1.5px dashed color-mix(in srgb, var(--ink) 35%, transparent);
+    outline-offset: -1.5px;
+    color: var(--ink);
+    color-scheme: inherit;
+    .when {
+      color: var(--soft);
+    }
+    .body {
+      background: none;
+      color: var(--ink);
+    }
+  }
+}
+}
