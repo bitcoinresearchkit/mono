@@ -6,6 +6,7 @@ import { kept } from "./format.js";
 import { Fill, painted, zoneSpans } from "./color.js";
 import { NOISE, firstFrom } from "./timeline.js";
 import { measure, measuring } from "./recorder.js";
+import { LINE_WIDTH } from "./width.js";
 
 const BEND = new Float64Array(4);
 /** -1: under them all. @param {readonly import("./color.js").Zone[]} zones @param {number} v */
@@ -256,9 +257,6 @@ function byColor(colors, count, a, b) {
   for (let k = count; k > 0; k--) STARTS[k] = STARTS[k - 1];
   STARTS[0] = 0;
 }
-
-/** A line's stroke unless it says otherwise, in CSS pixels: Studio's and every page's. */
-export const LINE_WIDTH = 1.5;
 
 export class Line {
   /**
