@@ -65,6 +65,8 @@ export function field(canvas) {
     series(realizedCap) {
       logs = realizedCap.filter((v) => v > 0).map(Math.log10);
       draw();
+      // (It lands after the page has painted: a whole ground of colour arriving at once would flash.)
+      canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: EASE_OUT });
     },
   };
 }
@@ -110,6 +112,12 @@ export class Amounts {
     return this.price ? Math.round((Number(this.raw || 0) * SATS_PER_BTC) / this.price) : null;
   }
 
+  /** Read dollars that round to no cent but aren't nothing (one sat): written "<$0.01", as dollars stay whole cents and
+   * "$0.00" would say a sat is free. */
+  get underCent() {
+    return this.lead === "btc" && this.cents === 0 && (this.sats ?? 0) > 0;
+  }
+
   /** @returns {number | null} */
   get cents() {
     if (this.lead === "usd") return Math.round(Number(this.raw || 0) * 100);
@@ -118,8 +126,9 @@ export class Amounts {
   }
 
   /**
-   * A side's amount as written, without its sign: dollars as typed or to the cent, bitcoin always in full ("0.00 164 282",
-   * "1.50 000 000"); "" with nothing typed, null with no price yet.
+   * A side's amount as written, without its sign: dollars as typed or to the cent (under a cent, 0.01, its sign saying
+   * so: `underCent`), bitcoin always in full ("0.00 164 282", "1.50 000 000"); "" with nothing typed, null with no price
+   * yet.
    * @param {Side} side
    * @returns {string | null}
    */
@@ -128,7 +137,7 @@ export class Amounts {
     if (side === "usd") {
       if (this.lead === "usd") return thousands(this.raw.split(".")[0]) + (this.raw.includes(".") ? `.${this.raw.split(".")[1]}` : "");
       const c = this.cents;
-      return c === null ? null : usd(c / 100).slice(1);
+      return c === null ? null : usd((this.underCent ? 1 : c) / 100).slice(1);
     }
     const s = this.sats;
     return s === null ? null : parts(s, "btc", { decimals: "exact", grouped: true }).number;
@@ -207,42 +216,59 @@ const LINE = 1.2;
 export function drawText(el, text, { roll = 0, spin = false, enter = -1, dim = [0, 0] } = {}) {
   const was = el.dataset.text ?? "";
   el.dataset.text = text;
+  // (Digits are matched by their place from the point, so 99.50 → 100.10 rolls each place, not each index.)
+  const point = (/** @type {string} */ t) => (t.indexOf(".") + 1 || t.length + 1) - 1;
+  const shift = point(was) - point(text), old = [...el.children];
+  // (A digit still rolling never snaps: one already heading to its new character keeps its strip, and one sent elsewhere
+  // starts from where it shows, read from its strip as the digit leaving, the one coming in, how far it has come, and
+  // the way the strip runs.)
+  const onScreen = old.map((span) => {
+    const strip = /** @type {HTMLElement | null} */ (span.querySelector(".strip"));
+    if (!strip) return undefined;
+    const style = getComputedStyle(strip), digits = strip.textContent?.split("\n") ?? [], runs = Number(strip.dataset.runs);
+    const at = -new DOMMatrix(style.transform).m42 / (parseFloat(style.fontSize) * LINE), top = Math.min(Math.floor(at), digits.length - 2);
+    const [leaving, coming, come] = runs < 0 ? [digits[top + 1], digits[top], top + 1 - at] : [digits[top], digits[top + 1], at - top];
+    return { leaving, coming, come, runs };
+  });
   const spans = [...text].map((ch, i) => {
-    const span = document.createElement("span");
-    span.className = i < dim[0] || i >= text.length - dim[1] ? "ch dim" : "ch";
-    span.textContent = ch;
+    const kept = onScreen[i + shift] && was[i + shift] === ch ? old[i + shift] : undefined;
+    const span = kept ?? document.createElement("span");
+    span.className = `${i < dim[0] || i >= text.length - dim[1] ? "ch dim" : "ch"}${kept ? " rolling" : ""}`;
+    if (!kept) span.textContent = ch;
     return span;
   });
   el.replaceChildren(...spans);
   if ((!roll && enter < 0) || reduced()) {
-    if (roll && was !== text) el.animate([{ opacity: 0.5 }, { opacity: 1 }], { duration: 160, easing: EASE_OUT });
+    if (roll && !spin && was !== text) el.animate([{ opacity: 0.5 }, { opacity: 1 }], { duration: 160, easing: EASE_OUT });
     return;
   }
-  // (Digits are matched by their place from the point, so 99.50 → 100.10 rolls each place, not each index.)
-  const point = (/** @type {string} */ t) => (t.indexOf(".") + 1 || t.length + 1) - 1;
-  const shift = point(was) - point(text);
-  let place = 0;
   for (let i = spans.length - 1; i >= 0; i--) {
-    const span = spans[i], ch = text[i], prev = was[i + shift];
-    if (!/\d/.test(ch)) continue;
-    const order = place++;
+    const span = spans[i], ch = text[i], now = onScreen[i + shift], prev = was[i + shift];
+    if (!/\d/.test(ch) || span === old[i + shift]) continue;
     if (i === enter) {
       span.style.transformOrigin = "0 85%";
       span.animate([{ opacity: 0, transform: "scale(0.5)" }, { opacity: 1, transform: "none" }], { duration: 200, easing: EASE_OUT });
-    } else if (roll && prev === undefined) {
+    } else if (roll && !now && prev === undefined) {
       span.animate([{ opacity: 0, transform: `translateY(${0.3 * roll}em)` }, { opacity: 1, transform: "none" }], { duration: 240, easing: EASE_OUT });
-    } else if (roll && prev !== ch && /\d/.test(prev)) {
-      // A strip of digits from the old to the new, stepping the way the value went (9 → 0 rising), slid past.
-      const from = Number(prev), to = Number(ch), steps = spin ? (roll > 0 ? (to - from + 10) % 10 : (from - to + 10) % 10) || 10 : 1;
-      const digits = Array.from({ length: steps + 1 }, (_, k) => (spin ? (from + roll * k + 100) % 10 : k ? to : from));
+    } else if (roll && (now || (prev !== ch && /\d/.test(prev)))) {
+      // A strip of digits from the old to the new, stepping the way the value went (9 → 0 rising), slid past: a spin
+      // through every digit between, a tick in one step. One caught mid-roll starts with the two digits it shows, in the
+      // way it now goes, from the very spot.
+      const to = Number(ch);
+      const path = (/** @type {number} */ from) =>
+        spin ? Array.from({ length: (((roll * (to - from)) % 10) + 10) % 10 + 1 }, (_, k) => (from + roll * k + 10) % 10) : from === to ? [to] : [from, to];
+      const back = !!now && now.runs !== roll, come = !now ? 0 : back ? 1 - now.come : now.come;
+      const digits = !now ? path(Number(prev)) : [Number(back ? now.coming : now.leaving), ...path(Number(back ? now.leaving : now.coming))];
+      const steps = digits.length - 1;
       const strip = document.createElement("i");
       strip.className = "strip";
+      strip.dataset.runs = String(roll);
       strip.textContent = (roll > 0 ? digits : digits.reverse()).join("\n");
       span.classList.add("rolling");
       span.replaceChildren(strip, ch);
-      const end = roll > 0 ? -steps * LINE : 0, start = roll > 0 ? 0 : -steps * LINE;
+      const end = roll > 0 ? -steps * LINE : 0, start = roll > 0 ? -come * LINE : -(steps - come) * LINE;
       strip
-        .animate([{ transform: `translateY(${start}em)` }, { transform: `translateY(${end}em)` }], { duration: spin ? 300 : 220, delay: spin ? Math.min(order * 20, 120) : 0, easing: EASE_OUT, fill: "both" })
+        .animate([{ transform: `translateY(${start}em)` }, { transform: `translateY(${end}em)` }], { duration: spin ? 300 : 220, easing: EASE_OUT, fill: "both" })
         .finished.then(
           () => (span.classList.remove("rolling"), strip.remove()),
           () => {},
@@ -258,7 +284,7 @@ export function drawText(el, text, { roll = 0, spin = false, enter = -1, dim = [
  * @param {() => void} change
  */
 export function flip(els, change) {
-  const before = els.map((el) => el.getBoundingClientRect());
+  const before = els.map((el) => ({ top: el.getBoundingClientRect().top, opacity: getComputedStyle(el).opacity }));
   for (const el of els) for (const a of el.getAnimations()) a.cancel();
   change();
   els.forEach((el, i) => {
@@ -266,13 +292,30 @@ export function flip(els, change) {
     const dy = before[i].top - el.getBoundingClientRect().top;
     el.animate(
       [
-        { transform: `translateY(${dy}px)`, opacity: 1 },
+        { transform: `translateY(${dy}px)`, opacity: before[i].opacity },
         { transform: `translateY(${dy / 2}px) scale(0.96)`, opacity: 0.5, offset: 0.5 },
         { transform: "none", opacity: 1 },
       ],
       { duration: 300, easing: EASE_IN_OUT },
     );
   });
+}
+
+/**
+ * Runs `act` as `button` is pressed, and keeps the focus where it is. A finger acts as it lands: on the iPhone, after a
+ * delete, a touch over the caret's column is held by the text's own gestures and its release only arrives with the next
+ * touch. A tap makes no click: its click goes to the likeliest target near the finger (WebKit's touch adjustment), next
+ * to an amount that is the amount, which it would focus. The keyboard's click, which has no pointer, acts.
+ * @param {HTMLElement} button @param {() => void} act
+ */
+export function pressed(button, act) {
+  button.addEventListener("pointerdown", (press) => {
+    if (press.button !== 0) return;
+    press.preventDefault();
+    act();
+  });
+  button.addEventListener("touchend", (end) => end.preventDefault());
+  button.addEventListener("click", (click) => click.detail === 0 && act());
 }
 
 const shake = (/** @type {HTMLElement} */ box) =>
