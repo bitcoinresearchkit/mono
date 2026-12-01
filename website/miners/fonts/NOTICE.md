@@ -1,0 +1,2 @@
+Bricolage Grotesque (v1.001; ExtraBold at width 100 and optical size 48, cut down to basic Latin and the signs the Miners pages write, for their sentences and large figures) — https://github.com/ateliertriay/bricolage — SIL Open Font License 1.1
+IBM Plex Mono (v2.3; Medium and SemiBold, cut down to basic Latin and the signs the Miners pages write, for their figures and block heights) — https://github.com/IBM/plex — SIL Open Font License 1.1
