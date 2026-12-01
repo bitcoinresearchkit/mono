@@ -7,7 +7,8 @@ import { belt } from "./belt.js";
 import { flow } from "./flow.js";
 import { apart, blocksOf, groupAt, mates, read, reading, templates, wholes } from "./groups.js";
 import { auditLine, auditOf, faces, fold, later, near, part } from "./parts.js";
-import { blockFacts, brand, chart, el, frameSwitch, fullDate, grouped, live, logo, monthYear, NUMBER_WORDS, pct, plural, poolHref, short, svg } from "./kit.js";
+import { lineChart, share } from "./chart.js";
+import { blockFacts, brand, el, frameSwitch, fullDate, grouped, live, logo, monthYear, NUMBER_WORDS, pct, plural, poolHref, short, svg } from "./kit.js";
 
 /** @typedef {import("./groups.js").Builder} Builder */
 /** @typedef {import("./groups.js").Frame} Frame */
@@ -249,9 +250,11 @@ export async function main(/** @type {HTMLElement} */ app) {
     ),
   );
   opening.start();
-  chart(historyHost, { start: history.start + from, series: [{ name: "2 largest pools", cls: "pools", values: history.top2.slice(from) }, { name: "2 largest builders, at most", cls: "builders", values: history.builders2.slice(from) }], max: 0.8, ticks: [0.25, 0.5, 0.75], format: (v) => pct(v), rule: 0.5, height: 260,
+  // (The builders' line drawn from the day before it leaves the pools': the same till then, it would only hide theirs.)
+  const topPools = history.top2.slice(from), topBuilders = history.builders2.slice(from), parted = topBuilders.findIndex((v, i) => v !== topPools[i]);
+  lineChart(historyHost, { start: history.start + from, series: [{ name: "2 largest pools", tone: "ink", values: topPools }, { name: "2 largest builders, at most", tone: "shared", values: topBuilders.map((v, i) => (i < parted - 1 ? NaN : v)) }], max: 0.8, format: share, rule: 0.5, height: 260,
     notes: [{ day: day(2013, 11, 15), text: "GHash.IO and BTC Guild" }, { day: day(2022, 6, 1), text: "AntPool's templates, shared" }] });
-  chart(oceanHost, { start: history.start + history.heights.length - oceanShare.length, series: [{ name: "OCEAN's share of blocks", cls: "builders", values: oceanShare }], max: Math.max(0.05, Math.ceil(Math.max(...oceanShare) * 50) / 50), ticks: [0.02, 0.04, 0.06, 0.08].filter((t) => t <= Math.max(...oceanShare)), format: (v) => pct(v, 1), area: true, height: 200 });
+  lineChart(oceanHost, { start: history.start + history.heights.length - oceanShare.length, series: [{ name: "OCEAN's share of blocks", tone: "shared", values: oceanShare }], max: Math.max(0.05, Math.ceil(Math.max(...oceanShare) * 50) / 50), format: share, area: true, height: 200 });
   draw(), always();
   live(async () => {
     const fresh = await data.blocks(), block = blockFacts(fresh[0]);

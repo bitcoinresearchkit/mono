@@ -1,6 +1,6 @@
 // @ts-check
-// What the Miners pages build with: elements, the site's number and time writing, a pool's logo, a line chart that
-// answers a finger, and the facts of one pool. No look lives here: miners.css has it.
+// What the Miners pages build with: elements, the site's number and time writing, a pool's logo and the facts of one
+// pool. No look lives here: miners.css has it.
 import { LOGOS, LIGHT, logo as logoFile } from "/assets/pools/logos.js";
 import { dayDate, get, tagText } from "./data.js";
 
@@ -79,66 +79,6 @@ export function logo(/** @type {string} */ slug, /** @type {string} */ name, gro
   }
   const dark = logoFile(slug, false);
   return el("picture", { className: "logo" }, ground === "auto" && LIGHT.has(slug) && el("source", { media: "(prefers-color-scheme: light)", srcset: logoFile(slug, true) }), el("img", { src: dark, alt: "", loading: "lazy", decoding: "async" }));
-}
-
-/**
- * A line chart of daily series on one axis, redrawn to its box's width, with a rule and a readout under the pointer.
- * @param {HTMLElement} host
- * @param {{ start: number, series: { name: string, cls: string, values: number[] }[], max: number, ticks: number[], format: (v: number) => string,
- *   height?: number, rule?: number, notes?: { day: number, text: string, cls?: string }[], area?: boolean }} o `start` is the first value's day
- */
-export function chart(host, o) {
-  const n = o.series[0].values.length, height = o.height ?? 220, top = 14 + (o.notes?.length ?? 0) * 13, bottom = 22;
-  const readout = el("div", { className: "readout", hidden: true }), plot = svg("svg", { role: "img", "aria-label": `${o.series.map((s) => s.name).join(" and ")}, ${monthYear(dayDate(o.start))} to today` });
-  host.classList.add("chart");
-  // (Its height is held before its first draw, so nothing under it moves when the lines arrive.)
-  host.style.minHeight = `${height}px`;
-  host.replaceChildren(plot, readout);
-  let width = 0;
-  const y = (/** @type {number} */ v) => top + (1 - v / o.max) * (height - top - bottom), x = (/** @type {number} */ i) => (i / (n - 1)) * width;
-  function draw() {
-    width = host.clientWidth;
-    if (!width) return;
-    plot.setAttribute("viewBox", `0 0 ${width} ${height}`), plot.setAttribute("width", width), plot.setAttribute("height", height);
-    const step = Math.max(1, Math.floor(n / (width * 2))), kids = [];
-    for (const t of o.ticks) kids.push(svg("line", { class: "grid", x1: 0, x2: width, y1: y(t), y2: y(t) }), svg("text", { class: "tick", x: 0, y: y(t) - 4 }, o.format(t)));
-    const years = Math.ceil(n / 365.25), every = Math.ceil(years / Math.max(2, Math.floor(width / 64)));
-    for (let year = dayDate(o.start).getUTCFullYear() + 1; ; year++) {
-      const i = (Date.UTC(year, 0, 1) - dayDate(o.start).getTime()) / 864e5;
-      if (i >= n) break;
-      if (years <= 2 || year % every === 0) kids.push(svg("line", { class: "grid year", x1: x(i), x2: x(i), y1: height - bottom, y2: height - bottom + 4 }), svg("text", { class: "tick year", x: x(i), y: height - 5, "text-anchor": x(i) > width - 24 ? "end" : "middle" }, String(year)));
-    }
-    if (years <= 2) for (let m = 0, d = dayDate(o.start); m < 24; m++) {
-      const at = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1 + m, 1), i = (at - d.getTime()) / 864e5, date = new Date(at);
-      if (i >= n) break;
-      if (date.getUTCMonth() && m % Math.ceil(24 / Math.max(2, width / 50)) === 0) kids.push(svg("text", { class: "tick year", x: x(i), y: height - 5, "text-anchor": "middle" }, date.toLocaleDateString("en-US", { month: "short", timeZone: "UTC" })));
-    }
-    if (o.rule != null) kids.push(svg("line", { class: "rule", x1: 0, x2: width, y1: y(o.rule), y2: y(o.rule) }));
-    for (const s of o.series) {
-      let d = "";
-      for (let i = 0; i < n; i += step) d += `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(s.values[i]).toFixed(1)}`;
-      d += `L${x(n - 1).toFixed(1)} ${y(s.values[n - 1]).toFixed(1)}`;
-      if (o.area) kids.push(svg("path", { class: `area ${s.cls}`, d: `${d}L${width} ${y(0)}L0 ${y(0)}Z` }));
-      kids.push(svg("path", { class: `line ${s.cls}`, d, fill: "none" }), svg("circle", { class: `end ${s.cls}`, cx: x(n - 1) - 3, cy: y(s.values[n - 1]), r: 3 }));
-    }
-    // (Each note a line lower than the one before, so two never share a line however narrow the plot.)
-    (o.notes ?? []).forEach((note, at) => {
-      const i = note.day - o.start, right = x(i) > width * 0.6, v = Math.max(...o.series.map((s) => s.values[i])), line = top - 4 + at * 13;
-      kids.push(svg("line", { class: "note", x1: x(i), x2: x(i), y1: y(v) - 4, y2: line - 8 }), svg("text", { class: `tick note ${note.cls ?? ""}`, x: x(i) + (right ? -5 : 5), y: line, "text-anchor": right ? "end" : "start" }, note.text));
-    });
-    kids.push(svg("line", { class: "cross", y1: top, y2: height - bottom, hidden: "" }));
-    plot.replaceChildren(...kids);
-  }
-  new ResizeObserver(draw).observe(host);
-  const point = (/** @type {PointerEvent} */ e) => {
-    const box = plot.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.round(((e.clientX - box.left) / box.width) * (n - 1)))), cross = /** @type {SVGElement} */ (plot.querySelector(".cross"));
-    cross.removeAttribute("hidden"), cross.setAttribute("x1", String(x(i))), cross.setAttribute("x2", String(x(i)));
-    readout.hidden = false;
-    readout.replaceChildren(el("b", {}, fullDate(dayDate(o.start + i))), ...o.series.map((s) => el("span", { className: s.cls }, el("i", {}), `${s.name} `, el("b", {}, o.format(s.values[i])))));
-    readout.style.setProperty("--x", `${Math.max(0, Math.min(width - readout.offsetWidth, x(i) - readout.offsetWidth / 2))}px`);
-  };
-  plot.addEventListener("pointermove", point), plot.addEventListener("pointerdown", point);
-  plot.addEventListener("pointerleave", () => ((readout.hidden = true), plot.querySelector(".cross")?.setAttribute("hidden", "")));
 }
 
 /** A time as "12 min ago" (or "12 min"), kept current by `live`. */
