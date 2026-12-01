@@ -24,19 +24,20 @@ export const dollars = (amount) => `$${wholeDollars.format(amount)}`;
  * scale, rising from the foot as warm land, far out of focus. Drawn when the series or the size or scheme change, never
  * animated, at a quarter of the page's pixels: it is out of focus, so more would only cost memory. The blur is baked
  * into the canvas (the land's shadow, blurred, then coloured), not a CSS filter: WebKit blurs only the part of a filtered
- * element that is on screen, so the screen's edges faded to black there. The land runs three blurs past every edge, so
- * the blur never fades into a rim.
+ * element that is on screen, so the screen's edges faded to black there; and not the context's own filter, which Safari
+ * lacks. The land runs three blurs past the sides and the foot, so the blur never fades into a rim there.
  * @param {HTMLCanvasElement} canvas
  */
 export function field(canvas) {
   /** @type {number[]} */ let logs = [];
   const dark = matchMedia("(prefers-color-scheme: dark)");
-  const scale = 4, sigma = 64 / scale, past = 3 * sigma, away = 1e4;
+  // (The blur, 64 CSS px, in canvas pixels; the land drawn a canvas-and-more away, so only its shadow lands on it.)
+  const scale = 4, blurCss = 64, sigma = blurCss / scale, past = 3 * sigma;
   const draw = () => {
     if (logs.length < 2) return;
     canvas.width = Math.ceil(canvas.clientWidth / scale);
     canvas.height = Math.ceil(canvas.clientHeight / scale);
-    const [w, h] = [canvas.width, canvas.height], n = logs.length;
+    const [w, h] = [canvas.width, canvas.height], n = logs.length, away = w + 2 * past + 3 * sigma;
     const lo = Math.min(...logs), hi = Math.max(...logs), crest = 0.4;
     const x = (/** @type {number} */ i) => (i / (n - 1)) * w, y = (/** @type {number} */ v) => h * (1 - (1 - crest) * ((v - lo) / (hi - lo || 1)));
     const g = /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d"));
