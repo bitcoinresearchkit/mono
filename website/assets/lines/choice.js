@@ -1,7 +1,8 @@
 // @ts-check
 // The line a reader chose on a ranking page, drawn on its hero beside the page's own: a line's name pressed (any
-// `.pick[data-id]`, a row or a chip) draws it and brings the chart into view, every time; its chip (`#picked`) takes it
-// off. One that couldn't be read is asked for again by pressing a retry (any `[data-retry]`). The choice is one id in the address (`?line=`), so a link shares
+// `.pick[data-id]`, a row or a chip) draws it and brings the chart into view, every time, unless it says to stay
+// (`data-stay`: a ranking's row, which describes the line where it is and brings the chart on asking, `view`); its
+// chip (`#picked`) takes it off. One that couldn't be read is asked for again by pressing a retry (any `[data-retry]`). The choice is one id in the address (`?line=`), so a link shares
 // it; choosing from none is a step in the history, so Back undoes it.
 
 import { reduced } from "/modules/motion/reduced.js";
@@ -25,7 +26,10 @@ export function chooser(changed, own = () => null) {
      * and focus brought back to the name it was chosen from when its chip (`shown` no more) had it.
      */
     said(/** @type {string} */ tone, /** @type {boolean} */ shown) {
-      const address = `${location.pathname}${me.id ? `?line=${encodeURIComponent(me.id)}` : ""}${location.hash}`;
+      // (Its own part of the address alone: another's, as a picker's, stays.)
+      const query = new URLSearchParams(location.search);
+      me.id ? query.set("line", me.id) : query.delete("line");
+      const address = `${location.pathname}${query.size ? `?${query}` : ""}${location.hash}`;
       if (address !== location.pathname + location.search + location.hash) history.replaceState(history.state, "", address);
       // (Only the names whose state changes: hundreds of rows.)
       for (const b of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.pick[aria-pressed="true"]'))) b.setAttribute("aria-pressed", "false"), (b.dataset.tone = "");
@@ -52,8 +56,8 @@ export function chooser(changed, own = () => null) {
    * made one, so Back and the chip agree. (That step puts back the scroll the line was chosen at, down at the table when
    * the chart isn't beside it, so the reader's own is put back over it.)
    */
-  const off = () => {
-    const at = scrollY, then = () => (scrollTo({ top: at, behavior: "instant" }), view());
+  const off = (stay = false) => {
+    const at = scrollY, then = () => (scrollTo({ top: at, behavior: "instant" }), stay || view());
     history.state?.chose ? ((back = then), history.back()) : ((me.id = null), changed(), then());
   };
   // A name pressed: its line drawn (the page's own: none chosen) and the chart brought into view; the chip: the choice
@@ -71,13 +75,13 @@ export function chooser(changed, own = () => null) {
       return;
     }
     if (b.id === "picked") return void off();
-    const id = b.dataset.id === own() ? null : /** @type {string} */ (b.dataset.id);
-    if (!id) return void (me.id ? off() : view());
+    const id = b.dataset.id === own() ? null : /** @type {string} */ (b.dataset.id), stay = b.dataset.stay !== undefined;
+    if (!id) return void (me.id ? off(stay) : stay || view());
     if (id !== me.id) {
       if (!me.id) history.pushState({ chose: true }, "");
       (me.id = id), (me.unread = null), (me.from = b), changed();
     }
-    view();
+    if (!stay) view();
   });
   // (A step back the page took runs its `then` a frame later: the browser puts back the step's scroll right after
   // popstate, in the same task (HTML: fire popstate, then restore persisted state), so a view any sooner is undone.)
@@ -86,5 +90,5 @@ export function chooser(changed, own = () => null) {
     (back = null), (me.id = asked()), changed();
     if (then) requestAnimationFrame(then);
   });
-  return me;
+  return Object.assign(me, { view });
 }
