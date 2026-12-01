@@ -208,7 +208,7 @@ export function lawChart(box, g, o) {
   const [base, over] = box.querySelectorAll("canvas"), tip = /** @type {HTMLElement} */ (box.querySelector(".tip"));
   const { close, floor, open, field } = g, { x0, x1, y0 } = o, from = Math.max(x0, FREEZE_FROM);
   const band = (/** @type {number} */ d) => edges(g.inForce(d), d), low = (/** @type {number} */ d) => band(d)[0], high = (/** @type {number} */ d) => band(d)[1];
-  /** @type {Frame} */ let f;
+  /** @type {Frame} */ let layer;
   function draw() {
     // (`clear`: the box the page's headline takes on the chart. The plot goes under it, the scale's top rising until
     // every line passes under the box, while that leaves it 360px; on a screen too short for that, beside it at the
@@ -231,8 +231,8 @@ export function lawChart(box, g, o) {
     }
     // (Without full rules the dollar decades get a gutter of their own left of the plot, clear of every line.)
     if (!o.rules) pad = { ...pad, l: pad.l + GUTTER };
-    f = frame(base, { ...o, y1, pad });
-    frame(over, { ...o, y1, pad });
+    const f = frame(base, { ...o, y1, pad });
+    layer = frame(over, { ...o, y1, pad });
     const { ctx, X, Y, path, stroke, w, c } = f;
     const ink = c.ink, soft = c.soft, main = c.floor, guide = c.guide, grey = c.field, price = c.price;
     const put = writer(ctx, w, c.paper);
@@ -326,26 +326,26 @@ export function lawChart(box, g, o) {
   draw();
   keep(box, draw);
 
-  const hide = () => ((tip.style.display = "none"), over.getContext("2d")?.clearRect(0, 0, f.w, f.h));
+  const hide = () => ((tip.style.display = "none"), layer.ctx.clearRect(0, 0, layer.w, layer.h));
   const point = (/** @type {PointerEvent} */ e) => {
-    const r = over.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, d = Math.round(f.D(px));
+    const { ctx, c, X, Y, D, w, h, pad, path, stroke } = layer;
+    const r = over.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, d = Math.round(D(px));
     if (d < x0 || d > END32) return hide();
-    const ctx = /** @type {CanvasRenderingContext2D} */ (over.getContext("2d")), { c } = f;
-    ctx.clearRect(0, 0, f.w, f.h);
-    const near = field.map((l) => ({ l, gap: Math.abs(f.Y(l.value(d)) - py) })).sort((a, b) => a.gap - b.gap)[0];
+    ctx.clearRect(0, 0, w, h);
+    const near = field.map((l) => ({ l, gap: Math.abs(Y(l.value(d)) - py) })).sort((a, b) => a.gap - b.gap)[0];
     let html;
-    if (near && near.gap < 12 && Math.abs(f.Y(d <= open ? floor[d] : low(d)) - py) > near.gap + 6) {
-      f.path(near.l.value, x0, x1, 3), f.stroke(c.ink, 1.5);
+    if (near && near.gap < 12 && Math.abs(Y(d <= open ? floor[d] : low(d)) - py) > near.gap + 6) {
+      path(near.l.value, x0, x1, 3), stroke(c.ink, 1.5);
       html = `<b>${named(near.l.law)}</b><br>${dated(d)}: ${usd(near.l.value(d))}`;
     } else {
-      ctx.fillStyle = c.soft, ctx.fillRect(f.X(d), f.pad.t, 1, f.h - f.pad.t - f.pad.b);
-      if (d <= open) ctx.beginPath(), ctx.arc(f.X(d), f.Y(floor[d]), 4.5, 0, 7), (ctx.fillStyle = c.floor), ctx.fill();
+      ctx.fillStyle = c.soft, ctx.fillRect(X(d), pad.t, 1, h - pad.t - pad.b);
+      if (d <= open) ctx.beginPath(), ctx.arc(X(d), Y(floor[d]), 4.5, 0, 7), (ctx.fillStyle = c.floor), ctx.fill();
       const guide = d >= from ? `Its trend's band ${span(...band(d))}` : "";
       html = `<b>${dated(d)}</b><br>${d <= open ? `Floor ${usd(floor[d])} · price ${usd(close[d])}${guide ? "<br>" : ""}` : ""}${guide}`;
     }
     tip.innerHTML = html, (tip.style.display = "block");
-    const left = px > f.w / 2;
-    tip.style.left = left ? "" : `${px + 12}px`, (tip.style.right = left ? `${f.w - px + 12}px` : "");
+    const left = px > w / 2;
+    tip.style.left = left ? "" : `${px + 12}px`, (tip.style.right = left ? `${w - px + 12}px` : "");
   };
   // (A finger's lift fires pointerleave, so a touched name stays until the next touch lands off the chart.)
   over.addEventListener("pointermove", point), over.addEventListener("pointerdown", point);
