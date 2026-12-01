@@ -91,7 +91,6 @@
         background: var(--ground);
         color: var(--ink);
         font-family: var(--face);
-        font-variant-numeric: tabular-nums;
         -webkit-font-smoothing: antialiased;
         -webkit-tap-highlight-color: transparent;
       }
@@ -606,6 +605,7 @@
           const selected = document.activeElement === input && input.value !== "" && input.selectionStart === 0 && input.selectionEnd === input.value.length;
           // (Bitcoin is keyed at its end, so its input holds the placeholder too: the caret waits after it.)
           input.value = input.dataset.shown = side === "btc" ? text || empty : text;
+          // (Only the highlight: a key on a read amount starts a new one whatever the selection.)
           if (selected) input.select();
           const sign = getComputedStyle(symbol);
           box.style.setProperty("--sym", `${(parseFloat(sign.left) + parseFloat(sign.width)) / parseFloat(sign.fontSize)}em`);
@@ -700,8 +700,9 @@
         .catch((error) => console.warn(error));
       let tip = -1;
       const corners = async () => {
-        // (Not while the page is hidden: it's read again within 10 s of showing.)
-        if (!document.hidden) try {
+        try {
+          // (Not while the page is hidden: it's read again within 10 s of showing.)
+          if (document.hidden) return;
           const height = Number(await client.getText("/api/blocks/tip/height"));
           if (height !== tip) {
             const [day, below, high] = (await client.getSeriesBulk({ series: "price_return_24h,price_drawdown,price_ath", index: "height", start: -1 })).map((s) => /** @type {number} */ (s.data.at(-1)));
@@ -715,8 +716,9 @@
           }
         } catch (error) {
           console.warn(error);
+        } finally {
+          setTimeout(corners, 10_000);
         }
-        setTimeout(corners, 10_000);
       };
       corners();
 

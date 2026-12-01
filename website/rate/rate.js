@@ -15,9 +15,9 @@ export const client = new BitviewClient({ baseUrl: location.origin, memCache: fa
 /** Digits and the point only: what an amount's text says, without its grouping. */
 export const bare = (/** @type {string} */ text) => text.replace(/[^\d.]/g, "");
 const toCents = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+const wholeDollars = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 /** Whole dollars, as the price and the peak are written: "$60,986". @param {number} amount */
-export const dollars = (amount) => `$${whole.format(amount)}`;
+export const dollars = (amount) => `$${wholeDollars.format(amount)}`;
 
 /**
  * The ground: the realized cap (every coin at the price it last moved, summed) over bitcoin's whole history, on a log
@@ -81,7 +81,7 @@ function readPasted(text) {
   // (One comma not followed by three digits is a decimal comma: 0,5 BTC.)
   number = /^\d+,(\d{1,2}|\d{4,})$/.test(number) ? number.replace(",", ".") : number.replace(/,/g, "");
   const value = Number(number) * (m[2] === "k" ? 1e3 : m[2] === "m" ? 1e6 : 1);
-  return Number.isFinite(value) ? { value, point: number.includes("."), unit: /** @type {"sats" | "btc" | "usd" | null} */ (unit) } : null;
+  return Number.isFinite(value) ? { value, point: number.includes(".") && !m[2], unit: /** @type {"sats" | "btc" | "usd" | null} */ (unit) } : null;
 }
 
 /** Typed bitcoin's sats: digits alone are sats, digits with a point whole bitcoin and its decimals. @param {string} raw */
@@ -135,7 +135,7 @@ export class Amounts {
   text(side) {
     if (!this.raw) return "";
     if (side === "usd") {
-      if (this.lead === "usd") return whole.format(Number(this.raw.split(".")[0])) + (this.raw.includes(".") ? `.${this.raw.split(".")[1]}` : "");
+      if (this.lead === "usd") return wholeDollars.format(Number(this.raw.split(".")[0])) + (this.raw.includes(".") ? `.${this.raw.split(".")[1]}` : "");
       const c = this.cents;
       return c === null ? null : toCents.format((this.underCent ? 1 : c) / 100);
     }
@@ -352,7 +352,7 @@ export function typed(box, amounts, changed) {
   const edit = (/** @type {string} */ type, /** @type {string | null} */ data) => {
     // (A key on a read amount starts a new one, as on the bitcoin side: what was read isn't the visitor's number to
     // carry on, and a price tick may have redrawn it under the selection made on focus.)
-    if (amounts.lead !== "usd") input.value = type.startsWith("insert") ? (data ?? "") : "";
+    if (amounts.lead !== "usd" && (type.startsWith("delete") || /^[\d.]$/.test(data ?? ""))) input.value = type.startsWith("delete") ? "" : (data ?? "");
     const value = input.value, at = input.selectionStart ?? value.length, shown = input.dataset.shown ?? "";
     let before = bare(value.slice(0, at)).length, edited = bare(value), raw = amounts.clean(value);
     const was = bare(shown);
@@ -362,6 +362,8 @@ export function typed(box, amounts, changed) {
       else if (type === "deleteContentForward") edited = was.slice(0, before) + was.slice(before + 1);
       raw = amounts.clean(edited);
     }
+    // (A typed key that isn't a digit or the point can't land, as on the bitcoin side.)
+    if (type === "insertText" && !/^[\d.]$/.test(data ?? "")) raw = null;
     if (raw === null) {
       const back = Math.max(0, at - (value.length - shown.length));
       input.value = shown;
