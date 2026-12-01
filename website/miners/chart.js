@@ -17,9 +17,9 @@ export const share = (/** @type {number} */ v, /** @type {number | undefined} */
 
 /**
  * @param {HTMLElement} host
- * @param {{ start: number, series: { name: string, tone: string, values: number[] }[], max: number, format: (v: number, step?: number) => string,
- *   height: number, rule?: number, notes?: { day: number, text: string }[], area?: boolean }} o `start`, the first value's day; `tone`, the
- *   page's colour (`--tone`) a series is drawn in; the last on top
+ * @param {{ start: number, series: { name: string, tone: string, values: (number | null)[] }[], max: number, format: (v: number, step?: number) => string,
+ *   height: number, rule?: number, notes?: { day: number, text: string }[], area?: boolean }} o `start`, the first value's day; `values`, null on a
+ *   day with none, a gap; `tone`, the page's colour (`--tone`) a series is drawn in; the last on top
  */
 export function lineChart(host, o) {
   host.classList.add("chart"), host.style.setProperty("--rows", String(o.series.length)), host.style.setProperty("--plot", `${o.height}px`);
@@ -66,23 +66,31 @@ function draw(host, o, { createChart, Band, Custom, Levels, Line }) {
   host.prepend(legend.element);
   // (Each note on a line of its own, so two never share one however narrow the plot, the latest on top: an earlier
   // note's leader stops under the words of the later ones, which reach left from their dates. Its leader down to the
-  // highest line that day. Over the plot, whole each frame: a few words, placed by where the date is in view.)
-  if (o.notes) pane.add(new Custom({
+  // highest line that day. Over the plot, whole each frame: a few words, placed by where the date is in view. Each
+  // note's highest value is found once, its words' width once a paint, not each frame.)
+  const notes = (o.notes ?? []).map((note, k, all) => {
+    const i = note.day - o.start;
+    return { text: note.text, i, top: Math.max(...drawn.map((d) => d.values[i]).filter((v) => !Number.isNaN(v))), base: FIRST + (all.length - 1 - k) * NOTE, width: 0 };
+  });
+  const ruler = /** @type {OffscreenCanvasRenderingContext2D} */ (new OffscreenCanvas(1, 1).getContext("2d"));
+  if (notes.length) pane.add(new Custom({
     draw(g, { time, scale, x0, x1 }) {
       (g.font = font), (g.fillStyle = g.strokeStyle = chart.theme.text), (g.lineWidth = 1), g.setLineDash([2, 2]);
-      /** @type {{ day: number, text: string }[]} */ (o.notes).forEach((note, k) => {
-        const i = note.day - o.start, x = Math.round(time.x(i)) + 0.5, top = Math.max(...drawn.map((d) => d.values[i]).filter((v) => !Number.isNaN(v)));
-        if (x < x0 || x > x1 || !Number.isFinite(top)) return;
-        const base = FIRST + (/** @type {any[]} */ (o.notes).length - 1 - k) * NOTE, right = x + 5 + g.measureText(note.text).width > x1;
-        g.beginPath(), g.moveTo(x, scale.y(top) - 4), g.lineTo(x, base - 9), g.stroke();
-        (g.textAlign = right ? "end" : "start"), g.fillText(note.text, x + (right ? -5 : 5), base);
-      });
+      for (const note of notes) {
+        const x = Math.round(time.x(note.i)) + 0.5;
+        if (x < x0 || x > x1 || !Number.isFinite(note.top)) continue;
+        const right = x + 5 + note.width > x1;
+        g.beginPath(), g.moveTo(x, scale.y(note.top) - 4), g.lineTo(x, note.base - 9), g.stroke();
+        (g.textAlign = right ? "end" : "start"), g.fillText(note.text, x + (right ? -5 : 5), note.base);
+      }
       g.setLineDash([]);
     },
   }, { over: true }));
 
   const paint = () => {
     chart.theme = theme();
+    ruler.font = font;
+    for (const note of notes) note.width = ruler.measureText(note.text).width;
     for (const { s, area, line } of drawn) {
       line.setStyle({ color: tone(`var(--${s.tone})`) });
       area?.set({ color: tone(`color-mix(in srgb, var(--${s.tone}) 22%, transparent)`), fade: tone(`color-mix(in srgb, var(--${s.tone}) 2%, transparent)`) });

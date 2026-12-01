@@ -220,6 +220,14 @@ tr[data-term-row] > td {
 `);
 document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
 
+/** @type {Promise<import("/modules/bitview-client/core.js").BitviewClientBase> | undefined} */
+let client;
+/** The site's API client, which asks again through a server's brief failure; read with the first words, off the page's first load. */
+const api = () => (client ??= import("/modules/bitview-client/core.js").then(({ BitviewClientBase }) => new BitviewClientBase({ baseUrl: location.origin, memCache: false, browserCache: false })).catch((error) => {
+  // (A failed load is tried again with the next words, not kept failed.)
+  client = undefined;
+  throw error;
+}));
 /** Each series' first paragraph, asked once a page, and those read so far. @type {Map<string, Promise<string>>} */
 const read = new Map();
 /** @type {Map<string, string>} */
@@ -228,8 +236,7 @@ const known = new Map();
 export function described(/** @type {string} */ id) {
   let words = read.get(id);
   if (!words) {
-    words = fetch(`/api/series/${encodeURIComponent(id)}`).then(async (response) => {
-      if (!response.ok) throw new Error(`the server answered ${response.status}`);
+    words = api().then((client) => client.get(`/api/series/${encodeURIComponent(id)}`)).then(async (response) => {
       const { description } = await response.json();
       const first = description ? description.split("\n\n")[0] : "Bitview serves no description of it yet.";
       return known.set(id, first), first;
@@ -249,7 +256,7 @@ function readSoon(/** @type {string} */ id) {
   // (Safari has no requestIdleCallback.)
   const idle = globalThis.requestIdleCallback ?? ((/** @type {() => void} */ run) => setTimeout(run, 50));
   idle(() => {
-    for (const each of /** @type {Set<string>} */ (unread)) described(each).catch(() => {});
+    for (const each of /** @type {Set<string>} */ (unread)) described(each).catch(console.error);
     unread = null;
     // (Names the page has since written again are let go.)
     for (const name of watched) if (!name.isConnected) near?.unobserve(name), watched.delete(name);
