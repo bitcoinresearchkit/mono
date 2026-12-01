@@ -1,7 +1,7 @@
 /**
  * @typedef {Object} BitviewClientOptions
  * @property {string} baseUrl
- * @property {number} [timeout] - Request timeout in milliseconds, the download included. Default: 30000
+ * @property {number} [timeout] - Each try's time limit in milliseconds, the download included: a GET that runs out is tried again (see `get`), so a whole call can take longer. Default: 30000
  * @property {string|boolean} [browserCache] - Enable browser Cache API with default name (true), custom name (string), or disable (false). No effect in Node.js. Default: true
  * @property {number|boolean} [memCache] - LRU capacity of the in-memory parsed-response cache, which lets 304 responses skip the JSON parse: true/undefined → 1000, false/0 → disabled. Callers of a URL with the same body reader and JSON key-preservation schema share the value it holds, frozen deeply (bytes, a Uint8Array, can't be frozen: don't change them): copy it before changing it, or disable the cache to own every value
  */

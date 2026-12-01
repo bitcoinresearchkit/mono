@@ -7801,7 +7801,7 @@ function updateStatus() {
     if (tip) half.dataset.tip = tip;
     return half;
   }));
-  liveTip(lost ? "offline" : "live", state, ...(lost ? [block, "Trying again every 15 seconds"] : [livePrice ? `Price ${dollarsAndCents(livePrice)}, as it trades` : "", block, "A new block shows within seconds"]));
+  liveTip(lost ? "offline" : "live", state, ...(lost ? [block, "Trying again until it answers"] : [livePrice ? `Price ${dollarsAndCents(livePrice)}, as it trades` : "", block, "A new block shows within seconds"]));
 }
 /** @param {string} state @param {...string} lines */
 function liveTip(state, ...lines) {
