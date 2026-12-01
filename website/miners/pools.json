@@ -1,0 +1,1480 @@
+{
+  "_context": {
+    "hashrateMap": {
+      "value": "Cambridge's country estimate for January 2022: United States 37.8%, China 21.1%, Kazakhstan 13.2%, Canada 6.5%, Russia 4.7%.",
+      "source": "https://www.jbs.cam.ac.uk/2022/bitcoin-mining-new-data-reveal-a-surprising-resurgence/",
+      "date": "2026-11-30"
+    },
+    "hashrateMapCaveat": {
+      "value": "It rests on location data reported by partner mining pools, which miners can hide.",
+      "source": "https://www.jbs.cam.ac.uk/2022/bitcoin-mining-new-data-reveal-a-surprising-resurgence/",
+      "date": "2026-11-30"
+    }
+  },
+  "foundryusa": {
+    "operator": {
+      "value": "Foundry Digital LLC, a DCG subsidiary.",
+      "source": "https://www.marketminute.com/article/bizwire-2026-11-30-foundry-usa-pool-introduces-pplns-payouts-backed-by-the-worlds-largest-bitcoin-mining-pool",
+      "date": "2026-11-30"
+    },
+    "based": {
+      "value": "Headquartered in Rochester, New York, USA.",
+      "source": "https://www.marketminute.com/article/bizwire-2026-11-30-foundry-usa-pool-introduces-pplns-payouts-backed-by-the-worlds-largest-bitcoin-mining-pool",
+      "date": "2026-11-30"
+    },
+    "kyc": {
+      "value": "Yes: every customer passes identity (KYC/KYB) and anti-money-laundering checks, with ongoing reviews.",
+      "source": "https://www.marketminute.com/article/bizwire-2026-11-30-foundry-usa-pool-introduces-pplns-payouts-backed-by-the-worlds-largest-bitcoin-mining-pool",
+      "date": "2026-11-30"
+    },
+    "started": {
+      "value": "First Bitcoin block Bitview credits to it: 3 November 2020 (block 655,253).",
+      "source": "https://bitview.space/api/v1/mining/pool/foundryusa/blocks/655254",
+      "date": "2026-11-30"
+    },
+    "payout": {
+      "value": "FPPS, and since 30 November 2026 also PPLNS.",
+      "source": "https://www.marketminute.com/article/bizwire-2026-11-30-foundry-usa-pool-introduces-pplns-payouts-backed-by-the-worlds-largest-bitcoin-mining-pool",
+      "date": "2026-11-30"
+    },
+    "fee": null,
+    "templates": {
+      "value": "Foundry says hashrate sent to the pool works only on blocks Foundry builds, on its own servers.",
+      "source": "https://www.marketminute.com/article/bizwire-2026-11-30-foundry-usa-pool-introduces-pplns-payouts-backed-by-the-worlds-largest-bitcoin-mining-pool",
+      "date": "2026-11-30"
+    },
+    "stratumV2": {
+      "value": "Being tested with customers.",
+      "source": "https://www.marketminute.com/article/bizwire-2026-11-30-foundry-usa-pool-introduces-pplns-payouts-backed-by-the-worlds-largest-bitcoin-mining-pool",
+      "date": "2026-11-30"
+    },
+    "filtering": null,
+    "miners": null,
+    "minerTemplates": {
+      "value": "announced",
+      "source": "https://www.marketminute.com/article/bizwire-2026-11-30-foundry-usa-pool-introduces-pplns-payouts-backed-by-the-worlds-largest-bitcoin-mining-pool",
+      "date": "2026-11-30",
+      "note": "Testing Stratum V2 with customers; no job declaration offer found."
+    },
+    "minimumPayout": {
+      "value": "0.01 BTC per address on regular days; 2,730 sats on the last day of each month.",
+      "source": "https://pool-faq.foundrydigital.com/what-are-the-minimum-payout-thresholds",
+      "date": "2026-11-30"
+    },
+    "rails": {
+      "value": "On-chain, paid daily between 9:00 and 17:00 UTC.",
+      "source": "https://pool-faq.foundrydigital.com/when-do-payouts-occur",
+      "date": "2026-11-30"
+    },
+    "coinbasePayouts": {
+      "value": "Only part of a payout is guaranteed to be freshly minted coins; the share varies.",
+      "source": "https://pool-faq.foundrydigital.com/does-the-pool-pay-out-freshly-minted-coins",
+      "date": "2026-11-30"
+    },
+    "servers": {
+      "value": "Stratum servers in the continental United States and Europe (where it serves miners, not where they are).",
+      "source": "https://pool-faq.foundrydigital.com/where-are-foundrys-stratum-servers-located",
+      "date": "2026-11-30"
+    },
+    "history": [
+      {
+        "date": "2020",
+        "text": "Foundry launches the pool to grow North American mining.",
+        "source": "https://www.marketminute.com/article/bizwire-2026-11-30-foundry-usa-pool-introduces-pplns-payouts-backed-by-the-worlds-largest-bitcoin-mining-pool"
+      },
+      {
+        "date": "2026-11-30",
+        "text": "Adds PPLNS payouts alongside FPPS, at a lower fee.",
+        "source": "https://www.marketminute.com/article/bizwire-2026-11-30-foundry-usa-pool-introduces-pplns-payouts-backed-by-the-worlds-largest-bitcoin-mining-pool"
+      }
+    ],
+    "website": {
+      "value": "https://foundrydigital.com",
+      "source": "https://bitview.space/api/v1/mining/pool/foundryusa",
+      "date": "2026-11-30"
+    },
+    "coinbaseTags": {
+      "value": "Coinbase tags: “/2cDw/”, “Foundry USA Pool”.",
+      "source": "https://bitview.space/api/v1/mining/pool/foundryusa",
+      "date": "2026-11-30"
+    }
+  },
+  "antpool": {
+    "operator": {
+      "value": "AntPool, legally separated from the miner maker Bitmain on 1 May 2021.",
+      "source": "https://forkast.news/bitmain-divests-from-antpool-mining-pool/",
+      "date": "2026-11-30"
+    },
+    "based": {
+      "value": "In October 2021 AntPool said it was setting up its headquarters in Singapore.",
+      "source": "https://forkast.news/crypto-mining-pool-antpool-ip-access-mainland-china/",
+      "date": "2026-11-30"
+    },
+    "kyc": {
+      "value": "Yes: accounts are asked to verify identity with a passport or ID card and photos.",
+      "source": "https://antpoolsupport-hc.zendesk.com/hc/en-us/articles/17469455272345-ANTPOOL-Individual-KYC-User-Guide",
+      "date": "2026-11-30"
+    },
+    "started": {
+      "value": "First Bitcoin block Bitview credits to it: 19 February 2014 (block 286,681).",
+      "source": "https://bitview.space/api/v1/mining/pool/antpool/blocks/286682",
+      "date": "2026-11-30"
+    },
+    "payout": {
+      "value": "PPS, PPLNS or FPPS, chosen by the miner.",
+      "source": "https://antpoolsupport-hc.zendesk.com/hc/en-us/articles/5983010227993-Miners-Settings-Fees",
+      "date": "2026-11-30"
+    },
+    "fee": null,
+    "templates": {
+      "value": "stratum.work, blocks 976,200–978,215 (17–30 November 2026): of its 440 blocks with transactions, 252 matched its own jobs, 152 K8X's, 151 Tpool's, 151 Rawpool's, 112 Poolin's, 111 CloverPool's, 58 SECPOOL's, 52 Luxor's, 45 EMCD's and 1 Braiins Pool's; 117 matched no stored job. A block can match several pools' jobs.",
+      "source": "https://stratum.work/api/block-template-matches?height=978212",
+      "date": "2026-11-30",
+      "note": "Counted by gen/matches.js from stratum.work's per-height API at every height 976,200–978,215; the source is the pool's latest block there that matched a job. A match means one of that pool's jobs carried exactly the block's transactions; it does not show who built them."
+    },
+    "stratumV2": {
+      "value": "In May 2026 it joined the working group backing Stratum V2.",
+      "source": "https://www.coindesk.com/markets/2026/05/11/bitcoin-mining-pools-with-75-of-btc-hashrate-join-open-standard-for-block-construction",
+      "date": "2026-11-30"
+    },
+    "filtering": null,
+    "miners": null,
+    "minerTemplates": {
+      "value": "announced",
+      "source": "https://www.coindesk.com/markets/2026/05/11/bitcoin-mining-pools-with-75-of-btc-hashrate-join-open-standard-for-block-construction",
+      "date": "2026-11-30",
+      "note": "Joined the Stratum V2 working group in May 2026; no miner-facing offer found."
+    },
+    "minimumPayout": {
+      "value": "0.01 BTC by default, adjustable down to 0.001 BTC.",
+      "source": "https://antpoolsupport-hc.zendesk.com/hc/en-us/articles/5983312720025-Wallet-Address",
+      "date": "2026-11-30"
+    },
+    "minimumPayoutAlso": {
+      "value": "AntPool's mining tutorial gives the default as 0.005 BTC, paid daily.",
+      "source": "https://antpoolsupport-hc.zendesk.com/hc/en-us/articles/5984340865177-BTC-BCH-Mining-Tutorial",
+      "date": "2026-11-30"
+    },
+    "restrictions": {
+      "value": "Its identity-check guide lists restricted countries, drawn from UN, US and Singapore sanctions, capital and bank sanctions, and mainland China: among them Mainland China, Russia, Iran, North Korea, Cuba, Syria, Venezuela, Turkey, the UAE, the Philippines and “Korea”, as the guide writes it without saying which Korea.",
+      "source": "https://antpoolsupport-hc.zendesk.com/hc/en-us/articles/17469455272345-ANTPOOL-Individual-KYC-User-Guide",
+      "date": "2026-11-30"
+    },
+    "history": [
+      {
+        "date": "2014-08",
+        "text": "AntPool goes live.",
+        "source": "https://antpoolsupport-hc.zendesk.com/hc/en-us/articles/5981713510169-We-are-ANTPOOL"
+      },
+      {
+        "date": "2021-05",
+        "text": "Legal separation from Bitmain completed.",
+        "source": "https://forkast.news/bitmain-divests-from-antpool-mining-pool/"
+      },
+      {
+        "date": "2021-10",
+        "text": "Announces it will stop serving mainland China IP addresses and base itself in Singapore.",
+        "source": "https://forkast.news/crypto-mining-pool-antpool-ip-access-mainland-china/"
+      },
+      {
+        "date": "2026-05",
+        "text": "Joins the Stratum V2 working group.",
+        "source": "https://www.coindesk.com/markets/2026/05/11/bitcoin-mining-pools-with-75-of-btc-hashrate-join-open-standard-for-block-construction"
+      }
+    ],
+    "website": {
+      "value": "https://www.antpool.com",
+      "source": "https://bitview.space/api/v1/mining/pool/antpool",
+      "date": "2026-11-30"
+    },
+    "coinbaseTags": {
+      "value": "Coinbase tags: “/AntPool/”, “Mined By AntPool”, “Mined by AntPool”.",
+      "source": "https://bitview.space/api/v1/mining/pool/antpool",
+      "date": "2026-11-30"
+    }
+  },
+  "f2pool": {
+    "operator": {
+      "value": "Fram Farm Inc., a British Virgin Islands company (no. 2138445).",
+      "source": "https://www.f2pool.com/terms",
+      "date": "2026-11-30"
+    },
+    "based": {
+      "value": "Registered office in Road Town, Tortola, British Virgin Islands.",
+      "source": "https://www.f2pool.com/terms",
+      "date": "2026-11-30"
+    },
+    "kyc": {
+      "value": "Partial: the terms allow screening and requests for identity and source-of-funds information.",
+      "source": "https://www.f2pool.com/terms",
+      "date": "2026-11-30"
+    },
+    "started": {
+      "value": "First Bitcoin block Bitview credits to it: 5 May 2013 (block 234,649).",
+      "source": "https://bitview.space/api/v1/mining/pool/f2pool/blocks/234650",
+      "date": "2026-11-30"
+    },
+    "payout": {
+      "value": "FPPS or PPLNS.",
+      "source": "https://f2pool.zendesk.com/hc/en-us/articles/360058669631-BTC-mining-guide",
+      "date": "2026-11-30"
+    },
+    "fee": {
+      "value": "4% with FPPS, 2% with PPLNS.",
+      "source": "https://f2pool.zendesk.com/hc/en-us/articles/360058669631-BTC-mining-guide",
+      "date": "2026-11-30"
+    },
+    "templates": {
+      "value": "stratum.work, blocks 976,200–978,215 (17–30 November 2026): of its 332 blocks with transactions, 83 matched its own jobs, 72 ntminerPool's, 71 DogPool's and 1 K8X's; 204 matched no stored job. A block can match several pools' jobs.",
+      "source": "https://stratum.work/api/block-template-matches?height=978213",
+      "date": "2026-11-30",
+      "note": "Counted by gen/matches.js from stratum.work's per-height API at every height 976,200–978,215; the source is the pool's latest block there that matched a job. A match means one of that pool's jobs carried exactly the block's transactions; it does not show who built them."
+    },
+    "stratumV2": {
+      "value": "In May 2026 it joined the working group backing Stratum V2.",
+      "source": "https://www.coindesk.com/markets/2026/05/11/bitcoin-mining-pools-with-75-of-btc-hashrate-join-open-standard-for-block-construction",
+      "date": "2026-11-30"
+    },
+    "filtering": {
+      "value": "In January 2025 researcher 0xB10C concluded F2Pool might be filtering US-sanctioned transactions again.",
+      "source": "https://b10c.me/observations/13-missing-sanctioned-transactions-2024-12/",
+      "date": "2026-11-30"
+    },
+    "miners": null,
+    "payoutFee": {
+      "value": "No transaction fee on payouts above the minimum.",
+      "source": "https://f2pool.zendesk.com/hc/en-us/articles/360058368652-Does-f2pool-charge-any-fees-for-paying-out-the-mining-rewards",
+      "date": "2026-11-30"
+    },
+    "minerTemplates": {
+      "value": "announced",
+      "source": "https://www.coindesk.com/markets/2026/05/11/bitcoin-mining-pools-with-75-of-btc-hashrate-join-open-standard-for-block-construction",
+      "date": "2026-11-30",
+      "note": "Joined the Stratum V2 working group in May 2026; no miner-facing offer found."
+    },
+    "minimumPayout": {
+      "value": "0.005 BTC by default.",
+      "source": "https://f2pool.zendesk.com/hc/en-us/articles/360058887912-Mining-pools-info-payout-schemes-and-thresholds-at-f2pool",
+      "date": "2026-11-30"
+    },
+    "servers": {
+      "value": "A global address plus regional ones for Asia, North America, Europe, Africa and Latin America (where it serves miners, not where they are).",
+      "source": "https://f2pool.zendesk.com/hc/en-us/articles/360058669631-BTC-mining-guide",
+      "date": "2026-11-30"
+    },
+    "restrictions": {
+      "value": "Closed to sanctioned persons and countries; using a VPN to get around this is banned.",
+      "source": "https://www.f2pool.com/terms",
+      "date": "2026-11-30"
+    },
+    "history": [
+      {
+        "date": "2013-05",
+        "text": "Chun Wang and DiscusFish launch the pool.",
+        "source": "https://www.f2pool.com/aboutus"
+      },
+      {
+        "date": "2021-10",
+        "text": "Announces it will finish leaving mainland China by the end of 2021.",
+        "source": "https://f2pool.zendesk.com/hc/en-us/articles/4407888052889"
+      },
+      {
+        "date": "2025-01",
+        "text": "0xB10C reports F2Pool might be filtering US-sanctioned transactions again.",
+        "source": "https://b10c.me/observations/13-missing-sanctioned-transactions-2024-12/"
+      },
+      {
+        "date": "2026-05",
+        "text": "Joins the Stratum V2 working group.",
+        "source": "https://www.coindesk.com/markets/2026/05/11/bitcoin-mining-pools-with-75-of-btc-hashrate-join-open-standard-for-block-construction"
+      }
+    ],
+    "website": {
+      "value": "https://www.f2pool.com",
+      "source": "https://bitview.space/api/v1/mining/pool/f2pool",
+      "date": "2026-11-30"
+    },
+    "coinbaseTags": {
+      "value": "Coinbase tags: “七彩神仙鱼”, “F2Pool”, “🐟”.",
+      "source": "https://bitview.space/api/v1/mining/pool/f2pool",
+      "date": "2026-11-30"
+    }
+  },
+  "viabtc": {
+    "operator": {
+      "value": "ViaBTC, founded by Haipo Yang.",
+      "source": "https://newswire.ca/news-releases/viabtc-celebrates-its-7th-anniversary-tracing-the-development-of-crypto-mining-883503335.html",
+      "date": "2026-11-30"
+    },
+    "based": null,
+    "kyc": {
+      "value": "Partial: users must cooperate with identity checks, which can require a government photo ID.",
+      "source": "https://www.viabtc.com/terms",
+      "date": "2026-11-30"
+    },
+    "started": {
+      "value": "First Bitcoin block Bitview credits to it: 5 June 2016 (block 414,875).",
+      "source": "https://bitview.space/api/v1/mining/pool/viabtc/blocks/414876",
+      "date": "2026-11-30"
+    },
+    "payout": {
+      "value": "PPS+ (default) or PPLNS.",
+      "source": "https://support.viabtc.com/hc/en-us/articles/7207397084047",
+      "date": "2026-11-30"
+    },
+    "fee": {
+      "value": "PPS+: 4% on the block reward and 2% on transaction fees. PPLNS: 2%.",
+      "source": "https://support.viabtc.com/hc/en-us/articles/7207397084047",
+      "date": "2026-11-30"
+    },
+    "templates": {
+      "value": "stratum.work, blocks 976,200–978,215 (17–30 November 2026): of its 168 blocks with transactions, 116 matched TrustPool's jobs, 102 its own, 2 Public Pool's, 2 Foundry USA's, 1 Poolin's, 1 CloverPool's and 1 Parasite's; 39 matched no stored job. A block can match several pools' jobs.",
+      "source": "https://stratum.work/api/block-template-matches?height=978210",
+      "date": "2026-11-30",
+      "note": "Counted by gen/matches.js from stratum.work's per-height API at every height 976,200–978,215; the source is the pool's latest block there that matched a job. A match means one of that pool's jobs carried exactly the block's transactions; it does not show who built them."
+    },
+    "stratumV2": null,
+    "filtering": null,
+    "miners": null,
+    "minerTemplates": {
+      "value": "none-found",
+      "source": "https://support.viabtc.com/hc/en-us/articles/14367481714191",
+      "date": "2026-11-30",
+      "note": "Looked for Stratum V2, job declaration and DATUM. Its connection guide lists Stratum V1 addresses only."
+    },
+    "minimumPayout": {
+      "value": "Automatic withdrawal from 0.0001 BTC, free of charge.",
+      "source": "https://support.viabtc.com/hc/en-us/articles/7207389319567",
+      "date": "2026-11-30"
+    },
+    "servers": {
+      "value": "Global and Europe stratum addresses (where it serves miners, not where they are).",
+      "source": "https://support.viabtc.com/hc/en-us/articles/14367481714191",
+      "date": "2026-11-30"
+    },
+    "law": {
+      "value": "Terms governed by the law of Samoa.",
+      "source": "https://www.viabtc.com/terms",
+      "date": "2026-11-30"
+    },
+    "history": [
+      {
+        "date": "2016-06-05",
+        "text": "The ViaBTC pool goes live.",
+        "source": "https://newswire.ca/news-releases/viabtc-celebrates-its-7th-anniversary-tracing-the-development-of-crypto-mining-883503335.html"
+      }
+    ],
+    "website": {
+      "value": "https://viabtc.com",
+      "source": "https://bitview.space/api/v1/mining/pool/viabtc",
+      "date": "2026-11-30"
+    },
+    "coinbaseTags": {
+      "value": "Coinbase tags: “/ViaBTC/”, “viabtc.com deploy”.",
+      "source": "https://bitview.space/api/v1/mining/pool/viabtc",
+      "date": "2026-11-30"
+    }
+  },
+  "spiderpool": {
+    "operator": {
+      "value": "Spider Digital Technology Ltd.; founder and chief executive Chen Hua.",
+      "source": "https://www.nasdaq.com/press-release/spider-digital-technology-ltd-and-starlink-ai-acquisition-corporation-announce",
+      "date": "2026-11-30"
+    },
+    "based": {
+      "value": "Headquartered in Singapore.",
+      "source": "https://www.nasdaq.com/press-release/spider-digital-technology-ltd-and-starlink-ai-acquisition-corporation-announce",
+      "date": "2026-11-30"
+    },
+    "kyc": null,
+    "started": {
+      "value": "First Bitcoin block Bitview credits to it: 23 September 2019 (block 596,190).",
+      "source": "https://bitview.space/api/v1/mining/pool/spiderpool/blocks/596191",
+      "date": "2026-11-30"
+    },
+    "payout": {
+      "value": "PPLNS or FPPS.",
+      "source": "https://www.spiderpool.com/",
+      "date": "2026-11-30"
+    },
+    "fee": {
+      "value": "1% with PPLNS, 4% with FPPS.",
+      "source": "https://www.spiderpool.com/",
+      "date": "2026-11-30"
+    },
+    "templates": {
+      "value": "Its operator says it runs its own mining pool system, is able to generate blocks independently, and shares no pool control or hashrate scheduling with third-party operators.",
+      "source": "https://www.nasdaq.com/press-release/spider-digital-technology-ltd-and-starlink-ai-acquisition-corporation-announce",
+      "date": "2026-11-30"
+    },
+    "stratumV2": {
+      "value": "In May 2026 it joined the working group backing Stratum V2.",
+      "source": "https://www.coindesk.com/markets/2026/05/11/bitcoin-mining-pools-with-75-of-btc-hashrate-join-open-standard-for-block-construction",
+      "date": "2026-11-30"
+    },
+    "filtering": null,
+    "miners": null,
+    "minerTemplates": {
+      "value": "announced",
+      "source": "https://www.coindesk.com/markets/2026/05/11/bitcoin-mining-pools-with-75-of-btc-hashrate-join-open-standard-for-block-construction",
+      "date": "2026-11-30",
+      "note": "Joined the Stratum V2 working group in May 2026; no miner-facing offer found."
+    },
+    "minimumPayout": {
+      "value": "0.005 BTC.",
+      "source": "https://www.spiderpool.com/",
+      "date": "2026-11-30"
+    },
+    "servers": {
+      "value": "Its home page lists stratum addresses for North America, Asia and Europe (where it serves miners, not where they are).",
+      "source": "https://www.spiderpool.com/",
+      "date": "2026-11-30"
+    },
+    "templatesMeasured": {
+      "value": "stratum.work, blocks 976,200–978,215 (17–30 November 2026): of its 149 blocks with transactions, 104 matched its own jobs, 104 Lincoin's, 103 BitFuFu's, 33 SigmaPool's, 2 Parasite's and 1 Public Pool's; 15 matched no stored job. A block can match several pools' jobs.",
+      "source": "https://stratum.work/api/block-template-matches?height=978197",
+      "date": "2026-11-30",
+      "note": "Counted by gen/matches.js from stratum.work's per-height API at every height 976,200–978,215; the source is the pool's latest block there that matched a job. A match means one of that pool's jobs carried exactly the block's transactions; it does not show who built them."
+    },
+    "history": [
+      {
+        "date": "2026-05",
+        "text": "Joins the Stratum V2 working group.",
+        "source": "https://www.coindesk.com/markets/2026/05/11/bitcoin-mining-pools-with-75-of-btc-hashrate-join-open-standard-for-block-construction"
+      },
+      {
+        "date": "2026-10-30",
+        "text": "Spider Digital agrees to merge with Starlink AI Acquisition Corp (NYSE: OTAI) to list in the US.",
+        "source": "https://www.nasdaq.com/press-release/spider-digital-technology-ltd-and-starlink-ai-acquisition-corporation-announce"
+      }
+    ],
+    "website": {
+      "value": "https://www.spiderpool.com",
+      "source": "https://bitview.space/api/v1/mining/pool/spiderpool",
+      "date": "2026-11-30"
+    },
+    "coinbaseTags": {
+      "value": "Coinbase tags: “SpiderPool”.",
+      "source": "https://bitview.space/api/v1/mining/pool/spiderpool",
+      "date": "2026-11-30"
+    }
+  },
+  "marapool": {
+    "operator": {
+      "value": "MARA Pool LLC (Nevada), wholly owned by MARA Holdings, Inc. (Nasdaq: MARA).",
+      "source": "https://ir.mara.com/sec-filings/all-sec-filings/content/0001507605-26-000007/0001507605-26-000007.pdf",
+      "date": "2026-11-30"
+    },
+    "based": {
+      "value": "MARA Holdings has its corporate headquarters in Hallandale Beach, Florida, USA.",
+      "source": "https://ir.mara.com/sec-filings/all-sec-filings/content/0001507605-26-000007/0001507605-26-000007.pdf",
+      "date": "2026-11-30"
+    },
+    "kyc": null,
+    "started": {
+      "value": "First Bitcoin block Bitview credits to it: 6 May 2021 (block 682,170).",
+      "source": "https://bitview.space/api/v1/mining/pool/marapool/blocks/682171",
+      "date": "2026-11-30"
+    },
+    "payout": {
+      "value": "MARA's own pool: it says this means no fees to outside operators and it keeps the full block rewards.",
+      "source": "https://ir.mara.com/news-events/press-releases/detail/1396/mara-announces-bitcoin-production-and-mining-operation-updates-for-may-2025",
+      "date": "2026-11-30"
+    },
+    "fee": null,
+    "templates": {
+      "value": "stratum.work, blocks 976,200–978,215 (17–30 November 2026): of its 103 blocks with transactions, 64 matched its own jobs and 1 Braiins Pool's; 39 matched no stored job. A block can match several pools' jobs.",
+      "source": "https://stratum.work/api/block-template-matches?height=978195",
+      "date": "2026-11-30",
+      "note": "Counted by gen/matches.js from stratum.work's per-height API at every height 976,200–978,215; the source is the pool's latest block there that matched a job. A match means one of that pool's jobs carried exactly the block's transactions; it does not show who built them."
+    },
+    "stratumV2": {
+      "value": "Mined its first Stratum V2 block, announced 11 November 2026.",
+      "source": "https://x.com/MARAFoundation_/status/2120520367500308580",
+      "date": "2026-11-30"
+    },
+    "filtering": {
+      "value": "Filtered transactions for US sanctions compliance in 2021, then said on 31 May 2021 it would stop.",
+      "source": "https://bitcoinmagazine.com/business/marathon-to-stop-censoring-bitcoin-blocks",
+      "date": "2026-11-30"
+    },
+    "miners": {
+      "value": "MARA's own and hosted sites (66.4 EH/s at end 2025) are mostly in the US: Texas, Ohio, Nebraska and North Dakota among them, plus 2.3 EH/s of owned capacity abroad.",
+      "source": "https://ir.mara.com/sec-filings/all-sec-filings/content/0001507605-26-000007/0001507605-26-000007.pdf",
+      "date": "2026-11-30"
+    },
+    "minerTemplates": {
+      "value": "announced",
+      "source": "https://x.com/MARAFoundation_/status/2120520367500308580",
+      "date": "2026-11-30",
+      "note": "Announced its first Stratum V2 block; MARA Pool mines mostly for MARA itself and no miner-facing offer was found."
+    },
+    "history": [
+      {
+        "date": "2021-05",
+        "text": "Mines its first block filtered for US sanctions compliance.",
+        "source": "https://bitcoinmagazine.com/business/marathon-to-stop-censoring-bitcoin-blocks"
+      },
+      {
+        "date": "2021-05-31",
+        "text": "Says it will stop filtering and run standard Bitcoin Core.",
+        "source": "https://bitcoinmagazine.com/business/marathon-to-stop-censoring-bitcoin-blocks"
+      },
+      {
+        "date": "2024-02",
+        "text": "Launches Slipstream, direct submission of large or non-standard transactions, which it adds to its mempool if they follow the Bitcoin protocol and pay sufficient fees.",
+        "source": "https://ir.mara.com/news-events/press-releases/detail/1343/marathon-digital-holdings-launches-slipstream"
+      },
+      {
+        "date": "2026-11-11",
+        "text": "Announces its first Stratum V2 block.",
+        "source": "https://x.com/MARAFoundation_/status/2120520367500308580"
+      }
+    ],
+    "website": {
+      "value": "https://marapool.com",
+      "source": "https://bitview.space/api/v1/mining/pool/marapool",
+      "date": "2026-11-30"
+    },
+    "coinbaseTags": {
+      "value": "Coinbase tags: “MARA Pool”, “MARA Made in USA”, “mara_pool_sv2”, “mara-pool-sv2”, “mara_jdc_sv2”, “Sv2/MARA”.",
+      "source": "https://bitview.space/api/v1/mining/pool/marapool",
+      "date": "2026-11-30"
+    }
+  },
+  "luxor": {
+    "operator": {
+      "value": "Luxor Technology Corporation, a Delaware corporation.",
+      "source": "https://luxor.tech/mining/mining-pool/tos",
+      "date": "2026-11-30"
+    },
+    "based": {
+      "value": "Incorporated in Delaware, USA.",
+      "source": "https://luxor.tech/mining/mining-pool/tos",
+      "date": "2026-11-30"
+    },
+    "kyc": {
+      "value": "Partial: Luxor can require identity verification at any time and cut off users who do not provide it.",
+      "source": "https://luxor.tech/mining/mining-pool/tos",
+      "date": "2026-11-30"
+    },
+    "started": {
+      "value": "First Bitcoin block Bitview credits to it: 26 November 2019 (block 605,423).",
+      "source": "https://bitview.space/api/v1/mining/pool/luxor/blocks/605424",
+      "date": "2026-11-30"
+    },
+    "payout": {
+      "value": "FPPS, with fixed and upfront payout options.",
+      "source": "https://luxor.tech/mining/mining-pool",
+      "date": "2026-11-30"
+    },
+    "fee": {
+      "value": "Taken as a discount to the FPPS price, at a rate Luxor publishes and may change.",
+      "source": "https://luxor.tech/mining/mining-pool/tos",
+      "date": "2026-11-30"
+    },
+    "templates": {
+      "value": "stratum.work, blocks 976,200–978,215 (17–30 November 2026): of its 107 blocks with transactions, 105 matched its own jobs, 31 SECPOOL's, 19 EMCD's, 11 Rawpool's, 11 K8X's, 11 Tpool's, 8 Poolin's, 8 CloverPool's and 8 AntPool's. A block can match several pools' jobs.",
+      "source": "https://stratum.work/api/block-template-matches?height=978211",
+      "date": "2026-11-30",
+      "note": "Counted by gen/matches.js from stratum.work's per-height API at every height 976,200–978,215; the source is the pool's latest block there that matched a job. A match means one of that pool's jobs carried exactly the block's transactions; it does not show who built them."
+    },
+    "stratumV2": null,
+    "filtering": null,
+    "miners": null,
+    "minerTemplates": {
+      "value": "none-found",
+      "source": "https://docs.luxor.tech/platform/mining/getting-started",
+      "date": "2026-11-30",
+      "note": "Its docs list Stratum V1 and TLS endpoints only. A CriptoNoticias headline says Luxor enabled Stratum V2; no Luxor statement was found."
+    },
+    "rails": {
+      "value": "Daily, weekly or monthly payouts, on a schedule the miner picks.",
+      "source": "https://luxor.tech/mining/mining-pool",
+      "date": "2026-11-30"
+    },
+    "history": [
+      {
+        "date": "2017",
+        "text": "Luxor is founded.",
+        "source": "https://luxor.tech/about"
+      },
+      {
+        "date": "2026-11-14",
+        "text": "Attackers use Luxor's Commander fleet software to point miners of just over a dozen accounts at another pool; Luxor pledges repayment.",
+        "source": "https://www.tftc.io/luxor-commander-hijack-ai-attack-hashrate-redirect-ocean"
+      }
+    ],
+    "website": {
+      "value": "https://mining.luxor.tech",
+      "source": "https://bitview.space/api/v1/mining/pool/luxor",
+      "date": "2026-11-30"
+    },
+    "coinbaseTags": {
+      "value": "Coinbase tags: “/LUXOR/”, “Luxor Tech”.",
+      "source": "https://bitview.space/api/v1/mining/pool/luxor",
+      "date": "2026-11-30"
+    }
+  },
+  "ocean": {
+    "operator": {
+      "value": "Bitcoin Ocean, LLC, a subsidiary of Mummolin, Inc., a Wyoming corporation.",
+      "source": "https://ocean.xyz/docs/templateselection",
+      "date": "2026-11-30"
+    },
+    "based": {
+      "value": "Office in Cheyenne, Wyoming, USA.",
+      "source": "https://ocean.xyz/docs/terms",
+      "date": "2026-11-30"
+    },
+    "kyc": {
+      "value": "No: no account or personal details, only a Bitcoin address.",
+      "source": "https://ocean.xyz/docs/terms",
+      "date": "2026-11-30"
+    },
+    "started": {
+      "value": "First Bitcoin block Bitview credits to it: 1 December 2023 (block 819,242).",
+      "source": "https://bitview.space/api/v1/mining/pool/ocean/blocks/819243",
+      "date": "2026-11-30"
+    },
+    "payout": {
+      "value": "TIDES, non-custodial: the Bitcoin network normally pays miners directly from each block reward; Lightning is optional.",
+      "source": "https://ocean.xyz/docs/terms",
+      "date": "2026-11-30"
+    },
+    "fee": {
+      "value": "2% standard fee.",
+      "source": "https://ocean.xyz/docs/terms",
+      "date": "2026-11-30"
+    },
+    "templates": {
+      "value": "With its DATUM protocol, miners can control their own block templates.",
+      "source": "https://ocean.xyz/docs/datum",
+      "date": "2026-11-30"
+    },
+    "stratumV2": {
+      "value": "OCEAN considered Stratum V2 and built its own protocol, DATUM, instead.",
+      "source": "https://ocean.xyz/docs/datum",
+      "date": "2026-11-30"
+    },
+    "filtering": {
+      "value": "Yes: its default template includes only transactions and reasonably small data.",
+      "source": "https://ocean.xyz/docs/templateselection",
+      "date": "2026-11-30"
+    },
+    "miners": null,
+    "minerTemplates": {
+      "value": "datum",
+      "source": "https://ocean.xyz/docs/datum",
+      "date": "2026-11-30"
+    },
+    "minimumPayout": {
+      "value": "On-chain payouts from 0.01048576 BTC.",
+      "source": "https://ocean.xyz/docs/lightning",
+      "date": "2026-11-30"
+    },
+    "node": {
+      "value": "Its templates come from Bitcoin Knots with its own relay settings.",
+      "source": "https://ocean.xyz/docs/nodepolicy",
+      "date": "2026-11-30"
+    },
+    "servers": {
+      "value": "Miners connect to mine.ocean.xyz.",
+      "source": "https://ocean.xyz/getstarted",
+      "date": "2026-11-30"
+    },
+    "history": [
+      {
+        "date": "2023-11-28",
+        "text": "Launches, announcing a seed round led by Jack Dorsey.",
+        "source": "https://ocean.xyz/pressreleases"
+      },
+      {
+        "date": "2025-12-21",
+        "text": "Retires its alternative block templates, keeping one default.",
+        "source": "https://ocean.xyz/docs/templateselection"
+      },
+      {
+        "date": "2026-08",
+        "text": "During the BIP-110 chain split, a Stratum configuration error sends some miners to the BIP-110 chain for about 18 hours; OCEAN says it will rebate about 0.3 BTC.",
+        "source": "https://www.simplemining.io/insights/post/bip-110"
+      }
+    ],
+    "website": {
+      "value": "https://ocean.xyz/",
+      "source": "https://bitview.space/api/v1/mining/pool/ocean",
+      "date": "2026-11-30"
+    },
+    "coinbaseTags": {
+      "value": "Coinbase tags: “OCEAN.XYZ”.",
+      "source": "https://bitview.space/api/v1/mining/pool/ocean",
+      "date": "2026-11-30"
+    }
+  },
+  "secpool": {
+    "operator": null,
+    "based": null,
+    "kyc": null,
+    "started": {
+      "value": "First Bitcoin block Bitview credits to it: 3 September 2023 (block 806,031).",
+      "source": "https://bitview.space/api/v1/mining/pool/secpool/blocks/806032",
+      "date": "2026-11-30"
+    },
+    "payout": {
+      "value": "PPLNS or FPPS, paid daily between 08:00 and 16:00 (UTC+8).",
+      "source": "https://www.secpool.com/",
+      "date": "2026-11-30"
+    },
+    "fee": {
+      "value": "0% with PPLNS, 4% with FPPS.",
+      "source": "https://www.secpool.com/",
+      "date": "2026-11-30"
+    },
+    "templates": {
+      "value": "stratum.work, blocks 976,200–978,215 (17–30 November 2026): of its 73 blocks with transactions, 69 matched EMCD's jobs, 52 its own, 16 Tpool's, 16 Rawpool's, 16 K8X's, 11 Luxor's, 10 Poolin's, 10 CloverPool's and 10 AntPool's. A block can match several pools' jobs.",
+      "source": "https://stratum.work/api/block-template-matches?height=978193",
+      "date": "2026-11-30",
+      "note": "Counted by gen/matches.js from stratum.work's per-height API at every height 976,200–978,215; the source is the pool's latest block there that matched a job. A match means one of that pool's jobs carried exactly the block's transactions; it does not show who built them."
+    },
+    "stratumV2": null,
+    "filtering": null,
+    "miners": null,
+    "minerTemplates": {
+      "value": "none-found",
+      "source": "https://www.secpool.com/",
+      "date": "2026-11-30",
+      "note": "Looked for Stratum V2, job declaration and DATUM. Its home page lists Stratum V1 addresses only."
+    },
+    "minimumPayout": {
+      "value": "0.002 BTC.",
+      "source": "https://www.secpool.com/",
+      "date": "2026-11-30"
+    },
+    "servers": {
+      "value": "A main address and two Russia addresses (where it serves miners, not where they are).",
+      "source": "https://www.secpool.com/",
+      "date": "2026-11-30"
+    },
+    "restrictions": {
+      "value": "Not open to citizens or residents of sanctioned countries (it names Cuba, Iran, North Korea and Syria) or of countries that restrict or prohibit crypto activity, including mainland China.",
+      "source": "https://www.secpool.com/protocal/terms",
+      "date": "2026-11-30"
+    },
+    "history": [],
+    "website": {
+      "value": "https://www.secpool.com",
+      "source": "https://bitview.space/api/v1/mining/pool/secpool",
+      "date": "2026-11-30"
+    },
+    "coinbaseTags": {
+      "value": "Coinbase tags: “SecPool”.",
+      "source": "https://bitview.space/api/v1/mining/pool/secpool",
+      "date": "2026-11-30"
+    }
+  },
+  "braiinspool": {
+    "operator": {
+      "value": "Braiins Mining Limited, a British Virgin Islands company (no. 2038702).",
+      "source": "https://braiins.com/pool/terms-and-conditions-braiins-mining-limited",
+      "date": "2026-11-30"
+    },
+    "based": {
+      "value": "Registered office in Road Town, Tortola, British Virgin Islands.",
+      "source": "https://braiins.com/pool/terms-and-conditions-braiins-mining-limited",
+      "date": "2026-11-30"
+    },
+    "kyc": {
+      "value": "No: miners need not verify their identity to use a mining account.",
+      "source": "https://academy.braiins.com/braiins-pool/faqs/rewards",
+      "date": "2026-11-30"
+    },
+    "started": {
+      "value": "First Bitcoin block Bitview credits to it: 26 January 2012 (block 163,970).",
+      "source": "https://bitview.space/api/v1/mining/pool/braiinspool/blocks/163971",
+      "date": "2026-11-30"
+    },
+    "payout": {
+      "value": "FPPS, paid on-chain or over Lightning, created daily at 9:00 UTC.",
+      "source": "https://academy.braiins.com/braiins-pool/rewards-and-payouts",
+      "date": "2026-11-30"
+    },
+    "fee": {
+      "value": "2.5% pool fee.",
+      "source": "https://academy.braiins.com/braiins-pool/rewards-and-payouts",
+      "date": "2026-11-30"
+    },
+    "templates": {
+      "value": "Braiins says it controls its own block templates and does not relay AntPool; an observer on the same page dates that to 30 June 2026.",
+      "source": "https://github.com/0xB10C/mainnet-observer/issues/186",
+      "date": "2026-11-30"
+    },
+    "stratumV2": {
+      "value": "Yes: miners connect over Stratum V2.",
+      "source": "https://academy.braiins.com/braiins-pool/quick-start",
+      "date": "2026-11-30"
+    },
+    "filtering": null,
+    "miners": null,
+    "minerTemplates": {
+      "value": "sv2-transport",
+      "source": "https://academy.braiins.com/braiins-pool/quick-start",
+      "date": "2026-11-30",
+      "note": "Its pool docs offer Stratum V2 connections and mention no job declaration. On 14 October 2026 a Braiins staff member wrote that miners using job declaration will be able to build their own templates \"soon\" (mainnet-observer issue 186)."
+    },
+    "minimumPayout": {
+      "value": "On-chain from 0.0002 BTC (free from 0.005 BTC, otherwise 0.0001 BTC); Lightning from 1 satoshi, free.",
+      "source": "https://academy.braiins.com/braiins-pool/rewards-and-payouts",
+      "date": "2026-11-30"
+    },
+    "discount": {
+      "value": "0% pool fee for miners running Braiins OS firmware.",
+      "source": "https://braiins.com/pool",
+      "date": "2026-11-30"
+    },
+    "history": [
+      {
+        "date": "2010",
+        "text": "Mines its first block, as bitcoin.cz, later Slush Pool.",
+        "source": "https://academy.braiins.com/braiins-pool/about"
+      },
+      {
+        "date": "2022",
+        "text": "Slush Pool is renamed Braiins Pool.",
+        "source": "https://academy.braiins.com/braiins-pool/about"
+      },
+      {
+        "date": "2026-06-30",
+        "text": "From block 956,057, an independent observer sees Braiins' job templates part from the shared AntPool group.",
+        "source": "https://github.com/0xB10C/mainnet-observer/issues/186"
+      }
+    ],
+    "website": {
+      "value": "https://braiins.com/pool",
+      "source": "https://bitview.space/api/v1/mining/pool/braiinspool",
+      "date": "2026-11-30"
+    },
+    "coinbaseTags": {
+      "value": "Coinbase tags: “/slush/”.",
+      "source": "https://bitview.space/api/v1/mining/pool/braiinspool",
+      "date": "2026-11-30"
+    }
+  },
+  "cloverpool": {
+    "operator": {
+      "value": "CloverPool, formerly BTC.com; its own pages name no company.",
+      "source": "https://help.cloverpool.com/hc/en-us/articles/360020808951",
+      "date": "2026-11-30"
+    },
+    "based": null,
+    "kyc": null,
+    "started": {
+      "value": "First Bitcoin block Bitview credits to it: 5 September 2016 (block 428,396).",
+      "source": "https://bitview.space/api/v1/mining/pool/cloverpool/blocks/428397",
+      "date": "2026-11-30"
+    },
+    "payout": {
+      "value": "FPPS for bitcoin.",
+      "source": "https://help.cloverpool.com/hc/en-us/articles/900001116943",
+      "date": "2026-11-30"
+    },
+    "fee": {
+      "value": "4%.",
+      "source": "https://help.cloverpool.com/hc/en-us/articles/900001116943",
+      "date": "2026-11-30"
+    },
+    "templates": {
+      "value": "stratum.work, blocks 976,200–978,215 (17–30 November 2026): of its 9 blocks with transactions, 6 matched Poolin's jobs, 6 its own, 3 Tpool's, 3 K8X's, 3 Rawpool's, 1 AntPool's, 1 SECPOOL's and 1 Luxor's; 1 matched no stored job. A block can match several pools' jobs.",
+      "source": "https://stratum.work/api/block-template-matches?height=978023",
+      "date": "2026-11-30",
+      "note": "Counted by gen/matches.js from stratum.work's per-height API at every height 976,200–978,215; the source is the pool's latest block there that matched a job. A match means one of that pool's jobs carried exactly the block's transactions; it does not show who built them."
+    },
+    "stratumV2": null,
+    "filtering": null,
+    "miners": null,
+    "law": {
+      "value": "Its user agreement is governed by the law of Singapore.",
+      "source": "https://activity.cloverpool.com/agreement/#/user?lang=en-us",
+      "date": "2026-11-30"
+    },
+    "minerTemplates": {
+      "value": "none-found",
+      "source": "https://help.cloverpool.com/hc/en-us/articles/37617380694425",
+      "date": "2026-11-30",
+      "note": "Looked for Stratum V2, job declaration and DATUM. Its brand-upgrade announcement lists Stratum V1 addresses only."
+    },
+    "minimumPayout": {
+      "value": "0.005 BTC.",
+      "source": "https://help.cloverpool.com/hc/en-us/articles/900001116943",
+      "date": "2026-11-30"
+    },
+    "servers": {
+      "value": "US, EU and Southeast Asia stratum addresses (where it serves miners, not where they are).",
+      "source": "https://help.cloverpool.com/hc/en-us/articles/37617380694425",
+      "date": "2026-11-30"
+    },
+    "history": [
+      {
+        "date": "2016",
+        "text": "The pool is created as BTC.com.",
+        "source": "https://help.cloverpool.com/hc/en-us/articles/360020808951"
+      },
+      {
+        "date": "2024-02",
+        "text": "BIT Mining completes the sale of the BTC.com pool business to Esport-Win Limited.",
+        "source": "https://www.nasdaq.com/press-release/bit-mining-limited-completes-sale-of-its-mining-pool-business-2024-03-04"
+      },
+      {
+        "date": "2024-09",
+        "text": "BTC.com rebrands as CloverPool.",
+        "source": "https://help.cloverpool.com/hc/en-us/articles/37617380694425"
+      },
+      {
+        "date": "2024-10-31",
+        "text": "The btc.com domain and its mining addresses stop working.",
+        "source": "https://help.cloverpool.com/hc/en-us/articles/39476639365913"
+      }
+    ],
+    "website": {
+      "value": "https://cloverpool.com",
+      "source": "https://bitview.space/api/v1/mining/pool/cloverpool",
+      "date": "2026-11-30"
+    },
+    "coinbaseTags": {
+      "value": "Coinbase tags: “/BTC.COM/”, “/BTC.com/”, “btccom”, “cloverpool”.",
+      "source": "https://bitview.space/api/v1/mining/pool/cloverpool",
+      "date": "2026-11-30"
+    }
+  },
+  "trustpool": {
+    "operator": null,
+    "based": null,
+    "kyc": {
+      "value": "Partial: the operator may ask for identity (AML/KYC) documents at any time and suspend service until it gets them.",
+      "source": "https://trustpool.cc/privacy-policy",
+      "date": "2026-11-30"
+    },
+    "started": {
+      "value": "First Bitcoin block Bitview credits to it: 15 May 2026 (block 949,543).",
+      "source": "https://bitview.space/api/v1/mining/pool/trustpool/blocks/949544",
+      "date": "2026-11-30"
+    },
+    "payout": {
+      "value": "PPS+, paid once a day.",
+      "source": "https://trustpool.cc/",
+      "date": "2026-11-30"
+    },
+    "fee": {
+      "value": "1%.",
+      "source": "https://trustpool.cc/",
+      "date": "2026-11-30"
+    },
+    "templates": {
+      "value": "stratum.work, blocks 976,200–978,215 (17–30 November 2026): of its 9 blocks with transactions, 5 matched its own jobs, 1 ViaBTC's and 1 Parasite's; 3 matched no stored job. A block can match several pools' jobs.",
+      "source": "https://stratum.work/api/block-template-matches?height=977066",
+      "date": "2026-11-30",
+      "note": "Counted by gen/matches.js from stratum.work's per-height API at every height 976,200–978,215; the source is the pool's latest block there that matched a job. A match means one of that pool's jobs carried exactly the block's transactions; it does not show who built them."
+    },
+    "stratumV2": null,
+    "filtering": null,
+    "miners": null,
+    "minerTemplates": {
+      "value": "none-found",
+      "source": "https://trustpool.cc/",
+      "date": "2026-11-30",
+      "note": "Looked for Stratum V2, job declaration and DATUM. Its home page describes connecting over Stratum, with nothing on Stratum V2, job declaration or DATUM."
+    },
+    "minimumPayout": {
+      "value": "0.001 BTC.",
+      "source": "https://trustpool.cc/",
+      "date": "2026-11-30"
+    },
+    "history": [],
+    "website": {
+      "value": "https://trustpool.cc",
+      "source": "https://bitview.space/api/v1/mining/pool/trustpool",
+      "date": "2026-11-30"
+    },
+    "coinbaseTags": {
+      "value": "Coinbase tags: “/trustpool/”.",
+      "source": "https://bitview.space/api/v1/mining/pool/trustpool",
+      "date": "2026-11-30"
+    }
+  },
+  "unknown": {
+    "operator": null,
+    "based": null,
+    "kyc": null,
+    "started": null,
+    "payout": null,
+    "fee": null,
+    "templates": null,
+    "stratumV2": null,
+    "filtering": null,
+    "miners": null,
+    "history": []
+  },
+  "poolin": {
+    "operator": {
+      "value": "Poolin Technology Pte. Ltd., which once ran one of the largest pools, filed for US Chapter 11 bankruptcy on 22 July 2026.",
+      "source": "https://decrypt.co/374289/poolin-bitcoin-biggest-mining-pools-files-bankruptcy",
+      "date": "2026-11-30"
+    },
+    "based": {
+      "value": "The company is based in Singapore.",
+      "source": "https://decrypt.co/374289/poolin-bitcoin-biggest-mining-pools-files-bankruptcy",
+      "date": "2026-11-30"
+    },
+    "kyc": null,
+    "started": {
+      "value": "First Bitcoin block Bitview credits to it: 2 July 2018 (block 530,239).",
+      "source": "https://bitview.space/api/v1/mining/pool/poolin/blocks/530240",
+      "date": "2026-11-30"
+    },
+    "payout": {
+      "value": "FPPS for all bitcoin hashrate since late 2022.",
+      "source": "https://help.poolin.me/hc/en-us/articles/12970547258649",
+      "date": "2026-11-30"
+    },
+    "fee": null,
+    "templates": {
+      "value": "stratum.work, blocks 976,200–978,215 (17–30 November 2026): of its 7 blocks with transactions, 5 matched CloverPool's jobs, 5 its own, 5 Tpool's, 5 AntPool's, 5 Rawpool's, 5 K8X's, 3 SECPOOL's, 3 Luxor's, 3 EMCD's and 1 Braiins Pool's; 2 matched no stored job. A block can match several pools' jobs.",
+      "source": "https://stratum.work/api/block-template-matches?height=978077",
+      "date": "2026-11-30",
+      "note": "Counted by gen/matches.js from stratum.work's per-height API at every height 976,200–978,215; the source is the pool's latest block there that matched a job. A match means one of that pool's jobs carried exactly the block's transactions; it does not show who built them."
+    },
+    "stratumV2": null,
+    "filtering": null,
+    "miners": null,
+    "minerTemplates": {
+      "value": "none-found",
+      "source": "https://help.poolin.me/hc/en-us/articles/12970547258649",
+      "date": "2026-11-30",
+      "note": "Looked for Stratum V2, job declaration and DATUM. Its FPPS notice lists Stratum V1 addresses only."
+    },
+    "history": [
+      {
+        "date": "2017",
+        "text": "Founded in Beijing by Kevin Pan, Fa Zhu and Tianzhao Li.",
+        "source": "https://decrypt.co/374289/poolin-bitcoin-biggest-mining-pools-files-bankruptcy"
+      },
+      {
+        "date": "2022-09-05",
+        "text": "Poolin's wallet service suspends withdrawals over liquidity problems; it later says it plans to issue IOU tokens to affected users.",
+        "source": "https://crypto.news/poolinwallet-to-resume-withdrawals-after-facing-liquidity-issues/"
+      },
+      {
+        "date": "2022-11",
+        "text": "Drops PPLNS and moves all bitcoin hashrate to FPPS.",
+        "source": "https://help.poolin.me/hc/en-us/articles/12970547258649"
+      },
+      {
+        "date": "2026-07-22",
+        "text": "Poolin Technology and two US affiliates file for Chapter 11 bankruptcy, to sell their Texas mining sites.",
+        "source": "https://decrypt.co/374289/poolin-bitcoin-biggest-mining-pools-files-bankruptcy"
+      }
+    ],
+    "website": {
+      "value": "https://www.poolin.com",
+      "source": "https://bitview.space/api/v1/mining/pool/poolin",
+      "date": "2026-11-30"
+    },
+    "coinbaseTags": {
+      "value": "Coinbase tags: “/poolin.com”, “/poolin/”.",
+      "source": "https://bitview.space/api/v1/mining/pool/poolin",
+      "date": "2026-11-30"
+    }
+  },
+  "solock": {
+    "operator": {
+      "value": "Created and operated by Con Kolivas, who wrote the ckpool software.",
+      "source": "https://en.bitcoin.it/wiki/Solo.ckpool",
+      "date": "2026-11-30"
+    },
+    "based": null,
+    "kyc": {
+      "value": "No: no registration, anonymous.",
+      "source": "https://solo.ckpool.org/",
+      "date": "2026-11-30"
+    },
+    "started": {
+      "value": "First Bitcoin block Bitview credits to it: 21 September 2014 (block 321,919).",
+      "source": "https://bitview.space/api/v1/mining/pool/solock/blocks/321920",
+      "date": "2026-11-30"
+    },
+    "payout": {
+      "value": "Solo mining: no payment schemes and no pool operator wallets.",
+      "source": "https://solo.ckpool.org/",
+      "date": "2026-11-30"
+    },
+    "fee": {
+      "value": "2%.",
+      "source": "https://solo.ckpool.org/",
+      "date": "2026-11-30"
+    },
+    "templates": {
+      "value": "Default Bitcoin Core transaction selection; an experimental Stratum V2 job declaration server is also offered.",
+      "source": "https://solo.ckpool.org/",
+      "date": "2026-11-30"
+    },
+    "stratumV2": {
+      "value": "Yes, with experimental job declaration.",
+      "source": "https://solo.ckpool.org/",
+      "date": "2026-11-30"
+    },
+    "filtering": {
+      "value": "No: it says it does not filter any transactions.",
+      "source": "https://solo.ckpool.org/",
+      "date": "2026-11-30"
+    },
+    "miners": null,
+    "minerTemplates": {
+      "value": "sv2-job-declaration",
+      "source": "https://solo.ckpool.org/",
+      "date": "2026-11-30",
+      "note": "Experimental. It says job declaration to a solo pool currently offers no advantage over solo mining with your own job declaration client."
+    },
+    "servers": {
+      "value": "Endpoints in the USA, Europe, Asia and Oceania (where it serves miners, not where they are).",
+      "source": "https://solo.ckpool.org/",
+      "date": "2026-11-30"
+    },
+    "history": [
+      {
+        "date": "2014",
+        "text": "Starts mining solo blocks.",
+        "source": "https://solo.ckpool.org/"
+      }
+    ],
+    "website": {
+      "value": "https://solo.ckpool.org",
+      "source": "https://bitview.space/api/v1/mining/pool/solock",
+      "date": "2026-11-30"
+    },
+    "coinbaseTags": {
+      "value": "Coinbase tags: “/solo.ckpool.org/”.",
+      "source": "https://bitview.space/api/v1/mining/pool/solock",
+      "date": "2026-11-30"
+    }
+  },
+  "whitepool": {
+    "operator": {
+      "value": "WhitePool is the mining pool of the WhiteBIT crypto exchange.",
+      "source": "https://decrypt.co/244302/whitepool-by-whitebit-hits-top-15-mining-pools-at-launch",
+      "date": "2026-11-30"
+    },
+    "based": null,
+    "kyc": {
+      "value": "A WhiteBIT exchange account is required.",
+      "source": "https://decrypt.co/244302/whitepool-by-whitebit-hits-top-15-mining-pools-at-launch",
+      "date": "2026-11-30"
+    },
+    "started": {
+      "value": "First Bitcoin block Bitview credits to it: 19 November 2023 (block 817,434).",
+      "source": "https://bitview.space/api/v1/mining/pool/whitepool/blocks/817435",
+      "date": "2026-11-30"
+    },
+    "payout": {
+      "value": "To the WhiteBIT account balance or an outside bitcoin address.",
+      "source": "https://docs.whitebit.com/products/mining/overview",
+      "date": "2026-11-30"
+    },
+    "fee": null,
+    "templates": {
+      "value": "stratum.work, blocks 976,200–978,215 (17–30 November 2026): of its 1 block with transactions, 1 matched Tpool's jobs, 1 Rawpool's and 1 K8X's. A block can match several pools' jobs.",
+      "source": "https://stratum.work/api/block-template-matches?height=976814",
+      "date": "2026-11-30",
+      "note": "Counted by gen/matches.js from stratum.work's per-height API at every height 976,200–978,215; the source is the pool's latest block there that matched a job. A match means one of that pool's jobs carried exactly the block's transactions; it does not show who built them."
+    },
+    "stratumV2": null,
+    "filtering": null,
+    "miners": null,
+    "minerTemplates": {
+      "value": "none-found",
+      "source": "https://docs.whitebit.com/products/mining/overview",
+      "date": "2026-11-30",
+      "note": "Looked for Stratum V2, job declaration and DATUM. Its docs name only Stratum as the mining protocol."
+    },
+    "history": [
+      {
+        "date": "2024-08-08",
+        "text": "WhiteBIT announces WhitePool.",
+        "source": "https://decrypt.co/244302/whitepool-by-whitebit-hits-top-15-mining-pools-at-launch"
+      }
+    ],
+    "website": {
+      "value": "https://whitebit.com/mining-pool",
+      "source": "https://bitview.space/api/v1/mining/pool/whitepool",
+      "date": "2026-11-30"
+    },
+    "coinbaseTags": {
+      "value": "Coinbase tags: “WhitePool”.",
+      "source": "https://bitview.space/api/v1/mining/pool/whitepool",
+      "date": "2026-11-30"
+    }
+  },
+  "binancepool": {
+    "operator": {
+      "value": "Binance's mining pool; Binance announced it would close it on 10 November 2026.",
+      "source": "https://fxnewsgroup.com/forex-news/cryptocurrency/binance-to-close-binance-pool-and-related-services/",
+      "date": "2026-11-30"
+    },
+    "based": null,
+    "kyc": null,
+    "started": {
+      "value": "First Bitcoin block Bitview credits to it: 24 April 2020 (block 627,434).",
+      "source": "https://bitview.space/api/v1/mining/pool/binancepool/blocks/627435",
+      "date": "2026-11-30"
+    },
+    "payout": null,
+    "fee": null,
+    "templates": {
+      "value": "stratum.work: its last block, 974,743 (6 November 2026), carried exactly the transactions of jobs from Rawpool and Tpool. One block; a match does not show who built it.",
+      "source": "https://stratum.work/api/block-template-matches?height=974743",
+      "date": "2026-11-30"
+    },
+    "stratumV2": null,
+    "filtering": null,
+    "miners": null,
+    "minerTemplates": {
+      "value": "none-found",
+      "source": "https://fxnewsgroup.com/forex-news/cryptocurrency/binance-to-close-binance-pool-and-related-services/",
+      "date": "2026-11-30",
+      "note": "Looked for Stratum V2, job declaration and DATUM. Closed in November 2026; a news report of its closing mentions only Stratum URLs."
+    },
+    "history": [
+      {
+        "date": "2026-10-13",
+        "text": "Binance announces Binance Pool will close on 10 November 2026 at 07:00 UTC, with its stratum addresses and mining connections disabled, as reported by FX News Group, a secondary source; Binance’s own notice was not found.",
+        "source": "https://fxnewsgroup.com/forex-news/cryptocurrency/binance-to-close-binance-pool-and-related-services/"
+      },
+      {
+        "date": "2026-11-06",
+        "text": "Last block Bitview credits to it: 974,743.",
+        "source": "https://bitview.space/api/v1/mining/pool/binancepool/blocks"
+      }
+    ],
+    "website": {
+      "value": "https://pool.binance.com",
+      "source": "https://bitview.space/api/v1/mining/pool/binancepool",
+      "date": "2026-11-30"
+    },
+    "coinbaseTags": {
+      "value": "Coinbase tags: “/Binance/”, “binance”.",
+      "source": "https://bitview.space/api/v1/mining/pool/binancepool",
+      "date": "2026-11-30"
+    }
+  },
+  "publicpool": {
+    "operator": null,
+    "based": null,
+    "kyc": null,
+    "started": {
+      "value": "First Bitcoin block Bitview credits to it: 23 March 2025 (block 888,989).",
+      "source": "https://bitview.space/api/v1/mining/pool/publicpool/blocks/888990",
+      "date": "2026-11-30"
+    },
+    "payout": {
+      "value": "Solo, or a shared PPLNS mode splitting each block by recent work.",
+      "source": "https://web.public-pool.io/",
+      "date": "2026-11-30"
+    },
+    "fee": {
+      "value": "No fees.",
+      "source": "https://web.public-pool.io/",
+      "date": "2026-11-30"
+    },
+    "templates": null,
+    "stratumV2": {
+      "value": "Yes: offers Stratum V2 addresses.",
+      "source": "https://web.public-pool.io/",
+      "date": "2026-11-30"
+    },
+    "filtering": null,
+    "miners": null,
+    "minerTemplates": {
+      "value": "datum",
+      "source": "https://web.public-pool.io/",
+      "date": "2026-11-30",
+      "note": "Its home page lists a DATUM address for its shared PPLNS mode, plus Stratum V2 addresses with no job declaration on that page. No Public Pool text says that miners build their own templates; that follows from what DATUM is. Its open-source pool server has DATUM and Stratum V2 job declaration code on its timescaledb branch, last changed 29 November 2026, and Stratum V2 code on its postgresql branch; the default branch has neither (see datumInterface and history)."
+    },
+    "software": {
+      "value": "Open-source stratum server, GPL-3.0.",
+      "source": "https://github.com/benjamin-wilson/public-pool",
+      "date": "2026-11-30"
+    },
+    "datumInterface": {
+      "value": "The source of its web interface, published by the same author, shows the DATUM address under the PPLNS mode.",
+      "source": "https://github.com/benjamin-wilson/public-pool-ui/blob/master/src/app/components/splash/splash.component.html",
+      "date": "2026-11-30"
+    },
+    "history": [
+      {
+        "date": "2026-06-06",
+        "text": "Last change to its pool server's postgresql branch, which adds Stratum V2 code; the default branch has none.",
+        "source": "https://github.com/benjamin-wilson/public-pool/tree/postgresql"
+      },
+      {
+        "date": "2026-06-26",
+        "text": "A Start9 community member writes, giving no reference, that Stratum V2 and DATUM are not yet in the self-hosted version and that its developer is first getting them working on public-pool.io.",
+        "source": "https://community.start9.com/t/public-pool-version-0-2-5-17-stratum-v2-support/5296"
+      },
+      {
+        "date": "2026-11-29",
+        "text": "Last change to its pool server's timescaledb branch, which adds DATUM and Stratum V2 job declaration code; the default branch has neither.",
+        "source": "https://github.com/benjamin-wilson/public-pool/tree/timescaledb"
+      }
+    ],
+    "website": {
+      "value": "https://web.public-pool.io/",
+      "source": "https://bitview.space/api/v1/mining/pool/publicpool",
+      "date": "2026-11-30"
+    },
+    "coinbaseTags": {
+      "value": "Coinbase tags: “Public-Pool”, “Public Pool on Umbrel”.",
+      "source": "https://bitview.space/api/v1/mining/pool/publicpool",
+      "date": "2026-11-30"
+    }
+  },
+  "braiinssolo": {
+    "operator": {
+      "value": "Braiins Mining Limited (British Virgin Islands) runs the Braiins Hashpower market, including solo mining through it.",
+      "source": "https://hashpower.braiins.com/terms",
+      "date": "2026-11-30"
+    },
+    "based": null,
+    "kyc": {
+      "value": "Partial, for buying hashrate on Braiins Hashpower: identity checks at Braiins’ discretion.",
+      "source": "https://hashpower.braiins.com/terms",
+      "date": "2026-11-30"
+    },
+    "started": {
+      "value": "First Bitcoin block Bitview credits to it: 24 February 2026 (block 938,092).",
+      "source": "https://bitview.space/api/v1/mining/pool/braiinssolo/blocks/938093",
+      "date": "2026-11-30"
+    },
+    "payout": {
+      "value": "Solo: the block reward goes to the finder, less 0.5% for the authors of the CKPool software.",
+      "source": "https://academy.braiins.com/braiins-pool/solo-mining",
+      "date": "2026-11-30"
+    },
+    "fee": null,
+    "templates": null,
+    "stratumV2": null,
+    "filtering": null,
+    "miners": null,
+    "minerTemplates": {
+      "value": "none-found",
+      "source": "https://academy.braiins.com/braiins-pool/solo-mining",
+      "date": "2026-11-30",
+      "note": "Stratum V1 addresses only, and every solo miner gets the same transactions."
+    },
+    "history": [],
+    "website": {
+      "value": "https://solo.braiins.com",
+      "source": "https://bitview.space/api/v1/mining/pool/braiinssolo",
+      "date": "2026-11-30"
+    },
+    "coinbaseTags": {
+      "value": "Coinbase tags: “/braiinssolo/”.",
+      "source": "https://bitview.space/api/v1/mining/pool/braiinssolo",
+      "date": "2026-11-30"
+    }
+  },
+  "dmnd": {
+    "operator": {
+      "value": "Guru Protocol Ltd, a company registered in England and Wales (no. 15235937), trading as DMND.",
+      "source": "https://www.dmnd.work/termsofservice",
+      "date": "2026-11-30"
+    },
+    "based": {
+      "value": "Registered office in London, England.",
+      "source": "https://www.dmnd.work/termsofservice",
+      "date": "2026-11-30"
+    },
+    "kyc": null,
+    "started": {
+      "value": "First Bitcoin block Bitview credits to it: 25 June 2026 (block 955,318).",
+      "source": "https://bitview.space/api/v1/mining/pool/dmnd/blocks/955319",
+      "date": "2026-11-30"
+    },
+    "payout": {
+      "value": "SLICE, its PPLNS variant; FPPS is also offered.",
+      "source": "https://www.dmnd.work/",
+      "date": "2026-11-30"
+    },
+    "fee": {
+      "value": "2%, taken from payouts.",
+      "source": "https://www.dmnd.work/termsofservice",
+      "date": "2026-11-30"
+    },
+    "templates": {
+      "value": "Miners on PPLNS can build templates on their own Bitcoin node and declare them; the pool validates them. Building your own template is PPLNS only.",
+      "source": "https://www.dmnd.work/",
+      "date": "2026-11-30"
+    },
+    "stratumV2": {
+      "value": "Yes: Stratum V2 with job declaration in production.",
+      "source": "https://blog.dmnd.work/dmnd-mines-the-first-known-bitcoin-block-using-stratum-v2-job-declaration/",
+      "date": "2026-11-30"
+    },
+    "filtering": {
+      "value": "No for miner-built templates: it says the pool gets the hashrate, not a veto over what is in the block.",
+      "source": "https://www.dmnd.work/",
+      "date": "2026-11-30"
+    },
+    "miners": null,
+    "slice": {
+      "value": "SLICE pays the block subsidy by PPLNS on hashrate, and fees by PPLNS weighted by the fee value of the template behind each share.",
+      "source": "https://www.dmnd.work/slice",
+      "date": "2026-11-30"
+    },
+    "minerTemplates": {
+      "value": "sv2-job-declaration",
+      "source": "https://www.dmnd.work/",
+      "date": "2026-11-30",
+      "note": "PPLNS miners only; FPPS is also offered."
+    },
+    "registration": {
+      "value": "Miners register through a form and get a token by email before connecting.",
+      "source": "https://github.com/dmnd-pool/dmnd-client",
+      "date": "2026-11-30"
+    },
+    "software": {
+      "value": "Client, its source public on GitHub, that takes Stratum V1 miners and connects to the pool over Stratum V2 with job declaration.",
+      "source": "https://github.com/dmnd-pool/dmnd-client",
+      "date": "2026-11-30"
+    },
+    "history": [
+      {
+        "date": "2023-11-27",
+        "text": "DEMAND announces its first Stratum V2 pool, at first for solo miners only; its founders include the Stratum V2 reference implementation lead Filippo Merli.",
+        "source": "https://bitcoinmagazine.com/business/demand-launches-worlds-first-stratum-v2-bitcoin-mining-pool"
+      },
+      {
+        "date": "2026-05",
+        "text": "Joins the Stratum V2 working group.",
+        "source": "https://www.coindesk.com/markets/2026/05/11/bitcoin-mining-pools-with-75-of-btc-hashrate-join-open-standard-for-block-construction"
+      },
+      {
+        "date": "2026-06-25",
+        "text": "Mines block 955,318.",
+        "source": "https://www.dmnd.work/slice"
+      },
+      {
+        "date": "2026-06-26",
+        "text": "Announces block 955,318, mined for GoMining from GoMining's own declared template, as the first known block built with Stratum V2 job declaration.",
+        "source": "https://blog.dmnd.work/dmnd-mines-the-first-known-bitcoin-block-using-stratum-v2-job-declaration/"
+      }
+    ],
+    "website": {
+      "value": "https://www.dmnd.work/",
+      "source": "https://bitview.space/api/v1/mining/pool/dmnd",
+      "date": "2026-11-30"
+    },
+    "coinbaseTags": {
+      "value": "Coinbase tags: “/DMND/”.",
+      "source": "https://bitview.space/api/v1/mining/pool/dmnd",
+      "date": "2026-11-30"
+    }
+  }
+}

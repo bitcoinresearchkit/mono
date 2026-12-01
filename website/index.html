@@ -2392,7 +2392,7 @@
         { id: "midlines", kind: "Market", line: "The price line Bitcoin has stayed closest to, and its gap today.", href: "/midlines/", made: "The daily price and the lines drawn with it, each held against every day since 2017" },
         { id: "never", kind: "Floors", line: "The shortest weekly average Bitcoin has never closed a day below.", href: "/never/", made: "The daily price, and every weekly average of it" },
         { id: "calendar", kind: "Mining", line: "Every day's leading pool, every block of any day.", href: "/calendar/", live: true, made: "Each block's mining pool" },
-        { id: "miners", kind: "Mining", line: "Which pool did each new thing first, and which left coins unclaimed.", href: "/miners/", made: "Each block's mining pool, version and coinbase" },
+        { id: "miners", kind: "Mining", line: "Who finds the blocks, and whose templates they carry.", href: "/miners/", made: "Each block's mining pool, the mempool and the jobs pools send their miners" },
       ]);
       /** @type {Title[]} */
       const DEV = /** @type {any[]} */ ([
@@ -2419,7 +2419,7 @@
         "/midlines/": { "name": "Midlines", "about": "How far Bitcoin's price is from the line it has sat closest to since 2017, and how rare a gap that wide has been, among price models, the price's averages of a year or more, and cost bases of the whole supply, of its long-term, awake and mobile holders and of coins 150 days old or more." },
         "/never/": { "name": "Never", "about": "The shortest weekly average Bitcoin has never closed a day below, how far the price sits above it now, and every average that held the title before." },
         "/calendar/": { "name": "Calendar", "about": "Every day of every year since 2009, the mining pool that found the most Bitcoin blocks, and every block of any day." },
-        "/miners/": { "name": "Miners", "about": "What Bitcoin's miners have done: which pool first spent or created each new kind of output, which signal an upgrade, and every block that left coins unclaimed." },
+        "/miners/": { "name": "Miners", "about": "Who finds Bitcoin's blocks: the latest blocks and the pool behind each, how few pools and block-template builders write half of them, and the full record of every pool." },
         "/api/": { "about": "Free Bitcoin on-chain analytics API: thousands of time series, blocks, transactions, addresses, the mempool and mining. No key, no account." },
         "/catalog/": { "about": "Every series Bitview computes from the chain, browsed like files: what each one is, its intervals, its history drawn, and how to fetch it." },
         "/changes/": { "about": "What each release of Bitview changed: its notes, and of its API, endpoints and parameters gone or changed and every series id renamed or removed, with where it went." },

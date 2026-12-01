@@ -102,14 +102,17 @@ if (written !== html) {
   else (writeFileSync(PAGE, written), (html = written), console.log(`FROM_APPS and the footer's apps written: ${apps.length + dev.length} pages read`));
 }
 
-// ── The sitemap: the front page and every page in its rows (Studio's places in its own, studio/sitemap.xml) ──
+// ── The sitemap: the front page, every page in its rows, and the pool pages Miners keeps a profile for
+// (miners/pools.json: its keys that are pool slugs, as the page reads them); Studio's places in its own, studio/sitemap.xml ──
 
 const ORIGIN = "https://bitview.space";
 const SITEMAP = join(SITE, "sitemap.xml");
-const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${["/", ...apps, ...dev].map((href) => `<url><loc>${ORIGIN}${href}</loc></url>\n`).join("")}</urlset>\n`;
+const poolPages = Object.keys(JSON.parse(readFileSync(join(SITE, "miners", "pools.json"), "utf8"))).filter((slug) => /^[a-z0-9]+$/.test(slug) && slug !== "unknown").map((slug) => `/miners/${slug}/`);
+const sitemapPages = ["/", ...apps, ...dev, ...poolPages];
+const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapPages.map((href) => `<url><loc>${ORIGIN}${href}</loc></url>\n`).join("")}</urlset>\n`;
 if ((existsSync(SITEMAP) ? readFileSync(SITEMAP, "utf8") : "") !== sitemapXml) {
-  if (check) problems.push("sitemap.xml isn't the front page's rows now: run bun scripts/home.mjs");
-  else (writeFileSync(SITEMAP, sitemapXml), console.log(`sitemap.xml written: ${1 + apps.length + dev.length} pages`));
+  if (check) problems.push("sitemap.xml isn't the front page's rows and Miners' pool pages now: run bun scripts/home.mjs");
+  else (writeFileSync(SITEMAP, sitemapXml), console.log(`sitemap.xml written: ${sitemapPages.length} pages`));
 }
 
 // ── The ranking pages' stored rankings (bottoms/ranking.json, midlines/ranking.json): shown at once while the page
@@ -609,7 +612,7 @@ const PICTURES = {
   midlines: { url: "/midlines/", screen: [736, 900], cover: [0, 192, 672, 420] },
   never: { url: "/never/", cover: [360, 366, 816, 510] },
   calendar: { url: "/calendar/", cover: [105, 100, 384, 240], banner: [105, 100, 863, 400] },
-  miners: { url: "/miners/", cover: [240, 40, 960, 600] },
+  miners: { url: "/miners/", cover: [68, 44, 960, 600] },
 };
 if (onlyAt >= 0 && !(ONLY && (ONLY === "bitview" || Object.hasOwn(PICTURES, ONLY) || Object.hasOwn(CARDS, ONLY)))) throw new Error(`--only ${ONLY ?? ""}: not an app (${[...new Set(["bitview", ...Object.keys(PICTURES), ...Object.keys(CARDS)])].join(", ")})`);
 const featured = [...(/const FEATURED = \[([^\]]*)\]/.exec(html)?.[1] ?? "").matchAll(/"([a-z]+)"/g)].map(([, id]) => id);
