@@ -382,7 +382,7 @@ const folders = pages.map((file) => file.split("/")[0]).filter((name) => !name.s
 // (On it: in its rows, APPS or DEV, or linked from its footer; or unlisted, in UNLISTED: served at its address,
 // with its icon, but off the front page and the sitemap, until it's ready to be listed.)
 const footer = tags(/<footer\b[^>]*>([\s\S]*?)<\/footer>/i.exec(html)?.[1] ?? "", "a").map((tag) => tag.href);
-const UNLISTED = ["/ledger/", "/rate/"];
+const UNLISTED = ["/ledger/"];
 for (const href of UNLISTED) if ([...apps, ...dev, ...footer].includes(href)) problems.push(`${href}: on the front page and in UNLISTED (take it out of UNLISTED)`);
 for (const name of folders)
   if (![...apps, ...dev, ...footer, ...UNLISTED].includes(`/${name}/`))
@@ -431,6 +431,7 @@ const TOUCH_ICONS = ["apple-touch-icon.png", "apple-touch-icon-precomposed.png"]
 const CARDS = {
   studio: { url: "/studio/presets/holders/age-bands/compare/realized-cap-share", screen: [1600, 840] },
   oracle: { url: "/oracle/" },
+  rate: { url: "/rate/" },
   explorer: { url: "/explorer/" },
   globe: { url: "/globe/" },
   trail: { url: "/trail/" },
@@ -604,6 +605,7 @@ const QUALITY = { jpeg: 60, webp: 70 };
 const PICTURES = {
   studio: { url: "/studio/presets/holders/age-bands/compare/realized-cap-share", screen: [2600, 1150], cover: [682, 70, 1488, 930], banner: [270, 70, 1900, 930] },
   oracle: { url: "/oracle/", cover: [0, 228, 928, 580], banner: [0, 244, 1440, 628] },
+  rate: { url: "/rate/", cover: [312, 196, 816, 510] },
   explorer: { url: "/explorer/", cover: [8, 60, 1344, 840] },
   globe: { url: "/globe/", hide: "text", cover: [166, 44, 720, 450], banner: [43, 64, 966, 450] },
   trail: { url: "/trail/", hide: "scene", cover: [230, 130, 960, 600], banner: [60, 80, 1360, 640] },
