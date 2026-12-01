@@ -4,7 +4,7 @@
 import * as data from "./data.js";
 import { el, tint } from "./kit.js";
 
-/** @typedef {{ name: string, href: string }} Source */
+/** @typedef {{ name: string, href: string, before: string, after: string }} Source What it gives, its name between `before` and `after` */
 /** @typedef {Record<string, [matched: number, held: number]>} Counts Of each pool's blocks stratum.work held a job for, how many carried exactly the transactions of a job another pool on the group's templates sent its miners. */
 /**
  * @typedef {object} Group Pools found mining on the same templates.
@@ -21,8 +21,8 @@ import { el, tint } from "./kit.js";
 /** @typedef {Member & { kind: Kind, top: boolean, members?: Member[], group?: Group }} Builder `top`: one of the two largest; with a group's builder, its `members` */
 /** @typedef {data.Frame & { builders: Builder[], topShare: number }} Frame `topShare`: what the two largest builders wrote */
 
-const STRATUM_WORK = { name: "stratum.work", href: "https://stratum.work/" };
-const MAINNET_OBSERVER = { name: "mainnet.observer", href: "https://mainnet.observer/charts/mining-pools-antpool-and-friends/" };
+const STRATUM_WORK = { name: "stratum.work", href: "https://stratum.work/", before: "the jobs pools send their miners, as ", after: " records them" };
+const MAINNET_OBSERVER = { name: "mainnet.observer", href: "https://mainnet.observer/charts/mining-pools-antpool-and-friends/", before: "the pools ", after: " has seen mining on AntPool's templates" };
 /** When the counts were taken: every block at heights 976,200 to 978,215. */
 const MEASURED = "17–30 November 2026";
 /**
@@ -160,4 +160,4 @@ export function wholes(/** @type {Frame} */ frame) {
   return new Map(top.map((b, i) => [b.slug, `${whole[i]}%`]));
 }
 /** Where a reading of who mines on whose templates comes from: every group's sources, or one's. */
-export const reading = (sources = [...new Set(GROUPS.flatMap((g) => g.sources))]) => ["Who mines on whose templates isn't on-chain: it is read from the jobs pools send their miners, by ", ...sources.flatMap((s, i) => [i ? " and " : "", el("a", { href: s.href }, s.name)]), "."];
+export const reading = (sources = [...new Set(GROUPS.flatMap((g) => g.sources))]) => ["Who mines on whose templates isn't on-chain: it is read from ", ...sources.flatMap((s, i) => [i ? ", and from " : "", s.before, el("a", { href: s.href }, s.name), s.after]), "."];
