@@ -7,7 +7,8 @@ import { belt } from "./belt.js";
 import { flow } from "./flow.js";
 import { apart, blocksOf, groupAt, mates, read, reading, templates, wholes } from "./groups.js";
 import { auditLine, auditOf, faces, fold, later, near, part } from "./parts.js";
-import { blockFacts, brand, chart, el, frameSwitch, fullDate, grouped, live, logo, monthYear, NUMBER_WORDS, pct, plural, poolHref, short, svg } from "./kit.js";
+import { lineChart, share } from "./chart.js";
+import { blockFacts, brand, el, frameSwitch, fullDate, grouped, live, logo, monthYear, NUMBER_WORDS, pct, plural, poolHref, short, svg } from "./kit.js";
 
 /** @typedef {import("./groups.js").Builder} Builder */
 /** @typedef {import("./groups.js").Frame} Frame */
@@ -102,8 +103,8 @@ async function firsts(/** @type {Awaited<ReturnType<typeof data.history>>} */ hi
 }
 
 /** Every block whose miner claimed less than it was owed: a dot by its day and its sum, and the list of them. */
-async function unclaimed(/** @type {Awaited<ReturnType<typeof data.history>>} */ history, /** @type {Map<string, string>} */ names) {
-  const totals = await data.get("/api/series/unclaimed_rewards_cumulative/day1"), tip = /** @type {number} */ (history.heights.at(-1)), PAGE = 150_000;
+async function unclaimed(/** @type {Awaited<ReturnType<typeof data.history>>} */ history, /** @type {Map<string, string>} */ names, /** @type {() => Promise<string[]>} */ blockPools) {
+  const totals = await data.get("/api/series/unclaimed_rewards_cumulative/day1"), tip = /** @type {number} */ (history.heights.at(-1));
   const dayStart = (/** @type {number} */ d) => (d <= history.start ? 0 : (history.heights[d - 1 - history.start] ?? tip));
   // (Only the days the total grew are read block by block; days less than a difficulty period apart are read together.)
   /** @type {[number, number][]} */
@@ -120,10 +121,8 @@ async function unclaimed(/** @type {Awaited<ReturnType<typeof data.history>>} */
   });
   /** @type {{ height: number, btc: number, slug: string }[]} */
   const blocks = [];
-  await Promise.all(ranges.flatMap(([from, to]) => Array.from({ length: Math.ceil((to - from) / PAGE) }, (_, n) => from + n * PAGE).map(async (start) => {
-    const [left, pool] = await data.bulk(["unclaimed_rewards", "block_pool"], "height", `&start=${start}&end=${Math.min(start + PAGE, to)}`);
-    /** @type {number[]} */ (left.data).forEach((btc, i) => btc && blocks.push({ height: start + i, btc, slug: pool.data[i] }));
-  })));
+  const [slugs, ...lefts] = await Promise.all([blockPools(), ...ranges.map(([from, to]) => data.byHeight("unclaimed_rewards", from, to))]);
+  lefts.forEach((left, r) => /** @type {number[]} */ (left).forEach((btc, i) => btc && blocks.push({ height: ranges[r][0] + i, btc, slug: slugs[ranges[r][0] + i] })));
   const dayOf = (/** @type {number} */ height) => {
     let low = 0, high = history.heights.length - 1;
     while (low < high) {
@@ -170,7 +169,7 @@ function everyFrame(/** @type {Frame[]} */ frames) {
 }
 
 /** All pools, each a line from its first block to its last, once `life` has read them. */
-function directory(/** @type {data.Pool[]} */ pools, /** @type {() => ReturnType<typeof data.lifespans>} */ life) {
+function directory(/** @type {data.Pool[]} */ pools, /** @type {() => Promise<ReturnType<typeof data.lifespans>>} */ life) {
   const list = el("ol", { className: "pools" }), find = el("input", { type: "search", placeholder: `Find one of ${pools.length} pools`, ariaLabel: "Find a pool", autocomplete: "off" });
   /** @type {Awaited<ReturnType<typeof data.lifespans>> | undefined} */
   let spans, order = "blocks";
@@ -202,10 +201,15 @@ export async function main(/** @type {HTMLElement} */ app) {
   const names = new Map(frames[4].pools.map((p) => [p.slug, p.name])), from = 730, pools = frames[4].pools.filter((p) => p.slug !== "unknown");
   const say = el("h1", { className: "finding" }), flowHost = el("div", {}), behind = el("div", { className: "behind" }), boardSays = el("h2", {}), luckySays = el("h2", {}), ranks = el("ol", { className: "ranks" }), lucky = el("div", { className: "card lucky" }), audited = el("p", { className: "note" }), historyHost = el("div", {}), calls = el("div", { className: "calls" }), oceanHost = el("div", {});
   const figure = flow(flowHost, current), ranked = board(ranks, current), opening = belt(latest, data.blocks, profiles);
-  /** @type {ReturnType<typeof data.lifespans> | undefined} */
+  /** @type {Promise<string[]> | undefined} */
+  let poolsRead;
+  /** @type {Promise<ReturnType<typeof data.lifespans>> | undefined} */
   let lifespans;
-  // The whole chain's pools are half a megabyte, read only once a part drawn from them nears the screen.
-  const life = () => (lifespans ??= data.lifespans(history.heights));
+  // Every block's pool, the whole chain's: half a megabyte, read once, when the first part drawn from it nears the
+  // screen. (The server would answer each pool's span in a few hundred bytes.)
+  // (A failed read is tried again by the next part that needs it, not kept failed.)
+  const blockPools = () => (poolsRead ??= data.byHeight("block_pool", 0, /** @type {number} */ (history.heights.at(-1))).catch((error) => ((poolsRead = undefined), Promise.reject(error))));
+  const life = () => (lifespans ??= blockPools().then((slugs) => data.lifespans(slugs, history.heights)).catch((error) => ((lifespans = undefined), Promise.reject(error))));
   function draw(morph = false) {
     const frame = current();
     const noun = frame.key === "all" ? "pool" : "builder", verb = frame.key === "all" ? "found" : "wrote", of = blocksOf(frame);
@@ -228,7 +232,8 @@ export async function main(/** @type {HTMLElement} */ app) {
   }
   near(calls, SCREEN).then(life).then((l) => calls.replaceChildren(el("p", { className: "label" }, "The closest calls"), moments(l, history, names, from)));
   Promise.all(leading(frames[1]).map(auditOf)).then((list) => audited.replaceChildren(`Each builder's latest hundred blocks, since ${fullDate(new Date(Math.min(...list.filter((a) => a.n).map((a) => a.since)) * 1000))}. Every builder runs a little under on fees, most likely because its template is a few seconds older than ours: read a gap against the others', not against zero.`), console.error);
-  const oceanShare = /** @type {number[]} */ (ocean.data).map((v) => (v ?? 0) / 100), noPool = frames[2].pools.find((p) => p.slug === "unknown")?.share ?? 0, list = directory(pools, life);
+  // (A day with no share is a gap in the line, not a 0; the words and the scale read the days that have one.)
+  const oceanShare = /** @type {(number | null)[]} */ (ocean.data).map((v) => (v === null ? null : v / 100)), oceanKnown = /** @type {number[]} */ (oceanShare.filter((v) => v !== null)), oceanLast = oceanShare.findLastIndex((v) => v !== null), noPool = frames[2].pools.find((p) => p.slug === "unknown")?.share ?? 0, list = directory(pools, life);
   list.classList.add("capped");
   app.replaceChildren(
     el("header", { className: "bar" }, brand(false)),
@@ -240,18 +245,20 @@ export async function main(/** @type {HTMLElement} */ app) {
       part("What a template decides", el("h2", {}, "A template is a set of choices."), `Of each builder's blocks among the last ${grouped(RECENT)}, about two weeks, the share that did each thing. The pools on a builder's templates stand under it. ${apart().join(" ")}`,
         later(() => habits(names)), fold("The first to do each", () => firsts(history, names))),
       part("Since 2011", el("h2", {}, `It was as much as ${pct(Math.max(...history.builders2.slice(from)))} in early 2023.`), "The share of each 30 days' blocks from the two largest pools of each day, and from the two largest builders once pools began mining on AntPool's templates. The builders' line counts every pool mainnet.observer lists on those templates as always on them, Luxor and SECPOOL included, so it is the most it can have been.", historyHost, calls),
-      part("The way out", el("h2", {}, `${pct(oceanShare.at(-1) ?? 0, 1)} of the month's blocks came from OCEAN, the pool whose miners can write their own templates.`), "Blocks don't say yet whose template they were built on, so this is only a sign: how many of OCEAN's miners did isn't on-chain.",
+      part("The way out", el("h2", {}, `${pct(/** @type {number} */ (oceanShare[oceanLast]), 1)} of ${oceanLast === oceanShare.length - 1 ? "the month's" : `the 30 days' to ${fullDate(data.dayDate(history.start + history.heights.length - oceanShare.length + oceanLast))}`} blocks came from OCEAN, the pool whose miners can write their own templates.`), "Blocks don't say yet whose template they were built on, so this is only a sign: how many of OCEAN's miners did isn't on-chain.",
         el("div", { className: "card chart-card" }, el("span", { className: "label" }, "OCEAN's share of each 30 days' blocks"), oceanHost,
           el("p", { className: "note" }, `${grouped(sv2)} blocks have ever tagged themselves as mined over Stratum V2, which lets a miner declare its own block. ${pct(noPool, 1)} of the month's blocks carry no pool's mark: solo miners, and pools Bitview can't name.`))),
       part("All pools", el("h2", {}, `${grouped(pools.length)} pools have found a block. ${grouped(frames[1].pools.filter((p) => p.slug !== "unknown").length)} found one in the last week.`), "Each from its first block to its last.", list,
         el("button", { type: "button", className: "more", onclick: (/** @type {Event} */ event) => (list.classList.remove("capped"), /** @type {HTMLElement} */ (event.currentTarget).remove()) }, `Show all ${grouped(pools.length)}`)),
-      el("section", { id: "unclaimed" }, el("p", { className: "kicker" }, "Left unclaimed"), later(() => unclaimed(history, names))),
+      el("section", { id: "unclaimed" }, el("p", { className: "kicker" }, "Left unclaimed"), later(() => unclaimed(history, names, blockPools))),
     ),
   );
   opening.start();
-  chart(historyHost, { start: history.start + from, series: [{ name: "2 largest pools", cls: "pools", values: history.top2.slice(from) }, { name: "2 largest builders, at most", cls: "builders", values: history.builders2.slice(from) }], max: 0.8, ticks: [0.25, 0.5, 0.75], format: (v) => pct(v), rule: 0.5, height: 260,
+  // (The builders' line drawn from the day before it leaves the pools': the same till then, it would only hide theirs.)
+  const topPools = history.top2.slice(from), topBuilders = history.builders2.slice(from), parted = topBuilders.findIndex((v, i) => v !== topPools[i]);
+  lineChart(historyHost, { start: history.start + from, series: [{ name: "2 largest pools", tone: "ink", values: topPools }, { name: "2 largest builders, at most", tone: "shared", values: topBuilders.map((v, i) => (i < parted - 1 ? NaN : v)) }], max: 0.8, format: share, rule: 0.5, height: 260,
     notes: [{ day: day(2013, 11, 15), text: "GHash.IO and BTC Guild" }, { day: day(2022, 6, 1), text: "AntPool's templates, shared" }] });
-  chart(oceanHost, { start: history.start + history.heights.length - oceanShare.length, series: [{ name: "OCEAN's share of blocks", cls: "builders", values: oceanShare }], max: Math.max(0.05, Math.ceil(Math.max(...oceanShare) * 50) / 50), ticks: [0.02, 0.04, 0.06, 0.08].filter((t) => t <= Math.max(...oceanShare)), format: (v) => pct(v, 1), area: true, height: 200 });
+  lineChart(oceanHost, { start: history.start + history.heights.length - oceanShare.length, series: [{ name: "OCEAN's share of blocks", tone: "shared", values: oceanShare }], max: Math.max(0.05, Math.ceil(Math.max(...oceanKnown) * 50) / 50), format: share, area: true, height: 200 });
   draw(), always();
   live(async () => {
     const fresh = await data.blocks(), block = blockFacts(fresh[0]);

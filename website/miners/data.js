@@ -71,28 +71,37 @@ export async function history() {
 }
 
 /**
- * Every pool's first and last block and the pool leading each month, read from the whole chain's block-by-block
- * pools. For now about half a megabyte the server would answer in a few hundred bytes per pool.
- * @param {number[]} heights the chain's height at each day's end, from day 0 (history's)
+ * One series' values at each height from `from` to `to` (excluded), asked in runs short enough for the server to answer.
+ * @param {string} id @param {number} from @param {number} to @returns {Promise<any[]>}
  */
-export async function lifespans(heights) {
-  const tip = /** @type {number} */ (heights.at(-1)), cap = 300_000, parts = [];
-  for (let from = 0; from < tip; from += cap) parts.push(get(`/api/series/block_pool/height?start=${from}&end=${Math.min(from + cap, tip)}`));
+export async function byHeight(id, from, to) {
+  const CAP = 300_000, parts = [];
+  for (let start = from; start < to; start += CAP) parts.push(get(`/api/series/${id}/height?start=${start}&end=${Math.min(start + CAP, to)}`));
+  return (await Promise.all(parts)).flatMap((part) => part.data);
+}
+
+/**
+ * Every pool's first and last block and the pool leading each month.
+ * @param {string[]} slugs every block's pool, by height @param {number[]} heights the chain's height at each day's end, from day 0
+ */
+export function lifespans(slugs, heights) {
   /** @type {Map<string, { first: number, last: number }>} */
   const spans = new Map();
   /** @type {Map<string, number>[]} */
   const months = [];
-  let day = 0, height = 0;
-  for (const part of await Promise.all(parts)) {
-    for (const slug of /** @type {string[]} */ (part.data)) {
-      while (heights[day] <= height) day++;
-      const span = spans.get(slug);
-      if (span) span.last = day;
-      else spans.set(slug, { first: day, last: day });
-      const d = dayDate(day), month = (d.getUTCFullYear() - 2009) * 12 + d.getUTCMonth(), tally = (months[month] ??= new Map());
-      tally.set(slug, (tally.get(slug) ?? 0) + 1);
-      height++;
+  let day = 0, tallied = -1, tally = new Map();
+  for (let height = 0; height < slugs.length; height++) {
+    const slug = slugs[height];
+    while (heights[day] <= height) day++;
+    const span = spans.get(slug);
+    if (span) span.last = day;
+    else spans.set(slug, { first: day, last: day });
+    // (`day` only rises: its month is found once a day, not once a block.)
+    if (day !== tallied) {
+      const d = dayDate((tallied = day));
+      tally = months[(d.getUTCFullYear() - 2009) * 12 + d.getUTCMonth()] ??= new Map();
     }
+    tally.set(slug, (tally.get(slug) ?? 0) + 1);
   }
   const leaders = months.map((tally) => {
     let total = 0, top = "unknown", most = 0;

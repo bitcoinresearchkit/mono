@@ -476,21 +476,6 @@ h2 {
     }
   }
 }
-/* (Every end named: an unnamed one would fall back to the line's own opacity.) */
-@keyframes whole {
-  entry 0%,
-  entry 99.9% {
-    opacity: 0;
-  }
-  entry 100%,
-  exit 0% {
-    opacity: 1;
-  }
-  exit 0.1%,
-  exit 100% {
-    opacity: 0;
-  }
-}
 @keyframes landed {
   from {
     filter: brightness(1.45);
@@ -734,90 +719,32 @@ h2 {
   }
 }
 
+/* The line charts (chart.js): the ground their canvases clear to, and their legend over the plot, a row a line; their
+   room held (`--rows`, `--plot`) before they are drawn. */
 .chart {
-  position: relative;
-  svg {
+  --ground: var(--app);
+  min-height: calc(var(--rows) * 22px + 6px + var(--plot));
+  .bc-legend {
+    position: static;
+    flex-direction: column;
+    align-items: start;
+    gap: 0;
+    height: auto;
+    margin: 0 0 6px -4px;
     overflow: visible;
-    touch-action: pan-y;
+    font: 500 13px var(--ui);
+    color: var(--soft);
   }
-  .tick {
-    font: 500 10.5px var(--mono);
-    fill: var(--soft);
+  .bc-legend-item {
+    height: 22px;
   }
-  .grid {
-    stroke: var(--line);
-  }
-  line.note {
-    stroke: var(--soft);
-    stroke-dasharray: 2 2;
-  }
-  .rule {
-    stroke: var(--ink);
-    stroke-dasharray: 2 3;
-  }
-  .line {
-    stroke: var(--ink);
-    stroke-width: 1.6;
-    stroke-linejoin: round;
-  }
-  .end {
-    fill: var(--ink);
-  }
-  .area {
-    fill: var(--ink);
-    opacity: 0.08;
-  }
-  .builders:is(.line) {
-    stroke: var(--shared);
-    stroke-width: 2.2;
-  }
-  .builders:is(.end, .area) {
-    fill: var(--shared);
-  }
-  .builders.area {
-    opacity: 0.16;
-  }
-  .cross {
-    stroke: var(--soft);
-  }
-  .readout {
-    position: absolute;
-    top: 0;
-    left: 0;
-    translate: var(--x) 0;
-    display: grid;
-    gap: 2px;
-    padding: 7px 10px;
-    border-radius: 10px;
-    background: #2a2a2c;
-    color: var(--tile-ink);
-    font-size: 12px;
-    white-space: nowrap;
-    pointer-events: none;
-    span {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      color: var(--tile-soft);
-      b {
-        margin-left: auto;
-        padding-left: 12px;
-        font: 500 12px var(--mono);
-        color: var(--tile-ink);
-      }
-    }
-    i {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--tile-ink);
-    }
-    .builders i {
-      background: #ff7a2f;
-    }
+  .bc-legend-value {
+    font: 500 12.5px var(--mono);
+    color: var(--ink);
   }
 }
 .card .chart {
+  --ground: var(--tile);
   --ink: var(--tile-ink);
   --soft: var(--tile-soft);
   --line: var(--tile-line);
@@ -1477,18 +1404,6 @@ section > .sheet {
   li {
     flex: none;
     width: var(--wide);
-  }
-  /* (From 700px, a block the column's edge cuts shows its shape and colour but not its words, which cut read as broken:
-     each line of a block shows once it is wholly inside the column. The inset is the margin from the column to the
-     screen's edge. A phone's column holds one whole block, so there the next one's words show, cut, to be read.
-     Mullvad's Firefox has no scroll-driven animations yet: there every word shows.) */
-  @supports (animation-timeline: view()) {
-    @media (width >= 700px) {
-      :is(.face, .body) > * {
-        animation: whole linear both;
-        animation-timeline: view(inline calc((100vw - 100cqi) / 2));
-      }
-    }
   }
   li.more {
     width: 1px;
