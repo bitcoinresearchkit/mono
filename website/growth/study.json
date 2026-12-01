@@ -1,0 +1,395 @@
+{
+ "done": "2026-11-29",
+ "laws": [
+  {
+   "id": "dacoinminster-2013-02-13",
+   "name": "dacoinminster",
+   "year": "2013",
+   "kind": "published",
+   "published": "2013-02-13",
+   "line": "centre",
+   "origin": "2009-01-03",
+   "offset": 0,
+   "log10_a": -16.3546985186,
+   "b": 5.59806919936792,
+   "versions": [
+    {
+     "published": "2013-02-13",
+     "line": "centre",
+     "origin": "2009-01-03",
+     "offset": 0,
+     "log10_a": -16.3546985186,
+     "b": 5.59806919936792
+    }
+   ]
+  },
+  {
+   "id": "trolololo-v2.3-2017-01-10",
+   "name": "Trolololo",
+   "year": "2017",
+   "kind": "published",
+   "published": "2017-01-10",
+   "line": "centre",
+   "origin": "2009-01-09",
+   "offset": 0,
+   "log10_a": -17.918376189,
+   "b": 6.128725233613613,
+   "versions": [
+    {
+     "published": "2014-10-22",
+     "line": "centre",
+     "origin": "2009-01-09",
+     "offset": 0,
+     "log10_a": -19.493,
+     "b": 6.692463572787194
+    },
+    {
+     "published": "2015-03-09",
+     "line": "centre",
+     "origin": "2009-01-09",
+     "offset": 0,
+     "log10_a": -21.424,
+     "b": 7.3077143096352035
+    },
+    {
+     "published": "2015-05-28",
+     "line": "centre",
+     "origin": "2009-01-09",
+     "offset": 0,
+     "log10_a": -21.0858000278,
+     "b": 7.179462204097427
+    },
+    {
+     "published": "2016-04-14",
+     "line": "centre",
+     "origin": "2009-01-09",
+     "offset": 0,
+     "log10_a": -19.2400124153,
+     "b": 6.556328634242176
+    },
+    {
+     "published": "2017-01-10",
+     "line": "centre",
+     "origin": "2009-01-09",
+     "offset": 0,
+     "log10_a": -17.918376189,
+     "b": 6.128725233613613
+    }
+   ]
+  },
+  {
+   "id": "burger-2019-09-03",
+   "name": "Burger",
+   "year": "2019",
+   "kind": "published",
+   "published": "2019-09-03",
+   "line": "support",
+   "origin": "2009-01-01",
+   "offset": 0,
+   "log10_a": -17.46593313,
+   "b": 5.84509376,
+   "versions": [
+    {
+     "published": "2019-09-03",
+     "line": "support",
+     "origin": "2009-01-01",
+     "offset": 0,
+     "log10_a": -17.46593313,
+     "b": 5.84509376
+    }
+   ]
+  },
+  {
+   "id": "santostasi-2024-01-05",
+   "name": "Santostasi",
+   "year": "2024",
+   "kind": "published",
+   "published": "2024-01-05",
+   "line": "support",
+   "origin": "2009-01-03",
+   "offset": 0,
+   "log10_a": -17.39939241284927,
+   "b": 5.82,
+   "versions": [
+    {
+     "published": "2018-08-20",
+     "line": "centre",
+     "origin": "2009-01-03",
+     "offset": 0,
+     "log10_a": -17.4572243518,
+     "b": 5.9762
+    },
+    {
+     "published": "2019-04-08",
+     "line": "support",
+     "origin": "2009-01-03",
+     "offset": 0,
+     "log10_a": -17.54593299476398,
+     "b": 5.9083
+    },
+    {
+     "published": "2024-01-05",
+     "line": "support",
+     "origin": "2009-01-03",
+     "offset": 0,
+     "log10_a": -17.39939241284927,
+     "b": 5.82
+    }
+   ]
+  },
+  {
+   "id": "perrenod-2026-06-05",
+   "name": "Perrenod",
+   "year": "2026",
+   "kind": "published",
+   "published": "2026-06-05",
+   "line": "centre",
+   "origin": "2009-01-03",
+   "offset": 0,
+   "log10_a": -16.4571369344,
+   "b": 5.674,
+   "versions": [
+    {
+     "published": "2026-03-04",
+     "line": "centre",
+     "origin": "2009-01-03",
+     "offset": 0,
+     "log10_a": -17.1795916673,
+     "b": 5.865
+    },
+    {
+     "published": "2026-06-05",
+     "line": "centre",
+     "origin": "2009-01-03",
+     "offset": 0,
+     "log10_a": -16.4571369344,
+     "b": 5.674
+    }
+   ]
+  },
+  {
+   "id": "santostasi-perrenod-2026-10-02",
+   "name": "Santostasi & Perrenod",
+   "year": "2026",
+   "kind": "published",
+   "published": "2026-10-02",
+   "line": "centre",
+   "origin": "2009-01-03",
+   "offset": 0,
+   "log10_a": -16.399,
+   "b": 5.658,
+   "versions": [
+    {
+     "published": "2026-04-02",
+     "line": "support",
+     "origin": "2009-01-03",
+     "offset": 0,
+     "log10_a": -17.113000000049276,
+     "b": 5.69
+    },
+    {
+     "published": "2026-10-02",
+     "line": "centre",
+     "origin": "2009-01-03",
+     "offset": 0,
+     "log10_a": -16.399,
+     "b": 5.658
+    }
+   ]
+  },
+  {
+   "id": "baquero-menezes-2026-10-07",
+   "name": "Baquero & Menezes",
+   "year": "2026",
+   "kind": "published",
+   "published": "2026-10-07",
+   "line": "centre",
+   "origin": "2009-01-03",
+   "offset": 0,
+   "log10_a": -17.0389324828,
+   "b": 5.813269307773089,
+   "versions": [
+    {
+     "published": "2026-10-07",
+     "line": "centre",
+     "origin": "2009-01-03",
+     "offset": 0,
+     "log10_a": -17.0389324828,
+     "b": 5.813269307773089
+    }
+   ]
+  },
+  {
+   "id": "porkopolis-2026-11-30",
+   "name": "Porkopolis",
+   "year": "2026",
+   "kind": "published",
+   "published": "2026-11-30",
+   "line": "support",
+   "origin": "2009-01-03",
+   "offset": 1,
+   "log10_a": -19.7908,
+   "b": 6.43793,
+   "versions": [
+    {
+     "published": "2024-04-16",
+     "line": "support",
+     "origin": "2009-01-03",
+     "offset": 0,
+     "log10_a": -17.276919693590674,
+     "b": 5.79628
+    },
+    {
+     "published": "2024-06-23",
+     "line": "support",
+     "origin": "2009-01-03",
+     "offset": 0,
+     "log10_a": -17.26867710431325,
+     "b": 5.79394
+    },
+    {
+     "published": "2024-09-08",
+     "line": "support",
+     "origin": "2009-01-03",
+     "offset": 0,
+     "log10_a": -17.24396326392748,
+     "b": 5.78677
+    },
+    {
+     "published": "2025-01-25",
+     "line": "support",
+     "origin": "2009-01-03",
+     "offset": 0,
+     "log10_a": -17.459686568182033,
+     "b": 5.78431
+    },
+    {
+     "published": "2025-06-24",
+     "line": "support",
+     "origin": "2009-01-03",
+     "offset": 1,
+     "log10_a": -17.464387839942972,
+     "b": 5.78563
+    },
+    {
+     "published": "2025-11-11",
+     "line": "support",
+     "origin": "2009-01-03",
+     "offset": 1,
+     "log10_a": -17.46474390972497,
+     "b": 5.78607
+    },
+    {
+     "published": "2026-03-08",
+     "line": "support",
+     "origin": "2009-01-03",
+     "offset": 1,
+     "log10_a": -17.412252696845286,
+     "b": 5.77022
+    },
+    {
+     "published": "2026-10-22",
+     "line": "support",
+     "origin": "2009-01-03",
+     "offset": 1,
+     "log10_a": -19.93676,
+     "b": 6.49191
+    },
+    {
+     "published": "2026-11-30",
+     "line": "support",
+     "origin": "2009-01-03",
+     "offset": 1,
+     "log10_a": -19.7908,
+     "b": 6.43793
+    }
+   ]
+  },
+  {
+   "id": "sminston-2026-11-30",
+   "name": "Sminston With",
+   "year": "2026",
+   "kind": "published",
+   "published": "2026-11-30",
+   "line": "support",
+   "origin": "2009-01-03",
+   "offset": 0,
+   "log10_a": -17.408267761,
+   "b": 5.8456,
+   "versions": [
+    {
+     "published": "2026-11-30",
+     "line": "support",
+     "origin": "2009-01-03",
+     "offset": 0,
+     "log10_a": -17.408267761,
+     "b": 5.8456
+    }
+   ]
+  },
+  {
+   "id": "lows-cycle",
+   "name": "Cycle lows",
+   "kind": "lows",
+   "axis": "age",
+   "a": -5.17325259667405,
+   "k": 5.798924862096135,
+   "points": 8
+  },
+  {
+   "id": "lows-bear",
+   "name": "Bear-market lows (Plan C)",
+   "kind": "lows",
+   "axis": "age",
+   "a": -5.073478301565088,
+   "k": 5.642194242776921,
+   "points": 5
+  },
+  {
+   "id": "lows-100k-block",
+   "name": "100k-block lows (Krueger)",
+   "kind": "lows",
+   "axis": "height",
+   "a": -64.39363023263681,
+   "k": 5.46945962866768,
+   "points": 9
+  },
+  {
+   "id": "lows-50k-block",
+   "name": "50k-block lows (Plan C)",
+   "kind": "lows",
+   "axis": "height",
+   "a": -65.33610574141217,
+   "k": 5.55439804810839,
+   "points": 18
+  },
+  {
+   "id": "lows-calendar-year",
+   "name": "Yearly lows (Krueger)",
+   "kind": "lows",
+   "axis": "age",
+   "a": -5.248187276011699,
+   "k": 5.82570170525036,
+   "points": 15
+  },
+  {
+   "id": "lows-halving",
+   "name": "Halving-epoch lows",
+   "kind": "lows",
+   "axis": "age",
+   "a": -5.804136026143891,
+   "k": 6.069321555519726,
+   "points": 5
+  }
+ ],
+ "figures": {
+  "posts": {
+   "r2": 0.99,
+   "claimed": "1 in 775 million",
+   "odds": [
+    10,
+    50
+   ]
+  }
+ }
+}
