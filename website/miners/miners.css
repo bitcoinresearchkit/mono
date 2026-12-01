@@ -476,21 +476,6 @@ h2 {
     }
   }
 }
-/* (Every end named: an unnamed one would fall back to the line's own opacity.) */
-@keyframes whole {
-  entry 0%,
-  entry 99.9% {
-    opacity: 0;
-  }
-  entry 100%,
-  exit 0% {
-    opacity: 1;
-  }
-  exit 0.1%,
-  exit 100% {
-    opacity: 0;
-  }
-}
 @keyframes landed {
   from {
     filter: brightness(1.45);
@@ -1419,18 +1404,6 @@ section > .sheet {
   li {
     flex: none;
     width: var(--wide);
-  }
-  /* (From 700px, a block the column's edge cuts shows its shape and colour but not its words, which cut read as broken:
-     each line of a block shows once it is wholly inside the column. The inset is the margin from the column to the
-     screen's edge. A phone's column holds one whole block, so there the next one's words show, cut, to be read.
-     Mullvad's Firefox has no scroll-driven animations yet: there every word shows.) */
-  @supports (animation-timeline: view()) {
-    @media (width >= 700px) {
-      :is(.face, .body) > * {
-        animation: whole linear both;
-        animation-timeline: view(inline calc((100vw - 100cqi) / 2));
-      }
-    }
   }
   li.more {
     width: 1px;
