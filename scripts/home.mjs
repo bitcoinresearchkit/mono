@@ -465,6 +465,7 @@ for (const href of [...apps, ...dev]) {
   }
   for (const key of ["og:type", "og:site_name", "og:title", "og:description", "og:image:alt"]) if (!meta[key]) wrong(`no ${key}`);
   if (meta["twitter:card"] !== "summary_large_image") wrong("its twitter:card isn't summary_large_image");
+  if (meta.robots?.includes("noindex")) wrong("a noindex robots meta on a listed page (a preview's: take it out)");
   if (meta["og:image:width"] !== "1200" || meta["og:image:height"] !== "630") wrong("its og:image isn't said 1200×630");
   const image = meta["og:image"]?.startsWith(`${ORIGIN}/`) ? join(SITE, meta["og:image"].slice(ORIGIN.length)) : null;
   const name = href.slice(1, -1);
