@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Rate · Bitview</title>
+    <meta name="description" content="Bitcoin to dollars and dollars to bitcoin, at the live price read from the chain and its mempool, with no exchange." />
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg" />
+    <link rel="modulepreload" href="/modules/bitview-client/index.js" />
+    <link rel="preload" href="/assets/fonts/SpaceGrotesk.rate.woff2" as="font" type="font/woff2" crossorigin />
+    <style>
+      @font-face {
+        font-family: Inter;
+        src: url("/assets/fonts/InterVariable.core.woff2") format("woff2");
+        font-weight: 100 900;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Space Grotesk";
+        src: url("/assets/fonts/SpaceGrotesk.rate.woff2") format("woff2");
+        font-weight: 300 700;
+        font-display: swap;
+      }
+      :root {
+        color-scheme: light dark;
+        /* (₿ isn't in Space Grotesk: it comes from Inter, the site's face, at the same weight.) */
+        --face: "Space Grotesk", Inter, -apple-system, system-ui, sans-serif;
+        --ground: light-dark(oklch(97% 0.012 80), oklch(12.5% 0.012 55));
+        /* The card is glass over the field; its two rows are panels on it. */
+        --surface: light-dark(oklch(100% 0 0 / 0.6), oklch(17.2% 0.008 60 / 0.6));
+        --panel: light-dark(oklch(100% 0 0 / 0.92), oklch(100% 0 0 / 0.06));
+        --edge: light-dark(oklch(100% 0 0 / 0.6), oklch(100% 0 0 / 0.12));
+        --sheen: light-dark(oklch(100% 0 0 / 0.8), oklch(100% 0 0 / 0.08));
+        --lift: light-dark(oklch(35% 0.05 60 / 0.35), oklch(0% 0 0 / 0.7));
+        --key: light-dark(oklch(95.2% 0.004 80), oklch(23.5% 0.005 70));
+        --key-down: light-dark(oklch(90% 0.005 80), oklch(29% 0.006 70));
+        --hair: light-dark(oklch(22% 0.01 70 / 0.08), oklch(100% 0 0 / 0.07));
+        --ink: light-dark(oklch(19% 0.01 70), oklch(96% 0.005 80));
+        --soft: light-dark(oklch(48% 0.012 70), oklch(67% 0.008 75));
+        --faint: light-dark(oklch(74% 0.01 75), oklch(42% 0.006 70));
+        --zero: light-dark(oklch(60% 0.01 75), oklch(60% 0.006 70));
+        --accent: oklch(70% 0.18 50);
+        --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+        --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+        --gutter: max(20px, env(safe-area-inset-left));
+        --column: 420px;
+      }
+      html,
+      body {
+        margin: 0;
+        overflow-x: clip;
+      }
+      body {
+        min-height: 100dvh;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        grid-template-columns: minmax(0, 1fr);
+        background: var(--ground);
+        color: var(--ink);
+        font-family: var(--face);
+        font-variant-numeric: tabular-nums;
+        -webkit-font-smoothing: antialiased;
+        -webkit-tap-highlight-color: transparent;
+      }
+      ::selection {
+        background: oklch(70% 0.18 50 / 0.3);
+      }
+      .hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        border: 0;
+        background: none;
+        padding: 0;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      a {
+        color: inherit;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        font: 600 15px Inter, system-ui, sans-serif;
+        text-decoration: none;
+        img {
+          width: 18px;
+          height: 18px;
+        }
+      }
+      .bar,
+      main {
+        box-sizing: border-box;
+        width: min(100% - 2 * var(--gutter), var(--column));
+        justify-self: center;
+      }
+      /* The corners: the logo, then three facts from the chain, small and quiet, the card the one object between. */
+      .bar,
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+      }
+      .bar {
+        padding-top: 6px;
+      }
+      .foot {
+        box-sizing: border-box;
+        width: min(100% - 2 * var(--gutter), var(--column));
+        justify-self: center;
+        padding-bottom: max(14px, env(safe-area-inset-bottom));
+      }
+      .corner {
+        font-size: 13px;
+        line-height: 1.4;
+        color: var(--soft);
+        text-decoration: none;
+        white-space: nowrap;
+        b {
+          font-weight: 500;
+          color: var(--ink);
+        }
+      }
+      a.corner {
+        padding: 12px 0;
+        margin: -12px 0;
+      }
+      @media (hover: hover) and (pointer: fine) {
+        a.corner:hover,
+        a.live:hover {
+          color: var(--ink);
+        }
+      }
+      /* The card a little above the middle, where the eye puts the centre. */
+      main {
+        align-self: center;
+        padding: 16px 0 max(32px, 9vh);
+      }
+
+      /* The card: two slots, each a fixed label over an amount's line; the lines trade slots on a swap. */
+      /* The ground: the realized cap's whole history rising in orange from the foot, far out of focus, still.
+         It runs two and a half blurs past the screen on every side, so the blur fades out of sight, never into a rim. */
+      .field {
+        position: fixed;
+        inset: -160px;
+        z-index: -1;
+        width: calc(100% + 320px);
+        height: calc(100% + 320px);
+        filter: blur(64px);
+      }
+      .card {
+        position: relative;
+        display: grid;
+        grid-template-rows: auto auto 1px auto auto;
+        padding: 0 22px;
+        background: var(--surface);
+        border: 1px solid var(--edge);
+        border-radius: 24px;
+        backdrop-filter: blur(28px) saturate(1.5);
+        box-shadow:
+          inset 0 1px 0 var(--sheen),
+          0 1px 2px oklch(0% 0 0 / 0.04),
+          0 28px 56px -28px var(--lift);
+      }
+      .label {
+        font-size: 13px;
+        color: var(--soft);
+        padding-top: 18px;
+        pointer-events: none;
+      }
+      .rule {
+        grid-row: 3;
+      }
+      .card::before,
+      .card::after {
+        content: "";
+        position: absolute;
+        inset-inline: 8px;
+        border-radius: 18px;
+        background: var(--panel);
+        box-shadow: 0 1px 2px light-dark(oklch(30% 0.03 60 / 0.08), oklch(0% 0 0 / 0.3));
+        pointer-events: none;
+      }
+      .card::before {
+        top: 8px;
+        height: calc(var(--middle) - 12px);
+      }
+      .card::after {
+        top: calc(var(--middle) + 4px);
+        bottom: 8px;
+      }
+      .card > :not(.swap) {
+        position: relative;
+        z-index: 1;
+      }
+      .line {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 4px 0 18px;
+        cursor: text;
+      }
+      .line[data-side="usd"] {
+        grid-row: 2;
+      }
+      .line[data-side="btc"] {
+        grid-row: 5;
+      }
+      .card[data-flipped] {
+        .line[data-side="btc"] {
+          grid-row: 2;
+        }
+        .line[data-side="usd"] {
+          grid-row: 5;
+        }
+      }
+      .label.top {
+        grid-row: 1;
+      }
+      .label.bottom {
+        grid-row: 4;
+      }
+
+      /* An amount: its sign, then an input with see-through text over the mirror that draws it. */
+      .amount {
+        position: relative;
+        display: block;
+        flex: 1;
+        min-width: 0;
+        --size: 40px;
+        height: calc(var(--size) * 1.2);
+        font-size: var(--size);
+        font-weight: 500;
+        letter-spacing: -0.035em;
+        line-height: 1.2;
+        input,
+        .mirror {
+          position: absolute;
+          inset: auto auto 0 var(--sym, 0px);
+          height: 1.2em;
+          margin: 0;
+          padding: 0;
+          border: 0;
+          background: none;
+          font: inherit;
+          letter-spacing: inherit;
+          font-kerning: none;
+          font-feature-settings: "tnum";
+          white-space: pre;
+        }
+        input {
+          width: calc(100% - var(--sym, 0px));
+          height: 1.2em;
+          color: transparent;
+          caret-color: var(--accent);
+          outline: none;
+          appearance: none;
+          z-index: 1;
+        }
+        input::selection {
+          color: transparent;
+        }
+        .mirror {
+          pointer-events: none;
+          width: max-content;
+        }
+        .symbol {
+          position: absolute;
+          left: 0;
+          bottom: 0;
+          line-height: 1.2;
+          letter-spacing: 0;
+        }
+      }
+      .mirror {
+        .ch {
+          display: inline-block;
+          position: relative;
+          white-space: pre;
+        }
+        .ch.rolling {
+          color: transparent;
+          height: 1.2em;
+          vertical-align: top;
+          overflow: clip;
+          mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent);
+        }
+        .strip {
+          position: absolute;
+          left: 0;
+          top: 0;
+          font-style: normal;
+          color: var(--ink);
+          white-space: pre;
+          line-height: 1.2;
+        }
+        .dim,
+        .dim .strip {
+          color: var(--zero);
+        }
+      }
+      .line:not([data-lead]) .mirror:not(:has(.ch:not(.dim))) {
+        color: var(--zero);
+      }
+
+      /* The swap sits on the rule, cut out of it by a ring of the card's own colour. */
+      .swap {
+        position: absolute;
+        left: 50%;
+        top: var(--middle, 50%);
+        translate: -50% -50%;
+        width: 40px;
+        height: 40px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: light-dark(oklch(100% 0 0), oklch(26% 0.008 60));
+        box-shadow:
+          0 0 0 4px light-dark(oklch(100% 0 0 / 0.5), oklch(100% 0 0 / 0.06)),
+          0 2px 8px light-dark(oklch(30% 0.03 60 / 0.15), oklch(0% 0 0 / 0.4));
+        color: var(--soft);
+        z-index: 2;
+        transition: scale 140ms var(--ease-out), color 150ms ease, background-color 150ms ease;
+        svg {
+          transition: rotate 300ms var(--ease-in-out);
+        }
+        &::before {
+          content: "";
+          position: absolute;
+          inset: -4px;
+        }
+      }
+      .swap:active {
+        scale: 0.9;
+        background: var(--key-down);
+      }
+      @media (hover: hover) and (pointer: fine) {
+        .swap:hover,
+        .whole:hover {
+          color: var(--ink);
+        }
+      }
+
+      /* The rate: the top row's currency, one of it in the other; then that it's live, and where it's read. */
+      .rate {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        margin: 14px 0 0;
+        padding: 0 4px;
+        font-size: 14px;
+        line-height: 1.5;
+        color: var(--soft);
+        b {
+          font-weight: 600;
+          color: var(--ink);
+        }
+        .mirror {
+          display: inline-block;
+          white-space: pre;
+        }
+        a {
+          text-decoration-color: var(--faint);
+          text-underline-offset: 3px;
+          padding: 14px 0;
+          margin: -14px 0;
+        }
+      }
+      .line {
+        position: relative;
+      }
+      /* Typed whole digits are sats; this offers them as whole bitcoin ("1" meant as ₿1), on the label's line at the right. */
+      .whole {
+        position: absolute;
+        z-index: 1;
+        right: -10px;
+        bottom: calc(100% - 2px);
+        height: 30px;
+        padding: 0 10px;
+        border: 0;
+        border-radius: 999px;
+        background: var(--key);
+        font: inherit;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--soft);
+        white-space: pre;
+        cursor: pointer;
+        &::before {
+          content: "";
+          position: absolute;
+          inset: -7px -4px;
+        }
+      }
+      .whole:active {
+        background: var(--key-down);
+      }
+      .rate .live {
+        text-decoration: none;
+        padding: 14px 4px;
+        margin: -14px -4px;
+        display: inline-flex;
+        align-items: baseline;
+        gap: 0.3em;
+        white-space: nowrap;
+      }
+      .dot {
+        align-self: center;
+        width: 6px;
+        height: 6px;
+        margin-right: 3px;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+      [data-live] {
+        text-decoration: underline 1px var(--faint);
+        text-underline-offset: 3px;
+      }
+      .live[data-missed] .dot {
+        background: var(--faint);
+      }
+      @media (min-width: 900px) and (min-height: 640px) {
+        :root {
+          --column: 500px;
+        }
+        .bar,
+        .foot {
+          width: auto;
+          justify-self: stretch;
+          padding-inline: 32px;
+        }
+        .foot {
+          padding-bottom: 24px;
+        }
+        .amount {
+          --size: 52px;
+        }
+        .card {
+          padding: 0 28px;
+          border-radius: 28px;
+        }
+        .label {
+          font-size: 14px;
+          padding-top: 24px;
+        }
+        .line {
+          padding-bottom: 24px;
+        }
+        .swap {
+          width: 44px;
+          height: 44px;
+        }
+        .rate {
+          margin-top: 16px;
+          padding: 0 6px;
+          font-size: 15px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .swap,
+        .swap:active {
+          transition: color 150ms ease;
+          scale: none;
+        }
+        .swap svg {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas class="field" aria-hidden="true"></canvas>
+    <header class="bar"><a class="brand" href="/"><img src="/assets/logo/logo.svg" alt="" />Bitview</a><a class="corner" data-block hidden></a></header>
+    <main>
+      <h1 class="hidden">Bitcoin and dollars at the live price, read from the chain</h1>
+      <div class="card">
+        <span class="label top">You have</span>
+        <label class="line" data-side="usd">
+          <span class="amount"><span class="symbol" aria-hidden="true">$</span><input inputmode="decimal" enterkeyhint="done" autocomplete="off" spellcheck="false" aria-label="Dollars" /><span class="mirror" aria-hidden="true"></span></span>
+        </label>
+        <span class="rule"></span>
+        <span class="label bottom" data-verb></span>
+        <label class="line" data-side="btc">
+          <span class="amount"><span class="symbol" aria-hidden="true">₿</span><input inputmode="decimal" enterkeyhint="done" autocomplete="off" spellcheck="false" aria-label="Bitcoin" /><span class="mirror" aria-hidden="true"></span></span>
+          <button class="whole" type="button" data-whole hidden></button>
+        </label>
+        <button class="swap" type="button" data-swap aria-label="Swap the rows"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4v15M4 8l4-4 4 4M16 20V5M20 16l-4 4-4-4" /></svg></button>
+      </div>
+      <p class="rate">
+        <span data-rate hidden><span data-one></span> = <b class="mirror"></b><span data-per></span></span>
+        <span data-status>Reading the price</span>
+        <a class="live" href="/oracle/" data-ready hidden><i class="dot"></i><span data-live></span></a>
+      </p>
+    </main>
+    <footer class="foot"><span class="corner" data-day hidden></span><span class="corner" data-high hidden></span></footer>
+    <script type="module">
+      import { Amounts, client, drawText, flip, typed, tilled, typedEnd, caretAt, fit, bare, EASE_OUT, field } from "./rate.js";
+      import { watchLivePrice } from "/modules/live-price/index.js";
+      import { parts, written, faintEnds } from "/modules/bitcoin-amount/index.js";
+      import { reduced } from "/modules/motion/reduced.js";
+
+      const amounts = new Amounts();
+      const card = /** @type {HTMLElement} */ (document.querySelector(".card"));
+      const lines = /** @type {Record<"btc" | "usd", HTMLElement>} */ ({ btc: card.querySelector('[data-side="btc"]'), usd: card.querySelector('[data-side="usd"]') });
+      const whole = /** @type {HTMLButtonElement} */ (card.querySelector("[data-whole]"));
+      const swap = /** @type {HTMLButtonElement} */ (card.querySelector("[data-swap]"));
+      const rate = /** @type {HTMLElement} */ (document.querySelector("[data-rate]"));
+      const $ = (/** @type {string} */ selector) => /** @type {HTMLElement} */ (document.querySelector(selector));
+
+      // (The amount lives in the address, so a reload or a shared link opens on it: ?usd=250, ?btc=0.5, ?sats=5000.)
+      const asked = [...new URLSearchParams(location.search)].find(([key]) => ["usd", "btc", "sats"].includes(key));
+      if (asked) amounts.paste(`${asked[1]} ${asked[0]}`, "usd");
+      const remember = () => {
+        const raw = amounts.raw, key = amounts.lead === "usd" ? "usd" : raw.includes(".") ? "btc" : "sats";
+        history.replaceState(history.state, "", raw ? `?${key}=${key === "btc" ? raw.replace(/\.?0*$/, "") || "0" : raw}` : location.pathname);
+      };
+
+      const btcInput = /** @type {HTMLInputElement} */ (lines.btc.querySelector("input"));
+      /** The bitcoin row's offer of typed digits as whole bitcoin, and its name read out in both units. */
+      function drawBitcoin() {
+        const sats = amounts.sats;
+        whole.hidden = !amounts.couldBeWhole;
+        if (!whole.hidden) whole.textContent = `Make it ₿${Number(amounts.raw).toLocaleString("en-US")}`;
+        btcInput.setAttribute("aria-label", sats ? `Bitcoin: ${written(sats, "btc")}, ${written(sats, "sats")}` : "Bitcoin");
+        for (const side of /** @type {const} */ (["btc", "usd"])) lines[side].toggleAttribute("data-lead", side === amounts.lead && !!amounts.raw);
+      }
+
+      /** @param {{ side: "btc" | "usd", caret: number, enter: boolean } | null} edit @param {number} tick the live price moved: 1 up, -1 down */
+      function draw(edit, tick = 0) {
+        drawBitcoin();
+        for (const side of /** @type {const} */ (["btc", "usd"])) {
+          const box = /** @type {HTMLElement} */ (lines[side].querySelector(".amount")), input = /** @type {HTMLInputElement} */ (box.querySelector("input"));
+          const mirror = /** @type {HTMLElement} */ (box.querySelector(".mirror")), symbol = /** @type {HTMLElement} */ (box.querySelector(".symbol"));
+          const text = amounts.text(side) ?? "", value = Number(bare(text) || 0), was = Number(box.dataset.value ?? value);
+          const empty = side === "usd" ? "0.00" : "0.00 000 000";
+          box.dataset.value = String(value);
+          // (Bitcoin is keyed at its end, so its input holds the placeholder too: the caret waits after it.)
+          input.value = input.dataset.shown = side === "btc" ? text || empty : text;
+          box.style.setProperty("--sym", `${symbol.textContent ? symbol.offsetWidth : 0}px`);
+          const caret = edit?.side === side ? caretAt(text, edit.caret) : -1;
+          // (A paste can land on the other side: the caret goes with it.)
+          if (caret >= 0 && document.activeElement !== input && card.contains(document.activeElement)) input.focus();
+          if (caret >= 0 && document.activeElement === input) input.setSelectionRange(caret, caret);
+          const read = side !== amounts.lead;
+          const roll = read ? Math.sign(value - was) : 0;
+          if (!text) drawText(mirror, read || side === "btc" ? empty : "0", { dim: [read || side === "btc" ? empty.length : 1, 0] });
+          else drawText(mirror, text, { roll: edit || tick ? roll : 0, spin: !!edit, enter: !read && edit?.enter ? caret - 1 : -1, dim: side === "btc" ? faintEnds(text) : [0, 0] });
+          fit(box, mirror);
+        }
+        card.style.setProperty("--middle", `${$(".rule").offsetTop}px`);
+      }
+
+      const top = () => (card.hasAttribute("data-flipped") ? "btc" : "usd");
+
+      /** One of the top row's currency in the other: "$1 = 1,639 sats", "₿1 = $61,008". @param {number} tick */
+      function drawRate(tick) {
+        if (amounts.price === null) return;
+        const dollar = top() === "usd";
+        $("[data-one]").textContent = dollar ? "$1" : "₿1";
+        $("[data-per]").textContent = dollar ? " sats" : "";
+        const value = dollar ? parts(Math.round(1e8 / amounts.price), "sats").number : `$${Math.round(amounts.price).toLocaleString("en-US")}`;
+        drawText(/** @type {HTMLElement} */ (rate.querySelector(".mirror")), value, { roll: dollar ? -tick : tick });
+        document.title = `₿1 = $${Math.round(amounts.price).toLocaleString("en-US")} · Rate · Bitview`;
+      }
+
+      let changedAt = 0, missedSince = 0;
+      const since = (/** @type {number} */ at) => {
+        const s = Math.round((Date.now() - at) / 1000);
+        return s < 60 ? "a moment ago" : s < 3600 ? `${Math.floor(s / 60)} min ago` : `at ${new Date(at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
+      };
+      function drawLive() {
+        const el = $("[data-live]");
+        el.parentElement?.toggleAttribute("data-missed", !!missedSince);
+        el.textContent = missedSince ? `Last read ${since(changedAt)}` : "Live";
+      }
+
+      const edited = (/** @type {{ side: "btc" | "usd", caret: number, enter: boolean }} */ edit) => {
+        draw(edit);
+        remember();
+      };
+      typed(/** @type {HTMLElement} */ (lines.usd.querySelector(".amount")), amounts, edited);
+      tilled(/** @type {HTMLElement} */ (lines.btc.querySelector(".amount")), amounts, edited);
+      whole.addEventListener("pointerdown", (e) => e.preventDefault());
+      whole.addEventListener("click", () => amounts.key(".", false) && edited({ side: "btc", caret: typedEnd(amounts), enter: false }));
+      // (Keys land at bitcoin's typed end, so a caret tapped elsewhere goes back there rather than lie about it.)
+      document.addEventListener("selectionchange", () => {
+        if (document.activeElement !== btcInput || btcInput.selectionStart !== btcInput.selectionEnd) return;
+        const at = amounts.lead === "btc" ? caretAt(btcInput.value, typedEnd(amounts)) : btcInput.value.length;
+        if (btcInput.selectionStart !== at) btcInput.setSelectionRange(at, at);
+      });
+      // (A read amount is selected whole on focus, so the first key replaces it: typing 1 never lands as 164,1331.)
+      for (const side of /** @type {const} */ (["btc", "usd"])) {
+        const input = /** @type {HTMLInputElement} */ (lines[side].querySelector("input"));
+        input.addEventListener("focus", () => {
+          // (After the tap's own caret lands, which follows focus.)
+          if (side !== amounts.lead) setTimeout(() => document.activeElement === input && input.select());
+        });
+      }
+      let turns = 0;
+      swap.addEventListener("pointerdown", (e) => e.preventDefault());
+      swap.addEventListener("click", () => {
+        const focused = document.activeElement, at = focused instanceof HTMLInputElement ? focused.selectionStart : null;
+        flip([lines.btc, lines.usd], () => {
+          card.toggleAttribute("data-flipped");
+          $("[data-verb]").textContent = top() === "usd" ? "Buys" : "Worth";
+          drawRate(0);
+        });
+        if (!reduced()) rate.animate([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 200, delay: 100, easing: EASE_OUT, fill: "backwards" });
+        if (focused instanceof HTMLInputElement && at !== null) focused.setSelectionRange(at, at);
+        /** @type {SVGElement} */ (swap.querySelector("svg")).style.rotate = `${++turns * 180}deg`;
+      });
+      new ResizeObserver(() => draw(null)).observe(card);
+      $("[data-verb]").textContent = "Buys";
+      draw(null);
+
+      // (Read again on each new block: the day's move and the high are per-block series, the block is the chain's tip.)
+      const sign = (/** @type {number} */ v) => `${v < 0 ? "−" : "+"}${Math.abs(v).toFixed(1)}%`;
+      const dollars = (/** @type {number} */ v) => `$${Math.round(v).toLocaleString("en-US")}`;
+      const ground = field(/** @type {HTMLCanvasElement} */ ($(".field")));
+      client
+        .getJson("/api/series/realized_cap/week1?start=0")
+        .then((cap) => ground.series(/** @type {{ data: number[] }} */ (cap).data))
+        .catch((error) => console.warn(error));
+      let tip = -1;
+      const corners = async () => {
+        try {
+          const height = Number(await client.getText("/api/blocks/tip/height"));
+          if (height !== tip) {
+            const [day, below, high] = (await client.getSeriesBulk({ series: "price_return_24h,price_drawdown,price_ath", index: "height", start: -1 })).map((s) => /** @type {number} */ (s.data.at(-1)));
+            tip = height;
+            const block = $("[data-block]");
+            block.innerHTML = `Block <b>${height.toLocaleString("en-US")}</b>`;
+            block.setAttribute("href", `/explorer/block/${height}`);
+            $("[data-day]").innerHTML = `<b>${sign(day)}</b> in 24 h`;
+            $("[data-high]").innerHTML = below < -0.05 ? `<b>${Math.abs(below).toFixed(0)}%</b> below the ${dollars(high)} high` : `At its high, <b>${dollars(high)}</b>`;
+            for (const el of document.querySelectorAll(".corner")) /** @type {HTMLElement} */ (el).hidden = false;
+          }
+        } catch (error) {
+          console.warn(error);
+        }
+        setTimeout(corners, 10_000);
+      };
+      corners();
+
+      watchLivePrice(client, 1000, (reading) => {
+        [changedAt, missedSince] = [reading.changedAt, reading.missedSince];
+        if (reading.price !== null && reading.price !== amounts.price) {
+          const first = amounts.price === null, tick = first ? 0 : Math.sign(reading.price - amounts.price);
+          amounts.price = reading.price;
+          if (first) {
+            for (const el of document.querySelectorAll("[data-ready], [data-rate]")) /** @type {HTMLElement} */ (el).hidden = false;
+            $("[data-status]").hidden = true;
+          }
+          drawRate(tick);
+          draw(null, tick);
+          document.documentElement.dataset.drawn = "";
+        }
+        if (amounts.price === null && missedSince) $("[data-status]").textContent = "Can't reach the price yet; trying again";
+        drawLive();
+      });
+      setInterval(() => missedSince && drawLive(), 15_000);
+    </script>
+  </body>
+</html>

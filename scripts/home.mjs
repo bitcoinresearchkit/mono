@@ -382,7 +382,7 @@ const folders = pages.map((file) => file.split("/")[0]).filter((name) => !name.s
 // (On it: in its rows, APPS or DEV, or linked from its footer; or unlisted, in UNLISTED: served at its address,
 // with its icon, but off the front page and the sitemap, until it's ready to be listed.)
 const footer = tags(/<footer\b[^>]*>([\s\S]*?)<\/footer>/i.exec(html)?.[1] ?? "", "a").map((tag) => tag.href);
-const UNLISTED = ["/ledger/"];
+const UNLISTED = ["/ledger/", "/rate/"];
 for (const href of UNLISTED) if ([...apps, ...dev, ...footer].includes(href)) problems.push(`${href}: on the front page and in UNLISTED (take it out of UNLISTED)`);
 for (const name of folders)
   if (![...apps, ...dev, ...footer, ...UNLISTED].includes(`/${name}/`))
