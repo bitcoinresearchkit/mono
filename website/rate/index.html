@@ -64,25 +64,20 @@
         --edge: light-dark(oklch(100% 0 0 / 0.6), oklch(100% 0 0 / 0.12));
         --sheen: light-dark(oklch(100% 0 0 / 0.8), oklch(100% 0 0 / 0.08));
         --lift: light-dark(oklch(35% 0.05 60 / 0.35), oklch(0% 0 0 / 0.7));
-        /* (In dark the card also lays a wide shade on the land's bright crest under it, where the rate line sits, so its
-           words can be dim and still read; in light the land there is already pale enough.) */
-        --pool: light-dark(transparent, oklch(0% 0 0 / 0.7));
         --key: light-dark(oklch(95.2% 0.004 80), oklch(23.5% 0.005 70));
         --key-down: light-dark(oklch(90% 0.005 80), oklch(29% 0.006 70));
         --ink: light-dark(oklch(19% 0.01 70), oklch(96% 0.005 80));
         --soft: light-dark(oklch(48% 0.012 70), oklch(67% 0.008 75));
         --faint: light-dark(oklch(74% 0.01 75), oklch(42% 0.006 70));
         --zero: light-dark(oklch(60% 0.01 75), oklch(62% 0.006 70));
-        /* Words straight on the ground (the corners, the rate line): the ink, see-through so the ground shows and they sit
-           a step under their bright figures, at the least that keeps 4.5:1 over the land under any of them (the foot in
-           dark, the rate line in light). */
+        /* Words straight on the ground (the corners): the ink, see-through so the ground shows and they sit a step under
+           their bright figures, keeping 4.5:1 or better over the land under any of them. */
         --on-ground: light-dark(color-mix(in oklab, var(--ink) 72%, transparent), color-mix(in oklab, var(--ink) 65%, transparent));
         --accent: oklch(70% 0.18 50);
         --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
         --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
         --gutter: max(20px, env(safe-area-inset-left));
         --column: 420px;
-        /* The card's text column, which the rate line under it keeps. */
         --inset: 22px;
       }
       html,
@@ -147,7 +142,7 @@
         width: min(100% - 2 * var(--gutter), var(--column));
         justify-self: center;
       }
-      /* The corners: the logo and the tip, then ₿1's price and its move, small and quiet, the card the one object between. */
+      /* The corners: the logo and the tip, then the price's move and Live, small and quiet, the card the one object between. */
       .bar,
       .foot {
         display: flex;
@@ -176,7 +171,7 @@
           color: var(--ink);
         }
       }
-      :is(.corner, .rate) .mirror {
+      .corner .mirror {
         display: inline-block;
         white-space: pre;
       }
@@ -185,20 +180,42 @@
         display: block;
         visibility: hidden;
       }
-      /* The move's window, tapped through: 24 h, 7 d, 30 d, 1 y. Every label sits in one cell, so the button is as wide as
-         the widest and a tap moves nothing beside it: the one shown is drawn, the rest held unseen. */
-      .period {
-        display: inline-grid;
+      /* The move, figure and period together one button, a tap stepping the period. The period is dotted as the sign of
+         what a tap changes; the whole phrase takes the tap, so it lands wherever the line ends. */
+      .move {
         padding: 13px 14px;
         margin: -13px -14px;
+      }
+      .period {
         text-decoration: underline dotted 1px;
         text-underline-offset: 3px;
-        > * {
-          grid-area: 1 / 1;
+      }
+      /* Live: the dot and the time of the price's last read, a link to the oracle that reads it. */
+      .live {
+        text-decoration: none;
+        padding: 14px 4px;
+        margin: -14px -4px;
+        display: inline-flex;
+        align-items: baseline;
+        gap: 0.3em;
+        &[hidden] {
+          display: none;
         }
-        > [data-unseen] {
-          visibility: hidden;
-        }
+      }
+      .dot {
+        align-self: center;
+        width: 6px;
+        height: 6px;
+        margin-right: 3px;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+      [data-live] {
+        text-decoration: underline 1px var(--faint);
+        text-underline-offset: 3px;
+      }
+      .live[data-missed] .dot {
+        background: var(--faint);
       }
       a.corner {
         padding: 12px 0;
@@ -206,7 +223,7 @@
       }
       @media (hover: hover) and (pointer: fine) {
         a.corner:hover,
-        .period:hover,
+        .move:hover,
         a.live:hover {
           color: var(--ink);
         }
@@ -242,8 +259,7 @@
         box-shadow:
           inset 0 1px 0 var(--sheen),
           0 1px 2px oklch(0% 0 0 / 0.04),
-          0 28px 56px -28px var(--lift),
-          0 48px 96px -16px var(--pool);
+          0 28px 56px -28px var(--lift);
       }
       .label {
         font-size: 13px;
@@ -436,28 +452,6 @@
         }
       }
 
-      /* The rate: a dollar in sats (a bitcoin in dollars is the foot's); then that it's live, and where it's read. */
-      .rate {
-        display: flex;
-        justify-content: space-between;
-        align-items: baseline;
-        gap: 12px;
-        margin: 16px 0 0;
-        padding: 0 var(--inset);
-        font-size: 14px;
-        line-height: 1.5;
-        color: var(--on-ground);
-        b {
-          font-weight: 500;
-          color: var(--ink);
-        }
-        a {
-          text-decoration-color: var(--faint);
-          text-underline-offset: 3px;
-          padding: 14px 0;
-          margin: -14px 0;
-        }
-      }
       /* Typed whole digits are sats; this offers them as whole bitcoin ("1" meant as ₿1), on the label's line at the right. */
       .whole {
         position: absolute;
@@ -483,33 +477,6 @@
       }
       .whole:active {
         background: var(--key-down);
-      }
-      .rate .live {
-        text-decoration: none;
-        padding: 14px 4px;
-        margin: -14px -4px;
-        display: inline-flex;
-        align-items: baseline;
-        gap: 0.3em;
-        white-space: nowrap;
-        &[hidden] {
-          display: none;
-        }
-      }
-      .dot {
-        align-self: center;
-        width: 6px;
-        height: 6px;
-        margin-right: 3px;
-        border-radius: 50%;
-        background: var(--accent);
-      }
-      [data-live] {
-        text-decoration: underline 1px var(--faint);
-        text-underline-offset: 3px;
-      }
-      .live[data-missed] .dot {
-        background: var(--faint);
       }
       @media (min-width: 900px) and (min-height: 640px) {
         :root {
@@ -546,9 +513,6 @@
           width: 44px;
           height: 44px;
         }
-        .rate {
-          font-size: 15px;
-        }
       }
       @media (prefers-reduced-motion: reduce) {
         .swap,
@@ -579,15 +543,10 @@
         </label>
         <button class="swap" type="button" data-swap aria-label="Swap dollars and bitcoin"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4v15M4 8l4-4 4 4M16 20V5M20 16l-4 4-4-4" /></svg></button>
       </div>
-      <p class="rate">
-        <span data-rate hidden>$1 = <b class="mirror"></b> sats</span>
-        <span data-status>Reading the price</span>
-        <a class="live" href="/oracle/" data-ready hidden><i class="dot"></i><span data-live></span></a>
-      </p>
     </main>
     <footer class="foot">
-      <span class="corner" data-ready hidden>₿1 = <b class="mirror" data-price></b></span>
-      <span class="corner" data-move hidden><b class="mirror"></b> in <button class="period" type="button"></button><span class="hidden" aria-live="polite"></span></span>
+      <span class="corner" data-move hidden><button class="move" type="button"><b class="mirror"></b> in <span class="period"></span></button><span class="hidden" aria-live="polite"></span></span>
+      <span class="corner"><span data-status>Reading the price</span><a class="live" href="/oracle/" hidden><i class="dot"></i><span data-live></span></a></span>
     </footer>
     <script type="module">
       import { Amounts, client, drawText, flip, typed, tilled, pressed, typedEnd, caretAt, fit, bare, dollars, EASE_IN_OUT, field } from "./rate.js";
@@ -600,7 +559,6 @@
       const lines = /** @type {Record<"btc" | "usd", HTMLElement>} */ ({ btc: card.querySelector('[data-side="btc"]'), usd: card.querySelector('[data-side="usd"]') });
       const whole = /** @type {HTMLButtonElement} */ (card.querySelector("[data-whole]"));
       const swap = /** @type {HTMLButtonElement} */ (card.querySelector("[data-swap]"));
-      const rate = /** @type {HTMLElement} */ (document.querySelector("[data-rate]"));
       const $ = (/** @type {string} */ selector) => /** @type {HTMLElement} */ (document.querySelector(selector));
 
       // (The amount lives in the address, so a reload or a shared link opens on it: ?usd=250, ?btc=0.5, ?sats=5000.)
@@ -659,13 +617,6 @@
 
       const top = () => (card.hasAttribute("data-flipped") ? "btc" : "usd");
 
-      /** The rate both ways: "$1 = 1,639 sats" under the card, "₿1 = $61,008" in the foot. @param {number} tick */
-      function drawRate(tick) {
-        drawText(/** @type {HTMLElement} */ (rate.querySelector(".mirror")), parts(Math.round(SATS_PER_BTC / amounts.price), "sats").number, { roll: -tick });
-        drawText($("[data-price]"), dollars(amounts.price), { roll: tick });
-        document.title = `₿1 = ${dollars(amounts.price)} · Rate · Bitview`;
-      }
-
       let readAt = 0, missedSince = 0;
       const since = (/** @type {number} */ at) => {
         const s = Math.round((Date.now() - at) / 1000);
@@ -718,35 +669,36 @@
       document.fonts.ready.then(() => draw(null));
 
       const sign = (/** @type {number} */ v) => `${v < 0 ? "−" : "+"}${Math.abs(v).toFixed(1)}%`;
-      // The price's move over a trailing window, each the same per-block series the 24 h is, tapped through in turn.
+      // The price's move over a trailing period, each the same per-block series the 24 h is, tapped through in turn.
       const PERIODS = [
         { series: "price_return_24h", short: "24 h", long: "24 hours" },
         { series: "price_return_1w", short: "7 d", long: "7 days" },
         { series: "price_return_1m", short: "30 d", long: "30 days" },
         { series: "price_return_1y", short: "1 y", long: "1 year" },
       ];
-      const moveCorner = $("[data-move]"), moveFigure = /** @type {HTMLElement} */ (moveCorner.querySelector(".mirror"));
-      const period = /** @type {HTMLButtonElement} */ (moveCorner.querySelector(".period")), said = /** @type {HTMLElement} */ (moveCorner.querySelector("[aria-live]"));
-      period.replaceChildren(...PERIODS.map((p) => Object.assign(document.createElement("span"), { textContent: p.short })));
+      const moveCorner = $("[data-move]"), move = /** @type {HTMLButtonElement} */ (moveCorner.querySelector(".move"));
+      const moveFigure = /** @type {HTMLElement} */ (move.querySelector(".mirror")), movePeriod = /** @type {HTMLElement} */ (move.querySelector(".period"));
+      const said = /** @type {HTMLElement} */ (moveCorner.querySelector("[aria-live]"));
       /** @type {number[]} */ let returns = [];
-      // (The visitor's last window is kept for their next visit; storage can be refused, and then it starts at 24 h.)
-      let windowAt = 0;
+      // (The visitor's last period is kept for their next visit; storage can be refused, and then it starts at 24 h.)
+      let periodAt = 0;
       try {
-        windowAt = Math.max(0, PERIODS.findIndex((p) => p.series === localStorage.getItem("rate-period")));
+        periodAt = Math.max(0, PERIODS.findIndex((p) => p.series === localStorage.getItem("rate-period")));
       } catch {}
+      const phrase = () => `${sign(returns[periodAt])} in ${PERIODS[periodAt].long}`;
       const drawMove = (/** @type {number} */ roll) => {
-        drawText(moveFigure, sign(returns[windowAt]), { roll });
-        for (const [i, label] of [...period.children].entries()) label.toggleAttribute("data-unseen", i !== windowAt);
-        period.setAttribute("aria-label", `${PERIODS[windowAt].short}, change period`);
+        drawText(moveFigure, sign(returns[periodAt]), { roll });
+        movePeriod.textContent = PERIODS[periodAt].short;
+        move.setAttribute("aria-label", `${phrase()}, change period`);
       };
-      pressed(period, () => {
-        windowAt = (windowAt + 1) % PERIODS.length;
+      pressed(move, () => {
+        periodAt = (periodAt + 1) % PERIODS.length;
         try {
-          localStorage.setItem("rate-period", PERIODS[windowAt].series);
+          localStorage.setItem("rate-period", PERIODS[periodAt].series);
         } catch {}
-        // (Another window's figure, not the price moving: drawn at once, and said in words.)
+        // (Another period's figure, not the price moving: drawn at once, and said in words.)
         drawMove(0);
-        said.textContent = `${sign(returns[windowAt])} in ${PERIODS[windowAt].long}`;
+        said.textContent = phrase();
       });
       const ground = field(/** @type {HTMLCanvasElement} */ ($(".field")));
       client
@@ -766,7 +718,7 @@
               if (!Number.isFinite(value)) throw new Error(`${PERIODS[i].series} has no value at the tip`);
               return /** @type {number} */ (value);
             });
-            const roll = returns.length ? Math.sign(read[windowAt] - returns[windowAt]) : 0;
+            const roll = returns.length ? Math.sign(read[periodAt] - returns[periodAt]) : 0;
             [tip, returns] = [height, read];
             const block = $("[data-block]");
             block.innerHTML = `Block <b>${height.toLocaleString("en-US")}</b>`;
@@ -788,13 +740,13 @@
           const first = amounts.price === null, tick = first ? 0 : Math.sign(reading.price - amounts.price);
           amounts.price = reading.price;
           if (first) {
-            for (const el of document.querySelectorAll("[data-ready], [data-rate]")) /** @type {HTMLElement} */ (el).hidden = false;
+            $(".live").hidden = false;
             $("[data-status]").hidden = true;
           }
-          drawRate(tick);
+          document.title = `₿1 = ${dollars(amounts.price)} · Rate · Bitview`;
           draw(null, tick);
         }
-        if (amounts.price === null && missedSince) $("[data-status]").textContent = "Can't reach the price yet; trying again";
+        if (amounts.price === null && missedSince) $("[data-status]").textContent = "Can't reach the price yet";
         drawLive();
       });
       setInterval(() => missedSince && drawLive(), 15_000);
