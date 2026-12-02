@@ -18,10 +18,6 @@ if [ -z "$VERSION" ]; then
     exit 1
 fi
 
-if [ -f "$SCRIPT_DIR/.tokens" ]; then
-    source "$SCRIPT_DIR/.tokens"
-fi
-
 for COMMAND in curl jq mcp-publisher; do
     if ! command -v "$COMMAND" >/dev/null 2>&1; then
         echo "$COMMAND is required to publish to the MCP Registry"
@@ -81,8 +77,10 @@ if [ "$CHECK_ONLY" = true ]; then
     exit 0
 fi
 
+# A GitHub token with read:org access: gh's, unless MCP_GITHUB_TOKEN is set.
+MCP_GITHUB_TOKEN="${MCP_GITHUB_TOKEN:-$(gh auth token)}" || true
 if [ -z "$MCP_GITHUB_TOKEN" ]; then
-    echo "MCP_GITHUB_TOKEN not set. Add a GitHub token with read:org access to scripts/.tokens"
+    echo "No GitHub token: set MCP_GITHUB_TOKEN or sign in with gh"
     exit 1
 fi
 
