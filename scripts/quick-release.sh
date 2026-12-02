@@ -63,28 +63,23 @@ fast_forwards_main() {
 }
 fast_forwards_main HEAD
 
-# Each publisher's token comes from that tool's own store, checked before anything is tagged or published.
+# Each publisher reads its token from that tool's own store; here, before anything is tagged or published, each is
+# checked, cheapest first: npm's may need the owner's taps.
 echo "=== Checking credentials ==="
 echo ""
 
-echo "--- npm ---"
-"$SCRIPT_DIR/npm-token.sh"
-echo "OK"
-echo ""
-
 echo "--- PyPI ---"
-UV_PUBLISH_TOKEN="${UV_PUBLISH_TOKEN:-$(awk -F '[[:space:]]*=[[:space:]]*' '/^\[/ { pypi = ($0 == "[pypi]") } pypi && $1 ~ /password$/ { print $2 }' ~/.pypirc 2>/dev/null)}"
-if [ -z "$UV_PUBLISH_TOKEN" ]; then
-    echo "No PyPI token: set UV_PUBLISH_TOKEN or the [pypi] password in ~/.pypirc"
-    exit 1
-fi
-export UV_PUBLISH_TOKEN
+"$SCRIPT_DIR/python-publish.sh" --check
 echo "OK"
 echo ""
 
 echo "--- MCP Registry ---"
-MCP_GITHUB_TOKEN="${MCP_GITHUB_TOKEN:-$(gh auth token)}" || { echo "No GitHub token: set MCP_GITHUB_TOKEN or sign in with gh"; exit 1; }
-export MCP_GITHUB_TOKEN
+[ -n "${MCP_GITHUB_TOKEN:-$(gh auth token)}" ] || { echo "No GitHub token: set MCP_GITHUB_TOKEN or sign in with gh"; exit 1; }
+echo "OK"
+echo ""
+
+echo "--- npm ---"
+"$SCRIPT_DIR/js-publish.sh" --check
 echo "OK"
 echo ""
 
