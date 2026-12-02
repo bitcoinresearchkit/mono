@@ -79,7 +79,12 @@ echo "OK"
 echo ""
 
 echo "--- npm ---"
-"$SCRIPT_DIR/js-publish.sh" --check
+# A resume whose packages are all out needs no token, so no tap.
+if [ "$RESUME_RELEASE" = true ]; then
+    "$SCRIPT_DIR/js-publish.sh" --check "$CURRENT_VERSION"
+else
+    "$SCRIPT_DIR/js-publish.sh" --check
+fi
 echo "OK"
 echo ""
 
