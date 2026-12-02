@@ -38,12 +38,7 @@ where
         indexes: &IndexSources,
     ) -> Result<Self> {
         Ok(Self {
-            cumulative: PerBlock::import_rolling(
-                db,
-                &format!("{name}_cumulative"),
-                version,
-                indexes,
-            )?,
+            cumulative: PerBlock::import(db, &format!("{name}_cumulative"), version, indexes)?,
             last: Default::default(),
         })
     }

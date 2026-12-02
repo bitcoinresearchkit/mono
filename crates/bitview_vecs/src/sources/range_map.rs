@@ -1,23 +1,11 @@
 use std::sync::Arc;
 
 use arc_swap::Guard;
-use bitview_primitives::Day1;
 use brk_types::{Height, Version};
 use rangeindex::{RangeMap, SharedRangeMap};
 use schemars::JsonSchema;
 use serde::Serialize;
 use vecdb::{AnyVec, Formattable, ReadableBoxedVec, ReadableVec, TypedVec, VecIndex, VecValue};
-
-/// The days `len` blocks close. A day's last block is known once the next day's first block
-/// exists, so that is every day `len` reaches but the last.
-pub(crate) fn closed_days(day_starts: &RangeMap<Height, Day1>, len: usize) -> usize {
-    day_starts.reached(len).saturating_sub(1)
-}
-
-/// The last block of closed `day`: 0 for a day before the first block, whose rows are never read.
-pub(crate) fn last_block(day_starts: &RangeMap<Height, Day1>, day: usize) -> usize {
-    usize::from(*day_starts.starts().get(day + 1).unwrap()).max(1) - 1
-}
 
 /// Read-only vector view of a shared range map derived from the height mapping `source`, whose
 /// live version it carries (like a lazy view). Updates belong to the map owner; this view adds

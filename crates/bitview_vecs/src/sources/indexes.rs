@@ -2,10 +2,7 @@ use bitview_primitives::{Index, with_resolution_fields};
 use brk_types::Height;
 use vecdb::ReadableVec;
 
-use crate::{
-    LazyWindowStartVec, RangeMapVec,
-    shapes::{PerResolution, Windows},
-};
+use crate::{RangeMapVec, shapes::PerResolution};
 
 macro_rules! define_index_sources {
     (
@@ -20,9 +17,6 @@ macro_rules! define_index_sources {
                 $(RangeMapVec<$index, Height>,)*
                 $(RangeMapVec<$epoch_index, Height>,)*
             >,
-            /// The standard trailing windows' starts, which the series they read store their
-            /// values before ([`crate::import_cached_rolling`]).
-            pub windows: Windows<LazyWindowStartVec>,
         }
 
         impl IndexSources {

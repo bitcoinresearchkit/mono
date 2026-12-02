@@ -6,7 +6,7 @@ use brk_error::Result;
 use brk_types::Version;
 use vecdb::{Database, Rw, StorageMode, WritableVec};
 
-use super::import_stored_rolling;
+use super::import_stored;
 
 /// A count, stored under its name, with its change over each trailing window.
 #[derive(Traversable)]
@@ -25,7 +25,7 @@ impl CountWithDeltas {
         mappings: &MappingsVecs,
         window_starts: &Windows<&LazyWindowStartVec>,
     ) -> Result<Self> {
-        let stored = import_stored_rolling(db, name, version, mappings)?;
+        let stored = import_stored(db, name, version, mappings)?;
         let count = LazyPerBlockWithDeltas::from_height_source(
             name,
             version,
