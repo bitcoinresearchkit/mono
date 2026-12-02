@@ -1,8 +1,6 @@
 use std::{
     collections::HashMap,
     fmt::Write,
-    fs,
-    io::ErrorKind,
     path::{Path, PathBuf},
     sync::OnceLock,
 };
@@ -10,7 +8,6 @@ use std::{
 use axum::body::Bytes;
 use include_dir::{Dir, File as EmbeddedFile, include_dir};
 use rapidhash::v3::rapidhash_v3;
-use tracing::{error, info};
 
 use crate::Error;
 
@@ -34,25 +31,16 @@ pub(crate) const RELEASES: &str = "v/";
 /// own (`website/studio/workers.js`).
 pub(crate) const WORKERS: &str = "w/";
 
-/// A file to serve, with the content type its name declares. Embedded content carries its hash, computed once.
+/// A file to serve, with the content type its name declares and its hash, computed once.
 pub(crate) struct File {
     /// The file found (a folder's `index.html` for its address).
     pub(crate) path: PathBuf,
     pub(crate) contents: Bytes,
-    pub(crate) hash: Option<&'static str>,
+    pub(crate) hash: &'static str,
     pub(crate) content_type: &'static str,
 }
 
 impl File {
-    fn fresh(contents: Vec<u8>, path: &Path) -> Self {
-        Self {
-            path: path.to_owned(),
-            contents: contents.into(),
-            hash: None,
-            content_type: content_type(path),
-        }
-    }
-
     /// The embedded site's file at `path`, read from the map of what is served: `EMBEDDED.get_file` walks every
     /// embedded file, three times over for an address that names none.
     fn embedded(path: &Path) -> Option<Self> {
@@ -60,7 +48,7 @@ impl File {
         Some(Self {
             path: path.to_owned(),
             contents: contents.clone(),
-            hash: Some(hash),
+            hash,
             content_type: content_type(path),
         })
     }
@@ -98,17 +86,9 @@ fn content_type(path: &Path) -> &'static str {
     }
 }
 
-/// The folder a debug build serves live, read on each request so an edit shows on reload: the repository's, at a path
-/// fixed when it was built. A release build serves its embedded copy.
-pub(crate) fn live() -> Option<&'static Path> {
-    const FOLDER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/website");
-    cfg!(debug_assertions).then(|| Path::new(FOLDER))
-}
-
-/// The release the site's files are served under (`RELEASES`): the embedded site's alone, as the live folder's files
-/// change while it's served.
-pub(crate) fn release() -> Option<&'static str> {
-    live().is_none().then(|| served().release.as_str())
+/// The release the site's files are served under (`RELEASES`).
+pub(crate) fn release() -> &'static str {
+    &served().release
 }
 
 /// The file `path` names, else the `index.html` of the folder it names (`""` is the root's). A path
@@ -125,55 +105,9 @@ pub(crate) fn get_file(path: &str) -> Result<File, Error> {
     let mut candidates = [path.to_path_buf(), path.join("index.html")]
         .into_iter()
         .chain(above.map(|folder| folder.join("index.html")));
-    let file = match live() {
-        None => candidates.find_map(|candidate| File::embedded(&candidate)),
-        Some(base) => {
-            let failed = |file: &Path, e: std::io::Error| {
-                error!("{}: {e}", file.display());
-                Error::internal("Failed to read website file")
-            };
-            for file in candidates.map(|candidate| base.join(candidate)) {
-                let metadata = match fs::metadata(&file) {
-                    Ok(metadata) => metadata,
-                    Err(e)
-                        if matches!(
-                            e.kind(),
-                            ErrorKind::NotFound | ErrorKind::NotADirectory
-                        ) =>
-                    {
-                        continue;
-                    }
-                    Err(e) => return Err(failed(&file, e)),
-                };
-                if metadata.is_file() {
-                    let contents = fs::read(&file).map_err(|e| failed(&file, e))?;
-                    let path = file.strip_prefix(base).unwrap();
-                    let contents = if content_type(path) == "text/html" {
-                        let html = std::str::from_utf8(&contents)
-                            .map_err(|e| Error::internal(format!("{}: {e}", file.display())))?;
-                        versioned(html, "", |path| {
-                            !path.ends_with(".html") && base.join(path).is_file()
-                        })
-                        .map_err(|e| Error::internal(format!("{}: {e}", file.display())))?
-                        .into_bytes()
-                    } else {
-                        contents
-                    };
-                    return Ok(File::fresh(contents, path));
-                }
-            }
-            None
-        }
-    };
-    file.ok_or_else(Error::not_found)
-}
-
-/// Logs which site is served (once, at startup).
-pub(crate) fn log() {
-    match live() {
-        Some(folder) => info!("Serving the site live from {}", folder.display()),
-        None => info!("Serving the embedded site"),
-    }
+    candidates
+        .find_map(|candidate| File::embedded(&candidate))
+        .ok_or_else(Error::not_found)
 }
 
 fn served() -> &'static Served {
@@ -257,14 +191,7 @@ fn versioned(html: &str, release: &str, is_file: impl Fn(&str) -> bool) -> Resul
             }
         }
     }
-    let (prefix, workers) = if release.is_empty() {
-        (String::new(), String::new())
-    } else {
-        (
-            format!("/{RELEASES}{release}"),
-            format!("/{WORKERS}{release}"),
-        )
-    };
+    let (prefix, workers) = (format!("/{RELEASES}{release}"), format!("/{WORKERS}{release}"));
     let mut page = String::with_capacity(html.len() + 4096);
     let mut last = 0;
     for (at, _) in html.match_indices('/') {

@@ -1,7 +1,6 @@
 //! Address-specific content owned by a website folder, loaded and rendered once when its router starts.
 use std::{
     collections::HashMap,
-    fs,
     io::Read,
     path::{Path, PathBuf},
     time::Instant,
@@ -60,20 +59,19 @@ struct Page {
     head: String,
     body: String,
     markdown: Bytes,
-    /// The page's validator and its twin's, made as the site loads when its files can't change after.
-    tags: Option<[String; 2]>,
+    /// The page's validator and its twin's, made as the site loads.
+    tags: [String; 2],
 }
 
-/// A folder's index with its slots found, kept for a site whose files can't change after it loads (the embedded
-/// one): a page is then three slices of it around the page's two strings, and nothing is searched per request.
+/// A folder's index with its slots found: a page is three slices of it around the page's two strings, and nothing is
+/// searched per request.
 struct Template {
     html: Bytes,
     slots: Slots,
 }
 
-#[derive(Default)]
 struct Folder {
-    template: Option<Template>,
+    template: Template,
     pages: HashMap<String, Page>,
     /// Each old address, as requested, and where it opens now (`MOVED`).
     moved: HashMap<String, String>,
@@ -107,30 +105,26 @@ pub(crate) enum Listing<'a> {
 
 /// One of a folder's addresses: its content, to write into the folder's index or to send as Markdown.
 pub(crate) struct Listed<'a> {
-    template: Option<&'a Template>,
+    template: &'a Template,
     page: &'a Page,
 }
 
 impl Listed<'_> {
-    /// The validator of a form, where it is known without its bytes.
-    pub(crate) fn tag(&self, form: Form) -> Option<&str> {
-        let [html, markdown] = self.page.tags.as_ref()?;
-        Some(match form {
+    /// The validator of a form, known without its bytes.
+    pub(crate) fn tag(&self, form: Form) -> &str {
+        let [html, markdown] = &self.page.tags;
+        match form {
             Form::Html => html,
             Form::Markdown => markdown,
-        })
+        }
     }
 
-    /// The bytes of a form. `index` is the folder's index as read for this request, searched for its slots only
-    /// when none was kept.
-    pub(crate) fn contents(&self, form: Form, index: &[u8]) -> Result<Bytes> {
-        Ok(match (form, self.template) {
-            (Form::Markdown, _) => self.page.markdown.clone(),
-            (Form::Html, Some(template)) => self.page.written_into(&template.html, template.slots),
-            (Form::Html, None) => {
-                self.page.written_into(index, slots(std::str::from_utf8(index)?)?)
-            }
-        })
+    /// The bytes of a form.
+    pub(crate) fn contents(&self, form: Form) -> Bytes {
+        match form {
+            Form::Markdown => self.page.markdown.clone(),
+            Form::Html => self.page.written_into(&self.template.html, self.template.slots),
+        }
     }
 }
 
@@ -149,26 +143,10 @@ impl Pages {
                 embedded(dir, files);
             }
         }
-        fn filesystem(base: &Path, dir: &Path, files: &mut Vec<PathBuf>) -> Result<()> {
-            for entry in fs::read_dir(dir)? {
-                let entry = entry?;
-                let kind = entry.file_type()?;
-                if kind.is_dir() {
-                    filesystem(base, &entry.path(), files)?;
-                } else if kind.is_file() && entry.file_name() == NAME {
-                    files.push(entry.path().strip_prefix(base)?.to_owned());
-                }
-            }
-            Ok(())
-        }
         let start = Instant::now();
         let mut files = Vec::new();
-        match website::live() {
-            Some(base) => filesystem(base, base, &mut files)?,
-            None => embedded(&EMBEDDED, &mut files),
-        }
+        embedded(&EMBEDDED, &mut files);
         // The embedded site's files are what they are for good: its templates and tags are made here, once.
-        let fixed = website::live().is_none();
         let mut pages = Self::default();
         for file in files {
             let load = || -> Result<Folder> {
@@ -181,7 +159,6 @@ impl Pages {
                 let template = website::get_file(index.to_str().ok_or("Non-UTF-8 index path")?)
                     .map_err(|_| "Cannot read page-info index.html")?;
                 let slots = slots(std::str::from_utf8(&template.contents)?)?;
-                let template_hash = template.hash.filter(|_| fixed);
                 // Kept by the address as requested: the folder's own path, then the key.
                 let folder = file
                     .parent()
@@ -198,7 +175,7 @@ impl Pages {
                         if !address.starts_with('/') || address.contains(['?', '#']) {
                             return Err("Page-info keys must be folder-relative addresses starting with /, without query or fragment".into());
                         }
-                        Ok((format!("{prefix}{address}"), Page::new(source, template_hash)))
+                        Ok((format!("{prefix}{address}"), Page::new(source, template.hash)))
                     })
                     .collect::<Result<HashMap<_, _>>>()?;
                 let moved = match website::get_file(
@@ -226,10 +203,10 @@ impl Pages {
                     Err(error) => return Err(format!("Cannot read {MOVED}: {error:?}").into()),
                 };
                 Ok(Folder {
-                    template: fixed.then(|| Template {
+                    template: Template {
                         html: template.contents,
                         slots,
-                    }),
+                    },
                     pages,
                     moved,
                 })
@@ -262,7 +239,7 @@ impl Pages {
         };
         match folder.pages.get(address) {
             Some(page) => Listing::Listed(Listed {
-                template: folder.template.as_ref(),
+                template: &folder.template,
                 page,
             }),
             None => Listing::Unknown,
@@ -292,9 +269,9 @@ fn slots(html: &str) -> Result<Slots> {
 }
 
 impl Page {
-    /// A page's content as written into its folder's index. With the hash of an index that can't change after,
-    /// its validators too: the page's from the index's and what is written in, so no page is rendered to name it.
-    fn new(source: Source, template_hash: Option<&str>) -> Self {
+    /// A page's content as written into its folder's index, and its validators: the page's from the index's hash and
+    /// what is written in, so no page is rendered to name it.
+    fn new(source: Source, template_hash: &str) -> Self {
         let title = escape(&source.title);
         let description = escape(&source.description);
         let canonical = escape(&source.canonical);
@@ -305,10 +282,8 @@ impl Page {
             "\n<title>{title}</title>\n<meta name=\"description\" content=\"{description}\">\n<link rel=\"canonical\" href=\"{canonical}\">\n<link rel=\"alternate\" type=\"text/markdown\" href=\"{twin}\">\n<meta property=\"og:title\" content=\"{title}\">\n<meta property=\"og:description\" content=\"{description}\">\n<meta property=\"og:url\" content=\"{canonical}\">\n<script type=\"application/ld+json\">{json}</script>\n"
         );
         let body = markdown(&source.markdown);
-        let tags = template_hash.map(|template| {
-            let written = [template, "\0", &head, "\0", &body].concat();
-            [hash(written.as_bytes()), hash(source.markdown.as_bytes())]
-        });
+        let written = [template_hash, "\0", &head, "\0", &body].concat();
+        let tags = [hash(written.as_bytes()), hash(source.markdown.as_bytes())];
         Self {
             head,
             body,

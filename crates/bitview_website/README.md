@@ -1,6 +1,6 @@
 # bitview_website
 
-Serves Bitview's website: the embedded copy, or in debug builds the repository's folder live.
+Serves Bitview's website: the copy embedded in the build, debug builds included.
 
 `/` serves `index.html` and `/<path>` the file it names, else that folder's own `index.html`;
 an address no file answers that is served elsewhere answers 308 to the same place under its new folder (`/address/…`
@@ -22,16 +22,13 @@ so a returning visitor downloads the files it uses once again. An earlier releas
 late) answers the current file, revalidated, as only the current release is held. Workers start at the same files'
 second address, `/w/<release>/<path>`, and import relative to it (a worker has no import map): in WebKit, a page's
 module whose address a worker has also loaded comes from the network on each reload after (Studio's
-`website/studio/workers.js`): the import map's `worker/` entry supplies their address. In debug builds the
-repository's `website` folder (a path fixed when the crate is built) is read on each request and transformed the same
-way, without a release, so it checks pages in development. Pages need a literal
+`website/studio/workers.js`): the import map's `worker/` entry supplies their address. Pages need a literal
 `<head>` and module scripts with a `src` name a site file by its absolute path. Invalid embedded pages stop router
-initialization with every bad file named. The live folder has no release.
+initialization with every bad file named.
 
 Outside a release's address, browsers revalidate every answer (`max-age=1, must-revalidate`). With
-`router(true)` (the server's `--cdn`: a CDN in front, purged on every release) the embedded site's files
-and pages also carry `CDN-Cache-Control: immutable`, as only a release changes them; redirects don't, nor anything
-of the live folder, whose files change at any time.
+`router(true)` (the server's `--cdn`: a CDN in front, purged on every release) the site's files and
+pages also carry `CDN-Cache-Control: immutable`, as only a release changes them; redirects don't.
 
 ## Behind Cloudflare
 
@@ -88,7 +85,7 @@ That index provides exactly one pair of each marker, in document order:
 
 The server replaces the head slot and fills the body slot. The Markdown subset supports headings, paragraphs,
 unordered lists and HTTP(S), root-relative or fragment links; raw HTML is escaped. Rendered entries load once when
-the router starts, the live folder's too: restart after replacing the data. Gzip keeps large generated
+the router starts. Gzip keeps large generated
 catalogs small on disk and in embedded builds; requests never decompress or render Markdown.
 
 An app removes its body article when it starts, leaving that article readable when JavaScript cannot run.
@@ -98,6 +95,5 @@ Each entry's Markdown has an address of its own, its twin: the page's address an
 The page names its twin in a `Link` header (`rel="alternate"; type="text/markdown"`) and in a `<link>` of its
 head; the twin names its page (`rel="canonical"`). Nothing is negotiated: an address answers the same bytes whatever
 `Accept` says, so pages and twins are cached as every other document is. A twin takes no query, and a file of that
-name comes first. For the embedded site each entry's two ETags are made as the router starts (the page's from its
-index's hash and what is written in, the twin's from its Markdown) and its index's slots are found once, so a 304
-renders no page; the live folder's index is read, and its page named by its bytes, on each request.
+name comes first. Each entry's two ETags are made as the router starts (the page's from its index's hash and what is
+written in, the twin's from its Markdown) and its index's slots are found once, so a 304 renders no page.
