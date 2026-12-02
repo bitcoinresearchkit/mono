@@ -1,12 +1,12 @@
 [package]
 name = "brk_alloc"
-description = "mimalloc re-export and eager memory collection for BRK"
+description = "mimalloc allocator and eager memory collection for BRK"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 homepage.workspace = true
 repository.workspace = true
+links = "mimalloc"
 
-[dependencies]
-libmimalloc-sys = { version = "0.1.49", features = ["extended"] }
-mimalloc = { version = "0.1.52" }
+[build-dependencies]
+cc = "1.2"
