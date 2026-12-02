@@ -1,13 +1,54 @@
 #!/bin/bash
 set -euo pipefail
 
+# Stages both packages for the owner to approve on npmjs.com (one 2FA for the batch), sending the approval link to
+# RELEASE_NOTIFY (a command taking the text). With --wait, waits until both are on the registry instead.
+
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT_DIR="$SCRIPT_DIR/.."
+REGISTRY="${npm_config_registry:-https://registry.npmjs.org/}"
+REGISTRY="${REGISTRY%/}"
+APPROVAL_DEADLINE=3600 # s
+
+WAIT=false
+if [ "${1:-}" = "--wait" ]; then
+    WAIT=true
+    shift
+fi
 
 VERSION="${1:-}"
 if [ -z "$VERSION" ]; then
-    echo "Usage: $0 <version>"
+    echo "Usage: $0 [--wait] <version>"
     exit 1
+fi
+
+PACKAGES=("$ROOT_DIR/modules/bitview-client" "$ROOT_DIR/modules/quickmatch-js")
+
+# Only the registry's 404 means unpublished (a staged version isn't public, so it's 404 too). Auth or network failures
+# must stop the release rather than be mistaken for a missing version.
+published() {
+    local status
+    status=$(curl -s -o /dev/null -w '%{http_code}' "$REGISTRY/$1/$VERSION")
+    case "$status" in
+        200) return 0 ;;
+        404) return 1 ;;
+        *) echo "Could not check whether $1@$VERSION is published (HTTP $status)" >&2 && exit 1 ;;
+    esac
+}
+
+if [ "$WAIT" = true ]; then
+    deadline=$((SECONDS + APPROVAL_DEADLINE))
+    for name in bitview-client quickmatch-js; do
+        until published "$name"; do
+            if [ "$SECONDS" -ge "$deadline" ]; then
+                echo "npm: $name@$VERSION not approved within $((APPROVAL_DEADLINE / 60)) min. Approve it, then resume: scripts/quick-release.sh $VERSION" >&2
+                exit 1
+            fi
+            sleep 20
+        done
+        echo "$name@$VERSION is published"
+    done
+    exit 0
 fi
 
 # Both packages follow the workspace release version, set in the release's own commit (cargo-release:
@@ -26,44 +67,41 @@ const constant = readFileSync(`${root}/bitview-client/index.js`, 'utf8').match(/
 if (constant !== version) stale('bitview-client/index.js VERSION', constant);
 JS
 
-publish_if_missing() {
-    local package_dir="$1" name version tag status
+case "$VERSION" in
+    *-alpha*) TAG=alpha ;;
+    *-beta*) TAG=beta ;;
+    *-rc*) TAG=rc ;;
+    *) TAG=latest ;;
+esac
+
+"$SCRIPT_DIR/npm-token.sh"
+
+# The declarations TypeScript users read, from the client's JSDoc (a type error stops the publish). A resume's tsc
+# would take the first run's declarations as inputs and refuse to overwrite them.
+(cd "$ROOT_DIR/modules/bitview-client" && rm -f index.d.ts core.d.ts && bunx --bun -p typescript@5 tsc index.js --allowJs --checkJs --declaration --emitDeclarationOnly --strict --target ESNext --module ESNext --skipLibCheck --outDir .)
+
+PENDING=()
+for package_dir in "${PACKAGES[@]}"; do
     name=$(jq -r .name "$package_dir/package.json")
-    version=$(jq -r .version "$package_dir/package.json")
-    # Only the registry's 404 means unpublished. Auth/network failures
-    # must stop the release rather than being mistaken for a missing version.
-    status=$(curl -s -o /dev/null -w '%{http_code}' "https://registry.npmjs.org/$name/$version")
-    case "$status" in
-        200)
-            echo "$name@$version already published; skipping"
-            return
-            ;;
-        404) ;;
-        *)
-            echo "Could not check whether $name@$version is published (HTTP $status)" >&2
-            return 1
-            ;;
-    esac
-
-    case "$version" in
-        *-alpha*) tag=alpha ;;
-        *-beta*) tag=beta ;;
-        *-rc*) tag=rc ;;
-        *) tag=latest ;;
-    esac
-
-    if [ -z "${NPM_CONFIG_OTP:-}" ] && [ -t 0 ]; then
-        read -r -s -p "npm OTP for $name (blank for a bypass-2FA token): " NPM_OTP
-        echo ""
+    if published "$name"; then
+        echo "$name@$VERSION already published; skipping"
+        continue
     fi
-    NPM_OTP="${NPM_OTP:-${NPM_CONFIG_OTP:-}}"
-    echo "Publishing $name@$version ($tag)"
-    (cd "$package_dir" && bun publish --access public --tag "$tag" ${NPM_OTP:+--otp "$NPM_OTP"})
-    unset NPM_OTP
-}
+    PENDING+=("$name@$VERSION")
+    # A resume finds the version staged by the first run: the registry refuses staging it twice.
+    staged=$(bunx npm stage list "$name" --json)
+    if jq -e --arg v "$VERSION" 'any(.[]; .version == $v)' <<<"$staged" >/dev/null; then
+        echo "$name@$VERSION already staged"
+    else
+        echo "Staging $name@$VERSION ($TAG)"
+        (cd "$package_dir" && bunx npm stage publish --access public --tag "$TAG")
+    fi
+done
 
-# The declarations TypeScript users read, from the client's JSDoc (a type error stops the publish).
-(cd "$ROOT_DIR/modules/bitview-client" && bunx --bun -p typescript@5 tsc index.js --allowJs --checkJs --declaration --emitDeclarationOnly --strict --target ESNext --module ESNext --skipLibCheck --outDir .)
-
-publish_if_missing "$ROOT_DIR/modules/bitview-client"
-publish_if_missing "$ROOT_DIR/modules/quickmatch-js"
+if [ ${#PENDING[@]} -gt 0 ]; then
+    text="npm: approve ${PENDING[*]} under Staged Packages: https://www.npmjs.com/settings/$(bunx npm whoami)/packages"
+    echo "$text"
+    if [ -n "${RELEASE_NOTIFY:-}" ]; then
+        $RELEASE_NOTIFY "$text"
+    fi
+fi

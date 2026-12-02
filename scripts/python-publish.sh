@@ -24,4 +24,5 @@ fi
 rm -rf dist
 
 uv build
-uv publish
+# A resume skips files already on PyPI.
+uv publish --check-url https://pypi.org/simple/

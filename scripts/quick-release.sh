@@ -63,22 +63,28 @@ fast_forwards_main() {
 }
 fast_forwards_main HEAD
 
-if [ -f "$SCRIPT_DIR/.tokens" ]; then
-    source "$SCRIPT_DIR/.tokens"
-fi
-
+# Each publisher's token comes from that tool's own store, checked before anything is tagged or published.
 echo "=== Checking credentials ==="
 echo ""
 
 echo "--- npm ---"
-(cd "$ROOT_DIR/modules/bitview-client" && bun pm whoami) || { echo "npm not authenticated. Run: bunx --bun npm login"; exit 1; }
+"$SCRIPT_DIR/npm-token.sh"
+echo "OK"
 echo ""
 
 echo "--- PyPI ---"
+UV_PUBLISH_TOKEN="${UV_PUBLISH_TOKEN:-$(awk -F '[[:space:]]*=[[:space:]]*' '/^\[/ { pypi = ($0 == "[pypi]") } pypi && $1 ~ /password$/ { print $2 }' ~/.pypirc 2>/dev/null)}"
 if [ -z "$UV_PUBLISH_TOKEN" ]; then
-    echo "UV_PUBLISH_TOKEN not set. Add it to scripts/.tokens"
+    echo "No PyPI token: set UV_PUBLISH_TOKEN or the [pypi] password in ~/.pypirc"
     exit 1
 fi
+export UV_PUBLISH_TOKEN
+echo "OK"
+echo ""
+
+echo "--- MCP Registry ---"
+MCP_GITHUB_TOKEN="${MCP_GITHUB_TOKEN:-$(gh auth token)}" || { echo "No GitHub token: set MCP_GITHUB_TOKEN or sign in with gh"; exit 1; }
+export MCP_GITHUB_TOKEN
 echo "OK"
 echo ""
 
@@ -137,6 +143,9 @@ else
     VERSION=$(grep '^package.version' "$ROOT_DIR/Cargo.toml" | sed 's/.*= *"//' | sed 's/".*//')
 fi
 
+# From the tag on, a stop resumes from it: every step skips what's already out.
+trap '[ $? -eq 0 ] || echo "Stopped. Resume with: git checkout v$VERSION && scripts/quick-release.sh $VERSION" >&2' EXIT
+
 # Publish crates, skipping versions already available in the registry. A resume runs from the tag's
 # own commit (checked above), detached HEAD included.
 RELEASE_RESUME="$RESUME_RELEASE" "$SCRIPT_DIR/rust-publish.sh"
@@ -145,7 +154,7 @@ echo ""
 echo "Released Rust crates at version: $VERSION"
 
 echo ""
-echo "=== JavaScript package ==="
+echo "=== JavaScript packages: staged for approval ==="
 "$SCRIPT_DIR/js-publish.sh" "$VERSION"
 echo ""
 
@@ -163,6 +172,10 @@ echo "=== main ==="
 TAGGED=$(git -C "$ROOT_DIR" rev-parse "v$VERSION^{commit}")
 fast_forwards_main "$TAGGED"
 git -C "$ROOT_DIR" push origin "$TAGGED:refs/heads/main"
+echo ""
+
+echo "=== JavaScript packages: waiting for approval ==="
+"$SCRIPT_DIR/js-publish.sh" --wait "$VERSION"
 echo ""
 
 echo "Released v$VERSION"
