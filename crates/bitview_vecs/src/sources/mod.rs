@@ -12,4 +12,5 @@ pub use day::{DayVec, DayVecReader, OpenDayBook};
 pub use indexes::IndexSources;
 pub use lazy_window_start_vec::{LazyWindowStartVec, WindowStarts};
 pub use range_map::RangeMapVec;
-pub use stored::{CachedSeries, import_cached, import_cached_rolling, import_cached_windows};
+pub use stored::{CachedSeries, import_cached, import_cached_rolling};
+pub(crate) use stored::import_cached_windows;

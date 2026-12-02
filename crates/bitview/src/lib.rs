@@ -55,7 +55,7 @@ pub struct RunConfig {
     /// Bytes of the shared vector cache ([`DEFAULT_CACHE_BUDGET`] unless configured).
     pub cache_budget: usize,
     /// The file naming the server whose block audits this one copies instead of recording its own.
-    pub audit_from: Option<std::path::PathBuf>,
+    pub(crate) audit_from: Option<std::path::PathBuf>,
 }
 
 /// Runs the Bitview daemon process with the supplied composition: reads the

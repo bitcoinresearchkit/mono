@@ -39,7 +39,7 @@ where
 
     /// [`Self::import`] for a series the standard trailing windows read
     /// ([`import_cached_rolling`]).
-    pub fn import_rolling(
+    pub(crate) fn import_rolling(
         db: &Database,
         name: &str,
         version: Version,
@@ -49,7 +49,7 @@ where
     }
 
     /// [`Self::import`] for a series `windows` read ([`import_cached_windows`]).
-    pub fn import_windows(
+    pub(crate) fn import_windows(
         db: &Database,
         name: &str,
         version: Version,
