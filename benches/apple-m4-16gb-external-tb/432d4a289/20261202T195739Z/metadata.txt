@@ -28,6 +28,3 @@ wait_bench_s=20
 wait_bench_loads=2.10,1.93,1.87
 wait_bench_top=1.7 WindowServer; 1.1 sysmond; 1.0 bash; 0.7 sh; 0.5 sleep
 mini=m4-2
-build=mimalloc 3.7.2
-comparable=false
-comparable_reason=mimalloc 3.7.2
