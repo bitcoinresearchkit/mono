@@ -154,7 +154,6 @@ impl Vecs {
                 halving_epoch: halving.first_height.clone(),
                 difficulty_epoch: epoch.first_height.clone(),
             },
-            windows: lookback.window_starts().map_with_suffix(|_, &window| window.clone()),
         };
         let timestamp = Timestamps::new(
             version,

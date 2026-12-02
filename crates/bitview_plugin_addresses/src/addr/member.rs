@@ -5,8 +5,8 @@ use bitview_traversable::Traversable;
 use bitview_vecs::{
     CachedSeries, CumulativeSource, LazyIndexedVec, LazyPerBlock, LazyPercentCumulativeRolling,
     LazyPercentPerBlock, LazyPreviousDeltaVec, LazyRollingSumsFromHeight, LazyWindowStartVec,
-    PerBlockCumulativeAverage, PerBlockCumulativeRolling, import_cached, import_cached_rolling,
-    ops::Quotient, shapes::Windows,
+    PerBlockCumulativeAverage, PerBlockCumulativeRolling, import_cached, ops::Quotient,
+    shapes::Windows,
 };
 use brk_error::Result;
 use brk_types::{Bitcoin, Cents, Dollars, Height, Sats, Version};
@@ -203,12 +203,7 @@ impl AddressVecs {
     pub fn import(ctx: &ImportContext<'_>, prefix: &str) -> Result<Self> {
         let name = |metric: &str| format!("{prefix}{metric}");
         let count_version = ctx.version + Version::ONE;
-        // Only the root's supply has window views (`SupplyViews` in the plugin's import).
-        let import_supply = match prefix {
-            "" => import_cached_rolling,
-            _ => import_cached,
-        };
-        let supply = import_supply(
+        let supply = import_cached(
             ctx.db,
             &name("address_supply_sats"),
             count_version,
@@ -233,8 +228,7 @@ impl AddressVecs {
             ctx.mappings,
             ctx.windows,
         )?;
-        // The total's window sums read the empty count.
-        let empty = StoredCount::import_rolling(ctx, &name("empty_address_count"), count_version)?;
+        let empty = StoredCount::import(ctx, &name("empty_address_count"), count_version)?;
         let total_name = name("total_address_count");
         let total_source = LazyIndexedVec::new(
             &format!("{total_name}_source"),
@@ -343,23 +337,8 @@ impl AddressVecs {
 impl StoredCount {
     fn import(ctx: &ImportContext<'_>, name: &str, version: Version) -> Result<Self> {
         let stored = import_cached(ctx.db, name, version, ctx.mappings)?;
-        Ok(Self::from_stored(ctx, name, version, stored))
-    }
-
-    /// [`Self::import`] for a count the standard trailing windows read.
-    fn import_rolling(ctx: &ImportContext<'_>, name: &str, version: Version) -> Result<Self> {
-        let stored = import_cached_rolling(ctx.db, name, version, ctx.mappings)?;
-        Ok(Self::from_stored(ctx, name, version, stored))
-    }
-
-    fn from_stored(
-        ctx: &ImportContext<'_>,
-        name: &str,
-        version: Version,
-        stored: CachedSeries<Count>,
-    ) -> Self {
         let value = LazyPerBlock::from_height_source::<Ident>(name, version, &stored, ctx.mappings);
-        Self { value, stored }
+        Ok(Self { value, stored })
     }
 
     #[inline(always)]

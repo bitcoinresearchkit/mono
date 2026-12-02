@@ -20,7 +20,7 @@ use brk_error::Result;
 use brk_types::Version;
 use vecdb::{Database, PcoVecValue};
 
-use bitview_vecs::{CachedSeries, IndexSources, import_cached, import_cached_rolling};
+use bitview_vecs::{CachedSeries, IndexSources, import_cached};
 
 pub(crate) fn import_stored<T: PcoVecValue>(
     db: &Database,
@@ -29,14 +29,4 @@ pub(crate) fn import_stored<T: PcoVecValue>(
     indexes: &IndexSources,
 ) -> Result<CachedSeries<T>> {
     import_cached(db, name, version + Version::TWO, indexes)
-}
-
-/// [`import_stored`] for a series the standard trailing windows read.
-pub(crate) fn import_stored_rolling<T: PcoVecValue>(
-    db: &Database,
-    name: &str,
-    version: Version,
-    indexes: &IndexSources,
-) -> Result<CachedSeries<T>> {
-    import_cached_rolling(db, name, version + Version::TWO, indexes)
 }

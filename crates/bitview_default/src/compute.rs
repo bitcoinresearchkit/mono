@@ -493,7 +493,7 @@ impl ComputePluginSet for DefaultPlugins {
             let _step = serial::step(bitview_plugin_addresses::ID);
             self.addresses.write_published_state()?;
         }
-        // What the update's writes held back until it was published: the rows of a day it closed.
+        // What the update's writes held back until it was published (a day's closes).
         let start = Instant::now();
         let mut wrote = false;
         for vec in self.iter_any_stored_mut() {

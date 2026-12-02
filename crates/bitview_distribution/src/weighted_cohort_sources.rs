@@ -1,7 +1,7 @@
 use bitview_cohort::{AgeAggregate, AgeAggregateId};
 use bitview_compute::WeightedCohortState;
 use bitview_traversable::Traversable;
-use bitview_vecs::{CachedSeries, IndexSources, import_cached, import_cached_rolling};
+use bitview_vecs::{CachedSeries, IndexSources, import_cached};
 use brk_error::Result;
 use brk_types::{Cents, Sats, Version};
 use vecdb::{Database, PcoVecValue, Rw, StorageMode, WritableVec};
@@ -34,7 +34,7 @@ impl WeightedCohortSources {
     ) -> Result<Self> {
         let side = |metric: &str| format!("{weighted}_{metric}");
         Ok(Self {
-            weighted_supply: import_aggregate_rolling(db, &side("supply_sats"), version, indexes)?,
+            weighted_supply: import_aggregate(db, &side("supply_sats"), version, indexes)?,
             complement_supply: import_aggregate(
                 db,
                 &format!("{complement}_supply_sats"),
@@ -47,7 +47,7 @@ impl WeightedCohortSources {
                 version,
                 indexes,
             )?,
-            weighted_realized_cap: import_aggregate_rolling(
+            weighted_realized_cap: import_aggregate(
                 db,
                 &side("realized_cap_cents"),
                 version,
@@ -126,16 +126,4 @@ fn import_aggregate<T: PcoVecValue>(
     indexes: &IndexSources,
 ) -> Result<AgeAggregate<CachedSeries<T>>> {
     AgeAggregate::try_from_fn(|id| import_cached(db, &id.metric_name(metric), version, indexes))
-}
-
-/// [`import_aggregate`] for a metric the standard trailing windows read.
-fn import_aggregate_rolling<T: PcoVecValue>(
-    db: &Database,
-    metric: &str,
-    version: Version,
-    indexes: &IndexSources,
-) -> Result<AgeAggregate<CachedSeries<T>>> {
-    AgeAggregate::try_from_fn(|id| {
-        import_cached_rolling(db, &id.metric_name(metric), version, indexes)
-    })
 }

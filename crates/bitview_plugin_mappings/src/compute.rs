@@ -39,9 +39,8 @@ impl ComputePlugin for Vecs {
         self.timestamp
             .compute_monotonic(indexer, starting_height, exit)?;
 
-        // The day map first: the lookbacks' closed days are its.
+        self.lookback.update(starting_height);
         with_resolution_fields!(update_resolutions, self, starting_height);
-        self.lookback.update(starting_height, &self.day1.first_height);
 
         Ok(())
     }

@@ -29,8 +29,7 @@ impl ValuePerBlockCumulative {
         indexes: &IndexSources,
     ) -> Result<Self> {
         let v = version + VERSION;
-        let cumulative =
-            ValuePerBlock::import_rolling(db, &format!("{name}_cumulative"), v, indexes)?;
+        let cumulative = ValuePerBlock::import(db, &format!("{name}_cumulative"), v, indexes)?;
         let block = LazyValueBlock::from_cumulative_sources(
             name,
             v,

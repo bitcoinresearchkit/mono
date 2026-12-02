@@ -1,6 +1,5 @@
-use bitview_primitives::Day1;
 use bitview_traversable::Traversable;
-use bitview_vecs::{LazyWindowStartVec, RangeMapVec, WindowStarts, shapes::Windows};
+use bitview_vecs::{LazyWindowStartVec, WindowStarts, shapes::Windows};
 use brk_types::{Height, Timestamp, Version};
 use vecdb::ReadableBoxedVec;
 
@@ -31,14 +30,10 @@ macro_rules! lookbacks {
                 }
             }
 
-            /// Carries every duration's latest and closed days' window starts past the
-            /// timestamps written from `starting_height`, by `day_starts` updated for them.
-            pub(crate) fn update(
-                &self,
-                starting_height: Height,
-                day_starts: &RangeMapVec<Day1, Height>,
-            ) {
-                $(self.$field.update(starting_height, day_starts);)*
+            /// Carries every duration's latest window starts past the timestamps
+            /// written from `starting_height`.
+            pub(crate) fn update(&self, starting_height: Height) {
+                $(self.$field.update(starting_height);)*
             }
 
             /// The window start of a trailing duration in days.

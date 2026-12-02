@@ -1,10 +1,7 @@
 use bitview_cohort::AgeAggregateId;
 use bitview_primitives::{CoinDays, Count, PartsPerMillionSigned32};
 use bitview_traversable::Traversable;
-use bitview_vecs::{
-    CachedSeries, CumulativeState, IndexSources, import_cached, import_cached_rolling,
-    ops::Quotient,
-};
+use bitview_vecs::{CachedSeries, CumulativeState, IndexSources, import_cached, ops::Quotient};
 use brk_error::Result;
 use brk_types::{Cents, CentsSigned, Sats, Version};
 use vecdb::{AnyVec, BinaryTransform, Database, ReadableVec, Rw, StorageMode, WritableVec};
@@ -45,69 +42,64 @@ impl Columns {
         indexes: &IndexSources,
     ) -> Result<Self> {
         Ok(Self {
-            supply: import_cached_rolling(db, &id.metric_name("supply_sats"), version, indexes)?,
-            count: import_cached_rolling(db, &id.metric_name("utxo_count"), version, indexes)?,
-            spent_count: import_cached_rolling(
+            supply: import_cached(db, &id.metric_name("supply_sats"), version, indexes)?,
+            count: import_cached(db, &id.metric_name("utxo_count"), version, indexes)?,
+            spent_count: import_cached(
                 db,
                 &id.metric_name("spent_utxo_count_cumulative"),
                 version,
                 indexes,
             )?,
-            volume_sats: import_cached_rolling(
+            volume_sats: import_cached(
                 db,
                 &id.metric_name("transfer_volume_cumulative_sats"),
                 version,
                 indexes,
             )?,
-            volume_cents: import_cached_rolling(
+            volume_cents: import_cached(
                 db,
                 &id.metric_name("transfer_volume_cumulative_cents"),
                 version,
                 indexes,
             )?,
-            volume_profit_sats: import_cached_rolling(
+            volume_profit_sats: import_cached(
                 db,
                 &id.metric_name("transfer_volume_in_profit_cumulative_sats"),
                 version,
                 indexes,
             )?,
-            volume_profit_cents: import_cached_rolling(
+            volume_profit_cents: import_cached(
                 db,
                 &id.metric_name("transfer_volume_in_profit_cumulative_cents"),
                 version,
                 indexes,
             )?,
-            volume_loss_cents: import_cached_rolling(
+            volume_loss_cents: import_cached(
                 db,
                 &id.metric_name("transfer_volume_in_loss_cumulative_cents"),
                 version,
                 indexes,
             )?,
-            cdd: import_cached_rolling(
+            cdd: import_cached(
                 db,
                 &id.metric_name("coindays_destroyed_cumulative"),
                 version,
                 indexes,
             )?,
-            cap: import_cached_rolling(
-                db,
-                &id.metric_name("realized_cap_cents"),
-                version,
-                indexes,
-            )?,
-            profit: import_cached_rolling(
+            cap: import_cached(db, &id.metric_name("realized_cap_cents"), version, indexes)?,
+            profit: import_cached(
                 db,
                 &id.metric_name("realized_profit_cumulative_cents"),
                 version,
                 indexes,
             )?,
-            loss: import_cached_rolling(
+            loss: import_cached(
                 db,
                 &id.metric_name("realized_loss_cumulative_cents"),
                 version,
                 indexes,
             )?,
-            value_destroyed: import_cached_rolling(
+            value_destroyed: import_cached(
                 db,
                 &id.metric_name("value_destroyed_cumulative_cents"),
                 version,
@@ -143,7 +135,7 @@ impl Columns {
                 version,
                 indexes,
             )?,
-            peak_regret: import_cached_rolling(
+            peak_regret: import_cached(
                 db,
                 &id.metric_name("realized_peak_regret_cumulative_cents"),
                 version,

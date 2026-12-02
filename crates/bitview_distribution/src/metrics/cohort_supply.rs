@@ -29,7 +29,7 @@ impl CohortSupply {
         spot_price: &ReadableBoxedVec<Height, Cents>,
         all_supply: &ReadableBoxedVec<Height, Sats>,
     ) -> Result<Self> {
-        let total = Supply::import_rolling(db, name, version, mappings, spot_price)?;
+        let total = Supply::import(db, name, version, mappings, spot_price)?;
         let change = SupplyChange::new(
             name,
             version,
