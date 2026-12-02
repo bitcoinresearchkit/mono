@@ -2,10 +2,11 @@
 //! a server's own mempool observations, so only one recording keeps every server's answers the same.
 
 use std::{
+    cell::Cell,
     fs,
     io::{self, Read, Write},
     net::{TcpStream, ToSocketAddrs},
-    path::{Path, PathBuf},
+    path::PathBuf,
     sync::{
         Arc, Mutex,
         mpsc::{Receiver, RecvError, RecvTimeoutError, Sender, channel},
@@ -29,17 +30,14 @@ const CAP: usize = 4 << 20;
 type Block = (BlockHash, Option<String>);
 
 pub(crate) struct AuditCopier {
-    /// The file naming the recorder's base URL; absent or empty when this server records its own.
+    /// The file naming the recorder's base URL, or empty on the recorder itself.
     from: Option<PathBuf>,
     blocks: Sender<Block>,
+    warned_absent: Cell<bool>,
 }
 
 impl AuditCopier {
     pub(crate) fn spawn(from: Option<PathBuf>, store: Arc<Mutex<AuditStore>>, query: Query) -> Self {
-        // Absent is how the recorder's own file reads, so a mistyped path would silently make a second one.
-        if let Some(path) = &from && matches!(path.try_exists(), Ok(false)) {
-            warn!(path = %path.display(), "audit: auditfrom's file is absent: this server records its own audits until it names a recorder");
-        }
         let (blocks, received) = channel();
         thread::spawn(move || {
             let mut next = received.recv();
@@ -50,7 +48,7 @@ impl AuditCopier {
                 };
             }
         });
-        Self { from, blocks }
+        Self { from, blocks, warned_absent: Cell::new(false) }
     }
 
     /// Whether block `hash`'s audit is the recorder's, not this server's: then it is queued to be
@@ -58,22 +56,28 @@ impl AuditCopier {
     /// block is sent, so a copy still retrying ends at the next one, whoever records it.
     pub(crate) fn copies(&self, hash: BlockHash) -> bool {
         let Some(path) = &self.from else { return false };
-        let url = recorder(path);
-        if let Err(error) = &url {
-            warn!(%error, path = %path.display(), "audit: block {hash} not copied: recorder unreadable");
-        }
-        // Unreadable, recording our own could give this block two answers across the servers: a miss instead.
-        let copies = !matches!(url, Ok(None));
-        self.blocks.send((hash, url.ok().flatten())).expect("the audit copy thread outlives the daemon loop");
+        let (url, copies) = match fs::read_to_string(path) {
+            Ok(text) => {
+                let url = Some(text.trim().to_owned()).filter(|url| !url.is_empty());
+                let copies = url.is_some();
+                (url, copies)
+            }
+            // Only the recorder's file is empty: an absent one means fleet failed to write it, and
+            // recording our own would make a second recorder, so a miss, said once per run.
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                if !self.warned_absent.replace(true) {
+                    warn!(path = %path.display(), "audit: auditfrom's file is absent: no audits recorded or copied until it is written");
+                }
+                (None, true)
+            }
+            // Recording our own could give this block two answers across the servers: a miss instead.
+            Err(error) => {
+                warn!(%error, path = %path.display(), "audit: block {hash} not copied: recorder unreadable");
+                (None, true)
+            }
+        };
+        self.blocks.send((hash, url)).expect("the audit copy thread outlives the daemon loop");
         copies
-    }
-}
-
-fn recorder(path: &Path) -> io::Result<Option<String>> {
-    match fs::read_to_string(path) {
-        Ok(text) => Ok(Some(text.trim().to_owned()).filter(|url| !url.is_empty())),
-        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
-        Err(error) => Err(error),
     }
 }
 
