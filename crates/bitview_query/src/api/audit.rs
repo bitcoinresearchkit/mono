@@ -66,6 +66,13 @@ impl Query {
         self.audit_summary_record(hash).map(|s| s.map(summary_body))
     }
 
+    /// Block `hash`'s audit as stored, for a server that copies it ([`AuditStore::commit_record`]).
+    ///
+    /// [`AuditStore::commit_record`]: brk_mempool::audit::AuditStore::commit_record
+    pub fn audit_record(&self, hash: BlockHash) -> Result<Option<Vec<u8>>> {
+        self.audit_reader().map_or(Ok(None), |reader| reader.record(hash).map_err(Into::into))
+    }
+
     fn audit_summary_record(&self, hash: BlockHash) -> Result<Option<Summary>> {
         self.audit_reader().map_or(Ok(None), |reader| reader.summary(hash).map_err(Into::into))
     }

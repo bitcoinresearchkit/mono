@@ -25,6 +25,7 @@ brk_logger = { workspace = true }
 brk_mempool = { workspace = true, optional = true }
 brk_reader = { workspace = true }
 brk_rpc = { workspace = true }
+brk_types = { workspace = true }
 lexopt = "0.3"
 libc = { workspace = true }
 serde = { workspace = true }

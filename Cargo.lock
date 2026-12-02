@@ -213,6 +213,7 @@ dependencies = [
  "brk_mempool",
  "brk_reader",
  "brk_rpc",
+ "brk_types",
  "lexopt",
  "libc",
  "serde",

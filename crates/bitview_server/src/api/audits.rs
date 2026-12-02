@@ -3,6 +3,7 @@ use axum::{
     extract::Path,
     http::{HeaderMap, HeaderName, HeaderValue, StatusCode},
     response::Response,
+    routing::get,
 };
 use bitview_types::{AuditScoreResponse, TimePeriod};
 use brk_types::{BlockHash, Height, Txid, tag_hash};
@@ -57,8 +58,18 @@ async fn serve(state: AppState, headers: HeaderMap, read: Read) -> Response {
     }).await
 }
 
+/// Block `hash`'s audit as this server stored it, for a server that copies its audits from this
+/// one: internal, so not documented.
+async fn record(headers: HeaderMap, Path(path): Path<BlockHashParam>, RequestState(state): RequestState) -> Response {
+    state.respond(&headers, state.chain(), move |query| {
+        let record = query.audit_record(path.hash)?.ok_or_else(|| bitview_query::Error::NotFound("Block audit not found".into()))?;
+        let tag = format!("audit-record-{:x}", tag_hash(&record));
+        Ok(Answer::ready(tag, Content::new("application/octet-stream", record)).permanent())
+    }).await
+}
+
 pub(super) fn add_routes(router: ApiRouter<AppState>) -> ApiRouter<AppState> {
-    router.api_route("/api/v1/block/{hash}/audit-summary", get_with(
+    router.route("/api/server/audit/{hash}", get(record)).api_route("/api/v1/block/{hash}/audit-summary", get_with(
         async |headers: HeaderMap, Path(path): Path<BlockHashParam>, _: Empty, RequestState(state): RequestState| {
             serve(state, headers, Read::Summary(path.hash)).await
         },

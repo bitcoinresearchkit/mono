@@ -47,21 +47,31 @@ impl AuditStore {
 
     pub fn reader(&self) -> AuditReader { AuditReader(self.records.clone()) }
 
-    /// First committed observation wins. A retry after an ambiguous I/O result checks both keys.
     pub fn commit(&mut self, audit: &Audit) -> Result<bool> {
+        self.commit_pair(audit.summary.hash, audit.summary.encode(), audit.difference.encode())
+    }
+
+    /// Commits the recording server's record of block `hash` ([`AuditReader::record`]'s bytes)
+    /// byte for byte, once it decodes: its summary, and whether it was new.
+    pub fn commit_record(&mut self, hash: BlockHash, record: &[u8]) -> Result<(Summary, bool)> {
+        let (summary, difference) = split_record(record)?;
+        let decoded = Summary::decode(hash, summary)?;
+        Difference::decode(difference)?;
+        Ok((decoded, self.commit_pair(hash, summary.to_vec(), difference.to_vec())?))
+    }
+
+    /// First committed observation wins. A retry after an ambiguous I/O result checks both keys.
+    fn commit_pair(&mut self, hash: BlockHash, summary: Vec<u8>, difference: Vec<u8>) -> Result<bool> {
         self.exit.park_if_shutting_down();
         let _guard = self.exit.lock();
-        let summary_key = key(0, audit.summary.hash);
-        let diff_key = key(1, audit.summary.hash);
+        let summary_key = key(0, hash);
+        let diff_key = key(1, hash);
         match (self.records.get(&summary_key)?, self.records.get(&diff_key)?) {
             (Some(_), Some(_)) => return Ok(false),
             (None, None) => {},
             _ => return Err(Error::Internal("Incomplete committed audit pair")),
         }
-        self.records.ingest([
-            (summary_key, audit.summary.encode()),
-            (diff_key, audit.difference.encode()),
-        ])?;
+        self.records.ingest([(summary_key, summary), (diff_key, difference)])?;
         Ok(true)
     }
 }
@@ -96,7 +106,36 @@ pub fn check_copy(path: &Path) -> Result<Vec<([u8; 33], Vec<u8>)>> {
     check().map_err(|error: Error| error.opening_storage(path))
 }
 
+/// A record's summary and difference ([`AuditReader::record`]'s framing).
+fn split_record(record: &[u8]) -> Result<(&[u8], &[u8])> {
+    fn part(bytes: &[u8]) -> Option<(&[u8], &[u8])> {
+        let (length, rest) = bytes.split_first_chunk::<4>()?;
+        rest.split_at_checked(u32::from_be_bytes(*length) as usize)
+    }
+    let invalid = || Error::InvalidData("malformed audit record");
+    let (summary, rest) = part(record).ok_or_else(invalid)?;
+    let (difference, rest) = part(rest).ok_or_else(invalid)?;
+    if !rest.is_empty() {
+        return Err(invalid());
+    }
+    Ok((summary, difference))
+}
+
 impl AuditReader {
+    /// Block `hash`'s pair as committed, each record after its length as a big-endian `u32`:
+    /// what a follower copies.
+    pub fn record(&self, hash: BlockHash) -> Result<Option<Vec<u8>>> {
+        let (Some(summary), Some(difference)) = (self.0.get(&key(0, hash))?, self.0.get(&key(1, hash))?) else {
+            return Ok(None);
+        };
+        let mut record = Vec::with_capacity(8 + summary.len() + difference.len());
+        for part in [&summary, &difference] {
+            record.extend((part.len() as u32).to_be_bytes());
+            record.extend_from_slice(&part[..]);
+        }
+        Ok(Some(record))
+    }
+
     pub fn summary(&self, hash: BlockHash) -> Result<Option<Summary>> {
         self.0.get(&key(0, hash))?.map(|value| Summary::decode(hash, &value)).transpose()
     }
