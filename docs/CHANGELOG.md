@@ -8,6 +8,9 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 
 ## Unreleased
 
+- bitviewd allocates through mimalloc 3.7.1 (was 3.3.2), built by `brk_alloc` from vendored C source: peak memory
+  during a from-zero sync about 0.8 GiB lower and wall time 2.3% lower in the A/B, no read route slower. The `mimalloc`,
+  `libmimalloc-sys` and `cty` crates are gone from the dependency tree.
 - bitview-client: a GET answered 502 or above, or not at all (a network error or the client's timeout), is asked again
   on its own for up to about 60 s, after 1 s and doubling, jittered, never sooner than the server's `Retry-After`
   seconds, and at once when the device comes back online; then it fails with the last error. `timeout` now bounds each

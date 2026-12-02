@@ -12,14 +12,15 @@
     <meta property="og:site_name" content="Bitview" />
     <meta property="og:title" content="Rate · Bitview" />
     <meta property="og:description" content="Bitcoin to dollars and dollars to bitcoin, at the live price read from the chain and its mempool, not from an exchange." />
-    <meta property="og:image" content="https://bitview.space/v/b0be1d8022226bad/assets/cards/rate.jpg" />
+    <meta property="og:image" content="https://bitview.space/v/85a7b53dbd08f9bb/assets/cards/rate.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Rate: an amount of bitcoin and its worth in dollars at the live price, read from the chain and its mempool" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg" />
     <link rel="modulepreload" href="/modules/bitview-client/index.js" />
-    <link rel="preload" href="/assets/fonts/SpaceGrotesk.rate.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/SpaceGrotesk-500.rate.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/SpaceGrotesk-400.rate.woff2" as="font" type="font/woff2" crossorigin />
     <style>
       /* craft rules */
       /* Written into every page by home.mjs: headings balance their lines and text pretties its last, so no one-word last
@@ -47,10 +48,18 @@
         font-weight: 100 900;
         font-display: swap;
       }
+      /* (Static weights, not the variable face: Lockdown Mode's font parser drops a variable font's weight axis, so every
+         weight would draw as its lightest.) */
       @font-face {
         font-family: "Space Grotesk";
-        src: url("/assets/fonts/SpaceGrotesk.rate.woff2") format("woff2");
-        font-weight: 300 700;
+        src: url("/assets/fonts/SpaceGrotesk-400.rate.woff2") format("woff2");
+        font-weight: 400;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Space Grotesk";
+        src: url("/assets/fonts/SpaceGrotesk-500.rate.woff2") format("woff2");
+        font-weight: 500;
         font-display: swap;
       }
       :root {
@@ -58,13 +67,12 @@
         /* (₿ isn't in Space Grotesk: it comes from Inter, the site's face, at the same weight.) */
         --face: "Space Grotesk", Inter, -apple-system, system-ui, sans-serif;
         --ground: light-dark(oklch(97% 0.012 80), oklch(12.5% 0.012 55));
-        /* The card is glass over the field; its two rows are panels on it. */
-        --surface: light-dark(oklch(100% 0 0 / 0.6), oklch(17.2% 0.008 60 / 0.6));
-        --panel: light-dark(oklch(100% 0 0 / 0.92), oklch(100% 0 0 / 0.06));
+        /* The card: one frosted, near-solid surface, so its two rows read as one material over any ground. */
+        --panel: light-dark(oklch(100% 0 0 / 0.9), oklch(19.5% 0.008 60 / 0.9));
+        --rule: light-dark(oklch(19% 0.01 70 / 0.09), oklch(100% 0 0 / 0.08));
         --edge: light-dark(oklch(100% 0 0 / 0.6), oklch(100% 0 0 / 0.12));
         --sheen: light-dark(oklch(100% 0 0 / 0.8), oklch(100% 0 0 / 0.08));
-        --lift: light-dark(oklch(35% 0.05 60 / 0.35), oklch(0% 0 0 / 0.7));
-        --key: light-dark(oklch(95.2% 0.004 80), oklch(23.5% 0.005 70));
+        --lift: light-dark(oklch(30% 0.02 60 / 0.2), oklch(0% 0 0 / 0.7));
         --key-down: light-dark(oklch(90% 0.005 80), oklch(29% 0.006 70));
         --ink: light-dark(oklch(19% 0.01 70), oklch(96% 0.005 80));
         --soft: light-dark(oklch(48% 0.012 70), oklch(67% 0.008 75));
@@ -78,7 +86,7 @@
         --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
         --gutter: max(20px, env(safe-area-inset-left));
         --column: 420px;
-        --inset: 22px;
+        --inset: 18px;
       }
       html,
       body {
@@ -208,10 +216,11 @@
         height: 6px;
         margin-right: 3px;
         border-radius: 50%;
-        background: var(--accent);
+        /* (A lighter orange in dark, a deeper one in light: the plain accent is the land's own colour at the foot.) */
+        background: light-dark(oklch(58% 0.19 42), oklch(84% 0.15 68));
       }
       [data-live] {
-        text-decoration: underline 1px var(--faint);
+        text-decoration: underline 1px;
         text-underline-offset: 3px;
       }
       .live[data-missed] .dot {
@@ -251,37 +260,33 @@
         position: relative;
         display: grid;
         grid-template-rows: repeat(4, auto);
-        padding: 4px var(--inset);
-        background: var(--surface);
+        padding: 0 var(--inset);
+        background: var(--panel);
         border: 1px solid var(--edge);
         border-radius: 24px;
         backdrop-filter: blur(28px) saturate(1.5);
         box-shadow:
           inset 0 1px 0 var(--sheen),
           0 1px 2px oklch(0% 0 0 / 0.04),
-          0 28px 56px -28px var(--lift);
+          0 24px 48px -24px var(--lift);
       }
       .label {
         font-size: 13px;
         color: var(--soft);
-        padding-top: 14px;
+        padding-top: 16px;
         pointer-events: none;
       }
-      .card::before,
-      .card::after {
+      /* The hairline between the rows, the swap sitting on it. */
+      .card::before {
         content: "";
         position: absolute;
-        inset: 4px 8px;
-        border-radius: 18px;
-        background: var(--panel);
-        box-shadow: 0 1px 2px light-dark(oklch(30% 0.03 60 / 0.08), oklch(0% 0 0 / 0.3));
+        grid-row: 3;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 1px;
+        background: var(--rule);
         pointer-events: none;
-      }
-      .card::before {
-        grid-row: 1 / 3;
-      }
-      .card::after {
-        grid-row: 3 / 5;
       }
       .card > :not(.swap) {
         position: relative;
@@ -292,7 +297,7 @@
         display: flex;
         align-items: center;
         gap: 12px;
-        padding: 4px 0 18px;
+        padding: 4px 0 20px;
         cursor: text;
       }
       .line[data-side="usd"] {
@@ -413,25 +418,24 @@
         color: var(--zero);
       }
 
-      /* The swap sits on the seam between the panels, at the top of the lower slot, cut out by a ring of the card's own colour. */
+      /* The swap sits on the hairline, at the top of the lower slot: a solid disc, its arrows in the ink. */
       .swap {
         position: absolute;
         left: 50%;
         grid-row: 3;
         top: 0;
         translate: -50% -50%;
-        width: 40px;
-        height: 40px;
+        width: 44px;
+        height: 44px;
         display: grid;
         place-items: center;
         border-radius: 50%;
-        background: light-dark(oklch(100% 0 0), oklch(26% 0.008 60));
-        box-shadow:
-          0 0 0 4px light-dark(oklch(100% 0 0 / 0.5), oklch(100% 0 0 / 0.06)),
-          0 2px 8px light-dark(oklch(30% 0.03 60 / 0.15), oklch(0% 0 0 / 0.4));
-        color: var(--soft);
+        background: light-dark(oklch(97% 0.004 80), oklch(27% 0.008 60));
+        border: 1px solid var(--edge);
+        box-shadow: 0 2px 8px light-dark(oklch(30% 0.03 60 / 0.18), oklch(0% 0 0 / 0.45));
+        color: var(--ink);
         z-index: 2;
-        transition: scale 140ms var(--ease-out), color 150ms ease, background-color 150ms ease;
+        transition: scale 140ms var(--ease-out), background-color 150ms ease;
         svg {
           transition: rotate 300ms var(--ease-in-out);
         }
@@ -445,49 +449,14 @@
         scale: 0.9;
         background: var(--key-down);
       }
-      @media (hover: hover) and (pointer: fine) {
-        .swap:hover,
-        .whole:hover {
-          color: var(--ink);
-        }
-      }
 
-      /* Typed whole digits are sats; this offers them as whole bitcoin ("1" meant as ₿1), on the label's line at the right. */
-      .whole {
-        position: absolute;
-        z-index: 1;
-        right: -10px;
-        bottom: calc(100% - 2px);
-        height: 30px;
-        padding: 0 10px;
-        border: 0;
-        border-radius: 999px;
-        background: var(--key);
-        font: inherit;
-        font-size: 13px;
-        font-weight: 500;
-        color: var(--soft);
-        white-space: pre;
-        cursor: pointer;
-        &::before {
-          content: "";
-          position: absolute;
-          inset: -7px -4px;
-        }
-      }
-      .whole:active {
-        background: var(--key-down);
-      }
       @media (min-width: 900px) and (min-height: 640px) {
         :root {
-          --column: 500px;
-          --inset: 28px;
+          --column: 520px;
+          --inset: 26px;
         }
-        .bar,
-        .foot {
-          width: auto;
-          justify-self: stretch;
-          padding-inline: 32px;
+        .corner {
+          font-size: 14px;
         }
         /* (The logo's top and the facts' baseline sit as far from the screen's edges as their sides do.) */
         .bar {
@@ -497,27 +466,22 @@
           padding-bottom: 27px;
         }
         .amount {
-          --size: 52px;
+          --size: 64px;
         }
         .card {
           border-radius: 28px;
         }
         .label {
-          font-size: 14px;
-          padding-top: 20px;
+          font-size: 15px;
+          padding-top: 22px;
         }
         .line {
-          padding-bottom: 24px;
-        }
-        .swap {
-          width: 44px;
-          height: 44px;
+          padding-bottom: 28px;
         }
       }
       @media (prefers-reduced-motion: reduce) {
         .swap,
         .swap:active {
-          transition: color 150ms ease;
           scale: none;
         }
         .swap svg {
@@ -539,7 +503,6 @@
         <span class="label bottom" data-verb>Buys</span>
         <label class="line" data-side="btc">
           <span class="amount"><span class="symbol" aria-hidden="true" data-faint>₿</span><input inputmode="decimal" enterkeyhint="done" autocomplete="off" spellcheck="false" aria-label="Bitcoin" /><span class="mirror" aria-hidden="true"></span></span>
-          <button class="whole" type="button" data-whole hidden></button>
         </label>
         <button class="swap" type="button" data-swap aria-label="Swap dollars and bitcoin"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4v15M4 8l4-4 4 4M16 20V5M20 16l-4 4-4-4" /></svg></button>
       </div>
@@ -549,68 +512,88 @@
       <span class="corner"><span data-status>Reading the price</span><a class="live" href="/oracle/" hidden><i class="dot"></i><span data-live></span></a></span>
     </footer>
     <script type="module">
-      import { Amounts, client, drawText, flip, typed, tilled, pressed, typedEnd, caretAt, fit, bare, dollars, EASE_IN_OUT, field } from "./rate.js";
+      import { Amounts, client, drawText, flip, typed, pressed, caretAt, fit, bare, dollars, EASE_IN_OUT, field } from "./rate.js";
       import { watchLivePrice } from "/modules/live-price/index.js";
-      import { parts, written, faintEnds, SATS_PER_BTC } from "/modules/bitcoin-amount/index.js";
+      import { parts, written, faintEnds } from "/modules/bitcoin-amount/index.js";
       import { reduced } from "/modules/motion/reduced.js";
 
       const amounts = new Amounts();
       const card = /** @type {HTMLElement} */ (document.querySelector(".card"));
       const lines = /** @type {Record<"btc" | "usd", HTMLElement>} */ ({ btc: card.querySelector('[data-side="btc"]'), usd: card.querySelector('[data-side="usd"]') });
-      const whole = /** @type {HTMLButtonElement} */ (card.querySelector("[data-whole]"));
       const swap = /** @type {HTMLButtonElement} */ (card.querySelector("[data-swap]"));
+      const fine = matchMedia("(pointer: fine)").matches;
       const $ = (/** @type {string} */ selector) => /** @type {HTMLElement} */ (document.querySelector(selector));
 
       // (The amount lives in the address, so a reload or a shared link opens on it: ?usd=250, ?btc=0.5, ?sats=5000.)
       const asked = [...new URLSearchParams(location.search)].find(([key]) => ["usd", "btc", "sats"].includes(key));
-      if (asked) amounts.paste(`${asked[1]} ${asked[0]}`, "usd");
       const remember = () => {
-        const raw = amounts.raw, key = amounts.lead === "usd" ? "usd" : raw.includes(".") ? "btc" : "sats";
-        history.replaceState(history.state, "", raw ? `?${key}=${key === "btc" ? raw.replace(/\.?0*$/, "") || "0" : raw}` : location.pathname);
+        // (Only the amount's key changes: the address keeps its other parameters and its hash.)
+        const raw = amounts.raw, url = new URL(location.href);
+        for (const key of ["usd", "btc", "sats"]) url.searchParams.delete(key);
+        if (raw) url.searchParams.set(amounts.lead, raw.includes(".") ? raw.replace(/\.?0*$/, "") || "0" : raw);
+        history.replaceState(history.state, "", url);
       };
 
-      // (Nothing typed: the zeros written as an amount is, so the first digit takes a place without moving the rest.)
+      // (The address is written back as what the page shows: the amount as it was read, or, when it isn't one the page
+      // writes, the amount the page opens on.)
+      if (asked) {
+        amounts.own(asked[1], /** @type {"usd" | "btc" | "sats"} */ (asked[0]));
+        remember();
+      }
+
+      // (Nothing typed: a read amount's zeros as it is written, a typed one's a lone 0.)
       const EMPTY = { usd: "0.00", btc: parts(0, "btc", { decimals: "exact", grouped: true }).number };
       const btcInput = /** @type {HTMLInputElement} */ (lines.btc.querySelector("input"));
-      /** The bitcoin row's offer of typed digits as whole bitcoin, and its name read out in both units. */
-      function drawBitcoin() {
+      /** The bitcoin row's name, read out in both units (kept while the visitor is in it as a read amount: `draw`), and
+       * which row leads. @param {boolean} held */
+      function drawBitcoin(held) {
         const sats = amounts.sats;
-        whole.hidden = !amounts.couldBeWhole;
-        if (!whole.hidden) whole.textContent = `Make it ${written(Number(amounts.raw) * SATS_PER_BTC, "btc")}`;
-        btcInput.setAttribute("aria-label", sats ? `Bitcoin: ${written(sats, "btc")}, ${written(sats, "sats")}` : "Bitcoin");
+        if (!held) btcInput.setAttribute("aria-label", sats ? `Bitcoin: ${written(sats, "btc")}, ${written(sats, "sats")}` : "Bitcoin");
         for (const side of /** @type {const} */ (["btc", "usd"])) lines[side].toggleAttribute("data-lead", side === amounts.lead && !!amounts.raw);
       }
 
       /** @param {{ side: "btc" | "usd", caret: number, enter: boolean } | null} edit @param {number} tick the live price moved: 1 up, -1 down */
       function draw(edit, tick = 0) {
-        drawBitcoin();
+        // (The amount read at the price holds still while the visitor is in it: a rewrite each tick would drop iOS's edit
+        // menu and selection, and what they select and copy is what they see. An edit redraws it; leaving it catches it up.
+        // Where a pointer is fine, it holds only while part of it is selected and the window is the visitor's: focus and
+        // selection stay in a field clicked to copy from after they leave.)
+        const readSide = amounts.lead === "usd" ? "btc" : "usd";
+        const readInput = /** @type {HTMLInputElement} */ (lines[readSide].querySelector("input"));
+        const held = !edit && document.activeElement === readInput && readInput.value && (!fine || (document.hasFocus() && readInput.selectionStart !== readInput.selectionEnd)) ? readSide : null;
+        drawBitcoin(held === "btc");
         for (const side of /** @type {const} */ (["btc", "usd"])) {
           const box = /** @type {HTMLElement} */ (lines[side].querySelector(".amount")), input = /** @type {HTMLInputElement} */ (box.querySelector("input"));
           const mirror = /** @type {HTMLElement} */ (box.querySelector(".mirror")), symbol = /** @type {HTMLElement} */ (box.querySelector(".symbol"));
-          const text = amounts.text(side) ?? "", value = Number(bare(text) || 0), was = Number(box.dataset.value ?? value);
-          const empty = EMPTY[side];
-          box.dataset.value = String(value);
-          if (side === "usd") {
-            symbol.toggleAttribute("data-under", amounts.underCent);
-            input.setAttribute("aria-label", amounts.underCent ? "Dollars: less than a cent" : "Dollars");
+          // (The held amount keeps its text and figure, and is still fitted to the room it has.)
+          if (side !== held) {
+            const known = amounts.text(side), text = known ?? "", value = Number(bare(text) || 0), was = Number(box.dataset.value ?? value);
+            const empty = EMPTY[side];
+            box.dataset.value = String(value);
+            if (side === "usd") {
+              symbol.toggleAttribute("data-under", amounts.underCent);
+              input.setAttribute("aria-label", amounts.underCent ? "Dollars: less than a cent" : "Dollars");
+            }
+            // (Typed bitcoin is drawn in full, so its bright digits are still its sats, but only what was typed is the input's
+            // text: "0.0002" draws ₿0.00 020 000 with the caret after the 2.)
+            const shown = side === "btc" && side === amounts.lead ? text.slice(0, caretAt(text, amounts.raw.length)) : text;
+            // (Written only when it changes: any write, the same text included, drops iOS's edit menu and selection handles.)
+            input.dataset.shown = shown;
+            if (input.value !== shown) input.value = shown;
+            const caret = edit?.side === side ? caretAt(text, edit.caret) : -1;
+            // (A paste can land on the other side: the caret goes with it.)
+            if (caret >= 0 && document.activeElement !== input && card.contains(document.activeElement)) input.focus();
+            if (caret >= 0 && document.activeElement === input) input.setSelectionRange(caret, caret);
+            const read = side !== amounts.lead;
+            const roll = read ? Math.sign(value - was) : 0;
+            const faint = side === "btc" ? faintEnds(text || empty) : { symbol: false, lead: 0, trail: 0 };
+            symbol.toggleAttribute("data-faint", faint.symbol);
+            // (No price yet: the read amount waits blank rather than show zeros that read as an answer.)
+            if (!text) drawText(mirror, known === null ? "" : read ? empty : "0", { dim: [read ? empty.length : 1, 0] });
+            else drawText(mirror, text, { roll: edit || tick ? roll : 0, spin: !!edit, enter: !read && edit?.enter ? caret - 1 : -1, dim: [faint.lead, faint.trail] });
           }
-          const selected = document.activeElement === input && input.value !== "" && input.selectionStart === 0 && input.selectionEnd === input.value.length;
-          // (Bitcoin is keyed at its end, so its input holds the placeholder too: the caret waits after it.)
-          input.value = input.dataset.shown = side === "btc" ? text || empty : text;
-          // (Only the highlight: a key on a read amount starts a new one whatever the selection.)
-          if (selected) input.select();
           const sign = getComputedStyle(symbol);
           box.style.setProperty("--sym", `${(parseFloat(sign.left) + parseFloat(sign.width)) / parseFloat(sign.fontSize)}em`);
-          const caret = edit?.side === side ? caretAt(text, edit.caret) : -1;
-          // (A paste can land on the other side: the caret goes with it.)
-          if (caret >= 0 && document.activeElement !== input && card.contains(document.activeElement)) input.focus();
-          if (caret >= 0 && document.activeElement === input) input.setSelectionRange(caret, caret);
-          const read = side !== amounts.lead;
-          const roll = read ? Math.sign(value - was) : 0;
-          const faint = side === "btc" ? faintEnds(text || empty) : { symbol: false, lead: 0, trail: 0 };
-          symbol.toggleAttribute("data-faint", faint.symbol);
-          if (!text) drawText(mirror, read || side === "btc" ? empty : "0", { dim: [read || side === "btc" ? empty.length : 1, 0] });
-          else drawText(mirror, text, { roll: edit || tick ? roll : 0, spin: !!edit, enter: !read && edit?.enter ? caret - 1 : -1, dim: [faint.lead, faint.trail] });
           fit(box, mirror);
         }
       }
@@ -628,27 +611,54 @@
         el.textContent = missedSince ? `Last read ${since(readAt)}` : "Live";
       }
 
+      // (Undo and redo step through the amounts as typed: an input redrawn by script loses its own history.)
+      /** @type {["btc" | "usd", string]} */ let now = [amounts.lead, amounts.raw];
+      /** @type {["btc" | "usd", string][]} */ const past = [], future = [];
       const edited = (/** @type {{ side: "btc" | "usd", caret: number, enter: boolean }} */ edit) => {
+        past.push(now);
+        future.length = 0;
+        now = [amounts.lead, amounts.raw];
         draw(edit);
         remember();
       };
-      typed(/** @type {HTMLElement} */ (lines.usd.querySelector(".amount")), amounts, edited);
-      tilled(/** @type {HTMLElement} */ (lines.btc.querySelector(".amount")), amounts, edited);
-      pressed(whole, () => amounts.key(".", false) && edited({ side: "btc", caret: typedEnd(amounts), enter: false }));
-      // (Keys land at bitcoin's typed end, so a caret tapped elsewhere goes back there rather than lie about it.)
-      document.addEventListener("selectionchange", () => {
-        if (document.activeElement !== btcInput || btcInput.selectionStart !== btcInput.selectionEnd) return;
-        const at = amounts.lead === "btc" ? caretAt(btcInput.value, typedEnd(amounts)) : btcInput.value.length;
-        if (btcInput.selectionStart !== at) btcInput.setSelectionRange(at, at);
-      });
-      // (A read amount is selected whole on focus, so the first key replaces it: typing 1 never lands as 164,1331.)
+      const step = (/** @type {1 | -1} */ by) => {
+        const [from, to] = by < 0 ? [past, future] : [future, past], back = from.pop();
+        if (!back) return;
+        to.push(now);
+        [amounts.lead, amounts.raw] = now = back;
+        draw({ side: amounts.lead, caret: amounts.raw.length, enter: false });
+        remember();
+      };
+      for (const side of /** @type {const} */ (["btc", "usd"])) typed(/** @type {HTMLElement} */ (lines[side].querySelector(".amount")), side, amounts, edited);
       for (const side of /** @type {const} */ (["btc", "usd"])) {
         const input = /** @type {HTMLInputElement} */ (lines[side].querySelector("input"));
+        // (Where a pointer is fine, an amount read at the price is selected as it is entered, showing that typing replaces
+        // it; a second click places the caret. On a phone a selection made on entry stops iOS scrolling the row clear of
+        // Safari's address bar over the keyboard, and the first key starts a new amount there anyway. The amount typed
+        // keeps its caret where it lands.)
         input.addEventListener("focus", () => {
-          // (After the tap's own caret lands, which follows focus.)
-          if (side !== amounts.lead) setTimeout(() => document.activeElement === input && input.select());
+          // (After the click's own caret lands, which follows focus.)
+          if (fine && side !== amounts.lead) setTimeout(() => side !== amounts.lead && document.activeElement === input && input.select());
+        });
+        input.addEventListener("blur", () => draw(null));
+        input.addEventListener("keydown", (e) => {
+          // ("Done" on a phone's keypad, Enter elsewhere: the amount is set, and the keyboard goes.)
+          if (e.key === "Enter") input.blur();
+          const key = e.key.toLowerCase();
+          // (Y redoes with Ctrl only: on a Mac, Cmd+Y is Safari's History.)
+          if (((e.metaKey || e.ctrlKey) && key === "z") || (e.ctrlKey && key === "y")) {
+            e.preventDefault();
+            step(key === "y" || e.shiftKey ? 1 : -1);
+          }
+        });
+        input.addEventListener("beforeinput", (e) => {
+          if (!e.inputType.startsWith("history")) return;
+          e.preventDefault();
+          step(e.inputType === "historyRedo" ? 1 : -1);
         });
       }
+      // (Leaving the window lets a held amount catch up: its focus and selection stay behind.)
+      addEventListener("blur", () => draw(null));
       let turns = 0;
       pressed(swap, () => {
         const focused = document.activeElement, at = focused instanceof HTMLInputElement ? focused.selectionStart : null;
@@ -665,6 +675,13 @@
       });
       new ResizeObserver(() => draw(null)).observe(card);
       draw(null);
+      // (Where a pointer is fine, the amount the visitor gave waits with its caret at the end, saying it is a field; a phone
+      // would raise its keyboard over the card, so there it waits for a tap.)
+      if (fine) {
+        const first = /** @type {HTMLInputElement} */ (lines[amounts.lead].querySelector("input"));
+        first.focus({ preventScroll: true });
+        first.setSelectionRange(first.value.length, first.value.length);
+      }
       // (The signs are measured in the face they show in, which can land after the first draw.)
       document.fonts.ready.then(() => draw(null));
 

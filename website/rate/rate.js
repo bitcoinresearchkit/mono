@@ -77,39 +77,55 @@ export function field(canvas) {
   };
 }
 
+/** The point as the visitor's numbers write it. */
+const DECIMAL = /** @type {string} */ (new Intl.NumberFormat().formatToParts(0.5).find((p) => p.type === "decimal")?.value);
+const DECIMALS = { usd: 2, btc: 8, sats: 0 };
+/** The clipboard type the page marks its own copies with, holding the side copied from: their number is written with a
+ * point and never grouped. */
+const PAGE_COPY = "application/x-bitview-amount";
+/** The unit each word or sign written beside a pasted number names; any other word refuses the paste. @type {Record<string, "usd" | "btc" | "sats">} */
+const UNIT_OF = { $: "usd", "us$": "usd", usd: "usd", dollar: "usd", dollars: "usd", "₿": "btc", btc: "btc", bitcoin: "btc", bitcoins: "btc", sat: "sats", sats: "sats", satoshi: "sats", satoshis: "sats" };
+/** A pasted amount: a number, k or m, and a unit word or sign before or after it (`UNIT_OF`). The number groups
+ * thousands with a space, an apostrophe or a mark, and its decimals 2-3-3 with spaces, as bitcoin is written; anything
+ * else (two numbers, a sentence) is refused rather than guessed. An m joined to a word is a prefix ("msat", "mBTC"), not
+ * a million. */
+const PASTED =
+  /^(?:(?<before>[^\d\s.,]+)\s*)?(?<number>(?:\d{1,3}(?:[\p{Zs}'’.,]\d{3})+|\d+)(?:[.,](?:\d{2}\p{Zs}\d{3}(?:\p{Zs}\d{3})?|\d+))?|[.,]\d+)\s*(?:(?<times>k|m(?![a-z]))\s*)?(?<after>[^\d\s.,]+)?$/u;
+
 /**
- * A pasted amount: its number (with k and m read), whether it was written with a point (so "1.0" is bitcoin, as typing
- * "1." is), and the unit it names, if it names one.
+ * A pasted amount's value, in the unit it names, else `into`'s.
  * @param {string} text
+ * @param {Side} into
+ * @returns {{ value: number, unit: "usd" | "btc" | "sats" } | null}
  */
-function readPasted(text) {
-  const t = text.toLowerCase();
-  const unit = /sat/.test(t) ? "sats" : /btc|bitcoin|₿/.test(t) ? "btc" : /\$|usd|dollar/.test(t) ? "usd" : null;
-  const m = t.match(/(\d[\d,\s ]*(?:\.[\d  ]*\d)?|\.\d+)\s*([km](?![a-z]))?/);
+function readPasted(text, into) {
+  const m = PASTED.exec(text.replace(/\p{Cf}/gu, "").trim().toLowerCase())?.groups;
   if (!m) return null;
-  let number = m[1].replace(/[\s ]/g, "");
-  // (One comma not followed by three digits is a decimal comma: 0,5 BTC.)
-  number = /^\d+,(\d{1,2}|\d{4,})$/.test(number) ? number.replace(",", ".") : number.replace(/,/g, "");
-  const value = Number(number) * (m[2] === "k" ? 1e3 : m[2] === "m" ? 1e6 : 1);
-  return Number.isFinite(value) ? { value, point: number.includes(".") && !m[2], unit: /** @type {"sats" | "btc" | "usd" | null} */ (unit) } : null;
+  const units = [m.before, m.after].filter(Boolean).map((word) => UNIT_OF[word]);
+  if (units.includes(undefined) || (units.length === 2 && units[0] !== units[1])) return null;
+  const unit = units[0] ?? into, number = m.number.replace(/[\p{Zs}'’]/gu, "");
+  const marks = number.replace(/[^.,]/g, ""), at = Math.max(number.lastIndexOf("."), number.lastIndexOf(","));
+  let point = true;
+  // (Both kinds written, "1.234,56" or "1,234.56": the last is the point when it's the only one of its kind; one kind
+  // written more than once only groups.)
+  if (marks.length > 1) point = new Set(marks).size === 2 && marks.indexOf(number[at]) === marks.length - 1;
+  // (A lone mark that could group a thousand, "1.000" with no k or m, is the point only in a unit that holds three
+  // decimals or more, written as the visitor writes their point.)
+  else if (!m.times && /^[1-9]\d{0,2}[.,]\d{3}$/.test(number)) point = DECIMALS[unit] >= 3 && number[at] === DECIMAL;
+  else if (!marks) point = false;
+  const plain = point ? `${number.slice(0, at).replace(/[.,]/g, "")}.${number.slice(at + 1)}` : number.replace(/[.,]/g, "");
+  return { value: Number(plain) * (m.times === "k" ? 1e3 : m.times === "m" ? 1e6 : 1), unit };
 }
 
-/** Typed bitcoin's sats: digits alone are sats, digits with a point whole bitcoin and its decimals. @param {string} raw */
+/** Typed bitcoin's sats: whole bitcoin and its decimals, read from the text so no float rounds a sat. @param {string} raw */
 const satsOf = (raw) => {
-  if (!raw.includes(".")) return Number(raw || 0);
-  const [int, frac] = raw.split(".");
+  const [int, frac = ""] = raw.split(".");
   return Number(int || 0) * SATS_PER_BTC + Number(frac.padEnd(8, "0"));
-};
-/** Whether typed bitcoin can be an amount: one point, at most 8 decimals, within the 21M supply. @param {string} raw */
-const fits = (raw) => {
-  const [, frac, ...more] = raw.split(".");
-  return !more.length && (frac ?? "").length <= 8 && satsOf(raw) <= 21e14;
 };
 
 /**
- * The two amounts: the one typed last, kept as typed, and the other read from it at the price. Bitcoin is keyed like a
- * till: digits alone are sats filling in from the right ("164282" is ₿0.00 164 282); a point makes the digits before it
- * whole bitcoin ("1." is ₿1, "0.5" half of one). So "1" is one sat and "1." one bitcoin, and neither is guessed.
+ * The two amounts: the one typed last, kept as typed, and the other read from it at the price. Both are typed as any
+ * amount is, digits and a point: "1" in bitcoin is ₿1, "0.00164282" is ₿0.00 164 282.
  */
 export class Amounts {
   /** Dollars per bitcoin. @type {number | null} */ price = null;
@@ -153,61 +169,53 @@ export class Amounts {
     return s === null ? null : parts(s, "btc", { decimals: "exact", grouped: true }).number;
   }
 
-  /** Typed dollars as digits and a point, or null when they can't be an amount: a 3rd decimal, a 14th digit. @param {string} text */
-  clean(text) {
+  /**
+   * A typed amount as digits and a point, or null when it can't be one: dollars to the cent and under 14 digits,
+   * bitcoin to the sat and within the 21M supply.
+   * @param {Side} side @param {string} text
+   */
+  clean(side, text) {
     const digits = bare(text);
     if (digits === "") return "";
     const [int, frac, ...more] = digits.split(".");
-    if (more.length || (frac ?? "").length > 2) return null;
-    const head = int.replace(/^0+(?=\d)/, "") || "0";
-    return head.length > 13 ? null : frac === undefined ? head : `${head}.${frac}`;
+    if (more.length || (frac ?? "").length > DECIMALS[side]) return null;
+    const head = int.replace(/^0+(?=\d)/, "") || "0", raw = frac === undefined ? head : `${head}.${frac}`;
+    return (side === "usd" ? head.length <= 13 : satsOf(raw) <= 21e14) ? raw : null;
   }
 
   /**
-   * Bitcoin keyed at its end: a digit, the point, or "" to delete the last. A key on a selection or on a read amount
-   * starts a new amount: what was read isn't the visitor's number to carry on (and iOS drops a selection made on focus
-   * when the tap's caret lands). Returns false when the key can't land.
-   * @param {string} key @param {boolean} fresh
-   */
-  key(key, fresh) {
-    let raw = fresh || this.lead !== "btc" ? "" : this.raw;
-    if (key === "") raw = raw.slice(0, -1);
-    else if (key === ".") {
-      if (raw.includes(".")) return false;
-      raw = `${raw || "0"}.`;
-    } else raw = raw === "0" ? key : raw + key;
-    if (!fits(raw)) return false;
-    [this.lead, this.raw] = ["btc", raw];
-    return true;
-  }
-
-  /**
-   * Whether typed bitcoin is whole digits that may be meant as whole bitcoin ("1" meant as ₿1), which the page offers to
-   * make so. Up to 999: under $1 in sats, where people rarely mean sats, against bitcoin counts people do type; past it
-   * the digits are a sats amount, and an offer of ₿164,282 at every key would only be noise.
-   */
-  get couldBeWhole() {
-    return this.lead === "btc" && /^[1-9]\d{0,2}$/.test(this.raw);
-  }
-
-  /**
-   * Takes a pasted amount: into the side its unit names, else into `into`; bitcoin with no unit is read as typed (whole
-   * digits sats, a point bitcoin). Returns the side it went to, or null when it isn't an amount.
+   * Takes a pasted amount: into the side its unit names, else into `into`. Returns the side it went to, or null when it
+   * isn't an amount.
    * @param {string} text @param {Side} into
    * @returns {Side | null}
    */
   paste(text, into) {
-    const read = readPasted(text);
-    if (!read) return null;
-    const side = read.unit === "usd" ? "usd" : read.unit ? "btc" : into;
-    let raw;
-    if (side === "usd") raw = read.value < 1e13 ? this.clean(String(Math.round(read.value * 100) / 100)) : null;
-    else if (read.unit === "sats" || (!read.unit && !read.point)) raw = String(Math.round(read.value));
-    else {
-      const btc = bare(parts(Math.round(read.value * SATS_PER_BTC), "btc").number);
-      raw = btc.includes(".") ? btc : `${btc}.`;
-    }
-    if (raw === null || (side === "btc" && !fits(raw))) return null;
+    const read = readPasted(text, into);
+    return read && this.#take(read.value, read.unit);
+  }
+
+  /**
+   * Takes an amount the page wrote itself (its address, its copy): a plain number with "." as its point, in `unit`.
+   * @param {string} number @param {"usd" | "btc" | "sats"} unit
+   * @returns {Side | null}
+   */
+  own(number, unit) {
+    return /^(?:\d+\.?\d*|\.\d+)$/.test(number) ? this.#take(Number(number), unit) : null;
+  }
+
+  /**
+   * Makes `value` in `unit` the lead amount, kept to the cent or the sat. @param {number} value @param {"usd" | "btc" | "sats"} unit
+   * @returns {Side | null}
+   */
+  #take(value, unit) {
+    // (Under 1e16, past every amount either side takes, so it stringifies without an exponent.)
+    if (!(value < 1e16)) return null;
+    const side = unit === "usd" ? "usd" : "btc";
+    const raw =
+      side === "usd"
+        ? this.clean("usd", String(Math.round(value * 100) / 100))
+        : this.clean("btc", bare(parts(Math.round(unit === "sats" ? value : value * SATS_PER_BTC), "btc").number));
+    if (!raw) return null;
     [this.lead, this.raw] = [side, raw];
     return side;
   }
@@ -328,52 +336,42 @@ export function pressed(button, act) {
   button.addEventListener("click", (click) => click.detail === 0 && act());
 }
 
+/** Whether a typed comma is the point: on a touch-only device, whose decimal pad has the one point key its region
+ * writes, and wherever the visitor's numbers write the point so; elsewhere it is refused, as any key that isn't a digit
+ * or the point (the amount draws its own grouping). */
+const commaIsPoint = () => !matchMedia("(any-pointer: fine)").matches || DECIMAL === ",";
+
 const shake = (/** @type {HTMLElement} */ box) =>
   box.animate([{ translate: "0" }, { translate: "4px" }, { translate: "-3px" }, { translate: "0" }], { duration: 160, easing: EASE_OUT });
 
 /**
- * Where the caret sits after an edit, as the digits and point before it (`caretAt`): typed bitcoin without a point fills
- * in from the right, so its caret is at the very end.
- * @param {Amounts} amounts
- */
-export const typedEnd = (amounts) => (amounts.lead === "btc" && !amounts.raw.includes(".") ? Infinity : amounts.raw.length);
-
-/**
- * @param {HTMLInputElement} input @param {Side} side @param {Amounts} amounts
- * @param {(edit: { side: Side, caret: number, enter: boolean }) => void} changed
- */
-const pasted = (input, side, amounts, changed) =>
-  input.addEventListener("paste", (e) => {
-    e.preventDefault();
-    const went = amounts.paste(e.clipboardData?.getData("text") ?? "", side);
-    if (went) changed({ side: went, caret: typedEnd(amounts), enter: false });
-  });
-
-/**
- * The dollar amount, typed as any field: an input whose text is see-through, over a mirror that draws it (so digits can
- * dim and roll), the caret the input's own. Typing keeps the caret by the digit, a gap deleted takes the digit beside it,
- * a comma is the point (as iOS's decimal pad types it), and a pasted amount goes where its unit says.
+ * An amount, typed as any field: an input whose text is see-through, over a mirror that draws it (so digits can dim and
+ * roll), the caret and selection the input's own. Typing keeps the caret by the digit, a gap deleted takes the digit
+ * beside it, a comma is the point where the visitor means it so (`commaIsPoint`), and a pasted amount goes where its unit says.
  * @param {HTMLElement} box holding `input` and `.mirror`
+ * @param {Side} side
  * @param {Amounts} amounts
  * @param {(edit: { side: Side, caret: number, enter: boolean }) => void} changed
  */
-export function typed(box, amounts, changed) {
+export function typed(box, side, amounts, changed) {
   const input = /** @type {HTMLInputElement} */ (box.querySelector("input"));
   const edit = (/** @type {string} */ type, /** @type {string | null} */ data) => {
-    // (A key on a read amount starts a new one, as on the bitcoin side: what was read isn't the visitor's number to
-    // carry on, and a price tick may have redrawn it under the selection made on focus.)
-    if (amounts.lead !== "usd" && (type.startsWith("delete") || /^[\d.]$/.test(data ?? ""))) input.value = type.startsWith("delete") ? "" : (data ?? "");
+    // (A key on an amount read at the price starts a new one, wherever the caret: what was read isn't the visitor's
+    // number to edit, and iOS drops the selection made on entry when its tap's caret lands. A cut takes only what it cut.)
+    const digitOrPoint = /^[\d.]$/.test(data ?? "");
+    const fresh = type === "deleteByCut" ? null : type.startsWith("delete") ? "" : digitOrPoint ? data : null;
+    if (amounts.lead !== side && fresh !== null) input.value = fresh;
     const value = input.value, at = input.selectionStart ?? value.length, shown = input.dataset.shown ?? "";
-    let before = bare(value.slice(0, at)).length, edited = bare(value), raw = amounts.clean(value);
+    let before = bare(value.slice(0, at)).length, edited = bare(value), raw = amounts.clean(side, value);
     const was = bare(shown);
     // A gap or comma deleted alone: the digit beside it goes instead.
     if (raw !== null && edited === was && value !== shown) {
       if (type === "deleteContentBackward" && before > 0) [edited, before] = [was.slice(0, before - 1) + was.slice(before), before - 1];
       else if (type === "deleteContentForward") edited = was.slice(0, before) + was.slice(before + 1);
-      raw = amounts.clean(edited);
+      raw = amounts.clean(side, edited);
     }
-    // (A typed key that isn't a digit or the point can't land, as on the bitcoin side.)
-    if (type === "insertText" && !/^[\d.]$/.test(data ?? "")) raw = null;
+    // (A typed key that isn't a digit or the point can't land.)
+    if (type === "insertText" && !digitOrPoint) raw = null;
     if (raw === null) {
       const back = Math.max(0, at - (value.length - shown.length));
       input.value = shown;
@@ -381,49 +379,42 @@ export function typed(box, amounts, changed) {
       shake(box);
       return;
     }
-    [amounts.lead, amounts.raw] = ["usd", raw];
+    [amounts.lead, amounts.raw] = [side, raw];
     // (Leading zeros the cleaning dropped, or the 0 it put before a point, move the caret by as many.)
     const caret = Math.min(Math.max(before + raw.length - edited.length, 0), raw.length);
-    changed({ side: "usd", caret, enter: type.startsWith("insert") });
+    changed({ side, caret, enter: type.startsWith("insert") });
   };
-  input.addEventListener("beforeinput", (e) => {
-    if (e.inputType === "insertText" && e.data === ",") {
-      e.preventDefault();
-      input.setRangeText(".", input.selectionStart ?? 0, input.selectionEnd ?? 0, "end");
-      edit("insertText", ".");
-    }
-  });
-  input.addEventListener("input", (e) => edit(/** @type {InputEvent} */ (e).inputType ?? "insertText", /** @type {InputEvent} */ (e).data));
-  pasted(input, "usd", amounts, changed);
-  return input;
-}
-
-/**
- * The bitcoin amount, keyed like a till: every key lands at the typed end, whatever the caret; a selection (a read
- * amount is selected whole on focus) is replaced. Digits, the point (a comma too, as iOS's decimal pad types it) and
- * deletion only; anything that can't land shakes the row.
- * @param {HTMLElement} box holding `input` and `.mirror`
- * @param {Amounts} amounts
- * @param {(edit: { side: Side, caret: number, enter: boolean }) => void} changed
- */
-export function tilled(box, amounts, changed) {
-  const input = /** @type {HTMLInputElement} */ (box.querySelector("input"));
-  input.addEventListener("beforeinput", (e) => {
-    if (e.inputType === "insertFromPaste") return;
+  const point = (/** @type {Event} */ e) => {
     e.preventDefault();
-    let fresh = input.selectionStart !== input.selectionEnd;
-    const keys = e.inputType.startsWith("delete") ? [""] : [...(e.data ?? "")].map((k) => (k === "," ? "." : k));
-    let landed = false;
-    for (const key of keys) {
-      if (!/^[\d.]?$/.test(key) || !amounts.key(key, fresh)) {
-        shake(box);
-        break;
+    input.setRangeText(".", input.selectionStart ?? 0, input.selectionEnd ?? 0, "end");
+    edit("insertText", ".");
+  };
+  // (A numpad's decimal key is the point whatever it types: European layouts type "," there.)
+  input.addEventListener("keydown", (e) => e.code === "NumpadDecimal" && e.key === "," && point(e));
+  input.addEventListener("beforeinput", (e) => e.inputType === "insertText" && e.data === "," && commaIsPoint() && point(e));
+  input.addEventListener("input", (e) => edit(/** @type {InputEvent} */ (e).inputType ?? "insertText", /** @type {InputEvent} */ (e).data));
+  // (A copy or cut is the bare number, without the grouping, so it pastes into a wallet or a sum as one; a selection
+  // with no digit in it is copied as the browser would.)
+  for (const kind of /** @type {const} */ (["copy", "cut"]))
+    input.addEventListener(kind, (e) => {
+      const from = input.selectionStart ?? 0, to = input.selectionEnd ?? 0, number = bare(input.value.slice(from, to));
+      if (!/\d/.test(number) || !e.clipboardData) return;
+      e.preventDefault();
+      e.clipboardData.setData("text/plain", number);
+      e.clipboardData.setData(PAGE_COPY, side);
+      if (kind === "cut") {
+        input.setRangeText("", from, to, "end");
+        edit("deleteByCut", null);
       }
-      [fresh, landed] = [false, true];
-    }
-    if (landed) changed({ side: "btc", caret: typedEnd(amounts), enter: keys[0] !== "" });
+    });
+  input.addEventListener("paste", (e) => {
+    e.preventDefault();
+    const text = e.clipboardData?.getData("text") ?? "", copiedFrom = e.clipboardData?.getData(PAGE_COPY);
+    // (The page's own copy goes back to the side it came from, as written.)
+    const went = copiedFrom === "btc" || copiedFrom === "usd" ? amounts.own(text, copiedFrom) : amounts.paste(text, side);
+    if (went) changed({ side: went, caret: amounts.raw.length, enter: false });
+    else shake(box);
   });
-  pasted(input, "btc", amounts, changed);
   return input;
 }
 
