@@ -16,7 +16,7 @@ export const client = new BitviewClient({ baseUrl: location.origin, memCache: fa
 export const bare = (/** @type {string} */ text) => text.replace(/[^\d.]/g, "");
 const toCents = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const wholeDollars = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
-/** Whole dollars, as the price and the peak are written: "$60,986". @param {number} amount */
+/** Whole dollars, as the price is written: "$60,986". @param {number} amount */
 export const dollars = (amount) => `$${wholeDollars.format(amount)}`;
 
 /**
