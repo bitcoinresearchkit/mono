@@ -697,7 +697,7 @@ const MIN_BAR_SPACING = 0.25;
 function fitSpacing(/** @type {Chart} */ doc, /** @type {number} */ bars, /** @type {{ from: number, to: number } | null} */ held = displayed?.doc.id === doc.id && displayed.doc.index === doc.index ? shownSpan() : null) {
   // By the chart's own width, its price scales at their widest: not the plot's, which varies with a scale's labels and
     // would set it again as the view moves; a spacing set again is applied a frame later and undoes a zoom made since.
-  const sides = (engine.axis ? 1 : 0) + (engine.panes.some((pane) => pane.left) ? 1 : 0);
+  const sides = (engine.axis ? 1 : 0) + (engine.left ? 1 : 0);
   const width = engine.time.width ? chartWidth() - sides * axisWidth() : 0;
   const fitted = FINE.has(doc.index) || width <= 30 + rightGap(width) || bars < 2 ? MIN_BAR_SPACING : Math.max(0.005, Math.min(MIN_BAR_SPACING, (0.995 * (width - 30 - rightGap(width))) / (bars - 1)));
   // Never closer than the view's own bars: one kept at a narrower width (a layout's motion) isn't squeezed. `held`: a
@@ -848,8 +848,7 @@ function stretchDrawn(shown) {
     for (const [item, overflow] of drawnStretch?.clipped ?? []) item.style.overflow = overflow;
     drawnStretch = null;
     for (const item of [...canvases, ...panes.map((pane) => pane.canvas), ...legends]) Object.assign(item.style, { transform: "", transformOrigin: "", clipPath: "" });
-    for (const axes of axesHeld.values()) axes.forEach((axis) => axis.remove());
-    axesHeld.clear();
+    dropAxes([]);
     return;
   }
   const { to, sides, left, leftAxis, room, lead, ranged } = drawnStretch, from = Math.max(1, shown - sides);
@@ -858,7 +857,8 @@ function stretchDrawn(shown) {
   for (const canvas of canvases) Object.assign(canvas.style, { transformOrigin: leftAxis ? "left" : "right", transform });
   // (A pane's axes share its plot's canvas: that stretched held to its plot, about the plot's own edge, so it lands
   // where the time axis does, and its axes copied each frame where they stand, unstretched.)
-  for (const pane of panes) {
+  dropAxes(engine.shownPanes);
+  for (const pane of engine.shownPanes) {
     Object.assign(pane.canvas.style, { transformOrigin: `${leftAxis ? left : left + pane.plot}px`, transform, clipPath: `inset(0 ${pane.width - pane.plot}px 0 ${left}px)` });
     let axes = axesHeld.get(pane);
     if (!axes) axesHeld.set(pane, (axes = [axisCopy(), axisCopy()]));
@@ -877,6 +877,10 @@ function stretchDrawn(shown) {
 /** A pane's axes while its canvas is stretched, left and right (see stretchDrawn). @type {Map<any, HTMLCanvasElement[]>} */
 const axesHeld = new Map();
 const axisCopy = () => canvasLayer("position: absolute; display: block; pointer-events: none");
+/** Every pane's axis copies taken off but `kept`'s: one hidden or gone mid-stretch leaves none. @param {any[]} kept */
+function dropAxes(kept) {
+  for (const [pane, axes] of axesHeld) if (!kept.includes(pane)) axes.forEach((axis) => axis.remove()), axesHeld.delete(pane);
+}
 /** @type {Map<string, any>} */
 const drawn = new Map();
 /** A series' options without its format and scale (a restyle keeps both, and applying them again costs a pass over every point). */

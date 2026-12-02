@@ -160,6 +160,9 @@ export class Chart {
     this.clickListeners = [];
     /** @type {Pane[]} */
     this.panes = [];
+    /** Those with a height, as last laid out: only they are drawn and copied (a canvas of no height throws when copied).
+     * @type {Pane[]} */
+    this.shownPanes = [];
     this.dpr = 1;
     this.left = 0;
     this.width = 0;
@@ -398,7 +401,7 @@ export class Chart {
     // (Every edge on a whole device pixel, as the canvases' own are, so no pixel of the box is left unpainted between them:
     // the plot from the pixel its left edge rounds to the one its right edge does, the panes' room within the box.)
     const dpr = this.dpr, room = Math.floor(Math.max(0, box.height - this.timeHeight) * dpr) / dpr, shares = this.panes.reduce((sum, pane) => sum + pane.share, 0) || 1;
-    const left = (this.left = this.panes.some((pane) => pane.left) ? this.leftShown : 0), width = Math.max(1, box.width - left), axis = this.axisShown;
+    const left = (this.left = this.panes.some((pane) => pane.share && pane.left) ? this.leftShown : 0), width = Math.max(1, box.width - left), axis = this.axisShown;
     const at = Math.round(left * dpr), plot = Math.max(1, Math.round((left + width - axis) * dpr) - at) / dpr;
     if (this.pointerX === this.pointerX) this.pointerX += wasLeft - left;
     let top = 0;
@@ -413,6 +416,7 @@ export class Chart {
       pane.separated = true;
       top = bottom;
     }
+    this.shownPanes = this.panes.filter((pane) => pane.height > 0);
     this.timeAxis.place(room, plot, this.timeHeight, dpr);
     this.timeAxis.canvas.style.left = `${left}px`;
     const cornerWidth = axis || left;
@@ -461,8 +465,8 @@ export class Chart {
   render(whole = false) {
     this.whole = false;
     const time = this.time, crosshair = this.crosshair, focus = this.#focus();
-    for (let k = 0; k < this.panes.length; k++) {
-      const pane = this.panes[k];
+    for (let k = 0; k < this.shownPanes.length; k++) {
+      const pane = this.shownPanes[k];
       pane.focus = focus;
       pane.fit(time);
       if (pane.draw(time, this.theme, this.dpr, whole)) this.seams = true;
@@ -470,7 +474,7 @@ export class Chart {
     // (Axes widen at once and narrow only in fitAxes: no plot jitter. Drawn whole for a picture taken now.)
     {
       let right = 0, leftNeed = 0;
-      for (let k = 0; k < this.panes.length; k++) (right = Math.max(right, this.panes[k].axisNeed[0])), (leftNeed = Math.max(leftNeed, this.panes[k].left ? this.panes[k].axisNeed[1] : 0));
+      for (let k = 0; k < this.shownPanes.length; k++) (right = Math.max(right, this.shownPanes[k].axisNeed[0])), (leftNeed = Math.max(leftNeed, this.shownPanes[k].left ? this.shownPanes[k].axisNeed[1] : 0));
       const fit = (/** @type {number} */ need) => Math.max(AXIS_LEAST, Math.ceil(need / 4) * 4), refit = this.refit;
       this.refit = false;
       const next = (/** @type {number} */ want, /** @type {number} */ fitted) => (want > fitted || refit || !fitted ? want : fitted);
@@ -494,13 +498,13 @@ export class Chart {
       if (x === x && !(x >= 0 && x <= time.width)) this.#clearPointer();
       else this.#placeCrosshair(x === x ? time.index(x) : crosshair.index, crosshair.y, true, x);
     }
-    this.timeAxis.draw(time, this.theme, this.dpr, time.width, this.panes);
+    this.timeAxis.draw(time, this.theme, this.dpr, time.width, this.shownPanes);
     this.crosshair.draw(time, this.panes, Math.max(0, this.height - this.timeHeight), this.left, this.theme, this.dpr, this.timeAxis, this.separatorLit);
     const read = this.#focus();
     // (Hit as placed above, after the panes drew: a yielded pane's tags follow it at the next frame.)
-    if (read !== focus && this.panes.some((pane) => pane.yields[0] || pane.yields[1])) this.invalidate();
-    for (const pane of this.panes) if (pane.legend) pane.legend.point(pane.legend.itemOf(read)), pane.legend.read(crosshair.index, (series, v) => pane.words(series, v, time), (series) => pane.restOf(series, time));
-    for (let k = 0; k < this.panes.length; k++) this.panes[k].drawOver(time, this.dpr);
+    if (read !== focus && this.shownPanes.some((pane) => pane.yields[0] || pane.yields[1])) this.invalidate();
+    for (const pane of this.shownPanes) if (pane.legend) pane.legend.point(pane.legend.itemOf(read)), pane.legend.read(crosshair.index, (series, v) => pane.words(series, v, time), (series) => pane.restOf(series, time));
+    for (let k = 0; k < this.shownPanes.length; k++) this.shownPanes[k].drawOver(time, this.dpr);
     if (time.from !== this.drawnFrom || time.to !== this.drawnTo) {
       (this.drawnFrom = time.from), (this.drawnTo = time.to);
       const listeners = this.rangeListeners;
@@ -518,12 +522,12 @@ export class Chart {
     let sizing = /** @type {[Pane, Pane] | null} */ (null), sizer = -1;
     /** @param {number} [y] */
     const stopSizing = (y = NaN) => {
-      (sizing = null), (sizer = -1), (this.resizing = false), (this.separatorLit = this.panes[separator(y, false)] ?? null);
+      (sizing = null), (sizer = -1), (this.resizing = false), (this.separatorLit = this.shownPanes[separator(y, false)] ?? null);
       this.invalidate(true);
     };
-    /** @param {number} y @param {boolean} touch */
+    /** The shown pane whose separator is at `y`; -1: none. @param {number} y @param {boolean} touch */
     const separator = (y, touch) => {
-      for (let k = 0; k < this.panes.length; k++) if (this.#next(k) >= 0 && Math.abs(this.panes[k].top + this.panes[k].height - y) <= (touch ? NEAR_TOUCH : NEAR_FINE)) return k;
+      for (let k = 0; k < this.shownPanes.length - 1; k++) if (Math.abs(this.shownPanes[k].top + this.shownPanes[k].height - y) <= (touch ? NEAR_TOUCH : NEAR_FINE)) return k;
       return -1;
     };
     const point = (/** @type {PointerEvent} */ event) => {
@@ -598,7 +602,7 @@ export class Chart {
     const size = (event, on) => {
       hold(event);
       swallowClick();
-      (sizing = [this.panes[on], this.panes[this.#next(on)]]), (sizer = event.pointerId), (this.resizing = true), (this.separatorLit = this.panes[on]), this.controller.stop(), this.#clearPointer();
+      (sizing = [this.shownPanes[on], this.shownPanes[on + 1]]), (sizer = event.pointerId), (this.resizing = true), (this.separatorLit = this.shownPanes[on]), this.controller.stop(), this.#clearPointer();
     };
     // (A press on a page's element held till it moves: on a separator, a drag up or down sizes its panes; from an element
     // that lets drags through, `data-pans`, any drag is the chart's. Unmoved, it stays the element's.)
@@ -655,7 +659,7 @@ export class Chart {
         if (event.target !== element && !this.#owns(event.target)) return void (this.separatorLit && ((this.separatorLit = null), this.invalidate()), this.#clearPointer());
         const box = element.getBoundingClientRect(), y = event.clientY - box.top, lit = separator(y, false), over = lit >= 0, axis = !over && findAxis(event.clientX - box.left, y);
         element.style.cursor = over ? "row-resize" : axis ? (foundPane ? "ns-resize" : "ew-resize") : "";
-        if (this.panes[lit] !== (this.separatorLit ?? undefined)) (this.separatorLit = this.panes[lit] ?? null), this.invalidate();
+        if (this.shownPanes[lit] !== (this.separatorLit ?? undefined)) (this.separatorLit = this.shownPanes[lit] ?? null), this.invalidate();
         return void (over ? this.#clearPointer() : point(event));
       }
       if (!at) return;
@@ -768,18 +772,13 @@ export class Chart {
     for (let l = 0; l < listeners.length; l++) listeners[l](index, pane, series, within, x);
   }
 
-  /** @param {number} k */
-  #next(k) {
-    return this.panes[k].share > 0 ? this.panes.findIndex((pane, i) => i > k && pane.share > 0) : -1;
-  }
-
   /**
      * False once they're no longer next to each other.
      * @param {Pane} over @param {Pane} under @param {number} y
      */
   #size(over, under, y) {
-    const k = this.panes.indexOf(over);
-    if (k < 0 || this.panes[this.#next(k)] !== under) return false;
+    const k = this.shownPanes.indexOf(over);
+    if (k < 0 || this.shownPanes[k + 1] !== under) return false;
     const both = over.height + under.height;
     if (both < 2 * LEAST) return true;
     const height = Math.min(Math.max(y - over.top, LEAST), both - LEAST), shares = over.share + under.share;
@@ -800,7 +799,7 @@ export class Chart {
     for (const pane of this.panes) detach(pane);
     this.timeAxis.canvas.remove();
     this.corner.remove();
-    this.panes = [];
+    this.panes = this.shownPanes = [];
   }
 }
 
