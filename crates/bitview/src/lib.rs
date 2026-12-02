@@ -6,7 +6,10 @@ use std::{
     time::{Duration, Instant},
 };
 #[cfg(feature = "full-api")]
-use std::{sync::mpsc::sync_channel, thread};
+use std::{
+    sync::{Arc, Mutex, mpsc::sync_channel},
+    thread,
+};
 
 use bitview_query::AsyncQuery;
 use bitview_server::{Server, ServerConfig};
@@ -23,6 +26,8 @@ use tokio::{
 use tracing::{debug, error, info, warn};
 use vecdb::{Budgeted, ReadOnlyClone};
 
+#[cfg(feature = "full-api")]
+mod audit_copy;
 mod bootstrap;
 mod config;
 mod paths;
@@ -49,6 +54,8 @@ pub struct RunConfig {
     pub server: ServerConfig,
     /// Bytes of the shared vector cache ([`DEFAULT_CACHE_BUDGET`] unless configured).
     pub cache_budget: usize,
+    /// The file naming the server whose block audits this one copies instead of recording its own.
+    pub audit_from: Option<std::path::PathBuf>,
 }
 
 /// Runs the Bitview daemon process with the supplied composition: reads the
@@ -122,6 +129,7 @@ where
         reader,
         server,
         cache_budget,
+        audit_from,
     } = config;
     let client = reader.client().clone();
     Budgeted::init_global(cache_budget)?;
@@ -141,7 +149,7 @@ where
     #[cfg(feature = "full-api")]
     let mut mempool = Mempool::new(&client);
     #[cfg(feature = "full-api")]
-    let mut audits = mempool.keep_audits(&server.data_path.join("mempool/audits"), &exit)?;
+    let audits = Arc::new(Mutex::new(mempool.keep_audits(&server.data_path.join("mempool/audits"), &exit)?));
     // The RBF trees, removal reasons and first sightings outlive restarts: saved every few
     // minutes, and the last publication's at shutdown.
     #[cfg(feature = "full-api")]
@@ -163,6 +171,17 @@ where
     query.sync(refresh_stale_blocks);
     #[cfg(feature = "full-api")]
     query.sync(bitview_query::Query::load_audits)?;
+    #[cfg(feature = "full-api")]
+    let audit_copier = {
+        let copier = audit_copy::AuditCopier::spawn(audit_from, Arc::clone(&audits), query.sync(bitview_query::Query::clone));
+        // A follower stopped before it copied its tip's audit copies it now.
+        if let Some((_, tip)) = query.sync(|q| q.tip_block()) {
+            copier.copies(tip);
+        }
+        copier
+    };
+    #[cfg(not(feature = "full-api"))]
+    let _ = audit_from;
 
     record_node(&client, &query)?;
     let (data_path, logs_path) = (server.data_path.clone(), server.logs_path());
@@ -276,14 +295,18 @@ where
                 #[cfg(feature = "full-api")]
                 {
                     let audit_start = Instant::now();
-                    if let Some(capture) = capture.take() {
+                    if audit_copier.copies(best) {
+                        capture = None;
+                    } else if let Some(capture) = capture.take() {
                         let age = capture.age;
                         match query.sync(|q| q.indexed_audit_block(best)) {
                             Ok(block) => if let Some(audit) = capture.compare(&block) {
+                                let mut audits = audits.lock().expect("audit store poisoned");
                                 let committed = audits.commit(&audit).or_else(|error| {
                                     warn!(%error, hash = %best, "block audit write failed; verifying pair before retry");
                                     audits.commit(&audit)
                                 });
+                                drop(audits);
                                 match committed {
                                     Ok(_) => {
                                         query.sync(|q| q.add_audit(audit.summary));

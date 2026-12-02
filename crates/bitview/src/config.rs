@@ -111,6 +111,8 @@ settings! {
         siteurl: SiteUrl, "<URL>", "The site's public URL, which the MCP server at <URL>/mcp names itself by",
             "http://localhost:<serverport>";
         cachebudget: usize, "<BYTES>", "Shared vector cache size in bytes", DEFAULT_CACHE_BUDGET;
+        auditfrom: String, "<PATH>",
+            "A file holding the base URL of the server to copy block audits from, read at each block; while it is absent or empty, this server records its own";
     ]
     [
         bitcoindir: String, "<PATH>", "Bitcoin directory", "OS default";
@@ -430,6 +432,7 @@ impl Config {
                 site_url: self.siteurl.clone(),
             },
             cache_budget: self.cachebudget.unwrap_or(DEFAULT_CACHE_BUDGET),
+            audit_from: self.auditfrom.as_deref().map(expand_home),
         })
     }
 }

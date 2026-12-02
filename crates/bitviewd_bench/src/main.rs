@@ -30,6 +30,7 @@ fn run() -> Result<()> {
             reader,
             server,
             cache_budget,
+            ..
         },
         [skip_serial_recompute],
     ) = Config::import_with([(
