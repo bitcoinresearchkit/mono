@@ -29,7 +29,7 @@ impl Supply {
     }
 
     /// [`Self::import`] for a supply the standard trailing windows read.
-    pub fn import_rolling(
+    pub(crate) fn import_rolling(
         db: &Database,
         name: &str,
         version: Version,

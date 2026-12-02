@@ -42,7 +42,7 @@ pub fn import_cached_rolling<T: PcoVecValue>(
 }
 
 /// [`import_cached`] storing the series' value before each of `windows` at every closed day.
-pub fn import_cached_windows<T: PcoVecValue>(
+pub(crate) fn import_cached_windows<T: PcoVecValue>(
     db: &Database,
     name: &str,
     version: Version,
