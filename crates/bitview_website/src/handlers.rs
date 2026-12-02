@@ -1,4 +1,4 @@
-use std::{borrow::Cow, path::Path, sync::Arc};
+use std::{path::Path, sync::Arc};
 
 use axum::{
     body::{Body, Bytes},
@@ -7,13 +7,12 @@ use axum::{
     response::{IntoResponse, Redirect},
 };
 use bitview_http::{CDN_CACHE_CONTROL, CachePolicy, IMMUTABLE, REVALIDATE};
-use tokio::task::spawn_blocking;
 
 use crate::{
     Error,
     page_info::{self, Form, Listed, Listing},
     router::Site,
-    website::{self, File, RELEASES, WORKERS, hash},
+    website::{self, File, RELEASES, WORKERS},
 };
 
 /// Addresses served elsewhere on the site, each old folder (a path from the root) with where its addresses go now: a
@@ -45,14 +44,14 @@ enum To {
 /// The site's page for an address that names nothing.
 const NOT_FOUND_PAGE: &str = "404.html";
 
-/// Any address on the site, `/` included: the file it names, else where it moved, else the not-found answer, in one job
-/// on the website's files. A file there always wins.
+/// Any address on the site, `/` included: the file it names, else where it moved, else the not-found answer. A file
+/// there always wins.
 pub async fn file_handler(
     State(site): State<Arc<Site>>,
     headers: HeaderMap,
     uri: Uri,
 ) -> Response<Body> {
-    read(site, move |site| match respond(site, &uri, &headers) {
+    match respond(&site, &uri, &headers) {
         Err(error) if error.is_not_found() => match moved(uri.path(), uri.query()) {
             Some(to) => permanent(&to),
             None => not_found(
@@ -62,8 +61,7 @@ pub async fn file_handler(
             ),
         },
         answer => answer.into_response(),
-    })
-    .await
+    }
 }
 
 /// Where a request under a moved page's old folder goes now: the new page whatever follows the folder, or the same
@@ -132,19 +130,6 @@ fn wants_page(headers: &HeaderMap) -> bool {
         .any(|range| bitview_http::media_type(range).eq_ignore_ascii_case("text/html"))
 }
 
-/// Runs a job on the website's files. The live folder's reads block, so there it leaves the executor.
-async fn read(
-    site: Arc<Site>,
-    job: impl FnOnce(&Site) -> Response<Body> + Send + 'static,
-) -> Response<Body> {
-    if website::live().is_none() {
-        return job(&site);
-    }
-    spawn_blocking(move || job(&site))
-        .await
-        .unwrap_or_else(|e| Error::internal(e.to_string()).into_response())
-}
-
 /// A 308 to where an address is answered now, revalidated as the site's files are: without a lifetime a browser may
 /// keep a permanent redirect as long as it likes, and where an address goes can change with a release (`MOVED`).
 fn permanent(location: &str) -> Response<Body> {
@@ -160,13 +145,12 @@ fn respond(site: &Site, uri: &Uri, request_headers: &HeaderMap) -> Result<Respon
     if !is_one_address(uri.path()) || path == NOT_FOUND_PAGE {
         return Err(Error::not_found());
     }
-    if let Some(release) = website::release()
-        && let Some((asked, path)) = [RELEASES, WORKERS]
+    if let Some((asked, path)) = [RELEASES, WORKERS]
             .into_iter()
             .find_map(|folder| path.strip_prefix(folder))
             .and_then(|rest| rest.split_once('/'))
     {
-        return released(site, path, asked == release, uri, request_headers);
+        return released(site, path, asked == website::release(), uri, request_headers);
     }
     let found = match website::get_file(path) {
         // No file there: a listed page's Markdown twin, at an address of its own.
@@ -193,7 +177,7 @@ fn respond(site: &Site, uri: &Uri, request_headers: &HeaderMap) -> Result<Respon
     }
     match site.pages.find(&found.path, uri.path()) {
         Listing::Listed(listed) => {
-            listed_answer(site, &found, &listed, Form::Html, uri.path(), request_headers)
+            listed_answer(site, &listed, Form::Html, uri.path(), request_headers)
         }
         Listing::Unlisted => Ok(answer(found, site.kept(Kept::Document), request_headers)),
         // Not one of an app's addresses. One it once had: where it opens now. One of them written the slash the other
@@ -234,37 +218,27 @@ fn twin(site: &Site, uri: &Uri, request_headers: &HeaderMap) -> Option<Response<
     let Listing::Listed(listed) = site.pages.find(&index.path, page) else {
         return None;
     };
-    listed_answer(site, &index, &listed, Form::Markdown, page, request_headers).ok()
+    listed_answer(site, &listed, Form::Markdown, page, request_headers).ok()
 }
 
 /// A listed page at `address`, or its Markdown twin: each names the other in `Link`, so a reader of one finds the
 /// other, and a search engine the page.
 fn listed_answer(
     site: &Site,
-    index: &File,
     listed: &Listed<'_>,
     form: Form,
     address: &str,
     request_headers: &HeaderMap,
 ) -> Result<Response<Body>, Error> {
-    let contents = |listed: &Listed<'_>| {
-        listed
-            .contents(form, &index.contents)
-            .map_err(|error| Error::internal(format!("{address}: {error}")))
-    };
     let kept = site.kept(Kept::Document);
-    let content_type = form.content_type();
-    let mut response = match listed.tag(form) {
-        // Named as the site loaded: a request that has it costs no page.
-        Some(tag) if !cfg!(debug_assertions) => {
-            if bitview_http::if_none_match(request_headers, Some(tag.as_bytes())) {
-                tagged(bitview_http::not_modified(), Some(tag), kept)
-            } else {
-                tagged(file_response(contents(listed)?, content_type), Some(tag), kept)
-            }
-        }
-        _ => conditional(contents(listed)?, None, content_type, kept, request_headers),
+    // Named as the site loaded: a request that has it costs no page.
+    let tag = listed.tag(form);
+    let response = if bitview_http::if_none_match(request_headers, Some(tag.as_bytes())) {
+        bitview_http::not_modified()
+    } else {
+        file_response(listed.contents(form), form.content_type())
     };
+    let mut response = tagged(response, tag, kept);
     let link = match form {
         Form::Html => format!(
             "<{}>; rel=\"alternate\"; type=\"text/markdown\"",
@@ -304,7 +278,7 @@ fn released(
 enum Kept {
     /// At the current release's address: for good.
     Release,
-    /// Anywhere else: until the next release of an embedded site, or any time for the live folder's.
+    /// Anywhere else: until the next release.
     Document,
 }
 
@@ -316,8 +290,7 @@ impl Site {
         match kept {
             Kept::Release => (IMMUTABLE, None),
             Kept::Document => {
-                let fixed = self.cdn_purged && website::live().is_none();
-                (REVALIDATE, fixed.then_some(IMMUTABLE))
+                (REVALIDATE, self.cdn_purged.then_some(IMMUTABLE))
             }
         }
     }
@@ -329,43 +302,26 @@ fn answer(
     kept: (&'static str, Option<&'static str>),
     request_headers: &HeaderMap,
 ) -> Response<Body> {
-    conditional(found.contents, found.hash, found.content_type, kept, request_headers)
-}
-
-/// The 200 of `contents`, or the 304 to a request that has them, named by `known` or else by their hash.
-fn conditional(
-    contents: Bytes,
-    known: Option<&str>,
-    content_type: &'static str,
-    kept: (&'static str, Option<&'static str>),
-    request_headers: &HeaderMap,
-) -> Response<Body> {
-    // Release only. Embedded files carry theirs; filesystem content is mutable, so hash it now.
-    let etag = (!cfg!(debug_assertions))
-        .then(|| known.map_or_else(|| Cow::Owned(hash(&contents)), Cow::Borrowed));
-    let etag = etag.as_deref();
-    let response = if bitview_http::if_none_match(request_headers, etag.map(str::as_bytes)) {
+    let response = if bitview_http::if_none_match(request_headers, Some(found.hash.as_bytes())) {
         bitview_http::not_modified()
     } else {
-        file_response(contents, content_type)
+        file_response(found.contents, found.content_type)
     };
-    tagged(response, etag, kept)
+    tagged(response, found.hash, kept)
 }
 
 /// A 200 or 304 with the validator and cache policy the two share.
 fn tagged(
     mut response: Response<Body>,
-    etag: Option<&str>,
+    etag: &str,
     (browser, cdn): (&'static str, Option<&'static str>),
 ) -> Response<Body> {
     let headers = response.headers_mut();
-    if let Some(etag) = etag {
-        // Weak: a CDN compressing the file serves other bytes under the same validator.
-        headers.insert(header::ETAG, format!("W/\"{etag}\"").parse().unwrap());
-        // The same hash as the file's version, for an open page to tell a newer one is served
-        // (`website/assets/version`): a CDN that rewrites pages drops their ETag (Cloudflare does), not this.
-        headers.insert(VERSION, etag.parse().unwrap());
-    }
+    // Weak: a CDN compressing the file serves other bytes under the same validator.
+    headers.insert(header::ETAG, format!("W/\"{etag}\"").parse().unwrap());
+    // The same hash as the file's version, for an open page to tell a newer one is served
+    // (`website/assets/version`): a CDN that rewrites pages drops their ETag (Cloudflare does), not this.
+    headers.insert(VERSION, etag.parse().unwrap());
     headers.insert(header::CACHE_CONTROL, HeaderValue::from_static(browser));
     if let Some(cdn) = cdn {
         headers.insert(CDN_CACHE_CONTROL, HeaderValue::from_static(cdn));
