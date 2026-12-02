@@ -1,0 +1,24 @@
+version=0.13.0
+revision=66c2feab3bf45f8c0a88da54740a8f7760552c43
+dirty=false
+profile=build
+rustc=rustc 1.100.0 (0ef1bc386 2026-11-09)
+rustflags=-C target-cpu=native -C target-cpu=native
+target=aarch64-apple-darwin
+hostname=minis-Mac-Mini.local
+cpu=Apple M6
+ram_bytes=17179869184
+storage=external-tb WD_BLACK SN850X 2000GB
+blocks_storage=external-tb WD_BLACK SN850X 2000GB
+data_volume=1322195230720/2000189177856
+blocks_volume=1322195230720/2000189177856
+parallelism=12
+started_at_unix=1795112324
+chain_height=976618
+start=fresh
+blocks_path=/Volumes/External/bench-quiet-ff20f2d74/bitcoin/blocks
+data_path=/Volumes/External/bench-quiet-ff20f2d74/bitview
+cache_budget=1073741824
+build=a commit next doesn't hold (bench-quiet-m6-1)
+comparable=false
+comparable_reason=a commit next doesn't hold (bench-quiet-m6-1)

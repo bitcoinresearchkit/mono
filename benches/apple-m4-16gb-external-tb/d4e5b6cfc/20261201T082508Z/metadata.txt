@@ -1,0 +1,26 @@
+version=0.13.0
+revision=d4e5b6cfc998ca884ba5d97141d473919581c561
+dirty=false
+profile=release
+rustc=rustc 1.100.0 (0ef1bc386 2026-11-09)
+rustflags=-C target-cpu=apple-m4
+target=aarch64-apple-darwin
+hostname=mini-2.local
+cpu=Apple M4
+ram_bytes=17179869184
+storage=external-tb WD_BLACK SN850X 2000GB
+blocks_storage=external-tb WD_BLACK SN850X 2000GB
+data_volume=1225014448128/2000189177856
+blocks_volume=1225014448128/2000189177856
+internal_volume=65144115200/245107195904
+parallelism=10
+rayon_threads=10
+started_at_unix=1796113508
+chain_height=978194
+start=fresh
+blocks_path=/Volumes/External/bitcoin/blocks
+data_path=/Volumes/External/scratch/alloc-ab2/data
+cache_budget=1073741824
+build=alloc-ab2-20261130 arm C: mimalloc 3.7.1 without the bootstrap's drop-and-reload
+comparable=false
+comparable_reason=alloc-ab2-20261130 arm C: mimalloc 3.7.1 without the bootstrap's drop-and-reload

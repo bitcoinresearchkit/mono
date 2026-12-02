@@ -1,0 +1,24 @@
+version=0.13.0
+revision=1971e8e19458fe00552c2d2ee935b3d09259146a
+dirty=false
+profile=release
+rustc=rustc 1.100.0 (0ef1bc386 2026-11-09)
+rustflags=-C target-cpu=apple-m5
+target=aarch64-apple-darwin
+hostname=minis-Mac-Mini.local
+cpu=Apple M6
+ram_bytes=17179869184
+storage=external-tb WD_BLACK SN850X 2000GB
+blocks_storage=external-tb WD_BLACK SN850X 2000GB
+data_volume=1242738716672/2000189177856
+blocks_volume=1242738716672/2000189177856
+internal_volume=72835874816/245054767104
+parallelism=12
+rayon_threads=12
+started_at_unix=1795531426
+chain_height=977380
+start=fresh
+blocks_path=/Volumes/External/bitcoin/blocks
+data_path=/Volumes/External/bitview
+cache_budget=1073741824
+locked=true

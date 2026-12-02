@@ -1,0 +1,15 @@
+route,path,cache,samples,p50_ms,p95_ms
+tip,/api/blocks/tip/height,cold,20,0.376,2.152
+tip,/api/blocks/tip/height,warm,200,0.009,0.020
+block_header,/api/block/00000000000000000002a7c4c1e48d76c5a37902165a270156b7a8d72728a054/header,cold,20,0.821,0.921
+block_header,/api/block/00000000000000000002a7c4c1e48d76c5a37902165a270156b7a8d72728a054/header,warm,200,0.013,0.023
+tx_status,/api/tx/14fa010c97b395c82f503cdda2dfab76f940c0d75685cc2d171b8a775ec25426/status,cold,20,2.348,2.461
+tx_status,/api/tx/14fa010c97b395c82f503cdda2dfab76f940c0d75685cc2d171b8a775ec25426/status,warm,200,0.010,0.022
+outspends,/api/tx/14fa010c97b395c82f503cdda2dfab76f940c0d75685cc2d171b8a775ec25426/outspends,cold,20,4.402,9.417
+outspends,/api/tx/14fa010c97b395c82f503cdda2dfab76f940c0d75685cc2d171b8a775ec25426/outspends,warm,200,0.174,0.195
+address,/api/address/3Ggdkw8KpcgKjeyf1BaapCX7rpxn5JBuGf,cold,20,0.928,6.911
+address,/api/address/3Ggdkw8KpcgKjeyf1BaapCX7rpxn5JBuGf,warm,200,0.011,0.020
+cpfp,/api/v1/cpfp/965f866bf8623bbf956c1b2aeec1efc1ad162fd428ab7fb89f128a0754ebbc32,cold,20,4.310,4.654
+cpfp,/api/v1/cpfp/965f866bf8623bbf956c1b2aeec1efc1ad162fd428ab7fb89f128a0754ebbc32,warm,200,0.045,0.064
+series,/api/series/price/height?start=800000&end=800100,cold,20,0.477,0.490
+series,/api/series/price/height?start=800000&end=800100,warm,200,0.012,0.017

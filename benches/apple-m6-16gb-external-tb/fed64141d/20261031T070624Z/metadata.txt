@@ -1,0 +1,23 @@
+version=0.13.0
+revision=fed64141dd801bf66dbee801c4e0c80d5419f2a5
+dirty=true
+profile=release
+rustc=rustc 1.99.1 (58cf8f9c3 2026-10-13)
+rustflags=-C target-cpu=native -C target-cpu=native
+target=aarch64-apple-darwin
+hostname=minis-Mac-Mini.local
+cpu=Apple M6
+ram_bytes=17179869184
+storage=external-tb WD_BLACK SN850X 2000GB
+blocks_storage=external-tb WD_BLACK SN850X 2000GB
+data_volume=1202470035456/2000189177856
+blocks_volume=1202470035456/2000189177856
+parallelism=12
+started_at_unix=1793430384
+chain_height=973944
+blocks_path=/Volumes/External/bitcoin/blocks
+data_path=/Volumes/External/bitview
+cache_budget=2147483648
+build=uncommitted changes on fed64141d (bench-20261120)
+comparable=false
+comparable_reason=uncommitted changes on fed64141d (bench-20261120)

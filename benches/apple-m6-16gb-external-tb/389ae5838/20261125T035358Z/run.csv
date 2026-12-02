@@ -1,0 +1,3 @@
+phase,start_ms,duration_ms,status
+bootstrap,0,4380784.159,complete
+serial_compute,4380791.138,1760513.868,complete

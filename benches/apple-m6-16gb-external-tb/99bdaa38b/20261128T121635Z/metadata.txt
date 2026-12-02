@@ -1,0 +1,27 @@
+version=0.13.0
+revision=99bdaa38b7bf7d148c1fb18489081c0542b89c76
+dirty=false
+profile=release
+rustc=rustc 1.100.0 (0ef1bc386 2026-11-09)
+rustflags=-C target-cpu=apple-m5
+target=aarch64-apple-darwin
+hostname=minis-Mac-Mini.local
+cpu=Apple M6
+ram_bytes=17179869184
+storage=external-tb WD_BLACK SN850X 2000GB
+blocks_storage=external-tb WD_BLACK SN850X 2000GB
+data_volume=1243782709248/2000189177856
+blocks_volume=1243782709248/2000189177856
+internal_volume=90210992128/245054767104
+parallelism=12
+rayon_threads=12
+started_at_unix=1795868195
+chain_height=977938
+start=fresh
+blocks_path=/Volumes/External/bitcoin/blocks
+data_path=/Volumes/External/bitview
+cache_budget=1073741824
+locked=true
+build=gate run, arm A: capped build serving the route plan
+comparable=false
+comparable_reason=gate run, arm A: capped build serving the route plan
