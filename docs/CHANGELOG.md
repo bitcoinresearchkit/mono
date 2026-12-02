@@ -8,6 +8,7 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 
 ## Unreleased
 
+- bitviewd allocates through mimalloc 3.7.2 (was 3.7.1), the same vendored layout in `brk_alloc`.
 - bitviewd allocates through mimalloc 3.7.1 (was 3.3.2), built by `brk_alloc` from vendored C source: peak memory
   during a from-zero sync about 0.8 GiB lower and wall time 2.3% lower in the A/B, no read route slower. The `mimalloc`,
   `libmimalloc-sys` and `cty` crates are gone from the dependency tree.
