@@ -3,7 +3,7 @@
 // first value to the first close under it, where it ends on a quiet mark (they stand in walls at each crash), and in
 // orange the title holder's line: each day the shortest average not yet closed under, stepping down where it fell. The
 // day still open is the last candle, marked so: shown, in no average and no count.
-import { createChart, Custom, Candles, Line, Marks } from "/modules/bitview-charts/index.js";
+import { createChart, Custom, Candles, Line } from "/modules/bitview-charts/index.js";
 
 /** Strokes the gray averages are laid in, every eighth average a stroke: neighbours fall in different strokes, so
  * where averages bunch the gray deepens, up to eight deep, for eight strokes a draw instead of one an average. */
@@ -105,7 +105,7 @@ export function build(box, { days, swept, look, lit = null, range = null, read }
       if (lit) (g.lineWidth = 1), (g.strokeStyle = look.lit), g.beginPath(), trace(g, view, lit.from, Math.min(lit.to, N), 1, true), g.stroke();
     },
   }, { behind: true }));
-  const candles = price.add(new Candles({ open: column("open"), high: column("high"), low: column("low"), close: column("close"), up: ground, down: look.ink, upWick: look.ink, downWick: look.ink, upBorder: look.ink, downBorder: look.ink, color: look.ink, width: 1.25, tag: true }));
+  price.add(new Candles({ open: column("open"), high: column("high"), low: column("low"), close: column("close"), up: ground, down: look.ink, upWick: look.ink, downWick: look.ink, upBorder: look.ink, downBorder: look.ink, color: look.ink, width: 1.25, tag: true }));
   // (Days of none, when every average with a value had been closed under, have no orange: there was no holder.)
   const held = Float64Array.from({ length: swept.days }, (_, i) => (asOf[i] ? average(asOf[i], i) : NaN));
   const fell = Uint8Array.from({ length: swept.days }, (_, i) => (i < last && asOf[i + 1] !== asOf[i] ? 1 : 0));
@@ -128,7 +128,13 @@ export function build(box, { days, swept, look, lit = null, range = null, read }
     },
   }));
 
-  if (now) price.add(new Marks({ series: candles, marks: [{ at: swept.days, position: "above", color: look.soft, text: "today, still open" }] }));
+  // (The price now: a dot at it, and the open day named on the time axis, where words hide no price and no average.)
+  if (now) price.add(new Custom({
+    draw(g, { time, scale }) {
+      (g.fillStyle = look.ink), g.beginPath(), g.arc(time.x(swept.days), scale.y(now.close), 3.5, 0, 6.2832), g.fill();
+    },
+    timeTags: (add) => add(chart.time.x(swept.days), "today, still open", look.ink),
+  }));
 
   // (The one pointed at with the crosshair, out of the picture: it changes at every move.)
   let pointed = 0;
