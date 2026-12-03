@@ -1,6 +1,6 @@
 {
   "name": "quickmatch-js",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "description": "Lightning-fast fuzzy string matching",
   "type": "module",
   "main": "src/index.js",

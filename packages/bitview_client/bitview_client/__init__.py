@@ -5601,7 +5601,7 @@ class SeriesTree(_Node):
 class BitviewClient(BitviewClientBase):
     """A method per API endpoint, and the typed series tree."""
 
-    VERSION = "v0.13.0"
+    VERSION = "v0.14.0"
 
     INDEXES = [
       "minute10",
