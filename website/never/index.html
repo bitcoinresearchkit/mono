@@ -215,6 +215,12 @@
         opacity: 0;
       }
 
+      /* (Nothing under the box is there before the data: a price below the average adds a line over it, which would
+         move whatever showed.) */
+      body:not(.ready) :is(figure, section) {
+        visibility: hidden;
+      }
+
       @media (prefers-reduced-motion: reduce) {
         #finding,
         .note,
