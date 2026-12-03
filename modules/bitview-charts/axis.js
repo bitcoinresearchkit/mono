@@ -35,16 +35,6 @@ function kindOf(t) {
   return civilDay !== 1 ? "day" : civilMonth ? "month" : "year";
 }
 
-/** @param {Float64Array} times @param {number} t */
-export function at(times, t) {
-  let lo = 0, hi = times.length;
-  while (lo < hi) {
-    const mid = (lo + hi) >>> 1;
-    times[mid] < t ? (lo = mid + 1) : (hi = mid);
-  }
-  return lo;
-}
-
 export class TimeAxis {
   /** @type {Map<string, number>} */
   #widths = new Map();
@@ -150,16 +140,16 @@ export class TimeAxis {
    * @param {import("./timeline.js").Timeline} time @param {import("./pane.js").Theme} theme @param {number} plot @param {Tags} page
    */
   #labels(time, theme, plot, page) {
-    const times = time.times, n = times.length;
-    if (n < 2) return;
-    const a = Math.max(0, Math.floor(time.from)), b = Math.min(n - 1, Math.ceil(time.to));
+    if (time.length < 2) return;
+    // (Time's labels, not the data's: the room past the last point is named by the same rule.)
+    const a = Math.max(0, Math.floor(time.from)), b = Math.ceil(time.to);
     if (b <= a) return;
-    const perPx = (times[b] - times[a]) / Math.max(1, time.x(b) - time.x(a));
+    const perPx = (time.timeAt(b) - time.timeAt(a)) / Math.max(1, time.x(b) - time.x(a));
     let k = 0;
     while (k < STEPS.length - 1 && STEPS[k][0] / perPx < this.#room(STEPS[k][2])) k++;
     if (this.#row(time, theme, plot, page, a, b, STEPS[k])) return;
     let gap = Infinity;
-    for (let i = a + 1; i <= b; i++) if (times[i] - times[i - 1] < gap) gap = times[i] - times[i - 1];
+    for (let i = a + 1; i <= b; i++) gap = Math.min(gap, time.timeAt(i) - time.timeAt(i - 1));
     while (k > 0 && STEPS[k - 1][0] >= gap && !this.#row(time, theme, plot, page, a, b, STEPS[--k]));
   }
 
@@ -169,28 +159,28 @@ export class TimeAxis {
    * @param {number} a @param {number} b @param {(typeof STEPS)[number]} step
    */
   #row(time, theme, plot, page, a, b, step) {
-    const g = this.g, times = time.times, [seconds, size, unit] = step, label = this.labels[unit], room = this.#room(unit);
+    const g = this.g, first = time.timeAt(a), end = time.timeAt(b), [seconds, size, unit] = step, label = this.labels[unit], room = this.#room(unit);
     let drawn = 0;
     g.fillStyle = theme.text;
     g.textAlign = "center";
     g.textBaseline = "middle";
-    civil(times[a]);
+    civil(first);
     const calendar = unit === "year" || unit === "month";
     let y = unit === "year" ? Math.floor(civilYear / size) * size : civilYear, m = unit === "month" ? Math.floor(civilMonth / size) * size : 0;
-    let t = calendar ? Date.UTC(y, m, 1) / 1000 : Math.floor(times[a] / seconds) * seconds, last = -Infinity, lastRight = -Infinity;
-    for (let guard = 0; guard < 400 && t <= times[b]; guard++) {
-      const i = at(times, t), next = unit === "year" ? Date.UTC((y += size), 0, 1) / 1000 : unit === "month" ? Date.UTC(y, (m += size), 1) / 1000 : t + seconds;
-      if (i <= b && times[i] < next) {
+    let t = calendar ? Date.UTC(y, m, 1) / 1000 : Math.floor(first / seconds) * seconds, last = -Infinity, lastRight = -Infinity;
+    for (let guard = 0; guard < 400 && t <= end; guard++) {
+      const i = time.indexFrom(t, b), when = time.timeAt(i), next = unit === "year" ? Date.UTC((y += size), 0, 1) / 1000 : unit === "month" ? Date.UTC(y, (m += size), 1) / 1000 : t + seconds;
+      if (i <= b && when < next) {
         // A multi-year tick before the first point is skipped when it would name another year (2008 for January 2009).
         if (calendar) {
-          civil(times[i]);
+          civil(when);
           const start = Date.UTC(civilYear, unit === "year" ? 0 : civilMonth, 1) / 1000;
           if (start !== t) { t = next; continue; }
         }
         const x = time.x(i);
-        const when = calendar || unit === "day" ? t : times[i], words = this.format ? this.format(when, kindOf(when)) : null;
+        const named = calendar || unit === "day" ? t : when, words = this.format ? this.format(named, kindOf(named)) : null;
         if (words !== "" && x - last >= room) {
-          const text = words ?? label(when), half = this.#half(text);
+          const text = words ?? label(named), half = this.#half(text);
           if (x < half || x + half > plot || x - half < lastRight + 4 || this.#covered(x, page, half)) { t = next; continue; }
           g.fillText(text, x, this.height / 2);
           if (this.drawnCount === this.drawnX.length) (this.drawnX = grown(this.drawnX)), (this.drawnHalf = grown(this.drawnHalf));

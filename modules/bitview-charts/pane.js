@@ -526,9 +526,9 @@ export class Pane {
     return (this.tickTexts[slot] = /** @type {(values: number[]) => string[]} */ (this.tickWriters[slot])(values));
   }
 
-  /** Every relative reading starts at the first point whose center is in view. @param {import("./timeline.js").Timeline} time */
+  /** Every relative reading starts at the first point whose center is in view, the last point in a view past it. @param {import("./timeline.js").Timeline} time */
   #from(time) {
-    return Math.max(0, time.firstVisible);
+    return Math.max(0, Math.min(time.firstVisible, time.length - 1));
   }
 
   /**
@@ -550,7 +550,8 @@ export class Pane {
 
   /** @param {import("./timeline.js").Timeline} time */
   fit(time) {
-    const n = this.series.length, a = Math.floor(time.from), b = Math.ceil(time.to);
+    // (A view past the last point is fitted as the last one holding it was, the step into that point included: its scales stay.)
+    const n = this.series.length, a = Math.min(Math.floor(time.from), time.length - 2), b = Math.ceil(time.to);
     if (this.bases.length < n) (this.bases = new Float64Array(n * 2)), (this.drawnBases = new Float64Array(n * 2));
     this.basesSame = true;
     const state = this.fitting, bindings = state.bindings;

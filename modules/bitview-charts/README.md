@@ -28,7 +28,8 @@ chart.show(365);                                 // the last 365 points in view
   then as wide as its labels and tags need (`axisShown`: wider at once, never narrower by itself: `fitAxes()`, or a price axis' double-click, fits them again; every point kept where it is on the screen, the axis growing over the plot's edge);
   `leftAxis`, the left one's, where a pane has a left scale (as `axis`; `leftShown`); both fields too, then `layout()`; `dateFormat`, how the crosshair writes a point's time (seconds). `timeAxis.format`, a
   page's own time labels: `(t, kind)` (kind "year", "month", "day" or "time": what the label starts) to words, "" for
-  none there, null for the library's. The canvases it lays in `element` are `aria-hidden`: the chart's name and
+  none there, null for the library's. The axis names time, not the data: past the last point too, as time goes on by
+  its last step (in whole months from one month's start to another's: `time.timeAt(i)`). The canvases it lays in `element` are `aria-hidden`: the chart's name and
   words are the page's (a heading, its legends).
   `embedded`, a chart in a page that scrolls: a finger's mostly vertical swipe scrolls the page (the browser deciding:
   `touch-action: pan-y`), a sideways one pans, a pinch zooms, a held finger's crosshair holds the page still; a finger
@@ -58,21 +59,23 @@ chart.show(365);                                 // the last 365 points in view
   resting readings; geometry fitting includes connecting points beyond fractional edges),
   `lastIn(values, from, to)` (exported: the last index within inclusive bounds whose value isn't NaN, -1 if none: a
   reading kept from before the view, its date then said by its reader),
-  `time.held(from, to)` (how far a view would move to keep its data's share in view, as the chart holds it: a page's
-  glide aimed there ends where the chart stops it),
-  `time.trailing(range, was?)` (`range`, moved back where it would leave empty past the last point more than the right
-  offset's share of it, or than `was`, the view shown unless given, left: what a zoom, the navigator and a page's own
-  moves make go through it, so only a pan opens more; `time.reach(from, was)`, the farthest a view from `from` may end by
-  it, its end dragged),
+  `time.held(from, to)` (how far a view would move to be where the chart holds it, however it's set: ending no more
+  than the right offset past the last thing in it, and keeping `minDataShare` of data in it panned back; a page's glide
+  aimed there ends where the chart stops it; a page's `time.minEndShare`, that share of the view held up to there, for
+  another end), `time.drawnTo` (a page's: `(spacing) => point`, the furthest point past the last that something it draws
+  reaches, as a line or a words' box in the room ahead; -Infinity, none, the default; asked at each move; after a change
+  of it, `time.limit()`),
   `invalidate(whole)` (after changing a series through its methods, `invalidate()`: its pane sees its version change and
   draws it anew; `invalidate(true)`, everything drawn whole: after setting a field such as `hidden`), `destroy()`;
   `corner`, a page's own element in the corner beside the time axis, under the price axis (its buttons: it takes the
   pointer).
-- Input: a drag pans (a finger's flick glides on, slowing as a list does, a little sooner; a mouse or pen's drag stops where it's
-  let go), a pinch or the wheel zooms about that point (from the room after the last point, about that point: the room keeps its width; a zoom out
-  opens no more of it: `time.trailing`; the point
-  there stays there; a pinch let go with both fingers at once zooms on, slowing as a flick does), a trackpad's sideways scroll pans (a diagonal swipe pans and zooms at once). The crosshair: where a mouse or pen is; a
-  finger held still for 240 ms shows it, and moves it then; a finger pans once it's moved 6 pixels; none over a page's
+- Input: a drag pans (a finger's flick glides on, slowing as a list does, a little sooner, to rest at an end it
+  reaches; a mouse or pen's drag stops where it's let go), the wheel zooms about the pointer, and a pinch's points go
+  with its fingers, in the room after the last point too (a pinch let go with both fingers at once zooms on, slowing as
+  a flick does), a trackpad's sideways scroll pans (a diagonal swipe pans and zooms at once). None takes the view's end
+  past the right offset: it stops there, as a scroll does at the end of a page (see `time.held`). The crosshair: where a
+  mouse or pen is; a finger held still for 240 ms shows it, and moves it then; a finger pans once it's moved 6 pixels;
+  none over a page's
   own element over the chart (a legend); its level across at the pointer, or on the line the pointer's on at its value
   there (a `Custom`'s `reading`), its value's badge over its axis' tags (each still read beside it), its date's
   covering the time axis' labels it touches (none shows cut beside it); a dot on each line at its point, the line
@@ -81,11 +84,13 @@ chart.show(365);                                 // the last 365 points in view
   `Custom`'s `crosshair`), then the dots its line down crosses (a mark's, a line's own, drawn again over it) and its
   dots on the lines; a page's layers over the panes (`over`, words) over it all. Separators between panes drag to share their heights (laid out and drawn at
   each move; the separator pointed at or dragged in the theme's `active` color). A drag on a price axis scales it about its middle (its range then set by hand; a
-  double-click fits it again), on the time axis zooms holding the latest point where it is (in view; else the plot's
-  right edge; a double-click there tells `onTimeReset`'s listeners: the page's view to come back to).
+  double-click fits it again), on the time axis zooms holding the point pressed where it is (a
+  double-click there tells `onTimeReset`'s listeners: the page's view to come back to).
 - `chart.controller`: how the view moves: the wheel, a flick, an eased `viewTo({ from, to }, duration)` (cubic, out; at
-  once with no duration). `range` is the view, `target` where an eased move goes (null at rest), `halt()` ends a flick
-  or a pinch's glide, `stop()` every motion. In an `embedded` chart a mostly vertical wheel scrolls the page, a pinch zooms, a sideways
+  once with no duration; where it starts or goes ends at the latest, there still through a width change on the way, the
+  object given for `to` moved with it: `time.follow(view)`). `range` is the view, `target` where an eased move goes
+  (null at rest), `halt()` ends a flick or a pinch's glide, `stop()` every motion. In an `embedded` chart a mostly
+  vertical wheel scrolls the page, a pinch zooms, a sideways
   scroll pans. `time.first`, the first point with data (a page's series starting after its times do): the view's held
   on its data from there, as from a first point. `time.shown(span)` is the range `show(span)` sets (an eased move aimed
   there). A flick's glide and an eased move resolve at once under reduced motion. Its physics and clocks are
@@ -106,9 +111,8 @@ chart.show(365);                                 // the last 365 points in view
   at rest: a drag's scale), `data()`, `glide(range)`, `window` (the element `dragging` while held), `least` (the
   window's least width, which `windowOn(left, right, width, least)` applies to what the page paints), `grip`,
   `pressed?()`, `dropped?()`, `signal?`. An edge's drag keeps what it holds where it is (the right edge the view's
-  start, the left its end or the last point), its span bounded by the timeline's `within`. No drag leaves more empty past
-  the last point than the view it began from, or the right offset's share (`time.trailing`; the right edge stops there).
-  `dragging` says whether it's held.
+  start, the left its end or the last point), its span bounded by the timeline's `within`; the right edge stops where
+  the view's end does (see `time.held`). `dragging` says whether it's held.
 - A page's own element over the chart: a press on it is the page's. On a pane separator, one dragged 6px up or down
   sizes the panes; on an element inside `[data-pans]` (a control whose reach lies over the plot), one dragged 6px any
   way becomes the chart's, panning from there (its click swallowed); unmoved, it stays the element's.
@@ -137,6 +141,8 @@ clears); avoid reflecting programmatic calls. A programmatic
   separator, nothing drawn, the panes either side of it one's neighbours; `chart.shownPanes`: those with a height, as last
   laid out); `mode`:
   `"linear"`, `"log"`, `"percent"` (each series as its change from its first value in view) or `"indexed"` (100 at it);
+  a view wholly past the last point is fitted and read as the last view holding it was, so a scale keeps what it read
+  as the view left the data;
   `top` and `bottom`, room kept as shares of its height; `left`, its left scale's options; `format`, how its values are
   written: `format(v, step)`, a value on its axis (a tag, a level's, the crosshair's) given `step`, the step between its
   ticks around it (`stepAt(v, scale)`: a decimal past theirs, in the unit it's written in: 89.0 by ticks 20 apart, 1.053

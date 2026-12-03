@@ -54,7 +54,7 @@ import {
   overviewSource, overviewSpan, paintedLayers, paintOf, paintPoint, paintProfileItems, paintSeries, paintSig, paletteOf,
   PANE, paneRect, PERCENT_FORMAT, periodAmount, pinCross, placeBrush, placeFoot, placeFull, placePlotKeys, pointLabel,
   prefetch, presetFits, presetShown, presetSpan, presetWindow, pressed, putBack, rangeText, reachOut, readPoint, refreshFailed, rescan, resolve, respot,
-  retryInfo, reveal, rightShare, samePaint, sayValue, SCALE_MODES, seriesPane, seriesValue, seriesY, setColumn, setGap,
+  retryInfo, reveal, rightShare, samePaint, sayValue, SCALE_MODES, seriesPane, seriesValue, seriesY, setColumn, setGap, setReserve,
   setPresetShown, settled, Shading, SHARE_FORMAT, showDates, shownDates, shownIndex, shownSpan, showSpan,
   showsPreset, showTimes, SIDES, sizeKeeping, sizePanes, spanned, spanOf, spans, stackBands, stale, Standard,
   stretchAcross, stretchDrawn, stretchNow, strip, styleSeries, tagAt, unitFor, units, updateLegends, updateReadout,
@@ -68,7 +68,7 @@ import { modeOf, labelOf, paneMode, layerById, stackOf, lineLook, STACK_WIDTH, f
 import { renderRanges, fitTitle, titleReads, typedFrom, renderInterval, renderWindow, renderChartPath } from "/studio/toolbar.js";
 import { validate, linkLookOf, contentOf, datedView, sameChart, readChart, twinOf, keepCarriedView, fromLink, readsOf } from "/studio/charts-read.js";
 import { presetTree, presetNodeAt, presetName, placeNames, folderById, backToHome, asPlace, homeName, presetById, showAddress, prunePresets, presetChart, presetIndex, presetDoc, isLinkHash, routeOf, routeOrMoved, wherePresetsWere, BASE, presetLink, presetEdited, looksOf, aFrame, idsNow, adoptPresets, pristine, keptAsStored, presetShowing, addressesSoon, presetLook, keptPreset, presetIdOf, presetsSettled } from "/studio/preset-charts.js";
-import { fitted, laidOver, wordsOn, dropOwnLayers, sketches, Sketch, ownLayers, repaintDrawings, rulerReading, tagShapes, plotBox, timeLine, onScreen, tickOn, hover } from "/studio/sketch.js";
+import { fitted, laidOver, wordsOn, dropOwnLayers, drawnReach, sketches, Sketch, ownLayers, repaintDrawings, rulerReading, tagShapes, plotBox, timeLine, onScreen, tickOn, hover } from "/studio/sketch.js";
 /** @import { ChartPoint, Resolved, Result, Span } from "/studio/chart.js" */
 /** @import { Action, Command, Page } from "/studio/command.js" */
 /** @import { Node, Vector } from "/studio/formulas.js" */
@@ -463,7 +463,11 @@ function spanParts(from, to, index = shownIndex()) {
 let EXAMPLE = "sma(A, 200d)";
 
 const minedHalvings = () => [...KNOWN_HALVINGS, ...Array.from({ length: Math.max(0, Math.floor(liveHeight / HALVING_BLOCKS) - KNOWN_HALVINGS.length) }, (_, k) => (liveAt || Date.now() / 1000) - (liveHeight - (KNOWN_HALVINGS.length + k + 1) * HALVING_BLOCKS) * 600)];
-const nextHalvings = (count = 3) => (liveHeight ? Array.from({ length: count }, (_, k) => ((n) => ({ n, time: Date.now() / 1000 + (n * HALVING_BLOCKS - liveHeight) * 600 }))(Math.floor(liveHeight / HALVING_BLOCKS) + 1 + k)) : []);
+const nextHalvings = (count = 3) => {
+  // (The tip unread, offline or the status failing: its height from the last halving known, at ten minutes a block.)
+  const now = Date.now() / 1000, tip = liveHeight || KNOWN_HALVINGS.length * HALVING_BLOCKS + (now - KNOWN_HALVINGS[KNOWN_HALVINGS.length - 1]) / 600;
+  return Array.from({ length: count }, (_, k) => ((n) => ({ n, time: now + (n * HALVING_BLOCKS - tip) * 600 }))(Math.floor(tip / HALVING_BLOCKS) + 1 + k));
+};
 /** @param {string} name @param {Set<string>} used @param {string} [asked] @returns {Partial<Layer>} */
 function firstLook(name, used, asked) {
   const type = known.get(name)?.type ?? "", unit = type ? unitOf(type) : units.get(name), { look, told } = seriesLook(name, asked);
@@ -2979,6 +2983,10 @@ function buildChart(doc, data, refit) {
   const layerIds = (/** @type {Chart} */ of) => of.layers.map((layer) => layer.id).join();
   if (!keep || layerIds(doc) !== (prior ? layerIds(prior.doc) : "")) engine.fitAxes();
   nameAxis();
+  // (A profile's column has its room, and the drawings are the chart's own, before the view is placed: the timeline
+  // holds the view's end to both.)
+  setReserve();
+  showDrawings(doc);
   fitSpacing(doc, data.times.length, same ? shownSpan() : null);
   const opening = openingView(doc), taking = Boolean(retaking) && opening === retaking?.view;
   const left = !same || taking ? opening : null;
@@ -3034,7 +3042,6 @@ function buildChart(doc, data, refit) {
   // (The build before let go of: the chart's own closures, made here, keep this scope, and so these, alive.)
   was.clear();
   kept.clear();
-  showDrawings(doc);
   if (relit) spotlight(relit);
   legendsDue = true;
   requestAnimationFrame(layOutLegends);
@@ -3619,7 +3626,7 @@ $("navigator").addEventListener("keydown", (event) => {
   const width = range.to - range.from, far = event.shiftKey;
   if (upDown(event)) return zoom(event.key === "ArrowUp" ? (far ? 0.5 : 0.8) : far ? 2 : 1.25);
   const by = (event.key === "ArrowLeft" ? -1 : 1) * width * (far ? 1 : 0.1);
-  glide(event.key === "Home" ? { from: -0.5, to: width - 0.5 } : event.key === "End" ? engine.time.latest(width) : engine.time.trailing({ from: range.from + by, to: range.to + by }, range));
+  glide(event.key === "Home" ? { from: -0.5, to: width - 0.5 } : event.key === "End" ? engine.time.latest(width) : { from: range.from + by, to: range.to + by });
 });
 
 const SANS = css("--sans");
@@ -7774,6 +7781,9 @@ $("shortcuts").addEventListener("click", (event) => {
 });
 
 let liveHeight = 0, liveAt = 0, livePrice = 0;
+// (Its drawings and the halvings to come are on the chart past its data: a view goes on to them. Told here, where all
+// they're read from is declared.)
+engine.time.drawnTo = drawnReach;
 let answeredAt = Date.now();
 const offline = () => !navigator.onLine || Date.now() - answeredAt > 60_000;
 // (Written only as it changes: it's a live region, and the same words written again at each price are said again.)
