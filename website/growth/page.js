@@ -35,8 +35,8 @@ const times = (/** @type {{ lo: number, hi: number }} */ l) => `×${Math.exp(l.l
 
 /** Every sentence and figure the page writes, by the name its place carries (`data-say`). */
 function words(/** @type {Growth} */ g) {
-  const { law, open, done, close, floor, field, moved, first: since, record, paths } = g;
-  const [lo32, hi32] = edges(law, END32), ratio = close[done] / floor[done];
+  const { law, latest, done, close, floor, field, moved, first: since, record, paths } = g;
+  const [lo32, hi32] = edges(law, END32), ratio = close[latest] / floor[latest], under = (/** @type {number} */ value) => close[latest] < value;
   // The lows as Bottoms dates them; "met the floor" only while each closed within 1% of it.
   const lows = g.lows.filter((l) => !l.open), met = lows.every(({ low }) => Math.abs(close[low] / floor[low] - 1) <= 0.01);
   const ends = field.map((l) => l.value(END32)).filter((v) => v > 0);
@@ -70,7 +70,7 @@ function words(/** @type {Growth} */ g) {
       if (first < 0) first = d;
       if (deep < 0 || close[d] / line(d) < close[deep] / line(deep)) deep = d;
     }
-    const now = next ? `replaced ${dated(dayOf(next.published))}` : close[done] < line(done) ? "under it" : "above it";
+    const now = next ? `replaced ${dated(dayOf(next.published))}` : under(line(latest)) ? "under it" : "above it";
     return { l, v, first, deep, by: deep < 0 ? 0 : 1 - close[deep] / line(deep), now };
   });
   const crossed = tested.filter((t) => t.first >= 0), clean = tested.filter((t) => t.first < 0);
@@ -88,15 +88,16 @@ function words(/** @type {Growth} */ g) {
   ];
   // The study's figures, and the posts' lines as drawn today.
   const { posts } = g.figures;
-  const lowLaws = field.filter((l) => l.law.kind === "lows"), today = lowLaws.map((l) => l.value(done)), ks = lowLaws.map((l) => /** @type {{ k: number }} */ (l.law).k);
-  const beneath = today.filter((v) => close[done] < v).length;
+  const lowLaws = field.filter((l) => l.law.kind === "lows"), today = lowLaws.map((l) => l.value(latest)), ks = lowLaws.map((l) => /** @type {{ k: number }} */ (l.law).k);
+  const beneath = today.filter(under).length;
+  const every = count(lowLaws.length), where = !beneath ? `above all ${every}` : beneath === lowLaws.length ? `below all ${every}` : `below ${count(beneath)} of the ${every}`;
   const was = early(floor);
   return {
-    rate: pct(measured(floor, done)),
+    rate: pct(measured(floor, latest)),
     was,
     will: pct(growth(law, END32)),
     slowing: `Down from ${was} a year over four-year runs ending around 2017. If it keeps to its trend, about ${pct(growth(law, END32))} a year by 2032.`,
-    slowingCap: `The floor's growth a year over the four years to each day. Its trend's, in blue, is a rough guide: ${pct(growth(law, open))} today, ${pct(g.likely[0])}–${pct(g.likely[1])} when the past years are resampled. Every published power law slows the same way.`,
+    slowingCap: `The floor's growth a year over the four years to each day. Its trend's, in blue, is a rough guide: ${pct(growth(law, latest))} today, ${pct(g.likely[0])}–${pct(g.likely[1])} when the past years are resampled. Every published power law slows the same way.`,
     meets: met ? `Price has met the floor at every bear-market low, and is ${above(ratio)} it today.` : `Price is ${above(ratio)} the floor today; at the bear-market lows it closed ${list(lows.map(({ low }) => above(close[low] / floor[low])))} it.`,
     meetsCap: `The floor is the price under which about a fifth of Bitcoin's coins last moved, each coin counted by its age's estimated chance of ever being spent, so long-dormant coins count less. It is #1 on <a href="/bottoms/">Bottoms</a>, of every on-chain line the one that sat nearest under past bottoms. Price ÷ the floor by day; each ring is a bear-market low as Bottoms dates it. The floor was ranked for how near it sat under these same bottoms, so its meeting them is partly selection.`,
     spread: `The ${field.length} published power laws put 2032 anywhere from ${usdShort(Math.min(...ends))} to ${usdShort(Math.max(...ends))}.`,
@@ -106,7 +107,7 @@ function words(/** @type {Growth} */ g) {
     crossedTable: table(
       ["Floor line, while current", "First close under", "Deepest"],
       [
-        [`Our band, monthly since ${SHORT.format(dateOf(FREEZE_FROM))}<small>price ${close[done] < edges(g.inForce(done), done)[0] ? "under" : "above"} it today</small>`, record.under ? `${count(record.under)} days` : "none", "–"],
+        [`Our band, monthly since ${SHORT.format(dateOf(FREEZE_FROM))}<small>price ${under(edges(g.inForce(latest), latest)[0]) ? "under" : "above"} it today</small>`, record.under ? `${count(record.under)} days` : "none", "–"],
         ...crossed.map((c) => [`${c.l.name}, ${SHORT.format(dateOf(dayOf(c.v.published)))}<small>${c.now === "under it" ? "price under it today" : c.now}</small>`, dated(c.first), `${pct(c.by)} under<small>${dated(c.deep)}</small>`]),
       ],
     ),
@@ -117,9 +118,9 @@ function words(/** @type {Growth} */ g) {
     how: `The band is the floor's trend, as wide as the floor has strayed from it, the latest years counting most.`,
     howMore: `Its edges are the ${pct(LOW)} and ${pct(HIGH)} weighted percentiles of the floor's distance from its trend, each day counting half for every ${count(HALF_LIFE)} years back: ${times(since)} the trend in ${MONTH.format(dateOf(since.to))}, ${times(law)} now. Drawn each month since then from what was known at the time, it held the floor on ${pct(record.inside)} of the days since, each day against the band drawn before it, and price ${record.under ? `closed under it on ${count(record.under)} of them` : "never closed under it"}. It would widen again at the floor's next big swing, and its 2032 figures assume the calm since 2021 lasts.`,
     pathsMore: `In grey, ${count(paths.lines.length)} of the ways price could go from today, none a forecast. Each strings together year-long runs of price's own moves over its trend since ${MONTH.format(dateOf(paths.from))}, drawn at random (the same every visit) with no drift of its own; eases back toward where price has sat over its trend, half the gap in about ${count(Math.round(Math.LN2 / paths.pull / 30.44))} months; and turns back up off the band's lower edge, which price hasn't closed under since ${dateOf(FREEZE_FROM).getUTCFullYear()}, but for ${count(Math.max(1, Math.round(paths.lines.length * FREE)))}, left free to fall through, since the band is likely, not certain.`,
-    posts: `Today's close is below ${beneath === lowLaws.length ? `all ${count(lowLaws.length)}` : `${count(beneath)} of the ${count(lowLaws.length)}`} lines the "power law of lows" posts' rules draw, from ${usdShort(Math.min(...today))} to ${usdShort(Math.max(...today))}.`,
+    posts: `Price is now ${where} lines the "power law of lows" posts' rules draw, from ${usdShort(Math.min(...today))} to ${usdShort(Math.max(...today))}.`,
     postsMore: `Lines through hand-picked lows slope ${Math.min(...ks).toFixed(1)}–${Math.max(...ks).toFixed(1)}; the floor's trend slopes ${law.k.toFixed(1)} (90%: ${g.k[0].toFixed(1)}–${g.k[1].toFixed(1)}). Their R² of ${Math.round(posts.r2 * 100)}% is what an S-curve also scores on the same points, and "${posts.claimed}" becomes about 1 in ${posts.odds[0]} to 1 in ${posts.odds[1]} when the odds are taken against a random walk around a slowing trend.`,
-    check: `Check it: two served series by day, <code>price_close</code> and <code>${g.id}</code>, ${g.said}. The floor's growth a year: (floor ÷ floor four years before) to the power 1/4, less 1, to the last completed day. The trend: ln(floor) = a + k·ln(t), t in years since 3 Jan 2009, least squares on every day from 1 Jan 2013 to the end of last month: today a = ${law.a.toFixed(3)}, k = ${law.k.toFixed(3)} (90%: ${g.k[0].toFixed(2)} to ${g.k[1].toFixed(2)}, one-year block bootstrap). The band's edges: the ${pct(LOW)} and ${pct(HIGH)} weighted percentiles of ln(floor ÷ trend) on those days, each day weighted by half for every ${count(HALF_LIFE)} years before the month, ${times(law)} the trend today.`,
+    check: `Check it: two served series by day, <code>price_close</code> and <code>${g.id}</code>, ${g.said}. The floor's growth a year: (floor ÷ floor four years before) to the power 1/4, less 1, to the latest day served, open or not (counts of days and closes take completed days only). The trend: ln(floor) = a + k·ln(t), t in years since 3 Jan 2009, least squares on every day from 1 Jan 2013 to the end of last month: today a = ${law.a.toFixed(3)}, k = ${law.k.toFixed(3)} (90%: ${g.k[0].toFixed(2)} to ${g.k[1].toFixed(2)}, one-year block bootstrap). The band's edges: the ${pct(LOW)} and ${pct(HIGH)} weighted percentiles of ln(floor ÷ trend) on those days, each day weighted by half for every ${count(HALF_LIFE)} years before the month, ${times(law)} the trend today.`,
   };
 }
 
@@ -187,13 +188,13 @@ function yearsAlong(/** @type {Frame} */ f, /** @type {number} */ x0, /** @type 
 
 /** The tunnel from x0 to x1: a wash between its edges, and from today each edge a dashed hairline (the past is the wash
  * alone, so its monthly versions' steps show softly, never as a sawtooth line). */
-function tunnelBand(/** @type {Frame} */ f, /** @type {(d: number) => [number, number]} */ band, /** @type {number} */ x0, /** @type {number} */ open, /** @type {number} */ x1, width = 1) {
+function tunnelBand(/** @type {Frame} */ f, /** @type {(d: number) => [number, number]} */ band, /** @type {number} */ x0, /** @type {number} */ latest, /** @type {number} */ x1, width = 1) {
   const { ctx, X, Y, path, stroke, c } = f, guide = c.guide;
   ctx.beginPath();
   for (let d = x0; d <= x1; d += 3) ctx.lineTo(X(d), Y(band(d)[1]));
   for (let d = x1; d >= x0; d -= 3) ctx.lineTo(X(d), Y(band(d)[0]));
   (ctx.fillStyle = c.band), ctx.fill();
-  for (const i of [0, 1]) path((d) => band(d)[i], open, x1, 3), stroke(guide, width, [5, 4]);
+  for (const i of [0, 1]) path((d) => band(d)[i], latest, x1, 3), stroke(guide, width, [5, 4]);
 }
 
 /**
@@ -207,7 +208,7 @@ function tunnelBand(/** @type {Frame} */ f, /** @type {(d: number) => [number, n
  */
 export function lawChart(box, g, o) {
   const [base, over] = box.querySelectorAll("canvas"), tip = /** @type {HTMLElement} */ (box.querySelector(".tip"));
-  const { close, floor, open, field } = g, { x0, x1, y0 } = o, from = Math.max(x0, FREEZE_FROM);
+  const { close, floor, latest, field } = g, { x0, x1, y0 } = o, from = Math.max(x0, FREEZE_FROM);
   const band = (/** @type {number} */ d) => edges(g.inForce(d), d), low = (/** @type {number} */ d) => band(d)[0], high = (/** @type {number} */ d) => band(d)[1];
   /** @type {Frame} */ let layer;
   function draw() {
@@ -225,7 +226,7 @@ export function lawChart(box, g, o) {
         const h = H - pad.t - pad.b, at = Math.round(x0 + ((right + 12) / (W - pad.r)) * (x1 - x0));
         // (Up to the published laws' height there too, drawn or not: on a phone that keeps the paths' room under the top.)
         let top = Math.max(high(at), ...field.map((l) => l.value(at)));
-        if (o.price) for (let d = x0; d <= Math.min(at, open); d++) top = Math.max(top, close[d]);
+        if (o.price) for (let d = x0; d <= Math.min(at, latest); d++) top = Math.max(top, close[d]);
         if (bottom + 14 - pad.t < h) y1 = Math.max(y1, y0 * Math.exp(Math.log(top / y0) / (1 - (bottom + 14 - pad.t) / h)));
         under = bottom + 14;
       }
@@ -241,21 +242,21 @@ export function lawChart(box, g, o) {
     // (Lines a third heavier on a wide screen, where the same widths read as hairs.)
     const wide = w >= 900 ? 1.3 : 1;
     if (o.laws) for (const l of field) path(l.value, x0, x1, 3), stroke(grey, 0.8 * wide);
-    tunnelBand(f, band, from, open, END32, wide);
+    tunnelBand(f, band, from, latest, END32, wide);
     if (o.paths) {
       // (Each path its own faint stroke over the band, none favoured, day by day as price is drawn before today.)
       // (Clipped to the plot: a path past the scale's top runs off it, never into the page's margin.)
       // (Each path fades as it runs from today: the further off, the less any of it is known.)
       ctx.save(), ctx.beginPath(), ctx.rect(0, pad.t, w, f.h - pad.t), ctx.clip();
       for (let i = 0, spans = 6; i < spans; i++) {
-        const start = Math.round(open + ((END32 - open) * i) / spans), end = Math.round(open + ((END32 - open) * (i + 1)) / spans);
+        const start = Math.round(latest + ((END32 - latest) * i) / spans), end = Math.round(latest + ((END32 - latest) * (i + 1)) / spans);
         ctx.globalAlpha = 0.45 - (0.33 * i) / (spans - 1);
         for (const line of g.paths.lines) path((d) => g.paths.at(line, d), start, end, 7), stroke(soft, 0.8);
       }
       ctx.restore();
     }
-    if (o.price) path((d) => close[d], x0, open, 1), stroke(price, LINE_WIDTH);
-    path((d) => floor[d], x0, open, 2), stroke(main, 2.75 * wide);
+    if (o.price) path((d) => close[d], x0, latest, 1), stroke(price, LINE_WIDTH);
+    path((d) => floor[d], x0, latest, 2), stroke(main, 2.75 * wide);
     // Every series named once, in one style (the page's sans, in the series' colour), in clear space, or in the page's
     // key: the floor under itself near the chart's start; the band and the laws where they end.
     const name = (/** @type {number} */ size = 12) => `600 ${size}px ${sans()}`;
@@ -276,19 +277,19 @@ export function lawChart(box, g, o) {
     // (The paths run under the band too: a label under it goes under the lowest path across its width.)
     const pathsFoot = (/** @type {number} */ left, /** @type {number} */ right) => {
       let y = 0;
-      if (o.paths) for (const line of g.paths.lines) for (let d = Math.max(open, Math.round(f.D(left))); d <= Math.min(END32, f.D(right)); d += 3) y = Math.max(y, Y(g.paths.at(line, d)));
+      if (o.paths) for (const line of g.paths.lines) for (let d = Math.max(latest, Math.round(f.D(left))); d <= Math.min(END32, f.D(right)); d += 3) y = Math.max(y, Y(g.paths.at(line, d)));
       return y;
     };
-    const tx = X(open);
+    const tx = X(latest);
     ctx.font = name();
-    const todayEnd = tx + 4 + ctx.measureText("today").width, todayY = Math.max(Y(low(open)) + 17, pathsFoot(tx, todayEnd) + 14);
+    const todayEnd = tx + 4 + ctx.measureText("today").width, todayY = Math.max(Y(low(latest)) + 17, pathsFoot(tx, todayEnd) + 14);
     let foot32 = Math.max(Y(end0) + 12, Y(low(f.D(ex + 4 - reach))) + 8, pathsFoot(ex + 4 - reach, ex + 4) + 8) + size * 0.8;
     if (todayEnd + 8 > ex + 4 - reach && foot32 - size * 0.8 < todayY + 6) foot32 = todayY + 8 + size * 0.8;
     ctx.font = `700 ${size}px ${display()}`;
     put(text, ex + 4, foot32, guide, "right");
     ctx.font = name(), put(note, ex + 4, foot32 + 17, guide, "right");
     // Now: on the price where it is drawn, else on the floor; named beside it.
-    const ty = Y(o.price ? close[open] : floor[open]);
+    const ty = Y(o.price ? close[latest] : floor[latest]);
     ctx.beginPath(), ctx.arc(tx, ty, 4, 0, 7), (ctx.fillStyle = o.price ? price : main), ctx.fill();
     put("today", tx + 4, todayY, ink);
     if (o.laws && w >= NAMED) {
@@ -335,14 +336,14 @@ export function lawChart(box, g, o) {
     ctx.clearRect(0, 0, w, h);
     const near = field.map((l) => ({ l, gap: Math.abs(Y(l.value(d)) - py) })).sort((a, b) => a.gap - b.gap)[0];
     let html;
-    if (near && near.gap < 12 && Math.abs(Y(d <= open ? floor[d] : low(d)) - py) > near.gap + 6) {
+    if (near && near.gap < 12 && Math.abs(Y(d <= latest ? floor[d] : low(d)) - py) > near.gap + 6) {
       path(near.l.value, x0, x1, 3), stroke(c.ink, 1.5);
       html = `<b>${named(near.l.law)}</b><br>${dated(d)}: ${usd(near.l.value(d))}`;
     } else {
       ctx.fillStyle = c.soft, ctx.fillRect(X(d), pad.t, 1, h - pad.t - pad.b);
-      if (d <= open) ctx.beginPath(), ctx.arc(X(d), Y(floor[d]), 4.5, 0, 7), (ctx.fillStyle = c.floor), ctx.fill();
+      if (d <= latest) ctx.beginPath(), ctx.arc(X(d), Y(floor[d]), 4.5, 0, 7), (ctx.fillStyle = c.floor), ctx.fill();
       const guide = d >= from ? `Its trend's band ${span(...band(d))}` : "";
-      html = `<b>${dated(d)}</b><br>${d <= open ? `Floor ${usd(floor[d])} · price ${usd(close[d])}${guide ? "<br>" : ""}` : ""}${guide}`;
+      html = `<b>${dated(d)}</b><br>${d <= latest ? `Floor ${usd(floor[d])} · price ${usd(close[d])}${guide ? "<br>" : ""}` : ""}${guide}`;
     }
     tip.innerHTML = html, (tip.style.display = "block");
     const left = px > w / 2;
@@ -369,11 +370,11 @@ const early = (/** @type {Float64Array} */ floor) => {
 export function rateChart(box, g, o) {
   const canvas = /** @type {HTMLCanvasElement} */ (box.querySelector("canvas"));
   const draw = () => {
-    const { floor, open, done, law } = g, pad = PAD;
+    const { floor, latest, law } = g, pad = PAD;
     const real = (/** @type {number} */ d) => measured(floor, d), trend = (/** @type {number} */ d) => growth(law, d);
     // (Tall enough for the floor's own first years, so its line is never cut at the top.)
     let top = 2.15;
-    for (let d = FROM; d <= done; d += 7) top = Math.max(top, real(d) * 1.08 || 0);
+    for (let d = FROM; d <= latest; d += 7) top = Math.max(top, real(d) * 1.08 || 0);
     const f = frame(canvas, { x0: o.x0, x1: o.x1, y0: 0, y1: top, log: false, pad }), { ctx, X, Y, path, stroke, w, c } = f;
     const ink = c.ink, soft = c.soft, main = c.floor, guide = c.guide, put = writer(ctx, w, c.paper);
     ctx.font = `11px ${sans()}`, (ctx.textBaseline = "alphabetic");
@@ -384,26 +385,26 @@ export function rateChart(box, g, o) {
     }
     const laws = g.field.map((l) => (/** @type {number} */ d) => rate(l.value, d));
     for (const l of laws) path(l, FROM, END32, 7), stroke(c.field, 1);
-    path(trend, FROM, open, 3), stroke(guide, 1.5);
-    path(trend, open, END32, 3), stroke(guide, 1.5, [5, 4]);
-    path(real, FROM, done, 2), stroke(main, 2.75);
-    for (const d of [FROM, done]) ctx.beginPath(), ctx.arc(X(d), Y(real(d)), 4.5, 0, 7), (ctx.fillStyle = main), ctx.fill();
+    path(trend, FROM, latest, 3), stroke(guide, 1.5);
+    path(trend, latest, END32, 3), stroke(guide, 1.5, [5, 4]);
+    path(real, FROM, latest, 2), stroke(main, 2.75);
+    for (const d of [FROM, latest]) ctx.beginPath(), ctx.arc(X(d), Y(real(d)), 4.5, 0, 7), (ctx.fillStyle = main), ctx.fill();
     ctx.beginPath(), ctx.arc(X(END32), Y(trend(END32)), 4, 0, 7), (ctx.fillStyle = guide), ctx.fill();
     const big = `700 ${w < 600 ? 22 : 30}px ${display()}`, small = `${w < 600 ? 11 : 12}px ${sans()}`, gap = w < 600 ? 15 : 18;
     ctx.font = big, put(early(floor), X(FROM) + 14, Y(real(FROM)) + 4, main);
     ctx.font = small, put("a year, to around 2017", X(FROM) + 14, Y(real(FROM)) + 4 + gap, soft);
-    put("today", X(done), Y(Math.min(real(done), trend(done))) + 22, ink, "center");
+    put("today", X(latest), Y(Math.min(real(latest), trend(latest))) + 22, ink, "center");
     ctx.font = big, put(pct(trend(END32)), X(END32) + 4, Y(trend(END32)) + (w < 600 ? 32 : 40), guide, "right");
     ctx.font = small, put("a year by 2032, if it keeps to its trend", X(END32) + 4, Y(trend(END32)) + (w < 600 ? 32 : 40) + gap, soft, "right");
     // The floor named over its line where it rides highest above every law's.
     const roof = (/** @type {number} */ d) => Math.max(trend(d), ...laws.map((l) => l(d)));
     let m = FROM + FOUR_YEARS;
-    for (let d = m; d < done - 400; d += 7) if (real(d) - roof(d) > real(m) - roof(m)) m = d;
+    for (let d = m; d < latest - 400; d += 7) if (real(d) - roof(d) > real(m) - roof(m)) m = d;
     put("the floor", X(m) - 12, Y(real(m)) - 12, main);
     // The other laws, named over every line that runs under the name.
     const text = `${laws.length} published power laws`, left = Math.round(f.D(X(END32) + 4 - ctx.measureText(text).width));
     let y = Y(roof(left));
-    for (let d = left; d <= done; d += 7) y = Math.min(y, Y(real(d)));
+    for (let d = left; d <= latest; d += 7) y = Math.min(y, Y(real(d)));
     put(text, X(END32) + 4, y - 9, soft, "right");
     yearsAlong(f, o.x0, o.x1);
   };
@@ -419,11 +420,11 @@ export function rateChart(box, g, o) {
 export function meetChart(box, g, o) {
   const canvas = /** @type {HTMLCanvasElement} */ (box.querySelector("canvas"));
   const draw = () => {
-    const { close, floor, open } = g, pad = { ...PAD, l: PAD.l + GUTTER }, price = (/** @type {number} */ d) => close[d] / floor[d];
+    const { close, floor, latest } = g, pad = { ...PAD, l: PAD.l + GUTTER }, price = (/** @type {number} */ d) => close[d] / floor[d];
     let y0 = 1, y1 = 1;
-    for (let d = o.x0; d <= open; d++) (y0 = Math.min(y0, price(d))), (y1 = Math.max(y1, price(d)));
+    for (let d = o.x0; d <= latest; d++) (y0 = Math.min(y0, price(d))), (y1 = Math.max(y1, price(d)));
     // (Room past today for its label, under the floor for the lows' years and over the highest close for the price's name.)
-    const x1 = open + Math.round((open - o.x0) * 0.04);
+    const x1 = latest + Math.round((latest - o.x0) * 0.04);
     const { ctx, X, Y, path, stroke, w, c } = frame(canvas, { x0: o.x0, x1, y0: Math.min(y0, 1) * 0.94, y1: y1 * 1.12, pad });
     const ink = c.ink, soft = c.soft, main = c.floor, put = writer(ctx, w, c.paper);
     ctx.font = `11px ${sans()}`, (ctx.textBaseline = "alphabetic");
@@ -432,25 +433,23 @@ export function meetChart(box, g, o) {
       if (v > 1) (ctx.fillStyle = c.rule), ctx.fillRect(pad.l, Math.round(Y(v)), w - pad.l, 1);
       put(`${v}×`, pad.l - 6, Y(v) + 4, soft, "right");
     }
-    path(price, o.x0, open, 1), stroke(c.price, LINE_WIDTH);
-    ctx.fillStyle = main, ctx.fillRect(pad.l, Math.round(Y(1)) - 1.5, X(open) - pad.l, 3);
+    path(price, o.x0, latest, 1), stroke(c.price, LINE_WIDTH);
+    ctx.fillStyle = main, ctx.fillRect(pad.l, Math.round(Y(1)) - 1.5, X(latest) - pad.l, 3);
     ctx.font = `12px ${sans()}`;
     let peak = o.x0;
-    for (let d = o.x0; d <= open; d++) if (price(d) > price(peak)) peak = d;
+    for (let d = o.x0; d <= latest; d++) if (price(d) > price(peak)) peak = d;
     put("price", X(peak), Y(price(peak)) - 9, ink, "center");
     const lows = g.lows.filter((l) => !l.open && l.low >= o.x0);
     // (Named between the first two lows where there are two, clear of each low's year.)
-    const mid = lows.length > 1 ? Math.round((lows[0].low + lows[1].low) / 2) : Math.round((o.x0 + open) / 2);
+    const mid = lows.length > 1 ? Math.round((lows[0].low + lows[1].low) / 2) : Math.round((o.x0 + latest) / 2);
     put("the floor", X(mid), Y(1) + 19, main, "center");
     // (Every ring before any year: the writer's halo leaves its own stroke set.)
     ctx.strokeStyle = ink, (ctx.lineWidth = 1.5);
     for (const { low } of lows) ctx.beginPath(), ctx.arc(X(low), Y(price(low)), 5, 0, 7), ctx.stroke();
     ctx.font = `11px ${sans()}`;
     for (const { low } of lows) put(String(dateOf(low).getUTCFullYear()), X(low), Y(Math.min(1, price(low))) + 19, soft, "center");
-    // (Today as the sentence says it: the last completed day.)
-    const done = g.done;
-    ctx.beginPath(), ctx.arc(X(done), Y(price(done)), 4, 0, 7), (ctx.fillStyle = ink), ctx.fill();
-    ctx.font = `11px ${sans()}`, put("today", X(done), Y(Math.min(1, price(done))) + 19, soft, "right");
+    ctx.beginPath(), ctx.arc(X(latest), Y(price(latest)), 4, 0, 7), (ctx.fillStyle = ink), ctx.fill();
+    ctx.font = `11px ${sans()}`, put("today", X(latest), Y(Math.min(1, price(latest))) + 19, soft, "right");
   };
   draw();
   keep(box, draw);

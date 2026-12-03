@@ -14,21 +14,22 @@
     <meta name="theme-color" content="#faf8f3" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#131210" media="(prefers-color-scheme: dark)" />
     <title>Never · Bitview</title>
-    <meta name="description" content="The shortest weekly average Bitcoin has never closed a day below, how far the price sits above it now, and every average that held the title before." />
+    <meta name="description" content="The shortest weekly average Bitcoin has never closed a day below, how far the price is from it now, and every average that held the title before." />
     <link rel="canonical" href="https://bitview.space/never/" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://bitview.space/never/" />
     <meta property="og:site_name" content="Bitview" />
     <meta property="og:title" content="Never · Bitview" />
-    <meta property="og:description" content="The shortest weekly average Bitcoin has never closed a day below, how far the price sits above it now, and every average that held the title before." />
+    <meta property="og:description" content="The shortest weekly average Bitcoin has never closed a day below, how far the price is from it now, and every average that held the title before." />
     <meta property="og:image" content="https://bitview.space/assets/cards/never.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Never: the shortest weekly average Bitcoin has never closed a day below, the price's room above it now, and the daily price over every weekly average up to it, each ending at its first close under, the title holder's line stepping down through them" />
+    <meta property="og:image:alt" content="Never: the shortest weekly average Bitcoin has never closed a day below, how far the price is from it now, and the daily price over every weekly average up to it, each ending at its first close under, the title holder's line stepping down through them" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg" />
     <link rel="modulepreload" href="/modules/bitview-client/core.js" />
     <link rel="modulepreload" href="/modules/bitview-charts/index.js" />
+    <link rel="modulepreload" href="/assets/days.js" />
     <link rel="preload" href="/assets/fonts/Fraunces.never.woff2" as="font" type="font/woff2" crossorigin />
     <style>
       /* craft rules */
@@ -163,6 +164,10 @@
         }
       }
 
+      .open {
+        margin-top: 6px;
+      }
+
       .today {
         display: grid;
         grid-template-columns: repeat(3, auto);
@@ -208,6 +213,12 @@
 
       body:not(.ready) :is(#finding, .note, .said) {
         opacity: 0;
+      }
+
+      /* (Nothing under the box is there before the data: a price below the average adds a line over it, which would
+         move whatever showed.) */
+      body:not(.ready) :is(figure, section) {
+        visibility: hidden;
       }
 
       @media (prefers-reduced-motion: reduce) {
@@ -410,12 +421,13 @@
       <p class="note" id="note"></p>
       <dl class="today said" id="today">
         <div><dt id="today-average">The average</dt><dd></dd></div>
-        <div><dt id="today-close">Last close</dt><dd></dd></div>
-        <div class="gap"><dt>Above it</dt><dd></dd></div>
+        <div><dt id="today-price">The price</dt><dd></dd></div>
+        <div class="gap"><dt id="today-side">The gap</dt><dd></dd></div>
       </dl>
+      <p class="note open" id="today-open" hidden>Not yet a close: the headline stands until the day ends, 00:00 UTC.</p>
 
       <figure>
-        <div id="chart" role="img" aria-label="Bitcoin's daily price over every weekly average up to the first it has never closed under, each in gray from its first value to the first close under it, and in orange the shortest one not yet closed under on each day, stepping down each time it was."></div>
+        <div id="chart" role="img" aria-label="Bitcoin's daily price, any day still open its last candle, over every weekly average up to the first it has never closed under, each in gray from its first value to the first close under it, and in orange the shortest one not yet closed under on each day, stepping down each time it was."></div>
         <figcaption id="read" aria-live="polite"></figcaption>
       </figure>
 
@@ -438,7 +450,7 @@
           <li>An N-week average is the simple average of the last 7N daily closes, the day itself included, as charts draw it.</li>
           <li>A break is a daily close under that day's average. Wicks don't count.</li>
           <li class="said" id="start"></li>
-          <li>Completed days only (UTC).</li>
+          <li>Only completed days (UTC) are counted. The day still open shows as price now, and counts once it ends.</li>
           <li class="said" id="lows"></li>
         </ul>
       </section>
@@ -447,7 +459,7 @@
     <script type="module">
       import { BitviewClientBase } from "/modules/bitview-client/core.js";
       import { reduced } from "/modules/motion/reduced.js";
-      import { sweep, shortest, read } from "./never.js";
+      import { sweep, shortest, standing, read } from "./never.js";
       import { build, dated, usd } from "./chart.js";
 
       const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -480,11 +492,19 @@
       $("finding").innerHTML = `Bitcoin has never<span class="star" aria-hidden="true">*</span> closed a day below its <b>${N}-week</b> average.`;
       $("note").innerHTML = `<i aria-hidden="true">*</i>Since ${dated(date[born])}, the day it got its first value.`;
 
-      const now = swept.average(N, last), above = days.close[last] - now, [average, close, gap] = $("today").querySelectorAll("dd");
+      // (Now: the open day's price against the average through it, while the headline and every count read completed days.
+      // Past midnight, before the new day's first block, none is open: the last close, which the holder never closed under.)
+      const { now } = days, latest = now ? now.close : days.close[last];
+      const here = now ? standing(days.close, latest, N) : { average: swept.average(N, last), under: false };
+      const by = Math.abs(latest - here.average), share = (100 * by) / here.average;
+      const [average, price, gap] = $("today").querySelectorAll("dd");
       $("today-average").textContent = `${N}-week average`;
-      $("today-close").textContent = `Close, ${dated(date[last]).slice(0, -5)}`;
-      (average.textContent = usd(now)), (close.textContent = usd(days.close[last]));
-      gap.innerHTML = `${((100 * above) / now).toFixed(1)}%<small>${usd(above)}</small>`;
+      $("today-price").textContent = now ? "Price now" : `Close, ${dated(date[last]).slice(0, -5)}`;
+      (average.textContent = usd(here.average)), (price.textContent = usd(latest));
+      $("today-side").textContent = here.under ? "Below it" : "Above it";
+      // (A second place under a tenth of a percent: price near the average never reads 0.0% off it.)
+      gap.innerHTML = `${share.toFixed(share < 0.1 ? 2 : 1)}%<small>${usd(by)}</small>`;
+      $("today-open").hidden = !here.under;
 
       const key = `<span style="--key: var(--orange)">Title holder, day by day</span><span>1- to ${N}-week, each to its first close under</span>`;
       const reading = (/** @type {number} */ weeks, /** @type {number} */ day) => {

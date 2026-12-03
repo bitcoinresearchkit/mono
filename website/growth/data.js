@@ -6,6 +6,7 @@ import { BitviewClientBase } from "/modules/bitview-client/core.js";
 import { inSentence, dayOf, dateOf } from "../assets/lines/lines.js";
 import { tunnel, band, months, edges, at, paths, FREEZE_FROM } from "./law.js";
 import { fieldOf } from "./field.js";
+import { completed } from "../assets/days.js";
 
 /** @typedef {import("./law.js").Law} Law */
 /** The first monthly refit: the page shows where each put the end of 2032, and how the year before FREEZE_FROM fared. */
@@ -24,11 +25,12 @@ export async function load() {
   const row = ranking.ranked[0].row;
   const ask = async (/** @type {string} */ id) => Float64Array.from(/** @type {{ data: (number | null)[] }} */ (await client.getJson(`/api/series/${id}/day1`)).data, (v) => v ?? NaN);
   const [[close, floor, height], study] = await Promise.all([Promise.all(["price_close", row.id, "first_height"].map(ask)), json("/growth/study.json")]);
-  // The last day served is still open: it is shown as now, never counted.
-  const open = Math.min(close.length, floor.length) - 1, done = open - 1;
-  const { field, figures } = fieldOf(study, height, open);
+  // Whatever the page says or marks as now reads the last day served, `latest`; whatever it counts reads completed days,
+  // up to `done`.
+  const latest = Math.min(close.length, floor.length) - 1, done = completed(dateOf(latest).toISOString().slice(0, 10)) ? latest : latest - 1;
+  const { field, figures } = fieldOf(study, height, latest);
   // Every monthly version, each on the days before its month; the last is today's band, and the one each day had.
-  const refits = months(REFIT_FROM, open).map((cut) => tunnel(floor, cut)), law = /** @type {Law} */ (refits.at(-1));
+  const refits = months(REFIT_FROM, latest).map((cut) => tunnel(floor, cut)), law = /** @type {Law} */ (refits.at(-1));
   const start = dateOf(REFIT_FROM);
   const inForce = (/** @type {number} */ d) => {
     const t = dateOf(d);
@@ -44,13 +46,13 @@ export async function load() {
   }
   const kept = [...years.values()].filter((t) => t.year >= dateOf(FREEZE_FROM).getUTCFullYear()), sum = (/** @type {"days" | "over" | "below" | "under"} */ k) => kept.reduce((s, t) => s + t[k], 0);
   // The trend's growth a year's likely range today.
-  const { k, low, high } = band(floor, law, open);
+  const { k, low, high } = band(floor, law, latest);
   return {
-    lows: ranking.lows, id: row.id, said: inSentence(row), close, floor, field, figures, open, done, law, inForce,
+    lows: ranking.lows, id: row.id, said: inSentence(row), close, floor, field, figures, latest, done, law, inForce,
     first: inForce(FREEZE_FROM), record: { inside: 1 - (sum("over") + sum("below")) / sum("days"), under: sum("under"), years: [...years.values()] },
     k, likely: [low, high], moved: refits.map((l) => ({ cut: l.to, end: at(l, dayOf("2032-12-31")) })),
     // (The paths' moves from Bottoms' first dated low on: the two runs it dates in full and the one since.)
-    paths: paths(close, inForce, law, ranking.lows[0].low, open, done, dayOf("2032-12-31")),
+    paths: paths(close, inForce, law, ranking.lows[0].low, latest, done, dayOf("2032-12-31")),
   };
 }
 

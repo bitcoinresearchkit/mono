@@ -111,9 +111,9 @@ const seeded = (seed = 1) => () => ((seed = (Math.imul(seed, 1103515245) + 12345
  * none drifts off for good; and bounced off the tunnel's lower edge, all but the last FREE of them (one at least),
  * left free to fall under it. Values are ln(price ÷ today's trend), day by day from today to `to`.
  * @param {Float64Array} close @param {(day: number) => Law} inForce @param {Law} law today's version
- * @param {number} from @param {number} open @param {number} done @param {number} to
+ * @param {number} from @param {number} latest @param {number} done @param {number} to
  */
-export function paths(close, inForce, law, from, open, done, to, count = 5, block = 365) {
+export function paths(close, inForce, law, from, latest, done, to, count = 5, block = 365) {
   const n = done - from, x = new Float64Array(n), move = new Float64Array(n);
   for (let d = from; d < done; d++) {
     const v = inForce(d);
@@ -124,9 +124,9 @@ export function paths(close, inForce, law, from, open, done, to, count = 5, bloc
   for (let i = 0; i < n; i++) (sxx += (x[i] - mx) ** 2), (sxm += (x[i] - mx) * (move[i] - mm));
   // (The level each move's fit comes back to: price's own height over the trend on those days, where the fitted move is
   // nil.)
-  const pull = -sxm / sxx, level = mx + mm / pull, random = seeded(), start = Math.log(close[open] / at(law, open));
+  const pull = -sxm / sxx, level = mx + mm / pull, random = seeded(), start = Math.log(close[latest] / at(law, latest));
   const lines = Array.from({ length: count }, (_, i) => {
-    const line = new Float64Array(to - open + 1), floor = i < count - Math.max(1, Math.round(count * FREE)) ? law.lo : -Infinity;
+    const line = new Float64Array(to - latest + 1), floor = i < count - Math.max(1, Math.round(count * FREE)) ? law.lo : -Infinity;
     line[0] = start;
     for (let t = 1; t < line.length; ) {
       for (let s = Math.floor(random() * (n - block)), j = 0; j < block && t < line.length; j++, t++) {
@@ -136,5 +136,5 @@ export function paths(close, inForce, law, from, open, done, to, count = 5, bloc
     }
     return line;
   });
-  return { lines, pull, from, at: (/** @type {Float64Array} */ line, /** @type {number} */ d) => at(law, d) * Math.exp(line[d - open]) };
+  return { lines, pull, from, at: (/** @type {Float64Array} */ line, /** @type {number} */ d) => at(law, d) * Math.exp(line[d - latest]) };
 }
