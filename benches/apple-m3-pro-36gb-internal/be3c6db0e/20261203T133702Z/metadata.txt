@@ -22,3 +22,6 @@ blocks_path=/Users/mbp/Library/Application Support/Bitcoin/blocks
 data_path=/Users/mbp/.bitview
 cache_budget=1073741824
 locked=true
+busy=another session's Chromium at ~174% CPU and a 5-min load of 23 when the bench started (13:37Z); swap up to 2.9 GiB; no samples taken during the run
+comparable=false
+comparable_reason=busy: another session's Chromium at ~174% CPU and a 5-min load of 23 when the bench started (13:37Z); swap up to 2.9 GiB; no samples taken during the run
