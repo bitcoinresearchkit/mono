@@ -122,7 +122,9 @@ clears); avoid reflecting programmatic calls. A programmatic
 
 ## Panes
 
-- `addPane({ share, scale: { mode, top, bottom }, left, format })`: `share`, its part of the height (0: no height, no separator, the panes either side of it one's neighbours); `mode`:
+- `addPane({ share, scale: { mode, top, bottom }, left, format })`: `share`, its part of the height (0: no height, no
+  separator, nothing drawn, the panes either side of it one's neighbours; `chart.shownPanes`: those with a height, as last
+  laid out); `mode`:
   `"linear"`, `"log"`, `"percent"` (each series as its change from its first value in view) or `"indexed"` (100 at it);
   `top` and `bottom`, room kept as shares of its height; `left`, its left scale's options; `format`, how its values are
   written: `format(v, step)`, a value on its axis (a tag, a level's, the crosshair's) given `step`, the step between its
