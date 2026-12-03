@@ -6,7 +6,7 @@
 
 # Interface: MempoolBlockDiff
 
-Defined in: [modules/bitview-client/index.js:778](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L778)
+Defined in: [modules/bitview-client/index.js:891](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L891)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:778](https://github.com/bitcoinrese
 
 > **hash**: `string`
 
-Defined in: [modules/bitview-client/index.js:779](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L779)
+Defined in: [modules/bitview-client/index.js:892](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L892)
 
 The block's current hash. Use as `since` on the next diff call.
 
@@ -24,10 +24,10 @@ The block's current hash. Use as `since` on the next diff call.
 
 > **order**: [`MempoolBlockDiffEntry`](../type-aliases/MempoolBlockDiffEntry.md)[]
 
-Defined in: [modules/bitview-client/index.js:782](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L782)
+Defined in: [modules/bitview-client/index.js:896](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L896)
 
 The new block in order. Each entry is either a run of the prior copy's transactions,
-  `[start, count]`, or a full transaction body.
+  `[start, count]`, or a transaction in its light shape.
 
 ***
 
@@ -35,7 +35,7 @@ The new block in order. Each entry is either a run of the prior copy's transacti
 
 > **removed**: `string`[]
 
-Defined in: [modules/bitview-client/index.js:784](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L784)
+Defined in: [modules/bitview-client/index.js:898](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L898)
 
 Txids that left the projected block since `since` (confirmed, evicted, replaced, or moved
   to another block).
@@ -46,9 +46,10 @@ Txids that left the projected block since `since` (confirmed, evicted, replaced,
 
 > **since**: `string`
 
-Defined in: [modules/bitview-client/index.js:780](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L780)
+Defined in: [modules/bitview-client/index.js:893](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L893)
 
-Echoed prior hash the diff was computed against.
+The prior hash the diff was computed against: the `since` asked for, or `"0"` when the
+  server doesn't hold that copy (then `order` replaces it).
 
 ***
 
@@ -56,6 +57,6 @@ Echoed prior hash the diff was computed against.
 
 > **stats**: [`MempoolBlock`](MempoolBlock.md)
 
-Defined in: [modules/bitview-client/index.js:781](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L781)
+Defined in: [modules/bitview-client/index.js:895](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L895)
 
 Stats of the new block; they can change while every transaction is retained.

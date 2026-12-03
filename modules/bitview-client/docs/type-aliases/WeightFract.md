@@ -8,6 +8,6 @@
 
 > **WeightFract** = `number`
 
-Defined in: [modules/bitview-client/index.js:1624](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1624)
+Defined in: [modules/bitview-client/index.js:1781](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1781)
 
 ## Type Parameters

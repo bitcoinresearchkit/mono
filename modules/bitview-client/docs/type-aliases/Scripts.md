@@ -8,7 +8,7 @@
 
 > **Scripts** = `object`
 
-Defined in: [modules/bitview-client/index.js:6705](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L6705)
+Defined in: [modules/bitview-client/index.js:6885](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L6885)
 
 ## Type Parameters
 

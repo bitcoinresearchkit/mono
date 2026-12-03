@@ -6,7 +6,7 @@
 
 # Interface: OracleOutputs
 
-Defined in: [modules/bitview-client/index.js:936](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L936)
+Defined in: [modules/bitview-client/index.js:1077](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1077)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:936](https://github.com/bitcoinrese
 
 > **coinbase**: `number`
 
-Defined in: [modules/bitview-client/index.js:937](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L937)
+Defined in: [modules/bitview-client/index.js:1078](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1078)
 
 The coinbase's: new coins, not payments.
 
@@ -24,7 +24,7 @@ The coinbase's: new coins, not payments.
 
 > **dust**: `number`
 
-Defined in: [modules/bitview-client/index.js:942](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L942)
+Defined in: [modules/bitview-client/index.js:1083](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1083)
 
 Under 1,000 sats.
 
@@ -34,7 +34,7 @@ Under 1,000 sats.
 
 > **fanOut**: `number`
 
-Defined in: [modules/bitview-client/index.js:938](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L938)
+Defined in: [modules/bitview-client/index.js:1079](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1079)
 
 Those of transactions with more outputs than the fan-out cap (250; 100 before height
   630,000): batch payouts.
@@ -45,7 +45,7 @@ Those of transactions with more outputs than the fan-out cap (250; 100 before he
 
 > **opReturn**: `number`
 
-Defined in: [modules/bitview-client/index.js:940](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L940)
+Defined in: [modules/bitview-client/index.js:1081](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1081)
 
 Those of transactions carrying an OP_RETURN output: data, not payments.
 
@@ -55,7 +55,7 @@ Those of transactions carrying an OP_RETURN output: data, not payments.
 
 > **payments**: `number`
 
-Defined in: [modules/bitview-client/index.js:944](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L944)
+Defined in: [modules/bitview-client/index.js:1085](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1085)
 
 The rest: the payments it counted.
 
@@ -65,7 +65,7 @@ The rest: the payments it counted.
 
 > **roundBtc**: `number`
 
-Defined in: [modules/bitview-client/index.js:943](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L943)
+Defined in: [modules/bitview-client/index.js:1084](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1084)
 
 Round amounts in bitcoin (within 0.1% of 1, 2, 3, 5 or 6 times a power of ten sats).
 
@@ -75,6 +75,6 @@ Round amounts in bitcoin (within 0.1% of 1, 2, 3, 5 or 6 times a power of ten sa
 
 > **taproot**: `number`
 
-Defined in: [modules/bitview-client/index.js:941](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L941)
+Defined in: [modules/bitview-client/index.js:1082](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1082)
 
 Taproot outputs: mostly protocol traffic.

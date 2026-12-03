@@ -8,6 +8,6 @@
 
 > **DollarDaysPerCoin** = `number`
 
-Defined in: [modules/bitview-client/index.js:562](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L562)
+Defined in: [modules/bitview-client/index.js:661](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L661)
 
 ## Type Parameters

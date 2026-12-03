@@ -8,7 +8,7 @@
 
 > **OpReturn** = `object`
 
-Defined in: [modules/bitview-client/index.js:5546](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5546)
+Defined in: [modules/bitview-client/index.js:5223](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5223)
 
 ## Type Parameters
 
@@ -38,6 +38,10 @@ Defined in: [modules/bitview-client/index.js:5546](https://github.com/bitcoinres
 
 > **protocols**: [`ByKind`](ByKind.md)
 
+### sizes
+
+> **sizes**: [`Sizes`](Sizes.md)
+
 ### txCount
 
 > **txCount**: [`Flow`](Flow.md)\<[`Count`](Count.md)\>
@@ -48,4 +52,4 @@ Defined in: [modules/bitview-client/index.js:5546](https://github.com/bitcoinres
 
 ### txVsize
 
-> **txVsize**: [`Flow`](Flow.md)\<[`VSize`](VSize.md)\>
+> **txVsize**: [`Flow`](Flow.md)\<[`VSize`](VSize-1.md)\>

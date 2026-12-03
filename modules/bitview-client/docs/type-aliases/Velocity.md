@@ -8,7 +8,7 @@
 
 > **Velocity** = `object`
 
-Defined in: [modules/bitview-client/index.js:3327](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L3327)
+Defined in: [modules/bitview-client/index.js:2886](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L2886)
 
 ## Type Parameters
 

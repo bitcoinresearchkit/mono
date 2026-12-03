@@ -8,7 +8,7 @@
 
 > **PoolFees** = `object`
 
-Defined in: [modules/bitview-client/index.js:4171](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L4171)
+Defined in: [modules/bitview-client/index.js:3768](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L3768)
 
 ## Type Parameters
 
@@ -17,3 +17,11 @@ Defined in: [modules/bitview-client/index.js:4171](https://github.com/bitcoinres
 ### avg
 
 > **avg**: [`OpReturnWindows`](OpReturnWindows.md)
+
+### cumulative
+
+> **cumulative**: [`Value`](Value.md)
+
+### sum
+
+> **sum**: [`OpReturnWindows`](OpReturnWindows.md)

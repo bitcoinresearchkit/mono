@@ -6,7 +6,7 @@
 
 # Interface: UtxoSetDiff
 
-Defined in: [modules/bitview-client/index.js:1578](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1578)
+Defined in: [modules/bitview-client/index.js:1735](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1735)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:1578](https://github.com/bitcoinres
 
 > **created**: [`UtxoChanges`](UtxoChanges.md)
 
-Defined in: [modules/bitview-client/index.js:1584](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1584)
+Defined in: [modules/bitview-client/index.js:1741](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1741)
 
 Outputs created, one row per block, including those spent again within the range (which
   `spent` lists too).
@@ -25,7 +25,7 @@ Outputs created, one row per block, including those spent again within the range
 
 > **date**: `string`
 
-Defined in: [modules/bitview-client/index.js:1583](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1583)
+Defined in: [modules/bitview-client/index.js:1740](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1740)
 
 UTC date of block `last`'s monotonic timestamp.
 
@@ -35,7 +35,7 @@ UTC date of block `last`'s monotonic timestamp.
 
 > **first**: `number`
 
-Defined in: [modules/bitview-client/index.js:1579](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1579)
+Defined in: [modules/bitview-client/index.js:1736](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1736)
 
 First block of the diff; it applies to the set after block `first - 1` (the empty set for
   block 0).
@@ -46,7 +46,7 @@ First block of the diff; it applies to the set after block `first - 1` (the empt
 
 > **hash**: `string`
 
-Defined in: [modules/bitview-client/index.js:1582](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1582)
+Defined in: [modules/bitview-client/index.js:1739](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1739)
 
 Hash of block `last`.
 
@@ -56,7 +56,7 @@ Hash of block `last`.
 
 > **last**: `number`
 
-Defined in: [modules/bitview-client/index.js:1581](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1581)
+Defined in: [modules/bitview-client/index.js:1738](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1738)
 
 Last block of the diff, described by `hash` and `date`.
 
@@ -66,7 +66,7 @@ Last block of the diff, described by `hash` and `date`.
 
 > **spent**: [`UtxoChanges`](UtxoChanges.md)
 
-Defined in: [modules/bitview-client/index.js:1586](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1586)
+Defined in: [modules/bitview-client/index.js:1743](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1743)
 
 Outputs removed, one row per creation height in ascending order: spent outputs, plus the
   coinbase outputs of blocks 91812 and 91722, which duplicates at 91842 and 91880 overwrote.

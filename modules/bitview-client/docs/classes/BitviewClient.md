@@ -6,7 +6,7 @@
 
 # Class: BitviewClient
 
-Defined in: [modules/bitview-client/index.js:7177](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L7177)
+Defined in: [modules/bitview-client/index.js:7367](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L7367)
 
 A method per API endpoint, and the typed series tree.
 
@@ -20,7 +20,7 @@ A method per API endpoint, and the typed series tree.
 
 > **new BitviewClient**(`options`): `BitviewClient`
 
-Defined in: [modules/bitview-client/index.js:2109](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L2109)
+Defined in: [modules/bitview-client/core.js:367](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/core.js#L367)
 
 #### Parameters
 
@@ -42,7 +42,7 @@ Defined in: [modules/bitview-client/index.js:2109](https://github.com/bitcoinres
 
 > **\_browserCache**: `Cache` \| `null`
 
-Defined in: [modules/bitview-client/index.js:2120](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L2120)
+Defined in: [modules/bitview-client/core.js:378](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/core.js#L378)
 
 #### Inherited from
 
@@ -54,7 +54,7 @@ Defined in: [modules/bitview-client/index.js:2120](https://github.com/bitcoinres
 
 > **\_browserCachePromise**: `Promise`\<`Cache` \| `null`\>
 
-Defined in: [modules/bitview-client/index.js:2118](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L2118)
+Defined in: [modules/bitview-client/core.js:376](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/core.js#L376)
 
 #### Inherited from
 
@@ -66,11 +66,49 @@ Defined in: [modules/bitview-client/index.js:2118](https://github.com/bitcoinres
 
 > **\_memCache**: `Map`\<`string`, [`_MemEntry`](../type-aliases/MemEntry.md)\<`unknown`\>\>
 
-Defined in: [modules/bitview-client/index.js:2127](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L2127)
+Defined in: [modules/bitview-client/core.js:385](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/core.js#L385)
 
 #### Inherited from
 
 `BitviewClientBase._memCache`
+
+***
+
+### \_pinned
+
+> **\_pinned**: `string` \| `null`
+
+Defined in: [modules/bitview-client/core.js:387](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/core.js#L387)
+
+The server requests go to, if not the configured URL.
+
+#### Inherited from
+
+`BitviewClientBase._pinned`
+
+***
+
+### \_refused
+
+> **\_refused**: `Map`\<`string`, `number`\>
+
+Defined in: [modules/bitview-client/core.js:389](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/core.js#L389)
+
+Servers passed over, until when.
+
+#### Inherited from
+
+`BitviewClientBase._refused`
+
+***
+
+### HASH
+
+> `static` **HASH**: `string` = `"0200d7abbe2ae3e2545ecf133d71cce60ec306ad968a99254eeb09080e94eafc"`
+
+Defined in: [modules/bitview-client/index.js:7371](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L7371)
+
+The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it.
 
 ## Accessors
 
@@ -80,7 +118,7 @@ Defined in: [modules/bitview-client/index.js:2127](https://github.com/bitcoinres
 
 > **get** **series**(): [`SeriesTree`](../type-aliases/SeriesTree.md)
 
-Defined in: [modules/bitview-client/index.js:7966](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L7966)
+Defined in: [modules/bitview-client/index.js:8161](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8161)
 
 ##### Returns
 
@@ -88,11 +126,48 @@ Defined in: [modules/bitview-client/index.js:7966](https://github.com/bitcoinres
 
 ## Methods
 
+### \_fetch()
+
+> **\_fetch**(`path`, `init`, `signal?`): `Promise`\<`Response`\>
+
+Defined in: [modules/bitview-client/core.js:404](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/core.js#L404)
+
+Fetch `path` from the pinned server, else the configured URL. When several servers answer
+one URL, each names itself in `bitview-origin` and the requests after go to it, so what one
+server minted (a diff's `since`) stays with it. Whatever such an answer says, 5xx included, is
+the server's own and goes to the caller; a server that fails to answer (network, timeout) or
+answers without the header is gone: it is passed over and a GET goes through the configured
+URL again. A POST is never sent twice.
+
+#### Parameters
+
+##### path
+
+`string`
+
+##### init
+
+`RequestInit`
+
+##### signal?
+
+`AbortSignal`
+
+#### Returns
+
+`Promise`\<`Response`\>
+
+#### Inherited from
+
+`BitviewClientBase._fetch`
+
+***
+
 ### \_fetchSeriesData()
 
 > **\_fetchSeriesData**\<`T`\>(`path`, `arg?`, `options?`): `Promise`\<[`DateSeriesData`](../type-aliases/DateSeriesData.md)\<`T`\>\>
 
-Defined in: [modules/bitview-client/index.js:2389](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L2389)
+Defined in: [modules/bitview-client/core.js:727](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/core.js#L727)
 
 #### Type Parameters
 
@@ -124,11 +199,35 @@ Defined in: [modules/bitview-client/index.js:2389](https://github.com/bitcoinres
 
 ***
 
+### \_follow()
+
+> **\_follow**(`res`): `Response`
+
+Defined in: [modules/bitview-client/core.js:434](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/core.js#L434)
+
+Pin the server the answer names, unless it's the configured URL or refused.
+
+#### Parameters
+
+##### res
+
+`Response`
+
+#### Returns
+
+`Response`
+
+#### Inherited from
+
+`BitviewClientBase._follow`
+
+***
+
 ### \_getCached()
 
-> **\_getCached**\<`T`\>(`path`, `kind`, `parse`, `options?`): `Promise`\<`T`\>
+> **\_getCached**\<`T`\>(`path`, `kind`, `parse`, `options?`, `schema?`): `Promise`\<`T`\>
 
-Defined in: [modules/bitview-client/index.js:2209](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L2209)
+Defined in: [modules/bitview-client/core.js:548](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/core.js#L548)
 
 Make a GET request with layered caching.
 
@@ -140,7 +239,7 @@ Contract:
 - Responses marked `Cache-Control: no-store` are never cached.
 
 Layers:
-- L1 (memCache): in-memory parsed values keyed by body kind + URL, with their ETag. Lets 304s
+- L1 (memCache): parsed values keyed by body kind, JSON key-preservation schema and URL. Lets 304s
   skip the parse entirely. A value it holds is shared by every caller, so it's frozen deeply.
 - L2 (browserCache): Cache API, survives reload and feeds onValue fast on cold start.
 
@@ -172,6 +271,12 @@ Response body reader
 
 [`ClientFetchOptions`](../interfaces/ClientFetchOptions.md)\<`T`\> = `{}`
 
+##### schema?
+
+`any`
+
+JSON key-preservation schema used by the body reader
+
 #### Returns
 
 `Promise`\<`T`\>
@@ -186,7 +291,7 @@ Response body reader
 
 > **\_memGet**\<`T`\>(`key`): [`_MemEntry`](../type-aliases/MemEntry.md)\<`T`\> \| `undefined`
 
-Defined in: [modules/bitview-client/index.js:2135](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L2135)
+Defined in: [modules/bitview-client/core.js:448](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/core.js#L448)
 
 #### Type Parameters
 
@@ -214,7 +319,7 @@ Defined in: [modules/bitview-client/index.js:2135](https://github.com/bitcoinres
 
 > **\_memSet**(`key`, `etag`, `value`): `void`
 
-Defined in: [modules/bitview-client/index.js:2149](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L2149)
+Defined in: [modules/bitview-client/core.js:462](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/core.js#L462)
 
 #### Parameters
 
@@ -244,7 +349,7 @@ Defined in: [modules/bitview-client/index.js:2149](https://github.com/bitcoinres
 
 > **\_signal**(`signal?`): `AbortSignal`
 
-Defined in: [modules/bitview-client/index.js:2164](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L2164)
+Defined in: [modules/bitview-client/core.js:477](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/core.js#L477)
 
 The request's timeout, joined with the caller's signal when one is given.
 
@@ -268,7 +373,7 @@ The request's timeout, joined with the caller's signal when one is given.
 
 > **dateToIndex**(`index`, `d`): `number`
 
-Defined in: [modules/bitview-client/index.js:7960](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L7960)
+Defined in: [modules/bitview-client/index.js:8155](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8155)
 
 The floor index (latest index whose date is <= the given date); throws for dates before the
 index's first date.
@@ -293,7 +398,12 @@ index's first date.
 
 > **get**(`path`, `options?`): `Promise`\<`Response`\>
 
-Defined in: [modules/bitview-client/index.js:2174](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L2174)
+Defined in: [modules/bitview-client/core.js:494](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/core.js#L494)
+
+A failure from 502 up, or no answer, is asked again: after 1 s, doubling and jittered so pages that met one outage
+come back apart, never sooner than the server's `Retry-After` (in seconds), at once when the device comes back
+online, while the next try starts within 60 s of the call.
+Then the last failure is thrown.
 
 #### Parameters
 
@@ -329,7 +439,7 @@ Defined in: [modules/bitview-client/index.js:2174](https://github.com/bitcoinres
 
 > **getAddress**(`address`, `options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`AddressStats`](../interfaces/AddressStats.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:8457](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8457)
+Defined in: [modules/bitview-client/index.js:8759](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8759)
 
 Address information
 
@@ -373,7 +483,7 @@ Endpoint: `GET /api/address/{address}`
 
 > **getAddressConfirmedTxs**(`address`, `options?`): `Promise`\<readonly [`FrozenObject`](../type-aliases/FrozenObject.md)\<[`Transaction`](../interfaces/Transaction.md)\>[]\>
 
-Defined in: [modules/bitview-client/index.js:9343](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9343)
+Defined in: [modules/bitview-client/index.js:8811](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8811)
 
 Address confirmed transactions
 
@@ -423,7 +533,7 @@ Transactions to return, at most 25 (the default); larger values return 25.
 
 > **getAddressConfirmedTxsAfter**(`address`, `after_txid`, `options?`): `Promise`\<readonly [`FrozenObject`](../type-aliases/FrozenObject.md)\<[`Transaction`](../interfaces/Transaction.md)\>[]\>
 
-Defined in: [modules/bitview-client/index.js:9370](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9370)
+Defined in: [modules/bitview-client/index.js:8838](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8838)
 
 Address confirmed transactions (paginated)
 
@@ -479,7 +589,7 @@ Transactions to return, at most 25 (the default); larger values return 25.
 
 > **getAddressHashPrefixMatches**(`address_type`, `prefix`, `options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`AddressHashPrefixMatches`](../interfaces/AddressHashPrefixMatches.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:8439](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8439)
+Defined in: [modules/bitview-client/index.js:8737](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8737)
 
 Address hash-prefix matches
 
@@ -528,7 +638,7 @@ First 1–16 hexadecimal nibbles of the RapidHash v3 hash over the raw
 
 > **getAddressMempoolTxs**(`address`, `options?`): `Promise`\<readonly [`FrozenObject`](../type-aliases/FrozenObject.md)\<[`Transaction`](../interfaces/Transaction.md)\>[]\>
 
-Defined in: [modules/bitview-client/index.js:9396](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9396)
+Defined in: [modules/bitview-client/index.js:8864](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8864)
 
 Address mempool transactions
 
@@ -578,7 +688,7 @@ Transactions to return, at most 50 (the default); larger values return 50.
 
 > **getAddressPayloadHashPrefixMatches**(`addressType`, `payload`, `nibbles`, `options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`AddressHashPrefixMatches`](../interfaces/AddressHashPrefixMatches.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:7987](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L7987)
+Defined in: [modules/bitview-client/index.js:8182](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8182)
 
 #### Parameters
 
@@ -624,7 +734,7 @@ Raw payload bytes matching addressType length
 
 > **getAddressTxs**(`address`, `options?`): `Promise`\<readonly [`FrozenObject`](../type-aliases/FrozenObject.md)\<[`Transaction`](../interfaces/Transaction.md)\>[]\>
 
-Defined in: [modules/bitview-client/index.js:9316](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9316)
+Defined in: [modules/bitview-client/index.js:8784](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8784)
 
 Address transactions
 
@@ -681,7 +791,7 @@ Transactions to return, at most 50 (the default); larger values return 50.
 
 > **getAddressUtxos**(`address`, `options?`): `Promise`\<readonly [`FrozenObject`](../type-aliases/FrozenObject.md)\<[`Utxo`](../interfaces/Utxo.md)\>[]\>
 
-Defined in: [modules/bitview-client/index.js:8567](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8567)
+Defined in: [modules/bitview-client/index.js:8889](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8889)
 
 Address UTXOs
 
@@ -725,7 +835,7 @@ Endpoint: `GET /api/address/{address}/utxo`
 
 > **getApi**(`options?`): `Promise`\<`any`\>
 
-Defined in: [modules/bitview-client/index.js:9869](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9869)
+Defined in: [modules/bitview-client/index.js:10656](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L10656)
 
 Compact API summary
 
@@ -759,11 +869,93 @@ Endpoint: `GET /api.json`
 
 ***
 
+### getAuditPredictions()
+
+> **getAuditPredictions**(`time_period`, `options?`): `Promise`\<readonly (readonly \[`number`, `number`, `number`\])[]\>
+
+Defined in: [modules/bitview-client/index.js:9388](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9388)
+
+Time-bucketed canonical audit match rates
+
+Endpoint: `GET /api/v1/mining/blocks/predictions/{time_period}`
+
+#### Parameters
+
+##### time\_period
+
+[`TimePeriod`](../type-aliases/TimePeriod.md)
+
+Lookback period: `24h`, `3d`, `1w`, `1m`, `3m`, `6m`, `1y`, `2y`, `3y`, `4y` or `all`.
+
+##### options?
+
+###### cache?
+
+`boolean`
+
+###### memCache?
+
+`boolean`
+
+###### onValue?
+
+(`value`) => `void`
+
+###### signal?
+
+`AbortSignal`
+
+#### Returns
+
+`Promise`\<readonly (readonly \[`number`, `number`, `number`\])[]\>
+
+***
+
+### getAuditScores()
+
+> **getAuditScores**(`height`, `options?`): `Promise`\<readonly [`FrozenObject`](../type-aliases/FrozenObject.md)\<[`AuditScore`](../interfaces/AuditScore.md)\>[]\>
+
+Defined in: [modules/bitview-client/index.js:9370](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9370)
+
+Audited scores through a canonical height
+
+Endpoint: `GET /api/v1/mining/blocks/audit/scores/{height}`
+
+#### Parameters
+
+##### height
+
+`number`
+
+##### options?
+
+###### cache?
+
+`boolean`
+
+###### memCache?
+
+`boolean`
+
+###### onValue?
+
+(`value`) => `void`
+
+###### signal?
+
+`AbortSignal`
+
+#### Returns
+
+`Promise`\<readonly [`FrozenObject`](../type-aliases/FrozenObject.md)\<[`AuditScore`](../interfaces/AuditScore.md)\>[]\>
+
+***
+
 ### getBlindbitBlockHash()
 
 > **getBlindbitBlockHash**(`height`, `options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`BlindbitBlockHash`](../interfaces/BlindbitBlockHash.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:9674](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9674)
+Defined in: [modules/bitview-client/index.js:10418](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L10418)
 
 Block hash
 
@@ -805,7 +997,7 @@ Endpoint: `GET /blindbit/mainnet/block-hash/{height}`
 
 > **getBlindbitBlockHeight**(`options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`BlindbitBlockHeight`](../interfaces/BlindbitBlockHeight.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:9658](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9658)
+Defined in: [modules/bitview-client/index.js:10398](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L10398)
 
 Last indexed block
 
@@ -843,7 +1035,7 @@ Endpoint: `GET /blindbit/mainnet/block-height`
 
 > **getBlindbitFilter**(`kind`, `height`, `options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`BlindbitFilter`](../interfaces/BlindbitFilter.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:9733](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9733)
+Defined in: [modules/bitview-client/index.js:10487](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L10487)
 
 Block filter
 
@@ -889,7 +1081,7 @@ Endpoint: `GET /blindbit/mainnet/filter/{kind}/{height}`
 
 > **getBlindbitInfo**(`options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`BlindbitInfo`](../interfaces/BlindbitInfo.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:9644](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9644)
+Defined in: [modules/bitview-client/index.js:10380](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L10380)
 
 Server info
 
@@ -927,7 +1119,7 @@ Endpoint: `GET /blindbit/mainnet/info`
 
 > **getBlindbitSpentIndex**(`height`, `options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`BlindbitSpentIndex`](../interfaces/BlindbitSpentIndex.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:9749](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9749)
+Defined in: [modules/bitview-client/index.js:10507](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L10507)
 
 Spent index
 
@@ -969,7 +1161,7 @@ Endpoint: `GET /blindbit/mainnet/spent-index/{height}`
 
 > **getBlindbitTweakIndex**(`height`, `options?`): `Promise`\<readonly `string`[]\>
 
-Defined in: [modules/bitview-client/index.js:10845](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L10845)
+Defined in: [modules/bitview-client/index.js:10439](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L10439)
 
 Tweak index
 
@@ -1017,7 +1209,7 @@ Minimum Taproot output value in sats. Defaults to 0.
 
 > **getBlindbitTweaks**(`height`, `options?`): `Promise`\<readonly `string`[]\>
 
-Defined in: [modules/bitview-client/index.js:10870](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L10870)
+Defined in: [modules/bitview-client/index.js:10463](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L10463)
 
 Cut-through tweaks
 
@@ -1065,7 +1257,7 @@ Minimum Taproot output value in sats. Defaults to 0.
 
 > **getBlindbitUtxos**(`height`, `options?`): `Promise`\<readonly [`FrozenObject`](../type-aliases/FrozenObject.md)\<[`BlindbitUtxo`](../interfaces/BlindbitUtxo.md)\>[]\>
 
-Defined in: [modules/bitview-client/index.js:9765](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9765)
+Defined in: [modules/bitview-client/index.js:10527](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L10527)
 
 Taproot outputs
 
@@ -1107,9 +1299,11 @@ Endpoint: `GET /blindbit/mainnet/utxos/{height}`
 
 > **getBlock**(`hash`, `options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`BlockInfo`](../interfaces/BlockInfo.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:8602](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8602)
+Defined in: [modules/bitview-client/index.js:8934](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8934)
 
 Block information
+
+Details of a block by hash: height, time, transaction count, size, weight, and difficulty.
 
 *[Mempool.space docs](https://mempool.space/docs/api/rest#get-block)*
 
@@ -1145,11 +1339,133 @@ Endpoint: `GET /api/block/{hash}`
 
 ***
 
+### getBlockAudit()
+
+> **getBlockAudit**(`hash`, `options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`AuditDetail`](../interfaces/AuditDetail.md)\>\>
+
+Defined in: [modules/bitview-client/index.js:9316](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9316)
+
+Recorded missing, fresh, conflicting, added and unseen transactions
+
+Endpoint: `GET /api/v1/mining/blocks/audit/{hash}`
+
+#### Parameters
+
+##### hash
+
+`string`
+
+##### options?
+
+###### cache?
+
+`boolean`
+
+###### memCache?
+
+`boolean`
+
+###### onValue?
+
+(`value`) => `void`
+
+###### signal?
+
+`AbortSignal`
+
+#### Returns
+
+`Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`AuditDetail`](../interfaces/AuditDetail.md)\>\>
+
+***
+
+### getBlockAuditScore()
+
+> **getBlockAuditScore**(`hash`, `options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`AuditScoreResponse`](../type-aliases/AuditScoreResponse.md)\>\>
+
+Defined in: [modules/bitview-client/index.js:9336](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9336)
+
+Recorded audit score for a block hash
+
+A permanent server-local score. A missing audit returns the JSON string "null".
+
+Endpoint: `GET /api/v1/mining/blocks/audit/score/{hash}`
+
+#### Parameters
+
+##### hash
+
+`string`
+
+##### options?
+
+###### cache?
+
+`boolean`
+
+###### memCache?
+
+`boolean`
+
+###### onValue?
+
+(`value`) => `void`
+
+###### signal?
+
+`AbortSignal`
+
+#### Returns
+
+`Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`AuditScoreResponse`](../type-aliases/AuditScoreResponse.md)\>\>
+
+***
+
+### getBlockAuditSummary()
+
+> **getBlockAuditSummary**(`hash`, `options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`AuditSummary`](../interfaces/AuditSummary.md)\>\>
+
+Defined in: [modules/bitview-client/index.js:9298](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9298)
+
+This server's recorded block expectation
+
+Endpoint: `GET /api/v1/block/{hash}/audit-summary`
+
+#### Parameters
+
+##### hash
+
+`string`
+
+##### options?
+
+###### cache?
+
+`boolean`
+
+###### memCache?
+
+`boolean`
+
+###### onValue?
+
+(`value`) => `void`
+
+###### signal?
+
+`AbortSignal`
+
+#### Returns
+
+`Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`AuditSummary`](../interfaces/AuditSummary.md)\>\>
+
+***
+
 ### getBlockByTimestamp()
 
 > **getBlockByTimestamp**(`timestamp`, `options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`BlockTimestamp`](../interfaces/BlockTimestamp.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:8674](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8674)
+Defined in: [modules/bitview-client/index.js:9022](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9022)
 
 Block by timestamp
 
@@ -1193,7 +1509,7 @@ Endpoint: `GET /api/v1/mining/blocks/timestamp/{timestamp}`
 
 > **getBlockFeeRates**(`time_period`, `options?`): `Promise`\<readonly [`FrozenObject`](../type-aliases/FrozenObject.md)\<[`BlockFeeRatesEntry`](../interfaces/BlockFeeRatesEntry.md)\>[]\>
 
-Defined in: [modules/bitview-client/index.js:9157](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9157)
+Defined in: [modules/bitview-client/index.js:9752](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9752)
 
 Block fee rates
 
@@ -1239,7 +1555,7 @@ Lookback period: `24h`, `3d`, `1w`, `1m`, `3m`, `6m`, `1y`, `2y`, `3y`, `4y` or 
 
 > **getBlockFeeRatesPrecise**(`time_period`, `options?`): `Promise`\<readonly [`FrozenObject`](../type-aliases/FrozenObject.md)\<[`BlockFeeRatesPreciseEntry`](../interfaces/BlockFeeRatesPreciseEntry.md)\>[]\>
 
-Defined in: [modules/bitview-client/index.js:9175](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9175)
+Defined in: [modules/bitview-client/index.js:9774](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9774)
 
 Block fee rates (precise)
 
@@ -1285,7 +1601,7 @@ Lookback period: `24h`, `3d`, `1w`, `1m`, `3m`, `6m`, `1y`, `2y`, `3y`, `4y` or 
 
 > **getBlockFees**(`time_period`, `options?`): `Promise`\<readonly [`FrozenObject`](../type-aliases/FrozenObject.md)\<[`BlockFeesEntry`](../interfaces/BlockFeesEntry.md)\>[]\>
 
-Defined in: [modules/bitview-client/index.js:9121](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9121)
+Defined in: [modules/bitview-client/index.js:9708](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9708)
 
 Block fees
 
@@ -1331,7 +1647,7 @@ Lookback period: `24h`, `3d`, `1w`, `1m`, `3m`, `6m`, `1y`, `2y`, `3y`, `4y` or 
 
 > **getBlockHashByHeight**(`height`, `options?`): `Promise`\<`string`\>
 
-Defined in: [modules/bitview-client/index.js:8656](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8656)
+Defined in: [modules/bitview-client/index.js:9000](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9000)
 
 Block hash by height
 
@@ -1375,7 +1691,7 @@ Endpoint: `GET /api/block-height/{height}`
 
 > **getBlockHeader**(`hash`, `options?`): `Promise`\<`string`\>
 
-Defined in: [modules/bitview-client/index.js:8638](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8638)
+Defined in: [modules/bitview-client/index.js:8978](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8978)
 
 Block header
 
@@ -1419,7 +1735,7 @@ Endpoint: `GET /api/block/{hash}/header`
 
 > **getBlockRaw**(`hash`, `options?`): `Promise`\<`Uint8Array`\<`ArrayBufferLike`\>\>
 
-Defined in: [modules/bitview-client/index.js:8692](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8692)
+Defined in: [modules/bitview-client/index.js:9044](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9044)
 
 Raw block
 
@@ -1463,7 +1779,7 @@ Endpoint: `GET /api/block/{hash}/raw`
 
 > **getBlockRewards**(`time_period`, `options?`): `Promise`\<readonly [`FrozenObject`](../type-aliases/FrozenObject.md)\<[`BlockRewardsEntry`](../interfaces/BlockRewardsEntry.md)\>[]\>
 
-Defined in: [modules/bitview-client/index.js:9139](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9139)
+Defined in: [modules/bitview-client/index.js:9730](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9730)
 
 Block rewards
 
@@ -1509,7 +1825,7 @@ Lookback period: `24h`, `3d`, `1w`, `1m`, `3m`, `6m`, `1y`, `2y`, `3y`, `4y` or 
 
 > **getBlocks**(`options?`): `Promise`\<readonly [`FrozenObject`](../type-aliases/FrozenObject.md)\<[`BlockInfo`](../interfaces/BlockInfo.md)\>[]\>
 
-Defined in: [modules/bitview-client/index.js:8828](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8828)
+Defined in: [modules/bitview-client/index.js:9216](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9216)
 
 Recent blocks
 
@@ -1549,7 +1865,7 @@ Endpoint: `GET /api/blocks`
 
 > **getBlocksFromHeight**(`height`, `options?`): `Promise`\<readonly [`FrozenObject`](../type-aliases/FrozenObject.md)\<[`BlockInfo`](../interfaces/BlockInfo.md)\>[]\>
 
-Defined in: [modules/bitview-client/index.js:8846](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8846)
+Defined in: [modules/bitview-client/index.js:9238](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9238)
 
 Blocks from height
 
@@ -1593,7 +1909,7 @@ Endpoint: `GET /api/blocks/{height}`
 
 > **getBlockSizesWeights**(`time_period`, `options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`BlockSizesWeights`](../interfaces/BlockSizesWeights.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:9193](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9193)
+Defined in: [modules/bitview-client/index.js:9796](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9796)
 
 Block sizes and weights
 
@@ -1639,7 +1955,7 @@ Lookback period: `24h`, `3d`, `1w`, `1m`, `3m`, `6m`, `1y`, `2y`, `3y`, `4y` or 
 
 > **getBlockStatus**(`hash`, `options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`BlockStatus`](../interfaces/BlockStatus.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:8710](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8710)
+Defined in: [modules/bitview-client/index.js:9066](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9066)
 
 Block status
 
@@ -1683,7 +1999,7 @@ Endpoint: `GET /api/block/{hash}/status`
 
 > **getBlocksV1**(`options?`): `Promise`\<readonly [`FrozenObject`](../type-aliases/FrozenObject.md)\<[`BlockInfoV1`](../interfaces/BlockInfoV1.md)\>[]\>
 
-Defined in: [modules/bitview-client/index.js:8862](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8862)
+Defined in: [modules/bitview-client/index.js:9258](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9258)
 
 Recent blocks with extras
 
@@ -1723,7 +2039,7 @@ Endpoint: `GET /api/v1/blocks`
 
 > **getBlocksV1FromHeight**(`height`, `options?`): `Promise`\<readonly [`FrozenObject`](../type-aliases/FrozenObject.md)\<[`BlockInfoV1`](../interfaces/BlockInfoV1.md)\>[]\>
 
-Defined in: [modules/bitview-client/index.js:8880](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8880)
+Defined in: [modules/bitview-client/index.js:9280](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9280)
 
 Blocks from height with extras
 
@@ -1763,13 +2079,55 @@ Endpoint: `GET /api/v1/blocks/{height}`
 
 ***
 
+### getBlockTemplate()
+
+> **getBlockTemplate**(`options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`BlockTemplate`](../interfaces/BlockTemplate.md)\>\>
+
+Defined in: [modules/bitview-client/index.js:10017](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L10017)
+
+Next block template
+
+The next block's template (BIP 22), built by Bitview: projected block 0's transactions in its order, as `GET /api/mempool-blocks/0` serves them, every parent before its children. It holds `version`, `previousblockhash`, `transactions` (each with `data`, `txid`, `hash`, `depends`, `fee`, `sigops`, `weight`), `coinbasevalue` (the subsidy plus the transactions' fees), `target`, `bits`, `curtime`, `mintime` (the tip's median time past plus one, raised by BIP 94 and BIP 54 at a retarget's edges, as Bitcoin Core computes it), `height`, `default_witness_commitment` and the rest, the format pools and mining software read. A complete block once a miner adds a coinbase paying `coinbasevalue` and carrying `default_witness_commitment`. Built once per projection of block 0 and dated as the request arrives (`curtime`), always on the current tip: `503` for the moment after a new block, until block 0 is projected on it. Bitcoin Core doesn't validate it first: check it as any template from a third party.
+
+*[BIP 22](https://github.com/bitcoin/bips/blob/master/bip-0022.mediawiki)*
+
+Endpoint: `GET /api/block-template`
+
+#### Parameters
+
+##### options?
+
+###### cache?
+
+`boolean`
+
+###### memCache?
+
+`boolean`
+
+###### onValue?
+
+(`value`) => `void`
+
+###### signal?
+
+`AbortSignal`
+
+#### Returns
+
+`Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`BlockTemplate`](../interfaces/BlockTemplate.md)\>\>
+
+***
+
 ### getBlockTipHash()
 
 > **getBlockTipHash**(`options?`): `Promise`\<`string`\>
 
-Defined in: [modules/bitview-client/index.js:8738](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8738)
+Defined in: [modules/bitview-client/index.js:9106](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9106)
 
 Block tip hash
+
+Hash of the latest block.
 
 *[Mempool.space docs](https://mempool.space/docs/api/rest#get-block-tip-hash)*
 
@@ -1805,9 +2163,11 @@ Endpoint: `GET /api/blocks/tip/hash`
 
 > **getBlockTipHeight**(`options?`): `Promise`\<`number`\>
 
-Defined in: [modules/bitview-client/index.js:8724](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8724)
+Defined in: [modules/bitview-client/index.js:9086](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9086)
 
 Block tip height
+
+Height of the latest block.
 
 *[Mempool.space docs](https://mempool.space/docs/api/rest#get-block-tip-height)*
 
@@ -1843,7 +2203,7 @@ Endpoint: `GET /api/blocks/tip/height`
 
 > **getBlockTxid**(`hash`, `index`, `options?`): `Promise`\<`string`\>
 
-Defined in: [modules/bitview-client/index.js:8757](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8757)
+Defined in: [modules/bitview-client/index.js:9129](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9129)
 
 Transaction ID at index
 
@@ -1893,7 +2253,7 @@ Transaction index within the block (0-based)
 
 > **getBlockTxids**(`hash`, `options?`): `Promise`\<readonly `string`[]\>
 
-Defined in: [modules/bitview-client/index.js:8775](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8775)
+Defined in: [modules/bitview-client/index.js:9151](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9151)
 
 Block transaction IDs
 
@@ -1937,7 +2297,7 @@ Endpoint: `GET /api/block/{hash}/txids`
 
 > **getBlockTxs**(`hash`, `options?`): `Promise`\<readonly [`FrozenObject`](../type-aliases/FrozenObject.md)\<[`Transaction`](../interfaces/Transaction.md)\>[]\>
 
-Defined in: [modules/bitview-client/index.js:8793](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8793)
+Defined in: [modules/bitview-client/index.js:9173](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9173)
 
 Block transactions
 
@@ -1981,7 +2341,7 @@ Endpoint: `GET /api/block/{hash}/txs`
 
 > **getBlockTxsFromIndex**(`hash`, `start_index`, `options?`): `Promise`\<readonly [`FrozenObject`](../type-aliases/FrozenObject.md)\<[`Transaction`](../interfaces/Transaction.md)\>[]\>
 
-Defined in: [modules/bitview-client/index.js:8812](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8812)
+Defined in: [modules/bitview-client/index.js:9196](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9196)
 
 Block transactions (paginated)
 
@@ -2031,7 +2391,7 @@ Starting transaction index within the block (0-based)
 
 > **getBlockV1**(`hash`, `options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`BlockInfoV1`](../interfaces/BlockInfoV1.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:8620](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8620)
+Defined in: [modules/bitview-client/index.js:8956](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8956)
 
 Block (v1)
 
@@ -2075,7 +2435,7 @@ Endpoint: `GET /api/v1/block/{hash}`
 
 > **getBytes**(`path`, `options?`): `Promise`\<`Uint8Array`\<`ArrayBufferLike`\>\>
 
-Defined in: [modules/bitview-client/index.js:2326](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L2326)
+Defined in: [modules/bitview-client/core.js:665](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/core.js#L665)
 
 Cached and supports `onValue`, same as `getJson`.
 
@@ -2103,7 +2463,7 @@ Cached and supports `onValue`, same as `getJson`.
 
 > **getCpfp**(`txid`, `options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`Cpfp`](../type-aliases/Cpfp.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:9386](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9386)
+Defined in: [modules/bitview-client/index.js:10059](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L10059)
 
 CPFP info
 
@@ -2147,11 +2507,11 @@ Endpoint: `GET /api/v1/cpfp/{txid}`
 
 > **getDifficultyAdjustment**(`options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`DifficultyAdjustment`](../interfaces/DifficultyAdjustment.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:8382](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8382)
+Defined in: [modules/bitview-client/index.js:8668](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8668)
 
 Difficulty adjustment
 
-Get current difficulty adjustment progress and estimates.
+Get current difficulty adjustment progress and estimates. Every field is computed from the chain alone, so the answer changes only with a new block: elapsed time is measured to the tip block, and `estimatedRetargetDate` is the tip block's time plus `remainingTime`, where mempool.space counts both from its clock. That date is early by the tip's age and, with a block or two left in the epoch, can be before now; add `remainingTime` to your own clock for a date counted from now.
 
 *[Mempool.space docs](https://mempool.space/docs/api/rest#get-difficulty-adjustment)*
 
@@ -2187,9 +2547,11 @@ Endpoint: `GET /api/v1/difficulty-adjustment`
 
 > **getDifficultyAdjustments**(`options?`): `Promise`\<readonly (readonly \[`number`, `number`, `number`, `number`\])[]\>
 
-Defined in: [modules/bitview-client/index.js:9067](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9067)
+Defined in: [modules/bitview-client/index.js:9642](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9642)
 
 Difficulty adjustments (all time)
+
+Every difficulty adjustment in the chain's history.
 
 *[Mempool.space docs](https://mempool.space/docs/api/rest#get-difficulty-adjustments)*
 
@@ -2225,7 +2587,7 @@ Endpoint: `GET /api/v1/mining/difficulty-adjustments`
 
 > **getDifficultyAdjustmentsByPeriod**(`time_period`, `options?`): `Promise`\<readonly (readonly \[`number`, `number`, `number`, `number`\])[]\>
 
-Defined in: [modules/bitview-client/index.js:9085](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9085)
+Defined in: [modules/bitview-client/index.js:9664](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9664)
 
 Difficulty adjustments
 
@@ -2271,11 +2633,11 @@ Lookback period: `24h`, `3d`, `1w`, `1m`, `3m`, `6m`, `1y`, `2y`, `3y`, `4y` or 
 
 > **getDiskUsage**(`options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`DiskUsage`](../interfaces/DiskUsage.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:8072](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8072)
+Defined in: [modules/bitview-client/index.js:8287](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8287)
 
 Disk usage
 
-Returns allocated file bytes (file lengths on non-Unix platforms) for BRK and Bitcoin data. Each request scans both trees; these are independent observations, not an atomic filesystem snapshot. Conditional requests validate the newly observed totals. Directory-link cycles and excessive nesting fail without returning partial totals.
+Returns the bytes Bitview's data takes on disk and the bytes of the node's block files. Bitview's total is its indexer stores' table files as the stores track them, plus the allocated bytes (file lengths on non-Unix platforms) of every other file in its data directory, the server's own logs left out, measured when the server starts and after each indexed block. The node's total is its own estimate (`getblockchaininfo`'s `size_on_disk`: block and undo files, without its block index), as of the node's last new tip. No request reads the filesystem or asks the node. The ETag is made from both totals.
 
 Endpoint: `GET /api/server/disk`
 
@@ -2309,7 +2671,7 @@ Endpoint: `GET /api/server/disk`
 
 > **getFullrbfReplacements**(`options?`): `Promise`\<readonly [`FrozenObject`](../type-aliases/FrozenObject.md)\<[`ReplacementNode`](../interfaces/ReplacementNode.md)\>[]\>
 
-Defined in: [modules/bitview-client/index.js:9319](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9319)
+Defined in: [modules/bitview-client/index.js:9956](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9956)
 
 Recent full-RBF replacements
 
@@ -2349,7 +2711,7 @@ Endpoint: `GET /api/v1/fullrbf/replacements`
 
 > **getHashrate**(`options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`HashrateSummary`](../interfaces/HashrateSummary.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:9035](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9035)
+Defined in: [modules/bitview-client/index.js:9600](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9600)
 
 Network hashrate (all time)
 
@@ -2389,7 +2751,7 @@ Endpoint: `GET /api/v1/mining/hashrate`
 
 > **getHashrateByPeriod**(`time_period`, `options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`HashrateSummary`](../interfaces/HashrateSummary.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:9053](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9053)
+Defined in: [modules/bitview-client/index.js:9622](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9622)
 
 Network hashrate
 
@@ -2435,11 +2797,11 @@ Lookback period: `24h`, `3d`, `1w`, `1m`, `3m`, `6m`, `1y`, `2y`, `3y`, `4y` or 
 
 > **getHealth**(`options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`Health`](../interfaces/Health.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:8013](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8013)
+Defined in: [modules/bitview-client/index.js:8212](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8212)
 
 Health check
 
-Local health and query-readiness check. Returns server identity, uptime, and a coherent local sync snapshot without a bitcoind round-trip. Reads the published prefix during processing; an empty index returns 503 `state_updating` at once. Responses are not cached. For chain-tip catch-up, request `GET /api/server/sync`.
+Local health and query-readiness check. Returns server identity, uptime, and the sync status of `GET /api/server/sync`, without a bitcoind round-trip. `status` says the server answers, whatever `blocks_behind` is. Reads the published prefix during processing; an empty index returns 503 `state_updating` at once. Responses are not cached.
 
 Endpoint: `GET /health`
 
@@ -2473,7 +2835,7 @@ Endpoint: `GET /health`
 
 > **getHistoricalPrice**(`options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`HistoricalPrice`](../interfaces/HistoricalPrice.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:9243](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9243)
+Defined in: [modules/bitview-client/index.js:8711](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8711)
 
 Historical price
 
@@ -2525,7 +2887,7 @@ UNIX timestamp: the latest close at or before it
 
 > **getJson**\<`T`\>(`path`, `options?`, `keep?`): `Promise`\<[`Frozen`](../type-aliases/Frozen.md)\<`T`\>\>
 
-Defined in: [modules/bitview-client/index.js:2306](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L2306)
+Defined in: [modules/bitview-client/core.js:645](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/core.js#L645)
 
 Cached and supports `onValue`. Field names come camelCased, map keys as sent (`keep`). The
 value may be the memory cache's, shared and frozen: typed so, as `Frozen<T>` for the `T` given
@@ -2565,9 +2927,9 @@ Where the response has maps, as `_camelKeys` takes it
 
 ### getLivePrice()
 
-> **getLivePrice**(`options?`): `Promise`\<`number`\>
+> **getLivePrice**(`options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<`number` \| `null`\>\>
 
-Defined in: [modules/bitview-client/index.js:9795](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9795)
+Defined in: [modules/bitview-client/index.js:10562](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L10562)
 
 Live BTC/USD price
 
@@ -2597,7 +2959,7 @@ Endpoint: `GET /api/oracle/price`
 
 #### Returns
 
-`Promise`\<`number`\>
+`Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<`number` \| `null`\>\>
 
 ***
 
@@ -2605,11 +2967,11 @@ Endpoint: `GET /api/oracle/price`
 
 > **getLogs**(`options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`Logs`](../interfaces/Logs.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:8800](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8800)
+Defined in: [modules/bitview-client/index.js:8266](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8266)
 
 Logs
 
-The server's last log lines, at most 1,000, oldest first: requests (status, path and duration; never who made them) and everything else it logs. To read on, send the answer's `next` back as `after`: the lines since, each once. A jump in `seq` shows lines that left memory before the next request; another `started_unix_ms` shows the server restarted (and its answer has every kept line). Answers are cached for a second.
+The server's last log lines, at most 1,000, oldest first: requests (status, method, path and duration; never who made them) and everything else it logs. To read on, send the answer's `next` back as `after`: the lines since, each once. A jump in `seq` shows lines that left memory before the next request; another `started_unix_ms` shows the server restarted (and its answer has every kept line). Answers are cached for a second.
 
 Endpoint: `GET /api/server/logs`
 
@@ -2649,9 +3011,11 @@ The last answer's `next`: only the lines since. From a process that's since rest
 
 > **getMempool**(`options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`MempoolInfo`](../interfaces/MempoolInfo.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:9255](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9255)
+Defined in: [modules/bitview-client/index.js:9876](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9876)
 
 Mempool statistics
+
+Current mempool backlog: transaction count, total virtual size, total fees, and fee histogram.
 
 *[Mempool.space docs](https://mempool.space/docs/api/rest#get-mempool)*
 
@@ -2687,11 +3051,11 @@ Endpoint: `GET /api/mempool`
 
 > **getMempoolBlock**(`index`, `options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`MempoolBlockContent`](../interfaces/MempoolBlockContent.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:9335](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9335)
+Defined in: [modules/bitview-client/index.js:9976](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9976)
 
 Projected mempool block
 
-A projected mempool block with its transactions in block order and its stats, by position as `GET /api/v1/fees/mempool-blocks` lists them: 0 is the next block, Bitcoin Core's `getblocktemplate` selection. The last one answers 404 while it holds more than a block (what's left of a busy mempool: only its stats are served), as does a block past the projection. The returned `hash` is an opaque content token: poll `GET /api/mempool-blocks/{index}/diff/{hash}` to follow changes instead of refetching the block.
+A projected mempool block with its transactions in block order, each in esplora's light shape as `GET /api/mempool/recent` lists them (`txid`, `fee`, `vsize`, `value`: the whole body is at `GET /api/tx/{txid}`), and its stats, by position as `GET /api/v1/fees/mempool-blocks` lists them: 0 is the next block, packed by Bitview as the rest are. The last one answers 404 while it holds more than a block (what's left of a busy mempool: only its stats are served), as does a block past the projection. The returned `hash` is an opaque content token: poll `GET /api/mempool-blocks/{index}/diff/{hash}` to follow changes instead of refetching the block.
 
 Endpoint: `GET /api/mempool-blocks/{index}`
 
@@ -2729,11 +3093,11 @@ Endpoint: `GET /api/mempool-blocks/{index}`
 
 > **getMempoolBlockDiff**(`index`, `since`, `options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`MempoolBlockDiff`](../interfaces/MempoolBlockDiff.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:9352](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9352)
+Defined in: [modules/bitview-client/index.js:9997](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9997)
 
 Projected mempool block changes
 
-The projected mempool block's changes since the client's copy at `since`. `order` is the new block in order: each entry is either `[start, count]`, the client's transactions `start..start + count` kept in order, or a transaction object, a body to place there. Walk `order` once to rebuild, and replace the cached `stats` with the response's; `removed` lists the txids that left, so clients can evict cached bodies. Use the response `hash` as the next `since`; with `If-None-Match` an unchanged block answers 304. Returns `404` when `since` has aged out of server history: fetch `GET /api/mempool-blocks/{index}` again.
+The projected mempool block's changes since the client's copy at `since`. `order` is the new block in order: each entry is either `[start, count]`, the client's transactions `start..start + count` kept in order, or a transaction in the same light shape as the block's, to place there, replacing what was known of its txid. Walk `order` once to rebuild, replace the cached `stats` with the response's, and evict what was cached for the txids in `removed`. Use the response `hash` as the next `since`; with `If-None-Match` an unchanged block answers 304. A `since` this server doesn't hold (aged out, another server's, or from before a restart) is answered from no copy, with `since` `"0"`: every entry is new and `removed` is empty, so replace the copy and drop what was cached for txids not in `order`.
 
 Endpoint: `GET /api/mempool-blocks/{index}/diff/{since}`
 
@@ -2777,11 +3141,11 @@ The `hash` of the client's copy, from the block or a previous diff
 
 > **getMempoolBlocks**(`options?`): `Promise`\<readonly [`FrozenObject`](../type-aliases/FrozenObject.md)\<[`MempoolBlock`](../interfaces/MempoolBlock.md)\>[]\>
 
-Defined in: [modules/bitview-client/index.js:9209](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9209)
+Defined in: [modules/bitview-client/index.js:9816](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9816)
 
 Projected mempool blocks
 
-Projected blocks for fee estimation, up to eight as mempool.space's. Block 0 is Bitcoin Core's `getblocktemplate` selection; the rest are packed after it as Core's block assembler packs (whole CPFP chunks by feerate, in dependency order, within Core's default weight and sigop budgets), ranked by the node's signed modified fees (including `prioritisetransaction`; mining options shape block 0 only), with paid fees in the statistics. The last holds whatever is left: more than a block when the mempool is busy. `GET /api/mempool-blocks/{index}` serves each with its transactions, except such a last one.
+Projected blocks for fee estimation, up to eight as mempool.space's. Every block, block 0 the next, is packed as Core's block assembler packs (whole CPFP chunks by feerate, in dependency order, within Core's default weight and sigop budgets), ranked by the node's signed modified fees (including `prioritisetransaction`), with paid fees in the statistics. The last holds whatever is left: more than a block when the mempool is busy. `GET /api/mempool-blocks/{index}` serves each with its transactions, except such a last one.
 
 *[Mempool.space docs](https://mempool.space/docs/api/rest#get-mempool-blocks-fees)*
 
@@ -2815,9 +3179,9 @@ Endpoint: `GET /api/v1/fees/mempool-blocks`
 
 ### getMempoolRecent()
 
-> **getMempoolRecent**(`options?`): `Promise`\<readonly [`FrozenObject`](../type-aliases/FrozenObject.md)\<[`MempoolRecentTx`](../interfaces/MempoolRecentTx.md)\>[]\>
+> **getMempoolRecent**(`options?`): `Promise`\<readonly [`FrozenObject`](../type-aliases/FrozenObject.md)\<[`MempoolTxSummary`](../interfaces/MempoolTxSummary.md)\>[]\>
 
-Defined in: [modules/bitview-client/index.js:9287](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9287)
+Defined in: [modules/bitview-client/index.js:9916](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9916)
 
 Recent mempool transactions
 
@@ -2849,7 +3213,7 @@ Endpoint: `GET /api/mempool/recent`
 
 #### Returns
 
-`Promise`\<readonly [`FrozenObject`](../type-aliases/FrozenObject.md)\<[`MempoolRecentTx`](../interfaces/MempoolRecentTx.md)\>[]\>
+`Promise`\<readonly [`FrozenObject`](../type-aliases/FrozenObject.md)\<[`MempoolTxSummary`](../interfaces/MempoolTxSummary.md)\>[]\>
 
 ***
 
@@ -2857,7 +3221,7 @@ Endpoint: `GET /api/mempool/recent`
 
 > **getMempoolTxids**(`options?`): `Promise`\<readonly `string`[]\>
 
-Defined in: [modules/bitview-client/index.js:9271](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9271)
+Defined in: [modules/bitview-client/index.js:9896](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9896)
 
 Mempool transaction IDs
 
@@ -2897,7 +3261,7 @@ Endpoint: `GET /api/mempool/txids`
 
 > **getOpenapi**(`options?`): `Promise`\<`any`\>
 
-Defined in: [modules/bitview-client/index.js:9855](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9855)
+Defined in: [modules/bitview-client/index.js:10638](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L10638)
 
 OpenAPI specification
 
@@ -2935,11 +3299,11 @@ Endpoint: `GET /openapi.json`
 
 > **getOracleBlock**(`height`, `options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`OracleBlock`](../interfaces/OracleBlock.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:9825](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9825)
+Defined in: [modules/bitview-client/index.js:10600](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L10600)
 
 The oracle at a block
 
-How the oracle read a confirmed block, after height 508,000: what it counted (the smoothed histogram of the payments of the block and the 11 before it, by amount on its log scale; the block's outputs as its filter judged them, each skipped one under the first rule that skips it), where it looked (every candidate bin in its window, 12 below the block before's answer to 11 above, with its score) and what it found (the bin it picked and its price). Bins: 200 a decade, a bin `round(log10(sats) * 200)`; as where $100 lands, a bin is the price `10^(10 - bin / 200)` dollars. A settled block's never changes.
+How the oracle read a confirmed block, after height 508,000: what it counted (the smoothed histogram of the payments of the block and the 11 before it, by amount on its log scale; the block's outputs as its filter judged them, each skipped one under the first rule that skips it), where it looked (every candidate bin in its window, 12 below the block before's answer to 11 above, with its score), what it found (the bin it picked and its price) and how well its stencil fits around that answer (every bin within 120 of it, with its score), with the stencil's 19 round-dollar amounts. Bins: 200 a decade, a bin `round(log10(sats) * 200)`; as where $100 lands, a bin is the price `10^(10 - bin / 200)` dollars. A settled block's never changes.
 
 Endpoint: `GET /api/oracle/blocks/{height}`
 
@@ -2977,7 +3341,7 @@ Endpoint: `GET /api/oracle/blocks/{height}`
 
 > **getOracleLive**(`options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`OracleBlock`](../interfaces/OracleBlock.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:9809](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9809)
+Defined in: [modules/bitview-client/index.js:10580](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L10580)
 
 The oracle now
 
@@ -3015,7 +3379,7 @@ Endpoint: `GET /api/oracle/live`
 
 > **getOraclePayments**(`start`, `options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`OraclePayments`](../interfaces/OraclePayments.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:9841](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9841)
+Defined in: [modules/bitview-client/index.js:10620](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L10620)
 
 The oracle's payments, 144 blocks at a time
 
@@ -3059,7 +3423,7 @@ The first block's height.
 
 > **getPool**(`slug`, `options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`PoolDetail`](../interfaces/PoolDetail.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:8930](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8930)
+Defined in: [modules/bitview-client/index.js:9471](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9471)
 
 Mining pool details
 
@@ -3103,7 +3467,7 @@ Endpoint: `GET /api/v1/mining/pool/{slug}`
 
 > **getPoolBlocks**(`slug`, `options?`): `Promise`\<readonly [`FrozenObject`](../type-aliases/FrozenObject.md)\<[`BlockInfoV1`](../interfaces/BlockInfoV1.md)\>[]\>
 
-Defined in: [modules/bitview-client/index.js:9000](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9000)
+Defined in: [modules/bitview-client/index.js:9557](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9557)
 
 Mining pool blocks
 
@@ -3147,7 +3511,7 @@ Endpoint: `GET /api/v1/mining/pool/{slug}/blocks`
 
 > **getPoolBlocksFromHeight**(`slug`, `height`, `options?`): `Promise`\<readonly [`FrozenObject`](../type-aliases/FrozenObject.md)\<[`BlockInfoV1`](../interfaces/BlockInfoV1.md)\>[]\>
 
-Defined in: [modules/bitview-client/index.js:9019](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9019)
+Defined in: [modules/bitview-client/index.js:9580](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9580)
 
 Mining pool blocks before height
 
@@ -3195,7 +3559,7 @@ Endpoint: `GET /api/v1/mining/pool/{slug}/blocks/{height}`
 
 > **getPoolHashrate**(`slug`, `options?`): `Promise`\<readonly [`FrozenObject`](../type-aliases/FrozenObject.md)\<[`PoolHashrateEntry`](../interfaces/PoolHashrateEntry.md)\>[]\>
 
-Defined in: [modules/bitview-client/index.js:8982](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8982)
+Defined in: [modules/bitview-client/index.js:9535](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9535)
 
 Mining pool hashrate
 
@@ -3239,7 +3603,7 @@ Endpoint: `GET /api/v1/mining/pool/{slug}/hashrate`
 
 > **getPoolRanking**(`time_period`, `options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`PoolsSummary`](../interfaces/PoolsSummary.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:8912](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8912)
+Defined in: [modules/bitview-client/index.js:9449](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9449)
 
 Mining pool statistics
 
@@ -3285,9 +3649,11 @@ Lookback period: `24h`, `3d`, `1w`, `1m`, `3m`, `6m`, `1y`, `2y`, `3y`, `4y` or 
 
 > **getPools**(`options?`): `Promise`\<readonly [`FrozenObject`](../type-aliases/FrozenObject.md)\<[`PoolInfo`](../interfaces/PoolInfo.md)\>[]\>
 
-Defined in: [modules/bitview-client/index.js:8894](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8894)
+Defined in: [modules/bitview-client/index.js:9427](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9427)
 
 List all mining pools
+
+Every known mining pool.
 
 *[Mempool.space docs](https://mempool.space/docs/api/rest#get-mining-pools)*
 
@@ -3323,7 +3689,7 @@ Endpoint: `GET /api/v1/mining/pools`
 
 > **getPoolsHashrate**(`options?`): `Promise`\<readonly [`FrozenObject`](../type-aliases/FrozenObject.md)\<[`PoolHashrateEntry`](../interfaces/PoolHashrateEntry.md)\>[]\>
 
-Defined in: [modules/bitview-client/index.js:8946](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8946)
+Defined in: [modules/bitview-client/index.js:9491](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9491)
 
 All pools hashrate (all time)
 
@@ -3363,7 +3729,7 @@ Endpoint: `GET /api/v1/mining/hashrate/pools`
 
 > **getPoolsHashrateByPeriod**(`time_period`, `options?`): `Promise`\<readonly [`FrozenObject`](../type-aliases/FrozenObject.md)\<[`PoolHashrateEntry`](../interfaces/PoolHashrateEntry.md)\>[]\>
 
-Defined in: [modules/bitview-client/index.js:8964](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8964)
+Defined in: [modules/bitview-client/index.js:9513](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9513)
 
 All pools hashrate
 
@@ -3409,7 +3775,7 @@ Lookback period: `24h`, `3d`, `1w`, `1m`, `3m`, `6m`, `1y`, `2y`, `3y`, `4y` or 
 
 > **getPreciseFees**(`options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`PreciseRecommendedFees`](../interfaces/PreciseRecommendedFees.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:9241](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9241)
+Defined in: [modules/bitview-client/index.js:9856](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9856)
 
 Recommended fee rates (precise)
 
@@ -3449,7 +3815,7 @@ Endpoint: `GET /api/v1/fees/precise`
 
 > **getPrices**(`options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`PricePoint`](../interfaces/PricePoint.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:8398](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8398)
+Defined in: [modules/bitview-client/index.js:8688](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8688)
 
 Current BTC price
 
@@ -3485,11 +3851,47 @@ Endpoint: `GET /api/v1/prices`
 
 ***
 
+### getRecentAuditScores()
+
+> **getRecentAuditScores**(`options?`): `Promise`\<readonly [`FrozenObject`](../type-aliases/FrozenObject.md)\<[`AuditScore`](../interfaces/AuditScore.md)\>[]\>
+
+Defined in: [modules/bitview-client/index.js:9352](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9352)
+
+Audited scores in the latest sixteen height slots
+
+Endpoint: `GET /api/v1/mining/blocks/audit/scores`
+
+#### Parameters
+
+##### options?
+
+###### cache?
+
+`boolean`
+
+###### memCache?
+
+`boolean`
+
+###### onValue?
+
+(`value`) => `void`
+
+###### signal?
+
+`AbortSignal`
+
+#### Returns
+
+`Promise`\<readonly [`FrozenObject`](../type-aliases/FrozenObject.md)\<[`AuditScore`](../interfaces/AuditScore.md)\>[]\>
+
+***
+
 ### getRecommendedFees()
 
 > **getRecommendedFees**(`options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`RecommendedFees`](../interfaces/RecommendedFees.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:9225](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9225)
+Defined in: [modules/bitview-client/index.js:9836](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9836)
 
 Recommended fees
 
@@ -3529,7 +3931,7 @@ Endpoint: `GET /api/v1/fees/recommended`
 
 > **getReplacements**(`options?`): `Promise`\<readonly [`FrozenObject`](../type-aliases/FrozenObject.md)\<[`ReplacementNode`](../interfaces/ReplacementNode.md)\>[]\>
 
-Defined in: [modules/bitview-client/index.js:9303](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9303)
+Defined in: [modules/bitview-client/index.js:9936](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9936)
 
 Recent RBF replacements
 
@@ -3569,7 +3971,7 @@ Endpoint: `GET /api/v1/replacements`
 
 > **getRewardStats**(`block_count`, `options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`RewardStats`](../interfaces/RewardStats.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:9103](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9103)
+Defined in: [modules/bitview-client/index.js:9686](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9686)
 
 Mining reward statistics
 
@@ -3615,7 +4017,7 @@ Number of recent blocks to include
 
 > **getSeries**(`series`, `index`, `options?`): `Promise`\<`string` \| [`AnySeriesData`](../type-aliases/AnySeriesData.md)\>
 
-Defined in: [modules/bitview-client/index.js:8972](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8972)
+Defined in: [modules/bitview-client/index.js:8440](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8440)
 
 Get series data
 
@@ -3643,7 +4045,7 @@ Endpoint: `GET /api/series/{series}/{index}`
 
 [`RangeIndex`](../type-aliases/RangeIndex.md)
 
-Exclusive end: integer index, date (YYYY-MM-DD), or timestamp (ISO 8601). Negative integers count from end.
+Exclusive end: integer index, date (YYYY-MM-DD), or UTC timestamp (YYYY-MM-DDTHH:MM:SSZ, optionally with a fraction of 1 to 9 digits before the Z). Negative integers count from end.
 
 ###### format?
 
@@ -3671,7 +4073,7 @@ Maximum number of values to return; with `end` too, the tighter of the two appli
 
 [`RangeIndex`](../type-aliases/RangeIndex.md)
 
-Inclusive start: integer index, date (YYYY-MM-DD), or timestamp (ISO 8601). Negative integers count from end.
+Inclusive start: integer index, date (YYYY-MM-DD), or UTC timestamp (YYYY-MM-DDTHH:MM:SSZ, optionally with a fraction of 1 to 9 digits before the Z). Negative integers count from end.
 
 #### Returns
 
@@ -3683,7 +4085,7 @@ Inclusive start: integer index, date (YYYY-MM-DD), or timestamp (ISO 8601). Nega
 
 > **getSeriesBulk**(`options?`): `Promise`\<`string` \| [`AnySeriesData`](../type-aliases/AnySeriesData.md)[]\>
 
-Defined in: [modules/bitview-client/index.js:9098](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9098)
+Defined in: [modules/bitview-client/index.js:8566](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8566)
 
 Bulk series data
 
@@ -3703,7 +4105,7 @@ Endpoint: `GET /api/series/bulk`
 
 [`RangeIndex`](../type-aliases/RangeIndex.md)
 
-Exclusive end: integer index, date (YYYY-MM-DD), or timestamp (ISO 8601). Negative integers count from end.
+Exclusive end: integer index, date (YYYY-MM-DD), or UTC timestamp (YYYY-MM-DDTHH:MM:SSZ, optionally with a fraction of 1 to 9 digits before the Z). Negative integers count from end.
 
 ###### format?
 
@@ -3739,7 +4141,7 @@ Maximum number of values to return; with `end` too, the tighter of the two appli
 
 [`RangeIndex`](../type-aliases/RangeIndex.md)
 
-Inclusive start: integer index, date (YYYY-MM-DD), or timestamp (ISO 8601). Negative integers count from end.
+Inclusive start: integer index, date (YYYY-MM-DD), or UTC timestamp (YYYY-MM-DDTHH:MM:SSZ, optionally with a fraction of 1 to 9 digits before the Z). Negative integers count from end.
 
 #### Returns
 
@@ -3751,7 +4153,7 @@ Inclusive start: integer index, date (YYYY-MM-DD), or timestamp (ISO 8601). Nega
 
 > **getSeriesCount**(`options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`DetailedSeriesCount`](../interfaces/DetailedSeriesCount.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:8100](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8100)
+Defined in: [modules/bitview-client/index.js:8323](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8323)
 
 Series count
 
@@ -3789,7 +4191,7 @@ Endpoint: `GET /api/series/count`
 
 > **getSeriesData**(`series`, `index`, `options?`): `Promise`\<`string` \| readonly `any`[]\>
 
-Defined in: [modules/bitview-client/index.js:9004](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9004)
+Defined in: [modules/bitview-client/index.js:8472](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8472)
 
 Get raw series data
 
@@ -3817,7 +4219,7 @@ Endpoint: `GET /api/series/{series}/{index}/data`
 
 [`RangeIndex`](../type-aliases/RangeIndex.md)
 
-Exclusive end: integer index, date (YYYY-MM-DD), or timestamp (ISO 8601). Negative integers count from end.
+Exclusive end: integer index, date (YYYY-MM-DD), or UTC timestamp (YYYY-MM-DDTHH:MM:SSZ, optionally with a fraction of 1 to 9 digits before the Z). Negative integers count from end.
 
 ###### format?
 
@@ -3845,7 +4247,7 @@ Maximum number of values to return; with `end` too, the tighter of the two appli
 
 [`RangeIndex`](../type-aliases/RangeIndex.md)
 
-Inclusive start: integer index, date (YYYY-MM-DD), or timestamp (ISO 8601). Negative integers count from end.
+Inclusive start: integer index, date (YYYY-MM-DD), or UTC timestamp (YYYY-MM-DDTHH:MM:SSZ, optionally with a fraction of 1 to 9 digits before the Z). Negative integers count from end.
 
 #### Returns
 
@@ -3857,11 +4259,11 @@ Inclusive start: integer index, date (YYYY-MM-DD), or timestamp (ISO 8601). Nega
 
 > **getSeriesInfo**(`series`, `options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`SeriesInfo`](../interfaces/SeriesInfo.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:8172](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8172)
+Defined in: [modules/bitview-client/index.js:8415](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8415)
 
 Get series info
 
-Returns the optional description, supported indexes, the indexes whose values can be null, the value type, and the optional unit (what the value type measures) for the specified series. The decoded series name is limited to 1024 UTF-8 bytes.
+Returns the optional description, supported indexes, the indexes whose values can be null, the value type, the optional unit (what the values measure), and the accumulation (how its values combine over time) of the specified series. The decoded series name is limited to 1024 UTF-8 bytes.
 
 Endpoint: `GET /api/series/{series}`
 
@@ -3899,11 +4301,11 @@ Endpoint: `GET /api/series/{series}`
 
 > **getSeriesLatest**(`series`, `index`, `options?`): `Promise`\<`any`\>
 
-Defined in: [modules/bitview-client/index.js:8245](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8245)
+Defined in: [modules/bitview-client/index.js:8500](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8500)
 
 Get latest series value
 
-Returns the single most recent value for a series, unwrapped (not inside a SeriesData object).
+Current value of an on-chain metric, by the series id from `search_series`. Returns the value alone, not inside a SeriesData object.
 
 Endpoint: `GET /api/series/{series}/{index}/latest`
 
@@ -3945,7 +4347,7 @@ Endpoint: `GET /api/series/{series}/{index}/latest`
 
 > **getSeriesLen**(`series`, `index`, `options?`): `Promise`\<`number`\>
 
-Defined in: [modules/bitview-client/index.js:8260](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8260)
+Defined in: [modules/bitview-client/index.js:8519](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8519)
 
 Get series data length
 
@@ -3989,7 +4391,7 @@ Endpoint: `GET /api/series/{series}/{index}/len`
 
 > **getSeriesTree**(`options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`TreeNode`](../type-aliases/TreeNode.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:8086](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8086)
+Defined in: [modules/bitview-client/index.js:8305](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8305)
 
 Series catalog
 
@@ -4027,7 +4429,7 @@ Endpoint: `GET /api/series`
 
 > **getSeriesVersion**(`series`, `index`, `options?`): `Promise`\<`number`\>
 
-Defined in: [modules/bitview-client/index.js:8277](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8277)
+Defined in: [modules/bitview-client/index.js:8540](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8540)
 
 Get series version
 
@@ -4073,11 +4475,11 @@ Endpoint: `GET /api/series/{series}/{index}/version`
 
 > **getSyncStatus**(`options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`SyncStatus`](../interfaces/SyncStatus.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:8039](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8039)
+Defined in: [modules/bitview-client/index.js:8246](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8246)
 
 Sync status
 
-Returns a coherent local index snapshot and a separately observed Bitcoin Core tip height. The two heights can differ during indexing or a reorg. Conditional requests refresh these observations before validation.
+Returns a coherent local index snapshot and the Bitcoin Core tip height the server last saw: it looks for a new tip every second and no request asks the node. The two heights differ while a new block is being indexed.
 
 Endpoint: `GET /api/server/sync`
 
@@ -4111,7 +4513,7 @@ Endpoint: `GET /api/server/sync`
 
 > **getText**(`path`, `options?`): `Promise`\<`string`\>
 
-Defined in: [modules/bitview-client/index.js:2316](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L2316)
+Defined in: [modules/bitview-client/core.js:655](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/core.js#L655)
 
 Cached and supports `onValue`, same as `getJson`.
 
@@ -4135,11 +4537,55 @@ Cached and supports `onValue`, same as `getJson`.
 
 ***
 
+### getTransactionAudit()
+
+> **getTransactionAudit**(`hash`, `txid`, `options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`TxAudit`](../interfaces/TxAudit.md)\>\>
+
+Defined in: [modules/bitview-client/index.js:9407](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9407)
+
+How this server's expectation classified a confirmed transaction
+
+Endpoint: `GET /api/v1/block/{hash}/tx/{txid}/audit`
+
+#### Parameters
+
+##### hash
+
+`string`
+
+##### txid
+
+`string`
+
+##### options?
+
+###### cache?
+
+`boolean`
+
+###### memCache?
+
+`boolean`
+
+###### onValue?
+
+(`value`) => `void`
+
+###### signal?
+
+`AbortSignal`
+
+#### Returns
+
+`Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`TxAudit`](../interfaces/TxAudit.md)\>\>
+
+***
+
 ### getTransactionTimes()
 
 > **getTransactionTimes**(`options?`): `Promise`\<readonly `number`[]\>
 
-Defined in: [modules/bitview-client/index.js:10686](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L10686)
+Defined in: [modules/bitview-client/index.js:10281](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L10281)
 
 Transaction first-seen times
 
@@ -4185,9 +4631,11 @@ Transaction IDs to look up (max 100 per request).
 
 > **getTx**(`txid`, `options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`Transaction`](../interfaces/Transaction.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:9420](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9420)
+Defined in: [modules/bitview-client/index.js:10103](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L10103)
 
 Transaction information
+
+Full details of a transaction by txid: inputs, outputs, fee, size, and confirmation status.
 
 *[Mempool.space docs](https://mempool.space/docs/api/rest#get-transaction)*
 
@@ -4227,7 +4675,7 @@ Endpoint: `GET /api/tx/{txid}`
 
 > **getTxHex**(`txid`, `options?`): `Promise`\<`string`\>
 
-Defined in: [modules/bitview-client/index.js:9438](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9438)
+Defined in: [modules/bitview-client/index.js:10125](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L10125)
 
 Transaction hex
 
@@ -4271,7 +4719,7 @@ Endpoint: `GET /api/tx/{txid}/hex`
 
 > **getTxidByIndex**(`index`, `options?`): `Promise`\<`string`\>
 
-Defined in: [modules/bitview-client/index.js:9368](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9368)
+Defined in: [modules/bitview-client/index.js:10037](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L10037)
 
 Txid by index
 
@@ -4315,7 +4763,7 @@ Global transaction index across the chain
 
 > **getTxMerkleblockProof**(`txid`, `options?`): `Promise`\<`string`\>
 
-Defined in: [modules/bitview-client/index.js:9456](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9456)
+Defined in: [modules/bitview-client/index.js:10147](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L10147)
 
 Transaction merkleblock proof
 
@@ -4359,9 +4807,11 @@ Endpoint: `GET /api/tx/{txid}/merkleblock-proof`
 
 > **getTxMerkleProof**(`txid`, `options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`MerkleProof`](../interfaces/MerkleProof.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:9472](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9472)
+Defined in: [modules/bitview-client/index.js:10169](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L10169)
 
 Transaction merkle proof
+
+Merkle inclusion proof of a confirmed transaction in its block.
 
 *[Mempool.space docs](https://mempool.space/docs/api/rest#get-transaction-merkle-proof)*
 
@@ -4401,7 +4851,7 @@ Endpoint: `GET /api/tx/{txid}/merkle-proof`
 
 > **getTxOutspend**(`txid`, `vout`, `options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`TxOutspend`](../interfaces/TxOutspend.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:9491](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9491)
+Defined in: [modules/bitview-client/index.js:10192](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L10192)
 
 Output spend status
 
@@ -4451,7 +4901,7 @@ Output index
 
 > **getTxOutspends**(`txid`, `options?`): `Promise`\<readonly [`FrozenObject`](../type-aliases/FrozenObject.md)\<[`TxOutspend`](../interfaces/TxOutspend.md)\>[]\>
 
-Defined in: [modules/bitview-client/index.js:9509](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9509)
+Defined in: [modules/bitview-client/index.js:10214](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L10214)
 
 All output spend statuses
 
@@ -4495,7 +4945,7 @@ Endpoint: `GET /api/tx/{txid}/outspends`
 
 > **getTxRaw**(`txid`, `options?`): `Promise`\<`Uint8Array`\<`ArrayBufferLike`\>\>
 
-Defined in: [modules/bitview-client/index.js:9527](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9527)
+Defined in: [modules/bitview-client/index.js:10236](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L10236)
 
 Transaction raw
 
@@ -4539,7 +4989,7 @@ Endpoint: `GET /api/tx/{txid}/raw`
 
 > **getTxRbf**(`txid`, `options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`RbfResponse`](../interfaces/RbfResponse.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:9404](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9404)
+Defined in: [modules/bitview-client/index.js:10081](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L10081)
 
 RBF replacement history
 
@@ -4583,7 +5033,7 @@ Endpoint: `GET /api/v1/tx/{txid}/rbf`
 
 > **getTxStatus**(`txid`, `options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`TxStatus`](../interfaces/TxStatus.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:9545](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9545)
+Defined in: [modules/bitview-client/index.js:10258](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L10258)
 
 Transaction status
 
@@ -4627,7 +5077,7 @@ Endpoint: `GET /api/tx/{txid}/status`
 
 > **getUrpd**(`cohort`, `point`, `options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`Urpd`](../interfaces/Urpd.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:9176](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9176)
+Defined in: [modules/bitview-client/index.js:8644](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8644)
 
 URPD at block height or date
 
@@ -4687,7 +5137,7 @@ Supply weighting. Default: none (unweighted).
 
 > **getUrpdLatest**(`cohort`, `options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`Urpd`](../interfaces/Urpd.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:9149](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9149)
+Defined in: [modules/bitview-client/index.js:8617](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8617)
 
 Latest URPD
 
@@ -4741,7 +5191,7 @@ Supply weighting. Default: none (unweighted).
 
 > **getUtxoSet**(`point`, `options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`UtxoSet`](../interfaces/UtxoSet.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:9614](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9614)
+Defined in: [modules/bitview-client/index.js:10342](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L10342)
 
 UTXO set at block height or date
 
@@ -4785,7 +5235,7 @@ Confirmed block height (`840000`) or UTC calendar day (`YYYY-MM-DD`)
 
 > **getUtxoSetDiff**(`point`, `options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`UtxoSetDiff`](../interfaces/UtxoSetDiff.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:9630](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9630)
+Defined in: [modules/bitview-client/index.js:10362](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L10362)
 
 UTXO set changes of a block or date
 
@@ -4829,7 +5279,7 @@ Confirmed block height (`840000`) or UTC calendar day (`YYYY-MM-DD`)
 
 > **getUtxoSetLatest**(`options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`UtxoSet`](../interfaces/UtxoSet.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:9598](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9598)
+Defined in: [modules/bitview-client/index.js:10322](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L10322)
 
 Latest UTXO set
 
@@ -4867,7 +5317,7 @@ Endpoint: `GET /api/utxo-set`
 
 > **getVersion**(`options?`): `Promise`\<`string`\>
 
-Defined in: [modules/bitview-client/index.js:8025](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8025)
+Defined in: [modules/bitview-client/index.js:8228](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8228)
 
 API version
 
@@ -4903,7 +5353,7 @@ Endpoint: `GET /version`
 
 > **indexToDate**(`index`, `i`): `Date`
 
-Defined in: [modules/bitview-client/index.js:7949](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L7949)
+Defined in: [modules/bitview-client/index.js:8144](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8144)
 
 The UTC start of bucket `i`; throws for an index without a date calendar.
 
@@ -4927,7 +5377,7 @@ The UTC start of bucket `i`; throws for an index without a date calendar.
 
 > **listIndexes**(`options?`): `Promise`\<readonly [`FrozenObject`](../type-aliases/FrozenObject.md)\<[`Index`](../type-aliases/Index.md)\>[]\>
 
-Defined in: [modules/bitview-client/index.js:8114](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8114)
+Defined in: [modules/bitview-client/index.js:8341](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8341)
 
 List available indexes
 
@@ -4965,11 +5415,11 @@ Endpoint: `GET /api/series/indexes`
 
 > **listSeries**(`options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`PaginatedSeries`](../interfaces/PaginatedSeries.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:8896](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8896)
+Defined in: [modules/bitview-client/index.js:8363](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8363)
 
 Series list
 
-Paginated flat list of all available series names.
+Paginated flat list of the available series names: all of them, or with `q` only those that contain that text as written (a plain match, unlike `search_series`; at most 1024 UTF-8 bytes).
 
 Endpoint: `GET /api/series/list`
 
@@ -5001,6 +5451,12 @@ Zero-based page number (default: 0)
 
 Results per page, 1 to 1,000 (default: 1000)
 
+###### q?
+
+`string`
+
+Only the names that contain this text, as written: no words, case folding or wildcards (default: every name)
+
 ###### signal?
 
 `AbortSignal`
@@ -5015,7 +5471,7 @@ Results per page, 1 to 1,000 (default: 1000)
 
 > **listUrpdCohorts**(`options?`): `Promise`\<readonly [`FrozenObject`](../type-aliases/FrozenObject.md)\<[`UrpdCohort`](../type-aliases/UrpdCohort.md)\>[]\>
 
-Defined in: [modules/bitview-client/index.js:8321](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8321)
+Defined in: [modules/bitview-client/index.js:8595](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8595)
 
 Available URPD cohorts
 
@@ -5053,7 +5509,7 @@ Endpoint: `GET /api/urpd`
 
 > **post**(`path`, `body`, `options?`): `Promise`\<`Response`\>
 
-Defined in: [modules/bitview-client/index.js:2339](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L2339)
+Defined in: [modules/bitview-client/core.js:678](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/core.js#L678)
 
 POST responses are uncached and never invoke `onValue` — every call hits
 the network with the same body and returns the upstream response.
@@ -5092,7 +5548,7 @@ the network with the same body and returns the upstream response.
 
 > **postBlindbitForwardTx**(`body`, `options?`): `Promise`\<`string`\>
 
-Defined in: [modules/bitview-client/index.js:9781](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9781)
+Defined in: [modules/bitview-client/index.js:10544](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L10544)
 
 Broadcast transaction
 
@@ -5122,7 +5578,7 @@ Endpoint: `POST /blindbit/mainnet/forward-tx`
 
 > **postBytes**(`path`, `body`, `options?`): `Promise`\<`Uint8Array`\<`ArrayBufferLike`\>\>
 
-Defined in: [modules/bitview-client/index.js:2377](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L2377)
+Defined in: [modules/bitview-client/core.js:715](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/core.js#L715)
 
 #### Parameters
 
@@ -5158,7 +5614,7 @@ Defined in: [modules/bitview-client/index.js:2377](https://github.com/bitcoinres
 
 > **postJson**\<`T`\>(`path`, `body`, `options?`, `keep?`): `Promise`\<`T`\>
 
-Defined in: [modules/bitview-client/index.js:2355](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L2355)
+Defined in: [modules/bitview-client/core.js:693](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/core.js#L693)
 
 #### Type Parameters
 
@@ -5206,7 +5662,7 @@ Where the response has maps, as `_camelKeys` takes it
 
 > **postText**(`path`, `body`, `options?`): `Promise`\<`string`\>
 
-Defined in: [modules/bitview-client/index.js:2366](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L2366)
+Defined in: [modules/bitview-client/core.js:704](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/core.js#L704)
 
 #### Parameters
 
@@ -5242,11 +5698,11 @@ Defined in: [modules/bitview-client/index.js:2366](https://github.com/bitcoinres
 
 > **postTx**(`body`, `options?`): `Promise`\<`string`\>
 
-Defined in: [modules/bitview-client/index.js:9584](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L9584)
+Defined in: [modules/bitview-client/index.js:10304](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L10304)
 
 Broadcast transaction
 
-Submit a raw transaction as hexadecimal text (at most 8,000,000 request bytes, including whitespace). Returns its txid as plain text. No responses are cached. Cancellation or a transport error after dispatch may leave the submission outcome unknown; do not automatically retry.
+Submit a raw transaction as hexadecimal text (at most 800,000 request bytes, including whitespace: a standard transaction's largest size). Returns its txid as plain text. No responses are cached. Cancellation or a transport error after dispatch may leave the submission outcome unknown; do not automatically retry.
 
 *[Mempool.space docs](https://mempool.space/docs/api/rest#post-transaction)*
 
@@ -5274,11 +5730,11 @@ Endpoint: `POST /api/tx`
 
 > **searchSeries**(`options?`): `Promise`\<readonly `string`[]\>
 
-Defined in: [modules/bitview-client/index.js:8922](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8922)
+Defined in: [modules/bitview-client/index.js:8390](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8390)
 
 Search series
 
-Find on-chain metrics by plain words: MVRV, realized price, SOPR, NUPL, supply held by long-term or short-term holders, coin age, addresses by balance, hashrate, fees, volume, and thousands more. Start here for any metric question: it returns the series ids to pass to `get_series_latest` or `get_series`. Results prioritize whole query words in names, then descriptions, then fuzzy names, then fuzzy descriptions. Word order does not matter. Descriptions provide cohort terminology and formulas. The decoded q parameter is limited to 1024 UTF-8 bytes.
+Find on-chain metrics by plain words: MVRV, realized price, SOPR, NUPL, supply held by long-term or short-term holders, coin age, addresses by balance, hashrate, fees, volume, and thousands more. Start here for any metric question: it returns the series ids to pass to `get_series_latest` or `get_series`. Results prioritize whole query words in names, then names matching every word by its start, joined words or a plural, then descriptions holding every word whole, singular or plural (never a part of a word or a typo), then names with a typo. Word order does not matter. Descriptions provide cohort terminology and formulas. The decoded q parameter is limited to 1024 UTF-8 bytes.
 
 Endpoint: `GET /api/series/search`
 
@@ -5324,7 +5780,7 @@ Words to find in series names and descriptions (`realized price`, `mvrv`), in an
 
 > **seriesEndpoint**\<`I`\>(`series`, `index`): `I` *extends* [`DateIndex`](../type-aliases/DateIndex.md) ? [`DateSeriesEndpoint`](../interfaces/DateSeriesEndpoint.md)\<`unknown`\> : [`SeriesEndpoint`](../interfaces/SeriesEndpoint.md)\<`unknown`\>
 
-Defined in: [modules/bitview-client/index.js:8000](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8000)
+Defined in: [modules/bitview-client/index.js:8195](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8195)
 
 A series by a name known only at runtime; `series` has the typed paths.
 
@@ -5356,7 +5812,7 @@ The index name; date indexes also slice by Date
 
 > **validateAddress**(`address`, `options?`): `Promise`\<[`FrozenObject`](../type-aliases/FrozenObject.md)\<[`AddressValidation`](../interfaces/AddressValidation.md)\>\>
 
-Defined in: [modules/bitview-client/index.js:8586](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8586)
+Defined in: [modules/bitview-client/index.js:8912](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8912)
 
 Validate address
 
@@ -5403,7 +5859,7 @@ Bitcoin address to validate: 2 to 130 letters and digits (a P2PK public key in h
 
 > `static` **addressPayloadHashPrefix**(`payload`, `nibbles`): `string`
 
-Defined in: [modules/bitview-client/index.js:7976](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L7976)
+Defined in: [modules/bitview-client/index.js:8171](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L8171)
 
 Compute the RapidHash v3 hash-prefix for raw address payload bytes.
 

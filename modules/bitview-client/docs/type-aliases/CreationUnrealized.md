@@ -8,7 +8,7 @@
 
 > **CreationUnrealized** = `object`
 
-Defined in: [modules/bitview-client/index.js:3556](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L3556)
+Defined in: [modules/bitview-client/index.js:3149](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L3149)
 
 ## Type Parameters
 

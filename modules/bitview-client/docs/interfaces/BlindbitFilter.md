@@ -6,7 +6,7 @@
 
 # Interface: BlindbitFilter
 
-Defined in: [modules/bitview-client/index.js:91](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L91)
+Defined in: [modules/bitview-client/index.js:140](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L140)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:91](https://github.com/bitcoinresea
 
 > **blockHash**: `string`
 
-Defined in: [modules/bitview-client/index.js:92](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L92)
+Defined in: [modules/bitview-client/index.js:141](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L141)
 
 ***
 
@@ -22,7 +22,7 @@ Defined in: [modules/bitview-client/index.js:92](https://github.com/bitcoinresea
 
 > **blockHeight**: `number`
 
-Defined in: [modules/bitview-client/index.js:93](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L93)
+Defined in: [modules/bitview-client/index.js:142](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L142)
 
 ***
 
@@ -30,7 +30,7 @@ Defined in: [modules/bitview-client/index.js:93](https://github.com/bitcoinresea
 
 > **data**: `string`
 
-Defined in: [modules/bitview-client/index.js:94](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L94)
+Defined in: [modules/bitview-client/index.js:143](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L143)
 
 The filter: the element count, then the coded deltas.
 
@@ -40,6 +40,6 @@ The filter: the element count, then the coded deltas.
 
 > **filterType**: `number`
 
-Defined in: [modules/bitview-client/index.js:95](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L95)
+Defined in: [modules/bitview-client/index.js:144](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L144)
 
 Always 4, BlindBit's Taproot-only filters.

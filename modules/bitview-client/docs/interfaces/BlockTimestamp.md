@@ -6,7 +6,7 @@
 
 # Interface: BlockTimestamp
 
-Defined in: [modules/bitview-client/index.js:321](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L321)
+Defined in: [modules/bitview-client/index.js:410](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L410)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:321](https://github.com/bitcoinrese
 
 > **hash**: `string`
 
-Defined in: [modules/bitview-client/index.js:323](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L323)
+Defined in: [modules/bitview-client/index.js:412](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L412)
 
 ***
 
@@ -22,7 +22,7 @@ Defined in: [modules/bitview-client/index.js:323](https://github.com/bitcoinrese
 
 > **height**: `number`
 
-Defined in: [modules/bitview-client/index.js:322](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L322)
+Defined in: [modules/bitview-client/index.js:411](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L411)
 
 ***
 
@@ -30,6 +30,6 @@ Defined in: [modules/bitview-client/index.js:322](https://github.com/bitcoinrese
 
 > **timestamp**: `string`
 
-Defined in: [modules/bitview-client/index.js:324](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L324)
+Defined in: [modules/bitview-client/index.js:413](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L413)
 
 Block timestamp in ISO 8601 format

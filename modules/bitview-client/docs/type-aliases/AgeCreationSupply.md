@@ -8,7 +8,7 @@
 
 > **AgeCreationSupply** = `object`
 
-Defined in: [modules/bitview-client/index.js:4606](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L4606)
+Defined in: [modules/bitview-client/index.js:4275](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L4275)
 
 ## Type Parameters
 
@@ -24,11 +24,11 @@ Defined in: [modules/bitview-client/index.js:4606](https://github.com/bitcoinres
 
 ### inLoss
 
-> **inLoss**: [`Value`](Value.md)
+> **inLoss**: [`InLoss`](InLoss.md)
 
 ### inProfit
 
-> **inProfit**: [`Value`](Value.md)
+> **inProfit**: [`InProfit`](InProfit.md)
 
 ### share
 
@@ -36,4 +36,4 @@ Defined in: [modules/bitview-client/index.js:4606](https://github.com/bitcoinres
 
 ### total
 
-> **total**: [`Value`](Value.md)
+> **total**: [`SpotValue`](SpotValue.md)

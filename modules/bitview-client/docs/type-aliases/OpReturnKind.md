@@ -6,8 +6,8 @@
 
 # Type Alias: OpReturnKind
 
-> **OpReturnKind** = `"runes"` \| `"witness_commitment"` \| `"veriblock"` \| `"omni"` \| `"stacks"` \| `"blockstack"` \| `"colu"` \| `"open_assets"` \| `"komodo"` \| `"coinspark"` \| `"poet"` \| `"docproof"` \| `"factom"` \| `"eternity_wall"` \| `"memo"` \| `"bitproof"` \| `"ascribe"` \| `"stampery"` \| `"bare_hash"` \| `"text"` \| `"empty"` \| `"unknown"`
+> **OpReturnKind** = `"runes"` \| `"witness_commitment"` \| `"veriblock"` \| `"omni"` \| `"stacks"` \| `"blockstack"` \| `"colu"` \| `"open_assets"` \| `"komodo"` \| `"coinspark"` \| `"poet"` \| `"docproof"` \| `"factom"` \| `"eternity_wall"` \| `"memo"` \| `"bitproof"` \| `"ascribe"` \| `"stampery"` \| `"bip47"` \| `"bare_hash"` \| `"text"` \| `"empty"` \| `"unknown"`
 
-Defined in: [modules/bitview-client/index.js:885](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L885)
+Defined in: [modules/bitview-client/index.js:1006](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1006)
 
 ## Type Parameters

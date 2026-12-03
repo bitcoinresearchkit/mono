@@ -8,6 +8,6 @@
 
 > **DifficultyEpoch** = `number`
 
-Defined in: [modules/bitview-client/index.js:543](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L543)
+Defined in: [modules/bitview-client/index.js:641](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L641)
 
 ## Type Parameters

@@ -8,7 +8,7 @@
 
 > **CostBasisByCoin** = `object`
 
-Defined in: [modules/bitview-client/index.js:3408](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L3408)
+Defined in: [modules/bitview-client/index.js:2967](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L2967)
 
 ## Type Parameters
 

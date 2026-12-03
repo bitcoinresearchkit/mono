@@ -8,7 +8,7 @@
 
 > **FlowStats**\<`A`, `B`\> = `object`
 
-Defined in: [modules/bitview-client/index.js:5645](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5645)
+Defined in: [modules/bitview-client/index.js:5716](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5716)
 
 ## Type Parameters
 

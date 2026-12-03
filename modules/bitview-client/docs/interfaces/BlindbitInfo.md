@@ -6,7 +6,7 @@
 
 # Interface: BlindbitInfo
 
-Defined in: [modules/bitview-client/index.js:105](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L105)
+Defined in: [modules/bitview-client/index.js:154](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L154)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:105](https://github.com/bitcoinrese
 
 > **height**: `number`
 
-Defined in: [modules/bitview-client/index.js:107](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L107)
+Defined in: [modules/bitview-client/index.js:156](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L156)
 
 The last indexed block.
 
@@ -24,7 +24,7 @@ The last indexed block.
 
 > **network**: `string`
 
-Defined in: [modules/bitview-client/index.js:106](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L106)
+Defined in: [modules/bitview-client/index.js:155](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L155)
 
 Bitcoin Core's chain name: `main`.
 
@@ -34,7 +34,7 @@ Bitcoin Core's chain name: `main`.
 
 > **tweaksCutThroughWithDustFilter**: `boolean`
 
-Defined in: [modules/bitview-client/index.js:111](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L111)
+Defined in: [modules/bitview-client/index.js:161](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L161)
 
 Whether cut-through tweaks (of transactions with an unspent Taproot output) take a dust
   limit: `true`.
@@ -45,7 +45,7 @@ Whether cut-through tweaks (of transactions with an unspent Taproot output) take
 
 > **tweaksFullBasic**: `boolean`
 
-Defined in: [modules/bitview-client/index.js:109](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L109)
+Defined in: [modules/bitview-client/index.js:158](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L158)
 
 Whether the full tweak index is served without dust limits: `false`, transactions whose
   Taproot outputs all hold less than 600 sats aren't held.
@@ -56,7 +56,7 @@ Whether the full tweak index is served without dust limits: `false`, transaction
 
 > **tweaksFullWithDustFilter**: `boolean`
 
-Defined in: [modules/bitview-client/index.js:110](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L110)
+Defined in: [modules/bitview-client/index.js:160](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L160)
 
 Whether the full tweak index takes a dust limit: `true`.
 
@@ -66,6 +66,6 @@ Whether the full tweak index takes a dust limit: `true`.
 
 > **tweaksOnly**: `boolean`
 
-Defined in: [modules/bitview-client/index.js:108](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L108)
+Defined in: [modules/bitview-client/index.js:157](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L157)
 
 Whether only tweaks are served: `false`, filters and UTXOs are too.

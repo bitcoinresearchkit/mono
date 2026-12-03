@@ -8,7 +8,7 @@
 
 > **Coinflow** = `object`
 
-Defined in: [modules/bitview-client/index.js:5405](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5405)
+Defined in: [modules/bitview-client/index.js:5046](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5046)
 
 ## Type Parameters
 
@@ -16,7 +16,7 @@ Defined in: [modules/bitview-client/index.js:5405](https://github.com/bitcoinres
 
 ### ageRanges
 
-> **ageRanges**: [`AgeRange`](AgeRange.md)\<[`CoinflowRange`](CoinflowRange.md)\>
+> **ageRanges**: [`AgeRange`](AgeRange.md)\<[`Range`](Range.md)\>
 
 ### cohorts
 

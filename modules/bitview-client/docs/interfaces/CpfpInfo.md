@@ -6,7 +6,7 @@
 
 # Interface: CpfpInfo
 
-Defined in: [modules/bitview-client/index.js:454](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L454)
+Defined in: [modules/bitview-client/index.js:548](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L548)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:454](https://github.com/bitcoinrese
 
 > **adjustedVsize**: `number`
 
-Defined in: [modules/bitview-client/index.js:465](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L465)
+Defined in: [modules/bitview-client/index.js:560](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L560)
 
 Policy-adjusted virtual size: `max(vsize, sigops * 5)`.
 
@@ -24,7 +24,7 @@ Policy-adjusted virtual size: `max(vsize, sigops * 5)`.
 
 > **ancestors**: [`CpfpEntry`](CpfpEntry.md)[]
 
-Defined in: [modules/bitview-client/index.js:455](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L455)
+Defined in: [modules/bitview-client/index.js:549](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L549)
 
 ***
 
@@ -32,7 +32,7 @@ Defined in: [modules/bitview-client/index.js:455](https://github.com/bitcoinrese
 
 > `optional` **bestDescendant?**: [`CpfpEntry`](CpfpEntry.md) \| `null`
 
-Defined in: [modules/bitview-client/index.js:456](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L456)
+Defined in: [modules/bitview-client/index.js:550](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L550)
 
 Best (highest fee rate) descendant, if any.
 
@@ -42,7 +42,7 @@ Best (highest fee rate) descendant, if any.
 
 > `optional` **cluster?**: [`CpfpCluster`](CpfpCluster.md) \| `null`
 
-Defined in: [modules/bitview-client/index.js:466](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L466)
+Defined in: [modules/bitview-client/index.js:561](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L561)
 
 Cluster the seed belongs to; omitted when the seed has no ancestors and no descendants
   (matches mempool.space).
@@ -53,7 +53,7 @@ Cluster the seed belongs to; omitted when the seed has no ancestors and no desce
 
 > **descendants**: [`CpfpEntry`](CpfpEntry.md)[]
 
-Defined in: [modules/bitview-client/index.js:457](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L457)
+Defined in: [modules/bitview-client/index.js:551](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L551)
 
 ***
 
@@ -61,7 +61,7 @@ Defined in: [modules/bitview-client/index.js:457](https://github.com/bitcoinrese
 
 > **effectiveFeePerVsize**: `number`
 
-Defined in: [modules/bitview-client/index.js:458](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L458)
+Defined in: [modules/bitview-client/index.js:552](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L552)
 
 Effective fee rate considering CPFP relationships (sat/vB).
   This is the seed's chunk feerate after lift-merging, i.e. the
@@ -73,7 +73,7 @@ Effective fee rate considering CPFP relationships (sat/vB).
 
 > **fee**: `number`
 
-Defined in: [modules/bitview-client/index.js:463](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L463)
+Defined in: [modules/bitview-client/index.js:558](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L558)
 
 Transaction fee (sats).
 
@@ -83,10 +83,11 @@ Transaction fee (sats).
 
 > **sigops**: `number`
 
-Defined in: [modules/bitview-client/index.js:461](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L461)
+Defined in: [modules/bitview-client/index.js:555](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L555)
 
 BIP-141 sigop cost for the seed tx (witness sigops count as 1,
-  legacy and P2SH-redeem sigops count as 4).
+  legacy and P2SH-redeem sigops count as 4), counted from its body:
+  at most a block's sigop budget.
 
 ***
 
@@ -94,6 +95,6 @@ BIP-141 sigop cost for the seed tx (witness sigops count as 1,
 
 > **vsize**: `number`
 
-Defined in: [modules/bitview-client/index.js:464](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L464)
+Defined in: [modules/bitview-client/index.js:559](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L559)
 
 Virtual size of the seed tx (vbytes).

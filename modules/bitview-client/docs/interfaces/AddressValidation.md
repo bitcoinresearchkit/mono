@@ -6,7 +6,7 @@
 
 # Interface: AddressValidation
 
-Defined in: [modules/bitview-client/index.js:59](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L59)
+Defined in: [modules/bitview-client/index.js:64](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L64)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:59](https://github.com/bitcoinresea
 
 > `optional` **address?**: `string` \| `null`
 
-Defined in: [modules/bitview-client/index.js:61](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L61)
+Defined in: [modules/bitview-client/index.js:66](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L66)
 
 The validated address
 
@@ -24,7 +24,7 @@ The validated address
 
 > `optional` **error?**: `string` \| `null`
 
-Defined in: [modules/bitview-client/index.js:69](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L69)
+Defined in: [modules/bitview-client/index.js:74](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L74)
 
 Error message for invalid addresses
 
@@ -34,7 +34,7 @@ Error message for invalid addresses
 
 > `optional` **errorLocations?**: `number`[] \| `null`
 
-Defined in: [modules/bitview-client/index.js:67](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L67)
+Defined in: [modules/bitview-client/index.js:72](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L72)
 
 Positions of the characters at fault in an invalid address (Bitcoin Core's), possibly none;
   omitted for valid ones
@@ -45,7 +45,7 @@ Positions of the characters at fault in an invalid address (Bitcoin Core's), pos
 
 > `optional` **isscript?**: `boolean` \| `null`
 
-Defined in: [modules/bitview-client/index.js:63](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L63)
+Defined in: [modules/bitview-client/index.js:68](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L68)
 
 Whether the address is P2SH, P2WSH or P2TR
 
@@ -55,7 +55,7 @@ Whether the address is P2SH, P2WSH or P2TR
 
 > **isvalid**: `boolean`
 
-Defined in: [modules/bitview-client/index.js:60](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L60)
+Defined in: [modules/bitview-client/index.js:65](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L65)
 
 ***
 
@@ -63,7 +63,7 @@ Defined in: [modules/bitview-client/index.js:60](https://github.com/bitcoinresea
 
 > `optional` **iswitness?**: `boolean` \| `null`
 
-Defined in: [modules/bitview-client/index.js:64](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L64)
+Defined in: [modules/bitview-client/index.js:69](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L69)
 
 ***
 
@@ -71,7 +71,7 @@ Defined in: [modules/bitview-client/index.js:64](https://github.com/bitcoinresea
 
 > `optional` **scriptPubKey?**: `string` \| `null`
 
-Defined in: [modules/bitview-client/index.js:62](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L62)
+Defined in: [modules/bitview-client/index.js:67](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L67)
 
 The scriptPubKey in hex
 
@@ -81,7 +81,7 @@ The scriptPubKey in hex
 
 > `optional` **witnessProgram?**: `string` \| `null`
 
-Defined in: [modules/bitview-client/index.js:66](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L66)
+Defined in: [modules/bitview-client/index.js:71](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L71)
 
 Witness program in hex
 
@@ -91,6 +91,6 @@ Witness program in hex
 
 > `optional` **witnessVersion?**: `number` \| `null`
 
-Defined in: [modules/bitview-client/index.js:65](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L65)
+Defined in: [modules/bitview-client/index.js:70](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L70)
 
 Witness version (0 for P2WPKH/P2WSH, 1 for P2TR, 2 to 16 for future versions; none for P2A)

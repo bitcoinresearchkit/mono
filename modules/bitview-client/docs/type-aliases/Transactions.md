@@ -8,7 +8,7 @@
 
 > **Transactions** = `object`
 
-Defined in: [modules/bitview-client/index.js:6951](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L6951)
+Defined in: [modules/bitview-client/index.js:7136](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L7136)
 
 ## Type Parameters
 
@@ -17,6 +17,10 @@ Defined in: [modules/bitview-client/index.js:6951](https://github.com/bitcoinres
 ### count
 
 > **count**: [`FlowStats`](FlowStats.md)\<[`Count`](Count.md), [`CountFract`](CountFract.md) \| `null`\>
+
+### ephemeralDust
+
+> **ephemeralDust**: [`Flow`](Flow.md)\<[`Count`](Count.md)\>
 
 ### features
 
@@ -38,9 +42,25 @@ Defined in: [modules/bitview-client/index.js:6951](https://github.com/bitcoinres
 
 > **patterns**: [`Patterns`](Patterns.md)
 
+### payments
+
+> **payments**: [`Payments`](Payments.md)
+
 ### perSecond
 
 > **perSecond**: [`Windows`](Windows.md)\<[`PerSecond`](PerSecond.md) \| `null`\>
+
+### sameBlockSpending
+
+> **sameBlockSpending**: [`Flow`](Flow.md)\<[`Count`](Count.md)\>
+
+### spending
+
+> **spending**: [`Spending`](Spending.md)
+
+### timelocks
+
+> **timelocks**: [`Timelocks`](Timelocks.md)
 
 ### transferVolume
 
@@ -52,4 +72,4 @@ Defined in: [modules/bitview-client/index.js:6951](https://github.com/bitcoinres
 
 ### vsize
 
-> **vsize**: [`PerTxDistribution`](PerTxDistribution.md)\<[`VSize`](VSize.md)\>
+> **vsize**: [`Vsize`](Vsize.md)

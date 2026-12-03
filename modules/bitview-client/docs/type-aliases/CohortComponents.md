@@ -8,7 +8,7 @@
 
 > **CohortComponents** = `object`
 
-Defined in: [modules/bitview-client/index.js:3117](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L3117)
+Defined in: [modules/bitview-client/index.js:2536](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L2536)
 
 ## Type Parameters
 
@@ -16,16 +16,16 @@ Defined in: [modules/bitview-client/index.js:3117](https://github.com/bitcoinres
 
 ### capitalizedPrice
 
-> **capitalizedPrice**: [`RarityPercentiles`](RarityPercentiles.md)\<[`SthCapitalizedPriceMedian`](SthCapitalizedPriceMedian.md)\>
+> **capitalizedPrice**: [`RarityPercentiles`](RarityPercentiles.md)
 
 ### medianCapitalizedPrice
 
-> **medianCapitalizedPrice**: [`MedianComponent`](MedianComponent.md)\<[`SthMedianCapitalizedPriceMedian`](SthMedianCapitalizedPriceMedian.md)\>
+> **medianCapitalizedPrice**: [`LazyComponent`](LazyComponent.md)
 
 ### medianRealizedPrice
 
-> **medianRealizedPrice**: [`MedianComponent`](MedianComponent.md)\<[`SthMedianRealizedPriceMedian`](SthMedianRealizedPriceMedian.md)\>
+> **medianRealizedPrice**: [`LazyComponent`](LazyComponent.md)
 
 ### realizedPrice
 
-> **realizedPrice**: [`RarityPercentiles`](RarityPercentiles.md)\<[`SthRealizedPriceMedian`](SthRealizedPriceMedian.md)\>
+> **realizedPrice**: [`RarityPercentiles`](RarityPercentiles.md)

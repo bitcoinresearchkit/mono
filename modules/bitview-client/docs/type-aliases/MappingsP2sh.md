@@ -8,7 +8,7 @@
 
 > **MappingsP2sh** = `object`
 
-Defined in: [modules/bitview-client/index.js:6608](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L6608)
+Defined in: [modules/bitview-client/index.js:6788](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L6788)
 
 ## Type Parameters
 

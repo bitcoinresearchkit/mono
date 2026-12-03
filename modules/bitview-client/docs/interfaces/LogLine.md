@@ -6,7 +6,7 @@
 
 # Interface: LogLine
 
-Defined in: [modules/bitview-client/index.js:730](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L730)
+Defined in: [modules/bitview-client/index.js:839](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L839)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:730](https://github.com/bitcoinrese
 
 > **level**: [`LogLevel`](../type-aliases/LogLevel.md)
 
-Defined in: [modules/bitview-client/index.js:733](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L733)
+Defined in: [modules/bitview-client/index.js:842](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L842)
 
 ***
 
@@ -22,7 +22,7 @@ Defined in: [modules/bitview-client/index.js:733](https://github.com/bitcoinrese
 
 > **seq**: `number`
 
-Defined in: [modules/bitview-client/index.js:731](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L731)
+Defined in: [modules/bitview-client/index.js:840](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L840)
 
 Its place in this process's log, from 0 with no gaps.
 
@@ -32,9 +32,9 @@ Its place in this process's log, from 0 with no gaps.
 
 > **text**: `string`
 
-Defined in: [modules/bitview-client/index.js:734](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L734)
+Defined in: [modules/bitview-client/index.js:843](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L843)
 
-What the log files show after the level: a request's status, path and duration, or a message and its fields.
+What the log files show after the level: a request's status, method, path and duration, or a message and its fields.
 
 ***
 
@@ -42,6 +42,6 @@ What the log files show after the level: a request's status, path and duration, 
 
 > **unixMs**: `number`
 
-Defined in: [modules/bitview-client/index.js:732](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L732)
+Defined in: [modules/bitview-client/index.js:841](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L841)
 
 When it was logged, in Unix milliseconds.

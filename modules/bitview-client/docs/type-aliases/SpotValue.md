@@ -8,7 +8,7 @@
 
 > **SpotValue** = `object`
 
-Defined in: [modules/bitview-client/index.js:3467](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L3467)
+Defined in: [modules/bitview-client/index.js:3203](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L3203)
 
 ## Type Parameters
 
@@ -17,6 +17,10 @@ Defined in: [modules/bitview-client/index.js:3467](https://github.com/bitcoinres
 ### btc
 
 > **btc**: [`SeriesPattern1`](SeriesPattern1.md)\<[`Bitcoin`](Bitcoin.md) \| `null`\>
+
+### marketCap
+
+> **marketCap**: [`SeriesPattern1`](SeriesPattern1.md)\<[`Dollars`](Dollars.md) \| `null`\>
 
 ### usd
 

@@ -8,7 +8,7 @@
 
 > **Fees** = `object`
 
-Defined in: [modules/bitview-client/index.js:4692](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L4692)
+Defined in: [modules/bitview-client/index.js:5370](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5370)
 
 ## Type Parameters
 
@@ -24,12 +24,24 @@ Defined in: [modules/bitview-client/index.js:4692](https://github.com/bitcoinres
 
 ### effectiveFeeRate
 
-> **effectiveFeeRate**: [`PerTxDistribution`](PerTxDistribution.md)\<[`FeeRate`](FeeRate.md) \| `null`\>
+> **effectiveFeeRate**: [`EffectiveFeeRate`](EffectiveFeeRate.md)
 
 ### fee
 
-> **fee**: [`PerTxDistribution`](PerTxDistribution.md)\<[`Sats`](Sats.md)\>
+> **fee**: [`Fee`](Fee.md)
 
 ### feeRate
 
 > **feeRate**: [`SeriesPattern20`](SeriesPattern20.md)\<[`FeeRate`](FeeRate.md) \| `null`\>
+
+### txCountByFeeRate
+
+> **txCountByFeeRate**: [`TxCountByFeeRate`](TxCountByFeeRate.md)
+
+### vsizeByEffectiveFeeRate
+
+> **vsizeByEffectiveFeeRate**: [`VsizeByEffectiveFeeRate`](VsizeByEffectiveFeeRate.md)
+
+### zeroFee
+
+> **zeroFee**: [`ZeroFee`](ZeroFee.md)

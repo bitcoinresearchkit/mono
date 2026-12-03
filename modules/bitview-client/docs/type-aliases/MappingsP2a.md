@@ -8,7 +8,7 @@
 
 > **MappingsP2a** = `object`
 
-Defined in: [modules/bitview-client/index.js:6564](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L6564)
+Defined in: [modules/bitview-client/index.js:6744](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L6744)
 
 ## Type Parameters
 

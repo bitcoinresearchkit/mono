@@ -8,6 +8,6 @@
 
 > **Boolean** = `boolean`
 
-Defined in: [modules/bitview-client/index.js:343](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L343)
+Defined in: [modules/bitview-client/index.js:432](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L432)
 
 ## Type Parameters

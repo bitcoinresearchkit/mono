@@ -6,7 +6,7 @@
 
 # Interface: BlockOrphan
 
-Defined in: [modules/bitview-client/index.js:269](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L269)
+Defined in: [modules/bitview-client/index.js:319](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L319)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:269](https://github.com/bitcoinrese
 
 > **branchlen**: `number`
 
-Defined in: [modules/bitview-client/index.js:272](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L272)
+Defined in: [modules/bitview-client/index.js:322](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L322)
 
 Length of the fork's branch, in blocks
 
@@ -24,7 +24,7 @@ Length of the fork's branch, in blocks
 
 > **hash**: `string`
 
-Defined in: [modules/bitview-client/index.js:271](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L271)
+Defined in: [modules/bitview-client/index.js:321](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L321)
 
 ***
 
@@ -32,7 +32,7 @@ Defined in: [modules/bitview-client/index.js:271](https://github.com/bitcoinrese
 
 > **height**: `number`
 
-Defined in: [modules/bitview-client/index.js:270](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L270)
+Defined in: [modules/bitview-client/index.js:320](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L320)
 
 ***
 
@@ -40,7 +40,7 @@ Defined in: [modules/bitview-client/index.js:270](https://github.com/bitcoinrese
 
 > **prevhash**: `string`
 
-Defined in: [modules/bitview-client/index.js:274](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L274)
+Defined in: [modules/bitview-client/index.js:324](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L324)
 
 Hash of the block the stale block builds on
 
@@ -50,4 +50,4 @@ Hash of the block the stale block builds on
 
 > **status**: [`BlockOrphanStatus`](../type-aliases/BlockOrphanStatus.md)
 
-Defined in: [modules/bitview-client/index.js:273](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L273)
+Defined in: [modules/bitview-client/index.js:323](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L323)

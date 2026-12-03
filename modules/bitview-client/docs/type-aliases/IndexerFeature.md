@@ -8,7 +8,7 @@
 
 > **IndexerFeature** = `object`
 
-Defined in: [modules/bitview-client/index.js:6970](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L6970)
+Defined in: [modules/bitview-client/index.js:7160](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L7160)
 
 ## Type Parameters
 

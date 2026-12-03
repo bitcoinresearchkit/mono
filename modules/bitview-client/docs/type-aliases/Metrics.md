@@ -8,7 +8,7 @@
 
 > **Metrics** = `object`
 
-Defined in: [modules/bitview-client/index.js:5089](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5089)
+Defined in: [modules/bitview-client/index.js:4745](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L4745)
 
 ## Type Parameters
 

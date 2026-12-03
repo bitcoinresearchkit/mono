@@ -6,7 +6,7 @@
 
 # Interface: BlindbitSpentIndex
 
-Defined in: [modules/bitview-client/index.js:117](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L117)
+Defined in: [modules/bitview-client/index.js:167](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L167)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:117](https://github.com/bitcoinrese
 
 > **blockHash**: `string`
 
-Defined in: [modules/bitview-client/index.js:118](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L118)
+Defined in: [modules/bitview-client/index.js:168](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L168)
 
 ***
 
@@ -22,4 +22,4 @@ Defined in: [modules/bitview-client/index.js:118](https://github.com/bitcoinrese
 
 > **data**: `string`[]
 
-Defined in: [modules/bitview-client/index.js:119](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L119)
+Defined in: [modules/bitview-client/index.js:169](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L169)

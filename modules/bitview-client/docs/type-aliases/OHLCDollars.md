@@ -8,6 +8,6 @@
 
 > **OHLCDollars** = [`Dollars`](Dollars.md)[]
 
-Defined in: [modules/bitview-client/index.js:880](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L880)
+Defined in: [modules/bitview-client/index.js:1001](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1001)
 
 ## Type Parameters

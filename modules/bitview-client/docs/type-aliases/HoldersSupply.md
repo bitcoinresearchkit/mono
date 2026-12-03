@@ -8,7 +8,7 @@
 
 > **HoldersSupply** = `object`
 
-Defined in: [modules/bitview-client/index.js:4476](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L4476)
+Defined in: [modules/bitview-client/index.js:4141](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L4141)
 
 ## Type Parameters
 
@@ -20,12 +20,12 @@ Defined in: [modules/bitview-client/index.js:4476](https://github.com/bitcoinres
 
 ### inLoss
 
-> **inLoss**: [`PredicateSupply`](PredicateSupply.md)
+> **inLoss**: [`AllSupplyInLoss`](AllSupplyInLoss.md)
 
 ### inProfit
 
-> **inProfit**: [`PredicateSupply`](PredicateSupply.md)
+> **inProfit**: [`SupplyInProfit`](SupplyInProfit.md)
 
 ### total
 
-> **total**: [`SpotValue`](SpotValue.md)
+> **total**: [`HoldersSpotValue`](HoldersSpotValue.md)

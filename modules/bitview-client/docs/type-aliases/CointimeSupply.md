@@ -8,7 +8,7 @@
 
 > **CointimeSupply** = `object`
 
-Defined in: [modules/bitview-client/index.js:3958](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L3958)
+Defined in: [modules/bitview-client/index.js:3216](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L3216)
 
 ## Type Parameters
 
@@ -16,12 +16,12 @@ Defined in: [modules/bitview-client/index.js:3958](https://github.com/bitcoinres
 
 ### active
 
-> **active**: [`Value`](Value.md)
+> **active**: [`SpotValue`](SpotValue.md)
 
 ### hodledOrLost
 
-> **hodledOrLost**: [`Value`](Value.md)
+> **hodledOrLost**: [`SpotValue`](SpotValue.md)
 
 ### vaulted
 
-> **vaulted**: [`Value`](Value.md)
+> **vaulted**: [`SpotValue`](SpotValue.md)

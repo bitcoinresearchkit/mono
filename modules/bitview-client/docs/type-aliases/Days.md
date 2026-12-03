@@ -8,6 +8,6 @@
 
 > **Days** = `number`
 
-Defined in: [modules/bitview-client/index.js:492](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L492)
+Defined in: [modules/bitview-client/index.js:587](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L587)
 
 ## Type Parameters

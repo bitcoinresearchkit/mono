@@ -8,6 +8,6 @@
 
 > **TypeIndex** = `number`
 
-Defined in: [modules/bitview-client/index.js:1474](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1474)
+Defined in: [modules/bitview-client/index.js:1631](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1631)
 
 ## Type Parameters

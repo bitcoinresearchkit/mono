@@ -8,7 +8,7 @@
 
 > **MappingsP2wpkh** = `object`
 
-Defined in: [modules/bitview-client/index.js:6597](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L6597)
+Defined in: [modules/bitview-client/index.js:6777](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L6777)
 
 ## Type Parameters
 

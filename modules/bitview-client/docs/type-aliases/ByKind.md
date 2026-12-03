@@ -8,7 +8,7 @@
 
 > **ByKind** = `object`
 
-Defined in: [modules/bitview-client/index.js:5508](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5508)
+Defined in: [modules/bitview-client/index.js:5183](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5183)
 
 ## Type Parameters
 
@@ -21,6 +21,10 @@ Defined in: [modules/bitview-client/index.js:5508](https://github.com/bitcoinres
 ### bareHash
 
 > **bareHash**: [`Bucket`](Bucket.md)
+
+### bip47
+
+> **bip47**: [`Bucket`](Bucket.md)
 
 ### bitproof
 

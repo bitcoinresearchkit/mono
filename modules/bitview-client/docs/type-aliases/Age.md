@@ -8,7 +8,7 @@
 
 > **Age** = `object`
 
-Defined in: [modules/bitview-client/index.js:5442](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5442)
+Defined in: [modules/bitview-client/index.js:5084](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5084)
 
 ## Type Parameters
 
@@ -20,7 +20,11 @@ Defined in: [modules/bitview-client/index.js:5442](https://github.com/bitcoinres
 
 ### ranges
 
-> **ranges**: [`AgeRange`](AgeRange.md)\<[`Range`](Range.md)\>
+> **ranges**: [`AgeRange`](AgeRange.md)\<[`CreationCohort`](CreationCohort.md)\<[`AgeCreationSupply`](AgeCreationSupply.md), [`CreationCapital`](CreationCapital.md), [`AgeCreationActivity`](AgeCreationActivity.md), [`CreationRealized`](CreationRealized.md), [`CreationUnrealized`](CreationUnrealized.md), [`CohortCostBasis`](CohortCostBasis.md)\>\>
+
+### rhodlRatio
+
+> **rhodlRatio**: [`SeriesPattern1`](SeriesPattern1.md)\<[`Ratio`](Ratio.md) \| `null`\>
 
 ### vintages
 

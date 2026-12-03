@@ -8,15 +8,23 @@
 
 > **Outputs** = `object`
 
-Defined in: [modules/bitview-client/index.js:5669](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5669)
+Defined in: [modules/bitview-client/index.js:5742](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5742)
 
 ## Type Parameters
 
 ## Type Declaration
 
+### coinbase
+
+> **coinbase**: [`Coinbase`](Coinbase.md)
+
 ### count
 
 > **count**: [`FlowStats`](FlowStats.md)\<[`Count`](Count.md), [`CountFract`](CountFract.md) \| `null`\>
+
+### nonOpReturnCount
+
+> **nonOpReturnCount**: [`Flow`](Flow.md)\<[`Count`](Count.md)\>
 
 ### opReturnValue
 
@@ -26,9 +34,9 @@ Defined in: [modules/bitview-client/index.js:5669](https://github.com/bitcoinres
 
 > **perSecond**: [`Windows`](Windows.md)\<[`PerSecond`](PerSecond.md) \| `null`\>
 
-### spendableCount
+### pubkeys
 
-> **spendableCount**: [`Flow`](Flow.md)\<[`Count`](Count.md)\>
+> **pubkeys**: [`Pubkeys`](Pubkeys.md)
 
 ### spendingTxinIndex
 
@@ -36,4 +44,4 @@ Defined in: [modules/bitview-client/index.js:5669](https://github.com/bitcoinres
 
 ### types
 
-> **types**: [`ByType`](ByType.md)
+> **types**: [`Types`](Types.md)

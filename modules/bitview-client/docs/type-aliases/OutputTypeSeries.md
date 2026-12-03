@@ -8,7 +8,7 @@
 
 > **OutputTypeSeries** = `object`
 
-Defined in: [modules/bitview-client/index.js:5566](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5566)
+Defined in: [modules/bitview-client/index.js:5461](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5461)
 
 ## Type Parameters
 
@@ -29,3 +29,7 @@ Defined in: [modules/bitview-client/index.js:5566](https://github.com/bitcoinres
 ### txShare
 
 > **txShare**: [`Share`](Share.md)
+
+### value
+
+> **value**: [`ValueFlow`](ValueFlow.md)

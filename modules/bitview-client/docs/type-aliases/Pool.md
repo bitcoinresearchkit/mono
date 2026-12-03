@@ -8,11 +8,15 @@
 
 > **Pool** = `object`
 
-Defined in: [modules/bitview-client/index.js:5882](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5882)
+Defined in: [modules/bitview-client/index.js:5985](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5985)
 
 ## Type Parameters
 
 ## Type Declaration
+
+### bip54CoinbaseLocktimeBlockCount
+
+> **bip54CoinbaseLocktimeBlockCount**: [`CumulativeFlow`](CumulativeFlow.md)
 
 ### blockCount
 
@@ -24,7 +28,15 @@ Defined in: [modules/bitview-client/index.js:5882](https://github.com/bitcoinres
 
 ### coinbase
 
-> **coinbase**: [`Coinbase`](Coinbase.md)
+> **coinbase**: [`Amount`](Amount.md)
+
+### emptyBlockCount
+
+> **emptyBlockCount**: [`CumulativeFlow`](CumulativeFlow.md)
+
+### feeRateUnder0p1SatVbTxCount
+
+> **feeRateUnder0p1SatVbTxCount**: [`CumulativeFlow`](CumulativeFlow.md)
 
 ### fees
 
@@ -33,3 +45,7 @@ Defined in: [modules/bitview-client/index.js:5882](https://github.com/bitcoinres
 ### hashrate
 
 > **hashrate**: [`Windows`](Windows.md)\<[`Hashrate`](Hashrate.md) \| `null`\>
+
+### nonzeroCoinbaseLocktimeBlockCount
+
+> **nonzeroCoinbaseLocktimeBlockCount**: [`CumulativeFlow`](CumulativeFlow.md)

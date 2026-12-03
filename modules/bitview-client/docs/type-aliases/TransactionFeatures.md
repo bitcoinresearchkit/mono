@@ -8,7 +8,7 @@
 
 > **TransactionFeatures** = `object`
 
-Defined in: [modules/bitview-client/index.js:7015](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L7015)
+Defined in: [modules/bitview-client/index.js:7205](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L7205)
 
 ## Type Parameters
 

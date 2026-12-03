@@ -8,7 +8,7 @@
 
 > **Adjusted** = `object`
 
-Defined in: [modules/bitview-client/index.js:3338](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L3338)
+Defined in: [modules/bitview-client/index.js:2897](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L2897)
 
 ## Type Parameters
 

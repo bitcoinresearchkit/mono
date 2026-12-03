@@ -8,11 +8,15 @@
 
 > **Policy** = `object`
 
-Defined in: [modules/bitview-client/index.js:5475](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5475)
+Defined in: [modules/bitview-client/index.js:5149](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5149)
 
 ## Type Parameters
 
 ## Type Declaration
+
+### beyondPreV30RelayLimits
+
+> **beyondPreV30RelayLimits**: [`Bucket`](Bucket.md)
 
 ### multiple
 
@@ -22,10 +26,6 @@ Defined in: [modules/bitview-client/index.js:5475](https://github.com/bitcoinres
 
 > **oversized**: [`Bucket`](Bucket.md)
 
-### preV30Nonstandard
+### withinPreV30RelayLimits
 
-> **preV30Nonstandard**: [`Bucket`](Bucket.md)
-
-### preV30Standard
-
-> **preV30Standard**: [`Bucket`](Bucket.md)
+> **withinPreV30RelayLimits**: [`Bucket`](Bucket.md)

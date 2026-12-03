@@ -8,7 +8,7 @@
 
 > **\_MemEntry**\<`T`\> = `object`
 
-Defined in: [modules/bitview-client/index.js:1691](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1691)
+Defined in: [modules/bitview-client/index.js:1938](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1938)
 
 ## Type Parameters
 

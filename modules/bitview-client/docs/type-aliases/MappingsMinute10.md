@@ -8,7 +8,7 @@
 
 > **MappingsMinute10** = `object`
 
-Defined in: [modules/bitview-client/index.js:6448](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L6448)
+Defined in: [modules/bitview-client/index.js:6628](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L6628)
 
 ## Type Parameters
 

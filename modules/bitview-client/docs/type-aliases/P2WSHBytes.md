@@ -8,6 +8,6 @@
 
 > **P2WSHBytes** = `string`
 
-Defined in: [modules/bitview-client/index.js:1062](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1062)
+Defined in: [modules/bitview-client/index.js:1203](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1203)
 
 ## Type Parameters

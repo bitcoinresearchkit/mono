@@ -8,15 +8,19 @@
 
 > **RarityMeter** = `object`
 
-Defined in: [modules/bitview-client/index.js:3169](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L3169)
+Defined in: [modules/bitview-client/index.js:2626](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L2626)
 
 ## Type Parameters
 
 ## Type Declaration
 
+### compass
+
+> **compass**: [`Compass`](Compass.md)
+
 ### components
 
-> **components**: [`Components`](Components.md)
+> **components**: [`RarityMeterAgeAggregate`](RarityMeterAgeAggregate.md)
 
 ### cycle
 

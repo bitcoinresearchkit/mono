@@ -6,7 +6,7 @@
 
 # Interface: UtxoOrigins
 
-Defined in: [modules/bitview-client/index.js:1554](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1554)
+Defined in: [modules/bitview-client/index.js:1711](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1711)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:1554](https://github.com/bitcoinres
 
 > **count**: `number`[]
 
-Defined in: [modules/bitview-client/index.js:1555](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1555)
+Defined in: [modules/bitview-client/index.js:1712](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1712)
 
 Number of unspent outputs per creation height.
 
@@ -24,6 +24,6 @@ Number of unspent outputs per creation height.
 
 > **supply**: `number`[]
 
-Defined in: [modules/bitview-client/index.js:1556](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1556)
+Defined in: [modules/bitview-client/index.js:1713](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1713)
 
 BTC held by the unspent outputs per creation height.

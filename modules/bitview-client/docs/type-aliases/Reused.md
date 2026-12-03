@@ -8,7 +8,7 @@
 
 > **Reused** = `object`
 
-Defined in: [modules/bitview-client/index.js:5762](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5762)
+Defined in: [modules/bitview-client/index.js:5842](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5842)
 
 ## Type Parameters
 
@@ -17,6 +17,10 @@ Defined in: [modules/bitview-client/index.js:5762](https://github.com/bitcoinres
 ### count
 
 > **count**: [`ReusedCount`](ReusedCount.md)
+
+### direct
+
+> **direct**: [`OutputCount`](OutputCount.md)
 
 ### events
 

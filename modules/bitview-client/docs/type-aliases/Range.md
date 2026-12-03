@@ -8,36 +8,28 @@
 
 > **Range** = `object`
 
-Defined in: [modules/bitview-client/index.js:5334](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5334)
+Defined in: [modules/bitview-client/index.js:3240](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L3240)
 
 ## Type Parameters
 
 ## Type Declaration
 
-### activity
+### immobile
 
-> **activity**: [`AgeCreationActivity`](AgeCreationActivity.md)
+> **immobile**: [`Side`](Side.md)
 
-### capital
+### mobile
 
-> **capital**: [`CreationCapital`](CreationCapital.md)
+> **mobile**: [`Side`](Side.md)
 
-### costBasis
+### mobility
 
-> **costBasis**: [`CohortCostBasis`](CohortCostBasis.md)
+> **mobility**: [`SeriesPattern1`](SeriesPattern1.md)\<[`Ratio`](Ratio.md) \| `null`\>
 
-### realized
+### spendingExposure
 
-> **realized**: [`CreationRealized`](CreationRealized.md)
+> **spendingExposure**: [`SeriesPattern1`](SeriesPattern1.md)\<[`Float`](Float.md) \| `null`\>
 
-### supply
+### spendingRate
 
-> **supply**: [`AgeCreationSupply`](AgeCreationSupply.md)
-
-### unrealized
-
-> **unrealized**: [`CreationUnrealized`](CreationUnrealized.md)
-
-### utxos
-
-> **utxos**: [`CohortUtxos`](CohortUtxos.md)
+> **spendingRate**: [`SeriesPattern1`](SeriesPattern1.md)\<[`PerDay`](PerDay.md) \| `null`\>

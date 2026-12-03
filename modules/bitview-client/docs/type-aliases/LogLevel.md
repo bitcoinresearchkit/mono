@@ -8,6 +8,6 @@
 
 > **LogLevel** = `"error"` \| `"warn"` \| `"info"` \| `"debug"` \| `"trace"`
 
-Defined in: [modules/bitview-client/index.js:726](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L726)
+Defined in: [modules/bitview-client/index.js:835](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L835)
 
 ## Type Parameters

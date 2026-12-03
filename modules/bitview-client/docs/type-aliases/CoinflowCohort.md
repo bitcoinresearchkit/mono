@@ -8,7 +8,7 @@
 
 > **CoinflowCohort** = `object`
 
-Defined in: [modules/bitview-client/index.js:4003](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L4003)
+Defined in: [modules/bitview-client/index.js:4077](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L4077)
 
 ## Type Parameters
 
@@ -20,4 +20,4 @@ Defined in: [modules/bitview-client/index.js:4003](https://github.com/bitcoinres
 
 ### mobile
 
-> **mobile**: [`Awake`](Awake.md)
+> **mobile**: [`WeightedCohort`](WeightedCohort.md)

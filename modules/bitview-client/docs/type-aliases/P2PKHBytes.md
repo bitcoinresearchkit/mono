@@ -8,6 +8,6 @@
 
 > **P2PKHBytes** = `string`
 
-Defined in: [modules/bitview-client/index.js:1022](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1022)
+Defined in: [modules/bitview-client/index.js:1163](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1163)
 
 ## Type Parameters

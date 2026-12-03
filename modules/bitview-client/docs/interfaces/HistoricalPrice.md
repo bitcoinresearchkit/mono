@@ -6,7 +6,7 @@
 
 # Interface: HistoricalPrice
 
-Defined in: [modules/bitview-client/index.js:692](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L692)
+Defined in: [modules/bitview-client/index.js:801](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L801)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:692](https://github.com/bitcoinrese
 
 > **exchangeRates**: `Object`
 
-Defined in: [modules/bitview-client/index.js:694](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L694)
+Defined in: [modules/bitview-client/index.js:803](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L803)
 
 Exchange rates (currently empty)
 
@@ -24,4 +24,4 @@ Exchange rates (currently empty)
 
 > **prices**: [`PricePoint`](PricePoint.md)[]
 
-Defined in: [modules/bitview-client/index.js:693](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L693)
+Defined in: [modules/bitview-client/index.js:802](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L802)

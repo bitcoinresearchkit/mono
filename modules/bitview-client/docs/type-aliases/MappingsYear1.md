@@ -8,7 +8,7 @@
 
 > **MappingsYear1** = `object`
 
-Defined in: [modules/bitview-client/index.js:6336](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L6336)
+Defined in: [modules/bitview-client/index.js:6516](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L6516)
 
 ## Type Parameters
 

@@ -8,7 +8,7 @@
 
 > **AddressesActivity** = `object`
 
-Defined in: [modules/bitview-client/index.js:5777](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5777)
+Defined in: [modules/bitview-client/index.js:5858](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5858)
 
 ## Type Parameters
 

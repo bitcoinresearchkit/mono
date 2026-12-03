@@ -6,7 +6,7 @@
 
 # Interface: DifficultyEntry
 
-Defined in: [modules/bitview-client/index.js:534](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L534)
+Defined in: [modules/bitview-client/index.js:632](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L632)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:534](https://github.com/bitcoinrese
 
 > **adjustment**: `number`
 
-Defined in: [modules/bitview-client/index.js:538](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L538)
+Defined in: [modules/bitview-client/index.js:636](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L636)
 
 Adjustment ratio (new/previous, e.g. 1.068 = +6.8%)
 
@@ -24,7 +24,7 @@ Adjustment ratio (new/previous, e.g. 1.068 = +6.8%)
 
 > **difficulty**: `number`
 
-Defined in: [modules/bitview-client/index.js:537](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L537)
+Defined in: [modules/bitview-client/index.js:635](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L635)
 
 ***
 
@@ -32,7 +32,7 @@ Defined in: [modules/bitview-client/index.js:537](https://github.com/bitcoinrese
 
 > **height**: `number`
 
-Defined in: [modules/bitview-client/index.js:536](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L536)
+Defined in: [modules/bitview-client/index.js:634](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L634)
 
 ***
 
@@ -40,6 +40,6 @@ Defined in: [modules/bitview-client/index.js:536](https://github.com/bitcoinrese
 
 > **time**: `number`
 
-Defined in: [modules/bitview-client/index.js:535](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L535)
+Defined in: [modules/bitview-client/index.js:633](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L633)
 
 Unix timestamp of the difficulty adjustment

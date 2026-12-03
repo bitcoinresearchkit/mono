@@ -8,7 +8,7 @@
 
 > **SeriesFetchArg**\<`T`\> = [`ClientFetchOptions`](../interfaces/ClientFetchOptions.md)\<[`SeriesData`](SeriesData.md)\<`T`\>\> \| ((`value`) => `void`)
 
-Defined in: [modules/bitview-client/index.js:1993](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1993)
+Defined in: [modules/bitview-client/index.js:1898](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1898)
 
 ## Type Parameters
 

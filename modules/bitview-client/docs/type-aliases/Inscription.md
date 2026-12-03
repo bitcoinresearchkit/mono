@@ -8,7 +8,7 @@
 
 > **Inscription** = `object`
 
-Defined in: [modules/bitview-client/index.js:4641](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L4641)
+Defined in: [modules/bitview-client/index.js:4310](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L4310)
 
 ## Type Parameters
 

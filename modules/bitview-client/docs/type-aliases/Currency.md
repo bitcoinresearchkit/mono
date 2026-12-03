@@ -8,6 +8,6 @@
 
 > **Currency** = `"USD"`
 
-Defined in: [modules/bitview-client/index.js:472](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L472)
+Defined in: [modules/bitview-client/index.js:567](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L567)
 
 ## Type Parameters

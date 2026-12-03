@@ -8,7 +8,7 @@
 
 > **Rewards** = `object`
 
-Defined in: [modules/bitview-client/index.js:4322](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L4322)
+Defined in: [modules/bitview-client/index.js:3924](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L3924)
 
 ## Type Parameters
 
@@ -21,6 +21,18 @@ Defined in: [modules/bitview-client/index.js:4322](https://github.com/bitcoinres
 ### fees
 
 > **fees**: [`ValueFlowStats`](ValueFlowStats.md)
+
+### puellMultiple
+
+> **puellMultiple**: [`SeriesPattern1`](SeriesPattern1.md)\<[`Multiple`](Multiple.md) \| `null`\>
+
+### stockToFlow
+
+> **stockToFlow**: [`SeriesPattern1`](SeriesPattern1.md)\<[`Float`](Float.md) \| `null`\>
+
+### stockToFlowPrice
+
+> **stockToFlowPrice**: [`SeriesPattern1`](SeriesPattern1.md)\<[`Dollars`](Dollars.md) \| `null`\>
 
 ### subsidy
 

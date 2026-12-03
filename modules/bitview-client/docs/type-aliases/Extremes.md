@@ -8,7 +8,7 @@
 
 > **Extremes** = `object`
 
-Defined in: [modules/bitview-client/index.js:2794](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L2794)
+Defined in: [modules/bitview-client/index.js:2217](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L2217)
 
 ## Type Parameters
 

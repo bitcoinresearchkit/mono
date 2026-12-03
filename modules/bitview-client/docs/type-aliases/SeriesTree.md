@@ -8,7 +8,7 @@
 
 > **SeriesTree** = `object`
 
-Defined in: [modules/bitview-client/index.js:7145](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L7145)
+Defined in: [modules/bitview-client/index.js:7335](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L7335)
 
 ## Type Parameters
 

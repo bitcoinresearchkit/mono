@@ -8,7 +8,7 @@
 
 > **ReuseEvents** = `object`
 
-Defined in: [modules/bitview-client/index.js:5723](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5723)
+Defined in: [modules/bitview-client/index.js:5789](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5789)
 
 ## Type Parameters
 

@@ -8,7 +8,7 @@
 
 > **AddressSeries** = `object`
 
-Defined in: [modules/bitview-client/index.js:5798](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5798)
+Defined in: [modules/bitview-client/index.js:5879](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5879)
 
 ## Type Parameters
 
@@ -44,7 +44,7 @@ Defined in: [modules/bitview-client/index.js:5798](https://github.com/bitcoinres
 
 ### reused
 
-> **reused**: [`Reused`](Reused.md)
+> **reused**: [`AddressesReused`](AddressesReused.md)
 
 ### total
 

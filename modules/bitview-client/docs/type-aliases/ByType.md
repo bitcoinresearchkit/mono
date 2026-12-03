@@ -8,7 +8,7 @@
 
 > **ByType** = `object`
 
-Defined in: [modules/bitview-client/index.js:5588](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5588)
+Defined in: [modules/bitview-client/index.js:5427](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5427)
 
 ## Type Parameters
 
@@ -16,44 +16,44 @@ Defined in: [modules/bitview-client/index.js:5588](https://github.com/bitcoinres
 
 ### emptyScript
 
-> **emptyScript**: [`OutputTypeSeries`](OutputTypeSeries.md)
+> **emptyScript**: [`Flow`](Flow.md)\<[`Count`](Count.md)\>
 
 ### opReturn
 
-> **opReturn**: [`OutputTypeSeries`](OutputTypeSeries.md)
+> **opReturn**: [`Flow`](Flow.md)\<[`Count`](Count.md)\>
 
 ### p2a
 
-> **p2a**: [`OutputTypeSeries`](OutputTypeSeries.md)
+> **p2a**: [`Flow`](Flow.md)\<[`Count`](Count.md)\>
 
 ### p2ms
 
-> **p2ms**: [`OutputTypeSeries`](OutputTypeSeries.md)
+> **p2ms**: [`Flow`](Flow.md)\<[`Count`](Count.md)\>
 
 ### p2pk
 
-> **p2pk**: [`OutputTypeSeries`](OutputTypeSeries.md)
+> **p2pk**: [`Flow`](Flow.md)\<[`Count`](Count.md)\>
 
 ### p2pkh
 
-> **p2pkh**: [`OutputTypeSeries`](OutputTypeSeries.md)
+> **p2pkh**: [`Flow`](Flow.md)\<[`Count`](Count.md)\>
 
 ### p2sh
 
-> **p2sh**: [`OutputTypeSeries`](OutputTypeSeries.md)
+> **p2sh**: [`Flow`](Flow.md)\<[`Count`](Count.md)\>
 
 ### p2tr
 
-> **p2tr**: [`OutputTypeSeries`](OutputTypeSeries.md)
+> **p2tr**: [`Flow`](Flow.md)\<[`Count`](Count.md)\>
 
 ### p2wpkh
 
-> **p2wpkh**: [`OutputTypeSeries`](OutputTypeSeries.md)
+> **p2wpkh**: [`Flow`](Flow.md)\<[`Count`](Count.md)\>
 
 ### p2wsh
 
-> **p2wsh**: [`OutputTypeSeries`](OutputTypeSeries.md)
+> **p2wsh**: [`Flow`](Flow.md)\<[`Count`](Count.md)\>
 
 ### unknownScript
 
-> **unknownScript**: [`OutputTypeSeries`](OutputTypeSeries.md)
+> **unknownScript**: [`Flow`](Flow.md)\<[`Count`](Count.md)\>

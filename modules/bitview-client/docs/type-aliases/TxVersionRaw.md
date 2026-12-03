@@ -8,6 +8,6 @@
 
 > **TxVersionRaw** = `number`
 
-Defined in: [modules/bitview-client/index.js:1464](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1464)
+Defined in: [modules/bitview-client/index.js:1621](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1621)
 
 ## Type Parameters

@@ -8,28 +8,28 @@
 
 > **EntryCapital** = `object`
 
-Defined in: [modules/bitview-client/index.js:3186](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L3186)
+Defined in: [modules/bitview-client/index.js:2670](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L2670)
 
 ## Type Parameters
 
 ## Type Declaration
 
-### belowP99\_9
+### belowP99\_9Floor
 
-> **belowP99\_9**: [`SeriesPattern1`](SeriesPattern1.md)\<[`Dollars`](Dollars.md) \| `null`\>
+> **belowP99\_9Floor**: [`SeriesPattern1`](SeriesPattern1.md)\<[`Dollars`](Dollars.md) \| `null`\>
 
-### p95ToP98
+### betweenP95AndP98Floors
 
-> **p95ToP98**: [`SeriesPattern1`](SeriesPattern1.md)\<[`Dollars`](Dollars.md) \| `null`\>
+> **betweenP95AndP98Floors**: [`SeriesPattern1`](SeriesPattern1.md)\<[`Dollars`](Dollars.md) \| `null`\>
 
-### p98ToP99
+### betweenP98AndP99Floors
 
-> **p98ToP99**: [`SeriesPattern1`](SeriesPattern1.md)\<[`Dollars`](Dollars.md) \| `null`\>
+> **betweenP98AndP99Floors**: [`SeriesPattern1`](SeriesPattern1.md)\<[`Dollars`](Dollars.md) \| `null`\>
 
-### p99\_5ToP99\_9
+### betweenP99\_5AndP99\_9Floors
 
-> **p99\_5ToP99\_9**: [`SeriesPattern1`](SeriesPattern1.md)\<[`Dollars`](Dollars.md) \| `null`\>
+> **betweenP99\_5AndP99\_9Floors**: [`SeriesPattern1`](SeriesPattern1.md)\<[`Dollars`](Dollars.md) \| `null`\>
 
-### p99ToP99\_5
+### betweenP99AndP99\_5Floors
 
-> **p99ToP99\_5**: [`SeriesPattern1`](SeriesPattern1.md)\<[`Dollars`](Dollars.md) \| `null`\>
+> **betweenP99AndP99\_5Floors**: [`SeriesPattern1`](SeriesPattern1.md)\<[`Dollars`](Dollars.md) \| `null`\>

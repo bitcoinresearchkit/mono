@@ -8,7 +8,7 @@
 
 > **Bucket** = `object`
 
-Defined in: [modules/bitview-client/index.js:5458](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5458)
+Defined in: [modules/bitview-client/index.js:5132](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5132)
 
 ## Type Parameters
 
@@ -36,4 +36,4 @@ Defined in: [modules/bitview-client/index.js:5458](https://github.com/bitcoinres
 
 ### txVsize
 
-> **txVsize**: [`Flow`](Flow.md)\<[`VSize`](VSize.md)\>
+> **txVsize**: [`Flow`](Flow.md)\<[`VSize`](VSize-1.md)\>

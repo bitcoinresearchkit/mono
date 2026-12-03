@@ -6,7 +6,7 @@
 
 # Interface: BlindbitUtxo
 
-Defined in: [modules/bitview-client/index.js:124](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L124)
+Defined in: [modules/bitview-client/index.js:174](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L174)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:124](https://github.com/bitcoinrese
 
 > **blockHash**: `string`
 
-Defined in: [modules/bitview-client/index.js:130](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L130)
+Defined in: [modules/bitview-client/index.js:180](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L180)
 
 ***
 
@@ -22,7 +22,7 @@ Defined in: [modules/bitview-client/index.js:130](https://github.com/bitcoinrese
 
 > **blockHeight**: `number`
 
-Defined in: [modules/bitview-client/index.js:129](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L129)
+Defined in: [modules/bitview-client/index.js:179](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L179)
 
 ***
 
@@ -30,7 +30,7 @@ Defined in: [modules/bitview-client/index.js:129](https://github.com/bitcoinrese
 
 > **scriptpubkey**: `string`
 
-Defined in: [modules/bitview-client/index.js:128](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L128)
+Defined in: [modules/bitview-client/index.js:178](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L178)
 
 Its script, `OP_1` and a 32-byte push of the output key.
 
@@ -40,7 +40,7 @@ Its script, `OP_1` and a 32-byte push of the output key.
 
 > **spent**: `boolean`
 
-Defined in: [modules/bitview-client/index.js:132](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L132)
+Defined in: [modules/bitview-client/index.js:182](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L182)
 
 Whether a published block spends it.
 
@@ -50,7 +50,7 @@ Whether a published block spends it.
 
 > **timestamp**: `number`
 
-Defined in: [modules/bitview-client/index.js:131](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L131)
+Defined in: [modules/bitview-client/index.js:181](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L181)
 
 The block's header time.
 
@@ -60,7 +60,7 @@ The block's header time.
 
 > **txid**: `string`
 
-Defined in: [modules/bitview-client/index.js:125](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L125)
+Defined in: [modules/bitview-client/index.js:175](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L175)
 
 ***
 
@@ -68,7 +68,7 @@ Defined in: [modules/bitview-client/index.js:125](https://github.com/bitcoinrese
 
 > **value**: `number`
 
-Defined in: [modules/bitview-client/index.js:127](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L127)
+Defined in: [modules/bitview-client/index.js:177](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L177)
 
 ***
 
@@ -76,4 +76,4 @@ Defined in: [modules/bitview-client/index.js:127](https://github.com/bitcoinrese
 
 > **vout**: `number`
 
-Defined in: [modules/bitview-client/index.js:126](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L126)
+Defined in: [modules/bitview-client/index.js:176](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L176)

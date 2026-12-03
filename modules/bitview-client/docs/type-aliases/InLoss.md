@@ -8,12 +8,20 @@
 
 > **InLoss** = `object`
 
-Defined in: [modules/bitview-client/index.js:3317](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L3317)
+Defined in: [modules/bitview-client/index.js:3162](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L3162)
 
 ## Type Parameters
 
 ## Type Declaration
 
-### share
+### btc
 
-> **share**: [`SeriesPattern1`](SeriesPattern1.md)\<[`Percent`](Percent.md) \| `null`\>
+> **btc**: [`SeriesPattern1`](SeriesPattern1.md)\<[`Bitcoin`](Bitcoin.md) \| `null`\>
+
+### marketCap
+
+> **marketCap**: [`SeriesPattern1`](SeriesPattern1.md)\<[`Dollars`](Dollars.md) \| `null`\>
+
+### usd
+
+> **usd**: [`SeriesPattern1`](SeriesPattern1.md)\<[`Dollars`](Dollars.md) \| `null`\>

@@ -8,7 +8,7 @@
 
 > **RespentCount** = `object`
 
-Defined in: [modules/bitview-client/index.js:3489](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L3489)
+Defined in: [modules/bitview-client/index.js:3080](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L3080)
 
 ## Type Parameters
 

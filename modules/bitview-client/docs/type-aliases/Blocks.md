@@ -8,11 +8,15 @@
 
 > **Blocks** = `object`
 
-Defined in: [modules/bitview-client/index.js:6245](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L6245)
+Defined in: [modules/bitview-client/index.js:6421](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L6421)
 
 ## Type Parameters
 
 ## Type Declaration
+
+### coinbaseLocktime
+
+> **coinbaseLocktime**: [`CoinbaseLocktime`](CoinbaseLocktime.md)
 
 ### count
 
@@ -21,6 +25,10 @@ Defined in: [modules/bitview-client/index.js:6245](https://github.com/bitcoinres
 ### difficulty
 
 > **difficulty**: [`BlocksDifficulty`](BlocksDifficulty.md)
+
+### emptyCount
+
+> **emptyCount**: [`CumulativeFlow`](CumulativeFlow.md)
 
 ### fullness
 
@@ -42,6 +50,14 @@ Defined in: [modules/bitview-client/index.js:6245](https://github.com/bitcoinres
 
 > **size**: [`FlowStats`](FlowStats.md)\<[`Bytes`](Bytes.md), [`BytesFract`](BytesFract.md) \| `null`\>
 
+### versionBits
+
+> **versionBits**: [`VersionBits`](VersionBits.md)
+
 ### weight
 
 > **weight**: [`FlowStats`](FlowStats.md)\<[`Weight`](Weight.md), [`WeightFract`](WeightFract.md) \| `null`\>
+
+### work
+
+> **work**: [`Flow`](Flow.md)\<[`Work`](Work.md) \| `null`\>

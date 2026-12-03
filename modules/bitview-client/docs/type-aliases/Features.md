@@ -8,11 +8,19 @@
 
 > **Features** = `object`
 
-Defined in: [modules/bitview-client/index.js:4798](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L4798)
+Defined in: [modules/bitview-client/index.js:5397](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5397)
 
 ## Type Parameters
 
 ## Type Declaration
+
+### bip69
+
+> **bip69**: [`Flow`](Flow.md)\<[`Count`](Count.md)\>
+
+### bip69ExpectedByChance
+
+> **bip69ExpectedByChance**: [`Flow`](Flow.md)\<[`ExpectedCount`](ExpectedCount.md) \| `null`\>
 
 ### dustOutput
 
@@ -25,6 +33,14 @@ Defined in: [modules/bitview-client/index.js:4798](https://github.com/bitcoinres
 ### oneInput
 
 > **oneInput**: [`TxCount`](TxCount.md)
+
+### oneInputOneOutput
+
+> **oneInputOneOutput**: [`Flow`](Flow.md)\<[`Count`](Count.md)\>
+
+### oneInputTwoOutput
+
+> **oneInputTwoOutput**: [`Flow`](Flow.md)\<[`Count`](Count.md)\>
 
 ### oneOutput
 

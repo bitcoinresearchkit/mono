@@ -8,6 +8,6 @@
 
 > **Minute30** = `number`
 
-Defined in: [modules/bitview-client/index.js:854](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L854)
+Defined in: [modules/bitview-client/index.js:969](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L969)
 
 ## Type Parameters

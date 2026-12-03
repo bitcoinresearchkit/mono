@@ -8,6 +8,6 @@
 
 > **Year1** = `number`
 
-Defined in: [modules/bitview-client/index.js:1629](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1629)
+Defined in: [modules/bitview-client/index.js:1791](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1791)
 
 ## Type Parameters

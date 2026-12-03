@@ -8,7 +8,7 @@
 
 > **HoldersActivity** = `object`
 
-Defined in: [modules/bitview-client/index.js:4992](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L4992)
+Defined in: [modules/bitview-client/index.js:4648](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L4648)
 
 ## Type Parameters
 

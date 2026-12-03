@@ -8,6 +8,6 @@
 
 > **Vout** = `number`
 
-Defined in: [modules/bitview-client/index.js:1608](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1608)
+Defined in: [modules/bitview-client/index.js:1765](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1765)
 
 ## Type Parameters

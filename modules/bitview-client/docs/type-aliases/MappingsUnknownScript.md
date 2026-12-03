@@ -8,7 +8,7 @@
 
 > **MappingsUnknownScript** = `object`
 
-Defined in: [modules/bitview-client/index.js:6521](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L6521)
+Defined in: [modules/bitview-client/index.js:6701](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L6701)
 
 ## Type Parameters
 

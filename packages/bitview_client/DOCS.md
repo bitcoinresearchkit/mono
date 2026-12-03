@@ -74,6 +74,13 @@
     * [get\_blocks\_from\_height](#bitview_client.BitviewClient.get_blocks_from_height)
     * [get\_blocks\_v1](#bitview_client.BitviewClient.get_blocks_v1)
     * [get\_blocks\_v1\_from\_height](#bitview_client.BitviewClient.get_blocks_v1_from_height)
+    * [get\_block\_audit\_summary](#bitview_client.BitviewClient.get_block_audit_summary)
+    * [get\_block\_audit](#bitview_client.BitviewClient.get_block_audit)
+    * [get\_block\_audit\_score](#bitview_client.BitviewClient.get_block_audit_score)
+    * [get\_recent\_audit\_scores](#bitview_client.BitviewClient.get_recent_audit_scores)
+    * [get\_audit\_scores](#bitview_client.BitviewClient.get_audit_scores)
+    * [get\_audit\_predictions](#bitview_client.BitviewClient.get_audit_predictions)
+    * [get\_transaction\_audit](#bitview_client.BitviewClient.get_transaction_audit)
     * [get\_pools](#bitview_client.BitviewClient.get_pools)
     * [get\_pool\_ranking](#bitview_client.BitviewClient.get_pool_ranking)
     * [get\_pool](#bitview_client.BitviewClient.get_pool)
@@ -102,6 +109,7 @@
     * [get\_fullrbf\_replacements](#bitview_client.BitviewClient.get_fullrbf_replacements)
     * [get\_mempool\_block](#bitview_client.BitviewClient.get_mempool_block)
     * [get\_mempool\_block\_diff](#bitview_client.BitviewClient.get_mempool_block_diff)
+    * [get\_block\_template](#bitview_client.BitviewClient.get_block_template)
     * [get\_txid\_by\_index](#bitview_client.BitviewClient.get_txid_by_index)
     * [get\_cpfp](#bitview_client.BitviewClient.get_cpfp)
     * [get\_tx\_rbf](#bitview_client.BitviewClient.get_tx_rbf)
@@ -118,6 +126,15 @@
     * [get\_utxo\_set\_latest](#bitview_client.BitviewClient.get_utxo_set_latest)
     * [get\_utxo\_set](#bitview_client.BitviewClient.get_utxo_set)
     * [get\_utxo\_set\_diff](#bitview_client.BitviewClient.get_utxo_set_diff)
+    * [get\_blindbit\_info](#bitview_client.BitviewClient.get_blindbit_info)
+    * [get\_blindbit\_block\_height](#bitview_client.BitviewClient.get_blindbit_block_height)
+    * [get\_blindbit\_block\_hash](#bitview_client.BitviewClient.get_blindbit_block_hash)
+    * [get\_blindbit\_tweak\_index](#bitview_client.BitviewClient.get_blindbit_tweak_index)
+    * [get\_blindbit\_tweaks](#bitview_client.BitviewClient.get_blindbit_tweaks)
+    * [get\_blindbit\_filter](#bitview_client.BitviewClient.get_blindbit_filter)
+    * [get\_blindbit\_spent\_index](#bitview_client.BitviewClient.get_blindbit_spent_index)
+    * [get\_blindbit\_utxos](#bitview_client.BitviewClient.get_blindbit_utxos)
+    * [post\_blindbit\_forward\_tx](#bitview_client.BitviewClient.post_blindbit_forward_tx)
     * [get\_live\_price](#bitview_client.BitviewClient.get_live_price)
     * [get\_oracle\_live](#bitview_client.BitviewClient.get_oracle_live)
     * [get\_oracle\_block](#bitview_client.BitviewClient.get_oracle_block)
@@ -334,7 +351,7 @@ def get_health() -> Health
 
 Health check.
 
-Local health and query-readiness check. Returns server identity, uptime, and a coherent local sync snapshot without a bitcoind round-trip. Reads the published prefix during processing; an empty index returns 503 `state_updating` at once. Responses are not cached. For chain-tip catch-up, request `GET /api/server/sync`.
+Local health and query-readiness check. Returns server identity, uptime, and the sync status of `GET /api/server/sync`, without a bitcoind round-trip. `status` says the server answers, whatever `blocks_behind` is. Reads the published prefix during processing; an empty index returns 503 `state_updating` at once. Responses are not cached.
 
 Endpoint: `GET /health`
 
@@ -360,7 +377,7 @@ def get_sync_status() -> SyncStatus
 
 Sync status.
 
-Returns a coherent local index snapshot and a separately observed Bitcoin Core tip height. The two heights can differ during indexing or a reorg. Conditional requests refresh these observations before validation.
+Returns a coherent local index snapshot and the Bitcoin Core tip height the server last saw: it looks for a new tip every second and no request asks the node. The two heights differ while a new block is being indexed.
 
 Endpoint: `GET /api/server/sync`
 
@@ -374,7 +391,7 @@ def get_logs(*, after: Optional[str] = None) -> Logs
 
 Logs.
 
-The server's last log lines, at most 1,000, oldest first: requests (status, path and duration; never who made them) and everything else it logs. To read on, send the answer's `next` back as `after`: the lines since, each once. A jump in `seq` shows lines that left memory before the next request; another `started_unix_ms` shows the server restarted (and its answer has every kept line). Answers are cached for a second.
+The server's last log lines, at most 1,000, oldest first: requests (status, method, path and duration; never who made them) and everything else it logs. To read on, send the answer's `next` back as `after`: the lines since, each once. A jump in `seq` shows lines that left memory before the next request; another `started_unix_ms` shows the server restarted (and its answer has every kept line). Answers are cached for a second.
 
 Endpoint: `GET /api/server/logs`
 
@@ -388,7 +405,7 @@ def get_disk_usage() -> DiskUsage
 
 Disk usage.
 
-Returns allocated file bytes (file lengths on non-Unix platforms) for BRK and Bitcoin data. Each request scans both trees; these are independent observations, not an atomic filesystem snapshot. Conditional requests validate the newly observed totals. Directory-link cycles and excessive nesting fail without returning partial totals.
+Returns the bytes Bitview's data takes on disk and the bytes of the node's block files. Bitview's total is its indexer stores' table files as the stores track them, plus the allocated bytes (file lengths on non-Unix platforms) of every other file in its data directory, the server's own logs left out, measured when the server starts and after each indexed block. The node's total is its own estimate (`getblockchaininfo`'s `size_on_disk`: block and undo files, without its block index), as of the node's last new tip. No request reads the filesystem or asks the node. The ETag is made from both totals.
 
 Endpoint: `GET /api/server/disk`
 
@@ -441,12 +458,13 @@ Endpoint: `GET /api/series/indexes`
 ```python
 def list_series(*,
                 page: Optional[int] = None,
-                per_page: Optional[int] = None) -> PaginatedSeries
+                per_page: Optional[int] = None,
+                q: Optional[str] = None) -> PaginatedSeries
 ```
 
 Series list.
 
-Paginated flat list of all available series names.
+Paginated flat list of the available series names: all of them, or with `q` only those that contain that text as written (a plain match, unlike `search_series`; at most 1024 UTF-8 bytes).
 
 Endpoint: `GET /api/series/list`
 
@@ -460,7 +478,7 @@ def search_series(*, q: str, limit: Optional[int] = None) -> List[SeriesName]
 
 Search series.
 
-Search series by name or descriptive terms. Results prioritize whole query words in names, then descriptions, then fuzzy names, then fuzzy descriptions. Word order does not matter. Descriptions provide cohort terminology and formulas. The decoded q parameter is limited to 1024 UTF-8 bytes.
+Find on-chain metrics by plain words: MVRV, realized price, SOPR, NUPL, supply held by long-term or short-term holders, coin age, addresses by balance, hashrate, fees, volume, and thousands more. Start here for any metric question: it returns the series ids to pass to `get_series_latest` or `get_series`. Results prioritize whole query words in names, then names matching every word by its start, joined words or a plural, then descriptions holding every word whole, singular or plural (never a part of a word or a typo), then names with a typo. Word order does not matter. Descriptions provide cohort terminology and formulas. The decoded q parameter is limited to 1024 UTF-8 bytes.
 
 Endpoint: `GET /api/series/search`
 
@@ -474,7 +492,7 @@ def get_series_info(series: SeriesName) -> SeriesInfo
 
 Get series info.
 
-Returns the optional description, supported indexes, the indexes whose values can be null, the value type, and the optional unit (what the value type measures) for the specified series. The decoded series name is limited to 1024 UTF-8 bytes.
+Returns the optional description, supported indexes, the indexes whose values can be null, the value type, the optional unit (what the values measure), and the accumulation (how its values combine over time) of the specified series. The decoded series name is limited to 1024 UTF-8 bytes.
 
 Endpoint: `GET /api/series/{series}`
 
@@ -494,7 +512,7 @@ def get_series(series: SeriesName,
 
 Get series data.
 
-Rows selected by a range of positions, dates or timestamps, as JSON or CSV.
+History of an on-chain metric, by the series id from `search_series`: rows selected by a range of positions, dates or timestamps, as JSON or CSV.
 
 Endpoint: `GET /api/series/{series}/{index}`
 
@@ -528,7 +546,7 @@ def get_series_latest(series: SeriesName, index: Index) -> Any
 
 Get latest series value.
 
-Returns the single most recent value for a series, unwrapped (not inside a SeriesData object).
+Current value of an on-chain metric, by the series id from `search_series`. Returns the value alone, not inside a SeriesData object.
 
 Endpoint: `GET /api/series/{series}/{index}/latest`
 
@@ -606,7 +624,7 @@ def get_urpd_latest(cohort: UrpdCohort,
 
 Latest URPD.
 
-URPD for the latest published block; `date` echoes the date served. Fields, units, price-grid rounding and weighting as in `GET /api/urpd/{cohort}/{point}`.
+URPD (UTXO realized price distribution: how much supply last moved at each price) for the latest published block; `date` echoes the date served. Fields, units, price-grid rounding and weighting as in `GET /api/urpd/{cohort}/{point}`.
 
 Endpoint: `GET /api/urpd/{cohort}`
 
@@ -624,7 +642,7 @@ def get_urpd(cohort: UrpdCohort,
 
 URPD at block height or date.
 
-URPD for a cohort at a block height or the last block of a UTC day. Returns `{ height, hash, date, cohort, weight, aggregation, close, supply, buckets }` where `buckets` is columns, `{ price, supply, realized_cap, unrealized_pnl }`, one entry per bucket in ascending price: the same block header and columnar layout as `GET /api/utxo-set/{point}`. `close`, `price`, `realized_cap`, and `unrealized_pnl` are USD; `supply` is BTC. `unrealized_pnl` can be negative. Bucket `realized_cap` and `unrealized_pnl` value each coin at its creation price on the price grid (four significant digits of the price in cents, within 0.05% of the exact price), rounded to the cent per bucket, so the buckets need not sum to the realized cap series. With a `wakefulness` or `mobility` `weight`, `supply` is the weighted supply (whole satoshis) and the bucket values follow it.
+URPD (UTXO realized price distribution: how much supply last moved at each price) for a cohort at a block height or the last block of a UTC day. Returns `{ height, hash, date, cohort, weight, aggregation, close, supply, buckets }` where `buckets` is columns, `{ price, supply, realized_cap, unrealized_pnl }`, one entry per bucket in ascending price: the same block header and columnar layout as `GET /api/utxo-set/{point}`. `close`, `price`, `realized_cap`, and `unrealized_pnl` are USD; `supply` is BTC. `unrealized_pnl` can be negative. Bucket `realized_cap` and `unrealized_pnl` value each coin at its creation price on the price grid (four significant digits of the price in cents, within 0.05% of the exact price), rounded to the cent per bucket, so the buckets need not sum to the realized cap series. With a `wakefulness` or `mobility` `weight`, `supply` is the weighted supply (whole satoshis) and the bucket values follow it.
 
 Endpoint: `GET /api/urpd/{cohort}/{point}`
 
@@ -638,7 +656,7 @@ def get_difficulty_adjustment() -> DifficultyAdjustment
 
 Difficulty adjustment.
 
-Get current difficulty adjustment progress and estimates.
+Get current difficulty adjustment progress and estimates. Every field is computed from the chain alone, so the answer changes only with a new block: elapsed time is measured to the tip block, and `estimatedRetargetDate` is the tip block's time plus `remainingTime`, where mempool.space counts both from its clock. That date is early by the tip's age and, with a block or two left in the epoch, can be before now; add `remainingTime` to your own clock for a date counted from now.
 
 *[Mempool.space docs](https://mempool.space/docs/api/rest#get-difficulty-adjustment)*
 
@@ -829,6 +847,8 @@ def get_block(hash: BlockHash) -> BlockInfo
 
 Block information.
 
+Details of a block by hash: height, time, transaction count, size, weight, and difficulty.
+
 *[Mempool.space docs](https://mempool.space/docs/api/rest#get-block)*
 
 Endpoint: `GET /api/block/{hash}`
@@ -939,6 +959,8 @@ def get_block_tip_height() -> Height
 
 Block tip height.
 
+Height of the latest block.
+
 *[Mempool.space docs](https://mempool.space/docs/api/rest#get-block-tip-height)*
 
 Endpoint: `GET /api/blocks/tip/height`
@@ -952,6 +974,8 @@ def get_block_tip_hash() -> BlockHash
 ```
 
 Block tip hash.
+
+Hash of the latest block.
 
 *[Mempool.space docs](https://mempool.space/docs/api/rest#get-block-tip-hash)*
 
@@ -1086,6 +1110,93 @@ Retrieve up to 15 blocks with extended data going backwards from the given heigh
 
 Endpoint: `GET /api/v1/blocks/{height}`
 
+<a id="bitview_client.BitviewClient.get_block_audit_summary"></a>
+
+#### get\_block\_audit\_summary
+
+```python
+def get_block_audit_summary(hash: BlockHash) -> AuditSummary
+```
+
+This server's recorded block expectation
+
+Endpoint: `GET /api/v1/block/{hash}/audit-summary`
+
+<a id="bitview_client.BitviewClient.get_block_audit"></a>
+
+#### get\_block\_audit
+
+```python
+def get_block_audit(hash: BlockHash) -> AuditDetail
+```
+
+Recorded missing, fresh, conflicting, added and unseen transactions
+
+Endpoint: `GET /api/v1/mining/blocks/audit/{hash}`
+
+<a id="bitview_client.BitviewClient.get_block_audit_score"></a>
+
+#### get\_block\_audit\_score
+
+```python
+def get_block_audit_score(hash: BlockHash) -> AuditScoreResponse
+```
+
+Recorded audit score for a block hash.
+
+A permanent server-local score. A missing audit returns the JSON string "null".
+
+Endpoint: `GET /api/v1/mining/blocks/audit/score/{hash}`
+
+<a id="bitview_client.BitviewClient.get_recent_audit_scores"></a>
+
+#### get\_recent\_audit\_scores
+
+```python
+def get_recent_audit_scores() -> List[AuditScore]
+```
+
+Audited scores in the latest sixteen height slots
+
+Endpoint: `GET /api/v1/mining/blocks/audit/scores`
+
+<a id="bitview_client.BitviewClient.get_audit_scores"></a>
+
+#### get\_audit\_scores
+
+```python
+def get_audit_scores(height: Height) -> List[AuditScore]
+```
+
+Audited scores through a canonical height
+
+Endpoint: `GET /api/v1/mining/blocks/audit/scores/{height}`
+
+<a id="bitview_client.BitviewClient.get_audit_predictions"></a>
+
+#### get\_audit\_predictions
+
+```python
+def get_audit_predictions(
+        time_period: TimePeriod) -> List[List[Union[int, Height, float]]]
+```
+
+Time-bucketed canonical audit match rates
+
+Endpoint: `GET /api/v1/mining/blocks/predictions/{time_period}`
+
+<a id="bitview_client.BitviewClient.get_transaction_audit"></a>
+
+#### get\_transaction\_audit
+
+```python
+def get_transaction_audit(hash: BlockHash, txid: Txid) -> TxAudit
+```
+
+How this server's expectation classified a confirmed transaction
+
+Endpoint: `GET /api/v1/block/{hash}/tx/{txid}/audit`
+
 <a id="bitview_client.BitviewClient.get_pools"></a>
 
 #### get\_pools
@@ -1095,6 +1206,8 @@ def get_pools() -> List[PoolInfo]
 ```
 
 List all mining pools.
+
+Every known mining pool.
 
 *[Mempool.space docs](https://mempool.space/docs/api/rest#get-mining-pools)*
 
@@ -1256,6 +1369,8 @@ def get_difficulty_adjustments() -> List[DifficultyAdjustmentEntry]
 
 Difficulty adjustments (all time).
 
+Every difficulty adjustment in the chain's history.
+
 *[Mempool.space docs](https://mempool.space/docs/api/rest#get-difficulty-adjustments)*
 
 Endpoint: `GET /api/v1/mining/difficulty-adjustments`
@@ -1384,7 +1499,7 @@ def get_mempool_blocks() -> List[MempoolBlock]
 
 Projected mempool blocks.
 
-Projected blocks for fee estimation, up to eight as mempool.space's. Block 0 is Bitcoin Core's `getblocktemplate` selection; the rest are packed after it as Core's block assembler packs (whole CPFP chunks by feerate, in dependency order, within Core's default weight and sigop budgets), ranked by the node's signed modified fees (including `prioritisetransaction`; mining options shape block 0 only), with paid fees in the statistics. The last holds whatever is left: more than a block when the mempool is busy. `GET /api/mempool-blocks/{index}` serves each with its transactions, except such a last one.
+Projected blocks for fee estimation, up to eight as mempool.space's. Every block, block 0 the next, is packed as Core's block assembler packs (whole CPFP chunks by feerate, in dependency order, within Core's default weight and sigop budgets), ranked by the node's signed modified fees (including `prioritisetransaction`), with paid fees in the statistics. The last holds whatever is left: more than a block when the mempool is busy. `GET /api/mempool-blocks/{index}` serves each with its transactions, except such a last one.
 
 *[Mempool.space docs](https://mempool.space/docs/api/rest#get-mempool-blocks-fees)*
 
@@ -1432,6 +1547,8 @@ def get_mempool() -> MempoolInfo
 
 Mempool statistics.
 
+Current mempool backlog: transaction count, total virtual size, total fees, and fee histogram.
+
 *[Mempool.space docs](https://mempool.space/docs/api/rest#get-mempool)*
 
 Endpoint: `GET /api/mempool`
@@ -1457,7 +1574,7 @@ Endpoint: `GET /api/mempool/txids`
 #### get\_mempool\_recent
 
 ```python
-def get_mempool_recent() -> List[MempoolRecentTx]
+def get_mempool_recent() -> List[MempoolTxSummary]
 ```
 
 Recent mempool transactions.
@@ -1510,7 +1627,7 @@ def get_mempool_block(index: MempoolBlockIndex) -> MempoolBlockContent
 
 Projected mempool block.
 
-A projected mempool block with its transactions in block order and its stats, by position as `GET /api/v1/fees/mempool-blocks` lists them: 0 is the next block, Bitcoin Core's `getblocktemplate` selection. The last one answers 404 while it holds more than a block (what's left of a busy mempool: only its stats are served), as does a block past the projection. The returned `hash` is an opaque content token: poll `GET /api/mempool-blocks/{index}/diff/{hash}` to follow changes instead of refetching the block.
+A projected mempool block with its transactions in block order, each in esplora's light shape as `GET /api/mempool/recent` lists them (`txid`, `fee`, `vsize`, `value`: the whole body is at `GET /api/tx/{txid}`), and its stats, by position as `GET /api/v1/fees/mempool-blocks` lists them: 0 is the next block, packed by Bitview as the rest are. The last one answers 404 while it holds more than a block (what's left of a busy mempool: only its stats are served), as does a block past the projection. The returned `hash` is an opaque content token: poll `GET /api/mempool-blocks/{index}/diff/{hash}` to follow changes instead of refetching the block.
 
 Endpoint: `GET /api/mempool-blocks/{index}`
 
@@ -1525,9 +1642,25 @@ def get_mempool_block_diff(index: MempoolBlockIndex,
 
 Projected mempool block changes.
 
-The projected mempool block's changes since the client's copy at `since`. `order` is the new block in order: each entry is either `[start, count]`, the client's transactions `start..start + count` kept in order, or a transaction object, a body to place there. Walk `order` once to rebuild, and replace the cached `stats` with the response's; `removed` lists the txids that left, so clients can evict cached bodies. Use the response `hash` as the next `since`; with `If-None-Match` an unchanged block answers 304. Returns `404` when `since` has aged out of server history: fetch `GET /api/mempool-blocks/{index}` again.
+The projected mempool block's changes since the client's copy at `since`. `order` is the new block in order: each entry is either `[start, count]`, the client's transactions `start..start + count` kept in order, or a transaction in the same light shape as the block's, to place there, replacing what was known of its txid. Walk `order` once to rebuild, replace the cached `stats` with the response's, and evict what was cached for the txids in `removed`. Use the response `hash` as the next `since`; with `If-None-Match` an unchanged block answers 304. A `since` this server doesn't hold (aged out, another server's, or from before a restart) is answered from no copy, with `since` `"0"`: every entry is new and `removed` is empty, so replace the copy and drop what was cached for txids not in `order`.
 
 Endpoint: `GET /api/mempool-blocks/{index}/diff/{since}`
+
+<a id="bitview_client.BitviewClient.get_block_template"></a>
+
+#### get\_block\_template
+
+```python
+def get_block_template() -> BlockTemplate
+```
+
+Next block template.
+
+The next block's template (BIP 22), built by Bitview: projected block 0's transactions in its order, as `GET /api/mempool-blocks/0` serves them, every parent before its children. It holds `version`, `previousblockhash`, `transactions` (each with `data`, `txid`, `hash`, `depends`, `fee`, `sigops`, `weight`), `coinbasevalue` (the subsidy plus the transactions' fees), `target`, `bits`, `curtime`, `mintime` (the tip's median time past plus one, raised by BIP 94 and BIP 54 at a retarget's edges, as Bitcoin Core computes it), `height`, `default_witness_commitment` and the rest, the format pools and mining software read. A complete block once a miner adds a coinbase paying `coinbasevalue` and carrying `default_witness_commitment`. Built once per projection of block 0 and dated as the request arrives (`curtime`), always on the current tip: `503` for the moment after a new block, until block 0 is projected on it. Bitcoin Core doesn't validate it first: check it as any template from a third party.
+
+*[BIP 22](https://github.com/bitcoin/bips/blob/master/bip-0022.mediawiki)*
+
+Endpoint: `GET /api/block-template`
 
 <a id="bitview_client.BitviewClient.get_txid_by_index"></a>
 
@@ -1569,7 +1702,7 @@ def get_tx_rbf(txid: Txid) -> RbfResponse
 
 RBF replacement history.
 
-Returns the RBF replacement tree for a transaction, if any. Both `replacements` and `replaces` are null when the tx has no known RBF history within the mempool monitor's retention window.
+Returns the RBF replacement tree for a transaction, if any. Both `replacements` and `replaces` are null when the tx has no known RBF history within the mempool monitor's retention window. A history past 63 versions or 4,096 transactions comes cut to its newest part, its root marked `"truncated": true`.
 
 *[Mempool.space docs](https://mempool.space/docs/api/rest#get-transaction-rbf-history)*
 
@@ -1584,6 +1717,8 @@ def get_tx(txid: Txid) -> Transaction
 ```
 
 Transaction information.
+
+Full details of a transaction by txid: inputs, outputs, fee, size, and confirmation status.
 
 *[Mempool.space docs](https://mempool.space/docs/api/rest#get-transaction)*
 
@@ -1630,6 +1765,8 @@ def get_tx_merkle_proof(txid: Txid) -> MerkleProof
 ```
 
 Transaction merkle proof.
+
+Merkle inclusion proof of a confirmed transaction in its block.
 
 *[Mempool.space docs](https://mempool.space/docs/api/rest#get-transaction-merkle-proof)*
 
@@ -1725,7 +1862,7 @@ def post_tx(body: str) -> Txid
 
 Broadcast transaction.
 
-Submit a raw transaction as hexadecimal text (at most 8,000,000 request bytes, including whitespace). Returns its txid as plain text. No responses are cached. Cancellation or a transport error after dispatch may leave the submission outcome unknown; do not automatically retry.
+Submit a raw transaction as hexadecimal text (at most 800,000 request bytes, including whitespace: a standard transaction's largest size). Returns its txid as plain text. No responses are cached. Cancellation or a transport error after dispatch may leave the submission outcome unknown; do not automatically retry.
 
 *[Mempool.space docs](https://mempool.space/docs/api/rest#post-transaction)*
 
@@ -1773,12 +1910,143 @@ What a block (`840000`) or a UTC day's published blocks (`YYYY-MM-DD`) changed i
 
 Endpoint: `GET /api/utxo-set/{point}/diff`
 
+<a id="bitview_client.BitviewClient.get_blindbit_info"></a>
+
+#### get\_blindbit\_info
+
+```python
+def get_blindbit_info() -> BlindbitInfo
+```
+
+Server info.
+
+The network, the last indexed block, and which tweak modes the server serves: the full index and cut-through, both taking a dust limit.
+
+Endpoint: `GET /blindbit/mainnet/info`
+
+<a id="bitview_client.BitviewClient.get_blindbit_block_height"></a>
+
+#### get\_blindbit\_block\_height
+
+```python
+def get_blindbit_block_height() -> BlindbitBlockHeight
+```
+
+Last indexed block.
+
+The height of the last indexed block.
+
+Endpoint: `GET /blindbit/mainnet/block-height`
+
+<a id="bitview_client.BitviewClient.get_blindbit_block_hash"></a>
+
+#### get\_blindbit\_block\_hash
+
+```python
+def get_blindbit_block_hash(height: Height) -> BlindbitBlockHash
+```
+
+Block hash.
+
+The hash of the block at a height.
+
+Endpoint: `GET /blindbit/mainnet/block-hash/{height}`
+
+<a id="bitview_client.BitviewClient.get_blindbit_tweak_index"></a>
+
+#### get\_blindbit\_tweak\_index
+
+```python
+def get_blindbit_tweak_index(height: Height,
+                             *,
+                             dustLimit: Optional[int] = None) -> List[Tweak]
+```
+
+Tweak index.
+
+The tweaks of a block's eligible transactions with a Taproot output of at least `dustLimit` sats, as compressed points in hex, in block order. A light wallet multiplies each by its scan key and tests the resulting output keys against the block's `filter/new-utxos`. `dustLimit` is optional and takes any value, as BlindBit takes it (0 when left out), but transactions whose Taproot outputs all hold less than 600 sats aren't held, so any limit below 600 answers as 600.
+
+Endpoint: `GET /blindbit/mainnet/tweak-index/{height}`
+
+<a id="bitview_client.BitviewClient.get_blindbit_tweaks"></a>
+
+#### get\_blindbit\_tweaks
+
+```python
+def get_blindbit_tweaks(height: Height,
+                        *,
+                        dustLimit: Optional[int] = None) -> List[Tweak]
+```
+
+Cut-through tweaks.
+
+`tweak-index`'s tweaks of the transactions that still have an unspent Taproot output of at least `dustLimit` sats, as of the last indexed block: what a wallet restoring its balance alone scans. The wallet's limit applies to unspent outputs even below 600 sats.
+
+Endpoint: `GET /blindbit/mainnet/tweaks/{height}`
+
+<a id="bitview_client.BitviewClient.get_blindbit_filter"></a>
+
+#### get\_blindbit\_filter
+
+```python
+def get_blindbit_filter(kind: BlindbitFilterKind,
+                        height: Height) -> BlindbitFilter
+```
+
+Block filter.
+
+A BIP158 Golomb-coded set (P = 19, M = 784,931, keyed by the block hash) of the block's new Taproot output keys (`new-utxos`, the x-only keys) or of its spends of Taproot outputs (`spent`, hashed as in `spent-index`). Repeated elements count once, as in BIP158 (BlindBit repeats them), which leaves every membership test's answer the same.
+
+Endpoint: `GET /blindbit/mainnet/filter/{kind}/{height}`
+
+<a id="bitview_client.BitviewClient.get_blindbit_spent_index"></a>
+
+#### get\_blindbit\_spent\_index
+
+```python
+def get_blindbit_spent_index(height: Height) -> BlindbitSpentIndex
+```
+
+Spent index.
+
+The block's spends of Taproot outputs, each the first 8 bytes of `sha256(txid ‖ vout ‖ block hash)` in hex (the txid and this block's hash in internal byte order, the vout little-endian): a wallet hashes its own outpoints to find which this block spends. Always an object, even when empty (BlindBit then answers `[]`, which spdk can't read).
+
+Endpoint: `GET /blindbit/mainnet/spent-index/{height}`
+
+<a id="bitview_client.BitviewClient.get_blindbit_utxos"></a>
+
+#### get\_blindbit\_utxos
+
+```python
+def get_blindbit_utxos(height: Height) -> List[BlindbitUtxo]
+```
+
+Taproot outputs.
+
+Every Taproot output of the block's eligible transactions (those `tweak-index` lists), in block order, each marked spent or not as of the last indexed block. `block_height` and `timestamp` are the block's (BlindBit sends 0 for the height, and for the time of spent outputs). An output whose key isn't a point on the curve is left out: it can't be a payment, and spdk refuses a whole block over one.
+
+Endpoint: `GET /blindbit/mainnet/utxos/{height}`
+
+<a id="bitview_client.BitviewClient.post_blindbit_forward_tx"></a>
+
+#### post\_blindbit\_forward\_tx
+
+```python
+def post_blindbit_forward_tx(body: ForwardTx) -> Txid
+```
+
+Broadcast transaction.
+
+Submits a raw transaction, `{"data": "<hex>"}`, to the node, as `POST /api/tx` does. Returns its txid as a JSON string. No responses are cached.
+
+Endpoint: `POST /blindbit/mainnet/forward-tx`
+
 <a id="bitview_client.BitviewClient.get_live_price"></a>
 
 #### get\_live\_price
 
 ```python
-def get_live_price() -> Dollars
+def get_live_price() -> Optional[Dollars]
 ```
 
 Live BTC/USD price.
@@ -1811,7 +2079,7 @@ def get_oracle_block(height: Height) -> OracleBlock
 
 The oracle at a block.
 
-How the oracle read a confirmed block, after height 508,000: what it counted (the smoothed histogram of the payments of the block and the 11 before it, by amount on its log scale; the block's outputs as its filter judged them, each skipped one under the first rule that skips it), where it looked (every candidate bin in its window, 12 below the block before's answer to 11 above, with its score) and what it found (the bin it picked and its price). Bins: 200 a decade, a bin `round(log10(sats) * 200)`; as where $100 lands, a bin is the price `10^(10 - bin / 200)` dollars. A settled block's never changes.
+How the oracle read a confirmed block, after height 508,000: what it counted (the smoothed histogram of the payments of the block and the 11 before it, by amount on its log scale; the block's outputs as its filter judged them, each skipped one under the first rule that skips it), where it looked (every candidate bin in its window, 12 below the block before's answer to 11 above, with its score), what it found (the bin it picked and its price) and how well its stencil fits around that answer (every bin within 120 of it, with its score), with the stencil's 19 round-dollar amounts. Bins: 200 a decade, a bin `round(log10(sats) * 200)`; as where $100 lands, a bin is the price `10^(10 - bin / 200)` dollars. A settled block's never changes.
 
 Endpoint: `GET /api/oracle/blocks/{height}`
 

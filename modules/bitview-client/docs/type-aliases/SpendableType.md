@@ -8,7 +8,7 @@
 
 > **SpendableType** = `object`
 
-Defined in: [modules/bitview-client/index.js:5616](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5616)
+Defined in: [modules/bitview-client/index.js:5687](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5687)
 
 ## Type Parameters
 
@@ -16,40 +16,40 @@ Defined in: [modules/bitview-client/index.js:5616](https://github.com/bitcoinres
 
 ### emptyScript
 
-> **emptyScript**: [`OutputTypeSeries`](OutputTypeSeries.md)
+> **emptyScript**: [`TypeSeries`](TypeSeries.md)
 
 ### p2a
 
-> **p2a**: [`OutputTypeSeries`](OutputTypeSeries.md)
+> **p2a**: [`TypeSeries`](TypeSeries.md)
 
 ### p2ms
 
-> **p2ms**: [`OutputTypeSeries`](OutputTypeSeries.md)
+> **p2ms**: [`TypeSeries`](TypeSeries.md)
 
 ### p2pk
 
-> **p2pk**: [`OutputTypeSeries`](OutputTypeSeries.md)
+> **p2pk**: [`TypeSeries`](TypeSeries.md)
 
 ### p2pkh
 
-> **p2pkh**: [`OutputTypeSeries`](OutputTypeSeries.md)
+> **p2pkh**: [`TypeSeries`](TypeSeries.md)
 
 ### p2sh
 
-> **p2sh**: [`OutputTypeSeries`](OutputTypeSeries.md)
+> **p2sh**: [`TypeSeries`](TypeSeries.md)
 
 ### p2tr
 
-> **p2tr**: [`OutputTypeSeries`](OutputTypeSeries.md)
+> **p2tr**: [`TypeSeries`](TypeSeries.md)
 
 ### p2wpkh
 
-> **p2wpkh**: [`OutputTypeSeries`](OutputTypeSeries.md)
+> **p2wpkh**: [`TypeSeries`](TypeSeries.md)
 
 ### p2wsh
 
-> **p2wsh**: [`OutputTypeSeries`](OutputTypeSeries.md)
+> **p2wsh**: [`TypeSeries`](TypeSeries.md)
 
 ### unknownScript
 
-> **unknownScript**: [`OutputTypeSeries`](OutputTypeSeries.md)
+> **unknownScript**: [`TypeSeries`](TypeSeries.md)

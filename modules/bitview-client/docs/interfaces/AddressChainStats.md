@@ -6,7 +6,7 @@
 
 # Interface: AddressChainStats
 
-Defined in: [modules/bitview-client/index.js:14](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L14)
+Defined in: [modules/bitview-client/index.js:19](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L19)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:14](https://github.com/bitcoinresea
 
 > **balance**: `number`
 
-Defined in: [modules/bitview-client/index.js:15](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L15)
+Defined in: [modules/bitview-client/index.js:20](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L20)
 
 Current confirmed balance in satoshis
 
@@ -24,7 +24,7 @@ Current confirmed balance in satoshis
 
 > **fundedTxoCount**: `number`
 
-Defined in: [modules/bitview-client/index.js:16](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L16)
+Defined in: [modules/bitview-client/index.js:21](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L21)
 
 Total number of transaction outputs that funded this address
 
@@ -34,7 +34,7 @@ Total number of transaction outputs that funded this address
 
 > **fundedTxoSum**: `number`
 
-Defined in: [modules/bitview-client/index.js:17](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L17)
+Defined in: [modules/bitview-client/index.js:22](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L22)
 
 Total amount in satoshis received by this address across all funded outputs
 
@@ -42,9 +42,9 @@ Total amount in satoshis received by this address across all funded outputs
 
 ### realizedPrice
 
-> **realizedPrice**: `number`
+> **realizedPrice**: `number` \| `null`
 
-Defined in: [modules/bitview-client/index.js:23](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L23)
+Defined in: [modules/bitview-client/index.js:28](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L28)
 
 Realized price (average cost basis) in USD
 
@@ -54,7 +54,7 @@ Realized price (average cost basis) in USD
 
 > **spentTxoCount**: `number`
 
-Defined in: [modules/bitview-client/index.js:18](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L18)
+Defined in: [modules/bitview-client/index.js:23](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L23)
 
 Total number of transaction outputs spent from this address
 
@@ -64,7 +64,7 @@ Total number of transaction outputs spent from this address
 
 > **spentTxoSum**: `number`
 
-Defined in: [modules/bitview-client/index.js:19](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L19)
+Defined in: [modules/bitview-client/index.js:24](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L24)
 
 Total amount in satoshis spent from this address
 
@@ -74,17 +74,17 @@ Total amount in satoshis spent from this address
 
 > **txCount**: `number`
 
-Defined in: [modules/bitview-client/index.js:20](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L20)
+Defined in: [modules/bitview-client/index.js:25](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L25)
 
 Total number of confirmed transactions involving this address
 
 ***
 
-### typeIndex?
+### typeIndex
 
-> `optional` **typeIndex?**: `number` \| `null`
+> **typeIndex**: `number` \| `null`
 
-Defined in: [modules/bitview-client/index.js:21](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L21)
+Defined in: [modules/bitview-client/index.js:26](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L26)
 
 Index of this address within its type on the blockchain, null for an address without
   confirmed activity

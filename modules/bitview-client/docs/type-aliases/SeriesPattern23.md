@@ -8,7 +8,7 @@
 
 > **SeriesPattern23**\<`T`\> = `object`
 
-Defined in: [modules/bitview-client/index.js:2636](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L2636)
+Defined in: [modules/bitview-client/index.js:2029](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L2029)
 
 ## Type Parameters
 

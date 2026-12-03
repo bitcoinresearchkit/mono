@@ -6,7 +6,7 @@
 
 # Interface: OraclePayments
 
-Defined in: [modules/bitview-client/index.js:956](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L956)
+Defined in: [modules/bitview-client/index.js:1097](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1097)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:956](https://github.com/bitcoinrese
 
 > **blocks**: [`OracleBlockPayments`](OracleBlockPayments.md)[]
 
-Defined in: [modules/bitview-client/index.js:959](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L959)
+Defined in: [modules/bitview-client/index.js:1100](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1100)
 
 Each block's, in order.
 
@@ -24,7 +24,7 @@ Each block's, in order.
 
 > **hash**: `string`
 
-Defined in: [modules/bitview-client/index.js:957](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L957)
+Defined in: [modules/bitview-client/index.js:1098](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1098)
 
 The last block's hash: it commits to every block before it.
 
@@ -34,6 +34,6 @@ The last block's hash: it commits to every block before it.
 
 > **step**: `number`
 
-Defined in: [modules/bitview-client/index.js:958](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L958)
+Defined in: [modules/bitview-client/index.js:1099](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1099)
 
 A bucket's width in oracle bins: 0.1, a price range of 0.115%.

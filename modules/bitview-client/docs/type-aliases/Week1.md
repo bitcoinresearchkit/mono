@@ -8,6 +8,6 @@
 
 > **Week1** = `number`
 
-Defined in: [modules/bitview-client/index.js:1613](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1613)
+Defined in: [modules/bitview-client/index.js:1770](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1770)
 
 ## Type Parameters

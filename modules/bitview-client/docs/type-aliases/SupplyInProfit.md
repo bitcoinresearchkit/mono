@@ -1,0 +1,31 @@
+[**bitview-client**](../README.md)
+
+***
+
+[bitview-client](../globals.md) / SupplyInProfit
+
+# Type Alias: SupplyInProfit
+
+> **SupplyInProfit** = `object`
+
+Defined in: [modules/bitview-client/index.js:3043](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L3043)
+
+## Type Parameters
+
+## Type Declaration
+
+### btc
+
+> **btc**: [`SeriesPattern1`](SeriesPattern1.md)\<[`Bitcoin`](Bitcoin.md) \| `null`\>
+
+### marketCap
+
+> **marketCap**: [`SeriesPattern1`](SeriesPattern1.md)\<[`Dollars`](Dollars.md) \| `null`\>
+
+### share
+
+> **share**: [`SeriesPattern1`](SeriesPattern1.md)\<[`Percent`](Percent.md) \| `null`\>
+
+### usd
+
+> **usd**: [`SeriesPattern1`](SeriesPattern1.md)\<[`Dollars`](Dollars.md) \| `null`\>

@@ -8,7 +8,7 @@
 
 > **Holders** = `object`
 
-Defined in: [modules/bitview-client/index.js:5249](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5249)
+Defined in: [modules/bitview-client/index.js:4909](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L4909)
 
 ## Type Parameters
 
@@ -22,6 +22,10 @@ Defined in: [modules/bitview-client/index.js:5249](https://github.com/bitcoinres
 
 > **lth**: [`CreationCohort`](CreationCohort.md)\<[`SharedSupply`](SharedSupply.md), [`SharedCapital`](SharedCapital.md), [`HoldersActivity`](HoldersActivity.md), [`HoldersRealized`](HoldersRealized.md), [`Unrealized`](Unrealized.md), [`HoldersCostBasis`](HoldersCostBasis.md)\>
 
+### mvrvZ
+
+> **mvrvZ**: [`SeriesPattern9`](SeriesPattern9.md)\<[`Float`](Float.md) \| `null`\>
+
 ### over4m
 
 > **over4m**: [`CreationCohort`](CreationCohort.md)\<[`SharedSupply`](SharedSupply.md), [`SharedCapital`](SharedCapital.md), [`HoldersActivity`](HoldersActivity.md), [`HoldersRealized`](HoldersRealized.md), [`Unrealized`](Unrealized.md), [`HoldersCostBasis`](HoldersCostBasis.md)\>
@@ -29,6 +33,10 @@ Defined in: [modules/bitview-client/index.js:5249](https://github.com/bitcoinres
 ### over6m
 
 > **over6m**: [`CreationCohort`](CreationCohort.md)\<[`SharedSupply`](SharedSupply.md), [`SharedCapital`](SharedCapital.md), [`HoldersActivity`](HoldersActivity.md), [`HoldersRealized`](HoldersRealized.md), [`Unrealized`](Unrealized.md), [`HoldersCostBasis`](HoldersCostBasis.md)\>
+
+### sellerExhaustion
+
+> **sellerExhaustion**: [`SeriesPattern9`](SeriesPattern9.md)\<[`Float`](Float.md) \| `null`\>
 
 ### sth
 

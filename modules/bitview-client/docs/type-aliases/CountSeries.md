@@ -8,7 +8,7 @@
 
 > **CountSeries** = `object`
 
-Defined in: [modules/bitview-client/index.js:6916](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L6916)
+Defined in: [modules/bitview-client/index.js:7096](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L7096)
 
 ## Type Parameters
 

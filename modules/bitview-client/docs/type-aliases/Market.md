@@ -8,7 +8,7 @@
 
 > **Market** = `object`
 
-Defined in: [modules/bitview-client/index.js:3806](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L3806)
+Defined in: [modules/bitview-client/index.js:3607](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L3607)
 
 ## Type Parameters
 
@@ -21,6 +21,14 @@ Defined in: [modules/bitview-client/index.js:3806](https://github.com/bitcoinres
 ### ema
 
 > **ema**: [`Ema`](Ema.md)\<[`PriceWithRatio`](PriceWithRatio.md)\>
+
+### piCycle
+
+> **piCycle**: [`PiCycle`](PiCycle.md)
+
+### powerLaw
+
+> **powerLaw**: [`PowerLaw`](PowerLaw.md)
 
 ### range
 

@@ -8,7 +8,7 @@
 
 > **Side** = `object`
 
-Defined in: [modules/bitview-client/index.js:3993](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L3993)
+Defined in: [modules/bitview-client/index.js:3227](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L3227)
 
 ## Type Parameters
 
@@ -16,4 +16,4 @@ Defined in: [modules/bitview-client/index.js:3993](https://github.com/bitcoinres
 
 ### supply
 
-> **supply**: [`Value`](Value.md)
+> **supply**: [`SpotValue`](SpotValue.md)

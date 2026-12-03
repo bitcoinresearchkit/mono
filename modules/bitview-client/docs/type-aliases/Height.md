@@ -8,6 +8,6 @@
 
 > **Height** = `number`
 
-Defined in: [modules/bitview-client/index.js:679](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L679)
+Defined in: [modules/bitview-client/index.js:788](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L788)
 
 ## Type Parameters

@@ -8,7 +8,7 @@
 
 > **MappingsMonth3** = `object`
 
-Defined in: [modules/bitview-client/index.js:6358](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L6358)
+Defined in: [modules/bitview-client/index.js:6538](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L6538)
 
 ## Type Parameters
 

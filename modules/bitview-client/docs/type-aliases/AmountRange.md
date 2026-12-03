@@ -8,7 +8,7 @@
 
 > **AmountRange**\<`A`, `B`\> = `object`
 
-Defined in: [modules/bitview-client/index.js:5174](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5174)
+Defined in: [modules/bitview-client/index.js:4830](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L4830)
 
 ## Type Parameters
 

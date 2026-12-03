@@ -8,7 +8,7 @@
 
 > **TxCount** = `object`
 
-Defined in: [modules/bitview-client/index.js:4709](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L4709)
+Defined in: [modules/bitview-client/index.js:4388](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L4388)
 
 ## Type Parameters
 

@@ -6,7 +6,7 @@
 
 # Interface: CpfpClusterChunk
 
-Defined in: [modules/bitview-client/index.js:426](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L426)
+Defined in: [modules/bitview-client/index.js:520](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L520)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:426](https://github.com/bitcoinrese
 
 > **feerate**: `number`
 
-Defined in: [modules/bitview-client/index.js:428](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L428)
+Defined in: [modules/bitview-client/index.js:522](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L522)
 
 ***
 
@@ -22,4 +22,4 @@ Defined in: [modules/bitview-client/index.js:428](https://github.com/bitcoinrese
 
 > **txs**: `number`[]
 
-Defined in: [modules/bitview-client/index.js:427](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L427)
+Defined in: [modules/bitview-client/index.js:521](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L521)

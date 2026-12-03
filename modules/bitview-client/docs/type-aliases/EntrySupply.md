@@ -4,32 +4,36 @@
 
 [bitview-client](../globals.md) / EntrySupply
 
-# Type Alias: EntrySupply
+# Type Alias: EntrySupply\<A\>
 
-> **EntrySupply** = `object`
+> **EntrySupply**\<`A`\> = `object`
 
-Defined in: [modules/bitview-client/index.js:3913](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L3913)
+Defined in: [modules/bitview-client/index.js:2701](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L2701)
 
 ## Type Parameters
 
+### A
+
+`A`
+
 ## Type Declaration
 
-### belowP99\_9
+### belowP99\_9Floor
 
-> **belowP99\_9**: [`Value`](Value.md)
+> **belowP99\_9Floor**: `A`
 
-### p95ToP98
+### betweenP95AndP98Floors
 
-> **p95ToP98**: [`Value`](Value.md)
+> **betweenP95AndP98Floors**: `A`
 
-### p98ToP99
+### betweenP98AndP99Floors
 
-> **p98ToP99**: [`Value`](Value.md)
+> **betweenP98AndP99Floors**: `A`
 
-### p99\_5ToP99\_9
+### betweenP99\_5AndP99\_9Floors
 
-> **p99\_5ToP99\_9**: [`Value`](Value.md)
+> **betweenP99\_5AndP99\_9Floors**: `A`
 
-### p99ToP99\_5
+### betweenP99AndP99\_5Floors
 
-> **p99ToP99\_5**: [`Value`](Value.md)
+> **betweenP99AndP99\_5Floors**: `A`

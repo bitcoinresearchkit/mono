@@ -8,7 +8,7 @@
 
 > **TxinIndex** = `object`
 
-Defined in: [modules/bitview-client/index.js:6302](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L6302)
+Defined in: [modules/bitview-client/index.js:6482](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L6482)
 
 ## Type Parameters
 

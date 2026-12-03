@@ -8,7 +8,7 @@
 
 > **Vintage** = `object`
 
-Defined in: [modules/bitview-client/index.js:5282](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5282)
+Defined in: [modules/bitview-client/index.js:4944](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L4944)
 
 ## Type Parameters
 

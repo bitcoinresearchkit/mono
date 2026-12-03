@@ -4,13 +4,17 @@
 
 [bitview-client](../globals.md) / Mode
 
-# Type Alias: Mode
+# Type Alias: Mode\<A\>
 
-> **Mode** = `object`
+> **Mode**\<`A`\> = `object`
 
-Defined in: [modules/bitview-client/index.js:3930](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L3930)
+Defined in: [modules/bitview-client/index.js:2782](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L2782)
 
 ## Type Parameters
+
+### A
+
+`A`
 
 ## Type Declaration
 
@@ -24,7 +28,7 @@ Defined in: [modules/bitview-client/index.js:3930](https://github.com/bitcoinres
 
 ### entrySupply
 
-> **entrySupply**: [`EntrySupply`](EntrySupply.md)
+> **entrySupply**: [`EntrySupply`](EntrySupply.md)\<`A`\>
 
 ### floor
 
@@ -33,3 +37,11 @@ Defined in: [modules/bitview-client/index.js:3930](https://github.com/bitcoinres
 ### supplyInLossShareThreshold
 
 > **supplyInLossShareThreshold**: [`Percentiles`](Percentiles.md)\<[`Percent`](Percent.md) \| `null`\>
+
+### supplyInProfitShareRank
+
+> **supplyInProfitShareRank**: [`SeriesPattern9`](SeriesPattern9.md)\<[`Ratio`](Ratio.md) \| `null`\>
+
+### supplyInProfitShareThreshold
+
+> **supplyInProfitShareThreshold**: [`ProfitPercentiles`](ProfitPercentiles.md)

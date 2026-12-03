@@ -8,7 +8,7 @@
 
 > **Pools** = `object`
 
-Defined in: [modules/bitview-client/index.js:6062](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L6062)
+Defined in: [modules/bitview-client/index.js:6174](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L6174)
 
 ## Type Parameters
 
@@ -33,6 +33,10 @@ Defined in: [modules/bitview-client/index.js:6062](https://github.com/bitcoinres
 ### \_21inc
 
 > **\_21inc**: [`Pool`](Pool.md)
+
+### \_2miners
+
+> **\_2miners**: [`Pool`](Pool.md)
 
 ### \_50btc
 
@@ -246,6 +250,14 @@ Defined in: [modules/bitview-client/index.js:6062](https://github.com/bitcoinres
 
 > **cointerra**: [`Pool`](Pool.md)
 
+### concentration
+
+> **concentration**: [`Concentration`](Concentration.md)
+
+### concentrationGrouped
+
+> **concentrationGrouped**: [`Concentration`](Concentration.md)
+
 ### connectbtc
 
 > **connectbtc**: [`Pool`](Pool.md)
@@ -337,6 +349,10 @@ Defined in: [modules/bitview-client/index.js:6062](https://github.com/bitcoinres
 ### gogreenlight
 
 > **gogreenlight**: [`Pool`](Pool.md)
+
+### groups
+
+> **groups**: [`Groups`](Groups.md)
 
 ### haominer
 
@@ -593,6 +609,10 @@ Defined in: [modules/bitview-client/index.js:6062](https://github.com/bitcoinres
 ### stminingcorp
 
 > **stminingcorp**: [`Pool`](Pool.md)
+
+### stratumV2
+
+> **stratumV2**: [`StratumV2`](StratumV2.md)
 
 ### tangpool
 

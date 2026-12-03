@@ -8,7 +8,7 @@
 
 > **CointimeValue** = `object`
 
-Defined in: [modules/bitview-client/index.js:4868](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L4868)
+Defined in: [modules/bitview-client/index.js:4524](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L4524)
 
 ## Type Parameters
 

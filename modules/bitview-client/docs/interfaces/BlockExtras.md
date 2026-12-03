@@ -6,7 +6,7 @@
 
 # Interface: BlockExtras
 
-Defined in: [modules/bitview-client/index.js:137](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L137)
+Defined in: [modules/bitview-client/index.js:187](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L187)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:137](https://github.com/bitcoinrese
 
 > **avgFee**: `number`
 
-Defined in: [modules/bitview-client/index.js:148](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L148)
+Defined in: [modules/bitview-client/index.js:198](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L198)
 
 Mean fee per non-coinbase transaction in satoshis, rounded down (0 without any)
 
@@ -24,7 +24,7 @@ Mean fee per non-coinbase transaction in satoshis, rounded down (0 without any)
 
 > **avgFeeRate**: `number`
 
-Defined in: [modules/bitview-client/index.js:149](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L149)
+Defined in: [modules/bitview-client/index.js:199](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L199)
 
 Average fee rate in sat/vB
 
@@ -34,18 +34,18 @@ Average fee rate in sat/vB
 
 > **avgTxSize**: `number`
 
-Defined in: [modules/bitview-client/index.js:155](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L155)
+Defined in: [modules/bitview-client/index.js:205](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L205)
 
 Non-coinbase transaction bytes over the transaction count (coinbase included), rounded to
   2 decimals
 
 ***
 
-### coinbaseAddress?
+### coinbaseAddress
 
-> `optional` **coinbaseAddress?**: `string` \| `null`
+> **coinbaseAddress**: `string` \| `null`
 
-Defined in: [modules/bitview-client/index.js:151](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L151)
+Defined in: [modules/bitview-client/index.js:201](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L201)
 
 Primary coinbase output address
 
@@ -55,17 +55,17 @@ Primary coinbase output address
 
 > **coinbaseAddresses**: `string`[]
 
-Defined in: [modules/bitview-client/index.js:152](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L152)
+Defined in: [modules/bitview-client/index.js:202](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L202)
 
 All coinbase output addresses
 
 ***
 
-### coinbaseBip54?
+### coinbaseBip54
 
-> `optional` **coinbaseBip54?**: `boolean` \| `null`
+> **coinbaseBip54**: `boolean` \| `null`
 
-Defined in: [modules/bitview-client/index.js:171](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L171)
+Defined in: [modules/bitview-client/index.js:221](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L221)
 
 Whether the coinbase follows BIP54 (its lock time is the height minus one and its input's
   sequence isn't final), from timestamp 1,771,507,776 on; null before
@@ -76,7 +76,7 @@ Whether the coinbase follows BIP54 (its lock time is the height minus one and it
 
 > **coinbaseRaw**: `string`
 
-Defined in: [modules/bitview-client/index.js:150](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L150)
+Defined in: [modules/bitview-client/index.js:200](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L200)
 
 Raw coinbase transaction scriptsig as hex
 
@@ -86,7 +86,7 @@ Raw coinbase transaction scriptsig as hex
 
 > **coinbaseSignature**: `string`
 
-Defined in: [modules/bitview-client/index.js:153](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L153)
+Defined in: [modules/bitview-client/index.js:203](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L203)
 
 Coinbase output script in ASM format
 
@@ -96,29 +96,29 @@ Coinbase output script in ASM format
 
 > **coinbaseSignatureAscii**: `string`
 
-Defined in: [modules/bitview-client/index.js:154](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L154)
+Defined in: [modules/bitview-client/index.js:204](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L204)
 
 Coinbase scriptsig with each byte read as the Unicode code point of the same value
 
 ***
 
-### expectedFees?
+### expectedFees
 
-> `optional` **expectedFees?**: `number` \| `null`
+> **expectedFees**: `number` \| `null`
 
-Defined in: [modules/bitview-client/index.js:177](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L177)
+Defined in: [modules/bitview-client/index.js:226](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L226)
 
-Fees of the expected block template (always null: it needs the mempool as it was)
+Base fees of this server's expected block, excluding coinbase.
 
 ***
 
-### expectedWeight?
+### expectedWeight
 
-> `optional` **expectedWeight?**: `number` \| `null`
+> **expectedWeight**: `number` \| `null`
 
-Defined in: [modules/bitview-client/index.js:178](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L178)
+Defined in: [modules/bitview-client/index.js:227](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L227)
 
-Weight of the expected block template (always null: it needs the mempool as it was)
+Raw transaction weight of the expected block, excluding header and coinbase reserve.
 
 ***
 
@@ -126,7 +126,7 @@ Weight of the expected block template (always null: it needs the mempool as it w
 
 > **feePercentiles**: `number`[]
 
-Defined in: [modules/bitview-client/index.js:161](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L161)
+Defined in: [modules/bitview-client/index.js:211](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L211)
 
 Fee amount percentiles in satoshis: [min, 10%, 25%, 50%, 75%, 90%, max]
 
@@ -136,7 +136,7 @@ Fee amount percentiles in satoshis: [min, 10%, 25%, 50%, 75%, 90%, max]
 
 > **feeRange**: `number`[]
 
-Defined in: [modules/bitview-client/index.js:142](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L142)
+Defined in: [modules/bitview-client/index.js:192](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L192)
 
 Effective (CPFP) fee rate range in sat/vB: [min, 10%, 25%, 50%, 75%, 90%, max], the
   percentiles of block space (vsize-weighted, as `medianFee`; mempool.space ranks
@@ -145,11 +145,11 @@ Effective (CPFP) fee rate range in sat/vB: [min, 10%, 25%, 50%, 75%, 90%, max], 
 
 ***
 
-### firstSeen?
+### firstSeen
 
-> `optional` **firstSeen?**: `number` \| `null`
+> **firstSeen**: `number` \| `null`
 
-Defined in: [modules/bitview-client/index.js:173](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L173)
+Defined in: [modules/bitview-client/index.js:223](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L223)
 
 Timestamp when the block was first seen (always null, not yet supported)
 
@@ -159,20 +159,19 @@ Timestamp when the block was first seen (always null, not yet supported)
 
 > **header**: `string`
 
-Defined in: [modules/bitview-client/index.js:165](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L165)
+Defined in: [modules/bitview-client/index.js:215](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L215)
 
 Raw 80-byte block header as hex
 
 ***
 
-### matchRate?
+### matchRate
 
-> `optional` **matchRate?**: `number` \| `null`
+> **matchRate**: `number` \| `null`
 
-Defined in: [modules/bitview-client/index.js:175](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L175)
+Defined in: [modules/bitview-client/index.js:225](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L225)
 
-Share of the expected block template the block matched, from mempool.space's own audits
-  (always null: it needs the mempool as it was)
+Match rate of this server's live pre-block observation; null for unaudited blocks.
 
 ***
 
@@ -180,7 +179,7 @@ Share of the expected block template the block matched, from mempool.space's own
 
 > **medianFee**: `number`
 
-Defined in: [modules/bitview-client/index.js:139](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L139)
+Defined in: [modules/bitview-client/index.js:189](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L189)
 
 Median effective (CPFP) fee rate in sat/vB, by vsize: the rate half the block's space
   paid at most (Bitcoin Core's `getblockstats` rule; mempool.space averages the middle
@@ -192,7 +191,7 @@ Median effective (CPFP) fee rate in sat/vB, by vsize: the rate half the block's 
 
 > **medianFeeAmt**: `number`
 
-Defined in: [modules/bitview-client/index.js:160](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L160)
+Defined in: [modules/bitview-client/index.js:210](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L210)
 
 Median fee amount in satoshis
 
@@ -202,25 +201,25 @@ Median fee amount in satoshis
 
 > **orphans**: [`BlockOrphan`](BlockOrphan.md)[]
 
-Defined in: [modules/bitview-client/index.js:174](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L174)
+Defined in: [modules/bitview-client/index.js:224](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L224)
 
-Stale blocks at this height (always empty, not yet supported)
+Stale blocks at this height the server's node knows, each server's own
 
 ***
 
 ### pool
 
-> **pool**: [`BlockPool`](BlockPool.md)
+> **pool**: [`BlockPool`](BlockPool.md) \| `null`
 
-Defined in: [modules/bitview-client/index.js:147](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L147)
+Defined in: [modules/bitview-client/index.js:197](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L197)
 
 ***
 
 ### price
 
-> **price**: `number`
+> **price**: `number` \| `null`
 
-Defined in: [modules/bitview-client/index.js:179](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L179)
+Defined in: [modules/bitview-client/index.js:229](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L229)
 
 USD price at block height
 
@@ -230,7 +229,7 @@ USD price at block height
 
 > **reward**: `number`
 
-Defined in: [modules/bitview-client/index.js:146](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L146)
+Defined in: [modules/bitview-client/index.js:196](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L196)
 
 Total block reward (subsidy + fees) in satoshis
 
@@ -240,7 +239,7 @@ Total block reward (subsidy + fees) in satoshis
 
 > **segwitTotalSize**: `number`
 
-Defined in: [modules/bitview-client/index.js:163](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L163)
+Defined in: [modules/bitview-client/index.js:213](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L213)
 
 Total size of segwit transactions in bytes
 
@@ -250,7 +249,7 @@ Total size of segwit transactions in bytes
 
 > **segwitTotalTxs**: `number`
 
-Defined in: [modules/bitview-client/index.js:162](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L162)
+Defined in: [modules/bitview-client/index.js:212](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L212)
 
 ***
 
@@ -258,7 +257,17 @@ Defined in: [modules/bitview-client/index.js:162](https://github.com/bitcoinrese
 
 > **segwitTotalWeight**: `number`
 
-Defined in: [modules/bitview-client/index.js:164](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L164)
+Defined in: [modules/bitview-client/index.js:214](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L214)
+
+***
+
+### similarity
+
+> **similarity**: `number` \| `null`
+
+Defined in: [modules/bitview-client/index.js:228](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L228)
+
+Matched expected weight plus actual coinbase weight, divided by expected plus coinbase.
 
 ***
 
@@ -266,7 +275,7 @@ Defined in: [modules/bitview-client/index.js:164](https://github.com/bitcoinrese
 
 > **totalFees**: `number`
 
-Defined in: [modules/bitview-client/index.js:138](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L138)
+Defined in: [modules/bitview-client/index.js:188](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L188)
 
 Total fees in satoshis
 
@@ -276,7 +285,7 @@ Total fees in satoshis
 
 > **totalInputAmt**: `number`
 
-Defined in: [modules/bitview-client/index.js:169](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L169)
+Defined in: [modules/bitview-client/index.js:219](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L219)
 
 Total input amount in satoshis
 
@@ -286,7 +295,7 @@ Total input amount in satoshis
 
 > **totalInputs**: `number`
 
-Defined in: [modules/bitview-client/index.js:157](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L157)
+Defined in: [modules/bitview-client/index.js:207](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L207)
 
 Total number of inputs (excluding coinbase)
 
@@ -296,7 +305,7 @@ Total number of inputs (excluding coinbase)
 
 > **totalOutputAmt**: `number`
 
-Defined in: [modules/bitview-client/index.js:159](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L159)
+Defined in: [modules/bitview-client/index.js:209](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L209)
 
 Total output amount in satoshis, coinbase excluded
 
@@ -306,7 +315,7 @@ Total output amount in satoshis, coinbase excluded
 
 > **totalOutputs**: `number`
 
-Defined in: [modules/bitview-client/index.js:158](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L158)
+Defined in: [modules/bitview-client/index.js:208](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L208)
 
 ***
 
@@ -314,7 +323,7 @@ Defined in: [modules/bitview-client/index.js:158](https://github.com/bitcoinrese
 
 > **utxoSetChange**: `number`
 
-Defined in: [modules/bitview-client/index.js:166](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L166)
+Defined in: [modules/bitview-client/index.js:216](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L216)
 
 UTXO set change as mempool.space and bitcoin-cli report it: total outputs minus total
   inputs, unspendable outputs (OP_RETURN) included, unlike `utxoSetSize`
@@ -325,7 +334,7 @@ UTXO set change as mempool.space and bitcoin-cli report it: total outputs minus 
 
 > **utxoSetSize**: `number`
 
-Defined in: [modules/bitview-client/index.js:168](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L168)
+Defined in: [modules/bitview-client/index.js:218](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L218)
 
 Total spendable UTXO set size at this height (excludes OP_RETURN and other unspendable outputs)
 
@@ -335,6 +344,6 @@ Total spendable UTXO set size at this height (excludes OP_RETURN and other unspe
 
 > **virtualSize**: `number`
 
-Defined in: [modules/bitview-client/index.js:170](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L170)
+Defined in: [modules/bitview-client/index.js:220](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L220)
 
 Virtual size in vbytes: weight / 4, unrounded

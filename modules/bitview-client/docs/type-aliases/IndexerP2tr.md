@@ -8,7 +8,7 @@
 
 > **IndexerP2tr** = `object`
 
-Defined in: [modules/bitview-client/index.js:6728](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L6728)
+Defined in: [modules/bitview-client/index.js:6908](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L6908)
 
 ## Type Parameters
 

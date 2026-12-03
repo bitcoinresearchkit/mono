@@ -6,7 +6,7 @@
 
 # Interface: CpfpClusterTx
 
-Defined in: [modules/bitview-client/index.js:431](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L431)
+Defined in: [modules/bitview-client/index.js:525](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L525)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:431](https://github.com/bitcoinrese
 
 > **fee**: `number`
 
-Defined in: [modules/bitview-client/index.js:434](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L434)
+Defined in: [modules/bitview-client/index.js:528](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L528)
 
 ***
 
@@ -22,7 +22,7 @@ Defined in: [modules/bitview-client/index.js:434](https://github.com/bitcoinrese
 
 > **parents**: `number`[]
 
-Defined in: [modules/bitview-client/index.js:435](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L435)
+Defined in: [modules/bitview-client/index.js:529](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L529)
 
 In-cluster parents of this tx.
 
@@ -32,7 +32,7 @@ In-cluster parents of this tx.
 
 > **txid**: `string`
 
-Defined in: [modules/bitview-client/index.js:432](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L432)
+Defined in: [modules/bitview-client/index.js:526](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L526)
 
 ***
 
@@ -40,4 +40,4 @@ Defined in: [modules/bitview-client/index.js:432](https://github.com/bitcoinrese
 
 > **weight**: `number`
 
-Defined in: [modules/bitview-client/index.js:433](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L433)
+Defined in: [modules/bitview-client/index.js:527](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L527)

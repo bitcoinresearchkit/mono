@@ -8,6 +8,6 @@
 
 > **TreeNode** = \{\[`key`: `string`\]: `TreeNode`; \} \| [`SeriesLeafWithSchema`](../interfaces/SeriesLeafWithSchema.md)
 
-Defined in: [modules/bitview-client/index.js:1394](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1394)
+Defined in: [modules/bitview-client/index.js:1542](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1542)
 
 ## Type Parameters

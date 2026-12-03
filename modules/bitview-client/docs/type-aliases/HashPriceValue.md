@@ -8,7 +8,7 @@
 
 > **HashPriceValue**\<`A`\> = `object`
 
-Defined in: [modules/bitview-client/index.js:3833](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L3833)
+Defined in: [modules/bitview-client/index.js:3653](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L3653)
 
 ## Type Parameters
 

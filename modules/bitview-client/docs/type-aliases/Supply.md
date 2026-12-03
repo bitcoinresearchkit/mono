@@ -8,7 +8,7 @@
 
 > **Supply** = `object`
 
-Defined in: [modules/bitview-client/index.js:4549](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L4549)
+Defined in: [modules/bitview-client/index.js:4216](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L4216)
 
 ## Type Parameters
 
@@ -29,6 +29,14 @@ Defined in: [modules/bitview-client/index.js:4549](https://github.com/bitcoinres
 ### marketCap
 
 > **marketCap**: [`WithDelta`](WithDelta.md)\<[`Dollars`](Dollars.md) \| `null`, [`Dollars`](Dollars.md) \| `null`\>
+
+### nvt
+
+> **nvt**: [`SeriesPattern1`](SeriesPattern1.md)\<[`Multiple`](Multiple.md) \| `null`\>
+
+### nvtSignal
+
+> **nvtSignal**: [`SeriesPattern1`](SeriesPattern1.md)\<[`Multiple`](Multiple.md) \| `null`\>
 
 ### velocity
 

@@ -8,7 +8,7 @@
 
 > **Delta**\<`A`\> = `object`
 
-Defined in: [modules/bitview-client/index.js:4410](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L4410)
+Defined in: [modules/bitview-client/index.js:4015](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L4015)
 
 ## Type Parameters
 

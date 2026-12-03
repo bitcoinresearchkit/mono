@@ -8,7 +8,7 @@
 
 > **Bedrock** = `object`
 
-Defined in: [modules/bitview-client/index.js:3945](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L3945)
+Defined in: [modules/bitview-client/index.js:2800](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L2800)
 
 ## Type Parameters
 
@@ -16,12 +16,12 @@ Defined in: [modules/bitview-client/index.js:3945](https://github.com/bitcoinres
 
 ### awake
 
-> **awake**: [`Mode`](Mode.md)
+> **awake**: [`Mode`](Mode.md)\<[`AwakeEntrySupplyBelowP99_9Floor`](AwakeEntrySupplyBelowP99_9Floor.md)\>
 
 ### mobile
 
-> **mobile**: [`Mode`](Mode.md)
+> **mobile**: [`Mode`](Mode.md)\<[`MobileEntrySupplyBelowP99_9Floor`](MobileEntrySupplyBelowP99_9Floor.md)\>
 
 ### unweighted
 
-> **unweighted**: [`Mode`](Mode.md)
+> **unweighted**: [`Mode`](Mode.md)\<[`UnweightedEntrySupplyBelowP99_9Floor`](UnweightedEntrySupplyBelowP99_9Floor.md)\>

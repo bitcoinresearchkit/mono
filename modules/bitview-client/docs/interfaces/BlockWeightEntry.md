@@ -6,7 +6,7 @@
 
 # Interface: BlockWeightEntry
 
-Defined in: [modules/bitview-client/index.js:335](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L335)
+Defined in: [modules/bitview-client/index.js:424](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L424)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:335](https://github.com/bitcoinrese
 
 > **avgHeight**: `number`
 
-Defined in: [modules/bitview-client/index.js:336](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L336)
+Defined in: [modules/bitview-client/index.js:425](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L425)
 
 Average block height in this bucket
 
@@ -24,7 +24,7 @@ Average block height in this bucket
 
 > **avgWeight**: `number`
 
-Defined in: [modules/bitview-client/index.js:338](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L338)
+Defined in: [modules/bitview-client/index.js:427](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L427)
 
 Mean block weight in this bucket, rounded half up (weight units)
 
@@ -34,6 +34,6 @@ Mean block weight in this bucket, rounded half up (weight units)
 
 > **timestamp**: `number`
 
-Defined in: [modules/bitview-client/index.js:337](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L337)
+Defined in: [modules/bitview-client/index.js:426](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L426)
 
 Average block timestamp in this bucket

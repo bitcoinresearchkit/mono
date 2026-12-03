@@ -6,7 +6,7 @@
 
 # Interface: BlockSizesWeights
 
-Defined in: [modules/bitview-client/index.js:308](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L308)
+Defined in: [modules/bitview-client/index.js:358](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L358)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:308](https://github.com/bitcoinrese
 
 > **sizes**: [`BlockSizeEntry`](BlockSizeEntry.md)[]
 
-Defined in: [modules/bitview-client/index.js:309](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L309)
+Defined in: [modules/bitview-client/index.js:359](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L359)
 
 ***
 
@@ -22,4 +22,4 @@ Defined in: [modules/bitview-client/index.js:309](https://github.com/bitcoinrese
 
 > **weights**: [`BlockWeightEntry`](BlockWeightEntry.md)[]
 
-Defined in: [modules/bitview-client/index.js:310](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L310)
+Defined in: [modules/bitview-client/index.js:360](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L360)

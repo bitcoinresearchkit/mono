@@ -8,7 +8,7 @@
 
 > **SharedSupply** = `object`
 
-Defined in: [modules/bitview-client/index.js:4443](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L4443)
+Defined in: [modules/bitview-client/index.js:4048](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L4048)
 
 ## Type Parameters
 
@@ -20,11 +20,11 @@ Defined in: [modules/bitview-client/index.js:4443](https://github.com/bitcoinres
 
 ### inLoss
 
-> **inLoss**: [`PredicateSupply`](PredicateSupply.md)
+> **inLoss**: [`AllSupplyInLoss`](AllSupplyInLoss.md)
 
 ### inProfit
 
-> **inProfit**: [`PredicateSupply`](PredicateSupply.md)
+> **inProfit**: [`SupplyInProfit`](SupplyInProfit.md)
 
 ### share
 
@@ -32,4 +32,4 @@ Defined in: [modules/bitview-client/index.js:4443](https://github.com/bitcoinres
 
 ### total
 
-> **total**: [`Value`](Value.md)
+> **total**: [`SpotValue`](SpotValue.md)

@@ -6,7 +6,7 @@
 
 # Interface: BlindbitBlockHeight
 
-Defined in: [modules/bitview-client/index.js:85](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L85)
+Defined in: [modules/bitview-client/index.js:134](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L134)
 
 ## Properties
 
@@ -14,4 +14,4 @@ Defined in: [modules/bitview-client/index.js:85](https://github.com/bitcoinresea
 
 > **blockHeight**: `number`
 
-Defined in: [modules/bitview-client/index.js:86](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L86)
+Defined in: [modules/bitview-client/index.js:135](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L135)

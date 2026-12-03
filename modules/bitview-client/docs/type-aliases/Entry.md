@@ -8,7 +8,7 @@
 
 > **Entry** = `object`
 
-Defined in: [modules/bitview-client/index.js:5233](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5233)
+Defined in: [modules/bitview-client/index.js:4891](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L4891)
 
 ## Type Parameters
 

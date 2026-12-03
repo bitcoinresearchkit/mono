@@ -8,32 +8,60 @@
 
 > **AllComponents** = `object`
 
-Defined in: [modules/bitview-client/index.js:3134](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L3134)
+Defined in: [modules/bitview-client/index.js:2579](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L2579)
 
 ## Type Parameters
 
 ## Type Declaration
 
+### activePrice
+
+> **activePrice**: [`RarityPercentiles`](RarityPercentiles.md)
+
+### awake
+
+> **awake**: [`CohortComponents`](CohortComponents.md)
+
+### balancedPrice
+
+> **balancedPrice**: [`LazyComponent`](LazyComponent.md)
+
 ### capitalizedPrice
 
-> **capitalizedPrice**: [`RarityPercentiles`](RarityPercentiles.md)\<[`AllCapitalizedPriceMedian`](AllCapitalizedPriceMedian.md)\>
+> **capitalizedPrice**: [`RarityPercentiles`](RarityPercentiles.md)
+
+### cointimePrice
+
+> **cointimePrice**: [`RarityPercentiles`](RarityPercentiles.md)
+
+### cvdd
+
+> **cvdd**: [`LazyComponent`](LazyComponent.md)
+
+### deltaPrice
+
+> **deltaPrice**: [`LazyComponent`](LazyComponent.md)
 
 ### medianCapitalizedPrice
 
-> **medianCapitalizedPrice**: [`MedianComponent`](MedianComponent.md)\<[`AllMedianCapitalizedPriceMedian`](AllMedianCapitalizedPriceMedian.md)\>
+> **medianCapitalizedPrice**: [`LazyComponent`](LazyComponent.md)
 
 ### medianRealizedPrice
 
-> **medianRealizedPrice**: [`MedianComponent`](MedianComponent.md)\<[`AllMedianRealizedPriceMedian`](AllMedianRealizedPriceMedian.md)\>
+> **medianRealizedPrice**: [`LazyComponent`](LazyComponent.md)
+
+### mobile
+
+> **mobile**: [`CohortComponents`](CohortComponents.md)
 
 ### realizedPrice
 
-> **realizedPrice**: [`RarityPercentiles`](RarityPercentiles.md)\<[`AllRealizedPriceMedian`](AllRealizedPriceMedian.md)\>
+> **realizedPrice**: [`RarityPercentiles`](RarityPercentiles.md)
 
 ### trueMarketMean
 
-> **trueMarketMean**: [`RarityPercentiles`](RarityPercentiles.md)\<[`TrueMarketMeanMedian`](TrueMarketMeanMedian.md)\>
+> **trueMarketMean**: [`RarityPercentiles`](RarityPercentiles.md)
 
 ### vaultedPrice
 
-> **vaultedPrice**: [`RarityPercentiles`](RarityPercentiles.md)\<[`VaultedPriceMedian`](VaultedPriceMedian.md)\>
+> **vaultedPrice**: [`RarityPercentiles`](RarityPercentiles.md)

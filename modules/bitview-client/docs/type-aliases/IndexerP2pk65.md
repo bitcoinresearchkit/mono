@@ -8,7 +8,7 @@
 
 > **IndexerP2pk65** = `object`
 
-Defined in: [modules/bitview-client/index.js:6794](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L6794)
+Defined in: [modules/bitview-client/index.js:6974](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L6974)
 
 ## Type Parameters
 
