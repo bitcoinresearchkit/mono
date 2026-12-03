@@ -10,6 +10,18 @@ const snap = (x) => (Math.abs(x - Math.round(x)) < NOISE ? Math.round(x) : x);
 /** @param {number} a @param {number} b */
 export const alike = (a, b) => Math.abs(a - b) <= Math.abs(a) * NOISE;
 
+/** Months since 1970 at a month's start, else NaN. @param {number} t */
+function monthStart(t) {
+  const date = new Date(t * 1000);
+  return t % 86400 === 0 && date.getUTCDate() === 1 ? (date.getUTCFullYear() - 1970) * 12 + date.getUTCMonth() : NaN;
+}
+
+/** How time goes on past `times`: by their last step, in whole months where it's from one month's start to another's. @param {Float64Array} times */
+function onward(times) {
+  const n = times.length, last = times[n - 1], seconds = last - times[n - 2], month = monthStart(last), months = month - monthStart(times[n - 2]);
+  return months ? (/** @type {number} */ steps) => Date.UTC(1970, month + steps * months, 1) / 1000 : (/** @type {number} */ steps) => last + steps * seconds;
+}
+
 /** @param {Float64Array} values @param {number} i */
 export function firstFrom(values, i) {
   for (let k = Math.max(0, i); k < values.length; k++) if (values[k] === values[k]) return values[k];
@@ -45,6 +57,8 @@ export const latestViewFrom = (from, last, blank) => ({ from, to: from + (last -
 export class Timeline {
   /** @type {(width: number) => number} */
   #reserve = () => 0;
+  /** @type {((steps: number) => number) | undefined} */
+  #onward;
 
   /** @param {{ minSpacing?: number, maxSpacing?: number, minDataShare?: number }} [options] */
   constructor({ minSpacing = 0, maxSpacing = 60, minDataShare = 1 / 6 } = {}) {
@@ -58,6 +72,12 @@ export class Timeline {
     this.minDataShare = minDataShare;
     /** @type {number | undefined} */
     this.minEndShare = undefined;
+    /**
+     * A page's: the furthest point past the last that something it draws reaches, in a view `spacing` px a point
+     * (-Infinity: none; Infinity: not known yet). Asked at each move; after a change of it, limit().
+     * @type {(spacing: number) => number}
+     */
+    this.drawnTo = () => -Infinity;
     this.first = 0;
     this.rest = 0;
     /** A view a resize kept past `maxSpacing`: no zooming in past it. Infinity: none. */
@@ -77,12 +97,22 @@ export class Timeline {
     return Math.max(this.length - 1, this.lastVisible);
   }
 
-  /** NaN: none. @param {number} i */
+  /** Past the last point too, as time goes on (see onward). NaN: none. @param {number} i */
   timeAt(i) {
     const times = this.times, n = times.length;
     if (i >= 0 && i < n) return times[i];
     if (i < n || n < 2) return NaN;
-    return times[n - 1] + (i - n + 1) * (times[n - 1] - times[n - 2]);
+    return (this.#onward ??= onward(times))(i - n + 1);
+  }
+
+  /** The first index from 0 whose time is `t` or after, of those up to `to` (past the last point too); to + 1: none. @param {number} t @param {number} to */
+  indexFrom(t, to) {
+    let lo = 0, hi = to + 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      this.timeAt(mid) < t ? (lo = mid + 1) : (hi = mid);
+    }
+    return lo;
   }
 
   get length() {
@@ -96,6 +126,7 @@ export class Timeline {
 
   set reserve(of) {
     this.#rescale(() => (this.#reserve = of));
+    this.limit();
   }
 
   get rightOffset() {
@@ -123,6 +154,24 @@ export class Timeline {
     return this.length > 1 && this.width > this.rightOffset && Math.abs(to - this.latest(span).to) * (this.width / span) < 1;
   }
 
+  /** The last point, or the furthest drawn past it (see drawnTo). @param {number} spacing */
+  furthest(spacing) {
+    return Math.max(this.length - 1, 0, this.drawnTo(spacing));
+  }
+
+  /** The farthest a view from `from`, of a span much like this one's, ends. @param {number} from */
+  endFrom(from) {
+    return latestViewFrom(from, this.furthest(this.spacing), this.blankShare).to;
+  }
+
+  /**
+   * `view`, one that ended at the latest, made to end there at this width, reserve and data, from the same start.
+   * @param {Range} view
+   */
+  follow(view) {
+    if (this.width > this.rightOffset) Object.assign(view, this.latestFrom(view.from));
+  }
+
   /**
    * Makes a change to what the right offset comes of, the width or the reserve: a view ending at the latest ends there
    * still, from the same start; any other keeps its ends.
@@ -131,7 +180,7 @@ export class Timeline {
   #rescale(change) {
     const ends = this.atLatest();
     change();
-    if (ends && this.width > this.rightOffset) ({ from: this.from, to: this.to } = this.latestFrom(this.from));
+    if (ends) this.follow(this);
   }
 
   get dataWidth() {
@@ -155,7 +204,7 @@ export class Timeline {
   /** @param {Float64Array} times */
   setTimes(times) {
     const length = this.length, end = length > 0 && this.x(length - 1) <= this.width;
-    this.times = times;
+    (this.times = times), (this.#onward = undefined);
     if (end) {
       const added = times.length - length;
       this.from += added;
@@ -217,37 +266,14 @@ export class Timeline {
   }
 
   /**
-   * About the point at `x`; from the room past the last point, about that point: the room is width, not time, and
-   * would grow with the bars. A zoom out opens none (see trailing).
-   * @param {number} x @param {number} factor
+   * `was`, its span scaled by `factor` and its point at `held` taken to `x`: a wheel's stays under it, a pinch's goes
+   * with its fingers, in the room past the last point too, as far as the view's end goes (see holds).
+   * @param {number} x @param {number} factor @param {Range} [was] @param {number} [held]
    */
-  zoom(x, factor) {
-    const at = this.about(this.index(x)), next = this.within((this.to - this.from) * factor), from = at - (this.x(at) / this.width) * next;
-    ({ from: this.from, to: this.to } = this.trailing({ from, to: from + next }));
+  zoom(x, factor, was = this, held = x) {
+    const span = was.to - was.from, at = was.from + (held / this.width) * span, next = this.within(span * factor), from = at - (x / this.width) * next;
+    (this.from = from), (this.to = from + next);
     this.limit();
-  }
-
-  /**
-   * The most of its width a view reached from `was` by a zoom or the navigator leaves empty past the last point: the
-   * right offset's share, or `was`'s where it had more. Only a pan opens more.
-   * @param {Range} was
-   */
-  #emptyShare(was) {
-    return Math.max(this.blankShare, (was.to - (this.length - 1)) / (was.to - was.from));
-  }
-
-  /**
-   * `range`, moved back where it would leave more than that empty.
-   * @param {Range} range @param {Range} [was]
-   */
-  trailing({ from, to }, was = this) {
-    const over = Math.max(0, to - latestView(to - from, this.length - 1, this.#emptyShare(was)).to);
-    return { from: from - over, to: to - over };
-  }
-
-  /** The farthest a view from `from`, its end dragged from `was`'s, ends: see trailing. @param {number} from @param {Range} was */
-  reach(from, was) {
-    return latestViewFrom(from, this.length - 1, this.#emptyShare(was)).to;
   }
 
   /**
@@ -277,27 +303,29 @@ export class Timeline {
 
   /** @param {number} from @param {number} to */
   held(from, to) {
-    const { last, start, end } = this.holds(to - from);
-    return from > last - end ? last - end - from : to < start ? start - to : 0;
+    const { start, stop } = this.holds(to - from);
+    return from > stop ? stop - from : to < start ? start - to : 0;
   }
 
   /**
-   * Both shares are of the whole view: `start`, the least its end is at, so that panned back the data holds
-   * `minDataShare` of it (1: the first point at the left edge); `end`, the points its data holds of it panned past its
-   * end, `minEndShare` of it, or `minDataShare` where a page gives it none (a page that wants the last point to stop at the
-   * end of the room its points have, the view less the right offset, says `dataWidth / width`). Each is capped at all
-   * of the data, the start's with the offset's strip beyond the last point.
+   * What holds a view of `span` points, wherever it's set, the one limit on it (see held). `start`, the least its end
+   * is at: panned back, the data holds `minDataShare` of it (1: the first point at the left edge), or all of the data
+   * is in it with the offset's strip past the last point. `stop`, the most its start is at: it ends no further than the
+   * right offset past the last thing in it, the last point or what's drawn past it (see drawnTo). A page gives
+   * `minEndShare` for another end: that share of the view held up to there, all of the data at most (as `minDataShare`
+   * of it in a plot no wider than the offset, or with no data).
    * @param {number} span
    */
   holds(span) {
-    const last = Math.max(this.length - 1, 0), data = last - this.first, blank = (span * (this.width - this.dataWidth)) / this.width;
-    return { last, start: this.first + Math.min(span * this.minDataShare, data + blank), end: Math.min(span * (this.minEndShare ?? this.minDataShare), data) };
+    const data = Math.max(this.length - 1, 0) - this.first, blank = (span * (this.width - this.dataWidth)) / this.width;
+    const held = this.minEndShare === undefined && blank > 0 && data > 0 ? span - blank : Math.min(span * (this.minEndShare ?? this.minDataShare), data);
+    return { start: this.first + Math.min(span * this.minDataShare, data + blank), stop: this.furthest(this.width / span) - held };
   }
 
   /** @param {number} px */
   room(px) {
-    const { last, start, end } = this.holds(this.to - this.from);
-    return Math.max(0, (px > 0 ? this.to - start : last - end - this.from) * this.spacing);
+    const { start, stop } = this.holds(this.to - this.from);
+    return Math.max(0, (px > 0 ? this.to - start : stop - this.from) * this.spacing);
   }
 
   limit() {

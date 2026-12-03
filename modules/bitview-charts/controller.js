@@ -20,10 +20,14 @@ export class Controller {
   #spread = velocityTracker(FLICK_SPAN);
   /** Where the pinch was, the zoom's glide held about it. */
   #pinchX = 0;
+  /** The pinch under way, since a finger last went down or up: the view and the point between the fingers as it began, and the span their distance asks for. @type {{ view: { from: number, to: number }, x: number, span: number } | null} */
+  #pinch = null;
   /** @type {{ from: number, to: number } | null} */
   #to = null;
   /** @type {{ from: number, to: number }} */
   #from = { from: 0, to: 0 };
+  /** Those of the eased move's two views that ended at the latest when asked: they do still, whatever the width by then. @type {{ from: number, to: number }[]} */
+  #latest = [];
   #duration = 0;
   #since = motionTime();
 
@@ -61,6 +65,7 @@ export class Controller {
     if (!from || !(from.from < from.to) || !duration || reduced()) return this.#set(to.from, to.to);
     this.#to = to;
     this.#from = from;
+    this.#latest = [from, to].filter((view) => this.#time.atLatest(view));
     this.#duration = duration;
     this.#since = motionTime();
     this.#move();
@@ -73,7 +78,7 @@ export class Controller {
   }
 
   halt() {
-    this.#flick = this.#zoom = null;
+    this.#flick = this.#zoom = this.#pinch = null;
   }
 
   stop() {
@@ -90,8 +95,10 @@ export class Controller {
     return caught;
   }
 
+  /** A finger lifted, or one held for something else: no flick from its travel, and a pinch begins anew. */
   forget() {
     this.#velocity.reset();
+    this.#pinch = null;
   }
 
   /** @param {number} dx @param {number} x @param {number} at */
@@ -100,10 +107,16 @@ export class Controller {
     this.#velocity.add(at, x);
   }
 
-  /** @param {number} x @param {number} was @param {number} now @param {number} dx @param {number} at */
+  /**
+   * One finger's move in a pinch: the point between the fingers, at `x`, goes by `dx`, their distance from `was` to
+   * `now`. The view is worked out from the pinch's start each time: each finger's own event moves that point a little
+   * and back, which, held at an end on the way, would add up.
+   * @param {number} x @param {number} was @param {number} now @param {number} dx @param {number} at
+   */
   pinch(x, was, now, dx, at) {
-    if (was > PINCH_LEAST && now > PINCH_LEAST) this.#time.zoom(x, was / now), this.#spread.add(at, Math.log(now)), (this.#pinchX = x);
-    this.#time.pan(dx);
+    const time = this.#time, pinch = (this.#pinch ??= { view: { from: time.from, to: time.to }, x, span: time.to - time.from });
+    if (was > PINCH_LEAST && now > PINCH_LEAST) (pinch.span = time.within((pinch.span * was) / now)), this.#spread.add(at, Math.log(now)), (this.#pinchX = x + dx);
+    time.zoom(x + dx, pinch.span / (pinch.view.to - pinch.view.from), pinch.view, pinch.x);
   }
 
   /**
@@ -144,6 +157,7 @@ export class Controller {
       this.#move();
     }
     if (this.#to) {
+      for (const view of this.#latest) this.#time.follow(view);
       const t = Math.min(1, this.#since(now) / this.#duration), eased = 1 - (1 - t) ** 3, from = this.#from, to = this.#to;
       this.#set(from.from + (to.from - from.from) * eased, from.to + (to.to - from.to) * eased);
       if (t === 1) this.#to = null;

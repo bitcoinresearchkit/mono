@@ -1102,9 +1102,9 @@ function showsPreset() {
 function zoom(factor) {
   const range = shownSpan();
   if (!range) return;
-  // (The timeline's own bounds: a span past them would be widened about its middle, its end past the latest.)
+  // (Aimed within the timeline's own bounds: a span past them is widened about its middle on the way.)
   const width = engine.time.within((range.to - range.from) * factor), center = (range.from + range.to) / 2;
-  glide(range.to >= (resolved?.times.length ?? 0) - 1 ? engine.time.latest(width) : engine.time.trailing({ from: center - width / 2, to: center + width / 2 }, range));
+  glide(range.to >= (resolved?.times.length ?? 0) - 1 ? engine.time.latest(width) : { from: center - width / 2, to: center + width / 2 });
 }
 const autoScale = () => engine.panes.forEach((_, i) => SIDES.forEach((side) => holdScale(i, side, null)));
 const presetFits = (/** @type {string} */ id) => id === "max" || rangeDays(id) / INTERVAL_DAYS[chart.index] <= mostBars();
@@ -2761,7 +2761,7 @@ export {
   paintSig, paletteOf, PANE, paneBox, paneRect, PERCENT_FORMAT, periodAmount, periodOf, pinCross, placeBrush,
   placeFoot, placeFull, placePlotKeys, pointLabel, prefetch, presetFirst, presetFits, presetShown, presetSpan, presetWindow,
   pressed, PROFILE_DIM, profiled, putBack, rangeAt, rangeText, reachOut, readPoint, refreshFailed, rescan, resolve, respot, retryInfo, reveal, rightGap, rightShare,
-  samePaint, sayValue, SCALE_MODES, seriesIn, seriesPane, seriesScale, seriesValue, seriesY, setColumn, setGap,
+  samePaint, sayValue, SCALE_MODES, seriesIn, seriesPane, seriesScale, seriesValue, seriesY, setColumn, setGap, setReserve,
   setPresetShown, settled, Shading, SHARE_FORMAT, showDates, shownDates, shownIndex, shownRange, shownSpan, showSpan,
   showsPreset, showTimes, SIDES, sizeKeeping, sizePanes, spanned, spanOf, spans, stackBands, stale, Standard,
   stretchAcross, stretchDrawn, stretchNow, strip, styleSeries, subAt, tagAt, unitFor, units, updateLegends,

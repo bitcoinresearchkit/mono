@@ -553,9 +553,10 @@ export class Chart {
       if (!findAxis(x, y)) return null;
       const pane = foundPane, scale = foundSide === "left" ? pane?.left : pane?.scale;
       if (pane && scale) return { pane, side: foundSide, a: scale.lo, b: scale.hi, at: y - pane.top };
-      // (What a change of span holds, as a share of the plot's width, so an axis widening meanwhile keeps it in the plot.)
-      const b = time.about(time.to);
-      return { pane: null, side: "right", a: time.spacing, b, held: time.x(b) / time.width, at: x - this.left };
+      // (What a change of span holds, the point pressed, as a share of the plot's width, so an axis widening meanwhile
+      // keeps it in the plot.)
+      const at = x - this.left;
+      return { pane: null, side: "right", a: time.spacing, b: time.index(at), held: at / time.width, at };
     };
     /**
      * @param {Axis} axis @param {number} x @param {number} y

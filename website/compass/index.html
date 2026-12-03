@@ -2102,7 +2102,7 @@
       function zoom(/** @type {number} */ by) {
         stopPlay();
         const g = goal(), next = time.within((g.to - g.from) * by);
-        controller.viewTo(time.trailing(fit((g.from + g.to) / 2 - next / 2, next), g), GLIDE);
+        controller.viewTo(fit((g.from + g.to) / 2 - next / 2, next), GLIDE);
       }
       chartBox.addEventListener("keyup", (e) => {
         if (days && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) show(true);

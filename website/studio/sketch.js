@@ -623,8 +623,29 @@ function drawingsShown() {
   if (drawingsHidden) return passing;
   return [...shownDrawings.map((drawing) => reshaped.get(drawing.id) ?? drawing), ...passing];
 }
+/**
+ * How far past the data the chart draws, in points, in a view `spacing` px a point (see the timeline's drawnTo): to its
+ * furthest drawing kept and shown (a line across is in every view; a text reaches its box's end) and its last halving to
+ * come, which until the tip's height is read could be anywhere.
+ * @param {number} spacing
+ */
+function drawnReach(spacing) {
+  if (!resolved?.times.length) return -Infinity;
+  const next = chart.halvings ? nextHalvings().at(-1) : null;
+  let far = !chart.halvings ? -Infinity : next ? barOf(next.time) : Infinity;
+  if (!drawingsHidden) for (const drawing of shownDrawings) {
+    if (drawing.kind === "hline" || !drawn.has(drawing.layer)) continue;
+    const past = drawing.kind === "text" ? (tagShape(drawing.text ?? "", drawing.size ?? TEXT_SIZE).width / 2 + 2) / spacing : 0;
+    for (const bar of pointBars(drawing.points)) far = Math.max(far, bar + past);
+  }
+  return far;
+}
 function repaintDrawings() {
-  if (!home) for (const series of drawn.values()) sketches.get(series)?.update();
+  if (!home) {
+    // (What's drawn past the data may have changed, and with it where a view ends.)
+    engine.time.limit();
+    for (const series of drawn.values()) sketches.get(series)?.update();
+  }
   $("belt").classList.toggle("busy", Boolean(placing?.held || moving?.moved || boxing));
 }
 let hovering = { id: "", handle: -1, over: "" };
@@ -649,5 +670,5 @@ function hover(hit) {
   repaintDrawings();
 }
 const REACH = 6, PULL = 8;
-export { fitted, Sketch, sketches, ownLayers, paintHalvings, paintEnds, paintHalvingNames, ownLayer, timeLine, halvingHosts, barOf, segmentEnds, drawingsShown, onScreen, boundsOf, NONE, told, axisTag, colorOfDrawing, paintDrawing, lit, hovering, paintHold, reach, onLabel, handlesOf, boxCorners, touches, sideOf, laidOver, wordsOn, wordsTones, contrastOf, luminance, tickOn, contrastOn, repaintDrawings, dropOwnLayers, plotBox, arrowBack, calendarAt, clipOut, fills, finite, hostsFound, labelPlace, lineThrough, ordinal, paintArrow, paintLabel, paintRuler, pointBars, rulerReading, strokeThrough, textPlace, toSegment, wordsColor, arrowSize, placedBars, tagShape, measureTag, tagShapes, hover, PULL, REACH
+export { fitted, Sketch, sketches, ownLayers, paintHalvings, paintEnds, paintHalvingNames, ownLayer, timeLine, halvingHosts, barOf, segmentEnds, drawingsShown, onScreen, boundsOf, NONE, told, axisTag, colorOfDrawing, paintDrawing, lit, hovering, paintHold, reach, onLabel, handlesOf, boxCorners, touches, sideOf, laidOver, wordsOn, wordsTones, contrastOf, luminance, tickOn, contrastOn, repaintDrawings, dropOwnLayers, drawnReach, plotBox, arrowBack, calendarAt, clipOut, fills, finite, hostsFound, labelPlace, lineThrough, ordinal, paintArrow, paintLabel, paintRuler, pointBars, rulerReading, strokeThrough, textPlace, toSegment, wordsColor, arrowSize, placedBars, tagShape, measureTag, tagShapes, hover, PULL, REACH
 };

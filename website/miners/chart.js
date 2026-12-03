@@ -44,7 +44,7 @@ function draw(host, o, { createChart, Band, Custom, Levels, Line }) {
   // (The view holds on the days drawn, none before the first or after the last, and on a season at least: each day is
   // a 30 days' share, which a closer look only blurs.)
   chart.time.minDataShare = 1;
-  chart.onLayout(() => ((chart.time.minEndShare = chart.time.dataWidth / chart.time.width), (chart.time.maxSpacing = chart.time.width / SEASON)));
+  chart.onLayout(() => (chart.time.maxSpacing = chart.time.width / SEASON));
   const yearsOnly = (/** @type {number} */ _t, /** @type {string} */ kind) => (kind === "year" ? null : "");
   let yearly = false;
   chart.onRange((/** @type {number} */ a, /** @type {number} */ b) => {
