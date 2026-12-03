@@ -2,7 +2,7 @@
 import { askRest, command, gestures, grid, heatmaps, inspector, loadRest, menus, pen, presetsEdit, withRest, xkcd } from "/studio/later.js";
 import { BitviewClientBase, _endpoint, dateToIndex, indexToDate } from "/modules/bitview-client/core.js";
 import { Navigator, windowOn } from "/modules/bitview-charts/navigator.js";
-import { createChart, press, picture as chartPicture, Candles, Gradient, Levels, compact as libraryWords, lastIn, LINE_WIDTH } from "/modules/bitview-charts/index.js";
+import { createChart, press, picture as chartPicture, Candles, Gradient, Levels, compact as libraryWords, lastIn, LINE_WIDTH, latestView, latestViewFrom } from "/modules/bitview-charts/index.js";
 import { barCorner as BAR_CORNER } from "/modules/bitview-charts/bar-style.js";
 import { holderColor, recencyColor, wheelColor } from "/studio/palette.js";
 import { hexToOklch, nameDistance, ofPalette, onCurve, pageInk, SWATCHES, TONE, warmLift, isColor } from "/studio/color.js";
@@ -54,7 +54,7 @@ import {
   overviewSource, overviewSpan, paintedLayers, paintOf, paintPoint, paintProfileItems, paintSeries, paintSig, paletteOf,
   PANE, paneRect, PERCENT_FORMAT, periodAmount, pinCross, placeBrush, placeFoot, placeFull, placePlotKeys, pointLabel,
   prefetch, presetFits, presetShown, presetSpan, presetWindow, pressed, putBack, rangeText, reachOut, readPoint, refreshFailed, rescan, resolve, respot,
-  retryInfo, reveal, rightGap, samePaint, sayValue, SCALE_MODES, seriesPane, seriesValue, seriesY, setColumn, setGap,
+  retryInfo, reveal, rightShare, samePaint, sayValue, SCALE_MODES, seriesPane, seriesValue, seriesY, setColumn, setGap,
   setPresetShown, settled, Shading, SHARE_FORMAT, showDates, shownDates, shownIndex, shownSpan, showSpan,
   showsPreset, showTimes, SIDES, sizeKeeping, sizePanes, spanned, spanOf, spans, stackBands, stale, Standard,
   stretchAcross, stretchDrawn, stretchNow, strip, styleSeries, tagAt, unitFor, units, updateLegends, updateReadout,
@@ -1722,17 +1722,21 @@ function ontoData(range) {
   return shift ? { from: range.from + shift, to: range.to + shift } : null;
 }
 const logicalOf = (/** @type {[number, number]} */ [time, bars], /** @type {number[]} */ times, /** @type {string} */ index) => (time > /** @type {number} */ (times.at(-1)) ? times.length - 1 + indexAt(index, time) - indexAt(index, /** @type {number} */ (times.at(-1))) : Math.max(0, lowerBound(times, time + 1) - 1)) + bars;
-function viewOn(left, index, times, gap = rightGap()) {
-  const last = times.length - 1, plot = engine.time.width;
+function viewOn(left, index, times) {
+  const last = times.length - 1, blank = rightShare();
   const follows = left.latest && left.index === index ? { from: last + left.latest[0], to: last + left.latest[1] } : null;
-  const view = follows ?? viewAsLeft(left, index, times, gap);
-  // (One left ending at the latest, or a link's start alone: from the same start to the latest and this width's room.)
-  if (left.ends && plot > gap && view.from < last) return { from: view.from, to: view.from + ((last - view.from) * plot) / (plot - gap) };
+  const view = follows ?? viewAsLeft(left, index, times);
+  // (One left ending at the latest, or a link's start alone: from the same start to the latest and this width's room;
+  // closer than this width zooms, from earlier: the timeline would widen it about its middle, past the latest.)
+  if (left.ends && blank && view.from < last) {
+    const { from, to } = latestViewFrom(view.from, last, blank);
+    return latestView(engine.time.within(to - from), last, blank);
+  }
   if (follows) return follows;
   const shift = left.latest ? Math.max(0, last - view.to) : 0;
   return shift > 0 ? { from: view.from + shift, to: view.to + shift } : view;
 }
-function viewAsLeft(left, index, times, gap = rightGap()) {
+function viewAsLeft(left, index, times) {
   if (left.index === index) return { from: logicalOf(left.from, times, index), to: logicalOf(left.to, times, index) };
   const { start, end } = viewTimes(left), last = /** @type {number} */ (times.at(-1)), lastIndex = indexAt(index, last);
   const placeOf = (/** @type {number} */ time) => {
@@ -1744,9 +1748,9 @@ function viewAsLeft(left, index, times, gap = rightGap()) {
     const at = lowerBound(times, time), i = times[at] === time ? at : at - 1;
     return i + (time - times[i]) / (times[i + 1] - times[i]);
   };
-  const plot = engine.time.width, bars = Math.min(mostBars(), Math.max(1, placeOf(end) - placeOf(start)));
-  const room = plot > gap ? (gap * bars) / (plot - gap) : 0;
-  const to = Math.min(placeOf(end), times.length - 1 + room), from = Math.min(placeOf(start), to - 1);
+  const bars = Math.min(mostBars(), Math.max(1, placeOf(end) - placeOf(start)));
+  // (No more room after the latest than a view whose points before it are these.)
+  const newest = times.length - 1, to = Math.min(placeOf(end), latestViewFrom(newest - bars, newest, rightShare()).to), from = Math.min(placeOf(start), to - 1);
   return { from, to };
 }
 function viewTimes(left) {

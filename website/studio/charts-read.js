@@ -10,8 +10,8 @@ import { isColor, PALETTE } from "/studio/color.js";
 import { INTERVAL_LABEL, RANGES, DEFAULT_RANGE, AVERAGES, INTERVAL_ORDER } from "/studio/intervals.js";
 import { EDGES, DASHES, GRADIENT_LEAST, GRADIENT_MOST, FORMULA_MAX, blankChart, MAX_PANES, STACKS, HEAT_GRADIENTS, HEAT_WEIGHTS, HEAT_MEASURES, DEFAULT_MEASURE, HEAT_ROWS, TYPES, WIDTHS, OPACITIES, defaultOpacity, SHAPES, BUBBLE_SIZES, BUBBLE_SIZE, BUBBLE_HIDES, BUBBLE_HIDE, MARK_PLACES, makeLayer, markable, letterAt, kindColor, placedOn } from "/studio/vocabulary.js";
 import { windowShort } from "/studio/words.js";
-import { rightGap, forgetSpans } from "/studio/chart.js";
-import { chart, chartShown, shownView, openingView, openView, timeAt, indexAt, engine, chartWindow, firstLook, firstForm, isView, viewsNow, putViews, library, takeView, normalize } from "/studio/app.js";
+import { forgetSpans } from "/studio/chart.js";
+import { chart, chartShown, shownView, openingView, openView, timeAt, indexAt, chartWindow, firstLook, firstForm, isView, viewsNow, putViews, library, takeView, normalize } from "/studio/app.js";
 /** @import { Layer } from "/studio/vocabulary.js" */
 import { refsOf, parse } from "/studio/formulas.js";
 
@@ -154,19 +154,18 @@ function validate(input, keepIds = false) {
 const dateText = (/** @type {number} */ time) => ((iso) => (iso.endsWith("T00:00:00Z") ? iso.slice(0, 10) : iso))(new Date(time * 1000).toISOString().replace(/\.\d+Z$/, "Z"));
 /** @param {Chart} doc */
 const carriedView = (doc) => (doc === chart ? (chartShown() ? shownView() : openingView(doc)) : openView(doc));
-/** @param {Chart} doc */
+/** The dates a link or a sketch says; of a view ending at the latest its start alone: opened, it ends there still. @param {Chart} doc */
 function linkDates(doc) {
   const kept = carriedView(doc);
-  return kept ? Object.fromEntries((/** @type {const} */ (["from", "to"])).map((edge) => [edge, dateText(timeAt(kept.index, indexAt(kept.index, kept[edge][0]) + Math.round(kept[edge][1])))])) : null;
+  if (!kept) return null;
+  const date = (/** @type {"from" | "to"} */ edge) => dateText(timeAt(kept.index, indexAt(kept.index, kept[edge][0]) + Math.round(kept[edge][1])));
+  return { from: date("from"), ...(kept.ends ? {} : { to: date("to") }) };
 }
-/** @param {Chart} doc */
-// Within half again the room after the latest (a drag's slack): a view let go of past it is a view of its own.
-const endsAtLatest = (doc) => ((view) => doc === chart && Boolean(view?.latest) && (view.latest[1] * engine.time.width) / (view.latest[1] - view.latest[0]) <= rightGap() * 1.5)(carriedView(doc));
 /** @param {Chart} doc @param {{ index: string, range: string, window?: string }} made */
 function lookFields(doc, made) {
   const dates = linkDates(doc);
   const field = (/** @type {string} */ text) => text.replace(/:00Z$/, "");
-  const look = [...(doc.range !== made.range ? [`range=${RANGES.find(([id]) => id === doc.range)?.[1] ?? doc.range}`] : []), ...(dates ? [`from=${field(dates.from)}`, ...(endsAtLatest(doc) ? [] : [`to=${field(dates.to)}`])] : [])];
+  const look = [...(doc.range !== made.range ? [`range=${RANGES.find(([id]) => id === doc.range)?.[1] ?? doc.range}`] : []), ...(dates ? [`from=${field(dates.from)}`, ...(dates.to ? [`to=${field(dates.to)}`] : [])] : [])];
   const window = made.window && chartWindow(doc)?.window;
   return [...look, ...(doc.index !== made.index ? [`interval=${INTERVAL_LABEL[doc.index]}`] : []), ...(window && window !== made.window ? [`window=${windowShort(window)}`] : [])].join("&");
 }
@@ -318,5 +317,5 @@ function readsOf(layer, doc = chart) {
   }
   return seen;
 }
-export { validate, formulaNow, gradientOf, levelsOf, lineStyleOf, contentOf, datedView, timeOfText, linkLookOf, INTERVAL_OF_FIELD, fromSketch, seriesName, lookFields, linkDates, endsAtLatest, carriedView, dateText, fromLink, twinOf, sameChart, fromBase32, fromBase64, readChart, keepCarriedView, BASE32, readsOf, lettersRead
+export { validate, formulaNow, gradientOf, levelsOf, lineStyleOf, contentOf, datedView, timeOfText, linkLookOf, INTERVAL_OF_FIELD, fromSketch, seriesName, lookFields, linkDates, carriedView, dateText, fromLink, twinOf, sameChart, fromBase32, fromBase64, readChart, keepCarriedView, BASE32, readsOf, lettersRead
 };

@@ -2,7 +2,7 @@
 // The page's grid: tiles, mini charts, the presets' gallery, picking charts and moving them.
 import { initialsOf, initialsWord } from "/studio/initials.js";
 import { QuickMatch, QuickMatchConfig } from "/modules/quickmatch-js/src/index.js";
-import { columnWidth, indexed, PARTIAL as PARTIAL_SHARE, press } from "/modules/bitview-charts/index.js";
+import { columnWidth, indexed, PARTIAL as PARTIAL_SHARE, press, latestViewFrom } from "/modules/bitview-charts/index.js";
 import { capitalized } from "/studio/words.js";
 import {
   acrossUnfit, applyTheme, asThen, cardsSeen, chart, chartById, chartNow, css, deleteChart, deleteFolder, dialogsShown,
@@ -34,8 +34,8 @@ import { FINE, INTERVAL_DAYS, INTERVAL_LABEL, INTERVAL_ORDER, rangeDays } from "
 import { stopCarrying, swallowClick } from "/studio/gestures.js";
 import {
   asked, baseOf, byColor, colorChain, cutsOf, defaultSize, drawSeries, edges, fitStrip, foldOf, hiddenPanes, forget,
-  gapped, info, ink, intervalsOf, load, loads, MIN_BAR_SPACING, paintOf, periodAmount, presetWindow, profiled, resolve,
-  retryInfo, rightGap, seriesIn, SIDES, unitFor,
+  gapped, info, ink, intervalsOf, load, loads, MIN_BAR_SPACING, paintOf, periodAmount, presetFirst, profiled, resolve,
+  retryInfo, seriesIn, SIDES, unitFor,
 } from "/studio/chart.js";
 import {
   chartActions, choicePage, inputPage, openPage, renameChart, renameChartPage, searchCase, searchText, typedWords,
@@ -275,14 +275,16 @@ function savePreviews() {
   storage.set(PREVIEWS, Object.fromEntries(kept.reverse()));
 }
 /**
- * A shown profile's room after the latest as the chart leaves it (see rightGap): a quarter of the picture where it ends
+ * A shown profile's room after the latest as the chart leaves it: a quarter of the picture where it ends
  * at the latest. A view's edges as the chart shows it (the library's range is its screen's edges); a range's from its
  * first bar's left edge to its last's right edge (its window is by their middles: half a bar more each side).
  * @param {Chart} doc @param {{ times: number[] }} data @param {number} most
  */
 const previewShown = (doc, data, most) => {
-  const left = openView(doc), shown = left ? within(viewOn(left, doc.index, data.times, rightGap()), "to") : presetWindow(doc, data, most, 0, 0), last = data.times.length - 1, ROOM = 0.25;
-  const range = profiled(doc) && shown.to >= last - 0.5 && shown.to - last < (shown.to - shown.from) * ROOM ? { from: shown.from, to: last + ((last - shown.from) * ROOM) / (1 - ROOM) } : shown;
+  const left = openView(doc), last = data.times.length - 1, ROOM = 0.25;
+  // (A range's own window with no room after the latest: its points, as many as a picture holds.)
+  const shown = left ? within(viewOn(left, doc.index, data.times), "to") : { from: last - Math.min(Math.max(1, last - presetFirst(doc, data)), most), to: last };
+  const roomy = latestViewFrom(shown.from, last, ROOM), range = profiled(doc) && shown.to >= last - 0.5 && shown.to < roomy.to ? roomy : shown;
   return left ? range : { from: range.from - 0.5, to: range.to + 0.5 };
 };
 /**

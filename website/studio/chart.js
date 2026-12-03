@@ -2,7 +2,7 @@
 import { command, heatmaps } from "/studio/later.js";
 import {
   Band, Bars, Candles, channels, columnWidth, Custom, DARK, Gradient, Grid, lastIn, Bubbles as LibraryBubbles, Line, Marks,
-  placeIndex, Profile, rightBlank, Rows, Scale, Shade,
+  placeIndex, Profile, rightBlank, Rows, Scale, Shade, latestView,
 } from "/modules/bitview-charts/index.js";
 import { OKLCH } from "/studio/palette.js";
 import { hexToOklch, ofPalette, oklchToHex, pageInk } from "/studio/color.js";
@@ -1061,15 +1061,21 @@ function firstShown(doc, data) {
   firstOf = { data, key, first: first < data.times.length ? first : 0 };
   return firstOf.first;
 }
-function presetWindow(doc, data, most = mostBars(), room = 30, gap = rightGap()) {
-  const n = data.times.length, days = rangeDays(doc.range);
-  const first = days ? lowerBound(data.times, data.times[n - 1] - days * 86400) : firstShown(doc, data);
-  const width = engine.time.width, lead = days ? 0 : room, inner = width - lead - gap;
-  if (!(inner > 0)) return within({ from: first, to: n - 1 }, "to", most);
-  // (A chart's, never closer than it zooms, which would widen it about its middle: fewer points, more before the first.)
-  const spacing = Math.min(Math.max(inner / Math.max(1, n - 1 - first), width / most), gap ? engine.time.maxSpacing : Infinity), to = n - 1 + gap / spacing;
-  return { from: to - width / spacing, to };
+/** A range's first point: its days before the latest, else (Max) the first with figures. */
+function presetFirst(/** @type {Chart} */ doc, /** @type {{ times: number[] }} */ data) {
+  const days = rangeDays(doc.range);
+  return days ? lowerBound(data.times, data.times[data.times.length - 1] - days * 86400) : firstShown(doc, data);
 }
+function presetWindow(doc, data) {
+  const n = data.times.length, first = presetFirst(doc, data);
+  const width = engine.time.width, gap = rightGap(), lead = rangeDays(doc.range) ? 0 : 30, inner = width - lead - gap;
+  if (!(inner > 0)) return within({ from: first, to: n - 1 }, "to");
+  // (Never closer than the chart zooms, which would widen it about its middle: fewer points, more before the first.)
+  const spacing = Math.min(Math.max(inner / Math.max(1, n - 1 - first), width / mostBars()), engine.time.maxSpacing);
+  return latestView(width / spacing, n - 1, rightShare());
+}
+/** The shown chart's right offset as a share of the plot, which the timeline's is only once setGap has run; 0 where the plot's no wider. */
+const rightShare = () => ((width, gap) => (width > gap ? gap / width : 0))(engine.time.width, rightGap());
 function applyRange(doc, data, animate = false) {
   if (data.times.length < 2 || !engine.time.width) return engine.show(engine.time.length);
   const target = presetWindow(doc, data);
@@ -1096,8 +1102,9 @@ function showsPreset() {
 function zoom(factor) {
   const range = shownSpan();
   if (!range) return;
-  const width = Math.min(mostBars(), Math.max(10, (range.to - range.from) * factor)), center = (range.from + range.to) / 2;
-  glide(range.to >= (resolved?.times.length ?? 0) - 1 ? engine.time.latest(width) : engine.time.trailing(within({ from: center - width / 2, to: center + width / 2 }), range));
+  // (The timeline's own bounds: a span past them would be widened about its middle, its end past the latest.)
+  const width = engine.time.within((range.to - range.from) * factor), center = (range.from + range.to) / 2;
+  glide(range.to >= (resolved?.times.length ?? 0) - 1 ? engine.time.latest(width) : engine.time.trailing({ from: center - width / 2, to: center + width / 2 }, range));
 }
 const autoScale = () => engine.panes.forEach((_, i) => SIDES.forEach((side) => holdScale(i, side, null)));
 const presetFits = (/** @type {string} */ id) => id === "max" || rangeDays(id) / INTERVAL_DAYS[chart.index] <= mostBars();
@@ -2752,8 +2759,8 @@ export {
   mapResult, marginsOf, markLegends, markSignals, menuPicks, MIN_BAR_SPACING, nameAxis, namePointed, NO_FORMAT,
   noValues, oklchOf, overviewSource, overviewSpan, paintedLayers, paintOf, paintPoint, paintProfileItems, paintSeries,
   paintSig, paletteOf, PANE, paneBox, paneRect, PERCENT_FORMAT, periodAmount, periodOf, pinCross, placeBrush,
-  placeFoot, placeFull, placePlotKeys, pointLabel, prefetch, presetFits, presetShown, presetSpan, presetWindow,
-  pressed, PROFILE_DIM, profiled, putBack, rangeAt, rangeText, reachOut, readPoint, refreshFailed, rescan, resolve, respot, retryInfo, reveal, rightGap,
+  placeFoot, placeFull, placePlotKeys, pointLabel, prefetch, presetFirst, presetFits, presetShown, presetSpan, presetWindow,
+  pressed, PROFILE_DIM, profiled, putBack, rangeAt, rangeText, reachOut, readPoint, refreshFailed, rescan, resolve, respot, retryInfo, reveal, rightGap, rightShare,
   samePaint, sayValue, SCALE_MODES, seriesIn, seriesPane, seriesScale, seriesValue, seriesY, setColumn, setGap,
   setPresetShown, settled, Shading, SHARE_FORMAT, showDates, shownDates, shownIndex, shownRange, shownSpan, showSpan,
   showsPreset, showTimes, SIDES, sizeKeeping, sizePanes, spanned, spanOf, spans, stackBands, stale, Standard,
