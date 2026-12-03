@@ -13,7 +13,7 @@ import {
   openPalette, paletteOnField, paletteOpenings, panelShown, paneShowing, pathResume, phone, prefs, presets, previews,
   previousChart, quick, quickHide, quickShow, quickWorks, recentCharts, redoLast, reduced, renderPalette, reshape,
   resolved, revision, say, selected, seriesCount, setSingleKeys, SHARE, sharedTops, SHARES_IMAGES, SHEET_SHARE,
-  showGuide, showLook, showPalette, showShortcuts, signalShown, STACKED_ONLY, startTyping, studioVersion, tabletHead,
+  showGuide, showLook, showPalette, showShortcuts, signalShown, STACKED_ONLY, startTyping, studioVersion, supportedIntervals, tabletHead,
   takeUp, THEMES, timeAt, togglePanel, toggleSidebar, tokensMedia, tool, toolKept, trendShort, undoLast,
   updatePaletteKeys, used, chartWindow, nodeAt, placingPath, fullOn,
 } from "/studio/app.js";
@@ -66,7 +66,7 @@ import {
 } from "/studio/inspector.js";
 import {
   anythingKept, downloadAll, exportAs, exportRows, hideMenu, NO_INTERVAL, renameInPlace, setRange, showMenu,
-  supportedIntervals, switchInterval, switchWindow,
+  switchInterval, switchWindow,
 } from "/studio/menus.js";
 import {
   copyPreset, legendAction, LEGENDS, ordersOf, paneChip, paneRows, presetActions,

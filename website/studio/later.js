@@ -46,7 +46,8 @@ const restSheet = () => (sheet ??= new Promise((resolve, reject) => {
 }));
 export const askRest = () => void loadRest().catch(() => {});
 // Replayed in order once the rest is in, the last of each kind only (three taps would open, close, open).
-// Not held: a press on the chart, a key's default but the page's chords (⌘K would open the browser's search), a start over.
+// Not held: a press on the chart, a key's default but the page's chords (⌘K would open the browser's search), a way
+// out of a failure (a start over, a picture's way back).
 const PRESSES = ["click", "dblclick", "contextmenu", "keydown"];
 /** @type {Map<string, Map<unknown, Event>>} */
 const kept = new Map([...PRESSES, "popstate", "hashchange", "storage"].map((type) => [type, new Map()]));
@@ -64,12 +65,14 @@ const pageChord = (event) => event instanceof KeyboardEvent && (event.metaKey ||
 function hold(event) {
   if (command) return;
   askRest();
-  if (!event.isTrusted || (event.target instanceof Element && event.target.closest("#offline, .booting"))) return;
+  if (!event.isTrusted || (event.target instanceof Element && event.target.closest("#offline, #picture-leave, .booting"))) return;
   event.stopImmediatePropagation();
   if (event.type === "click" || event.type === "contextmenu" || pageChord(event)) event.preventDefault();
   const kinds = /** @type {Map<unknown, Event>} */ (kept.get(event.type)), kind = kindOf(event);
   kinds.set(kind, event);
-  withRest(() => kinds.get(kind) === event && event.target?.dispatchEvent(new /** @type {any} */ (event.constructor)(event.type, event)));
+  withRest(() => kinds.get(kind) === event && (kinds.delete(kind), event.target?.dispatchEvent(new /** @type {any} */ (event.constructor)(event.type, event))));
 }
+/** A hash change held till the rest is in: the address has a link the app hasn't heard of, not to be taken from it. */
+export const linkUnheard = () => Boolean(kept.get("hashchange")?.size);
 for (const type of kept.keys()) addEventListener(type, hold, true);
 addEventListener("pointerdown", askRest, true);

@@ -1,7 +1,6 @@
 // @ts-check
-import { menus } from "/studio/later.js";
 import { bandNames, inBands } from "/studio/bands.js";
-import { chart, engine, EXAMPLE, flowsAt, indexAt, timeAt, tree, windowTooLong } from "/studio/app.js";
+import { chart, engine, EXAMPLE, flowsAt, indexAt, supportedIntervals, timeAt, tree, windowTooLong } from "/studio/app.js";
 import { isSeriesName } from "/studio/catalog-walk.js";
 import { escapeHtml } from "/studio/dom.js";
 import { grouped } from "/studio/format.js";
@@ -875,7 +874,7 @@ const computableAt = (/** @type {string} */ formula, /** @type {string} */ id) =
 /** @param {string[]} formulas */
 const unfitHere = (formulas) => {
   if (formulas.every((formula) => computableAt(formula, chart.index))) return "";
-  const supported = menus.supportedIntervals(chart), fit = INTERVAL_ORDER.filter((id) => supported(id) && formulas.every((formula) => computableAt(formula, id)));
+  const supported = supportedIntervals(chart), fit = INTERVAL_ORDER.filter((id) => supported(id) && formulas.every((formula) => computableAt(formula, id)));
   return `Not at ${INTERVAL_LABEL[chart.index]}${fit.length ? `: ${INTERVAL_LABEL[fit[0]]}${fit.length > 1 ? ` to ${INTERVAL_LABEL[/** @type {string} */ (fit.at(-1))]}` : ""}` : ""}`;
 };
 function paneAt(clientY) {

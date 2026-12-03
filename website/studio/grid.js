@@ -15,7 +15,7 @@ import {
   newDraft, notice, onRail, openChart, openView, paletteMarksSeen, phone, pickPreset, placeGallery, prefs, presetLabels,
   presetMarks, presets, presetsFailed, presetsMatching, pressedTile, previewCharts, previews, previousChart,
   profileColor, railed, railMenuKept, recentCharts, redoing, reduced, relayout, relist, renderCharts, save, savePrefs,
-  savePreviewsSoon, saveView, sectionMark, shelfRows, shelfScrolls, sideLight, sidePresets, started, storage, THEMES,
+  savePreviewsSoon, saveView, sectionMark, shelfRows, shelfScrolls, sideLight, sidePresets, started, storage, supportedIntervals, THEMES,
   thumbs, toast, touched, undoLibrary, viewOn, within, writeSideList, yourTilesSeen, zeroFit, THUMBS, PREVIEWS, SHELF,
   GALLERY_PAGE, MARK_VERSION, THUMB_POINTS,
 } from "/studio/app.js";
@@ -46,7 +46,7 @@ import {
   heatMost, heatPump, mostIn, rowsOf,
 } from "/studio/heatmaps.js";
 import {
-  anythingKept, chartsFile, closedOwner, download, downloadAll, downloadChart, downloadFolder, hideMenu, menuOf, ownerNow, setMenuOwner, supportedIntervals,
+  anythingKept, chartsFile, closedOwner, download, downloadAll, downloadChart, downloadFolder, hideMenu, menuOf, ownerNow, setMenuOwner,
 } from "/studio/menus.js";
 import {
   RECOMMENDED, refocus, vocabNow,

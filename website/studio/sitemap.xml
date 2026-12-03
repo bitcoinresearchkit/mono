@@ -991,6 +991,7 @@
 <url><loc>https://bitview.space/studio/presets/mining/pools/other-pools/1m1x/</loc></url>
 <url><loc>https://bitview.space/studio/presets/mining/pools/other-pools/1thash/</loc></url>
 <url><loc>https://bitview.space/studio/presets/mining/pools/other-pools/21-inc/</loc></url>
+<url><loc>https://bitview.space/studio/presets/mining/pools/other-pools/2miners/</loc></url>
 <url><loc>https://bitview.space/studio/presets/mining/pools/other-pools/50btc/</loc></url>
 <url><loc>https://bitview.space/studio/presets/mining/pools/other-pools/58coin/</loc></url>
 <url><loc>https://bitview.space/studio/presets/mining/pools/other-pools/7pool/</loc></url>
@@ -6806,6 +6807,10 @@
 <url><loc>https://bitview.space/studio/presets/mining/pools/other-pools/21-inc/coinbase</loc></url>
 <url><loc>https://bitview.space/studio/presets/mining/pools/other-pools/21-inc/fees-per-block</loc></url>
 <url><loc>https://bitview.space/studio/presets/mining/pools/other-pools/21-inc/hash-rate</loc></url>
+<url><loc>https://bitview.space/studio/presets/mining/pools/other-pools/2miners/blocks-mined</loc></url>
+<url><loc>https://bitview.space/studio/presets/mining/pools/other-pools/2miners/coinbase</loc></url>
+<url><loc>https://bitview.space/studio/presets/mining/pools/other-pools/2miners/fees-per-block</loc></url>
+<url><loc>https://bitview.space/studio/presets/mining/pools/other-pools/2miners/hash-rate</loc></url>
 <url><loc>https://bitview.space/studio/presets/mining/pools/other-pools/50btc/blocks-mined</loc></url>
 <url><loc>https://bitview.space/studio/presets/mining/pools/other-pools/50btc/coinbase</loc></url>
 <url><loc>https://bitview.space/studio/presets/mining/pools/other-pools/50btc/fees-per-block</loc></url>

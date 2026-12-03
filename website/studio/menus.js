@@ -1,9 +1,9 @@
 // @ts-check
 // Menus, the toolbar, sharing, importing and exporting.
 import {
-  atWindow, byTouch, chart, chartImage, commit, css, engine, flowsAt, hideTip, library, listedPreviews, loadPresets,
+  atWindow, byTouch, chart, chartImage, commit, css, engine, hideTip, library, listedPreviews, loadPresets,
   measure, menuNameOf, MOTION, navigations, notice, onRail, openView, phone, railed, railMenu, reduced, resolved, revision, ROUTED,
-  saveView, SHARES_IMAGES, shownView, showRange, storage, submenus, toast, UNREAD,
+  saveView, SHARES_IMAGES, shownView, showRange, storage, submenus, supportedIntervals, toast, UNREAD,
 } from "/studio/app.js";
 import { $, all$, closest, drawKeys, escapeHtml, holdPage, KEY_STEPS, keyText, stepIn, keyOf, restoreFocus, cutFade, fadeOut, fixedOrigin, placeFixed } from "/studio/dom.js";
 import { clamp } from "/studio/math.js";
@@ -16,10 +16,10 @@ import {
   PEN_COLOR,
 } from "/studio/tools.js";
 import {
-  CADENCE, DEFAULT_RANGE, FINE, INTERVAL_ORDER, intervalFits,
+  CADENCE, DEFAULT_RANGE, FINE, INTERVAL_ORDER,
 } from "/studio/intervals.js";
 import {
-  inSubmenu, intervalsOf, lastShown, legends, levelOf, menuPicks, pointLabel, resolve, seriesIn, settled, shownDates,
+  inSubmenu, lastShown, legends, levelOf, menuPicks, pointLabel, resolve, settled, shownDates,
   subAt, viewName, whenSubmenu,
 } from "/studio/chart.js";
 import { headMenu, pageTitle } from "/studio/command.js";
@@ -543,10 +543,6 @@ function letGo(field) {
 }
 
 const NO_INTERVAL = "Not every series or formula in this chart supports it";
-function supportedIntervals(/** @type {Chart} */ doc = chart) {
-  const lists = seriesIn(doc).map(intervalsOf).filter((ids) => ids !== undefined), formulas = doc.layers.flatMap((layer) => layer.formula ? [layer.formula] : []);
-  return (id) => doc.layers.every((layer) => intervalFits(layer.maxInterval, id)) && lists.every((indexes) => indexes.includes(id)) && formulas.every((formula) => flowsAt(formula, id));
-}
 function stepInterval(delta) {
   const at = INTERVAL_ORDER.indexOf(chart.index), ids = delta < 0 ? INTERVAL_ORDER.slice(0, at).reverse() : INTERVAL_ORDER.slice(at + 1);
   const next = ids.find(supportedIntervals());
@@ -1017,6 +1013,6 @@ export {
   measureLegends, menuGoBack, menuOf, menuScrim, menusShown, NO_INTERVAL, openCascade, openedImages,
   outlineMenuTarget, ownerNow, pinFlyout, portable, qrCode, renameInPlace,
   switchWindow, setApart, setMenuBack, setMenuOwner,
-  setRange, shareLink, showMenu, shownAs, startCascade, startFlyouts, stepInterval, supportedIntervals, switchInterval,
+  setRange, shareLink, showMenu, shownAs, startCascade, startFlyouts, stepInterval, switchInterval,
   TOO_SMALL, toSketch, UNREADABLE, viewDates, walkMenu,
 };
