@@ -48,19 +48,27 @@ chart.show(365);                                 // the last 365 points in view
   `y(series, value)` and `value(series, y)` (a value's height in its pane on its series' scale, a relative one read
   against its first value in view, and back; NaN where it has none),
   `time.rightOffset`, the blank after the last point in CSS pixels: 6% of the plot, 16 to 48 (`rightBlank(width)`, one rule for
-  every chart), plus `time.reserve` where a page draws a column there (a profile: `columnWidth`);
+  every chart), plus what `time.reserve`, a function of the plot's width, gives where a page draws a column there (a
+  profile: `time.reserve = columnWidth`). A view that ends at the latest, that blank after the last point
+  (`time.atLatest(range?)`, to a pixel; `time.latest(span)` and `time.latestFrom(from)` are such views), ends there
+  still through a change of the plot's width or of the reserve, from the same start; any other keeps its ends;
   `time.firstVisible` and `time.lastVisible` (the first and last point whose centers are in view, for date captions and
   resting readings; geometry fitting includes connecting points beyond fractional edges),
   `lastIn(values, from, to)` (exported: the last index within inclusive bounds whose value isn't NaN, -1 if none: a
   reading kept from before the view, its date then said by its reader),
   `time.held(from, to)` (how far a view would move to keep its data's share in view, as the chart holds it: a page's
   glide aimed there ends where the chart stops it),
+  `time.trailing(range, was?)` (`range`, moved back where it would leave empty past the last point more than the right
+  offset's share of it, or than `was`, the view shown unless given, left: what a zoom, the navigator and a page's own
+  moves make go through it, so only a pan opens more; `time.reach(from, was)`, the farthest a view from `from` may end by
+  it, its end dragged),
   `invalidate(whole)` (after changing a series through its methods, `invalidate()`: its pane sees its version change and
   draws it anew; `invalidate(true)`, everything drawn whole: after setting a field such as `hidden`), `destroy()`;
   `corner`, a page's own element in the corner beside the time axis, under the price axis (its buttons: it takes the
   pointer).
 - Input: a drag pans (a finger's flick glides on, slowing as a list does, a little sooner; a mouse or pen's drag stops where it's
-  let go), a pinch or the wheel zooms about that point (from the room after the last point, about that point: the room keeps its width; the point
+  let go), a pinch or the wheel zooms about that point (from the room after the last point, about that point: the room keeps its width; a zoom out
+  opens no more of it: `time.trailing`; the point
   there stays there; a pinch let go with both fingers at once zooms on, slowing as a flick does), a trackpad's sideways scroll pans (a diagonal swipe pans and zooms at once). The crosshair: where a mouse or pen is; a
   finger held still for 240 ms shows it, and moves it then; a finger pans once it's moved 6 pixels; none over a page's
   own element over the chart (a legend); its level across at the pointer, or on the line the pointer's on at its value
@@ -96,7 +104,8 @@ chart.show(365);                                 // the last 365 points in view
   at rest: a drag's scale), `data()`, `glide(range)`, `window` (the element `dragging` while held), `least` (the
   window's least width, which `windowOn(left, right, width, least)` applies to what the page paints), `grip`,
   `pressed?()`, `dropped?()`, `signal?`. An edge's drag keeps what it holds where it is (the right edge the view's
-  start, the left its end or the last point), its span bounded by the timeline's `within`.
+  start, the left its end or the last point), its span bounded by the timeline's `within`. No drag leaves more empty past
+  the last point than the view it began from, or the right offset's share (`time.trailing`; the right edge stops there).
   `dragging` says whether it's held.
 - A page's own element over the chart: a press on it is the page's. On a pane separator, one dragged 6px up or down
   sizes the panes; on an element inside `[data-pans]` (a control whose reach lies over the plot), one dragged 6px any

@@ -1,6 +1,8 @@
 // @ts-check
 // Pans move the view by whole CSS pixels (the rest kept), so a drawn picture can be moved.
 
+/** A view: its ends, in points of the timeline. @typedef {{ from: number, to: number }} Range */
+
 /** Under it an index counts as whole (1190.0000000000002 put point 1190 in the next column). */
 export const NOISE = 1e-9;
 /** @param {number} x */
@@ -28,6 +30,9 @@ export function lastIn(values, from, to) {
 export const rightBlank = (width) => Math.round(Math.min(48, Math.max(16, width * 0.06)));
 
 export class Timeline {
+  /** @type {(width: number) => number} */
+  #reserve = () => 0;
+
   /** @param {{ minSpacing?: number, maxSpacing?: number, minDataShare?: number }} [options] */
   constructor({ minSpacing = 0, maxSpacing = 60, minDataShare = 1 / 6 } = {}) {
     /** @type {Float64Array} */
@@ -35,7 +40,6 @@ export class Timeline {
     this.from = 0;
     this.to = 1;
     this.width = 1;
-    this.reserve = 0;
     this.minSpacing = minSpacing;
     this.maxSpacing = maxSpacing;
     this.minDataShare = minDataShare;
@@ -72,8 +76,45 @@ export class Timeline {
     return this.times.length;
   }
 
+  /** What a page keeps blank after the last point past the width's own (see rightOffset), in a plot `width` wide. */
+  get reserve() {
+    return this.#reserve;
+  }
+
+  set reserve(of) {
+    this.#rescale(() => (this.#reserve = of));
+  }
+
   get rightOffset() {
-    return rightBlank(this.width) + this.reserve;
+    return rightBlank(this.width) + this.reserve(this.width);
+  }
+
+  /** A view of `span` points that ends at the latest: the right offset after the last point. @param {number} span @returns {Range} */
+  latest(span) {
+    const to = this.length - 1 + (this.rightOffset * span) / this.width;
+    return { from: to - span, to };
+  }
+
+  /** The view from `from`, before the last point, that ends at the latest. @param {number} from @returns {Range} */
+  latestFrom(from) {
+    return { from, to: from + ((this.length - 1 - from) * this.width) / (this.width - this.rightOffset) };
+  }
+
+  /** True: `range` ends at the latest (to a pixel). @param {Range} [range] */
+  atLatest({ from, to } = this) {
+    const span = to - from;
+    return this.length > 1 && this.width > this.rightOffset && Math.abs(to - this.latest(span).to) * (this.width / span) < 1;
+  }
+
+  /**
+   * Makes a change to what the right offset comes of, the width or the reserve: a view ending at the latest ends there
+   * still, from the same start; any other keeps its ends.
+   * @param {() => void} change
+   */
+  #rescale(change) {
+    const ends = this.atLatest();
+    change();
+    if (ends && this.width > this.rightOffset) ({ from: this.from, to: this.to } = this.latestFrom(this.from));
   }
 
   get dataWidth() {
@@ -116,8 +157,7 @@ export class Timeline {
   shown(span) {
     // (Up to the zoom's bound, or as close as a resize kept it: see kept.)
     const spacing = Math.min(Math.max(this.dataWidth / Math.max(span - 1, 0), this.minSpacing), Math.max(this.maxSpacing, this.width / this.kept));
-    const to = this.length - 1 + this.rightOffset / spacing;
-    return { from: to - this.width / spacing, to };
+    return this.latest(this.width / spacing);
   }
 
   /** @param {number} from @param {number} to */
@@ -140,7 +180,7 @@ export class Timeline {
    */
   resize(width) {
     if (width === this.width) return;
-    this.width = width;
+    this.#rescale(() => (this.width = width));
     const span = this.to - this.from;
     if (this.length && span < width / this.maxSpacing) this.kept = span;
     this.limit();
@@ -161,14 +201,37 @@ export class Timeline {
 
   /**
    * About the point at `x`; from the room past the last point, about that point: the room is width, not time, and
-   * would grow with the bars.
+   * would grow with the bars. A zoom out opens none (see trailing).
    * @param {number} x @param {number} factor
    */
   zoom(x, factor) {
-    const at = this.about(this.index(x)), next = this.within((this.to - this.from) * factor);
-    this.from = at - (this.x(at) / this.width) * next;
-    this.to = this.from + next;
+    const at = this.about(this.index(x)), next = this.within((this.to - this.from) * factor), from = at - (this.x(at) / this.width) * next;
+    ({ from: this.from, to: this.to } = this.trailing({ from, to: from + next }));
     this.limit();
+  }
+
+  /**
+   * The most of its width a view reached from `was` by a zoom or the navigator leaves empty past the last point: the
+   * right offset's share, or `was`'s where it had more. Only a pan opens more.
+   * @param {Range} was
+   */
+  #emptyShare(was) {
+    return Math.max(this.rightOffset / this.width, (was.to - (this.length - 1)) / (was.to - was.from));
+  }
+
+  /**
+   * `range`, moved back where it would leave more than that empty.
+   * @param {Range} range @param {Range} [was]
+   */
+  trailing({ from, to }, was = this) {
+    const over = Math.max(0, to - (this.length - 1) - this.#emptyShare(was) * (to - from));
+    return { from: from - over, to: to - over };
+  }
+
+  /** The farthest a view from `from`, its end dragged from `was`'s, ends: see trailing. @param {number} from @param {Range} was */
+  reach(from, was) {
+    const empty = this.#emptyShare(was);
+    return (this.length - 1 - empty * from) / (1 - empty);
   }
 
   /**

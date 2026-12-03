@@ -41,21 +41,21 @@ import {
   INTERVAL_ORDER, intervalFits, INTERVALS, KNOWN_HALVINGS, MOST_CHUNKS, RANGES, spanDays, windowPoints,
 } from "/studio/intervals.js";
 import {
-  alpha, amountOn, applyRange, asked, atLatest, autoScale, bandAt, baseOf, bubbleAt, Bubbles, build,
+  alpha, amountOn, applyRange, asked, autoScale, bandAt, baseOf, bubbleAt, Bubbles, build,
   built, BY_BLOCK, candleColumns, cardsDrawn, changeOver, chartFacts, chartPoint, chartTheme, chartWidth, chipText,
   chunkAt, chunked, chunks, Cloud, columnBy, crossHeld, crossOn, crossSet, cssColor, dailyOf, dashFor, dataKey,
   describePlot, dotLineOf, dotRadius, dotted, drawLayers, drawn, drawnWaiters, drawRows, drawSeries, dropCross, endReveal,
   EXACT_RANGE, fadedNow, fadeLayer, failedChunks, figuresRoom, fillBox, fineDrawn, fingerCross, fingers, firstInView,
   fitDots, fitSeries, fitSoon, fitSpacing, fitStrip, foldedInto, foldOf, hiddenPanes, layerShows, paneShows, forget, forgetSpans, glide,
-  glideRows, glides, gone, Heat, hexCache, holdCross, idOf, indexOfTime, info, ink, inReveal,
+  glideRows, glides, gone, Heat, heldNow, hexCache, holdCross, idOf, indexOfTime, info, ink, inReveal,
   intervalsOf, keepPaneSizes, keyPoint, known, lastShown, latestChunk, layerFormats, layerOfSeries, legends,
   legendShown, levelOf, levelsKept, levelTags, lightBubble, lightLegend, lightRows, litLayer, liveColumn, lookKey,
   mapResult, marginsOf, markLegends, markSignals, MIN_BAR_SPACING, nameAxis, namePointed, NO_FORMAT, noValues, oklchOf,
   overviewSource, overviewSpan, paintedLayers, paintOf, paintPoint, paintProfileItems, paintSeries, paintSig, paletteOf,
   PANE, paneRect, PERCENT_FORMAT, periodAmount, pinCross, placeBrush, placeFoot, placeFull, placePlotKeys, pointLabel,
-  prefetch, presetFits, presetShown, presetSpan, presetWindow, pressed, rangeText, reachOut, readPoint, refreshFailed, rescan, resolve, respot,
+  prefetch, presetFits, presetShown, presetSpan, presetWindow, pressed, putBack, rangeText, reachOut, readPoint, refreshFailed, rescan, resolve, respot,
   retryInfo, reveal, rightGap, samePaint, sayValue, SCALE_MODES, seriesPane, seriesValue, seriesY, setColumn, setGap,
-  setPresetShown, setReserve, settled, Shading, SHARE_FORMAT, showDates, shownDates, shownIndex, shownSpan, showSpan,
+  setPresetShown, settled, Shading, SHARE_FORMAT, showDates, shownDates, shownIndex, shownSpan, showSpan,
   showsPreset, showTimes, SIDES, sizeKeeping, sizePanes, spanned, spanOf, spans, stackBands, stale, Standard,
   stretchAcross, stretchDrawn, stretchNow, strip, styleSeries, tagAt, unitFor, units, updateLegends, updateReadout,
   updateValues, valueAt, valueFormatOf, valueSlot, valuesSoon, viewName, WHEEL_QUIET, whenSubmenu, windows,
@@ -1657,7 +1657,7 @@ function isView(/** @type {any} */ view) {
     return false;
   }
 }
-/** @returns {{ index: string, from: [number, number], to: [number, number], latest?: [number, number] } | null} */
+/** @returns {{ index: string, from: [number, number], to: [number, number], latest?: [number, number], ends?: boolean } | null} */
 function leftView(id) {
   const left = viewsNow()[id];
   return isView(left) ? (({ at, ...view }) => view)(left) : null;
@@ -1723,8 +1723,13 @@ function ontoData(range) {
 }
 const logicalOf = (/** @type {[number, number]} */ [time, bars], /** @type {number[]} */ times, /** @type {string} */ index) => (time > /** @type {number} */ (times.at(-1)) ? times.length - 1 + indexAt(index, time) - indexAt(index, /** @type {number} */ (times.at(-1))) : Math.max(0, lowerBound(times, time + 1) - 1)) + bars;
 function viewOn(left, index, times, gap = rightGap()) {
-  if (left.latest && left.index === index) return { from: times.length - 1 + left.latest[0], to: times.length - 1 + left.latest[1] };
-  const view = viewAsLeft(left, index, times, gap), shift = left.latest ? Math.max(0, times.length - 1 - view.to) : 0;
+  const last = times.length - 1, plot = engine.time.width;
+  const follows = left.latest && left.index === index ? { from: last + left.latest[0], to: last + left.latest[1] } : null;
+  const view = follows ?? viewAsLeft(left, index, times, gap);
+  // (One left ending at the latest, or a link's start alone: from the same start to the latest and this width's room.)
+  if (left.ends && plot > gap && view.from < last) return { from: view.from, to: view.from + ((last - view.from) * plot) / (plot - gap) };
+  if (follows) return follows;
+  const shift = left.latest ? Math.max(0, last - view.to) : 0;
   return shift > 0 ? { from: view.from + shift, to: view.to + shift } : view;
 }
 function viewAsLeft(left, index, times, gap = rightGap()) {
@@ -1790,7 +1795,7 @@ function saveView() {
  * @param {boolean} asDrawn
  */
 /** @param {{ from: number, to: number }} range @param {number[]} times */
-const viewRecord = (range, times, index = shownIndex()) => ({ index, from: edgeOf(range.from, times), to: edgeOf(range.to, times), ...(range.to > times.length - 1.5 && resolved?.live ? { latest: [range.from - (times.length - 1), range.to - (times.length - 1)] } : {}) });
+const viewRecord = (range, times, index = shownIndex()) => ({ index, from: edgeOf(range.from, times), to: edgeOf(range.to, times), ...(range.to > times.length - 1.5 && resolved?.live ? { latest: [range.from - (times.length - 1), range.to - (times.length - 1)], ...(engine.time.atLatest(range) ? { ends: true } : {}) } : {}) });
 function shownView() {
   const range = shownSpan(), times = resolved?.times;
   return chartShown() && range && times?.length && !presetShown ? viewRecord(range, times) : null;
@@ -2102,13 +2107,13 @@ function applyWidths() {
 }
 applyWidths();
 addEventListener("resize", applyWidths);
-/** @type {{ from: number, to: number } | null} */
+/** @type {ReturnType<typeof heldNow>} */
 let resizeKeeps = null;
 let resizes = 0;
 /** @param {Widthed} which @param {number | null} px */
 function setWidth(which, px) {
   const run = ++resizes;
-  resizeKeeps ??= chartShown() ? shownSpan() : null;
+  resizeKeeps ??= chartShown() ? heldNow() : null;
   document.body.dataset.resizing = "";
   /** @type {any} */ (prefs)[SIDE_WIDTHS[which].key] = px === null ? null : Math.round(clamp(px, SIDE_WIDTHS[which].min, widthMost(which)));
   applyWidths();
@@ -2467,7 +2472,7 @@ function sizeOnce() {
     // would hold the first frame as long as a heavy chart takes; drawn once at the end (releaseSize). Height too (full
     // screen, a sheet): drawn at the end size first, one motion.
   const later = across && Math.abs(end.height - chartSize.height) < 1;
-  const was = across && !later ? (engine.render(true), shownSpan()) : null;
+  const was = across && !later ? (engine.render(true), heldNow()) : null;
   stretchDrawn(null);
   const width = later ? chartSize.width : end.width, height = end.height;
   stretchKept = later ? (chart?.id ?? null) : null;
@@ -2510,13 +2515,14 @@ function holdChart() {
   stretchAcross(run, $("chart").getBoundingClientRect().width, chartSize.width);
 }
 let footPinned = false;
-/** @param {{ from: number, to: number } | null} was */
+/** @param {ReturnType<typeof heldNow>} was */
 function keepStretch(was) {
   if (!resolved || !chartShown()) return;
-  fitSpacing(chart, resolved.times.length, was ?? undefined);
-  if (was) showSpan(was, EXACT_RANGE);
+  const view = was ? putBack(was) : undefined;
+  fitSpacing(chart, resolved.times.length, view);
+  if (view) showSpan(view, EXACT_RANGE);
   engine.render(true);
-  const range = shownSpan();
+  const range = heldNow();
   lastBox = chartWidth();
   (heldView = range ? { box: lastBox, at: range } : null), (madeView = null);
 }
@@ -2698,7 +2704,7 @@ function buildChart(doc, data, refit) {
   // (Another chart, another interval: the crosshair set here, or the keys', lets go of a date it may not have.)
   if (!same) crossSet ? dropCross() : keyAway();
   const visible = sameView ? shownDates() : null;
-  const logical = sameView ? shownSpan() : null;
+  const logical = sameView ? shownSpan() : null, endsLatest = sameView && engine.time.atLatest();
   const showedAll = visible && priorTimes.length > 0 && Number(visible.from) <= priorTimes[0] && Number(visible.to) >= /** @type {number} */ (priorTimes.at(-1));
   const sameTimeline = priorTimes.length > 0 && data.times.length === priorTimes.length && data.times[0] === priorTimes[0] && data.times.at(-1) === priorTimes.at(-1);
   const shift = sameView && !sameTimeline && FINE.has(doc.index) && priorTimes.length && data.times.length ? Math.round((priorTimes[0] - data.times[0]) / FINE_STEP[doc.index]) : 0;
@@ -2982,10 +2988,11 @@ function buildChart(doc, data, refit) {
   // library's own, on a first draw), and the change of their width held against it: the library holds the bars where
   // they are on screen as an axis widens.)
   if (back && back.to >= back.from) {
-    const target = within(back, "to");
-    showSpan(target, EXACT_RANGE);
+    // (Found again once the price scales are laid out: the plot's width, and with it the room, may differ.)
+    const place = () => showSpan(within(viewOn(/** @type {NonNullable<typeof left>} */ (left), doc.index, data.times), "to"), EXACT_RANGE);
+    place();
     engine.render(true);
-    showSpan(target, EXACT_RANGE);
+    place();
     setPresetShown(false);
     if (viewKey(doc.id) === LINKED) linkedAt = ((range) => range && viewRecord(range, data.times, doc.index))(shownSpan());
   } else if (owed && visible) {
@@ -3006,6 +3013,8 @@ function buildChart(doc, data, refit) {
   }
   else if (sameTimeline && (glidingTo ?? logical)) showSpan(within(/** @type {{ from: number, to: number }} */ (glidingTo ?? logical)));
   else if (showedAll) applyRange({ ...doc, range: "max" }, data);
+  // (Its dates change at an end: a view at the latest stays there, not at the last date it showed.)
+  else if (logical && endsLatest) showSpan(within(engine.time.latest(logical.to - logical.from), "to"));
   else showDates(visible);
   if (!sameView) {
     morphFrom = null;
@@ -3493,7 +3502,7 @@ function paintNavigator(lit) {
   }
 }
 new ResizeObserver(() => (holdView(), relayout())).observe(engine.element);
-/** @type {{ box: number, at: { from: number, to: number } } | null} */
+/** @type {{ box: number, at: NonNullable<ReturnType<typeof heldNow>> } | null} */
 let heldView = null, madeView = /** @type {{ from: number, to: number } | null} */ (null);
 let lastBox = 0;
 let exporting = false;
@@ -3502,9 +3511,8 @@ function holdView() {
   if (exporting) return;
   if (width) lastBox = box;
   if (!was || !width || !resized) return;
-  setReserve(width);
   if (!resolved || !chartShown()) return void (heldView = madeView = null);
-  const view = resizeKeeps ?? was.at;
+  const view = putBack(resizeKeeps ?? was.at);
   fitSpacing(chart, resolved.times.length, view);
   madeView = view;
   showSpan(view, EXACT_RANGE);
@@ -3514,7 +3522,7 @@ engine.onRange(() => {
     if (!range || !width || exporting) return;
     lastBox ||= box;
     const made = madeView && Math.abs(range.from - madeView.from) < 0.05 && Math.abs(range.to - madeView.to) < 0.05;
-    if (!heldView || heldView.box === box || (madeView && !made)) (heldView = { box, at: range }), (madeView = null);
+    if (!heldView || heldView.box === box || (madeView && !made)) (heldView = { box, at: { ...range, latest: engine.time.atLatest() } }), (madeView = null);
   })(shownSpan(), engine.time.width, chartWidth());
   if (lensAt) lookAt(lensAt);
   nameAxis();
@@ -3607,8 +3615,7 @@ $("navigator").addEventListener("keydown", (event) => {
   const width = range.to - range.from, far = event.shiftKey;
   if (upDown(event)) return zoom(event.key === "ArrowUp" ? (far ? 0.5 : 0.8) : far ? 2 : 1.25);
   const by = (event.key === "ArrowLeft" ? -1 : 1) * width * (far ? 1 : 0.1);
-  const end = n - 1 + (rightGap() * width) / Math.max(1, engine.time.width);
-  glide(event.key === "Home" ? { from: -0.5, to: width - 0.5 } : event.key === "End" ? { from: end - width, to: end } : { from: range.from + by, to: range.to + by });
+  glide(event.key === "Home" ? { from: -0.5, to: width - 0.5 } : event.key === "End" ? engine.time.latest(width) : engine.time.trailing({ from: range.from + by, to: range.to + by }, range));
 });
 
 const SANS = css("--sans");
@@ -7184,7 +7191,7 @@ async function chartImage(size = {}, wait = false, grown = false) {
   if (!width || !height) throw new Error("The chart has no room: the window is of no size");
   /** @template T @param {(layout: ReturnType<typeof menus.apartLayout>) => T} read @returns {T} */
   const asPicture = (read) => {
-    const style = element.getAttribute("style"), wrapped = [wrapper.style.width, wrapper.style.height], logical = shownSpan(), heightWas = chartHeight, shown = presetShown, screen = engine.time.width;
+    const style = element.getAttribute("style"), wrapped = [wrapper.style.width, wrapper.style.height], logical = heldNow(), heightWas = chartHeight, shown = presetShown;
     let restoreLegends = () => {};
     // (Its resizes aren't the chart's: the view held as it is, see holdView. Its tags at rest, as its legends read:
     // a crosshair on it, a pinned one's too, read nowhere (put back after).)
@@ -7203,7 +7210,7 @@ async function chartImage(size = {}, wait = false, grown = false) {
         if (!sized || !resolved || !chartShown()) return;
         fitSpacing(chart, resolved.times.length);
         if (presetShown) applyRange(chart, resolved);
-        else if (logical) showSpan(atLatest(logical, screen) ?? logical, EXACT_RANGE);
+        else if (logical) showSpan(putBack(logical), EXACT_RANGE);
       };
       view();
       engine.render(true);
@@ -7231,7 +7238,7 @@ async function chartImage(size = {}, wait = false, grown = false) {
       [wrapper.style.width, wrapper.style.height] = wrapped;
       sizePanes(undefined, false, false);
       if (sized && resolved && chartShown()) fitSpacing(chart, resolved.times.length);
-      if (sized) setReserve(), engine.invalidate(true);
+      if (sized) engine.invalidate(true);
       if (sized && logical) showSpan(logical, EXACT_RANGE);
       if (sized && shown && resolved && chartShown()) {
         applyRange(chart, resolved);

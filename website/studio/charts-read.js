@@ -25,7 +25,7 @@ function linkLookOf(params, said = undefined) {
 /** @param {string} index @param {any} view */
 function datedView(index, view) {
   const from = timeOfText(view?.from), to = view?.to === undefined && from !== null ? Date.now() / 1000 : timeOfText(view?.to);
-  return from !== null && to !== null && from <= to ? { index, from: [from, 0], to: [to, 0] } : null;
+  return from !== null && to !== null && from <= to ? { index, from: [from, 0], to: [to, 0], ...(view?.to === undefined ? { ends: true } : {}) } : null;
 }
 const timeOfText = (/** @type {any} */ value) => {
   // Without a zone, UTC, as every date here.
@@ -236,7 +236,7 @@ function keepCarriedView(doc, input) {
   const carried = input?.view;
   if (!isView(carried)) return;
   const all = viewsNow();
-  all[doc.id] = { index: carried.index, from: carried.from, to: carried.to, ...(carried.latest ? { latest: carried.latest } : {}), at: Date.now() };
+  all[doc.id] = { index: carried.index, from: carried.from, to: carried.to, ...(carried.latest ? { latest: carried.latest } : {}), ...(carried.ends ? { ends: true } : {}), at: Date.now() };
   putViews(all);
 }
 const sameChart = (/** @type {Chart} */ a, /** @type {Chart} */ b) => contentOf({ ...a, range: "", index: "" }) === contentOf({ ...b, range: "", index: "" });
