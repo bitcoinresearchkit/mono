@@ -106,7 +106,7 @@ function validate(input, keepIds = false) {
       colors: layer.colors === 1 || layer.colors === 4 ? layer.colors : undefined,
       colorFading: isColor(layer.colorFading) ? layer.colorFading : undefined,
       colorBelowFading: isColor(layer.colorBelowFading) ? layer.colorBelowFading : undefined,
-      opacity: OPACITIES.includes(layer.opacity) && layer.opacity !== defaultOpacity({ type: made ?? "line" }) ? layer.opacity : undefined,
+      opacity: OPACITIES.includes(layer.opacity) ? layer.opacity : undefined,
       letter: typeof layer.letter === "string" && /^[A-Z]{1,2}$/.test(layer.letter) ? layer.letter : undefined,
       ...(layer.format !== "auto" && FORMATS.some(([id]) => id === layer.format) ? { format: layer.format } : {}),
       ...(Number.isFinite(layer.base) ? { base: layer.base } : {}),
@@ -127,6 +127,7 @@ function validate(input, keepIds = false) {
       ...(typeof layer.underName === "string" && layer.underName.trim() && levelsOf(layer.levels) ? { underName: layer.underName.trim().slice(0, 40) } : {}),
       baseLine: Object.keys(lineStyleOf(layer.baseLine)).length ? lineStyleOf(layer.baseLine) : undefined,
     };
+    if (spec.opacity === defaultOpacity(spec)) delete spec.opacity;
     const id = idOf(layer.id);
     if (typeof layer.id === "string") layerIds.set(layer.id, id);
     return makeLayer({ ...Object.fromEntries(Object.entries(spec).filter(([, value]) => value !== undefined)), id }, doc);

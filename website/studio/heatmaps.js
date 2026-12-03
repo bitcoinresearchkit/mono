@@ -14,7 +14,7 @@ import { format, plural } from "/studio/format.js";
 import { CHEVRON, ICONS } from "/studio/icons.js";
 import {
   belowOf, DEFAULT_MEASURE, heatGradient, DEFAULT_ROWS, HEAT_MEASURES, HEAT_ROWS, HEAT_WEIGHTS, heatLike, measureOf, measureUnit,
-  PROFILE_VIEWS,
+  PROFILE_VIEWS, paints,
 } from "/studio/vocabulary.js";
 import { BOXES, LINES, MAX_DRAWINGS, POINTED, pointOf, TEXT_SIZE, THROUGH, TOOLS } from "/studio/tools.js";
 import {
@@ -280,7 +280,7 @@ function heatColor(value, most, look, pixels, at) {
   pixels[at + 2] = b;
   pixels[at + 3] = Math.round(255 * look.opacity * felt);
 }
-/** @typedef {{ id: string, cohort: string, weight: string, grid: ReturnType<typeof heatGrid>, g: Int32Array, days: string[], measure: string, up: number[], down: number[], opacity: number, gradient: number[][] | null, paint: string, kind: string, cumulative: boolean, cohorts: ReturnType<typeof profileShades>[], last: Map<string, { key: string, day: HeatDay & { rows: Int32Array } }>, gain: string, lose: string, halo: string, backdrop: string, mark: string, profit?: { grid: ReturnType<typeof heatGrid>, close: number, days: (HeatDay | undefined)[], share: number | null }, shares?: { close: number, share: number }, drawn?: boolean, undrawable?: boolean, step?: number, keep?: Set<string>, reference?: number }} HeatLook */
+/** @typedef {{ id: string, cohort: string, weight: string, grid: ReturnType<typeof heatGrid>, g: Int32Array, days: string[], measure: string, up: number[], down: number[], opacity: number, paints: boolean, gradient: number[][] | null, paint: string, kind: string, cumulative: boolean, cohorts: ReturnType<typeof profileShades>[], last: Map<string, { key: string, day: HeatDay & { rows: Int32Array } }>, gain: string, lose: string, halo: string, backdrop: string, mark: string, profit?: { grid: ReturnType<typeof heatGrid>, close: number, days: (HeatDay | undefined)[], share: number | null }, shares?: { close: number, share: number }, drawn?: boolean, undrawable?: boolean, step?: number, keep?: Set<string>, reference?: number }} HeatLook */
 /** @type {Map<string, HeatLook>} */
 const heatLooks = new Map();
 /** @type {WeakMap<number[], { g: Int32Array, days: string[] }>} */
@@ -310,7 +310,7 @@ const profileShades = (id, color, opacity) => {
   const card = channels(css("--card")), own = channels(color), over = (/** @type {number} */ strength) => `rgb(${own.slice(0, 3).map((value, i) => Math.round(card[i] + (value - card[i]) * strength)).join(" ")} / ${opacity})`;
   return { id, gain: over(0.72), loss: over(0.32), dimGain: over(0.72 * PROFILE_DIM), dimLoss: over(0.32 * PROFILE_DIM) };
 };
-const heatLook = (doc, layer, data, opacity) => ({ id: layer.id, cohort: layer.type === "profile" ? layer.profile?.[0] ?? "all" : layer.heatmap ?? "all", weight: layer.weight ?? "", grid: heatGrid(doc, layer), ...heatCalendar(data), measure: measureOf(layer), up: channels(ink(layer.color)), down: channels(ink(belowOf(layer))), opacity, kind: layer.type, cumulative: layer.type === "profile" && Boolean(layer.cumulative), cohorts: layer.type === "profile" ? (layer.profile ?? []).map((id) => profileShades(id, ink(profileColor(layer, id)), opacity)) : [], last: new Map(), gain: ink("green"), lose: ink("red"), halo: css("--card"), backdrop: alpha(css("--card"), opacity), mark: css("--ink"), gradient: ((stops) => (stops ? gradientChannels(stops) : null))(layer.type === "heatmap" && heatGradient(doc, layer)), paint: `${measureOf(layer)}|${opacity}|${layer.type === "heatmap" ? JSON.stringify(heatGradient(doc, layer)) : ""}|${light}` });
+const heatLook = (doc, layer, data, opacity) => ({ id: layer.id, cohort: layer.type === "profile" ? layer.profile?.[0] ?? "all" : layer.heatmap ?? "all", weight: layer.weight ?? "", grid: heatGrid(doc, layer), ...heatCalendar(data), measure: measureOf(layer), up: channels(ink(layer.color)), down: channels(ink(belowOf(layer))), opacity, paints: paints(layer), kind: layer.type, cumulative: layer.type === "profile" && Boolean(layer.cumulative), cohorts: layer.type === "profile" ? (layer.profile ?? []).map((id) => profileShades(id, ink(profileColor(layer, id)), opacity)) : [], last: new Map(), gain: ink("green"), lose: ink("red"), halo: css("--card"), backdrop: alpha(css("--card"), opacity), mark: css("--ink"), gradient: ((stops) => (stops ? gradientChannels(stops) : null))(layer.type === "heatmap" && heatGradient(doc, layer)), paint: `${measureOf(layer)}|${opacity}|${layer.type === "heatmap" ? JSON.stringify(heatGradient(doc, layer)) : ""}|${light}` });
 /** @param {HeatLook} heat @param {number} g */
 const heatOwner = (heat, g, /** @type {number} */ by) => Math.min(Math.ceil(g / by) * by, heat.days.length - 1);
 /** @param {HeatLook} heat @param {number} g */
@@ -505,7 +505,7 @@ function viewProfile(heat, profile) {
   if (wanted.length) (heatWants.set(heat.id, wanted), heatPumping || ((heatPumping = true), queueMicrotask(heatPump)));
   else heatWants.delete(heat.id);
   const share = close > 0 ? profileShare(heat, days, close) : null;
-  if (share === null) return void (shown(undefined), show([]));
+  if (share === null || !heat.paints) return void (shown(undefined), show([]));
   shown({ close, share });
   const groups = days.flatMap((item) => (item ? [{ id: item.cohort.id, rows: item.day.rows, values: amountsOf(item.day, heat.measure), gain: item.cohort.gain, loss: item.cohort.loss, dimGain: item.cohort.dimGain, dimLoss: item.cohort.dimLoss }] : []));
   show(groups, close, g === heat.days.length - 1 ? null : alpha(heat.mark, 0.6));

@@ -28,7 +28,7 @@ import {
 import { ICONS } from "/studio/icons.js";
 import {
   belowOf, cloudLayers, edgesOf, failing, heatLike, MARK_PLACES, MARKER, measureOf, measureUnit, MODES, opacityOf, ownGradient,
-  asRows, drawnInto, paneGradient, placedOn, resultText, rowLayers, rowsLevel, signedMeasure, summed, stretchResult, TWO_KEPT,
+  asRows, drawnInto, paneGradient, placedOn, resultText, rowLayers, rowsLevel, signedMeasure, summed, stretchResult, TWO_KEPT, paints,
 } from "/studio/vocabulary.js";
 import {
   CADENCE, CHUNK, FINE, FINE_STEP, FIRST_CHUNKS, INTERVAL_DAYS, INTERVAL_LABEL, INTERVAL_ORDER, KEPT_CHUNKS,
@@ -946,11 +946,12 @@ const lookKey = (/** @type {Chart} */ doc) => JSON.stringify([tokensNow(), { ...
 function markSignals(doc, data, drawn, old) {
   const marked = new Map();
   for (const layer of doc.layers) {
-    const shade = layer.place === "shade", on = layer.type === "signal" && !layer.hidden && (!shade || layer.results) && layer.ref ? drawn.get(layer.ref) : null, values = data.results.get(layer.id)?.values;
+    const shade = layer.place === "shade", on = layer.type === "signal" && paints(layer) && (!shade || layer.results) && layer.ref ? drawn.get(layer.ref) : null, values = data.results.get(layer.id)?.values;
     // Only where its layer has a value drawn: a mark in a gap would sit on another date.
     const target = doc.layers.find((item) => item.id === layer.ref), reference = data.results.get(layer.ref ?? ""), own = reference?.values, log = target ? modeOf(doc, target) === 1 : false;
     if (!on || !values || !own) continue;
-    const place = layer.place ?? "above", [, , position] = MARK_PLACES.find(([id]) => id === place) ?? MARK_PLACES[0], op = opacityOf(layer);
+    // (A shade's opacity is its fill's: its marks are whole.)
+    const place = layer.place ?? "above", [, , position] = MARK_PLACES.find(([id]) => id === place) ?? MARK_PLACES[0], op = shade ? 1 : opacityOf(layer);
     const [, , downPosition] = MARK_PLACES.find(([id]) => id === (place === "above" ? "below" : place === "below" ? "above" : place)) ?? MARK_PLACES[0];
     const color = op < 1 ? alpha(ink(layer.color), op) : ink(layer.color), down = alpha(ink(belowOf(layer)), op);
     const list = marked.get(on)?.list ?? marked.set(on, { list: [], pane: doc.panes.findIndex((pane) => pane.id === target?.pane), side: target?.side === "left" ? "left" : "right", room: doc.panes.find((pane) => pane.id === target?.pane)?.stack !== "percent" }).get(on).list;
