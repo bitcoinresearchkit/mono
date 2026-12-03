@@ -128,10 +128,12 @@ export function build(box, { days, swept, look, lit = null, range = null, read }
     },
   }));
 
-  // (The price now: a dot at it, and the open day named on the time axis, where words hide no price and no average.)
+  // (The price now: a dot at it, ringed in the ground so a filled candle never swallows it, and the open day named on the
+  // time axis, where words hide no price and no average.)
   if (now) price.add(new Custom({
     draw(g, { time, scale }) {
-      (g.fillStyle = look.ink), g.beginPath(), g.arc(time.x(swept.days), scale.y(now.close), 3.5, 0, 6.2832), g.fill();
+      (g.strokeStyle = ground), (g.lineWidth = 3), g.beginPath(), g.arc(time.x(swept.days), scale.y(now.close), 3.5, 0, 6.2832), g.stroke();
+      (g.fillStyle = look.ink), g.fill();
     },
     timeTags: (add) => add(chart.time.x(swept.days), "today, still open", look.ink),
   }));
