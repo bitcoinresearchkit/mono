@@ -24,9 +24,10 @@ export async function load() {
   const row = ranking.ranked[0].row;
   const ask = async (/** @type {string} */ id) => Float64Array.from(/** @type {{ data: (number | null)[] }} */ (await client.getJson(`/api/series/${id}/day1`)).data, (v) => v ?? NaN);
   const [[close, floor, height], study] = await Promise.all([Promise.all(["price_close", row.id, "first_height"].map(ask)), json("/growth/study.json")]);
-  // The last day served is still open: it is shown as now, never counted. Whatever the page says or marks as now reads
-  // `open`; whatever it counts reads completed days, up to `done`.
-  const open = Math.min(close.length, floor.length) - 1, done = open - 1;
+  // Whatever the page says or marks as now reads the last day served, `open`; whatever it counts reads completed days,
+  // up to `done`. The last day is still open, never counted, unless its date is past (UTC): a new day is served only
+  // from its first block, and until then the day before is the last, and over. A date ahead of the visitor's clock is open.
+  const open = Math.min(close.length, floor.length) - 1, done = open < dayOf(new Date().toISOString().slice(0, 10)) ? open : open - 1;
   const { field, figures } = fieldOf(study, height, open);
   // Every monthly version, each on the days before its month; the last is today's band, and the one each day had.
   const refits = months(REFIT_FROM, open).map((cut) => tunnel(floor, cut)), law = /** @type {Law} */ (refits.at(-1));

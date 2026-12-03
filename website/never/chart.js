@@ -33,14 +33,10 @@ const short = (/** @type {number} */ v) => (v >= 1e3 ? `$${+(v / 1e3).toPrecisio
  */
 export function build(box, { days, swept, look, lit = null, range = null, read }) {
   const { close, date, now } = days, last = swept.days - 1, N = swept.shortest, { firstBreak, born, average, asOf } = swept;
-  // (The candles' days: the completed ones, then the open one.)
-  const shown = swept.days + 1;
-  const column = (/** @type {"open" | "high" | "low" | "close"} */ key) => {
-    const values = new Float64Array(shown);
-    values.set(days[key]), (values[swept.days] = now[key]);
-    return values;
-  };
-  const times = Float64Array.from([...date, now.date], (iso) => Date.parse(iso) / 1000);
+  // (The candles' days: the completed ones, then the open one, when there is one.)
+  const unclosed = now ? [now] : [];
+  const column = (/** @type {"open" | "high" | "low" | "close"} */ key) => Float64Array.of(...days[key], ...unclosed.map((day) => day[key]));
+  const times = Float64Array.from([...date, ...unclosed.map((day) => day.date)], (iso) => Date.parse(iso) / 1000), shown = times.length;
   const chart = createChart(box, {
     theme: { background: look.ground, text: look.soft, grid: look.rule, font: look.font, crosshair: look.soft, across: look.rule, badge: look.ink, separator: look.rule, active: look.orange },
     timeHeight: 28,
@@ -132,7 +128,7 @@ export function build(box, { days, swept, look, lit = null, range = null, read }
     },
   }));
 
-  price.add(new Marks({ series: candles, marks: [{ at: swept.days, position: "above", color: look.soft, text: "today, still open" }] }));
+  if (now) price.add(new Marks({ series: candles, marks: [{ at: swept.days, position: "above", color: look.soft, text: "today, still open" }] }));
 
   // (The one pointed at with the crosshair, out of the picture: it changes at every move.)
   let pointed = 0;

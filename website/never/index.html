@@ -414,13 +414,13 @@
       <p class="note" id="note"></p>
       <dl class="today said" id="today">
         <div><dt id="today-average">The average</dt><dd></dd></div>
-        <div><dt>Price now</dt><dd></dd></div>
+        <div><dt id="today-price">The price</dt><dd></dd></div>
         <div class="gap"><dt id="today-side">The gap</dt><dd></dd></div>
       </dl>
       <p class="note open" id="today-open" hidden>Not yet a close: the headline stands until the day ends, 00:00 UTC.</p>
 
       <figure>
-        <div id="chart" role="img" aria-label="Bitcoin's daily price, the day still open its last candle, over every weekly average up to the first it has never closed under, each in gray from its first value to the first close under it, and in orange the shortest one not yet closed under on each day, stepping down each time it was."></div>
+        <div id="chart" role="img" aria-label="Bitcoin's daily price, any day still open its last candle, over every weekly average up to the first it has never closed under, each in gray from its first value to the first close under it, and in orange the shortest one not yet closed under on each day, stepping down each time it was."></div>
         <figcaption id="read" aria-live="polite"></figcaption>
       </figure>
 
@@ -485,11 +485,15 @@
       $("finding").innerHTML = `Bitcoin has never<span class="star" aria-hidden="true">*</span> closed a day below its <b>${N}-week</b> average.`;
       $("note").innerHTML = `<i aria-hidden="true">*</i>Since ${dated(date[born])}, the day it got its first value.`;
 
-      // (Now: the open day's price against the average through it. The headline and every count read completed days.)
-      const here = standing(days.close, days.now.close, N), by = Math.abs(days.now.close - here.average), share = (100 * by) / here.average;
+      // (Now: the open day's price against the average through it, while the headline and every count read completed days.
+      // Past midnight, before the new day's first block, none is open: the last close, which the holder never closed under.)
+      const { now } = days, latest = now ? now.close : days.close[last];
+      const here = now ? standing(days.close, latest, N) : { average: swept.average(N, last), under: false };
+      const by = Math.abs(latest - here.average), share = (100 * by) / here.average;
       const [average, price, gap] = $("today").querySelectorAll("dd");
       $("today-average").textContent = `${N}-week average`;
-      (average.textContent = usd(here.average)), (price.textContent = usd(days.now.close));
+      $("today-price").textContent = now ? "Price now" : `Close, ${dated(date[last]).slice(0, -5)}`;
+      (average.textContent = usd(here.average)), (price.textContent = usd(latest));
       $("today-side").textContent = here.under ? "Below it" : "Above it";
       // (A second place under a tenth of a percent: price near the average never reads 0.0% off it.)
       gap.innerHTML = `${share.toFixed(share < 0.1 ? 2 : 1)}%<small>${usd(by)}</small>`;
