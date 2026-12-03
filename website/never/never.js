@@ -2,6 +2,7 @@
 // Never's arithmetic, shared by its page and anything checking it: each completed day's close held against every
 // N-week average (the 7N-day simple average of daily closes, that day included, as charts draw it). A break is a
 // close under the average. Sums are kept in whole cents, so every comparison is exact.
+import { completed } from "../assets/days.js";
 
 export const WEEK = 7;
 
@@ -93,7 +94,7 @@ export function sweep(close, held = close) {
  * sums and test, on a day that counts only once it ends.
  * @param {Float64Array} close the completed days' closes, at least 7N - 1 of them
  * @param {number} price the open day's, in dollars
- * @param {number} weeks N
+ * @param {number} weeks the average's length in weeks
  */
 export function standing(close, price, weeks) {
   const span = weeks * WEEK, held = new Float64Array(span);
@@ -104,15 +105,13 @@ export function standing(close, price, weeks) {
 
 /**
  * The day1 series the page reads, from the first priced day (price is 0 before August 2010): the completed days, which
- * alone are counted, and `now`, the one still open, which is only shown. The last day the server has is the open one
- * unless its date is past (UTC): a new day is served only from its first block, and until then the day before is the
- * last, and over, so there is no `now` (null). A date ahead of the visitor's clock is open too.
+ * alone are counted, and `now`, the one still open, which is only shown (null: the last day served is `completed`).
  * @param {{ getJson: (path: string) => Promise<unknown> }} client a bitview-client
  */
 export async function read(client) {
   const ask = (/** @type {string} */ id) => client.getJson(`/api/series/${id}/day1`).then((answer) => /** @type {{ data: any[] }} */ (answer).data);
   const [open, high, low, close, date] = await Promise.all(["price_open", "price_high", "price_low", "price_close", "date"].map(ask));
-  const served = Math.min(open.length, high.length, low.length, close.length, date.length), live = date[served - 1] >= new Date().toISOString().slice(0, 10);
+  const served = Math.min(open.length, high.length, low.length, close.length, date.length), live = !completed(date[served - 1]);
   const end = live ? served - 1 : served, start = close.findIndex((v) => v > 0);
   if (start < 0 || end <= start) throw new Error(`never: no priced, completed day in price_close/day1 (${close.length} days read)`);
   const unpriced = close.slice(start, served).findIndex((/** @type {number} */ v) => !(v > 0));
