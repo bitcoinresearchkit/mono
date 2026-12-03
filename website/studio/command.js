@@ -29,7 +29,7 @@ import {
   belowOf, BUBBLE_HIDE, BUBBLE_HIDES, BUBBLE_SIZE, BUBBLE_SIZES, dashOf, defaultOpacity, fittable, follows, FORMULA_MAX,
   GRADIENT_LEAST, GRADIENT_MOST, heatLike, hideText, hollowOf, LINED, makeLayer, MARK_PLACES, markable, MAX_LEVELS,
   drawnInto, gradable, MAX_PANES, measured, MODES, modesOf, nameLayer, paneGradient, newPaneIn, OPACITIES, opacityOf, OUTLINED, OUTLINES, ownGradient, outlinable, placedOn, placeName, resultText,
-  seriesLooked, SHAPES, STACKS, stretchResult, summed, typeName, TYPES,
+  seriesLooked, SHAPES, STACKS, stretchResult, summed, typeName, TYPES, setPlace,
 } from "/studio/vocabulary.js";
 import {
   BACKS, ENDS, KINDS, labelText, LENS_SAYS, LINES, SIZE_NAMES, SIZES, TEXT_SIZE, THROUGH, TOOLS,
@@ -1518,7 +1518,7 @@ function layerPage(id) {
       ...(layer.type === "trend" ? [{ key: "ref", icon: ICONS.riding, label: "Flips when it touches", aside: ((ref) => (ref ? labelOf(ref) : "None"))(layerById(layer.ref ?? "")), group: "Trend", page: () => choicePage("Flips when it touches", () => refChoices(id)) }] : []),
       ...(layer.type === "signal" ? [
         { key: "ref", icon: ICONS.signal, label: "Marked on", aside: ((ref) => (ref ? labelOf(ref) : "None"))(layerById(layer.ref ?? "")), group: first, page: () => choicePage("Marked on", () => refChoices(id)) },
-        { key: "place", icon: glyphSvg(markBody(layer.place, "currentColor")), label: "Shown as", aside: placeName(layer.place ?? "above"), group: first, page: () => choicePage("Shown as", () => MARK_PLACES.map(([place]) => ({ key: place, icon: glyphSvg(markBody(place, "currentColor")), label: placeName(place), current: (now().place ?? "above") === place, run: set((item) => (item.place = place === "above" ? undefined : place)) }))) },
+        { key: "place", icon: glyphSvg(markBody(layer.place, "currentColor")), label: "Shown as", aside: placeName(layer.place ?? "above"), group: first, page: () => choicePage("Shown as", () => MARK_PLACES.map(([place]) => ({ key: place, icon: glyphSvg(markBody(place, "currentColor")), label: placeName(place), current: (now().place ?? "above") === place, run: set((item) => setPlace(item, place)) }))) },
         { key: "results", icon: ICONS.signal, label: "Results", aside: layer.results ? "On" : "Off", verb: layer.results ? "Turn off" : "Turn on", group: first, stay: true, run: set((item) => (item.results = !item.results || undefined)) },
         { key: "times", icon: ICONS.calendar, label: "Times marked", aside: ((values) => (values ? plural(marksOf(layer, values).length, "time") : undefined))(result?.values), group: first, page: () => timesPage(id) },
       ] : []),

@@ -30,7 +30,7 @@ import {
   fittable, FLIP_APART, fromOf, HEAT_GRADIENTS, heatLike, hideText, hollowOf, kindColor, kindLook, layersColors, LINE_TYPE, lineTypeOf,
   LOOK_KEYS, makeLayer, MARK_PLACES, markable, MARKER, MAX_PANES, measureOf, newPaneIn, nextLetter, offScale, ONE_SCALE,
   oneScale, OPACITIES, opacityOf, OUTLINED, placedOn, poolPath, poolSeries, resultText, shapeKey, signedMeasure, stretchResult,
-  toggleMember, TREND_FLIP, TWO_KEPT, TWO_OR_ONE, twoSided, unfitted, WIDTHS,
+  toggleMember, TREND_FLIP, TWO_KEPT, TWO_OR_ONE, twoSided, unfitted, WIDTHS, paints, setPlace,
 } from "/studio/vocabulary.js";
 import {
   BACKS, BOXES, KINDS, LABEL_MAX, labelText, LINES, lookOfDrawing, MAX_STROKE, PAIRED, PEN_COLOR, POINTED, pointOf,
@@ -2765,7 +2765,7 @@ function buildChart(doc, data, refit) {
   /** @type {{ layer: Layer, value: number, color: string, dash: number, tag: boolean, mode: number, pane: number, format: any }[]} */
   const across = [];
   const linesAcross = (layer, pane, format, op) => {
-    if (acrossUnfit(doc, layer)) return;
+    if (!paints(layer) || acrossUnfit(doc, layer)) return;
     const values = [...(layer.levels ?? []).map((level, i) => ({ key: String(i), value: level.value })), ...(layer.type === "baseline" ? [{ key: "base", value: baseOf(layer) }] : [])];
     for (const { key, value } of values) {
       const { color, dash, tag, line } = lineLook(layer, key);
@@ -2785,8 +2785,9 @@ function buildChart(doc, data, refit) {
     const format = shares.has(layer.pane) ? SHARE_FORMAT : valueFormatOf([unitFor(layer, result)]);
     layerFormats.set(layer.id, format.value);
     const lineWidth = /** @type {any} */ (layer.width ?? (stack ? STACK_WIDTH : undefined));
-    const shown = !layer.hidden && !signal;
-    const tags = { hidden: !shown, tag: shown && !foldedLayers.has(layer.id), priceLine: Boolean(layer.priceLine) && !stack && !signal, format: format.value, outline: Boolean(layer.outline) && OUTLINED.has(layer.type) ? css("--card") : null };
+    // (At 0% its scale still holds it.)
+    const shown = !layer.hidden && !signal, inked = paints(layer);
+    const tags = { hidden: !shown, tag: shown && inked && !foldedLayers.has(layer.id), priceLine: Boolean(layer.priceLine) && inked && !stack && !signal, format: format.value, outline: Boolean(layer.outline) && inked && OUTLINED.has(layer.type) ? css("--card") : null };
     const partial = periodAmount(layer);
     const stroke = { width: lineWidth ?? LINE_WIDTH, dash: dashFor(lineWidth, layer.dash), steps: lineTypeOf(layer) === LINE_TYPE.WithSteps, curve: lineTypeOf(layer) === LINE_TYPE.Curved, marker: MARKER.radius, stroke: true, dots: 0, partial };
     const pane = paneIndex.get(layer.pane) ?? 0;
@@ -2794,7 +2795,7 @@ function buildChart(doc, data, refit) {
     const banded = layer.type === "cloud" && Boolean(layer.byLayers && result?.members?.length && result.memberIds);
     const fromSource = candles || banded || zoned || graded ? null : paintOf(doc, layer, data);
     const dated = fromSource && ((/** @type {number} */ i) => ((name) => (name ? ink(name) : base))(fromSource(i)));
-    const shadeDown = signal && layer.place === "shade" ? alpha(ink(belowOf(layer)), 0.14 * op) : "";
+    const shadeDown = signal && layer.place === "shade" ? alpha(ink(belowOf(layer)), op) : "";
     const painting = dated ? paintSig(doc, layer, data, op, base) : shadeDown ? [shadeDown] : null;
     // An area filled above its line, or stacked, is tinted evenly: the fill's gradient runs by price, so above a high
         // line (or the lower a band sits) it would all but vanish.
@@ -2806,7 +2807,7 @@ function buildChart(doc, data, refit) {
     const lookTable = graded ? gradientTable(graded).map(looks) : null;
     const [lo, hi] = lookTable && result?.values ? rangeOf(result.values) : [0, 0];
     /** @type {Record<string, any>} */
-    const paint = layer.type === "cloud" ? { color: alpha(base, op), bands: banded ? /** @type {string[]} */ (result?.memberIds).map((id) => alpha(ink(doc.layers.find((item) => item.id === id)?.color ?? layer.color), op)) : [] } : signal && layer.place === "shade" ? { color: alpha(base, 0.14 * op) } : candles ? ((up, down) => ({ up: hollowOf(layer) ? css("--card") : up, down, upWick: up, downWick: down, upBorder: up, downBorder: down }))(color, layer.colors === 1 ? color : below)
+    const paint = layer.type === "cloud" ? { color: alpha(base, op), bands: banded ? /** @type {string[]} */ (result?.memberIds).map((id) => alpha(ink(doc.layers.find((item) => item.id === id)?.color ?? layer.color), op)) : [] } : signal && layer.place === "shade" ? { color: alpha(base, op) } : candles ? ((up, down) => ({ up: hollowOf(layer) && inked ? css("--card") : up, down, upWick: up, downWick: down, upBorder: up, downBorder: down }))(color, layer.colors === 1 ? color : below)
       : layer.type === "baseline" ? { line: color, under: below, fill: alpha(base, 0.24 * op), fade: alpha(base, 0.01 * op), below: alpha(under, 0.01 * op), belowFade: alpha(under, 0.24 * op) }
       : looks(base);
     let series;
@@ -2844,7 +2845,7 @@ function buildChart(doc, data, refit) {
       const on = doc.layers.some((other) => other.id === layer.ref);
       series = again ?? new Bubbles(pane, layer.side, !on);
       series.engine.hidden = !shown;
-      series.style({ up: alpha(base, 0.4 * op), upEdge: alpha(base, 0.8 * op), down: alpha(under, 0.4 * op), downEdge: alpha(under, 0.8 * op), size: layer.size ?? BUBBLE_SIZE, hide: layer.hide ?? BUBBLE_HIDE, scaleTo: layer.scaleTo === "all" ? "all" : "view", halo: layer.outline ? css("--card") : null });
+      series.style({ up: alpha(base, 0.4 * op), upEdge: alpha(base, 0.8 * op), down: alpha(under, 0.4 * op), downEdge: alpha(under, 0.8 * op), size: layer.size ?? BUBBLE_SIZE, hide: layer.hide ?? BUBBLE_HIDE, scaleTo: layer.scaleTo === "all" ? "all" : "view", halo: layer.outline && inked ? css("--card") : null });
     } else if (candles) {
       series = standard("candles", again);
       styleSeries(series, { ...tags, candles: { ...paint, color, width: stroke.width, radius: BAR_CORNER } });
@@ -2926,10 +2927,10 @@ function buildChart(doc, data, refit) {
   const levelsBefore = new Map(levelsKept), levelLines = new Map();
   levelsKept.clear();
   for (const [first, ...rest] of lines.values()) {
-    const group = [first, ...rest], key = `${first.pane}|${first.layer.side}`, shared = group.some((line) => line.layer !== first.layer), shown = group.some((line) => !line.layer.hidden);
-    const line = { value: first.value, color: shared ? ink("gray") : first.color, width: 1, dash: dashFor(1, first.dash), tag: shown && group.some((line) => line.tag), hidden: !shown };
+    const group = [first, ...rest], key = `${first.pane}|${first.layer.side}`, shared = group.some((line) => line.layer !== first.layer);
+    const line = { value: first.value, color: shared ? ink("gray") : first.color, width: 1, dash: dashFor(1, first.dash), tag: group.some((line) => line.tag) };
     (levelLines.get(key) ?? levelLines.set(key, { first, lines: [] }).get(key)).lines.push(line);
-    if (shown) levelTags.push({ line, layers: new Set(group.map((item) => item.layer.id)) });
+    levelTags.push({ line, layers: new Set(group.map((item) => item.layer.id)) });
   }
   for (const [key, { first, lines: list }] of levelLines) {
     const pane = engine.panes[first.pane], was = levelsBefore.get(key);
@@ -6181,7 +6182,7 @@ $("inspector").addEventListener("click", (event) => {
   else if (button.id === "trend-ref" || button.id === "signal-ref" || button.id === "bubble-ref") inspector.refMenu(button, selected);
   else if (button.dataset.bubblesScale !== undefined) inspector.editLayer((layer) => (layer.scaleTo = button.dataset.bubblesScale === "all" ? "all" : undefined));
   else if (button.id === "signal-times") noValues(selected) ? notice(noValues(selected)) : command.openPage(command.timesPage(selected));
-  else if (place) inspector.editLayer((layer) => (layer.place = place === "above" ? undefined : place));
+  else if (place) inspector.editLayer((layer) => setPlace(layer, place));
   else if (action === "format-menu") inspector.formatMenu(button);
   else if (action === "color-mode") menus.menuOf(button, inspector.colorModeChoices(selected));
   else if (action === "color-from") menus.menuOf(button, inspector.fromChoices(selected));

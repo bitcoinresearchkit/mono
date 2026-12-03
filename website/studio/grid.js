@@ -28,7 +28,7 @@ import { format, grouped, plural, precise } from "/studio/format.js";
 import { ICONS } from "/studio/icons.js";
 import {
   belowOf, blankChart, BUBBLE_HIDE, BUBBLE_SIZE, cloudLayers, DASHES, dashOf, edgesOf, heatGradient, heatLike, LINED,
-  measureOf, opacityOf, OUTLINED, PAIRS, placedOn, summed, unfitted,
+  measureOf, opacityOf, OUTLINED, PAIRS, placedOn, summed, unfitted, paints,
 } from "/studio/vocabulary.js";
 import { FINE, INTERVAL_DAYS, INTERVAL_LABEL, INTERVAL_ORDER, rangeDays } from "/studio/intervals.js";
 import { stopCarrying, swallowClick } from "/studio/gestures.js";
@@ -457,7 +457,7 @@ function previewOf(doc, data, most = mostBars(), size = PREVIEW, heat = /** @typ
     /** @param {Layer} layer @param {(i: number) => number} place */
     const drawBubbles = (layer, place) => {
       const own = bubbles.get(layer.id) ?? data.results.get(layer.id)?.values;
-      if (layer.hidden || !own) return;
+      if (!paints(layer) || !own) return;
       const most = layer.scaleTo === "all" ? mostIn(own) : mostIn(own, shown), least = (layer.hide ?? BUBBLE_HIDE) * most, across = (layer.size ?? BUBBLE_SIZE) * (big ? 1 : 0.6);
       if (!(most > 0)) return;
       const inside = new Map(), edge = new Map(), larger = (/** @type {Map<number, { i: number }>} */ kept, /** @type {number} */ b, /** @type {number} */ size) => !(Math.abs(own[kept.get(b)?.i ?? NaN]) >= size);
@@ -629,14 +629,14 @@ function previewOf(doc, data, most = mostBars(), size = PREVIEW, heat = /** @typ
       const range = hi - lo;
       const y = (value) => round(band.top + band.height * (range ? 1 - (value - lo) / range : 0.5));
       const inPane = (value) => clamp(value, paneTop, paneBottom);
-      for (const layer of heats) {
+      for (const layer of heats.filter(paints)) {
         if (layer.type !== "heatmap") continue;
         const img = range ? heatPicture(doc, layer, data, /** @type {any} */ (heat.get(layer.id)), (place) => ((value) => (modeOf(doc, layer) === 1 ? 10 ** value : value))(lo + (1 - (place - band.top) / band.height) * range), paneTop, paneBottom) : null;
         if (!img) continue;
         const mark = { k: "heat", c: layer.color, d: "", img, top: paneTop, bottom: paneBottom };
         drawn.marks.push(mark), ranks.set(mark, (zOf.get(layer.id) ?? 0) - doc.layers.length - 1);
       }
-      for (const layer of heats) {
+      for (const layer of heats.filter(paints)) {
         const sample = heat.get(layer.id), scaled = onScale(modeOf(doc, layer), NaN), grid = HEAT_PICTURE_GRID, measure = measureOf(layer);
         const groups = layer.type === "profile" && range ? (layer.profile ?? []).map((cohort, c) => ({ cohort, day: sample?.days[c] })).filter((item) => item.day?.rows) : [];
         if (!groups.length) continue;
@@ -706,7 +706,7 @@ function previewOf(doc, data, most = mostBars(), size = PREVIEW, heat = /** @typ
         if (least && least.at !== most?.at) drawn.scales.push({ y: y(least.at), text: text(least), side });
       }
       const drawLayer = ({ layer, unseen, scaled, bars, base, level, points, band, bands }) => {
-        if (unseen) return;
+        if (unseen || !paints(layer)) return;
         const partial = periodAmount(layer) ? data.results.get(layer.id)?.values?.findLastIndex(Number.isFinite) ?? -1 : -1;
         const across = acrossUnfit(doc, layer) ? [] : [...(layer.levels ?? []).map((item, i) => [String(i), item.value]), ...(layer.type === "baseline" ? [["base", base]] : [])];
         for (const [key, value] of across) {

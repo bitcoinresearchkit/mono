@@ -180,8 +180,16 @@ const MODES = [
   { chip: "Indexed", name: "Indexed", tip: "Indexed to 100 at the first value in view" },
 ];
 const WIDTHS = Array.from({ length: 10 }, (_, i) => (i + 1) / 2);
-const OPACITIES = Array.from({ length: 20 }, (_, i) => (i + 1) / 20);
-const defaultOpacity = (/** @type {{ type?: string }} */ layer) => (layer.type === "cloud" ? 0.2 : 1), opacityOf = (/** @type {Layer} */ layer) => layer.opacity ?? defaultOpacity(layer);
+const OPACITIES = Array.from({ length: 21 }, (_, i) => i / 20);
+// A cloud's opacity and a shade's are their fills', faint unless said.
+const defaultOpacity = (/** @type {{ type?: string, place?: string }} */ layer) => (layer.type === "cloud" ? 0.2 : layer.type === "signal" && layer.place === "shade" ? 0.15 : 1), opacityOf = (/** @type {{ opacity?: number, type?: string, place?: string }} */ layer) => layer.opacity ?? defaultOpacity(layer);
+// Whether a layer or a drawing puts anything on the chart: not hidden, nor at 0% (where a layer's scale still holds it).
+const paints = (/** @type {{ hidden?: boolean, opacity?: number, type?: string, place?: string }} */ layer) => !layer.hidden && opacityOf(layer) > 0;
+// Shown another way, a signal takes that way's opacity: a shade's is its fill's, a mark's its own.
+const setPlace = (/** @type {Layer} */ layer, /** @type {string} */ place) => {
+  const next = place === "above" ? undefined : place;
+  if (next !== layer.place) (layer.place = next), delete layer.opacity;
+};
 /**
  * A distribution has many values per date, rather than a temporal measurement to average.
  * @param {Chart} doc @param {Pane} pane
@@ -294,7 +302,7 @@ export {
   HEAT_MEASURES, HEAT_ROWS, HEAT_WEIGHTS, heatLike, hideText, hollowOf, kindColor, kindLook, layersColors,
   letterAt, LINE_STYLE, LINE_TYPE, LINED, lineTypeOf, LOOK_KEYS, makeLayer, MARK_PLACES, markable, MARKER, MAX_LEVELS,
   MAX_PANES, measured, measureOf, measureUnit, membersOf, MODES, modesOf, nameLayer, newPaneIn, nextColor, nextLetter, offScale,
-  ONE_SCALE, oneScale, OPACITIES, ownGradient, opacityOf, OUTLINED, OUTLINES, outlinable, PAIRS, paneGradient, placedBy, placedOn, placeName, poolPath, poolSeries,
-  PROFILE_VIEWS, resultText, rowLayers, rowsLevel, rowsUnfit, seriesLooked, shapeKey, SHAPES, signedMeasure, STACKS, stretchResult, summed, toggleMember,
+  ONE_SCALE, oneScale, OPACITIES, ownGradient, opacityOf, OUTLINED, OUTLINES, outlinable, PAIRS, paints, paneGradient, placedBy, placedOn, placeName, poolPath, poolSeries,
+  PROFILE_VIEWS, resultText, rowLayers, rowsLevel, rowsUnfit, seriesLooked, setPlace, shapeKey, SHAPES, signedMeasure, STACKS, stretchResult, summed, toggleMember,
   TREND_FLIP, TREND_SAYS, TWO_KEPT, TWO_OR_ONE, twoSided, typeName, TYPES, unfitted, WIDTHS,
 };

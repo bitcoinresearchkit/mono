@@ -9,6 +9,7 @@ import { growth, amount, duration, precise, dateLabel } from "/studio/format.js"
 import { nearestFinite } from "/studio/formulas.js";
 import { layerById } from "/studio/looks.js";
 import { THROUGH, TEXT_SIZE, BOXES, POINTED } from "/studio/tools.js";
+import { paints } from "/studio/vocabulary.js";
 import { FAINT, inkOn, Custom, indexed } from "/modules/bitview-charts/index.js";
 import { lowerBound, clamp } from "/studio/math.js";
 import { indexAt, timeAt, resolved, engine, css, SANS, labelTyping, measurer, chart, shownOklch, revision, drawVersion, minedHalvings, nextHalvings, typingIn, capturing, chosen, draft, measuring, drawingsHidden, shownDrawings, reshaped, home, placing, moving, boxing, displayed, liveHeight } from "/studio/app.js";
@@ -550,7 +551,7 @@ class Sketch {
     if (!this.fresh().shown.length) return NONE;
     if (this.priceTags) return this.priceTags;
     const text = this.valueText();
-    return (this.priceTags = this.shown.flatMap(({ drawing, points }) => (drawing.kind === "hline" ? [0] : told(drawing) && POINTED.has(drawing.kind) ? [0, points.length - 1] : []).map((i) => axisTag(points[i].y, text(drawing.points[i][1]), colorOfDrawing(drawing)))));
+    return (this.priceTags = this.shown.flatMap(({ drawing, points }) => (drawing.kind === "hline" && tagged(drawing) ? [0] : told(drawing) && POINTED.has(drawing.kind) ? [0, points.length - 1] : []).map((i) => axisTag(points[i].y, text(drawing.points[i][1]), colorOfDrawing(drawing)))));
   }
   valueText() {
     const series = this.series, scale = seriesScale(series), write = layerFormats.get(this.layer) ?? precise;
@@ -565,7 +566,7 @@ class Sketch {
   dateTags() {
     if (!this.fresh().shown.length) return NONE;
     if (this.timeTags) return this.timeTags;
-    return (this.timeTags = this.shown.flatMap(({ drawing, points }) => (drawing.kind === "vline" ? [0] : told(drawing) && POINTED.has(drawing.kind) ? [0, points.length - 1] : []).map((i) => axisTag(points[i].x, dateLabel(Math.round(drawing.points[i][0]), FINE.has(shownIndex())), colorOfDrawing(drawing)))));
+    return (this.timeTags = this.shown.flatMap(({ drawing, points }) => (drawing.kind === "vline" && tagged(drawing) ? [0] : told(drawing) && POINTED.has(drawing.kind) ? [0, points.length - 1] : []).map((i) => axisTag(points[i].x, dateLabel(Math.round(drawing.points[i][0]), FINE.has(shownIndex())), colorOfDrawing(drawing)))));
   }
   draw(context, size) {
     this.size = size;
@@ -603,6 +604,8 @@ class Sketch {
 }
 const lit = (drawing) => !capturing && (chosen.has(drawing.id) || (drawing === draft && drawing.kind !== "brush"));
 const told = (drawing) => lit(drawing) && (drawing === draft || chosen.size === 1);
+// A line across or down is tagged on its axis, one that draws nothing only while chosen.
+const tagged = (drawing) => paints(drawing) || lit(drawing);
 /** @type {WeakMap<any, Sketch>} */
 const sketches = new WeakMap();
 /** @type {WeakMap<any, any[]>} */
