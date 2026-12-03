@@ -11,7 +11,7 @@ import { layerById } from "/studio/looks.js";
 import { THROUGH, TEXT_SIZE, BOXES, POINTED } from "/studio/tools.js";
 import { FAINT, inkOn, Custom, indexed } from "/modules/bitview-charts/index.js";
 import { lowerBound, clamp } from "/studio/math.js";
-import { indexAt, timeAt, resolved, engine, css, SANS, labelTyping, measurer, chart, shownOklch, revision, drawVersion, minedHalvings, nextHalvings, typingIn, capturing, chosen, draft, measuring, drawingsHidden, shownDrawings, reshaped, home, placing, moving, boxing } from "/studio/app.js";
+import { indexAt, timeAt, resolved, engine, css, SANS, labelTyping, measurer, chart, shownOklch, revision, drawVersion, minedHalvings, nextHalvings, typingIn, capturing, chosen, draft, measuring, drawingsHidden, shownDrawings, reshaped, home, placing, moving, boxing, displayed, liveHeight } from "/studio/app.js";
 import { shownIndex, shownSpan, seriesY, alpha, ink, dashFor, unitFor, viewName, drawn, fadedNow, seriesPane, seriesScale, layerFormats, firstInView, paneBox } from "/studio/chart.js";
 
 function fitted(context, text, width) {
@@ -623,24 +623,36 @@ function drawingsShown() {
   if (drawingsHidden) return passing;
   return [...shownDrawings.map((drawing) => reshaped.get(drawing.id) ?? drawing), ...passing];
 }
+/** What's drawn past the data, until it changes (see drawnReach). @type {{ times: number[], tip: number, far: number, texts: number[] } | null} */
+let reachRead = null;
 /**
  * How far past the data the chart draws, in points, in a view `spacing` px a point (see the timeline's drawnTo): to its
- * furthest drawing kept and shown (a line across is in every view; a text reaches its box's end) and its last halving to
- * come, which until the tip's height is read could be anywhere.
+ * furthest drawing kept and shown (a line across is in every view; a text reaches half its box past its point) and its
+ * last halving to come. Asked at each frame of a pan, zoom or glide, so read once per change.
  * @param {number} spacing
  */
 function drawnReach(spacing) {
   if (!resolved?.times.length) return -Infinity;
-  const next = chart.halvings ? nextHalvings().at(-1) : null;
-  let far = !chart.halvings ? -Infinity : next ? barOf(next.time) : Infinity;
-  if (!drawingsHidden) for (const drawing of shownDrawings) {
-    if (drawing.kind === "hline" || !drawn.has(drawing.layer)) continue;
-    const past = drawing.kind === "text" ? (tagShape(drawing.text ?? "", drawing.size ?? TEXT_SIZE).width / 2 + 2) / spacing : 0;
-    for (const bar of pointBars(drawing.points)) far = Math.max(far, bar + past);
-  }
+  if (reachRead?.times !== resolved.times || reachRead.tip !== liveHeight) reachRead = readReach(resolved.times);
+  const { texts } = reachRead;
+  let far = reachRead.far;
+  for (let i = 0; i < texts.length; i += 2) far = Math.max(far, texts[i] + texts[i + 1] / spacing);
   return far;
 }
+/** `far`, the furthest bar of the halvings and the drawings but texts, whose own reach is in `texts`: each one's bar, then its half width in px. @param {number[]} times */
+function readReach(times) {
+  let far = displayed?.doc.halvings ? barOf(nextHalvings()[2].time) : -Infinity;
+  const texts = /** @type {number[]} */ ([]);
+  if (!drawingsHidden) for (const drawing of shownDrawings) {
+    if (drawing.kind === "hline" || !drawn.has(drawing.layer)) continue;
+    const bar = Math.max(...pointBars(drawing.points));
+    if (drawing.kind === "text") texts.push(bar, tagShape(drawing.text ?? "", drawing.size ?? TEXT_SIZE).width / 2 + 2);
+    else far = Math.max(far, bar);
+  }
+  return { times, tip: liveHeight, far, texts };
+}
 function repaintDrawings() {
+  reachRead = null;
   if (!home) {
     // (What's drawn past the data may have changed, and with it where a view ends.)
     engine.time.limit();

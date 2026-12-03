@@ -63,8 +63,8 @@ chart.show(365);                                 // the last 365 points in view
   than the right offset past the last thing in it, and keeping `minDataShare` of data in it panned back; a page's glide
   aimed there ends where the chart stops it; a page's `time.minEndShare`, that share of the view held up to there, for
   another end), `time.drawnTo` (a page's: `(spacing) => point`, the furthest point past the last that something it draws
-  reaches, as a line or a words' box in the room ahead; -Infinity, none, the default; Infinity, not known yet; after a
-  change of it, `time.limit()`),
+  reaches, as a line or a words' box in the room ahead; -Infinity, none, the default; asked at each move; after a change
+  of it, `time.limit()`),
   `invalidate(whole)` (after changing a series through its methods, `invalidate()`: its pane sees its version change and
   draws it anew; `invalidate(true)`, everything drawn whole: after setting a field such as `hidden`), `destroy()`;
   `corner`, a page's own element in the corner beside the time axis, under the price axis (its buttons: it takes the

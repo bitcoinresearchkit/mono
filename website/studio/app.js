@@ -463,7 +463,11 @@ function spanParts(from, to, index = shownIndex()) {
 let EXAMPLE = "sma(A, 200d)";
 
 const minedHalvings = () => [...KNOWN_HALVINGS, ...Array.from({ length: Math.max(0, Math.floor(liveHeight / HALVING_BLOCKS) - KNOWN_HALVINGS.length) }, (_, k) => (liveAt || Date.now() / 1000) - (liveHeight - (KNOWN_HALVINGS.length + k + 1) * HALVING_BLOCKS) * 600)];
-const nextHalvings = (count = 3) => (liveHeight ? Array.from({ length: count }, (_, k) => ((n) => ({ n, time: Date.now() / 1000 + (n * HALVING_BLOCKS - liveHeight) * 600 }))(Math.floor(liveHeight / HALVING_BLOCKS) + 1 + k)) : []);
+const nextHalvings = (count = 3) => {
+  // (The tip unread, offline or the status failing: its height from the last halving known, at ten minutes a block.)
+  const now = Date.now() / 1000, tip = liveHeight || KNOWN_HALVINGS.length * HALVING_BLOCKS + (now - KNOWN_HALVINGS[KNOWN_HALVINGS.length - 1]) / 600;
+  return Array.from({ length: count }, (_, k) => ((n) => ({ n, time: now + (n * HALVING_BLOCKS - tip) * 600 }))(Math.floor(tip / HALVING_BLOCKS) + 1 + k));
+};
 /** @param {string} name @param {Set<string>} used @param {string} [asked] @returns {Partial<Layer>} */
 function firstLook(name, used, asked) {
   const type = known.get(name)?.type ?? "", unit = type ? unitOf(type) : units.get(name), { look, told } = seriesLook(name, asked);

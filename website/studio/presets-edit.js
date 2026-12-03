@@ -338,7 +338,7 @@ function removePane(id) {
 }
 
 function markersHtml() {
-  const on = Boolean(chart.halvings), [next] = nextHalvings(1), years = next ? `Next ≈ ${monthYear(next.time)}` : "Every 210,000 blocks";
+  const on = Boolean(chart.halvings), years = `Next ≈ ${monthYear(nextHalvings(1)[0].time)}`;
   const count = chart.drawings?.length ?? 0, drawn = !drawingsHidden;
   return `<section class="markers"><div class="markers-head"><span>Markers</span></div>
           <div class="layer-row marker-row ${on ? "" : "hidden"}">

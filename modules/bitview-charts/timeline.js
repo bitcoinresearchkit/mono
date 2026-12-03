@@ -74,7 +74,7 @@ export class Timeline {
     this.minEndShare = undefined;
     /**
      * A page's: the furthest point past the last that something it draws reaches, in a view `spacing` px a point
-     * (-Infinity: none; Infinity: not known yet). Asked at each move; after a change of it, limit().
+     * (-Infinity: none). Asked at each move, so cheap; after a change of it, limit().
      * @type {(spacing: number) => number}
      */
     this.drawnTo = () => -Infinity;
