@@ -1,5 +1,5 @@
 // @ts-check
-import { askRest, command, gestures, grid, heatmaps, inspector, loadRest, menus, pen, presetsEdit, withRest, xkcd } from "/studio/later.js";
+import { askRest, command, gestures, grid, heatmaps, inspector, linkUnheard, loadRest, menus, pen, presetsEdit, withRest, xkcd } from "/studio/later.js";
 import { BitviewClientBase, _endpoint, dateToIndex, indexToDate } from "/modules/bitview-client/core.js";
 import { Navigator, windowOn } from "/modules/bitview-charts/navigator.js";
 import { createChart, press, picture as chartPicture, Candles, Gradient, Levels, compact as libraryWords, lastIn, LINE_WIDTH, latestView, latestViewFrom } from "/modules/bitview-charts/index.js";
@@ -54,7 +54,7 @@ import {
   overviewSource, overviewSpan, paintedLayers, paintOf, paintPoint, paintProfileItems, paintSeries, paintSig, paletteOf,
   PANE, paneRect, PERCENT_FORMAT, periodAmount, pinCross, placeBrush, placeFoot, placeFull, placePlotKeys, pointLabel,
   prefetch, presetFits, presetShown, presetSpan, presetWindow, pressed, putBack, rangeText, reachOut, readPoint, refreshFailed, rescan, resolve, respot,
-  retryInfo, reveal, rightShare, samePaint, sayValue, SCALE_MODES, seriesPane, seriesValue, seriesY, setColumn, setGap, setReserve,
+  retryInfo, reveal, rightShare, samePaint, sayValue, SCALE_MODES, seriesIn, seriesPane, seriesValue, seriesY, setColumn, setGap, setReserve,
   setPresetShown, settled, Shading, SHARE_FORMAT, showDates, shownDates, shownIndex, shownSpan, showSpan,
   showsPreset, showTimes, SIDES, sizeKeeping, sizePanes, spanned, spanOf, spans, stackBands, stale, Standard,
   stretchAcross, stretchDrawn, stretchNow, strip, styleSeries, tagAt, unitFor, units, updateLegends, updateReadout,
@@ -428,6 +428,15 @@ function letterChip(layer, tip = false) {
 const formatName = (layer, result) => (layer.format ? FORMATS.find(([format]) => format === layer.format)?.[1] ?? "Number" : `Automatic (${UNIT_NAMES[unitFor({ ...layer, format: undefined }, result)] ?? "Number"})`);
 /** @param {string} formula @param {string} index */
 const flowsAt = (formula, index) => windowsOf(formula).every(({ days, flow }) => !flow || flowFits(days, index));
+/**
+ * Whether an interval holds all of `doc`: every layer's limit, every series' own and every formula's flows. (Read by a
+ * link's look before the rest loads.)
+ * @param {Chart} [doc] @returns {(index: string) => boolean}
+ */
+function supportedIntervals(doc = chart) {
+  const lists = seriesIn(doc).map(intervalsOf).filter((ids) => ids !== undefined), formulas = doc.layers.flatMap((layer) => layer.formula ? [layer.formula] : []);
+  return (id) => doc.layers.every((layer) => intervalFits(layer.maxInterval, id)) && lists.every((indexes) => indexes.includes(id)) && formulas.every((formula) => flowsAt(formula, id));
+}
 const windowTooLong = (/** @type {string} */ f, /** @type {string} */ span, /** @type {number} */ days, /** @type {string} */ index, /** @type {boolean} */ beyond, /** @type {boolean} */ shift) =>
   beyond && FINE.has(index) && !(shift && days > (Date.now() / 1000 - timeAt("day1", 0)) / 86400)
     ? failing(`${f} over ${span}: more than ${INTERVAL_LABEL[index]} loads; ${INTERVAL_LABEL[fitsFrom(days, index)]} and up hold it`, `Needs ${INTERVAL_LABEL[fitsFrom(days, index)]}+`)
@@ -1842,7 +1851,7 @@ function openChart(doc) {
   // (Left, a chart started here is kept for good: undoing its first edit makes it a draft only while it's still on screen.
   // Left a draft again, it keeps that step's place: brought back to redo it (see redoLibrary), kept again.)
   if (chart && chart !== doc && !isPreview(chart)) keptByEdit.delete(chart);
-  gestures.stopCarrying();
+  gestures?.stopCarrying();
   leaveField();
   saveView();
   if (history.state?.chart && history.state.chart !== doc.id) history.pushState({ chart: doc.id }, "");
@@ -1869,8 +1878,8 @@ function openChart(doc) {
   edits.key = "";
   edits.held = 0;
   revision++;
-  menus.hideMenu();
-  pen.putDown();
+  menus?.hideMenu();
+  pen?.putDown();
   save();
   refresh(true);
 }
@@ -4559,6 +4568,7 @@ const logRows = (n) => ({ at: (/** @type {number} */ price) => n * Math.log10(pr
 const HEAT_PICTURE_ROWS = 50, HEAT_PICTURE_AGG = `log${HEAT_PICTURE_ROWS}`, HEAT_PICTURE_GRID = logRows(HEAT_PICTURE_ROWS), HEAT_TILE_COLUMNS = 32, HEAT_QUICK_COLUMNS = 96;
 function renderHome() {
   if (!home) return;
+  if (!grid) return void withRest(renderHome);
   if ("folder" in homeAt && homeAt.folder && !folderById(homeAt.folder)) {
     placeHome({ folder: "" });
     leftPlace = null;
@@ -5119,7 +5129,7 @@ function applyTheme(/** @type {boolean} */ anyway = false) {
     // (Its chart recolored inside the crossfade, not a frame after it: see buildSoon.)
     buildNow();
     if (home) renderHome();
-    if (presets && !$("empty").hidden) grid.renderRecommended();
+    if (presets && !$("empty").hidden) grid?.renderRecommended();
     for (const [id, drawn] of previews) grid.paint(id, drawn, true);
     if (quick) quickShow();
     if (isOpen($("palette"))) renderPalette();
@@ -5415,6 +5425,7 @@ function loadPresets() {
     return list;
   })().catch((error) => {
     // Not read: said where they'd be, with a way to try again (never on its own: no loop of attempts).
+    reportError(error);
     presetsFailed = true;
     withRest(() => {
       grid.renderRecommended();
@@ -6920,7 +6931,7 @@ $("window").addEventListener("click", (event) => {
   if (found) menus.showMenu(event.currentTarget, `<div class="menu-group">Window</div><div class="menu-row" style="--cols: ${Math.min(5, found.offered.length)}">${found.offered.map((key) => `<button type="button" data-window="${key}" aria-checked="${found.window === key}" aria-label="${windowSaid(key)}">${windowShort(key)}</button>`).join("")}</div><div class="menu-note">${windowMeaning(found.window)}</div>`, ({ window }) => menus.switchWindow(window));
 });
 $("interval").addEventListener("click", (event) => {
-  const supported = menus.supportedIntervals();
+  const supported = supportedIntervals();
   menus.showMenu(event.currentTarget, INTERVALS.map(([group, items]) => `<div class="menu-group">${group}</div><div class="menu-row">${items.map(([id, text]) => `<button type="button" data-index="${id}" aria-checked="${chart.index === id}" ${supported(id) ? "" : `aria-disabled="true" data-tip="${menus.NO_INTERVAL}"`}>${text}</button>`).join("")}</div>`).join("") + `<div class="menu-note">Minutes and hours load as far back as you look.</div>`, ({ index }) => (supported(index) ? menus.switchInterval(index) : notice(`${INTERVAL_LABEL[index]}: ${menus.NO_INTERVAL.toLowerCase()}`)));
 });
 function showRange() {
@@ -7846,7 +7857,7 @@ function refresh(refit = false) {
   renderWindow();
   renderRanges();
   $("empty").hidden = chart.layers.length > 0;
-  if (presets && !$("empty").hidden && grid.recommendedKey() !== grid.recommendedDrawn) grid.renderRecommended();
+  if (grid && presets && !$("empty").hidden && grid.recommendedKey() !== grid.recommendedDrawn) grid.renderRecommended();
   const unseen = chart.layers.length > 0 && chart.layers.every((layer) => layer.hidden);
   $("all-hidden").hidden = !unseen;
   $("chart").classList.toggle("unseen", unseen);
@@ -8083,7 +8094,7 @@ withRest(() => {
   }
 });
 
-const leaveField = () => (flushEdits(), typing(document.activeElement) && /** @type {HTMLElement} */ (document.activeElement).blur(), inspector.applyFormulaLeft());
+const leaveField = () => (flushEdits(), typing(document.activeElement) && /** @type {HTMLElement} */ (document.activeElement).blur(), inspector?.applyFormulaLeft());
 // By touch, iOS lays the keyboard over the page (its viewport the same) and moves the whole page up to a field under
 // it; Android makes the page as short as it leaves. `data-keys` ("covering", "shortening") and `--keys` (how much of
 // the foot it covers) say so while it's up. A field in a sheet tapped is focused where it is, the page left in place
@@ -8577,8 +8588,10 @@ async function pollPrice() {
     if (document.visibilityState === "visible") priceTimer = setTimeout(pollPrice, priceDelay);
   }
 }
-document.addEventListener("visibilitychange", pollPrice);
-withRest(pollPrice);
+withRest(() => {
+  document.addEventListener("visibilitychange", pollPrice);
+  pollPrice();
+});
 
 let lostDrawings = 0;
 async function fromHash(run = linkRun, at = 0) {
@@ -8594,7 +8607,7 @@ async function fromHash(run = linkRun, at = 0) {
   return linked(new RegExp(`(?:^|&)${key}=(.*)$`, "s").exec(hash)?.[1] ?? "", shared, run, at, key === "c");
 }
 function clearLink() {
-  if (picturing || !isLinkHash(location.hash) || location.hash === brokenLink || (location.hash === reading.hash && currentRead(reading.run, reading.at))) return;
+  if (picturing || linkUnheard() || !isLinkHash(location.hash) || location.hash === brokenLink || (location.hash === reading.hash && currentRead(reading.run, reading.at))) return;
   history.replaceState(history.state, "", `${location.pathname}${location.search}`);
 }
 const reading = { hash: "", run: 0, at: 0 };
@@ -8608,7 +8621,7 @@ function takeLinkLook(doc, look, made) {
   doc.range = look.range ?? made?.range ?? doc.range;
   const offered = chartWindow(doc)?.offered ?? [], window = (look.window && windowNamed(look.window, offered)) || made?.window;
   if (window) atWindow(doc, window);
-  doc.index = (look.index && menus.supportedIntervals(doc)(look.index) ? look.index : undefined) ?? made?.index ?? doc.index;
+  doc.index = (look.index && supportedIntervals(doc)(look.index) ? look.index : undefined) ?? made?.index ?? doc.index;
   if (look.range || look.view || made) {
     const all = viewsNow();
     delete all[doc.id];
@@ -8619,10 +8632,12 @@ function takeLinkLook(doc, look, made) {
 let linkError = "";
 /** @param {string} written @param {string | null} shared @param {number} run @param {number} [at] */
 async function linked(written, shared, run, at = 0, base32 = false) {
-  const plain = /^(?:%20|%0a|%0d|%09|\s)*(?:\{|%7b|%257b)/i.test(written);
+  const plain = /^(?:%20|%0a|%0d|%09|\s)*(?:\{|%7b|%257b)/i.test(written), hash = location.hash.slice(1);
+  let parsing = false;
   try {
     lostDrawings = 0;
     await presetsSettled();
+    parsing = true;
     const field = /&(?:chart|image)=/.exec(written), doc = plain ? (() => {
       try {
         return fromWritten(written);
@@ -8632,19 +8647,22 @@ async function linked(written, shared, run, at = 0, base32 = false) {
       }
     })() : await fromLink(/** @type {string} */ (shared), base32);
     if (!doc.layers.length) throw new Error("it lists no layers");
-    const look = shared === null ? null : linkLookOf(new URLSearchParams(plain ? written.replace(/^.*(?:\}|%7d|%257d)/is, "") : location.hash.slice(1)));
+    parsing = false;
+    const look = shared === null ? null : linkLookOf(new URLSearchParams(plain ? written.replace(/^.*(?:\}|%7d|%257d)/is, "") : hash));
     if (look?.window) await import("/studio/client.js");
     if (!currentRead(run, at)) return null;
     if (look) takeLinkLook(doc, look);
     const twin = twinOf(doc);
     const lost = lostDrawings ? `; ${plural(lostDrawings, "drawing")} couldn't be read` : "";
-    if (shared !== null && !picturing) history.replaceState(home ? { ...(history.state?.home ? history.state : {}), ...homeState() } : { chart: (twin ?? doc).id }, "", `${location.pathname}${location.search}`);
+    if (shared !== null && !picturing && !linkUnheard()) history.replaceState(home ? { ...(history.state?.home ? history.state : {}), ...homeState() } : { chart: (twin ?? doc).id }, "", `${location.pathname}${location.search}`);
     if (shared !== null) reading.hash = "";
     if (!picturing) twin || lost ? toast(`Opened a shared chart${twin ? " you already have" : ""}${lost}`) : say("Opened a shared chart as a preview. Save it to keep it in your Library");
     return twin ?? doc;
   } catch (error) {
+    reportError(error);
     if (!currentRead(run, at)) return null;
-    linkError = plain ? `That link's chart couldn't be read: ${error instanceof SyntaxError ? `its JSON is broken (${error.message})` : /** @type {Error} */ (error).message}` : "That link doesn't contain a chart";
+    const why = /** @type {Error} */ (error).message;
+    linkError = !parsing ? `That link's chart couldn't be opened: ${why}` : plain ? `That link's chart couldn't be read: ${error instanceof SyntaxError ? `its JSON is broken (${why})` : why}` : "That link doesn't contain a chart";
     if (shared !== null) (brokenLink = reading.hash || location.hash), (reading.hash = "");
     notice(linkError);
     return null;
@@ -8665,7 +8683,7 @@ addEventListener("hashchange", () => {
   readLink();
 });
 function readLink() {
-  grid.closeDialogs();
+  grid?.closeDialogs();
   const run = ++linkRun, at = navigations + 1;
   navigate((async () => {
     const doc = await fromHash(run, at);
@@ -8684,17 +8702,18 @@ let navigating = Promise.resolve();
 function navigate(/** @type {Promise<void>} */ way) {
   navigations++;
   navigating = way;
-  way.catch(() => {});
   return way;
 }
 let pictureRun = 0;
 async function showPicture() {
   const run = ++pictureRun;
   document.body.toggleAttribute("data-picture", true);
-  presetsEdit.layOutAlone(true);
   const image = /** @type {HTMLImageElement} */ ($("picture-img"));
   pictureDrawing();
   try {
+    // (Its layout is in the rest, which an image link opened cold comes before.)
+    await loadRest();
+    presetsEdit.layOutAlone(true);
     await studio.ready();
     document.title = `${titleOf(chart)} · Bitview Studio`;
     const at = navigations;
@@ -8739,8 +8758,8 @@ function leavePicture() {
   pictureRun++;
   document.body.removeAttribute("data-picture");
   if (/[#&]image=/.test(location.hash)) history.replaceState(history.state, "", `${location.pathname}${location.search}`);
-  presetsEdit.setFull(false);
-  presetsEdit.layOutAlone(false);
+  presetsEdit?.setFull(false);
+  presetsEdit?.layOutAlone(false);
   clearLink();
 }
 $("picture-leave").addEventListener("click", () => {
@@ -8796,7 +8815,9 @@ const bounded = (/** @type {unknown} */ value, /** @type {string} */ name, /** @
   return value;
 };
 const studio = Object.freeze({
-  open(/** @type {object | string} */ sketch) {
+  async open(/** @type {object | string} */ sketch) {
+    // (A start still under way would put its own chart over this one.)
+    await Promise.all([starting, loadRest()]);
     const run = ++linkRun, at = navigations + 1;
     grid.closeDialogs();
     if (document.body.hasAttribute("data-picture")) leavePicture();
@@ -8837,7 +8858,10 @@ const studio = Object.freeze({
     const part = /** @type {number} */ (options.part);
     return { part, parts, mime, base64: base64.slice(part * partSize, (part + 1) * partSize) };
   },
-  chart: () => structuredClone(menus.toSketch(chart)),
+  chart() {
+    if (!menus || !chart) throw new Error("The page is still loading: await studio.ready() first");
+    return structuredClone(menus.toSketch(chart));
+  },
   async errors() {
     await settle();
     return Promise.all(chart.layers.flatMap((layer) => {
@@ -8849,6 +8873,7 @@ const studio = Object.freeze({
   },
   async search(/** @type {string} */ text, count = 10) {
     const most = Math.round(bounded(count, "count", 1, 50));
+    await loadRest();
     indexCatalog();
     return (await command.findSeries(String(text), most + 20)).filter((name) => !gone.has(name) && !byBlock.has(name)).slice(0, most);
   },
@@ -9057,7 +9082,11 @@ async function start() {
 }
 // (Shown whatever start makes of it: one failing shows what it got to, not a page held out of sight, nor held from
 // input (see started).)
-navigate(start().finally(() => ((started = true), (document.documentElement.dataset.ready = ""), /** @type {any} */ (window).bitviewLaunch?.ready())));
+const starting = navigate(start().catch((error) => {
+  // (Offline, its own screen says so.)
+  if (!document.body.hasAttribute("data-offline")) notice(`Studio couldn't finish loading: ${error.message}`);
+  throw error;
+}).finally(() => ((started = true), (document.documentElement.dataset.ready = ""), /** @type {any} */ (window).bitviewLaunch?.ready())));
 export {
   acrossUnfit, afterHands, answers, applyPanel, applyTheme, asThen, atWindow, averageFor, bandLit, beltStop, boxing,
   bubbleRing, buildAsked, buildChart, byBlock, byKeys, byTouch, canLook, canTravel, capturing,
@@ -9089,7 +9118,7 @@ export {
   selectingArea, seriesCount, setSingleKeys, SHARE, sharedTops, SHARES_IMAGES, SHEET_SHARE, shelfRows, shelfScrolls,
   showGuide, showList, showLook, shownDrawings, shownOklch, shownView, showPalette, showRange, showShortcuts, sideLight,
   sidePresets, signalShown, signedSignal, sizeChart, sizeHeld, SLIDERS, SPAN, spanKey, spanParts, spotlight,
-  STACKED_ONLY, started, startLabel, startTyping, storage, studioVersion, submenus, subSetups, syncUndo, tabletHead,
+  STACKED_ONLY, started, startLabel, startTyping, storage, studioVersion, supportedIntervals, submenus, subSetups, syncUndo, tabletHead,
   tagLit, takeUp, takeView, THEMES, thumbs, timeAt, timesAt, toast, togglePanel, toggleSidebar, tokensMedia, tokensNow,
   tool, toolKept, touched, track, tree, trendShort, typingIn, undoLast, undoLibrary, undoToast, UNREAD,
   updatePaletteKeys, updateRowChanges, used, viewed, VIEWED, viewMoving, viewOn, viewsNow, viewTimes, widest,
