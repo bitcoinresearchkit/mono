@@ -687,10 +687,11 @@ const PROFILE_BIN = 3;
 const PROFILE_DIM = 0.3;
 /** @param {Chart} doc */
 const profiled = (doc) => doc.layers.some((layer) => layer.type === "profile" && !layer.hidden);
-const reserveOf = (/** @type {number} */ width, /** @type {Chart | null | undefined} */ doc) => (doc && profiled(doc) ? columnWidth(width) : 0);
-const rightGap = (width = engine.time.width, doc = displayed?.doc ?? chart) => rightBlank(width) + reserveOf(width, doc);
-function setReserve(/** @type {number} */ width = engine.time.width) {
-  const reserve = reserveOf(width, displayed?.doc ?? chart);
+const NO_COLUMN = () => 0;
+const reserveOf = (/** @type {Chart | null | undefined} */ doc) => (doc && profiled(doc) ? columnWidth : NO_COLUMN);
+const rightGap = (width = engine.time.width, doc = displayed?.doc ?? chart) => rightBlank(width) + reserveOf(doc)(width);
+function setReserve() {
+  const reserve = reserveOf(displayed?.doc ?? chart);
   if (reserve !== engine.time.reserve) (engine.time.reserve = reserve), engine.invalidate(true);
 }
 const MIN_BAR_SPACING = 0.25;
@@ -762,6 +763,8 @@ const timelineOf = (/** @type {number[]} */ times) => timelines.get(times) ?? ((
 /** @param {number[]} times */
 const showTimes = (times) => ((line) => engine.time.times !== line && engine.setTimes(line))(timelineOf(times));
 const shownSpan = () => engine.controller.range;
+/** The view shown and whether it ends at the latest, to be put back at another width (see putBack); null: none. */
+const heldNow = () => ((range) => range && { ...range, latest: engine.time.atLatest() })(shownSpan());
 const EXACT_RANGE = { exact: true };
 /** @param {{ from: number, to: number }} span @param {{ exact?: boolean }} [options] */
 const showSpan = (span, options) => engine.setRange(span.from, span.to, options);
@@ -804,24 +807,26 @@ const crossOn = (value, time, series) => {
 const xOfTime = (time) => ((times, i) => (times[i] === time ? engine.time.x(i) : null))(engine.time.times, lowerBound(engine.time.times, time));
 const fillBox = () => Object.assign(engine.element.style, { width: "100%", height: "100%" });
 const sizeKeeping = (/** @type {number} */ width, /** @type {number} */ height) => {
-  const was = (engine.render(true), shownSpan());
+  const was = (engine.render(true), heldNow());
   sizeChart(width, height);
   keepStretch(was);
 };
 /** A legend and its count, moved and clipped as one. */
 const LEGENDS = ".legend, .legend-more";
-/** @type {{ legends: [HTMLElement, number, number][], to: number, sides: number, left: number, leftAxis: boolean, clipped: [HTMLElement, string][], room: number, lead: number, ranged: boolean } | null} */
+/** @type {{ legends: [HTMLElement, number, number][], to: number, sides: number, left: number, leftAxis: boolean, clipped: [HTMLElement, string][], room: number, lead: number, latest: boolean } | null} */
 let drawnStretch = null;
 function stretchAcross(/** @type {number} */ run, /** @type {number} */ shown, /** @type {number} */ width) {
   const box = $("chart");
   const left = engine.left, right = engine.axisShown, element = engine.element;
   const clipped = /** @type {[HTMLElement, string][]} */ ([[element, element.style.overflow]]);
   for (const [item] of clipped) item.style.overflow = "visible";
-  const ranged = presetShown && !engine.controller.target && Boolean(resolved?.times.length), at = (/** @type {number | undefined} */ time) => (ranged && time !== undefined ? xOfTime(time) : null);
-  const first = at(resolved && chart ? resolved.times[Math.min(firstShown(chart, resolved), resolved.times.length - 1)] : undefined), last = at(resolved?.times.at(-1));
+  // (A view still, ending at the latest, keeps the room after it as it's stretched; a preset's, its start's too.)
+  const still = !engine.controller.target && Boolean(resolved?.times.length), ranged = presetShown && still;
+  const latest = ranged || (still && engine.time.atLatest()), at = (/** @type {number | undefined} */ time) => (latest && time !== undefined ? xOfTime(time) : null);
+  const first = ranged ? at(resolved && chart ? resolved.times[Math.min(firstShown(chart, resolved), resolved.times.length - 1)] : undefined) : null, last = at(resolved?.times.at(-1));
   // (Each legend fitted first: its count's room is its width, recorded next.)
   for (const legend of all$(".legend", element)) fitStrip(legend);
-  drawnStretch = { legends: all$(LEGENDS, element).map((legend) => /** @type {[HTMLElement, number, number]} */ ([legend, legend.offsetLeft, legend.offsetWidth])), to: width - left - right, sides: left + right, left, leftAxis: left > 0 && !(right > 0), clipped, room: last === null ? 0 : Math.max(0, width - left - right - last), lead: first !== null && first > 0.5 ? first : 0, ranged };
+  drawnStretch = { legends: all$(LEGENDS, element).map((legend) => /** @type {[HTMLElement, number, number]} */ ([legend, legend.offsetLeft, legend.offsetWidth])), to: width - left - right, sides: left + right, left, leftAxis: left > 0 && !(right > 0), clipped, room: last === null ? 0 : Math.max(0, width - left - right - last), lead: first !== null && first > 0.5 ? first : 0, latest };
   stretchDrawn(shown);
   const frame = () => run === motionsSized && drawnStretch && (stretchDrawn(box.getBoundingClientRect().width), requestAnimationFrame(frame));
   requestAnimationFrame(frame);
@@ -851,8 +856,8 @@ function stretchDrawn(shown) {
     dropAxes([]);
     return;
   }
-  const { to, sides, left, leftAxis, room, lead, ranged } = drawnStretch, from = Math.max(1, shown - sides);
-  const held = ranged && to - lead - room > 1, gap = held ? rightGap(from) : 0, k = held ? (from - lead - gap) / (to - lead - room) : from / to;
+  const { to, sides, left, leftAxis, room, lead, latest } = drawnStretch, from = Math.max(1, shown - sides);
+  const held = latest && to - lead - room > 1, gap = held ? rightGap(from) : 0, k = held ? (from - lead - gap) / (to - lead - room) : from / to;
   const transform = leftAxis ? `translateX(${held ? lead * (1 - k) : 0}px) scaleX(${k})` : `translateX(${held ? k * room - gap : 0}px) scaleX(${k})`;
   for (const canvas of canvases) Object.assign(canvas.style, { transformOrigin: leftAxis ? "left" : "right", transform });
   // (A pane's axes share its plot's canvas: that stretched held to its plot, about the plot's own edge, so it lands
@@ -1061,7 +1066,8 @@ function presetWindow(doc, data, most = mostBars(), room = 30, gap = rightGap())
   const first = days ? lowerBound(data.times, data.times[n - 1] - days * 86400) : firstShown(doc, data);
   const width = engine.time.width, lead = days ? 0 : room, inner = width - lead - gap;
   if (!(inner > 0)) return within({ from: first, to: n - 1 }, "to", most);
-  const spacing = Math.max(inner / Math.max(1, n - 1 - first), width / most), to = n - 1 + gap / spacing;
+  // (A chart's, never closer than it zooms, which would widen it about its middle: fewer points, more before the first.)
+  const spacing = Math.min(Math.max(inner / Math.max(1, n - 1 - first), width / most), gap ? engine.time.maxSpacing : Infinity), to = n - 1 + gap / spacing;
   return { from: to - width / spacing, to };
 }
 function applyRange(doc, data, animate = false) {
@@ -1091,8 +1097,7 @@ function zoom(factor) {
   const range = shownSpan();
   if (!range) return;
   const width = Math.min(mostBars(), Math.max(10, (range.to - range.from) * factor)), center = (range.from + range.to) / 2;
-  const last = (resolved?.times.length ?? 0) - 1, to = last + (rightGap() * width) / Math.max(1, engine.time.width);
-  glide(range.to >= last ? { from: to - width, to } : within({ from: center - width / 2, to: center + width / 2 }));
+  glide(range.to >= (resolved?.times.length ?? 0) - 1 ? engine.time.latest(width) : engine.time.trailing(within({ from: center - width / 2, to: center + width / 2 }), range));
 }
 const autoScale = () => engine.panes.forEach((_, i) => SIDES.forEach((side) => holdScale(i, side, null)));
 const presetFits = (/** @type {string} */ id) => id === "max" || rangeDays(id) / INTERVAL_DAYS[chart.index] <= mostBars();
@@ -1176,22 +1181,18 @@ function placeFull() {
   button.hidden = !corner;
 }
 let roomPlaced = { id: "", on: false };
-/** @param {{ from: number, to: number }} range @param {number} was */
-function atLatest(range, was) {
-  const width = engine.time.width, last = (resolved?.times.length ?? 0) - 1, span = range.to - range.from;
-  if (!width || !was || last <= 0 || Math.abs(range.to - (last + (rightGap(was) * span) / was)) > 0.5) return null;
-  const to = last + (rightGap(width) * span) / width;
-  return { from: to - span, to };
-}
+/** A view held, as put back at this width: one that ended at the latest ends there still, from the same date; any other keeps its dates. @param {NonNullable<ReturnType<typeof heldNow>>} held */
+const putBack = (held) => (held.latest ? engine.time.latestFrom(held.from) : held);
 function setGap() {
   const width = engine.time.width, gap = rightGap(width), was = engine.time.rightOffset;
   if (width) {
-    const range = shownSpan(), last = (resolved?.times.length ?? 0) - 1, base = rightBlank(width), room = gap - base;
-    setReserve(width);
-    const span = range ? range.to - range.from : 0, end = (/** @type {number} */ px) => last + (px * span) / width;
-    const on = room > 0, moves = !lookShown && roomPlaced.id === chart.id && on !== roomPlaced.on && range && last > 0 && range.to >= last - 0.5 && (Math.abs(range.to - end(base + (roomPlaced.on ? columnWidth(width) : 0))) <= 0.5 || range.to < end(gap));
-    if (moves) showSpan({ from: end(gap) - span, to: end(gap) });
-    else if (range && gap !== was) showSpan(range);
+    const range = shownSpan(), ends = engine.time.atLatest(), last = (resolved?.times.length ?? 0) - 1, on = gap > rightBlank(width);
+    // (A view at the latest moves with it.)
+    setReserve();
+    // A column shown or gone takes a view short of its room after the latest out to it too.
+    const short = !lookShown && roomPlaced.id === chart.id && on !== roomPlaced.on && range && !ends && last > 0 && range.to >= last - 0.5 && range.to < engine.time.latest(range.to - range.from).to;
+    if (short) showSpan(engine.time.latestFrom(range.from));
+    else if (range && gap !== was && (lookShown || !ends)) showSpan(range);
     if (!lookShown) roomPlaced = { id: chart.id, on };
   }
 }
@@ -2738,21 +2739,21 @@ function crossAt() {
   return crossSet ? (pinned && y !== null ? { pane: seriesPane(pinned), y } : null) : heatAt;
 }
 export {
-  alpha, amountOn, applyRange, asked, atLatest, autoScale, bandAt, baseOf, bubbleAt, Bubbles,
+  alpha, amountOn, applyRange, asked, autoScale, bandAt, baseOf, bubbleAt, Bubbles,
   build, built, BY_BLOCK, byColor, candleColumns, cardsDrawn, changeOver, chartFacts, chartPoint, chartTheme,
   chartWidth, chipText, chunkAt, chunked, chunks, Cloud, colorChain, colorNow, colorsAt, columnBy, crossHeld, crossOn,
   crossSet, cssColor, cutsOf, dailyOf, dashFor, dataKey, datedIntervals, defaultSize, describePlot, dotLineOf,
   dotRadius, dotted, drawLayers, drawn, drawnWaiters, drawRows, drawSeries, dropCross, edges, endReveal, EXACT_RANGE, fadedNow,
   fadeLayer, failedChunks, failure, figuresRoom, fillBox, fineDrawn, fingerCross, fingers, firstInView, fitDots,
   fitSeries, fitSoon, fitSpacing, fitStrip, foldedInto, foldOf, hiddenPanes, layerShows, paneShows, forget, forgetSpans, gapped, glide,
-  glideRows, glides, gone, Heat, hexCache, holdCross, idOf, indexOfTime, info, ink, inReveal, inSubmenu, intervalsOf,
+  glideRows, glides, gone, Heat, heldNow, hexCache, holdCross, idOf, indexOfTime, info, ink, inReveal, inSubmenu, intervalsOf,
   keepPaneSizes, keyPoint, known, lastShown, lastUsed, latestChunk, layerFormats, layerOfSeries, legends,
   legendShown, levelOf, levelsKept, levelTags, lightBubble, lightLegend, lightRows, litLayer, liveColumn, load, loads, lookKey,
   mapResult, marginsOf, markLegends, markSignals, menuPicks, MIN_BAR_SPACING, nameAxis, namePointed, NO_FORMAT,
   noValues, oklchOf, overviewSource, overviewSpan, paintedLayers, paintOf, paintPoint, paintProfileItems, paintSeries,
   paintSig, paletteOf, PANE, paneBox, paneRect, PERCENT_FORMAT, periodAmount, periodOf, pinCross, placeBrush,
   placeFoot, placeFull, placePlotKeys, pointLabel, prefetch, presetFits, presetShown, presetSpan, presetWindow,
-  pressed, PROFILE_DIM, profiled, rangeAt, rangeText, reachOut, readPoint, refreshFailed, rescan, resolve, respot, retryInfo, reveal, rightGap, setReserve,
+  pressed, PROFILE_DIM, profiled, putBack, rangeAt, rangeText, reachOut, readPoint, refreshFailed, rescan, resolve, respot, retryInfo, reveal, rightGap,
   samePaint, sayValue, SCALE_MODES, seriesIn, seriesPane, seriesScale, seriesValue, seriesY, setColumn, setGap,
   setPresetShown, settled, Shading, SHARE_FORMAT, showDates, shownDates, shownIndex, shownRange, shownSpan, showSpan,
   showsPreset, showTimes, SIDES, sizeKeeping, sizePanes, spanned, spanOf, spans, stackBands, stale, Standard,

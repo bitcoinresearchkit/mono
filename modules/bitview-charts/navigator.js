@@ -12,7 +12,7 @@ export function windowOn(left, right, width, least) {
   return [from, from + Math.max(right - left, least)];
 }
 
-/** @typedef {{ from: number, to: number }} Range */
+/** @typedef {import("./timeline.js").Range} Range */
 /**
  * @typedef {object} NavigatorHooks
  * @property {() => Range | null} overview null: nothing to navigate
@@ -92,7 +92,7 @@ export class Navigator {
     let start = range;
     if (mode === "pan" && (x < left || x > right)) {
       const half = (range.to - range.from) / 2, time = this.#chart.time;
-      start = { from: at(x) - half, to: at(x) + half };
+      start = time.trailing({ from: at(x) - half, to: at(x) + half }, range);
       const by = time.length ? time.held(start.from, start.to) : 0;
       if (by) start = { from: start.from + by, to: start.to + by };
       hooks.glide(start);
@@ -121,7 +121,7 @@ export class Navigator {
     }
     const delta = (x - drag.x) * drag.perPixel, time = this.#chart.time;
     let { from, to } = drag.range;
-    if (drag.mode === "pan") (from += delta), (to += delta);
+    if (drag.mode === "pan") ({ from, to } = time.trailing({ from: from + delta, to: to + delta }, drag.range));
     else {
       // An edge moves and what it holds stays, at its share of the view: the right edge the view's start; the left its
       // end, or past the last point that point, so the room after the data keeps its width as a zoom's does (kept in
@@ -132,6 +132,8 @@ export class Navigator {
       const next = time.within(Math.max(span + delta / ((right ? 1 : 0) - share), FEWEST));
       from = held - share * next;
       to = from + next;
+      // (The right edge stops where more would be left empty past the last point.)
+      if (right) to = Math.min(to, time.reach(from, drag.range));
     }
     this.#chart.setRange(from, to);
   }
