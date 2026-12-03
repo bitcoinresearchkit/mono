@@ -1,14 +1,14 @@
 // @ts-check
 // bitview-charts: no object per point and next to nothing allocated per frame, for phones without a JIT.
 
-import { Timeline, lastIn, rightBlank } from "./timeline.js";
+import { Timeline, lastIn, rightBlank, latestViewFrom, latestView } from "./timeline.js";
 import { Controller } from "./controller.js";
 import { Pane } from "./pane.js";
 import { TimeAxis } from "./axis.js";
 import { Crosshair } from "./crosshair.js";
 import { painted } from "./color.js";
 
-export { Timeline, Pane, TimeAxis, lastIn, rightBlank };
+export { Timeline, Pane, TimeAxis, lastIn, rightBlank, latestViewFrom, latestView };
 export { Line, FAINT } from "./line.js";
 export { LINE_WIDTH } from "./width.js";
 export { Band } from "./band.js";

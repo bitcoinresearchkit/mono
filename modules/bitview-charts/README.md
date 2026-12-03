@@ -52,6 +52,8 @@ chart.show(365);                                 // the last 365 points in view
   profile: `time.reserve = columnWidth`). A view that ends at the latest, that blank after the last point
   (`time.atLatest(range?)`, to a pixel; `time.latest(span)` and `time.latestFrom(from)` are such views), ends there
   still through a change of the plot's width or of the reserve, from the same start; any other keeps its ends;
+  `latestView(span, last, blank)` and `latestViewFrom(from, last, blank)` (exported: the right edge's one formula, `blank` the
+  share of a view's width left after `last`, for a view worked out for other data or another room);
   `time.firstVisible` and `time.lastVisible` (the first and last point whose centers are in view, for date captions and
   resting readings; geometry fitting includes connecting points beyond fractional edges),
   `lastIn(values, from, to)` (exported: the last index within inclusive bounds whose value isn't NaN, -1 if none: a

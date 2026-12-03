@@ -29,6 +29,19 @@ export function lastIn(values, from, to) {
 /** @param {number} width */
 export const rightBlank = (width) => Math.round(Math.min(48, Math.max(16, width * 0.06)));
 
+/**
+ * The right edge's one formula, `blank` being the share of a view's width left after `last`, the latest point: the view
+ * of `span` points that ends so; and the view from `from` that does.
+ * @param {number} span @param {number} last @param {number} blank @returns {Range}
+ */
+export function latestView(span, last, blank) {
+  const to = last + blank * span;
+  return { from: to - span, to };
+}
+
+/** @param {number} from before `last` @param {number} last @param {number} blank under 1 @returns {Range} */
+export const latestViewFrom = (from, last, blank) => ({ from, to: from + (last - from) / (1 - blank) });
+
 export class Timeline {
   /** @type {(width: number) => number} */
   #reserve = () => 0;
@@ -89,15 +102,19 @@ export class Timeline {
     return rightBlank(this.width) + this.reserve(this.width);
   }
 
+  /** The right offset's share of a view. */
+  get blankShare() {
+    return this.rightOffset / this.width;
+  }
+
   /** A view of `span` points that ends at the latest: the right offset after the last point. @param {number} span @returns {Range} */
   latest(span) {
-    const to = this.length - 1 + (this.rightOffset * span) / this.width;
-    return { from: to - span, to };
+    return latestView(span, this.length - 1, this.blankShare);
   }
 
   /** The view from `from`, before the last point, that ends at the latest. @param {number} from @returns {Range} */
   latestFrom(from) {
-    return { from, to: from + ((this.length - 1 - from) * this.width) / (this.width - this.rightOffset) };
+    return latestViewFrom(from, this.length - 1, this.blankShare);
   }
 
   /** True: `range` ends at the latest (to a pixel). @param {Range} [range] */
@@ -216,7 +233,7 @@ export class Timeline {
    * @param {Range} was
    */
   #emptyShare(was) {
-    return Math.max(this.rightOffset / this.width, (was.to - (this.length - 1)) / (was.to - was.from));
+    return Math.max(this.blankShare, (was.to - (this.length - 1)) / (was.to - was.from));
   }
 
   /**
@@ -224,14 +241,13 @@ export class Timeline {
    * @param {Range} range @param {Range} [was]
    */
   trailing({ from, to }, was = this) {
-    const over = Math.max(0, to - (this.length - 1) - this.#emptyShare(was) * (to - from));
+    const over = Math.max(0, to - latestView(to - from, this.length - 1, this.#emptyShare(was)).to);
     return { from: from - over, to: to - over };
   }
 
   /** The farthest a view from `from`, its end dragged from `was`'s, ends: see trailing. @param {number} from @param {Range} was */
   reach(from, was) {
-    const empty = this.#emptyShare(was);
-    return (this.length - 1 - empty * from) / (1 - empty);
+    return latestViewFrom(from, this.length - 1, this.#emptyShare(was)).to;
   }
 
   /**
