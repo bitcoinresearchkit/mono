@@ -137,7 +137,7 @@ vecdb_derive = { path = "crates/vecdb_derive", version = "0.13.0" }
 
 
 [workspace.metadata.release]
-shared-version = true
+shared-version = "workspace"
 tag-name = "v{{version}}"
 pre-release-commit-message = "release: v{{version}}"
 tag-message = "release: v{{version}}"
