@@ -1,0 +1,24 @@
+version=0.13.0
+revision=be3c6db0e65f471b09d5f204e72b565fa15d86f8
+dirty=false
+profile=release
+rustc=rustc 1.100.0 (0ef1bc386 2026-11-09)
+rustflags=-C target-cpu=apple-m3
+target=aarch64-apple-darwin
+hostname=iBook.local
+cpu=Apple M3 Pro
+ram_bytes=38654705664
+storage=internal APPLE SSD AP2048Z
+blocks_storage=internal APPLE SSD AP2048Z
+data_volume=1288766439424/1995218165760
+blocks_volume=1288766439424/1995218165760
+internal_volume=1288766439424/1995218165760
+parallelism=12
+rayon_threads=12
+started_at_unix=1796305022
+chain_height=978623
+start=fresh
+blocks_path=/Users/mbp/Library/Application Support/Bitcoin/blocks
+data_path=/Users/mbp/.bitview
+cache_budget=1073741824
+locked=true
