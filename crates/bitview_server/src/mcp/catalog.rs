@@ -83,7 +83,8 @@ impl Catalog {
             .into_iter()
             .map(|ManifestOperation { tool, http }| {
                 let name = tool["name"].as_str().unwrap().to_owned();
-                (name.clone(), Operation { name, http })
+                let title = tool["title"].as_str().expect("a tool has a title").to_owned();
+                (name.clone(), Operation { name, title, http })
             })
             .collect::<BTreeMap<_, _>>();
         debug_assert_eq!(operations.len(), tool_count, "duplicate generated tool name");
@@ -115,5 +116,10 @@ impl Catalog {
 
     pub fn operation(&self, name: &str) -> Option<&Operation> {
         self.operations.get(name)
+    }
+
+    /// Every tool, by name.
+    pub fn operations(&self) -> impl Iterator<Item = &Operation> {
+        self.operations.values()
     }
 }
