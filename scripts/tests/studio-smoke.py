@@ -337,16 +337,17 @@ def snapshot(page, wait=None, timeout=15.0, what="storage"):
         if time.time() > end:
             held = None if value is None else {"charts": fixture_of(value), "folders": [f["name"] for f in value["folders"]]}
             raise Failure(f"{what}: not as expected after {timeout:.0f}s; stored: {json.dumps(held)}")
-        time.sleep(0.2)
+        page.wait_for_timeout(200)
 
 
 def dump(page):
     return page.evaluate("() => Object.fromEntries(Object.keys(localStorage).filter(k => k.startsWith('bitview-studio:')).map(k => [k, localStorage.getItem(k)]))")
 
 
+# (Never time.sleep with a page open: this script answers its requests, and none is while it sleeps.)
 def settle(page):
     # A load saves once it's idle (a second at most): what's stored after that is what the page keeps.
-    time.sleep(1.6)
+    page.wait_for_timeout(1600)
 
 
 def say(want, got, what):
@@ -527,7 +528,7 @@ def check_page_draws(run):
     ctx = run.context()
     page = run.studio(ctx)
     page.wait_for_function("() => document.querySelector('#live')?.classList.contains('waiting') === false", timeout=30_000)
-    time.sleep(1.0)
+    page.wait_for_timeout(1000)
     no_problems(ctx, "first visit")
     ctx.close()
     # A chart of the library, and one with a formula and two lines.
@@ -544,7 +545,7 @@ def check_page_draws(run):
     need(page.evaluate("studio.errors()") == [], f"Smoke ratio has layers that show nothing: {page.evaluate('studio.errors()')}")
     second = drew(page, "Smoke ratio")
     fills_card(page, "Smoke ratio, opened from the Charts page")
-    time.sleep(1.0)
+    page.wait_for_timeout(1000)
     no_problems(ctx, "with a chart open")
     ctx.close()
     return f"no errors or failed requests; {first['off']} and {second['off']} marked pixels over {first['cols']} and {second['cols']} columns"
