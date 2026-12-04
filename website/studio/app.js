@@ -37,7 +37,7 @@ import {
   presetSize, SIZE_NAMES, SIZE_SHORT, SIZES, TEXT_SIZE, THROUGH, TOOLS,
 } from "/studio/tools.js";
 import {
-  AVERAGES, CADENCE, CHUNK, FINE, FINE_STEP, fitsFrom, flowFits, HALVING_BLOCKS, INTERVAL_DAYS, INTERVAL_LABEL,
+  AVERAGES, CADENCE, CHUNK, FINE, fitsFrom, flowFits, HALVING_BLOCKS, INTERVAL_DAYS, INTERVAL_LABEL,
   INTERVAL_ORDER, intervalFits, INTERVALS, KNOWN_HALVINGS, MOST_CHUNKS, RANGES, spanDays, windowPoints,
 } from "/studio/intervals.js";
 import {
@@ -1684,15 +1684,15 @@ const spanKey = (/** @type {string} */ id, /** @type {string} */ index, linked =
  */
 let linkedAt = null;
 let linkedTook = 0;
-// A hand on the page since it last took or said the linked view: only then does it say it; a chart laid out, resized or
-// taking it moves its view as no one's move.
-let handled = false;
+// The hand moves the chart had when it last took or said the linked view: only after more does it say it; a chart laid
+// out, resized or taking it moves its view as no one's move.
+let linkedMoves = 0;
 let handledYet = false;
 const handsHeld = new Set();
 /** @type {(() => void)[]} */
 const afterHands = [];
 for (const type of ["pointerdown", "wheel", "keydown"]) addEventListener(type, (event) => {
-  handled = handledYet = true;
+  handledYet = true;
   if (!(event instanceof PointerEvent)) return;
   const id = event.pointerId;
   handsHeld.add(id);
@@ -1780,6 +1780,7 @@ function linkView(/** @type {boolean} */ on) {
   savePrefs();
   carrySpan();
   linkedAt = null;
+  linkedMoves = NaN;
   storeView(false);
   renderLinkView();
   toast(on ? "Every chart shows these dates, in every tab" : "Each chart keeps its own view");
@@ -1806,19 +1807,27 @@ function saveView() {
   // (Mid-gesture, the bar waits for the view to rest: Safari allows only so many writes.)
   if (!viewMoving) showAddress();
 }
+/** @param {{ from: number, to: number }} range @param {number[]} times */
+const viewRecord = (range, times, index = shownIndex()) => ({ index, from: edgeOf(range.from, times), to: edgeOf(range.to, times), ...(range.to > times.length - 1.5 && resolved?.live ? { latest: [range.from - (times.length - 1), range.to - (times.length - 1)], ...(engine.time.atLatest(range) ? { ends: true } : {}) } : {}) });
+/**
+ * The view a chart was placed from (a switch's, a reopened chart's, a link's): an interval's limits may cut or widen
+ * what's drawn of it (and so make it the preset's window), so it stays the view, dates and all, till a hand moves the
+ * chart; new data, a new size or a refitted axis move it as no one's move.
+ * @type {{ id: string, view: NonNullable<ReturnType<typeof leftView>>, handMoves: number } | null}
+ */
+let brought = null;
+const broughtView = () => (brought && brought.id === chart?.id && brought.handMoves === engine.controller.handMoves ? brought.view : null);
+function shownView() {
+  const range = shownSpan(), times = resolved?.times;
+  return broughtView() ?? (chartShown() && range && times?.length && !presetShown ? viewRecord(range, times) : null);
+}
+let seen = document.visibilityState === "visible";
+document.addEventListener("visibilitychange", () => (seen ||= document.visibilityState === "visible"));
 /**
  * Mid-switch it still shows the interval before (the new data is on its way): kept then only `asDrawn`, by the switch's
  * draw as it lands.
  * @param {boolean} asDrawn
  */
-/** @param {{ from: number, to: number }} range @param {number[]} times */
-const viewRecord = (range, times, index = shownIndex()) => ({ index, from: edgeOf(range.from, times), to: edgeOf(range.to, times), ...(range.to > times.length - 1.5 && resolved?.live ? { latest: [range.from - (times.length - 1), range.to - (times.length - 1)], ...(engine.time.atLatest(range) ? { ends: true } : {}) } : {}) });
-function shownView() {
-  const range = shownSpan(), times = resolved?.times;
-  return chartShown() && range && times?.length && !presetShown ? viewRecord(range, times) : null;
-}
-let seen = document.visibilityState === "visible";
-document.addEventListener("visibilitychange", () => (seen ||= document.visibilityState === "visible"));
 function storeView(asDrawn, leaving = false) {
   keepView.cancel();
   // (Kept only from a page in sight, or as one that was is left: one out of sight isn't moved by anyone, what it shows
@@ -1830,9 +1839,11 @@ function storeView(asDrawn, leaving = false) {
   // (By the switch's draw, mid-glide (a zoom asked for meanwhile), where it's going: the draw ends the glide.)
   const range = (asDrawn && engine.controller.target) || shownSpan();
   const all = viewsNow(), key = viewKey(chart.id), shown = range ? viewRecord(range, times) : null;
-  if (key === LINKED && (!handled || sameEdges(shown, linkedAt))) return;
-  if (key === LINKED) (linkedAt = shown), (handled = handsHeld.size > 0);
-  if ((presetShown && key !== LINKED) || !shown) delete all[key];
+  if (key === LINKED && (linkedMoves === engine.controller.handMoves || sameEdges(shown, linkedAt))) return;
+  if (key === LINKED) (linkedAt = shown), (linkedMoves = engine.controller.handMoves);
+  const held = broughtView();
+  if (held) all[key] = { ...held, at: Date.now() };
+  else if ((presetShown && key !== LINKED) || !shown) delete all[key];
   else all[key] = { ...shown, at: Date.now() };
   if (key === LINKED && all[key]) linkedTook = all[key].at;
   putViews(all);
@@ -2724,7 +2735,9 @@ function buildChart(doc, data, refit) {
   const logical = sameView ? shownSpan() : null, endsLatest = sameView && engine.time.atLatest();
   const showedAll = visible && priorTimes.length > 0 && Number(visible.from) <= priorTimes[0] && Number(visible.to) >= /** @type {number} */ (priorTimes.at(-1));
   const sameTimeline = priorTimes.length > 0 && data.times.length === priorTimes.length && data.times[0] === priorTimes[0] && data.times.at(-1) === priorTimes.at(-1);
-  const shift = sameView && !sameTimeline && FINE.has(doc.index) && priorTimes.length && data.times.length ? Math.round((priorTimes[0] - data.times[0]) / FINE_STEP[doc.index]) : 0;
+  // (The points loaded before the ones drawn till now, or dropped from before them.)
+  const offset = !priorTimes.length || !data.times.length ? 0 : data.times[0] > priorTimes[0] ? -lowerBound(priorTimes, data.times[0]) : lowerBound(data.times, priorTimes[0]);
+  const shift = sameView && !sameTimeline && FINE.has(doc.index) ? offset : 0;
   // Price scales stay as the person left them (a range set by hand, in any mode) while the panes and their modes
   // are the same: new data, a restyle. Otherwise they fit their data again.
   const shapeOf = (/** @type {Chart} */ of) => of.panes.map((pane) => `${pane.id}:${pane.mode}:${pane.stack ?? ""}:${pane.reverse ? 1 : ""}:${pane.average ?? ""}`).join();
@@ -3002,10 +3015,11 @@ function buildChart(doc, data, refit) {
   const left = !same || taking ? opening : null;
   const linkOpen = prior?.doc.id !== doc.id && linkWindow === doc.id;
   if (linkOpen) linkWindow = "";
-  if ((left || linkOpen) && viewKey(doc.id) === LINKED) (linkedTook = taking ? /** @type {any} */ (retaking).at : viewsNow()[LINKED]?.at ?? 0), (handled = false);
+  if ((left || linkOpen) && viewKey(doc.id) === LINKED) (linkedTook = taking ? /** @type {any} */ (retaking).at : viewsNow()[LINKED]?.at ?? 0), (linkedMoves = engine.controller.handMoves);
   retaking = null;
   const onRange = Boolean(left?.latest && left.index === doc.index && data.times.length > 1) && ((preset, last, latest) => Math.abs(latest[0] - (preset.from - last)) < 1 && Math.abs(latest[1] - (preset.to - last)) <= Math.max(1, (preset.to - last) / 4))(presetWindow(doc, data), data.times.length - 1, /** @type {[number, number]} */ (left?.latest));
   const back = left && !onRange && !owed && data.times.length > 1 ? viewOn(left, doc.index, data.times) : null;
+  if (!sameView || left || owed) brought = null;
   // (Shown, drawn, and shown again: its price scales laid out for it first, else for the view before it (the
   // library's own, on a first draw), and the change of their width held against it: the library holds the bars where
   // they are on screen as an axis widens.)
@@ -3016,6 +3030,7 @@ function buildChart(doc, data, refit) {
     engine.render(true);
     place();
     setPresetShown(false);
+    brought = { id: doc.id, view: /** @type {NonNullable<typeof left>} */ (left), handMoves: engine.controller.handMoves };
     if (viewKey(doc.id) === LINKED) linkedAt = ((range) => range && viewRecord(range, data.times, doc.index))(shownSpan());
   } else if (owed && visible) {
     showDates(visible);
@@ -3031,7 +3046,8 @@ function buildChart(doc, data, refit) {
   }
   else if (shift && (glidingTo ?? logical)) {
     const range = /** @type {{ from: number, to: number }} */ (glidingTo ?? logical);
-    showSpan(within({ from: range.from + shift, to: range.to + shift }));
+    // (Exact: rounded to whole pixels, as a hand's pan is, it would drift with each chunk loaded.)
+    showSpan(within({ from: range.from + shift, to: range.to + shift }), EXACT_RANGE);
   }
   else if (sameTimeline && (glidingTo ?? logical)) showSpan(within(/** @type {{ from: number, to: number }} */ (glidingTo ?? logical)));
   else if (showedAll) applyRange({ ...doc, range: "max" }, data);
@@ -3043,7 +3059,6 @@ function buildChart(doc, data, refit) {
     endReveal();
   }
   if (sameView && !sameTimeline && priorTimes.length > 1 && data.times.length > 1 && !reduced()) {
-    const offset = data.times[0] > priorTimes[0] ? -lowerBound(priorTimes, data.times[0]) : lowerBound(data.times, priorTimes[0]);
     morphFrom = { from: offset, to: offset + priorTimes.length - 1, ...overviewScale, at: performance.now() };
     if (inReveal) inReveal.join += offset;
     const outward = offset > 0 ? -1 : offset + priorTimes.length < data.times.length ? 1 : 0;
@@ -3192,7 +3207,7 @@ function keyAt(/** @type {number} */ i) {
   pointProfile(null);
   pinCross(null);
   const first = range ? firstInView() : i, last = lastShown(), shift = i < first ? i - first : i > last ? i - last : 0;
-  if (range && shift) showSpan({ from: range.from + shift, to: range.to + shift });
+  if (range && shift) engine.controller.handMoved(), showSpan({ from: range.from + shift, to: range.to + shift });
   const point = keyPoint(i);
   fingerCross.kept = null;
   pinCross(point ? { price: point.value, time, layer: point.layer.id } : null);
@@ -3553,7 +3568,7 @@ engine.onRange(() => {
   placeBrush();
   fitDots();
   valuesSoon();
-  const shown = engine.time.width !== laidWidth && layoutFrame ? presetShown : showsPreset();
+  const shown = engine.time.width !== laidWidth && layoutFrame ? presetShown : !broughtView() && showsPreset();
   if (shown !== presetShown) setPresetShown(shown);
   prefetch();
   keepView();
@@ -6935,6 +6950,8 @@ $("interval").addEventListener("click", (event) => {
   menus.showMenu(event.currentTarget, INTERVALS.map(([group, items]) => `<div class="menu-group">${group}</div><div class="menu-row">${items.map(([id, text]) => `<button type="button" data-index="${id}" aria-checked="${chart.index === id}" ${supported(id) ? "" : `aria-disabled="true" data-tip="${menus.NO_INTERVAL}"`}>${text}</button>`).join("")}</div>`).join("") + `<div class="menu-note">Minutes and hours load as far back as you look.</div>`, ({ index }) => (supported(index) ? menus.switchInterval(index) : notice(`${INTERVAL_LABEL[index]}: ${menus.NO_INTERVAL.toLowerCase()}`)));
 });
 function showRange() {
+  // (Let go of, the view brought may already be the range's window, which no glide moves to: shown as such now.)
+  if (broughtView()) (brought = null), setPresetShown(showsPreset());
   autoScale();
   if (!resolved || !chartShown()) return;
   const span = spanOf(chart);
