@@ -1198,21 +1198,25 @@
         }
       }
 
+      /* (The row is a dot's height before the script writes the dots: the billboard's words stand on it.) */
       .pages {
+        --dot: 24px;
         display: flex;
         gap: 6px;
+        min-height: var(--dot);
         margin: 0;
         padding: 0;
         list-style: none;
 
         @media (pointer: coarse) {
+          --dot: 44px;
           gap: 12px;
         }
 
         button {
           position: relative;
           width: 32px;
-          height: 24px;
+          height: var(--dot);
           border: 0;
           padding: 0;
           background: none;
@@ -1220,7 +1224,6 @@
 
           @media (pointer: coarse) {
             width: 44px;
-            height: 44px;
             border-inline: 6px solid transparent;
             margin-inline: -6px;
             outline-offset: -4px;
