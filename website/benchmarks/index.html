@@ -851,6 +851,13 @@
       .hero .meter {
         position: absolute;
         inset: auto 0 -12px;
+      }
+
+      .charts .meter {
+        grid-column: 1 / -1;
+      }
+
+      .meter {
         height: 3px;
         border-radius: 2px;
         background: var(--raised);
@@ -962,321 +969,10 @@
       <footer>Read in your browser from each run's recordings in <a href="https://github.com/bitcoinresearchkit/mono/tree/next/benches"><code>benches/</code></a>, as <code>bitviewd_bench</code> wrote them (the Capacity table's, a load driver's). Curves keep 400 points a run.<span id="skipped"></span></footer>
     </main>
 
-    <script>
-      "use strict";
+    <script type="module">
+      import { Failure, index, indexedAt, isFull, open, order, poolOf, thin } from "/benchmarks/runs.js";
       const $ = (id) => document.getElementById(id);
       const REPO = "https://github.com/bitcoinresearchkit/mono/commit/";
-
-      // One API call lists them (60 an hour per address); a machine's runs are read when shown: all of them are megabytes.
-      const BRANCH = "next";
-      const TREE = `https://api.github.com/repos/bitcoinresearchkit/mono/git/trees/${BRANCH}:benches?recursive=1`;
-      const RAW = `https://raw.githubusercontent.com/bitcoinresearchkit/mono/${BRANCH}/benches/`;
-      /** All but memory.csv optional: older runs lack them. */
-      const FILES = ["metadata.txt", "run.csv", "memory.csv", "io.csv", "cpu.csv", "disk.csv", "progress.csv", "timings.csv", "disk_breakdown.csv", "serial_compute.csv", "capacity.csv"];
-      /** Runs without this plugin aren't like for like in what adds the plugins' work up. */
-      const SILENT_PAYMENTS = "silent_payments";
-      const POINTS = 400;
-
-      class Failure extends Error {}
-      async function get(url) {
-        let response;
-        try {
-          response = await fetch(url);
-        } catch {
-          throw new Failure("GitHub can't be reached from here just now: offline, or blocked?");
-        }
-        if (response.ok || response.status === 404) return response;
-        if (response.headers.get("x-ratelimit-remaining") === "0") {
-          const reset = Number(response.headers.get("x-ratelimit-reset"));
-          const at = reset ? `, again from ${new Date(reset * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "";
-          throw new Failure(`GitHub lists the runs for an address 60 times an hour, and this one has had its 60${at}.`);
-        }
-        throw new Failure(`GitHub answered ${response.status}${response.status >= 500 ? ", its own trouble" : ""}.`);
-      }
-      const texts = new Map();
-      function text(path) {
-        if (!texts.has(path)) {
-          const url = RAW + path.split("/").map(encodeURIComponent).join("/");
-          texts.set(path, get(url).then((r) => (r.ok ? r.text() : null)).catch((error) => (texts.delete(path), Promise.reject(error))));
-        }
-        return texts.get(path);
-      }
-      /** Rust's order (by bytes). */
-      const order = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
-
-      async function list() {
-        const response = await get(TREE);
-        if (response.status === 404) return [];
-        const folders = new Map();
-        for (const { path, type, size } of (await response.json()).tree) {
-          const cut = path.lastIndexOf("/");
-          if (type !== "blob" || cut < 0) continue;
-          const folder = path.slice(0, cut);
-          if (!folders.has(folder)) folders.set(folder, new Map());
-          folders.get(folder).set(path.slice(cut + 1), size);
-        }
-        const machines = new Map();
-        for (const [folder, files] of folders) {
-          if (!files.has("memory.csv")) continue;
-          const name = folder.split("/")[0];
-          if (!machines.has(name)) machines.set(name, { name, folders: [], capacity: [], runs: null, skipped: [] });
-          machines.get(name).folders.push({ folder, files });
-        }
-        const alone = new Set();
-        for (const [folder, files] of folders) {
-          if (!files.has("capacity.csv")) continue;
-          const name = folder.split("/")[0];
-          if (machines.has(name)) machines.get(name).capacity.push({ folder, files });
-          else alone.add(name);
-        }
-        capacityOnly = [...alone].sort(order);
-        return [...machines.values()].sort((a, b) => order(a.name, b.name));
-      }
-
-      let capacityOnly = [];
-
-      /** A file's lines, as Rust's `lines()` reads them. */
-      const lines = (s) => (s === "" ? [] : s.replace(/\n$/, "").split("\n").map((line) => line.replace(/\r$/, "")));
-      /** A number as Rust's `f64::from_str` reads one (nothing empty, no spaces). */
-      const NUMBER = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
-      /** A killed recorder leaves a malformed last row (dropped) or no header (`null`). */
-      function csv(content, file) {
-        if (content == null) return null;
-        const [head, ...rest] = lines(content);
-        if (head === undefined) return null;
-        const header = head.split(",");
-        const rows = rest.filter((line) => line !== "").map((line) => line.split(","));
-        const last = rows.at(-1);
-        if (last && (last.length !== header.length || last.some((field) => field === ""))) rows.pop();
-        return {
-          header,
-          numbers(name) {
-            const k = header.indexOf(name);
-            if (k < 0) return [];
-            return rows.map((row) => {
-              const field = row[k] ?? "";
-              if (!NUMBER.test(field)) throw new Error(`${file}: ${name} ${JSON.stringify(field)}: not a number`);
-              return Number(field);
-            });
-          },
-          strings(name) {
-            const k = header.indexOf(name);
-            return k < 0 ? [] : rows.map((row) => row[k] ?? "");
-          },
-        };
-      }
-      function timeSeries(content, file) {
-        const sheet = csv(content, file);
-        const times = sheet ? sheet.numbers("timestamp_ms").map((ms) => ms / 1000) : [];
-        const columns = new Map(sheet ? sheet.header.filter((name) => name !== "timestamp_ms").map((name) => [name, sheet.numbers(name)]) : []);
-        return {
-          times,
-          column: (name) => ({ times, values: columns.get(name) ?? [] }),
-          last: (name) => columns.get(name)?.at(-1) ?? null,
-          growth: (name) => (columns.get(name)?.length ? columns.get(name).at(-1) - columns.get(name)[0] : null),
-          max: (name) => (columns.get(name)?.length ? columns.get(name).reduce((a, b) => Math.max(a, b)) : null),
-        };
-      }
-      const metadata = (content) => new Map(lines(content ?? "").flatMap((line) => (line.includes("=") ? [[line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1)]] : [])));
-      const startedAt = (meta) => (/^\+?\d+$/.test(meta.get("started_at_unix") ?? "") ? Number(meta.get("started_at_unix")) : 0);
-      function runPhase(sheet, phase) {
-        const k = sheet?.strings("phase").indexOf(phase) ?? -1;
-        return k < 0 ? null : { ms: sheet.numbers("duration_ms")[k], status: sheet.strings("status")[k] };
-      }
-      const statusOf = (sheet) => runPhase(sheet, "bootstrap")?.status ?? null;
-
-      /** Older files mix compute-phase logs in after indexing: no `source` column, the rows before the first drop. */
-      function progress(content, file) {
-        const sheet = csv(content, file);
-        if (!sheet) return { times: [], values: [] };
-        const times = sheet.numbers("timestamp_ms"), heights = sheet.numbers("height"), sources = sheet.strings("source");
-        const points = { times: [], values: [] };
-        for (let i = 0; i < Math.min(times.length, heights.length); i++) {
-          if (!sources.length) {
-            if (points.values.length && heights[i] < points.values.at(-1)) break;
-          } else if (sources[i] !== "indexer") continue;
-          points.times.push(times[i] / 1000);
-          points.values.push(heights[i]);
-        }
-        return points;
-      }
-      function timings(content, file) {
-        const sheet = csv(content, file);
-        if (!sheet) return [];
-        const starts = sheet.numbers("start_ms"), durations = sheet.numbers("duration_ms"), phases = sheet.strings("phase"), plugins = sheet.strings("plugin");
-        return Array.from({ length: Math.min(phases.length, plugins.length, starts.length, durations.length) }, (_, i) => ({ phase: phases[i], plugin: plugins[i], start: starts[i] / 1000, duration: durations[i] / 1000 }));
-      }
-      function breakdown(content, file) {
-        const sheet = csv(content, file);
-        if (!sheet) return [];
-        const bytes = sheet.numbers("physical_bytes");
-        return sheet.strings("component").slice(0, bytes.length).map((component, i) => [component, bytes[i]]).sort((a, b) => b[1] - a[1]);
-      }
-      function cycles(timed, end) {
-        const starts = timed.filter((t) => t.phase === "import" && t.plugin === "indexer").map((t) => t.start);
-        let computed = false;
-        return starts.map((start, k) => {
-          const until = Math.max(starts[k + 1] ?? end, start);
-          const indexing = timed.filter((t) => t.phase === "compute" && t.plugin === "indexer" && t.start >= start && t.start < until).reduce((total, t) => total + t.duration, 0);
-          const name = indexing * 2 >= until - start ? "indexing" : computed ? "catch-up" : ((computed = true), "compute");
-          return { name, start, end: until, indexing };
-        });
-      }
-      /** The indexer is left out; the UTXO history walk, which no plugin owns, says it is shared.
-       * @returns {{plugins: [string, number, number | null][], total: [number, number | null] | null, legacy?: boolean}} the file lacks the counter columns */
-      function serialCompute(content, file) {
-        const sheet = csv(content, file);
-        const counts = sheet?.numbers("instructions");
-        if (!counts?.length) return { plugins: [], total: null, legacy: sheet != null && !sheet.header.includes("instructions") };
-        const cycles = sheet.numbers("cycles");
-        const rows = sheet.strings("plugin").slice(0, counts.length).map((plugin, i) => [plugin, counts[i], cycles[i] ?? null]);
-        const total = rows.find(([plugin]) => plugin === "total");
-        return {
-          plugins: rows.filter(([plugin]) => !["total", "unattributed", "indexer"].includes(plugin)).map(([plugin, ...rest]) => [plugin === "walk" ? "walk (shared)" : plugin, ...rest]).sort(([a], [b]) => order(a, b)).sort((a, b) => b[1] - a[1]),
-          total: total ? [total[1], total[2]] : null,
-        };
-      }
-      /** As Rust rounds: half away from zero. */
-      const round = (v, digits) => (Math.sign(v) * Math.round(Math.abs(v) * 10 ** digits)) / 10 ** digits;
-      function lowerBound(values, value, end = values.length) {
-        let lo = 0, hi = end;
-        while (lo < hi) {
-          const mid = (lo + hi) >>> 1;
-          if (values[mid] < value) lo = mid + 1;
-          else hi = mid;
-        }
-        return lo;
-      }
-      function thin(series, end = null) {
-        const { times, values } = series;
-        let length = Math.min(times.length, values.length), last;
-        if (end != null) {
-          last = boundary(times, values, end, length);
-          if (last == null) return [];
-          length = lowerBound(times, end, length) + 1;
-        }
-        const count = Math.min(length, POINTS);
-        return Array.from({ length: count }, (_, k) => {
-          const i = length <= POINTS ? k : Math.floor((k * (length - 1) + (POINTS - 1) / 2) / (POINTS - 1));
-          return i === length - 1 && end != null ? [round(end, 1), last] : [round(times[i], 1), values[i]];
-        });
-      }
-
-      async function read(machine, { folder, files }) {
-        const [meta, done, ...rest] = await Promise.all(FILES.map((name) => (files.has(name) ? text(`${folder}/${name}`) : null)));
-        const at = (name) => `${folder}/${name}`;
-        const [memory, io, cpu, disk] = rest.slice(0, 4).map((content, k) => timeSeries(content, at(FILES[k + 2])));
-        if (!memory.times.length) throw new Error("no memory samples");
-        const info = metadata(meta), run = csv(done, at("run.csv"));
-        const timed = timings(rest[5], at("timings.csv")), heights = progress(rest[4], at("progress.csv")), parts = breakdown(rest[6], at("disk_breakdown.csv"));
-        const from_zero = serialCompute(rest[7], at("serial_compute.csv"));
-        const ms = runPhase(run, "bootstrap")?.ms;
-        const end = ms != null ? ms / 1000 : memory.times.at(-1);
-        const peak = [["peak_physical_bytes", "peak footprint"], ["peak_resident_bytes", "peak resident"]].map(([column, name]) => [name, memory.max(column)]).find(([, bytes]) => bytes != null);
-        const growth = (counters, column, scale = 1) => (counters.growth(column) == null ? null : round(counters.growth(column) / scale, 1));
-        const samples = {
-          height: heights, memory: memory.column("physical_bytes"),
-          cpu_user_ms: cpu.column("user_ms"), cpu_system_ms: cpu.column("system_ms"),
-          read_bytes: io.column("read_bytes"), written_bytes: io.column("written_bytes"),
-          disk_bytes: disk.column("physical_bytes"),
-        };
-        const bootstrap = cycles(timed, end);
-        const bands = bootstrap.map((c) => ({ name: c.name, start: round(c.start, 1), end: round(c.end, 1), indexing: round(c.indexing, 1) }));
-        const firstCompute = bootstrap.find((c) => c.name !== "indexing")?.start ?? end;
-        const indexingEnd_s = bootstrap[0]?.name === "indexing" ? firstCompute : 0;
-        return {
-          machine,
-          samples,
-          indexingEnd_s,
-          ...facts(info, folder),
-          status: statusOf(run),
-          duration_s: round(end, 1),
-          peak_memory: peak ? { name: peak[0], bytes: peak[1] } : null,
-          read_bytes: io.growth("read_bytes"),
-          written_bytes: io.growth("written_bytes"),
-          cpu_user_s: growth(cpu, "user_ms", 1000),
-          cpu_system_s: growth(cpu, "system_ms", 1000),
-          disk_bytes: disk.last("physical_bytes"),
-          cycles: bands,
-          curves: Object.fromEntries(Object.entries(samples).map(([key, points]) => [key, thin(points)])),
-          from_zero,
-          recompute: runPhase(run, "serial_compute"),
-          silent_payments: timed.some((t) => t.plugin === SILENT_PAYMENTS),
-          breakdown: parts,
-        };
-      }
-      function facts(info, folder) {
-        const said = (key) => info.get(key) || null;
-        const number = (key) => (NUMBER.test(info.get(key) ?? "") ? Number(info.get(key)) : null);
-        return {
-          label: folder.includes("/") ? folder.slice(folder.indexOf("/") + 1) : "run",
-          started_at: startedAt(info),
-          revision: said("revision"),
-          build: said("build"),
-          profile: said("profile"),
-          dirty: info.get("dirty") === "true",
-          host: { cpu: said("cpu"), ram_bytes: number("ram_bytes"), storage: said("storage"), cores: number("parallelism"), os: said("target_os"), cache_bytes: number("cache_budget") },
-          chain_height: number("chain_height"),
-          // Resumed when the data directory already held plugin data: its time isn't a full sync's.
-          resumed: info.get("start") === "resumed",
-          // `locked=true` (appended by the driver that copied the recording): the only runs a wall time is held to.
-          locked: info.get("locked") === "true",
-          // Left out of the bests (the reason, else null): an absent key stays in.
-          left_out:
-            info.get("comparable") === "false"
-              ? said("comparable_reason") ?? "comparable=false with no comparable_reason"
-              : (number("rayon_threads") ?? Infinity) < number("parallelism")
-                ? `rayon pool of ${number("rayon_threads")} threads on ${number("parallelism")} CPUs`
-                : null,
-        };
-      }
-      async function head(run) {
-        const [meta, done] = await Promise.all(["metadata.txt", "run.csv"].map((name) => (run.files.has(name) ? text(`${run.folder}/${name}`) : null)));
-        Object.assign(run, facts(metadata(meta), run.folder), { status: statusOf(csv(done, "run.csv")) });
-      }
-      async function load(m, told) {
-        const wanted = new Map();
-        for (const { folder, files } of [...m.folders, ...m.capacity]) for (const name of FILES) if (files.has(name)) wanted.set(`${folder}/${name}`, files.get(name));
-        const total = [...wanted.values()].reduce((sum, size) => sum + size, 0);
-        let got = 0;
-        await Promise.all([...wanted].map(([path, size]) => text(path).then(() => told((got += size), total))));
-        const runs = [];
-        for (const run of m.folders) {
-          try {
-            runs.push(await read(m.name, run));
-          } catch (error) {
-            if (error instanceof Failure) throw error;
-            console.warn(`Skipping ${run.folder}: ${error.message}`);
-            m.skipped.push(run.folder.slice(m.name.length + 1) || "run");
-          }
-        }
-        m.runs = runs.sort(byTime);
-        const measured = [];
-        for (const folder of m.capacity) {
-          try {
-            measured.push(await readCapacity(folder));
-          } catch (error) {
-            if (error instanceof Failure) throw error;
-            console.warn(`Skipping ${folder.folder}: ${error.message}`);
-            m.skipped.push(folder.folder.slice(m.name.length + 1));
-          }
-        }
-        m.measured = measured.sort(byTime);
-      }
-      async function readCapacity({ folder, files }) {
-        const [meta, content] = await Promise.all(["metadata.txt", "capacity.csv"].map((name) => (files.has(name) ? text(`${folder}/${name}`) : null)));
-        const sheet = csv(content, `${folder}/capacity.csv`), info = metadata(meta), run = facts(info, folder);
-        if (!sheet) throw new Error("no capacity rows");
-        if (!run.revision) throw new Error("metadata.txt names no revision");
-        const rule = info.get("capacity_rule");
-        if (!rule) throw new Error("metadata.txt names no capacity_rule");
-        // A term missing or empty is NaN, so the run is left out by name.
-        const terms = metadata(rule.replaceAll(" ", "\n")), term = (/** @type {string} */ key) => Number(terms.get(key) || NaN), p99Bound = term("p99_ms"), idleMin = term("idle_min");
-        if (!(p99Bound > 0 && idleMin >= 0)) throw new Error(`capacity_rule names no p99_ms or idle_min: ${rule}`);
-        const [modes, classes, moved] = ["mode", "class", "tip_moved"].map((name) => sheet.strings(name));
-        const [rate, p50, p99, perCpu, driver, idle, n] = ["rate", "p50_ms", "p99_ms", "req_per_cpu_s", "driver_cpu_ms_per_req", "min_idle_pct", "n_at_best"].map((name) => sheet.numbers(name));
-        return { ...run, rule, p99Bound, idleMin, cells: modes.map((mode, k) => ({ mode, name: classes[k], rate: rate[k], p50: p50[k], p99: p99[k], perCpu: perCpu[k], driver: driver[k], idle: idle[k], n: n[k], moved: moved[k] === "true" })) };
-      }
 
       const bytes = (v) => {
         if (v == null) return "–";
@@ -1306,23 +1002,22 @@
       const escape = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
       const machineWords = (name) => name.replace(/^apple-/, "Apple ").replace(/ m(\d)/, " M$1").replace(/-(\d+)gb-/, " · $1 GB · ").replace(/-tb$/, " (Thunderbolt)").replace(/-/g, " ");
 
-      let machines = [], machine = 0;
+      let machines = [], machine = 0, capacityOnly = [];
       let selected = null, compared = null;
       const runs = () => machines[machine].runs;
-      const byTime = (a, b) => a.started_at - b.started_at || order(a.label, b.label);
       const complete = () => runs().filter((r) => r.status === "complete");
-      const isFull = (r) => r.status === "complete" && !r.resumed && !r.left_out;
       const fullSyncs = () => runs().filter(isFull);
 
       function tabs() {
-        $("tabs").innerHTML = machines.map((m, k) => `<button type="button" aria-pressed="${k === machine}" data-k="${k}">${escape(machineWords(m.name))} <span class="num">· ${(m.runs ?? m.folders).length}</span></button>`).join("");
+        $("tabs").innerHTML = machines.map((m, k) => `<button type="button" aria-pressed="${k === machine}" data-k="${k}">${escape(machineWords(m.name))} <span class="num">· ${m.runs.length}</span></button>`).join("");
         const row = $("tabs"), on = row.querySelector("[aria-pressed=true]");
         if (on) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
       }
       function choose(k) {
         machine = k;
         selected = compared = null;
-        show();
+        tabs();
+        render();
       }
       const named = () => machines.findIndex((m) => `#${m.name}` === decodeURIComponent(location.hash));
       $("tabs").addEventListener("wheel", (e) => {
@@ -1339,49 +1034,31 @@
       });
       addEventListener("hashchange", () => named() >= 0 && named() !== machine && choose(named()));
 
+      function status(el, words, again = null) {
+        el.ariaBusy = "false";
+        el.innerHTML = `<div class="status${again ? " failed" : ""}"><p>${escape(words)}</p>${again ? `<button type="button">Try again</button>` : ""}</div>`;
+        if (again) el.querySelector("button").addEventListener("click", again);
+      }
       function notice(words, again = null) {
         $("more").hidden = true;
-        $("hero").ariaBusy = "false";
-        $("hero").innerHTML = `<div class="status${again ? " failed" : ""}"><p>${escape(words)}</p>${again ? `<button type="button">Try again</button>` : ""}</div>`;
-        if (again) $("hero").querySelector("button").addEventListener("click", again);
+        status($("hero"), words, again);
       }
-      function loading(words, share, m = null) {
-        $("more").hidden = true;
-        $("hero").ariaBusy = "true";
-        $("hero").innerHTML = `${card(m?.folders.filter(isFull).sort(byTime).at(-1))}<div class="meter" role="progressbar" aria-label="${escape(words)}" aria-valuenow="${Math.round(share * 100)}"><span style="width:${share * 100}%"></span></div>`;
-      }
-      const failed = (error, again) => notice(error instanceof Failure ? error.message : `The runs couldn't be read: ${error.message}`, again);
+      const meter = (words, share) => `<div class="meter" role="progressbar" aria-label="${escape(words)}" aria-valuenow="${Math.round(share * 100)}"><span style="width:${share * 100}%"></span></div>`;
+      const failure = (error) => (error instanceof Failure ? error.message : `The runs couldn't be read: ${error.message}`);
 
       async function start() {
-        loading("Listing the runs on GitHub", 0);
+        $("more").hidden = true;
+        $("hero").ariaBusy = "true";
+        $("hero").innerHTML = card() + meter("Reading the runs from GitHub", 0);
         try {
-          machines = await list();
-          await Promise.all(machines.flatMap((m) => m.folders.map(head)));
+          ({ machines, capacity_only: capacityOnly } = await index());
         } catch (error) {
-          return failed(error, start);
+          return notice(failure(error), start);
         }
         if (!machines.length) return notice("No runs recorded yet.");
-        const newest = (m) => Math.max(0, ...m.folders.filter((r) => r.status === "complete").map((r) => r.started_at));
+        const newest = (m) => Math.max(0, ...m.runs.filter((r) => r.status === "complete").map((r) => r.started_at));
         choose(named() >= 0 ? named() : machines.reduce((best, m, k) => (newest(m) > newest(machines[best]) ? k : best), 0));
       }
-      async function show() {
-        const m = machines[machine];
-        tabs();
-        if (!m.runs) {
-          const said = `Reading ${m.folders.length} runs from GitHub`;
-          loading(said, 0, m);
-          try {
-            await (m.loading ??= load(m, (got, total) => m === machines[machine] && loading(`${said}: ${bytes(got)} of ${bytes(total)}`, got / total, m)));
-          } catch (error) {
-            m.loading = null;
-            if (m === machines[machine]) failed(error, show);
-            return;
-          }
-          if (m !== machines[machine]) return;
-        }
-        render();
-      }
-
       function card(r) {
         const h = r?.host ?? {}, s = r?.cycles ? split(r) : {};
         const cpu = (r?.cpu_user_s ?? r?.cpu_system_s) == null ? null : (r.cpu_user_s ?? 0) + (r.cpu_system_s ?? 0);
@@ -1466,23 +1143,13 @@
       ];
       const COLORS = ["var(--accent)", "light-dark(#2b6ce6, #6ea0ff)"];
       let cross = null;
-      /** Linear estimates between recorded samples; never extrapolate. */
-      function boundary(keys, values, value, end = keys.length) {
-        const i = lowerBound(keys, value, end);
-        if (i === end || (i === 0 && keys[i] !== value)) return null;
-        if (keys[i] === value) return values[i];
-        return values[i - 1] + (values[i] - values[i - 1]) * (value - keys[i - 1]) / (keys[i] - keys[i - 1]);
-      }
-      /** Only initial indexing can set a matched height; later catch-up includes compute work. */
-      const indexingCount = (run) => lowerBound(run.samples.height.times, run.indexingEnd_s);
       const comparisons = new WeakMap();
       function comparisonRun(run, height) {
         if (height == null) return run;
         let cache = comparisons.get(run);
         if (!cache) comparisons.set(run, cache = new Map());
         if (cache.has(height)) return cache.get(height);
-        const { times, values } = run.samples.height;
-        const end = boundary(values, times, height, indexingCount(run));
+        const end = indexedAt(run, height);
         if (end == null) return null;
         const curves = Object.fromEntries(Object.entries(run.samples).map(([key, series]) => [key, thin(series, end)]));
         const view = { ...run, duration_s: end, curves,
@@ -1490,21 +1157,55 @@
         cache.set(height, view);
         return view;
       }
-      const tip = (run) => Math.min(run.chain_height ?? Infinity, run.samples.height.values[indexingCount(run) - 1] ?? NaN);
       const runName = (run) => `${selected.machine === compared?.machine ? "" : `${machineWords(run.machine)} / `}${rev(run)}`;
+      /** The picked run's title, and every other run to compare it with. */
+      function titles() {
+        $("run-title").innerHTML = `${escape(rev(selected))} <small>${dated(selected.started_at)} · ${escape(selected.status ?? "unknown")} in ${duration(selected.duration_s)}</small>`;
+        $("compare").innerHTML = `<option value="">nothing</option>` + machines.flatMap((m, k) => [...m.runs].sort((a, b) => b.started_at - a.started_at || order(a.label, b.label)).filter((x) => x !== selected).map((x) => `<option value="${escape(JSON.stringify([k, x.label]))}"${x === compared ? " selected" : ""}>${escape(machineWords(m.name))} · ${escape(rev(x))} · ${duration(x.duration_s)}</option>`)).join("");
+      }
+      /** The picked run's curves and bars, drawn once its files and the compared run's are read: only shown runs' are. */
+      let viewing = 0;
+      async function view() {
+        const ticket = ++viewing, wanted = [selected, compared].filter((run) => run && !run.samples);
+        titles();
+        if (wanted.length) {
+          const total = wanted.reduce((n, run) => n + run.files.length, 0), said = "Reading the run's recordings from GitHub";
+          // A file read after another failed would redraw this over the outcome.
+          let done = 0, settled = false;
+          const reading = () => {
+            if (ticket !== viewing || settled) return;
+            $("charts").ariaBusy = "true";
+            $("charts").innerHTML = meter(said, done / total) + CHARTS.map((c) => `<div><h3>${c.title}</h3><div class="chart" style="height: 170px"></div><div class="legend"></div></div>`).join("");
+          };
+          $("comparison-note").hidden = $("totals-note").hidden = true;
+          for (const id of ["phases", "compute", "breakdown"]) $(id).innerHTML = "";
+          reading();
+          const [mine, theirs] = await Promise.allSettled([selected, compared].map((run) => run && !run.samples && open(run, () => (done++, reading()))));
+          settled = true;
+          if (ticket !== viewing) return;
+          if (mine.status === "rejected") return status($("charts"), failure(mine.reason), view);
+          // The picked run is drawn alone when the compared one can't be read.
+          if (theirs.status === "rejected") {
+            compared = null;
+            titles();
+            detail();
+            bars();
+            $("comparison-note").hidden = false;
+            $("comparison-note").textContent = `Comparison could not be loaded: ${failure(theirs.reason)}`;
+            return;
+          }
+        }
+        detail();
+        bars();
+      }
       function detail() {
-        const tips = [selected, compared].map((run) => run ? tip(run) : NaN);
+        const tips = [selected, compared].map((run) => run?.tip ?? NaN);
         const height = compared && tips.every(Number.isFinite) && !selected.resumed && !compared.resumed
           ? Math.min(...tips) : null;
         const mine = comparisonRun(selected, height), theirs = compared ? comparisonRun(compared, height) : null;
         const valid = height != null && mine && theirs;
         const r = valid ? mine : selected, o = valid ? theirs : compared;
         const reached = [selected, compared].map((run, k) => run?.chain_height ?? tips[k]);
-        $("run-title").innerHTML = `${escape(rev(selected))} <small>${dated(selected.started_at)} · ${escape(selected.status ?? "unknown")} in ${duration(selected.duration_s)}</small>`;
-        $("compare").innerHTML = `<option value="">nothing</option>` + machines.flatMap((m, k) => [...(m.runs ?? m.folders)].sort((a, b) => b.started_at - a.started_at || order(a.label ?? a.folder, b.label ?? b.folder)).filter((x) => x !== selected).map((x) => {
-          const label = x.label ?? (x.folder.slice(m.name.length + 1) || "run");
-          return `<option value="${escape(JSON.stringify([k, label]))}"${compared?.machine === m.name && compared?.label === label ? " selected" : ""}>${escape(machineWords(m.name))} · ${escape(x.revision ? rev(x) : label.split("/")[0])}${x.duration_s == null ? "" : ` · ${duration(x.duration_s)}`}</option>`;
-        })).join("");
         $("comparison-note").hidden = !compared;
         $("comparison-note").textContent = valid
           ? `Charts cut through initial indexed height ${grouped(height)} (linear estimates between samples): ${runName(selected)} ${duration(r.duration_s)}, ${runName(compared)} ${duration(o.duration_s)} to index. ${runName(reached[0] >= reached[1] ? selected : compared)} went ${grouped(Math.abs(reached[0] - reached[1]))} more blocks (${grouped(reached[0])} vs ${grouped(reached[1])}). Memory and disk are sampled at that time; later compute work is excluded. These are indexing times; whole-run values are above. Select nothing for full curves.`
@@ -1512,6 +1213,7 @@
         const shades = { indexing: "var(--cycle-indexing)", compute: "var(--cycle-compute)", "catch-up": "var(--cycle-catch-up)" };
         $("phases").innerHTML = [...new Set(r.cycles.map((c) => c.name))].map((n) => `<span><i style="--c: ${shades[n]}"></i>${n} ${duration(phase(r, n))}</span>`).join("");
         const tmax = Math.max(r.duration_s, o?.duration_s ?? 0);
+        $("charts").ariaBusy = "false";
         $("charts").innerHTML = CHARTS.map((c, k) => `<div><h3 id="chart-title-${k}">${c.title}</h3><div class="chart" data-k="${k}"></div><div class="legend" data-k="${k}"></div></div>`).join("");
         for (const el of $("charts").querySelectorAll(".chart")) {
           const c = CHARTS[Number(el.dataset.k)], w = el.clientWidth || 500, h = 170, pad = { l: 52, r: 8, t: 8, b: 22 };
@@ -1563,28 +1265,14 @@
         readAt(Math.max(0, Math.min(f.tmax, ((px - f.pad.l) / (f.w - f.pad.l - f.pad.r)) * f.tmax)));
       });
       $("charts").addEventListener("pointerleave", () => readAt(null));
-      $("compare").addEventListener("change", async () => {
+      $("compare").addEventListener("change", () => {
         const value = $("compare").value;
         if (!value) compared = null;
         else {
-          const [k, label] = JSON.parse(value), m = machines[k], original = selected;
-          $("compare").disabled = true;
-          try {
-            if (!m.runs) await (m.loading ??= load(m, () => {}));
-            if (selected !== original || $("compare").value !== value) return;
-            const found = m.runs.find((x) => x.label === label);
-            if (!found) throw new Error("That run could not be read.");
-            compared = found;
-          } catch (error) {
-            m.loading = null;
-            detail();
-            $("comparison-note").hidden = false;
-            $("comparison-note").textContent = `Comparison could not be loaded: ${error.message}`;
-            return;
-          } finally { $("compare").disabled = false; }
+          const [k, label] = JSON.parse(value);
+          compared = machines[k].runs.find((x) => x.label === label);
         }
-        detail();
-        bars();
+        view();
       });
 
       const noCounts = (run) => (run.from_zero.legacy ? "it is from before the instruction counters" : run.resumed ? "a resumed run has no recompute" : run.recompute ? `its recompute ${run.recompute.status}` : "this run has no recompute");
@@ -1622,19 +1310,20 @@
         const rows = new Map();
         const add = (name, unit, value, own, cycles = null) => value != null && rows.set(name, { unit, value, own, cycles });
         add("Whole run", TIME, run.duration_s, false);
-        add(`Indexing to block ${grouped(height)}`, TIME, height == null ? null : comparisonRun(run, height)?.duration_s, false);
+        add(`Indexing to block ${grouped(height)}`, TIME, height == null ? null : run.indexed?.[1], false);
         add("Compute stage", TIME, split(run).compute, false);
         add("Compute instructions from zero", INSTRUCTIONS, run.from_zero.total?.[0], false, run.from_zero.total?.[1]);
         for (const [plugin, count, cycles] of run.from_zero.plugins) add(plugin, INSTRUCTIONS, count, true, cycles);
         add("Peak memory", MEMORY, run.peak_memory?.bytes, false);
-        add("Memory when synced", MEMORY, run.samples.memory.values.at(-1), false);
+        add("Memory when synced", MEMORY, run.memory_end, false);
         return rows;
       }
       /** @param {object} run
        * @param {object[]} pool
        * @returns {{height: number | null, apart: number | null, rows: object[]}} */
       function judge(run, pool) {
-        const tips = pool.map(tip).filter(Number.isFinite), height = tips.length ? Math.min(...tips) : null;
+        // The pool's shared height, the lowest its full syncs indexed to, as the index gives it.
+        const height = run.indexed?.[0] ?? null;
         const chain = pool.map((r) => r.chain_height).filter(Number.isFinite), apart = chain.length ? Math.max(...chain) - Math.min(...chain) : null;
         const all = new Map(pool.map((r) => [r, categories(r, height)]));
         const rows = [...all.get(run)].map(([name, { unit, value, own, cycles }]) => {
@@ -1653,7 +1342,7 @@
         return { height, apart, rows: rows.sort((a, b) => Number(a.small) - Number(b.small) || Number(a.own) - Number(b.own) || b.percent - a.percent) };
       }
       function against() {
-        const pool = fullSyncs().filter((r) => r.profile === selected.profile), note = $("best-note");
+        const pool = poolOf(runs(), selected), note = $("best-note");
         $("best-count").textContent = "";
         $("best").innerHTML = "";
         if (!pool.includes(selected)) return (note.textContent = selected.left_out ? `Left out of the bests: ${selected.left_out}` : "Pick a complete full sync from an empty data directory to hold it to the best.");
@@ -1678,7 +1367,7 @@
       const signed = (percent) => `${percent < 0 ? "−" : percent > 0 ? "+" : ""}${percentText(percent)}%`;
       const cellDetails = new Map();
       function capacity() {
-        const all = machines[machine].measured, section = $("capacity");
+        const all = machines[machine].capacity, section = $("capacity");
         section.hidden = !all.length;
         if (!all.length) return;
         // Only runs of the last run's rule and profile, from a clean tree, are held to each other.
@@ -1737,8 +1426,7 @@
         runByRun();
         table();
         against();
-        detail();
-        bars();
+        view();
         if (focused) $("runs").querySelector(`tr[data-label="${CSS.escape(focused)}"] .pick`)?.focus();
       }
       function render() {
@@ -1758,7 +1446,7 @@
       let resizing = 0;
       addEventListener("resize", () => {
         cancelAnimationFrame(resizing);
-        resizing = requestAnimationFrame(() => selected && (runByRun(), detail()));
+        resizing = requestAnimationFrame(() => selected && (runByRun(), [selected, compared].every((run) => !run || run.samples) && detail()));
       });
       start();
     </script>
