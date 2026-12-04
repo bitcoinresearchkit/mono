@@ -6,6 +6,7 @@ rustc=rustc 1.99.1 (58cf8f9c3 2026-10-13)
 rustflags=-C target-cpu=native -C target-cpu=native
 target=aarch64-apple-darwin
 hostname=minis-Mac-Mini-2.local
+model=Mac mini
 cpu=Apple M6
 ram_bytes=17179869184
 storage=external-tb WD_BLACK SN850X 2000GB

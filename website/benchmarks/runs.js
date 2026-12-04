@@ -249,7 +249,7 @@ function factsOf(info, folder) {
     build: said("build"),
     profile: said("profile"),
     dirty: info.get("dirty") === "true",
-    host: { cpu: said("cpu"), ram_bytes: number("ram_bytes"), storage: said("storage"), cores: number("parallelism"), os: said("target_os"), cache_bytes: number("cache_budget") },
+    host: { model: said("model"), cpu: said("cpu"), ram_bytes: number("ram_bytes"), storage: said("storage"), cores: number("parallelism"), os: said("target_os"), cache_bytes: number("cache_budget") },
     chain_height: number("chain_height"),
     // Resumed when the data directory already held plugin data: its time isn't a full sync's.
     resumed: info.get("start") === "resumed",
