@@ -1181,13 +1181,11 @@
 
       }
 
-      /* (What the finder found: nothing while it's empty.) */
+      /* (What the finder found, its line kept while there's nothing to say: written as a name is typed, it moves
+         nothing under it.) */
       #found {
+        min-height: 1lh;
         margin-top: 8px;
-
-        &:empty {
-          margin: 0;
-        }
 
         & + .table {
           margin-top: 16px;
