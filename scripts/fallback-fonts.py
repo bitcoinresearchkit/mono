@@ -2,16 +2,20 @@
 # requires-python = ">=3.12"
 # dependencies = ["fonttools>=4.55", "brotli>=1.1"]
 # ///
-"""Metric-matched local fallbacks for the web fonts every page loads, written to scripts/fallback-fonts.json.
+"""Metric-matched local fallbacks for every web face the pages declare, written to scripts/fallback-fonts.json.
 
-Run it when a font file, a page's @font-face rules, or the weights and stretches a page sets change (bun
-scripts/home.mjs fails, naming this script, while a page loads a font file the table doesn't hold for it as it is):
+Run it when a font file or a page's @font-face rules change (bun scripts/home.mjs fails, naming this script, while a
+page declares a face the table doesn't hold as it is):
 
     uv run scripts/fallback-fonts.py
 
-For each page, each web face it declares gets "<family> Fallback" faces with the same descriptors: the closest local
-face (macOS and iOS ship the same ones) at each weight and stretch the page sets, sized to take the web face's room.
-home.mjs writes them into the page, where they hold the text while the web fonts load.
+Each face (a font file with the weights, stretches and style an @font-face gives it) gets bands across those: the
+closest local face (macOS and iOS ship the same ones) at every fifty of weight, and every 12.5% of stretch on a width
+axis, sized to take the web face's room. (Every hundred left Archivo's heavy digits, which widen fast, 5% narrow at 750,
+enough to rewrap a line beside them on Bottoms.) home.mjs writes them into each page as "<family> Fallback" faces, where they
+hold the text while the web fonts load. With them go the characters each family's files draw on a page: where a stack
+passes on from a family's fallback to another web font, the fallback claims only those, so what the family lacks
+falls to that font once it loads.
 """
 
 import hashlib, json, math, re, subprocess
@@ -34,8 +38,8 @@ DIGITS = "0123456789"
 # all one width when its own are, so a number keeps its width.
 MONO, PROPORTIONAL = "Menlo", ["Arial", "Times New Roman", "Georgia", "Verdana", "Trebuchet MS"]
 SYSTEM = [Path("/System/Library/Fonts"), Path("/System/Library/Fonts/Supplemental")]
-# Neighbouring weights whose sizes are this close share one face.
-SAME = 0.003
+# Neighbouring bands whose sizes are this close share one face.
+SAME = 0.005
 
 
 def name(font, ids):
@@ -145,133 +149,118 @@ def bands(points, low, high):
     return [(p, low if i == 0 else math.floor(edges[i - 1]) + 1, high if i == len(points) - 1 else math.floor(edges[i])) for i, p in enumerate(points)]
 
 
-def ranges(chars, local):
-    """Characters as a unicode-range, a span running on over what the local face lacks (no face of its draws those)."""
-    spans, last = [], None
-    for c in sorted(local):
-        if c in chars:
-            if spans and last in chars:
-                spans[-1][1] = c
-            else:
-                spans.append([c, c])
-        last = c
-    return ", ".join(f"U+{a:X}" if a == b else f"U+{a:X}-{b:X}" for a, b in spans)
+def points(low, high, axis, step):
+    """Where a face is measured across a range it's given: every step of it on its axis, the browser clamping what's
+    asked to the axis; one point, the axis's own, without one."""
+    if not axis:
+        return [None]
+    lo, hi = max(low, axis.minValue), min(high, axis.maxValue)
+    if lo >= hi:
+        return [min(max(low, axis.minValue), axis.maxValue)]
+    return sorted({lo, hi, *(v for v in [math.ceil(lo / step) * step + i * step for i in range(int((hi - lo) / step) + 1)] if lo <= v <= hi)})
 
 
-def span(lo, hi, unit=""):
-    return f"{lo:g}{unit}" if lo == hi else f"{lo:g}{unit} {hi:g}{unit}"
-
-
-def percent(x):
-    return f"{x * 100:.2f}%"  # (Next.js's precision: 0.01% is 0.03 px of a 300 px line)
+def near(a, b):
+    return a == b or bool(a and b and abs(a / b - 1) < SAME)
 
 
 def merged(rows):
     """Neighbouring weights of one stretch and local face, their sizes within SAME of the first's, as one."""
-    near = lambda a, b: a == b or (a and b and abs(a / b - 1) < SAME)
     out = []
     for row in rows:
         last = out[-1] if out else None
         if last and (last["stretch"], last["local"]) == (row["stretch"], row["local"]) and near(row["size"], last["size"]) and near(row["digits"], last["digits"]):
-            last["weight"] = (last["weight"][0], row["weight"][1])
+            last["weight"] = [last["weight"][0], row["weight"][1]]
         else:
             out.append(dict(row))
     return out
 
 
-def faces_for(family, weight, stretch, style, files, pairs, web):
-    """A page's "<family> Fallback" rules for one of its web faces (one file, or several with the same descriptors)."""
-    font = next((web[f] for f in files if web[f].family), None)
-    if not font:
-        return []  # (only subsets for other scripts, Inter's rest: their text falls back as the system draws it)
-    # (The characters the fallback takes: what the web face has and the local one draws; no range when that's all the
-    # local one has. A character the web face lacks goes on down the stack, as it does from the web face.)
-    local = LOCAL[font.family][0]["chars"]
-    chars = local & set().union(*(web[f].cmap for f in files))
-    covered = None if chars == local else ranges(chars, local)
-    # (Measured at each weight, and stretch on a width axis, the page's rules set, within the face's own ranges.)
-    asked = {(min(max(s, stretch[0]), stretch[1]) if "wdth" in font.axes else None, min(max(w, weight[0]), weight[1])) for s, w in pairs}
-    stretches = sorted({s for s, _ in asked if s is not None})
+def face_bands(font, weight, stretch):
+    """A face's fallback bands across the weights and stretches it's given."""
+    if not font.family:
+        return []  # (a subset for other scripts, Inter's rest: its text falls back as the system draws it)
     rows = []
-    for s, s_lo, s_hi in bands(stretches, *stretch) if stretches else [(None, None, None)]:
-        for w, w_lo, w_hi in bands(sorted({w for t, w in asked if t == s}), *weight):
-            advance, digit = font.at(w, 100 if s is None else s)
-            face = closest(font.family, font.weight(w), font.italic)
-            rows.append({"weight": (w_lo, w_hi), "stretch": s is not None and (s_lo, s_hi), "local": face["local"], "size": font.size(advance, face)[0],
-                         "digits": len(digit) == len(DIGITS) and sum(digit.values()) / sum(face["advance"][d] for d in DIGITS)})
-    # (Digits take a face of their own only where they sit apart from the letters' size, not in a monospace face; with
-    # its letters' descriptors exactly, as a browser joins only faces described alike into one.)
-    if all(not r["digits"] or abs(r["digits"] / r["size"] - 1) < SAME for r in rows):
+    for s, s_lo, s_hi in bands(points(*stretch, font.axes.get("wdth"), 12.5), *stretch):
+        for w, w_lo, w_hi in bands(points(*weight, font.axes.get("wght"), 50), *weight):
+            advance, digit = font.at(w or 400, s or 100)
+            face = closest(font.family, font.weight(w or 400), font.italic)
+            rows.append({"weight": [w_lo, w_hi], "stretch": [s_lo, s_hi] if stretch != (100, 100) else None, "local": face["local"],
+                         "size": font.size(advance, face)[0], "digits": len(digit) == len(DIGITS) and sum(digit.values()) / sum(face["advance"][d] for d in DIGITS)})
+    # (Digits take a face of their own only where they sit apart from the letters' size: not in a monospace face.)
+    if all(not r["digits"] or near(r["digits"], r["size"]) for r in rows):
         rows = [{**r, "digits": False} for r in rows]
-    ascent, descent, gap = font.vertical
-    rules = []
-    for row in merged(rows):
-        widths = row["stretch"] or (stretch if stretch != (100, 100) else None)
-        for size, chars in [(row["size"], covered), *([(row["digits"], "U+30-39")] if row["digits"] else [])]:
-            rules.append("\n".join([
-                "@font-face {",
-                f'  font-family: "{family} Fallback";',
-                "  src: " + ", ".join(f'local("{n}")' for n in row["local"]) + ";",
-                f"  font-weight: {span(*row['weight'])};",
-                *([f"  font-stretch: {span(*widths, '%')};"] if widths else []),
-                *([f"  font-style: {style};"] if style != "normal" else []),
-                *([f"  unicode-range: {chars};"] if chars else []),
-                f"  size-adjust: {percent(size)};",
-                f"  ascent-override: {percent(ascent / size)};",
-                f"  descent-override: {percent(descent / size)};",
-                f"  line-gap-override: {percent(gap / size)};",
-                "}",
-            ]))
-    return rules
+    return [{k: round(v, 5) if isinstance(v, float) else v for k, v in row.items() if v} for row in merged(rows)]
 
 
-def descriptor(rule, prop, default):
-    m = re.search(rf"{prop}:\s*([^;]+);", rule)
-    return (m[1].strip() if m else default).replace("normal", default).replace("bold", "700")
+# (A tag's attributes as home.mjs reads them: any order, quoted either way or not at all.)
+ATTRIBUTE = re.compile(r"""([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))""")
 
 
-def number_range(text):
-    a, b = (re.findall(r"[\d.]+", text) * 2)[:2]
-    return float(a), float(b)
+def stylesheets(page):
+    """A page's own stylesheets' text: its faces and rules are its own."""
+    for tag in re.findall(r"<link\b([^>]*)>", page, re.I):
+        attrs = {m[0].lower(): m[1] or m[2] or m[3] for m in ATTRIBUTE.findall(tag)}
+        if attrs.get("rel") == "stylesheet" and attrs.get("href", "").startswith("/"):
+            yield (SITE / attrs["href"].split("?")[0].lstrip("/")).read_text()
+
+
+def key(file, rule):
+    """A declared face's key, as home.mjs makes it: file, weights, stretches, style."""
+    value = lambda prop, default: (m[1].strip() if (m := re.search(rf"{prop}:\s*([^;]+);", rule)) else default)
+    weight = [float(n) for n in re.findall(r"[\d.]+", value("font-weight", "400").replace("normal", "400").replace("bold", "700"))]
+    stretch = [float(n) for n in re.findall(r"[\d.]+", value("font-stretch", "100%").replace("normal", "100%"))]
+    weight, stretch = (weight[0], weight[-1]), (stretch[0], stretch[-1])
+    return f"{file} {weight[0]:g} {weight[1]:g} {stretch[0]:g} {stretch[1]:g} {value('font-style', 'normal')}", weight, stretch
+
+
+def cover(font, files):
+    """The characters a face's local face may hold for its family once the web fonts load: those the family's files
+    draw, as unicode-range spans over the local face's characters (gaps it lacks bridged)."""
+    local, own = set().union(*(f["chars"] for f in LOCAL[font.family])), set().union(*(set(f.cmap) for f in files))
+    spans, start = [], None
+    for c in sorted(local) + [None]:
+        if c is not None and c in own:
+            start, end = (c if start is None else start), c
+        elif start is not None:
+            spans.append(f"U+{start:X}" if start == end else f"U+{start:X}-{end:X}")
+            start = None
+    return ", ".join(spans)
 
 
 def main():
-    pages = subprocess.run(["git", "ls-files", "*.html"], cwd=SITE, capture_output=True, text=True, check=True).stdout.split()
-    web, table = {}, {"fonts": {}, "pages": {}}
+    # (The pages home.mjs writes: the front page, the 404 and every page git knows; a new one once it's added.)
+    known = subprocess.run(["git", "ls-files", "*/index.html"], cwd=SITE, capture_output=True, text=True, check=True).stdout.split()
+    pages = [page for page in dict.fromkeys(["index.html", "404.html", *known]) if (SITE / page).exists()]
+    web, table, families = {}, {"fonts": {}, "faces": {}, "cover": {}}, []
     for page in pages:
-        own = (SITE / page).read_text()
-        # (A page's own stylesheets are part of it: their faces and rules count as its own.)
-        texts = [own, *((SITE / href.split("?")[0]).read_text() for href in re.findall(r'<link\b[^>]*rel="stylesheet"[^>]*href="/([^"]+)"', own))]
-        groups, pairs = {}, {(100.0, 400)}  # (text no rule weighs or stretches)
-        for text in texts:
-            text = re.sub(r"/\* fallback fonts \*/.*?/\* /fallback fonts \*/", "", text, flags=re.S)
+        own, family = (SITE / page).read_text(), {}
+        for text in [own, *stylesheets(own)]:
             for rule in re.findall(r"@font-face\s*{([^}]*)}", text):
                 if not (src := re.search(r"url\(\"?/([^\")]+\.woff2)", rule)):
                     continue
                 file = src[1]
+                name, weight, stretch = key(file, rule)
                 if not (SITE / file).exists():
                     raise SystemExit(f"{page}: loads /{file}, no such file")
                 if file not in web:
                     web[file] = Web(SITE / file)
                     table["fonts"][file] = hashlib.sha256((SITE / file).read_bytes()).hexdigest()
-                key = (descriptor(rule, "font-family", "").strip("\"'"), number_range(descriptor(rule, "font-weight", "400")),
-                       number_range(descriptor(rule, "font-stretch", "100%")), descriptor(rule, "font-style", "normal"))
-                groups.setdefault(key, []).append(file)
-            # (Each run of declarations between braces, nested rules' included, that sets a weight or a stretch; the one
-            # it leaves unset counts as the default, though it may inherit another.)
-            for run in re.split(r"[{}]", re.sub(r"@font-face\s*{[^}]*}", "", text)):
-                weight = re.search(r"font-weight:\s*(\d+|bold|normal)\b", run) or re.search(r"\bfont:\s*(?:italic\s+)?(\d{3})\s", run)
-                stretch = re.search(r"font-stretch:\s*([\d.]+)%", run)
-                if weight or stretch:
-                    pairs.add((float(stretch[1]) if stretch else 100.0, int({"bold": "700", "normal": "400"}.get(weight[1], weight[1])) if weight else 400))
-        if not groups:
-            continue
-        rules = [rule for (family, weight, stretch, style), files in groups.items() for rule in faces_for(family, weight, stretch, style, files, pairs, web)]
-        table["pages"][page] = {"loads": sorted({f for files in groups.values() for f in files}), "faces": rules}
-        print(f"{page}: {len(rules)} faces, {sum(map(len, rules))} bytes")
+                if name not in table["faces"]:
+                    table["faces"][name] = {"vertical": [round(v, 5) for v in web[file].vertical], "bands": face_bands(web[file], weight, stretch)}
+                family.setdefault(re.search(r"font-family:\s*[\"']?([^\"';]+)", rule)[1], set()).add(file)
+        families += family.values()
+    # (Keyed by a face's file among its family's files on a page, as home.mjs looks it up.)
+    for files in families:
+        for file in sorted(files):
+            if web[file].family:
+                table["cover"][f"{file} in {' '.join(sorted(files))}"] = cover(web[file], [web[f] for f in files])
+    for name, face in sorted(table["faces"].items()):
+        font = web[name.split(" ")[0]]
+        print(f"{name}: {len(face['bands'])} bands → {font.family or 'none (no Latin)'}")
     for file, font in sorted(web.items()):
-        spreads = ", ".join(f"{f} {v:.1%}" for f, v in sorted(font.spreads.items(), key=lambda kv: kv[1]))
-        print(f"  {file} → {font.family or 'none (no Latin)'}{f' (spread {spreads})' if spreads else ''}")
+        if font.spreads:
+            print(f"  {file} spread: {', '.join(f'{f} {v:.1%}' for f, v in sorted(font.spreads.items(), key=lambda kv: kv[1]))}")
     OUT.write_text(json.dumps(table, indent=1, ensure_ascii=False) + "\n")
     print(f"written {OUT.relative_to(REPO)}")
 
