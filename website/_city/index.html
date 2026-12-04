@@ -42,35 +42,16 @@
       }
       /* /craft rules */
       /* fallback fonts */
-      /* Local faces keep text visible while the web fonts load. Width fits use a general Latin sample;
-         vertical metrics come from Inter 4.1 and Lilex 2.620, divided by size-adjust.
-         Menlo needs its full/PostScript name in Chromium. Other mono faces share its calibration. */
-      @font-face {
-        font-family: "Inter Fallback";
-        src: local("ArialMT"), local("Arial"), local("Helvetica"), local("Roboto");
-        font-weight: 100 600;
-        size-adjust: 108.088066%;
-        ascent-override: 89.625991%;
-        descent-override: 22.316149%;
-        line-gap-override: 0%;
-      }
-      @font-face {
-        font-family: "Inter Fallback";
-        src: local("Arial-BoldMT"), local("Arial Bold"), local("Helvetica Bold"), local("Roboto Bold");
-        font-weight: 601 900;
-        size-adjust: 99.756055%;
-        ascent-override: 97.111900%;
-        descent-override: 24.180080%;
-        line-gap-override: 0%;
-      }
+      /* Written by home.mjs from scripts/fallback-fonts.json: local faces given each web face's room while it loads, digits their own. */
       @font-face {
         font-family: "Lilex Fallback";
-        src: local("Menlo"), local("Menlo-Regular"), local("SF Mono"), local("SFMono-Regular"), local("Consolas"), local("DejaVu Sans Mono"), local("Liberation Mono");
-        font-weight: 500 700;
-        size-adjust: 99.659367%;
-        ascent-override: 100.241455%;
-        descent-override: 30.202881%;
-        line-gap-override: 0%;
+        src: local("Menlo-Regular"), local("Menlo Regular");
+        font-weight: 100 700;
+        unicode-range: U+20-AC, U+AE-17F, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1CD-1DC, U+1EA-1EB, U+1FC-1FF, U+218-21B, U+237, U+259, U+2BB-2BC, U+2C6-2C7, U+2D8-2DD, U+300-304, U+306-30C, U+312, U+315, U+31B, U+323, U+326-328, U+37E-3CE, U+400-4C2, U+4CF-4D9, U+4DC-4E9, U+4EE-4F9, U+1E28-1E29, U+1E80-1E85, U+1EA0-1EF9, U+2000-2015, U+2018-201A, U+201C-201E, U+2020-2022, U+2026-2030, U+2032-2033, U+2039-203A, U+205F-2070, U+2074-2079, U+2080-2089, U+20A1, U+20A4, U+20A6, U+20A8-20AE, U+20B1-20B2, U+20B4-20B5, U+2116, U+2122, U+2126, U+212E-215E, U+2190-2199, U+21A9-21AA, U+21B0-21B3, U+21B6-21B7, U+21BA-21BB, U+21C4, U+21C6, U+2202, U+2206, U+220F-2212, U+2215, U+2219-221A, U+221E, U+222B, U+2248, U+2260, U+2264-2265, U+2500-259F, U+25CA-25CB, U+25CF-25D4, U+25D6-25D7, U+25DC-25DF, U+25EF, U+2713, U+FFFD;
+        size-adjust: 99.66%;
+        ascent-override: 100.24%;
+        descent-override: 30.20%;
+        line-gap-override: 0.00%;
       }
       /* /fallback fonts */
 
@@ -105,7 +86,7 @@
         --liquid-right: #d5d5cf;
         --hole: #1a1a1a;
 
-        --font-mono: Lilex, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        --font-mono: Lilex, "Lilex Fallback", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       }
 
       :root[data-theme="dark"] {

@@ -30,6 +30,251 @@
     <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg" />
     <link rel="preload" href="/assets/fonts/Archivo.core.woff2" as="font" type="font/woff2" crossorigin />
     <style>
+      /* fallback fonts */
+      /* Written by home.mjs from scripts/fallback-fonts.json: local faces given each web face's room while it loads, digits their own. */
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 100 775;
+        font-stretch: 62% 81%;
+        unicode-range: U+20-A0, U+B7, U+D7, U+2013-2014, U+2018-2019, U+201C-201D, U+2026, U+2192, U+2212;
+        size-adjust: 68.13%;
+        ascent-override: 128.86%;
+        descent-override: 30.82%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 100 775;
+        font-stretch: 62% 81%;
+        unicode-range: U+30-39;
+        size-adjust: 76.55%;
+        ascent-override: 114.69%;
+        descent-override: 27.43%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 776 900;
+        font-stretch: 62% 81%;
+        unicode-range: U+20-A0, U+B7, U+D7, U+2013-2014, U+2018-2019, U+201C-201D, U+2026, U+2192, U+2212;
+        size-adjust: 69.26%;
+        ascent-override: 126.77%;
+        descent-override: 30.32%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 776 900;
+        font-stretch: 62% 81%;
+        unicode-range: U+30-39;
+        size-adjust: 77.23%;
+        ascent-override: 113.69%;
+        descent-override: 27.19%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 100 425;
+        font-stretch: 82% 104%;
+        unicode-range: U+20-A0, U+B7, U+D7, U+2013-2014, U+2018-2019, U+201C-201D, U+2026, U+2192, U+2212;
+        size-adjust: 98.51%;
+        ascent-override: 89.13%;
+        descent-override: 21.32%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 100 425;
+        font-stretch: 82% 104%;
+        unicode-range: U+30-39;
+        size-adjust: 102.21%;
+        ascent-override: 85.90%;
+        descent-override: 20.55%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 426 475;
+        font-stretch: 82% 104%;
+        unicode-range: U+20-A0, U+B7, U+D7, U+2013-2014, U+2018-2019, U+201C-201D, U+2026, U+2192, U+2212;
+        size-adjust: 99.39%;
+        ascent-override: 88.34%;
+        descent-override: 21.13%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 426 475;
+        font-stretch: 82% 104%;
+        unicode-range: U+30-39;
+        size-adjust: 102.66%;
+        ascent-override: 85.53%;
+        descent-override: 20.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 476 550;
+        font-stretch: 82% 104%;
+        unicode-range: U+20-A0, U+B7, U+D7, U+2013-2014, U+2018-2019, U+201C-201D, U+2026, U+2192, U+2212;
+        size-adjust: 100.27%;
+        ascent-override: 87.56%;
+        descent-override: 20.94%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 476 550;
+        font-stretch: 82% 104%;
+        unicode-range: U+30-39;
+        size-adjust: 103.10%;
+        ascent-override: 85.16%;
+        descent-override: 20.37%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 551 625;
+        font-stretch: 82% 104%;
+        unicode-range: U+20-A0, U+B7, U+D7, U+2013-2014, U+2018-2019, U+201C-201D, U+2026, U+2192, U+2212;
+        size-adjust: 94.87%;
+        ascent-override: 92.55%;
+        descent-override: 22.14%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 551 625;
+        font-stretch: 82% 104%;
+        unicode-range: U+30-39;
+        size-adjust: 104.11%;
+        ascent-override: 84.34%;
+        descent-override: 20.17%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 626 675;
+        font-stretch: 82% 104%;
+        unicode-range: U+20-A0, U+B7, U+D7, U+2013-2014, U+2018-2019, U+201C-201D, U+2026, U+2192, U+2212;
+        size-adjust: 96.50%;
+        ascent-override: 90.98%;
+        descent-override: 21.76%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 626 675;
+        font-stretch: 82% 104%;
+        unicode-range: U+30-39;
+        size-adjust: 105.83%;
+        ascent-override: 82.96%;
+        descent-override: 19.84%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 676 750;
+        font-stretch: 82% 104%;
+        unicode-range: U+20-A0, U+B7, U+D7, U+2013-2014, U+2018-2019, U+201C-201D, U+2026, U+2192, U+2212;
+        size-adjust: 98.14%;
+        ascent-override: 89.46%;
+        descent-override: 21.40%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 676 750;
+        font-stretch: 82% 104%;
+        unicode-range: U+30-39;
+        size-adjust: 107.55%;
+        ascent-override: 81.64%;
+        descent-override: 19.53%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 751 900;
+        font-stretch: 82% 104%;
+        unicode-range: U+20-A0, U+B7, U+D7, U+2013-2014, U+2018-2019, U+201C-201D, U+2026, U+2192, U+2212;
+        size-adjust: 103.05%;
+        ascent-override: 85.20%;
+        descent-override: 20.38%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 751 900;
+        font-stretch: 82% 104%;
+        unicode-range: U+30-39;
+        size-adjust: 112.71%;
+        ascent-override: 77.90%;
+        descent-override: 18.63%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 100 900;
+        font-stretch: 105% 113%;
+        unicode-range: U+20-A0, U+B7, U+D7, U+2013-2014, U+2018-2019, U+201C-201D, U+2026, U+2192, U+2212;
+        size-adjust: 111.21%;
+        ascent-override: 78.95%;
+        descent-override: 18.88%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 100 900;
+        font-stretch: 105% 113%;
+        unicode-range: U+30-39;
+        size-adjust: 121.62%;
+        ascent-override: 72.19%;
+        descent-override: 17.27%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 100 900;
+        font-stretch: 114% 125%;
+        unicode-range: U+20-A0, U+B7, U+D7, U+2013-2014, U+2018-2019, U+201C-201D, U+2026, U+2192, U+2212;
+        size-adjust: 127.26%;
+        ascent-override: 68.99%;
+        descent-override: 16.50%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 100 900;
+        font-stretch: 114% 125%;
+        unicode-range: U+30-39;
+        size-adjust: 139.09%;
+        ascent-override: 63.12%;
+        descent-override: 15.10%;
+        line-gap-override: 0.00%;
+      }
+      /* /fallback fonts */
       /* craft rules */
       /* Written into every page by home.mjs: headings balance their lines and text pretties its last, so no one-word last
          lines (zero specificity, a page's own text-wrap wins); digits are equal width, so a number that changes never
@@ -70,7 +315,7 @@
 
       :root {
         color-scheme: light dark;
-        --sans: Archivo, -apple-system, system-ui, sans-serif;
+        --sans: Archivo, "Archivo Fallback", -apple-system, system-ui, sans-serif;
         --gutter: max(20px, env(safe-area-inset-left));
         --column: 940px;
         --paper: light-dark(#f3f2ee, #0f1113);
