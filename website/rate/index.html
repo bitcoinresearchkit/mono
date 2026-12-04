@@ -210,6 +210,18 @@
           display: none;
         }
       }
+      /* (The status and Live in one place, the corner as wide as the wider: the first price swaps them, moving nothing.) */
+      .corner:has(> [data-status]) {
+        display: inline-grid;
+        justify-items: end;
+        > * {
+          grid-area: 1 / 1;
+        }
+        > [hidden] {
+          display: inline-flex;
+          visibility: hidden;
+        }
+      }
       .dot {
         align-self: center;
         width: 6px;
@@ -336,7 +348,7 @@
         input,
         .mirror {
           position: absolute;
-          inset: auto auto 0 var(--sym, 0px);
+          inset: auto auto 0 var(--sym);
           height: 1.2em;
           margin: 0;
           padding: 0;
@@ -348,7 +360,7 @@
           white-space: pre;
         }
         input {
-          width: calc(100% - var(--sym, 0px));
+          width: calc(100% - var(--sym));
           height: 1.2em;
           color: transparent;
           caret-color: var(--accent);
@@ -385,6 +397,17 @@
         }
         [data-side="btc"] & .symbol {
           left: -0.066em;
+        }
+        /* (Where the digits start, past the sign: its offset and width in the shipped face, so they're placed from the
+           first paint, before the face or a price arrives.) */
+        [data-side="usd"] & {
+          --sym: 0.5682em;
+        }
+        [data-side="usd"] &:has(.symbol[data-under]) {
+          --sym: 1.1293em;
+        }
+        [data-side="btc"] & {
+          --sym: 0.5744em;
         }
       }
       .mirror {
@@ -509,7 +532,7 @@
     </main>
     <footer class="foot">
       <span class="corner" data-move hidden><button class="move" type="button"><b class="mirror"></b> in <span class="period"></span></button><span class="hidden" aria-live="polite"></span></span>
-      <span class="corner"><span data-status>Reading the price</span><a class="live" href="/oracle/" hidden><i class="dot"></i><span data-live></span></a></span>
+      <span class="corner"><span data-status>Reading the price</span><a class="live" href="/oracle/" hidden><i class="dot"></i><span data-live>Live</span></a></span>
     </footer>
     <script type="module">
       import { Amounts, client, drawText, flip, typed, pressed, caretAt, fit, bare, dollars, EASE_IN_OUT, field } from "./rate.js";
@@ -592,8 +615,6 @@
             if (!text) drawText(mirror, known === null ? "" : read ? empty : "0", { dim: [read ? empty.length : 1, 0] });
             else drawText(mirror, text, { roll: edit || tick ? roll : 0, spin: !!edit, enter: !read && edit?.enter ? caret - 1 : -1, dim: [faint.lead, faint.trail] });
           }
-          const sign = getComputedStyle(symbol);
-          box.style.setProperty("--sym", `${(parseFloat(sign.left) + parseFloat(sign.width)) / parseFloat(sign.fontSize)}em`);
           fit(box, mirror);
         }
       }
