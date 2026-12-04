@@ -526,10 +526,12 @@
       .page {
         max-width: 1180px;
         margin: 0 auto;
-        padding: 40px 24px 120px;
+        --gutter: 24px;
+        padding: 40px var(--gutter) 120px;
 
         @media (width < 640px) {
-          padding: 20px 16px 96px;
+          --gutter: 16px;
+          padding: 20px var(--gutter) 96px;
         }
       }
 
@@ -546,15 +548,10 @@
         display: flex;
         gap: 6px;
         min-height: calc(1lh + 24px);
-        margin: 8px -24px -6px;
-        padding: 6px 24px;
+        margin: 8px calc(-1 * var(--gutter)) -6px;
+        padding: 6px var(--gutter);
         overflow-x: auto;
         scrollbar-width: none;
-
-        @media (width < 640px) {
-          margin-inline: -16px;
-          padding-inline: 16px;
-        }
 
         button {
           flex: none;
