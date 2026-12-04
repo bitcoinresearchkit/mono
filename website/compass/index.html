@@ -719,7 +719,10 @@
             display: inline-block;
             --under: -0.08em;
 
-            &:empty {
+            /* (The bar stands on the line inside a box the word's height, so the box starts where the word's will.) */
+            &:empty::before {
+              content: "";
+              display: inline-block;
               width: 3.2em;
               height: 0.62em;
               border-radius: 0.1em;
@@ -747,7 +750,8 @@
             color: var(--trend);
           }
 
-          .stage:has(.chart.loading) &::before {
+          /* (In the words' place only while there are none: over them it pushed them down, and they rose as it left.) */
+          .stage:has(.chart.loading) &:has(#day:empty)::before {
             content: "";
             display: block;
             width: 10em;
@@ -1099,9 +1103,10 @@
           margin-top: 12px;
         }
 
+        /* (Empty until the first draw places it: a veil over the whole plot that then shrank to today would move on load.) */
         .later {
           position: absolute;
-          inset: 0;
+          inset: 0 0 0 100%;
           background: color-mix(in srgb, var(--app) 72%, transparent);
         }
       }
