@@ -98,16 +98,14 @@ function runPhase(sheet, phase) {
 }
 const statusOf = (sheet) => runPhase(sheet, "bootstrap")?.status ?? null;
 
-/** Older files mix compute-phase logs in after indexing: no `source` column, the rows before the first drop. */
+/** The indexer's heights; the file also logs the plugins' (`source`). */
 function progress(content, file) {
   const sheet = csv(content, file);
   if (!sheet) return { times: [], values: [] };
   const times = sheet.numbers("timestamp_ms"), heights = sheet.numbers("height"), sources = sheet.strings("source");
   const points = { times: [], values: [] };
   for (let i = 0; i < Math.min(times.length, heights.length); i++) {
-    if (!sources.length) {
-      if (points.values.length && heights[i] < points.values.at(-1)) break;
-    } else if (sources[i] !== "indexer") continue;
+    if (sources[i] !== "indexer") continue;
     points.times.push(times[i] / 1000);
     points.values.push(heights[i]);
   }
@@ -218,6 +216,9 @@ export function read(folder, contents) {
     status: statusOf(run),
     duration_s: round(end, 1),
     indexingEnd_s,
+    // The first height initial indexing logged (every 100th block): 0 on an empty data directory, null when the run
+    // began with compute, the chain already indexed. Catch-up after compute doesn't count.
+    indexed_from: indexingEnd_s > 0 ? heights.values[0] ?? null : null,
     // The height initial indexing reached, at most the chain's: what two runs are cut at to compare.
     tip: Math.min(facts.chain_height ?? Infinity, heights.values[indexingCount(heights, indexingEnd_s) - 1] ?? NaN),
     peak_memory: peak ? { name: peak[0], bytes: peak[1] } : null,
@@ -278,7 +279,12 @@ export function readCapacity(folder, contents) {
   return { ...run, rule, p99Bound, idleMin, cells: modes.map((mode, k) => ({ mode, name: classes[k], rate: rate[k], p50: p50[k], p99: p99[k], perCpu: perCpu[k], driver: driver[k], idle: idle[k], n: n[k], moved: moved[k] === "true" })) };
 }
 
-/** A full sync: complete, from an empty data directory, and not left out. Only these are held to each other. */
-export const isFull = (r) => r.status === "complete" && !r.resumed && !r.left_out;
+/** What a run covered short of a whole sync from block 0 into an empty data directory, in words; null for a whole sync. */
+export const partial = (r) =>
+  r.resumed ? "resumed" : r.indexed_from == null ? "compute only" : r.indexed_from > 0 ? `indexed from block ${r.indexed_from.toLocaleString("en-US")}` : null;
+/** Complete and a whole sync, counted or not. */
+export const isWhole = (r) => r.status === "complete" && !partial(r);
+/** A full sync: complete, a whole sync, and not left out. Only these are held to each other. */
+export const isFull = (r) => isWhole(r) && !r.left_out;
 /** The full syncs `run` is held to: its machine's (`runs`), of its profile. */
 export const poolOf = (runs, run) => runs.filter((r) => isFull(r) && r.profile === run.profile);

@@ -970,7 +970,7 @@
     </main>
 
     <script type="module">
-      import { Failure, index, indexedAt, isFull, open, order, poolOf, thin } from "/benchmarks/runs.js";
+      import { Failure, index, indexedAt, isFull, isWhole, open, order, partial, poolOf, thin } from "/benchmarks/runs.js";
       const $ = (id) => document.getElementById(id);
       const REPO = "https://github.com/bitcoinresearchkit/mono/commit/";
 
@@ -1005,7 +1005,7 @@
       let machines = [], machine = 0, capacityOnly = [];
       let selected = null, compared = null;
       const runs = () => machines[machine].runs;
-      const complete = () => runs().filter((r) => r.status === "complete");
+      const wholeSyncs = () => runs().filter(isWhole);
       const fullSyncs = () => runs().filter(isFull);
 
       function tabs() {
@@ -1056,7 +1056,7 @@
           return notice(failure(error), start);
         }
         if (!machines.length) return notice("No runs recorded yet.");
-        const newest = (m) => Math.max(0, ...m.runs.filter((r) => r.status === "complete").map((r) => r.started_at));
+        const newest = (m) => Math.max(0, ...m.runs.filter(isWhole).map((r) => r.started_at));
         choose(named() >= 0 ? named() : machines.reduce((best, m, k) => (newest(m) > newest(machines[best]) ? k : best), 0));
       }
       function card(r) {
@@ -1117,7 +1117,7 @@
 
       function table() {
         const list = [...runs()].reverse();
-        $("runs").innerHTML = `<thead><tr><th>Commit</th><th>Started</th><th>Status / tip</th><th>Full run time</th><th>Indexing</th><th>Compute</th><th>Peak memory</th><th>Data dir</th><th>Read</th><th>Written</th></tr></thead><tbody>${list.map((r) => `<tr data-label="${escape(r.label)}" aria-selected="${r === selected}" class="${r.status === "complete" ? "" : "incomplete"}"><td><button type="button" class="pick" aria-pressed="${r === selected}">${escape(rev(r))}</button></td><td>${dated(r.started_at)}</td><td>${escape(r.status ?? "unknown")}${r.resumed ? ", resumed" : ""}${r.build ? `, ${escape(r.build)}` : ""}${r.left_out ? `, <span class="reason" title="${escape(r.left_out)}">left out${r.left_out === r.build ? "" : `: ${escape(r.left_out)}`}</span>` : ""} · ${grouped(r.chain_height)}</td><td>${duration(r.duration_s)}</td><td>${duration(split(r).indexing)}</td><td>${duration(split(r).compute)}</td><td>${bytes(r.peak_memory?.bytes)}</td><td>${bytes(r.disk_bytes)}</td><td>${bytes(r.read_bytes)}</td><td>${bytes(r.written_bytes)}</td></tr>`).join("")}</tbody>`;
+        $("runs").innerHTML = `<thead><tr><th>Commit</th><th>Started</th><th>Status / tip</th><th>Full run time</th><th>Indexing</th><th>Compute</th><th>Peak memory</th><th>Data dir</th><th>Read</th><th>Written</th></tr></thead><tbody>${list.map((r) => `<tr data-label="${escape(r.label)}" aria-selected="${r === selected}" class="${r.status === "complete" ? "" : "incomplete"}"><td><button type="button" class="pick" aria-pressed="${r === selected}">${escape(rev(r))}</button></td><td>${dated(r.started_at)}</td><td>${[r.status ?? "unknown", partial(r)].filter(Boolean).map(escape).join(", ")}${r.build ? `, ${escape(r.build)}` : ""}${r.left_out ? `, <span class="reason" title="${escape(r.left_out)}">left out${r.left_out === r.build ? "" : `: ${escape(r.left_out)}`}</span>` : ""} · ${grouped(r.chain_height)}</td><td>${duration(r.duration_s)}</td><td>${duration(split(r).indexing)}</td><td>${duration(split(r).compute)}</td><td>${bytes(r.peak_memory?.bytes)}</td><td>${bytes(r.disk_bytes)}</td><td>${bytes(r.read_bytes)}</td><td>${bytes(r.written_bytes)}</td></tr>`).join("")}</tbody>`;
       }
       $("runs").addEventListener("click", (e) => {
         const label = e.target.closest("tr[data-label]")?.dataset.label;
@@ -1200,7 +1200,7 @@
       }
       function detail() {
         const tips = [selected, compared].map((run) => run?.tip ?? NaN);
-        const height = compared && tips.every(Number.isFinite) && !selected.resumed && !compared.resumed
+        const height = compared && tips.every(Number.isFinite) && !partial(selected) && !partial(compared)
           ? Math.min(...tips) : null;
         const mine = comparisonRun(selected, height), theirs = compared ? comparisonRun(compared, height) : null;
         const valid = height != null && mine && theirs;
@@ -1209,7 +1209,7 @@
         $("comparison-note").hidden = !compared;
         $("comparison-note").textContent = valid
           ? `Charts cut through initial indexed height ${grouped(height)} (linear estimates between samples): ${runName(selected)} ${duration(r.duration_s)}, ${runName(compared)} ${duration(o.duration_s)} to index. ${runName(reached[0] >= reached[1] ? selected : compared)} went ${grouped(Math.abs(reached[0] - reached[1]))} more blocks (${grouped(reached[0])} vs ${grouped(reached[1])}). Memory and disk are sampled at that time; later compute work is excluded. These are indexing times; whole-run values are above. Select nothing for full curves.`
-          : "No common recorded indexing range, or a resumed run: showing whole runs; time and resources are not height matched.";
+          : "No common recorded indexing range, or a run short of a whole sync: showing whole runs; time and resources are not height matched.";
         const shades = { indexing: "var(--cycle-indexing)", compute: "var(--cycle-compute)", "catch-up": "var(--cycle-catch-up)" };
         $("phases").innerHTML = [...new Set(r.cycles.map((c) => c.name))].map((n) => `<span><i style="--c: ${shades[n]}"></i>${n} ${duration(phase(r, n))}</span>`).join("");
         const tmax = Math.max(r.duration_s, o?.duration_s ?? 0);
@@ -1342,10 +1342,10 @@
         return { height, apart, rows: rows.sort((a, b) => Number(a.small) - Number(b.small) || Number(a.own) - Number(b.own) || b.percent - a.percent) };
       }
       function against() {
-        const pool = poolOf(runs(), selected), note = $("best-note");
+        const pool = poolOf(runs(), selected), note = $("best-note"), why = partial(selected) ?? selected.left_out;
         $("best-count").textContent = "";
         $("best").innerHTML = "";
-        if (!pool.includes(selected)) return (note.textContent = selected.left_out ? `Left out of the bests: ${selected.left_out}` : "Pick a complete full sync from an empty data directory to hold it to the best.");
+        if (!pool.includes(selected)) return (note.textContent = why ? `Left out of the bests: ${why}` : "Pick a complete full sync from an empty data directory to hold it to the best.");
         if (pool.length < 2) return (note.textContent = "No other full sync of this machine and profile to hold it to yet.");
         const { apart, rows } = judge(selected, pool), held = rows.filter((row) => row.seen);
         $("best-count").textContent = held.length ? `${held.filter((row) => row.worse).length} of ${held.length} noticeably worse` : "";
@@ -1436,9 +1436,9 @@
         $("more").hidden = false;
         hero();
         capacity();
-        selected ??= fullSyncs().at(-1) ?? complete().at(-1) ?? runs().at(-1);
+        selected ??= fullSyncs().at(-1) ?? wholeSyncs().at(-1) ?? runs().at(-1);
         if (compared === null) {
-          const all = complete(), k = all.indexOf(selected);
+          const all = wholeSyncs(), k = all.indexOf(selected);
           compared = k > 0 ? all[k - 1] : null;
         }
         pick(selected);
