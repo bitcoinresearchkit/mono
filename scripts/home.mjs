@@ -222,37 +222,90 @@ for (const [at, page] of sources)
     if ((rel === "preload" || rel === "modulepreload") && href?.startsWith("/") && !existsSync(join(SITE, href.split("?")[0]))) problems.push(`${label(at)}: preloads ${href}, no such file`);
 // ── Metric-matched local faces, kept inline while the web fonts load ──
 
-// (scripts/fallback-fonts.py writes each page's "<family> Fallback" faces into scripts/fallback-fonts.json, from the
-// font files and the page's own rules; this writes them into the page, and fails while a page loads a font file the
-// table doesn't hold for it as it is now.)
+// (scripts/fallback-fonts.py measures every face the pages declare (a font file with its weights, stretches and style)
+// into scripts/fallback-fonts.json; this writes each page's faces' bands into it as "<family> Fallback" faces, and fails
+// while a page declares a face the table doesn't hold as it is now.)
 const FALLBACKS = JSON.parse(readFileSync(join(REPO, "scripts", "fallback-fonts.json"), "utf8"));
-const pageKey = (/** @type {string} */ at) => (at === resolve(PAGE) ? "index.html" : relative(SITE, at));
-/** The page's fallback faces, null if it loads no font file that has them. */
-const fallbackFonts = (/** @type {string} */ at) => {
-  const faces = FALLBACKS.pages[pageKey(at)]?.faces;
-  if (!faces?.length) return null;
+const REMAKE = "run uv run scripts/fallback-fonts.py";
+/** A page's text and its own stylesheets'. */
+const withSheets = (/** @type {string} */ page) => [page, ...tags(page, "link").filter(({ rel, href }) => rel === "stylesheet" && href?.startsWith("/")).map(({ href }) => readFileSync(join(SITE, href.split("?")[0]), "utf8"))];
+/** The @font-face rules a page and its own stylesheets declare that load a font file: family, file, table key, and the
+ * descriptors as the key has them. */
+const declaredFaces = (/** @type {string} */ page) =>
+  withSheets(page).flatMap((text) => [...text.matchAll(/@font-face\s*{([^}]*)}/g)].flatMap(([, rule]) => {
+      const file = /url\("?\/([^")]+\.woff2)/.exec(rule)?.[1];
+      if (!file) return [];
+      const value = (/** @type {string} */ name, /** @type {string} */ normal) => new RegExp(`${name}:\\s*([^;]+);`).exec(rule)?.[1].trim() ?? normal;
+      const numbers = (/** @type {string} */ text) => { const n = [...text.matchAll(/[\d.]+/g)].map(([x]) => parseFloat(x)); return [n[0], n.at(-1)]; };
+      const weight = numbers(value("font-weight", "400").replace("normal", "400").replace("bold", "700")), stretch = numbers(value("font-stretch", "100%").replace("normal", "100%")), style = value("font-style", "normal");
+      return [{ family: value("font-family", "").replace(/^["']|["']$/g, ""), file, key: [file, ...weight, ...stretch, style].join(" "), stretched: stretch.join() !== "100,100", style }];
+    }));
+/** A page's text with its fallback faces left out: what names them. */
+const withoutFallbacks = (/** @type {string} */ page) => withSheets(page).join("\n").replace(/\/\* fallback fonts \*\/[\s\S]*\/\* \/fallback fonts \*\//, "");
+/** A page's faces, each with the characters its fallback may hold: once the web fonts load, a family's fallback is
+ * left only what its files lack, and where a stack passes on from it to another web family, that family should draw
+ * them, so the fallback claims the family's own characters (undefined when the table lacks them); elsewhere all. */
+const pageFaces = (/** @type {string} */ page) => {
+  const faces = declaredFaces(page), text = withoutFallbacks(page), families = new Set(faces.map(({ family }) => family));
+  const unquote = (/** @type {string} */ name) => name.trim().replace(/^["']|["']$/g, "");
+  const passesOn = (/** @type {string} */ family) => [...text.matchAll(new RegExp(`"${RegExp.escape(family)} Fallback",([^;]*)`, "g"))].some(([, rest]) =>
+    rest.replace(/var\((--[\w-]+)\)/g, (_, name) => new RegExp(`${name}:([^;]*);`).exec(text)?.[1] ?? "").split(",").some((name) => unquote(name) !== family && families.has(unquote(name))));
+  return faces.map((face) => {
+    const files = [...new Set(faces.filter(({ family }) => family === face.family).map(({ file }) => file))].sort().join(" ");
+    return { ...face, cover: passesOn(face.family) ? FALLBACKS.cover[`${face.file} in ${files}`] : null };
+  });
+};
+const span = (/** @type {number[]} */ [a, b], unit = "") => (a === b ? `${a}${unit}` : `${a}${unit} ${b}${unit}`);
+const percent = (/** @type {number} */ x) => `${(x * 100).toFixed(2)}%`;
+/** The page's fallback faces (in each band, the digits' face after its letters', so it draws the digits), null if none. */
+const fallbackFonts = (/** @type {string} */ page) => {
+  const seen = new Set(), rules = [];
+  for (const { family, key, stretched, style, cover } of pageFaces(page)) {
+    const face = FALLBACKS.faces[key], descriptors = [family, ...key.split(" ").slice(1)].join();
+    // (One file per face: Studio's first-paint cut of Inter, beside its core one, adds none.)
+    if (!face?.bands.length || seen.has(descriptors)) continue;
+    seen.add(descriptors);
+    const [ascent, descent, lineGap] = face.vertical;
+    for (const band of face.bands)
+      for (const [size, range] of [[band.size, cover], ...(band.digits ? [[band.digits, "U+30-39"]] : [])])
+        rules.push([
+          `@font-face {`,
+          `  font-family: "${family} Fallback";`,
+          `  src: ${band.local.map((/** @type {string} */ name) => `local("${name}")`).join(", ")};`,
+          `  font-weight: ${span(band.weight)};`,
+          ...(stretched ? [`  font-stretch: ${span(band.stretch, "%")};`] : []),
+          ...(style === "normal" ? [] : [`  font-style: ${style};`]),
+          ...(range ? [`  unicode-range: ${range};`] : []),
+          `  size-adjust: ${percent(size)};`,
+          `  ascent-override: ${percent(ascent / size)};`,
+          `  descent-override: ${percent(descent / size)};`,
+          `  line-gap-override: ${percent(lineGap / size)};`,
+          `}`,
+        ].join("\n"));
+  }
+  if (!rules.length) return null;
   return [
     `/* fallback fonts */`,
     `/* Written by home.mjs from scripts/fallback-fonts.json: local faces given each web face's room while it loads, digits their own. */`,
-    ...faces,
+    ...rules,
     `/* /fallback fonts */`,
   ].join("\n").replaceAll("\n", "\n      ");
 };
 const sha256 = new Map();
 for (const [at, page] of sources) {
-  const texts = [page, ...tags(page, "link").filter(({ rel, href }) => rel === "stylesheet" && href?.startsWith("/")).map(({ href }) => readFileSync(join(SITE, href.split("?")[0]), "utf8"))];
-  const loads = [...new Set(texts.flatMap((text) => [...text.matchAll(/@font-face\s*{[^}]*url\("?\/([^")]+\.woff2)/g)].map(([, file]) => file)))].sort();
-  const held = FALLBACKS.pages[pageKey(at)];
-  for (const file of loads) {
+  const faces = pageFaces(page);
+  for (const { file, key, cover } of faces) {
     if (!existsSync(join(SITE, file))) { problems.push(`${label(at)}: loads /${file}, no such file`); continue; }
     if (!sha256.has(file)) sha256.set(file, new Bun.CryptoHasher("sha256").update(readFileSync(join(SITE, file))).digest("hex"));
+    if (!FALLBACKS.faces[key]) problems.push(`${label(at)}: declares ${key}, not in scripts/fallback-fonts.json: ${REMAKE}`);
+    else if (FALLBACKS.fonts[file] !== sha256.get(file)) problems.push(`${label(at)}: loads ${file}, changed since scripts/fallback-fonts.json: ${REMAKE}`);
+    else if (cover === undefined && FALLBACKS.faces[key].bands.length) problems.push(`${label(at)}: loads ${file} among its family's files as scripts/fallback-fonts.json doesn't hold: ${REMAKE}`);
   }
-  if (loads.some((file) => FALLBACKS.fonts[file] !== sha256.get(file)) || String(loads) !== String(held?.loads ?? []))
-    problems.push(`${label(at)}: its fonts (${loads.join(", ") || "none"}) aren't as scripts/fallback-fonts.json holds them: run uv run scripts/fallback-fonts.py`);
   // (A family's fallback faces hold nothing until the page's stacks name them, after the family.)
-  const named = texts.join("\n").replace(/\/\* fallback fonts \*\/[\s\S]*\/\* \/fallback fonts \*\//, "");
-  for (const family of new Set((held?.faces ?? []).map((face) => /font-family: "(.+) Fallback"/.exec(face)?.[1])))
-    if (!named.includes(`"${family} Fallback"`)) problems.push(`${label(at)}: loads ${family} and names no "${family} Fallback" in its font stacks`);
+  const named = withoutFallbacks(page);
+  for (const { family, key } of faces)
+    if (FALLBACKS.faces[key]?.bands.length && !named.includes(`"${family} Fallback"`) && !problems.at(-1)?.includes(`"${family} Fallback"`))
+      problems.push(`${label(at)}: loads ${family} and names no "${family} Fallback" in its font stacks`);
 }
 
 // ── The craft rules every page has (balanced headings, pretty text, equal-width digits, a place kept while it builds), inline like the fallback fonts: no request ──
@@ -348,7 +401,7 @@ const launchApp = (/** @type {string} */ page) => {
 // lies between.)
 const atFirstStyle = (/** @type {string} */ page, /** @type {string} */ block) => (/<style>/.test(page) ? page.replace(/<style>\n?/, (tag) => `${tag}      ${block}\n`) : null);
 const BLOCKS = [
-  { name: "fallback fonts", text: (/** @type {string} */ _, /** @type {string} */ at) => fallbackFonts(at), wanted: (/** @type {string} */ _, /** @type {string} */ at) => fallbackFonts(at) !== null, place: atFirstStyle },
+  { name: "fallback fonts", text: fallbackFonts, wanted: (/** @type {string} */ page) => fallbackFonts(page) !== null, place: atFirstStyle },
   { name: "craft rules", text: () => craftRules, wanted: () => true, place: atFirstStyle },
   { name: "answered", text: () => answeredFetch, wanted: () => false, place: atFirstStyle },
   {
@@ -368,7 +421,7 @@ for (const [at, was] of sources) {
   for (const { name, marks: [open, close] = [`/* ${name} */`, `/* /${name} */`], text, wanted, place } of BLOCKS) {
     const from = now.indexOf(open), to = now.indexOf(close), block = text(now, at);
     if (from < 0 && to < 0) {
-      if (wanted(now, at)) now = (block !== null && place(now, block)) || (problems.push(`${label(at)}: nowhere to write its ${name}`), now);
+      if (wanted(now)) now = (block !== null && place(now, block)) || (problems.push(`${label(at)}: nowhere to write its ${name}`), now);
     } else if (from < 0 || to < from || now.split(open).length !== 2 || now.split(close).length !== 2) {
       problems.push(`${label(at)}: needs exactly one "${open}" and one "${close}" after it`);
     } else if (block === null) problems.push(`${label(at)}: holds "${open}" with nothing to write there`);
