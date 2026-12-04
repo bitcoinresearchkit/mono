@@ -54,7 +54,7 @@ import {
   overviewSource, overviewSpan, paintedLayers, paintOf, paintPoint, paintProfileItems, paintSeries, paintSig, paletteOf,
   PANE, paneRect, PERCENT_FORMAT, periodAmount, pinCross, placeBrush, placeFoot, placeFull, placePlotKeys, pointLabel,
   prefetch, presetFits, presetShown, presetSpan, presetWindow, pressed, putBack, rangeText, reachOut, readPoint, refreshFailed, rescan, resolve, respot,
-  retryInfo, reveal, rightShare, samePaint, sayValue, SCALE_MODES, seriesIn, seriesPane, seriesValue, seriesY, setColumn, setGap, setReserve,
+  retryInfo, reveal, rightShare, samePaint, sayScales, sayValue, SCALE_MODES, seriesIn, seriesPane, seriesValue, seriesY, setColumn, setGap, setReserve,
   setPresetShown, settled, Shading, SHARE_FORMAT, showDates, shownDates, shownIndex, shownSpan, showSpan,
   showsPreset, showTimes, SIDES, sizeKeeping, sizePanes, spanned, spanOf, spans, stackBands, stale, Standard,
   stretchAcross, stretchDrawn, stretchNow, strip, styleSeries, tagAt, unitFor, units, updateLegends, updateReadout,
@@ -66,7 +66,7 @@ import {
 } from "/studio/formulas.js";
 import { modeOf, labelOf, paneMode, layerById, stackOf, lineLook, STACK_WIDTH, fillOf, named, bandOf, lineAt, gradientTable, titleOf, seriesMark, derivedTitle, legendEntry, levelSteps, rangeOf } from "/studio/looks.js";
 import { renderRanges, fitTitle, titleReads, typedFrom, renderInterval, renderWindow, renderChartPath } from "/studio/toolbar.js";
-import { validate, linkLookOf, contentOf, datedView, sameChart, readChart, twinOf, keepCarriedView, fromLink, readsOf } from "/studio/charts-read.js";
+import { validate, linkLookOf, contentOf, datedView, sameChart, readChart, twinOf, keepCarriedView, fromLink, readsOf, sayScalesFor } from "/studio/charts-read.js";
 import { presetTree, presetNodeAt, presetName, placeNames, folderById, backToHome, asPlace, homeName, presetById, showAddress, prunePresets, presetChart, presetIndex, presetDoc, isLinkHash, routeOf, routeOrMoved, wherePresetsWere, BASE, presetLink, presetEdited, looksOf, aFrame, idsNow, adoptPresets, pristine, keptAsStored, presetShowing, addressesSoon, presetLook, keptPreset, presetIdOf, presetsSettled } from "/studio/preset-charts.js";
 import { fitted, laidOver, wordsOn, dropOwnLayers, drawnReach, sketches, Sketch, ownLayers, repaintDrawings, rulerReading, tagShapes, plotBox, timeLine, onScreen, tickOn, hover } from "/studio/sketch.js";
 /** @import { ChartPoint, Resolved, Result, Span } from "/studio/chart.js" */
@@ -2658,7 +2658,6 @@ async function draw(refit = false, fresh = false) {
   if (showLoading) $("unreached").hidden = true;
   const live = !FINE.has(doc.index) || spanOf(doc)?.live !== false;
   const rest = doc.layers.some((layer) => heatLike(layer) || layer.type === "bubbles") || doc.panes.some((pane) => asRows(doc, pane)) ? loadRest() : undefined;
-  if (doc.layers.some((layer) => /\b(over|under)\(/.test(layer.formula ?? ""))) await import("/studio/client.js");
   const result = await resolve(doc, fresh || stale(doc));
   await rest;
   // (Its data come while the chart grows out of its tile: drawn once it's grown, not built mid-motion (a phone's
@@ -2685,6 +2684,7 @@ async function draw(refit = false, fresh = false) {
   $("navigator").classList.toggle("waiting", unreached);
   dataRevision++;
   const reveal = first && doc.layers.length > 0 && !reduced() && !fromHome;
+  sayScales(chart, result.results);
   build(withLook(structuredClone(chart)), Object.assign(result, { key: asking.key, version, live }), refit);
   for (const wake of [...drawnWaiters]) wake();
   requestAnimationFrame(() => setTimeout(askRest));
@@ -6318,8 +6318,7 @@ function comparePeriods(id, which, over = false) {
   /** @type {Layer | undefined} */
   let first;
   commit((doc) => {
-    const pane = newPaneIn(doc);
-    pane.mode = 1;
+    const pane = newPaneIn(doc, 1);
     periods.forEach(({ formula, label }, k) => {
       const added = makeLayer({ formula, label, color: recencyColor(k, periods.length), pane: pane.id, ...(over && k === periods.length - 1 ? { width: 2 } : {}) }, doc);
       doc.layers.push(added);
@@ -8653,6 +8652,9 @@ async function linked(written, shared, run, at = 0, base32 = false) {
     if (look?.window) await import("/studio/client.js");
     if (!currentRead(run, at)) return null;
     if (look) takeLinkLook(doc, look);
+    await sayScalesFor(doc, [...library.charts, ...previewCharts]);
+    // (Gone elsewhere meanwhile: the bar that wait showed is no draw's to take back, unless one is on its way.)
+    if (!currentRead(run, at)) return pending() || ($("progress").hidden = true), null;
     const twin = twinOf(doc);
     const lost = lostDrawings ? `; ${plural(lostDrawings, "drawing")} couldn't be read` : "";
     if (shared !== null && !picturing && !linkUnheard()) history.replaceState(home ? { ...(history.state?.home ? history.state : {}), ...homeState() } : { chart: (twin ?? doc).id }, "", `${location.pathname}${location.search}`);
@@ -9029,6 +9031,7 @@ async function start() {
   const setAside = unsaved.flatMap((record) => restore(record).map((doc) => ((/** @type {any} */ (record)?.untouched === true || touched.add(doc)), doc)));
   for (const doc of setAside) previewCharts.push(doc);
   if (shared) {
+    if (!library.charts.includes(shared)) await sayScalesFor(shared, previewCharts);
     const like = !library.charts.includes(shared) && previewLike(shared);
     if (like) lookAs(like, shared);
     chart = like || shared;

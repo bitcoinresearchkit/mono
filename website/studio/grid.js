@@ -35,7 +35,7 @@ import { stopCarrying, swallowClick } from "/studio/gestures.js";
 import {
   asked, baseOf, byColor, colorChain, cutsOf, defaultSize, drawSeries, edges, fitStrip, foldOf, hiddenPanes, forget,
   gapped, info, ink, intervalsOf, load, loads, MIN_BAR_SPACING, paintOf, periodAmount, presetFirst, profiled, resolve,
-  retryInfo, seriesIn, SIDES, unitFor,
+  retryInfo, sayScales, seriesIn, SIDES, unitFor,
 } from "/studio/chart.js";
 import {
   chartActions, choicePage, inputPage, openPage, renameChart, renameChartPage, searchCase, searchText, typedWords,
@@ -126,8 +126,10 @@ async function drawThumb(doc) {
     // interval's: only part of its history loads.
   const held = !FINE.has(doc.index) && (doc.id === chart?.id || drawSeries(doc).every((name) => loads.has(`${name}@${doc.index}`)));
   const index = held ? doc.index : await sampleable(doc, sampleIndex(doc, "month1", THUMB_POINTS));
-  const data = await resolve({ ...doc, index, layers: doc.layers.map(layer => ({ ...layer, hidden: false })), ...(held ? { id: `${doc.id}:mark` } : {}) });
+  // (Every layer asked, hidden ones too, on panes of its own: the chart's unsaid scales are said by what the chart shows.)
+  const data = await resolve({ ...doc, index, panes: doc.panes.map((pane) => ({ ...pane })), layers: doc.layers.map(layer => ({ ...layer, hidden: false })), ...(held ? { id: `${doc.id}:mark` } : {}) });
   if (retryFailed(data, index)) return null;
+  sayScales(doc, data.results);
   const bubbles = await bubblesAt(doc, data, index);
   if (!bubbles) return null;
   /** @type {Map<string, ReturnType<typeof shapeOf>>} */

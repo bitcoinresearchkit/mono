@@ -642,7 +642,6 @@ function portable(doc) {
 /** @param {Chart} doc */
 function toSketch(doc) {
   const place = (/** @type {string} */ id) => doc.panes.findIndex((pane) => pane.id === id) + 1;
-  const plain = doc.panes.every((pane, i) => pane.mode === (i ? 0 : 1) && Object.keys(pane).every((key) => key === "id" || key === "mode"));
   const ordered = doc.layers.every((layer, i) => layer.letter === letterAt(i));
   if (doc === chart) saveView();
   const dates = linkDates(doc);
@@ -652,7 +651,7 @@ function toSketch(doc) {
     ...(doc.range !== DEFAULT_RANGE ? { range: doc.range } : {}),
     ...(doc.halvings ? { halvings: true } : {}),
     ...(doc.legend ? { legend: doc.legend } : {}),
-    ...(plain ? {} : { panes: doc.panes.map(({ id, ...pane }) => pane) }),
+    panes: doc.panes.map(({ id, ...pane }) => pane),
     layers: doc.layers.map(({ id, letter, pane, from, ref, colorFrom, type, width, dash, side, path, paths, series, formula, byGradient, ...all }) => ((rest) => ({
       ...(series !== undefined ? { series } : formula !== undefined ? { formula } : {}),
       ...(from ? { [type]: from.map((member) => doc.layers.find((item) => item.id === member)?.letter ?? member) } : {}),

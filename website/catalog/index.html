@@ -802,7 +802,7 @@
         text-decoration: none;
         white-space: nowrap;
 
-        &:hover {
+        &:hover:not(:where([aria-disabled])) {
           border-color: var(--line-strong);
           color: var(--ink);
         }
@@ -813,9 +813,13 @@
           color: var(--accent-ink);
         }
 
-        &:disabled {
+        &:disabled,
+        &[aria-disabled] {
           opacity: 0.45;
           cursor: default;
+        }
+
+        &:disabled {
           pointer-events: none;
         }
 
@@ -1692,6 +1696,8 @@
       const infos = new Map();
       /** @type {Map<string, any>} */
       const known = new Map();
+      /** @type {Set<string>} Series whose answers held text. */
+      const textual = new Set();
       const factsHtml = (/** @type {any} */ info) =>
         [["Unit", info.unit], ["Value type", info.type]].filter(([, value]) => value).map(([label, value]) => `<dt>${label}</dt><dd>${escape(String(value))}</dd>`).join("");
       const json = (/** @type {string} */ path, /** @type {AbortSignal} */ signal) =>
@@ -1699,11 +1705,20 @@
       const said = (/** @type {unknown} */ error) => (error instanceof TypeError ? "This server couldn't be reached." : /** @type {Error} */ (error).message);
       function actionsHtml(/** @type {string} */ name, /** @type {string} */ index, /** @type {string[]} */ indexes) {
         return [
-          indexes.includes("day1") ? `<a class="chip primary" href="/studio/#chart=${encodeURIComponent(JSON.stringify({ layers: [{ series: name }] }))}">${ICON.chart}Chart in Studio</a>` : "",
+          indexes.includes("day1") ? `<a class="chip primary" id="as-chart" href="/studio/#chart=${encodeURIComponent(JSON.stringify({ layers: [{ series: name }] }))}">${ICON.chart}Chart in Studio</a>` : "",
           `<a class="chip" id="as-json">JSON</a>`,
           `<a class="chip" id="as-csv" download="${escape(name)}-${index}.csv">CSV</a>`,
           copyableHtml("", "", "Copy the API address", "as-api"),
         ].join("");
+      }
+      /** Studio charts numbers: for text its button is turned off where it stands, so nothing beside it moves. */
+      function offerNoChart() {
+        const chip = document.getElementById("as-chart"), why = "Text, not numbers";
+        if (!chip) return;
+        chip.classList.remove("primary");
+        // (Still reached by Tab, so its reason is read; set before the link goes, so the focus stays on it.)
+        for (const [key, value] of Object.entries({ tabindex: "0", role: "link", "aria-disabled": "true", "aria-label": why, title: why })) chip.setAttribute(key, value);
+        chip.removeAttribute("href");
       }
       /** Changed in place, so one with the focus keeps it. */
       function aim(/** @type {string} */ api, /** @type {string} */ query) {
@@ -1722,6 +1737,7 @@
         const index = at.index && indexes.includes(at.index) ? at.index : firstInterval(indexes);
         const api = `/api/series/${encodeURIComponent(name)}/${index}`, fine = !dateBased(index) || /^(minute|hour)/.test(index);
         $("actions").innerHTML = actionsHtml(name, index, indexes);
+        if (textual.has(name)) offerNoChart();
         aim(api, fine ? `?start=-${FEW}` : "");
         if (!infos.has(name)) infos.set(name, json(`/api/series/${encodeURIComponent(name)}`, new AbortController().signal).catch((error) => (infos.delete(name), Promise.reject(error))));
         /** @type {Promise<any>} */ (infos.get(name)).then((info) => {
@@ -1742,6 +1758,7 @@
             if (apiece) answer = await json(`${api}${query}`, signal);
           } else answer = await json(api, signal);
           if (signal.aborted) return;
+          if (/** @type {any[]} */ (answer.data).some((value) => typeof value === "string")) textual.add(name), offerNoChart();
           drawSeries(answer, index);
           if (restore && restore.scroller.isConnected && restore.scroller.scrollTop === restore.at) restore.scroller.scrollTop = restore.want;
           restore = null;

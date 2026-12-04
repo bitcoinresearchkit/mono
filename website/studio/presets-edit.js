@@ -410,7 +410,7 @@ function dropLayers(/** @type {string[]} */ asked, /** @type {Landing} */ at, /*
   slideLayers(ids[0], y, () => commit((doc) => {
     const target = toRow ? doc.layers.find((layer) => layer.id === toRow) : null, moving = doc.layers.filter((layer) => ids.includes(layer.id));
     if (toRow && !target) return;
-    const pane = target ? target.pane : newPaneIn(doc).id;
+    const pane = target ? target.pane : newPaneIn(doc, 0).id;
     doc.layers = doc.layers.filter((layer) => !ids.includes(layer.id));
     for (const layer of moving) layer.pane = pane;
     if (target) doc.layers.splice(doc.layers.indexOf(target) + (after ? 1 : 0), 0, ...moving);
