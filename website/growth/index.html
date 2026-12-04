@@ -31,6 +31,129 @@
     <link rel="preload" href="/assets/fonts/InterVariable.core.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/assets/fonts/Fraunces.growth.woff2" as="font" type="font/woff2" crossorigin />
     <style>
+      /* fallback fonts */
+      /* Written by home.mjs from scripts/fallback-fonts.json: local faces given each web face's room while it loads, digits their own. */
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 100 425;
+        unicode-range: U+20-AC, U+AE-148, U+14A-17F, U+192, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+394, U+3A3, U+3C3, U+2000-200B, U+2012-2026, U+2030-2044, U+20AC, U+2122, U+2190-2195, U+2202-2212, U+221A-221E, U+222B-2260, U+2264-2265, U+25A0-25AA, U+25B2-25CB, U+25CF, U+25E6;
+        size-adjust: 107.08%;
+        ascent-override: 90.47%;
+        descent-override: 22.53%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 100 425;
+        unicode-range: U+30-39;
+        size-adjust: 116.59%;
+        ascent-override: 83.09%;
+        descent-override: 20.69%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 426 475;
+        unicode-range: U+20-AC, U+AE-148, U+14A-17F, U+192, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+394, U+3A3, U+3C3, U+2000-200B, U+2012-2026, U+2030-2044, U+20AC, U+2122, U+2190-2195, U+2202-2212, U+221A-221E, U+222B-2260, U+2264-2265, U+25A0-25AA, U+25B2-25CB, U+25CF, U+25E6;
+        size-adjust: 107.63%;
+        ascent-override: 90.01%;
+        descent-override: 22.41%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 426 475;
+        unicode-range: U+30-39;
+        size-adjust: 116.53%;
+        ascent-override: 83.13%;
+        descent-override: 20.70%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 476 550;
+        unicode-range: U+20-AC, U+AE-148, U+14A-17F, U+192, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+394, U+3A3, U+3C3, U+2000-200B, U+2012-2026, U+2030-2044, U+20AC, U+2122, U+2190-2195, U+2202-2212, U+221A-221E, U+222B-2260, U+2264-2265, U+25A0-25AA, U+25B2-25CB, U+25CF, U+25E6;
+        size-adjust: 108.19%;
+        ascent-override: 89.55%;
+        descent-override: 22.30%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 476 550;
+        unicode-range: U+30-39;
+        size-adjust: 116.47%;
+        ascent-override: 83.18%;
+        descent-override: 20.71%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 551 650;
+        unicode-range: U+20-AC, U+AE-148, U+14A-17F, U+192, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+394, U+3A3, U+3C3, U+2000-200B, U+2012-2026, U+2030-2044, U+20AC, U+2122, U+2190-2195, U+2202-2212, U+221A-221E, U+222B-2260, U+2264-2265, U+25A0-25AA, U+25B2-25CB, U+25CF, U+25E6;
+        size-adjust: 101.39%;
+        ascent-override: 95.54%;
+        descent-override: 23.79%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 551 650;
+        unicode-range: U+30-39;
+        size-adjust: 116.34%;
+        ascent-override: 83.27%;
+        descent-override: 20.73%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 651 900;
+        unicode-range: U+20-AC, U+AE-148, U+14A-17F, U+192, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+394, U+3A3, U+3C3, U+2000-200B, U+2012-2026, U+2030-2044, U+20AC, U+2122, U+2190-2195, U+2202-2212, U+221A-221E, U+222B-2260, U+2264-2265, U+25A0-25AA, U+25B2-25CB, U+25CF, U+25E6;
+        size-adjust: 102.42%;
+        ascent-override: 94.58%;
+        descent-override: 23.55%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 651 900;
+        unicode-range: U+30-39;
+        size-adjust: 116.21%;
+        ascent-override: 83.36%;
+        descent-override: 20.76%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Fraunces Fallback";
+        src: local("Georgia-Bold"), local("Georgia Bold");
+        font-weight: 700;
+        unicode-range: U+20-7E, U+A0-FF, U+131, U+152-153, U+2BC-2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308, U+2013-2014, U+2018-201A, U+201C-201E, U+2022-2026, U+2032-203A, U+2044, U+20AC, U+2122, U+2212-2215;
+        size-adjust: 94.27%;
+        ascent-override: 103.75%;
+        descent-override: 27.05%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Fraunces Fallback";
+        src: local("Georgia-Bold"), local("Georgia Bold");
+        font-weight: 700;
+        unicode-range: U+30-39;
+        size-adjust: 98.35%;
+        ascent-override: 99.44%;
+        descent-override: 25.93%;
+        line-gap-override: 0.00%;
+      }
+      /* /fallback fonts */
       /* craft rules */
       /* Written into every page by home.mjs: headings balance their lines and text pretties its last, so no one-word last
          lines (zero specificity, a page's own text-wrap wins); digits are equal width, so a number that changes never
@@ -80,8 +203,8 @@
         --guide: light-dark(#2160e0, #6fb4ff);
         --price: light-dark(rgb(18 21 25 / 0.9), rgb(238 240 243 / 0.85));
         --band: light-dark(rgb(33 96 224 / 0.1), rgb(111 180 255 / 0.13));
-        --sans: Inter, system-ui, sans-serif;
-        --face: Fraunces, ui-serif, serif;
+        --sans: Inter, "Inter Fallback", system-ui, sans-serif;
+        --face: Fraunces, "Fraunces Fallback", ui-serif, serif;
         --gutter: max(16px, env(safe-area-inset-left));
       }
       * {
