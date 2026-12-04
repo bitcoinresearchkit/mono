@@ -301,7 +301,10 @@
         font: var(--face-weight) clamp(42px, 4.2vw, 56px) / 1.04 var(--face);
         letter-spacing: -0.04em;
       }
+      /* (Set off by a margin, not a space: a space beside an empty side is laid out only once the side is written,
+         and Chromium counts that as the line moving.) */
       .reading .side {
+        margin-left: 0.31em;
         font: 650 22px/1 var(--sans);
       }
       .reading .ref {
@@ -701,7 +704,7 @@
           </div>
         </header>
         <div class="answer" id="answer" aria-live="polite">
-          <h1 class="reading"><span class="lead"><span id="when"></span>Bitcoin <span id="verb">is</span></span> <span class="big"><b class="num" id="gap">&nbsp;</b> <span class="side" id="side"></span></span> <span class="ref"><i class="key" aria-hidden="true"></i><span class="name" id="name">&nbsp;</span></span></h1>
+          <h1 class="reading"><span class="lead"><span id="when"></span>Bitcoin <span id="verb">is</span></span> <span class="big"><b class="num" id="gap">&nbsp;</b><span class="side" id="side"></span></span> <span class="ref"><i class="key" aria-hidden="true"></i><span class="name" id="name">&nbsp;</span></span></h1>
           <div class="also"><p class="further" id="further">&nbsp;</p><button type="button" class="picked" id="picked" hidden>Back to #1 ×</button></div>
         </div>
         <figure class="chart" id="chart" tabindex="0" aria-label="Above, Bitcoin's price and the line in dollars, every other candidate in grey behind them; under it, the price's gap to the line, above it or below"></figure>

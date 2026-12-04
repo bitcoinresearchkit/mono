@@ -366,6 +366,11 @@
             inset: -8px 0;
           }
         }
+
+        /* (A year's width before it's written: four equal digits.) */
+        button:not([data-view="all"]) {
+          width: calc(4ch + 18px);
+        }
       }
 
       .title {
@@ -587,6 +592,13 @@
           line-height: 1.15;
         }
 
+        /* (Until its line is known a row shows only its place, the first not even that: a name written over the
+           placeholder would move what's beside it, and appearing moves nothing.) */
+        li:has(.pick:disabled) > :not(.n),
+        .first:has(.pick:disabled) > .n {
+          visibility: hidden;
+        }
+
         .n:not([data-n="1"], [data-n="2"], [data-n="3"]) {
           background: var(--rule);
           color: var(--ink);
@@ -658,9 +670,10 @@
             margin-block: 0;
           }
 
-          /* (The rows share the column's height, the first taking the most: no room left over under the last.) */
+          /* (The rows share the column's height, the first taking the most: no room left over under the last. From a
+             zero basis, so the shares are the grow factors alone and a name that wraps as it's written takes no room.) */
           li {
-            flex-grow: 1;
+            flex: 1 1 0;
             min-height: 50px;
             font-size: 15px;
           }
@@ -1443,6 +1456,9 @@
         <div class="zoom">
           <div class="spans" id="spans" role="group" aria-label="Zoom the chart">
             <button type="button" data-view="all" aria-pressed="true" aria-label="All years">All</button>
+            <button type="button" aria-pressed="false" disabled>&nbsp;</button>
+            <button type="button" aria-pressed="false" disabled>&nbsp;</button>
+            <button type="button" aria-pressed="false" disabled>&nbsp;</button>
           </div>
         </div>
       </header>
@@ -1730,13 +1746,13 @@
           : waiting ? `The fall to ${month(waiting.low)} isn't counted yet: the price hasn't closed under the Bedrock awake 95% floor during it. This cycle's deepest fall counts once it has, or when the cycle ends.` : "This cycle has had no fall of its own yet, so it has no bottom.";
       }
 
-      /** The bottoms shown from now: a zoom button each, named by its year, and their marks on the chart. */
+      /** The bottoms shown from now: a zoom button each, named by its year (in the markup from the first paint, one per stored bottom, so the zoom keeps its width), and their marks on the chart. */
       function bottomsAre(/** @type {Bottom[]} */ next) {
         lows = next;
         const buttons = all("#spans button:not([data-view=\"all\"])");
         lows.forEach((l, k) => {
           const to = /** @type {HTMLButtonElement} */ (buttons[k] ?? $("spans").appendChild(Object.assign(el("button"), { type: "button", ariaPressed: "false" })));
-          (to.textContent = String(dateOf(l.low).getUTCFullYear())), (to.dataset.view = String(k)), to.setAttribute("aria-label", `The fall to the ${month(l.low)} bottom`);
+          (to.textContent = String(dateOf(l.low).getUTCFullYear())), (to.dataset.view = String(k)), (to.disabled = false), to.setAttribute("aria-label", `The fall to the ${month(l.low)} bottom`);
         });
         for (const gone of buttons.slice(lows.length)) gone.remove();
         (was = ""), hero?.spanned();
