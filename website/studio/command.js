@@ -1955,7 +1955,7 @@ function choose(newPane = false, keep = false) {
 }
 export {
   aboutOf, actionable, actionsFor, activeOption, addedFrom, afterDrawn, applyScope, AROUND, bothOf, browseInstead,
-  browseRows, byUse, catalogTops, chartActions, chartsPage, choicePage, choose, columnsOf, commandItem, commands,
+  browseRows, byUse, catalogTops, chartActions, chartsPage, choicePage, choose, commandItem, commands,
   dangerous, datePage, drawOptions, finder, findSeries, fitScore, formulaAt, formulaError, formulaSide, goesOn, goUp,
   headMenu, heightRow, inputPage, insertPiece, isOwnFormula, keyboard, keyboardKey, keyed, latestSaid, layerRow,
   layerRows, leavePages, leaveScope, listPage, litFirst, loopError, openPage, optionsHtml,

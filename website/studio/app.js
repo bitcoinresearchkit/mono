@@ -2657,7 +2657,7 @@ async function draw(refit = false, fresh = false) {
   $("chart").classList.toggle("waiting", (showLoading || later) && first);
   if (showLoading) $("unreached").hidden = true;
   const live = !FINE.has(doc.index) || spanOf(doc)?.live !== false;
-  const rest = doc.layers.some((layer) => heatLike(layer) || layer.type === "bubbles") ? loadRest() : undefined;
+  const rest = doc.layers.some((layer) => heatLike(layer) || layer.type === "bubbles") || doc.panes.some((pane) => asRows(doc, pane)) ? loadRest() : undefined;
   if (doc.layers.some((layer) => /\b(over|under)\(/.test(layer.formula ?? ""))) await import("/studio/client.js");
   const result = await resolve(doc, fresh || stale(doc));
   await rest;
@@ -3426,9 +3426,9 @@ function drawOverview() {
       const scaled = onScaleAll(source.values, source.log ? 1 : 0, NaN);
       let [lo, hi] = rangeOf(scaled);
       // Smooth: each pixel's column its mean, a sketch of the series, not its noise. A few points in one column, a mean
-            // is one point, no line: their lowest and highest then.
+      // is one point, no line: each of them then.
       let points = meansOf(scaled, canvas.width);
-      if (points.length < 2) points = command.columnsOf(scaled, canvas.width);
+      if (points.length < 2) points = meansOf(scaled, scaled.length);
       overviewShape = { key, n: scaled.length, lo, hi, points };
     }
     let { lo, hi } = overviewShape;
