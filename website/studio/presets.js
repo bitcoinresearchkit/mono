@@ -1124,12 +1124,12 @@ export function studioPresets(client, facts, report = (problem) => console.error
         chart("Hash rate drawdown", "Hash rate drawdown from its all-time high", [series(mining.hashrate.drawdown, "Drawdown", { color: "red", type: "area" })]),
         // On a log scale: it has grown by decades with the hash rate.
         chart("Block work", "Block work, the hashes expected to find the blocks", windows(blocks.work.sum, ""), { log: [1], was: allTimeWas("Block work") }),
-        // No marks where it crosses back: the averages cross too often to read.
+        // The two averages sit too close to read apart, so the ribbon is their ratio. No marks where it crosses back: it
+        // crosses too often to read. The short window names keep the shade's row, which says which is on top, whole on a phone.
         chart("Hash ribbons", "Hash ribbons", [
           price(),
-          series(mining.hashrate.sma._1m, `${windowAdjective("_1m")} average`, { pane: 2, color: "sky" }),
-          series(mining.hashrate.sma._2m, `${windowAdjective("_2m")} average`, { pane: 2, color: "violet" }),
-          { formula: "B < C", type: "signal", ref: "B", place: "shade", label: "Capitulation", color: "red" },
+          { formula: `${mining.hashrate.sma._1m.name} / ${mining.hashrate.sma._2m.name}`, label: `${windowShort("_1m")} over ${windowShort("_2m")}`, pane: 2, ...around(1) },
+          { formula: "(B > 1) - (B < 1)", type: "signal", ref: "B", place: "shade", label: "Ribbon", color: "green" },
         ], { log: [2] }),
         chart("Hash price", "Hash price", [series(own(mining.hashPrice), "Hash price", { color: "green" }), series(mining.hashPrice.atl, "Hash price's all-time low", { color: "red", dash: 3 })], { log: [1] }),
         chart("Hash value", "Hash value", [series(own(mining.hashValue), "Hash value", { color: "orange" }), series(mining.hashValue.atl, "Hash value's all-time low", { color: "red", dash: 3 })], { log: [1] }),

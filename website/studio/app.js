@@ -7448,6 +7448,7 @@ function presentLegends() {
   if (lit) (profileLit = null), paintProfileItems();
   const spot = spotlit;
   spotlight(null);
+  for (const [legend] of strips) legend.dataset.wrapped = "";
   for (const [legend] of strips) Object.assign(legend.style, { display: hidden.has(legend.dataset.pane ?? "") ? "none" : "flex", flexWrap: "wrap", overflow: "visible", maskImage: "none", rowGap: "2px", height: "auto", marginRight: "0" });
   for (const [key] of keys) Object.assign(key.style, { flexWrap: "wrap", flexShrink: "1", minWidth: "0" });
   for (const [button] of buttons) {
@@ -7458,7 +7459,7 @@ function presentLegends() {
   }
   return () => {
     for (const [button, className, cssText] of buttons) (button.className = className), (button.style.cssText = cssText);
-    for (const [legend, cssText] of strips) legend.style.cssText = cssText;
+    for (const [legend, cssText] of strips) (legend.style.cssText = cssText), delete legend.dataset.wrapped;
     for (const [key, cssText] of keys) key.style.cssText = cssText;
     if (lit && !profileLit) (profileLit = lit), paintProfileItems();
     spotlight(spot);
