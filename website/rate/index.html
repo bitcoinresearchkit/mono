@@ -502,7 +502,8 @@
           left: -0.066em;
         }
         /* (Where the digits start, past the sign: its offset and width in the shipped face, so they're placed from the
-           first paint, before the face or a price arrives.) */
+           first paint, before the face or a price arrives. From SpaceGrotesk-500.rate.woff2: the left offset above plus
+           the advance of "$", "<$" or "₿" over the em; measured again if the face changes.) */
         [data-side="usd"] & {
           --sym: 0.5682em;
         }
