@@ -90,35 +90,343 @@
       }
       /* /craft rules */
       /* fallback fonts */
-      /* Local faces keep text visible while the web fonts load. Width fits use a general Latin sample;
-         vertical metrics come from Inter 4.1 and Lilex 2.620, divided by size-adjust.
-         Menlo needs its full/PostScript name in Chromium. Other mono faces share its calibration. */
+      /* Written by home.mjs from scripts/fallback-fonts.json: local faces given each web face's room while it loads, digits their own. */
       @font-face {
         font-family: "Inter Fallback";
-        src: local("ArialMT"), local("Arial"), local("Helvetica"), local("Roboto");
-        font-weight: 100 600;
-        size-adjust: 108.088066%;
-        ascent-override: 89.625991%;
-        descent-override: 22.316149%;
-        line-gap-override: 0%;
+        src: local("ArialMT"), local("Arial");
+        font-weight: 100 425;
+        size-adjust: 107.08%;
+        ascent-override: 90.47%;
+        descent-override: 22.53%;
+        line-gap-override: 0.00%;
       }
       @font-face {
         font-family: "Inter Fallback";
-        src: local("Arial-BoldMT"), local("Arial Bold"), local("Helvetica Bold"), local("Roboto Bold");
-        font-weight: 601 900;
-        size-adjust: 99.756055%;
-        ascent-override: 97.111900%;
-        descent-override: 24.180080%;
-        line-gap-override: 0%;
+        src: local("ArialMT"), local("Arial");
+        font-weight: 100 425;
+        unicode-range: U+30-39;
+        size-adjust: 116.59%;
+        ascent-override: 83.09%;
+        descent-override: 20.69%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 426 475;
+        size-adjust: 107.63%;
+        ascent-override: 90.01%;
+        descent-override: 22.41%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 426 475;
+        unicode-range: U+30-39;
+        size-adjust: 116.53%;
+        ascent-override: 83.13%;
+        descent-override: 20.70%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 476 525;
+        size-adjust: 108.19%;
+        ascent-override: 89.54%;
+        descent-override: 22.30%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 476 525;
+        unicode-range: U+30-39;
+        size-adjust: 116.47%;
+        ascent-override: 83.18%;
+        descent-override: 20.71%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 526 575;
+        size-adjust: 108.74%;
+        ascent-override: 89.09%;
+        descent-override: 22.18%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 526 575;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 83.22%;
+        descent-override: 20.72%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 576 625;
+        size-adjust: 101.39%;
+        ascent-override: 95.54%;
+        descent-override: 23.79%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 576 625;
+        unicode-range: U+30-39;
+        size-adjust: 116.34%;
+        ascent-override: 83.27%;
+        descent-override: 20.73%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 626 675;
+        size-adjust: 101.91%;
+        ascent-override: 95.06%;
+        descent-override: 23.67%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 626 675;
+        unicode-range: U+30-39;
+        size-adjust: 116.28%;
+        ascent-override: 83.31%;
+        descent-override: 20.74%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 676 725;
+        size-adjust: 102.42%;
+        ascent-override: 94.58%;
+        descent-override: 23.55%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 676 725;
+        unicode-range: U+30-39;
+        size-adjust: 116.21%;
+        ascent-override: 83.36%;
+        descent-override: 20.76%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 726 775;
+        size-adjust: 103.05%;
+        ascent-override: 94.01%;
+        descent-override: 23.41%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 726 775;
+        unicode-range: U+30-39;
+        size-adjust: 116.14%;
+        ascent-override: 83.41%;
+        descent-override: 20.77%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 776 825;
+        size-adjust: 103.68%;
+        ascent-override: 93.44%;
+        descent-override: 23.27%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 776 825;
+        unicode-range: U+30-39;
+        size-adjust: 116.06%;
+        ascent-override: 83.47%;
+        descent-override: 20.78%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 826 875;
+        size-adjust: 104.36%;
+        ascent-override: 92.83%;
+        descent-override: 23.11%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 826 875;
+        unicode-range: U+30-39;
+        size-adjust: 115.98%;
+        ascent-override: 83.53%;
+        descent-override: 20.80%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 876 900;
+        size-adjust: 105.05%;
+        ascent-override: 92.22%;
+        descent-override: 22.96%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 876 900;
+        unicode-range: U+30-39;
+        size-adjust: 115.89%;
+        ascent-override: 83.59%;
+        descent-override: 20.81%;
+        line-gap-override: 0.00%;
       }
       @font-face {
         font-family: "Lilex Fallback";
-        src: local("Menlo"), local("Menlo-Regular"), local("SF Mono"), local("SFMono-Regular"), local("Consolas"), local("DejaVu Sans Mono"), local("Liberation Mono");
-        font-weight: 500 700;
-        size-adjust: 99.659367%;
-        ascent-override: 100.241455%;
-        descent-override: 30.202881%;
-        line-gap-override: 0%;
+        src: local("Menlo-Regular"), local("Menlo Regular");
+        font-weight: 500 575;
+        size-adjust: 99.66%;
+        ascent-override: 100.24%;
+        descent-override: 30.20%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Lilex Fallback";
+        src: local("Menlo-Bold"), local("Menlo Bold");
+        font-weight: 576 700;
+        size-adjust: 99.66%;
+        ascent-override: 100.24%;
+        descent-override: 30.20%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Instrument Fallback";
+        src: local("Georgia-Italic"), local("Georgia Italic");
+        font-weight: 400;
+        font-style: italic;
+        size-adjust: 79.23%;
+        ascent-override: 124.95%;
+        descent-override: 39.13%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Instrument Fallback";
+        src: local("Georgia-Italic"), local("Georgia Italic");
+        font-weight: 400;
+        font-style: italic;
+        unicode-range: U+30-39;
+        size-adjust: 71.17%;
+        ascent-override: 139.11%;
+        descent-override: 43.56%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Instrument Fallback";
+        src: local("Georgia");
+        font-weight: 400;
+        size-adjust: 76.53%;
+        ascent-override: 129.36%;
+        descent-override: 40.51%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Instrument Fallback";
+        src: local("Georgia");
+        font-weight: 400;
+        unicode-range: U+30-39;
+        size-adjust: 70.51%;
+        ascent-override: 140.41%;
+        descent-override: 43.97%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Bricolage Grotesque Fallback";
+        src: local("Verdana-Bold"), local("Verdana Bold");
+        font-weight: 800;
+        unicode-range: U+42, U+63-65, U+6B, U+6F, U+72;
+        size-adjust: 86.49%;
+        ascent-override: 107.53%;
+        descent-override: 31.22%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Verdana-Bold"), local("Verdana Bold");
+        font-weight: 900;
+        font-stretch: 118%;
+        unicode-range: U+42, U+4D, U+4F, U+53-54;
+        size-adjust: 118.55%;
+        ascent-override: 74.06%;
+        descent-override: 17.71%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Fraunces Fallback";
+        src: local("Georgia-Bold"), local("Georgia Bold");
+        font-weight: 600;
+        size-adjust: 90.36%;
+        ascent-override: 108.23%;
+        descent-override: 28.22%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Fraunces Fallback";
+        src: local("Georgia-Bold"), local("Georgia Bold");
+        font-weight: 600;
+        unicode-range: U+30-39;
+        size-adjust: 93.60%;
+        ascent-override: 104.49%;
+        descent-override: 27.24%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Martian Mono Fallback";
+        src: local("Menlo-Bold"), local("Menlo Bold");
+        font-weight: 560;
+        unicode-range: U+20-A0, U+B7, U+D7, U+2013, U+2019, U+2026, U+2212;
+        size-adjust: 116.27%;
+        ascent-override: 86.01%;
+        descent-override: 17.20%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Space Grotesk Fallback";
+        src: local("Verdana");
+        font-weight: 500;
+        unicode-range: U+20-A0, U+2019, U+201C-201D;
+        size-adjust: 95.64%;
+        ascent-override: 102.88%;
+        descent-override: 30.53%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Space Grotesk Fallback";
+        src: local("Verdana");
+        font-weight: 500;
+        unicode-range: U+30-39;
+        size-adjust: 97.52%;
+        ascent-override: 100.90%;
+        descent-override: 29.94%;
+        line-gap-override: 0.00%;
       }
       /* /fallback fonts */
 
@@ -631,6 +939,12 @@
             margin-top: 10px;
           }
 
+          /* (A fact may wrap its row on a phone, and the facts come and go with the live data: the room keeps two rows,
+             so none moves the billboard when it arrives.) */
+          .room .meta {
+            min-height: calc(2lh + 6px);
+          }
+
           .blurb {
             margin-top: 6px;
           }
@@ -884,21 +1198,25 @@
         }
       }
 
+      /* (The row is a dot's height before the script writes the dots: the billboard's words stand on it.) */
       .pages {
+        --dot: 24px;
         display: flex;
         gap: 6px;
+        min-height: var(--dot);
         margin: 0;
         padding: 0;
         list-style: none;
 
         @media (pointer: coarse) {
+          --dot: 44px;
           gap: 12px;
         }
 
         button {
           position: relative;
           width: 32px;
-          height: 24px;
+          height: var(--dot);
           border: 0;
           padding: 0;
           background: none;
@@ -906,7 +1224,6 @@
 
           @media (pointer: coarse) {
             width: 44px;
-            height: 44px;
             border-inline: 6px solid transparent;
             margin-inline: -6px;
             outline-offset: -4px;
@@ -957,26 +1274,26 @@
         }
 
         &:is([data-face="trail"], [data-face="calendar"]) {
-          font-family: Instrument, Georgia, serif;
+          font-family: Instrument, "Instrument Fallback", Georgia, serif;
           font-style: italic;
           font-weight: 400;
           letter-spacing: -0.02em;
         }
 
         &[data-face="compass"] {
-          font-family: Instrument, Georgia, serif;
+          font-family: Instrument, "Instrument Fallback", Georgia, serif;
           font-weight: 400;
           letter-spacing: -0.01em;
         }
 
         &[data-face="bedrock"] {
-          font-family: "Bricolage Grotesque", var(--sans);
+          font-family: "Bricolage Grotesque", "Bricolage Grotesque Fallback", var(--sans);
           font-weight: 800;
           letter-spacing: -0.01em;
         }
 
         &[data-face="bottoms"] {
-          font-family: Archivo, var(--sans);
+          font-family: Archivo, "Archivo Fallback", var(--sans);
           font-weight: 900;
           font-stretch: 118%;
           letter-spacing: -0.03em;
@@ -984,19 +1301,19 @@
         }
 
         &[data-face="midlines"] {
-          font-family: "Martian Mono", var(--mono);
+          font-family: "Martian Mono", "Martian Mono Fallback", var(--mono);
           font-weight: 560;
           letter-spacing: -0.04em;
         }
 
         &[data-face="rate"] {
-          font-family: "Space Grotesk", var(--sans);
+          font-family: "Space Grotesk", "Space Grotesk Fallback", var(--sans);
           font-weight: 500;
           letter-spacing: -0.035em;
         }
 
         &[data-face="never"] {
-          font-family: Fraunces, Georgia, serif;
+          font-family: Fraunces, "Fraunces Fallback", Georgia, serif;
           font-weight: 600;
           letter-spacing: -0.02em;
         }

@@ -31,6 +31,227 @@
     <link rel="preload" href="/assets/fonts/InterVariable.core.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="preload" href="/assets/fonts/MartianMono.midlines.woff2" as="font" type="font/woff2" crossorigin />
     <style>
+      /* fallback fonts */
+      /* Written by home.mjs from scripts/fallback-fonts.json: local faces given each web face's room while it loads, digits their own. */
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 100 425;
+        size-adjust: 107.08%;
+        ascent-override: 90.47%;
+        descent-override: 22.53%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 100 425;
+        unicode-range: U+30-39;
+        size-adjust: 116.59%;
+        ascent-override: 83.09%;
+        descent-override: 20.69%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 426 475;
+        size-adjust: 107.63%;
+        ascent-override: 90.01%;
+        descent-override: 22.41%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 426 475;
+        unicode-range: U+30-39;
+        size-adjust: 116.53%;
+        ascent-override: 83.13%;
+        descent-override: 20.70%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 476 525;
+        size-adjust: 108.19%;
+        ascent-override: 89.54%;
+        descent-override: 22.30%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 476 525;
+        unicode-range: U+30-39;
+        size-adjust: 116.47%;
+        ascent-override: 83.18%;
+        descent-override: 20.71%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 526 575;
+        size-adjust: 108.74%;
+        ascent-override: 89.09%;
+        descent-override: 22.18%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 526 575;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 83.22%;
+        descent-override: 20.72%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 576 625;
+        size-adjust: 101.39%;
+        ascent-override: 95.54%;
+        descent-override: 23.79%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 576 625;
+        unicode-range: U+30-39;
+        size-adjust: 116.34%;
+        ascent-override: 83.27%;
+        descent-override: 20.73%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 626 675;
+        size-adjust: 101.91%;
+        ascent-override: 95.06%;
+        descent-override: 23.67%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 626 675;
+        unicode-range: U+30-39;
+        size-adjust: 116.28%;
+        ascent-override: 83.31%;
+        descent-override: 20.74%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 676 725;
+        size-adjust: 102.42%;
+        ascent-override: 94.58%;
+        descent-override: 23.55%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 676 725;
+        unicode-range: U+30-39;
+        size-adjust: 116.21%;
+        ascent-override: 83.36%;
+        descent-override: 20.76%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 726 775;
+        size-adjust: 103.05%;
+        ascent-override: 94.01%;
+        descent-override: 23.41%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 726 775;
+        unicode-range: U+30-39;
+        size-adjust: 116.14%;
+        ascent-override: 83.41%;
+        descent-override: 20.77%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 776 825;
+        size-adjust: 103.68%;
+        ascent-override: 93.44%;
+        descent-override: 23.27%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 776 825;
+        unicode-range: U+30-39;
+        size-adjust: 116.06%;
+        ascent-override: 83.47%;
+        descent-override: 20.78%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 826 875;
+        size-adjust: 104.36%;
+        ascent-override: 92.83%;
+        descent-override: 23.11%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 826 875;
+        unicode-range: U+30-39;
+        size-adjust: 115.98%;
+        ascent-override: 83.53%;
+        descent-override: 20.80%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 876 900;
+        size-adjust: 105.05%;
+        ascent-override: 92.22%;
+        descent-override: 22.96%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 876 900;
+        unicode-range: U+30-39;
+        size-adjust: 115.89%;
+        ascent-override: 83.59%;
+        descent-override: 20.81%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Martian Mono Fallback";
+        src: local("Menlo-Bold"), local("Menlo Bold");
+        font-weight: 560;
+        size-adjust: 116.27%;
+        ascent-override: 86.01%;
+        descent-override: 17.20%;
+        line-gap-override: 0.00%;
+      }
+      /* /fallback fonts */
       /* craft rules */
       /* Written into every page by home.mjs: headings balance their lines and text pretties its last, so no one-word last
          lines (zero specificity, a page's own text-wrap wins); digits are equal width, so a number that changes never
@@ -65,14 +286,6 @@
         font-weight: 560;
         font-display: swap;
       }
-      @font-face {
-        font-family: "Martian Mono Fallback";
-        src: local("Helvetica Neue");
-        size-adjust: 139.6%;
-        ascent-override: 71.6%;
-        descent-override: 14.3%;
-        line-gap-override: 0%;
-      }
       :root {
         --face: "Martian Mono", "Martian Mono Fallback", ui-monospace, monospace;
         --face-weight: 560;
@@ -87,7 +300,7 @@
          gap between them is the same grey either side. */
       :root {
         color-scheme: light dark;
-        --sans: Inter, -apple-system, system-ui, sans-serif;
+        --sans: Inter, "Inter Fallback", -apple-system, system-ui, sans-serif;
         --gutter: max(16px, env(safe-area-inset-left));
         --paper: light-dark(#f4f3ef, #0e1113);
         --ink: light-dark(#111315, #f0efea);
@@ -301,7 +514,10 @@
         font: var(--face-weight) clamp(42px, 4.2vw, 56px) / 1.04 var(--face);
         letter-spacing: -0.04em;
       }
+      /* (Set off by a margin, not a space: a space beside an empty side is laid out only once the side is written,
+         and Chromium counts that as the line moving.) */
       .reading .side {
+        margin-left: 0.31em;
         font: 650 22px/1 var(--sans);
       }
       .reading .ref {
@@ -701,7 +917,7 @@
           </div>
         </header>
         <div class="answer" id="answer" aria-live="polite">
-          <h1 class="reading"><span class="lead"><span id="when"></span>Bitcoin <span id="verb">is</span></span> <span class="big"><b class="num" id="gap">&nbsp;</b> <span class="side" id="side"></span></span> <span class="ref"><i class="key" aria-hidden="true"></i><span class="name" id="name">&nbsp;</span></span></h1>
+          <h1 class="reading"><span class="lead"><span id="when"></span>Bitcoin <span id="verb">is</span></span> <span class="big"><b class="num" id="gap">&nbsp;</b><span class="side" id="side"></span></span> <span class="ref"><i class="key" aria-hidden="true"></i><span class="name" id="name">&nbsp;</span></span></h1>
           <div class="also"><p class="further" id="further">&nbsp;</p><button type="button" class="picked" id="picked" hidden>Back to #1 ×</button></div>
         </div>
         <figure class="chart" id="chart" tabindex="0" aria-label="Above, Bitcoin's price and the line in dollars, every other candidate in grey behind them; under it, the price's gap to the line, above it or below"></figure>

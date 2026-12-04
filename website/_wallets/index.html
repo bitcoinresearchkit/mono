@@ -33,35 +33,43 @@
       }
       /* /craft rules */
       /* fallback fonts */
-      /* Local faces keep text visible while the web fonts load. Width fits use a general Latin sample;
-         vertical metrics come from Inter 4.1 and Lilex 2.620, divided by size-adjust.
-         Menlo needs its full/PostScript name in Chromium. Other mono faces share its calibration. */
+      /* Written by home.mjs from scripts/fallback-fonts.json: local faces given each web face's room while it loads, digits their own. */
       @font-face {
-        font-family: "Inter Fallback";
-        src: local("ArialMT"), local("Arial"), local("Helvetica"), local("Roboto");
-        font-weight: 100 600;
-        size-adjust: 108.088066%;
-        ascent-override: 89.625991%;
-        descent-override: 22.316149%;
-        line-gap-override: 0%;
-      }
-      @font-face {
-        font-family: "Inter Fallback";
-        src: local("Arial-BoldMT"), local("Arial Bold"), local("Helvetica Bold"), local("Roboto Bold");
-        font-weight: 601 900;
-        size-adjust: 99.756055%;
-        ascent-override: 97.111900%;
-        descent-override: 24.180080%;
-        line-gap-override: 0%;
+        font-family: "Lilex Fallback";
+        src: local("Menlo-Regular"), local("Menlo Regular");
+        font-weight: 100 575;
+        size-adjust: 99.66%;
+        ascent-override: 100.24%;
+        descent-override: 30.20%;
+        line-gap-override: 0.00%;
       }
       @font-face {
         font-family: "Lilex Fallback";
-        src: local("Menlo"), local("Menlo-Regular"), local("SF Mono"), local("SFMono-Regular"), local("Consolas"), local("DejaVu Sans Mono"), local("Liberation Mono");
-        font-weight: 500 700;
-        size-adjust: 99.659367%;
-        ascent-override: 100.241455%;
-        descent-override: 30.202881%;
-        line-gap-override: 0%;
+        src: local("Menlo-Bold"), local("Menlo Bold");
+        font-weight: 576 700;
+        size-adjust: 99.66%;
+        ascent-override: 100.24%;
+        descent-override: 30.20%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Instrument Fallback";
+        src: local("Georgia");
+        font-weight: 400;
+        size-adjust: 76.53%;
+        ascent-override: 129.36%;
+        descent-override: 40.51%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Instrument Fallback";
+        src: local("Georgia");
+        font-weight: 400;
+        unicode-range: U+30-39;
+        size-adjust: 70.51%;
+        ascent-override: 140.41%;
+        descent-override: 43.97%;
+        line-gap-override: 0.00%;
       }
       /* /fallback fonts */
 
@@ -99,10 +107,10 @@
         --green: oklch(76% 0.11 155);
 
         --font-mono:
-          Lilex, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+          Lilex, "Lilex Fallback", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
           "Liberation Mono", monospace;
         --font-serif:
-          Instrument, Charter, "Bitstream Charter", "Sitka Text", Cambria, serif;
+          Instrument, "Instrument Fallback", Charter, "Bitstream Charter", "Sitka Text", Cambria, serif;
         --font-size-xs: 0.75rem;
         --line-height-xs: calc(1 / 0.75);
         --font-size-sm: 0.875rem;

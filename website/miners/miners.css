@@ -17,11 +17,11 @@
   --gutter: 16px;
   --labels: 164px;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --display: "Bricolage Grotesque", Inter, sans-serif;
+  --display: "Bricolage Grotesque", "Bricolage Grotesque Fallback", Inter, "Inter Fallback", sans-serif;
   --display-weight: 800;
   --display-track: -0.025em;
-  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  --ui: Inter, system-ui, sans-serif;
+  --mono: "IBM Plex Mono", "IBM Plex Mono Fallback", ui-monospace, Menlo, monospace;
+  --ui: Inter, "Inter Fallback", system-ui, sans-serif;
   @media (width >= 700px) {
     --gutter: 40px;
     --labels: 232px;

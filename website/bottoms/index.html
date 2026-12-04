@@ -30,6 +30,479 @@
     <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg" />
     <link rel="preload" href="/assets/fonts/Archivo.core.woff2" as="font" type="font/woff2" crossorigin />
     <style>
+      /* fallback fonts */
+      /* Written by home.mjs from scripts/fallback-fonts.json: local faces given each web face's room while it loads, digits their own. */
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 700 725;
+        font-stretch: 62%;
+        size-adjust: 67.01%;
+        ascent-override: 131.03%;
+        descent-override: 31.34%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 700 725;
+        font-stretch: 62%;
+        unicode-range: U+30-39;
+        size-adjust: 75.88%;
+        ascent-override: 115.71%;
+        descent-override: 27.68%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 726 775;
+        font-stretch: 62%;
+        size-adjust: 68.13%;
+        ascent-override: 128.86%;
+        descent-override: 30.82%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 726 775;
+        font-stretch: 62%;
+        unicode-range: U+30-39;
+        size-adjust: 76.55%;
+        ascent-override: 114.69%;
+        descent-override: 27.43%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 776 825;
+        font-stretch: 62%;
+        size-adjust: 69.26%;
+        ascent-override: 126.77%;
+        descent-override: 30.32%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 776 825;
+        font-stretch: 62%;
+        unicode-range: U+30-39;
+        size-adjust: 77.23%;
+        ascent-override: 113.69%;
+        descent-override: 27.19%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 826 875;
+        font-stretch: 62%;
+        size-adjust: 70.84%;
+        ascent-override: 123.94%;
+        descent-override: 29.64%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 826 875;
+        font-stretch: 62%;
+        unicode-range: U+30-39;
+        size-adjust: 78.17%;
+        ascent-override: 112.32%;
+        descent-override: 26.86%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 876 900;
+        font-stretch: 62%;
+        size-adjust: 72.42%;
+        ascent-override: 121.24%;
+        descent-override: 29.00%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 876 900;
+        font-stretch: 62%;
+        unicode-range: U+30-39;
+        size-adjust: 79.12%;
+        ascent-override: 110.98%;
+        descent-override: 26.54%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 100 125;
+        size-adjust: 94.09%;
+        ascent-override: 93.31%;
+        descent-override: 22.32%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 100 125;
+        unicode-range: U+30-39;
+        size-adjust: 99.97%;
+        ascent-override: 87.82%;
+        descent-override: 21.01%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 126 175;
+        size-adjust: 94.65%;
+        ascent-override: 92.77%;
+        descent-override: 22.19%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 126 175;
+        unicode-range: U+30-39;
+        size-adjust: 100.25%;
+        ascent-override: 87.58%;
+        descent-override: 20.95%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 176 225;
+        size-adjust: 95.20%;
+        ascent-override: 92.23%;
+        descent-override: 22.06%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 176 225;
+        unicode-range: U+30-39;
+        size-adjust: 100.53%;
+        ascent-override: 87.34%;
+        descent-override: 20.89%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 226 275;
+        size-adjust: 95.97%;
+        ascent-override: 91.49%;
+        descent-override: 21.88%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 226 275;
+        unicode-range: U+30-39;
+        size-adjust: 100.92%;
+        ascent-override: 87.00%;
+        descent-override: 20.81%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 276 325;
+        size-adjust: 96.74%;
+        ascent-override: 90.76%;
+        descent-override: 21.71%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 276 325;
+        unicode-range: U+30-39;
+        size-adjust: 101.31%;
+        ascent-override: 86.66%;
+        descent-override: 20.73%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 326 375;
+        size-adjust: 97.63%;
+        ascent-override: 89.94%;
+        descent-override: 21.51%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 326 375;
+        unicode-range: U+30-39;
+        size-adjust: 101.76%;
+        ascent-override: 86.28%;
+        descent-override: 20.64%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 376 425;
+        size-adjust: 98.51%;
+        ascent-override: 89.13%;
+        descent-override: 21.32%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 376 425;
+        unicode-range: U+30-39;
+        size-adjust: 102.21%;
+        ascent-override: 85.90%;
+        descent-override: 20.55%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 426 475;
+        size-adjust: 99.39%;
+        ascent-override: 88.34%;
+        descent-override: 21.13%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 426 475;
+        unicode-range: U+30-39;
+        size-adjust: 102.66%;
+        ascent-override: 85.53%;
+        descent-override: 20.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 476 525;
+        size-adjust: 100.27%;
+        ascent-override: 87.56%;
+        descent-override: 20.94%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 476 525;
+        unicode-range: U+30-39;
+        size-adjust: 103.10%;
+        ascent-override: 85.16%;
+        descent-override: 20.37%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 526 575;
+        size-adjust: 101.27%;
+        ascent-override: 86.70%;
+        descent-override: 20.74%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 526 575;
+        unicode-range: U+30-39;
+        size-adjust: 103.60%;
+        ascent-override: 84.74%;
+        descent-override: 20.27%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 576 625;
+        size-adjust: 94.87%;
+        ascent-override: 92.55%;
+        descent-override: 22.14%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 576 625;
+        unicode-range: U+30-39;
+        size-adjust: 104.11%;
+        ascent-override: 84.34%;
+        descent-override: 20.17%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 626 675;
+        size-adjust: 96.50%;
+        ascent-override: 90.98%;
+        descent-override: 21.76%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 626 675;
+        unicode-range: U+30-39;
+        size-adjust: 105.83%;
+        ascent-override: 82.96%;
+        descent-override: 19.84%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 676 725;
+        size-adjust: 98.14%;
+        ascent-override: 89.46%;
+        descent-override: 21.40%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 676 725;
+        unicode-range: U+30-39;
+        size-adjust: 107.55%;
+        ascent-override: 81.64%;
+        descent-override: 19.53%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 726 775;
+        size-adjust: 100.59%;
+        ascent-override: 87.28%;
+        descent-override: 20.88%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 726 775;
+        unicode-range: U+30-39;
+        size-adjust: 110.13%;
+        ascent-override: 79.73%;
+        descent-override: 19.07%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 776 825;
+        size-adjust: 103.05%;
+        ascent-override: 85.20%;
+        descent-override: 20.38%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 776 825;
+        unicode-range: U+30-39;
+        size-adjust: 112.71%;
+        ascent-override: 77.90%;
+        descent-override: 18.63%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 826 875;
+        size-adjust: 106.48%;
+        ascent-override: 82.45%;
+        descent-override: 19.72%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 826 875;
+        unicode-range: U+30-39;
+        size-adjust: 116.32%;
+        ascent-override: 75.48%;
+        descent-override: 18.05%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 876 900;
+        size-adjust: 109.92%;
+        ascent-override: 79.88%;
+        descent-override: 19.10%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 876 900;
+        unicode-range: U+30-39;
+        size-adjust: 119.93%;
+        ascent-override: 73.21%;
+        descent-override: 17.51%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 800;
+        font-stretch: 108%;
+        size-adjust: 111.21%;
+        ascent-override: 78.95%;
+        descent-override: 18.88%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 800;
+        font-stretch: 108%;
+        unicode-range: U+30-39;
+        size-adjust: 121.62%;
+        ascent-override: 72.19%;
+        descent-override: 17.27%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 900;
+        font-stretch: 118%;
+        size-adjust: 127.26%;
+        ascent-override: 68.99%;
+        descent-override: 16.50%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Archivo Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 900;
+        font-stretch: 118%;
+        unicode-range: U+30-39;
+        size-adjust: 139.09%;
+        ascent-override: 63.12%;
+        descent-override: 15.10%;
+        line-gap-override: 0.00%;
+      }
+      /* /fallback fonts */
       /* craft rules */
       /* Written into every page by home.mjs: headings balance their lines and text pretties its last, so no one-word last
          lines (zero specificity, a page's own text-wrap wins); digits are equal width, so a number that changes never
@@ -50,12 +523,35 @@
         overflow-anchor: none;
       }
       /* /craft rules */
-      /* The page's one face, in three widths: wide for its name, narrow for its numbers, its own for reading. */
+      /* The page's one face (one file), at the widths and weights it sets: narrow and heavy for its numbers, its own
+         width for reading, wider for its headings and its name. Each width a face of its own, so its fallback is sized
+         at that width. */
+      @font-face {
+        font-family: Archivo;
+        src: url("/assets/fonts/Archivo.core.woff2") format("woff2");
+        font-weight: 700 900;
+        font-stretch: 62%;
+        font-display: swap;
+      }
       @font-face {
         font-family: Archivo;
         src: url("/assets/fonts/Archivo.core.woff2") format("woff2");
         font-weight: 100 900;
-        font-stretch: 62% 125%;
+        font-stretch: 100%;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: Archivo;
+        src: url("/assets/fonts/Archivo.core.woff2") format("woff2");
+        font-weight: 800;
+        font-stretch: 108%;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: Archivo;
+        src: url("/assets/fonts/Archivo.core.woff2") format("woff2");
+        font-weight: 900;
+        font-stretch: 118%;
         font-display: swap;
       }
 
@@ -70,7 +566,7 @@
 
       :root {
         color-scheme: light dark;
-        --sans: Archivo, -apple-system, system-ui, sans-serif;
+        --sans: Archivo, "Archivo Fallback", -apple-system, system-ui, sans-serif;
         --gutter: max(20px, env(safe-area-inset-left));
         --column: 940px;
         --paper: light-dark(#f3f2ee, #0f1113);
@@ -366,6 +862,11 @@
             inset: -8px 0;
           }
         }
+
+        /* (A year's width before it's written: four equal digits.) */
+        button:not([data-view="all"]) {
+          width: calc(4ch + 18px);
+        }
       }
 
       .title {
@@ -587,6 +1088,13 @@
           line-height: 1.15;
         }
 
+        /* (Until its line is known a row shows only its place, the first not even that: a name written over the
+           placeholder would move what's beside it, and appearing moves nothing.) */
+        li:has(.pick:disabled) > :not(.n),
+        .first:has(.pick:disabled) > .n {
+          visibility: hidden;
+        }
+
         .n:not([data-n="1"], [data-n="2"], [data-n="3"]) {
           background: var(--rule);
           color: var(--ink);
@@ -658,9 +1166,10 @@
             margin-block: 0;
           }
 
-          /* (The rows share the column's height, the first taking the most: no room left over under the last.) */
+          /* (The rows share the column's height, the first taking the most: no room left over under the last. From a
+             zero basis, so the shares are the grow factors alone and a name that wraps as it's written takes no room.) */
           li {
-            flex-grow: 1;
+            flex: 1 1 0;
             min-height: 50px;
             font-size: 15px;
           }
@@ -1168,13 +1677,11 @@
 
       }
 
-      /* (What the finder found: nothing while it's empty.) */
+      /* (What the finder found, its line kept while there's nothing to say: written as a name is typed, it moves
+         nothing under it.) */
       #found {
+        min-height: 1lh;
         margin-top: 8px;
-
-        &:empty {
-          margin: 0;
-        }
 
         & + .table {
           margin-top: 16px;
@@ -1443,6 +1950,9 @@
         <div class="zoom">
           <div class="spans" id="spans" role="group" aria-label="Zoom the chart">
             <button type="button" data-view="all" aria-pressed="true" aria-label="All years">All</button>
+            <button type="button" aria-pressed="false" aria-hidden="true" disabled>&nbsp;</button>
+            <button type="button" aria-pressed="false" aria-hidden="true" disabled>&nbsp;</button>
+            <button type="button" aria-pressed="false" aria-hidden="true" disabled>&nbsp;</button>
           </div>
         </div>
       </header>
@@ -1730,13 +2240,13 @@
           : waiting ? `The fall to ${month(waiting.low)} isn't counted yet: the price hasn't closed under the Bedrock awake 95% floor during it. This cycle's deepest fall counts once it has, or when the cycle ends.` : "This cycle has had no fall of its own yet, so it has no bottom.";
       }
 
-      /** The bottoms shown from now: a zoom button each, named by its year, and their marks on the chart. */
+      /** The bottoms shown from now: a zoom button each, named by its year (in the markup from the first paint, one per stored bottom, so the zoom keeps its width), and their marks on the chart. */
       function bottomsAre(/** @type {Bottom[]} */ next) {
         lows = next;
         const buttons = all("#spans button:not([data-view=\"all\"])");
         lows.forEach((l, k) => {
           const to = /** @type {HTMLButtonElement} */ (buttons[k] ?? $("spans").appendChild(Object.assign(el("button"), { type: "button", ariaPressed: "false" })));
-          (to.textContent = String(dateOf(l.low).getUTCFullYear())), (to.dataset.view = String(k)), to.setAttribute("aria-label", `The fall to the ${month(l.low)} bottom`);
+          (to.textContent = String(dateOf(l.low).getUTCFullYear())), (to.dataset.view = String(k)), (to.disabled = false), to.removeAttribute("aria-hidden"), to.setAttribute("aria-label", `The fall to the ${month(l.low)} bottom`);
         });
         for (const gone of buttons.slice(lows.length)) gone.remove();
         (was = ""), hero?.spanned();

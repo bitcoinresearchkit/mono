@@ -63,8 +63,15 @@ export function belt(/** @type {any[]} */ first, /** @type {(height: number) => 
     return li;
   };
 
-  // The block not found yet: the one Bitview's node expects next, counting the wait since the last.
-  const waited = el("time", {}), next = el("li", { className: "next" });
+  // The block not found yet: the one Bitview's node expects next, counting the wait since the last. (Drawn whole from
+  // the start, the mempool's figures written in when they come: a card that came later would push every block aside.)
+  const waited = el("time", {}), height = el("span", {}, grouped(tip.height + 1)), queued = el("span", {}, " "), fee = el("span", {});
+  const next = el("li", { className: "next" }, el("div", {},
+    el("span", { className: "face" }, el("span", { className: "who" }, el("b", {}, "Expected next")), el("span", { className: "when" }, height, el("span", {}, "not found yet"))),
+    el("span", { className: "body" },
+      el("span", { className: "on" }, "since the last block"),
+      el("strong", {}, waited),
+      el("span", { className: "row" }, queued, fee))));
   // Over the belt, how many blocks were found in the past hour: the pace, read off the blocks themselves.
   // (6 an hour is the pace difficulty is set for, one block every ten minutes: drawn as six slots, one filled per block.)
   const found = first.map((b) => b.timestamp), pace = el("span", {}), slots = el("span", { className: "slots", ariaHidden: "true" });
@@ -88,6 +95,7 @@ export function belt(/** @type {any[]} */ first, /** @type {(height: number) => 
   };
   let placed = false;
   async function expect() {
+    height.textContent = grouped(tip.height + 1);
     const [soon, ...rest] = await data.get("/api/v1/fees/mempool-blocks");
     // (The projected blocks stand left of the next one, furthest first; the belt keeps the next one where it was, and
     // opens with it at its start: scrolling left shows what waits, right what was found.)
@@ -96,12 +104,8 @@ export function belt(/** @type {any[]} */ first, /** @type {(height: number) => 
     next.before(...rest.map((m, i) => later(m, i + 1, i === rest.length - 1)).reverse());
     list.scrollLeft += placed ? next.getBoundingClientRect().left - at : next.offsetLeft - list.offsetLeft - parseFloat(getComputedStyle(list).paddingLeft) - list.scrollLeft;
     placed ||= list.isConnected;
-    next.replaceChildren(el("div", {},
-      el("span", { className: "face" }, el("span", { className: "who" }, el("b", {}, "Expected next")), el("span", { className: "when" }, el("span", {}, grouped(tip.height + 1)), el("span", {}, "not found yet"))),
-      el("span", { className: "body" },
-        el("span", { className: "on" }, "since the last block"),
-        el("strong", {}, waited),
-        el("span", { className: "row" }, el("span", {}, soon ? `${grouped(soon.nTx)} tx` : "nothing waits"), el("span", {}, soon ? rate(soon.medianFee) : "")))));
+    queued.textContent = soon ? `${grouped(soon.nTx)} tx` : "nothing waits";
+    fee.textContent = soon ? rate(soon.medianFee) : "";
   }
   const list = blockRow("belt", "The latest blocks, newest first, after the one expected next", first, older, tile, next);
   // (Kept in blocks, not pixels: when a turn of the phone resizes every block, the one at the start stays there.)
