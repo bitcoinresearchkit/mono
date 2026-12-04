@@ -540,13 +540,24 @@
         letter-spacing: -0.025em;
       }
 
+      /* (One row, sideways to the screen's edge past the width, its height a tab's before the changelog is read: the
+         tabs come with it and move nothing. The padding keeps the tabs' reach and focus ring inside the row's clip.) */
       .releases {
         display: flex;
-        flex-wrap: wrap;
-        gap: 12px 6px;
-        margin: 14px 0 0;
+        gap: 6px;
+        min-height: calc(1lh + 24px);
+        margin: 8px -24px -6px;
+        padding: 6px 24px;
+        overflow-x: auto;
+        scrollbar-width: none;
+
+        @media (width < 640px) {
+          margin-inline: -16px;
+          padding-inline: 16px;
+        }
 
         button {
+          flex: none;
           position: relative;
           padding: 5px 12px;
           border: 1px solid var(--line-strong);
@@ -1148,6 +1159,10 @@
             return button;
           }),
         );
+        // A release asked for by the address may be past the row's width; only the row scrolls to it, never the page.
+        const row = $("releases"), chosen = row.querySelector("[aria-selected=true]");
+        const past = chosen && chosen.getBoundingClientRect().right - row.getBoundingClientRect().right + parseFloat(getComputedStyle(row).paddingRight);
+        if (past > 0) row.scrollLeft += past;
       }
 
       let opening = 0;
