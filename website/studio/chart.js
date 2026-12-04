@@ -1399,6 +1399,16 @@ function fitStrip(element, down = false, scrolled = false) {
   // the same at either width and any scroll, so a scroll never asks. Read before it's written; a change lays it out
   // again for what follows, once.)
   if (more && !scrolled) element.classList.toggle("counted", wordsEnd(element) + element.scrollLeft > element.getBoundingClientRect().right + parseFloat(getComputedStyle(element).marginRight) + 1);
+  // (A date shows whole or not at all: a key past its row's width, the date's room kept, goes without it, so it is
+  // never cut at the row's end. Read before written; a legend out of the page has no width to judge by.)
+  if (!down && !scrolled && element.clientWidth) {
+    const values = /** @type {HTMLElement[]} */ ([...element.querySelectorAll(".legend-value")]), room = element.clientWidth;
+    const dates = values.map((value) => {
+      const key = /** @type {HTMLElement} */ (value.parentElement), words = wordsOf(key, key.getBoundingClientRect());
+      return words.right - words.left > room ? "cut" : "whole";
+    });
+    values.forEach((value, i) => value.dataset.date !== dates[i] && (value.dataset.date = dates[i]));
+  }
   const [at, size, full] = down ? [element.scrollTop, element.clientHeight, element.scrollHeight] : [element.scrollLeft, element.clientWidth, element.scrollWidth];
   const cut = down ? undefined : cutsOf(element, !!more);
   edges(element, at, size, full, cut);
@@ -1630,7 +1640,8 @@ function updateReadout() {
       const room = since && element.classList.contains("legend-value") ? valueSlot(layer, 12) + widest([` · ${since}`], 400, 12) : 0;
       if (room > (parseFloat(element.style.minWidth) || 0)) {
         element.style.minWidth = `${room}px`;
-        // (Its key widened, its row's box didn't: no observer sees it.)
+        // (Its key widened, its row's box didn't: no observer sees it. Its date waits, unseen, to be judged again.)
+        delete element.dataset.date;
         fitSoon(/** @type {HTMLElement} */ (element.closest(".legend")));
       }
     }

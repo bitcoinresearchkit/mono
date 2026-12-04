@@ -3023,7 +3023,8 @@
         --edited-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m10.5 2.5 3 3-8 8H2.5v-3z'/%3E%3Cpath d='m8.5 4.5 3 3'/%3E%3C/svg%3E");
       }
 
-      [data-value][data-as-of]::after {
+      /* (Judged whole by its legend, else not shown; a picture's wrapped legend shows every one.) */
+      .legend-value[data-as-of]:is([data-date="whole"], .legend[data-wrapped] *)::after {
         content: " · " attr(data-as-of);
         color: var(--muted);
         font-weight: 400;
