@@ -87,7 +87,7 @@ const modeOf = (doc, layer) => paneMode(doc.panes.find((item) => item.id === lay
  * back and forth leaves the chart as it was.
  * @param {Pane} [pane]
  */
-const paneMode = (pane) => (!pane || summed(pane) || (pane.stack && pane.mode > 1) ? 0 : pane.mode);
+const paneMode = (pane) => (!pane || summed(pane) || (pane.stack && (pane.mode ?? 0) > 1) ? 0 : pane.mode ?? 0);
 const labelOf = (layer) => layer.label || (layer.series ? humanize(layer.series) : layer.from ? fromName(layer) : heatLike(layer) ? heatName(layer) : layer.formula || "Formula");
 /** @param {{ from?: string[], type?: string }} layer @param {Chart | null} [doc] */
 const fromName = (layer, doc = ownerOf(/** @type {Layer} */ (layer))) => ((noun, letters, edges) => (edges.length > 1 && !letters.length ? `${noun} of the pane` : `${!letters.length ? noun : letters.length > 3 ? `${noun} of ${letters.length} layers` : `${noun} of ${letters.join(", ")}`}${edges.length ? ` to the ${edges.join(" and ")}` : ""}`))(layer.type === "trend" ? "Trend" : "Cloud", fromLetters(layer, doc), edgesOf(layer));

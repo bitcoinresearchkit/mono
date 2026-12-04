@@ -372,6 +372,7 @@ const alignedOn = (/** @type {number} */ lo, /** @type {number[]} */ times) => {
 };
 /** @param {Chart} doc @returns {Promise<Resolved>} */
 async function resolve(doc, fresh = false, signal = /** @type {AbortSignal | undefined} */ (undefined)) {
+  if (doc.layers.some((layer) => /\b(over|under)\(/.test(layer.formula ?? ""))) await import("/studio/client.js");
   const layers = drawLayers(doc), drawing = { ...doc, layers };
   const sources = /** @type {(Layer & { series: string })[]} */ (layers.filter((layer) => layer.series));
   const named = formulaSeries(drawing);
@@ -602,6 +603,7 @@ async function resolve(doc, fresh = false, signal = /** @type {AbortSignal | und
       if (result?.values) results.set(layer.id, averageResult(result, average, doc.index, layer));
     }
   }
+  sayScales(doc, results);
   let first = length;
   for (const { values } of results.values()) {
     if (!values) continue;
@@ -682,6 +684,24 @@ const alpha = (color, a) => `${color}${Math.round(a * 255).toString(16).padStart
 const unitFor = (layer, result) => (layer.type === "signal" ? "signal" : layer.format ? layer.format : result?.unit ?? (layer.series ? units.get(layer.series) : "number") ?? "number");
 /** @param {Layer} layer */
 const baseOf = (layer) => layer.base ?? 0;
+/** The scale a pane takes unasked, by its first layer's unit: log for dollars, linear otherwise. */
+const scaleFor = (/** @type {string} */ unit) => (unit === "usd" ? 1 : 0);
+/**
+ * Panes whose scale nothing said take it from the first layer shown in each (a signal, or bubbles on another layer,
+ * says nothing of its pane; a heatmap's axis is in dollars), once its unit is known: with its values, or with none as
+ * its series' facts or its formula say. The same answer whoever asks first, and a request that failed leaves it for the
+ * next.
+ * @param {Chart} doc @param {Map<string, Result>} results
+ */
+function sayScales(doc, results) {
+  for (const pane of doc.panes) {
+    if (pane.mode !== undefined) continue;
+    const lead = doc.layers.find((layer) => layer.pane === pane.id && !layer.hidden && layer.type !== "signal" && !(layer.type === "bubbles" && layer.ref));
+    if (!lead) continue;
+    const result = results.get(lead.id);
+    if (heatLike(lead) || result?.values || result?.blank || result?.info) pane.mode = scaleFor(heatLike(lead) ? "usd" : unitFor(lead, result));
+  }
+}
 
 const PROFILE_BIN = 3;
 const PROFILE_DIM = 0.3;
@@ -2762,7 +2782,7 @@ export {
   paintSig, paletteOf, PANE, paneBox, paneRect, PERCENT_FORMAT, periodAmount, periodOf, pinCross, placeBrush,
   placeFoot, placeFull, placePlotKeys, pointLabel, prefetch, presetFirst, presetFits, presetShown, presetSpan, presetWindow,
   pressed, PROFILE_DIM, profiled, putBack, rangeAt, rangeText, reachOut, readPoint, refreshFailed, rescan, resolve, respot, retryInfo, reveal, rightGap, rightShare,
-  samePaint, sayValue, SCALE_MODES, seriesIn, seriesPane, seriesScale, seriesValue, seriesY, setColumn, setGap, setReserve,
+  samePaint, sayScales, sayValue, scaleFor, SCALE_MODES, seriesIn, seriesPane, seriesScale, seriesValue, seriesY, setColumn, setGap, setReserve,
   setPresetShown, settled, Shading, SHARE_FORMAT, showDates, shownDates, shownIndex, shownRange, shownSpan, showSpan,
   showsPreset, showTimes, SIDES, sizeKeeping, sizePanes, spanned, spanOf, spans, stackBands, stale, Standard,
   stretchAcross, stretchDrawn, stretchNow, strip, styleSeries, subAt, tagAt, unitFor, units, updateLegends,

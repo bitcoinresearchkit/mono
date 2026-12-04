@@ -10,7 +10,8 @@ import { isColor, PALETTE } from "/studio/color.js";
 import { INTERVAL_LABEL, RANGES, DEFAULT_RANGE, AVERAGES, INTERVAL_ORDER } from "/studio/intervals.js";
 import { EDGES, DASHES, GRADIENT_LEAST, GRADIENT_MOST, FORMULA_MAX, blankChart, MAX_PANES, STACKS, HEAT_GRADIENTS, HEAT_WEIGHTS, HEAT_MEASURES, DEFAULT_MEASURE, HEAT_ROWS, TYPES, WIDTHS, OPACITIES, defaultOpacity, SHAPES, BUBBLE_SIZES, BUBBLE_SIZE, BUBBLE_HIDES, BUBBLE_HIDE, MARK_PLACES, makeLayer, markable, letterAt, kindColor, placedOn } from "/studio/vocabulary.js";
 import { windowShort } from "/studio/words.js";
-import { forgetSpans } from "/studio/chart.js";
+import { $ } from "/studio/dom.js";
+import { forgetSpans, resolve } from "/studio/chart.js";
 import { chart, chartShown, shownView, openingView, openView, timeAt, indexAt, chartWindow, firstLook, firstForm, isView, viewsNow, putViews, library, takeView, normalize } from "/studio/app.js";
 /** @import { Layer } from "/studio/vocabulary.js" */
 import { refsOf, parse } from "/studio/formulas.js";
@@ -73,7 +74,7 @@ function validate(input, keepIds = false) {
   if (input.halvings === true) doc.halvings = true;
   if (input.legend === "off") doc.legend = "off";
   const panes = input.panes.slice(0, MAX_PANES);
-  doc.panes = panes.map((pane) => ({ id: idOf(pane?.id), ...(Number.isFinite(pane?.size) && pane.size > 0 && pane.size < 100 ? { size: pane.size } : {}), mode: [0, 1, 2, 3].includes(pane?.mode) ? pane.mode : 0, ...(STACKS.some(([id]) => id && id === pane?.stack) ? { stack: pane.stack } : {}), ...(pane?.reverse === true ? { reverse: true } : {}), ...(pane?.outline === true ? { outline: /** @type {true} */ (true) } : {}), ...(HEAT_GRADIENTS.some(([id], k) => k && id === pane?.gradient) ? { gradient: pane.gradient } : {}), ...(Object.hasOwn(AVERAGES, pane?.average) ? { average: pane.average } : {}) }));
+  doc.panes = panes.map((pane) => ({ id: idOf(pane?.id), ...(Number.isFinite(pane?.size) && pane.size > 0 && pane.size < 100 ? { size: pane.size } : {}), ...([0, 1, 2, 3].includes(pane?.mode) ? { mode: pane.mode } : {}), ...(STACKS.some(([id]) => id && id === pane?.stack) ? { stack: pane.stack } : {}), ...(pane?.reverse === true ? { reverse: true } : {}), ...(pane?.outline === true ? { outline: /** @type {true} */ (true) } : {}), ...(HEAT_GRADIENTS.some(([id], k) => k && id === pane?.gradient) ? { gradient: pane.gradient } : {}), ...(Object.hasOwn(AVERAGES, pane?.average) ? { average: pane.average } : {}) }));
   const paneFor = (id) => doc.panes[Math.max(0, panes.findIndex((pane) => pane?.id === id))].id;
   const layerIds = new Map();
   /** @param {any} layer */
@@ -187,7 +188,7 @@ function fromSketch(/** @type {any} */ input) {
   };
   const ownString = (/** @type {any} */ value, /** @type {RegExp} */ shape) => (typeof value === "string" && shape.test(value) ? value : null);
   const paneIds = new Set(given.map((/** @type {any} */ pane) => ownString(pane?.id, /^[a-z0-9]{1,16}$/)).filter((id) => id !== null)), nextPane = free(paneIds, (n) => `p${n}`);
-  const panes = given.slice(0, MAX_PANES).map((/** @type {any} */ pane, /** @type {number} */ i) => ({ ...(i ? {} : { mode: 1 }), ...pane, id: ownString(pane?.id, /^[a-z0-9]{1,16}$/) ?? nextPane() }));
+  const panes = given.slice(0, MAX_PANES).map((/** @type {any} */ pane) => ({ ...pane, id: ownString(pane?.id, /^[a-z0-9]{1,16}$/) ?? nextPane() }));
   const ownId = (/** @type {any} */ value) => ((id) => (id && !EDGES.includes(id) ? id : null))(ownString(value, /^[a-z0-9]{1,16}$/));
   const nextId = free(new Set(layers.map((/** @type {any} */ layer) => ownId(layer.id)).filter(Boolean)), (n) => `l${n}`);
   const ids = layers.map((/** @type {any} */ layer) => ownId(layer.id) ?? nextId());
@@ -247,6 +248,17 @@ function twinOf(doc) {
   takeView(doc.id, twin.id);
   forgetSpans(twin.id);
   return twin;
+}
+/**
+ * A link's unsaid scales are said as its data come (see sayScales): waited for here only where `held` has a chart that's
+ * this one but for them, so that a link opened again finds it.
+ * @param {Chart} doc @param {Chart[]} held
+ */
+async function sayScalesFor(doc, held) {
+  const butScales = (/** @type {Chart} */ other) => ({ ...other, panes: other.panes.map((pane, i) => (doc.panes[i]?.mode === undefined ? { ...pane, mode: undefined } : pane)) });
+  if (held.some((other) => sameChart(other, doc)) || !held.some((other) => sameChart(butScales(other), doc))) return;
+  $("progress").hidden = false;
+  await resolve(doc).catch(reportError);
 }
 const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 /** @param {string} text */
@@ -318,5 +330,5 @@ function readsOf(layer, doc = chart) {
   }
   return seen;
 }
-export { validate, formulaNow, gradientOf, levelsOf, lineStyleOf, contentOf, datedView, timeOfText, linkLookOf, INTERVAL_OF_FIELD, fromSketch, seriesName, lookFields, linkDates, carriedView, dateText, fromLink, twinOf, sameChart, fromBase32, fromBase64, readChart, keepCarriedView, BASE32, readsOf, lettersRead
+export { sayScalesFor, validate, formulaNow, gradientOf, levelsOf, lineStyleOf, contentOf, datedView, timeOfText, linkLookOf, INTERVAL_OF_FIELD, fromSketch, seriesName, lookFields, linkDates, carriedView, dateText, fromLink, twinOf, sameChart, fromBase32, fromBase64, readChart, keepCarriedView, BASE32, readsOf, lettersRead
 };

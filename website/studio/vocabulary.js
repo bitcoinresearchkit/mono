@@ -220,7 +220,8 @@ const failing = (/** @type {string} */ detail, /** @type {string} */ short) => O
  *   alone); its value on the axis only with `tag`; `name`, what a value from it up (to the next level) is called, read
  *   in its color in place of the number (see bandOf; under them all, the layer's `underName`). A baseline's base draws
  *   one too (`baseLine`: gray, in sparse dots).
- * @typedef {{ id: string, mode: number, size?: number, stack?: "stack" | "percent" | "rows", reverse?: boolean, average?: string, outline?: true, gradient?: string }} Pane `reverse`:
+ * @typedef {{ id: string, mode?: number, size?: number, stack?: "stack" | "percent" | "rows", reverse?: boolean, average?: string, outline?: true, gradient?: string }} Pane `mode`:
+ *   its scale; none where a link names none, until its data come (see sayScales). `reverse`:
  *   its last layer in front (in a stack, at its foot); else its first, as the panel lists them. `outline`: a heatmap's
  *   region under its rows' level outlined (see rowsLevel), where that boundary is the question. `gradient`: its
  *   heatmap's (its rows without a level, a heatmap layer of an amount), one of HEAT_GRADIENTS' ids (none: the first)
@@ -278,10 +279,14 @@ const offScale = (doc, layer) => [...(layer.from ?? []), ...(layer.type === "tre
 const TREND_FLIP = "Needs a third layer, such as a price, to flip it", ONE_SCALE = "Not on one scale", FLIP_APART = "What flips it is on another scale";
 const MAX_PANES = 12, MAX_LEVELS = 12;
 const FORMULA_MAX = 2000;
-/** @param {Chart} doc */
-function newPaneIn(doc) {
+/**
+ * A pane added last, on the scale `mode`: with none it names none, as a link may, and takes its first layer's as that
+ * has data (see sayScales). At the most panes, the last one, as it is.
+ * @param {Chart} doc @param {number} [mode] @returns {Pane}
+ */
+function newPaneIn(doc, mode) {
   if (doc.panes.length >= MAX_PANES) return doc.panes[doc.panes.length - 1];
-  const pane = { id: uid(), mode: 0 };
+  const pane = { id: uid(), mode };
   doc.panes.push(pane);
   return pane;
 }

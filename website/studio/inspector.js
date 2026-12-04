@@ -33,7 +33,7 @@ import {
 import { gamma, inside, limit, maxChroma, oklchToHex, oklchToLinear, SWATCHES } from "/studio/color.js";
 import {
   baseOf, BY_BLOCK, cssColor, dailyOf, datedIntervals, foldedInto, gone, info, ink, lastShown, noValues, respot,
-  retryInfo, seriesIn, unitFor, units, updateLegends, valueAt,
+  retryInfo, scaleFor, seriesIn, unitFor, units, updateLegends, valueAt,
 } from "/studio/chart.js";
 import {
   aboutOf, bothOf, choicePage, finder, findSeries, formulaError, formulaSide, listPage, loopError, palette,
@@ -125,7 +125,7 @@ function moveLayers(asked, into) {
   const ids = movers(asked, into);
   if (!ids.length) return;
   commit((doc) => {
-    const pane = into ? doc.panes.find((item) => item.id === into) : newPaneIn(doc);
+    const pane = into ? doc.panes.find((item) => item.id === into) : newPaneIn(doc, 0);
     if (!pane) return;
     // Those that go where these go (bubbles on one, a cloud between them) go along, where they were among them: what's
         // drawn over what, as it was.
@@ -1492,7 +1492,7 @@ function fitsAt(/** @type {string} */ text, /** @type {number} */ caret, self, e
  * One layer each, but where it's a pair by its nature (a band's two edges, MACD's line and signal), named so and said
  * as two (no surprise: a percentile is one line, the 95th; another is an edit of its formula away). Each is a formula
  * like any, its window to change in it.
- * @type {{ id: string, label: string, text: string, formulas: string[], over: boolean }[]}
+ * @type {{ id: string, label: string, text: string, formulas: string[], over: boolean, mode?: number }[]}
  */
 const STARTERS = [
   { id: "sma", label: "Moving average", text: "Its mean over a span", formulas: ["sma(X, 200d)"], over: true },
@@ -1505,7 +1505,8 @@ const STARTERS = [
   { id: "ath", label: "All-time high", text: "Its highest so far", formulas: ["highest(X)"], over: true },
   { id: "log", label: "Logarithm", text: "Its base-10 logarithm", formulas: ["log(X)"], over: false },
   { id: "rsi", label: "RSI", text: "Its relative strength, 0 to 100, over its last 14 points", formulas: ["rsi(X)"], over: false },
-  { id: "macd", label: "MACD and signal", text: "Two lines, its MACD and its signal (12, 26, 9)", formulas: ["macd(X)", "macd_signal(X)"], over: false },
+  // (Signed whatever it's of: its pane named linear, as a log one would hide what's below zero.)
+  { id: "macd", label: "MACD and signal", text: "Two lines, its MACD and its signal (12, 26, 9)", formulas: ["macd(X)", "macd_signal(X)"], over: false, mode: 0 },
   { id: "volatility", label: "Volatility", text: "Its annualized volatility over 30 days, in %", formulas: ["volatility(X, 30d)"], over: false },
   { id: "drawdown", label: "Drawdown", text: "How far below its highest so far, in %", formulas: ["drawdown(X)"], over: false },
 ];
@@ -1858,7 +1859,7 @@ async function addSeries(name, { newPane = false, pane: into = /** @type {string
     const sibling = found && doc.layers.find((layer) => layer.pane === found.id && unitFor(layer, resolved?.results.get(layer.id)) === unit);
     // One of its unit stacked: not summed into it unasked, a pane of its own.
     const pane = found ?? (doc.layers.length ? newPaneIn(doc) : doc.panes[0]);
-    if (!found && !doc.layers.some((layer) => layer.pane === pane.id)) (pane.mode = unit === "usd" ? 1 : 0), delete pane.stack;
+    if (!found && !doc.layers.some((layer) => layer.pane === pane.id)) (pane.mode = scaleFor(unit)), delete pane.stack;
     added = makeLayer({ series: name, pane: pane.id, side: sibling?.side ?? "right", ...look }, doc);
     doc.layers.push(added);
   });
@@ -1977,7 +1978,7 @@ function addHeatmap(cohort, profile = undefined) {
     const empty = (/** @type {string | undefined} */ id) => drawable(id) && !doc.layers.some((layer) => layer.pane === id);
     const dollars = (/** @type {string | undefined} */ id) => drawable(id) && doc.layers.some((layer) => layer.pane === id && inDollars(layer)) && !doc.panes.find((item) => item.id === id)?.stack;
     const chosen = doc.layers.find((layer) => layer.id === selected)?.pane, first = doc.panes[0].id;
-    const pane = doc.panes.find((item) => item.id === palette.into)?.id ?? (chosen && (empty(chosen) || dollars(chosen)) ? chosen : doc.panes.find((item) => dollars(item.id))?.id ?? (empty(first) ? first : doc.panes.length < MAX_PANES ? ((made) => ((made.mode = 1), made.id))(newPaneIn(doc)) : doc.panes.find((item) => drawable(item.id))?.id ?? first));
+    const pane = doc.panes.find((item) => item.id === palette.into)?.id ?? (chosen && (empty(chosen) || dollars(chosen)) ? chosen : doc.panes.find((item) => dollars(item.id))?.id ?? (empty(first) ? first : doc.panes.length < MAX_PANES ? newPaneIn(doc, 1).id : doc.panes.find((item) => drawable(item.id))?.id ?? first));
     if (!doc.layers.some((layer) => layer.pane === pane)) doc.layers.push(makeLayer({ series: tree.price.ohlc.name, label: "Price", type: "candles", color: "ink", colors: 1, pane }, doc));
     const beside = doc.layers.filter((layer) => layer.pane === pane), side = (beside.find(inDollars) ?? beside[0])?.side ?? "right";
     added = makeLayer(profile ? { type: "profile", profile, pane, side } : { type: "heatmap", heatmap: cohort, pane, side }, doc);
@@ -2052,16 +2053,16 @@ function derive(/** @type {string} */ id, /** @type {string} */ starter) {
   const source = layerById(id);
   if (!source) return;
   if (starter === "own") return ((stacked) => openPalette({ formula: true, into: stacked ? null : source.pane, query: source.letter, side: stacked ? null : source.side }))(onStack(source));
-  const formulas = (STARTERS.find((item) => item.id === starter)?.formulas ?? []).map((text) => text.replaceAll("X", source.letter));
+  const made = STARTERS.find((item) => item.id === starter), formulas = (made?.formulas ?? []).map((text) => text.replaceAll("X", source.letter));
   if (!formulas.length) return;
   // Over a stack, it would add to it: a pane of its own then too.
-  const over = Boolean(STARTERS.find((item) => item.id === starter)?.over) && !onStack(source);
+  const over = Boolean(made?.over) && !onStack(source);
   // One that needs a pane of its own, at the most panes: not put in the last one, a stack's maybe.
   if (!(over && chart.panes.some((item) => item.id === source.pane)) && chart.panes.length >= MAX_PANES) return void notice(`A chart holds up to ${MAX_PANES} panes: this needs a new one`);
   /** @type {Layer | undefined} */
   let first;
   commit((doc) => {
-    const here = over && doc.panes.some((item) => item.id === source.pane), pane = here ? source.pane : newPaneIn(doc).id;
+    const here = over && doc.panes.some((item) => item.id === source.pane), pane = here ? source.pane : newPaneIn(doc, made?.mode).id;
     for (const formula of formulas) {
       const added = makeLayer({ formula, pane, ...(here ? { side: source.side } : {}), ...(first ? { color: first.color } : {}) }, doc);
       doc.layers.push(added);
