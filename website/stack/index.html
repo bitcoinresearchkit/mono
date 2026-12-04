@@ -720,6 +720,7 @@
           }
 
           input {
+            field-sizing: content;
             min-width: 1.4ch;
             border: 0;
             padding: 0;
@@ -740,12 +741,6 @@
           &:focus-within {
             text-decoration: underline 3px var(--brand);
             text-underline-offset: 8px;
-          }
-
-          .twin {
-            position: absolute;
-            visibility: hidden;
-            white-space: pre;
           }
         }
 
@@ -1989,21 +1984,9 @@
 
       const amountInput = /** @type {HTMLInputElement} */ ($("amount"));
       const fromInput = /** @type {HTMLInputElement} */ ($("from")), toInput = /** @type {HTMLInputElement} */ ($("to"));
-      const twin = Object.assign(document.createElement("span"), { className: "twin" });
-      twin.setAttribute("aria-hidden", "true");
-      /** @type {HTMLElement} */ (amountInput.parentElement).append(twin);
-      let fitted = "";
-      const fitAmount = (again = false) => {
-        if (!again && amountInput.value === fitted) return;
-        fitted = amountInput.value;
-        /** @type {HTMLElement} */ (amountInput.parentElement).style.setProperty("--chars", String(Math.max(4, amountInput.value.length + 1.4)));
-        twin.textContent = amountInput.value || "0";
-        amountInput.style.width = `${Math.ceil(twin.getBoundingClientRect().width) + 1}px`;
-      };
-      // Sized from the start, so the card doesn't change once prices arrive; again once its fonts are in.
-      fitAmount(true);
-      document.fonts.ready.then(() => fitAmount(true));
-      new ResizeObserver(() => fitAmount(true)).observe(/** @type {HTMLElement} */ (document.querySelector(".plan")));
+      // (The field sizes itself to its text, field-sizing: content; its type shrinks as the amount grows.)
+      const fitAmount = () => /** @type {HTMLElement} */ (amountInput.parentElement).style.setProperty("--chars", String(Math.max(4, amountInput.value.length + 1.4)));
+      fitAmount();
 
       const amountProblem = (/** @type {number} */ amount) => (amount >= 0.01 && amount <= 1e9 ? "" : "Enter dollars from 0.01 to 1,000,000,000.");
       const datesProblem = (/** @type {number} */ from, /** @type {number} */ to) =>
