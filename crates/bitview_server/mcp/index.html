@@ -3,12 +3,9 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="dark light" />
     <meta name="referrer" content="no-referrer" />
-    <meta
-      name="description"
-      content="{{DESCRIPTION}}"
-    />
+    <meta name="description" content="{{DESCRIPTION}}" />
     <link rel="canonical" href="{{PUBLIC_URL}}" />
     <!-- (How a shared link previews: the page named and described, with the server's icon, the one it serves.) -->
     <meta property="og:type" content="website" />
@@ -35,716 +32,284 @@
         "provider": { "@type": "Organization", "name": "{{DISPLAY_NAME}}", "url": "https://bitview.space/" }
       }
     </script>
+    <link rel="preload" href="{{API_URL}}/assets/fonts/Newsreader.mcp.woff2" as="font" type="font/woff2" crossorigin />
     <style>
-      /* The site's own fonts, from the API's origin: Lilex split as the site's pages have it (the same unicode-range). */
+      @font-face {
+        font-family: Newsreader;
+        src: url("{{API_URL}}/assets/fonts/Newsreader.mcp.woff2") format("woff2");
+        font-weight: 400;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: Inter;
+        src: url("{{API_URL}}/assets/fonts/InterVariable.core.woff2") format("woff2");
+        font-weight: 100 900;
+        font-display: swap;
+      }
       @font-face {
         font-family: Lilex;
         src: url("{{API_URL}}/assets/fonts/Lilex.core.woff2") format("woff2");
-        unicode-range: U+0000-017F, U+0192, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0394, U+03A3, U+03C3, U+2000-206F, U+20AC, U+20BF, U+2122, U+2190-23FF, U+2500-25FF, U+2713-2715, U+FE0E-FE0F, U+FEFF, U+FFFD;
         font-weight: 400 700;
-        font-display: swap;
-      }
-      @font-face {
-        font-family: Lilex;
-        src: url("{{API_URL}}/assets/fonts/Lilex.rest.woff2") format("woff2");
-        unicode-range: U+018F, U+01A0-01B0, U+01CD-01FF, U+0218-021B, U+0237, U+0259, U+02C7, U+02D8-02D9, U+02DB, U+02DD, U+0300-0328, U+037E-0393, U+0395-03A1, U+03A4-03C2, U+03C4-03CE, U+0400-0475, U+0490-04F9, U+0524-0525, U+0E3F, U+1E28-1E29, U+1E80-1E85, U+1E9E-1EF9, U+2070-2089, U+20A1-20AB, U+20AD-20BD, U+2113-2116, U+2126-212E, U+2150-215E, U+2B0E-2B11, U+2B58, U+3000, U+E0A0-E0B3;
-        font-weight: 400 700;
-        font-display: swap;
-      }
-
-      @font-face {
-        font-family: Instrument;
-        src: url("{{API_URL}}/assets/fonts/InstrumentSerif-Regular.woff2") format("woff2");
-        font-style: normal;
-        font-weight: 400;
         font-display: swap;
       }
 
       :root {
-        color-scheme: dark;
-        --white: oklch(95% 0 0);
-        --gray: oklch(55% 0 0);
-        --black: oklch(15% 0 0);
-        --orange: oklch(67.64% 0.191 44.41);
-        --line: oklch(30% 0 0);
-        --page-x: clamp(1.25rem, 4vw, 3rem);
-        --content: 70rem;
-        --mono:
-          Lilex, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-          "Liberation Mono", monospace;
-        --serif: Instrument, Charter, "Bitstream Charter", Cambria, serif;
-        font-family: var(--mono);
+        color-scheme: dark light;
+        --ground: oklch(15% 0.004 60);
+        --ink: oklch(95% 0.006 70);
+        --dim: oklch(95% 0.006 70 / 0.62);
+        --rule: oklch(95% 0.006 70 / 0.13);
+        --orange: oklch(72% 0.18 48);
+        --gutter: clamp(1rem, 4vw, 3rem);
+        --serif: Newsreader, Georgia, serif;
+        --sans: Inter, system-ui, sans-serif;
+        --mono: Lilex, ui-monospace, monospace;
+        font: 400 1rem/1.55 var(--sans);
         font-synthesis: none;
       }
-
-      *,
-      *::before,
-      *::after {
-        box-sizing: border-box;
+      @media (prefers-color-scheme: light) {
+        :root {
+          --ground: oklch(98.5% 0.004 70);
+          --ink: oklch(19% 0.01 60);
+          --dim: oklch(19% 0.01 60 / 0.66);
+          --rule: oklch(19% 0.01 60 / 0.13);
+          --orange: oklch(56% 0.17 45);
+        }
       }
+      * { box-sizing: border-box; margin: 0; }
+      html, body { overflow-x: clip; }
+      body { color: var(--ink); background: var(--ground); }
+      a { color: inherit; text-underline-offset: 0.22em; text-decoration-color: var(--rule); }
+      @media (hover: hover) { a:hover { text-decoration-color: currentColor; } }
+      :focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; }
+      code { font: 400 0.8125rem/1.5 var(--mono); font-variant-ligatures: none; }
+      .wrap { width: min(100% - 2 * var(--gutter), 74rem); margin-inline: auto; }
 
-      * {
-        margin: 0;
-      }
+      header { padding-block: 1.25rem; }
+      .mark { display: inline-flex; align-items: center; gap: 0.5rem; padding-block: 0.6rem; margin-block: -0.6rem; font-weight: 600; text-decoration: none; }
+      .mark svg { width: 0.95rem; height: auto; color: var(--orange); }
 
-      html {
-        background: var(--black);
-        scroll-behavior: smooth;
-      }
-
-      body {
-        min-width: 20rem;
-        color: var(--white);
-        background: var(--black);
-        font-size: 1rem;
-        line-height: 1.5;
-      }
-
-      a {
-        color: inherit;
-        text-underline-offset: 0.2em;
-      }
-
-      a:focus-visible {
-        outline: 2px solid var(--orange);
-        outline-offset: 3px;
-      }
-
-      ::selection {
-        color: var(--black);
-        background: var(--orange);
-      }
-
-      .shell {
-        width: min(calc(100% - 2 * var(--page-x)), var(--content));
-        margin-inline: auto;
-      }
-
-      .brand {
-        position: fixed;
-        top: 1.5rem;
-        left: var(--page-x);
-        z-index: 10;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-        color: var(--white);
-        font-size: 1rem;
-        line-height: 1;
-        text-decoration: none;
-        opacity: 0.8;
-      }
-
-      .brand:hover {
-        opacity: 1;
-      }
-
-      .brand-mark {
-        display: grid;
-        width: 1.65rem;
-        height: 1.65rem;
-        place-items: center;
-        color: var(--black);
-        background: var(--white);
-        border-radius: 0.25rem;
-      }
-
-      .brand-mark svg {
-        width: 0.72rem;
-        height: auto;
-      }
-
-      main {
-        overflow: clip;
-      }
-
-      .hero {
-        display: grid;
-        min-height: 100svh;
-        align-content: center;
-        padding-block: 8rem 5rem;
-      }
-
-      .eyebrow,
-      .section-index {
-        color: var(--orange);
-        font-size: 0.75rem;
-        font-weight: 500;
-        letter-spacing: 0.12em;
-        line-height: 1;
-        text-transform: uppercase;
-      }
-
-      h1,
-      h2 {
-        font-family: var(--serif);
-        font-weight: 400;
-        text-wrap: balance;
-      }
-
-      h1 {
-        max-width: 9ch;
-        margin-top: 1.25rem;
-        font-size: clamp(4.25rem, 12vw, 9rem);
-        letter-spacing: -0.055em;
-        line-height: 0.84;
-      }
-
-      .hero-copy {
-        max-width: 39rem;
-        margin-top: 2rem;
-        color: var(--gray);
-        font-size: clamp(0.95rem, 1.8vw, 1.125rem);
-      }
-
-      .endpoint {
-        display: grid;
-        grid-template-columns: 10rem minmax(0, 1fr);
-        gap: 1rem;
-        align-items: center;
-        width: min(100%, 48rem);
-        margin-top: 3.5rem;
-        padding-block: 1rem;
-        border-block: 1px solid var(--line);
-      }
-
-      .endpoint span {
-        color: var(--gray);
-        font-size: 0.75rem;
-        text-transform: uppercase;
-      }
-
-      .endpoint code {
-        min-width: 0;
-        overflow: auto;
-        color: var(--white);
-        font: 450 clamp(0.85rem, 2vw, 1rem) / 1.5 var(--mono);
-        white-space: nowrap;
-      }
-
-      .facts {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem 1.5rem;
-        margin-top: 1rem;
-        color: var(--gray);
-        font-size: 0.7rem;
-        line-height: 1.4;
-        text-transform: uppercase;
-      }
-
-      .facts span::before {
-        display: inline-block;
-        width: 0.35rem;
-        height: 0.35rem;
-        margin-right: 0.5rem;
-        background: var(--orange);
-        border-radius: 50%;
-        content: "";
-        vertical-align: 0.1em;
-      }
-
-      .section {
-        display: grid;
-        grid-template-columns: 10rem minmax(0, 1fr);
-        gap: clamp(2rem, 6vw, 7rem);
-        padding-block: clamp(6rem, 12vw, 10rem);
-        border-top: 1px solid var(--line);
-      }
-
-      .section-body {
-        min-width: 0;
-      }
-
-      h2 {
-        max-width: 12ch;
-        font-size: clamp(3rem, 7vw, 5rem);
-        letter-spacing: -0.04em;
-        line-height: 0.95;
-      }
-
-      .section-intro {
-        max-width: 38rem;
-        margin-top: 1.5rem;
-        color: var(--gray);
-      }
-
-      .clients,
-      .capabilities,
-      .prompts,
-      .resources {
-        margin-top: 4rem;
-        padding: 0;
-        list-style: none;
-      }
-
-      .specs {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 2rem;
-        margin-top: 3rem;
-      }
-
-      .specs div {
-        padding-top: 0.75rem;
-        border-top: 1px solid var(--line);
-      }
-
-      .specs dt {
-        color: var(--gray);
-        font-size: 0.7rem;
-        text-transform: uppercase;
-      }
-
-      .specs dd {
-        margin-top: 0.35rem;
-        font-size: 0.875rem;
-      }
-
-      .clients li {
-        display: grid;
-        grid-template-columns: minmax(8rem, 0.5fr) minmax(0, 1.5fr);
-        gap: 1rem;
-        padding-block: 1.25rem;
-        border-top: 1px solid var(--line);
-      }
-
-      .clients span code {
-        margin-top: 0.35rem;
-      }
-
-      .clients-note {
-        margin-top: 2rem;
-        color: var(--gray);
-        font-size: 0.75rem;
-      }
-
-      .clients li:last-child {
-        border-bottom: 1px solid var(--line);
-      }
-
-      .clients strong {
-        font-size: 0.875rem;
-        font-weight: 500;
-      }
-
-      .clients span {
-        color: var(--gray);
-        font-size: 0.875rem;
-      }
-
-      .clients code {
+      .hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(2rem, 6vw, 6rem); align-items: start; padding-block: clamp(1rem, 3vw, 2rem) clamp(3rem, 7vw, 5rem); }
+      h1 { font: 400 clamp(2.25rem, 5vw, 4.25rem) / 1.02 var(--serif); letter-spacing: -0.02em; text-wrap: balance; }
+      .address { margin-top: clamp(1.25rem, 3vw, 2rem); }
+      .address span { display: block; color: var(--dim); font-size: 0.875rem; }
+      .address code {
         display: block;
-        min-width: 0;
-        color: var(--white);
-        font: 450 0.8125rem / 1.5 var(--mono);
-        overflow-wrap: anywhere;
+        margin-top: 0.3rem;
+        color: var(--orange);
+        font-size: clamp(1.125rem, 2.4vw, 1.5rem);
+        font-weight: 500;
+        -webkit-user-select: all;
         user-select: all;
       }
+      .clients-inline { margin-top: 0.75rem; color: var(--dim); font-size: 0.9375rem; text-wrap: pretty; }
+      .clients-inline a { display: inline-block; padding-block: 0.7rem; margin-block: -0.7rem; color: var(--ink); }
 
-      .capabilities {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0 3rem;
-      }
+      /* The signature: one chart of the price since 2020, carrying all four live answers as notes, each with the tools behind it. */
+      .hero > div { padding-top: 4.75rem; }
+      .picture { position: relative; padding: 4.75rem 7.25rem 0 0; }
+      .picture svg { display: block; width: 100%; height: clamp(16rem, 32vw, 26rem); overflow: visible; }
+      .note-pin { position: absolute; max-width: 13.5rem; font-size: 0.8125rem; line-height: 1.35; }
+      .note-pin q { display: block; color: var(--dim); font: 400 0.9375rem/1.25 var(--serif); quotes: none; }
+      .note-pin strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; margin-top: 0.15rem; font: 400 1.625rem/1.1 var(--serif); font-variant-numeric: lining-nums; overflow-wrap: anywhere; }
+      .note-pin code { display: block; margin-top: 0.2rem; color: var(--orange); font-size: 0.75rem; overflow-wrap: anywhere; }
+      /* Where block 840,000 falls on the time axis (about 0.62 of it today); the script sets it exactly. The note stays inside the chart. */
+      .note-pin.block { --at: 0.62; top: 0; width: 13.5rem; left: clamp(6.75rem, calc(var(--at) * (100% - 7.25rem)), calc(100% - 7.25rem - 6.75rem)); transform: translateX(-50%); text-align: center; }
+      .now-notes { position: absolute; right: 8rem; bottom: 3.6rem; display: grid; gap: 1rem; text-align: right; }
+      .now-notes .note-pin { position: static; }
+      .end { position: absolute; right: 0; width: 7rem; font-size: 0.8125rem; line-height: 1.25; }
+      .end b { display: block; font: 400 1.125rem/1.1 var(--serif); font-variant-numeric: lining-nums; }
+      .chart-q { margin-top: 0.75rem; color: var(--dim); font: 400 0.9375rem/1.3 var(--serif); }
+      .chart-q code { color: var(--orange); font-size: 0.75rem; }
+      .note-pin strong.unavailable { color: var(--dim); font-size: 1.125rem; font-style: italic; }
+      #pool small { color: var(--dim); }
+      .realized { color: var(--orange); }
+      .chart-fail { position: absolute; top: 45%; left: 0; color: var(--dim); font-style: italic; }
 
-      .capabilities li {
-        min-height: 8rem;
-        padding-block: 1.25rem 2rem;
-        border-top: 1px solid var(--line);
-      }
+      section.part { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 2rem; padding-block: clamp(3rem, 8vw, 5rem); border-top: 1px solid var(--rule); }
+      h2 { font: 400 clamp(1.75rem, 3.5vw, 2.5rem) / 1.05 var(--serif); letter-spacing: -0.015em; text-wrap: balance; }
+      .clients { list-style: none; padding: 0; }
+      .clients li { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 1rem; padding-block: 0.8rem; border-bottom: 1px solid var(--rule); scroll-margin-top: 1rem; }
+      .clients b { font-weight: 600; }
+      .clients span { color: var(--dim); }
+      .clients code { display: block; color: var(--ink); -webkit-user-select: all; user-select: all; overflow-wrap: anywhere; }
+      .note { margin-top: 1.25rem; color: var(--dim); font-size: 0.9375rem; max-width: 44rem; }
 
-      .capabilities h3 {
-        font: 500 0.875rem / 1.3 var(--mono);
-      }
+      .tools { columns: 3 13rem; column-gap: 2rem; }
+      .group { break-inside: avoid; margin-bottom: 1.25rem; }
+      .group h3 { font: 600 0.9375rem/1.4 var(--sans); }
+      .group h3 span { color: var(--dim); font-weight: 400; }
+      .group ul { list-style: none; padding: 0; margin-top: 0.2rem; }
+      .group li { font-size: 0.875rem; line-height: 1.4; color: var(--dim); }
+      .facts p { max-width: 44rem; }
+      .facts p + p { margin-top: 0.85rem; }
+      .facts b { font-weight: 600; }
+      footer { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; padding-block: 2rem 5rem; color: var(--dim); border-top: 1px solid var(--rule); font-size: 0.9375rem; }
 
-      .capabilities p {
-        max-width: 27rem;
-        margin-top: 0.6rem;
-        color: var(--gray);
-        font-size: 0.825rem;
-      }
-
-      .prompts li {
-        padding-block: 1.5rem;
-        border-top: 1px solid var(--line);
-        color: var(--white);
-        font-size: clamp(0.95rem, 2vw, 1.125rem);
-      }
-
-      .prompts li:last-child {
-        border-bottom: 1px solid var(--line);
-      }
-
-      .boundary-wrap {
-        padding-bottom: clamp(6rem, 12vw, 10rem);
-      }
-
-      .boundary {
-        display: grid;
-        grid-template-columns: minmax(0, 1.2fr) minmax(16rem, 0.8fr);
-        gap: 4rem;
-        padding: clamp(2rem, 6vw, 5rem);
-        color: var(--black);
-        background: var(--orange);
-      }
-
-      .boundary h2 {
-        max-width: 9ch;
-      }
-
-      .boundary p {
-        align-self: end;
-        max-width: 31rem;
-        font-size: 0.875rem;
-      }
-
-      .boundary strong {
-        font-weight: 600;
-      }
-
-      .resources {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 0 2rem;
-      }
-
-      .resources a {
-        display: flex;
-        justify-content: space-between;
-        gap: 1rem;
-        padding-block: 1rem;
-        border-top: 1px solid var(--line);
-        font-size: 0.8rem;
-        text-decoration: none;
-      }
-
-      .resources a::after {
-        color: var(--orange);
-        content: "↗";
-      }
-
-      .resources a:hover {
-        color: var(--orange);
-      }
-
-      footer {
-        display: flex;
-        justify-content: space-between;
-        gap: 2rem;
-        padding-block: 2rem;
-        color: var(--gray);
-        border-top: 1px solid var(--line);
-        font-size: 0.7rem;
-      }
-
-      @media (max-width: 48rem) {
-        .hero {
-          min-height: 48rem;
-        }
-
-        .section {
-          grid-template-columns: 1fr;
-        }
-
-        .clients li {
-          grid-template-columns: 1fr;
-          gap: 0.35rem;
-        }
-
-        .boundary {
-          grid-template-columns: 1fr;
-          gap: 3rem;
-        }
-      }
-
-      @media (max-width: 36rem) {
-        .brand {
-          top: 1.25rem;
-        }
-
-        h1 {
-          font-size: clamp(4rem, 21vw, 5.5rem);
-        }
-
-        .endpoint {
-          grid-template-columns: 1fr;
-          gap: 0.35rem;
-        }
-
-        .facts {
-          display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-
-        .specs,
-        .capabilities,
-        .resources {
-          grid-template-columns: 1fr;
-        }
-
-        .capabilities li {
-          min-height: 0;
-        }
-
-        footer {
-          flex-direction: column;
-          gap: 0.5rem;
-        }
-      }
-
-      @media (prefers-reduced-motion: reduce) {
-        html {
-          scroll-behavior: auto;
-        }
+      @media (max-width: 56rem) {
+        .hero, section.part { grid-template-columns: 1fr; }
+        .hero > div { padding-top: 0; }
+        .picture { padding: 4.5rem 5.75rem 0 0; }
+        .picture svg { height: 24rem; }
+        .chart-fail { top: 9rem; }
+        .now-notes { right: 5.75rem; bottom: 5rem; gap: 0.5rem; }
+        .note-pin { max-width: 10rem; }
+        .note-pin.block { width: 10rem; left: clamp(5rem, calc(var(--at) * (100% - 5.75rem)), calc(100% - 5.75rem - 5rem)); }
+        .note-pin q { font-size: 0.8125rem; }
+        .note-pin strong { font-size: 1.25rem; }
+        .note-pin code { font-size: 0.6875rem; }
+        .end { width: 5.5rem; font-size: 0.75rem; }
+        .end b { font-size: 1rem; }
+        .clients li { grid-template-columns: 1fr; gap: 0.1rem; }
       }
     </style>
   </head>
   <body>
-    <a class="brand" href="{{PUBLIC_URL}}" aria-label="{{DISPLAY_NAME}} home">
-      <span class="brand-mark" aria-hidden="true">
-        <svg viewBox="-0.63 -0.7311 1.26 1.4622">
-          <path fill="currentColor" fill-rule="evenodd" d="M-0.6299 -0.3674L-0.6267 -0.3841L-0.6172 -0.4011L-0.6012 -0.4188L-0.5788 -0.4373L-0.5501 -0.4571L-0.5149 -0.4784L-0.1922 -0.6647L-0.1553 -0.6850L-0.1211 -0.7016L-0.0890 -0.7145L-0.0585 -0.7237L-0.0290 -0.7293L-0.0000 -0.7311L0.0290 -0.7293L0.0585 -0.7237L0.0890 -0.7145L0.1211 -0.7016L0.1553 -0.6850L0.1922 -0.6647L0.5149 -0.4784L0.5501 -0.4571L0.5788 -0.4373L0.6012 -0.4188L0.6172 -0.4011L0.6267 -0.3841L0.6299 -0.3674L0.6299 0.3674L0.6267 0.3841L0.6172 0.4011L0.6012 0.4188L0.5788 0.4373L0.5501 0.4571L0.5149 0.4784L0.1922 0.6647L0.1553 0.6850L0.1211 0.7016L0.0890 0.7145L0.0585 0.7237L0.0290 0.7293L0.0000 0.7311L-0.0290 0.7293L-0.0585 0.7237L-0.0890 0.7145L-0.1211 0.7016L-0.1553 0.6850L-0.1922 0.6647L-0.5149 0.4784L-0.5501 0.4571L-0.5788 0.4373L-0.6012 0.4188L-0.6172 0.4011L-0.6267 0.3841L-0.6299 0.3674ZM0.0209 -0.6291L0.0423 -0.6251L0.0644 -0.6184L0.0876 -0.6090L0.1123 -0.5970L0.1390 -0.5824L0.4420 -0.4074L0.4545 -0.3979L0.4640 -0.3854L0.4700 -0.3709L0.4721 -0.3554L0.4700 -0.3399L0.4640 -0.3254L0.4545 -0.3129L0.4420 -0.3034L0.1390 -0.1284L0.1123 -0.1138L0.0876 -0.1017L0.0644 -0.0924L0.0423 -0.0857L0.0209 -0.0817L0.0000 -0.0804L0.0000 -0.0804L-0.0000 -0.0804L-0.0209 -0.0817L-0.0423 -0.0857L-0.0644 -0.0924L-0.0876 -0.1017L-0.1123 -0.1138L-0.1390 -0.1284L-0.4420 -0.3034L-0.4545 -0.3129L-0.4640 -0.3254L-0.4700 -0.3399L-0.4721 -0.3554L-0.4700 -0.3709L-0.4640 -0.3854L-0.4545 -0.3979L-0.4420 -0.4074L-0.1390 -0.5824L-0.1123 -0.5970L-0.0876 -0.6090L-0.0644 -0.6184L-0.0423 -0.6251Z" />
-        </svg>
-      </span>
-      <span>{{DISPLAY_NAME}}</span>
-    </a>
+    <header class="wrap">
+      <a class="mark" href="{{API_URL}}/" aria-label="{{DISPLAY_NAME}}">
+        <svg viewBox="-0.63 -0.7311 1.26 1.4622" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M-0.6299 -0.3674L-0.6267 -0.3841L-0.6172 -0.4011L-0.6012 -0.4188L-0.5788 -0.4373L-0.5501 -0.4571L-0.5149 -0.4784L-0.1922 -0.6647L-0.1553 -0.6850L-0.1211 -0.7016L-0.0890 -0.7145L-0.0585 -0.7237L-0.0290 -0.7293L-0.0000 -0.7311L0.0290 -0.7293L0.0585 -0.7237L0.0890 -0.7145L0.1211 -0.7016L0.1553 -0.6850L0.1922 -0.6647L0.5149 -0.4784L0.5501 -0.4571L0.5788 -0.4373L0.6012 -0.4188L0.6172 -0.4011L0.6267 -0.3841L0.6299 -0.3674L0.6299 0.3674L0.6267 0.3841L0.6172 0.4011L0.6012 0.4188L0.5788 0.4373L0.5501 0.4571L0.5149 0.4784L0.1922 0.6647L0.1553 0.6850L0.1211 0.7016L0.0890 0.7145L0.0585 0.7237L0.0290 0.7293L0.0000 0.7311L-0.0290 0.7293L-0.0585 0.7237L-0.0890 0.7145L-0.1211 0.7016L-0.1553 0.6850L-0.1922 0.6647L-0.5149 0.4784L-0.5501 0.4571L-0.5788 0.4373L-0.6012 0.4188L-0.6172 0.4011L-0.6267 0.3841L-0.6299 0.3674ZM0.0209 -0.6291L0.0423 -0.6251L0.0644 -0.6184L0.0876 -0.6090L0.1123 -0.5970L0.1390 -0.5824L0.4420 -0.4074L0.4545 -0.3979L0.4640 -0.3854L0.4700 -0.3709L0.4721 -0.3554L0.4700 -0.3399L0.4640 -0.3254L0.4545 -0.3129L0.4420 -0.3034L0.1390 -0.1284L0.1123 -0.1138L0.0876 -0.1017L0.0644 -0.0924L0.0423 -0.0857L0.0209 -0.0817L0.0000 -0.0804L0.0000 -0.0804L-0.0000 -0.0804L-0.0209 -0.0817L-0.0423 -0.0857L-0.0644 -0.0924L-0.0876 -0.1017L-0.1123 -0.1138L-0.1390 -0.1284L-0.4420 -0.3034L-0.4545 -0.3129L-0.4640 -0.3254L-0.4700 -0.3399L-0.4721 -0.3554L-0.4700 -0.3709L-0.4640 -0.3854L-0.4545 -0.3979L-0.4420 -0.4074L-0.1390 -0.5824L-0.1123 -0.5970L-0.0876 -0.6090L-0.0644 -0.6184L-0.0423 -0.6251Z" /></svg>
+        {{DISPLAY_NAME}} MCP
+      </a>
+    </header>
 
     <main>
-      <section class="hero shell" aria-labelledby="page-title">
-        <p class="eyebrow">Model Context Protocol</p>
-        <h1 id="page-title">Bitcoin data for AI.</h1>
-        <p class="hero-copy">
-          Live and historical Bitcoin data for your assistant: blocks,
-          transactions, addresses, the mempool and fees, mining, the price, and
-          on-chain metrics like realized price and holder cohorts. Bitview
-          builds it from its own full node, and it is free, MIT open source and
-          yours to run.
-        </p>
-        <div class="endpoint">
-          <span>Remote server</span>
-          <code>{{PUBLIC_URL}}</code>
+      <section class="hero wrap" aria-labelledby="title">
+        <div>
+          <h1 id="title">Bitcoin data for your AI, live from a full node.</h1>
+          <p class="address"><span>Add it as a remote MCP server. Free, read-only, no sign-in.</span><code>{{PUBLIC_URL}}</code></p>
+          <p class="clients-inline">Claude, ChatGPT, Claude Code, Codex, Gemini CLI, Cursor, Qwen Code: <a href="#connect">the step for each</a></p>
         </div>
-        <div class="facts" aria-label="Server properties">
-          <span>Free</span>
-          <span>No sign-in</span>
-          <span>Read-only</span>
-          <span>Stateless</span>
-          <span>Open source</span>
-        </div>
+        <figure class="picture" id="picture" aria-label="Four questions, answered by this server as the page loaded">
+          <svg id="chart" preserveAspectRatio="none" viewBox="0 0 1000 400" aria-hidden="true"></svg>
+          <p class="note-pin block" id="block"><q>Fees in block 840,000?</q><strong>…</strong><code>get_block_hash_by_height → get_block_v1</code></p>
+          <div class="now-notes">
+            <p class="note-pin" id="fee"><q>Fee for the next block?</q><strong>…</strong><code>get_mempool_blocks</code></p>
+            <p class="note-pin" id="pool"><q>Top pool this week?</q><strong>…</strong><code>get_pool_ranking</code></p>
+          </div>
+          <figcaption class="chart-q">Market and <span class="realized">realized</span> price since 2020, weekly: <code>search_series → get_series</code> for <code>realized_price</code> and <code>price_close</code></figcaption>
+        </figure>
       </section>
 
-      <section class="section shell" id="connect" aria-labelledby="connect-title">
-        <p class="section-index">01 / Connect</p>
-        <div class="section-body">
-          <h2 id="connect-title">Give your AI one URL.</h2>
-          <p class="section-intro">
-            Add it as a remote MCP server. No account and no key.
-          </p>
+      <section class="part wrap" aria-labelledby="connect">
+        <h2 id="connect">Add it to your assistant</h2>
+        <div>
           <ul class="clients">
-            <li>
-              <strong>Claude</strong>
-              <span>Customize, Connectors, Add, Add custom connector. Name it Bitview, paste the URL and choose No sign in. On Team and Enterprise plans an owner adds it in Organization settings, Connectors.</span>
-            </li>
-            <li>
-              <strong>ChatGPT</strong>
-              <span><a href="https://chatgpt.com/plugins">chatgpt.com/plugins</a>, the plus button, Add custom MCP server. Paste the URL and choose no authentication. Your plan or workspace has to allow custom servers.</span>
-            </li>
-            <li>
-              <strong>Claude Code</strong>
-              <code>claude mcp add --transport http bitview {{PUBLIC_URL}}</code>
-            </li>
-            <li>
-              <strong>Claude Code plugin</strong>
-              <span>The server and the Bitview skill, which shows Claude how to read the data:
-                <code>claude plugin marketplace add bitcoinresearchkit/mono#prod --sparse .claude-plugin plugins</code>
-                <code>claude plugin install bitview@bitview</code></span>
-            </li>
-            <li>
-              <strong>Codex</strong>
-              <code>codex mcp add bitview --url {{PUBLIC_URL}}</code>
-            </li>
-            <li>
-              <strong>Gemini CLI</strong>
-              <code>gemini mcp add --scope user --transport http bitview {{PUBLIC_URL}}</code>
-            </li>
-            <li>
-              <strong>Cursor</strong>
-              <span><a href="cursor://anysphere.cursor-deeplink/mcp/install?name=bitview&amp;config={{CURSOR_CONFIG}}">Add to Cursor</a></span>
-            </li>
-            <li>
-              <strong>Qwen Code</strong>
-              <code>qwen mcp add --transport http bitview {{PUBLIC_URL}}</code>
-            </li>
-            <li>
-              <strong>Anything else</strong>
-              <span>Add a remote MCP server with this URL, transport Streamable HTTP, and no authentication.</span>
-            </li>
+            <li id="claude"><b>Claude</b><span>Customize, Connectors, Add, Add custom connector. Name it Bitview, paste the URL, choose No sign in.</span></li>
+            <li id="chatgpt"><b>ChatGPT</b><span><a href="https://chatgpt.com/plugins">chatgpt.com/plugins</a>, the plus button, Add custom MCP server; paste the URL, no authentication.</span></li>
+            <li id="claude-code"><b>Claude Code</b><span><code>claude mcp add --transport http bitview {{PUBLIC_URL}}</code>With Bitview's skill, as a plugin:<code>claude plugin marketplace add bitcoinresearchkit/mono#prod --sparse .claude-plugin plugins</code><code>claude plugin install bitview@bitview</code></span></li>
+            <li id="codex"><b>Codex</b><code>codex mcp add bitview --url {{PUBLIC_URL}}</code></li>
+            <li id="gemini"><b>Gemini CLI</b><code>gemini mcp add --scope user --transport http bitview {{PUBLIC_URL}}</code></li>
+            <li id="cursor"><b>Cursor</b><span><a href="cursor://anysphere.cursor-deeplink/mcp/install?name=bitview&amp;config={{CURSOR_CONFIG}}">Add to Cursor</a></span></li>
+            <li id="qwen"><b>Qwen Code</b><code>qwen mcp add --transport http bitview {{PUBLIC_URL}}</code></li>
+            <li><b>Anything else</b><span>A remote MCP server, Streamable HTTP, no authentication.</span></li>
           </ul>
-          <p class="clients-note">
-            Tested with Claude, Claude Code, Gemini CLI, OpenCode and Qwen
-            Code. ChatGPT and other clients on MCP
-            {{PROTOCOL_OLDEST}} or newer should work. If Claude says a tool
-            "did not return structured content" after an update, it kept an
-            old tool list: remove the connector and add it again. For anything
-            else, see <a href="{{API_URL}}/support/">support</a>.
-          </p>
-          <dl class="specs">
-            <div>
-              <dt>Transport</dt>
-              <dd>Streamable HTTP</dd>
-            </div>
-            <div>
-              <dt>Authentication</dt>
-              <dd>None</dd>
-            </div>
-            <div>
-              <dt>Protocol</dt>
-              <dd>MCP {{PROTOCOL_OLDEST}} to {{PROTOCOL_NEWEST}}</dd>
-            </div>
-            <div>
-              <dt>Tools and skill</dt>
-              <dd>{{TOOL_COUNT}} tools, all read-only; Bitview's skill on MCP {{PROTOCOL_NEWEST}}</dd>
-            </div>
-          </dl>
+          <p class="note">Tested with Claude, Claude Code, Gemini CLI, OpenCode and Qwen Code. Clients on MCP {{PROTOCOL_OLDEST}} to {{PROTOCOL_NEWEST}} should work.</p>
         </div>
       </section>
 
-      <section class="section shell" aria-labelledby="data-title">
-        <p class="section-index">02 / Data</p>
-        <div class="section-body">
-          <h2 id="data-title">From blocks to market structure.</h2>
-          <p class="section-intro">
-            Each tool asks Bitview's public API one question, across the areas
-            below. Search tools find any metric from plain words.
-          </p>
-          <ul class="capabilities">
-            <li>
-              <h3>Blockchain</h3>
-              <p>Blocks, transactions, addresses, scripts, outputs, and UTXOs.</p>
-            </li>
-            <li>
-              <h3>Mempool</h3>
-              <p>Unconfirmed transactions, projected blocks, replacements, and fees.</p>
-            </li>
-            <li>
-              <h3>Price</h3>
-              <p>The BTC/USD price, estimated from the chain's own transactions, with exchange history before 2015.</p>
-            </li>
-            <li>
-              <h3>On-chain</h3>
-              <p>Supply, holder cohorts, realized metrics, profitability, and distributions.</p>
-            </li>
-            <li>
-              <h3>Mining</h3>
-              <p>Hashrate, difficulty, rewards, fee rates, pools, and network state.</p>
-            </li>
-            <li>
-              <h3>Discovery</h3>
-              <p>Search, list, and describe series, so the assistant uses ids that exist.</p>
-            </li>
-          </ul>
-        </div>
+      <section class="part wrap" aria-labelledby="tools">
+        <h2 id="tools">All {{TOOL_COUNT}} tools</h2>
+        <div class="tools">{{TOOL_INDEX}}</div>
       </section>
 
-      <section class="section shell" aria-labelledby="prompts-title">
-        <p class="section-index">03 / Ask</p>
-        <div class="section-body">
-          <h2 id="prompts-title">Start with a question.</h2>
-          <ul class="prompts">
-            <li>What happened in block 840,000, and how much did the miner earn in fees?</li>
-            <li>What fee rate do I need to get into the next block right now?</li>
-            <li>How has Bitcoin's realized price compared with its market price since 2020?</li>
-            <li>Compare the short-term and long-term holders' realized prices today.</li>
-          </ul>
-        </div>
-      </section>
-
-      <section class="section shell" aria-labelledby="freshness-title">
-        <p class="section-index">04 / Current</p>
-        <div class="section-body">
-          <h2 id="freshness-title">Know how current the data is.</h2>
-          <ul class="capabilities">
-            <li>
-              <h3>Confirmed data</h3>
-              <p>
-                Blocks and every series built on them update as soon as Bitview
-                has processed each new block.
-              </p>
-            </li>
-            <li>
-              <h3>Mempool</h3>
-              <p>
-                Read from Bitcoin Core about once a second, with the projected
-                <a href="{{API_URL}}/api/mempool-blocks/0">next block</a>.
-              </p>
-            </li>
-            <li>
-              <h3>Status</h3>
-              <p>
-                <a href="{{API_URL}}/health">Health</a> shows uptime and the
-                heights served, <a href="{{API_URL}}/api/server/sync">sync
-                status</a> the distance from the node's tip. There is no
-                service-level commitment.
-              </p>
-            </li>
-            <li>
-              <h3>Stability</h3>
-              <p>
-                Series are renamed only in releases, each rename listed in the
-                <a href="{{API_URL}}/changes/">changelog</a>.
-              </p>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div class="boundary-wrap shell">
-        <section class="boundary" aria-labelledby="boundary-title">
-          <h2 id="boundary-title">Read-only by design.</h2>
-          <p>
-            {{DISPLAY_NAME}} MCP reads public Bitcoin data. It has <strong>no
-            private keys</strong> and cannot sign or broadcast transactions,
-            control wallets, or trade or move bitcoin. Each tool call becomes
-            one GET request to the Bitview API; the
-            <a href="{{API_URL}}/privacy/">privacy policy</a> says what is
-            logged.
-          </p>
-        </section>
-      </div>
-
-      <section class="section shell" aria-labelledby="resources-title">
-        <p class="section-index">05 / Build</p>
-        <div class="section-body">
-          <h2 id="resources-title">Open infrastructure.</h2>
-          <p class="section-intro">
-            Bitview is a free, MIT-licensed Bitcoin data server: on-chain
-            metrics, blocks, mempool and mining data, with charts and an API.
-            Use it at bitview.space or run it beside your own Bitcoin Core
-            node. This MCP server lives in the same repository and runs against
-            any Bitview.
-          </p>
-          <nav class="resources" aria-label="Developer resources">
-            <a href="{{API_URL}}/api">API documentation</a>
-            <a href="{{API_URL}}/llms.txt">llms.txt</a>
-            <a href="{{API_URL}}/.well-known/agent-skills/bitview/SKILL.md">Agent Skill</a>
-            <a href="https://github.com/bitcoinresearchkit/mono/tree/prod/plugins/bitview">Claude Code plugin</a>
-            <a href="https://www.npmjs.com/package/bitview-client">JavaScript</a>
-            <a href="https://pypi.org/project/bitview-client/">Python</a>
-            <a href="https://crates.io/crates/bitview_client">Rust</a>
-            <a href="https://bitview.space/dev/">Run your own</a>
-            <a href="https://github.com/bitcoinresearchkit/mono">Source</a>
-            <a href="{{API_URL}}/support/">Support</a>
-            <a href="{{API_URL}}/privacy/">Privacy</a>
-            <a href="{{API_URL}}/terms/">Terms</a>
-          </nav>
+      <section class="part wrap" aria-labelledby="terms">
+        <h2 id="terms">What it is, and isn't</h2>
+        <div class="facts">
+          <p><b>Read from a full node.</b> Every answer above came from this server's tools as the page loaded. Series update as each block is processed; the mempool about once a second.</p>
+          <p><b>Read-only.</b> No private keys: it cannot sign, broadcast, hold or move bitcoin. Each tool call is one GET to the <a href="{{API_URL}}/api">Bitview API</a>; the <a href="{{API_URL}}/privacy/">privacy policy</a> says what is logged.</p>
+          <p><b>Free and open.</b> MIT-licensed, no account, <a href="https://bitview.space/dev/">yours to run</a>. <a href="{{API_URL}}/health">Health</a> is public; there is no service-level commitment.</p>
         </div>
       </section>
     </main>
 
-    <footer class="shell">
-      <span>Bitview MCP, published by {{DISPLAY_NAME}}</span>
-      <span>Free · read-only · MIT open source</span>
+    <footer class="wrap">
+      <a href="{{API_URL}}/llms.txt">llms.txt</a>
+      <a href="{{API_URL}}/.well-known/agent-skills/bitview/SKILL.md">Agent Skill</a>
+      <a href="{{API_URL}}/changes/">Changelog</a>
+      <a href="https://github.com/bitcoinresearchkit/mono">Source</a>
+      <a href="{{API_URL}}/support/">Support</a>
+      <a href="{{API_URL}}/terms/">Terms</a>
     </footer>
+
+    <script type="module">
+      // Each answer is the API request its tool makes, so the picture is what an assistant would get. A failed request says so in place.
+      const api = (path) => fetch(`{{API_URL}}${path}`).then((r) => (r.ok ? r : Promise.reject(new Error(`HTTP ${r.status}`))));
+      const $ = (id) => document.getElementById(id);
+      const set = (id, html) => { $(id).querySelector("strong").innerHTML = html; };
+      const unavailable = (id) => () => {
+        const strong = $(id).querySelector("strong");
+        strong.className = "unavailable";
+        strong.textContent = "unavailable right now";
+      };
+      const number = (v, digits) => v.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+      const usd = (v) => `$${number(Math.round(v), 0)}`;
+      const svg = (tag, attrs) => {
+        const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+        for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+        return el;
+      };
+      const from = Date.UTC(2020, 0, 1);
+
+      api("/api/v1/fees/mempool-blocks").then((r) => r.json()).then(([next]) => {
+        const fee = number(next.feeRange[0], next.feeRange[0] < 10 ? 2 : 0);
+        set("fee", `${fee} <small>sat/vB</small>`);
+      }).catch(unavailable("fee"));
+
+      const block = api("/api/block-height/840000").then((r) => r.text()).then((hash) => api(`/api/v1/block/${hash}`)).then((r) => r.json());
+      block.then(({ timestamp, extras }) => {
+        const fees = `₿${number(extras.totalFees / 1e8, 2)}`;
+        set("block", fees);
+        $("block").style.setProperty("--at", (timestamp * 1000 - from) / (Date.now() - from));
+      }).catch(unavailable("block"));
+
+      api("/api/v1/mining/pools/1w").then((r) => r.json()).then(({ pools: [top] }) => {
+        const pool = $("pool").querySelector("strong");
+        pool.replaceChildren(`${top.name} `, Object.assign(document.createElement("small"), { textContent: `${Math.round(top.share * 100)}%` }));
+        pool.title = top.name;
+      }).catch(unavailable("pool"));
+
+      Promise.all(["price_close", "realized_price"].map((id) => api(`/api/series/${id}/week1?start=2020-01-01`).then((r) => r.json()))).then(([market, realized]) => {
+        const chart = $("chart");
+        const all = [...market.data, ...realized.data].filter((v) => v > 0).map(Math.log);
+        const [lo, hi] = [Math.min(...all), Math.max(...all)];
+        const y = (v) => 400 - ((Math.log(v) - lo) / (hi - lo)) * 370;
+        const line = ({ data }, stroke, width) => chart.append(svg("polyline", {
+          points: data.map((v, i) => `${(i / (data.length - 1)) * 1000},${y(v)}`).join(" "),
+          fill: "none", stroke, "stroke-width": width, "vector-effect": "non-scaling-stroke", "stroke-linejoin": "round",
+        }));
+        line(market, "currentColor", 1.25);
+        line(realized, "var(--orange)", 2);
+        const picture = $("picture");
+        const ends = [[market, "Market", "var(--ink)"], [realized, "Realized", "var(--orange)"]]
+          .map(([{ data }, label, color]) => {
+            const end = Object.assign(document.createElement("p"), { className: "end" });
+            end.style.color = color;
+            end.innerHTML = `<b></b>${label}`;
+            end.firstChild.textContent = usd(data.at(-1));
+            picture.append(end);
+            return { end, at: y(data.at(-1)) / 400 };
+          })
+          .sort((a, b) => a.at - b.at);
+        const place = () => {
+          const box = chart.getBoundingClientRect(), frame = picture.getBoundingClientRect();
+          const tops = ends.map(({ at }) => box.top - frame.top + at * box.height - 12);
+          // Two end values that nearly meet would print over each other: keep them a label's height apart, centred on where they meet.
+          const short = 38 - (tops[1] - tops[0]);
+          if (short > 0) { tops[0] -= short / 2; tops[1] += short / 2; }
+          ends.forEach(({ end }, i) => { end.style.top = `${tops[i]}px`; });
+        };
+        // Placed before their first frame, so they never shift in; then they follow the chart's height, which follows the
+        // window's width (and a tablet's rotation across the breakpoint).
+        place();
+        new ResizeObserver(place).observe(chart);
+        block.then(({ timestamp }) => {
+          const x = ((timestamp * 1000 - from) / (Date.now() - from)) * 1000;
+          const at = market.data[Math.round((x / 1000) * (market.data.length - 1))];
+          chart.prepend(svg("line", { x1: x, x2: x, y1: -40, y2: y(at), stroke: "currentColor", "stroke-opacity": 0.35, "stroke-dasharray": "2 4", "vector-effect": "non-scaling-stroke" }));
+        }).catch(() => {});
+      }).catch(() => {
+        $("picture").append(Object.assign(document.createElement("p"), { className: "chart-fail", textContent: "Price history unavailable right now." }));
+      });
+    </script>
   </body>
 </html>

@@ -4,6 +4,7 @@
 
 use std::{future::ready, sync::Arc, time::Duration};
 
+use aide::openapi::OpenApi;
 use axum::{
     Router,
     body::Body,
@@ -53,8 +54,8 @@ pub struct AppState {
     results: Results,
 }
 
-/// The MCP routes, for `site_url` (the public origin, no trailing slash), calling `api`.
-pub fn router(api: Router, site_url: &str) -> Router {
+/// The MCP routes, for `site_url` (the public origin, no trailing slash), calling `api`, which `openapi` documents.
+pub fn router(api: Router, openapi: &OpenApi, site_url: &str) -> Router {
     let catalog = Catalog::embedded();
     let public_url = format!("{site_url}{PATH}");
     let logo_url = format!("{public_url}/{}", logo::PATH);
@@ -69,7 +70,7 @@ pub fn router(api: Router, site_url: &str) -> Router {
     let server_meta = server_meta(&server_name);
     let results = Results::new(server_info, &server_meta, catalog.instructions(), catalog.tools_json(), catalog.skill());
     let home = page::route(
-        page::render(DISPLAY_NAME, &public_url, &logo_url, site_url, catalog.tool_count()),
+        page::render(DISPLAY_NAME, &public_url, &logo_url, site_url, &catalog, openapi),
         site_url,
     );
     // One privacy policy, one set of terms and one support page cover every Bitview service: the site's.
