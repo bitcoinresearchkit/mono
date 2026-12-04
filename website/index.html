@@ -939,6 +939,12 @@
             margin-top: 10px;
           }
 
+          /* (A fact may wrap its row on a phone, and the facts come and go with the live data: the room keeps two rows,
+             so none moves the billboard when it arrives.) */
+          .room .meta {
+            min-height: calc(2lh + 6px);
+          }
+
           .blurb {
             margin-top: 6px;
           }
