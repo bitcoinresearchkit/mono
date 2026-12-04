@@ -468,13 +468,10 @@
         font: 12px var(--mono);
       }
 
-      /* (As wide as its first label, Connecting, 112.7 px in the shipped face, the dot and words from its start: going Live
-         moves nothing.) */
       .state {
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        min-width: 8.7em;
         height: 30px;
         padding: 0 12px;
         border: 1px solid var(--line2);
@@ -490,6 +487,12 @@
           height: 7px;
           border-radius: 50%;
           background: var(--faint);
+        }
+
+        /* (Connecting reads as Live not yet lit, the feed saying it waits: the pill keeps one width, so going Live moves
+           nothing in the bar.) */
+        &[data-state="connecting"] {
+          color: var(--faint);
         }
 
         &[data-state="live"]::before {
@@ -1327,7 +1330,7 @@
       <a class="brand" href="/"><img src="/assets/logo/logo.svg" alt="" />Bitview</a>
       <h1 class="sr">Logs</h1>
       <span class="window" id="window"></span>
-      <button class="state" id="state" type="button" data-state="connecting" aria-label="Connecting; press to pause">Connecting</button>
+      <button class="state" id="state" type="button" data-state="connecting" aria-label="Connecting; press to pause">Live</button>
       <p class="sr" id="said" aria-live="polite"></p>
     </header>
 
@@ -1733,12 +1736,12 @@
 
       function showState() {
         const waiting = pending.filter((li) => rows.has(li)).length;
-        const [state, label] = view.paused ? ["paused", waiting ? `Paused · ${num(waiting)} new` : "Paused"] : online ? ["live", "Live"] : online === false ? ["offline", "Offline"] : ["connecting", "Connecting"];
+        const [state, label] = view.paused ? ["paused", waiting ? `Paused · ${num(waiting)} new` : "Paused"] : online ? ["live", "Live"] : online === false ? ["offline", "Offline"] : ["connecting", "Live"];
         if ($("state").dataset.state !== state) $("said").textContent = { live: "Live", paused: "Paused", offline: "Offline: can't reach the server", connecting: "Connecting" }[state];
         $("state").dataset.state = state;
         $("state").textContent = label;
         if (!lines.length) empty();
-        $("state").setAttribute("aria-label", `${label}; press to ${view.paused ? "resume" : "pause"}`);
+        $("state").setAttribute("aria-label", `${state === "connecting" ? "Connecting" : label}; press to ${view.paused ? "resume" : "pause"}`);
       }
       $("state").addEventListener("click", () => {
         view.paused = !view.paused;
