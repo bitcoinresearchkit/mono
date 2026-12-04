@@ -709,9 +709,13 @@
         overflow-wrap: anywhere;
       }
 
+      /* (A screen tall on every width, as the rail makes it on a wide one: the footer stays under the fold while the
+         reference loads.) */
       .frame {
         display: grid;
         grid-template-columns: 272px minmax(0, 1fr);
+        align-content: start;
+        min-height: calc(100dvh - var(--bar));
 
         @media (max-width: 999px) {
           grid-template-columns: minmax(0, 1fr);
