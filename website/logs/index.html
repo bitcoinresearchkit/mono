@@ -468,10 +468,13 @@
         font: 12px var(--mono);
       }
 
+      /* (As wide as its first label, Connecting, 112.7 px in the shipped face, the dot and words from its start: going Live
+         moves nothing.) */
       .state {
         display: inline-flex;
         align-items: center;
         gap: 8px;
+        min-width: 8.7em;
         height: 30px;
         padding: 0 12px;
         border: 1px solid var(--line2);
@@ -1202,6 +1205,12 @@
           }
         }
 
+        /* (A screen tall before the first lines, as the feed's column is on a wide screen: the footer stays under the
+           fold while they load.) */
+        .lines {
+          min-height: 100dvh;
+        }
+
         .feed {
           overflow: clip;
         }
@@ -1430,7 +1439,7 @@
           tile("Refused · failed", `${num(refused)} · ${num(failed)}`, "", spark(bars.map((ls) => ls.filter((l) => l.status >= 400).length))) +
           tile("Last block", block ? num(block.block) : "–", "", `<div class="note">${block ? `${clock(block.unix_ms)} · in ${short(block.blockTook)}` : "none in memory yet"}</div>`);
         const minutes = Math.max(1, Math.round(covered / 60_000));
-        $("window").textContent = `last ${minutes} min`;
+        $("window").textContent = lines.length ? `last ${minutes} min` : "";
         $("tiles").setAttribute("aria-label", `The last ${minutes} minutes`);
       }
 
