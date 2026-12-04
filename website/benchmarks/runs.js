@@ -244,7 +244,6 @@ function factsOf(info, folder) {
   const said = (key) => info.get(key) || null;
   const number = (key) => (NUMBER.test(info.get(key) ?? "") ? Number(info.get(key)) : null);
   const cut = folder.indexOf("/");
-  const disk = said("storage")?.split(" ")[0] ?? "unrecorded";
   return {
     machine: cut < 0 ? folder : folder.slice(0, cut),
     label: cut < 0 ? "run" : folder.slice(cut + 1),
@@ -259,15 +258,13 @@ function factsOf(info, folder) {
     resumed: info.get("start") === "resumed",
     // `locked=true` (appended by the driver that copied the recording): the only runs a wall time is held to.
     locked: info.get("locked") === "true",
-    // Left out of the bests (the reason, else null): a clean sync is recorded on an external disk, so only those stay in.
+    // Left out of the bests (the reason, else null): an absent key stays in.
     left_out:
       info.get("comparable") === "false"
         ? said("comparable_reason") ?? "comparable=false with no comparable_reason"
-        : !disk.startsWith("external")
-          ? `${disk} disk`
-          : (number("rayon_threads") ?? Infinity) < number("parallelism")
-            ? `rayon pool of ${number("rayon_threads")} threads on ${number("parallelism")} CPUs`
-            : null,
+        : (number("rayon_threads") ?? Infinity) < number("parallelism")
+          ? `rayon pool of ${number("rayon_threads")} threads on ${number("parallelism")} CPUs`
+          : null,
   };
 }
 /** A capacity recording (metadata.txt and capacity.csv, a load driver's). */
