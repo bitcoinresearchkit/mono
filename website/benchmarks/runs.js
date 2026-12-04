@@ -182,10 +182,10 @@ export function thin(series, end = null) {
 /** How many height samples initial indexing took; later catch-up includes compute work. */
 const indexingCount = (height, indexingEnd_s) => lowerBound(height.times, indexingEnd_s);
 /** When initial indexing reached `height`, in seconds; null past what it indexed. */
-export function indexedAt(run, height) {
-  const { times, values } = run.samples.height;
-  return boundary(values, times, height, indexingCount(run.samples.height, run.indexingEnd_s));
-}
+const reached = (heights, indexingEnd_s, height) => boundary(heights.values, heights.times, height, indexingCount(heights, indexingEnd_s));
+export const indexedAt = (run, height) => reached(run.samples.height, run.indexingEnd_s, height);
+/** The first block of each year from 2010 (UTC), from the chain: where a run's years split. */
+export const YEARS = [[2010, 32490], [2011, 100410], [2012, 160037], [2013, 214563], [2014, 277996], [2015, 336861], [2016, 391182], [2017, 446033], [2018, 501961], [2019, 556459], [2020, 610691], [2021, 663913], [2022, 716599], [2023, 769787], [2024, 823786], [2025, 877259], [2026, 930341]];
 
 /** A run read from its files (`contents`: name to text, null when absent). Its samples, curves and breakdown are what
  * the index leaves out. */
@@ -221,6 +221,9 @@ export function read(folder, contents) {
     indexed_from: indexingEnd_s > 0 ? heights.values[0] ?? null : null,
     // The height initial indexing reached, at most the chain's: what two runs are cut at to compare.
     tip: Math.min(facts.chain_height ?? Infinity, heights.values[indexingCount(heights, indexingEnd_s) - 1] ?? NaN),
+    // When initial indexing from block 0 reached the first block of each year (YEARS), in seconds, null past its tip: the
+    // run's splits, in the index so the years draw without the run's files.
+    years: indexingEnd_s > 0 && heights.values[0] === 0 ? YEARS.map(([, height]) => reached(heights, indexingEnd_s, height)).map((t) => (t == null ? null : round(t, 1))) : null,
     peak_memory: peak ? { name: peak[0], bytes: peak[1] } : null,
     memory_end: samples.memory.values.at(-1) ?? null,
     read_bytes: io.growth("read_bytes"),
