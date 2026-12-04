@@ -7,7 +7,7 @@
 // too, and the pre-commit hook checks it.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { RUN_FILES, byTime, indexedAt, isFull, order, poolOf, read, readCapacity } from "../website/benchmarks/runs.js";
+import { RUN_FILES, byTime, indexedAt, isFull, order, partial, poolOf, read, readCapacity } from "../website/benchmarks/runs.js";
 
 /** @param {string} root @returns {string} the index's text */
 function build(root) {
@@ -21,11 +21,16 @@ function build(root) {
     if (files.has("capacity.csv")) capacities.push([dir, folder]);
     if (!files.has("memory.csv")) continue;
     const m = machine(folder.split("/")[0]);
+    let run;
     try {
-      m.runs.push(read(folder, contents(dir, RUN_FILES)));
+      run = read(folder, contents(dir, RUN_FILES));
     } catch (error) {
       skip(m, folder, error);
+      continue;
     }
+    const short = partial(run);
+    if (short) throw new Error(`${folder}: ${short}, not a whole sync from block 0; only whole syncs are recorded, so delete it`);
+    m.runs.push(run);
   }
   for (const [dir, folder] of capacities) {
     const m = machines.get(folder.split("/")[0]);
