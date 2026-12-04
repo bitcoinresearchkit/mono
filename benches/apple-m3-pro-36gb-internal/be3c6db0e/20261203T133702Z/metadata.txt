@@ -6,6 +6,7 @@ rustc=rustc 1.100.0 (0ef1bc386 2026-11-09)
 rustflags=-C target-cpu=apple-m3
 target=aarch64-apple-darwin
 hostname=iBook.local
+model=MacBook Pro
 cpu=Apple M3 Pro
 ram_bytes=38654705664
 storage=internal APPLE SSD AP2048Z

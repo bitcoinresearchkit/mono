@@ -1,6 +1,7 @@
 version=0.12.2
 profile=release
 hostname=minis-Mac-Mini-2.local
+model=Mac mini
 cpu=Apple M6
 ram_bytes=17179869184
 target_os=macos
