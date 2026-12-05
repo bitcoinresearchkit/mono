@@ -15,6 +15,9 @@ keywords = ["bitcoin", "analytics", "blockchain", "data", "self-hosted"]
 pre-release-hook = ["cargo", "run", "-p", "bitview_devtools", "--bin", "bitview-bindgen"]
 pre-release-replacements = [
     { file = "../../modules/quickmatch-js/package.json", search = '"version": "[^"]+"', replace = '"version": "{{version}}"', exactly = 1, prerelease = true },
+    { file = "../../modules/bitview-motion/package.json", search = '"version": "[^"]+"', replace = '"version": "{{version}}"', exactly = 1, prerelease = true },
+    { file = "../../modules/bitview-charts/package.json", search = '"version": "[^"]+"', replace = '"version": "{{version}}"', exactly = 1, prerelease = true },
+    { file = "../../modules/bitview-charts/package.json", search = '"bitview-motion": "[^"]+"', replace = '"bitview-motion": "{{version}}"', exactly = 1, prerelease = true },
     { file = "../../packages/bitview_client/pyproject.toml", search = '(?m)^version = "[^"]+"', replace = 'version = "{{version}}"', exactly = 1, prerelease = true },
 ]
 

@@ -2,10 +2,57 @@
 
 Time series charts drawn from columns: panes stacked over one time axis, each series a `Float64Array` on a shared
 timeline (an index a time). Built for many series of thousands of points on a phone without its JIT: no object a
-point, next to nothing made a frame, a pan moving the picture already drawn. Source modules, no build, typed by JSDoc.
+point, next to nothing made a frame, a pan moving the picture already drawn. Source modules, no build, typed by JSDoc,
+with one dependency, its own bitview-motion.
+
+[npm](https://www.npmjs.com/package/bitview-charts) | [Source](https://github.com/bitcoinresearchkit/mono/tree/main/modules/bitview-charts)
+
+```sh
+npm install bitview-charts
+```
 
 ```js
-import { createChart, stack } from "/modules/bitview-charts/index.js";
+import { createChart } from "bitview-charts";                   // from npm
+import { createChart } from "/modules/bitview-charts/index.js"; // on bitview.space, beside the pages
+```
+
+Every module is importable by its file name (`bitview-charts/navigator.js`, `bitview-charts/scale.js`), the same names
+as on the site.
+
+**What it needs beside it.** Its pans and flicks come from [bitview-motion](https://www.npmjs.com/package/bitview-motion),
+which it imports by the sibling path `../bitview-motion/…`: no import map, no bundler setting, and the same file on
+bitview.space. So the two packages must sit side by side, as an install puts them in `node_modules`:
+
+- Works: npm, bun and Yarn with `node_modules`, Node, and bundlers over any of them, pnpm included (its dependencies
+  are symlinked beside the package's real path, which Node and bundlers follow).
+- Does not work: Yarn Plug'n'Play, Deno without `node_modules`, and a plain static server over pnpm's layout (it serves
+  `node_modules/bitview-charts` as a path where `../bitview-motion` is not installed beside it, unless you install
+  `bitview-motion` yourself too).
+- Versions go together: this package asks for the exact `bitview-motion` of its own version. Should your install nest
+  another copy of `bitview-motion` under this package, the sibling path would silently load the one beside it: keep a
+  single one.
+
+## Fetch a series and draw it
+
+With [bitview-client](https://www.npmjs.com/package/bitview-client) (`npm install bitview-client`):
+
+```js
+import { BitviewClient } from "bitview-client";
+import { createChart } from "bitview-charts";
+
+const client = new BitviewClient("https://bitview.space");
+const price = await client.series.price.close.by.day1.last(2000).fetch();
+
+const chart = createChart(document.querySelector("#chart")); // a box with a size
+chart.setTimes(Float64Array.from(price.dates(), (date) => date.getTime() / 1000));
+chart.addPane({ scale: { mode: "log" } }).addLine({ values: Float64Array.from(price.data, (v) => v ?? NaN), color: "#f7931a" });
+chart.show(365);
+```
+
+More of the API, with panes, bands and stacks:
+
+```js
+import { createChart, stack } from "bitview-charts";
 
 const chart = createChart(element);              // element: any box; the chart fills it
 chart.setTimes(times);                           // Float64Array of seconds, rising

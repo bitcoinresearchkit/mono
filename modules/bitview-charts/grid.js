@@ -92,6 +92,7 @@ export class Grid {
     }
     if (step !== this.step) (this.step = step), this.version++;
     if (!this.onViewed) return;
+    /** @type {number[]} */
     const owners = [];
     for (let i = a; i <= b; i++) if (columns[i] >= 0) ((owner) => owner !== owners.at(-1) && owners.push(owner))(this.owner(columns[i], step));
     this.onViewed({ step, owners });

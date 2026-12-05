@@ -1,0 +1,43 @@
+{
+  "bugs": {
+    "url": "https://github.com/bitcoinresearchkit/mono/issues"
+  },
+  "dependencies": {
+    "bitview-motion": "0.14.0"
+  },
+  "description": "Time series charts for the browser, drawn from columns: panes stacked over one time axis, built for many series of thousands of points on a phone. Source modules, no build, typed by JSDoc.",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./*.js": {
+      "types": "./*.d.ts",
+      "default": "./*.js"
+    }
+  },
+  "files": [
+    "*.js",
+    "*.d.ts"
+  ],
+  "homepage": "https://github.com/bitcoinresearchkit/mono/tree/main/modules/bitview-charts",
+  "keywords": [
+    "bitview",
+    "chart",
+    "charts",
+    "time-series",
+    "canvas",
+    "bitcoin"
+  ],
+  "license": "MIT",
+  "main": "index.js",
+  "name": "bitview-charts",
+  "repository": {
+    "directory": "modules/bitview-charts",
+    "type": "git",
+    "url": "git+https://github.com/bitcoinresearchkit/mono.git"
+  },
+  "type": "module",
+  "types": "index.d.ts",
+  "version": "0.14.0"
+}
