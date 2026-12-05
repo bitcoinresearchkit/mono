@@ -21,7 +21,8 @@ Bitview is a free, open-source Bitcoin data server: on-chain metrics, blocks, me
 <a href="https://thebitcoinlayer.com/"><picture><source media="(prefers-color-scheme: dark)" srcset="../website/assets/used-by/thebitcoinlayer-dark.png" /><img src="../website/assets/used-by/thebitcoinlayer.png" width="69" height="29" align="absmiddle" alt="The Bitcoin Layer" /></picture></a>&emsp;
 <a href="https://qfilabs.substack.com/"><img src="../website/assets/used-by/qfilabs.png" width="22" height="22" align="absmiddle" alt="" /> QFI Labs</a>&emsp;
 <a href="https://papanglabs.com/"><picture><source media="(prefers-color-scheme: dark)" srcset="../website/assets/used-by/papanglabs-dark.svg" /><img src="../website/assets/used-by/papanglabs.svg" width="30" height="19" align="absmiddle" alt="" /></picture> Papang Labs</a>&emsp;
-<a href="https://atreidis.app/"><img src="../website/assets/used-by/atreidis.svg" width="19" height="22" align="absmiddle" alt="" /> Atreidis</a>
+<a href="https://atreidis.app/"><img src="../website/assets/used-by/atreidis.svg" width="19" height="22" align="absmiddle" alt="" /> Atreidis</a>&emsp;
+<a href="https://www.jameseastonuk.com/"><picture><source media="(prefers-color-scheme: dark)" srcset="../website/assets/used-by/jameseaston-dark.svg" /><img src="../website/assets/used-by/jameseaston.svg" width="22" height="22" align="absmiddle" alt="" /></picture> James Easton</a>
 <!-- /used by -->
 
 See [Architecture](./ARCHITECTURE.md) for the component and data-flow details.

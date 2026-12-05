@@ -23,6 +23,10 @@
 //                    the eye
 //   atreidis         its header's inline SVG at https://atreidis.app/, the four bars without its "atreidis.app" text (set
 //                    in Geist, which isn't ours); reads on both
+//   jameseaston      no wordmark anywhere (its header sets the name as text): its favicon, an inline SVG at
+//                    https://www.jameseastonuk.com/ (fetched 2026-12-05), its "JE" text made paths in Arial Bold as the
+//                    favicon names it; dark is it as published, light the tile alone with the letters cut out, so
+//                    /dev's shape keeps them
 
 /**
  * @typedef {object} User
@@ -44,4 +48,5 @@ export const USERS = [
   { name: "QFI Labs", url: "https://qfilabs.substack.com/", logo: "qfilabs.png", mark: true },
   { name: "Papang Labs", url: "https://papanglabs.com/", logo: "papanglabs.svg", dark: "papanglabs-dark.svg", mark: true, scale: 0.85 },
   { name: "Atreidis", url: "https://atreidis.app/", logo: "atreidis.svg", mark: true },
+  { name: "James Easton", url: "https://www.jameseastonuk.com/", logo: "jameseaston.svg", dark: "jameseaston-dark.svg", mark: true },
 ];
