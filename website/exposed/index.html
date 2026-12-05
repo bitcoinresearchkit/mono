@@ -441,11 +441,11 @@
 
       <h2>How it's counted</h2>
       <p class="note">Breaking Bitcoin's signatures, with a quantum computer or a new classical attack on its curve, needs the public key. Above the line: coins locked to the key itself (pay to key, bare multisig, Taproot), and hashed addresses (P2PKH, P2WPKH, P2SH, P2WSH) that have spent before and still hold coins, so their key is on the chain. Below: hashed addresses that never spent. Counted per address from the chain alone, only coins that can be spent, so a lower bound.</p>
-      <p class="note">The oldest coins: a coin counts in the year it last moved, every output made that year included, so a coin that wakes leaves its year for good. Nearly every coin of 2009 and 2010 was a block reward paid straight to a key. Days are UTC; "the past 24 hours" ends at the latest block.</p>
+      <p class="note">The oldest coins: a coin counts in the year it last moved, every output made that year included, so a coin that wakes leaves its year for good. Nearly every coin of 2009 and 2010 was a block reward paid straight to a key. Days are UTC; today's runs to the latest block.</p>
     </main>
     <script type="module">
       import { createChart, Custom, inkOn } from "/modules/bitview-charts/index.js";
-      import { history, days, blocks, lastAtLeast, KINDS, DESIGN, btc, pct, millions, dated, dayMonth } from "./data.js";
+      import { history, days, blocks, lastAtLeast, KINDS, DESIGN, btc, amount, outputs, pct, millions, dated, dayMonth } from "./data.js";
       const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
       const NAMES = /** @type {const} */ ({
         p2pk: ["Pay to key", "P2PK"], p2tr: ["Taproot", "P2TR"], p2ms: ["Bare multisig", "P2MS"],
@@ -568,43 +568,47 @@
         chart.show(n);
       }
 
-      // The oldest coins: the past 24 hours against every day since 2012, the past 30 days, every day by year.
+      // The oldest coins: yesterday and today so far against every day since 2012, the past 30 days, every day by year.
       const D = d.date.length, today = D - 1;
       const old = Float64Array.from(d.years[0].woke, (v, i) => v + d.years[1].woke[i]);
       const [y9, y10] = d.years, key = d.key;
       const R = d.recent[0].length, from = d.from;
       {
-        // (The 24 hours touch today and yesterday: they're compared with the days before.)
-        const since = (/** @type {Float64Array} */ series, /** @type {number} */ v, /** @type {string} */ most) => {
-          const j = lastAtLeast(series, today - 1, v);
-          return j < 0 ? "more than on any day since 2012" : `${most} since ${dated(d.date[j])}`;
+        // Whole days only, so every figure is a bar below. Each line tells the larger of yesterday and today so far, and
+        // ranks it only where the rank reaches past the days the chart shows: a day on the chart says it on sight.
+        const yesterday = today - 1, larger = (/** @type {Float64Array} */ s) => (s[today] > s[yesterday] ? today : yesterday);
+        const on = (/** @type {number} */ i) => `${i === today ? "so far " : ""}on ${dayMonth(d.date[i])}`;
+        const since = (/** @type {Float64Array} */ s, /** @type {number} */ i, /** @type {string} */ most) => {
+          const j = lastAtLeast(s, i, s[i]);
+          return j < 0 ? ", more than on any day since 2012" : j < from ? `, ${most} since ${dated(d.date[j])}` : "";
         };
-        const asleep = y9.left + y10.left, day = y9.day + y10.day;
-        let live;
-        if (day > 0) {
-          live = `Of the ${millions(asleep)} BTC untouched since 2009 or 2010, ${btc.format(day)} woke in the past 24 hours, ${since(old, day, "the most")}`;
-          live += y9.day > 0 ? `; ${btc.format(y9.day)} of them from 2009, ${since(y9.woke, y9.day, "the most")}.` : ".";
+        const asleep = millions(y9.left + y10.left), told = larger(old);
+        if (old[told] > 0) {
+          let live = `${amount(old[told])} BTC untouched since 2009 or 2010 woke ${on(told)}${since(old, told, "the most")}`;
+          live += y9.woke[told] > 0 ? `; ${amount(y9.woke[told])} of them from 2009${since(y9.woke, told, "the most")}.` : ".";
+          if (told === yesterday && old[today] > 0) live += ` ${amount(old[today])} more ${on(today)}.`;
+          $("live").textContent = `${live} ${asleep} BTC still sleep.`;
         } else {
-          const j = lastAtLeast(old, D, Number.MIN_VALUE);
-          live = `None of the ${millions(asleep)} BTC untouched since 2009 or 2010 woke in the past 24 hours.` + (j < 0 ? "" : ` The latest day any did was ${dated(d.date[j])}, when ${btc.format(old[j])} BTC moved.`);
+          const j = lastAtLeast(old, yesterday, Number.MIN_VALUE);
+          $("live").textContent = `None of the ${asleep} BTC untouched since 2009 or 2010 woke ${on(yesterday)} or ${on(today)}.`
+            + (j < 0 ? "" : ` The latest day any did was ${dated(d.date[j])}, when ${amount(old[j])} BTC moved.`);
         }
-        $("live").textContent = live;
-        // Pay to key, the oldest exposed kind: when it lost what woke, to the coin, it's said so instead of the number again.
-        const same = day > 0 && Math.abs(key.day - day) < 1;
-        $("still").textContent = key.day > 0
-          ? `Pay to key, the kind that holds its key in the output, lost ${same ? "as much" : `${btc.format(key.day)} BTC`} in ${btc.format(key.dayOutputs)} spent outputs, ${since(key.spent, key.day, "its most")}.`
-          : "No pay-to-key output was spent in the past 24 hours.";
+        // Pay to key on its own larger day: it also spends coins of later years.
+        const k = larger(key.spent);
+        $("still").textContent = key.spent[k] > 0
+          ? `Pay to key, the kind that holds its key in the output, lost ${amount(key.spent[k])} BTC ${on(k)}, in ${outputs(d.recent[0][k - from])}${since(key.spent, k, "its most")}.`
+          : `No pay-to-key output was spent ${on(yesterday)} or ${on(today)}.`;
       }
 
       const sum = (/** @type {Float64Array} */ series) => series.reduce((s, v) => s + v, 0), windowSum = (/** @type {Float64Array} */ series) => sum(series.subarray(from));
       function dayRead(/** @type {number | null} */ i) {
         if (i === null) {
           const outs = sum(d.recent[1]) + sum(d.recent[2]);
-          $("dayread").innerHTML = `<b>Past 30 days</b>: ${btc.format(windowSum(old))} BTC woke, in ${btc.format(outs)} outputs; pay to key lost ${btc.format(windowSum(key.spent))} BTC.`;
+          $("dayread").innerHTML = `<b>Past 30 days</b>: ${amount(windowSum(old))} BTC woke, in ${outputs(outs)}; pay to key lost ${amount(windowSum(key.spent))} BTC.`;
           return;
         }
         const k = i - from, outs = d.recent[1][k] + d.recent[2][k];
-        $("dayread").innerHTML = `<b>${dated(d.date[i])}${i === today ? ", so far" : ""}</b>: ${old[i] ? `${btc.format(old[i])} BTC woke in ${btc.format(outs)} outputs${y9.woke[i] ? `, ${btc.format(y9.woke[i])} from 2009` : ""}` : "nothing woke"}; ${key.spent[i] ? `pay to key lost ${btc.format(key.spent[i])} BTC in ${btc.format(d.recent[0][k])} outputs` : "pay to key lost nothing"}.`;
+        $("dayread").innerHTML = `<b>${dated(d.date[i])}${i === today ? ", so far" : ""}</b>: ${old[i] ? `${amount(old[i])} BTC woke in ${outputs(outs)}${y9.woke[i] ? `, ${amount(y9.woke[i])} from 2009` : ""}` : "nothing woke"}; ${key.spent[i] ? `pay to key lost ${amount(key.spent[i])} BTC in ${outputs(d.recent[0][k])}` : "pay to key lost nothing"}.`;
       }
 
       // The past 30 days on the horizon: what woke each day, 2009 under 2010, and a tick at what pay to key lost.
@@ -682,7 +686,7 @@
         const shown = rows.slice(0, 12), rest = rows.slice(12), most = Math.max(...shown.map((r) => r.btc[0] + r.btc[1]));
         const row = (/** @type {typeof rows[number]} */ r) => `<li><a class="row" href="/explorer/block/${r.height}"><span class="h">${btc.format(r.height)}</span><span class="when">${when(r.time)}</span>`
           + `<span class="meter" aria-hidden="true"><i class="b9" style="width:${(r.btc[0] / most) * 100}%"></i><i class="b10" style="width:${(r.btc[1] / most) * 100}%"></i></span>`
-          + `<span class="btc">${btc.format(r.btc[0] + r.btc[1])} BTC</span><span class="of"><span class="y9">${r.btc[0] ? `${btc.format(r.btc[0])} BTC<em> from 2009</em>` : "<em>none from 2009</em>"}</span><span class="outs">${btc.format(r.outputs)} output${r.outputs === 1 ? "" : "s"}</span></span></a></li>`;
+          + `<span class="btc">${amount(r.btc[0] + r.btc[1])} BTC</span><span class="of"><span class="y9">${r.btc[0] ? `${amount(r.btc[0])} BTC<em> from 2009</em>` : "<em>none from 2009</em>"}</span><span class="outs">${outputs(r.outputs)}</span></span></a></li>`;
         $("blocks").innerHTML = shown.map(row).join("");
         const more = $("more");
         if (!rows.length) {
@@ -691,7 +695,7 @@
           (more.hidden = false), (more.textContent = `No block in the past four weeks spent them${j < 0 ? "." : `; the latest day any woke was ${dated(d.date[j])}.`}`);
         } else if (rest.length) {
           const sum = rest.reduce((s, r) => s + r.btc[0] + r.btc[1], 0), outs = rest.reduce((s, r) => s + r.outputs, 0), oldest = rest[rest.length - 1];
-          (more.hidden = false), (more.textContent = `Before these, ${rest.length} more blocks since ${date.format(oldest.time)} moved ${btc.format(sum)} BTC in ${btc.format(outs)} outputs (the list reaches four weeks back).`);
+          (more.hidden = false), (more.textContent = `Before these, ${rest.length} more blocks since ${date.format(oldest.time)} moved ${amount(sum)} BTC in ${outputs(outs)} (the list reaches four weeks back).`);
         }
       }
 
