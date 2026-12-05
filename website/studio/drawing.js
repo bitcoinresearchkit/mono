@@ -8,7 +8,7 @@ import {
 import { $, all$, escapeHtml, keyText, MAC } from "/studio/dom.js";
 import { clamp, uid } from "/studio/math.js";
 import { glyphSvg, ICONS } from "/studio/icons.js";
-import { placedOn } from "/studio/vocabulary.js";
+import { paints, placedOn } from "/studio/vocabulary.js";
 import {
   BACKS, ENDS, LENS_SAYS, LINES, lookOfDrawing, MAX_DRAWINGS, pointOf, THROUGH, TOOLS,
 } from "/studio/tools.js";
@@ -262,7 +262,7 @@ function drawingAt(clientX, clientY, reach = REACH) {
 function hostIn(index) {
   // Never a signal: its own series isn't seen, its marks are its layer's.
   const id = chart.panes[index]?.id, mates = chart.layers.filter((layer) => layer.pane === id && layer.type !== "signal" && drawn.has(layer.id));
-  return mates.find((layer) => layer.id === selected && !layer.hidden) ?? mates.find((layer) => !layer.hidden) ?? mates[0] ?? null;
+  return mates.find((layer) => layer.id === selected && paints(layer)) ?? mates.find(paints) ?? mates[0] ?? null;
 }
 /** @returns {[number, number] | null} */
 function pointFrom(at, layer, { free = false, pull = false } = {}) {
@@ -277,7 +277,7 @@ function nearestValue(bar, y, pane) {
   let best = null;
   for (const layer of chart.layers) {
     const made = built.get(layer.id), series = drawn.get(layer.id);
-    if (layer.pane !== pane || layer.hidden || placedOn(layer) || !made || !series) continue;
+    if (layer.pane !== pane || !paints(layer) || placedOn(layer) || !made || !series) continue;
     for (const value of /** @type {number[]} */ (layer.type === "candles" && !made.stacked && made.opens && Number.isFinite(made.shown?.[bar]) ? [made.opens[bar], made.highs?.[bar], made.lows?.[bar], made.shown?.[bar]] : made.low ? [made.low[bar], made.shown?.[bar]] : [made.shown?.[bar]])) {
       const at = Number.isFinite(value) ? seriesY(series, value) : null;
       if (at !== null && Math.abs(at - y) <= PULL && (!best || Math.abs(at - y) < best.off)) best = { layer: layer.id, value, y: at, off: Math.abs(at - y) };

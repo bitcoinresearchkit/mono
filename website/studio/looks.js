@@ -3,7 +3,7 @@
 // inspector, the grid's tiles): a layer's name, look, fill and stack, a pane's scale, a chart's title, a series' mark.
 import { capitalized, inSentence } from "/studio/words.js";
 import { cohortWho, HEAT_AGES, chart, ownerOf, fromLetters, shownOklch, light, thumbs, profileColor, css } from "/studio/app.js";
-import { HEAT_MEASURES, measureOf, HEAT_WEIGHTS, summed, placedOn, heatLike, edgesOf, LINE_STYLE, gradientOfLayer, belowOf, LINED, dashOf, DASHES } from "/studio/vocabulary.js";
+import { HEAT_MEASURES, measureOf, HEAT_WEIGHTS, summed, placedOn, heatLike, edgesOf, LINE_STYLE, gradientOfLayer, belowOf, LINED, dashOf, DASHES, paints } from "/studio/vocabulary.js";
 import { humanize } from "/studio/format.js";
 import { stack as stackColumns, placeIndex, gradientTable as mixedTable } from "/modules/bitview-charts/index.js";
 import { idOf, SIDES, oklchOf, ink, viewName, colorNow } from "/studio/chart.js";
@@ -50,7 +50,7 @@ function stackOf(doc, data, kept = true) {
     // their series aren't set again. Marks' own, from other data, aren't kept.
   const key = kept && doc.id === chart?.id ? doc.panes.filter(summed).map((pane) => `${pane.id}:${pane.stack}:${pane.reverse ? 1 : 0}:${doc.layers.filter((layer) => layer.pane === pane.id).map((layer) => {
     const shown = data.results.get(layer.id)?.values;
-    return `${layer.id}.${layer.side}.${layer.hidden ? 0 : 1}.${layer.from ?? ""}.${placedOn(layer) ? 1 : 0}.${shown ? idOf(shown) : "-"}`;
+    return `${layer.id}.${layer.side}.${paints(layer) ? 1 : 0}.${layer.from ?? ""}.${placedOn(layer) ? 1 : 0}.${shown ? idOf(shown) : "-"}`;
   }).join()}`).join("|") : "";
   if (key && key === stacksMade.key) return stacksMade.stacked;
   const stacked = new Map();
@@ -58,7 +58,7 @@ function stackOf(doc, data, kept = true) {
     if (!summed(pane)) continue;
     const shares = pane.stack === "percent";
     for (const side of SIDES) {
-      const layers = doc.layers.filter((layer) => layer.pane === pane.id && layer.side === side && !layer.hidden && !layer.from && !placedOn(layer) && data.results.get(layer.id)?.values);
+      const layers = doc.layers.filter((layer) => layer.pane === pane.id && layer.side === side && paints(layer) && !layer.from && !placedOn(layer) && data.results.get(layer.id)?.values);
       if (!layers.length) continue;
       const group = `${pane.id}:${side}`, ordered = pane.reverse ? [...layers].reverse() : layers;
       const { tops, feet, scale } = stackColumns(ordered.map((layer) => data.results.get(layer.id).values), { percent: shares });

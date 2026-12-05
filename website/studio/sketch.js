@@ -461,10 +461,10 @@ function halvingHosts() {
   if (hostsFound?.at === at) return hostsFound;
   const byPane = new Map();
   for (const pane of chart.panes) {
-    const shown = chart.layers.filter((layer) => drawn.has(layer.id) && !layer.hidden && layer.pane === pane.id), frontFirst = pane.reverse ? shown.reverse() : shown, fill = frontFirst.find(fills);
+    const shown = chart.layers.filter((layer) => drawn.has(layer.id) && paints(layer) && layer.pane === pane.id), frontFirst = pane.reverse ? shown.reverse() : shown, fill = frontFirst.find(fills);
     byPane.set(pane.id, { fill, host: fill ?? frontFirst[0] ?? null, back: frontFirst.at(-1) ?? null });
   }
-  hostsFound = { at, byPane, lowest: chart.panes.filter((pane) => chart.layers.some((layer) => layer.pane === pane.id && !layer.hidden)).at(-1)?.id };
+  hostsFound = { at, byPane, lowest: chart.panes.filter((pane) => chart.layers.some((layer) => layer.pane === pane.id && paints(layer))).at(-1)?.id };
   queueMicrotask(() => (hostsFound = null));
   return hostsFound;
 }
@@ -534,7 +534,7 @@ class Sketch {
     const marks = line && (host?.id === this.layer || (lowest && back?.id === this.layer)) ? [...minedHalvings().map((time, i) => ({ x: line.at + barOf(time) * line.step, n: i + 1, next: false })), ...nextHalvings().map(({ n, time }) => ({ x: line.at + barOf(time) * line.step, n, next: true }))] : [];
     this.marks = host?.id === this.layer ? marks : [];
     this.names = lowest && back?.id === this.layer ? marks : [];
-    const trend = own?.type === "trend" && !own.hidden && line && series ? resolved?.results.get(this.layer) : null;
+    const trend = own?.type === "trend" && paints(own) && line && series ? resolved?.results.get(this.layer) : null;
     this.ends = trend ? segmentEnds(trend, /** @type {{ at: number, step: number }} */ (line), series) : [];
     if (this.ends.length && own) {
       const engine = series?.engine;
