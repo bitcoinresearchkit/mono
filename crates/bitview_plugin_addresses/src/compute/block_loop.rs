@@ -202,6 +202,7 @@ pub fn process_chunk(
             input_indexes,
             // Address templates are never unspendable.
             output_unspendable: _,
+            unknown_spent: _,
         } = columns;
 
         // Addresses created within this batch start at these per-type indexes.

@@ -45,6 +45,7 @@ pub fn finalize_inputs(
                     legacy_sigop_cost: _,
                     type_index,
                     value,
+                    is_post_quantum: _,
                 } => (*outpoint, *txout_index, *output_type, *type_index, *value),
                 InputSource::Coinbase => (
                     OutPoint::COINBASE,

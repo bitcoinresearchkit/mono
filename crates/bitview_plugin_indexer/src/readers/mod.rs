@@ -19,6 +19,7 @@ impl Readers {
             scripts: ScriptReaders {
                 p2ms_legacy_sigop_cost: vecs.scripts.p2ms.legacy_sigop_cost.reader(),
                 unknown_script_legacy_sigop_cost: vecs.scripts.unknown_script.legacy_sigop_cost.reader(),
+                is_post_quantum: vecs.scripts.is_post_quantum.reader(),
             },
             addrs: vecs.addrs.addr_readers(),
         }

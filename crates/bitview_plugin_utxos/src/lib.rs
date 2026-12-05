@@ -20,7 +20,7 @@ use gini::AmountGini;
 use metrics::CohortMetrics;
 use state::UTXOStates;
 
-const STORAGE: PluginStorage = PluginStorage::new(PluginId::new("utxos"), Version::new(51));
+const STORAGE: PluginStorage = PluginStorage::new(PluginId::new("utxos"), Version::new(52));
 pub const ID: PluginId = STORAGE.id();
 const SAVED_CHECKPOINTS: u16 = 10;
 const CAP_COUNT: usize = AmountRangeId::ALL.len() + SpendableTypeId::ALL.len();

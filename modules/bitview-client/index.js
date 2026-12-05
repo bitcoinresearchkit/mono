@@ -4445,6 +4445,7 @@ const _Signatures = _s({
  *   p2a: Flagged,
  *   emptyScript: Flagged,
  *   unknownScript: Flagged,
+ *   postQuantumScript: Flagged,
  *   fakePubkey: Flagged,
  *   fakeScripthash: Flagged,
  * }} TransactionsScripts
@@ -4460,6 +4461,7 @@ const _TransactionsScripts = _s({
   p2a: [_Flagged, 'p2a'],
   emptyScript: [_Flagged, 'empty_*'],
   unknownScript: [_Flagged, 'unknown_*'],
+  postQuantumScript: [_Flagged, 'post_quantum_*'],
   fakePubkey: [_Flagged, 'fake_pubkey'],
   fakeScripthash: [_Flagged, 'fake_scripthash'],
 });
@@ -4757,6 +4759,19 @@ const _Metrics = _s({
 /**
  * @typedef {{
  *   supply: CohortSupply,
+ *   utxos: CohortUtxos,
+ *   outputs: Flow<Count>,
+ * }} PostQuantum
+ */
+const _PostQuantum = _s({
+  supply: [_CohortSupply, '*'],
+  utxos: [_CohortUtxos, '*'],
+  outputs: [_Flow, '*_output_count'],
+});
+
+/**
+ * @typedef {{
+ *   supply: CohortSupply,
  *   capital: CapitalViews,
  *   utxos: CohortUtxos,
  *   activity: Activity,
@@ -4852,12 +4867,14 @@ const _AmountRange = (c, b, f0, f1) => _n(c, b, {
  * @typedef {{
  *   amounts: AmountRange<Zero, Cohort>,
  *   types: UtxosSpendableType,
+ *   postQuantumScript: PostQuantum,
  *   amountGini: SeriesPattern9<?Float>,
  * }} Utxos
  */
 const _Utxos = _s({
   amounts: [(c, b) => _AmountRange(c, b, _Zero, _Cohort), '*'],
   types: [_UtxosSpendableType, 'script'],
+  postQuantumScript: [_PostQuantum, 'post_quantum_script'],
   amountGini: [_i9, 'utxo_*_gini'],
 });
 
@@ -7187,6 +7204,7 @@ const _Feature = _s({
  *   p2a: Feature,
  *   emptyScript: Feature,
  *   unknownScript: Feature,
+ *   postQuantumScript: Feature,
  *   opReturn: Feature,
  *   fakePubkey: Feature,
  *   fakeScripthash: Feature,
@@ -7215,6 +7233,7 @@ const _TransactionFeatures = _s({
   p2a: [_Feature, 'p2a'],
   emptyScript: [_Feature, 'empty_script'],
   unknownScript: [_Feature, 'unknown_script'],
+  postQuantumScript: [_Feature, 'post_quantum_script'],
   opReturn: [_Feature, 'op_return'],
   fakePubkey: [_Feature, 'fake_pubkey'],
   fakeScripthash: [_Feature, 'fake_scripthash'],
@@ -7368,7 +7387,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.14.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "661219f8f3705592ff1bf68fe9322912d06df7f4c6835e5a4146267dcb28717d";
+  static HASH = "a6b70475df11e7744f49ea9adb0713b856d4721e391768d0a4208885928d3d84";
 
   INDEXES = /** @type {const} */ ([
     "minute10",

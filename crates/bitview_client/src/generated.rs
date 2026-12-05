@@ -1423,6 +1423,7 @@ pub mod tree {
         p2a: Flagged = "p2a",
         empty_script: Flagged = "empty_*",
         unknown_script: Flagged = "unknown_*",
+        post_quantum_script: Flagged = "post_quantum_*",
         fake_pubkey: Flagged = "fake_pubkey",
         fake_scripthash: Flagged = "fake_scripthash",
     } }
@@ -1545,6 +1546,11 @@ pub mod tree {
         unrealized: Unrealized = "",
         cost_basis: HoldersCostBasis = "",
     } }
+    shape! { PostQuantum at "series().utxos.post_quantum_script" {
+        supply: CohortSupply = "*",
+        utxos: CohortUtxos = "*",
+        outputs: Flow<Count> = "*_output_count",
+    } }
     shape! { Cohort at "series().utxos.amounts._100_to_1k_btc" {
         supply: CohortSupply = "*",
         capital: CapitalViews = "*",
@@ -1588,6 +1594,7 @@ pub mod tree {
     shape! { Utxos at "series().utxos" {
         amounts: AmountRange<Zero, Cohort> = "*",
         types: UtxosSpendableType = "script",
+        post_quantum_script: PostQuantum = "post_quantum_script",
         amount_gini: SeriesPattern9<Option<Float>> = "utxo_*_gini",
     } }
     shape! { CreationCohort<A, B, C, D, E, F> at "series().entry.discount" {
@@ -2575,6 +2582,7 @@ pub mod tree {
         p2a: Feature = "p2a",
         empty_script: Feature = "empty_script",
         unknown_script: Feature = "unknown_script",
+        post_quantum_script: Feature = "post_quantum_script",
         op_return: Feature = "op_return",
         fake_pubkey: Feature = "fake_pubkey",
         fake_scripthash: Feature = "fake_scripthash",

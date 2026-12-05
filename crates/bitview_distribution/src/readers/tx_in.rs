@@ -35,6 +35,7 @@ impl<'a, const BY_ADDRESS: bool> TxInReaders<'a, BY_ADDRESS> {
         prev_heights: &mut Vec<Height>,
         output_types: &mut Vec<OutputType>,
         type_indexes: &mut Vec<TypeIndex>,
+        unknown_spent: &mut Vec<TxOutIndex>,
     ) -> Result<()> {
         let (first_txin_index, end) = (batch.inputs.start, batch.inputs.end);
         let input_count = batch.inputs.len();
@@ -49,11 +50,16 @@ impl<'a, const BY_ADDRESS: bool> TxInReaders<'a, BY_ADDRESS> {
 
         prev_heights.clear();
         prev_heights.reserve(input_count);
+        unknown_spent.clear();
         self.references
             .try_for_each_range_at(first_txin_index, end, |reference| {
+                let position = prev_heights.len();
                 prev_heights.push(if reference.is_coinbase() {
                     current_height
                 } else {
+                    if !BY_ADDRESS && output_types.get(position) == Some(&OutputType::UnknownScript) {
+                        unknown_spent.push(reference);
+                    }
                     self.output_heights
                         .get(reference)
                         .ok_or_else(|| Error::NotFound("spent output creation height".into()))?

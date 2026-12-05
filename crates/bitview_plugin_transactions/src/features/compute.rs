@@ -10,7 +10,18 @@ use super::{Shapes, Vecs, with_flagged_features};
 
 /// The features, as the fee pass values them: those with a flag (in `with_flagged_features`
 /// order), then SegWit, a single input and a single output.
-pub(crate) const FEATURES: usize = 24;
+pub(crate) const FEATURES: usize = {
+    macro_rules! count {
+        (
+            scripts: [$($script:ident),*],
+            signatures: [$($signature:ident),*],
+            others: [$($other:ident),*]
+        ) => {
+            [$(stringify!($script),)* $(stringify!($signature),)* $(stringify!($other),)*].len() + 3
+        };
+    }
+    with_flagged_features!(count)
+};
 
 /// The features' counts, each from the indexer's per-block count.
 pub(crate) struct Counts<'a>([&'a mut PerBlockCumulativeRolling<Count>; FEATURES]);

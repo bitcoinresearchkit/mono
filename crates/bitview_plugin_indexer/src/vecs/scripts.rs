@@ -1,5 +1,5 @@
 use bitview_primitives::{
-    EmptyScriptOutputIndex, P2MSOutputIndex, TypeIndex, UnknownScriptOutputIndex,
+    Boolean, EmptyScriptOutputIndex, P2MSOutputIndex, TypeIndex, UnknownScriptOutputIndex,
 };
 use bitview_traversable::{Compact, Traversable};
 use brk_error::Result;
@@ -19,6 +19,11 @@ pub struct ScriptsVecs<M: StorageMode = Rw> {
     pub p2ms: ScriptTypeWithSigOpsVecs<P2MSOutputIndex, M>,
     pub empty_script: ScriptTypeVecs<EmptyScriptOutputIndex, M>,
     pub unknown_script: ScriptTypeWithSigOpsVecs<UnknownScriptOutputIndex, M>,
+    /// Whether the unknown script is built to a post-quantum scheme: the one mark the
+    /// transaction flag and the utxos cohort read (a spend's from here, by type index), rolled
+    /// back with the unknown scripts it sits beside.
+    #[traversable(hidden)]
+    pub is_post_quantum: M::Stored<BytesVec<UnknownScriptOutputIndex, Boolean>>,
 }
 
 impl ScriptsVecs {
@@ -32,6 +37,7 @@ impl ScriptsVecs {
             unknown_script_output_index_to_tx_index,
             p2ms_legacy_sigop_cost,
             unknown_script_legacy_sigop_cost,
+            is_post_quantum,
         ) = parallel_import! {
             first_empty_script_output_index = PcoVec::import(db, "first_empty_script_output_index", version),
             first_p2ms_output_index = PcoVec::import(db, "first_p2ms_output_index", version),
@@ -42,6 +48,7 @@ impl ScriptsVecs {
             p2ms_legacy_sigop_cost = BytesVec::import(db, "p2ms_legacy_sigop_cost", version).map(Compact::new),
             unknown_script_legacy_sigop_cost =
                 BytesVec::import(db, "unknown_script_legacy_sigop_cost", version).map(Compact::new),
+            is_post_quantum = BytesVec::import(db, "is_post_quantum_script", version),
         };
         Ok(Self {
             empty_script: ScriptTypeVecs {
@@ -58,6 +65,7 @@ impl ScriptsVecs {
                 to_tx_index: unknown_script_output_index_to_tx_index,
                 legacy_sigop_cost: unknown_script_legacy_sigop_cost,
             },
+            is_post_quantum,
         })
     }
 
@@ -71,6 +79,7 @@ impl ScriptsVecs {
             &*self.p2ms.legacy_sigop_cost,
             &self.unknown_script.to_tx_index,
             &*self.unknown_script.legacy_sigop_cost,
+            &self.is_post_quantum,
         ]
         .into_iter()
     }
@@ -93,5 +102,11 @@ impl ScriptsVecs {
                 .get_append_only(type_index.into(), &readers.unknown_script_legacy_sigop_cost),
             _ => Some(SigOps32::ZERO),
         }
+    }
+
+    pub fn is_post_quantum(&self, type_index: TypeIndex, readers: &ScriptReaders) -> Option<bool> {
+        self.is_post_quantum
+            .get_append_only(type_index.into(), &readers.is_post_quantum)
+            .map(bool::from)
     }
 }

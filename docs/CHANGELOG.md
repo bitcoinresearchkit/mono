@@ -8,6 +8,18 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 
 ## Unreleased
 
+- A new transaction feature, `post_quantum_script`: transactions that make or spend a bare output whose script is built
+  to a hash-based post-quantum scheme (the QSB, PQB, PQSB and Binohash family), by mempool's rule (mempool/mempool#7035).
+  `has_post_quantum_script` per transaction and `post_quantum_script_tx_count` per block, with its windows, running
+  total and share as the other features have. A match means the script follows a scheme, not that its coins are safe;
+  P2SH, P2WSH and tapscript wraps aren't counted (mempool labels those only once spent). The indexer keeps one mark
+  beside each unknown script, so the flag and the cohort below count the same outputs.
+- A new cohort over those outputs: `post_quantum_script_supply`, `post_quantum_script_utxo_count` (outputs a script
+  over 10,000 bytes locks hold no spendable coins and aren't counted) and `post_quantum_script_output_count` with its
+  running total. Indexer version 54 and UTXOs version 52: both index again from the first block.
+- Exposed lists the latest pay-to-key transactions and, under "Locked against quantum", the post-quantum outputs'
+  count and the latest transactions that locked or unlocked coins, each through the feature's running total, its flag
+  and the transactions it marks.
 - Studio: a pane that a link or sketch names no scale for now opens as adding its first series would: logarithmic in
   dollars, linear otherwise (before, the first pane was logarithmic and the others linear). A shared Studio link that
   named no scale, as Studio wrote them for charts on those old scales, now opens on this rule. A link to a series that

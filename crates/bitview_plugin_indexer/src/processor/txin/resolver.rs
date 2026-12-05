@@ -1,6 +1,6 @@
 use bitview_primitives::TxOutIndex;
 use brk_error::{Error, Result};
-use brk_types::{OutPoint, Sats, SigOps32, TxIndex, Txid, TxidPrefix, Vout};
+use brk_types::{OutPoint, OutputType, Sats, SigOps32, TxIndex, Txid, TxidPrefix, Vout};
 use rayon::prelude::*;
 use rustc_hash::FxHashMap;
 use tracing::error;
@@ -77,6 +77,13 @@ impl InputResolver {
                             SigOps32::ZERO
                         };
 
+                        let is_post_quantum = unlikely(output_type == OutputType::UnknownScript)
+                            && processor
+                                .vecs
+                                .scripts
+                                .is_post_quantum(type_index, &processor.readers.scripts)
+                                .ok_or(Error::Internal("Indexed post-quantum mark missing"))?;
+
                         *resolved = InputSource::PreviousBlock {
                             outpoint: OutPoint::new(utxo.tx_index(), Vout::from(vout)),
                             txout_index: utxo.txout_index(),
@@ -84,6 +91,7 @@ impl InputResolver {
                             legacy_sigop_cost,
                             type_index,
                             value: processor.stores.utxos().value(&key, &utxo)?,
+                            is_post_quantum,
                         };
                         Ok(())
                     }

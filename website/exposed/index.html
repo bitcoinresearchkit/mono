@@ -371,7 +371,7 @@
         .cols .name b { font-size: 14px; }
         h2 { font-size: 24px; margin-top: 96px; }
         h3 { font-size: 16px; }
-        .row { grid-template-columns: 96px 150px 1fr 100px 110px 90px; grid-template-areas: "h when meter btc y9 outs"; align-items: center; padding: 12px 0; font-size: 15px; }
+        .row { grid-template-columns: 96px 150px 1fr 100px 160px 120px; grid-template-areas: "h when meter btc y9 outs"; align-items: center; padding: 12px 0; font-size: 15px; }
         .row .when { font-size: 14px; }
         .row .of { display: contents; }
         .row .y9 { grid-area: y9; text-align: right; color: var(--text); }
@@ -381,6 +381,9 @@
         .row .meter i { display: block; height: 100%; }
         .row .meter .b9 { background: var(--ink); }
         .row .meter .b10 { background: var(--soft); }
+        .row .meter .key { background: var(--output); }
+        .row .meter .locked { background: var(--tide); }
+        .row .meter .unlocked { background: var(--faint); }
         .row.head { display: grid; margin-top: 16px; padding: 0 0 6px; border-bottom: 1px solid var(--rule); color: var(--soft); font-size: 12px; font-weight: 600; }
         .row.head + .blocks { margin-top: 0; }
         .row.head > * { color: inherit; font-size: inherit; font-weight: inherit; text-decoration: none; }
@@ -435,17 +438,27 @@
       <ol class="blocks" id="blocks"></ol>
       <p class="more" id="more" hidden></p>
 
+      <h2>Pay to key, transaction by transaction</h2>
+      <p class="sub">The latest transactions that spent from a pay-to-key output or paid to one, newest first. Each row opens its transaction.</p>
+      <ol class="blocks" id="keytx"></ol>
+
       <h2>Every kind, at the same line</h2>
       <p class="sub">Each kind of output on one scale, in BTC: above the line its coins whose key is on the chain (<span class="swatch" style="background: var(--output)"></span>in the output, <span class="swatch" style="background: var(--spent)"></span>shown by a spend), below it those whose key isn't. Under each name, the share of its coins exposed.</p>
       <div class="sea" id="colsea"><div class="cols" id="cols"></div></div>
 
+      <h2>Locked against quantum</h2>
+      <p class="live" id="pq">&nbsp;</p>
+      <p class="sub">The latest transactions that locked coins in one or unlocked them, newest first. Each row opens its transaction.</p>
+      <ol class="blocks" id="pqtx"></ol>
+
       <h2>How it's counted</h2>
       <p class="note">Breaking Bitcoin's signatures, with a quantum computer or a new classical attack on its curve, needs the public key. Above the line: coins locked to the key itself (pay to key, bare multisig, Taproot), and hashed addresses (P2PKH, P2WPKH, P2SH, P2WSH) that have spent before and still hold coins, so their key is on the chain. Below: hashed addresses that never spent. Counted per address from the chain alone, only coins that can be spent, so a lower bound.</p>
       <p class="note">The oldest coins: a coin counts in the year it last moved, every output made that year included, so a coin that wakes leaves its year for good. Nearly every coin of 2009 and 2010 was a block reward paid straight to a key. Days are UTC; today's runs to the latest block.</p>
+      <p class="note">Locked against quantum: bare outputs whose script is built to a hash-based post-quantum scheme (QSB, PQB, PQSB and kin), by mempool.space's rule. A match means the script follows the scheme, not that its coins are safe; one wrapped in a script hash looks like any other output until it's spent, so it isn't counted.</p>
     </main>
     <script type="module">
       import { createChart, Custom, inkOn } from "/modules/bitview-charts/index.js";
-      import { history, days, blocks, lastAtLeast, KINDS, DESIGN, btc, amount, outputs, pct, millions, dated, dayMonth } from "./data.js";
+      import { history, days, blocks, locked, latest, moved, lastAtLeast, KINDS, DESIGN, btc, amount, outputs, pct, millions, dated, dayMonth } from "./data.js";
       const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
       const NAMES = /** @type {const} */ ({
         p2pk: ["Pay to key", "P2PK"], p2tr: ["Taproot", "P2TR"], p2ms: ["Bare multisig", "P2MS"],
@@ -675,14 +688,21 @@
       }
       const dayOfYear = (/** @type {string} */ iso) => (Date.parse(iso) - Date.parse(`${iso.slice(0, 4)}-01-01`)) / 864e5;
 
+      // A row's time on the visitor's clock: "Today, 14:43", "5 Dec, 14:43", the year when it isn't this one.
+      const time = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+      const date = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
+      const dateYear = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" });
+      const now = new Date();
+      const when = (/** @type {number} */ t) => {
+        const d = new Date(t);
+        const day = d.toDateString() === now.toDateString() ? "Today" : (d.getFullYear() === now.getFullYear() ? date : dateYear).format(d);
+        return `${day}, ${time.format(d)}`;
+      };
+
       // The blocks: the latest twelve rows, then what the rest of the window held.
       {
-        const time = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-        const date = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
         const zone = new Intl.DateTimeFormat(undefined, { timeZoneName: "short" }).formatToParts(new Date()).find((p) => p.type === "timeZoneName")?.value ?? "";
         $("blocksub").textContent += ` Times are on your clock (${zone}).`;
-        const todayLocal = new Date().toDateString();
-        const when = (/** @type {number} */ t) => (new Date(t).toDateString() === todayLocal ? `Today, ${time.format(t)}` : `${date.format(t)}, ${time.format(t)}`);
         const shown = rows.slice(0, 12), rest = rows.slice(12), most = Math.max(...shown.map((r) => r.btc[0] + r.btc[1]));
         const row = (/** @type {typeof rows[number]} */ r) => `<li><a class="row" href="/explorer/block/${r.height}"><span class="h">${btc.format(r.height)}</span><span class="when">${when(r.time)}</span>`
           + `<span class="meter" aria-hidden="true"><i class="b9" style="width:${(r.btc[0] / most) * 100}%"></i><i class="b10" style="width:${(r.btc[1] / most) * 100}%"></i></span>`
@@ -697,6 +717,32 @@
           const sum = rest.reduce((s, r) => s + r.btc[0] + r.btc[1], 0), outs = rest.reduce((s, r) => s + r.outputs, 0), oldest = rest[rest.length - 1];
           (more.hidden = false), (more.textContent = `Before these, ${rest.length} more blocks since ${date.format(oldest.time)} moved ${amount(sum)} BTC in ${outputs(outs)} (the list reaches four weeks back).`);
         }
+      }
+
+      // The transaction lists, read after the drawings: a row a transaction, newest first.
+      {
+        /** A row a transaction; on a wide screen its amount also as a bar against the list's largest, when the amounts differ.
+         * @typedef {{ amount: number, mark: string, text: string }} Line */
+        const list = (/** @type {string} */ id, /** @type {any[]} */ txs, /** @type {(tx: any) => Line} */ line) => {
+          const lines = txs.map(line), most = Math.max(...lines.map((l) => l.amount)), bars = lines.some((l) => l.amount !== most);
+          $(id).innerHTML = txs.map((tx, i) => `<li><a class="row" href="/explorer/tx/${tx.txid}"><span class="h">${tx.txid.slice(0, 8)}…</span>`
+            + `<span class="when">${when(tx.status.blockTime * 1000)}</span>`
+            + (bars ? `<span class="meter" aria-hidden="true"><i class="${lines[i].mark}" style="width:${(lines[i].amount / most) * 100}%"></i></span>` : "")
+            + `${lines[i].text}</a></li>`).join("");
+        };
+        const failed = (/** @type {string} */ id, /** @type {string} */ what) => (/** @type {unknown} */ error) =>
+          ($(id).outerHTML = `<p class="more">${what} didn't load (${error instanceof Error ? error.message : error}).</p>`);
+        const of = (/** @type {string} */ what, /** @type {any} */ tx) => `<span class="of"><span class="y9">${what}</span><span class="outs">block ${btc.format(tx.status.blockHeight)}</span></span>`;
+        latest("p2pk", 6).then((txs) => list("keytx", txs, (tx) => {
+          const m = moved(tx, "p2pk");
+          return { amount: m.spent || m.made, mark: "key", text: `<span class="btc">${amount((m.spent || m.made) / 1e8)} BTC</span>${of(m.spent && m.made ? "spent and paid to a key" : m.spent ? "spent from a key" : "paid to a key", tx)}` };
+        }), failed("keytx", "The list"));
+        locked().then((l) => ($("pq").innerHTML = `<b>${btc.format(l.made)}</b> outputs locked by a post-quantum script${l.first ? ` since ${dated(l.first)}` : ""}; <b>${btc.format(l.unspent)}</b> still hold coins, `
+            + `<b>${btc.format(Math.round(l.btc * 1e8))} sats</b> in all, against ${btc.format(exposed[last])} BTC with the key on the chain.`), failed("pq", "The count"));
+        latest("post_quantum_script", 6).then((txs) => list("pqtx", txs, (tx) => {
+          const m = moved(tx, "unknown");
+          return { amount: m.made || m.spent, mark: m.made ? "locked" : "unlocked", text: `<span class="btc">${btc.format(m.made || m.spent)} sats</span>${of(m.spent && m.made ? "unlocked, locked again" : m.spent ? "unlocked" : "locked", tx)}` };
+        }), failed("pqtx", "The list"));
       }
 
       function cols() {

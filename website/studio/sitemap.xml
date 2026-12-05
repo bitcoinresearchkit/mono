@@ -1161,6 +1161,7 @@
 <url><loc>https://bitview.space/studio/presets/network/transactions/features/scripts/p2a/</loc></url>
 <url><loc>https://bitview.space/studio/presets/network/transactions/features/scripts/empty/</loc></url>
 <url><loc>https://bitview.space/studio/presets/network/transactions/features/scripts/unknown/</loc></url>
+<url><loc>https://bitview.space/studio/presets/network/transactions/features/scripts/post-quantum-script/</loc></url>
 <url><loc>https://bitview.space/studio/presets/network/transactions/features/scripts/fake-public-keys/</loc></url>
 <url><loc>https://bitview.space/studio/presets/network/transactions/features/scripts/fake-script-hashes/</loc></url>
 <url><loc>https://bitview.space/studio/presets/network/transactions/features/signatures/</loc></url>
@@ -7507,6 +7508,9 @@
 <url><loc>https://bitview.space/studio/presets/network/transactions/features/scripts/unknown/count</loc></url>
 <url><loc>https://bitview.space/studio/presets/network/transactions/features/scripts/unknown/value</loc></url>
 <url><loc>https://bitview.space/studio/presets/network/transactions/features/scripts/unknown/value-share</loc></url>
+<url><loc>https://bitview.space/studio/presets/network/transactions/features/scripts/post-quantum-script/count</loc></url>
+<url><loc>https://bitview.space/studio/presets/network/transactions/features/scripts/post-quantum-script/value</loc></url>
+<url><loc>https://bitview.space/studio/presets/network/transactions/features/scripts/post-quantum-script/value-share</loc></url>
 <url><loc>https://bitview.space/studio/presets/network/transactions/features/scripts/fake-public-keys/count</loc></url>
 <url><loc>https://bitview.space/studio/presets/network/transactions/features/scripts/fake-public-keys/value</loc></url>
 <url><loc>https://bitview.space/studio/presets/network/transactions/features/scripts/fake-public-keys/value-share</loc></url>
