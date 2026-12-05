@@ -6,13 +6,16 @@
 // Requests, each under the bulk read's weight cap (320,000): the weekly history (about 105,000); the three running
 // totals since 2012, one each (about 87,000 each: a running total weighs 16 a day, so in one request they'd pass the cap
 // within about three years); the past 31 days' spent outputs (1,500); the latest block's supplies (under 100); the past
-// 4,032 blocks (161,000).
+// 4,032 blocks (161,000); per transaction list, 20,000 blocks of running totals at a time (240,000) beside the tip's
+// last transaction, then one read a block that holds one and two per transaction shown.
 import { BitviewClientBase } from "/modules/bitview-client/core.js";
 
 const client = new BitviewClientBase({ baseUrl: location.origin, memCache: false, browserCache: false });
 const get = (/** @type {string} */ path) => /** @type {Promise<any>} */ (client.getJson(`/api/series/${path}`));
-/** Several series in one request, each `{ start, data }`, in the order asked. @param {string[]} ids @param {string} index @param {number} start */
-const bulk = (ids, index, start) => /** @type {Promise<{ start: number, data: any[] }[]>} */ (get(`bulk?series=${ids}&index=${index}&start=${start}`));
+/** Several series in one request, each `{ start, data }`, in the order asked.
+ * @param {string[]} ids @param {string} index @param {number} start @param {number} [end] */
+const bulk = (ids, index, start, end) =>
+  /** @type {Promise<{ start: number, data: any[] }[]>} */ (get(`bulk?series=${ids}&index=${index}&start=${start}${end === undefined ? "" : `&end=${end}`}`));
 
 /** The kinds whose output holds the key itself: all their coins are exposed. */
 export const DESIGN = /** @type {const} */ (["p2pk", "p2tr", "p2ms"]);
@@ -98,6 +101,68 @@ export async function blocks() {
   }
   return rows;
 }
+
+/** Outputs locked by a script built to a post-quantum scheme: the bitcoin they hold, how many still hold coins, how
+ * many were made, and the day of the first. */
+export async function locked() {
+  const ids = ["post_quantum_script_supply", "post_quantum_script_utxo_count", "post_quantum_script_output_count_cumulative"];
+  const [now, made] = await Promise.all([bulk(ids, "height", -1), get(`${ids[2]}/day1?start=0`)]);
+  const first = made.data.findIndex((/** @type {number | null} */ v) => (v ?? 0) > 0);
+  return {
+    btc: /** @type {number} */ (now[0].data[0]), unspent: /** @type {number} */ (now[1].data[0]), made: /** @type {number} */ (now[2].data[0]),
+    first: first < 0 ? null : iso(made.start + first),
+  };
+}
+
+/** Blocks of running totals the first read takes: a busy feature finds its latest transactions in one small read. */
+const FIRST_PAGE = 1_024;
+/** The most blocks of running totals one read takes beside their first transactions: 12 bytes a block, under the
+ * weight cap. */
+const PAGE = 20_000;
+
+/** The latest `n` transactions with a feature, newest first, as /api/tx answers each: `<feature>_tx_count_cumulative`
+ * read back a page at a time, each four times the last, until it has dropped by `n`, each block where it rose read
+ * through `has_<feature>`, then each flagged transaction's txid. @param {string} feature @param {number} n */
+export async function latest(feature, n) {
+  const ids = [`${feature}_tx_count_cumulative`, "first_tx_index"];
+  let size = FIRST_PAGE;
+  let [totals, firsts] = await bulk(ids, "height", -size);
+  const floor = Math.max(0, totals.data.at(-1) - n);
+  /** @type {{ first: number, end?: number }[]} */
+  const blocks = [];
+  // The block above the row being read: its running total and its transactions. None is above the tip, so the tip's
+  // end stays open and a block landing between reads only adds newer transactions.
+  /** @type {{ total: number, first: number, end?: number } | null} */
+  let above = null;
+  for (;;) {
+    for (let i = totals.data.length - 1; i >= 0; i--) {
+      const total = totals.data[i];
+      if (above && above.total > total) blocks.push(above);
+      if (total <= floor) return transactions(feature, blocks, n);
+      above = { total, first: firsts.data[i], end: above?.first };
+    }
+    if (totals.start === 0) return transactions(feature, above ? [...blocks, above] : blocks, n);
+    size = Math.min(size * 4, PAGE);
+    [totals, firsts] = await bulk(ids, "height", Math.max(0, totals.start - size), totals.start);
+  }
+}
+
+/** The flagged transactions of `blocks` (newest first), the first `n` of them, as /api/tx answers each.
+ * @param {string} feature @param {{ first: number, end?: number }[]} blocks @param {number} n */
+async function transactions(feature, blocks, n) {
+  const flagged = await Promise.all(blocks.map(async ({ first, end }) =>
+    /** @type {(boolean | null)[]} */ ((await get(`has_${feature}/tx_index?start=${first}${end === undefined ? "" : `&end=${end}`}`)).data)
+      .flatMap((on, i) => (on ? [first + i] : [])).reverse()));
+  return /** @type {Promise<any[]>} */ (Promise.all(flagged.flat().slice(0, n).map(async (i) =>
+    client.getJson(`/api/tx/${(await get(`txid/tx_index?start=${i}&end=${i + 1}`)).data[0]}`))));
+}
+
+/** A transaction's outputs of `type`, and the outputs of `type` its inputs spent, in sats.
+ * @param {any} tx @param {string} type */
+export const moved = (tx, type) => ({
+  made: tx.vout.reduce((/** @type {number} */ s, /** @type {any} */ o) => s + (o.scriptpubkeyType === type ? o.value : 0), 0),
+  spent: tx.vin.reduce((/** @type {number} */ s, /** @type {any} */ i) => s + (i.prevout?.scriptpubkeyType === type ? i.prevout.value : 0), 0),
+});
 
 /** The latest day before `i` whose value reached `v`, or -1. @param {Float64Array} days @param {number} i @param {number} v */
 export const lastAtLeast = (days, i, v) => {
