@@ -122,6 +122,7 @@ const MARKS = {
   shale(g, w, h, p) {
     const r = p.r, rise = bend(w, 1.1, r);
     let y = r() * 4;
+    /** @type {number[]} */
     const planes = [];
     while (y < h) planes.push(y), (y += 2.5 + r() * r() * 12);
     planes.forEach((top, k) => {

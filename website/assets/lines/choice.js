@@ -5,7 +5,7 @@
 // chip (`#picked`) takes it off. One that couldn't be read is asked for again by pressing a retry (any `[data-retry]`). The choice is one id in the address (`?line=`), so a link shares
 // it; choosing from none is a step in the history, so Back undoes it.
 
-import { reduced } from "/modules/motion/reduced.js";
+import { reduced } from "/modules/bitview-motion/reduced.js";
 
 /**
  * The choice, said to the page through `changed` whenever it moves; the page says it back with `said`. `own`: the line

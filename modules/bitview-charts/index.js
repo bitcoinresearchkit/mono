@@ -691,7 +691,7 @@ export class Chart {
       if (fine(event)) this.#follow(event);
       this.invalidate();
     }, { signal });
-    for (const type of ["pointerup", "pointercancel"]) element.addEventListener(type, (event) => banded?.id === event.pointerId && (banded = null), { signal });
+    for (const type of /** @type {const} */ (["pointerup", "pointercancel"])) element.addEventListener(type, (event) => banded?.id === event.pointerId && (banded = null), { signal });
     element.addEventListener("pointerleave", (event) => fine(event) && !down.size && !this.resizing && ((this.separatorLit = null), this.#clearPointer()), { signal });
     /**
      * @param {number} id @param {PointerEvent | null} event @param {boolean} lost

@@ -1,0 +1,41 @@
+{
+  "bugs": {
+    "url": "https://github.com/bitcoinresearchkit/mono/issues"
+  },
+  "description": "Motion for the browser as functions of elapsed time, never of frames: springs, flicks and glides, a velocity tracker, a frame clock steady under rounded timers, and prefers-reduced-motion read once. No dependencies, typed by JSDoc.",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./*.js": {
+      "types": "./*.d.ts",
+      "default": "./*.js"
+    }
+  },
+  "files": [
+    "*.js",
+    "*.d.ts"
+  ],
+  "homepage": "https://github.com/bitcoinresearchkit/mono/tree/main/modules/bitview-motion",
+  "keywords": [
+    "animation",
+    "motion",
+    "spring",
+    "physics",
+    "gesture",
+    "flick",
+    "reduced-motion"
+  ],
+  "license": "MIT",
+  "main": "index.js",
+  "name": "bitview-motion",
+  "repository": {
+    "directory": "modules/bitview-motion",
+    "type": "git",
+    "url": "git+https://github.com/bitcoinresearchkit/mono.git"
+  },
+  "type": "module",
+  "types": "index.d.ts",
+  "version": "0.14.0"
+}

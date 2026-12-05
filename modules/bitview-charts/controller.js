@@ -1,9 +1,9 @@
 // @ts-check
 
 import { Timeline } from "./timeline.js";
-import { motionTime } from "../motion/clock.js";
-import { FLICK_LEAST, FLICK_RATE as RATE, thrown, velocityTracker } from "../motion/physics.js";
-import { reduced } from "../motion/reduced.js";
+import { motionTime } from "../bitview-motion/clock.js";
+import { FLICK_LEAST, FLICK_RATE as RATE, thrown, velocityTracker } from "../bitview-motion/physics.js";
+import { reduced } from "../bitview-motion/reduced.js";
 
 const FLICK_SPAN = 50;
 const PINCH_LEAST = 8;
