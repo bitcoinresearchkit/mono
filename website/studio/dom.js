@@ -157,7 +157,9 @@ function restoreFocus(container, key) {
   let match = find();
   const preset = match ? undefined : key.data.find(([name]) => name === "openPreset" || name === "presetMenu")?.[1], slot = preset === undefined ? null : container.querySelector(`.tile-slot[data-slot="${CSS.escape(preset)}"]`);
   if (slot) (grid.fillSlot(/** @type {HTMLElement} */ (slot)), (match = find()));
-  /** @type {HTMLElement | null | undefined} */ (match)?.focus();
+  // (A redraw moves nothing. A browser may scroll for a focus even on what's in sight: Chromium, for a sheet's stuck
+  // head, 115 px between a tap's lift and its click, which then lands on something else.)
+  /** @type {HTMLElement | null | undefined} */ (match)?.focus({ preventScroll: true });
 }
 /**
  * Popovers in the top layer, not modal dialogs (Safari's AutoFill measures a modal's whole page as ⌘K's field takes
