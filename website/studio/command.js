@@ -14,7 +14,7 @@ import {
   previousChart, quick, quickHide, quickShow, quickWorks, recentCharts, redoLast, reduced, renderPalette, reshape,
   resolved, revision, say, selected, seriesCount, setSingleKeys, SHARE, sharedTops, SHARES_IMAGES, SHEET_SHARE,
   showGuide, showLook, showPalette, showShortcuts, signalShown, STACKED_ONLY, startTyping, studioVersion, supportedIntervals, tabletHead,
-  takeUp, THEMES, timeAt, togglePanel, toggleSidebar, tokensMedia, tool, toolKept, trendShort, undoLast,
+  takeUp, THEMES, timeAt, toast, togglePanel, toggleSidebar, tokensMedia, tool, toolKept, trendShort, undoLast,
   updatePaletteKeys, used, chartWindow, nodeAt, placingPath, fullOn,
 } from "/studio/app.js";
 import { aside, isSeriesName } from "/studio/catalog-walk.js";
@@ -59,7 +59,7 @@ import {
   addFormula, addFormulaLayer, addHeatmap, addSeries, addSignal, addSignalLayer, addStop, changeSeries, cloudable,
   colorModeChoices, colorModeOf, colorOf, colorSlots, completeSeries, completion, completionsAt, copyName, dashRow,
   editById, fitChoices, fitOf, FITS, fitsAt, formatChoices, formulaInputs, fromChoices, fromPage,
-  gradientSwatch, isUnfinished, layerActions, layersCommands, levelValue, lineChoices, lineLookOn, lineStyleGlyph, lineStyleName, modeName, modeSwatch, moveLayer, moveStop, overShort, paneChoices,
+  gradientSwatch, hideLayers, isUnfinished, layerActions, layersCommands, levelValue, lineChoices, lineLookOn, lineStyleGlyph, lineStyleName, modeName, modeSwatch, moveLayer, moveStop, overShort, paneChoices,
   periodsOf, readNumber, readyName, readyPage, recipesFor, refChoices, removeStop,
   replaceSeries, reverseGradient, setColor, setFit, setLineLook, showEvery, slotName, stackedIn, stackedOnly,
   TAG_NEEDS_LINE, usesOf, widthRow, withLevel, withoutLevel,
@@ -773,6 +773,29 @@ function highlightMatch(text, query, initials = false) {
 const activeOption = () => ($(`option-${palette.active}`) ? $("palette-input").setAttribute("aria-activedescendant", `option-${palette.active}`) : $("palette-input").removeAttribute("aria-activedescendant"));
 /** @param {any} item */
 const actionable = (item) => !(item.kind === "row" && (item.disabled || item.dim || (!item.run && !item.page))) && !(item.kind === "series" && byBlock.has(item.name)) && !(item.kind === "command" && !item.command.run);
+const isOpenChart = (/** @type {Chart | undefined} */ doc) => !home && doc === chart;
+/**
+ * Picking the open chart changes nothing: the caller closes the palette, and a toast says why. An edited preset's
+ * carries its Reset, a click of its own: Enter never discards edits.
+ * @param {Chart} doc
+ */
+function alreadyOpen(doc) {
+  const edited = presetEdited(doc);
+  toast(edited ? "Already open, with your edits" : "Already open", edited ? { label: "Reset", of: doc, leaves: true, run: () => resetPreset(doc) } : undefined);
+}
+const goOrSay = (/** @type {Chart} */ doc) => (isOpenChart(doc) ? alreadyOpen(doc) : go(doc));
+/** Whether Enter only closes the palette: on the open chart, or on the series the layer being replaced already has. */
+const onlyCloses = (/** @type {any} */ item) => (item?.kind === "chart" ? isOpenChart(chartById(item.key)) : item?.kind === "series" && layerById(palette.replacing)?.series === item.name);
+/**
+ * The layer a series row shows instead of adding a copy: the chart has the series and no copy of it paints (hidden, or at 0%). Only
+ * for a plain add: a pane, bubbles or a replacement asked for gets what was asked.
+ * @param {any} item @returns {Layer | undefined}
+ */
+function hiddenTwin(item) {
+  if (home || item?.kind !== "series" || palette.replacing || palette.bubbles || palette.into) return undefined;
+  const twins = chart.layers.filter((layer) => layer.series === item.name);
+  return twins.every((layer) => !paints(layer)) ? twins[0] : undefined;
+}
 /** @param {any} item */
 const litFirst = (item) => actionable(item) && !dangerous(item);
 const PALETTE_PAGE = 24;
@@ -798,7 +821,7 @@ function optionsHtml(/** @type {number} */ from, /** @type {number} */ to) {
     }
     const icon = item.kind === "folder" ? ICONS.folder : item.kind === "command" ? ICONS[item.command.icon] ?? (item.command.icon?.startsWith("<") ? item.command.icon : ICONS.series) : doc ? chartMark(doc) : ICONS.series;
     const name = item.kind === "folder" ? escapeHtml(humanizeKey(item.key)) : item.kind === "command" ? (searching ? highlightMatch(item.command.title, palette.query) : escapeHtml(item.command.title)) : doc ? (searching ? highlightMatch(titleOf(doc), palette.query) : escapeHtml(titleOf(doc))) : "";
-    const meta = item.kind === "folder" ? `<span class="item-mark"><span class="item-next" aria-hidden="true">${ICONS.next}</span></span>` : item.kind === "command" ? (item.command.current ? `<span class="item-mark" role="img" aria-label="In effect">${ICONS.check}</span>` : `${goesOn(item) ? `<span class="item-mark"><span class="item-next" aria-hidden="true">${ICONS.next}</span></span>` : ""}${item.command.kbd && item.command.run && answers(item.command.kbd) ? keycaps(item.command.kbd) : ""}`) : doc ? `<span class="item-meta">${plural(doc.layers.length, "layer")}</span>` : "";
+    const meta = item.kind === "folder" ? `<span class="item-mark"><span class="item-next" aria-hidden="true">${ICONS.next}</span></span>` : item.kind === "command" ? (item.command.current ? `<span class="item-mark" role="img" aria-label="In effect">${ICONS.check}</span>` : `${goesOn(item) ? `<span class="item-mark"><span class="item-next" aria-hidden="true">${ICONS.next}</span></span>` : ""}${item.command.kbd && item.command.run && answers(item.command.kbd) ? keycaps(item.command.kbd) : ""}`) : doc ? `<span class="item-meta">${plural(doc.layers.length, "layer")}</span>${isOpenChart(doc) ? `<span class="item-mark" role="img" aria-label="In effect">${ICONS.check}</span>` : ""}` : "";
     const idle = item.kind === "command" && !item.command.run && !item.command.current;
     return `${header}<li role="option" id="option-${i}" aria-posinset="${i + 1}" aria-setsize="${palette.items.length}"${described} data-kind="${item.kind}" data-option="${i}" aria-selected="${i === palette.active}" ${idle ? 'class="dim" aria-disabled="true"' : ""}>${icon}<span class="item-name">${name}</span>${meta}</li>`;
   })())).join("");
@@ -923,9 +946,10 @@ function actionsFor(item) {
     { label: "Copy the series name", icon: ICONS.copy, run: () => copyName(item.name) },
   ];
   if (item.kind === "series" && item.name && !palette.replacing) {
-    const name = item.name, layer = layerById(selected);
+    const name = item.name, layer = layerById(selected), twin = hiddenTwin(item);
     return [
-      { icon: ICONS.plus, label: palette.into === "new" ? "Add to a new pane" : palette.into ? `Add to pane ${paneNumber(palette.into)}` : "Add to chart", kbd: "↵", run: () => choose() },
+      ...(twin ? [{ icon: ICONS.eye, label: `Show ${twin.letter}`, aside: labelOf(twin), kbd: "↵", run: () => choose() }] : []),
+      { icon: ICONS.plus, label: twin ? "Add again" : palette.into === "new" ? "Add to a new pane" : palette.into ? `Add to pane ${paneNumber(palette.into)}` : "Add to chart", ...(twin ? {} : { kbd: "↵" }), run: () => choose(false, false, true) },
       { label: "Add and keep going", icon: ICONS.plus, kbd: "⌘↵", stay: true, run: () => choose(false, true) },
       ...(chart.layers.length && !palette.bubbles ? [...(room && palette.into !== "new" ? [{ label: "Add to a new pane", icon: ICONS.pane, kbd: "⇧↵", run: () => choose(true) }] : []), ...intoPanes((pane) => addSeries(name, { pane }))] : []),
       ...(layer?.series && layer.series !== name ? [{ label: `Replace ${layer.letter} with it`, icon: ICONS.swap, aside: labelOf(layer), run: () => replaceSeries(layer.id, name) }] : []),
@@ -1137,7 +1161,9 @@ function showPage() {
     showPalette();
   } });
   const back = palette.items.findIndex((item) => item.key === palette.landOn);
-  palette.active = Math.max(0, back >= 0 ? back : palette.items.findIndex((item) => item.current));
+  // A page opens on its choice in effect (`current`). The open chart's row (`open`) wears the same check but never
+  // takes the cursor: a list of charts is there to switch.
+  palette.active = Math.max(0, back >= 0 ? back : query ? -1 : palette.items.findIndex((item) => item.current));
   palette.landOn = null;
   palette.moved = false;
   renderPalette();
@@ -1158,7 +1184,7 @@ function rowHtml(item) {
   const query = palette.pages.at(-1)?.input ? "" : palette.query.trim();
   const initials = item.key?.startsWith("preset:");
   const aside = item.aside ? (item.mono ? `<code>${escapeHtml(item.aside)}</code>` : query && item.under ? item.aside.split(" › ").map((piece) => highlightMatch(piece, query, initials)).join(" › ") : escapeHtml(item.aside)) : "";
-  const end = aside, marks = [item.current ? `<span role="img" aria-label="In effect">${ICONS.check}</span>` : "", goesOn(item) ? `<span class="item-next" aria-hidden="true">${ICONS.next}</span>` : ""].filter(Boolean).join(" ");
+  const end = aside, marks = [item.current || item.open ? `<span role="img" aria-label="In effect">${ICONS.check}</span>` : "", goesOn(item) ? `<span class="item-next" aria-hidden="true">${ICONS.next}</span>` : ""].filter(Boolean).join(" ");
   return `${item.icon ?? (item.current === undefined ? "" : '<i class="menu-space"></i>')}<span class="item-name">${query ? highlightMatch(item.label, query, initials) : escapeHtml(item.label)}</span>${end ? `<span class="item-meta">${end}</span>` : ""}${marks ? `<span class="item-mark">${marks}</span>` : ""}${item.kbd ? `<span class="item-keys">${keycaps(item.kbd)}</span>` : ""}`;
 }
 /** @param {Layer[]} layers */
@@ -1266,7 +1292,7 @@ const folderOwnPage = (/** @type {string} */ given) => ({ title: () => folderByI
   return [
     ...folderRows(id, true).map((row) => ({ ...row, group: "Folder" })),
     ...((counts) => childrenOf(id).map((item) => ("layers" in item
-      ? { key: `chart:${item.id}`, icon: chartMark(item), label: titleOf(item), verb: "Open", group: "In it", run: () => go(item) }
+      ? { key: `chart:${item.id}`, icon: chartMark(item), label: titleOf(item), open: isOpenChart(item), verb: isOpenChart(item) ? "Close" : "Open", group: "In it", run: () => goOrSay(item) }
       : { key: `folder:${item.id}`, icon: folderMark(item), label: item.name, aside: plural(counts.get(item.id) ?? 0, "chart"), verb: "Open", group: "In it", page: () => folderOwnPage(item.id) })))(chartCounts()),
   ].map((row) => ({ kind: "row", ...row }));
 } });
@@ -1390,7 +1416,7 @@ function chartActions(id, where = "palette") {
   const act = (/** @type {string} */ kind) => () => (tile && !preview ? batch(kind === "download" ? "export" : kind, null, [id]) : chartPick(id, kind));
   return [
     ...(phoneHead && canTravel(false) ? [{ key: "redo", icon: ICONS.redo, label: "Redo", group: "redo", run: redoLast }] : []),
-    ...(inPalette || tile ? [{ key: "open", icon: ICONS.arrowRight, label: "Open", kbd: inPalette ? "↵" : undefined, run: () => go(chartById(id)) }] : []),
+    ...(inPalette || tile ? [{ key: "open", icon: ICONS.arrowRight, label: "Open", kbd: inPalette ? "↵" : undefined, run: () => goOrSay(doc) }] : []),
     ...(tile && !preview && !picked.has(id) ? [{ key: "select", icon: ICONS.checkbox, label: "Select", run: () => pickChart(id) }] : []),
     ...(preview && doc.layers.length ? [{ key: "keep", icon: ICONS.keep, label: "Save", aside: inPalette ? undefined : "Into your Library", run: () => keepChart(doc) }] : []),
     { key: "rename", icon: ICONS.pencil, label: "Rename", ...(inPalette ? { page: () => renameChartPage(doc) } : head ? { run: renameInPlace } : { run: act("rename") }) },
@@ -1900,7 +1926,7 @@ async function newChartWith(name) {
   await addSeries(name);
 }
 
-function choose(newPane = false, keep = false) {
+function choose(newPane = false, keep = false, again = false) {
   const item = palette.items[palette.active];
   if (!item) return;
   // Quick Look put away first: what's done is done to the open chart, not the one looked at.
@@ -1930,14 +1956,23 @@ function choose(newPane = false, keep = false) {
   }
   if (item.kind === "chart") {
     $("palette").hidePopover();
-    go(chartById(item.key));
+    goOrSay(chartById(item.key));
     return;
   }
   if (home) {
     $("palette").hidePopover();
     return void newChartWith(item.name);
   }
+  const twin = !newPane && !keep && !again && hiddenTwin(item);
+  if (twin) {
+    $("palette").hidePopover();
+    return void hideLayers([twin.id], false);
+  }
   const replacing = palette.replacing;
+  if (onlyCloses(item)) {
+    $("palette").hidePopover();
+    return void toast("Already its series");
+  }
   newPane ||= palette.into === "new";
   if (newPane && !replacing && chart.layers.length && chart.panes.length >= MAX_PANES) return void notice(`A chart holds up to ${MAX_PANES} panes`);
   // Related series sit together: adding another to this chart reopens here, on this one.
@@ -1954,7 +1989,7 @@ function choose(newPane = false, keep = false) {
   else addSeries(item.name, { newPane, pane: newPane ? null : palette.into, bubbles: palette.bubbles });
 }
 export {
-  aboutOf, actionable, actionsFor, activeOption, addedFrom, afterDrawn, applyScope, AROUND, bothOf, browseInstead,
+  aboutOf, actionable, actionsFor, alreadyOpen, hiddenTwin, isOpenChart, onlyCloses, activeOption, addedFrom, afterDrawn, applyScope, AROUND, bothOf, browseInstead,
   browseRows, byUse, catalogTops, chartActions, chartsPage, choicePage, choose, commandItem, commands,
   dangerous, datePage, drawOptions, finder, findSeries, fitScore, formulaAt, formulaError, formulaSide, goesOn, goUp,
   headMenu, heightRow, inputPage, insertPiece, isOwnFormula, keyboard, keyboardKey, keyed, latestSaid, layerRow,

@@ -1872,6 +1872,7 @@ function openChart(doc) {
   brokenLink = "";
   const previous = chart;
   chart = doc;
+  if (toastLeaves && toastOf !== doc) hideToast();
   library.charts = library.charts.filter(alive);
   library.presets = library.presets.filter(alive);
   linkedAt = null;
@@ -6597,8 +6598,8 @@ let countSaidFor = "";
 function updatePaletteKeys() {
   const item = command.palette.items[command.palette.active];
   const twin = !home && item?.kind === "series" && chart.layers.some((layer) => layer.series === item.name);
-  const adds = home ? "New chart with it" : twin ? "Add again" : command.palette.into === "new" && chart.layers.length ? "Add to a new pane" : "Add to chart";
-  $("palette-primary").textContent = !item ? adds : item.kind === "command" ? (item.command.run ? "Run" : "Close") : item.kind === "chart" ? "Open chart" : item.kind === "folder" ? "Open folder" : command.palette.replacing ? "Use instead" : adds;
+  const adds = home ? "New chart with it" : command.hiddenTwin(item) ? "Show" : twin ? "Add again" : command.palette.into === "new" && chart.layers.length ? "Add to a new pane" : "Add to chart";
+  $("palette-primary").textContent = !item ? adds : command.onlyCloses(item) || (item.kind === "command" && !item.command.run) ? "Close" : item.kind === "command" ? "Run" : item.kind === "chart" ? "Open chart" : item.kind === "folder" ? "Open folder" : command.palette.replacing ? "Use instead" : adds;
   if (item?.kind === "insert") $("palette-primary").textContent = item.recipe ? adds : "Insert";
   if (item?.kind === "row") $("palette-primary").textContent = item.verb ?? (item.page ? "Open" : "Run");
   if (item?.kind === "formula" && command.palette.editing) $("palette-primary").textContent = "Apply";
@@ -7668,7 +7669,9 @@ function redoLibrary() {
   if (saves === saved && toasts === said) notice(`Nothing to redo: things have changed since then (${step.text})`);
 }
 let toastOf = /** @type {Chart | null} */ (null);
-/** @param {{ label: string, run: () => (void | (() => void)), undone?: string, of?: Chart, folder?: string, step?: LibraryStep | null }} [action] */
+// (An Undo works on its chart off screen too; an action marked `leaves` is only for it on screen, and goes as another opens.)
+let toastLeaves = false;
+/** @param {{ label: string, run: () => (void | (() => void)), undone?: string, of?: Chart, leaves?: boolean, folder?: string, step?: LibraryStep | null }} [action] */
 function toast(text, action, done = true) {
   toasts++;
   unsay();
@@ -7688,6 +7691,7 @@ function toast(text, action, done = true) {
   const step = undoes && action && !action.of ? ("step" in action ? action.step ?? null : libraryStep(text, action.run, action.undone)) : null;
   if (step && action?.folder) step.folder = action.folder;
   toastOf = action?.of ?? (chartChanged ? chart : null);
+  toastLeaves = Boolean(action?.leaves);
   const redoes = action?.label === "Redo";
   const replacing = element.classList.contains("visible") && !reduced();
   if (replacing) fadeOut(element, [{ opacity: 1 }, { opacity: 0 }]);

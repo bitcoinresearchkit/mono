@@ -17,7 +17,7 @@ import { AVERAGES, INTERVAL_LABEL } from "/studio/intervals.js";
 import { uid } from "/studio/math.js";
 import { changeOver, defaultSize, figuresRoom, lastShown, paneShows } from "/studio/chart.js";
 import {
-  choicePage, heightRow, layerRows, listPage, palette, plotIn, sizable, slipEdits, typedWords, viewRow,
+  alreadyOpen, choicePage, heightRow, isOpenChart, layerRows, listPage, palette, plotIn, sizable, slipEdits, typedWords, viewRow,
 } from "/studio/command.js";
 import {
   childrenOf, folderPath, go, newFolder, placesOf, presetMark, presetMarkKey,
@@ -176,7 +176,7 @@ function openPresetMenu(more, at = null) {
 function presetActions(i, where) {
   const doc = editedPreset(i), head = where === "head";
   return [
-    ...(where === "tile" || where === "palette" ? [{ key: "open", icon: ICONS.arrowRight, label: "Open", run: () => pickPreset(i) }] : []),
+    ...(where === "tile" || where === "palette" ? [{ key: "open", icon: ICONS.arrowRight, label: "Open", run: () => pickOrSay(i) }] : []),
     ...(head ? [{ key: "rename", icon: ICONS.pencil, label: "Rename", run: renameInPlace }] : []),
     { key: "copy", icon: ICONS.duplicate, label: "Save a copy", aside: "Into your Library", run: () => void copyPreset(i) },
     { key: "copy-to", icon: ICONS.folder, label: "Save a copy to…", page: () => choicePage("Save a copy to", () => copyChoices(i)) },
@@ -212,15 +212,17 @@ function slipsOf(/** @type {string} */ word, /** @type {string[]} */ texts, /** 
   return near.sort((a, b) => a[1] - b[1] || b[2] - a[2]).map(([each]) => each);
 }
 const presetsGroup = (/** @type {boolean} */ partial) => (partial ? "Presets holding the most words" : "Presets");
+/** A preset's palette row and its menu's Open: the open one only says so. A click on it in the sidebar or on a tile goes through pickPreset. */
+const pickOrSay = (/** @type {number} */ i) => (isOpenChart(editedPreset(i)) ? alreadyOpen(chart) : pickPreset(i));
 const presetRow = (/** @type {number} */ i, deep = false) => {
-  const preset = /** @type {Preset[]} */ (presets)[i], edited = keptPreset(i), title = edited ? titleOf(edited) : preset.t;
+  const preset = /** @type {Preset[]} */ (presets)[i], edited = keptPreset(i), title = edited ? titleOf(edited) : preset.t, open = isOpenChart(editedPreset(i));
   return {
-    kind: "row", key: `preset:${i}`, icon: presetMarks.has(presetMarkKey(i)) ? presetMark(i) : ICONS.presets.replace("<svg ", `<svg data-preset-mark="${i}" `), label: title, ...(deep ? { aside: placeNames(preset.p).join(" › "), under: true } : {}), verb: "Open",
-    run: () => pickPreset(i),
+    kind: "row", key: `preset:${i}`, icon: presetMarks.has(presetMarkKey(i)) ? presetMark(i) : ICONS.presets.replace("<svg ", `<svg data-preset-mark="${i}" `), label: title, ...(deep ? { aside: placeNames(preset.p).join(" › "), under: true } : {}), open, verb: open ? "Close" : "Open",
+    run: () => pickOrSay(i),
     actions: () => presetActions(i, "palette"),
     preview: (/** @type {HTMLElement} */ panel) => {
       const doc = presetDoc(i);
-      panel.innerHTML = `<h4 class="plain">${escapeHtml(title)}</h4><p class="description">${escapeHtml(placeNames(preset.p.slice(0, -1)).join(" › "))}</p>
+      panel.innerHTML = `<h4 class="plain">${escapeHtml(title)}</h4><p class="description">${escapeHtml(placeNames(preset.p.slice(0, -1)).join(" › "))}</p>${open ? `<p class="description">${presetEdited(chart) ? "The open chart, with your edits" : "The open chart"}</p>` : ""}
               ${plotIn(doc, previewIndex(doc))}<div class="info"><h5>Layers</h5><dl>${layerRows(doc.layers)}</dl></div>`;
     },
   };
