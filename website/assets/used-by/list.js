@@ -27,6 +27,28 @@
 //                    https://www.jameseastonuk.com/ (fetched 2026-12-05), its "JE" text made paths in Arial Bold as the
 //                    favicon names it; dark is it as published, light the tile alone with the letters cut out, so
 //                    /dev's shape keeps them
+//   bitcoinurpd     no wordmark anywhere (its page sets no name beside it): its favicon, https://bitcoinurpd.com/favicon.svg
+//                    (fetched 2026-12-05), a white tile with a black triangle; dark is it as published, light the
+//                    triangle alone (the tile is the page's own ground there)
+//   daybreak        no wordmark anywhere (its header sets the name as text): its header's inline SVG at
+//                    https://daybreak.aronlab.dev/ (fetched 2026-12-05), viewBox trimmed to the mark; dark is it as
+//                    published, light its pale line made the ink of its own favicon (assets/favicon.svg), #0A0A0A
+//   bitstatedaily   no wordmark anywhere (its header sets the name as text): its header's badge, an inline 96 px PNG
+//                    at https://bitstatedaily.com/ (fetched 2026-12-05), cut to the circle its CSS shows it in; dark is
+//                    it as published, light its black disk with the badge's bright details cut out, so the ground shows
+//                    there and /dev's shape keeps them
+//   indigodevlab    no logo anywhere: its header's avatar, https://indigodevlab.com/indigo.jpg (a photograph, also its
+//                    favicon; fetched 2026-12-05), cut to the circle its header shows it in and set to 128 px; dark is
+//                    it as published, light its darkness kept and its brightness cut out, so /dev's shape keeps the photo
+//   axeladlerjr     https://axeladlerjr.com/assets/images/logo.svg (its header's, fetched 2026-12-05); no dark one
+//                    published: dark is it filled white
+//   blockunity      https://cms.blockunity.io/uploads/Blockunity_Name_only_ffefad4e53.png (its header's wordmark; its
+//                    mark beside it is left out), trimmed and set to 600 px wide; is black: dark is it made white
+//   criptonoticias  https://www.criptonoticias.com/wp-content/uploads/2026/01/Logo-Criptonoticias-3.png (its header's;
+//                    the page itself is behind a Cloudflare challenge, so the address is from its header as another
+//                    fetch read it), trimmed; its slate and blue read on both
+//   paradigma       no wordmark anywhere (its header is the mark alone): https://paradigma.education/bf/a/866e4cb16caf852e7ce0cb3da4f408e0.svg
+//                    (fetched 2026-12-05), viewBox trimmed to the mark; its green reads on both
 
 /**
  * @typedef {object} User
@@ -49,4 +71,12 @@ export const USERS = [
   { name: "Papang Labs", url: "https://papanglabs.com/", logo: "papanglabs.svg", dark: "papanglabs-dark.svg", mark: true, scale: 0.85 },
   { name: "Atreidis", url: "https://atreidis.app/", logo: "atreidis.svg", mark: true },
   { name: "James Easton", url: "https://www.jameseastonuk.com/", logo: "jameseaston.svg", dark: "jameseaston-dark.svg", mark: true },
+  { name: "Bitcoin URPD", url: "https://bitcoinurpd.com/", logo: "bitcoinurpd.svg", dark: "bitcoinurpd-dark.svg", mark: true },
+  { name: "Daybreak", url: "https://daybreak.aronlab.dev/", logo: "daybreak.svg", dark: "daybreak-dark.svg", mark: true, scale: 0.7 },
+  { name: "BitStateDaily", url: "https://bitstatedaily.com/", logo: "bitstatedaily.png", dark: "bitstatedaily-dark.png", mark: true, scale: 1.1 },
+  { name: "Indigo Dev Lab", url: "https://indigodevlab.com/", logo: "indigodevlab.png", dark: "indigodevlab-dark.png", mark: true, scale: 1.1 },
+  { name: "Axel Adler Jr", url: "https://axeladlerjr.com/", logo: "axeladlerjr.svg", dark: "axeladlerjr-dark.svg", scale: 0.9 },
+  { name: "Blockunity", url: "https://blockunity.io/", logo: "blockunity.png", dark: "blockunity-dark.png", scale: 0.6 },
+  { name: "CriptoNoticias", url: "https://www.criptonoticias.com/", logo: "criptonoticias.png" },
+  { name: "Paradigma Education", url: "https://paradigma.education/", logo: "paradigma.svg", mark: true, scale: 1.2 },
 ];
