@@ -8,7 +8,7 @@ import { EASE, MORPH } from "./flow.js";
 import { kinds, templates, under } from "./groups.js";
 import { matchText } from "./parts.js";
 import { blockFacts, blockRow, el, grouped, logo, tint, when } from "./kit.js";
-import { reduced } from "/modules/motion/reduced.js";
+import { reduced } from "/modules/bitview-motion/reduced.js";
 
 /** @typedef {import("./groups.js").Frame} Frame */
 

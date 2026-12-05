@@ -2,8 +2,8 @@
 // The pages' signature figure: a time frame's pools falling into the builders that wrote their blocks.
 import { templates, wholes } from "./groups.js";
 import { el, grouped, pct, plural, poolHref, svg, tint } from "./kit.js";
-import { motionTime } from "/modules/motion/clock.js";
-import { reduced } from "/modules/motion/reduced.js";
+import { motionTime } from "/modules/bitview-motion/clock.js";
+import { reduced } from "/modules/bitview-motion/reduced.js";
 import { logo as logoFile, LOGOS } from "/assets/pools/logos.js";
 
 /** @typedef {import("./groups.js").Builder} Builder */

@@ -15,8 +15,8 @@ import {
   $, all$, CLICK, closest, composing, drawKeys, erasing, escapeHtml, holdPage, KEY_STEPS, keycaps, keysOf, keyText,
   MAC, MEDIA, NAMED_KEY, scrollsY, SLOP, stepIn, TOUCH, typing, upDown, viewport, focusKey, restoreFocus, isOpen, onClosed, fadeOut, cutFade, fading, scrolled, fixedOrigin, placeFixed,
 } from "/studio/dom.js";
-import { motionClock } from "/modules/motion/clock.js";
-import { reduced as motionReduced, whenReduced } from "/modules/motion/reduced.js";
+import { motionClock } from "/modules/bitview-motion/clock.js";
+import { reduced as motionReduced, whenReduced } from "/modules/bitview-motion/reduced.js";
 import { until, whenIdle, serial } from "/studio/timing.js";
 import { clamp, hashOf, lowerBound, uid, onScaleAll, meansOf } from "/studio/math.js";
 import {

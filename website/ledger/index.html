@@ -981,7 +981,7 @@
       <div class="hint"><span class="pointer">Turn a page by its corner, or click it · ← → to turn, Home and End</span><span class="finger">Swipe a page from its edge, or tap it</span></div>
     </footer>
     <script type="module">
-      import { reduced } from "/modules/motion/reduced.js";
+      import { reduced } from "/modules/bitview-motion/reduced.js";
       const get = async (path) => {
         // A request that never answers would hold its read (the refresh, a day) open for good: it fails instead, and is asked again.
         const r = await fetch(`/api${path}`, { signal: AbortSignal.timeout(30_000) });

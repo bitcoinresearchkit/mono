@@ -19,7 +19,7 @@ import {
   within, keepFocus, heatAt,
 } from "/studio/app.js";
 import { $, all$, closest, escapeHtml, keyText, focusKey, restoreFocus } from "/studio/dom.js";
-import { motionTime } from "/modules/motion/clock.js";
+import { motionTime } from "/modules/bitview-motion/clock.js";
 import { layer as canvasLayer } from "/modules/bitview-charts/layer.js";
 import { clamp, lowerBound } from "/studio/math.js";
 import {
