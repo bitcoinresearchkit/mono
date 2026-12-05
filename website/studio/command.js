@@ -1097,9 +1097,9 @@ function fitScore(text, words, name = text) {
   return total;
 }
 const dangerous = (/** @type {any} */ item) => Boolean(item.danger ?? item.command?.danger);
-const nameOf = (/** @type {any} */ item) => (item.kind === "chart" ? titleOf(chartById(item.key) ?? { title: "" }) : item.command?.title ?? item.label ?? "");
+const nameOf = (/** @type {any} */ item) => (item.kind === "chart" ? titleOf(chartById(item.key) ?? { title: "" }) : item.findAs ?? item.command?.title ?? item.label ?? "");
 const rank = (list, textOf, words, named = nameOf) => list.map((item, i) => /** @type {[any, number, number]} */ ([item, fitScore(textOf(item), words, named(item)), i])).filter(([, score]) => score > 0).sort((a, b) => b[1] - a[1] || useScore(b[0].key) - useScore(a[0].key) || a[2] - b[2]).map(([item]) => item);
-const rowText = (item) => (item.kind === "chart" ? titleOf(chartById(item.key) ?? { title: "" }) : `${item.label ?? ""} ${item.aside ?? ""} ${item.letter ?? ""}`);
+const rowText = (item) => (item.kind === "chart" ? titleOf(chartById(item.key) ?? { title: "" }) : item.findAs ?? `${item.label ?? ""} ${item.aside ?? ""} ${item.letter ?? ""}`);
 const wayText = (item) => item.label ?? "";
 /** @param {Page} page */
 function pushPage(page, turn = true) {
@@ -1363,7 +1363,8 @@ const browseInstead = () =>
 function browseRows() {
   const any = chart.layers.length > 0;
   return [
-    { key: "page:chart", icon: chartMark(chart), label: titleOf(chart), aside: "This chart", under: true, page: chartPage },
+    // (Found by its own name only: the chart's title finds the chart's row among the charts or presets.)
+    { key: "page:chart", icon: chartMark(chart), label: titleOf(chart), aside: "This chart", findAs: "This chart", under: true, page: chartPage },
     ...(recentCharts().length ? [{ key: "page:recent", icon: ICONS.recent, label: "Recent", aside: plural(recentCharts().length, "chart"), page: recentPage }] : []),
     { key: "page:charts", icon: ICONS.keep, label: "Library", aside: plural(library.charts.length, "chart"), page: chartsPage },
     ...(any ? [

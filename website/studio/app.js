@@ -6512,11 +6512,10 @@ function showPalette() {
   const found = !everything ? [] : command.rank(command.commands().map(command.commandItem), (item) => `${item.command.title} ${item.command.text ?? ""}`, words);
   const titled = (/** @type {Command} */ command) => command.title.toLowerCase().startsWith(words[0]), ahead = found.filter((item) => leads(item.command));
   const strong = [...ahead.filter((item) => titled(item.command)), ...ahead.filter((item) => !titled(item.command) && !item.command.danger), ...ahead.filter((item) => !titled(item.command) && item.command.danger)].slice(0, 6), weak = found.filter((item) => !leads(item.command)).slice(0, 6);
-  const allOf = (/** @type {any[]} */ list, /** @type {string} */ group, /** @type {string} */ what, /** @type {() => Page} */ page, count = list.length, most = Infinity) => [...list.slice(0, 4), ...(count > 4 ? [{ kind: "row", key: `all:${group}`, icon: ICONS.browse, label: `All ${grouped.format(count)}${count >= most ? "+" : ""} ${what}`, verb: "Open", group, page: () => Object.assign(page(), { query }) }] : [])];
-  const chartsFound = !everything ? [] : command.rank([...listedPreviews(), ...library.charts].map((doc) => ({ kind: "chart", key: doc.id, group: "Charts" })), command.rowText, words);
-  const charts = allOf(chartsFound.filter((item) => home || item.key !== chart.id), "Charts", "charts found", command.chartsPage, chartsFound.length);
+  const allOf = (/** @type {any[]} */ list, /** @type {string} */ group, /** @type {string} */ what, /** @type {() => Page} */ page, most = Infinity) => [...list.slice(0, 4), ...(list.length > 4 ? [{ kind: "row", key: `all:${group}`, icon: ICONS.browse, label: `All ${grouped.format(list.length)}${list.length >= most ? "+" : ""} ${what}`, verb: "Open", group, page: () => Object.assign(page(), { query }) }] : [])];
+  const charts = !everything ? [] : allOf(command.rank([...listedPreviews(), ...library.charts].map((doc) => ({ kind: "chart", key: doc.id, group: "Charts" })), command.rowText, words), "Charts", "charts found", command.chartsPage);
   const matched = everything && presets ? presetsMatching(words, 60) : null;
-  const presetRows = matched ? allOf(matched.found.map((i) => ({ ...presetsEdit.presetRow(i, true), group: presetsEdit.presetsGroup(matched.partial) })), presetsEdit.presetsGroup(matched.partial), "presets found", () => presetsEdit.presetsPage([]), undefined, 60) : [];
+  const presetRows = matched ? allOf(matched.found.map((i) => ({ ...presetsEdit.presetRow(i, true), group: presetsEdit.presetsGroup(matched.partial) })), presetsEdit.presetsGroup(matched.partial), "presets found", () => presetsEdit.presetsPage([]), 60) : [];
   const settings = everything && !home ? command.settingsNow().rows : [];
   const own = !everything ? [] : home ? command.rank(command.browseRows(), command.rowText, words) : [
     ...command.rank(command.browseRows(), command.rowText, words),
