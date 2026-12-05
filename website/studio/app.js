@@ -6440,6 +6440,12 @@ function drawTrail(crumbs, current) {
   while (!bar.hidden && bar.scrollWidth > bar.clientWidth && from < crumbs.length - 1) draw(++from);
   bar.classList.toggle("tight", bar.scrollWidth > bar.clientWidth);
 }
+const seriesRow = (/** @type {string} */ group) => (/** @type {string} */ name) => ({ kind: "series", key: name, name, group });
+/** The series the query names outright, by its id or its name: it leads whatever else was found. */
+function seriesAsked(/** @type {string} */ query, /** @type {string[]} */ names) {
+  const whole = query.toLowerCase().replace(/^add\s+(?=\S)/, "").replace(/\s+/g, " ");
+  return names.find((name) => isSeriesName(name) && (name === whole || humanize(name).toLowerCase() === whole));
+}
 function showPalette() {
   pointedOption = false;
   const query = command.palette.query.trim();
@@ -6449,6 +6455,10 @@ function showPalette() {
   command.renderPath();
   if (command.palette.formula) return command.showFormula();
   if (command.palette.pages.length) return command.showPage();
+  // Every list lands on the row it was asked to come back to, once.
+  const landOn = command.palette.landOn;
+  command.palette.landOn = null;
+  const landing = (items) => Math.max(0, items.findIndex((item) => item.key === landOn));
   if (query && command.palette.path.length) {
     const words = query.toLowerCase().split(/[\s_]+/).filter(Boolean);
     const found = new Set();
@@ -6459,13 +6469,17 @@ function showPalette() {
         if (words.every((word) => `${node.name} ${keys}`.toLowerCase().includes(word))) found.add(node.name);
       } else if (node && typeof node === "object") for (const key of Object.keys(node).reverse()) stack.push([aside(node, key), `${keys} ${humanizeKey(key)}`]);
     }
-    const here = [...found].map((name) => ({ kind: "series", key: name, name, group: "In this folder" }));
+    const here = [...found].map(seriesRow("In this folder"));
     command.palette.items = here;
-    command.palette.active = 0;
+    command.palette.active = landing(here);
     command.palette.moved = false;
     $("palette-glow").hidden = false;
     renderPalette(true);
-    return command.searchSeries(query, (names) => [...here, ...(names ?? []).filter((name) => isSeriesName(name) && !found.has(name)).map((name) => ({ kind: "series", key: name, name, group: "Every series" }))]);
+    return command.searchSeries(query, (names) => {
+      const asked = seriesAsked(query, names ?? []);
+      const elsewhere = (names ?? []).filter((name) => isSeriesName(name) && !found.has(name) && name !== asked);
+      return [...(asked ? [seriesRow("Series")(asked)] : []), ...here.filter((item) => item.name !== asked), ...elsewhere.map(seriesRow("Every series"))];
+    }, landing);
   }
   if (!query) {
     const node = nodeAt(command.palette.path);
@@ -6477,16 +6491,15 @@ function showPalette() {
     const root = !command.palette.path.length;
     const browsing = command.palette.adding || Boolean(command.palette.replacing) || !root;
     const lastCharts = root ? recentCharts().filter((item) => home || item.id !== chart.id).slice(0, 3).map((item) => ({ ...command.recentRow(item), group: "Recent" })) : [];
-    const recents = root && browsing ? recent().map((name) => ({ kind: "series", key: name, name, group: "Recent series" })) : [];
-    const suggestions = root && browsing ? SUGGESTED.filter((name) => !gone.has(name) && !recents.some((item) => item.name === name)).map((name) => ({ kind: "series", key: name, name, group: "Suggested" })) : [];
+    const recents = root && browsing ? recent().map(seriesRow("Recent series")) : [];
+    const suggestions = root && browsing ? SUGGESTED.filter((name) => !gone.has(name) && !recents.some((item) => item.name === name)).map(seriesRow("Suggested")) : [];
     const suggested = root ? command.commands().filter((command) => command.suggested).map(command.commandItem) : [];
     const usual = root && !browsing ? command.byUse([...command.commands().filter((command) => command.run).map((command) => ({ kind: "command", key: command.title, command })), ...command.browseRows(), ...(home ? [] : [...command.settingsNow().rows, ...chart.layers.map(command.layerRow), ...chart.panes.map((pane, i) => command.paneRow(pane.id, i))])].filter((item) => command.useScore(item.key) > 0 && !command.dangerous(item) && !/^Download/.test(item.command?.title ?? item.label ?? ""))).slice(0, 3).map((item) => ({ ...item, group: "Frequently used" })) : [];
     const fresh = (item) => !usual.some((other) => other.key === item.key);
     const others = root && command.palette.adding ? command.otherLayerRows() : [];
     command.palette.items = browsing ? [...others, ...recents, ...suggestions, ...folder] : [...lastCharts, ...usual, ...command.browseRows().filter(fresh), ...suggested.filter(fresh)];
-    command.palette.active = command.palette.items.findIndex((item) => (item.kind !== "series" || command.palette.path.length > 0) && item.key === command.palette.landOn);
+    command.palette.active = command.palette.items.findIndex((item) => (item.kind !== "series" || command.palette.path.length > 0) && item.key === landOn);
     if (command.palette.active < 0) command.palette.active = Math.max(0, command.palette.adding && !home && !others.length ? command.palette.items.findIndex((item) => item.kind === "series" && command.actionable(item) && !chart.layers.some((layer) => layer.series === item.name)) : 0);
-    command.palette.landOn = null;
     renderPalette();
     return;
   }
@@ -6499,11 +6512,10 @@ function showPalette() {
   const found = !everything ? [] : command.rank(command.commands().map(command.commandItem), (item) => `${item.command.title} ${item.command.text ?? ""}`, words);
   const titled = (/** @type {Command} */ command) => command.title.toLowerCase().startsWith(words[0]), ahead = found.filter((item) => leads(item.command));
   const strong = [...ahead.filter((item) => titled(item.command)), ...ahead.filter((item) => !titled(item.command) && !item.command.danger), ...ahead.filter((item) => !titled(item.command) && item.command.danger)].slice(0, 6), weak = found.filter((item) => !leads(item.command)).slice(0, 6);
-  const allOf = (/** @type {any[]} */ list, /** @type {string} */ group, /** @type {string} */ what, /** @type {() => Page} */ page, count = list.length, most = Infinity) => [...list.slice(0, 4), ...(count > 4 ? [{ kind: "row", key: `all:${group}`, icon: ICONS.browse, label: `All ${grouped.format(count)}${count >= most ? "+" : ""} ${what}`, verb: "Open", group, page: () => Object.assign(page(), { query }) }] : [])];
-  const chartsFound = !everything ? [] : command.rank([...listedPreviews(), ...library.charts].map((doc) => ({ kind: "chart", key: doc.id, group: "Charts" })), command.rowText, words);
-  const charts = allOf(chartsFound.filter((item) => home || item.key !== chart.id), "Charts", "charts found", command.chartsPage, chartsFound.length);
+  const allOf = (/** @type {any[]} */ list, /** @type {string} */ group, /** @type {string} */ what, /** @type {() => Page} */ page, most = Infinity) => [...list.slice(0, 4), ...(list.length > 4 ? [{ kind: "row", key: `all:${group}`, icon: ICONS.browse, label: `All ${grouped.format(list.length)}${list.length >= most ? "+" : ""} ${what}`, verb: "Open", group, page: () => Object.assign(page(), { query }) }] : [])];
+  const charts = !everything ? [] : allOf(command.rank([...listedPreviews(), ...library.charts].map((doc) => ({ kind: "chart", key: doc.id, group: "Charts" })), command.rowText, words), "Charts", "charts found", command.chartsPage);
   const matched = everything && presets ? presetsMatching(words, 60) : null;
-  const presetRows = matched ? allOf(matched.found.map((i) => ({ ...presetsEdit.presetRow(i, true), group: presetsEdit.presetsGroup(matched.partial) })), presetsEdit.presetsGroup(matched.partial), "presets found", () => presetsEdit.presetsPage([]), undefined, 60) : [];
+  const presetRows = matched ? allOf(matched.found.map((i) => ({ ...presetsEdit.presetRow(i, true), group: presetsEdit.presetsGroup(matched.partial) })), presetsEdit.presetsGroup(matched.partial), "presets found", () => presetsEdit.presetsPage([]), 60) : [];
   const settings = everything && !home ? command.settingsNow().rows : [];
   const own = !everything ? [] : home ? command.rank(command.browseRows(), command.rowText, words) : [
     ...command.rank(command.browseRows(), command.rowText, words),
@@ -6522,9 +6534,6 @@ function showPalette() {
   const leading = others.filter((row) => row.label.toLowerCase().startsWith(words[0])), trailing = others.filter((row) => !leading.includes(row));
   const local = [...leading, ...asFormula, ...dated, ...strong, ...own, ...charts, ...presetRows, ...trailing], more = weak.map((item) => ({ ...item, group: "More commands" }));
   command.palette.moved = false;
-  const landOn = command.palette.landOn;
-  command.palette.landOn = null;
-  const landing = (items) => Math.max(0, items.findIndex((item) => item.key === landOn));
   const searching = () => {
     command.palette.pending = null;
     command.palette.items = local;
@@ -6539,10 +6548,9 @@ function showPalette() {
     if (!names) return [...local, ...more];
     const typedParts = words.flatMap((typed) => typed.split("_")).filter(Boolean);
     const seriesByName = !command.palette.moved && names.some((name) => typedParts.every((typed) => name.split("_").some((part) => part.startsWith(typed))));
-    const whole = query.trim().toLowerCase().replace(/^add\s+(?=\S)/, "").replace(/\s+/g, " ");
-    const exact = names.find((name) => isSeriesName(name) && (name === whole || humanize(name).toLowerCase() === whole));
-    const series = names.filter((name) => isSeriesName(name) && name !== exact).map((name) => ({ kind: "series", key: name, name, group: exact ? "More series" : "Series" }));
-    const rows = [...(exact ? [{ kind: "series", key: exact, name: exact, group: "Series" }] : []), ...leading, ...asFormula, ...dated, ...strong, ...(seriesByName ? own.slice(0, 3) : own), ...charts, ...presetRows, ...series, ...trailing, ...more];
+    const exact = seriesAsked(query, names);
+    const series = names.filter((name) => isSeriesName(name) && name !== exact).map(seriesRow(exact ? "More series" : "Series"));
+    const rows = [...(exact ? [seriesRow("Series")(exact)] : []), ...leading, ...asFormula, ...dated, ...strong, ...(seriesByName ? own.slice(0, 3) : own), ...charts, ...presetRows, ...series, ...trailing, ...more];
     return rows.length || !everything ? rows : command.browseInstead();
   }, landing);
 }
