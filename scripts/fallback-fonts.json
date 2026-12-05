@@ -11,7 +11,9 @@
   "assets/fonts/Fraunces.never.woff2": "c0347ec32e1be2c472eaa6449cb8d50451666f53f208d89c104709a6e3c60844",
   "assets/fonts/MartianMono.midlines.woff2": "e40248d1520cb2aacc56c03c11ce8dc94dc22fcb80f22d71eaeae88ab8264b0a",
   "assets/fonts/SpaceGrotesk-500.rate.woff2": "857f9f58ddf1cdebeb6c53759dd2f0ac06fcbd384fd6c61b0839900371554862",
+  "assets/fonts/BigShouldersDisplay-800.benchmarks.woff2": "088f423f09136bc96b5a7cc7232d671a1ad06a5ff1cf90cd1e24a8d9809d471c",
   "assets/fonts/Archivo.core.woff2": "b32ab13945832dfc126c6d397d7f74d0ee2d8e3262bbf3ddd123228768d1df85",
+  "assets/fonts/Unbounded-600.exposed.woff2": "3787ee52a39256a57d7c8fc347e3dcf27bce97c37e36a0d94646136b195d1fc9",
   "assets/fonts/Fraunces.growth.woff2": "b0d548cc30bf77e1bfa350d79bc672b5c711a607a6172dea37d1a24c5c095857",
   "miners/fonts/BricolageGrotesque-ExtraBold.miners.woff2": "6b32362c10d7b5f05e27f59136b543873a114fc5350c3b3a93632ac3da880614",
   "miners/fonts/IBMPlexMono-Medium.miners.woff2": "490f9879f1b0414049e0549cebe3a7cc9514b85549a85e27a1b97edc312b5444",
@@ -392,6 +394,27 @@
     0.0
    ],
    "bands": []
+  },
+  "assets/fonts/BigShouldersDisplay-800.benchmarks.woff2 800 800 100 100 normal": {
+   "vertical": [
+    0.984,
+    0.213,
+    0.0
+   ],
+   "bands": [
+    {
+     "weight": [
+      800.0,
+      800.0
+     ],
+     "local": [
+      "Verdana-Bold",
+      "Verdana Bold"
+     ],
+     "size": 0.65689,
+     "digits": 0.62741
+    }
+   ]
   },
   "assets/fonts/Archivo.core.woff2 700 900 62 62 normal": {
    "vertical": [
@@ -784,6 +807,26 @@
    ],
    "bands": []
   },
+  "assets/fonts/Unbounded-600.exposed.woff2 600 600 100 100 normal": {
+   "vertical": [
+    0.995,
+    0.245,
+    0.0
+   ],
+   "bands": [
+    {
+     "weight": [
+      600.0,
+      600.0
+     ],
+     "local": [
+      "Verdana-Bold",
+      "Verdana Bold"
+     ],
+     "size": 1.09303
+    }
+   ]
+  },
   "assets/fonts/Fraunces.growth.woff2 700 700 100 100 normal": {
    "vertical": [
     0.978,
@@ -1040,8 +1083,10 @@
   "assets/fonts/SpaceGrotesk-500.rate.woff2 in assets/fonts/SpaceGrotesk-500.rate.woff2": "U+20-A0, U+2019, U+201C-201D",
   "assets/fonts/InstrumentSerif-Regular.woff2 in assets/fonts/InstrumentSerif-Regular.woff2": "U+20-7E, U+A0-A3, U+A5, U+A7-AB, U+AE-B0, U+B4, U+B6-B8, U+BA-BB, U+BF-107, U+10A-113, U+116-11B, U+11E-123, U+126-127, U+12A-12B, U+12E-133, U+136-137, U+139-13E, U+141-148, U+14A-14D, U+150-15B, U+15E-161, U+164-165, U+16A-17E, U+1CD-1CE, U+218-21B, U+237, U+2C6-2C7, U+2D8-2DD, U+300-308, U+30A-30C, U+326-328, U+1E80-1E85, U+1EF2-1EF3, U+2013-2014, U+2018-201A, U+201C-201E, U+2022-2030, U+2039-203A, U+20AC, U+2122, U+2212",
   "assets/fonts/InterVariable.core.woff2 in assets/fonts/InterVariable.core.woff2": "U+20-AC, U+AE-148, U+14A-17F, U+192, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+394, U+3A3, U+3C3, U+2000-200B, U+2012-2026, U+2030-2044, U+20AC, U+2122, U+2190-2195, U+2202-2212, U+221A-221E, U+222B-2260, U+2264-2265, U+25A0-25AA, U+25B2-25CB, U+25CF, U+25E6",
+  "assets/fonts/BigShouldersDisplay-800.benchmarks.woff2 in assets/fonts/BigShouldersDisplay-800.benchmarks.woff2": "U+20-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+300-323, U+2013-2014, U+2018-201A, U+201C-201E, U+2022-2026, U+2032-2033, U+2039-203A, U+2044-2074, U+20AC, U+2122, U+2212-2215",
   "assets/fonts/Archivo.core.woff2 in assets/fonts/Archivo.core.woff2": "U+20-A0, U+B7, U+D7, U+2013-2014, U+2018-2019, U+201C-201D, U+2026, U+2192, U+2212",
   "assets/fonts/InstrumentSerif-Italic.woff2 in assets/fonts/InstrumentSerif-Italic.woff2": "U+20-7E, U+A0-A3, U+A5, U+A7-AB, U+AE-B0, U+B4, U+B6-B8, U+BA-BB, U+BF-107, U+10A-113, U+116-11B, U+11E-123, U+126-127, U+12A-12B, U+12E-133, U+136-137, U+139-13E, U+141-148, U+14A-14D, U+150-15B, U+15E-161, U+164-165, U+16A-17E, U+1CD-1CE, U+218-21B, U+237, U+2C6-2C7, U+2D8-2DD, U+300-308, U+30A-30C, U+326-328, U+1E80-1E85, U+1EF2-1EF3, U+2013-2014, U+2018-201A, U+201C-201E, U+2022-2030, U+2039-203A, U+20AC, U+2122, U+2212",
+  "assets/fonts/Unbounded-600.exposed.woff2 in assets/fonts/Unbounded-600.exposed.woff2": "U+20-B4, U+B6-FF, U+102, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+300-323, U+2013-2014, U+2018-201A, U+201C-201E, U+2022-2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2212-2215",
   "assets/fonts/Fraunces.growth.woff2 in assets/fonts/Fraunces.growth.woff2": "U+20-7E, U+A0-FF, U+131, U+152-153, U+2BC-2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308, U+2013-2014, U+2018-201A, U+201C-201E, U+2022-2026, U+2032-203A, U+2044, U+20AC, U+2122, U+2212-2215",
   "miners/fonts/BricolageGrotesque-ExtraBold.miners.woff2 in miners/fonts/BricolageGrotesque-ExtraBold.miners.woff2": "U+20-A0, U+B7, U+D7, U+2013-2014, U+2018-2019, U+201C-201D, U+2026, U+2212",
   "miners/fonts/IBMPlexMono-Medium.miners.woff2 in miners/fonts/IBMPlexMono-Medium.miners.woff2 miners/fonts/IBMPlexMono-SemiBold.miners.woff2": "U+20-A0, U+B7, U+D7, U+2013-2014, U+2018-2019, U+201C-201D, U+2026, U+2212",
