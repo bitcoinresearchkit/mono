@@ -4226,6 +4226,7 @@ class TransactionsScripts(_Node):
     p2a: Flagged = _at(Flagged, 'p2a')
     empty_script: Flagged = _at(Flagged, 'empty_*')
     unknown_script: Flagged = _at(Flagged, 'unknown_*')
+    post_quantum_script: Flagged = _at(Flagged, 'post_quantum_*')
     fake_pubkey: Flagged = _at(Flagged, 'fake_pubkey')
     fake_scripthash: Flagged = _at(Flagged, 'fake_scripthash')
 
@@ -4366,6 +4367,12 @@ class Metrics(_Node):
     cost_basis: HoldersCostBasis = _at(HoldersCostBasis, '')
 
 
+class PostQuantum(_Node):
+    supply: CohortSupply = _at(CohortSupply, '*')
+    utxos: CohortUtxos = _at(CohortUtxos, '*')
+    outputs: Flow[Count] = _at(Flow, '*_output_count')
+
+
 class Cohort(_Node):
     supply: CohortSupply = _at(CohortSupply, '*')
     capital: CapitalViews = _at(CapitalViews, '*')
@@ -4413,6 +4420,7 @@ class AmountRange(_Node, Generic[A, B]):
 class Utxos(_Node):
     amounts: AmountRange[Zero, Cohort] = _at((AmountRange, Zero, Cohort), '*')
     types: UtxosSpendableType = _at(UtxosSpendableType, 'script')
+    post_quantum_script: PostQuantum = _at(PostQuantum, 'post_quantum_script')
     amount_gini: SeriesPattern9[Optional[Float]] = _at(SeriesPattern9, 'utxo_*_gini')
 
 
@@ -5519,6 +5527,7 @@ class TransactionFeatures(_Node):
     p2a: Feature = _at(Feature, 'p2a')
     empty_script: Feature = _at(Feature, 'empty_script')
     unknown_script: Feature = _at(Feature, 'unknown_script')
+    post_quantum_script: Feature = _at(Feature, 'post_quantum_script')
     op_return: Feature = _at(Feature, 'op_return')
     fake_pubkey: Feature = _at(Feature, 'fake_pubkey')
     fake_scripthash: Feature = _at(Feature, 'fake_scripthash')

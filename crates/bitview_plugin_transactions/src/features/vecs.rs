@@ -102,6 +102,14 @@ pub struct Scripts<M: StorageMode = Rw> {
     /// locking-script type.
     #[traversable(lead = "Transactions with unrecognized outputs, made or spent.")]
     pub unknown_script: Flagged<FlagView, Windowed<M>>,
+    /// Transactions that create or, outside coinbase, spend at least one bare output whose script is built to a
+    /// hash-based post-quantum scheme (QSB, PQB, PQSB and the Binohash family), recognized by mempool.space's rule
+    /// (mempool/mempool#7035). A match means the script follows a scheme, not that its coins are safe; scripts
+    /// wrapped in P2SH, P2WSH or P2TR show only once spent and are not counted.
+    #[traversable(
+        lead = "Transactions with post-quantum script outputs, meant to be quantum safe, made or spent."
+    )]
+    pub post_quantum_script: Flagged<FlagView, Windowed<M>>,
     /// Transactions that create a P2PK output whose shaped public key is invalid, or a bare multisig output
     /// containing an invalid or recognized burn public key.
     #[traversable(

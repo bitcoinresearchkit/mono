@@ -1,13 +1,13 @@
 # Bitview series by topic
 
-31844 series. Find one with `GET https://bitview.space/api/series/search?q=<plain words>`; this map is for browsing. Each branch lists its series count and first ids; a family's later members are left out of the branches, as they repeat the first one's series.
+31906 series. Find one with `GET https://bitview.space/api/series/search?q=<plain words>`; this map is for browsing. Each branch lists its series count and first ids; a family's later members are left out of the branches, as they repeat the first one's series.
 
 ## Branches
 
 ### indexer
 
 - `indexer.blocks` (9): `blockhash`, `coinbase_tag`, `timestamp`, `median_time`, `block_size`
-- `indexer.transactions` (61): `first_tx_index`, `txid`, `tx_version`, `tx_locktime`, `tx_weight`
+- `indexer.transactions` (63): `first_tx_index`, `txid`, `tx_version`, `tx_locktime`, `tx_weight`
 - `indexer.inputs` (7): `first_txin_index`, `outpoint`, `spent_txout_index`, `input_tx_index`, `output_type`
 - `indexer.outputs` (4): `first_txout_index`, `output_value`, `output_type`, `type_index`
 - `indexer.addresses` (16): `first_p2pk65_address_index`, `p2pk65_bytes`, `first_p2pk33_address_index`, `p2pk33_bytes`, `first_p2pkh_address_index`
@@ -93,7 +93,7 @@
 ### transactions
 
 - `transactions.count` (38): `tx_count`, `tx_count_cumulative`, `tx_count_sum_24h`, `tx_count_sum_1w`, `tx_count_sum_1m`
-- `transactions.features` (717): `one_input_one_output_tx_count`, `one_input_one_output_tx_count_cumulative`, `one_input_one_output_tx_count_sum_24h`, `one_input_one_output_tx_count_sum_1w`, `one_input_one_output_tx_count_sum_1m`
+- `transactions.features` (746): `one_input_one_output_tx_count`, `one_input_one_output_tx_count_cumulative`, `one_input_one_output_tx_count_sum_24h`, `one_input_one_output_tx_count_sum_1w`, `one_input_one_output_tx_count_sum_1m`
 - `transactions.vsize` (13): `tx_vsize`, `tx_vsize_min`, `tx_vsize_max`, `tx_vsize_p10`, `tx_vsize_p25`
 - `transactions.fees` (249): `tx_fee`, `tx_fee_min`, `tx_fee_max`, `tx_fee_p10`, `tx_fee_p25`
 - `transactions.inscription` (46): `has_inscription`, `inscription_tx_count`, `inscription_tx_count_cumulative`, `inscription_tx_count_sum_24h`, `inscription_tx_count_sum_1w`
@@ -161,6 +161,7 @@
 
 - `utxos.amounts` (911): `amount_0_sats_utxo_count`, `amount_0_sats_utxo_count_delta_24h`, `amount_0_sats_utxo_count_delta_1w`, `amount_0_sats_utxo_count_delta_1m`, `amount_0_sats_utxo_count_delta_1y`
 - `utxos.types` (640): `p2pk_supply`, `p2pk_supply_usd`, `p2pk_market_cap`, `p2pk_supply_delta_24h`, `p2pk_supply_delta_1w`
+- `utxos.post_quantum_script` (33): `post_quantum_script_supply`, `post_quantum_script_supply_usd`, `post_quantum_script_market_cap`, `post_quantum_script_supply_delta_24h`, `post_quantum_script_supply_delta_1w`
 - `utxos.amount_gini` (1): `utxo_amount_gini`
 
 ### addresses
@@ -267,7 +268,7 @@ Each member holds the family's series, its ids built on the member's base (`key 
 - `holders.all.activity.transfer_volume.sum` (2 series each): `24h` → `transfer_volume_sum_24h`, `1w` → `transfer_volume_sum_1w`, `1m` → `transfer_volume_sum_1m`, `1y` → `transfer_volume_sum_1y`
 - `holders.all.realized` (4 series each): `profit_to_loss` → `realized_profit_to_loss`, `sopr` → `sopr`, `sell_side_risk_ratio` → `sell_side_risk_ratio`
 - `holders.all.realized` (6 series each): `profit` → `realized_profit`, `loss` → `realized_loss`, `net_pnl` → `net_realized_pnl`, `gross_pnl` → `gross_realized_pnl`, `value_destroyed` → `value_destroyed`, `peak_regret` → `realized_peak_regret`
-- `indexer.transactions.features` (2 series each): `p2pk` → `p2pk`, `p2pkh` → `p2pkh`, `p2ms` → `p2ms`, `p2sh` → `p2sh`, `p2wpkh` → `p2wpkh`, `p2wsh` → `p2wsh`, `p2tr` → `p2tr`, `p2a` → `p2a`, `empty_script` → `empty_script`, `unknown_script` → `unknown_script`, `op_return` → `op_return`, `fake_pubkey` → `fake_pubkey`, `fake_scripthash` → `fake_scripthash`, `inscription` → `inscription`, `annex` → `annex`, `sighash_all` → `sighash_all`, `sighash_none` → `sighash_none`, `sighash_single` → `sighash_single`, `sighash_default` → `sighash_default`, `sighash_anyone_can_pay` → `sighash_anyone_can_pay`, `dust_output` → `dust_output`
+- `indexer.transactions.features` (2 series each): `p2pk` → `p2pk`, `p2pkh` → `p2pkh`, `p2ms` → `p2ms`, `p2sh` → `p2sh`, `p2wpkh` → `p2wpkh`, `p2wsh` → `p2wsh`, `p2tr` → `p2tr`, `p2a` → `p2a`, `empty_script` → `empty_script`, `unknown_script` → `unknown_script`, `post_quantum_script` → `post_quantum_script`, `op_return` → `op_return`, `fake_pubkey` → `fake_pubkey`, `fake_scripthash` → `fake_scripthash`, `inscription` → `inscription`, `annex` → `annex`, `sighash_all` → `sighash_all`, `sighash_none` → `sighash_none`, `sighash_single` → `sighash_single`, `sighash_default` → `sighash_default`, `sighash_anyone_can_pay` → `sighash_anyone_can_pay`, `dust_output` → `dust_output`
 - `indexer.transactions.versions` (1 series each): `v1` → `v1_tx_count`, `v2` → `v2_tx_count`, `v3` → `v3_tx_count`, `other` → `other_version_tx_count`
 - `inputs` (6 series each): `p2tr_script_path` → `p2tr_script_path_input_count`, `inscriptions` → `inscription_input_count`, `same_block` → `same_block_spent_utxo_count`
 - `inputs.count` (4 series each): `sum` → `input_count_sum`, `avg` → `input_count_avg`, `min` → `input_count_min`, `max` → `input_count_max`, `p10` → `input_count_p10`, `p25` → `input_count_p25`, `median` → `input_count_median`, `p75` → `input_count_p75`, `p90` → `input_count_p90`
@@ -307,7 +308,7 @@ Each member holds the family's series, its ids built on the member's base (`key 
 - `transactions.features.dust_output.value.sum` (2 series each): `24h` → `dust_output_tx_value_sum_24h`, `1w` → `dust_output_tx_value_sum_1w`, `1m` → `dust_output_tx_value_sum_1m`, `1y` → `dust_output_tx_value_sum_1y`
 - `transactions.features.epobc.value.sum` (2 series each): `24h` → `epobc_tx_value_sum_24h`, `1w` → `epobc_tx_value_sum_1w`, `1m` → `epobc_tx_value_sum_1m`, `1y` → `epobc_tx_value_sum_1y`
 - `transactions.features.rbf_signaling.value.sum` (2 series each): `24h` → `rbf_signaling_tx_value_sum_24h`, `1w` → `rbf_signaling_tx_value_sum_1w`, `1m` → `rbf_signaling_tx_value_sum_1m`, `1y` → `rbf_signaling_tx_value_sum_1y`
-- `transactions.features.scripts` (29 series each): `p2pk` → `p2pk`, `p2pkh` → `p2pkh`, `p2ms` → `p2ms`, `p2sh` → `p2sh`, `p2wpkh` → `p2wpkh`, `p2wsh` → `p2wsh`, `p2tr` → `p2tr`, `p2a` → `p2a`, `empty_script` → `empty_script`, `unknown_script` → `unknown_script`, `fake_pubkey` → `fake_pubkey`, `fake_scripthash` → `fake_scripthash`
+- `transactions.features.scripts` (29 series each): `p2pk` → `p2pk`, `p2pkh` → `p2pkh`, `p2ms` → `p2ms`, `p2sh` → `p2sh`, `p2wpkh` → `p2wpkh`, `p2wsh` → `p2wsh`, `p2tr` → `p2tr`, `p2a` → `p2a`, `empty_script` → `empty_script`, `unknown_script` → `unknown_script`, `post_quantum_script` → `post_quantum_script`, `fake_pubkey` → `fake_pubkey`, `fake_scripthash` → `fake_scripthash`
 - `transactions.features.signatures` (29 series each): `annex` → `annex`, `sighash_all` → `sighash_all`, `sighash_none` → `sighash_none`, `sighash_single` → `sighash_single`, `sighash_default` → `sighash_default`, `sighash_anyone_can_pay` → `sighash_anyone_can_pay`
 - `transactions.fees.cpfp_child.value.sum` (2 series each): `24h` → `cpfp_child_tx_value_sum_24h`, `1w` → `cpfp_child_tx_value_sum_1w`, `1m` → `cpfp_child_tx_value_sum_1m`, `1y` → `cpfp_child_tx_value_sum_1y`
 - `transactions.fees.cpfp_parent.value.sum` (2 series each): `24h` → `cpfp_parent_tx_value_sum_24h`, `1w` → `cpfp_parent_tx_value_sum_1w`, `1m` → `cpfp_parent_tx_value_sum_1m`, `1y` → `cpfp_parent_tx_value_sum_1y`

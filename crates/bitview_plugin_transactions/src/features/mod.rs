@@ -21,6 +21,7 @@ macro_rules! with_flagged_features {
                 p2a,
                 empty_script,
                 unknown_script,
+                post_quantum_script,
                 fake_pubkey,
                 fake_scripthash
             ],
