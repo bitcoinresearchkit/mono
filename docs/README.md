@@ -30,7 +30,9 @@ Bitview is a free, open-source Bitcoin data server: on-chain metrics, blocks, me
 <a href="https://axeladlerjr.com/"><picture><source media="(prefers-color-scheme: dark)" srcset="../website/assets/used-by/axeladlerjr-dark.svg" /><img src="../website/assets/used-by/axeladlerjr.svg" width="153" height="20" align="absmiddle" alt="Axel Adler Jr" /></picture></a>&emsp;
 <a href="https://blockunity.io/"><picture><source media="(prefers-color-scheme: dark)" srcset="../website/assets/used-by/blockunity-dark.png" /><img src="../website/assets/used-by/blockunity.png" width="150" height="13" align="absmiddle" alt="Blockunity" /></picture></a>&emsp;
 <a href="https://www.criptonoticias.com/"><img src="../website/assets/used-by/criptonoticias.png" width="153" height="22" align="absmiddle" alt="CriptoNoticias" /></a>&emsp;
-<a href="https://paradigma.education/"><img src="../website/assets/used-by/paradigma.svg" width="20" height="26" align="absmiddle" alt="" /> Paradigma Education</a>
+<a href="https://paradigma.education/"><img src="../website/assets/used-by/paradigma.svg" width="20" height="26" align="absmiddle" alt="" /> Paradigma Education</a>&emsp;
+<a href="https://github.com/aeonBTC/IbisWallet"><picture><source media="(prefers-color-scheme: dark)" srcset="../website/assets/used-by/ibiswallet-dark.png" /><img src="../website/assets/used-by/ibiswallet.png" width="42" height="26" align="absmiddle" alt="" /></picture> Ibis Wallet</a>&emsp;
+<a href="https://jptsantossilva.github.io/BEC/"><picture><source media="(prefers-color-scheme: dark)" srcset="../website/assets/used-by/bec-dark.svg" /><img src="../website/assets/used-by/bec.svg" width="35" height="13" align="absmiddle" alt="BEC" /></picture></a>
 <!-- /used by -->
 
 See [Architecture](./ARCHITECTURE.md) for the component and data-flow details.

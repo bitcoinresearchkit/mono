@@ -49,6 +49,15 @@
 //                    fetch read it), trimmed; its slate and blue read on both
 //   paradigma       no wordmark anywhere (its header is the mark alone): https://paradigma.education/bf/a/866e4cb16caf852e7ce0cb3da4f408e0.svg
 //                    (fetched 2026-12-05), viewBox trimmed to the mark; its green reads on both
+//   ibiswallet      no wordmark anywhere (it has no website: linked to its repository, which sets the name as text): its app
+//                    icon, fastlane/metadata/android/en-US/images/icon.png in github.com/aeonBTC/IbisWallet (fetched
+//                    2026-12-05; the launcher vector in app/src/main/res is a cruder drawing of it, not used), its dark
+//                    ground (#0D1117) made transparent, trimmed and set to 192 px wide; dark is its white bird, light the
+//                    bird in that ground's colour
+//   bec             https://github.com/jptsantossilva/BEC/blob/HEAD/static/bec-logo.svg (its repository's logo, no
+//                    header image on https://jptsantossilva.github.io/BEC/; fetched 2026-12-05), its "BEC" text made
+//                    paths in Arial Bold as the file names it, viewBox trimmed to the ink; light as published (#172033),
+//                    dark filled white
 
 /**
  * @typedef {object} User
@@ -79,4 +88,6 @@ export const USERS = [
   { name: "Blockunity", url: "https://blockunity.io/", logo: "blockunity.png", dark: "blockunity-dark.png", scale: 0.6 },
   { name: "CriptoNoticias", url: "https://www.criptonoticias.com/", logo: "criptonoticias.png" },
   { name: "Paradigma Education", url: "https://paradigma.education/", logo: "paradigma.svg", mark: true, scale: 1.2 },
+  { name: "Ibis Wallet", url: "https://github.com/aeonBTC/IbisWallet", logo: "ibiswallet.png", dark: "ibiswallet-dark.png", mark: true, scale: 1.2 },
+  { name: "BEC", url: "https://jptsantossilva.github.io/BEC/", logo: "bec.svg", dark: "bec-dark.svg", scale: 0.6 },
 ];
