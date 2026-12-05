@@ -9,6 +9,11 @@ set -euo pipefail
 #   js-publish.sh <version>            stage what isn't on the registry yet, then send the approval link
 #   js-publish.sh --wait <version>     wait until the owner has approved them all
 #
+# A package's first publish (a name the registry has no package for) is staged like any version: npm creates the package
+# from a staged first version. Nothing documents a token limited to named packages covering a name that has no package
+# yet, so a release with such a name mints a token for all packages (stage-only: it can neither publish nor approve),
+# and marks it in the npm config; see ensure_token.
+#
 # Minting a stage-only token takes two links the owner opens within DEADLINE (a web sign-in, then the token's 2FA) and
 # the account password, kept in the login keychain (service npmjs.com, the package's maintainer as account). Each link
 # goes to RELEASE_NOTIFY (a command taking the text) the moment npm prints it. Its default skips ping's link check: the
@@ -16,11 +21,13 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT_DIR="$SCRIPT_DIR/.."
-PACKAGE_DIRS=("$ROOT_DIR/modules/bitview-client" "$ROOT_DIR/modules/quickmatch-js")
+# bitview-motion before bitview-charts, which imports it: tsc reads the charts' imports of it from its declarations.
+PACKAGE_DIRS=("$ROOT_DIR/modules/bitview-client" "$ROOT_DIR/modules/quickmatch-js" "$ROOT_DIR/modules/bitview-motion" "$ROOT_DIR/modules/bitview-charts")
 REGISTRY="${npm_config_registry:-https://registry.npmjs.org}"
 REGISTRY="${REGISTRY%/}"
 NPMRC="${npm_config_userconfig:-$HOME/.npmrc}"
 AUTH_KEY="//${REGISTRY#*://}/:_authToken"
+SCOPE_NOTE="; js-publish.sh: the token above covers all packages"
 RELEASE_NOTIFY="${RELEASE_NOTIFY-$HOME/Developer/brain/tools/ping --now --no-link-check}"
 DEADLINE=270             # s per link: under the 300 s after which npm's web sign-in falls back to a username prompt
 APPROVAL_DEADLINE=3600   # s
@@ -73,16 +80,44 @@ maintainer() {
         { echo "npm: no single maintainer of ${NAMES[0]}" >&2; exit 1; }
 }
 
-# The release's one call needing the token, before anything is tagged: a token that can't stage is refused here.
-token_works() {
-    bunx npm stage list "${NAMES[0]}" --json >/dev/null 2>&1
+# Only the registry's 404 means the package doesn't exist: a first publish.
+is_new() {
+    local status
+    status=$(curl -s -o /dev/null -w '%{http_code}' "$REGISTRY/$1" || true)
+    case "$status" in
+        200) return 1 ;;
+        404) return 0 ;;
+        *) echo "Could not check whether $1 is on the registry (HTTP $status)" >&2; exit 1 ;;
+    esac
 }
 
-# The config's auth line for the registry, replaced by the given token, or removed without one.
+# The release's one call needing the token, before anything is tagged: a token that can't stage is refused here, for
+# every package on the registry. A name with no package yet can't be asked: its token must be the all-packages one.
+needs_all=false
+for name in "${NAMES[@]}"; do
+    if is_new "$name"; then
+        needs_all=true
+    fi
+done
+
+token_works() {
+    local name
+    for name in "${NAMES[@]}"; do
+        is_new "$name" || bunx npm stage list "$name" --json >/dev/null 2>&1 || return 1
+    done
+    [ "$needs_all" = false ] || grep -qxF "$SCOPE_NOTE" "$NPMRC" 2>/dev/null
+}
+
+# The config's auth line for the registry, replaced by the given token, or removed without one; with `all`, followed
+# by the note that the token covers all packages (npm reads a ";" line as a comment).
 set_auth() {
     (
         umask 077
-        { grep -v "^$AUTH_KEY=" "$NPMRC" 2>/dev/null || true; [ -z "$1" ] || echo "$AUTH_KEY=$1"; } >"$NPMRC.tmp"
+        {
+            grep -v -e "^$AUTH_KEY=" -e "^$SCOPE_NOTE\$" "$NPMRC" 2>/dev/null || true
+            [ -z "$1" ] || echo "$AUTH_KEY=$1"
+            [ -z "$1" ] || [ "${2:-}" != all ] || echo "$SCOPE_NOTE"
+        } >"$NPMRC.tmp"
     )
     mv "$NPMRC.tmp" "$NPMRC"
 }
@@ -145,8 +180,12 @@ ensure_token() {
     MINTING=true
     with_link "sign-in" "" bunx npm login --auth-type=web
     # Not --json: npm holds a JSON answer's 2FA link back until the command ends. Token names are unique per account.
+    local scope=("${NAMES[@]/#/--packages=}")
+    if [ "$needs_all" = true ]; then
+        scope=(--packages-all)
+    fi
     with_link "token approval" "$password" bunx npm token create --name "release $(date +%FT%H%M%S)" \
-        "${NAMES[@]/#/--packages=}" --packages-and-scopes-permission read-write-stage-only --expires 90
+        "${scope[@]}" --packages-and-scopes-permission read-write-stage-only --expires 90
 
     # Not anchored: script(1) writes ^D and backspaces ahead of the command's first byte.
     token=$(sed -n 's/.*Created token \([^[:space:]]*\).*/\1/p' "$OUT" | tail -1)
@@ -154,7 +193,7 @@ ensure_token() {
         echo "npm token approval: no token in npm's answer" >&2
         exit 1
     fi
-    set_auth "$token"
+    set_auth "$token" "$([ "$needs_all" = true ] && echo all)"
     MINTING=false
 
     token_works || { echo "npm: the minted token can't list staged versions" >&2; exit 1; }
@@ -178,7 +217,7 @@ if [ "$MODE" = wait ]; then
 fi
 
 if [ "$MODE" = stage ]; then
-    # Both packages follow the workspace release version, set in the release's own commit (cargo-release:
+    # The packages follow the workspace release version, set in the release's own commit (cargo-release:
     # bindgen's hook and bitviewd's replacements): what's published is what's tagged.
     bun run - "$VERSION" "${PACKAGE_DIRS[@]}" <<'JS'
 import { readFileSync } from 'node:fs';
@@ -186,9 +225,16 @@ const [version, ...dirs] = process.argv.slice(2);
 const stale = (what, found) => {
   throw new Error(`${what} is at ${found}, not ${version}: the release commit sets it (cargo release)`);
 };
-for (const dir of dirs) {
-  const found = JSON.parse(readFileSync(`${dir}/package.json`, 'utf8')).version;
-  if (found !== version) stale(`${dir}/package.json`, found);
+const manifests = dirs.map((dir) => JSON.parse(readFileSync(`${dir}/package.json`, 'utf8')));
+for (const [i, { version: found }] of manifests.entries()) {
+  if (found !== version) stale(`${dirs[i]}/package.json`, found);
+}
+// A package's dependency on another of these is that package's version, exactly.
+const ours = new Set(manifests.map(({ name }) => name));
+for (const { name, dependencies = {} } of manifests) {
+  for (const [dep, wanted] of Object.entries(dependencies)) {
+    if (ours.has(dep) && wanted !== version) stale(`${name}'s dependency ${dep}`, wanted);
+  }
 }
 const constant = readFileSync(`${dirs[0]}/index.js`, 'utf8').match(/VERSION = "v([^"]*)"/)?.[1];
 if (constant !== version) stale(`${dirs[0]}/index.js VERSION`, constant);
@@ -215,14 +261,25 @@ case "$VERSION" in
     *) TAG=latest ;;
 esac
 
-# The declarations TypeScript users read, from the client's JSDoc (a type error stops the publish). All of the folder's
-# .d.ts are tsc's (gitignored); a resume's tsc would take the first run's as inputs and refuse to overwrite them.
-(cd "${PACKAGE_DIRS[0]}" && rm -f ./*.d.ts && bunx --bun -p typescript@5 tsc index.js --allowJs --checkJs --declaration --emitDeclarationOnly --strict --target ESNext --module ESNext --skipLibCheck --outDir .)
+# The declarations TypeScript users read, from the JSDoc of each package whose package.json names `types` (a type error
+# stops the publish). All of a package's .d.ts are tsc's (gitignored); a resume's tsc would take the first run's as
+# inputs and refuse to overwrite them, so they are cleared first. Every top-level module is an entry: the packages
+# export them. A package's imports of a sibling (the charts' of bitview-motion) resolve to its declarations, made
+# first, so each package's come out in its own folder.
+for dir in "${PACKAGE_DIRS[@]}"; do
+    if jq -e 'has("types")' "$dir/package.json" >/dev/null; then
+        (cd "$dir" && find . -name '*.d.ts' -delete && bunx --bun -p typescript@5 tsc ./*.js --allowJs --checkJs --declaration --emitDeclarationOnly --strict --target ESNext --module ESNext --skipLibCheck --outDir .)
+    fi
+done
 
 for i in "${PENDING[@]}"; do
     name="${NAMES[$i]}"
     # A resume finds the version staged by the first run: the registry refuses staging it twice.
-    staged=$(bunx npm stage list "$name" --json)
+    # (A first publish has no package to list until its version is staged.)
+    if ! staged=$(bunx npm stage list "$name" --json); then
+        is_new "$name" || exit 1
+        staged='[]'
+    fi
     if jq -e --arg v "$VERSION" 'any(.[]; .version == $v)' <<<"$staged" >/dev/null; then
         echo "$name@$VERSION already staged"
     else
