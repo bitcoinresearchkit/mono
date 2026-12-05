@@ -113,6 +113,25 @@ shared URL again, so a wrong or unreachable `publicurl` costs one retried reques
 most every ten minutes. It never causes an error or a loop. Each server's own URL also
 gets its own cache, if a CDN sits in front.
 
+## Block audits from your other servers
+
+Each server records its own block audits from its own mempool, so one that was restarting
+when a block arrived has no audit of it. It takes audits other servers recorded from
+`<bitviewdir>/mempool/audit-imports/`: each file is named by a block's hash and holds that
+server's `GET /api/server/audit/{hash}`. Files are taken once the server is idle, up to 256
+a second, only for blocks of its own chain it has no audit of, so its own audits are never
+replaced; each file is removed either way. Write each file under a name starting with `.`,
+then rename it: those names are left alone.
+
+`bitviewd-sync` does that from other servers: it compares their `GET /api/server/audits`
+with this server's and fetches what this one lacks, about two requests a missing audit.
+Install it from the workspace with `cargo install --locked --path crates/bitviewd_sync`,
+then run it on each server's machine, hourly for example, naming the others:
+
+```bash
+bitviewd-sync https://b.example.com https://c.example.com
+```
+
 ## Environment variables
 
 ```bash

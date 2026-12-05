@@ -3603,6 +3603,25 @@ impl BitviewClient {
             .get_json(&format!("/api/v1/blocks/{}", path_segment(height)))
     }
 
+    /// Stored block audit
+    ///
+    /// This server's audit of the block, byte for byte as stored: the summary, then the difference, each after its length as a big-endian u32. Another server takes it as a file named by the block's hash in its `<bitviewdir>/mempool/audit-imports/` folder, which fills its gaps and never replaces an audit it holds.
+    ///
+    /// Endpoint: `GET /api/server/audit/{hash}`
+    pub fn get_block_audit_record(&self, hash: BlockHash) -> Result<Vec<u8>> {
+        self.base
+            .get_bytes(&format!("/api/server/audit/{}", path_segment(hash)))
+    }
+
+    /// Audited heights
+    ///
+    /// The heights of this server's chain whose blocks it holds an audit of, as inclusive runs `[first, last]` in ascending order, such as `[[976752, 978502], [978716, 979120]]`. Another server compares them with its own, then takes each audit it lacks from `GET /api/server/audit/{hash}`.
+    ///
+    /// Endpoint: `GET /api/server/audits`
+    pub fn get_audited_heights(&self) -> Result<Vec<(Height, Height)>> {
+        self.base.get_json(&format!("/api/server/audits"))
+    }
+
     /// This server's recorded block expectation
     ///
     /// Endpoint: `GET /api/v1/block/{hash}/audit-summary`

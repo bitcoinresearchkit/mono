@@ -213,7 +213,6 @@ dependencies = [
  "brk_mempool",
  "brk_reader",
  "brk_rpc",
- "brk_types",
  "lexopt",
  "libc",
  "serde",
@@ -1200,6 +1199,14 @@ dependencies = [
  "brk_logger",
  "jiff",
  "tempfile",
+]
+
+[[package]]
+name = "bitviewd_sync"
+version = "0.14.0"
+dependencies = [
+ "bitview_client",
+ "lexopt",
 ]
 
 [[package]]

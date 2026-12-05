@@ -15,6 +15,8 @@ pub struct ResolvedBlocksV1 {
     prices: Vec<Dollars>,
     stale: Arc<StaleBlocks>,
     audits: Vec<Option<Summary>>,
+    /// [`Query::audits_final`] of the blocks.
+    audits_final: bool,
 }
 
 /// Identifies extended rows by exactly the values their bodies use beyond the anchor's chain:
@@ -55,7 +57,7 @@ pub(crate) fn blocks_v1_identity<'a>(
 }
 
 impl ResolvedBlocksV1 {
-    fn new(blocks: ResolvedBlocks, prices: Vec<Dollars>, stale: Arc<StaleBlocks>, audits: Vec<Option<Summary>>) -> Result<Self> {
+    fn new(blocks: ResolvedBlocks, prices: Vec<Dollars>, stale: Arc<StaleBlocks>, audits: Vec<Option<Summary>>, audits_final: bool) -> Result<Self> {
         let (begin, end) = blocks.range();
         if prices.len() != end - begin {
             return Err(Error::Internal("Incomplete block prices"));
@@ -68,6 +70,7 @@ impl ResolvedBlocksV1 {
             prices,
             stale,
             audits,
+            audits_final,
         })
     }
 
@@ -80,7 +83,7 @@ impl ResolvedBlocksV1 {
     }
 
     pub fn is_settled(&self) -> bool {
-        self.blocks.is_settled() && self.stale.is_published()
+        self.blocks.is_settled() && self.stale.is_published() && self.audits_final
     }
 
     /// Identifies the rows: their chain's anchor, their prices and the stale blocks they list.
@@ -127,7 +130,8 @@ impl Query {
             .height
             .for_each_range_dyn_at(begin, end, &mut |cents| prices.push(Dollars::from(cents)));
         let audits = self.audit_range(begin, end, &blocks.read_pin(self))?;
-        ResolvedBlocksV1::new(blocks, prices, self.stale_blocks(), audits)
+        let audits_final = self.audits_final((begin..end).map(Height::from), &audits);
+        ResolvedBlocksV1::new(blocks, prices, self.stale_blocks(), audits, audits_final)
     }
 }
 

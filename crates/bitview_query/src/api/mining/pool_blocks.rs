@@ -23,7 +23,8 @@ pub struct ResolvedPoolBlocks {
 }
 
 impl ResolvedPoolBlocks {
-    /// An older page is settled once every dependency of its rows has been published.
+    /// An older page is settled once every dependency of its rows has been published, and each
+    /// row's audit is final: one an import may still bring keeps it unsettled.
     pub fn is_settled(&self) -> bool {
         self.settled && self.stale.is_published()
     }
@@ -87,6 +88,7 @@ impl Query {
         let pin = chain.read_pin(self);
         let audits = self.audits_at_heights(&heights, &pin)?;
         drop(pin);
+        let settled = settled && self.audits_final(heights.iter().copied(), &audits);
 
         Ok(ResolvedPoolBlocks {
             chain,

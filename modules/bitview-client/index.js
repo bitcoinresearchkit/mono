@@ -7490,7 +7490,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.14.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "3a4b13d31a98ee9aea7118f362c621375282b8553810acabb706f90f9eb8d443";
+  static HASH = "04429a2eaa579b7cc81a541865dd371d56ae9df51db37430ffb2c98b44236382";
 
   INDEXES = /** @type {const} */ ([
     "minute10",
@@ -9401,6 +9401,44 @@ class BitviewClient extends BitviewClientBase {
    */
   async getBlocksV1FromHeight(height, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/blocks/${encodeURIComponent(height)}`;
+    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+  }
+
+  /**
+   * Stored block audit
+   *
+   * This server's audit of the block, byte for byte as stored: the summary, then the difference, each after its length as a big-endian u32. Another server takes it as a file named by the block's hash in its `<bitviewdir>/mempool/audit-imports/` folder, which fills its gaps and never replaces an audit it holds.
+   *
+   * Endpoint: `GET /api/server/audit/{hash}`
+   *
+   * @param {BlockHash} hash
+   * @param {object} [options]
+   * @param {AbortSignal} [options.signal]
+   * @param {(value: Uint8Array) => void} [options.onValue]
+   * @param {boolean} [options.cache]
+   * @param {boolean} [options.memCache]
+   * @returns {Promise<Uint8Array>}
+   */
+  async getBlockAuditRecord(hash, { signal, onValue, cache, memCache } = {}) {
+    const path = `/api/server/audit/${encodeURIComponent(hash)}`;
+    return this.getBytes(path, { signal, onValue, cache, memCache });
+  }
+
+  /**
+   * Audited heights
+   *
+   * The heights of this server's chain whose blocks it holds an audit of, as inclusive runs `[first, last]` in ascending order, such as `[[976752, 978502], [978716, 979120]]`. Another server compares them with its own, then takes each audit it lacks from `GET /api/server/audit/{hash}`.
+   *
+   * Endpoint: `GET /api/server/audits`
+   * @param {object} [options]
+   * @param {AbortSignal} [options.signal]
+   * @param {(value: Frozen<[Height, Height][]>) => void} [options.onValue]
+   * @param {boolean} [options.cache]
+   * @param {boolean} [options.memCache]
+   * @returns {Promise<Frozen<[Height, Height][]>>}
+   */
+  async getAuditedHeights({ signal, onValue, cache, memCache } = {}) {
+    const path = `/api/server/audits`;
     return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
   }
 
