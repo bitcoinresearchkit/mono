@@ -89,7 +89,9 @@ chart.show(365);                                 // the last 365 points in view
 - `chart.controller`: how the view moves: the wheel, a flick, an eased `viewTo({ from, to }, duration)` (cubic, out; at
   once with no duration; where it starts or goes ends at the latest, there still through a width change on the way, the
   object given for `to` moved with it: `time.follow(view)`). `range` is the view, `target` where an eased move goes
-  (null at rest), `halt()` ends a flick or a pinch's glide, `stop()` every motion. In an `embedded` chart a mostly
+  (null at rest), `halt()` ends a flick or a pinch's glide, `stop()` every motion. `handMoves` counts the moves a hand
+  made (a drag, a pinch, the wheel, the navigator, the time axis), `handMoved()` adds a page's own (a glide a key or
+  button asked for): a page tells them from the view's other moves (new data, a new size, a refitted axis) by it. In an `embedded` chart a mostly
   vertical wheel scrolls the page, a pinch zooms, a sideways
   scroll pans. `time.first`, the first point with data (a page's series starting after its times do): the view's held
   on its data from there, as from a first point. `time.shown(span)` is the range `show(span)` sets (an eased move aimed
