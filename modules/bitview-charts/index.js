@@ -464,10 +464,9 @@ export class Chart {
   /** @param {boolean} [whole] @returns {void} */
   render(whole = false) {
     this.whole = false;
-    const time = this.time, crosshair = this.crosshair, focus = this.#focus();
+    const time = this.time, crosshair = this.crosshair;
     for (let k = 0; k < this.shownPanes.length; k++) {
       const pane = this.shownPanes[k];
-      pane.focus = focus;
       pane.fit(time);
       if (pane.draw(time, this.theme, this.dpr, whole)) this.seams = true;
     }
@@ -501,8 +500,6 @@ export class Chart {
     this.timeAxis.draw(time, this.theme, this.dpr, time.width, this.shownPanes);
     this.crosshair.draw(time, this.panes, Math.max(0, this.height - this.timeHeight), this.left, this.theme, this.dpr, this.timeAxis, this.separatorLit);
     const read = this.#focus();
-    // (Hit as placed above, after the panes drew: a yielded pane's tags follow it at the next frame.)
-    if (read !== focus && this.shownPanes.some((pane) => pane.yields[0] || pane.yields[1])) this.invalidate();
     for (const pane of this.shownPanes) if (pane.legend) pane.legend.point(pane.legend.itemOf(read)), pane.legend.read(crosshair.index, (series, v) => pane.words(series, v, time), (series) => pane.restOf(series, time));
     for (let k = 0; k < this.shownPanes.length; k++) this.shownPanes[k].drawOver(time, this.dpr);
     if (time.from !== this.drawnFrom || time.to !== this.drawnTo) {
