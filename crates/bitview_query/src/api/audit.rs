@@ -18,16 +18,17 @@ impl Query {
         Ok(())
     }
 
-    /// Adds a summary just committed to the audit store; one already held (a commit retried, or a
+    /// Adds summaries just committed to the audit store; one already held (a commit retried, or a
     /// block audited again after a reorg back) is kept, as the store keeps the first.
-    pub fn add_audit(&self, summary: Summary) {
+    pub fn add_audits(&self, summaries: &[Summary]) {
         self.0.audits.rcu(|current| {
-            let at = current.partition_point(|s| s.height < summary.height);
-            if current[at..].iter().take_while(|s| s.height == summary.height).any(|s| s.hash == summary.hash) {
+            let mut new = summaries.iter().filter(|s| audit_of(current, usize::from(s.height), s.hash).is_none()).peekable();
+            if new.peek().is_none() {
                 return Arc::clone(current);
             }
-            let mut next = current.to_vec();
-            next.insert(at, summary);
+            let mut next: Vec<_> = current.iter().chain(new).copied().collect();
+            // `current` is one sorted run, so this costs about a merge, not a full sort.
+            next.sort_by_key(|s| s.height);
             Arc::new(next)
         });
     }
@@ -66,9 +67,9 @@ impl Query {
         self.audit_summary_record(hash).map(|s| s.map(summary_body))
     }
 
-    /// Block `hash`'s audit as stored, for a server that copies it ([`AuditStore::commit_record`]).
+    /// Block `hash`'s audit as stored, which another server's [`AuditStore::import`] takes.
     ///
-    /// [`AuditStore::commit_record`]: brk_mempool::audit::AuditStore::commit_record
+    /// [`AuditStore::import`]: brk_mempool::audit::AuditStore::import
     pub fn audit_record(&self, hash: BlockHash) -> Result<Option<Vec<u8>>> {
         self.audit_reader().map_or(Ok(None), |reader| reader.record(hash).map_err(Into::into))
     }
@@ -126,28 +127,57 @@ impl Query {
     pub fn audit_predictions(&self, period: TimePeriod) -> Result<(Vec<(Timestamp, Height, f64)>, usize)> {
         let pin = self.pin_safe_lengths()?;
         let tip = Self::tip_height(&pin)?;
-        let end = usize::from(tip) + 1;
         let start = super::mining::start_height(self, period, tip)?;
-        // The summaries from the window's first audited height (audits start long after genesis), each
-        // kept only if it is its height's block: one read of the hashes, no search per block.
-        let all = self.0.audits.load();
-        let window = &all[all.partition_point(|s| s.height < start)..];
-        let begin = window.first().map_or(end, |s| usize::from(s.height).min(end));
-        let hashes = self.block_hashes(begin, end)?;
         let mut buckets: FxHashMap<u32, (Timestamp, Height, f64)> = FxHashMap::default();
         let mut count = 0;
         let div = super::mining::block_window::time_div(period);
-        for summary in window.iter().filter(|s| hashes.get(usize::from(s.height) - begin) == Some(&s.hash)) {
+        self.canonical_audits(start, tip, |summary| {
             let time = summary.timestamp;
             count += 1;
             let row = (time, summary.height, summary.match_percent());
             buckets.entry(*time / div).and_modify(|current| {
                 if (row.0, row.1) < (current.0, current.1) { *current = row; }
             }).or_insert(row);
-        }
+        })?;
         let mut rows: Vec<_> = buckets.into_values().collect();
         rows.sort_unstable_by_key(|row| row.1);
         Ok((rows, count))
+    }
+
+    /// The heights of this chain's blocks this server holds an audit of, as inclusive runs
+    /// `(first, last)`, ascending: what another server compares its own with to fill its gaps.
+    pub fn audited_heights(&self) -> Result<Vec<(Height, Height)>> {
+        let pin = self.pin_safe_lengths()?;
+        let mut runs: Vec<(Height, Height)> = Vec::new();
+        self.canonical_audits(Height::ZERO, Self::tip_height(&pin)?, |summary| match runs.last_mut() {
+            Some((_, last)) if last.incremented() == summary.height => *last = summary.height,
+            _ => runs.push((summary.height, summary.height)),
+        })?;
+        Ok(runs)
+    }
+
+    /// Calls `each` with the summaries of this chain's blocks from `start` through `tip`
+    /// (the caller's pin's), ascending. A summary counts only if it is its height's block, read
+    /// in one pass over the hashes from the first audit (audits start long after genesis).
+    fn canonical_audits(&self, start: Height, tip: Height, mut each: impl FnMut(&Summary)) -> Result<()> {
+        let end = usize::from(tip) + 1;
+        let all = self.0.audits.load();
+        let window = &all[all.partition_point(|s| s.height < start)..];
+        let begin = window.first().map_or(end, |s| usize::from(s.height).min(end));
+        let hashes = self.block_hashes(begin, end)?;
+        window.iter().filter(|s| hashes.get(usize::from(s.height) - begin) == Some(&s.hash)).for_each(&mut each);
+        Ok(())
+    }
+
+    /// Whether the audits of the blocks at `heights` (`audits`, in the same order) are final:
+    /// each block has one, or lies below this server's first, where it recorded none. One above
+    /// may still arrive by import ([`AuditStore::import`]) and change an answer that shows it,
+    /// so that answer isn't settled until then.
+    ///
+    /// [`AuditStore::import`]: brk_mempool::audit::AuditStore::import
+    pub(crate) fn audits_final(&self, heights: impl IntoIterator<Item = Height>, audits: &[Option<Summary>]) -> bool {
+        let Some(first) = self.0.audits.load().first().map(|s| s.height) else { return true };
+        heights.into_iter().zip(audits).all(|(height, audit)| audit.is_some() || height < first)
     }
 
     /// The exact live candidate from indexed contiguous transaction and input ranges.

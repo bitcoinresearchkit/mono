@@ -111,8 +111,6 @@ settings! {
         siteurl: SiteUrl, "<URL>", "The site's public URL, which the MCP server at <URL>/mcp names itself by",
             "http://localhost:<serverport>";
         cachebudget: usize, "<BYTES>", "Shared vector cache size in bytes", DEFAULT_CACHE_BUDGET;
-        auditfrom: String, "<PATH>",
-            "A file holding the base URL of the server to copy block audits from, read at each block; empty on the recorder itself";
     ]
     [
         bitcoindir: String, "<PATH>", "Bitcoin directory", "OS default";
@@ -195,15 +193,6 @@ impl Config {
                     exit(0);
                 }
                 Long("dumpconfig") => dump = true,
-                // fleet checks a copy of another server's audit store before it stops this server to
-                // merge it (AuditStore::open): a torn copy fails here, while the server still serves.
-                #[cfg(feature = "full-api")]
-                Long("checkaudits") => {
-                    let dir = parser.value().map_err(parse_error)?;
-                    let records = brk_mempool::audit::check_copy(Path::new(&dir))?;
-                    println!("{} audits in {}", records.len() / 2, dir.display());
-                    exit(0);
-                }
                 Long("website") => return Err(Error::Parse(format!("--website: {WEBSITE_GONE}"))),
                 Long(name) => {
                     if let Some(at) = switches.iter().position(|(switch, _)| *switch == name) {
@@ -334,8 +323,6 @@ impl Config {
             "    --dumpconfig              Print the settings given, file and flags, as {} lines",
             gray("config.toml")
         );
-        #[cfg(feature = "full-api")]
-        println!("    --checkaudits <DIR>       Check an audit store copy before it goes into <bitviewdir>/mempool/audits/import");
         for (switch, help) in switches {
             println!("    --{switch:<24}{help}");
         }
@@ -432,7 +419,6 @@ impl Config {
                 site_url: self.siteurl.clone(),
             },
             cache_budget: self.cachebudget.unwrap_or(DEFAULT_CACHE_BUDGET),
-            audit_from: self.auditfrom.as_deref().map(expand_home),
         })
     }
 }

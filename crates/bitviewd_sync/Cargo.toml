@@ -1,0 +1,15 @@
+[package]
+name = "bitviewd_sync"
+description = "Fills a Bitview server's gaps in block audits from other servers"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "bitviewd-sync"
+path = "src/main.rs"
+
+[dependencies]
+bitview_client = { workspace = true }
+lexopt = "0.3"

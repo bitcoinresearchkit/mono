@@ -46,6 +46,7 @@ bitcoin = { version = "0.32.102", features = ["serde"] }
 bitview = { version = "0.14.0", path = "crates/bitview", default-features = false }
 bitview_bindgen = { version = "0.14.0", path = "crates/bitview_bindgen" }
 bitview_catalog = { version = "0.14.0", path = "crates/bitview_catalog" }
+bitview_client = { version = "0.14.0", path = "crates/bitview_client" }
 bitview_cohort = { version = "0.14.0", path = "crates/bitview_cohort" }
 bitview_compute = { version = "0.14.0", path = "crates/bitview_compute" }
 bitview_default = { version = "0.14.0", path = "crates/bitview_default" }

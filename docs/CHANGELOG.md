@@ -8,6 +8,13 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 
 ## Unreleased
 
+- A server takes the block audits other servers recorded, for blocks of its own chain it has no audit of: a file
+  in `<bitviewdir>/mempool/audit-imports/`, named by the block's hash and holding the other server's
+  `GET /api/server/audit/{hash}` (now documented and in the clients), is taken once the server is idle, up to 256 a
+  second. A server's own audits are never replaced. `GET /api/server/audits` lists the heights a server holds
+  audits of. `bitviewd-sync`, a new binary in the workspace, fills one server's gaps from others that way (see
+  bitviewd's README). A block answer showing audits (`/api/v1/block/{hash}`, `/api/v1/blocks/{height}`, a pool's
+  blocks) is settled only once each of its blocks from the server's first audit on has its audit.
 - A new transaction feature, `post_quantum_script`: transactions that make or spend a bare output whose script is built
   to a hash-based post-quantum scheme (the QSB, PQB, PQSB and Binohash family), by mempool's rule (mempool/mempool#7035).
   `has_post_quantum_script` per transaction and `post_quantum_script_tx_count` per block, with its windows, running

@@ -12,7 +12,7 @@
 - Support: https://bitview.space/support/
 - Data and charts: CC BY 4.0; republishing charts or substantial data needs credit to "Bitview (bitview.space)", quoting a few numbers doesn't; third-party parts are excluded. Code: MIT.
 - Metrics: 32179
-- Operations: 113
+- Operations: 115
 
 For machine-readable tool construction, use [https://bitview.space/openapi.json](https://bitview.space/openapi.json). For the complete source-derived series tree, use [https://bitview.space/api/series](https://bitview.space/api/series).
 
@@ -27,6 +27,25 @@ Compact API summary
 Compact custom summary of the OpenAPI specification for LLM reading: types instead of schemas, `returns` instead of responses, no examples; parameters keep their enum, default and bounds. Not valid OpenAPI: build tools from `GET /openapi.json`.
 
 Returns: JSON `value`
+
+#### GET `/api/server/audit/{hash}`
+
+Stored block audit
+
+This server's audit of the block, byte for byte as stored: the summary, then the difference, each after its length as a big-endian u32. Another server takes it as a file named by the block's hash in its `<bitviewdir>/mempool/audit-imports/` folder, which fills its gaps and never replaces an audit it holds.
+
+Parameters:
+- `hash` (path, BlockHash, required)
+
+Returns: binary data
+
+#### GET `/api/server/audits`
+
+Audited heights
+
+The heights of this server's chain whose blocks it holds an audit of, as inclusive runs `[first, last]` in ascending order, such as `[[976752, 978502], [978716, 979120]]`. Another server compares them with its own, then takes each audit it lacks from `GET /api/server/audit/{hash}`.
+
+Returns: JSON `[Height, Height][]`
 
 #### GET `/api/server/disk`
 

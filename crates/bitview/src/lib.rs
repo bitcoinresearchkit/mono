@@ -6,17 +6,14 @@ use std::{
     time::{Duration, Instant},
 };
 #[cfg(feature = "full-api")]
-use std::{
-    sync::{Arc, Mutex, mpsc::sync_channel},
-    thread,
-};
+use std::{sync::mpsc::sync_channel, thread};
 
 use bitview_query::AsyncQuery;
 use bitview_server::{Server, ServerConfig};
 use brk_exit::Exit;
 use brk_logger::init;
 #[cfg(feature = "full-api")]
-use brk_mempool::Mempool;
+use brk_mempool::{Mempool, audit::AuditStore};
 use brk_reader::Reader;
 use brk_rpc::Client;
 use tokio::{
@@ -26,8 +23,6 @@ use tokio::{
 use tracing::{debug, error, info, warn};
 use vecdb::{Budgeted, ReadOnlyClone};
 
-#[cfg(feature = "full-api")]
-mod audit_copy;
 mod bootstrap;
 mod config;
 mod paths;
@@ -54,8 +49,6 @@ pub struct RunConfig {
     pub server: ServerConfig,
     /// Bytes of the shared vector cache ([`DEFAULT_CACHE_BUDGET`] unless configured).
     pub cache_budget: usize,
-    /// The file naming the server whose block audits this one copies instead of recording its own.
-    audit_from: Option<std::path::PathBuf>,
 }
 
 /// Runs the Bitview daemon process with the supplied composition: reads the
@@ -129,7 +122,6 @@ where
         reader,
         server,
         cache_budget,
-        audit_from,
     } = config;
     let client = reader.client().clone();
     Budgeted::init_global(cache_budget)?;
@@ -149,7 +141,9 @@ where
     #[cfg(feature = "full-api")]
     let mut mempool = Mempool::new(&client);
     #[cfg(feature = "full-api")]
-    let audits = Arc::new(Mutex::new(mempool.keep_audits(&server.data_path.join("mempool/audits"), &exit)?));
+    let mut audits = mempool.keep_audits(&server.data_path.join("mempool/audits"), &exit)?;
+    #[cfg(feature = "full-api")]
+    let audit_imports = server.data_path.join("mempool/audit-imports");
     // The RBF trees, removal reasons and first sightings outlive restarts: saved every few
     // minutes, and the last publication's at shutdown.
     #[cfg(feature = "full-api")]
@@ -171,17 +165,6 @@ where
     query.sync(refresh_stale_blocks);
     #[cfg(feature = "full-api")]
     query.sync(bitview_query::Query::load_audits)?;
-    #[cfg(feature = "full-api")]
-    let audit_copier = {
-        let copier = audit_copy::AuditCopier::spawn(audit_from, Arc::clone(&audits), query.sync(bitview_query::Query::clone));
-        // A follower stopped before it copied its tip's audit copies it now.
-        if let Some((_, tip)) = query.sync(|q| q.tip_block()) {
-            copier.copies(tip);
-        }
-        copier
-    };
-    #[cfg(not(feature = "full-api"))]
-    let _ = audit_from;
 
     record_node(&client, &query)?;
     let (data_path, logs_path) = (server.data_path.clone(), server.logs_path());
@@ -295,21 +278,17 @@ where
                 #[cfg(feature = "full-api")]
                 {
                     let audit_start = Instant::now();
-                    if audit_copier.copies(best) {
-                        capture = None;
-                    } else if let Some(capture) = capture.take() {
+                    if let Some(capture) = capture.take() {
                         let age = capture.age;
                         match query.sync(|q| q.indexed_audit_block(best)) {
                             Ok(block) => if let Some(audit) = capture.compare(&block) {
-                                let mut audits = audits.lock().expect("audit store poisoned");
                                 let committed = audits.commit(&audit).or_else(|error| {
                                     warn!(%error, hash = %best, "block audit write failed; verifying pair before retry");
                                     audits.commit(&audit)
                                 });
-                                drop(audits);
                                 match committed {
                                     Ok(_) => {
-                                        query.sync(|q| q.add_audit(audit.summary));
+                                        query.sync(|q| q.add_audits(&[audit.summary]));
                                         info!(hash = %best, ?age, elapsed = ?audit_start.elapsed(), "Block audit committed");
                                     }
                                     Err(error) => warn!(%error, hash = %best, "block audit commit failed"),
@@ -333,7 +312,10 @@ where
         } else {
             updating_to = None;
             #[cfg(feature = "full-api")]
-            { capture = None; }
+            {
+                capture = None;
+                import_audits(&mut audits, &query, &audit_imports);
+            }
             // Idle minutes leave what the next update reads on disk: read it again before it
             // goes cold, from the template the next block most likely shares.
             #[cfg(feature = "full-api")]
@@ -361,6 +343,19 @@ fn record_data_bytes(query: &AsyncQuery, data_path: &Path, logs_path: &Path) -> 
     query.sync(|q| q.record_data_bytes(data_path, logs_path))?;
     debug!("Disk usage measured in {:.2?}", start.elapsed());
     Ok(())
+}
+
+/// Takes the audits waiting in `dir` ([`AuditStore::import`]) on an idle tick, when no block is
+/// being audited: a block's own audit, committed as it is published, is always its first.
+#[cfg(feature = "full-api")]
+fn import_audits(audits: &mut AuditStore, query: &AsyncQuery, dir: &Path) {
+    let start = Instant::now();
+    let on_chain = |height, hash| query.sync(|q| q.resolve_block_hash(height)).is_ok_and(|(canonical, _)| canonical == hash);
+    let summaries = audits.import(dir, on_chain);
+    if !summaries.is_empty() {
+        query.sync(|q| q.add_audits(&summaries));
+        info!(count = summaries.len(), elapsed = ?start.elapsed(), "Block audits imported");
+    }
 }
 
 /// A failed read keeps the list as it was.

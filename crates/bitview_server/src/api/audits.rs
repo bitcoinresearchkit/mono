@@ -3,7 +3,6 @@ use axum::{
     extract::Path,
     http::{HeaderMap, HeaderName, HeaderValue, StatusCode},
     response::Response,
-    routing::get,
 };
 use bitview_types::{AuditScoreResponse, TimePeriod};
 use brk_types::{BlockHash, Height, Txid, tag_hash};
@@ -17,7 +16,7 @@ use crate::{AppState, answer::{Answer, Content, JSON}, api::tags, extended::Tran
 #[derive(Clone, Copy)]
 enum Read {
     Summary(BlockHash), Detail(BlockHash), Score(BlockHash),
-    Transaction(BlockHash, Txid), Scores(Option<Height>), Predictions(TimePeriod),
+    Transaction(BlockHash, Txid), Scores(Option<Height>), Predictions(TimePeriod), Heights,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -42,6 +41,7 @@ async fn serve(state: AppState, headers: HeaderMap, read: Read) -> Response {
             },
             Read::Transaction(hash, txid) => (serde_json::to_vec(&query.transaction_audit(hash, txid)?)?, true),
             Read::Scores(height) => (serde_json::to_vec(&query.audit_scores(height)?)?, false),
+            Read::Heights => (serde_json::to_vec(&query.audited_heights()?)?, false),
             Read::Predictions(period) => {
                 let (rows, total) = query.audit_predictions(period)?;
                 count = Some(total);
@@ -58,18 +58,30 @@ async fn serve(state: AppState, headers: HeaderMap, read: Read) -> Response {
     }).await
 }
 
-/// Block `hash`'s audit as this server stored it, for a server that copies its audits from this
-/// one: internal, so not documented.
-async fn record(headers: HeaderMap, Path(path): Path<BlockHashParam>, RequestState(state): RequestState) -> Response {
-    state.respond(&headers, state.chain(), move |query| {
-        let record = query.audit_record(path.hash)?.ok_or_else(|| bitview_query::Error::NotFound("Block audit not found".into()))?;
-        let tag = format!("audit-record-{:x}", tag_hash(&record));
-        Ok(Answer::ready(tag, Content::new("application/octet-stream", record)).permanent())
-    }).await
-}
-
 pub(super) fn add_routes(router: ApiRouter<AppState>) -> ApiRouter<AppState> {
-    router.route("/api/server/audit/{hash}", get(record)).api_route("/api/v1/block/{hash}/audit-summary", get_with(
+    router.api_route("/api/server/audit/{hash}", get_with(
+        async |headers: HeaderMap, Path(path): Path<BlockHashParam>, _: Empty, RequestState(state): RequestState| {
+            state.respond(&headers, state.chain(), move |query| {
+                let record = query.audit_record(path.hash)?.ok_or_else(|| bitview_query::Error::NotFound("Block audit not found".into()))?;
+                let tag = format!("audit-record-{:x}", tag_hash(&record));
+                Ok(Answer::ready(tag, Content::new("application/octet-stream", record)).permanent())
+            }).await
+        },
+        |op| op.id("get_block_audit_record").tag(tags::SERVER).mcp_ignore().summary("Stored block audit")
+            .description("This server's audit of the block, byte for byte as stored: the summary, then the difference, \
+                each after its length as a big-endian u32. Another server takes it as a file named by the block's hash \
+                in its `<bitviewdir>/mempool/audit-imports/` folder, which fills its gaps and never replaces an audit it holds.")
+            .binary_response().not_found().not_modified(),
+    )).api_route("/api/server/audits", get_with(
+        async |headers: HeaderMap, _: Empty, RequestState(state): RequestState| {
+            serve(state, headers, Read::Heights).await
+        },
+        |op| op.id("get_audited_heights").tag(tags::SERVER).mcp_ignore().summary("Audited heights")
+            .description("The heights of this server's chain whose blocks it holds an audit of, as inclusive runs \
+                `[first, last]` in ascending order, such as `[[976752, 978502], [978716, 979120]]`. Another server \
+                compares them with its own, then takes each audit it lacks from `GET /api/server/audit/{hash}`.")
+            .json_response::<Vec<(Height, Height)>>().not_modified(),
+    )).api_route("/api/v1/block/{hash}/audit-summary", get_with(
         async |headers: HeaderMap, Path(path): Path<BlockHashParam>, _: Empty, RequestState(state): RequestState| {
             serve(state, headers, Read::Summary(path.hash)).await
         },

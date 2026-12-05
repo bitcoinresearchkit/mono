@@ -141,6 +141,18 @@ pub static COMMANDS: &[Command] = &[
         request_body: None,
     },
     Command {
+        name: "get-audited-heights",
+        method: "GET",
+        path: "/api/server/audits",
+        summary: "Audited heights",
+        description: "The heights of this server's chain whose blocks it holds an audit of, as inclusive runs `[first, last]` in ascending order, such as `[[976752, 978502], [978716, 979120]]`. Another server compares them with its own, then takes each audit it lacks from `GET /api/server/audit/{hash}`.",
+        path_parameters: &[
+        ],
+        query_parameters: &[
+        ],
+        request_body: None,
+    },
+    Command {
         name: "get-blindbit-block-hash",
         method: "GET",
         path: "/blindbit/mainnet/block-hash/{height}",
@@ -264,6 +276,19 @@ pub static COMMANDS: &[Command] = &[
         path: "/api/v1/mining/blocks/audit/{hash}",
         summary: "Recorded missing, fresh, conflicting, added and unseen transactions",
         description: "",
+        path_parameters: &[
+            Parameter { api_name: "hash", name: "hash", required: true, value_name: "BlockHash", repeatable: false, description: None },
+        ],
+        query_parameters: &[
+        ],
+        request_body: None,
+    },
+    Command {
+        name: "get-block-audit-record",
+        method: "GET",
+        path: "/api/server/audit/{hash}",
+        summary: "Stored block audit",
+        description: "This server's audit of the block, byte for byte as stored: the summary, then the difference, each after its length as a big-endian u32. Another server takes it as a file named by the block's hash in its `<bitviewdir>/mempool/audit-imports/` folder, which fills its gaps and never replaces an audit it holds.",
         path_parameters: &[
             Parameter { api_name: "hash", name: "hash", required: true, value_name: "BlockHash", repeatable: false, description: None },
         ],
