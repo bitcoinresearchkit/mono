@@ -1109,6 +1109,7 @@ function glide(target, preset = null) {
   target = within(target);
   target = ontoData(target) ?? target;
   glided = { to: target, preset };
+  engine.controller.handMoved();
   engine.controller.viewTo(target, reduced() ? 0 : MOTION.page);
 }
 function showsPreset() {

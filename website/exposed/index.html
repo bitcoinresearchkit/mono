@@ -1,0 +1,726 @@
+<!doctype html>
+<!-- (data-drawing until it's drawn: home.mjs waits on it before shooting the page.) -->
+<html lang="en" data-drawing>
+  <head>
+    <meta charset="utf-8" />
+    <script src="/assets/launch/launch.js" data-app="Exposed" data-wait></script>
+    <!-- launch -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-title" content="Bitview" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <!-- /launch -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f7f5" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#08090b" />
+    <title>Exposed · Bitview</title>
+    <meta name="description" content="The bitcoin whose public key is already on the chain, first in line if a quantum computer or a classical attack breaks its signatures: by kind, since 2009." />
+    <link rel="canonical" href="https://bitview.space/exposed/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://bitview.space/exposed/" />
+    <meta property="og:site_name" content="Bitview" />
+    <meta property="og:title" content="Exposed · Bitview" />
+    <meta property="og:description" content="The bitcoin whose public key is already on the chain, first in line if a quantum computer or a classical attack breaks its signatures: by kind, since 2009." />
+    <meta property="og:image" content="https://bitview.space/assets/cards/exposed.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Exposed: the bitcoin whose public key is already on the chain, first in line if a quantum computer or a classical attack breaks its signatures, by kind" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg" />
+    <link rel="modulepreload" href="/modules/bitview-client/core.js" />
+    <link rel="modulepreload" href="/modules/bitview-charts/index.js" />
+    <link rel="preload" href="/assets/fonts/InterVariable.core.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/Unbounded-600.exposed.woff2" as="font" type="font/woff2" crossorigin />
+    <style>
+      /* fallback fonts */
+      /* Written by home.mjs from scripts/fallback-fonts.json: local faces given each web face's room while it loads, digits their own. */
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 100 425;
+        size-adjust: 107.08%;
+        ascent-override: 90.47%;
+        descent-override: 22.53%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 100 425;
+        unicode-range: U+30-39;
+        size-adjust: 116.59%;
+        ascent-override: 83.09%;
+        descent-override: 20.69%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 426 475;
+        size-adjust: 107.63%;
+        ascent-override: 90.01%;
+        descent-override: 22.41%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 426 475;
+        unicode-range: U+30-39;
+        size-adjust: 116.53%;
+        ascent-override: 83.13%;
+        descent-override: 20.70%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 476 525;
+        size-adjust: 108.19%;
+        ascent-override: 89.54%;
+        descent-override: 22.30%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 476 525;
+        unicode-range: U+30-39;
+        size-adjust: 116.47%;
+        ascent-override: 83.18%;
+        descent-override: 20.71%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 526 575;
+        size-adjust: 108.74%;
+        ascent-override: 89.09%;
+        descent-override: 22.18%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 526 575;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 83.22%;
+        descent-override: 20.72%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 576 625;
+        size-adjust: 101.39%;
+        ascent-override: 95.54%;
+        descent-override: 23.79%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 576 625;
+        unicode-range: U+30-39;
+        size-adjust: 116.34%;
+        ascent-override: 83.27%;
+        descent-override: 20.73%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 626 675;
+        size-adjust: 101.91%;
+        ascent-override: 95.06%;
+        descent-override: 23.67%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 626 675;
+        unicode-range: U+30-39;
+        size-adjust: 116.28%;
+        ascent-override: 83.31%;
+        descent-override: 20.74%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 676 725;
+        size-adjust: 102.42%;
+        ascent-override: 94.58%;
+        descent-override: 23.55%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 676 725;
+        unicode-range: U+30-39;
+        size-adjust: 116.21%;
+        ascent-override: 83.36%;
+        descent-override: 20.76%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 726 775;
+        size-adjust: 103.05%;
+        ascent-override: 94.01%;
+        descent-override: 23.41%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 726 775;
+        unicode-range: U+30-39;
+        size-adjust: 116.14%;
+        ascent-override: 83.41%;
+        descent-override: 20.77%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 776 825;
+        size-adjust: 103.68%;
+        ascent-override: 93.44%;
+        descent-override: 23.27%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 776 825;
+        unicode-range: U+30-39;
+        size-adjust: 116.06%;
+        ascent-override: 83.47%;
+        descent-override: 20.78%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 826 875;
+        size-adjust: 104.36%;
+        ascent-override: 92.83%;
+        descent-override: 23.11%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 826 875;
+        unicode-range: U+30-39;
+        size-adjust: 115.98%;
+        ascent-override: 83.53%;
+        descent-override: 20.80%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 876 900;
+        size-adjust: 105.05%;
+        ascent-override: 92.22%;
+        descent-override: 22.96%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 876 900;
+        unicode-range: U+30-39;
+        size-adjust: 115.89%;
+        ascent-override: 83.59%;
+        descent-override: 20.81%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Unbounded Fallback";
+        src: local("Verdana-Bold"), local("Verdana Bold");
+        font-weight: 600;
+        unicode-range: U+20-B4, U+B6-FF, U+102, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+300-323, U+2013-2014, U+2018-201A, U+201C-201E, U+2022-2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2212-2215;
+        size-adjust: 109.30%;
+        ascent-override: 91.03%;
+        descent-override: 22.41%;
+        line-gap-override: 0.00%;
+      }
+      /* /fallback fonts */
+      /* craft rules */
+      /* Written into every page by home.mjs: headings balance their lines and text pretties its last, so no one-word last
+         lines (zero specificity, a page's own text-wrap wins); digits are equal width, so a number that changes never
+         shifts what sits beside it (a face without equal-width digits, like Instrument Serif, can't: its box is fixed). */
+      :where(h1, h2, h3, h4, h5, h6) {
+        text-wrap: balance;
+      }
+      :where(p, li, dd, blockquote, figcaption) {
+        text-wrap: pretty;
+      }
+      html body {
+        font-variant-numeric: tabular-nums;
+      }
+      /* While a page builds (data-drawing on its root, until what it reads is drawn), the place the browser put back on
+         a reload or a Back holds by the pixel: what lands above it a moment later would carry it down the page through
+         scroll anchoring, and the built page is laid out as the one the reader left, so the same pixel is the same place. */
+      html[data-drawing] {
+        overflow-anchor: none;
+      }
+      /* /craft rules */
+      @font-face { font-family: Inter; src: url("/assets/fonts/InterVariable.core.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+      @font-face { font-family: Unbounded; src: url("/assets/fonts/Unbounded-600.exposed.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+      :root {
+        color-scheme: light dark;
+        --paper: light-dark(#f4f6f7, #06080b);
+        --ink: light-dark(#0e1114, #eef2f5);
+        --text: light-dark(rgb(14 17 20 / 0.78), rgb(238 242 245 / 0.76));
+        --soft: light-dark(rgb(14 17 20 / 0.6), rgb(238 242 245 / 0.56));
+        --faint: light-dark(rgb(14 17 20 / 0.38), rgb(238 242 245 / 0.36));
+        --rule: light-dark(rgb(14 17 20 / 0.12), rgb(238 242 245 / 0.12));
+        --hidden: light-dark(oklch(80% 0.07 232), oklch(40% 0.09 236));
+        --tide: light-dark(oklch(44% 0.1 238), oklch(80% 0.08 228));
+        --onsea: light-dark(oklch(34% 0.09 240), oklch(93% 0.035 228));
+        --sea: light-dark(oklch(90% 0.035 232 / 0.55), oklch(24% 0.05 240 / 0.45));
+        --glint: light-dark(oklch(99% 0.01 220), oklch(88% 0.05 220 / 0.5));
+        --output: light-dark(oklch(64% 0.2 46), oklch(72% 0.18 52));
+        --spent: light-dark(oklch(84% 0.09 66), oklch(82% 0.1 66));
+        --gutter: max(20px, env(safe-area-inset-left));
+        --unbounded: Unbounded, "Unbounded Fallback", Inter, "Inter Fallback", sans-serif;
+      }
+      * { box-sizing: border-box; }
+      html { background: var(--paper); -webkit-text-size-adjust: 100%; overflow-x: clip; }
+      body { margin: 0; color: var(--text); font: 15px/1.5 Inter, "Inter Fallback", system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: clip; }
+      .bar, main { max-width: 1120px; margin: 0 auto; padding: 0 var(--gutter); }
+      .bar { padding-top: env(safe-area-inset-top); }
+      .brand { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--ink); font-weight: 600; text-decoration: none; img { width: 20px; height: 20px; } }
+      main { padding-bottom: 96px; }
+      a { color: inherit; }
+      h1 { margin: 6px 0 0; color: var(--ink); font: 600 17px/1 var(--unbounded); }
+      .big { margin: 12px 0 0; color: var(--ink); font: 600 clamp(32px, 9.6vw, 76px)/1 var(--unbounded); letter-spacing: -0.03em; }
+      .big small { font-size: 0.4em; letter-spacing: 0; }
+      .share { min-height: 1lh; margin: 6px 0 0; color: var(--ink); font: 600 22px/1.2 var(--unbounded); letter-spacing: -0.01em; }
+      .share small { margin-left: 6px; color: var(--soft); font: 500 14px/1.2 Inter, "Inter Fallback", system-ui, sans-serif; letter-spacing: 0; }
+      .say { min-height: 3lh; margin: 10px 0 0; color: var(--ink); font-size: 15px; line-height: 1.4; max-width: 36em; text-wrap: balance; }
+      /* The horizon: the one line the whole page hangs from, run past both edges of the screen; under it, the sea. */
+      .sea { position: relative; isolation: isolate; }
+      .sea::before { content: ""; position: absolute; z-index: -1; left: -100vw; right: -100vw; top: var(--line, 50%); height: var(--depth, 50%); background: linear-gradient(var(--sea), transparent); pointer-events: none; }
+      .sea::after { content: ""; position: absolute; left: -100vw; right: -100vw; top: var(--line, 50%); height: 1px; background: var(--ink); box-shadow: 0 1px 0 var(--glint); pointer-events: none; }
+      /* (Until the first draw places the line, the sea isn't drawn: moving it would shift the page.) */
+      [data-drawing] .sea::before, [data-drawing] .sea::after { display: none; }
+      .plot { height: 330px; margin-top: 16px; }
+      .read { min-height: 2lh; margin: 8px 0 0; color: var(--soft); font-size: 13px; }
+      .read b { color: var(--ink); font-weight: 600; }
+      h2 { margin: 52px 0 0; color: var(--ink); font: 600 19px/1.2 var(--unbounded); letter-spacing: -0.01em; }
+      h3 { margin: 40px 0 0; color: var(--ink); font: 600 14px/1.2 var(--unbounded); }
+      .sub { margin: 6px 0 0; color: var(--soft); font-size: 14px; max-width: 40em; }
+      .live { min-height: 3lh; margin: 14px 0 0; color: var(--ink); font-size: 16px; line-height: 1.4; max-width: 36em; text-wrap: balance; }
+      .live + .sub { margin-top: 8px; color: var(--text); }
+      svg { display: block; width: 100%; overflow: visible; }
+      .days { height: 200px; margin-top: 18px; touch-action: pan-y; cursor: crosshair; }
+      .years { margin-top: 12px; }
+      .blocks { margin: 16px 0 0; padding: 0; list-style: none; }
+      .blocks li { border-top: 1px solid var(--rule); }
+      .blocks li:first-child { border-top: 0; }
+      /* A block a row: on a phone two lines (block and amount, then time and the detail), on a wide screen one. */
+      .row { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "h btc" "when of"; column-gap: 12px; row-gap: 2px; padding: 10px 0; text-decoration: none; font-size: 14px; }
+      .row .h { grid-area: h; color: var(--ink); font-weight: 600; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
+      .row .btc { grid-area: btc; color: var(--ink); font-weight: 600; text-align: right; }
+      .row .when { grid-area: when; color: var(--soft); font-size: 13px; }
+      .row .of { grid-area: of; display: flex; justify-content: flex-end; gap: 6px; color: var(--soft); font-size: 13px; }
+      .row .y9::after { content: " ·"; }
+      .row em { font-style: normal; }
+      .row .meter { display: none; }
+      .row.head { display: none; }
+      .more { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--rule); color: var(--soft); font-size: 13px; }
+      @media (hover: hover) { a.row:hover .h { text-decoration-color: currentColor; } }
+      .cols { --up: 96px; --down: 190px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-top: 18px; }
+      .cols .name { display: flex; flex-direction: column; justify-content: flex-end; height: 5.4em; color: var(--ink); font-size: 11px; font-weight: 600; line-height: 1.2; text-align: center; padding: 0 2px; }
+      .cols .name small { display: none; color: var(--soft); font-size: 11px; font-weight: 500; }
+      .cols .name b { display: block; margin-top: 4px; color: var(--ink); font-family: var(--unbounded); font-size: 12px; }
+      .cols .up, .cols .down { display: flex; flex-direction: column; align-items: center; }
+      .cols .up { height: var(--up); justify-content: flex-end; }
+      .cols .down { height: var(--down); justify-content: flex-start; }
+      .cols i { display: block; width: min(64%, 46px); }
+      .cols .key { background: var(--output); }
+      .cols .shown { background: var(--spent); }
+      .cols .down i { background: var(--hidden); }
+      .cols span { padding: 3px 0; font-size: 11px; line-height: 1.15; color: var(--ink); text-align: center; }
+      .cols .down span { color: var(--tide); }
+      .swatch { display: inline-block; width: 0.8em; height: 0.8em; margin-right: 4px; vertical-align: -0.05em; }
+      .note { margin: 10px 0 0; color: var(--soft); font-size: 13px; max-width: 38em; }
+      @media (min-width: 900px) {
+        h1 { font-size: 19px; }
+        .big { margin-top: 18px; }
+        .share { font-size: 30px; }
+        .share small { font-size: 17px; }
+        .say { font-size: 19px; }
+        .plot { height: 520px; }
+        .live { font-size: 19px; }
+        .days { height: 260px; }
+        .cols { --up: 130px; --down: 250px; }
+        .cols .name, .cols span, .cols .name small { font-size: 13px; }
+        .cols .name { height: 6.2em; }
+        .cols .name small { display: block; }
+        .cols .name b { font-size: 14px; }
+        h2 { font-size: 24px; margin-top: 96px; }
+        h3 { font-size: 16px; }
+        .row { grid-template-columns: 96px 150px 1fr 100px 110px 90px; grid-template-areas: "h when meter btc y9 outs"; align-items: center; padding: 12px 0; font-size: 15px; }
+        .row .when { font-size: 14px; }
+        .row .of { display: contents; }
+        .row .y9 { grid-area: y9; text-align: right; color: var(--text); }
+        .row .y9::after, .row .y9 em { display: none; }
+        .row .outs { grid-area: outs; text-align: right; }
+        .row .meter { grid-area: meter; display: flex; height: 10px; margin-left: 16px; }
+        .row .meter i { display: block; height: 100%; }
+        .row .meter .b9 { background: var(--ink); }
+        .row .meter .b10 { background: var(--soft); }
+        .row.head { display: grid; margin-top: 16px; padding: 0 0 6px; border-bottom: 1px solid var(--rule); color: var(--soft); font-size: 12px; font-weight: 600; }
+        .row.head + .blocks { margin-top: 0; }
+        .row.head > * { color: inherit; font-size: inherit; font-weight: inherit; text-decoration: none; }
+      }
+    </style>
+    <!-- place -->
+    <script>
+      // Written into the page by home.mjs. A reload or a Back lands where the reader was: what the browser put back while
+      // the page was building, short of rows that landed later, is put right once it's built, unless the reader moved.
+      {
+        const root = document.documentElement, place = history.state?.place, moved = new AbortController();
+        for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => moved.abort(), { once: true, passive: true, signal: moved.signal });
+        const keep = () => history.state?.place !== scrollY && history.replaceState({ ...history.state, place: scrollY }, "");
+        // (Kept as each scroll ends: a reload drops what pagehide writes in Chromium and Firefox; pagehide for a scroll
+        // still moving. While it builds, only the reader's own scrolls: not the browser's restore, cut short by the short
+        // page, nor where the page is at pagehide, which WebKit fires after failing its cancelled reads.)
+        addEventListener("scrollend", () => (!root.hasAttribute("data-drawing") || moved.signal.aborted) && keep());
+        addEventListener("pagehide", () => !root.hasAttribute("data-drawing") && keep());
+        if (place > 0)
+          new MutationObserver((_, watch) => {
+            if (root.hasAttribute("data-drawing")) return;
+            watch.disconnect();
+            if (!moved.signal.aborted) scrollTo({ top: place, behavior: "instant" });
+            moved.abort();
+          }).observe(root, { attributeFilter: ["data-drawing"] });
+      }
+    </script>
+    <!-- /place -->
+  </head>
+  <body>
+    <div class="bar"><a class="brand" href="/"><img src="/assets/logo/logo.svg" alt="" />Bitview</a></div>
+    <main>
+      <h1>Exposed</h1>
+      <p class="big" id="big">&nbsp;</p>
+      <p class="share" id="share"></p>
+      <p class="say" id="say">&nbsp;</p>
+      <div class="sea" id="sea"><div class="plot" id="env" role="img" aria-label="Exposed and hidden bitcoin, week by week since January 2009"></div></div>
+      <p class="read" id="read">&nbsp;</p>
+
+      <h2>The oldest coins, waking</h2>
+      <p class="live" id="live">&nbsp;</p>
+      <p class="sub" id="still">&nbsp;</p>
+      <div class="sea" id="daysea"><svg class="days" id="days" role="img" aria-label="Each of the past 30 days: the coins last moved in 2009 and 2010 that woke, and what pay to key spent"></svg></div>
+      <p class="read" id="dayread">&nbsp;</p>
+      <h3>Every day since 2012</h3>
+      <p class="sub">A mark for each day they woke, taller for more and full at 5,000 BTC; 2009's part in the brighter ink. Each year's total at the right.</p>
+      <svg class="years" id="years" role="img" aria-label="Each day since 2012 on which coins last moved in 2009 or 2010 woke, a row a year"></svg>
+
+      <h2>The blocks that moved them</h2>
+      <p class="sub" id="blocksub">The latest blocks that spent coins last moved in 2009 or 2010, newest first, read from the latest block when the page loaded. Each row opens its block.</p>
+      <div class="row head" id="blockhead" aria-hidden="true"><span class="h">Block</span><span class="when">Mined</span><span class="meter"></span><span class="btc">Woke</span><span class="y9">From 2009</span><span class="outs">Outputs</span></div>
+      <ol class="blocks" id="blocks"></ol>
+      <p class="more" id="more" hidden></p>
+
+      <h2>Every kind, at the same line</h2>
+      <p class="sub">Each kind of output on one scale, in BTC: above the line its coins whose key is on the chain (<span class="swatch" style="background: var(--output)"></span>in the output, <span class="swatch" style="background: var(--spent)"></span>shown by a spend), below it those whose key isn't. Under each name, the share of its coins exposed.</p>
+      <div class="sea" id="colsea"><div class="cols" id="cols"></div></div>
+
+      <h2>How it's counted</h2>
+      <p class="note">Breaking Bitcoin's signatures, with a quantum computer or a new classical attack on its curve, needs the public key. Above the line: coins locked to the key itself (pay to key, bare multisig, Taproot), and hashed addresses (P2PKH, P2WPKH, P2SH, P2WSH) that have spent before and still hold coins, so their key is on the chain. Below: hashed addresses that never spent. Counted per address from the chain alone, only coins that can be spent, so a lower bound.</p>
+      <p class="note">The oldest coins: a coin counts in the year it last moved, every output made that year included, so a coin that wakes leaves its year for good. Nearly every coin of 2009 and 2010 was a block reward paid straight to a key. Days are UTC; "the past 24 hours" ends at the latest block.</p>
+    </main>
+    <script type="module">
+      import { createChart, Custom, inkOn } from "/modules/bitview-charts/index.js";
+      import { history, days, blocks, lastAtLeast, KINDS, DESIGN, btc, pct, millions, dated, dayMonth } from "./data.js";
+      const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
+      const NAMES = /** @type {const} */ ({
+        p2pk: ["Pay to key", "P2PK"], p2tr: ["Taproot", "P2TR"], p2ms: ["Bare multisig", "P2MS"],
+        p2pkh: ["Key hash", "P2PKH"], p2wpkh: ["SegWit key hash", "P2WPKH"], p2sh: ["Script hash", "P2SH"], p2wsh: ["SegWit script hash", "P2WSH"],
+      });
+      /** A custom property's colour as the browser resolves it, for canvas and SVG. @param {string} name */
+      const resolved = (name) => {
+        const probe = document.body.appendChild(document.createElement("i"));
+        probe.style.color = `var(--${name})`;
+        const value = getComputedStyle(probe).color;
+        return probe.remove(), value;
+      };
+      const monthYear = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+      /** A drawing's sea: where its horizon sits and how deep the wash under it runs, in px. @param {string} id @param {number} line @param {number} depth */
+      const horizon = (id, line, depth) => ($(id).style.setProperty("--line", `${line}px`), $(id).style.setProperty("--depth", `${depth}px`));
+      /** Type a size smaller on a phone. @param {Element} el */
+      const labelSize = (el) => (el.clientWidth < 600 ? 11 : 13);
+
+      /** @type {[Awaited<ReturnType<typeof history>>, Awaited<ReturnType<typeof days>>, Awaited<ReturnType<typeof blocks>>]} */
+      let read;
+      try {
+        read = await Promise.all([history(), days(), blocks()]);
+      } catch (error) {
+        // (Failed isn't drawn: data-drawing stays, so a page shot fails.)
+        $("say").textContent = `Bitview's server didn't answer (${error instanceof Error ? error.message : error}). Reload to try again.`;
+        /** @type {any} */ (window).bitviewLaunch?.ready();
+        throw error;
+      }
+      const [h, d, rows] = read;
+      /** Amounts one way down a column: 465, 9.8K, 181K, 2.21M. */
+      const short = (/** @type {number} */ v) => (v < 1e3 ? btc.format(v) : v < 1e6 ? `${(v / 1e3).toFixed(v < 1e4 ? 1 : 0)}K` : millions(v));
+
+      // The hero: exposed coins and their share, with the turn of 2021 as the headline.
+      const n = h.date.length, last = n - 1;
+      const exposed = Float64Array.from(h.bands.output, (v, i) => v + h.bands.spent[i]);
+      const hidden = Float64Array.from(h.bands.hidden, (v, i) => v + h.bands.unknown[i]);
+      const share = Float64Array.from(exposed, (v, i) => v / h.circulating[i]);
+      let low = 0;
+      for (let i = 1; i < n; i++) if (share[i] < share[low]) low = i;
+      $("big").innerHTML = `${btc.format(exposed[last])}<small> BTC</small>`;
+      $("share").innerHTML = `${pct.format(share[last] * 100)}%<small>of all bitcoin</small>`;
+      const fell = Math.round((Date.parse(h.date[low]) - Date.parse(h.date[0])) / 3.156e10);
+      $("say").textContent = `Their public key is on the chain, first in line if a quantum computer or a classical attack breaks Bitcoin's signatures. The share fell for ${fell} years and has risen since its low in ${monthYear.format(Date.parse(h.date[low]))}.`;
+
+      function readAt(/** @type {number | null} */ i) {
+        $("read").innerHTML = i === null ? "Week by week since January 2009." : `<b>Week of ${dated(h.date[i])}</b>: ${btc.format(exposed[i])} BTC exposed, ${pct.format(share[i] * 100)}% of all; ${btc.format(hidden[i])} BTC hidden.`;
+      }
+
+      /** @type {ReturnType<typeof createChart> | undefined} */
+      let chart;
+      function hero(/** @type {Record<string, string>} */ look) {
+        const box = $("env"), small = labelSize(box), phone = small === 11;
+        chart?.destroy(), box.replaceChildren();
+        const maxUp = Math.max(...exposed) * 1.14, maxDown = Math.max(...hidden) * 1.02;
+        const line = box.clientHeight * (maxUp / (maxUp + maxDown)), depth = box.clientHeight - line + 40;
+        horizon("sea", line, depth);
+        chart = createChart(box, { theme: { background: "var(--paper)", text: look.soft, grid: "transparent", font: `500 ${small}px Inter, sans-serif`, crosshair: look.soft, across: "transparent", badge: look.ink, separator: "transparent", active: look.output }, axis: 0, leftAxis: 0, timeHeight: 0, embedded: true });
+        chart.setTimes(Float64Array.from(h.date, (iso) => Date.parse(iso) / 1000));
+        chart.time.minDataShare = 1;
+        const pane = chart.addPane({ scale: { mode: "linear", top: 0, bottom: 0 }, format: () => "" });
+        pane.setRange(-maxDown, maxUp);
+        const zero = new Float64Array(n), clear = look.sea.replace(/\/\s*[\d.]+\)$/, "/ 0)");
+        if (clear === look.sea) throw new Error(`exposed: --sea resolved to ${look.sea}, with no alpha to fade`);
+        // The sea under the line, the same wash as the page's beyond the chart's edges (the chart's ground is opaque).
+        pane.add(new Custom({
+          draw(g, { scale, x0, x1 }) {
+            const z = Math.round(scale.y(0)), wash = g.createLinearGradient(0, z, 0, z + depth);
+            // (A canvas gradient blends unpremultiplied: fading to "transparent" would pass through black, so it fades to the
+            // same colour at no alpha, as the page's CSS gradient does.)
+            wash.addColorStop(0, look.sea), wash.addColorStop(1, clear);
+            // (Past the plot's right end too, to the canvas's edge.)
+            (g.fillStyle = wash), g.fillRect(x0, z, g.canvas.width, box.clientHeight);
+          },
+        }));
+        pane.addBand({ lower: Float64Array.from(hidden, (v) => -v), upper: zero, color: look.hidden });
+        pane.addBand({ lower: zero, upper: h.bands.output, color: look.output });
+        pane.addBand({ lower: h.bands.output, upper: exposed, color: look.spent });
+        const yearAt = (/** @type {number} */ y) => h.date.findIndex((iso) => iso >= `${y}-01-01`);
+        pane.add(new Custom({
+          draw(g, { time, scale, x0 }) {
+            const z = Math.round(scale.y(0)), end = time.x(last);
+            g.textBaseline = "alphabetic";
+            // Soundings every 5 million, height above the line and depth below it, unsigned: the side says which.
+            (g.font = `500 ${small}px Inter, sans-serif`), (g.textAlign = "left");
+            for (const v of [5e6, -5e6, -10e6]) {
+              const y = Math.round(scale.y(v)) + 0.5;
+              (g.strokeStyle = v < 0 ? look.tide : look.soft), (g.globalAlpha = 0.3), g.setLineDash([2, 4]), g.beginPath(), g.moveTo(x0, y), g.lineTo(end, y), g.stroke(), g.setLineDash([]), (g.globalAlpha = 1);
+              (g.fillStyle = v < 0 ? look.tide : look.soft), g.fillText(`${Math.abs(v) / 1e6}M BTC`, x0 + 2, y - 5);
+            }
+            // Years on the line itself, ticked across it.
+            (g.font = `600 ${small}px Inter, sans-serif`), (g.textAlign = "center");
+            for (let y = 2010; y <= +h.date[last].slice(0, 4); y += phone ? 4 : 2) {
+              const i = yearAt(y), x = Math.round(time.x(i)) + 0.5;
+              if (i < 0 || x < x0 + 24 || x > end - 16) continue;
+              (g.strokeStyle = look.ink), g.beginPath(), g.moveTo(x, z - 4), g.lineTo(x, z + 5), g.stroke();
+              (g.fillStyle = look.ink), g.fillText(String(y), x, z + small + 7);
+            }
+            // The share's low, where the turn came: the one place the chart gives a share.
+            const lx = Math.round(time.x(low)) + 0.5, top = scale.y(exposed[low]);
+            if (lx > x0 + 60 && lx < end - 60) {
+              (g.strokeStyle = look.ink), g.setLineDash([2, 3]), g.beginPath(), g.moveTo(lx, top - 4), g.lineTo(lx, top - 22), g.stroke(), g.setLineDash([]);
+              (g.fillStyle = look.ink), (g.font = `600 ${small + 1}px Inter, sans-serif`), g.fillText(`${pct.format(share[low] * 100)}%, the low`, lx, top - 27);
+            }
+            // Each side named at its right end, the hidden amount once (the exposed amount is the headline's).
+            const ex = end - 10, down = scale.y(-hidden[last]);
+            (g.textAlign = "right"), (g.font = `600 ${small + 1}px Inter, sans-serif`);
+            (g.fillStyle = inkOn(look.spent)), g.fillText("exposed", ex, (scale.y(exposed[last]) + z) / 2 - 4);
+            (g.fillStyle = look.onsea), g.fillText(`${millions(hidden[last])} BTC`, ex, (z + down) / 2 + 2), g.fillText("hidden", ex, (z + down) / 2 + small + 7);
+            // Band names inside, where the bands are wide.
+            const at = h.date.findIndex((iso) => iso.startsWith("2018-06")), ax = time.x(at);
+            if (ax > x0 + 60 && ax < end - 60) {
+              (g.textAlign = "center"), (g.font = `600 ${small + 1}px Inter, sans-serif`);
+              (g.fillStyle = inkOn(look.output)), g.fillText("Key in the output", ax, scale.y(h.bands.output[at] / 2) + 4);
+              (g.fillStyle = inkOn(look.spent)), g.fillText("Key shown by a spend", ax, scale.y((h.bands.output[at] + exposed[at]) / 2) + 4);
+              (g.fillStyle = look.onsea), g.fillText("Key not shown yet", ax, scale.y(-hidden[at] * 0.6) + 4);
+            }
+          },
+        }));
+        chart.onCrosshair((index, _p, _y, input) => input && readAt(Number.isNaN(index) ? null : Math.max(0, Math.min(last, Math.round(index)))));
+        chart.show(n);
+      }
+
+      // The oldest coins: the past 24 hours against every day since 2012, the past 30 days, every day by year.
+      const D = d.date.length, today = D - 1;
+      const old = Float64Array.from(d.years[0].woke, (v, i) => v + d.years[1].woke[i]);
+      const [y9, y10] = d.years, key = d.key;
+      const R = d.recent[0].length, from = d.from;
+      {
+        // (The 24 hours touch today and yesterday: they're compared with the days before.)
+        const since = (/** @type {Float64Array} */ series, /** @type {number} */ v, /** @type {string} */ most) => {
+          const j = lastAtLeast(series, today - 1, v);
+          return j < 0 ? "more than on any day since 2012" : `${most} since ${dated(d.date[j])}`;
+        };
+        const asleep = y9.left + y10.left, day = y9.day + y10.day;
+        let live;
+        if (day > 0) {
+          live = `Of the ${millions(asleep)} BTC untouched since 2009 or 2010, ${btc.format(day)} woke in the past 24 hours, ${since(old, day, "the most")}`;
+          live += y9.day > 0 ? `; ${btc.format(y9.day)} of them from 2009, ${since(y9.woke, y9.day, "the most")}.` : ".";
+        } else {
+          const j = lastAtLeast(old, D, Number.MIN_VALUE);
+          live = `None of the ${millions(asleep)} BTC untouched since 2009 or 2010 woke in the past 24 hours.` + (j < 0 ? "" : ` The latest day any did was ${dated(d.date[j])}, when ${btc.format(old[j])} BTC moved.`);
+        }
+        $("live").textContent = live;
+        // Pay to key, the oldest exposed kind: when it lost what woke, to the coin, it's said so instead of the number again.
+        const same = day > 0 && Math.abs(key.day - day) < 1;
+        $("still").textContent = key.day > 0
+          ? `Pay to key, the kind that holds its key in the output, lost ${same ? "as much" : `${btc.format(key.day)} BTC`} in ${btc.format(key.dayOutputs)} spent outputs, ${since(key.spent, key.day, "its most")}.`
+          : "No pay-to-key output was spent in the past 24 hours.";
+      }
+
+      const sum = (/** @type {Float64Array} */ series) => series.reduce((s, v) => s + v, 0), windowSum = (/** @type {Float64Array} */ series) => sum(series.subarray(from));
+      function dayRead(/** @type {number | null} */ i) {
+        if (i === null) {
+          const outs = sum(d.recent[1]) + sum(d.recent[2]);
+          $("dayread").innerHTML = `<b>Past 30 days</b>: ${btc.format(windowSum(old))} BTC woke, in ${btc.format(outs)} outputs; pay to key lost ${btc.format(windowSum(key.spent))} BTC.`;
+          return;
+        }
+        const k = i - from, outs = d.recent[1][k] + d.recent[2][k];
+        $("dayread").innerHTML = `<b>${dated(d.date[i])}${i === today ? ", so far" : ""}</b>: ${old[i] ? `${btc.format(old[i])} BTC woke in ${btc.format(outs)} outputs${y9.woke[i] ? `, ${btc.format(y9.woke[i])} from 2009` : ""}` : "nothing woke"}; ${key.spent[i] ? `pay to key lost ${btc.format(key.spent[i])} BTC in ${btc.format(d.recent[0][k])} outputs` : "pay to key lost nothing"}.`;
+      }
+
+      // The past 30 days on the horizon: what woke each day, 2009 under 2010, and a tick at what pay to key lost.
+      function recentDays(/** @type {Record<string, string>} */ look) {
+        const svg = $("days"), W = svg.clientWidth, H = svg.clientHeight, small = labelSize(svg), foot = small + 10, line = H - foot;
+        let top = 0;
+        for (let i = from; i < D; i++) top = Math.max(top, old[i], key.spent[i]);
+        const step = [50, 100, 200, 500, 1000, 2000, 5000, 1e4, 2e4, 5e4].find((s) => top / s <= 2.2) ?? 1e5;
+        const head = small + 14, cap = Math.max(top, step) * 1.2, s = (line - head) / cap;
+        const bw = W / R, gap = bw > 6 ? 2 : 1, w = Math.max(1, bw - gap), x = (/** @type {number} */ i) => (i - from) * bw;
+        let out = "";
+        for (let v = step; v <= top; v += step) {
+          const y = (line - v * s).toFixed(1);
+          out += `<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="${look.soft}" stroke-opacity="0.35" stroke-dasharray="2 4"/>`;
+          out += `<text x="0" y="${(+y - 4).toFixed(1)}" font-size="${small}" font-weight="500" fill="${look.soft}">${btc.format(v)} BTC</text>`;
+        }
+        for (let i = from; i < D; i++) {
+          const a = y9.woke[i] * s, c = old[i] * s, k = key.spent[i] * s, xx = x(i).toFixed(1);
+          if (c > 0) out += `<rect x="${xx}" y="${(line - Math.max(c, 1.5)).toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(c, 1.5).toFixed(1)}" fill="${look.soft}"/>`;
+          if (a > 0) out += `<rect x="${xx}" y="${(line - Math.max(a, 1.5)).toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(a, 1.5).toFixed(1)}" fill="${look.ink}"/>`;
+          if (k > 0) out += `<rect x="${(x(i) - 1).toFixed(1)}" y="${(line - Math.max(k, 2) - 1).toFixed(1)}" width="${(w + 2).toFixed(1)}" height="2" fill="${look.output}"/>`;
+        }
+        let peak = from;
+        for (let i = from; i < D; i++) if (old[i] > old[peak]) peak = i;
+        if (old[peak] > 0) out += `<text x="${(x(peak) - 6).toFixed(1)}" y="${(line - old[peak] * s + small).toFixed(1)}" text-anchor="end" font-size="${small}" font-weight="600" fill="${look.ink}">${dayMonth(d.date[peak])}</text>`;
+        out += `<text x="0" y="${small + 1}" font-size="${small + 1}" font-weight="600" fill="${look.ink}"><tspan>■ 2009</tspan> <tspan fill="${look.soft}">■ 2010</tspan> woke <tspan dx="8" fill="${look.output}">▬ pay to key lost</tspan></text>`;
+        // Dates on the line, a week apart, back from today.
+        for (let i = today; i >= from; i -= 7) out += `<text x="${(x(i) + w / 2).toFixed(1)}" y="${line + small + 6}" text-anchor="middle" font-size="${small}" font-weight="${i === today ? 600 : 500}" fill="${i === today ? look.ink : look.soft}">${i === today ? "today" : dayMonth(d.date[i])}</text>`;
+        out += `<rect id="hover" x="0" y="${head}" width="${w.toFixed(1)}" height="${line - head}" fill="${look.ink}" fill-opacity="0.1" visibility="hidden"/>`;
+        svg.setAttribute("viewBox", `0 0 ${W} ${H}`), (svg.innerHTML = out);
+        horizon("daysea", line, foot + 24);
+        const hover = /** @type {SVGRectElement} */ (svg.querySelector("#hover"));
+        const pick = (/** @type {PointerEvent} */ e) => {
+          const i = from + Math.max(0, Math.min(R - 1, Math.floor((e.clientX - svg.getBoundingClientRect().left) / bw)));
+          hover.setAttribute("x", x(i).toFixed(1)), hover.setAttribute("visibility", "visible"), dayRead(i);
+        };
+        svg.onpointermove = svg.onpointerdown = pick;
+        // (A touch's reading stays when the finger lifts, as the hero's does; touch fires a leave right after each lift.)
+        svg.onpointerleave = (e) => e.pointerType === "mouse" && (hover.setAttribute("visibility", "hidden"), dayRead(null));
+      }
+
+      function everyYear(/** @type {Record<string, string>} */ look) {
+        const svg = $("years"), W = svg.clientWidth, small = labelSize(svg), phone = small === 11, row = phone ? 22 : 30, left = phone ? 40 : 52, right = phone ? 70 : 96, plot = W - left - right;
+        const first = +d.date[0].slice(0, 4), lastYear = +d.date[today].slice(0, 4), rows = lastYear - first + 1, H = rows * row;
+        // A square-root height so one 50 BTC reward still shows beside a 5,000 BTC day; bigger days stand full.
+        const cap = 5000, tall = row - 6, hgt = (/** @type {number} */ v) => Math.max(2, tall * Math.sqrt(Math.min(v, cap) / cap)), mark = phone ? 1.5 : 2;
+        const sums = new Float64Array(rows);
+        let out = "";
+        for (let r = 0; r < rows; r++) {
+          const year = lastYear - r, base = (r + 1) * row - 3, end = year === lastYear ? left + plot * (dayOfYear(d.date[today]) + 1) / 366 : left + plot;
+          out += `<line x1="${left}" x2="${end.toFixed(1)}" y1="${base + 0.5}" y2="${base + 0.5}" stroke="${look.rule}"/>`;
+          out += `<text x="0" y="${base}" font-size="${small}" font-weight="600" fill="${year === lastYear ? look.ink : look.soft}">${year}</text>`;
+        }
+        for (let i = 0; i < D; i++) {
+          if (!old[i]) continue;
+          const r = lastYear - +d.date[i].slice(0, 4), base = (r + 1) * row - 3, xx = (left + (plot * dayOfYear(d.date[i])) / 366).toFixed(1);
+          sums[r] += old[i];
+          const ht = hgt(old[i]);
+          out += `<rect x="${xx}" y="${(base - ht).toFixed(1)}" width="${mark}" height="${ht.toFixed(1)}" fill="${look.soft}"/>`;
+          if (y9.woke[i]) { const h9 = hgt(y9.woke[i]); out += `<rect x="${xx}" y="${(base - h9).toFixed(1)}" width="${mark}" height="${h9.toFixed(1)}" fill="${look.ink}"/>`; }
+        }
+        for (let r = 0; r < rows; r++) out += `<text x="${W}" y="${(r + 1) * row - 3}" text-anchor="end" font-size="${small}" font-weight="${r ? 500 : 600}" fill="${r ? look.soft : look.ink}">${sums[r] ? `${short(sums[r])} BTC` : "none"}</text>`;
+        svg.setAttribute("viewBox", `0 0 ${W} ${H}`), (svg.style.height = `${H}px`), (svg.innerHTML = out);
+      }
+      const dayOfYear = (/** @type {string} */ iso) => (Date.parse(iso) - Date.parse(`${iso.slice(0, 4)}-01-01`)) / 864e5;
+
+      // The blocks: the latest twelve rows, then what the rest of the window held.
+      {
+        const time = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+        const date = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
+        const zone = new Intl.DateTimeFormat(undefined, { timeZoneName: "short" }).formatToParts(new Date()).find((p) => p.type === "timeZoneName")?.value ?? "";
+        $("blocksub").textContent += ` Times are on your clock (${zone}).`;
+        const todayLocal = new Date().toDateString();
+        const when = (/** @type {number} */ t) => (new Date(t).toDateString() === todayLocal ? `Today, ${time.format(t)}` : `${date.format(t)}, ${time.format(t)}`);
+        const shown = rows.slice(0, 12), rest = rows.slice(12), most = Math.max(...shown.map((r) => r.btc[0] + r.btc[1]));
+        const row = (/** @type {typeof rows[number]} */ r) => `<li><a class="row" href="/explorer/block/${r.height}"><span class="h">${btc.format(r.height)}</span><span class="when">${when(r.time)}</span>`
+          + `<span class="meter" aria-hidden="true"><i class="b9" style="width:${(r.btc[0] / most) * 100}%"></i><i class="b10" style="width:${(r.btc[1] / most) * 100}%"></i></span>`
+          + `<span class="btc">${btc.format(r.btc[0] + r.btc[1])} BTC</span><span class="of"><span class="y9">${r.btc[0] ? `${btc.format(r.btc[0])} BTC<em> from 2009</em>` : "<em>none from 2009</em>"}</span><span class="outs">${btc.format(r.outputs)} output${r.outputs === 1 ? "" : "s"}</span></span></a></li>`;
+        $("blocks").innerHTML = shown.map(row).join("");
+        const more = $("more");
+        if (!rows.length) {
+          $("blockhead").remove();
+          const j = lastAtLeast(old, D, Number.MIN_VALUE);
+          (more.hidden = false), (more.textContent = `No block in the past four weeks spent them${j < 0 ? "." : `; the latest day any woke was ${dated(d.date[j])}.`}`);
+        } else if (rest.length) {
+          const sum = rest.reduce((s, r) => s + r.btc[0] + r.btc[1], 0), outs = rest.reduce((s, r) => s + r.outputs, 0), oldest = rest[rest.length - 1];
+          (more.hidden = false), (more.textContent = `Before these, ${rest.length} more blocks since ${date.format(oldest.time)} moved ${btc.format(sum)} BTC in ${btc.format(outs)} outputs (the list reaches four weeks back).`);
+        }
+      }
+
+      function cols() {
+        const box = $("cols"), css = getComputedStyle(box);
+        const upH = parseFloat(css.getPropertyValue("--up")) - 22, downH = parseFloat(css.getPropertyValue("--down")) - 22;
+        const up = (/** @type {any} */ k) => h.exposed[k][last], down = (/** @type {any} */ k) => h.whole[k][last] - up(k);
+        const s = Math.min(upH / Math.max(...KINDS.map(up)), downH / Math.max(...KINDS.map(down)));
+        const order = [...KINDS].sort((a, b) => up(b) - up(a));
+        const part = (/** @type {any} */ k) => { const p = (up(k) / h.whole[k][last]) * 100; return p > 99.95 ? "100%" : p < 1 ? "<1%" : `${Math.round(p)}%`; };
+        const cell = (/** @type {any} */ k) => `<div><div class="name">${NAMES[k][0]}<small>${NAMES[k][1]}</small><b>${part(k)}</b></div>
+          <div class="up"><span>${up(k) ? short(up(k)) : ""}</span><i class="${DESIGN.includes(k) ? "key" : "shown"}" style="height:${Math.max(up(k) * s, up(k) ? 1 : 0)}px"></i></div>
+          <div class="down"><i style="height:${down(k) * s}px"></i><span>${down(k) > 1 ? short(down(k)) : ""}</span></div></div>`;
+        box.innerHTML = order.map(cell).join("");
+        const first = /** @type {HTMLElement} */ (box.querySelector(".up"));
+        horizon("colsea", first.offsetTop + first.offsetHeight, parseFloat(css.getPropertyValue("--down")));
+      }
+
+      function draw() {
+        const look = Object.fromEntries(["sea", "onsea", "output", "spent", "hidden", "tide", "ink", "soft", "rule"].map((k) => [k, resolved(k)]));
+        hero(look), recentDays(look), everyYear(look), cols();
+      }
+      readAt(null), dayRead(null), draw();
+      matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+      // Drawn again at a new width (a rotation, a window resized): every drawing is laid out in px for the width it had.
+      let width = $("env").clientWidth;
+      new ResizeObserver(() => $("env").clientWidth !== width && ((width = $("env").clientWidth), requestAnimationFrame(draw))).observe(document.body);
+      requestAnimationFrame(() => document.documentElement.removeAttribute("data-drawing"));
+      /** @type {any} */ (window).bitviewLaunch?.ready();
+    </script>
+  </body>
+</html>

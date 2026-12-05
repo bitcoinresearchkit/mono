@@ -10,8 +10,8 @@
     <!-- /launch -->
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f7f5" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0c0d0e" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f0ea" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0c0f" />
     <title>Benchmarks · Bitview</title>
     <meta name="description" content="bitviewd's full syncs from block 0, measured: how long they take, the memory, disk and CPU they use, run by run." />
     <link rel="canonical" href="https://bitview.space/benchmarks/" />
@@ -27,6 +27,9 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/assets/logo/logo.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin />
+    <link rel="preload" href="/assets/fonts/BigShouldersDisplay-800.benchmarks.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/InterVariable.core.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="modulepreload" href="/benchmarks/runs.js" />
     <style>
       /* craft rules */
       /* Written into every page by home.mjs: headings balance their lines and text pretties its last, so no one-word last
@@ -48,335 +51,239 @@
         overflow-anchor: none;
       }
       /* /craft rules */
-      :root {
-        color-scheme: light dark;
-        --app: light-dark(#f7f7f5, #0c0d0e);
-        --card: light-dark(#ffffff, #131416);
-        --raised: light-dark(#efefec, #1b1c1f);
-        --ink: light-dark(#141518, #eceef1);
-        --text: light-dark(#3a3d44, #c4c8cf);
-        --soft: light-dark(#666a73, #9a9fa8);
-        --faint: light-dark(#686c75, #93989f);
-        --line: light-dark(rgb(20 21 24 / 0.09), rgb(236 238 241 / 0.08));
-        --grid: light-dark(rgb(20 21 24 / 0.06), rgb(236 238 241 / 0.05));
-        --accent: light-dark(#d95f12, #ff8a3d);
-        --accent-text: light-dark(#c2530e, #ff8a3d);
-        --cycle-indexing: light-dark(rgb(217 95 18 / 0.06), rgb(255 138 61 / 0.07));
-        --cycle-compute: light-dark(rgb(43 108 230 / 0.06), rgb(110 160 255 / 0.07));
-        --cycle-catch-up: light-dark(rgb(20 21 24 / 0.04), rgb(236 238 241 / 0.04));
-        --compare: light-dark(#6b6f78, #9aa0aa);
-        --measure: 54ch;
-        --sans: -apple-system, system-ui, "Segoe UI", Roboto, Inter, sans-serif;
-        --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      /* fallback fonts */
+      /* Written by home.mjs from scripts/fallback-fonts.json: local faces given each web face's room while it loads, digits their own. */
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 100 425;
+        size-adjust: 107.08%;
+        ascent-override: 90.47%;
+        descent-override: 22.53%;
+        line-gap-override: 0.00%;
       }
-
-      * {
-        box-sizing: border-box;
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 100 425;
+        unicode-range: U+30-39;
+        size-adjust: 116.59%;
+        ascent-override: 83.09%;
+        descent-override: 20.69%;
+        line-gap-override: 0.00%;
       }
-
-      body {
-        margin: 0;
-        color: var(--text);
-        background: var(--app);
-        font: 15px/1.55 var(--sans);
-        -webkit-font-smoothing: antialiased;
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 426 475;
+        size-adjust: 107.63%;
+        ascent-override: 90.01%;
+        descent-override: 22.41%;
+        line-gap-override: 0.00%;
       }
-
-      a {
-        color: inherit;
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 426 475;
+        unicode-range: U+30-39;
+        size-adjust: 116.53%;
+        ascent-override: 83.13%;
+        descent-override: 20.70%;
+        line-gap-override: 0.00%;
       }
-
-      .num {
-        font-family: var(--mono);
-        font-variant-numeric: tabular-nums;
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 476 525;
+        size-adjust: 108.19%;
+        ascent-override: 89.54%;
+        descent-override: 22.30%;
+        line-gap-override: 0.00%;
       }
-
-      .page {
-        max-width: 1120px;
-        margin: 0 auto;
-        padding: 28px 16px 72px;
-
-        @media (min-width: 720px) {
-          padding: 40px 32px 96px;
-        }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 476 525;
+        unicode-range: U+30-39;
+        size-adjust: 116.47%;
+        ascent-override: 83.18%;
+        descent-override: 20.71%;
+        line-gap-override: 0.00%;
       }
-
-      .stars {
-        white-space: nowrap;
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 526 575;
+        size-adjust: 108.74%;
+        ascent-override: 89.09%;
+        descent-override: 22.18%;
+        line-gap-override: 0.00%;
       }
-
-      .stars-count {
-        font-weight: 600;
-        color: var(--ink);
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("ArialMT"), local("Arial");
+        font-weight: 526 575;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 83.22%;
+        descent-override: 20.72%;
+        line-gap-override: 0.00%;
       }
-
-      @media (width < 460px) {
-        .stars-words {
-          position: absolute;
-          width: 1px;
-          height: 1px;
-          overflow: hidden;
-          clip-path: inset(50%);
-        }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 576 625;
+        size-adjust: 101.39%;
+        ascent-override: 95.54%;
+        descent-override: 23.79%;
+        line-gap-override: 0.00%;
       }
-
-      @media (width < 375px) {
-        .bar .stars {
-          display: none;
-        }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 576 625;
+        unicode-range: U+30-39;
+        size-adjust: 116.34%;
+        ascent-override: 83.27%;
+        descent-override: 20.73%;
+        line-gap-override: 0.00%;
       }
-
-      .star {
-        flex: none;
-        width: 1em;
-        height: 1em;
-        margin-right: 0.4em;
-        vertical-align: -0.125em;
-        fill: #e8a530;
-        stroke: #e8a530;
-        stroke-width: 1;
-        stroke-linejoin: round;
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 626 675;
+        size-adjust: 101.91%;
+        ascent-override: 95.06%;
+        descent-override: 23.67%;
+        line-gap-override: 0.00%;
       }
-
-      .bar {
-        border-bottom: 1px solid var(--line);
-
-        nav {
-          display: flex;
-          align-items: center;
-          gap: 20px;
-          height: 52px;
-          padding-top: 0;
-          padding-bottom: 0;
-        }
-
-        a {
-          color: var(--soft);
-          font-size: 13.5px;
-          white-space: nowrap;
-          text-decoration: none;
-
-          &:hover {
-            color: var(--ink);
-          }
-        }
-
-        .brand {
-          display: flex;
-          align-items: center;
-          gap: 9px;
-          margin-right: auto;
-          color: var(--ink);
-          font-size: 14px;
-          font-weight: 650;
-          letter-spacing: -0.01em;
-
-          img {
-            width: 18px;
-            height: 21px;
-          }
-        }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 626 675;
+        unicode-range: U+30-39;
+        size-adjust: 116.28%;
+        ascent-override: 83.31%;
+        descent-override: 20.74%;
+        line-gap-override: 0.00%;
       }
-
-      @media (pointer: coarse) {
-        .bar a,
-        .tabs button,
-        .detail-head label,
-        .pick {
-          position: relative;
-
-          &::before {
-            content: "";
-            position: absolute;
-            inset: min(0px, calc((100% - 44px) / 2)) 0;
-          }
-        }
-
-        /* The select above its label's reach, so a press on it is the select's own. */
-        .detail-head select {
-          position: relative;
-        }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 676 725;
+        size-adjust: 102.42%;
+        ascent-override: 94.58%;
+        descent-override: 23.55%;
+        line-gap-override: 0.00%;
       }
-
-      header h1 {
-        margin: 0;
-        color: var(--ink);
-        font-size: 22px;
-        font-weight: 650;
-        letter-spacing: -0.02em;
-
-        span {
-          color: var(--faint);
-          font-weight: 500;
-        }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 676 725;
+        unicode-range: U+30-39;
+        size-adjust: 116.21%;
+        ascent-override: 83.36%;
+        descent-override: 20.76%;
+        line-gap-override: 0.00%;
       }
-
-      header p {
-        max-width: 64ch;
-        margin: 6px 0 0;
-        color: var(--soft);
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 726 775;
+        size-adjust: 103.05%;
+        ascent-override: 94.01%;
+        descent-override: 23.41%;
+        line-gap-override: 0.00%;
       }
-
-      /* One row that never wraps, scrolling sideways; padded for the buttons' focus ring, which an overflow would clip, and pulled back by the same. */
-      .tabs {
-        --tab: 28px;
-        display: flex;
-        gap: 6px;
-        height: calc(var(--tab) + 16px);
-        margin: 12px -8px -8px;
-        padding: 8px;
-        overflow-x: auto;
-        scroll-padding-inline: 8px;
-        scrollbar-width: none;
-
-        button {
-          flex: none;
-          height: var(--tab);
-          border: 0;
-          border-radius: 999px;
-          padding: 0 14px;
-          background: var(--raised);
-          box-shadow: inset 0 0 0 1px var(--line);
-          color: var(--text);
-          font: inherit;
-          font-size: 13px;
-          font-weight: 600;
-          white-space: nowrap;
-          cursor: pointer;
-
-          &:hover {
-            color: var(--ink);
-          }
-
-          &[aria-pressed="true"] {
-            color: var(--app);
-            background: var(--ink);
-          }
-        }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 726 775;
+        unicode-range: U+30-39;
+        size-adjust: 116.14%;
+        ascent-override: 83.41%;
+        descent-override: 20.77%;
+        line-gap-override: 0.00%;
       }
-
-      section {
-        margin-top: 20px;
-        border-radius: 14px;
-        padding: 20px;
-        background: var(--card);
-        box-shadow: 0 0 0 1px var(--line);
-
-        @media (min-width: 720px) {
-          padding: 24px 28px;
-        }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 776 825;
+        size-adjust: 103.68%;
+        ascent-override: 93.44%;
+        descent-override: 23.27%;
+        line-gap-override: 0.00%;
       }
-
-      h2 {
-        margin: 0;
-        color: var(--ink);
-        font-size: 15px;
-        font-weight: 650;
-
-        small {
-          margin-left: 8px;
-          color: var(--faint);
-          font-weight: 400;
-        }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 776 825;
+        unicode-range: U+30-39;
+        size-adjust: 116.06%;
+        ascent-override: 83.47%;
+        descent-override: 20.78%;
+        line-gap-override: 0.00%;
       }
-
-      .hero {
-        position: relative;
-        container-type: inline-size;
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        gap: 20px 40px;
-
-        @media (min-width: 900px) {
-          grid-template-columns: auto minmax(0, 1fr);
-          align-items: end;
-        }
-
-        .kicker {
-          color: var(--soft);
-          font-size: 13px;
-        }
-
-        .big {
-          margin: 4px 0 0;
-          color: var(--ink);
-          font: 600 clamp(44px, 9vw, 76px) / 1 var(--mono);
-          letter-spacing: -0.04em;
-        }
-
-        .what {
-          margin-top: 8px;
-          color: var(--soft);
-        }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 826 875;
+        size-adjust: 104.36%;
+        ascent-override: 92.83%;
+        descent-override: 23.11%;
+        line-gap-override: 0.00%;
       }
-
-      .stats {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 14px 24px;
-        margin: 0;
-
-        @media (min-width: 640px) {
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-        }
-
-        dt {
-          color: var(--faint);
-          font-size: 12px;
-        }
-
-        > div {
-          container-type: inline-size;
-        }
-
-        .cpu small {
-          @container (width < 11rem) {
-            min-height: 2lh;
-          }
-        }
-
-        dd {
-          margin: 2px 0 0;
-          color: var(--ink);
-          font: 500 19px var(--mono);
-          letter-spacing: -0.02em;
-
-          small {
-            display: block;
-            color: var(--soft);
-            font: 12px var(--sans);
-            font-variant-numeric: tabular-nums;
-            letter-spacing: 0;
-          }
-        }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 826 875;
+        unicode-range: U+30-39;
+        size-adjust: 115.98%;
+        ascent-override: 83.53%;
+        descent-override: 20.80%;
+        line-gap-override: 0.00%;
       }
-
-      .host {
-        box-sizing: content-box;
-        grid-column: 1 / -1;
-        border-top: 1px solid var(--line);
-        padding-top: 14px;
-        color: var(--soft);
-        font-size: 13px;
-
-        @container (width < 740px) {
-          min-height: 2lh;
-        }
-
-        @container (width < 390px) {
-          min-height: 3lh;
-        }
-
-        a {
-          color: var(--accent-text);
-          text-decoration: none;
-
-          &:hover {
-            text-decoration: underline;
-          }
-        }
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 876 900;
+        size-adjust: 105.05%;
+        ascent-override: 92.22%;
+        descent-override: 22.96%;
+        line-gap-override: 0.00%;
       }
-
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial-BoldMT"), local("Arial Bold");
+        font-weight: 876 900;
+        unicode-range: U+30-39;
+        size-adjust: 115.89%;
+        ascent-override: 83.59%;
+        descent-override: 20.81%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Big Shoulders Display Fallback";
+        src: local("Verdana-Bold"), local("Verdana Bold");
+        font-weight: 800;
+        unicode-range: U+20-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+300-323, U+2013-2014, U+2018-201A, U+201C-201E, U+2022-2026, U+2032-2033, U+2039-203A, U+2044-2074, U+20AC, U+2122, U+2212-2215;
+        size-adjust: 65.69%;
+        ascent-override: 149.80%;
+        descent-override: 32.43%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Big Shoulders Display Fallback";
+        src: local("Verdana-Bold"), local("Verdana Bold");
+        font-weight: 800;
+        unicode-range: U+30-39;
+        size-adjust: 62.74%;
+        ascent-override: 156.84%;
+        descent-override: 33.95%;
+        line-gap-override: 0.00%;
+      }
+      /* /fallback fonts */
+      /* The sections below the first screen: a run's curves, the bar lists, the tables and the status lines. */
       .chart {
         position: relative;
         margin-top: 12px;
@@ -459,26 +366,6 @@
           font-size: 13px;
           font-weight: 600;
         }
-      }
-
-      #best-count {
-        color: var(--ink);
-        font-weight: 600;
-      }
-
-      #best-note,
-      #capacity-note,
-      #capacity-fine {
-        max-width: var(--measure);
-        margin: 8px 0 0;
-        color: var(--soft);
-        text-wrap: pretty;
-      }
-
-      #capacity-fine {
-        margin-top: 4px;
-        color: var(--faint);
-        font-size: 12.5px;
       }
 
       .detail-head {
@@ -770,10 +657,6 @@
           }
         }
 
-        .incomplete td {
-          color: var(--faint);
-        }
-
         &.fit {
           td:first-child {
             font: 13px var(--sans);
@@ -831,7 +714,7 @@
       }
 
       footer {
-        margin-top: 28px;
+        margin-top: 56px;
         color: var(--faint);
         font-size: 12.5px;
 
@@ -845,11 +728,6 @@
         height: 100vh;
         overflow: hidden;
         visibility: hidden;
-      }
-
-      .hero .meter {
-        position: absolute;
-        inset: auto 0 -12px;
       }
 
       .charts .meter {
@@ -872,7 +750,9 @@
 
       .status {
         grid-column: 1 / -1;
+        padding: 40px 0;
         color: var(--soft);
+        text-align: center;
 
         p {
           max-width: 64ch;
@@ -896,558 +776,282 @@
           color: var(--ink);
         }
       }
+
+      .site {
+        border-bottom: 1px solid var(--line);
+
+        nav {
+          display: flex;
+          align-items: center;
+          gap: 20px;
+          height: 52px;
+          padding-top: 0;
+          padding-bottom: 0;
+        }
+
+        a {
+          color: var(--soft);
+          font-size: 13.5px;
+          white-space: nowrap;
+          text-decoration: none;
+
+          &:hover {
+            color: var(--ink);
+          }
+        }
+
+        .brand {
+          display: flex;
+          align-items: center;
+          gap: 9px;
+          margin-right: auto;
+          color: var(--ink);
+          font-size: 14px;
+          font-weight: 650;
+          letter-spacing: -0.01em;
+
+          img {
+            width: 18px;
+            height: 21px;
+          }
+        }
+      }
+
+      @media (pointer: coarse) {
+        .site a,
+        .tabs button,
+        .detail-head label,
+        .pick {
+          position: relative;
+
+          &::before {
+            content: "";
+            position: absolute;
+            inset: min(0px, calc((100% - 44px) / 2)) 0;
+          }
+        }
+
+        /* The select above its label's reach, so a press on it is the select's own; 16px, or iOS zooms the page on focus. */
+        .detail-head select {
+          position: relative;
+          font-size: 16px;
+        }
+      }
+
+      #best-count {
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      #best-note,
+      #capacity-note,
+      #capacity-fine {
+        max-width: var(--measure);
+        margin: 8px 0 0;
+        color: var(--soft);
+        text-wrap: pretty;
+      }
+
+      #capacity-fine {
+        margin-top: 4px;
+        color: var(--faint);
+        font-size: 12.5px;
+      }
+      @font-face { font-family: Inter; src: url("/assets/fonts/InterVariable.core.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+      @font-face { font-family: "Big Shoulders Display"; src: url("/assets/fonts/BigShouldersDisplay-800.benchmarks.woff2") format("woff2"); font-weight: 800; font-display: swap; }
+      :root {
+        color-scheme: light dark;
+        --app: light-dark(#f2f0ea, #0b0c0f);
+        --raised: light-dark(#e6e3db, #191b20);
+        --ink: light-dark(#15161a, #f1efe9);
+        --text: light-dark(rgb(21 22 26 / 0.84), rgb(241 239 233 / 0.84));
+        --soft: light-dark(rgb(21 22 26 / 0.66), rgb(241 239 233 / 0.64));
+        --faint: light-dark(rgb(21 22 26 / 0.6), rgb(241 239 233 / 0.56));
+        --line: light-dark(rgb(21 22 26 / 0.12), rgb(241 239 233 / 0.11));
+        --card: light-dark(rgb(21 22 26 / 0.045), rgb(241 239 233 / 0.05));
+        --edge: light-dark(rgb(21 22 26 / 0.3), rgb(241 239 233 / 0.28));
+        --grid: light-dark(rgb(21 22 26 / 0.07), rgb(241 239 233 / 0.07));
+        --track: light-dark(rgb(21 22 26 / 0.1), rgb(241 239 233 / 0.1));
+        --accent: light-dark(#cc520b, #ff8838);
+        --accent-text: light-dark(#a8430a, #ff9a55);
+        /* A sync's two parts in the headline time's orange: reading the chain in full, computing every series in its
+           tint; each holds its minutes in the ground's colour at 4.5:1 or more in either theme. */
+        --chain: var(--accent-text);
+        --compute: color-mix(in oklab, var(--chain) 50%, var(--ink));
+        --worse: light-dark(#b3261e, #ff6b5e);
+        --compare: light-dark(#6b6f78, #9aa0aa);
+        --cycle-indexing: transparent;
+        --cycle-compute: color-mix(in oklab, var(--accent) 8%, transparent);
+        --cycle-catch-up: light-dark(rgb(21 22 26 / 0.03), rgb(241 239 233 / 0.03));
+        --measure: 62ch;
+        --sans: Inter, "Inter Fallback", -apple-system, system-ui, sans-serif;
+        --mono: Inter, "Inter Fallback", -apple-system, system-ui, sans-serif;
+        --display: "Big Shoulders Display", "Big Shoulders Display Fallback", Inter, "Inter Fallback", sans-serif;
+      }
+      * { box-sizing: border-box; }
+      html, body { overflow-x: clip; }
+      body { margin: 0; color: var(--text); background: var(--app); font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+      a { color: inherit; }
+      .page { max-width: 1240px; margin: 0 auto; padding: 0 16px 96px; @media (min-width: 720px) { padding: 0 32px 120px; } }
+
+      /* The answer, as a headline: the picked machine's time is in it. */
+      .top { padding-top: 12px; @media (min-width: 900px) { padding-top: 36px; } }
+      h1 { margin: 0; color: var(--ink); font: 800 clamp(34px, 9.4vw, 64px) / 1 var(--display); letter-spacing: 0.002em; text-wrap: balance; @media (min-width: 900px) { font-size: min(6.6vw, 88px); } }
+      h1 .t { color: var(--accent-text); white-space: nowrap; }
+      .standing b { color: var(--ink); font-weight: 600; }
+      .standing { min-height: 2.9em; margin: 10px 0 0; color: var(--soft); font-size: 13.5px; line-height: 1.45; text-wrap: pretty; @media (min-width: 900px) { min-height: 1.45em; margin-top: 12px; font-size: 16px; } }
+
+      /* The machines we run, a strip to pick one from: it scrolls sideways once they outgrow the screen, and a search
+         field leads it once they are many (SEARCH_FROM). Each chip keeps its machine's time as a plain bar on the slowest
+         one's scale, length alone, so the machines compare at a glance; the split is the headline's bar alone. */
+      .find { margin-top: 18px; @media (min-width: 900px) { margin-top: 32px; }
+        input { width: 100%; max-width: 360px; padding: 10px 14px; border: 0; border-radius: 12px; background: var(--card); color: var(--ink); font: 400 16px/1.25 var(--sans); }
+        input::placeholder { color: var(--faint); }
+        p { margin: 8px 0 0; color: var(--soft); font-size: 13.5px; }
+      }
+      /* Edge to edge of the screen, its chips lined up with the page's text. */
+      .scale { margin: 12px 0 0; color: var(--soft); font-size: 12.5px; @media (min-width: 900px) { margin-top: 32px; font-size: 13.5px; } }
+      .find:not([hidden]) + .scale { margin-top: 10px; }
+      .tabs { --bleed: calc(50vw - 50%); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(112px, 1fr); gap: 6px; margin: 8px calc(-1 * var(--bleed)) 0; padding: 2px var(--bleed); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+        @media (min-width: 900px) { grid-auto-columns: minmax(208px, 1fr); gap: 12px; }
+        button { display: grid; grid-template: "g t" auto "n n" auto "c c" auto "d d" 1fr "bar bar" auto / auto minmax(0, 1fr); align-content: start; min-width: 0; padding: 9px 10px 10px; border: 0; border-radius: 14px; background: var(--card); color: var(--soft); text-align: left; font: 500 12px/1.35 var(--sans); cursor: pointer; }
+        button[hidden] { display: none; }
+        button[aria-pressed="true"] { background: var(--raised); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--accent); }
+        .glyph { grid-area: g; width: 28px; height: 22px; margin-bottom: 4px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
+        [aria-pressed="true"] .glyph { color: var(--ink); }
+        .t { grid-area: t; justify-self: end; color: var(--ink); font: 800 23px/1 var(--display); letter-spacing: 0.02em; white-space: nowrap; }
+        [aria-pressed="true"] .t { color: var(--accent-text); }
+        /* A machine with no counted run: an outline in place of the card, its time faint and without a bar, so it reads as
+           a recording, not a result; its tag says so in full-strength text. */
+        button:has(.t.out):not([aria-pressed="true"]) { background: none; outline: 1px dashed var(--edge); outline-offset: -1px; }
+        .t.out { color: var(--faint); }
+        [aria-pressed="true"] .t.out { color: var(--soft); }
+        .tag { color: var(--text); font-weight: 500; }
+        b { grid-area: n; overflow: hidden; color: var(--ink); font: 600 14px/1.25 var(--sans); text-overflow: ellipsis; white-space: nowrap; }
+        small { font-size: inherit; text-wrap: balance; }
+        .track { grid-area: bar; margin-top: 8px; }
+        small:nth-of-type(1) { grid-area: c; }
+        small:nth-of-type(2) { grid-area: d; }
+        @media (min-width: 900px) { button { padding: 14px 16px 14px; font-size: 13.5px; } b { font-size: 17px; } .t { font-size: 40px; } .glyph { width: 34px; height: 26px; } }
+      }
+
+      /* The picked machine's needs, a row each, read against that machine: on a phone the label and value share a
+         line with the form under them; wider, label, value and form sit in three columns. */
+      #hero { position: relative; margin-top: 6px; @media (min-width: 900px) { margin-top: 18px; } }
+      #hero .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 5px 12px; padding: 9px 0; border-bottom: 1px solid var(--line);
+        > :nth-child(n + 3) { grid-column: 1 / -1; }
+        @media (min-width: 900px) { grid-template-columns: 210px 180px minmax(0, 1fr); align-items: center; gap: 6px 16px; padding: 16px 0; > :nth-child(n + 3) { grid-column: 3; } }
+      }
+      #hero .label { color: var(--soft); font-size: 13.5px; @media (min-width: 900px) { font-size: 14px; } }
+      #hero .v { color: var(--ink); font: 600 20px/1.15 var(--sans); font-variant-numeric: tabular-nums; white-space: nowrap; @media (min-width: 900px) { font-size: 26px; } }
+      #hero small { color: var(--soft); font-size: 12.5px; line-height: 1.35; @media (min-width: 900px) { font-size: 13.5px; } }
+      /* A plain bar: the track is the whole (the machine's RAM, or the slowest machine's time), the fill the run's. */
+      .track { display: block; height: 5px; border-radius: 3px; background: var(--track); i { display: block; height: 100%; border-radius: inherit; background: var(--text); } @media (min-width: 900px) { height: 8px; border-radius: 4px; } }
+      .cells { display: grid; grid-template-columns: repeat(var(--cores), minmax(0, 1fr)); gap: 2px; height: 9px; @media (min-width: 900px) { gap: 3px; height: 12px; }
+        i { border-radius: 1.5px; background: linear-gradient(to right, var(--text) calc(var(--f) * 100%), var(--track) 0); }
+      }
+      .needs { margin: 14px 0 0; color: var(--soft); font-size: 13.5px; text-wrap: pretty; @media (min-width: 900px) { margin-top: 20px; font-size: 15px; } }
+      .needs b { color: var(--ink); font-weight: 600; }
+      /* The headline's time drawn under it, the one drawing of the run's split: one bar on its own clock, a block for
+         each split (2009–16, each year since, then computing every series) holding its minutes, punched out in the
+         ground's colour; under it, each year's name at its block's start where room allows. */
+      .sync { margin-top: 12px; @media (min-width: 900px) { margin-top: 22px; }
+        .bar { position: relative; display: flex; gap: 2px; height: 18px; border-radius: 5px; overflow: hidden; color: var(--app); font: 600 11px/18px var(--sans); font-variant-numeric: tabular-nums; text-align: center; @media (min-width: 900px) { gap: 3px; height: 26px; border-radius: 7px; font-size: 13.5px; line-height: 26px; } }
+        .bar span { min-width: 0; padding: 0 2px; overflow: hidden; background: var(--chain); white-space: nowrap; }
+        .bar span:last-child { background: var(--compute); }
+        .ticks { position: relative; height: calc(5px + 1lh); color: var(--soft); font-size: 12px; line-height: 1.3; @media (min-width: 900px) { height: calc(8px + 1lh); font-size: 13.5px; } }
+        .ticks span { position: absolute; top: 0; padding: 5px 0 0 5px; border-left: 1px solid var(--edge); white-space: nowrap; @media (min-width: 900px) { padding: 8px 0 0 7px; } }
+      }
+      #hero .meter { position: absolute; left: 0; right: 0; top: -1px; height: 2px; background: var(--line); span { display: block; height: 100%; background: var(--accent); } }
+
+      section { margin-top: 56px; }
+      h2 { margin: 0 0 4px; color: var(--ink); font: 800 30px/1 var(--display); letter-spacing: 0.004em; text-wrap: balance; }
+      h2 small { display: block; margin-top: 6px; color: var(--soft); font: 400 14px/1.45 var(--sans); }
+      #best-title small, #capacity-title small { @media (min-width: 720px) { display: inline; margin-left: 10px; } }
+      #run-title { margin: 6px 0 0; color: var(--ink); font-weight: 600; small { color: var(--soft); font-weight: 400; } }
+
+      /* Every counted lap as the chain's splits, newest first; marked only where a split is the best or a finding. */
+      .tower { margin: 14px 0 0; padding: 0; list-style: none; }
+      .tower li { display: grid; grid-template-columns: 44px minmax(0, 1fr) 46px 64px; align-items: center; gap: 8px; min-height: 26px; color: var(--soft); font-size: 12.5px; cursor: pointer;
+        @media (min-width: 900px) { grid-template-columns: 64px 76px minmax(0, 1fr) 64px 78px 76px 70px; gap: 12px; min-height: 28px; font-size: 13px; }
+        &.day { border-top: 1px solid var(--line); }
+        &[aria-current] { color: var(--ink); background: var(--card); }
+        .c { display: none; @media (min-width: 900px) { display: block; } }
+        .t { color: var(--ink); font: 800 16px/1 var(--display); letter-spacing: 0.02em; text-align: right; @media (min-width: 900px) { font-size: 18px; } }
+        .g, .m { text-align: right; white-space: nowrap; }
+        .m { display: none; @media (min-width: 900px) { display: block; } }
+        .row { display: grid; gap: 1px; height: 12px; @media (min-width: 900px) { gap: 2px; height: 14px; } }
+        .row i { border-radius: 1px; }
+        &.heads { cursor: default; min-height: 22px; font-size: 11.5px; .row { position: relative; display: block; height: 18px; } .row span { position: absolute; top: 0; white-space: nowrap; } }
+      }
+      .l-best { background: var(--ink); } .l-near { background: color-mix(in oklab, var(--ink) 20%, transparent); } .l-slow { background: var(--worse); } .l-none { background: var(--grid); }
+      .tower .m.best, .tower .g.best { color: var(--ink); font-weight: 600; }
+      .tower .m.slow { color: var(--worse); font-weight: 600; }
+      .lkey { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 0; color: var(--soft); font-size: 12.5px;
+        span { display: inline-flex; align-items: center; gap: 6px; }
+        i { width: 10px; height: 10px; border-radius: 2px; }
+      }
+      /* The bests' rules: there for whoever checks them, quieter than the table they explain. */
+      #best-note { color: var(--faint); font-size: 13px; }
     </style>
   </head>
   <body>
-    <header class="bar">
+    <header class="site">
       <nav class="page" aria-label="Bitview">
         <a class="brand" href="/"><img src="/assets/logo/logo.svg" alt="" />Bitview</a>
         <a href="/dev/">Run your own</a>
         <a href="https://github.com/bitcoinresearchkit/mono/tree/next/benches">Recordings</a>
-        <a class="stars" href="https://github.com/bitcoinresearchkit/mono"><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.1 9.79 6.03l5.25.18-4.14 3.23 1.45 5.05L8 11.55l-4.35 2.94 1.45-5.05L.96 6.21l5.25-.18Z" /></svg><b class="stars-count">180+</b><span class="stars-words"> GitHub stars</span></a>
       </nav>
     </header>
     <main class="page">
-      <header>
-        <h1>bitviewd <span>benchmarks</span></h1>
-        <p>Full syncs from block 0, each at one commit, sampled every few seconds: how long they take and the memory, disk and CPU they use. Comparisons use a common indexed height; machine differences still matter.</p>
-        <div class="tabs" id="tabs" role="group" aria-label="Machine"></div>
-      </header>
-
-      <section aria-label="Latest complete run" aria-live="polite">
-        <div class="hero" id="hero" aria-busy="true"></div>
+      <div class="top" id="head"><h1>All of Bitview, synced in <span class="t" style="visibility: hidden">0h 00m</span><span style="visibility: hidden"> on an M3 Pro</span></h1><div class="sync"><div class="bar"></div><div class="ticks"></div></div><p class="standing">&nbsp;</p></div>
+      <section aria-label="The machine picked, and what a sync takes on it" aria-live="polite" style="margin: 0">
+        <div class="find" id="find" hidden><input type="search" id="find-input" placeholder="Find a machine: M4, 16 GB, MacBook…" aria-label="Find a machine" autocomplete="off" /><p id="find-none" hidden>No machine we run matches that.</p></div>
+        <p class="scale">Every machine's latest clean sync, on one scale.</p>
+        <div class="tabs" id="tabs" role="group" aria-label="Machine"><button type="button" aria-pressed="false" disabled><svg class="glyph" viewBox="0 0 28 22" aria-hidden="true"></svg><span class="t">–</span><b>&nbsp;</b><small>&nbsp;</small><small>&nbsp;</small><span class="track"><i></i></span></button><button type="button" aria-pressed="false" disabled><svg class="glyph" viewBox="0 0 28 22" aria-hidden="true"></svg><span class="t">–</span><b>&nbsp;</b><small>&nbsp;</small><small>&nbsp;</small><span class="track"><i></i></span></button><button type="button" aria-pressed="false" disabled><svg class="glyph" viewBox="0 0 28 22" aria-hidden="true"></svg><span class="t">–</span><b>&nbsp;</b><small>&nbsp;</small><small>&nbsp;</small><span class="track"><i></i></span></button></div>
+        <div id="hero" aria-busy="true"><div class="row"><span class="label">Memory at peak</span><b class="v">–</b><span class="track"><i></i></span></div><div class="row"><span class="label">Cores busy, on average</span><b class="v">–</b><span class="cells"></span></div><div class="row"><span class="label">Disk</span><b class="v">–</b><small>&nbsp;</small></div></div>
+        <p class="needs">It reads from <b>Bitcoin Core</b> with every block (not pruned) and server=1, on macOS or Linux. <a href="/dev/">How to run it</a></p>
       </section>
 
       <div id="more" hidden>
+        <section aria-labelledby="minute-title">
+          <h2 id="minute-title">Minute by minute <small>One run sampled through its sync: the latest clean one, or any you pick below.</small></h2>
+          <div class="detail-head"><p id="run-title"></p><label>Compare with<select id="compare" name="compare"></select></label></div>
+          <p id="comparison-note" hidden></p>
+          <div class="phases" id="phases"></div>
+          <div class="charts" id="charts"></div>
+        </section>
+        <section aria-labelledby="disk-title">
+          <h2 id="disk-title">Data directory <small>By component, at the end of the run.</small></h2>
+          <div class="bars" id="breakdown"></div>
+        </section>
+        <section aria-labelledby="plugins-title">
+          <h2 id="plugins-title">Instructions per plugin <small>Each computing the chain from zero, alone.</small></h2>
+          <p id="totals-note" hidden></p>
+          <div class="bars" id="compute"></div>
+        </section>
         <section aria-labelledby="history-title">
-          <h2 id="history-title">Run by run <small>complete runs: time to sync, and peak memory</small></h2>
-          <div class="chart" id="history"></div>
-          <div class="legend"><span><i style="--c: var(--accent)"></i>time to sync</span><span><i class="dashed" style="--c: var(--compare)"></i>peak memory</span></div>
+          <h2 id="history-title">Every lap <small>Each build's clean full sync from block 0, newest first, cut into the same years and held to the best: marked where a split is the best or noticeably slower.</small></h2>
+          <div id="history"></div>
         </section>
-
-        <section aria-labelledby="runs-title">
-          <h2 id="runs-title">Every run <small>pick one to see it below</small></h2>
-          <div class="table"><table id="runs"></table></div>
-        </section>
-
         <section aria-labelledby="best-title">
           <h2 id="best-title" tabindex="-1">Against the best <small id="best-count"></small></h2>
           <p id="best-note"></p>
           <div class="table narrow"><table id="best" class="fit"></table></div>
         </section>
-
+        <section aria-labelledby="runs-title">
+          <h2 id="runs-title">Every run <small>Counted or left out, with the reason. Pick one to see it minute by minute.</small></h2>
+          <div class="table"><table id="runs"></table></div>
+        </section>
         <section aria-labelledby="capacity-title" id="capacity" hidden>
           <h2 id="capacity-title">Capacity <small id="capacity-count"></small></h2>
           <p id="capacity-note"></p>
           <div id="capacity-tables"></div>
           <p id="capacity-fine"></p>
         </section>
-
-        <section aria-labelledby="run-title">
-          <div class="detail-head">
-            <h2 id="run-title"></h2>
-            <label>Compare with<select id="compare"></select></label>
-          </div>
-          <p id="comparison-note" hidden></p>
-          <div class="phases" id="phases"></div>
-          <div class="charts" id="charts"></div>
-        </section>
-
-        <section aria-labelledby="plugins-title">
-          <h2 id="plugins-title">Instructions per plugin <small>from zero, each alone</small></h2>
-          <p id="totals-note" hidden></p>
-          <div class="bars" id="compute"></div>
-        </section>
-
-        <section aria-labelledby="disk-title">
-          <h2 id="disk-title">Data directory by component <small>at the end</small></h2>
-          <div class="bars" id="breakdown"></div>
-        </section>
       </div>
-
-      <footer>Read in your browser from each run's recordings in <a href="https://github.com/bitcoinresearchkit/mono/tree/next/benches"><code>benches/</code></a>, as <code>bitviewd_bench</code> wrote them (the Capacity table's, a load driver's). Curves keep 400 points a run.<span id="skipped"></span></footer>
+      <footer>Read in your browser from each run's recordings in <a href="https://github.com/bitcoinresearchkit/mono/tree/next/benches">benches/</a>.<span id="skipped"></span></footer>
     </main>
-
-    <script type="module">
-      import { Failure, index, indexedAt, isFull, isWhole, open, order, partial, poolOf, thin } from "/benchmarks/runs.js";
-      const $ = (id) => document.getElementById(id);
-      const REPO = "https://github.com/bitcoinresearchkit/mono/commit/";
-
-      const bytes = (v) => {
-        if (v == null) return "–";
-        const units = ["B", "KiB", "MiB", "GiB", "TiB"];
-        let k = 0;
-        while (v >= 1024 && k < units.length - 1) (v /= 1024), k++;
-        return `${v >= 100 || k === 0 ? v.toFixed(0) : v.toFixed(v >= 10 ? 1 : 2)} ${units[k]}`;
-      };
-      const duration = (s, exact = false) => {
-        if (s == null) return "–";
-        if (s < 59.5) return `${s.toFixed(s < 10 ? 1 : 0)}s`;
-        if (exact) {
-          const t = Math.round(s), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), two = (n) => String(n).padStart(2, "0");
-          return `${h ? `${h}h ${two(m)}m` : `${m}m`} ${two(t % 60)}s`;
-        }
-        const m = Math.round(s / 60);
-        return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`;
-      };
-      const grouped = (n) => (n == null ? "–" : Math.round(n).toLocaleString("en-US"));
-      const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-      const dated = (unix) => {
-        if (!unix) return "–";
-        const d = new Date(unix * 1000);
-        return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
-      };
-      const rev = (run) => (run.revision ? run.revision.slice(0, 9) + (run.dirty ? "*" : "") : run.label.split("/")[0]);
-      const escape = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-      const machineWords = (name) => name.replace(/^apple-/, "Apple ").replace(/ m(\d)/, " M$1").replace(/-(\d+)gb-/, " · $1 GB · ").replace(/-tb$/, " (Thunderbolt)").replace(/-/g, " ");
-
-      let machines = [], machine = 0, capacityOnly = [];
-      let selected = null, compared = null;
-      const runs = () => machines[machine].runs;
-      const wholeSyncs = () => runs().filter(isWhole);
-      const fullSyncs = () => runs().filter(isFull);
-
-      function tabs() {
-        $("tabs").innerHTML = machines.map((m, k) => `<button type="button" aria-pressed="${k === machine}" data-k="${k}">${escape(machineWords(m.name))} <span class="num">· ${m.runs.length}</span></button>`).join("");
-        const row = $("tabs"), on = row.querySelector("[aria-pressed=true]");
-        if (on) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
-      }
-      function choose(k) {
-        machine = k;
-        selected = compared = null;
-        tabs();
-        render();
-      }
-      const named = () => machines.findIndex((m) => `#${m.name}` === decodeURIComponent(location.hash));
-      $("tabs").addEventListener("wheel", (e) => {
-        const row = e.currentTarget, to = row.scrollLeft + e.deltaY;
-        if (e.deltaX || e.ctrlKey || to < 0 || to > row.scrollWidth - row.clientWidth) return;
-        e.preventDefault();
-        row.scrollLeft = to;
-      }, { passive: false });
-      $("tabs").addEventListener("click", (e) => {
-        const b = e.target.closest("button");
-        if (!b) return;
-        history.replaceState(null, "", `#${machines[Number(b.dataset.k)].name}`);
-        choose(Number(b.dataset.k));
-      });
-      addEventListener("hashchange", () => named() >= 0 && named() !== machine && choose(named()));
-
-      function status(el, words, again = null) {
-        el.ariaBusy = "false";
-        el.innerHTML = `<div class="status${again ? " failed" : ""}"><p>${escape(words)}</p>${again ? `<button type="button">Try again</button>` : ""}</div>`;
-        if (again) el.querySelector("button").addEventListener("click", again);
-      }
-      function notice(words, again = null) {
-        $("more").hidden = true;
-        status($("hero"), words, again);
-      }
-      const meter = (words, share) => `<div class="meter" role="progressbar" aria-label="${escape(words)}" aria-valuenow="${Math.round(share * 100)}"><span style="width:${share * 100}%"></span></div>`;
-      const failure = (error) => (error instanceof Failure ? error.message : `The runs couldn't be read: ${error.message}`);
-
-      async function start() {
-        $("more").hidden = true;
-        $("hero").ariaBusy = "true";
-        $("hero").innerHTML = card() + meter("Reading the runs from GitHub", 0);
-        try {
-          ({ machines, capacity_only: capacityOnly } = await index());
-        } catch (error) {
-          return notice(failure(error), start);
-        }
-        if (!machines.length) return notice("No runs recorded yet.");
-        const newest = (m) => Math.max(0, ...m.runs.filter(isWhole).map((r) => r.started_at));
-        choose(named() >= 0 ? named() : machines.reduce((best, m, k) => (newest(m) > newest(machines[best]) ? k : best), 0));
-      }
-      function card(r) {
-        const h = r?.host ?? {}, s = r?.cycles ? split(r) : {};
-        const cpu = (r?.cpu_user_s ?? r?.cpu_system_s) == null ? null : (r.cpu_user_s ?? 0) + (r.cpu_system_s ?? 0);
-        const commit = !r ? "–" : r.revision ? `<a href="${REPO}${r.revision}">${rev(r)}</a>` : rev(r);
-        const host = r ? [h.cpu, h.ram_bytes && `${bytes(h.ram_bytes)} memory`, h.storage, h.cores && `${h.cores} cores`, h.cache_bytes && `${bytes(h.cache_bytes)} cache`].filter(Boolean).map(escape) : ["–", "– memory", "–", "– cores", "– cache"];
-        return `
-          <div><div class="kicker">Latest full sync, ${dated(r?.started_at)}</div><div class="big">${duration(r?.duration_s)}</div>
-            <div class="what">to read and compute <span class="num">${grouped(r?.chain_height)}</span> blocks</div></div>
-          <dl class="stats">
-            <div><dt>Peak memory</dt><dd>${bytes(r?.peak_memory?.bytes)}<small>${escape(r?.peak_memory?.name ?? "")}</small></dd></div>
-            <div><dt>Data directory</dt><dd>${bytes(r?.disk_bytes)}<small>at the end</small></dd></div>
-            <div><dt>Read, written</dt><dd>${bytes(r?.read_bytes)}<small>${bytes(r?.written_bytes)} written</small></dd></div>
-            <div class="cpu"><dt>CPU time</dt><dd>${duration(cpu)}<small>${duration(r?.cpu_user_s)} user, ${duration(r?.cpu_system_s)} system</small></dd></div>
-            <div><dt>Indexing</dt><dd>${duration(s.indexing)}<small>reading the blocks</small></dd></div>
-            <div><dt>Compute</dt><dd>${duration(s.compute)}<small>every series</small></dd></div>
-          </dl>
-          <div class="host">${[...host, `commit ${commit}`].join(" · ")}</div>`;
-      }
-      function hero() {
-        const r = fullSyncs().at(-1);
-        $("hero").ariaBusy = "false";
-        $("hero").innerHTML = r ? card(r) : `<p>No full sync on this machine yet.</p>`;
-      }
-      const phase = (r, name) => r.cycles.filter((c) => c.name === name).reduce((t, c) => t + c.end - c.start, 0);
-      const split = (r) => r.cycles.reduce((s, c) => {
-        const indexed = Math.min(c.indexing, c.end - c.start);
-        return { indexing: s.indexing + indexed, compute: s.compute + c.end - c.start - indexed };
-      }, { indexing: 0, compute: 0 });
-
-      function runByRun() {
-        const all = fullSyncs(), el = $("history");
-        if (all.length < 1) return (el.innerHTML = "");
-        const w = el.clientWidth || 800, h = 218, pad = { l: 44, r: 52, t: 10, b: 42 };
-        const tmax = Math.max(...all.map((r) => r.duration_s)) * 1.1, mmax = Math.max(...all.map((r) => r.peak_memory?.bytes ?? 0)) * 1.15;
-        const slot = (w - pad.l - pad.r) / all.length, bw = Math.min(40, slot * 0.6);
-        const x = (k) => pad.l + slot * (k + 0.5), yT = (s) => h - pad.b - (s / tmax) * (h - pad.t - pad.b), yM = (b) => h - pad.b - (b / mmax) * (h - pad.t - pad.b);
-        let svg = "";
-        for (let k = 0; k <= 4; k++) {
-          const s = (tmax / 4) * k, y = yT(s);
-          svg += `<line class="gridline" x1="${pad.l}" x2="${w - pad.r}" y1="${y}" y2="${y}"/><text x="${pad.l - 6}" y="${y + 4}" text-anchor="end">${duration(s)}</text><text x="${w - pad.r + 6}" y="${y + 4}">${bytes((mmax / 4) * k)}</text>`;
-        }
-        all.forEach((r, k) => {
-          const y = yT(r.duration_s), sel = r === selected;
-          svg += `<rect data-label="${escape(r.label)}" x="${x(k) - bw / 2}" y="${y}" width="${bw}" height="${h - pad.b - y}" rx="3" fill="var(--accent)" opacity="${sel ? 1 : 0.55}" style="cursor:pointer"><title>${escape(rev(r))}, ${dated(r.started_at)}: ${duration(r.duration_s)}, peak ${bytes(r.peak_memory?.bytes)}</title></rect>`;
-          const every = Math.ceil(56 / slot);
-          if ((all.length - 1 - k) % every === 0) svg += `<text x="${x(k)}" y="${h - 23}" text-anchor="middle">${escape(rev(r).slice(0, 7))}</text><text class="when" x="${x(k)}" y="${h - 6}" text-anchor="middle">${dated(r.started_at).replace(/ \d{4}$/, "")}</text>`;
-        });
-        const line = all.map((r, k) => `${k ? "L" : "M"}${x(k)},${yM(r.peak_memory?.bytes ?? 0)}`).join("");
-        svg += `<path d="${line}" fill="none" stroke="var(--compare)" stroke-width="2" stroke-dasharray="4 3"/>` + all.map((r, k) => `<circle cx="${x(k)}" cy="${yM(r.peak_memory?.bytes ?? 0)}" r="3.5" fill="var(--compare)"/>`).join("");
-        el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" height="${h}" aria-labelledby="history-title">${svg}</svg>`;
-      }
-      $("history").addEventListener("click", (e) => {
-        const label = e.target.closest("[data-label]")?.dataset.label;
-        if (label) pick(runs().find((r) => r.label === label));
-      });
-
-      function table() {
-        const list = [...runs()].reverse();
-        $("runs").innerHTML = `<thead><tr><th>Commit</th><th>Started</th><th>Status / tip</th><th>Full run time</th><th>Indexing</th><th>Compute</th><th>Peak memory</th><th>Data dir</th><th>Read</th><th>Written</th></tr></thead><tbody>${list.map((r) => `<tr data-label="${escape(r.label)}" aria-selected="${r === selected}" class="${r.status === "complete" ? "" : "incomplete"}"><td><button type="button" class="pick" aria-pressed="${r === selected}">${escape(rev(r))}</button></td><td>${dated(r.started_at)}</td><td>${[r.status ?? "unknown", partial(r)].filter(Boolean).map(escape).join(", ")}${r.build ? `, ${escape(r.build)}` : ""}${r.left_out ? `, <span class="reason" title="${escape(r.left_out)}">left out${r.left_out === r.build ? "" : `: ${escape(r.left_out)}`}</span>` : ""} · ${grouped(r.chain_height)}</td><td>${duration(r.duration_s)}</td><td>${duration(split(r).indexing)}</td><td>${duration(split(r).compute)}</td><td>${bytes(r.peak_memory?.bytes)}</td><td>${bytes(r.disk_bytes)}</td><td>${bytes(r.read_bytes)}</td><td>${bytes(r.written_bytes)}</td></tr>`).join("")}</tbody>`;
-      }
-      $("runs").addEventListener("click", (e) => {
-        const label = e.target.closest("tr[data-label]")?.dataset.label;
-        if (label) pick(runs().find((r) => r.label === label));
-      });
-
-      function rate(points, scale = 1) {
-        const out = [];
-        let j = 0;
-        for (let i = 1; i < points.length; i++) {
-          while (j < i - 1 && points[i][0] - points[j + 1][0] >= 60) j++;
-          const dt = points[i][0] - points[j][0];
-          if (dt > 0) out.push([points[i][0], ((points[i][1] - points[j][1]) / dt) * scale]);
-        }
-        return out;
-      }
-      const CHARTS = [
-        { title: "Indexed height", get: (r) => [["height", r.curves.height]], fmt: grouped, axis: (v) => (v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : `${Math.round(v / 1e3)}k`) },
-        { title: "Memory footprint", get: (r) => [["memory", r.curves.memory]], fmt: bytes, axis: bytes },
-        { title: "CPU, cores busy", get: (r) => [["user", rate(r.curves.cpu_user_ms, 1 / 1000)], ["system", rate(r.curves.cpu_system_ms, 1 / 1000)]], fmt: (v) => v.toFixed(1), axis: (v) => v.toFixed(0) },
-        { title: "Disk, per second", get: (r) => [["read", rate(r.curves.read_bytes)], ["written", rate(r.curves.written_bytes)]], fmt: (v) => `${bytes(v)}/s`, axis: bytes },
-        { title: "Data directory", get: (r) => [["size", r.curves.disk_bytes]], fmt: bytes, axis: bytes },
-      ];
-      const COLORS = ["var(--accent)", "light-dark(#2b6ce6, #6ea0ff)"];
-      let cross = null;
-      const comparisons = new WeakMap();
-      function comparisonRun(run, height) {
-        if (height == null) return run;
-        let cache = comparisons.get(run);
-        if (!cache) comparisons.set(run, cache = new Map());
-        if (cache.has(height)) return cache.get(height);
-        const end = indexedAt(run, height);
-        if (end == null) return null;
-        const curves = Object.fromEntries(Object.entries(run.samples).map(([key, series]) => [key, thin(series, end)]));
-        const view = { ...run, duration_s: end, curves,
-          cycles: run.cycles.filter((c) => c.start < end).map((c) => ({ ...c, end: Math.min(c.end, end), indexing: Math.min(c.indexing, end - c.start) })) };
-        cache.set(height, view);
-        return view;
-      }
-      const runName = (run) => `${selected.machine === compared?.machine ? "" : `${machineWords(run.machine)} / `}${rev(run)}`;
-      /** The picked run's title, and every other run to compare it with. */
-      function titles() {
-        $("run-title").innerHTML = `${escape(rev(selected))} <small>${dated(selected.started_at)} · ${escape(selected.status ?? "unknown")} in ${duration(selected.duration_s)}</small>`;
-        $("compare").innerHTML = `<option value="">nothing</option>` + machines.flatMap((m, k) => [...m.runs].sort((a, b) => b.started_at - a.started_at || order(a.label, b.label)).filter((x) => x !== selected).map((x) => `<option value="${escape(JSON.stringify([k, x.label]))}"${x === compared ? " selected" : ""}>${escape(machineWords(m.name))} · ${escape(rev(x))} · ${duration(x.duration_s)}</option>`)).join("");
-      }
-      /** The picked run's curves and bars, drawn once its files and the compared run's are read: only shown runs' are. */
-      let viewing = 0;
-      async function view() {
-        const ticket = ++viewing, wanted = [selected, compared].filter((run) => run && !run.samples);
-        titles();
-        if (wanted.length) {
-          const total = wanted.reduce((n, run) => n + run.files.length, 0), said = "Reading the run's recordings from GitHub";
-          // A file read after another failed would redraw this over the outcome.
-          let done = 0, settled = false;
-          const reading = () => {
-            if (ticket !== viewing || settled) return;
-            $("charts").ariaBusy = "true";
-            $("charts").innerHTML = meter(said, done / total) + CHARTS.map((c) => `<div><h3>${c.title}</h3><div class="chart" style="height: 170px"></div><div class="legend"></div></div>`).join("");
-          };
-          $("comparison-note").hidden = $("totals-note").hidden = true;
-          for (const id of ["phases", "compute", "breakdown"]) $(id).innerHTML = "";
-          reading();
-          const [mine, theirs] = await Promise.allSettled([selected, compared].map((run) => run && !run.samples && open(run, () => (done++, reading()))));
-          settled = true;
-          if (ticket !== viewing) return;
-          if (mine.status === "rejected") return status($("charts"), failure(mine.reason), view);
-          // The picked run is drawn alone when the compared one can't be read.
-          if (theirs.status === "rejected") {
-            compared = null;
-            titles();
-            detail();
-            bars();
-            $("comparison-note").hidden = false;
-            $("comparison-note").textContent = `Comparison could not be loaded: ${failure(theirs.reason)}`;
-            return;
-          }
-        }
-        detail();
-        bars();
-      }
-      function detail() {
-        const tips = [selected, compared].map((run) => run?.tip ?? NaN);
-        const height = compared && tips.every(Number.isFinite) && !partial(selected) && !partial(compared)
-          ? Math.min(...tips) : null;
-        const mine = comparisonRun(selected, height), theirs = compared ? comparisonRun(compared, height) : null;
-        const valid = height != null && mine && theirs;
-        const r = valid ? mine : selected, o = valid ? theirs : compared;
-        const reached = [selected, compared].map((run, k) => run?.chain_height ?? tips[k]);
-        $("comparison-note").hidden = !compared;
-        $("comparison-note").textContent = valid
-          ? `Charts cut through initial indexed height ${grouped(height)} (linear estimates between samples): ${runName(selected)} ${duration(r.duration_s)}, ${runName(compared)} ${duration(o.duration_s)} to index. ${runName(reached[0] >= reached[1] ? selected : compared)} went ${grouped(Math.abs(reached[0] - reached[1]))} more blocks (${grouped(reached[0])} vs ${grouped(reached[1])}). Memory and disk are sampled at that time; later compute work is excluded. These are indexing times; whole-run values are above. Select nothing for full curves.`
-          : "No common recorded indexing range, or a run short of a whole sync: showing whole runs; time and resources are not height matched.";
-        const shades = { indexing: "var(--cycle-indexing)", compute: "var(--cycle-compute)", "catch-up": "var(--cycle-catch-up)" };
-        $("phases").innerHTML = [...new Set(r.cycles.map((c) => c.name))].map((n) => `<span><i style="--c: ${shades[n]}"></i>${n} ${duration(phase(r, n))}</span>`).join("");
-        const tmax = Math.max(r.duration_s, o?.duration_s ?? 0);
-        $("charts").ariaBusy = "false";
-        $("charts").innerHTML = CHARTS.map((c, k) => `<div><h3 id="chart-title-${k}">${c.title}</h3><div class="chart" data-k="${k}"></div><div class="legend" data-k="${k}"></div></div>`).join("");
-        for (const el of $("charts").querySelectorAll(".chart")) {
-          const c = CHARTS[Number(el.dataset.k)], w = el.clientWidth || 500, h = 170, pad = { l: 52, r: 8, t: 8, b: 22 };
-          const mine = c.get(r), theirs = o ? c.get(o) : [];
-          const vmax = Math.max(1e-9, ...[...mine, ...theirs].flatMap(([, p]) => p.map(([, v]) => v))) * 1.08;
-          const x = (t) => pad.l + (t / tmax) * (w - pad.l - pad.r), y = (v) => h - pad.b - (v / vmax) * (h - pad.t - pad.b);
-          let svg = r.cycles.map((cy) => `<rect x="${x(cy.start)}" y="${pad.t}" width="${Math.max(0, x(cy.end) - x(cy.start))}" height="${h - pad.t - pad.b}" fill="${shades[cy.name]}"/>`).join("");
-          for (let k = 0; k <= 3; k++) {
-            const v = (vmax / 3) * k;
-            svg += `<line class="gridline" x1="${pad.l}" x2="${w - pad.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${pad.l - 6}" y="${y(v) + 4}" text-anchor="end">${c.axis(v)}</text>`;
-          }
-          const step = tmax > 3 * 3600 ? 3600 : tmax > 3600 ? 1800 : 600;
-          for (let t = step; t < tmax; t += step) svg += `<text x="${x(t)}" y="${h - 6}" text-anchor="middle">${duration(t)}</text>`;
-          const path = (p) => p.map(([t, v], i) => `${i ? "L" : "M"}${x(t).toFixed(1)},${y(v).toFixed(1)}`).join("");
-          theirs.forEach(([, p], i) => (svg += `<path class="series" d="${path(p)}" stroke="var(--compare)" stroke-dasharray="4 3" opacity="${i ? 0.6 : 1}"/>`));
-          mine.forEach(([, p], i) => (svg += `<path class="series" d="${path(p)}" stroke="${COLORS[i]}"/>`));
-          svg += `<line class="cross" y1="${pad.t}" y2="${h - pad.b}" visibility="hidden"/>`;
-          el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" height="${h}" aria-labelledby="chart-title-${el.dataset.k}">${svg}</svg>`;
-          el._frame = { x, pad, w, tmax, mine, theirs, c, ends: [r.duration_s, o?.duration_s] };
-        }
-        readAt(null);
-      }
-      const at = (p, t) => {
-        let v = null;
-        for (const [pt, pv] of p) {
-          if (pt > t) break;
-          v = pv;
-        }
-        return v;
-      };
-      function readAt(t) {
-        for (const el of $("charts").querySelectorAll(".chart")) {
-          const f = el._frame, legend = $("charts").querySelector(`.legend[data-k="${el.dataset.k}"]`), line = el.querySelector(".cross");
-          if (!f) continue;
-          line.setAttribute("visibility", t === null ? "hidden" : "visible");
-          if (t !== null) line.setAttribute("x1", f.x(t)), line.setAttribute("x2", f.x(t));
-          const value = (p, end) => (!p.length ? null : t === null ? (f.c.title.startsWith("CPU") || f.c.title.startsWith("Disk,") ? p.reduce((m, [, v]) => Math.max(m, v), 0) : p.at(-1)?.[1]) : t > end ? null : at(p, t));
-          const word = t === null && (f.c.title.startsWith("CPU") || f.c.title.startsWith("Disk,")) ? "max " : "";
-          legend.innerHTML = [
-            ...f.mine.map(([name, p], i) => `<span><i style="--c: ${COLORS[i]}"></i>${name} <b>${word}${value(p, f.ends[0]) == null ? "–" : f.c.fmt(value(p, f.ends[0]))}</b></span>`),
-            ...f.theirs.map(([name, p]) => `<span><i class="dashed" style="--c: var(--compare)"></i>${escape(runName(compared))} ${name} <b>${word}${value(p, f.ends[1]) == null ? "–" : f.c.fmt(value(p, f.ends[1]))}</b></span>`),
-          ].join("") + (t === null ? "" : `<span>at <b>${duration(t)}</b></span>`);
-        }
-      }
-      $("charts").addEventListener("pointermove", (e) => {
-        const el = e.target.closest(".chart");
-        if (!el?._frame) return;
-        const f = el._frame, box = el.getBoundingClientRect(), px = ((e.clientX - box.left) / box.width) * f.w;
-        readAt(Math.max(0, Math.min(f.tmax, ((px - f.pad.l) / (f.w - f.pad.l - f.pad.r)) * f.tmax)));
-      });
-      $("charts").addEventListener("pointerleave", () => readAt(null));
-      $("compare").addEventListener("change", () => {
-        const value = $("compare").value;
-        if (!value) compared = null;
-        else {
-          const [k, label] = JSON.parse(value);
-          compared = machines[k].runs.find((x) => x.label === label);
-        }
-        view();
-      });
-
-      const noCounts = (run) => (run.from_zero.legacy ? "it is from before the instruction counters" : run.resumed ? "a resumed run has no recompute" : run.recompute ? `its recompute ${run.recompute.status}` : "this run has no recompute");
-      function barList(el, rows, other, fmt, empty = "Not recorded for this run.") {
-        const names = [...rows.map(([n]) => n), ...(other ?? []).map(([n]) => n).filter((n) => !rows.some(([m]) => m === n))];
-        const max = Math.max(1e-9, ...rows.map(([, v]) => v), ...(other ?? []).map(([, v]) => v));
-        el.innerHTML = names.map((name) => {
-          const v = rows.find(([n]) => n === name)?.[1], o = other?.find(([n]) => n === name)?.[1];
-          const bar = (value, cls) => (value == null ? "" : `<span class="bar${cls}" style="width:${(value / max) * 100}%"></span>`);
-          return `<div class="row"><span class="name" title="${escape(name)}">${escape(name)}</span><span class="track">${bar(v, "")}${other ? bar(o, " other") : ""}</span><span class="value">${v == null ? "–" : fmt(v)}${other ? `<small>${o == null ? "–" : fmt(o)}</small>` : ""}</span></div>`;
-        }).join("") || `<span class="name">${escape(empty)}</span>`;
-      }
-      function bars() {
-        $("totals-note").hidden = !compared;
-        $("totals-note").textContent = compared ? `Whole-run totals, not height matched: solid ${runName(selected)} (${grouped(selected.chain_height)} blocks); dashed ${runName(compared)} (${grouped(compared.chain_height)} blocks). Plugin instructions and the final component disk breakdown have no height samples; neither is scaled or cut.` : "";
-        barList($("compute"), selected.from_zero.plugins, compared?.from_zero.plugins, INSTRUCTIONS.fmt, `Not recorded: ${noCounts(selected)}.`);
-        barList($("breakdown"), selected.breakdown, compared?.breakdown, bytes);
-      }
-
-      /** Thresholds are measured noise (bench-metric/work/compare.mjs); `wall` is held only to runs that held the mini's lock. */
-      const TIME = { fmt: (s) => duration(s, true), floor: 10, worse: 0.1, gap: 10, wall: true };
-      const MEMORY = { fmt: bytes, floor: 0, worse: 0.1, gap: 0, wall: false };
-      const INSTRUCTIONS = { fmt: (n) => (n >= 1e12 ? `${(n / 1e12).toFixed(2)} T` : `${(n / 1e9).toFixed(1)} G`), floor: 1e10, worse: 0.05, gap: 0, wall: false };
-      /** One run is no judge: a cell is held to the best only when enough runs (`runs`) measured it. */
-      const CAPACITY = { fmt: grouped, worse: 0.1, gap: 0, higher: true, runs: 2 };
-      const worse = (value, best, unit) => (unit.higher ? value < best * (1 - unit.worse) : value > best * (1 + unit.worse)) && Math.abs(value - best) >= unit.gap;
-      /** The one writer of every percent beside a flag, so figure and flag agree (a −10.4% was flagged and read −10%). */
-      const percentOver = (value, best) => Math.round((value / best - 1) * 1000) / 10;
-      const percentText = (percent) => (Math.abs(percent) < 100 ? Math.abs(percent).toFixed(1) : grouped(Math.abs(percent)));
-      /** A plugin's own rows (`own`) are comparable with every run; the rest add several plugins' work up, or share memory.
-       * @param {object} run
-       * @param {number | null} height
-       * @returns {Map<string, {unit: object, value: number, own: boolean}>} */
-      function categories(run, height) {
-        const rows = new Map();
-        const add = (name, unit, value, own, cycles = null) => value != null && rows.set(name, { unit, value, own, cycles });
-        add("Whole run", TIME, run.duration_s, false);
-        add(`Indexing to block ${grouped(height)}`, TIME, height == null ? null : run.indexed?.[1], false);
-        add("Compute stage", TIME, split(run).compute, false);
-        add("Compute instructions from zero", INSTRUCTIONS, run.from_zero.total?.[0], false, run.from_zero.total?.[1]);
-        for (const [plugin, count, cycles] of run.from_zero.plugins) add(plugin, INSTRUCTIONS, count, true, cycles);
-        add("Peak memory", MEMORY, run.peak_memory?.bytes, false);
-        add("Memory when synced", MEMORY, run.memory_end, false);
-        return rows;
-      }
-      /** @param {object} run
-       * @param {object[]} pool
-       * @returns {{height: number | null, apart: number | null, rows: object[]}} */
-      function judge(run, pool) {
-        // The pool's shared height, the lowest its full syncs indexed to, as the index gives it.
-        const height = run.indexed?.[0] ?? null;
-        const chain = pool.map((r) => r.chain_height).filter(Number.isFinite), apart = chain.length ? Math.max(...chain) - Math.min(...chain) : null;
-        const all = new Map(pool.map((r) => [r, categories(r, height)]));
-        const rows = [...all.get(run)].map(([name, { unit, value, own, cycles }]) => {
-          const small = value < unit.floor;
-          let best = { run, value }, seen = false;
-          for (const r of small ? [] : pool) {
-            const found = all.get(r).get(name)?.value;
-            if (r === run || found == null || (!own && r.silent_payments !== run.silent_payments) || (unit.wall && !r.locked)) continue;
-            seen = true;
-            const other = Math.max(found, unit.floor);
-            if (other < best.value) best = { run: r, value: other, floored: found < unit.floor };
-          }
-          const percent = percentOver(value, best.value);
-          return { name, unit, own, value, cycles, best, seen, small, percent, worse: seen && worse(value, best.value, unit) };
-        });
-        return { height, apart, rows: rows.sort((a, b) => Number(a.small) - Number(b.small) || Number(a.own) - Number(b.own) || b.percent - a.percent) };
-      }
-      function against() {
-        const pool = poolOf(runs(), selected), note = $("best-note"), why = partial(selected) ?? selected.left_out;
-        $("best-count").textContent = "";
-        $("best").innerHTML = "";
-        if (!pool.includes(selected)) return (note.textContent = why ? `Left out of the bests: ${why}` : "Pick a complete full sync from an empty data directory to hold it to the best.");
-        if (pool.length < 2) return (note.textContent = "No other full sync of this machine and profile to hold it to yet.");
-        const { apart, rows } = judge(selected, pool), held = rows.filter((row) => row.seen);
-        $("best-count").textContent = held.length ? `${held.filter((row) => row.worse).length} of ${held.length} noticeably worse` : "";
-        note.textContent = `Best of up to ${pool.length} full syncs on this machine and profile. Worse: a time over ${TIME.worse * 100}% and ${TIME.gap} s above the best, held only to runs that held the mini's lock; memory over ${MEMORY.worse * 100}%, instructions over ${INSTRUCTIONS.worse * 100}%. Stages and memory are held to runs ${selected.silent_payments ? "with" : "without"} silent payments; a plugin, its instructions computing the chain from zero alone, to every run that recorded it${selected.from_zero.total == null ? ` (this run has no plugin rows: ${noCounts(selected)})` : ""}. Compute instructions from zero is that whole recompute's, its imports and what no plugin accounts for included; the cycles under a row are shown and never judged. Indexing is cut at a shared height, the rest are whole runs${apart ? `, their tips up to ${grouped(apart)} blocks apart` : ""}. A row under its floor (${TIME.floor} s, ${INSTRUCTIONS.fmt(INSTRUCTIONS.floor)}) is listed and not judged, and a best under it reads as the floor.`;
-        const best = (row) => (row.seen ? `${row.best.floored ? "≤ " : ""}${row.unit.fmt(row.best.value)}` : "–");
-        const holder = (row) => (row.small ? `under ${row.unit.fmt(row.unit.floor)}` : !row.seen ? "no other run" : row.best.run === selected ? "this run" : `<button type="button" class="pick" data-label="${escape(row.best.run.label)}">${escape(rev(row.best.run))}</button>`);
-        $("best").innerHTML = `<thead><tr><th>Category</th><th>This run</th><th>Best</th><th>Over</th></tr></thead><tbody>${rows.map((row) => `<tr data-name="${escape(row.name)}" tabindex="-1"><td>${escape(row.name).replace(/_/g, "_<wbr>")}</td><td>${row.unit.fmt(row.value)}${row.cycles == null ? "" : `<small>${row.unit.fmt(row.cycles)} cycles</small>`}</td><td>${best(row)}<small>${holder(row)}</small></td><td class="over${row.worse ? " worse" : ""}">${!row.seen ? "–" : row.best.run === selected ? "best" : `${row.best.floored ? "≥ " : "+"}${percentText(row.percent)}%`}</td></tr>`).join("")}</tbody>`;
-      }
-      $("best").addEventListener("click", (e) => {
-        const button = e.target.closest("button[data-label]");
-        if (!button) return;
-        const name = button.closest("tr").dataset.name;
-        pick(runs().find((r) => r.label === button.dataset.label));
-        // Redrawn with the picked run as the row's best, so with no button: the row keeps the place, or the title.
-        ($("best").querySelector(`tr[data-name="${CSS.escape(name)}"]`) ?? $("best-title")).focus();
-      });
-
-      const mean = (values) => values.reduce((sum, v) => sum + v, 0) / values.length;
-      const signed = (percent) => `${percent < 0 ? "−" : percent > 0 ? "+" : ""}${percentText(percent)}%`;
-      const cellDetails = new Map();
-      function capacity() {
-        const all = machines[machine].capacity, section = $("capacity");
-        section.hidden = !all.length;
-        if (!all.length) return;
-        // Only runs of the last run's rule and profile, from a clean tree, are held to each other.
-        const last = all.at(-1), shown = all.filter((r) => r.rule === last.rule && r.profile === last.profile && !r.dirty);
-        const commits = [];
-        for (const run of shown) {
-          const column = commits.find((c) => c.revision === run.revision);
-          if (column) column.runs.push(run);
-          else commits.push({ revision: run.revision, runs: [run] });
-        }
-        const modes = [...new Set(shown.flatMap((r) => r.cells.map((c) => c.mode)))];
-        let flagged = 0, judged = 0;
-        cellDetails.clear();
-        $("capacity-tables").innerHTML = modes.map((mode) => {
-          const names = [...new Set(shown.flatMap((r) => r.cells.filter((c) => c.mode === mode).map((c) => c.name)))];
-          const rows = names.map((name) => {
-            // A cell: the runs of the column that measured the class, held to the best only when enough did and the tip stood still.
-            const cells = commits.map(({ runs }) => {
-              const found = runs.flatMap((r) => r.cells.filter((c) => c.mode === mode && c.name === name));
-              return found.length ? { found, value: mean(found.map((c) => c.perCpu)), judged: found.length >= CAPACITY.runs && !found.some((c) => c.moved) } : null;
-            });
-            const best = Math.max(...cells.filter((c) => c?.judged).map((c) => c.value));
-            return `<tr><th scope="row">${escape(name).replace(/_/g, "_<wbr>")}</th>${cells.map((cell, k) => {
-              if (!cell) return '<td class="none">not measured</td>';
-              const { found, value } = cell, field = (key) => mean(found.map((c) => c[key]));
-              const bad = cell.judged && worse(value, best, CAPACITY);
-              if (k === commits.length - 1 && cell.judged) (judged++, bad && flagged++);
-              const why = found.some((c) => c.moved) ? "tip moved" : `n=${found.length}`;
-              const key = `${mode}/${name}/${k}`;
-              cellDetails.set(key, `${rev(commits[k].runs[0])}, ${mode} ${name}: ${found.length} run${found.length > 1 ? "s" : ""}: p50 ${field("p50").toFixed(2)} ms, p99 ${field("p99").toFixed(1)} ms at ${grouped(field("rate"))} req/s; server CPU ${(1000 / value).toFixed(3)} ms and driver CPU ${field("driver").toFixed(3)} ms per request; machine at least ${Math.min(...found.map((c) => c.idle))}% idle${found.some((c) => c.moved) ? "; the chain's tip moved during the measure, so it is not held to the best" : found.length < CAPACITY.runs ? `; under ${CAPACITY.runs} runs, so it is not held to the best` : ""}.`);
-              return `<td><button type="button" class="pick" aria-pressed="false" data-key="${escape(key)}">${CAPACITY.fmt(value)}<small>p99 ${field("p99").toFixed(1)}</small><small class="over${bad ? " worse" : ""}">${cell.judged ? (value === best ? "best" : signed(percentOver(value, best))) : why}</small></button></td>`;
-            }).join("")}</tr>`;
-          });
-          const head = commits.map(({ revision, runs }) => `<th scope="col"><a href="${REPO}${escape(revision)}">${escape(rev(runs[0]))}</a><small>${runs.length} run${runs.length > 1 ? "s" : ""}</small></th>`).join("");
-          return `<div class="cap"><div class="table"><table class="fit"><caption>${escape(mode[0].toUpperCase() + mode.slice(1))}</caption><thead><tr><th scope="col">Route class</th>${head}</tr></thead><tbody>${rows.join("")}</tbody></table></div><p class="readout" aria-live="polite">Tap a value for its p50, rate and CPU per request.</p></div>`;
-        }).join("");
-        const heights = shown.map((r) => r.chain_height).filter(Number.isFinite), apart = heights.length ? Math.max(...heights) - Math.min(...heights) : 0;
-        $("capacity-count").textContent = judged ? `last commit: ${flagged} of ${judged} noticeably worse` : "";
-        $("capacity-note").textContent = `A cell is requests per second of the server's CPU time, at p99 ≤ ${last.p99Bound} ms. It is flagged when more than ${CAPACITY.worse * 100}% under the best any commit measured on this machine.`;
-        $("capacity-fine").textContent = `Cold reads keys not read before, warm the latest ones; a commit's cell is the mean of its runs, p99 in ms under each value, the machine at least ${last.idleMin}% idle. A cell is held to the best only when at least ${CAPACITY.runs} runs measured it and the chain's tip stood still (n=, tip moved); "not measured" means no run measured that class. The tables scroll sideways when the commits do not fit. Runs of rule ${last.rule}, profile ${last.profile}, clean tree${shown.length < all.length ? `; ${all.length - shown.length} others of another rule, profile or a dirty tree are left out` : ""}${apart ? `; tips up to ${grouped(apart)} blocks apart` : ""}.`;
-      }
-      $("capacity-tables").addEventListener("click", (e) => {
-        const button = e.target.closest("button[data-key]");
-        if (!button) return;
-        const cap = button.closest(".cap");
-        for (const other of cap.querySelectorAll("button[aria-pressed=true]")) other.setAttribute("aria-pressed", "false");
-        button.setAttribute("aria-pressed", "true");
-        cap.querySelector(".readout").textContent = cellDetails.get(button.dataset.key);
-      });
-
-      function pick(r) {
-        if (!r) return;
-        const focused = document.activeElement?.closest?.("#runs tr[data-label]")?.dataset.label;
-        selected = r;
-        if (compared === r) compared = null;
-        runByRun();
-        table();
-        against();
-        view();
-        if (focused) $("runs").querySelector(`tr[data-label="${CSS.escape(focused)}"] .pick`)?.focus();
-      }
-      function render() {
-        const { skipped } = machines[machine];
-        $("skipped").textContent = (skipped.length ? ` Not readable, so left out: ${skipped.join(", ")}.` : "") + (capacityOnly.length ? ` Capacity runs of ${capacityOnly.join(", ")} have no full sync beside them, so are not shown.` : "");
-        if (!runs().length) return notice("None of this machine's runs could be read.");
-        $("more").hidden = false;
-        hero();
-        capacity();
-        selected ??= fullSyncs().at(-1) ?? wholeSyncs().at(-1) ?? runs().at(-1);
-        if (compared === null) {
-          const all = wholeSyncs(), k = all.indexOf(selected);
-          compared = k > 0 ? all[k - 1] : null;
-        }
-        pick(selected);
-      }
-      let resizing = 0;
-      addEventListener("resize", () => {
-        cancelAnimationFrame(resizing);
-        resizing = requestAnimationFrame(() => selected && (runByRun(), [selected, compared].every((run) => !run || run.samples) && detail()));
-      });
-      start();
-    </script>
+    <script type="module" src="/benchmarks/page.js"></script>
   </body>
 </html>

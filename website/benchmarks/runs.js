@@ -282,12 +282,11 @@ export function readCapacity(folder, contents) {
   return { ...run, rule, p99Bound, idleMin, cells: modes.map((mode, k) => ({ mode, name: classes[k], rate: rate[k], p50: p50[k], p99: p99[k], perCpu: perCpu[k], driver: driver[k], idle: idle[k], n: n[k], moved: moved[k] === "true" })) };
 }
 
-/** What a run covered short of a whole sync from block 0 into an empty data directory, in words; null for a whole sync. */
+/** Why a run is short of a complete sync from block 0 into an empty data directory, in words; null for a whole sync.
+ * Only whole syncs are recorded: benches.mjs refuses any other, and post.mjs keeps them off next. */
 export const partial = (r) =>
-  r.resumed ? "resumed" : r.indexed_from == null ? "compute only" : r.indexed_from > 0 ? `indexed from block ${r.indexed_from.toLocaleString("en-US")}` : null;
-/** Complete and a whole sync, counted or not. */
-export const isWhole = (r) => r.status === "complete" && !partial(r);
-/** A full sync: complete, a whole sync, and not left out. Only these are held to each other. */
-export const isFull = (r) => isWhole(r) && !r.left_out;
+  r.status !== "complete" ? (r.status ?? "no status") : r.resumed ? "resumed" : r.indexed_from == null ? "compute only" : r.indexed_from > 0 ? `indexed from block ${r.indexed_from.toLocaleString("en-US")}` : null;
+/** A full sync: a whole sync not left out. Only these are held to each other. */
+export const isFull = (r) => !r.left_out;
 /** The full syncs `run` is held to: its machine's (`runs`), of its profile. */
 export const poolOf = (runs, run) => runs.filter((r) => isFull(r) && r.profile === run.profile);
