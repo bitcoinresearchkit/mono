@@ -124,11 +124,11 @@ export class Navigator {
     if (drag.mode === "pan") (from += delta), (to += delta);
     else {
       // An edge moves and what it holds stays, at its share of the view: the right edge the view's start; the left its
-      // end, or past the last point that point, so the room after the data keeps its width as a zoom's does (kept in
-      // bars, a view narrowed to days was mostly that room). The span, moved by the edge over that share's distance from
+      // end, or at the latest the last point, so the view stays there and the room after the data keeps its width as a
+      // zoom's does (kept in bars, a view narrowed to days was mostly that room). The span, moved by the edge over that share's distance from
       // it, is bounded here about what's held: the timeline bounds a view about its middle, which moved the held end (at
       // the widest, each further pixel panned the view into the room).
-      const span = to - from, right = drag.mode === "right", held = right ? from : time.about(to, from), share = (held - from) / span;
+      const span = to - from, right = drag.mode === "right", held = right ? from : time.endPivot(drag.range), share = (held - from) / span;
       const next = time.within(Math.max(span + delta / ((right ? 1 : 0) - share), FEWEST));
       from = held - share * next;
       to = from + next;
