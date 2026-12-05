@@ -187,13 +187,21 @@ const defaultOpacity = (/** @type {{ type?: string, place?: string }} */ layer) 
 // scale, value tag), so at 0% it reads and behaves as hidden.
 const paints = (/** @type {{ hidden?: boolean, opacity?: number, type?: string, place?: string }} */ layer) => !layer.hidden && opacityOf(layer) > 0;
 // Shown, a layer at 0% comes back at its default opacity; hidden, it keeps its own to come back at.
-const setShown = (/** @type {Layer} */ layer, /** @type {boolean} */ shown) => void (shown ? (delete layer.hidden, opacityOf(layer) || delete layer.opacity) : (layer.hidden = true));
+const setShown = (/** @type {Layer} */ layer, /** @type {boolean} */ shown) => {
+  if (!shown) return void (layer.hidden = true);
+  delete layer.hidden;
+  if (opacityOf(layer) === 0) delete layer.opacity;
+};
 // A layer as if shown, for what reads every layer's data, hidden ones too (a card's marks, an export).
 const asShown = (/** @type {Layer} */ { hidden, opacity, ...layer }) => layer;
-// Shown another way, a signal takes that way's opacity: a shade's is its fill's, a mark's its own.
+// Shown another way, a signal takes that way's opacity: a shade's is its fill's, a mark's its own. One at 0% stays
+// hidden, as a change of look is no show.
 const setPlace = (/** @type {Layer} */ layer, /** @type {string} */ place) => {
   const next = place === "above" ? undefined : place;
-  if (next !== layer.place) (layer.place = next), delete layer.opacity;
+  if (next === layer.place) return;
+  if (!paints(layer)) layer.hidden = true;
+  layer.place = next;
+  delete layer.opacity;
 };
 /**
  * A distribution has many values per date, rather than a temporal measurement to average.

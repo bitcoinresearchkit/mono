@@ -382,7 +382,7 @@ const sharedBy = (layers, of) => (layers.length && layers.every((layer) => of(la
 /** @param {Layer} layer */
 const fieldsShape = (layer) => `${layer.levels?.length ?? 0}:${layer.byGradient ? (layer.gradient?.length ?? 0) : 0}`;
 /** @param {Layer} layer */
-// A layer's eye, the Layers list's and the panel's (`attributes`: its own there).
+// A layer's eye, in the Layers list and in the panel, which adds its own id and shortcut through `attributes`.
 const eyeOf = (/** @type {Layer} */ layer, attributes = "") => ((off) => `<button type="button" ${attributes} data-hidden="${off}" class="cap small" data-toggle="${layer.id}" aria-label="${off ? "Show" : "Hide"} ${escapeHtml(labelOf(layer))}" data-tip="${off ? "Show" : "Hide"}${layer.type === "signal" ? "" : `\n${keyText("⌥-click: alone in its pane")}`}">${off ? ICONS.eyeOff : ICONS.eye}</button>`)(!paints(layer));
 const panelEye = (/** @type {Layer} */ layer) => eyeOf(layer, 'id="inspector-eye" data-kbd="H"');
 const actionsOf = (/** @type {Layer} */ layer) => `<section class="layer-actions">${layerActions(layer.id, "panel").map((row, i) => `<button type="button" id="act-${row.key}" class="nav-item${row.danger ? " danger" : ""}" data-act="${i}"${row.page ? ' aria-haspopup="menu"' : ""}${row.disabled ? ` aria-disabled="true" data-tip="${escapeHtml(row.disabled)}"` : ""}${row.kbd?.startsWith("⌘") ? ` data-kbd="${[...row.kbd].join(" ")}"` : ""}>${row.icon ?? ""}<span class="label">${escapeHtml(row.label)}</span>${row.kbd ? `<kbd${row.kbd.startsWith("⌘") ? ' class="mod"' : ""}>${escapeHtml(keyText(row.kbd))}</kbd>` : ""}</button>`).join("")}</section>`;
@@ -1626,8 +1626,13 @@ function formatChoices(/** @type {string} */ id) {
   return FORMATS.map(([kind]) => ({ key: kind, label: formatName({ ...layer, format: kind === "auto" ? undefined : kind }, result), current: now === kind, apart: FORMAT_GROUPS.has(kind), run: () => editById(id, (item) => (item.format = kind === "auto" ? undefined : kind)) }));
 }
 
-// With the layers folded into it (a cloud's), as it goes.
-const toggleHidden = (/** @type {string} */ id) => ((layer) => layer && hideLayers([id, ...[...foldedInto(chart)].flatMap(([member, cloud]) => (cloud === id ? [member] : []))], paints(layer)))(layerById(id));
+// A cloud's eye hides or shows the layers folded into it too.
+const toggleHidden = (/** @type {string} */ id) => {
+  const layer = layerById(id);
+  if (!layer) return;
+  const folded = [...foldedInto(chart)].filter(([, cloud]) => cloud === id).map(([member]) => member);
+  hideLayers([id, ...folded], paints(layer));
+};
 const showEvery = () => commit((doc) => doc.layers.forEach((layer) => setShown(layer, true)), { look: true });
 
 const TAG_NEEDS_LINE = "Turn on the line to show its value on the axis";
