@@ -35,10 +35,10 @@ subject to the same limit. Union fallback defaults to `true`.
 
 ## Development and releases
 
-`scripts/js-publish.sh <workspace-version>` updates both package
-versions to the workspace release, then publishes missing versions of Bitview
-Client and QuickMatch. Published versions are skipped; registry and
-authentication errors stop the release. The versioned `0.5.0` directory is a
+Each release publishes this package with the workspace version
+(`scripts/js-publish.sh`, which stages the versions the registry lacks for the
+owner to approve). Published versions are skipped; registry and authentication
+errors stop the release. The versioned `0.5.0` directory is a
 historical browser dependency; new consumers use `quickmatch-js/src/index.js`.
 
 Studio imports this source directly through its `modules` symlink.
