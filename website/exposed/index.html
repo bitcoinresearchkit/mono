@@ -1,0 +1,424 @@
+<!doctype html>
+<!-- (data-drawing until it's drawn: home.mjs waits on it before shooting the page.) -->
+<html lang="en" data-drawing>
+  <head>
+    <meta charset="utf-8" />
+    <script src="/assets/launch/launch.js" data-app="Exposed" data-wait></script>
+    <!-- launch -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-title" content="Bitview" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <!-- /launch -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f7f5" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#08090b" />
+    <title>Exposed · Bitview</title>
+    <meta name="description" content="Bitcoin's quantum exposure: how much bitcoin a quantum computer could go after first, the coins whose public key is already on the chain, by kind, week by week since 2009, and when the oldest coins wake." />
+    <link rel="canonical" href="https://bitview.space/exposed/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://bitview.space/exposed/" />
+    <meta property="og:site_name" content="Bitview" />
+    <meta property="og:title" content="Exposed · Bitview" />
+    <meta property="og:description" content="Bitcoin's quantum exposure: how much bitcoin a quantum computer could go after first, the coins whose public key is already on the chain, by kind, week by week since 2009, and when the oldest coins wake." />
+    <meta property="og:image" content="https://bitview.space/assets/cards/exposed.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Exposed: how much bitcoin a quantum computer could go after first, the coins whose public key is already on the chain, by kind" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg" />
+    <link rel="modulepreload" href="/modules/bitview-client/core.js" />
+    <link rel="modulepreload" href="/modules/bitview-charts/index.js" />
+    <link rel="preload" href="/assets/fonts/InterVariable.core.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/BigShouldersDisplay-800.benchmarks.woff2" as="font" type="font/woff2" crossorigin />
+    <style>
+      /* craft rules */
+      /* Written into every page by home.mjs: headings balance their lines and text pretties its last, so no one-word last
+         lines (zero specificity, a page's own text-wrap wins); digits are equal width, so a number that changes never
+         shifts what sits beside it (a face without equal-width digits, like Instrument Serif, can't: its box is fixed). */
+      :where(h1, h2, h3, h4, h5, h6) {
+        text-wrap: balance;
+      }
+      :where(p, li, dd, blockquote, figcaption) {
+        text-wrap: pretty;
+      }
+      html body {
+        font-variant-numeric: tabular-nums;
+      }
+      /* While a page builds (data-drawing on its root, until what it reads is drawn), the place the browser put back on
+         a reload or a Back holds by the pixel: what lands above it a moment later would carry it down the page through
+         scroll anchoring, and the built page is laid out as the one the reader left, so the same pixel is the same place. */
+      html[data-drawing] {
+        overflow-anchor: none;
+      }
+      /* /craft rules */
+      @font-face { font-family: Inter; src: url("/assets/fonts/InterVariable.core.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+      @font-face { font-family: "Big Shoulders Display"; src: url("/assets/fonts/BigShouldersDisplay-800.benchmarks.woff2") format("woff2"); font-weight: 800; font-display: swap; }
+      :root {
+        color-scheme: light dark;
+        --paper: light-dark(#f7f7f5, #08090b);
+        --ink: light-dark(#0d0e10, #f1f2f4);
+        --text: light-dark(rgb(13 14 16 / 0.78), rgb(241 242 244 / 0.76));
+        --soft: light-dark(rgb(13 14 16 / 0.6), rgb(241 242 244 / 0.56));
+        --rule: light-dark(rgb(13 14 16 / 0.12), rgb(241 242 244 / 0.12));
+        /* The hidden coins are the water: cool, deepening down; everything above the waterline is warm. */
+        --hidden: light-dark(oklch(90% 0.045 230), oklch(42% 0.08 238));
+        --deep: light-dark(oklch(76% 0.08 240), oklch(20% 0.05 248));
+        /* The water's words, at full contrast on the paper. */
+        --tide: light-dark(oklch(48% 0.09 238), oklch(78% 0.07 230));
+        --unknown: var(--soft);
+        /* Above the water, one warm family: deep orange where the output holds the key itself, a lighter apricot where
+           an earlier spend showed it; each band's kinds told apart in the key alone. */
+        --p2pk: light-dark(oklch(64% 0.2 46), oklch(72% 0.18 52));
+        --output: var(--p2pk);
+        --spent: light-dark(oklch(82% 0.09 66), oklch(80% 0.1 66));
+        /* The old coins' own greys, brightest for the oldest: orange stays the key's. */
+        --y2009: var(--ink);
+        --y2010: light-dark(rgb(13 14 16 / 0.5), rgb(241 242 244 / 0.52));
+        --later: light-dark(rgb(13 14 16 / 0.32), rgb(241 242 244 / 0.36));
+        --gutter: max(20px, env(safe-area-inset-left));
+        --shoulders: "Big Shoulders Display", Inter, sans-serif;
+      }
+      * { box-sizing: border-box; }
+      html { background: var(--paper); -webkit-text-size-adjust: 100%; }
+      body { margin: 0; color: var(--text); font: 15px/1.5 Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+      .bar { padding: env(safe-area-inset-top) var(--gutter) 0; max-width: 1160px; margin: 0 auto; }
+      .brand { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--ink); font-weight: 600; text-decoration: none; img { width: 20px; height: 20px; } }
+      main { max-width: 1160px; margin: 0 auto; padding: 0 var(--gutter) 96px; }
+
+      .top { display: grid; grid-template-areas: "hero" "chart" "key"; }
+      .hero { grid-area: hero; }
+      h1 { margin: 6px 0 0; color: var(--ink); font: 800 22px/1 var(--shoulders); letter-spacing: 0.06em; text-transform: uppercase; }
+      .big { margin: 0.1em 0 0; color: var(--ink); font: 800 clamp(64px, 19vw, 150px) / 1 var(--shoulders); letter-spacing: -0.01em; }
+      .big small { font-size: 0.42em; }
+      .say { min-height: 3lh; margin: 6px 0 0; color: var(--ink); font-size: 16px; line-height: 1.3; font-weight: 500; }
+      .now { min-height: 2lh; margin: 8px 0 0; padding-left: 14px; text-indent: -14px; color: var(--ink); font-size: 16px; line-height: 1.4; }
+      .now b { color: var(--ink); }
+      .flow { min-height: 2lh; margin: 10px 0 0; color: var(--text); font-size: 15px; text-wrap: balance; }
+      .flow b { color: var(--ink); font-weight: 600; }
+      .now i { display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--y2009); vertical-align: 1px; }
+
+      .env { grid-area: chart; display: flex; flex-direction: column; margin-top: 18px; }
+      .cap { margin: 0; padding-bottom: 3px; border-bottom: 1px solid var(--rule); color: var(--soft); font-size: 11px; font-weight: 500; }
+      .plot { position: relative; height: 270px; }
+      .hint { margin: 6px 0 0; color: var(--soft); font-size: 13px; }
+      .hint .fine { display: none; }
+      @media (pointer: fine) { .hint .fine { display: inline; } .hint .coarse { display: none; } }
+
+      .key { grid-area: key; margin-top: 22px; }
+      .when { margin: 0; padding-bottom: 6px; border-bottom: 1px solid var(--rule); color: var(--soft); font-size: 13px; }
+      .when b { color: var(--ink); font-weight: 600; }
+      .groups { display: grid; gap: 14px; margin: 12px 0 0; padding: 0; list-style: none; }
+      .groups h2 { display: grid; grid-template-columns: 17px 1fr auto; align-items: baseline; margin: 0; color: var(--ink); font-size: 15px; font-weight: 600; }
+      .groups h2 span { color: var(--ink); font-weight: 600; }
+      .groups i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+      .groups p { margin: 1px 0 0 17px; color: var(--soft); font-size: 13px; line-height: 1.4; }
+      .safe { min-height: 2lh; margin: 18px 0 0; font-size: 13px; color: var(--soft); max-width: 36em; }
+
+      h3 { margin: 52px 0 0; color: var(--ink); font: 800 19px/1 var(--shoulders); letter-spacing: 0.05em; text-transform: uppercase; }
+      .sub { margin: 6px 0 0; color: var(--soft); font-size: 14px; }
+      .trace { position: relative; height: 172px; margin-top: 14px; }
+      .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; color: var(--soft); font-size: 13px; }
+      .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+      .read { min-height: 3lh; margin: 10px 0 0; font-size: 15px; }
+      .read b { color: var(--ink); }
+      /* The tables: each number right-aligned under the words saying what it counts, rows ruled, nothing behind a click. */
+      table { width: 100%; margin: 14px 0 0; border-collapse: collapse; font-size: 13px; }
+      th, td { padding: 8px 0 8px 10px; border-bottom: 1px solid var(--rule); text-align: right; vertical-align: top; font-weight: 500; }
+      th:first-child { padding-left: 0; text-align: left; }
+      thead th { padding-top: 0; color: var(--soft); font-size: 12px; vertical-align: bottom; }
+      tbody th { color: var(--ink); }
+      td { color: var(--ink); }
+      table small { color: var(--soft); font-size: 12px; font-weight: 400; }
+      /* Each kind at the waterline: one column a kind, its exposed coins rising above the line, its hidden ones hanging
+         into the water, both on one scale (--up and --down are the rows' heights; the script sizes the bars to fit). */
+      .tide { --up: 76px; --down: 168px; table-layout: fixed; }
+      .tide thead th { padding: 0 2px 8px; text-align: center; color: var(--ink); font-size: 12px; font-weight: 600; line-height: 1.25; }
+      .tide thead th small { display: block; margin-top: 2px; font-size: 11px; }
+      .tide tbody th { width: 6.2em; font-size: 12px; line-height: 1.3; }
+      .tide td { padding: 7px 2px; text-align: center; }
+      .tide .up > *, .tide .down > * { padding: 0 2px; border-bottom: 0; }
+      .tide .up > * { height: var(--up); vertical-align: bottom; border-bottom: 1.5px solid var(--ink); }
+      .tide .down > * { height: var(--down); vertical-align: top; background: linear-gradient(color-mix(in oklch, var(--hidden) 30%, transparent), transparent 85%); }
+      .tide .up th { padding-bottom: 6px; }
+      .tide .down th { padding-top: 6px; color: var(--tide); }
+      .tide i { display: block; width: min(70%, 44px); margin: 0 auto; }
+      .tide i[hidden] { display: none; }
+      .tide .up i { background: var(--tint); border-radius: 2px 2px 0 0; }
+      .tide .down i { background: var(--hidden); border-bottom: 2px solid var(--tide); border-radius: 0 0 2px 2px; }
+      .tide .up span, .tide .down span { display: block; padding: 4px 0; font-size: 12px; }
+      .tide .down span { color: var(--tide); }
+      .ages { table-layout: fixed; }
+      .ages th:first-child { width: 34%; }
+      .ages small { display: block; }
+      .ages .all { padding-left: 16px; border-left: 1px solid var(--rule); }
+      .ages td:nth-child(3), .ages thead th:nth-child(3) { padding-right: 16px; }
+      .ages .group th { padding: 14px 0 4px; color: var(--soft); font-size: 12px; font-weight: 500; }
+      /* On a phone the seven columns take the whole width: the line and the water say exposed and hidden (as the lead
+         line does), and each row of numbers is named on its own line above them. */
+      @media (max-width: 599px) {
+        .tide { --up: 64px; --down: 140px; }
+        .tide tr { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+        .tide thead td, .tide .up th, .tide .down th { display: none; }
+        .tide thead tr { align-items: end; }
+        .tide thead th { padding: 0 1px 8px; font-size: 11px; }
+        .tide .up > *, .tide .down > * { display: flex; flex-direction: column; border-bottom: 0; background: none; }
+        .tide .up > * { justify-content: flex-end; }
+        .tide .up { border-bottom: 1.5px solid var(--ink); }
+        .tide .down { background: linear-gradient(color-mix(in oklch, var(--hidden) 30%, transparent), transparent 85%); }
+        .tide tbody tr:not(.up, .down) th { grid-column: 1 / -1; width: auto; padding: 10px 0 0; border-bottom: 0; color: var(--soft); font-size: 11px; }
+        .tide td, .tide .up span, .tide .down span { font-size: 11px; }
+        .ages th:first-child { width: 26%; }
+        .ages .all { padding-left: 10px; }
+        .ages td:nth-child(3), .ages thead th:nth-child(3) { padding-right: 10px; }
+      }
+      .note { margin: 10px 0 0; color: var(--soft); font-size: 13px; max-width: 36em; }
+
+      @media (min-width: 900px) {
+        .top { grid-template-columns: 340px 1fr; grid-template-rows: auto 1fr; grid-template-areas: "hero chart" "key chart"; gap: 0 48px; margin-top: 12px; }
+        .say { margin-top: 14px; font-size: 19px; min-height: 4lh; }
+        .env { margin-top: 0; }
+        .plot { flex: 1; height: auto; min-height: 420px; }
+        .key { margin-top: 26px; }
+        .read { min-height: 2lh; }
+        table { font-size: 14px; }
+        /* The cohorts' numbers and their days side by side, the chart as tall as the table. */
+        .woke { display: grid; grid-template-columns: minmax(0, 40em) 1fr; gap: 0 48px; align-items: stretch; }
+        .days { display: flex; flex-direction: column; margin-top: 14px; }
+        .days .trace { flex: 1; min-height: 220px; margin-top: 0; }
+        .tide { --up: 96px; --down: 220px; }
+        .tide tbody th { width: 9em; }
+      }
+    </style>
+    <!-- place -->
+    <script>
+      // Written into the page by home.mjs. A reload or a Back lands where the reader was: what the browser put back while
+      // the page was building, short of rows that landed later, is put right once it's built, unless the reader moved.
+      {
+        const root = document.documentElement, place = history.state?.place, moved = new AbortController();
+        for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => moved.abort(), { once: true, passive: true, signal: moved.signal });
+        const keep = () => history.state?.place !== scrollY && history.replaceState({ ...history.state, place: scrollY }, "");
+        // (Kept as each scroll ends: a reload drops what pagehide writes in Chromium and Firefox; pagehide for a scroll
+        // still moving. While it builds, only the reader's own scrolls: not the browser's restore, cut short by the short
+        // page, nor where the page is at pagehide, which WebKit fires after failing its cancelled reads.)
+        addEventListener("scrollend", () => (!root.hasAttribute("data-drawing") || moved.signal.aborted) && keep());
+        addEventListener("pagehide", () => !root.hasAttribute("data-drawing") && keep());
+        if (place > 0)
+          new MutationObserver((_, watch) => {
+            if (root.hasAttribute("data-drawing")) return;
+            watch.disconnect();
+            if (!moved.signal.aborted) scrollTo({ top: place, behavior: "instant" });
+            moved.abort();
+          }).observe(root, { attributeFilter: ["data-drawing"] });
+      }
+    </script>
+    <!-- /place -->
+  </head>
+  <body>
+    <div class="bar"><a class="brand" href="/"><img src="/assets/logo/logo.svg" alt="" />Bitview</a></div>
+    <main>
+      <div class="top">
+        <div class="hero">
+          <h1>Exposed</h1>
+          <p class="big" id="share">&nbsp;</p>
+          <p class="say" id="say">&nbsp;</p>
+          <p class="flow" id="flow">&nbsp;</p>
+        </div>
+        <div class="env">
+          <p class="cap">21 million, all there will ever be</p>
+          <div class="plot" id="env" role="img"></div>
+          <p class="hint"><span class="fine">Point at any week to read it; scroll to zoom.</span><span class="coarse">Hold and drag to read any week.</span></p>
+        </div>
+        <section class="key" aria-live="polite">
+          <p class="when" id="when">&nbsp;</p>
+          <ul class="groups" id="groups">
+            <li>
+              <h2><i style="background: var(--output)"></i>Key in the output<span data-v="output">–</span></h2>
+              <p>The coins are locked to the key itself.</p>
+            </li>
+            <li>
+              <h2><i style="background: var(--spent)"></i>Key shown by a spend<span data-v="spent">–</span></h2>
+              <p>The address has spent before, which showed its key, and still holds coins.</p>
+            </li>
+            <li>
+              <h2><i style="background: var(--hidden); box-shadow: inset 0 0 0 1px var(--rule)"></i>Key not shown yet<span data-v="hidden">–</span></h2>
+              <p>Addresses that never spent: the key appears only when the coins move.</p>
+            </li>
+          </ul>
+          <p class="safe" id="safe">&nbsp;</p>
+        </section>
+      </div>
+
+      <section>
+        <h3>Each kind at the waterline</h3>
+        <p class="sub">Today, every kind of output on one scale: above the line the coins whose key is on the chain, below it the coins whose key isn't.</p>
+        <table class="tide" id="kinds">
+          <thead><tr><td></td><th scope="col" data-k="p2pk">Pay to key <small>P2PK</small></th><th scope="col" data-k="p2tr">Taproot <small>P2TR</small></th><th scope="col" data-k="p2ms">Bare multisig <small>P2MS</small></th><th scope="col" data-k="p2pkh">Key hash <small>P2PKH</small></th><th scope="col" data-k="p2wpkh">SegWit key hash <small>P2WPKH</small></th><th scope="col" data-k="p2sh">Script hash <small>P2SH</small></th><th scope="col" data-k="p2wsh">SegWit script hash <small>P2WSH</small></th></tr></thead>
+          <tbody>
+            <tr class="up"><th scope="row">BTC exposed</th><td><span>–</span><i></i></td><td><span>–</span><i></i></td><td><span>–</span><i></i></td><td><span>–</span><i></i></td><td><span>–</span><i></i></td><td><span>–</span><i></i></td><td><span>–</span><i></i></td></tr>
+            <tr class="down"><th scope="row">BTC hidden</th><td><i></i><span>–</span></td><td><i></i><span>–</span></td><td><i></i><span>–</span></td><td><i></i><span>–</span></td><td><i></i><span>–</span></td><td><i></i><span>–</span></td><td><i></i><span>–</span></td></tr>
+            <tr><th scope="row">BTC in all</th><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td></tr>
+            <tr><th scope="row">Outputs</th><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td></tr>
+            <tr><th scope="row">Exposed addresses</th><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section>
+        <h3>When old coins wake</h3>
+        <p class="sub">A coin counts in the year it last moved, every output created then, change included. When it moves again it leaves, so what's left only falls.</p>
+        <p class="now" id="wake">&nbsp;</p>
+        <div class="woke">
+          <table class="ages">
+            <thead><tr><th></th><th scope="col">Last moved in 2009</th><th scope="col">In 2010</th><th scope="col" class="all">Before the halving <small>2009 to Nov 2012</small></th></tr></thead>
+            <tbody id="ages">
+              <tr><th scope="row">BTC left</th><td>–</td><td>–</td><td class="all">–</td></tr>
+              <tr class="group"><th scope="rowgroup" colspan="4">BTC moved, and outputs spent, in the last</th></tr>
+              <tr><th scope="row">24 hours</th><td>–</td><td>–</td><td class="all">–</td></tr>
+              <tr><th scope="row">7 days</th><td>–</td><td>–</td><td class="all">–</td></tr>
+              <tr><th scope="row">30 days</th><td>–</td><td>–</td><td class="all">–</td></tr>
+              <tr><th scope="row">A year</th><td>–</td><td>–</td><td class="all">–</td></tr>
+              <tr><th scope="row">Days it moved, past year</th><td>–</td><td>–</td><td class="all">–</td></tr>
+            </tbody>
+          </table>
+          <div class="days">
+            <div class="trace" id="trace" role="img"></div>
+            <div class="legend"><span><i style="background: var(--y2009)"></i>Last moved in 2009</span><span><i style="background: var(--y2010)"></i>In 2010</span><span><i style="background: var(--later)"></i>2011 to Nov 2012</span></div>
+            <p class="read" id="read">&nbsp;</p>
+          </div>
+        </div>
+      </section>
+
+      <h3>How it's counted</h3>
+      <p class="note">A quantum computer big enough to break Bitcoin's signatures would need the public key. Key in the output: the coins are locked to the key itself (pay to public key, bare multisig, Taproot). Key shown by a spend: a hashed address (P2PKH, P2WPKH, P2SH, P2WSH) that has spent before and still holds coins, so its key or script is on the chain. Key not shown yet: a hashed address that never spent; its key shows only while a spend waits to confirm. Counted per address from the chain alone, and only coins that can be spent (not the genesis block's 50 BTC), so a lower bound: keys shown off the chain, to a service or a Lightning peer, can't be seen. Shares are of all bitcoin mined.</p>
+    </main>
+    <script type="module">
+      import { history, today, movement, buckets, watch, KINDS, DESIGN, btc, pct, compact, millions, dated } from "./data.js";
+      import { waterline, wakes } from "./chart.js";
+
+      const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
+      /** A custom property's colour as the browser resolves it (light-dark() answered for the scheme in use). */
+      const resolved = (/** @type {string} */ name) => {
+        const probe = document.body.appendChild(document.createElement("i"));
+        probe.style.color = `var(--${name})`;
+        const value = getComputedStyle(probe).color;
+        return probe.remove(), value;
+      };
+      /** @returns {import("./chart.js").Look} */
+      const look = () => /** @type {any} */ (Object.fromEntries([
+        ...["p2pk", "output", "spent", "hidden", "deep", "tide", "unknown", "ink", "soft", "rule", "y2009", "y2010", "later"].map((k) => [k, resolved(k)]),
+        ["ground", "var(--paper)"], ["font", "500 12px Inter, sans-serif"],
+      ]));
+
+      const cells = /** @type {HTMLElement[]} */ ([...$("groups").querySelectorAll("[data-v]")]);
+
+      /** @type {Awaited<ReturnType<typeof history>>} */ let hist;
+      /** @type {Awaited<ReturnType<typeof today>>} */ let now;
+      /** @type {Awaited<ReturnType<typeof movement>>} */ let moves;
+      /** @type {import("/modules/bitview-charts/index.js").Chart[]} */ let charts = [];
+
+      /** The key at week `i`, or today's. @param {number | null} i */
+      function keyAt(i) {
+        const day = i ?? hist.date.length - 1, b = buckets(hist, day);
+        $("when").innerHTML = i === null ? `<b>Exposed today</b>: $${btc.format(now.usd / 1e9)} billion, in ${(now.addresses / 1e6).toFixed(1)} million addresses` : `<b>Week of ${dated(hist.date[day])}</b>: <b>${pct.format((b.exposed / b.all) * 100)}%</b> exposed of ${millions(b.all)} BTC mined`;
+        for (const cell of cells) {
+          const v = b[/** @type {"output" | "spent" | "hidden"} */ (cell.dataset.v)];
+          cell.textContent = `${millions(v)} BTC · ${pct.format((v / b.all) * 100)}%`;
+        }
+      }
+      /** What the wakes chart says about week `i`, or how to read it. @param {number | null} i */
+      function wakeAt(i) {
+        if (i === null) {
+          $("read").textContent = "Each bar a week, the past year; drag back to the first halving. Point at a week to read it.";
+          return;
+        }
+        const { date, ages } = moves.weeks, [y2009, y2010, epoch] = ages;
+        $("read").innerHTML = `<b>Week of ${dated(date[i])}</b>: ` + (epoch.moved[i] >= 1
+          ? `<b>${btc.format(epoch.moved[i])} BTC</b> in ${btc.format(epoch.spent[i])} outputs; ${btc.format(y2009.moved[i])} last moved in 2009, ${btc.format(y2010.moved[i])} in 2010.`
+          : "nothing from before the first halving moved.");
+      }
+
+      function draw() {
+        for (const c of charts) c.destroy();
+        const l = look();
+        charts = [waterline($("env"), hist, l, keyAt), wakes($("trace"), moves, l, wakeAt)];
+        const b = buckets(hist, hist.date.length - 1);
+        $("env").setAttribute("aria-label", `All bitcoin since 2009 by how its key stands. Today ${pct.format((b.exposed / b.all) * 100)}% exposed: ${millions(b.output)} BTC with the key in the output, ${millions(b.spent)} shown by a spend, ${millions(b.hidden)} not shown yet.`);
+        $("trace").setAttribute("aria-label", "Bitcoin last moved before the first halving that moved each week since, 2009's and 2010's inside it.");
+      }
+
+      /** Each kind today at the waterline: its exposed coins as a bar up, its hidden ones as a bar down, both on the one
+       * scale that fits the tallest of each into its row; then its coins in all, its outputs and its exposed addresses. */
+      function kinds() {
+        const table = /** @type {HTMLTableElement} */ ($("kinds")), last = hist.date.length - 1, css = getComputedStyle(table);
+        const up = (/** @type {import("./data.js").Kind} */ k) => hist.exposed[k][last], down = (/** @type {import("./data.js").Kind} */ k) => hist.whole[k][last] - up(k);
+        // (Room left for each bar's words, 12 px type with its padding.)
+        const scale = Math.min((parseFloat(css.getPropertyValue("--up")) - 26) / Math.max(...KINDS.map(up)), (parseFloat(css.getPropertyValue("--down")) - 26) / Math.max(...KINDS.map(down)));
+        const [, upRow, downRow, all, outputs, named] = table.rows;
+        KINDS.forEach((k, j) => {
+          const bar = (/** @type {HTMLTableRowElement} */ row, /** @type {number} */ v) => {
+            const cell = row.cells[j + 1];
+            // (A kind with nothing on a side shows nothing there: the empty water says it.)
+            const i = /** @type {HTMLElement} */ (cell.querySelector("i"));
+            (i.style.height = `${Math.round(v * scale)}px`), (i.hidden = !v);
+            /** @type {HTMLElement} */ (cell.querySelector("span")).textContent = v ? compact.format(v) : "";
+            return cell;
+          };
+          bar(upRow, up(k)).style.setProperty("--tint", `var(--${DESIGN.includes(/** @type {any} */ (k)) ? "output" : "spent"})`);
+          bar(downRow, down(k));
+          all.cells[j + 1].textContent = compact.format(hist.whole[k][last]);
+          outputs.cells[j + 1].textContent = compact.format(now.outputs[k]);
+          named.cells[j + 1].textContent = k in now.named ? compact.format(/** @type {number} */ (now.named[k])) : "none";
+        });
+      }
+
+      /** The coins unmoved since early on: the latest day 2009's woke and how it ranks, then each cohort's coins left, what
+       * moved over each window and on how many days of the past year. */
+      function ages() {
+        const n = moves.date.length, [y2009] = moves.ages, last = y2009.moved.findLastIndex((v) => v >= 1);
+        if (last < 0) $("wake").innerHTML = "<i></i>Nothing last moved in 2009 has moved since the first halving.";
+        else {
+          let since = -1;
+          for (let i = last - 1; i >= 0; i--) if (y2009.moved[i] >= y2009.moved[last]) { since = i; break; }
+          $("wake").innerHTML = `<i></i>Coins last moved in 2009 woke ${last === n - 1 ? "today" : `on ${dated(moves.date[last])}`}: <b>${btc.format(y2009.moved[last])} BTC</b>, ` +
+            (since < 0 ? "the most in a day since the first halving." : `the most in a day since ${dated(moves.date[since])}.`);
+        }
+        const rows = /** @type {HTMLTableSectionElement} */ ($("ages")).rows;
+        moves.ages.forEach((a, k) => {
+          const cell = (/** @type {number} */ r) => rows[r].cells[k + 1];
+          cell(0).textContent = btc.format(a.left);
+          // (Row 1 names the window rows.)
+          a.windows.forEach((w, j) => (cell(2 + j).innerHTML = `${btc.format(w.btc)}<small>${btc.format(w.outputs)}</small>`));
+          cell(6).textContent = String(a.moved.subarray(-365).filter((v) => v > 0).length);
+        });
+      }
+
+      async function show() {
+        [hist, now, moves] = await Promise.all([history(), today(), movement()]);
+        const last = hist.date.length - 1, b = buckets(hist, last);
+        $("share").innerHTML = `${pct.format((b.exposed / b.all) * 100)}<small>%</small>`;
+        $("say").textContent = `of all bitcoin mined sits in addresses whose public key is on the chain: ${btc.format(b.exposed)} BTC, first in line for a quantum computer.`;
+        // Growth in the headline's own terms, points of share, with the coins behind the nearer one.
+        const share = (/** @type {number} */ i) => { const c = buckets(hist, i); return (c.exposed / c.all) * 100; };
+        const points = (/** @type {number} */ weeks) => share(last) - share(last - weeks);
+        const said = (/** @type {number} */ v) => `${v < 0 ? "down" : "up"} <b>${Math.abs(v).toFixed(1)} points</b>`;
+        $("flow").innerHTML = `${said(points(4)).replace(/^./, (c) => c.toUpperCase())} in 4 weeks, ${said(points(52))} in a year.`;
+        $("safe").textContent = `${btc.format(b.unknown)} BTC sit in scripts no standard kind matches, counted with the hidden.`;
+        keyAt(null), kinds(), ages(), wakeAt(null), draw();
+        return now.tip;
+      }
+
+      try {
+        watch(show, await show());
+      } catch (error) {
+        // (Failed isn't drawn: data-drawing stays, so a page shot fails.)
+        $("say").textContent = `Bitview's server didn't answer (${error instanceof Error ? error.message : error}). Reload to try again.`;
+        /** @type {any} */ (window).bitviewLaunch?.ready();
+        throw error;
+      }
+      requestAnimationFrame(() => document.documentElement.removeAttribute("data-drawing"));
+      /** @type {any} */ (window).bitviewLaunch?.ready();
+      matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+    </script>
+  </body>
+</html>
