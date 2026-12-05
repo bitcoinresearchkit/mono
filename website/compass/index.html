@@ -2214,10 +2214,10 @@
       engine.onTimeReset(() => days && backToToday());
 
       function backToToday() {
-        const d = /** @type {Days} */ (days);
         stopPlay();
         (pinned = null), (hovered = null);
-        keepVisible(d.last, true);
+        const g = goal();
+        controller.viewTo(time.latest(g.to - g.from), GLIDE);
         show(true);
       }
       /** Tells a home screen's launch the page is ready (launch.js keeps to its first). */
@@ -2282,7 +2282,8 @@
         const g = goal(), length = g.to - g.from, room = (time.rightOffset / time.width) * length;
         const to = (/** @type {number} */ from) => controller.viewTo(fit(from, length), ease ? GLIDE : 0);
         if (day < Math.ceil(g.from + 0.5)) to(day - 0.5);
-        else if (day > Math.floor(g.to - room)) to(day + room - length + 0.5);
+        // (The last day rests at the latest: its point at the room's edge, as the chart puts it.)
+        else if (day > Math.floor(g.to - room)) to(Math.min(day + 0.5, time.length - 1) + room - length);
       }
 
       chartBox.addEventListener("keydown", (e) => {
@@ -2301,7 +2302,7 @@
         } else if (e.key === "+" || e.key === "=" || e.key === "-") {
           e.preventDefault();
           zoom(e.key === "-" ? 1.25 : 0.8);
-        } else if (e.key === "Escape" && (pinned !== null || hovered !== null || d.last > goal().to)) backToToday();
+        } else if (e.key === "Escape" && (pinned !== null || hovered !== null || !time.atLatest(goal()))) backToToday();
       });
       function zoom(/** @type {number} */ by) {
         stopPlay();

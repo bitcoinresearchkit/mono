@@ -1763,10 +1763,8 @@ function viewAsLeft(left, index, times) {
     const at = lowerBound(times, time), i = times[at] === time ? at : at - 1;
     return i + (time - times[i]) / (times[i + 1] - times[i]);
   };
-  const bars = Math.min(mostBars(), Math.max(1, placeOf(end) - placeOf(start)));
-  // (No more room after the latest than a view whose points before it are these.)
-  const newest = times.length - 1, to = Math.min(placeOf(end), latestViewFrom(newest - bars, newest, rightShare()).to), from = Math.min(placeOf(start), to - 1);
-  return { from, to };
+  const to = placeOf(end);
+  return { from: Math.min(placeOf(start), to - 1), to };
 }
 function viewTimes(left) {
   const timeOf = (/** @type {number} */ i) => (i >= 0 ? timeAt(left.index, i) : timeAt(left.index, 0) + i * INTERVAL_DAYS[left.index] * 86400);
