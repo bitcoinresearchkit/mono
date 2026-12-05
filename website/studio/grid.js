@@ -28,7 +28,7 @@ import { format, grouped, plural, precise } from "/studio/format.js";
 import { ICONS } from "/studio/icons.js";
 import {
   belowOf, blankChart, BUBBLE_HIDE, BUBBLE_SIZE, cloudLayers, DASHES, dashOf, edgesOf, heatGradient, heatLike, LINED,
-  measureOf, opacityOf, OUTLINED, PAIRS, placedOn, summed, unfitted, paints,
+  measureOf, opacityOf, OUTLINED, PAIRS, placedOn, summed, unfitted, paints, asShown,
 } from "/studio/vocabulary.js";
 import { FINE, INTERVAL_DAYS, INTERVAL_LABEL, INTERVAL_ORDER, rangeDays } from "/studio/intervals.js";
 import { stopCarrying, swallowClick } from "/studio/gestures.js";
@@ -79,7 +79,7 @@ const runsWindow = (/** @type {string} */ formula) => {
   }
 };
 /** @param {Chart} doc */
-const thumbKey = (doc) => drawingKey([new Date().toISOString().slice(0, 10), doc.index, doc.range, doc.panes.map((pane) => [pane.mode, pane.size, pane.stack, pane.reverse, pane.average, pane.outline, pane.gradient]), doc.layers.map((layer) => [layer.id, layer.series, layer.formula, layer.hidden, layer.color, layer.side, doc.panes.findIndex((pane) => pane.id === layer.pane), layer.letter, layer.type, layer.base, layer.colorBelow, layer.colors, layer.fill, layer.from, layer.ref, layer.colorFrom, layer.fit, layer.byLevels ? layer.levels : null, layer.byGradient ? [layer.gradient, layer.upToDate] : null, heatLike(layer) ? [layer.heatmap, layer.profile, layer.cohortColors, layer.weight, measureOf(layer), rowsOf(layer), layer.cumulative] : null, layer.outline, ...fadingKey(layer)])]);
+const thumbKey = (doc) => drawingKey([new Date().toISOString().slice(0, 10), doc.index, doc.range, doc.panes.map((pane) => [pane.mode, pane.size, pane.stack, pane.reverse, pane.average, pane.outline, pane.gradient]), doc.layers.map((layer) => [layer.id, layer.series, layer.formula, paints(layer), layer.color, layer.side, doc.panes.findIndex((pane) => pane.id === layer.pane), layer.letter, layer.type, layer.base, layer.colorBelow, layer.colors, layer.fill, layer.from, layer.ref, layer.colorFrom, layer.fit, layer.byLevels ? layer.levels : null, layer.byGradient ? [layer.gradient, layer.upToDate] : null, heatLike(layer) ? [layer.heatmap, layer.profile, layer.cohortColors, layer.weight, measureOf(layer), rowsOf(layer), layer.cumulative] : null, layer.outline, ...fadingKey(layer)])]);
 const fadingKey = (/** @type {Layer} */ layer) => (layer.type === "histogram" && layer.colors === 4 ? [ink(fadingOf(layer, false)), ink(fadingOf(layer, true))] : []);
 /** Lightly smoothed: at this size, the trend is what reads. Bars keep the value farthest from their base. */
 function shapeOf(values, mode, bars = false, base = 0) {
@@ -127,7 +127,7 @@ async function drawThumb(doc) {
   const held = !FINE.has(doc.index) && (doc.id === chart?.id || drawSeries(doc).every((name) => loads.has(`${name}@${doc.index}`)));
   const index = held ? doc.index : await sampleable(doc, sampleIndex(doc, "month1", THUMB_POINTS));
   // (Every layer asked, hidden ones too, on panes of its own: the chart's unsaid scales are said by what the chart shows.)
-  const data = await resolve({ ...doc, index, panes: doc.panes.map((pane) => ({ ...pane })), layers: doc.layers.map(layer => ({ ...layer, hidden: false })), ...(held ? { id: `${doc.id}:mark` } : {}) });
+  const data = await resolve({ ...doc, index, panes: doc.panes.map((pane) => ({ ...pane })), layers: doc.layers.map(asShown), ...(held ? { id: `${doc.id}:mark` } : {}) });
   if (retryFailed(data, index)) return null;
   sayScales(doc, data.results);
   const bubbles = await bubblesAt(doc, data, index);
@@ -145,7 +145,7 @@ async function drawThumb(doc) {
   const groups = [];
   let budget = 3;
   doc.panes.forEach((pane, i) => {
-    const layers = doc.layers.filter((layer) => layer.pane === pane.id && !layer.hidden && shapes.has(layer.id)).slice(0, budget);
+    const layers = doc.layers.filter((layer) => layer.pane === pane.id && paints(layer) && shapes.has(layer.id)).slice(0, budget);
     if (!layers.length) return;
     budget -= layers.length;
     groups.push({ pane, size: pane.size ?? defaultSize(i), layers });
@@ -184,7 +184,7 @@ async function drawThumb(doc) {
   }
   const washes = /** @type {Thumb["washes"]} */ ([]), dots = /** @type {Thumb["dots"]} */ ([]);
   for (const layer of doc.layers) {
-    if (layer.hidden) continue;
+    if (!paints(layer)) continue;
     if (layer.type === "heatmap" && !washes.length && heatKnown(layer) && heatGrid(doc, layer)) {
       const behind = doc.layers.find((other) => other.pane === layer.pane && lineAt.has(other.id)), at = behind && lineAt.get(behind.id);
       if (!at) continue;
@@ -251,7 +251,7 @@ async function freshThumb(doc, picture = false) {
 const PREVIEW = { width: 320, height: 200, points: 120 };
 
 /** @param {Chart} doc */
-const previewKey = (doc) => drawingKey([thumbKey(doc), doc.layers.map((layer) => [layer.colors, layer.dash, layer.opacity, layer.levels, layer.baseLine, layer.underName, layer.fillOpacity, layer.solid, layer.hollow, layer.size, layer.hide, layer.scaleTo, layer.byLayers]), openView(doc), FINE.has(doc.index) ? Math.round(engine.time.width / 50) : 0, doc.layers.some((layer) => heatLike(layer) && !layer.hidden) ? light : null, ...(profiled(doc) ? ["profile"] : [])]);
+const previewKey = (doc) => drawingKey([thumbKey(doc), doc.layers.map((layer) => [layer.colors, layer.dash, layer.opacity, layer.levels, layer.baseLine, layer.underName, layer.fillOpacity, layer.solid, layer.hollow, layer.size, layer.hide, layer.scaleTo, layer.byLayers]), openView(doc), FINE.has(doc.index) ? Math.round(engine.time.width / 50) : 0, doc.layers.some((layer) => heatLike(layer) && paints(layer)) ? light : null, ...(profiled(doc) ? ["profile"] : [])]);
 function previewBars(/** @type {Chart} */ doc, index = doc.index) {
   const width = engine.time.width, days = rangeDays(doc.range);
   // A short range at a coarse interval (3M of months): a dozen bars still, not a preview of none.
@@ -299,7 +299,7 @@ const previewShown = (doc, data, most) => {
  * @returns {Promise<Map<string, Float64Array> | null>}
  */
 async function bubblesAt(doc, data, index, signal = /** @type {AbortSignal | undefined} */ (undefined)) {
-  const layers = doc.layers.filter((layer) => layer.type === "bubbles" && !layer.hidden), times = data.times, n = times.length;
+  const layers = doc.layers.filter((layer) => layer.type === "bubbles" && paints(layer)), times = data.times, n = times.length;
   if (!layers.length || !(INTERVAL_DAYS[index] > INTERVAL_DAYS[doc.index])) return new Map();
   const fine = await resolve(structuredClone(doc), false, signal).catch(() => null);
   if (!fine || signal?.aborted || retryFailed(fine, doc.index)) return null;
@@ -333,7 +333,7 @@ async function bubblesAt(doc, data, index, signal = /** @type {AbortSignal | und
  * @returns {Promise<HeatSamples>}
  */
 async function heatSamples(doc, data, most, columns) {
-  const layers = doc.layers.filter((layer) => heatLike(layer) && !layer.hidden && (layer.type === "heatmap" || layer.profile?.length) && heatKnown(layer) && heatGrid(doc, layer)), n = data.times.length;
+  const layers = doc.layers.filter((layer) => heatLike(layer) && paints(layer) && (layer.type === "heatmap" || layer.profile?.length) && heatKnown(layer) && heatGrid(doc, layer)), n = data.times.length;
   const shown = n > 1 ? previewShown(doc, data, most) : null, span = shown ? shown.to - shown.from : 0;
   if (!layers.length || !shown || !(span >= 1)) return Object.assign(/** @type {HeatSamples} */ (new Map()), { whole: true });
   const { g, days } = heatCalendar(data), at = Array.from({ length: columns }, (_, c) => ((i) => (i >= 0 && i < n ? days[g[i]] : null))(Math.round(shown.from + ((c + 0.5) / columns) * span)));
@@ -439,7 +439,7 @@ function previewOf(doc, data, most = mostBars(), size = PREVIEW, heat = /** @typ
   const x = (/** @type {number} */ i) => round(((i - shown.from) / span) * W), xTexts = new Array(n), xText = (/** @type {number} */ i) => xTexts[i] ?? (xTexts[i] = String(x(i)));
   const hidden = hiddenPanes(doc), sizeOf = (pane, k) => (hidden.has(pane.id) ? 0 : pane.size ?? defaultSize(k));
   const total = doc.panes.reduce((sum, pane, i) => sum + sizeOf(pane, i), 0), stacked = stackOf(doc, data);
-  const carried = new Set(doc.layers.filter((layer) => layer.type === "bubbles" && !layer.hidden && layer.ref).map((layer) => layer.ref));
+  const carried = new Set(doc.layers.filter((layer) => layer.type === "bubbles" && paints(layer) && layer.ref).map((layer) => layer.ref));
   const look = JSON.stringify([previewKey(doc), W, H, size.points, big, shown.from, shown.to, light]), was = panesDrawn.get(data), before = was?.look === look && was.times === times ? was.panes : null;
   /** @type {{ from: any[], marks: any[], scales: any[] }[]} */
   const panes = [];
@@ -485,7 +485,7 @@ function previewOf(doc, data, most = mostBars(), size = PREVIEW, heat = /** @typ
       }
     };
     for (const side of SIDES) {
-      const shaped = doc.layers.filter((layer) => layer.pane === pane.id && layer.side === side && (!layer.hidden || carried.has(layer.id)) && !placedOn(layer) && data.results.get(layer.id)?.values && (!fromUnfit(doc, layer) || carried.has(layer.id))).map((layer) => {
+      const shaped = doc.layers.filter((layer) => layer.pane === pane.id && layer.side === side && (paints(layer) || carried.has(layer.id)) && !placedOn(layer) && data.results.get(layer.id)?.values && (!fromUnfit(doc, layer) || carried.has(layer.id))).map((layer) => {
         const values = /** @type {Vector} */ (gapped(stacked.get(layer.id)?.values ?? data.results.get(layer.id)?.values, data.results.get(layer.id))), mode = modeOf(doc, layer);
         let base = NaN;
         for (let i = first; mode >= 2 && i <= last && !Number.isFinite(base); i++) if (Number.isFinite(values[i]) && values[i] !== 0) base = values[i];
@@ -545,7 +545,7 @@ function previewOf(doc, data, most = mostBars(), size = PREVIEW, heat = /** @typ
         })(Boolean(layer.from?.includes("top")), Boolean(layer.from?.includes("bottom"))) : null;
         const ranged = bands ? hull(bands) : band;
         const parts = baseOf(layer);
-        return { layer, unseen: Boolean(layer.hidden || fromUnfit(doc, layer)), mode, from: base, scaled, values, inView, bars: layer.type === "histogram" && mode === 0, base: parts, level: scaled(parts), points: whole ? band?.map(() => null) ?? points : ranged ? ranged.map((range, b) => (range ? range.map((value) => /** @type {[number, number]} */ ([middleOf(b), value])) : null)) : points, band, bands, stack: stacked.has(layer.id) };
+        return { layer, unseen: !paints(layer) || Boolean(fromUnfit(doc, layer)), mode, from: base, scaled, values, inView, bars: layer.type === "histogram" && mode === 0, base: parts, level: scaled(parts), points: whole ? band?.map(() => null) ?? points : ranged ? ranged.map((range, b) => (range ? range.map((value) => /** @type {[number, number]} */ ([middleOf(b), value])) : null)) : points, band, bands, stack: stacked.has(layer.id) };
       });
       // A stack's layers, sampled at the same points, every one's highs and lows: each is the sum of those under it, so
             // their edges never cross, and none loses its peaks (a 100% stack's top is flat).
@@ -708,7 +708,7 @@ function previewOf(doc, data, most = mostBars(), size = PREVIEW, heat = /** @typ
         if (least && least.at !== most?.at) drawn.scales.push({ y: y(least.at), text: text(least), side });
       }
       const drawLayer = ({ layer, unseen, scaled, bars, base, level, points, band, bands }) => {
-        if (unseen || !paints(layer)) return;
+        if (unseen) return;
         const partial = periodAmount(layer) ? data.results.get(layer.id)?.values?.findLastIndex(Number.isFinite) ?? -1 : -1;
         const across = acrossUnfit(doc, layer) ? [] : [...(layer.levels ?? []).map((item, i) => [String(i), item.value]), ...(layer.type === "baseline" ? [["base", base]] : [])];
         for (const [key, value] of across) {
@@ -998,7 +998,7 @@ function plotHtml(doc, current = false, frame = "tile-plot") {
 /** @param {Chart} doc */
 const tileIndexHtml = (doc) => (doc.index === "day1" ? "" : `<span class="tile-index">${INTERVAL_LABEL[doc.index]}</span>`);
 /** @param {Chart} doc */
-const cardLegend = (doc) => doc.layers.filter((layer) => !layer.hidden).map((layer) => legendEntry(doc, layer)).join("");
+const cardLegend = (doc) => doc.layers.filter(paints).map((layer) => legendEntry(doc, layer)).join("");
 /** @param {Chart} doc */
 function tileHtml(doc) {
   const title = escapeHtml(titleOf(doc)), on = picked.has(doc.id), preview = isPreview(doc);

@@ -276,12 +276,12 @@ const reshape = (layer, edit) => {
   if (layer.byLevels && BY_LEVELS.has(type)) inspector.colorLevels(layer);
 };
 /** @param {Layer} layer @param {Chart} [doc] */
-const signalShown = (layer, doc = chart) => layer.type === "signal" && !layer.hidden && ((on) => Boolean(on && !on.hidden))(doc.layers.find((item) => item.id === layer.ref));
+const signalShown = (layer, doc = chart) => layer.type === "signal" && paints(layer) && ((on) => Boolean(on && paints(on)))(doc.layers.find((item) => item.id === layer.ref));
 /** @param {Chart} doc @param {string} formula @returns {Layer | undefined} */
 const markFor = (doc, formula) => {
-  const can = markable(doc).sort((a, b) => Number(Boolean(a.hidden)) - Number(Boolean(b.hidden)));
+  const can = markable(doc).sort((a, b) => Number(paints(b)) - Number(paints(a)));
   try {
-    const node = parse(formula), by = (/** @type {Set<string>} */ read, /** @type {"letter" | "series"} */ key) => ((found) => found.find((layer) => !layer.hidden) ?? found[0])([...read].flatMap((name) => can.filter((layer) => layer[key] === name)));
+    const node = parse(formula), by = (/** @type {Set<string>} */ read, /** @type {"letter" | "series"} */ key) => ((found) => found.find(paints) ?? found[0])([...read].flatMap((name) => can.filter((layer) => layer[key] === name)));
     return by(refsOf(node), "letter") ?? by(refsOf(node, "series"), "series") ?? can[0];
   } catch {
     return can[0];
@@ -331,7 +331,7 @@ const resultsOf = (layer) => {
   return results.length ? results.reduce((total, result) => total * Math.max(0, 1 + result), 1) - 1 : undefined;
 };
 /** @param {Layer} layer */
-const signalLine = (layer) => ((on, values) => (!on ? "Pick a layer to mark it on" : on.hidden ? `Hidden while ${labelOf(on)} is hidden` : `Signal on ${labelOf(on)}${values ? ` · ${plural(marksOf(layer, values).length, "time")}${((total) => (total === undefined ? "" : ` · ${resultText(total)} in all`))(layer.results ? resultsOf(layer) : undefined)}${fineDrawn() ? " in the loaded range" : ""}${layer.results && resolved?.results.get(on.id)?.measurement ? " · Returns from raw values" : ""}` : ""}`))(chart.layers.find((item) => item.id === layer.ref), resolved?.results.get(layer.id)?.values);
+const signalLine = (layer) => ((on, values) => (!on ? "Pick a layer to mark it on" : !paints(on) ? `Hidden while ${labelOf(on)} is hidden` : `Signal on ${labelOf(on)}${values ? ` · ${plural(marksOf(layer, values).length, "time")}${((total) => (total === undefined ? "" : ` · ${resultText(total)} in all`))(layer.results ? resultsOf(layer) : undefined)}${fineDrawn() ? " in the loaded range" : ""}${layer.results && resolved?.results.get(on.id)?.measurement ? " · Returns from raw values" : ""}` : ""}`))(chart.layers.find((item) => item.id === layer.ref), resolved?.results.get(layer.id)?.values);
 /** @typedef {{ id: string, shown: string, brief: string, who: string, age: boolean }} HeatCohort */
 /** @type {HeatCohort[]} */
 let HEAT_COHORTS = [];
@@ -713,6 +713,8 @@ function normalize(doc) {
     if (layer.place === "above" || !MARK_PLACES.some(([place]) => place === layer.place)) delete layer.place;
   }
   for (const layer of doc.layers) if ((layer.fit !== false && layer.fit !== "zero") || !fittable(layer)) delete layer.fit;
+  // At 0% it's hidden already: one way to say so, so taking its opacity up shows it.
+  for (const layer of doc.layers) if (layer.hidden && !opacityOf(layer)) delete layer.hidden;
   for (const layer of doc.layers.filter((item) => item.from)) {
     const members = doc.layers.filter((other) => layer.from?.includes(other.id)), first = members[0];
     if (!first || members.some((other) => !oneScale(other, first)) || oneScale(layer, first)) continue;
@@ -2601,7 +2603,7 @@ let spotlit = null;
 function spotlight(id) {
   if (id === spotlit) return;
   spotlit = id;
-  const lighted = id && drawn.has(id) && drawn.size > 1 && !layerById(id)?.hidden ? id : null;
+  const lighted = id && drawn.has(id) && drawn.size > 1 && ((layer) => layer && paints(layer))(layerById(id)) ? id : null;
   const pane = lighted ? layerById(lighted)?.pane : undefined, among = (/** @type {string} */ layerId) => Boolean(lighted) && layerId !== lighted && layerById(layerId)?.pane === pane;
   for (const layerId of drawn.keys()) {
     const faint = among(layerId);
@@ -2652,7 +2654,7 @@ async function draw(refit = false, fresh = false) {
   // (Grown out of its card, a chart of many layers is built once it's grown, as one whose data loads is: its build
   // mid-motion (23 bands' on a phone without its JIT, a third of a second) held the motion still. Fewer build in a
   // frame or two, drawn as they grow.)
-  const later = first && fromHome && doc.layers.filter((layer) => !layer.hidden).length >= MANY_LAYERS;
+  const later = first && fromHome && doc.layers.filter(paints).length >= MANY_LAYERS;
   if (first || (was?.index !== doc.index && askedIndex !== doc.index)) {
     if (!first || viewKey(doc.id) === LINKED || openView(doc)?.index !== doc.index) spans.delete(spanKey(doc.id, doc.index));
     spanned.clear();
@@ -2798,9 +2800,8 @@ function buildChart(doc, data, refit) {
     const format = shares.has(layer.pane) ? SHARE_FORMAT : valueFormatOf([unitFor(layer, result)]);
     layerFormats.set(layer.id, format.value);
     const lineWidth = /** @type {any} */ (layer.width ?? (stack ? STACK_WIDTH : undefined));
-    // (At 0% its scale still holds it.)
-    const shown = !layer.hidden && !signal, inked = paints(layer);
-    const tags = { hidden: !shown, tag: shown && inked && !foldedLayers.has(layer.id), priceLine: Boolean(layer.priceLine) && inked && !stack && !signal, format: format.value, outline: Boolean(layer.outline) && inked && OUTLINED.has(layer.type) ? css("--card") : null };
+    const shown = paints(layer) && !signal;
+    const tags = { hidden: !shown, tag: shown && !foldedLayers.has(layer.id), priceLine: Boolean(layer.priceLine) && shown && !stack, format: format.value, outline: Boolean(layer.outline) && shown && OUTLINED.has(layer.type) ? css("--card") : null };
     const partial = periodAmount(layer);
     const stroke = { width: lineWidth ?? LINE_WIDTH, dash: dashFor(lineWidth, layer.dash), steps: lineTypeOf(layer) === LINE_TYPE.WithSteps, curve: lineTypeOf(layer) === LINE_TYPE.Curved, marker: MARKER.radius, stroke: true, dots: 0, partial };
     const pane = paneIndex.get(layer.pane) ?? 0;
@@ -2820,7 +2821,7 @@ function buildChart(doc, data, refit) {
     const lookTable = graded ? gradientTable(graded).map(looks) : null;
     const [lo, hi] = lookTable && result?.values ? rangeOf(result.values) : [0, 0];
     /** @type {Record<string, any>} */
-    const paint = layer.type === "cloud" ? { color: alpha(base, op), bands: banded ? /** @type {string[]} */ (result?.memberIds).map((id) => alpha(ink(doc.layers.find((item) => item.id === id)?.color ?? layer.color), op)) : [] } : signal && layer.place === "shade" ? { color: alpha(base, op) } : candles ? ((up, down) => ({ up: hollowOf(layer) && inked ? css("--card") : up, down, upWick: up, downWick: down, upBorder: up, downBorder: down }))(color, layer.colors === 1 ? color : below)
+    const paint = layer.type === "cloud" ? { color: alpha(base, op), bands: banded ? /** @type {string[]} */ (result?.memberIds).map((id) => alpha(ink(doc.layers.find((item) => item.id === id)?.color ?? layer.color), op)) : [] } : signal && layer.place === "shade" ? { color: alpha(base, op) } : candles ? ((up, down) => ({ up: hollowOf(layer) && shown ? css("--card") : up, down, upWick: up, downWick: down, upBorder: up, downBorder: down }))(color, layer.colors === 1 ? color : below)
       : layer.type === "baseline" ? { line: color, under: below, fill: alpha(base, 0.24 * op), fade: alpha(base, 0.01 * op), below: alpha(under, 0.01 * op), belowFade: alpha(under, 0.24 * op) }
       : looks(base);
     let series;
@@ -2845,8 +2846,8 @@ function buildChart(doc, data, refit) {
       if (known) heatmaps.heatLooks.set(layer.id, look);
       else heatmaps.heatLooks.delete(layer.id), heatmaps.heatWants.delete(layer.id);
       const log = modeOf(doc, layer) === 1, drawable = (/** @type {number} */ value) => Number.isFinite(value) && (!log || value > 0);
-      const alone = !doc.layers.some((other) => other !== layer && other.pane === layer.pane && other.side === layer.side && !other.hidden && !heatLike(other) && other.type !== "signal" && !unfitted(doc, other) && data.results.get(other.id)?.values?.some(drawable));
-      if (layer.hidden) heatmaps.heatWants.delete(layer.id);
+      const alone = !doc.layers.some((other) => other !== layer && other.pane === layer.pane && other.side === layer.side && paints(other) && !heatLike(other) && other.type !== "signal" && !unfitted(doc, other) && data.results.get(other.id)?.values?.some(drawable));
+      if (!shown) heatmaps.heatWants.delete(layer.id);
       series = again ?? new Heat(pane, layer.side, layer.id, layer.type === "profile");
       series.engine.hidden = !shown;
       series.alone = alone;
@@ -2858,7 +2859,7 @@ function buildChart(doc, data, refit) {
       const on = doc.layers.some((other) => other.id === layer.ref);
       series = again ?? new Bubbles(pane, layer.side, !on);
       series.engine.hidden = !shown;
-      series.style({ up: alpha(base, 0.4 * op), upEdge: alpha(base, 0.8 * op), down: alpha(under, 0.4 * op), downEdge: alpha(under, 0.8 * op), size: layer.size ?? BUBBLE_SIZE, hide: layer.hide ?? BUBBLE_HIDE, scaleTo: layer.scaleTo === "all" ? "all" : "view", halo: layer.outline && inked ? css("--card") : null });
+      series.style({ up: alpha(base, 0.4 * op), upEdge: alpha(base, 0.8 * op), down: alpha(under, 0.4 * op), downEdge: alpha(under, 0.8 * op), size: layer.size ?? BUBBLE_SIZE, hide: layer.hide ?? BUBBLE_HIDE, scaleTo: layer.scaleTo === "all" ? "all" : "view", halo: layer.outline && shown ? css("--card") : null });
     } else if (candles) {
       series = standard("candles", again);
       styleSeries(series, { ...tags, candles: { ...paint, color, width: stroke.width, radius: BAR_CORNER } });
@@ -2990,7 +2991,7 @@ function buildChart(doc, data, refit) {
     const fixed = shares.has(pane.id) ? SHARE_FORMAT : null;
     panes[i].setPercentFormat(PERCENT_FORMAT.value, PERCENT_FORMAT.ticks);
     for (const side of SIDES) {
-      const format = asRows(doc, pane) ? NO_FORMAT : fixed ?? valueFormatOf(doc.layers.filter((layer) => layer.pane === pane.id && layer.side === side && !layer.hidden && layer.type !== "signal").map((layer) => unitFor(layer, data.results.get(layer.id))));
+      const format = asRows(doc, pane) ? NO_FORMAT : fixed ?? valueFormatOf(doc.layers.filter((layer) => layer.pane === pane.id && layer.side === side && paints(layer) && layer.type !== "signal").map((layer) => unitFor(layer, data.results.get(layer.id))));
       panes[i].setScale(side, { ...marginsOf(doc, pane, i), ...(keep ? {} : { mode: SCALE_MODES[paneMode(pane)] }) });
       if (!keep) panes[i].setRange(undefined, undefined, side);
       const used = panes[i].series.some((series, k) => (panes[i].sides[k] ? "left" : "right") === side && !series.overlay);
@@ -3220,7 +3221,7 @@ function keyAt(/** @type {number} */ i) {
   }
   hoverTime = time;
   valuesSoon();
-  const shown = chart.layers.filter((item) => !item.hidden);
+  const shown = chart.layers.filter(paints);
   $("chart-said").textContent = `${pointLabel(time)}: ${shown.length ? shown.map((item) => `${labelOf(item)} ${sayValue(item, { at: i, rest: false })}`).join(", ") : "every layer is hidden"}`;
 }
 function keyAway() {
@@ -3382,7 +3383,7 @@ function updateRowChanges() {
   for (const element of all$(".row-change[data-change]")) {
     const id = /** @type {string} */ (element.dataset.change), layer = layerById(id), result = resolved.results.get(id);
     if (!layer || !result) continue;
-    const change = !layer.hidden && !result.error && !(named(layer) && bandOf(layer, valueAt(layer, point))) ? changeOver(layer, point) : null;
+    const change = paints(layer) && !result.error && !(named(layer) && bandOf(layer, valueAt(layer, point))) ? changeOver(layer, point) : null;
     // (Each written only where it changed: a crosshair's move restyles nothing else.)
     const name = `row-change ${change?.up === true ? "up" : change?.up === false ? "down" : ""}`, text = change ? chipText(change) : "";
     if (change) since.add(change.from);
@@ -4798,7 +4799,7 @@ function showHome(push = true, /** @type {{ top: number, rows: Record<string, nu
   if (settled() && chart.layers.length && resolved && !resolved.failed.length) {
     // A heatmap's days aren't at hand at a card's density: its card is kept till drawn with them; one whose data moved
         // on (a live price, a block) is drawn again in an idle moment once it's in, not in the motion's frames.
-    const key = chart.layers.some((layer) => heatLike(layer) && !layer.hidden) ? "" : grid.previewKey(chart);
+    const key = chart.layers.some((layer) => heatLike(layer) && paints(layer)) ? "" : grid.previewKey(chart);
     const drawCard = (/** @type {Chart} */ doc, /** @type {Resolved} */ data, /** @type {number} */ revision) => {
       const drawn = { key, ...grid.previewOf(doc, data) };
       previews.set(doc.id, drawn), grid.savePreviews(), cardsDrawn.set(doc.id, revision);
@@ -5698,15 +5699,15 @@ function writeLayers() {
         const loading = layer.series && !result;
         const [subClass, subText] = result?.error ? ["sub error", result.error] : layer.from ? ["sub", fromUnfit(chart, layer) || `Between ${fromSpan(layer)}${((silent) => (silent.length ? ` · ${silent.join(", ")} ${silent.length === 1 ? "has" : "have"} no data` : ""))(resolved ? chart.layers.filter((item) => layer.from?.includes(item.id) && !resolved?.results.get(item.id)?.values).map((item) => item.letter) : [])}`] : layer.formula !== undefined ? (layer.label ? ["sub code", `ƒ\u00a0${layer.formula}`] : ["sub", formulaLine(layer)]) : ["sub", ""];
         const sub = `<span class="${subClass}"${result?.error && result.detail ? ` data-tip="${escapeHtml(result.detail)}"` : ""}><span class="sub-letter">${letterChip(layer)}</span>${escapeHtml(subText)}</span>`;
-        const shows = layerShows(chart, layer), by = !shows && !layer.hidden ? chart.layers.find((item) => item.id === layer.ref) : undefined;
+        const shows = layerShows(chart, layer), by = !shows && paints(layer) ? chart.layers.find((item) => item.id === layer.ref) : undefined;
         return `<div class="layer-row ${shows ? "" : "hidden"} ${layer.id === selected ? "selected" : ""} ${layerPicks.has(layer.id) ? "picked" : ""}" data-layer="${layer.id}">
                 <input type="checkbox" class="pick-check row-check" data-pick-layer="${layer.id}" style="${escapeHtml(`--c:${ink(layer.color)};--tick:${tickOn(layer.color)}`)}" aria-label="Select ${escapeHtml(labelOf(layer))}" data-tip="${layerPicks.has(layer.id) ? "Deselect" : "Select"}" ${layerPicks.has(layer.id) ? "checked" : ""} />
                 <button type="button" class="row-main" data-select="${layer.id}" data-tip="${escapeHtml(subText ? `${labelOf(layer)}\n${subText}` : labelOf(layer))}" ${layer.id === selected ? 'aria-current="true"' : ""}${layer.type === "cloud" && result?.low ? ` style="--value-room: ${valueSlot(layer, rowSizes.value, true) + 10}px"` : ""}>
                   <span class="row-mark" style="--c:${escapeHtml(ink(layer.color))}">${seriesMark(layer)}</span>
                   <span class="row-text"><span class="name">${escapeHtml(viewName(chart, layer))}</span>${sub}</span>
-                  <span class="row-figures"><span class="row-value ${loading ? "loading" : ""}" ${layer.hidden || result?.error ? "" : `data-value="${layer.id}"${layer.type === "cloud" ? " data-lines" : ""}`}></span>${layer.type === "cloud" || layer.type === "signal" || heatLike(layer) ? "" : `<span class="row-change" data-change="${layer.id}"></span>`}<span class="row-note"></span></span>
+                  <span class="row-figures"><span class="row-value ${loading ? "loading" : ""}" ${!paints(layer) || result?.error ? "" : `data-value="${layer.id}"${layer.type === "cloud" ? " data-lines" : ""}`}></span>${layer.type === "cloud" || layer.type === "signal" || heatLike(layer) ? "" : `<span class="row-change" data-change="${layer.id}"></span>`}<span class="row-note"></span></span>
                 </button>
-                ${by ? `<button type="button" class="cap small by" data-toggle="${by.id}" aria-label="Hidden with ${escapeHtml(labelOf(by))}: show ${escapeHtml(labelOf(by))}" data-tip="Hidden with its layer, ${escapeHtml(by.letter)}: show it">${ICONS.eye}</button>` : `<button type="button" class="cap small" data-toggle="${layer.id}" aria-label="${layer.hidden ? "Show" : "Hide"} ${escapeHtml(labelOf(layer))}" data-tip="${layer.hidden ? "Show" : "Hide"}${layer.type === "signal" ? "" : `\n${keyText("⌥-click: alone in its pane")}`}">${layer.hidden ? ICONS.eyeOff : ICONS.eye}</button>`}
+                ${by ? `<button type="button" class="cap small by" data-toggle="${by.id}" aria-label="Hidden with ${escapeHtml(labelOf(by))}: show ${escapeHtml(labelOf(by))}" data-tip="Hidden with its layer, ${escapeHtml(by.letter)}: show it">${ICONS.eye}</button>` : inspector.eyeOf(layer)}
               </div>`;
       })(layer)]))];
     return { key: pane.id, open: `<section class="pane-group" data-pane="${pane.id}">`, rows };
@@ -7876,7 +7877,7 @@ function refresh(refit = false) {
   renderRanges();
   $("empty").hidden = chart.layers.length > 0;
   if (grid && presets && !$("empty").hidden && grid.recommendedKey() !== grid.recommendedDrawn) grid.renderRecommended();
-  const unseen = chart.layers.length > 0 && chart.layers.every((layer) => layer.hidden);
+  const unseen = chart.layers.length > 0 && !chart.layers.some(paints);
   $("all-hidden").hidden = !unseen;
   $("chart").classList.toggle("unseen", unseen);
   const back = chart.layers.length ? null : ((i) => (i >= 0 ? presetDoc(i) : previousChart()))(previousPreset());
@@ -8479,7 +8480,7 @@ const usd = (/** @type {number} */ price) => price, sats = (/** @type {number} *
 let LIVE = new Map();
 function liveLayers() {
   if (home || !settled() || (FINE.has(chart.index) && !spans.get(spanKey(chart.id, chart.index))?.live)) return [];
-  return chart.layers.filter((layer) => LIVE.has(layer.series ?? "") && !layer.hidden && layer.type !== "histogram" && ((pane) => !drawnInto(chart, pane) && !averageFor(chart, pane).active)(chart.panes.find((pane) => pane.id === layer.pane)));
+  return chart.layers.filter((layer) => LIVE.has(layer.series ?? "") && paints(layer) && layer.type !== "histogram" && ((pane) => !drawnInto(chart, pane) && !averageFor(chart, pane).active)(chart.panes.find((pane) => pane.id === layer.pane)));
 }
 /** Vectors the live price has its own copies of (written in place from then on: a tick copies nothing). */
 const ownLive = new WeakSet();
@@ -8987,7 +8988,7 @@ function quickShow() {
   const frame = $("quick-picture");
   frame.hidden = !look;
   if (look) {
-    const doc = look.doc, legend = doc.layers.filter((layer) => !layer.hidden).map((layer) => legendEntry(doc, layer, `<b data-quick-value="${escapeHtml(layer.id)}"></b>`)).join("");
+    const doc = look.doc, legend = doc.layers.filter(paints).map((layer) => legendEntry(doc, layer, `<b data-quick-value="${escapeHtml(layer.id)}"></b>`)).join("");
     frame.innerHTML = `<div class="tile-legend quick-legend">${legend || (doc.layers.length ? "Every layer is hidden" : "No layers yet")}</div><div class="quick-chart"><span class="tile-plot quick-plot ${doc.layers.length ? "pending" : "blank"}"></span><div class="quick-scales"></div></div><div class="quick-ticks"></div>`;
     // (Drawn where the highlight rests: rows passed by, held ↓, ask for nothing.)
     if (doc.layers.length) requestAnimationFrame(() => quick?.key === key && void quickPicture(doc).then((made) => {

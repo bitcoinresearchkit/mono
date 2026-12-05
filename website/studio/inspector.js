@@ -25,7 +25,7 @@ import {
   MAX_PANES, membersOf, MODES, modesOf, newPaneIn, ownGradient, nextColor, nextLetter, ONE_SCALE, oneScale, drawnInto,
   gradable, HEAT_GRADIENTS, nameLayer, OUTLINED, OUTLINES, outlinable, PAIRS, paneGradient, placedBy, placedOn,
   placeName, rowsUnfit, seriesLooked, SHAPES, STACKS, summed, toggleMember, TREND_FLIP, TREND_SAYS, TWO_KEPT,
-  TWO_OR_ONE, typeName, TYPES, WIDTHS,
+  TWO_OR_ONE, typeName, TYPES, WIDTHS, paints, setShown,
 } from "/studio/vocabulary.js";
 import {
   FINE, flowFits, INTERVAL_DAYS, INTERVAL_LABEL, INTERVAL_ORDER, spanDays, SPANS, windowPoints,
@@ -84,7 +84,7 @@ function showPicks() {
 }
 const pickedLayers = () => chart.layers.filter((layer) => layerPicks.has(layer.id));
 function renderLayersBar() {
-  const layers = pickedLayers(), hide = layers.some((layer) => !layer.hidden), bar = $("layers-bar");
+  const layers = pickedLayers(), hide = layers.some(paints), bar = $("layers-bar");
   bar.hidden = !layers.length;
   document.body.toggleAttribute("data-layers-picked", layers.length > 0);
   if (!layers.length) return;
@@ -98,17 +98,17 @@ function renderLayersBar() {
   cloud.dataset.tip = bases.length < 2 ? "A cloud is between two layers or more" : apart || "A cloud between them";
 }
 /** @param {string[]} ids @param {boolean} [hide] */
-function hideLayers(ids, hide = chart.layers.some((layer) => ids.includes(layer.id) && !layer.hidden)) {
-  commit((doc) => doc.layers.forEach((layer) => ids.includes(layer.id) && (layer.hidden = hide || undefined)), { look: true });
+function hideLayers(ids, hide = chart.layers.some((layer) => ids.includes(layer.id) && paints(layer))) {
+  commit((doc) => doc.layers.forEach((layer) => ids.includes(layer.id) && setShown(layer, !hide)), { look: true });
 }
 function soloLayer(/** @type {string} */ id) {
   const layer = layerById(id);
   if (!layer) return;
   if (layer.type === "signal" || !othersInPane(layer)) return toggleHidden(id);
   const alone = aloneInPane(layer);
-  commit((doc) => doc.layers.forEach((other) => other.pane === layer.pane && (other.hidden = alone || itsOwn(other, layer) ? undefined : true)), { look: true });
+  commit((doc) => doc.layers.forEach((other) => other.pane === layer.pane && setShown(other, alone || itsOwn(other, layer))), { look: true });
 }
-const aloneInPane = (/** @type {Layer} */ layer) => !layer.hidden && othersInPane(layer) && chart.layers.every((other) => other.pane !== layer.pane || itsOwn(other, layer) || other.hidden);
+const aloneInPane = (/** @type {Layer} */ layer) => paints(layer) && othersInPane(layer) && chart.layers.every((other) => other.pane !== layer.pane || itsOwn(other, layer) || !paints(other));
 /** @param {Layer} layer */
 const othersInPane = (layer) => chart.layers.some((other) => other.pane === layer.pane && !itsOwn(other, layer));
 /** @param {Layer} other @param {Layer} layer */
@@ -157,7 +157,7 @@ function layersMenu(anchor, point) {
 }
 /** @returns {Action[]} */
 function layersActions() {
-  const layers = pickedLayers(), n = plural(layers.length, "layer"), hide = layers.some((layer) => !layer.hidden);
+  const layers = pickedLayers(), n = plural(layers.length, "layer"), hide = layers.some(paints);
   const bases = layers.filter((layer) => !layer.from && layer.type !== "signal"), ids = bases.map((layer) => layer.id);
   return [
     { key: "hide", icon: hide ? ICONS.eyeOff : ICONS.eye, label: `${hide ? "Hide" : "Show"} ${n}`, text: layers.map(labelOf).join(", "), kbd: "H", run: () => layersBatch("hide") },
@@ -227,7 +227,7 @@ function renderInspector() {
     const fresh = actionsOf(layer);
     if (fresh !== actionsShown) /** @type {HTMLElement} */ (panel.querySelector(".layer-actions")).outerHTML = actionsShown = fresh;
     const eye = $("inspector-eye");
-    if (eye && eye.dataset.hidden !== String(Boolean(layer.hidden))) eye.outerHTML = eyeOf(layer);
+    if (eye && eye.dataset.hidden !== String(!paints(layer))) eye.outerHTML = panelEye(layer);
     return;
   }
   const another = inspected !== layer.id;
@@ -287,7 +287,7 @@ function renderInspector() {
             <button type="button" class="cap small" data-action="deselect" aria-label="Back to the layers" data-tip="Back to the layers" data-kbd="esc">${ICONS.back}</button>
             ${letterChip(layer)}
             <input id="label" class="label-input" maxlength="120" enterkeyhint="done" value="${escapeHtml(layer.label ?? "")}" placeholder="${escapeHtml(labelOf({ ...layer, label: "" }))}" aria-label="Layer name" spellcheck="false" />
-            ${eyeOf(layer)}
+            ${panelEye(layer)}
             <button type="button" class="cap small sheet-close" data-action="close-sheet" aria-label="Close" data-tip="Close">${ICONS.close}</button>
           </div>
           ${sourceSection}
@@ -382,7 +382,9 @@ const sharedBy = (layers, of) => (layers.length && layers.every((layer) => of(la
 /** @param {Layer} layer */
 const fieldsShape = (layer) => `${layer.levels?.length ?? 0}:${layer.byGradient ? (layer.gradient?.length ?? 0) : 0}`;
 /** @param {Layer} layer */
-const eyeOf = (/** @type {Layer} */ layer) => `<button type="button" id="inspector-eye" data-hidden="${Boolean(layer.hidden)}" class="cap small" data-toggle="${layer.id}" aria-label="${layer.hidden ? "Show" : "Hide"} ${escapeHtml(labelOf(layer))}" data-tip="${layer.hidden ? "Show" : "Hide"}${layer.type === "signal" ? "" : `\n${keyText("⌥-click: alone in its pane")}`}" data-kbd="H">${layer.hidden ? ICONS.eyeOff : ICONS.eye}</button>`;
+// A layer's eye, the Layers list's and the panel's (`attributes`: its own there).
+const eyeOf = (/** @type {Layer} */ layer, attributes = "") => ((off) => `<button type="button" ${attributes} data-hidden="${off}" class="cap small" data-toggle="${layer.id}" aria-label="${off ? "Show" : "Hide"} ${escapeHtml(labelOf(layer))}" data-tip="${off ? "Show" : "Hide"}${layer.type === "signal" ? "" : `\n${keyText("⌥-click: alone in its pane")}`}">${off ? ICONS.eyeOff : ICONS.eye}</button>`)(!paints(layer));
+const panelEye = (/** @type {Layer} */ layer) => eyeOf(layer, 'id="inspector-eye" data-kbd="H"');
 const actionsOf = (/** @type {Layer} */ layer) => `<section class="layer-actions">${layerActions(layer.id, "panel").map((row, i) => `<button type="button" id="act-${row.key}" class="nav-item${row.danger ? " danger" : ""}" data-act="${i}"${row.page ? ' aria-haspopup="menu"' : ""}${row.disabled ? ` aria-disabled="true" data-tip="${escapeHtml(row.disabled)}"` : ""}${row.kbd?.startsWith("⌘") ? ` data-kbd="${[...row.kbd].join(" ")}"` : ""}>${row.icon ?? ""}<span class="label">${escapeHtml(row.label)}</span>${row.kbd ? `<kbd${row.kbd.startsWith("⌘") ? ' class="mod"' : ""}>${escapeHtml(keyText(row.kbd))}</kbd>` : ""}</button>`).join("")}</section>`;
 /** @param {Layer} layer */
 const refPicked = (layer) => ((ref) => (ref ? `${letterChip(ref)}<span class="name">${escapeHtml(labelOf(ref))}</span>` : `<span class="name">Pick a layer</span>`))(layerById(layer.ref ?? ""));
@@ -1624,14 +1626,9 @@ function formatChoices(/** @type {string} */ id) {
   return FORMATS.map(([kind]) => ({ key: kind, label: formatName({ ...layer, format: kind === "auto" ? undefined : kind }, result), current: now === kind, apart: FORMAT_GROUPS.has(kind), run: () => editById(id, (item) => (item.format = kind === "auto" ? undefined : kind)) }));
 }
 
-/** @param {string} id */
-const toggleHidden = (id) => {
-  const layer = layerById(id), members = layer ? [...foldedInto(chart)].filter(([, cloud]) => cloud === id).map(([member]) => member) : [];
-  if (!members.length) return editById(id, (layer) => (layer.hidden = !layer.hidden || undefined), { look: true });
-  const hide = !layer?.hidden || undefined;
-  commit((doc) => doc.layers.forEach((other) => (other.id === id || members.includes(other.id)) && (other.hidden = hide)), { look: true });
-};
-const showEvery = () => commit((doc) => doc.layers.forEach((layer) => delete layer.hidden), { look: true });
+// With the layers folded into it (a cloud's), as it goes.
+const toggleHidden = (/** @type {string} */ id) => ((layer) => layer && hideLayers([id, ...[...foldedInto(chart)].flatMap(([member, cloud]) => (cloud === id ? [member] : []))], paints(layer)))(layerById(id));
+const showEvery = () => commit((doc) => doc.layers.forEach((layer) => setShown(layer, true)), { look: true });
 
 const TAG_NEEDS_LINE = "Turn on the line to show its value on the axis";
 
@@ -1789,7 +1786,7 @@ const layerMenu = (/** @type {HTMLElement} */ anchor, /** @type {string} */ id, 
 function layerActions(id, where) {
   const layer = layerById(id);
   if (!layer) return [];
-  const menu = where === "menu", inPalette = where === "palette", named = turnsInto(layer), alone = aloneInPane(layer);
+  const menu = where === "menu", inPalette = where === "palette", named = turnsInto(layer), alone = aloneInPane(layer), on = paints(layer);
   const rows = [
     ...(where === "panel" ? [] : [{ key: "panel", icon: ICONS.sliders, label: "Settings", aside: inPalette ? "In the panel" : undefined, verb: "Open", run: () => select(id) }]),
     ...(menu && layer.series ? [{ key: "replace", icon: ICONS.swap, label: "Replace series", run: () => changeSeries(id) }] : []),
@@ -1800,7 +1797,7 @@ function layerActions(id, where) {
       : named.length ? [{ key: "to-series", icon: ICONS.series, label: "Turn into a series", aside: inPalette ? `${named.length} series` : undefined, page: () => listPage("Turn into a series", () => seriesChoices(id), "Turn") }]
       : []),
     ...(layer.from || placedOn(layer) || heatLike(layer) || !markable(chart).some((other) => other.id !== id) ? [] : [{ key: "bubbles", icon: glyph("bubbles"), label: "As bubbles on…", aside: inPalette ? "Sized by its values" : undefined, page: () => choicePage("As bubbles on", () => markable(chart).filter((other) => other.id !== id).map((other) => ({ key: other.id, icon: letterChip(other), label: labelOf(other), run: () => editById(id, (item) => reshape(item, (one) => Object.assign(one, { type: "bubbles", ref: other.id }))) }))) }]),
-    ...(where === "panel" ? [] : [{ key: "hide", icon: layer.hidden ? ICONS.eye : ICONS.eyeOff, label: layer.hidden ? "Show" : "Hide", kbd: "H", verb: layer.hidden ? "Show" : "Hide", stay: true, run: () => toggleHidden(id) }]),
+    ...(where === "panel" ? [] : [{ key: "hide", icon: on ? ICONS.eyeOff : ICONS.eye, label: on ? "Hide" : "Show", kbd: "H", verb: on ? "Hide" : "Show", stay: true, run: () => toggleHidden(id) }]),
     ...(layer.type !== "signal" && othersInPane(layer) ? [{ key: "solo", icon: ICONS.eye, label: alone ? "Show every layer in its pane" : "Show it alone in its pane", aside: inPalette && !alone ? "The others there hidden" : undefined, verb: "Show", stay: true, run: () => soloLayer(id) }] : []),
     { key: "duplicate", icon: ICONS.duplicate, label: "Duplicate", kbd: "⌘D", verb: "Duplicate", run: () => (menu && layerPicks.size ? duplicateLayers([id]) : duplicateLayer(id)) },
     ...(menu && !follows(layer) ? [{ key: "move", icon: ICONS.pane, label: "Move to pane", page: () => choicePage("Move to pane", () => paneChoices([id])) }] : []),
@@ -2109,7 +2106,7 @@ export {
   duplicateLayer, duplicateLayers, editAdded, editById, editingMany, editLayer, editPicked, 
   fitChoices, fitOf, FITS, fitsAt, flushPick, formatChoices, formatMenu, formulaDrafts, formulaFieldLeft,
   formulaInputs, fromChoices, fromPage, goneSaid, gradientEdit,
-  gradientSwatch, hexField, hideLayers, HUES, inHand, insertAtCaret, inspectorDue, isUnfinished,
+  eyeOf, gradientSwatch, hexField, hideLayers, HUES, inHand, insertAtCaret, inspectorDue, isUnfinished,
   layerActions, layerMenu, layersCommands, layersMenu, leaveFormula, levelRows,
   levelValue, lineChoices, lineLookOn, lineMenu, lineStyleGlyph, lineStyleName,
   markTyping, modeName, modesFor, modeSwatch, moveLayer, movers, moveStop, multiEdit, overShort,

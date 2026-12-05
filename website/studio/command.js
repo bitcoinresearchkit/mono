@@ -29,7 +29,7 @@ import {
   belowOf, BUBBLE_HIDE, BUBBLE_HIDES, BUBBLE_SIZE, BUBBLE_SIZES, dashOf, defaultOpacity, fittable, follows, FORMULA_MAX,
   GRADIENT_LEAST, GRADIENT_MOST, heatLike, hideText, hollowOf, LINED, makeLayer, MARK_PLACES, markable, MAX_LEVELS,
   drawnInto, gradable, MAX_PANES, measured, MODES, modesOf, nameLayer, paneGradient, newPaneIn, OPACITIES, opacityOf, OUTLINED, OUTLINES, ownGradient, outlinable, placedOn, placeName, resultText,
-  seriesLooked, SHAPES, STACKS, stretchResult, summed, typeName, TYPES, setPlace,
+  seriesLooked, SHAPES, STACKS, stretchResult, summed, typeName, TYPES, setPlace, paints,
 } from "/studio/vocabulary.js";
 import {
   BACKS, ENDS, KINDS, labelText, LENS_SAYS, LINES, SIZE_NAMES, SIZES, TEXT_SIZE, THROUGH, TOOLS,
@@ -412,7 +412,7 @@ function commands() {
       { title: "Save a copy of this preset", text: `Saves a copy of ${titleOf(chart)} to your Library and opens it.`, icon: "duplicate", run: () => copyPreset(presetIndex(chart)) },
       ...(presetEdited(chart) ? [{ title: "Reset this preset", text: "Restores the preset, discarding your edits (you can undo).", icon: "undo", run: () => resetPreset(chart) }] : []),
     ]),
-    ...(chart.layers.some((layer) => layer.hidden) ? [{ title: "Show every layer", text: "The hidden ones too.", icon: "eye", run: showEvery }] : []),
+    ...(!chart.layers.every(paints) ? [{ title: "Show every layer", text: "The hidden ones too.", icon: "eye", run: showEvery }] : []),
     ...(chart.panes.length > 1 ? [
       ...PANE_HEIGHTS.map(({ label, text, set }) => ({ title: label, text: `${text}.`, icon: "pane", run: () => setPaneHeights(set) })),
     ] : []),
@@ -1162,7 +1162,7 @@ function rowHtml(item) {
   return `${item.icon ?? (item.current === undefined ? "" : '<i class="menu-space"></i>')}<span class="item-name">${query ? highlightMatch(item.label, query, initials) : escapeHtml(item.label)}</span>${end ? `<span class="item-meta">${end}</span>` : ""}${marks ? `<span class="item-mark">${marks}</span>` : ""}${item.kbd ? `<span class="item-keys">${keycaps(item.kbd)}</span>` : ""}`;
 }
 /** @param {Layer[]} layers */
-const layerRows = (layers) => layers.map((layer) => `<div><dt>${letterChip(layer)}<span class="name">${escapeHtml(labelOf(layer))}</span>${layer.hidden ? '<span class="muted">(hidden)</span>' : ""}</dt><dd>${typeName(layer.type)}</dd></div>`).join("");
+const layerRows = (layers) => layers.map((layer) => `<div><dt>${letterChip(layer)}<span class="name">${escapeHtml(labelOf(layer))}</span>${paints(layer) ? "" : '<span class="muted">(hidden)</span>'}</dt><dd>${typeName(layer.type)}</dd></div>`).join("");
 function previewChart(panel, doc) {
   if (!doc) return void (panel.innerHTML = "");
   const at = presetIndex(doc), where = doc.updated ? `edited ${ago(doc.updated)}` : at >= 0 ? `Presets › ${placeNames(/** @type {Preset[]} */ (presets)[at].p.slice(0, -1)).join(" › ")}` : "";
@@ -1462,14 +1462,14 @@ function chartPage() {
 const layersPage = () => ({ title: "Layers", placeholder: "Search this chart's layers", rows: () => [
   ...chart.panes.flatMap((pane, i) => chart.layers.filter((layer) => layer.pane === pane.id).map((layer) => ({ ...layerRow(layer), group: `Pane ${i + 1}` }))),
   ...addRows("Add"),
-  ...(chart.layers.some((layer) => layer.hidden) ? [{ kind: "row", key: "show-all", icon: ICONS.eye, label: "Show every layer", verb: "Show", group: "Add", stay: true, run: showEvery }] : []),
+  ...(!chart.layers.every(paints) ? [{ kind: "row", key: "show-all", icon: ICONS.eye, label: "Show every layer", verb: "Show", group: "Add", stay: true, run: showEvery }] : []),
 ] });
 const QUICK = new Set(["series", "formula", "between", "name", "type", "color", "pane", "derive", "hide", "solo", "duplicate", "remove"]);
 function layerRow(layer) {
   const open = () => layerPage(layer.id);
   return {
     kind: "row", key: `layer:${layer.id}`, icon: `${letterChip(layer)}`, label: labelOf(layer),
-    aside: layer.from ? `Between ${fromSpan(layer) || "no layers"}` : layer.series !== undefined || heatLike(layer) ? "" : layer.label ? layer.formula : formulaLine(layer), mono: !layer.from && Boolean(layer.label), dim: Boolean(layer.hidden), letter: layer.letter, verb: "Open", page: open,
+    aside: layer.from ? `Between ${fromSpan(layer) || "no layers"}` : layer.series !== undefined || heatLike(layer) ? "" : layer.label ? layer.formula : formulaLine(layer), mono: !layer.from && Boolean(layer.label), dim: !paints(layer), letter: layer.letter, verb: "Open", page: open,
     actions: () => [{ label: "Open", icon: ICONS.arrowRight, kbd: "↵", page: open }, ...open().rows().filter((row) => QUICK.has(row.key))],
     preview: (/** @type {HTMLElement} */ panel) => previewLayer(panel, layer.id),
   };

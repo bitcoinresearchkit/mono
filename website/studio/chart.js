@@ -323,7 +323,7 @@ const seriesIn = (doc) => [...new Set([...doc.layers.flatMap((layer) => (layer.s
  * @param {Chart} doc
  */
 function drawLayers(doc) {
-  if (doc.layers.every((layer) => !layer.hidden)) return doc.layers;
+  if (doc.layers.every(paints)) return doc.layers;
   const byId = new Map(doc.layers.map((layer) => [layer.id, layer])), byLetter = new Map(doc.layers.map((layer) => [layer.letter, layer]));
   const needed = new Set();
   let timeline = false;
@@ -344,7 +344,7 @@ function drawLayers(doc) {
     if (layer.ref) visit(byId.get(layer.ref));
     if (layer.colorFrom) visit(byId.get(layer.colorFrom));
   };
-  doc.layers.filter((layer) => !layer.hidden).forEach(visit);
+  doc.layers.filter(paints).forEach(visit);
   // A constant/date-only formula still needs the chart's clock, even when its source is hidden.
   if (needed.size && !timeline) visit(doc.layers.find((layer) => layer.series || heatLike(layer)) ?? doc.layers.find((layer) => layer.formula !== undefined && (seriesNamed(layer.formula, "reads").length || seriesUnnamed(layer.formula).length)));
   return doc.layers.filter((layer) => needed.has(layer));
@@ -696,7 +696,7 @@ const scaleFor = (/** @type {string} */ unit) => (unit === "usd" ? 1 : 0);
 function sayScales(doc, results) {
   for (const pane of doc.panes) {
     if (pane.mode !== undefined) continue;
-    const lead = doc.layers.find((layer) => layer.pane === pane.id && !layer.hidden && layer.type !== "signal" && !(layer.type === "bubbles" && layer.ref));
+    const lead = doc.layers.find((layer) => layer.pane === pane.id && paints(layer) && layer.type !== "signal" && !(layer.type === "bubbles" && layer.ref));
     if (!lead) continue;
     const result = results.get(lead.id);
     if (heatLike(lead) || result?.values || result?.blank || result?.info) pane.mode = scaleFor(heatLike(lead) ? "usd" : unitFor(lead, result));
@@ -706,7 +706,7 @@ function sayScales(doc, results) {
 const PROFILE_BIN = 3;
 const PROFILE_DIM = 0.3;
 /** @param {Chart} doc */
-const profiled = (doc) => doc.layers.some((layer) => layer.type === "profile" && !layer.hidden);
+const profiled = (doc) => doc.layers.some((layer) => layer.type === "profile" && paints(layer));
 const NO_COLUMN = () => 0;
 const reserveOf = (/** @type {Chart | null | undefined} */ doc) => (doc && profiled(doc) ? columnWidth : NO_COLUMN);
 const rightGap = (width = engine.time.width, doc = displayed?.doc ?? chart) => rightBlank(width) + reserveOf(doc)(width);
@@ -1040,7 +1040,7 @@ function reveal(/** @type {number} */ join, /** @type {-1 | 1} */ outward) {
 }
 
 const defaultSize = (i) => (i === 0 ? 3 : 1.4);
-const layerShows = (/** @type {Chart} */ doc, /** @type {Layer} */ layer) => (layer.type === "signal" ? signalShown(layer, doc) : !layer.hidden);
+const layerShows = (/** @type {Chart} */ doc, /** @type {Layer} */ layer) => (layer.type === "signal" ? signalShown(layer, doc) : paints(layer));
 const paneShows = (/** @type {Chart} */ doc, /** @type {string} */ id) => doc.layers.some((layer) => layer.pane === id && layerShows(doc, layer));
 function hiddenPanes(/** @type {Chart} */ doc, empty = false) {
   const showing = doc.panes.filter((pane) => paneShows(doc, pane.id));
@@ -1068,11 +1068,11 @@ function sizePanes(doc = lookDoc ?? chart, again = false, picture = exporting) {
 }
 let firstOf = { data: /** @type {Resolved | null} */ (null), key: "", first: 0 };
 function firstShown(doc, data) {
-  const key = doc.layers.map((layer) => (layer.hidden ? "" : layer.id)).join();
+  const key = doc.layers.map((layer) => (paints(layer) ? layer.id : "")).join();
   if (firstOf.data === data && firstOf.key === key) return firstOf.first;
   let first = data.times.length;
   for (const layer of doc.layers) {
-    const values = layer.hidden ? null : data.results.get(layer.id)?.values;
+    const values = paints(layer) ? data.results.get(layer.id)?.values : null;
     if (!values) continue;
     for (let i = 0; i < first; i++) if (Number.isFinite(values[i])) {
       first = i;
@@ -1226,7 +1226,7 @@ function setGap() {
   }
 }
 function bandsOf(/** @type {Pane} */ pane) {
-  const layers = chart.layers.filter((layer) => layer.pane === pane.id && !layer.hidden && (!layer.from || !summed(pane)) && !placedOn(layer) && !heatLike(layer));
+  const layers = chart.layers.filter((layer) => layer.pane === pane.id && paints(layer) && (!layer.from || !summed(pane)) && !placedOn(layer) && !heatLike(layer));
   return pane.reverse ? layers.reverse() : layers;
 }
 /**
@@ -1287,13 +1287,13 @@ function foldedInto(doc) {
   const folded = new Map();
   for (const cloud of doc.layers) {
     if (cloud.type !== "cloud" || !cloud.byLayers) continue;
-    for (const id of cloudLayers(cloud)) ((member) => member && member.pane === cloud.pane && !member.from && !folded.has(member.id) && (!cloud.hidden || member.hidden) && folded.set(member.id, cloud.id))(doc.layers.find((layer) => layer.id === id));
+    for (const id of cloudLayers(cloud)) ((member) => member && member.pane === cloud.pane && !member.from && !folded.has(member.id) && (paints(cloud) || !paints(member)) && folded.set(member.id, cloud.id))(doc.layers.find((layer) => layer.id === id));
   }
   return folded;
 }
 /** @param {Layer} layer */
 function cloudKeyHtml(layer) {
-  const folded = foldedInto(chart), colors = [...new Set(chart.layers.filter((other) => folded.get(other.id) === layer.id && !other.hidden).map((other) => ink(other.color)))];
+  const folded = foldedInto(chart), colors = [...new Set(chart.layers.filter((other) => folded.get(other.id) === layer.id && paints(other)).map((other) => ink(other.color)))];
   return colors.length ? `<span class="legend-key cloud-key">${colors.map((color) => `<i style="--c:${escapeHtml(color)}"></i>`).join("")}</span>` : "";
 }
 function updateLegends() {
@@ -1315,7 +1315,7 @@ function updateLegends() {
         : `<span class="legend-value" data-value="${layer.id}" style="min-width: ${valueSlot(layer, 12)}px"></span>`;
       return `<button type="button" class="${layerShows(chart, layer) ? "" : "hidden"}" data-select="${layer.id}" style="--c:${escapeHtml(ink(colorNow(layer) ?? layer.color))}">
               <span class="legend-name">${legendNameHtml(layer)}</span>${value}
-            </button>${layer.type === "profile" && !layer.hidden && layer.profile?.length ? profileKeyHtml(layer) : ""}${!layer.hidden ? cloudKeyHtml(layer) : ""}`;
+            </button>${layer.type === "profile" && paints(layer) && layer.profile?.length ? profileKeyHtml(layer) : ""}${paints(layer) ? cloudKeyHtml(layer) : ""}`;
     };
     const cloudMembers = foldedInto(chart);
     const mine = chart.layers.filter((layer) => layer.pane === element.dataset.pane && !cloudMembers.has(layer.id));
@@ -2547,7 +2547,7 @@ function lightBubble(time, pane) {
   if (time !== null && pane !== undefined && resolved && doc.layers.some((layer) => layer.type === "bubbles")) {
     const x = xOfTime(time), i = lowerBound(resolved.times, time);
     for (const layer of doc.layers) {
-      const series = drawn.get(layer.id), row = series instanceof Bubbles && !layer.hidden && doc.panes.findIndex((item) => item.id === layer.pane) === pane && resolved.times[i] === time ? { v: series.v[i], y: series.y[i] } : null;
+      const series = drawn.get(layer.id), row = series instanceof Bubbles && paints(layer) && doc.panes.findIndex((item) => item.id === layer.pane) === pane && resolved.times[i] === time ? { v: series.v[i], y: series.y[i] } : null;
       if (!row || x === null) continue;
       series.engine.viewed(engine.time);
       const { most, hide, size, upEdge, downEdge } = series.engine, worth = Math.abs(row.v), y = Number.isFinite(row.y) ? seriesY(series, row.y) : null;
@@ -2598,7 +2598,7 @@ function chartFacts() {
   const point = { at: lastShown(), rest: true }, shown = shownDates();
   const span = shown ? spanParts(Number(shown.from), Number(shown.to)).join(" to ").replace(/’(\d\d)/g, "20$1") : "";
   const panes = chart.panes.map((pane, i) => {
-    const layers = chart.layers.filter((layer) => layer.pane === pane.id && !layer.hidden);
+    const layers = chart.layers.filter((layer) => layer.pane === pane.id && paints(layer));
     return layers.length ? capitalized(`${chart.panes.length > 1 ? `Pane ${i + 1}, ` : ""}${pane.stack === "percent" ? "100% stacked" : `${MODES[paneMode(pane)].name.toLowerCase()} scale`}: ${layers.map((layer) => `${viewName(chart, layer)} ${sayValue(layer, point)}`).join(", ")}`) : "";
   }).filter(Boolean);
   return `${CADENCE[shownIndex()]}, ${span}. ${panes.join(". ")}.`;
@@ -2607,7 +2607,7 @@ const chartSummary = () => `${chartFacts()} Use the left and right arrows to rea
 function keyPoint(/** @type {number} */ i) {
   // On a log scale, none at or under zero (a cloud's low too: it's drawn only above).
   const at = (/** @type {Layer} */ item) => ((made) => ((value) => (modeOf(chart, item) === 1 && (!(value > 0) || (made?.low && !(made.low[i] > 0))) ? NaN : value))(made?.shown?.[i] ?? NaN))(built.get(item.id));
-  const layer = placing?.host ?? [layerById(selected), ...chart.layers].find((item) => item && !item.hidden && !placedOn(item) && drawn.get(item.id) && Number.isFinite(at(item)));
+  const layer = placing?.host ?? [layerById(selected), ...chart.layers].find((item) => item && paints(item) && !placedOn(item) && drawn.get(item.id) && Number.isFinite(at(item)));
   const value = !layer ? NaN : tool && keyValue && keyValue.layer === layer.id ? keyValue.value : Number.isFinite(at(layer)) ? at(layer) : placing ? (draft?.points.at(-1)?.[1] ?? NaN) : NaN;
   return layer && Number.isFinite(value) ? { layer, value } : null;
 }
@@ -2656,7 +2656,7 @@ const valuesSoon = () => (valuesFrame ||= requestAnimationFrame(() => ((valuesFr
 const WHEEL_QUIET = 150;
 /** @returns {{ value: number, change: number, date: number, dated: boolean }} */
 function figuresRoom(/** @type {Layer} */ layer, /** @type {Result} */ result) {
-  if (layer.hidden || result.error) return { value: 0, change: 0, date: 0, dated: false };
+  if (!paints(layer) || result.error) return { value: 0, change: 0, date: 0, dated: false };
   if (heatLike(layer)) {
     const value = valueSlot(layer, rowSizes.value, true) + 10;
     return { value, change: 0, date: layer.cumulative ? 0 : Math.max(0, widest(binnedAt(layer).map(heatmaps.placeSaid), 400, 11) + 10 - value), dated: !layer.cumulative };
@@ -2701,7 +2701,7 @@ function overviewSource() {
   if (!resolved || !chart) return null;
   const first = chart.panes[0];
   const valuesOf = (/** @type {Layer} */ item) => (item.type === "signal" ? undefined : resolved?.results.get(item.id)?.values);
-  const layer = chart.layers.find((item) => item.pane === first?.id && !item.hidden && valuesOf(item)) ?? chart.layers.find(valuesOf), values = layer && valuesOf(layer);
+  const layer = chart.layers.find((item) => item.pane === first?.id && paints(item) && valuesOf(item)) ?? chart.layers.find(valuesOf), values = layer && valuesOf(layer);
   return layer && values ? { layer, values, log: modeOf(chart, layer) === 1 } : null;
 }
 const eased = (/** @type {number} */ t) => 1 - (1 - t) ** 3;
