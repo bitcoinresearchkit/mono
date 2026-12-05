@@ -2,7 +2,7 @@
 // The rate page's engine: an amount as typed and as read on the other side at the live price, and the page's motions
 // (digits rolling to a new value, the rows trading places).
 import { BitviewClient } from "/modules/bitview-client/index.js";
-import { reduced } from "/modules/motion/reduced.js";
+import { reduced } from "/modules/bitview-motion/reduced.js";
 import { parts, SATS_PER_BTC } from "/modules/bitcoin-amount/index.js";
 
 /** @typedef {"btc" | "usd"} Side */
