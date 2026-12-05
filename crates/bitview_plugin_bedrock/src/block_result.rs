@@ -4,8 +4,8 @@ use bitview_urpd::UrpdCells;
 use brk_types::Cents;
 
 use super::{
-    CumulativeBucket, Levels, LossPercentileId, MODE_COUNT, ModeResult, Modes, Percentiles,
-    PriceBands, Thresholds,
+    CumulativeBucket, Levels, LossPercentileId, MODE_COUNT, MeasureId, Measures, Modes,
+    Percentiles, PriceBands, Thresholds,
 };
 
 const LEVEL_PERCENTILES: Levels<f64> = Levels {
@@ -20,61 +20,70 @@ const LEVEL_PERCENTILES: Levels<f64> = Levels {
     p90: 0.9,
 };
 
-pub(crate) type BlockResult = Modes<ModeResult>;
+/// One block's prices per version.
+pub(crate) type BlockResult = Modes<Measures<PriceBands<Cents>>>;
 
 impl BlockResult {
-    pub(crate) fn from_thresholds(thresholds: &Thresholds) -> Self {
-        Self::from_fn(|mode| ModeResult {
-            supply_in_loss_threshold: match thresholds.select(mode) {
-                Some(values) => Percentiles::from_fn(|percentile| {
-                    BoundedRatio::from(*values.select(percentile))
-                }),
-                None => Percentiles::from_fn(|_| BoundedRatio::NAN),
-            },
-            prices: PriceBands::from_fn(|_| Cents::NAN),
-        })
+    pub(crate) fn undefined() -> Self {
+        Self::from_versions_fn(|_, _| PriceBands::from_fn(|_| Cents::NAN))
     }
 
-    /// `weights` are the awake and mobile modes' age-range weights.
+    /// `weights` are the awake and mobile modes' age-range weights. One walk accumulates every
+    /// version's measure; each version then searches its own, under its `thresholds`.
     pub(crate) fn evaluate(
         &mut self,
+        thresholds: &Thresholds,
         cells: &UrpdCells,
         weights: &[Option<&AgeRange<f64>>; MODE_COUNT - 1],
         scratch: &mut Vec<CumulativeBucket>,
     ) {
         scratch.clear();
-        let mut totals = [0_u64; MODE_COUNT];
-        // The weighted modes first, in `weights`' order, then the unweighted one.
+        let mut totals = Measures::<[f64; MODE_COUNT]>::default();
         for bucket in cells.project(weights, [AgeAggregateId::All.age_range_ids()]) {
-            let (weighted, unweighted) = totals.split_at_mut(MODE_COUNT - 1);
-            unweighted[0] += u64::from(bucket.raw[0]);
-            for (total, sats) in weighted.iter_mut().zip(bucket.weighted[0]) {
-                *total += u64::from(sats);
+            let price = f64::from(bucket.price);
+            // The weighted modes first, in `weights`' order, then the unweighted one.
+            let [[awake, mobile]] = bucket.weighted;
+            let [unweighted] = bucket.raw;
+            for (mode, sats) in [awake, mobile, unweighted].into_iter().enumerate() {
+                let sats = u64::from(sats) as f64;
+                totals.supply[mode] += sats;
+                totals.capital[mode] += sats * price;
             }
             scratch.push(CumulativeBucket {
                 price: bucket.price,
-                supplies: totals,
+                amounts: totals,
             });
         }
-        for (mode, result) in self.iter_mut().enumerate() {
-            Self::evaluate_mode(result, scratch, mode);
+        for (mode, (prices, thresholds)) in self.iter_mut().zip(thresholds.iter()).enumerate() {
+            for (&measure, (prices, thresholds)) in MeasureId::ALL
+                .iter()
+                .zip(prices.iter_mut().zip(thresholds.iter()))
+            {
+                Self::evaluate_version(prices, thresholds, scratch, |bucket| {
+                    bucket.amounts.select(measure)[mode]
+                });
+            }
         }
     }
 
-    /// `result`'s thresholds are all defined or all undefined (NaN).
-    fn evaluate_mode(result: &mut ModeResult, buckets: &[CumulativeBucket], mode: usize) {
-        let thresholds = &result.supply_in_loss_threshold;
-        if thresholds.iter().all(|threshold| threshold.is_nan()) {
+    /// `amount` is a bucket's cumulative amount of the version's measure.
+    fn evaluate_version(
+        prices: &mut PriceBands<Cents>,
+        thresholds: &Percentiles<BoundedRatio>,
+        buckets: &[CumulativeBucket],
+        amount: impl Fn(&CumulativeBucket) -> f64,
+    ) {
+        if !thresholds.is_defined() {
             return;
         }
         let Some(last) = buckets.last() else {
             return;
         };
-        let denominator = last.supplies[mode];
+        let denominator = amount(last);
         let zero_cost = buckets
             .first()
             .filter(|b| b.price.inner() == 0)
-            .map_or(0, |b| b.supplies[mode]);
+            .map_or(0.0, &amount);
         if denominator == zero_cost {
             return;
         }
@@ -82,13 +91,13 @@ impl BlockResult {
         // The last bucket holds the whole denominator, so no share exceeds a threshold there and
         // every search below ends inside its slice.
         let mut p95_floor = 0;
-        result.prices.floor = Percentiles::from_fn(|percentile| {
+        prices.floor = Percentiles::from_fn(|percentile| {
             let threshold = f64::from(*thresholds.select(percentile));
             let floor = buckets.partition_point(|bucket| {
-                let supply = bucket.supplies[mode];
+                let held = amount(bucket);
                 // The bounded threshold as published, and this division order: both decide
                 // rounding at the boundary.
-                supply == 0 || (denominator - supply) as f64 / denominator as f64 > threshold
+                held == 0.0 || (denominator - held) / denominator > threshold
             });
             if percentile == LossPercentileId::P95 {
                 p95_floor = floor;
@@ -98,13 +107,12 @@ impl BlockResult {
         // Exclude only buckets preceding the floor; the floor itself belongs to the tail.
         let before = p95_floor
             .checked_sub(1)
-            .map_or(0, |i| buckets[i].supplies[mode]);
+            .map_or(0.0, |i| amount(&buckets[i]));
         let total = denominator - before;
         let tail = &buckets[p95_floor..];
-        result.prices.cost_basis_above_p95_floor = Levels::from_fn(|percentile| {
-            let target = total as f64 * *LEVEL_PERCENTILES.select(percentile);
-            let index =
-                tail.partition_point(|bucket| ((bucket.supplies[mode] - before) as f64) < target);
+        prices.cost_basis_above_p95_floor = Levels::from_fn(|percentile| {
+            let target = total * *LEVEL_PERCENTILES.select(percentile);
+            let index = tail.partition_point(|bucket| amount(bucket) - before < target);
             Cents::from(tail[index].price)
         });
     }

@@ -10,7 +10,6 @@ use bitview_compute::{
 };
 use bitview_plugin::{ComputePlugin, UpdateContext, compute_items};
 use bitview_primitives::{Day1, Ratio};
-use bitview_traversable::Traversable;
 use bitview_urpd::COMPUTE_VERSION as URPD_COMPUTE_VERSION;
 use bitview_vecs::DayVec;
 use brk_error::{OptionData, Result};
@@ -20,7 +19,10 @@ use log::info;
 use statedb::Reader;
 use vecdb::{AnyVec, ReadableVec, VecIndex};
 
-use crate::{BlockResult, Calibration, CumulativeBucket, Dependencies, ModeVecs, Modes, Vecs};
+use crate::{
+    BAND_FLOORS, BlockResult, Calibration, Dependencies, LossShares, Measures, ModeVecs, Modes,
+    Percentiles, Vecs,
+};
 
 impl ComputePlugin for Vecs {
     compute_items!(Dependencies, db);
@@ -45,22 +47,29 @@ impl ComputePlugin for Vecs {
         let cointime_wakefulness = cointime.age_ranges.urpd_weight_sources();
         let age_supplies = age.age_supplies();
         let coinflow_mobility = coinflow.age_ranges.urpd_weight_sources();
-        let raw_loss_share = &holders.cohorts.all.supply.in_loss.share.fixed.height;
-        let cointime_loss_share = cointime.all_awake_supply_in_loss_share();
-        let coinflow_loss_share = coinflow.all_mobile_supply_in_loss_share();
+        let all = &holders.cohorts.all;
+        let loss_shares = LossShares {
+            awake: Measures {
+                supply: cointime.all_awake_supply_in_loss_share(),
+                capital: cointime.all_awake_capital_in_loss_share(),
+            },
+            mobile: Measures {
+                supply: coinflow.all_mobile_supply_in_loss_share(),
+                capital: coinflow.all_mobile_capital_in_loss_share(),
+            },
+            unweighted: Measures {
+                supply: &all.supply.in_loss.share.fixed.height,
+                capital: &all.capital.in_loss.share.fixed.height,
+            },
+        };
         let mut inputs = Inputs::new(
             urpd.version() + URPD_COMPUTE_VERSION,
-            [
-                prices as &dyn AnyVec,
-                age.all_supply(),
-                raw_loss_share,
-                cointime_loss_share,
-                coinflow_loss_share,
-            ]
-            .into_iter()
-            .chain(age_supplies.iter().map(|vec| *vec as &dyn AnyVec))
-            .chain(cointime_wakefulness.iter().map(|vec| *vec as &dyn AnyVec))
-            .chain(coinflow_mobility.iter().map(|vec| *vec as &dyn AnyVec)),
+            [prices as &dyn AnyVec, age.all_supply()]
+                .into_iter()
+                .chain(loss_shares.sources())
+                .chain(age_supplies.iter().map(|vec| *vec as &dyn AnyVec))
+                .chain(cointime_wakefulness.iter().map(|vec| *vec as &dyn AnyVec))
+                .chain(coinflow_mobility.iter().map(|vec| *vec as &dyn AnyVec)),
         );
         inputs.len = inputs.len.min(urpd.len());
         let source_version = inputs.version;
@@ -102,42 +111,27 @@ impl ComputePlugin for Vecs {
             .calibration
             .take()
             .filter(|c| c.end == observed && c.version == source_version)
-            .unwrap_or_else(|| {
-                Calibration::from_sources(
-                    raw_loss_share,
-                    cointime_loss_share,
-                    coinflow_loss_share,
-                    observed,
-                    source_version,
-                )
-            });
+            .unwrap_or_else(|| Calibration::from_sources(&loss_shares, observed, source_version));
         // Thresholds follow the stored loss shares alone, so one sequential pass fixes them
         // and the URPD evaluation can walk in parallel.
         // The ranks from the block before, already observed: its day, open until this update, is
         // written again.
         let ranked_from = observed.saturating_sub(1);
         let mut ranks = Vec::with_capacity(end - ranked_from);
-        let thresholds = {
-            let mut raw = raw_loss_share.bounded_cursor_at(ranked_from, end);
-            let mut cointime = cointime_loss_share.bounded_cursor_at(ranked_from, end);
-            let mut coinflow = coinflow_loss_share.bounded_cursor_at(ranked_from, end);
-            (ranked_from..end)
-                .filter_map(|index| {
-                    let shares = Calibration::loss_shares(
-                        raw.get(index).map(f64::from),
-                        cointime.get(index).map(f64::from),
-                        coinflow.get(index).map(f64::from),
-                    );
-                    let thresholds = (index >= start).then(|| calibration.thresholds(&shares));
-                    if index >= observed {
-                        calibration.observe(shares);
-                    }
-                    ranks.push(calibration.ranks(&shares));
-                    thresholds
-                })
-                .collect::<Vec<_>>()
-        };
+        let mut thresholds = Vec::with_capacity(end - start);
+        let mut shares_at = loss_shares.reader(ranked_from, end);
+        for index in ranked_from..end {
+            let shares = shares_at(index);
+            if index >= start {
+                thresholds.push(calibration.thresholds(&shares));
+            }
+            if index >= observed {
+                calibration.observe(shares);
+            }
+            ranks.push(calibration.ranks(&shares));
+        }
         self.write_ranks(observed, end, &ranks, rank_version, context.exit())?;
+        drop(ranks);
         let mut last_progress = Instant::now();
         let mut walk = mem::take(&mut self.walk);
         walk.map(
@@ -156,14 +150,13 @@ impl ComputePlugin for Vecs {
                     coinflow: AgeRange::from_fn(|age| {
                         age.select(&coinflow_mobility).bounded_cursor_at(from, to)
                     }),
-                    scratch: Vec::new(),
                 }
             },
-            |worker, height, cells| {
+            |worker, scratch, height, cells| {
                 let index = usize::from(height);
                 let thresholds = &thresholds[index - start];
-                let mut result = BlockResult::from_thresholds(thresholds);
-                if thresholds.iter().any(Option::is_some) {
+                let mut result = BlockResult::undefined();
+                if thresholds.versions().any(Percentiles::is_defined) {
                     let supplies = AgeRange::from_fn(|age| {
                         age.select_mut(&mut worker.supplies)
                             .get(index)
@@ -174,16 +167,23 @@ impl ComputePlugin for Vecs {
                     let cf_weights =
                         collect_cohort_weights(height, &mut worker.coinflow, &supplies);
                     result.evaluate(
+                        thresholds,
                         cells,
                         &[ct_weights.as_ref(), cf_weights.as_ref()],
-                        &mut worker.scratch,
+                        scratch,
                     );
                 }
                 Ok(result)
             },
             |height, result| {
-                for (vecs, result) in self.modes.iter_mut().zip(result.iter()) {
-                    vecs.push(result);
+                let thresholds = &thresholds[usize::from(height) - start];
+                for ((vecs, prices), thresholds) in self
+                    .modes
+                    .iter_mut()
+                    .zip(result.iter())
+                    .zip(thresholds.iter())
+                {
+                    vecs.push(prices, thresholds);
                 }
                 let end_block = usize::from(height) + 1;
                 if end_block.is_multiple_of(1_000)
@@ -208,6 +208,7 @@ impl ComputePlugin for Vecs {
         )?;
         self.calibration = Some(calibration);
         self.walk = walk;
+        drop(thresholds);
         self.compute_entry_supply(start, history, prices, context)
     }
 }
@@ -219,7 +220,7 @@ impl Vecs {
         &mut self,
         changed: usize,
         end: usize,
-        ranks: &[Modes<f64>],
+        ranks: &[Modes<Measures<f64>>],
         version: Version,
         exit: &Exit,
     ) -> Result<()> {
@@ -241,18 +242,18 @@ impl Vecs {
             closes.iter().flatten().all(|&close| close >= from),
             "the ranks resume within the days they hold"
         );
-        let none = Modes::from_fn(|_| f64::NAN);
+        let none = Modes::from_versions_fn(|_, _| f64::NAN);
+        let mut vecs = rank_vecs(&mut self.modes);
         for (day, close) in (first_day..).zip(closes) {
             let values = close.map_or(&none, |height| &ranks[height - from]);
-            for (vecs, &value) in self.modes.iter_mut().zip(values.iter()) {
-                vecs.supply_in_profit_share_rank
-                    .push_day(Ratio::from(value), day == last_day);
+            for (vec, &value) in vecs.iter_mut().zip(values.versions()) {
+                vec.push_day(Ratio::from(value), day == last_day);
             }
         }
-        write_locked(rank_vecs(&mut self.modes), exit)
+        write_locked(vecs, exit)
     }
 
-    /// The floor bands' holdings, from the floors the walk stored: their own group, so each
+    /// The floor bands' holdings, from the band floors the walk stored: their own group, so each
     /// resumes from where it was written.
     fn compute_entry_supply(
         &mut self,
@@ -265,14 +266,15 @@ impl Vecs {
             Version::ZERO,
             self.modes
                 .iter()
-                .flat_map(|vecs| vecs.prices_stored.floor.iter())
+                .flat_map(|vecs| vecs.measures.iter())
+                .flat_map(|vecs| BAND_FLOORS.map(|band| vecs.prices_stored.floor.select(band)))
                 .map(|vec| vec as &dyn AnyVec)
                 .chain([prices as &dyn AnyVec]),
         );
         let range = floors.prepare(
             self.modes
                 .iter_mut()
-                .flat_map(|vecs| vecs.floor.iter_any_stored_mut())
+                .flat_map(ModeVecs::entry_stored_mut)
                 .collect::<Vec<_>>(),
             max_from,
             context.exit(),
@@ -285,17 +287,18 @@ impl Vecs {
     }
 }
 
+/// Each version's rank, in [`Modes::versions`]' order.
 fn rank_vecs(modes: &mut Modes<ModeVecs>) -> Vec<&mut DayVec<Ratio>> {
     modes
         .iter_mut()
-        .map(|vecs| &mut vecs.supply_in_profit_share_rank)
+        .flat_map(|vecs| vecs.measures.iter_mut())
+        .map(|vecs| &mut vecs.in_profit_share_rank)
         .collect()
 }
 
-/// One segment's cursors and cumulative-bucket scratch.
+/// One segment's cursors.
 struct Worker<S, T, F> {
     supplies: AgeRange<S>,
     cointime: AgeRange<T>,
     coinflow: AgeRange<F>,
-    scratch: Vec<CumulativeBucket>,
 }

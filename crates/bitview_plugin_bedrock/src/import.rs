@@ -8,10 +8,12 @@ use brk_types::{Cents, Height, Version};
 use vecdb::{Database, ReadableBoxedVec, ReadableCloneableVec};
 
 use crate::{
-    EntryVecs, ModeVecs, Modes, Percentiles, PriceBands, ProfitPercentiles, STORAGE, Vecs,
+    EarlierIds, EntryVecs, MeasureId, MeasureVecs, Measures, ModeVecs, Modes, Percentiles,
+    PriceBands, ProfitPercentiles, STORAGE, Vecs,
 };
 
 impl ModeVecs {
+    /// `name` is the mode's (`bedrock_awake`).
     pub fn import(
         db: &Database,
         name: &str,
@@ -21,57 +23,78 @@ impl ModeVecs {
         open_days: &OpenDayBook,
     ) -> Result<Self> {
         let version = version + Version::new(4);
-        let supply_in_loss_share_threshold_stored = Percentiles::try_from_fn(|id| {
+        let measures = Measures::try_from_fn(|measure| {
+            MeasureVecs::import(db, name, measure, version, mappings, spot_price, open_days)
+        })?;
+        let earlier = EarlierIds::new(name, version, &measures.supply, mappings, spot_price);
+        Ok(Self { measures, earlier })
+    }
+}
+
+impl MeasureVecs {
+    fn import(
+        db: &Database,
+        name: &str,
+        measure: MeasureId,
+        version: Version,
+        mappings: &IndexSources,
+        spot_price: &ReadableBoxedVec<Height, Cents>,
+        open_days: &OpenDayBook,
+    ) -> Result<Self> {
+        let named = format!("{name}_{}", measure.name());
+        let in_loss_share_threshold_stored = Percentiles::try_from_fn(|id| {
             import_cached(
                 db,
-                &format!(
-                    "{name}_supply_in_loss_share_threshold_{}_bounded",
-                    id.name()
-                ),
+                &format!("{named}_in_loss_share_threshold_{}_bounded", id.name()),
                 version,
                 mappings,
             )
         })?;
-        let supply_in_loss_share_threshold = Percentiles::from_fn(|id| {
+        let in_loss_share_threshold = Percentiles::from_fn(|id| {
             LazyPerBlock::from_height_source::<BoundedToPercent>(
-                &format!("{name}_supply_in_loss_share_threshold_{}", id.name()),
+                &format!("{named}_in_loss_share_threshold_{}", id.name()),
                 version,
-                supply_in_loss_share_threshold_stored.select(id),
+                in_loss_share_threshold_stored.select(id),
                 mappings,
             )
         });
-        let supply_in_profit_share_threshold = ProfitPercentiles::from_fn(|id| {
+        let in_profit_share_threshold = ProfitPercentiles::from_fn(|id| {
             LazyPerBlock::from_height_source::<BoundedToPercent<true>>(
-                &format!("{name}_supply_in_profit_share_threshold_{}", id.name()),
+                &format!("{named}_in_profit_share_threshold_{}", id.name()),
                 version,
-                supply_in_loss_share_threshold_stored.select(id.loss()),
+                in_loss_share_threshold_stored.select(id.loss()),
                 mappings,
             )
         });
         let prices_stored = PriceBands::try_from_fn(|id| {
-            import_cached(db, &format!("{name}_{}_cents", id.suffix()), version, mappings)
+            import_cached(
+                db,
+                &format!("{name}_{}_cents", id.suffix(measure)),
+                version,
+                mappings,
+            )
         })?;
         let prices = PriceBands::from_fn(|id| {
             Price::from_height_source(
-                &format!("{name}_{}", id.suffix()),
+                &format!("{name}_{}", id.suffix(measure)),
                 version,
                 prices_stored.select(id),
                 mappings,
             )
         });
-        let floor = EntryVecs::import(db, name, version, mappings, spot_price)?;
+        let entry = EntryVecs::import(db, name, measure, version, mappings, spot_price)?;
         Ok(Self {
-            supply_in_profit_share_rank: DayVec::import(
+            in_profit_share_rank: DayVec::import(
                 db,
-                &format!("{name}_supply_in_profit_share_rank"),
+                &format!("{named}_in_profit_share_rank"),
                 version,
                 open_days,
             )?,
-            supply_in_profit_share_threshold,
-            supply_in_loss_share_threshold,
+            in_profit_share_threshold,
+            in_loss_share_threshold,
             prices,
-            floor,
-            supply_in_loss_share_threshold_stored,
+            entry,
+            in_loss_share_threshold_stored,
             prices_stored,
         })
     }

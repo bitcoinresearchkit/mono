@@ -5,11 +5,12 @@ use bitview_primitives::PartsPerMillion32;
 use bitview_distribution::metrics::holding;
 use bitview_traversable::Traversable;
 use bitview_vecs::{
-    LazyFiatPerBlock, LazyRollingDeltasFiatFromHeight, PercentPerBlock, ops::Quotient,
+    LazyFiatPerBlock, LazyRollingDeltasFiatFromHeight, PercentPerBlock,
+    ops::{Quotient, SideShare},
 };
 use brk_error::Result;
-use brk_types::{Cents, Version};
-use vecdb::{BinaryTransform, ComputeVec, Rw, StorageMode};
+use brk_types::Version;
+use vecdb::{ComputeVec, Rw, StorageMode};
 
 use crate::{
     part::import_part,
@@ -71,12 +72,12 @@ impl Section for Capital {
             .share
             .fixed
             .height
-            .compute_binary::<_, _, SideShare>(from, &c.cap_profit, &c.cap_loss, exit)?;
+            .compute_binary::<_, _, SideShare<PartsPerMillion32>>(from, &c.cap_profit, &c.cap_loss, exit)?;
         self.in_loss
             .share
             .fixed
             .height
-            .compute_binary::<_, _, SideShare>(from, &c.cap_loss, &c.cap_profit, exit)?;
+            .compute_binary::<_, _, SideShare<PartsPerMillion32>>(from, &c.cap_loss, &c.cap_profit, exit)?;
         Ok(())
     }
 }
@@ -112,17 +113,5 @@ impl Section for SharedCapital {
                 cx.exit,
             )?;
         Ok(())
-    }
-}
-
-/// One side's share of both sides together. The sides sum the bands' capitals, each rounded
-/// once, so their total can differ from the exact `cap` by a few cents: dividing by it could
-/// exceed 100%, dividing by the sides' own total keeps each share within it.
-struct SideShare;
-
-impl BinaryTransform<Cents, Cents, PartsPerMillion32> for SideShare {
-    #[inline(always)]
-    fn apply(side: Cents, other: Cents) -> PartsPerMillion32 {
-        Quotient::apply(side, side + other)
     }
 }

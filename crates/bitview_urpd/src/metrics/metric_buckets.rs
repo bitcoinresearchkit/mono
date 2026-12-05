@@ -20,7 +20,7 @@ pub(super) struct CohortBlock {
 /// One block's projected buckets in price order: each bucket's weighted sats per cohort, kept
 /// compact so the statistics sweep stays in cache, plus every cohort's totals.
 #[derive(Default)]
-pub(super) struct MetricBuckets {
+pub struct MetricBuckets {
     prices: Vec<CentsCompact>,
     sats: Vec<[u64; COHORTS]>,
     totals: [Totals; COHORTS],
@@ -43,7 +43,7 @@ impl Totals {
 }
 
 impl MetricBuckets {
-    pub fn update(
+    pub(super) fn update(
         &mut self,
         entries: impl Iterator<Item = ProjectedBucket<1, COHORTS>>,
         spot: Cents,
@@ -78,7 +78,7 @@ impl MetricBuckets {
     /// buckets: each percentile is the first bucket whose running total reaches its nearest
     /// rank, ceil(percentile% of the total), and the band's sums are differences of the running
     /// totals at its edges.
-    pub fn block(&self) -> AgeAggregate<CohortBlock> {
+    pub(super) fn block(&self) -> AgeAggregate<CohortBlock> {
         let targets = |total: u128| {
             PERCENTILES.map(|percentile| {
                 (total * u128::from(percentile))

@@ -12,7 +12,7 @@ pub const COMPUTE_VERSION: Version = Version::TWO;
 
 pub use bitview_types::COST_BASIS_PRICE_DIGITS;
 pub use density_band::DensityBand;
-pub use metrics::{CostBasisVecs, compute_cost_basis};
+pub use metrics::{CostBasisVecs, CostBasisWalk, compute_cost_basis};
 pub use projected_bucket::ProjectedBucket;
 
 mod urpd_history;

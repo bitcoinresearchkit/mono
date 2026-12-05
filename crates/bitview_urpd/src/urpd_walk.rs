@@ -12,23 +12,26 @@ const SEGMENT_BLOCKS: usize = 5000;
 
 /// A consumer's walk over the URPD history: the cells after each block it computes, in block
 /// order. The cells after a complete walk are kept, and the next walk resumes from them when it
-/// starts where they end on the same chain.
+/// starts where they end on the same chain. So is the consumer's scratch `S` of a walk short
+/// enough for one segment, so a new block's walk reuses its buffers instead of growing fresh ones.
 #[derive(Default)]
-pub struct UrpdWalk {
+pub struct UrpdWalk<S> {
     last: Option<(usize, UrpdCells)>,
+    scratch: S,
 }
 
-impl UrpdWalk {
+impl<S: Default + Send> UrpdWalk<S> {
     /// Hands `compute`'s result for every block of `range` to `consume`, in block order. A range
-    /// longer than a segment walks its segments in parallel, each from its own restore, a window
-    /// of them at a time; a shorter one walks on from the kept cells. `worker` builds the scratch
-    /// for the blocks it is given, so its cursors can read just those.
+    /// longer than a segment walks its segments in parallel, each from its own restore and with
+    /// its own scratch, a window of them at a time; a shorter one walks on from the kept cells
+    /// with the kept scratch. `worker` builds the cursors for the blocks it is given, so they can
+    /// read just those.
     pub fn map<W, R: Send>(
         &mut self,
         range: Range<usize>,
         history: &UrpdHistory,
         worker: impl Fn(Range<usize>) -> W + Sync,
-        compute: impl Fn(&mut W, Height, &UrpdCells) -> Result<R> + Sync,
+        compute: impl Fn(&mut W, &mut S, Height, &UrpdCells) -> Result<R> + Sync,
         mut consume: impl FnMut(Height, R) -> Result<()>,
     ) -> Result<()> {
         let last = self.last.take();
@@ -45,8 +48,9 @@ impl UrpdWalk {
                 _ => history.at(range.start, range.end)?,
             };
             let mut worker = worker(range.clone());
+            let scratch = &mut self.scratch;
             history.walk(range.clone(), &mut cells, |height, cells| {
-                consume(height, compute(&mut worker, height, cells)?)
+                consume(height, compute(&mut worker, scratch, height, cells)?)
             })?;
             self.last = Some((range.end, cells));
             return Ok(());
@@ -65,9 +69,10 @@ impl UrpdWalk {
                 .map(|segment| -> Result<_> {
                     let mut cells = history.at(segment.start, range.end)?;
                     let mut worker = worker(segment.clone());
+                    let mut scratch = S::default();
                     let mut results = Vec::with_capacity(segment.len());
                     history.walk(segment.clone(), &mut cells, |height, cells| {
-                        results.push(compute(&mut worker, height, cells)?);
+                        results.push(compute(&mut worker, &mut scratch, height, cells)?);
                         Ok(())
                     })?;
                     Ok((results, (segment.end == range.end).then_some(cells)))

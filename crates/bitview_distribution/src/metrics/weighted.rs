@@ -1,7 +1,5 @@
 use bitview_cohort::AgeAggregateId;
 use bitview_plugin_mappings::Vecs as MappingsVecs;
-use std::ops::Add;
-
 use bitview_primitives::{BoundedRatio, PartsPerMillion32, PartsPerMillionSigned32};
 use bitview_traversable::Traversable;
 use bitview_urpd::CostBasisVecs;
@@ -9,7 +7,7 @@ use bitview_vecs::{
     CachedSeries, LazyFiatPerBlock, LazyIndexedVec, LazyPercentPerBlock,
     LazyRollingDeltasAmountFromHeight, LazyRollingDeltasFiatFromHeight, LazySpotValuePerBlock,
     LazyWindowStartVec,
-    ops::Quotient,
+    ops::{Quotient, SideShare},
     shapes::Windows,
 };
 use brk_error::Result;
@@ -35,7 +33,11 @@ pub struct WeightedCohort<M: StorageMode = Rw> {
     pub cost_basis: CostBasisVecs<M>,
     /// The supply in loss's share, of its rounded satoshis, for models calibrating on it.
     #[traversable(skip)]
-    pub loss_share: ReadableBoxedVec<Height, BoundedRatio>,
+    pub supply_in_loss_share: ReadableBoxedVec<Height, BoundedRatio>,
+    /// The capital in loss's share of both sides' capital (its served share's definition), for
+    /// models calibrating on it.
+    #[traversable(skip)]
+    pub capital_in_loss_share: ReadableBoxedVec<Height, BoundedRatio>,
 }
 
 /// The weighted coins' supply, beside their share of their group's. Named as holders' supply beside its share of
@@ -99,7 +101,7 @@ impl WeightedCohort {
             loss_sats,
             |_, supply: Sats, in_loss: Sats| supply - in_loss,
         );
-        let loss_share = LazyIndexedVec::new(
+        let supply_in_loss_share = LazyIndexedVec::new(
             &name("supply_in_loss_share_bounded"),
             version,
             loss_sats,
@@ -137,7 +139,7 @@ impl WeightedCohort {
                     mappings,
                 ),
             },
-            share: Share::from_ratio::<Sats, Sats, SideShare>(
+            share: Share::from_ratio::<Sats, Sats, SideShare<PartsPerMillion32>>(
                 &name("supply_share"),
                 version,
                 supply_sats,
@@ -153,7 +155,7 @@ impl WeightedCohort {
         let side = |metric: &str,
                     side: &CachedSeries<Cents>, other: &CachedSeries<Cents>| Part {
             value: fiat(metric, side),
-            share: Share::from_ratio::<Cents, Cents, SideShare>(
+            share: Share::from_ratio::<Cents, Cents, SideShare<PartsPerMillion32>>(
                 &format!("{}_share", name(metric)),
                 version,
                 side,
@@ -161,6 +163,16 @@ impl WeightedCohort {
                 mappings,
             ),
         };
+        let capital_in_loss_share = LazyIndexedVec::new(
+            &name("capital_in_loss_share_bounded"),
+            version,
+            capital_in_loss,
+            capital_in_profit,
+            |_, in_loss: Cents, in_profit: Cents| {
+                SideShare::<BoundedRatio>::apply(in_loss, in_profit)
+            },
+        )
+        .read_only_boxed_clone();
         let capital = SharedCapital {
             capital: Capital {
                 total: fiat("capital", realized_cap),
@@ -217,22 +229,8 @@ impl WeightedCohort {
             capital,
             unrealized,
             cost_basis,
-            loss_share,
+            supply_in_loss_share,
+            capital_in_loss_share,
         })
-    }
-}
-
-/// One side's share of both sides together (see the holder groups' capital): a capital side of
-/// both, the weighted coins of their group (weighted and complement).
-struct SideShare;
-
-impl<T> BinaryTransform<T, T, PartsPerMillion32> for SideShare
-where
-    T: Add<Output = T> + Copy,
-    Quotient<PartsPerMillion32>: BinaryTransform<T, T, PartsPerMillion32>,
-{
-    #[inline(always)]
-    fn apply(side: T, other: T) -> PartsPerMillion32 {
-        Quotient::apply(side, side + other)
     }
 }

@@ -58,6 +58,8 @@ function bandLabel(p, id) {
   return !id.includes("_interpolated_") ? percentileLabel(p) : p === 50 ? "Midpoint" : `Interpolated ${percentileLabel(p)}`;
 }
 const modeName = (/** @type {string} */ mode) => sentence(capitalized(mode));
+/** Bedrock's versions, by the measure each ranks (each mode's nodes in the client's tree). */
+const BEDROCK_MEASURES = ["supply", "capital"];
 function floorBandLabel(/** @type {string} */ key) {
   const [high, low] = (key.match(/p\d+(?:_\d+)?/gi) ?? []).map((p) => percentileLabel(percentile(p.toLowerCase())));
   return low ? `${high}–${low}` : `Below ${high}`;
@@ -1043,30 +1045,32 @@ export function studioPresets(client, facts, report = (problem) => console.error
       section("Realized cap", [...market("Capital", { Total: null }), chart("Change, percent", "Realized cap change, in percent", windows(t.holders.all.capital.delta.percent, "", { around: 0 }))]),
       section("Cost basis", market("Cost basis")),
       section("Bedrock", [
-        section("Compare", entries(entries(t.bedrock)[0][1].floor).map(([key]) => chart(`${percentileLabel(percentile(key))} floor`, `Bedrock ${percentileLabel(percentile(key))} floor by mode`, [price(), ...entries(t.bedrock).map(([mode, node], i, all) => series(node.floor[key], modeName(mode), { color: ramp(all.length)[i] }))]))),
-        ...entries(t.bedrock).map(([mode, node]) => {
+        section("Compare", BEDROCK_MEASURES.map((measure) => section(capitalized(measure), entries(entries(t.bedrock)[0][1][measure].floor).map(([key]) => chart(`${percentileLabel(percentile(key))} floor`, `Bedrock ${measure} ${percentileLabel(percentile(key))} floor by mode`, [price(), ...entries(t.bedrock).map(([mode, node], i, all) => series(node[measure].floor[key], modeName(mode), { color: ramp(all.length)[i] }))]))))),
+        ...entries(t.bedrock).map(([mode, node]) => section(modeName(mode), BEDROCK_MEASURES.map((measure) => {
+          const version = node[measure], named = `${measure}, ${mode}`;
+          // The landscape stops at the 99.9th-percentile floor, as the Bedrock page's; the deeper two are on "Floors".
           const edges = [
             [m.ath.high, "All-time high"],
-            ...entries(node.costBasisAboveP95Floor).reverse().map(([key, value]) => [value, `${percentileLabel(percentile(key))} cost basis`]),
-            ...entries(node.floor).map(([key, value]) => [value, `${percentileLabel(percentile(key))} floor`]),
+            ...entries(version.costBasisAboveP95Floor).reverse().map(([key, value]) => [value, `${percentileLabel(percentile(key))} cost basis`]),
+            ...entries(version.floor).filter(([key]) => percentile(key) <= 99.9).map(([key, value]) => [value, `${percentileLabel(percentile(key))} floor`]),
           ];
-          const bands = entries(node.entrySupply), colors = ramp(bands.length, 140, 200);
-          return section(modeName(mode), [
-            chart("Floors", `Bedrock floors, ${mode}`, [price(), ...entries(node.floor).map(([key, value], i, all) => series(value, percentileLabel(percentile(key)), { color: ramp(all.length, 140, 200)[i] }))]),
-            chart("Floors, colored", `Bedrock landscape, ${mode}`, [
+          const bands = entries(version.entrySupply), colors = ramp(bands.length, 140, 200);
+          return section(capitalized(measure), [
+            chart("Floors", `Bedrock floors, ${named}`, [price(), ...entries(version.floor).map(([key, value], i, all) => series(value, percentileLabel(percentile(key)), { color: ramp(all.length, 140, 200)[i] }))]),
+            chart("Floors, colored", `Bedrock landscape, ${named}`, [
               price(),
               ...edges.map(([value, label], i) => series(value, label, { color: LANDSCAPE[i], width: 1 })),
               { cloud: [letter(1), "top"], label: "Above the all-time high", color: SKY, opacity: 1 },
               { cloud: [...edges.map((_, i) => letter(i + 1)), "bottom"], label: "Water, sand and rock", color: LANDSCAPE[0], byLayers: true, opacity: 1 },
             ]),
-            chart("Supply between floors", `Supply created between Bedrock floors, ${mode}`, [
+            chart("Supply between floors", `Supply created between Bedrock floors, ${named}`, [
               ...bands.map(([key, value], i) => series(value.btc, floorBandLabel(key), { color: colors[i], type: "area" })),
             ], { stack: { 1: "stack" } }),
-            chart("Capital between floors", `Capital of the supply created between Bedrock floors, ${mode}`, entries(node.entryCapital).map(([key, value], i) => series(value, floorBandLabel(key), { color: colors[i], type: "area" })), { stack: { 1: "stack" } }),
-            chart("Cost basis above the floor", `Cost basis above the Bedrock floor, ${mode}`, [price(), ...entries(node.costBasisAboveP95Floor).map(([key, value], i, all) => series(value, percentileLabel(percentile(key)), { color: ramp(all.length, 25, 160)[i], width: key === "median" ? 2 : 1 }))]),
-            chart("Supply-in-loss thresholds", `Bedrock's supply-in-loss thresholds, ${mode}`, entries(node.supplyInLossShareThreshold).map(([key, value], i, all) => series(value, percentileLabel(percentile(key)), { color: ramp(all.length, 25, 100)[i] }))),
+            chart("Capital between floors", `Capital of the supply created between Bedrock floors, ${named}`, entries(version.entryCapital).map(([key, value], i) => series(value, floorBandLabel(key), { color: colors[i], type: "area" })), { stack: { 1: "stack" } }),
+            chart("Cost basis above the floor", `Cost basis above the Bedrock floor, ${named}`, [price(), ...entries(version.costBasisAboveP95Floor).map(([key, value], i, all) => series(value, percentileLabel(percentile(key)), { color: ramp(all.length, 25, 160)[i], width: key === "median" ? 2 : 1 }))]),
+            chart(`${capitalized(measure)}-in-loss thresholds`, `Bedrock's ${measure}-in-loss thresholds, ${mode}`, entries(version.inLossShareThreshold).map(([key, value], i, all) => series(value, percentileLabel(percentile(key)), { color: ramp(all.length, 25, 100)[i] }))),
           ]);
-        }),
+        }))),
       ]),
     ], { icon: "scale" }),
     section("Profit and loss", [
