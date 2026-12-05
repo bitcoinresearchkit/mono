@@ -2,7 +2,7 @@ use bitview_cohort::AgeRangeId;
 use bitview_compute::resolve_cohort_weight;
 use bitview_primitives::BoundedRatio;
 use brk_types::{Height, Sats};
-use vecdb::{ReadableVec, StorageMode};
+use vecdb::{ReadableBoxedVec, ReadableVec, StorageMode};
 
 use crate::Vecs;
 
@@ -15,7 +15,13 @@ impl<M: StorageMode> Vecs<M> {
 
     /// All-supply mobile in-loss share (its rounded sats in loss over its rounded supply), for models
     /// calibrating on it.
-    pub fn all_mobile_supply_in_loss_share(&self) -> &impl ReadableVec<Height, BoundedRatio> {
-        &self.aggregate.cohorts.all.mobile.loss_share
+    pub fn all_mobile_supply_in_loss_share(&self) -> &ReadableBoxedVec<Height, BoundedRatio> {
+        &self.aggregate.cohorts.all.mobile.supply_in_loss_share
+    }
+
+    /// All-supply mobile capital-in-loss share (of its capital in profit and in loss together), for
+    /// models calibrating on it.
+    pub fn all_mobile_capital_in_loss_share(&self) -> &ReadableBoxedVec<Height, BoundedRatio> {
+        &self.aggregate.cohorts.all.mobile.capital_in_loss_share
     }
 }

@@ -17,11 +17,14 @@ use crate::{COMPUTE_VERSION, UrpdHistory, UrpdWalk};
 
 const COHORTS: usize = AgeAggregateId::ALL.len();
 
+/// The walk [`compute_cost_basis`] takes, with its bucket buffer.
+pub type CostBasisWalk = UrpdWalk<MetricBuckets>;
+
 /// Walks the weighted URPD over `recompute_from..` and pushes every cohort's cost basis,
 /// `cohorts` in `AgeAggregateId::ALL` order, then stores `spot` divided by each mean price.
 #[allow(clippy::too_many_arguments)]
 pub fn compute_cost_basis<W: VecValue>(
-    walk: &mut UrpdWalk,
+    walk: &mut CostBasisWalk,
     mut cohorts: [&mut CostBasisVecs; COHORTS],
     version: Version,
     recompute_from: usize,
@@ -61,9 +64,8 @@ where
                 age.select(weights)
                     .bounded_cursor_at(blocks.start, blocks.end)
             }),
-            buckets: MetricBuckets::default(),
         },
-        |worker, height, cells| {
+        |worker, buckets, height, cells| {
             let close = worker.spot.get(usize::from(height)).expect("validated spot range");
             let supplies = AgeRange::try_from_fn(|age| {
                 age.select_mut(&mut worker.supplies)
@@ -77,10 +79,8 @@ where
             else {
                 return Ok(None);
             };
-            worker
-                .buckets
-                .update(cells.project(&[Some(&weights)], age_ranges), close);
-            Ok(Some(worker.buckets.block()))
+            buckets.update(cells.project(&[Some(&weights)], age_ranges), close);
+            Ok(Some(buckets.block()))
         },
         |height, block| {
             push_block(&mut cohorts, block.as_ref());
@@ -124,10 +124,9 @@ fn stored_vecs_mut<'a>(
         .flat_map(|cohort| cohort.stored_vecs_mut())
 }
 
-/// One segment's cursors and bucket buffer.
+/// One segment's cursors.
 struct Worker<P, S, W> {
     spot: P,
     supplies: AgeRange<S>,
     weights: AgeRange<W>,
-    buckets: MetricBuckets,
 }

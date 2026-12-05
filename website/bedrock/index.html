@@ -1103,7 +1103,7 @@
         <div class="shell">
           <p class="kicker">Step 3 of 4 · Rank</p>
           <h2>Rank today's share against every earlier block.</h2>
-          <p class="body">Here is every earlier block since 2009, sorted by its day's closing share of <span data-mode>awake</span> coins in profit: blocks with nearly every coin in profit at the top, blocks with almost none at the bottom. The longer a bar, the more blocks it holds.</p>
+          <p class="body">Here is every earlier block since the first halving, in November 2012, sorted by its day's closing share of <span data-mode>awake</span> coins in profit: blocks with nearly every coin in profit at the top, blocks with almost none at the bottom. The longer a bar, the more blocks it holds.</p>
           <p class="big"><output id="rank-share">–</output><span>of earlier blocks had<br />a lower share</span></p>
         </div>
         <figure class="plate slice" id="rank" role="img" data-label="Every earlier block piled up by its day's closing share of {coins} in profit, the rare low shares coloured as rock, a line at today's share">
@@ -1143,7 +1143,7 @@
           <p class="kicker">Every day</p>
           <h2>Done again each day, the floors draw the <span class="r">rock</span>.</h2>
           <p class="body">Coins move and each day adds about 144 more blocks to rank against, so the five floors are worked out again every day. Day after day, they make the rock in the landscape at the top of this page. Each day is ranked only against the blocks before it, never with hindsight.</p>
-          <p class="body">The ranking uses every block since 2009, but this page's counts start in 2015. Before that the history to rank against is short and prices come from exchange records, so the charts mark those years "Calibrating": drag one back to see them.</p>
+          <p class="body">The ranking uses every block since the first halving, in November 2012, and the first floors come a year of blocks later, in October 2013. This page's counts start in 2015: before that the history to rank against is short and prices come from exchange records, so the charts mark those years "Calibrating": drag one back to see them.</p>
           <p class="body" id="today-said"></p>
           <p class="body" id="visits-said">Since 2015 the price has been under the first floor in a handful of visits.</p>
           <div class="visits" id="visits-list" role="group" aria-label="Each time the price went into the rock"></div>
@@ -1176,7 +1176,7 @@
             <li><b>The weights are estimates.</b> Nobody knows which coins will move. An age's weight is a judgement from how coins of that age behaved before.</li>
           </ul>
           <p class="note">Every number is computed by this Bitview server from Bitcoin's public record; prices before late January 2015 come from exchange records. None of this is advice to buy or sell.</p>
-          <p class="more"><a id="in-studio" href="/studio/presets/valuation/bedrock/awake/floors-colored">Open this chart in Bitview Studio</a></p>
+          <p class="more"><a id="in-studio" href="/studio/presets/valuation/bedrock/awake/supply/floors-colored">Open this chart in Bitview Studio</a></p>
 
           <footer>
             <div class="coins" role="group" aria-labelledby="coins-foot"><span id="coins-foot">Weight</span><button type="button" data-coins="awake" aria-pressed="true">Awake</button><button type="button" data-coins="mobile" aria-pressed="false">Mobile</button><span class="coins-said" aria-live="polite"></span></div>
@@ -1219,6 +1219,8 @@
       const CLIFF = ["7y_to_8y", "8y_to_10y"].map((id) => AGES.findIndex(([age]) => age === id));
       /** The first day counted, about when the price starts being read from the chain itself; before it, calibration. */
       const FROM = Math.round((Date.UTC(2015, 0, 1) - EPOCH) / DAY);
+      /** The first block the server's ranking counts: the first halving's (Bedrock's `rank_start`, crates/bitview_plugin_bedrock/src/calibration.rs). */
+      const RANKED_FROM = 210000;
       const SAND = 5, ROCK = 10;
       const zoneOf = (/** @type {number} */ layer) => (layer === 0 ? "high" : layer <= SAND ? "water" : layer <= ROCK ? "sand" : "rock");
       const INKS = { water: { ink: "#021019", light: "#d8f4f7" }, sand: { ink: "#1e1206", light: "#fbe8bb" }, rock: { ink: "#000000", light: "#dfe3e6" } };
@@ -1269,7 +1271,7 @@
 
       /** @typedef {{ first: number, from: number, last: number, open: Float64Array, high: Float64Array, low: Float64Array, close: Float64Array, edges: Float64Array[], floors: Float64Array[] }} Days (`first`: the first day with floors; `from`: the first counted) */
       const readDays = (/** @type {Mode} */ mode) => kept(`days ${mode}`, async () => {
-        const ids = ["price_ath", ...LEVELS.map(([k]) => `bedrock_${mode}_cost_basis_above_p95_floor_${k}`), ...FLOORS.map(([k]) => `bedrock_${mode}_floor_${k}`)];
+        const ids = ["price_ath", ...LEVELS.map(([k]) => `bedrock_${mode}_cost_basis_above_p95_supply_floor_${k}`), ...FLOORS.map(([k]) => `bedrock_${mode}_supply_floor_${k}`)];
         const [price, ...read] = await Promise.all([columns("price_ohlc", 4), ...ids.map(series)]);
         const close = price[3], n = Math.min(close.length, ...read.map((a) => a.length)), deepest = read[read.length - 1];
         let first = 0, last = n - 1;
@@ -1492,11 +1494,11 @@
       }
 
       function rank(/** @type {Days} */ d, /** @type {Shares} */ past, /** @type {AbortSignal} */ signal) {
-        // Each day's blocks, at its close's share: the pile the rank counts, a day at a time.
+        // Each day's blocks from the first halving's on, at its close's share: the pile the rank counts, a day at a time.
         const bins = new Float64Array(50), end = Math.min(d.last, past.loss.length);
-        for (let day = 0, before = 0; day < end; day++) {
+        for (let day = 0, before = RANKED_FROM; day < end; day++) {
           const total = past.blocks[day];
-          if (!(total >= 0)) continue;
+          if (!(total > before)) continue;
           const profit = 100 - past.loss[day], count = total - before;
           before = total;
           if (profit >= 0) bins[Math.min(bins.length - 1, Math.floor((profit / 100) * bins.length))] += count;
@@ -1647,7 +1649,7 @@
         for (const b of all("[data-coins]")) b.setAttribute("aria-pressed", String(b.dataset.coins === mode));
         for (const el of all("[data-mode]")) el.textContent = mode;
         for (const el of all("[data-label]")) el.setAttribute("aria-label", /** @type {string} */ (el.dataset.label).replace("{coins}", `${mode} coins`));
-        /** @type {HTMLAnchorElement} */ ($("in-studio")).href = `/studio/presets/valuation/bedrock/${mode}/floors-colored`;
+        /** @type {HTMLAnchorElement} */ ($("in-studio")).href = `/studio/presets/valuation/bedrock/${mode}/supply/floors-colored`;
       }
       function raiseHero(/** @type {Mode} */ mode, /** @type {Days} */ d) {
         built.abort(), (built = new AbortController());

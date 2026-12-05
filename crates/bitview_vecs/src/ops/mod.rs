@@ -10,5 +10,5 @@ pub use currency::CentsToSatsPerDollar;
 pub(crate) use ratio::FixedToRatio;
 pub use ratio::{
     BoundedOdds, BoundedToPercent, BoundedToRatio, FixedToPercent, Narrow, PriceTimesRatio, Quotient,
-    RelativeChange,
+    RelativeChange, SideShare,
 };

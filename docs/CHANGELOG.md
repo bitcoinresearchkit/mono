@@ -20,6 +20,20 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 - Exposed lists the latest pay-to-key transactions and, under "Locked against quantum", the post-quantum outputs'
   count and the latest transactions that locked or unlocked coins, each through the feature's running total, its flag
   and the transactions it marks.
+- Bedrock comes in two versions for each mode, ranking a share in loss of its own: the supply version
+  (`bedrock_{mode}_supply_*`, what Bedrock was) ranks how much of the bitcoin is in loss, and the capital version
+  (`bedrock_{mode}_capital_*`) how much of what the bitcoin cost is in loss, its realized capital weighted as the mode
+  weighs coins. Each places its floors where its own measure says, and the capital version splits the cost basis above
+  its 95th-percentile floor by dollar, not by coin. Both now rank the blocks from the first halving (block 210,000)
+  on, not from the genesis block, and serve floors once a year of blocks is ranked: from 2013-10-09 (block 262,560),
+  not from 2010-08-16, so every supply floor and threshold moves (Bottoms' Bedrock rows with them). Each version has
+  two deeper floors and thresholds, the 99.99th and 99.999th percentiles; the entry bands stay between the five floors
+  from the 95th to the 99.9th. 306 ids in all, 273 of them new: the supply version's thresholds and rank keep their
+  ids, and the 102 floor, cost-basis and entry-band ids from before stay served as the supply version's under their
+  old names (`bedrock_awake_floor_p95` is `bedrock_awake_supply_floor_p95`). In the clients each version is a node of
+  its mode, the thresholds and rank too (`bedrock.awake.supplyInLossShareThreshold` is now
+  `bedrock.awake.supply.inLossShareThreshold`). Studio's Bedrock presets show both versions, and their old addresses
+  open the supply one. +21 MB on disk (Bedrock's 22 MB doubles).
 - Studio: a pane that a link or sketch names no scale for now opens as adding its first series would: logarithmic in
   dollars, linear otherwise (before, the first pane was logarithmic and the others linear). A shared Studio link that
   named no scale, as Studio wrote them for charts on those old scales, now opens on this rule. A link to a series that

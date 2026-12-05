@@ -1869,7 +1869,7 @@
 
         async function prepare(/** @type {(id: string) => Promise<{ start: number, data: (number | null)[] }>} */ read) {
           const ids = [
-            ...FLOORS.map(([p]) => `bedrock_mobile_floor_${p}`),
+            ...FLOORS.map(([p]) => `bedrock_mobile_supply_floor_${p}`),
             `${young}_capitalized_price`,
             `${young}_median_capitalized_price`,
           ];

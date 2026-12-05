@@ -51,7 +51,7 @@ const daysOf = (/** @type {string} */ n, /** @type {string} */ unit) => {
 const MODELS = new Set(["true_market_mean", "active_price", "vaulted_price", "cointime_price", "balanced_price", "delta_price", "cvdd", "transferred_price", "rainbow_lowest_band", "rarity_meter", "local_rarity_meter", "cycle_rarity_meter"]);
 /** A base's role, by its id: a model, else a cost basis, of all holders or of a class of them (of coins or dollars, whole or a percentile). One no clause covers throws, never left out. @returns {Role} */
 function roleOf(/** @type {string} */ id) {
-  if (MODELS.has(id) || /_power_law_floor$|^bedrock_[a-z]+_floor$/.test(id)) return "model";
+  if (MODELS.has(id) || /_power_law_floor$|^bedrock_[a-z]+_(?:supply|capital)_floor$/.test(id)) return "model";
   if (id.endsWith("_power_law")) return "centre";
   const m = /^(lth_|sth_)?(?:awake_|mobile_)?(?:(?:median_)?(?:realized|capitalized)_price|cost_basis_by_(?:coin|dollar)_p\d+)$/.exec(id);
   if (!m) throw new Error(`a line the lines' rule has no role for: ${id}`);
@@ -93,8 +93,9 @@ const RULES = [
   { parts: ["_power_law"], pattern: /^\w+_power_law(?:_floor)?$/, take: ([id], _, into) => (into.bases.set(id, alone(id)), true) },
   // The Rainbow chart's lowest band (a rung of its ladder).
   { parts: ["rainbow_lowest_band"], pattern: /^rainbow_lowest_band$/, take: ([id], _, into) => (into.bases.set(id, alone(id, "band")), true) },
-  // Every Bedrock floor (`bedrock_W_floor_…`, W its weighting; the cost-basis lines above a floor are not floors).
-  { parts: ["_floor_p"], pattern: /^(bedrock_[a-z]+_floor)_p(\d+(?:_\d+)?)$/, take: ([id, base, tag], _, into) => (into.floors.push(leveled(id, base, "floor", tag)), true) },
+  // Every Bedrock floor (`bedrock_W_M_floor_…`, W its weighting, M its measure, supply or capital; the cost-basis lines
+  // above a floor are not floors, nor are the supply floors' earlier ids, `bedrock_W_floor_…`, the same lines).
+  { parts: ["_floor_p"], pattern: /^(bedrock_[a-z]+_(?:supply|capital)_floor)_p(\d+(?:_\d+)?)$/, take: ([id, base, tag], _, into) => (into.floors.push(leveled(id, base, "floor", tag)), true) },
   // The price's moving averages.
   { parts: ["price_sma_", "price_ema_"], pattern: /^price_(?:sma|ema)_(\d+)([a-z])$/, take: ([id, n, unit], _, into) => (into.averages.push(spanned(id, "average", n, unit)), true) },
   // The price's trailing lows.
@@ -139,7 +140,7 @@ function baseName(/** @type {string} */ id, /** @type {number | undefined} */ le
   let m = /^price_(sma|ema|min)_(\d+)([a-z])$/.exec(id);
   if (m) return `the ${m[2]}-${UNIT[m[3]]} ${{ sma: "average", ema: "exponential average", min: "low" }[m[1]]}`;
   if ((m = /^age_(\d+)([a-z])_to_(\d+)([a-z])_realized_price$/.exec(id))) return `the ${m[1]}-${UNIT[m[2]]} to ${m[3]}-${UNIT[m[4]]} coins' realized price`;
-  if ((m = /^bedrock_(\w+)_floor$/.exec(id))) return `the Bedrock ${m[1]} ${level}% floor`;
+  if ((m = /^bedrock_([a-z]+)_(supply|capital)_floor$/.exec(id))) return `the Bedrock ${m[1]} ${m[2]} ${level}% floor`;
   // (A cost basis by coin is a realized price, by dollar a capitalized one: the median by coin is the median realized price.)
   if ((m = /^(lth_|sth_)?(awake_|mobile_)?(?:(median_)?(realized|capitalized)_price|cost_basis_by_(coin|dollar)_p(\d+))$/.exec(id))) {
     return `the ${m[1] ? `${m[1] === "lth_" ? "long" : "short"}-term holders' ` : ""}${m[2]?.replace("_", " ") ?? ""}${m[3] ? "median " : m[6] ? `${m[6]}th percentile ` : ""}${m[4] ?? (m[5] === "coin" ? "realized" : "capitalized")} price`;

@@ -1,9 +1,19 @@
 use bitview_traversable::Traversable;
 use brk_types::Cents;
 
-use super::Percentiles;
+use super::{LossPercentileId, MeasureId};
 
-/// The price ranges a mode's floors cut below its 95th-percentile floor, highest first.
+/// The floors that cut the bands, highest first: the five shallowest. Coins created under the
+/// deeper layers are almost always none.
+pub const BAND_FLOORS: [LossPercentileId; 5] = [
+    LossPercentileId::P95,
+    LossPercentileId::P98,
+    LossPercentileId::P99,
+    LossPercentileId::P99_5,
+    LossPercentileId::P99_9,
+];
+
+/// The price ranges a version's floors cut below its 95th-percentile floor, highest first.
 #[derive(Clone, Copy, Default, Traversable)]
 pub struct FloorBands<T> {
     /// Below the 95th-percentile floor, at or above the 98th.
@@ -32,14 +42,25 @@ collection!(FloorBandId for FloorBands {
 });
 
 impl FloorBandId {
-    /// The band `spot` sits in: under as many floors as the band's index plus one. None at or
-    /// above every floor, or without floors (all are missing together).
-    pub fn locate(floors: &Percentiles<Cents>, spot: Cents) -> Option<Self> {
+    /// The band `spot` sits in, from the block's [`BAND_FLOORS`]: under as many as the band's
+    /// index plus one. None at or above every floor, or without floors (all are missing
+    /// together).
+    pub fn locate(floors: [Cents; BAND_FLOORS.len()], spot: Cents) -> Option<Self> {
         if spot.is_nan() || floors.iter().any(|floor| floor.is_nan()) {
             return None;
         }
-        debug_assert!(floors.iter().is_sorted_by(|higher, lower| higher >= lower));
+        debug_assert!(floors.is_sorted_by(|higher, lower| higher >= lower));
         let under = floors.iter().filter(|&&floor| spot < floor).count();
         under.checked_sub(1).map(|band| Self::ALL[band])
+    }
+
+    /// The band's name in a version's ids, its measure before its floors:
+    /// `between_p95_and_p98_supply_floors`.
+    pub fn name_in(self, measure: MeasureId) -> String {
+        let (bounds, floors) = self
+            .name()
+            .rsplit_once('_')
+            .expect("a band's name ends in its floors");
+        format!("{bounds}_{}_{floors}", measure.name())
     }
 }

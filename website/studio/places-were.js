@@ -263,7 +263,9 @@ const PLACES_WERE = [
   ["Valuation › On-chain prices › Compass › Percentiles", "Valuation › On-chain prices › Compass › Mobile"],
   ["Valuation › On-chain prices › Compass › Medians", "Valuation › On-chain prices › Compass › Mobile"],
   ["Valuation › On-chain prices › Compass › Averages", "Valuation › On-chain prices › Compass › Mobile"],
-  ["Valuation › On-chain prices › Compass › Medians and averages", "Valuation › On-chain prices › Compass › Mobile"]
+  ["Valuation › On-chain prices › Compass › Medians and averages", "Valuation › On-chain prices › Compass › Mobile"],
+  // Bedrock in two versions, by supply and by capital: what was there is the supply version.
+  ["Valuation › Bedrock › *", "Valuation › Bedrock › * › Supply"]
 ];
 
 /** @typedef {{ steps: string[], wild: number, row: number, window?: string }} Side */

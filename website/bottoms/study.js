@@ -8,7 +8,7 @@ export { NAMED, fullName, PRICE, FROM, weekOf, dateOf, dated } from "../assets/l
 import { linesOf, dayOf, SPAN, FROM, WEEK, weekOf } from "../assets/lines/lines.js";
 
 /** The line the running cycle's fall must close under to count (score.js `bottoms`): one of the ranked lines. */
-export const GATE = "bedrock_awake_floor_p95";
+export const GATE = "bedrock_awake_supply_floor_p95";
 /** The first day the page's chart shows: a year before the judged period, so the first fall is seen whole. */
 export const SHOWN = dayOf("2016-01-01");
 

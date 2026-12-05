@@ -1,7 +1,6 @@
 use std::ops::{AddAssign, Range, SubAssign};
 
 use bitview_compute::{write_chunks, write_locked};
-use bitview_traversable::Traversable;
 use brk_error::Result;
 use brk_exit::Exit;
 use brk_types::{Cents, CentsSats, Height, Sats};
@@ -9,7 +8,7 @@ use rayon::{current_num_threads, prelude::*};
 use statedb::Reader;
 use vecdb::ReadableVec;
 
-use super::{FloorBandId, FloorBands, ModeId, ModeVecs, Modes, Percentiles};
+use super::{BAND_FLOORS, FloorBandId, FloorBands, MeasureId, Measures, ModeId, ModeVecs, Modes};
 
 /// The first block whose outputs count toward a floor band: the second halving's, by which
 /// Bedrock's calibration has left its early years behind.
@@ -70,16 +69,16 @@ impl SubAssign for Change {
     }
 }
 
-/// Each mode's holdings by the floor band spot sat in when they were created, from
-/// the second halving, less what has been spent since.
+/// Each version's holdings by the floor band spot sat in when they were created, from the second
+/// halving, less what has been spent since.
 #[derive(Default)]
 pub struct EntrySupply {
     /// Each block's spot price from the second halving: its outputs' creation price.
     prices: Vec<Cents>,
-    /// Each block's band per mode from the second halving: where its outputs are held.
-    bands: Vec<Modes<Option<FloorBandId>>>,
+    /// Each block's band per version from the second halving: where its outputs are held.
+    bands: Vec<Modes<Measures<Option<FloorBandId>>>>,
     /// The holdings before block `held_end`.
-    held: Modes<FloorBands<Holding>>,
+    held: Modes<Measures<FloorBands<Holding>>>,
     held_end: usize,
 }
 
@@ -102,19 +101,20 @@ impl EntrySupply {
         let (from, end) = (start_height + classified, range.end.max(start_height));
         self.prices.extend(prices.collect_range_dyn(from, end));
         self.bands.resize(index(end), Modes::default());
-        // One mode's floors at a time bounds the memory a long rebuild takes.
+        // One version's floors at a time bounds the memory a long rebuild takes.
         for &mode in ModeId::ALL {
-            let stored = &modes.select(mode).prices_stored.floor;
-            let floors = Percentiles::from_fn(|percentile| {
-                stored.select(percentile).collect_range_at(from, end)
-            });
-            for (offset, (bands, &spot)) in self.bands[classified..]
-                .iter_mut()
-                .zip(&self.prices[classified..])
-                .enumerate()
-            {
-                let block = Percentiles::from_fn(|percentile| floors.select(percentile)[offset]);
-                *bands.select_mut(mode) = FloorBandId::locate(&block, spot);
+            for &measure in MeasureId::ALL {
+                let stored = &modes.select(mode).measures.select(measure).prices_stored.floor;
+                let floors = BAND_FLOORS
+                    .map(|percentile| stored.select(percentile).collect_range_at(from, end));
+                for (offset, (bands, &spot)) in self.bands[classified..]
+                    .iter_mut()
+                    .zip(&self.prices[classified..])
+                    .enumerate()
+                {
+                    let block = floors.each_ref().map(|floors| floors[offset]);
+                    *bands.select_mut(mode).select_mut(measure) = FloorBandId::locate(block, spot);
+                }
             }
         }
         if self.held_end != range.start {
@@ -123,8 +123,9 @@ impl EntrySupply {
                 let state = history.state_at(range.start)?;
                 let amounts = &state.amounts()[start_height..range.start];
                 for ((amount, &price), bands) in amounts.iter().zip(&self.prices).zip(&self.bands) {
+                    let created = Change::of(price, amount.sats);
                     for held in held_in(&mut self.held, bands) {
-                        *held = held.after(Change::of(price, amount.sats));
+                        *held = held.after(created);
                     }
                 }
             }
@@ -133,7 +134,7 @@ impl EntrySupply {
         Ok(())
     }
 
-    /// Pushes each mode's holdings after each block of the resumed `range`. Each chunk's changes
+    /// Pushes each version's holdings after each block of the resumed `range`. Each chunk's changes
     /// come from its own read of the history, in parallel; carrying the holdings across is all
     /// that stays sequential.
     pub fn compute(
@@ -153,21 +154,17 @@ impl EntrySupply {
             for changes in changes {
                 let base = self.held;
                 for change in &changes {
-                    self.held = Modes::from_fn(|mode| {
-                        let (base, change) = (base.select(mode), change.select(mode));
+                    self.held = Modes::from_versions_fn(|mode, measure| {
+                        let base = base.version(mode, measure);
+                        let change = change.version(mode, measure);
                         FloorBands::from_fn(|band| base.select(band).after(*change.select(band)))
                     });
                     for (vecs, held) in modes.iter_mut().zip(self.held.iter()) {
-                        vecs.floor.push(held);
+                        vecs.push_entry(held);
                     }
                 }
             }
-            write_locked(
-                modes
-                    .iter_mut()
-                    .flat_map(|vecs| vecs.floor.iter_any_stored_mut()),
-                exit,
-            )?;
+            write_locked(modes.iter_mut().flat_map(ModeVecs::entry_stored_mut), exit)?;
         }
         self.held_end = range.end;
         Ok(())
@@ -180,7 +177,7 @@ impl EntrySupply {
         &self,
         chunk: Range<usize>,
         history: &Reader<'_>,
-    ) -> Result<Vec<Modes<FloorBands<Change>>>> {
+    ) -> Result<Vec<Modes<Measures<FloorBands<Change>>>>> {
         let mut changes = Vec::with_capacity(chunk.len());
         let start_height = floor_supply_start();
         let start = chunk.start.max(start_height).min(chunk.end);
@@ -189,17 +186,19 @@ impl EntrySupply {
             return Ok(changes);
         }
         let mut diffs = history.diffs(start)?;
-        let mut change = Modes::<FloorBands<Change>>::default();
+        let mut change = Modes::<Measures<FloorBands<Change>>>::default();
         for height in start..chunk.end {
             let diff = diffs.advance()?.expect("history covers the floors");
             let index = height - start_height;
+            let created = Change::of(self.prices[index], diff.created.sats);
             for held in held_in(&mut change, &self.bands[index]) {
-                *held += Change::of(self.prices[index], diff.created.sats);
+                *held += created;
             }
             for (origin, amount) in diff.removed() {
                 if let Some(index) = (origin as usize).checked_sub(start_height) {
+                    let spent = Change::of(self.prices[index], amount.sats);
                     for held in held_in(&mut change, &self.bands[index]) {
-                        *held -= Change::of(self.prices[index], amount.sats);
+                        *held -= spent;
                     }
                 }
             }
@@ -209,12 +208,12 @@ impl EntrySupply {
     }
 }
 
-/// Each mode's entry for its band of `bands`, for the modes that have one.
+/// Each version's entry for its band of `bands`, for the versions that have one.
 fn held_in<'a, T>(
-    held: &'a mut Modes<FloorBands<T>>,
-    bands: &'a Modes<Option<FloorBandId>>,
+    held: &'a mut Modes<Measures<FloorBands<T>>>,
+    bands: &'a Modes<Measures<Option<FloorBandId>>>,
 ) -> impl Iterator<Item = &'a mut T> {
-    held.iter_mut()
-        .zip(bands.iter())
+    held.versions_mut()
+        .zip(bands.versions())
         .filter_map(|(held, band)| band.map(|band| held.select_mut(band)))
 }

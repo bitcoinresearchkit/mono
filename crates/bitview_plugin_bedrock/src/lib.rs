@@ -6,12 +6,13 @@ mod calibration;
 mod compute;
 mod cumulative_bucket;
 mod dependencies;
+mod earlier;
 mod entry_supply;
 mod entry_vecs;
 mod floor_bands;
 mod import;
 mod levels;
-mod mode_result;
+mod measures;
 mod mode_vecs;
 mod modes;
 mod percentiles;
@@ -28,20 +29,21 @@ use brk_types::{Height, Version};
 use vecdb::{Database, ReadableBoxedVec, Rw, StorageMode};
 
 use block_result::BlockResult;
-use calibration::Calibration;
+use calibration::{Calibration, LossShares};
 use cumulative_bucket::CumulativeBucket;
+use earlier::EarlierIds;
 use entry_supply::{EntrySupply, Holding};
 use entry_vecs::EntryVecs;
-use floor_bands::{FloorBandId, FloorBands};
+use floor_bands::{BAND_FLOORS, FloorBandId, FloorBands};
 use levels::{LevelId, Levels};
-use mode_result::ModeResult;
-use mode_vecs::ModeVecs;
+use measures::{MeasureId, Measures};
+use mode_vecs::{MeasureVecs, ModeVecs};
 use modes::{MODE_COUNT, ModeId, Modes, Thresholds};
 use percentiles::{LossPercentileId, Percentiles, ProfitPercentiles};
 use price_band_id::PriceBandId;
 use price_bands::PriceBands;
 
-const STORAGE: PluginStorage = PluginStorage::new(PluginId::new("bedrock"), Version::new(18));
+const STORAGE: PluginStorage = PluginStorage::new(PluginId::new("bedrock"), Version::new(19));
 pub const ID: PluginId = STORAGE.id();
 
 #[derive(Traversable, Plugin)]
@@ -54,7 +56,7 @@ pub struct Vecs<M: StorageMode = Rw> {
     #[traversable(skip)]
     first_height: ReadableBoxedVec<Day1, Height>,
     calibration: M::WriteOnly<Option<Calibration>>,
-    walk: M::WriteOnly<UrpdWalk>,
+    walk: M::WriteOnly<UrpdWalk<Vec<CumulativeBucket>>>,
     entry_supply: M::WriteOnly<EntrySupply>,
 
     #[traversable(flatten, priced)]
