@@ -94,7 +94,7 @@ const placedOn = (layer) => layer.type === "signal" || layer.type === "bubbles";
 /** @param {Layer} layer */
 const fittable = (layer) => !placedOn(layer) && !heatLike(layer) && !(layer.type === "cloud" && edgesOf(layer).length === 2 && !cloudLayers(layer).length);
 /** @param {Layer} layer */
-const framesAxis = (layer) => !layer.hidden && layer.fit !== false && (heatLike(layer) || fittable(layer));
+const framesAxis = (layer) => paints(layer) && layer.fit !== false && (heatLike(layer) || fittable(layer));
 /** @param {Chart} doc @param {Layer} layer @param {boolean} stacked */
 const automaticZero = (doc, layer, stacked) => {
   if (stacked || layer.fit === "zero" || !framesAxis(layer) || !(layer.series || layer.formula)) return false;
@@ -138,7 +138,7 @@ const STACKS = [["", "Off", "Each at its own value"], ["stack", "Stacked", "Each
 /** @param {Pane | undefined} pane */
 const summed = (pane) => pane?.stack === "stack" || pane?.stack === "percent";
 /** @param {Chart} doc @param {Pane} pane */
-const rowLayers = (doc, pane, all = false) => ((rows) => (pane.reverse ? rows.reverse() : rows))(doc.layers.filter((layer) => layer.pane === pane.id && (all || !layer.hidden) && layer.type !== "candles" && layer.type !== "cloud" && !layer.from && !placedOn(layer) && !heatLike(layer)));
+const rowLayers = (doc, pane, all = false) => ((rows) => (pane.reverse ? rows.reverse() : rows))(doc.layers.filter((layer) => layer.pane === pane.id && (all || paints(layer)) && layer.type !== "candles" && layer.type !== "cloud" && !layer.from && !placedOn(layer) && !heatLike(layer)));
 /**
  * Finer than a day is a point a pixel of the image: too many. Needs two layers of its own on one scale (two units don't
  * fit).
@@ -183,12 +183,25 @@ const WIDTHS = Array.from({ length: 10 }, (_, i) => (i + 1) / 2);
 const OPACITIES = Array.from({ length: 21 }, (_, i) => i / 20);
 // A cloud's opacity and a shade's are their fills', faint unless said.
 const defaultOpacity = (/** @type {{ type?: string, place?: string }} */ layer) => (layer.type === "cloud" ? 0.2 : layer.type === "signal" && layer.place === "shade" ? 0.15 : 1), opacityOf = (/** @type {{ opacity?: number, type?: string, place?: string }} */ layer) => layer.opacity ?? defaultOpacity(layer);
-// Whether a layer or a drawing puts anything on the chart: not hidden, nor at 0% (where a layer's scale still holds it).
+// Whether a layer or a drawing is on: not hidden, nor at 0%. Whatever says a layer is on asks this (its chip, row, eye,
+// scale, value tag), so at 0% it reads and behaves as hidden.
 const paints = (/** @type {{ hidden?: boolean, opacity?: number, type?: string, place?: string }} */ layer) => !layer.hidden && opacityOf(layer) > 0;
-// Shown another way, a signal takes that way's opacity: a shade's is its fill's, a mark's its own.
+// Shown, a layer at 0% comes back at its default opacity; hidden, it keeps its own to come back at.
+const setShown = (/** @type {Layer} */ layer, /** @type {boolean} */ shown) => {
+  if (!shown) return void (layer.hidden = true);
+  delete layer.hidden;
+  if (opacityOf(layer) === 0) delete layer.opacity;
+};
+// A layer as if shown, for what reads every layer's data, hidden ones too (a card's marks, an export).
+const asShown = (/** @type {Layer} */ { hidden, opacity, ...layer }) => layer;
+// Shown another way, a signal takes that way's opacity: a shade's is its fill's, a mark's its own. One at 0% stays
+// hidden, as a change of look is no show.
 const setPlace = (/** @type {Layer} */ layer, /** @type {string} */ place) => {
   const next = place === "above" ? undefined : place;
-  if (next !== layer.place) (layer.place = next), delete layer.opacity;
+  if (next === layer.place) return;
+  if (!paints(layer)) layer.hidden = true;
+  layer.place = next;
+  delete layer.opacity;
 };
 /**
  * A distribution has many values per date, rather than a temporal measurement to average.
@@ -301,13 +314,13 @@ const poolSeries = (/** @type {string} */ name) => POOLS_RENAMED.reduce((n, [fro
 const poolPath = (/** @type {string} */ path) => POOLS_RENAMED.reduce((p, [from, to]) => (p.startsWith(`pools.${from}.`) ? `pools.${to}.${p.slice(from.length + 7)}` : p), path);
 
 export {
-  asRows, automaticZero, averageBlocked, belowOf, blankChart, BUBBLE_HIDE, BUBBLE_HIDES, BUBBLE_SIZE, BUBBLE_SIZES, BY_LEVELS,
+  asRows, asShown, automaticZero, averageBlocked, belowOf, blankChart, BUBBLE_HIDE, BUBBLE_HIDES, BUBBLE_SIZE, BUBBLE_SIZES, BY_LEVELS,
   cloudLayers, COLOR_MODES, drawnInto, COLORED_FROM, DASHES, dashOf, DEFAULT_MEASURE, DEFAULT_ROWS, defaultOpacity, EDGES, edgesOf,
   failing, fittable, FLIP_APART, follows, FORMULA_MAX, fromOf, goesWith, GRADIENT_LEAST, GRADIENT_MOST, gradable, gradientOfLayer, heatGradient, HEAT_GRADIENTS,
   HEAT_MEASURES, HEAT_ROWS, HEAT_WEIGHTS, heatLike, hideText, hollowOf, kindColor, kindLook, layersColors,
   letterAt, LINE_STYLE, LINE_TYPE, LINED, lineTypeOf, LOOK_KEYS, makeLayer, MARK_PLACES, markable, MARKER, MAX_LEVELS,
   MAX_PANES, measured, measureOf, measureUnit, membersOf, MODES, modesOf, nameLayer, newPaneIn, nextColor, nextLetter, offScale,
   ONE_SCALE, oneScale, OPACITIES, ownGradient, opacityOf, OUTLINED, OUTLINES, outlinable, PAIRS, paints, paneGradient, placedBy, placedOn, placeName, poolPath, poolSeries,
-  PROFILE_VIEWS, resultText, rowLayers, rowsLevel, rowsUnfit, seriesLooked, setPlace, shapeKey, SHAPES, signedMeasure, STACKS, stretchResult, summed, toggleMember,
+  PROFILE_VIEWS, resultText, rowLayers, rowsLevel, rowsUnfit, seriesLooked, setPlace, setShown, shapeKey, SHAPES, signedMeasure, STACKS, stretchResult, summed, toggleMember,
   TREND_FLIP, TREND_SAYS, TWO_KEPT, TWO_OR_ONE, twoSided, typeName, TYPES, unfitted, WIDTHS,
 };

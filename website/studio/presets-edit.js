@@ -12,7 +12,7 @@ import { $, all$, escapeHtml, isOpen } from "/studio/dom.js";
 import { inSlices } from "/studio/timing.js";
 import { monthYear, plural } from "/studio/format.js";
 import { ICONS } from "/studio/icons.js";
-import { gradable, HEAT_GRADIENTS, MODES, newPaneIn, OUTLINES, outlinable, paneGradient, rowsUnfit, STACKS, summed } from "/studio/vocabulary.js";
+import { gradable, HEAT_GRADIENTS, MODES, newPaneIn, OUTLINES, outlinable, paints, paneGradient, rowsUnfit, STACKS, summed } from "/studio/vocabulary.js";
 import { AVERAGES, INTERVAL_LABEL } from "/studio/intervals.js";
 import { uid } from "/studio/math.js";
 import { changeOver, defaultSize, figuresRoom, lastShown, paneShows } from "/studio/chart.js";
@@ -285,7 +285,7 @@ const scaleMenu = (/** @type {HTMLElement} */ anchor, /** @type {string} */ id) 
 function scaleChoices(id) {
   const pane = chart.panes.find((item) => item.id === id);
   if (!pane) return [];
-  const current = averageFor(chart, pane), ticking = chart.layers.some((layer) => layer.pane === id && !layer.hidden && LIVE.has(layer.series ?? ""));
+  const current = averageFor(chart, pane), ticking = chart.layers.some((layer) => layer.pane === id && paints(layer) && LIVE.has(layer.series ?? ""));
   return [
     ...(summed(pane) ? [] : MODES.map((mode, m) => ({ key: `scale:${m}`, group: "Scale", label: mode.name, aside: mode.tip === mode.name ? undefined : mode.tip, current: paneMode(pane) === m, ...(modesFor(pane).includes(m) ? {} : { disabled: `${mode.name} isn't available in a heatmap (use linear or log)` }), run: () => setPaneMode(id, m) }))),
     ...STACKS.map(([stack, name, says]) => ({ key: `stack:${stack || "off"}`, group: "Stack", label: name, aside: says, current: (pane.stack ?? "") === stack, ...(stack === "rows" && rowsUnfit(chart, pane) ? { disabled: rowsUnfit(chart, pane) } : {}), run: () => setPaneStack(id, stack) })),

@@ -10,7 +10,7 @@ import { clamp } from "/studio/math.js";
 import { grouped, plural } from "/studio/format.js";
 import { ICONS } from "/studio/icons.js";
 import {
-  EDGES, heatLike, letterAt,
+  asShown, EDGES, heatLike, letterAt,
 } from "/studio/vocabulary.js";
 import {
   PEN_COLOR,
@@ -781,7 +781,7 @@ async function exportData(which) {
   // Still loading, what's there may be what was before: nothing then.
   if (!settled()) return notice("The chart is still loading");
   const doc = structuredClone(chart), requested = new Set(which.map((layer) => layer.id));
-  const data = await resolve({ ...doc, id: `${doc.id}:export`, layers: doc.layers.map(layer => ({ ...layer, hidden: false })) });
+  const data = await resolve({ ...doc, id: `${doc.id}:export`, layers: doc.layers.map(asShown) });
   const layers = doc.layers.filter((layer) => requested.has(layer.id) && data.results.get(layer.id)?.values);
   if (!layers.length) return notice("Its data isn't here yet");
   const quote = (text) => `"${String(text).replace(/"/g, '""')}"`;
