@@ -59,18 +59,27 @@ registry_status() {
     curl -s -o /dev/null -w '%{http_code}' "$REGISTRY/$1/$VERSION" || true
 }
 
-# Only the registry's 404 means unpublished (a staged version isn't public, so it's 404 too). Auth or network failures
-# must stop the release rather than be mistaken for a missing version.
+# Whether the registry has a path (a package, or one of its versions). Only its 404 means no (a staged version isn't
+# public, so it's 404 too): auth or network failures stop the release rather than be mistaken for an absence.
+on_registry() {
+    local status
+    status=$(curl -s -o /dev/null -w '%{http_code}' "$REGISTRY/$1" || true)
+    case "$status" in
+        200) return 0 ;;
+        404) return 1 ;;
+        *) echo "Could not check whether $1 is on the registry (HTTP $status)" >&2; exit 1 ;;
+    esac
+}
+
 find_pending() {
     PENDING=()
-    local i status
+    local i
     for i in "${!NAMES[@]}"; do
-        status=$(registry_status "${NAMES[$i]}")
-        case "$status" in
-            200) echo "${NAMES[$i]}@$VERSION already published; skipping" ;;
-            404) PENDING+=("$i") ;;
-            *) echo "Could not check whether ${NAMES[$i]}@$VERSION is published (HTTP $status)" >&2; exit 1 ;;
-        esac
+        if on_registry "${NAMES[$i]}/$VERSION"; then
+            echo "${NAMES[$i]}@$VERSION already published; skipping"
+        else
+            PENDING+=("$i")
+        fi
     done
 }
 
@@ -80,26 +89,13 @@ maintainer() {
         { echo "npm: no single maintainer of ${NAMES[0]}" >&2; exit 1; }
 }
 
-# Only the registry's 404 means the package doesn't exist: a first publish.
+# A name the registry has no package for: a first publish.
 is_new() {
-    local status
-    status=$(curl -s -o /dev/null -w '%{http_code}' "$REGISTRY/$1" || true)
-    case "$status" in
-        200) return 1 ;;
-        404) return 0 ;;
-        *) echo "Could not check whether $1 is on the registry (HTTP $status)" >&2; exit 1 ;;
-    esac
+    ! on_registry "$1"
 }
 
 # The release's one call needing the token, before anything is tagged: a token that can't stage is refused here, for
 # every package on the registry. A name with no package yet can't be asked: its token must be the all-packages one.
-needs_all=false
-for name in "${NAMES[@]}"; do
-    if is_new "$name"; then
-        needs_all=true
-    fi
-done
-
 token_works() {
     local name
     for name in "${NAMES[@]}"; do
@@ -161,7 +157,14 @@ with_link() {
     esac
 }
 
+needs_all=false
 ensure_token() {
+    local name
+    for name in "${NAMES[@]}"; do
+        if is_new "$name"; then
+            needs_all=true
+        fi
+    done
     if token_works; then
         return
     fi
@@ -197,7 +200,7 @@ ensure_token() {
     MINTING=false
 
     token_works || { echo "npm: the minted token can't list staged versions" >&2; exit 1; }
-    echo "npm: minted a stage-only token for ${NAMES[*]}, valid 90 days"
+    echo "npm: minted a stage-only token for $([ "$needs_all" = true ] && echo "all packages" || echo "${NAMES[*]}"), valid 90 days"
 }
 
 if [ "$MODE" = wait ]; then
@@ -249,6 +252,34 @@ if [ -n "$VERSION" ]; then
     fi
 fi
 
+# The JSDoc of each package whose package.json names `types`, type-checked before the token, so --check (run before
+# the tag) stops on a type error before anyone is asked to tap. Staging also writes the declarations TypeScript users
+# read, then clears them after: the release binary embeds modules/ as it is on disk. All of a package's .d.ts are tsc's
+# (gitignored); a resume's tsc would take the first run's as inputs and refuse to overwrite them, so they are cleared
+# first. Every top-level module is an entry: the packages export them. A package's imports of a sibling (the charts' of
+# bitview-motion) resolve to its declarations, made first, so each package's come out in its own folder.
+TYPED_DIRS=()
+for dir in "${PACKAGE_DIRS[@]}"; do
+    if jq -e 'has("types")' "$dir/package.json" >/dev/null; then
+        TYPED_DIRS+=("$dir")
+    fi
+done
+clear_declarations() {
+    local dir
+    for dir in "${TYPED_DIRS[@]}"; do
+        find "$dir" -name '*.d.ts' -delete
+    done
+}
+clear_declarations
+if [ "$MODE" = check ]; then
+    emit=(--noEmit)
+else
+    emit=(--declaration --emitDeclarationOnly --outDir .)
+fi
+for dir in "${TYPED_DIRS[@]}"; do
+    (cd "$dir" && bunx --bun -p typescript@5 tsc ./*.js --allowJs --checkJs --strict --target ESNext --module ESNext --skipLibCheck "${emit[@]}")
+done
+
 ensure_token
 if [ "$MODE" = check ]; then
     exit 0
@@ -260,17 +291,6 @@ case "$VERSION" in
     *-rc*) TAG=rc ;;
     *) TAG=latest ;;
 esac
-
-# The declarations TypeScript users read, from the JSDoc of each package whose package.json names `types` (a type error
-# stops the publish). All of a package's .d.ts are tsc's (gitignored); a resume's tsc would take the first run's as
-# inputs and refuse to overwrite them, so they are cleared first. Every top-level module is an entry: the packages
-# export them. A package's imports of a sibling (the charts' of bitview-motion) resolve to its declarations, made
-# first, so each package's come out in its own folder.
-for dir in "${PACKAGE_DIRS[@]}"; do
-    if jq -e 'has("types")' "$dir/package.json" >/dev/null; then
-        (cd "$dir" && find . -name '*.d.ts' -delete && bunx --bun -p typescript@5 tsc ./*.js --allowJs --checkJs --declaration --emitDeclarationOnly --strict --target ESNext --module ESNext --skipLibCheck --outDir .)
-    fi
-done
 
 for i in "${PENDING[@]}"; do
     name="${NAMES[$i]}"
@@ -287,6 +307,7 @@ for i in "${PENDING[@]}"; do
         (cd "${PACKAGE_DIRS[$i]}" && bunx npm stage publish --access public --tag "$TAG")
     fi
 done
+clear_declarations
 
 user=$(maintainer)
 notify "npm: approve $(for i in "${PENDING[@]}"; do printf '%s@%s ' "${NAMES[$i]}" "$VERSION"; done)under Staged Packages: https://www.npmjs.com/settings/$user/packages"
