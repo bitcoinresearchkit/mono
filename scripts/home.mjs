@@ -498,6 +498,7 @@ const CARDS = {
   never: { url: "/never/" },
   calendar: { url: "/calendar/" },
   miners: { url: "/miners/" },
+  exposed: { url: "/exposed/" },
   catalog: { url: "/catalog/?series=hashrate" },
   logs: { url: "/logs/", run: `document.querySelector('button[data-group="statuses"][data-key$=":2"]').click(); document.getElementById("search").value = "/api/series/"; document.getElementById("search").dispatchEvent(new Event("input"))` },
   api: { url: "/api/" },
@@ -672,6 +673,7 @@ const PICTURES = {
   never: { url: "/never/", cover: [360, 366, 816, 510] },
   calendar: { url: "/calendar/", cover: [105, 100, 384, 240], banner: [105, 100, 863, 400] },
   miners: { url: "/miners/", cover: [68, 44, 960, 600] },
+  exposed: { url: "/exposed/", cover: [142, 0, 1070, 669] },
 };
 if (onlyAt >= 0 && !(ONLY && (ONLY === "bitview" || Object.hasOwn(PICTURES, ONLY) || Object.hasOwn(CARDS, ONLY)))) throw new Error(`--only ${ONLY ?? ""}: not an app (${[...new Set(["bitview", ...Object.keys(PICTURES), ...Object.keys(CARDS)])].join(", ")})`);
 const featured = [...(/const FEATURED = \[([^\]]*)\]/.exec(html)?.[1] ?? "").matchAll(/"([a-z]+)"/g)].map(([, id]) => id);
