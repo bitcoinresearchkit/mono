@@ -1,36 +1,23 @@
 // @ts-check
-// What Exposed reads: where every bitcoin's key stands week by week since 2009, each kind today, and how the coins
-// unmoved since early on wake. Every number is a served series; sums, differences and rankings over them are the page's
-// own composition.
+// What Exposed reads: where every bitcoin's key stands week by week since 2009, and the oldest coins (the ones last
+// moved in 2009 and in 2010) and pay to key day by day since 2012, over the past 24 hours and block by block. Every
+// number is a served series; sums, differences, rankings and comparisons over them are the page's own composition.
+//
+// Requests, each under the bulk read's weight cap (320,000): the weekly history (about 105,000); the three running
+// totals since 2012, one each (about 87,000 each: a running total weighs 16 a day, so in one request they'd pass the cap
+// within about three years); the past 31 days' spent outputs (1,500); the latest block's values (under 300); the past
+// 4,032 blocks (161,000).
 import { BitviewClientBase } from "/modules/bitview-client/core.js";
 
 const client = new BitviewClientBase({ baseUrl: location.origin, memCache: false, browserCache: false });
-const ask = (/** @type {string} */ path) => /** @type {Promise<any>} */ (client.getJson(`/api/series/${path}`));
+const get = (/** @type {string} */ path) => /** @type {Promise<any>} */ (client.getJson(`/api/series/${path}`));
 /** Several series in one request, each `{ start, data }`, in the order asked. @param {string[]} ids @param {string} index @param {number} start */
-const bulk = (ids, index, start) => /** @type {Promise<{ start: number, data: any[] }[]>} */ (client.getJson(`/api/series/bulk?series=${ids}&index=${index}&start=${start}`));
+const bulk = (ids, index, start) => /** @type {Promise<{ start: number, data: any[] }[]>} */ (get(`bulk?series=${ids}&index=${index}&start=${start}`));
 
-/** The latest block served, to wake the page when a new one lands. */
-const tip = async () => (await ask("timestamp/height?start=-1")).end - 1;
-
-/** Calls `fn` with each new tip, checked every 15 s while the page is visible. @param {(tip: number) => void} fn @param {number} from */
-export function watch(fn, from) {
-  let last = from;
-  const check = async () => {
-    if (document.hidden) return;
-    const now = await tip().catch(() => last);
-    if (now > last) (last = now), fn(now);
-  };
-  setInterval(check, 15000);
-  document.addEventListener("visibilitychange", check);
-}
-
-/** The bands, foot to top: what stays hidden (the water) under the waterline, then above it the hashed addresses an
- * earlier spend opened, then the outputs that hold the key themselves; each band's kinds in the table below. */
-export const BANDS = /** @type {const} */ (["unknown", "hidden", "spent", "output"]);
 /** The kinds whose output holds the key itself: all their coins are exposed. */
 export const DESIGN = /** @type {const} */ (["p2pk", "p2tr", "p2ms"]);
 /** The hashed kinds, exposed where an earlier spend showed the key. */
-export const HASHED = /** @type {const} */ (["p2pkh", "p2wpkh", "p2sh", "p2wsh"]);
+const HASHED = /** @type {const} */ (["p2pkh", "p2wpkh", "p2sh", "p2wsh"]);
 export const KINDS = /** @type {const} */ ([...DESIGN, ...HASHED]);
 /** @typedef {(typeof KINDS)[number]} Kind */
 
@@ -41,7 +28,7 @@ export const KINDS = /** @type {const} */ ([...DESIGN, ...HASHED]);
 export async function history() {
   const ids = ["date", "circulating_supply", "unknown_script_supply", ...KINDS.map((k) => `${k}_supply`), ...HASHED.map((k) => `${k}_exposed_address_supply`)];
   const got = Object.fromEntries((await bulk(ids, "week1", 0)).map((g, j) => [ids[j], g.data]));
-  // (Days before the first block's have no supply: the timeline starts at the first day with any.)
+  // (The weeks before the first block's have no supply: the timeline starts at the first week with any.)
   const all = Math.min(...ids.map((id) => got[id].length)), first = got.circulating_supply.findIndex((/** @type {number | null} */ v) => v > 0);
   if (first < 0) throw new Error("exposed: circulating_supply/week1 has no week with supply");
   const n = all - first, col = (/** @type {string} */ id) => Float64Array.from({ length: n }, (_, i) => got[id][first + i] ?? 0);
@@ -57,69 +44,72 @@ export async function history() {
   };
 }
 
-/** The buckets in week `i`, as sums of its bands. @param {Awaited<ReturnType<typeof history>>} h @param {number} i */
-export const buckets = (h, i) => {
-  const b = h.bands;
-  return { output: b.output[i], spent: b.spent[i], exposed: b.output[i] + b.spent[i], hidden: b.hidden[i], unknown: b.unknown[i], all: h.circulating[i] };
-};
+/** The two oldest cohorts, as served: a coin counts in the year it last moved (every output created then, change
+ * included), so when one wakes it leaves for good. Nearly every coin of 2009 and 2010 was a block reward paid to a key,
+ * and they wake on a handful of days a year, so each wake is news; from 2011 on coins move most days, in small amounts. */
+const YEARS = /** @type {const} */ (["2009", "2010"]);
+/** The coins of 2009 and 2010 moved among themselves until the end of 2010; from 2012 on, whatever leaves either is an
+ * old coin waking. `day1` counts days from 2009-01-01. */
+const FROM = (Date.parse("2012-01-01") - Date.parse("2009-01-01")) / 864e5;
+/** The block list's window: four weeks of blocks. */
+const BLOCKS = 4032;
+/** The ISO day of `day1` index `i`. @param {number} i */
+const iso = (i) => new Date(Date.parse("2009-01-01") + i * 864e5).toISOString().slice(0, 10);
 
-/** At the latest block: the exposed coins in dollars and the addresses holding them, each kind's outputs and its
- * addresses with the key on the chain (bare multisig has no addresses), and that block. */
-export async function today() {
-  const named = KINDS.filter((k) => k !== "p2ms");
-  const ids = ["exposed_address_supply_usd", "funded_exposed_address_count", ...KINDS.map((k) => `${k}_utxo_count`), ...named.map((k) => `${k}_funded_exposed_address_count`)];
-  const got = await bulk(ids, "height", -1), at = (/** @type {string} */ id) => /** @type {number} */ (got[ids.indexOf(id)].data[0]);
+/** Per day since 1 Jan 2012 (the last day so far): what woke from each year and what pay to key's spent outputs held;
+ * how many outputs those were over the past 30 days; each year's coins left now and what moved in the past 24 hours;
+ * pay to key's in the past 24 hours. */
+export async function days() {
+  const totals = [...YEARS.map((y) => `vintage_${y}_transfer_volume_cumulative`), "p2pk_transfer_volume_cumulative"];
+  const counts = ["p2pk_spent_utxo_count_cumulative", ...YEARS.map((y) => `vintage_${y}_spent_utxo_count_cumulative`)];
+  const live = [...YEARS.flatMap((y) => [`vintage_${y}_supply`, `vintage_${y}_transfer_volume_sum_24h`]), "p2pk_transfer_volume_sum_24h", "p2pk_spent_utxo_count_sum_24h"];
+  // (A running total from the day before the first, so each day is a difference.)
+  const [now, recent, ...runs] = await Promise.all([bulk(live, "height", -1), bulk(counts, "day1", -31), ...totals.map((id) => get(`${id}/day1?start=${FROM - 1}`))]);
+  const n = Math.min(...runs.map((/** @type {{ data: any[] }} */ r) => r.data.length)) - 1;
+  if (n < 1) throw new Error(`exposed: ${totals[0]}/day1 has no day from 2012`);
+  /** Each day's part of a running total. A gap would read as a false wake, so it fails instead. */
+  const step = (/** @type {{ start: number, data: any[] }} */ run, /** @type {string} */ id, /** @type {number} */ length) =>
+    Float64Array.from({ length }, (_, i) => {
+      const [a, b] = [run.data[i], run.data[i + 1]];
+      if (typeof a !== "number" || typeof b !== "number") throw new Error(`exposed: ${id}/day1 has a gap at ${iso(run.start + i)} or the day after`);
+      return b - a;
+    });
+  const at = (/** @type {string} */ id) => /** @type {number} */ (now[live.indexOf(id)].data[0] ?? 0);
+  const first = runs[0].start + 1, r = recent[0].data.length - 1, from = recent[0].start + 1 - first;
+  if (from + r !== n) throw new Error(`exposed: ${counts[0]}/day1 ends on ${iso(recent[0].start + r)}, ${totals[0]} on ${iso(first + n - 1)}`);
   return {
-    tip: got[0].start, usd: at(ids[0]), addresses: at(ids[1]),
-    outputs: /** @type {Record<Kind, number>} */ (Object.fromEntries(KINDS.map((k) => [k, at(`${k}_utxo_count`)]))),
-    named: /** @type {Partial<Record<Kind, number>>} */ (Object.fromEntries(named.map((k) => [k, at(`${k}_funded_exposed_address_count`)]))),
+    date: Array.from({ length: n }, (_, i) => iso(first + i)),
+    years: YEARS.map((y, k) => ({ year: y, woke: step(runs[k], totals[k], n), left: at(`vintage_${y}_supply`), day: at(`vintage_${y}_transfer_volume_sum_24h`) })),
+    key: { spent: step(runs[2], totals[2], n), day: at("p2pk_transfer_volume_sum_24h"), dayOutputs: at("p2pk_spent_utxo_count_sum_24h") },
+    /** Spent outputs over the past 30 days, from day `from` of `date` to its end: pay to key, 2009, 2010. */
+    from, recent: recent.map((g, j) => step(g, counts[j], r)),
   };
 }
 
-/** The coins unmoved since early on, each cohort in the served lead's terms: a coin counts in the year it last moved
- * (every output created then, change included), so when old coins wake they leave, and what's left only falls. 2009 and
- * 2010 move on a handful of days a year (2 and 20 in the year to 4 Dec 2026), so each move there is news; coins from 2011
- * on move most days, in small amounts (2011: 328 days, a median of 2 BTC), so they count in the first epoch's total. */
-export const AGES = /** @type {const} */ ([
-  { id: "vintage_2009", name: "2009", said: "last moved in 2009" },
-  { id: "vintage_2010", name: "2010", said: "in 2010" },
-  { id: "halving_epoch_0", name: "Before the first halving", said: "before the first halving" },
-]);
-/** The windows each cohort's movement is summed over, as served. */
-export const WINDOWS = /** @type {const} */ ([["24h", "24 hours"], ["1w", "7 days"], ["1m", "30 days"], ["1y", "A year"]]);
-/** Before the first halving the first epoch's coins also moved among themselves; from its day on, whatever leaves a
- * cohort here is an old coin waking. `day1` counts days from 2009-01-01. */
-const HALVING_DAY = (Date.parse("2012-11-28") - Date.parse("2009-01-01")) / 864e5;
-
-/** Each cohort's coins left and what left it over each window, then day by day since the first halving the bitcoin and
- * outputs that left it (each a difference of a served running total). */
-export async function movement() {
-  const ids = AGES.flatMap((a) => [`${a.id}_supply`, ...WINDOWS.flatMap(([w]) => [`${a.id}_transfer_volume_sum_${w}`, `${a.id}_spent_utxo_count_sum_${w}`])]);
-  const totals = AGES.flatMap((a) => [`${a.id}_transfer_volume_cumulative`, `${a.id}_spent_utxo_count_cumulative`]);
-  // (The running totals one request each: together they pass the bulk read's weight cap.)
-  const [now, ...daily] = await Promise.all([bulk(ids, "height", -1), ...["date", ...totals].map((id) => ask(`${id}/day1?start=${HALVING_DAY}`))]);
-  const at = (/** @type {string} */ id) => /** @type {number} */ (now[ids.indexOf(id)].data[0] ?? 0);
-  const n = Math.min(...daily.map((/** @type {{ data: any[] }} */ d) => d.data.length)) - 1;
-  if (n < 1) throw new Error("exposed: no days after the first halving in vintage_2009_transfer_volume_cumulative/day1");
-  const step = (/** @type {number} */ j) => Float64Array.from({ length: n }, (_, i) => (daily[j].data[i + 1] ?? 0) - (daily[j].data[i] ?? 0));
-  const date = /** @type {string[]} */ (daily[0].data.slice(1, n + 1));
-  const ages = AGES.map((a, k) => ({
-    ...a, left: at(`${a.id}_supply`), moved: step(1 + 2 * k), spent: step(2 + 2 * k),
-    windows: WINDOWS.map(([w]) => ({ btc: at(`${a.id}_transfer_volume_sum_${w}`), outputs: at(`${a.id}_spent_utxo_count_sum_${w}`) })),
-  }));
-  // The days summed into weeks from Monday, as the served week index counts them: a day's bar is under 2 px across a year.
-  /** @type {number[]} */
-  const starts = [];
-  date.forEach((iso, i) => (i === 0 || new Date(`${iso}T00:00Z`).getUTCDay() === 1) && starts.push(i));
-  const weekly = (/** @type {Float64Array} */ days) => Float64Array.from(starts, (from, w) => days.subarray(from, starts[w + 1] ?? n).reduce((s, v) => s + v, 0));
-  return { date, ages, weeks: { date: starts.map((i) => date[i]), ages: ages.map((a) => ({ moved: weekly(a.moved), spent: weekly(a.spent) })) } };
+/** The blocks of the past four weeks that spent coins last moved in 2009 or 2010, newest first: height, time, each
+ * year's bitcoin, and the outputs spent. */
+export async function blocks() {
+  const ids = ["timestamp", ...YEARS.flatMap((y) => [`vintage_${y}_transfer_volume`, `vintage_${y}_spent_utxo_count`])];
+  const got = await bulk(ids, "height", -BLOCKS), col = (/** @type {number} */ j) => got[j].data;
+  const rows = [];
+  for (let i = col(0).length - 1; i >= 0; i--) {
+    const btc = [col(1)[i] ?? 0, col(3)[i] ?? 0];
+    if (btc[0] + btc[1] > 0) rows.push({ height: got[0].start + i, time: col(0)[i] * 1000, btc, outputs: (col(2)[i] ?? 0) + (col(4)[i] ?? 0) });
+  }
+  return rows;
 }
+
+/** The latest day before `i` whose value reached `v`, or -1. @param {Float64Array} days @param {number} i @param {number} v */
+export const lastAtLeast = (days, i, v) => {
+  for (let j = i - 1; j >= 0; j--) if (days[j] >= v) return j;
+  return -1;
+};
 
 export const btc = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 export const pct = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
-/** Counts and amounts at three figures: 1.71M, 207K, 67.5. */
-export const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumSignificantDigits: 3 });
 export const millions = (/** @type {number} */ v) => `${(v / 1e6).toFixed(2)}M`;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** An ISO day as "27 Nov". */
+export const dayMonth = (/** @type {string} */ iso) => `${+iso.slice(8, 10)} ${MONTHS[+iso.slice(5, 7) - 1]}`;
 /** An ISO day as "27 Nov 2026". */
-export const dated = (/** @type {string} */ iso) => `${+iso.slice(8, 10)} ${MONTHS[+iso.slice(5, 7) - 1]} ${iso.slice(0, 4)}`;
+export const dated = (/** @type {string} */ iso) => `${dayMonth(iso)} ${iso.slice(0, 4)}`;
