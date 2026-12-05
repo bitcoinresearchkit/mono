@@ -429,7 +429,7 @@
       <div class="sea" id="daysea"><svg class="days" id="days" role="img" aria-label="Each of the past 30 days: the coins last moved in 2009 and 2010 that woke, and what pay to key spent"></svg></div>
       <p class="read" id="dayread">&nbsp;</p>
       <h3>Every day since 2012</h3>
-      <p class="sub">A mark for each day they woke, taller for more and full at 5,000 BTC; 2009's part in the brighter ink. Each year's total at the right.</p>
+      <p class="sub">A mark for each day they woke, taller for more up to 5,000 BTC: <span class="swatch" style="background: var(--ink)"></span>from 2009, <span class="swatch" style="background: var(--soft)"></span>from 2010. Each year's total at the right.</p>
       <svg class="years" id="years" role="img" aria-label="Each day since 2012 on which coins last moved in 2009 or 2010 woke, a row a year"></svg>
 
       <h2>The blocks that moved them</h2>
@@ -646,7 +646,8 @@
         }
         let peak = from;
         for (let i = from; i < D; i++) if (old[i] > old[peak]) peak = i;
-        if (old[peak] > 0) out += `<text x="${(x(peak) - 6).toFixed(1)}" y="${(line - old[peak] * s + small).toFixed(1)}" text-anchor="end" font-size="${small}" font-weight="600" fill="${look.ink}">${dayMonth(d.date[peak])}</text>`;
+        // Above its bar, so it never meets a gridline (the scale leaves a fifth of headroom over the tallest day).
+        if (old[peak] > 0) out += `<text x="${Math.min(W - 2 * small, Math.max(2 * small, x(peak) + w / 2)).toFixed(1)}" y="${(line - old[peak] * s - 5).toFixed(1)}" text-anchor="middle" font-size="${small}" font-weight="600" fill="${look.ink}">${dayMonth(d.date[peak])}</text>`;
         out += `<text x="0" y="${small + 1}" font-size="${small + 1}" font-weight="600" fill="${look.ink}"><tspan>■ 2009</tspan> <tspan fill="${look.soft}">■ 2010</tspan> woke <tspan dx="8" fill="${look.output}">▬ pay to key lost</tspan></text>`;
         // Dates on the line, a week apart, back from today.
         for (let i = today; i >= from; i -= 7) out += `<text x="${(x(i) + w / 2).toFixed(1)}" y="${line + small + 6}" text-anchor="middle" font-size="${small}" font-weight="${i === today ? 600 : 500}" fill="${i === today ? look.ink : look.soft}">${i === today ? "today" : dayMonth(d.date[i])}</text>`;
