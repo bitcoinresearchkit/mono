@@ -1903,7 +1903,7 @@
       const said = (/** @type {unknown} */ error) => (error instanceof TypeError ? "This server couldn't be reached." : /** @type {Error} */ (error).message);
       function actionsHtml(/** @type {string} */ name, /** @type {string} */ index, /** @type {string[]} */ indexes) {
         return [
-          indexes.includes("day1") ? `<a class="chip primary" id="as-chart" href="/studio/#chart=${encodeURIComponent(JSON.stringify({ layers: [{ series: name }] }))}">${ICON.chart}Chart in Studio</a>` : "",
+          indexes.includes("day1") ? `<a class="chip primary" id="as-chart" href="/studio/#chart=${encodeURIComponent(JSON.stringify({ panes: [{}], layers: [{ series: name }] }))}">${ICON.chart}Chart in Studio</a>` : "",
           `<a class="chip" id="as-json">JSON</a>`,
           `<a class="chip" id="as-csv" download="${escape(name)}-${index}.csv">CSV</a>`,
           copyableHtml("", "", "Copy the API address", "as-api"),

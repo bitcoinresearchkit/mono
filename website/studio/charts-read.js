@@ -188,7 +188,8 @@ function fromSketch(/** @type {any} */ input) {
   };
   const ownString = (/** @type {any} */ value, /** @type {RegExp} */ shape) => (typeof value === "string" && shape.test(value) ? value : null);
   const paneIds = new Set(given.map((/** @type {any} */ pane) => ownString(pane?.id, /^[a-z0-9]{1,16}$/)).filter((id) => id !== null)), nextPane = free(paneIds, (n) => `p${n}`);
-  const panes = given.slice(0, MAX_PANES).map((/** @type {any} */ pane) => ({ ...pane, id: ownString(pane?.id, /^[a-z0-9]{1,16}$/) ?? nextPane() }));
+  // A link that lists no panes reads as Studio wrote it before panes said their scale (a public contract): first logarithmic, the rest linear.
+  const panes = given.slice(0, MAX_PANES).map((/** @type {any} */ pane, /** @type {number} */ i) => ({ ...(listed.length ? {} : { mode: i ? 0 : 1 }), ...pane, id: ownString(pane?.id, /^[a-z0-9]{1,16}$/) ?? nextPane() }));
   const ownId = (/** @type {any} */ value) => ((id) => (id && !EDGES.includes(id) ? id : null))(ownString(value, /^[a-z0-9]{1,16}$/));
   const nextId = free(new Set(layers.map((/** @type {any} */ layer) => ownId(layer.id)).filter(Boolean)), (n) => `l${n}`);
   const ids = layers.map((/** @type {any} */ layer) => ownId(layer.id) ?? nextId());
