@@ -1,11 +1,11 @@
 // @ts-check
 // What Exposed reads: where every bitcoin's key stands week by week since 2009, and the oldest coins (the ones last
-// moved in 2009 and in 2010) and pay to key day by day since 2012, over the past 24 hours and block by block. Every
+// moved in 2009 and in 2010) and pay to key day by day since 2012 and block by block. Every
 // number is a served series; sums, differences, rankings and comparisons over them are the page's own composition.
 //
 // Requests, each under the bulk read's weight cap (320,000): the weekly history (about 105,000); the three running
 // totals since 2012, one each (about 87,000 each: a running total weighs 16 a day, so in one request they'd pass the cap
-// within about three years); the past 31 days' spent outputs (1,500); the latest block's values (under 300); the past
+// within about three years); the past 31 days' spent outputs (1,500); the latest block's supplies (under 100); the past
 // 4,032 blocks (161,000).
 import { BitviewClientBase } from "/modules/bitview-client/core.js";
 
@@ -57,30 +57,30 @@ const BLOCKS = 4032;
 const iso = (i) => new Date(Date.parse("2009-01-01") + i * 864e5).toISOString().slice(0, 10);
 
 /** Per day since 1 Jan 2012 (the last day so far): what woke from each year and what pay to key's spent outputs held;
- * how many outputs those were over the past 30 days; each year's coins left now and what moved in the past 24 hours;
- * pay to key's in the past 24 hours. */
+ * how many outputs those were over the past 30 days; each year's coins left now. */
 export async function days() {
   const totals = [...YEARS.map((y) => `vintage_${y}_transfer_volume_cumulative`), "p2pk_transfer_volume_cumulative"];
   const counts = ["p2pk_spent_utxo_count_cumulative", ...YEARS.map((y) => `vintage_${y}_spent_utxo_count_cumulative`)];
-  const live = [...YEARS.flatMap((y) => [`vintage_${y}_supply`, `vintage_${y}_transfer_volume_sum_24h`]), "p2pk_transfer_volume_sum_24h", "p2pk_spent_utxo_count_sum_24h"];
+  const live = YEARS.map((y) => `vintage_${y}_supply`);
   // (A running total from the day before the first, so each day is a difference.)
   const [now, recent, ...runs] = await Promise.all([bulk(live, "height", -1), bulk(counts, "day1", -31), ...totals.map((id) => get(`${id}/day1?start=${FROM - 1}`))]);
   const n = Math.min(...runs.map((/** @type {{ data: any[] }} */ r) => r.data.length)) - 1;
   if (n < 1) throw new Error(`exposed: ${totals[0]}/day1 has no day from 2012`);
-  /** Each day's part of a running total. A gap would read as a false wake, so it fails instead. */
+  /** Each day's part of a running total, in whole sats: the totals run to ~3e7 BTC (pay to key), so their differences carry
+   * ~4e-9 float noise, and rounding makes equal days compare equal. A gap would read as a false wake, so it fails instead. */
   const step = (/** @type {{ start: number, data: any[] }} */ run, /** @type {string} */ id, /** @type {number} */ length) =>
     Float64Array.from({ length }, (_, i) => {
       const [a, b] = [run.data[i], run.data[i + 1]];
       if (typeof a !== "number" || typeof b !== "number") throw new Error(`exposed: ${id}/day1 has a gap at ${iso(run.start + i)} or the day after`);
-      return b - a;
+      return Math.round((b - a) * 1e8) / 1e8;
     });
   const at = (/** @type {string} */ id) => /** @type {number} */ (now[live.indexOf(id)].data[0] ?? 0);
   const first = runs[0].start + 1, r = recent[0].data.length - 1, from = recent[0].start + 1 - first;
   if (from + r !== n) throw new Error(`exposed: ${counts[0]}/day1 ends on ${iso(recent[0].start + r)}, ${totals[0]} on ${iso(first + n - 1)}`);
   return {
     date: Array.from({ length: n }, (_, i) => iso(first + i)),
-    years: YEARS.map((y, k) => ({ year: y, woke: step(runs[k], totals[k], n), left: at(`vintage_${y}_supply`), day: at(`vintage_${y}_transfer_volume_sum_24h`) })),
-    key: { spent: step(runs[2], totals[2], n), day: at("p2pk_transfer_volume_sum_24h"), dayOutputs: at("p2pk_spent_utxo_count_sum_24h") },
+    years: YEARS.map((y, k) => ({ year: y, woke: step(runs[k], totals[k], n), left: at(`vintage_${y}_supply`) })),
+    key: { spent: step(runs[2], totals[2], n) },
     /** Spent outputs over the past 30 days, from day `from` of `date` to its end: pay to key, 2009, 2010. */
     from, recent: recent.map((g, j) => step(g, counts[j], r)),
   };
@@ -106,6 +106,10 @@ export const lastAtLeast = (days, i, v) => {
 };
 
 export const btc = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+const dust = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 2 });
+/** Bitcoin whole from 1 up, two significant digits below it, so dust never reads "0". */
+export const amount = (/** @type {number} */ v) => (v >= 1 ? btc : dust).format(v);
+export const outputs = (/** @type {number} */ n) => `${btc.format(n)} output${n === 1 ? "" : "s"}`;
 export const pct = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 export const millions = (/** @type {number} */ v) => `${(v / 1e6).toFixed(2)}M`;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
