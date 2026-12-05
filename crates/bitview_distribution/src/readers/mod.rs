@@ -96,6 +96,11 @@ impl Batch<'_> {
         outputs.start - self.outputs.start..outputs.end - self.outputs.start
     }
 
+    /// An output's index in the chain, from its position in this batch's output columns.
+    pub fn output_index(&self, position: usize) -> TxOutIndex {
+        TxOutIndex::from(self.outputs.start + position)
+    }
+
     /// Block `height`'s inputs after its coinbase, as indexes into this batch's
     /// input columns.
     pub fn block_spends(&self, height: usize) -> Range<usize> {
@@ -118,6 +123,9 @@ pub struct BatchColumns {
     pub input_heights: Vec<Height>,
     pub input_types: Vec<OutputType>,
     pub input_indexes: Vec<TypeIndex>,
+    /// The outputs the batch's unknown-script spends spend, in input order; only for the others
+    /// (an address reader leaves it empty).
+    pub unknown_spent: Vec<TxOutIndex>,
 }
 
 /// Output and input column readers, `BY_ADDRESS` for consumers tracking addresses (they read type
@@ -177,6 +185,7 @@ impl<'a, const BY_ADDRESS: bool> ColumnReaders<'a, BY_ADDRESS> {
             input_heights,
             input_types,
             input_indexes,
+            unknown_spent,
         } = columns;
         let (outputs, inputs) = join(
             || {
@@ -214,6 +223,7 @@ impl<'a, const BY_ADDRESS: bool> ColumnReaders<'a, BY_ADDRESS> {
                     input_heights,
                     input_types,
                     input_indexes,
+                    unknown_spent,
                 )
             },
         );

@@ -8,7 +8,7 @@ use brk_types::{Cents, Height, Version};
 use rayon::prelude::*;
 use vecdb::{AnyStoredVec, Database, ReadableBoxedVec, Rw, StorageMode};
 
-use super::{CohortVecs, ZeroVecs};
+use super::{CohortVecs, PostQuantumVecs, ZeroVecs};
 use crate::state::UTXOStates;
 
 /// UTXO cohorts, members first: amount ranges and spendable output types.
@@ -18,6 +18,12 @@ pub struct CohortMetrics<M: StorageMode = Rw> {
     #[traversable(lead = "Unspent outputs, each holding")]
     pub amounts: Box<AmountRange<CohortVecs<M>, ZeroVecs<M>>>,
     pub types: Box<SpendableType<CohortVecs<M>>>,
+    /// Bare outputs whose script is built to a hash-based post-quantum scheme (QSB, PQB, PQSB and
+    /// the Binohash family), recognized by mempool.space's rule (mempool/mempool#7035). A match
+    /// means the script follows a scheme, not that its coins are safe. Scripts wrapped in P2SH, P2WSH or P2TR show only once spent, so they are
+    /// not counted.
+    #[traversable(lead = "Post-quantum scripts: outputs locked by a script built to a post-quantum scheme, meant to be quantum safe.")]
+    pub post_quantum_script: PostQuantumVecs<M>,
 }
 
 impl CohortMetrics {
@@ -36,7 +42,13 @@ impl CohortMetrics {
         let types = Box::new(SpendableType::try_from_fn(|id| {
             CohortVecs::import(db, id.cohort(), version, mappings, windows, spot, totals)
         })?);
-        Ok(Self { amounts, types })
+        let post_quantum_script =
+            PostQuantumVecs::import(db, version, mappings, windows, spot, totals.supply)?;
+        Ok(Self {
+            amounts,
+            types,
+            post_quantum_script,
+        })
     }
 
     pub fn push(&mut self, states: &UTXOStates, price: Cents) {
@@ -49,6 +61,7 @@ impl CohortMetrics {
         for (vecs, state) in self.types.iter_mut().zip(states.type_.iter()) {
             vecs.push(state, price);
         }
+        self.post_quantum_script.push(&states.post_quantum_script);
     }
 
     /// Every stored vec of every cohort, in parallel across cohorts.
@@ -59,5 +72,6 @@ impl CohortMetrics {
             .chain(self.types.par_iter_mut())
             .flat_map_iter(|cohort| cohort.iter_any_stored_mut())
             .chain(zero.iter_any_stored_mut().collect::<Vec<_>>())
+            .chain(self.post_quantum_script.iter_any_stored_mut().collect::<Vec<_>>())
     }
 }

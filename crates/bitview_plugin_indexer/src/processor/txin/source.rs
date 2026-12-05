@@ -11,6 +11,8 @@ pub enum InputSource {
         legacy_sigop_cost: SigOps32,
         type_index: TypeIndex,
         value: Sats,
+        /// The spent output is a post-quantum script (read only at unknown scripts).
+        is_post_quantum: bool,
     },
     SameBlock {
         outpoint: OutPoint,

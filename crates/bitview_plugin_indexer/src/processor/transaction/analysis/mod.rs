@@ -104,7 +104,10 @@ fn analyze_transaction(
         let counts_relative_locks = tx.tx.version.0 as u32 >= 2;
         for (input, source) in tx.tx.input.iter().zip(tx_inputs) {
             scan.sequence(input.sequence);
-            let (output_type, legacy_sigop_cost) = resolved_output_facts(source, txouts);
+            let (output_type, legacy_sigop_cost, is_post_quantum) =
+                resolved_output_facts(source, txouts);
+            scan.flags
+                .insert(TxFeatureFlags::POST_QUANTUM_SCRIPT * u32::from(is_post_quantum));
             let facts = input::analyze(input, output_type, &mut scan);
             sigops.scan_input(output_type, legacy_sigop_cost, &facts);
             policy.scan_input(input, output_type, &facts);
@@ -114,6 +117,8 @@ fn analyze_transaction(
 
     for (txout, output) in tx.tx.output.iter().zip(tx_outputs) {
         let keys = output_scanner.scan(txout, output, &mut scan.flags);
+        scan.flags
+            .insert(TxFeatureFlags::POST_QUANTUM_SCRIPT * u32::from(output.is_post_quantum));
         sigops.scan_output(output);
         scan.scan_output(keys);
         if likely(!is_coinbase) {
@@ -135,16 +140,17 @@ fn analyze_transaction(
 pub fn resolved_output_facts(
     source: &InputSource,
     txouts: &[ProcessedOutput],
-) -> (OutputType, SigOps32) {
+) -> (OutputType, SigOps32, bool) {
     match source {
         InputSource::PreviousBlock {
             output_type,
             legacy_sigop_cost,
+            is_post_quantum,
             ..
-        } => (*output_type, *legacy_sigop_cost),
+        } => (*output_type, *legacy_sigop_cost, *is_post_quantum),
         InputSource::SameBlock { txout_offset, .. } => {
             let output = &txouts[*txout_offset];
-            (output.output_type, output.legacy_sigop_cost)
+            (output.output_type, output.legacy_sigop_cost, output.is_post_quantum)
         }
         InputSource::Coinbase => unreachable!(),
     }

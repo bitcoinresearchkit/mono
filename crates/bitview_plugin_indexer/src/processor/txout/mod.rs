@@ -1,5 +1,6 @@
 pub mod address;
 pub mod op_return;
+mod post_quantum;
 pub mod processed;
 
 pub use address::BlockAddresses;
@@ -72,6 +73,8 @@ impl<'a> BlockProcessor<'a> {
                 output_type,
                 is_unspendable: is_unspendable(output_type, script),
                 legacy_sigop_cost: SigOps32::from(executed * WITNESS_SCALE_FACTOR),
+                is_post_quantum: output_type == OutputType::UnknownScript
+                    && post_quantum::is_post_quantum_script(script),
                 data,
             }
         }));
@@ -178,6 +181,9 @@ pub fn finalize_outputs(
                             .unknown_script
                             .legacy_sigop_cost
                             .debug_checked_push(index, legacy_sigop_cost);
+                        scripts
+                            .is_post_quantum
+                            .debug_checked_push(index, Boolean::from(processed.is_post_quantum));
                         lengths.unknown_script_output_index.copy_then_increment()
                     }
                     _ => unreachable!(),

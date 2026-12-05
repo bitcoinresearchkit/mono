@@ -23,6 +23,8 @@ pub struct ProcessedOutput {
     pub is_unspendable: bool,
     /// The legacy sigop cost a spend executes: the locking script's accurate count, scaled.
     pub legacy_sigop_cost: SigOps32,
+    /// An unknown script built to a post-quantum scheme (`post_quantum::is_post_quantum_script`).
+    pub is_post_quantum: bool,
     pub data: ProcessedOutputData,
 }
 

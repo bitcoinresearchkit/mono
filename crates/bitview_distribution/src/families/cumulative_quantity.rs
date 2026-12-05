@@ -25,7 +25,7 @@ impl<T> CumulativeQuantity<T>
 where
     T: NumericValue + JsonSchema + Quantity<Sum = T>,
 {
-    pub(crate) fn import(
+    pub fn import(
         db: &Database,
         name: &str,
         version: Version,
@@ -50,7 +50,7 @@ where
     }
 
     #[inline(always)]
-    pub(crate) fn push_block(&mut self, value: T) {
+    pub fn push_block(&mut self, value: T) {
         self.stored.push_block(value);
     }
 }

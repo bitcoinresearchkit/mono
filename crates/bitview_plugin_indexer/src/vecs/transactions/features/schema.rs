@@ -39,6 +39,13 @@ macro_rules! with_transaction_features {
                 /// recognized locking-script type.
                 #[traversable(lead = "Transactions with unrecognized outputs, made or spent.")]
                 unknown_script: has_unknown_script, UNKNOWN = 10;
+                /// Transactions that create or, outside coinbase, spend at least one bare output whose script is
+                /// built to a hash-based post-quantum scheme (QSB, PQB, PQSB and the Binohash family), recognized by
+                /// mempool.space's rule (mempool/mempool#7035). A match means the script follows a scheme, not that
+                /// its coins are safe; scripts wrapped in P2SH, P2WSH or P2TR show only once spent and are not
+                /// counted.
+                #[traversable(lead = "Transactions with post-quantum script outputs, meant to be quantum safe, made or spent.")]
+                post_quantum_script: has_post_quantum_script, POST_QUANTUM_SCRIPT = 24;
                 /// Transactions that create at least one output whose locking script begins with `OP_RETURN`.
                 #[traversable(lead = "Transactions with OP_RETURN outputs: data written on the chain.")]
                 op_return: has_op_return, OP_RETURN = 8;

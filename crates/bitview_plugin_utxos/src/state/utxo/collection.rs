@@ -3,12 +3,16 @@ use bitview_distribution::state::CohortState;
 use brk_types::Height;
 use vecdb::ReadableVec;
 
-use crate::{metrics::CohortMetrics, state::MinimalRealizedState};
+use crate::{
+    metrics::{CohortMetrics, PostQuantumState},
+    state::MinimalRealizedState,
+};
 
 #[derive(Default)]
 pub struct UTXOStates {
     pub amount_range: AmountRange<CohortState<MinimalRealizedState, ()>>,
     pub type_: SpendableType<CohortState<MinimalRealizedState, ()>>,
+    pub post_quantum_script: PostQuantumState,
 }
 
 impl UTXOStates {
@@ -25,6 +29,9 @@ impl UTXOStates {
             state.supply.value = cohort.supply.total.stored.collect_one(previous)?;
             state.supply.utxo_count = u64::from(cohort.utxos.count.stored.collect_one(previous)?);
         }
+        metrics
+            .post_quantum_script
+            .restore(&mut self.post_quantum_script, previous)?;
         Some(())
     }
 }
