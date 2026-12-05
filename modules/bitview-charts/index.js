@@ -565,7 +565,7 @@ export class Chart {
       const pane = axis.pane;
       if (!pane) {
         const width = time.width, start = width - axis.at, now = Math.min(Math.max(width - (x - this.left), 0), width);
-        if (start > 0 && now > 0) ((span, at) => time.setRange(axis.b - at * span, axis.b + (1 - at) * span))(time.within(width / ((axis.a * now) / start)), /** @type {number} */ (axis.held));
+        if (start > 0 && now > 0) this.controller.handMoved(), ((span, at) => time.setRange(axis.b - at * span, axis.b + (1 - at) * span))(time.within(width / ((axis.a * now) / start)), /** @type {number} */ (axis.held));
         return;
       }
       const scale = axis.side === "left" ? pane.left : pane.scale, h = pane.height;

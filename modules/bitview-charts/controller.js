@@ -30,6 +30,7 @@ export class Controller {
   #latest = [];
   #duration = 0;
   #since = motionTime();
+  #handMoves = 0;
 
   /**
    * @param {HTMLElement} element @param {Timeline} time
@@ -45,6 +46,7 @@ export class Controller {
       if (event.deltaY && (event.ctrlKey || !embedded)) time.zoom(event.clientX - box.left - left(), Math.exp(event.deltaY * scale * (event.ctrlKey ? 0.01 : 0.001)));
       if (event.deltaX && !event.ctrlKey) time.pan(-event.deltaX * scale);
       this.stop();
+      this.handMoved();
       move();
     }, { passive: false, signal });
   }
@@ -55,6 +57,16 @@ export class Controller {
 
   get target() {
     return this.#to;
+  }
+
+  /** How many moves a hand has made: a page tells them from the view's other moves (new data, a new size) by it. */
+  get handMoves() {
+    return this.#handMoves;
+  }
+
+  /** Counts a move a hand made: the chart's own gestures do, and a page's that moves the view on a hand's ask. */
+  handMoved() {
+    this.#handMoves++;
   }
 
   /** @param {{ from: number, to: number }} to @param {number} duration */
@@ -103,6 +115,7 @@ export class Controller {
 
   /** @param {number} dx @param {number} x @param {number} at */
   drag(dx, x, at) {
+    this.handMoved();
     this.#time.pan(dx);
     this.#velocity.add(at, x);
   }
@@ -114,6 +127,7 @@ export class Controller {
    * @param {number} x @param {number} was @param {number} now @param {number} dx @param {number} at
    */
   pinch(x, was, now, dx, at) {
+    this.handMoved();
     const time = this.#time, pinch = (this.#pinch ??= { view: { from: time.from, to: time.to }, x, span: time.to - time.from });
     if (was > PINCH_LEAST && now > PINCH_LEAST) (pinch.span = time.within((pinch.span * was) / now)), this.#spread.add(at, Math.log(now)), (this.#pinchX = x + dx);
     time.zoom(x + dx, pinch.span / (pinch.view.to - pinch.view.from), pinch.view, pinch.x);

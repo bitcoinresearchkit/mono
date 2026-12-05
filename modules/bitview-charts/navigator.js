@@ -135,6 +135,7 @@ export class Navigator {
       // (The right edge stops where a view from there ends: moved back by the timeline, it'd take the held start along.)
       if (right) to = Math.min(to, time.endFrom(from));
     }
+    this.#chart.controller.handMoved();
     this.#chart.setRange(from, to);
   }
 
