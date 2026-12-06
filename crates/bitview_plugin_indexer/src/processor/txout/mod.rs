@@ -1,6 +1,5 @@
 pub mod address;
 pub mod op_return;
-mod post_quantum;
 pub mod processed;
 
 pub use address::BlockAddresses;
@@ -18,7 +17,7 @@ use brk_types::{
 };
 use vecdb::{BytesVec, WritableVec, likely};
 
-use super::{BlockProcessor, transaction::ComputedTx};
+use super::{BlockProcessor, post_quantum, transaction::ComputedTx};
 use crate::{
     AddrsVecs, Lengths, OpReturnVecs, OutputsVecs, ScriptsVecs,
     constants::overwritten_tx_index,

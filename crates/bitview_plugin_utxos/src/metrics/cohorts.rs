@@ -20,8 +20,9 @@ pub struct CohortMetrics<M: StorageMode = Rw> {
     pub types: Box<SpendableType<CohortVecs<M>>>,
     /// Bare outputs whose script is built to a hash-based post-quantum scheme (QSB, PQB, PQSB and
     /// the Binohash family), recognized by mempool.space's rule (mempool/mempool#7035). A match
-    /// means the script follows a scheme, not that its coins are safe. Scripts wrapped in P2SH, P2WSH or P2TR show only once spent, so they are
-    /// not counted.
+    /// means the script follows a scheme, not that its coins are safe. A script wrapped in P2SH,
+    /// P2WSH or P2TR is only a hash until spent, so it is not counted here; the
+    /// `post_quantum_script` transaction flag counts its spends.
     #[traversable(lead = "Post-quantum scripts: outputs locked by a script built to a post-quantum scheme, meant to be quantum safe.")]
     pub post_quantum_script: PostQuantumVecs<M>,
 }

@@ -90,12 +90,16 @@ fn analyze_taproot<'a>(witness: &'a Witness, scan: &mut TxScan<'_>) -> WitnessFa
         max_argument_bytes = max_argument_bytes.max(item.len());
     }
 
-    let inscription = is_tapscript
-        && witness
-            .nth(stack_items - 2)
-            .is_some_and(|script| walk_tapscript(Script::from_bytes(script), scan));
+    let leaf = is_tapscript
+        .then(|| witness.nth(stack_items - 2))
+        .flatten()
+        .map(Script::from_bytes);
+    let inscription = leaf.is_some_and(|script| walk_tapscript(script, scan));
     if inscription {
         scan.flags.insert(TxFeatureFlags::INSCRIPTION);
+    }
+    if let Some(leaf) = leaf {
+        scan.post_quantum_script(leaf);
     }
 
     WitnessFacts {

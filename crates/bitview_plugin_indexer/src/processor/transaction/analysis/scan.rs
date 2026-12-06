@@ -6,7 +6,7 @@
 //! one, a count how many.
 
 use bitcoin::{
-    Sequence, Transaction, TxIn,
+    Script, Sequence, Transaction, TxIn,
     opcodes::{
         Opcode,
         all::{
@@ -22,7 +22,7 @@ use super::{
     features, input, output,
     signature::{self, Ecdsa},
 };
-use crate::{BlockCounters, TxFeatureFlags};
+use crate::{BlockCounters, TxFeatureFlags, processor::post_quantum};
 
 /// One transaction's flags, and its counts, added to its worker's block totals as the analysis
 /// meets them.
@@ -131,6 +131,14 @@ impl<'a> TxScan<'a> {
             (65, Some(4 | 6 | 7)) => self.counters.uncompressed_pubkey_in_input_count += 1,
             _ => {}
         }
+    }
+
+    /// A script a spend reveals, a redeem, witness or tapscript leaf script: post-quantum or not.
+    pub fn post_quantum_script(&mut self, script: &Script) {
+        self.flags.insert(
+            TxFeatureFlags::POST_QUANTUM_SCRIPT
+                * u32::from(post_quantum::is_post_quantum_script(script)),
+        );
     }
 
     /// A legacy or v0 witness spend's argument: an ECDSA signature or not.

@@ -1,18 +1,21 @@
-//! Post-quantum scripts: bare scripts built to a hash-based scheme (the Binohash family: QSB, PQB,
-//! the Binohash proof of concept; and PQSB), recognized by structure with mempool.space's rule
-//! (mempool/mempool#7035, `isPostQuantumScript`), so both count the same bare scripts (mempool also
-//! labels spends of wrapped ones, which show only once spent). A match means built to the scheme,
-//! not that the coins are safe.
+//! Post-quantum scripts: scripts built to a hash-based scheme (the Binohash family: QSB, PQB, the
+//! Binohash proof of concept; and PQSB), recognized by structure with mempool.space's rule
+//! (mempool/mempool#7035, `isPostQuantumScript`), so both mark the same scripts: a bare output's,
+//! and the witness, redeem or tapleaf script a spend of a wrapped one reveals. A match means built
+//! to the scheme, not that the coins are safe.
+
+use std::sync::LazyLock;
 
 use bitcoin::{
     Opcode, Script,
     opcodes::all::{
         OP_CHECKMULTISIG, OP_CHECKMULTISIGVERIFY, OP_CHECKSIG, OP_CHECKSIGVERIFY, OP_CODESEPARATOR,
         OP_EQUALVERIFY, OP_HASH160, OP_HASH256, OP_OVER, OP_PICK, OP_PUSHNUM_1, OP_PUSHNUM_16,
-        OP_RIPEMD160, OP_SHA1, OP_SHA256, OP_SIZE,
+        OP_RETURN, OP_RIPEMD160, OP_SHA1, OP_SHA256, OP_SIZE,
     },
     script::Instruction,
 };
+use memchr::memmem::Finder;
 
 const MIN_POOL: usize = 50;
 const MIN_COMMITMENTS: usize = 8;
@@ -24,6 +27,9 @@ const HASH_OPS: [Opcode; 5] = [OP_RIPEMD160, OP_SHA1, OP_SHA256, OP_HASH160, OP_
 /// OVER CHECKSIGVERIFY CODESEPARATOR CHECKSIGVERIFY CHECKSIGVERIFY: the end of a PQSB round, a
 /// byte pre-filter before parsing.
 const PQSB_ROUND_TAIL: [u8; 5] = [0x78, 0xad, 0xab, 0xad, 0xad];
+/// A SIMD search: measured faster than a plain byte scan over real blocks' revealed scripts.
+static PQSB_ROUND_TAIL_FINDER: LazyLock<Finder<'static>> =
+    LazyLock::new(|| Finder::new(&PQSB_ROUND_TAIL));
 /// A PQSB round; `None` is a small number.
 const PQSB_ROUND: [Option<Opcode>; 14] = [
     Some(OP_OVER),
@@ -44,19 +50,29 @@ const PQSB_ROUND: [Option<Opcode>; 14] = [
 const PQSB_MIN_STRUCTURAL_BYTES: usize = 1000;
 const PQSB_MIN_COMMITMENTS: usize = 20;
 
-/// Whether an unknown (bare, non-OP_RETURN) locking script is built to a post-quantum scheme.
+/// Whether a script is built to a post-quantum scheme.
 pub fn is_post_quantum_script(script: &Script) -> bool {
     let bytes = script.as_bytes();
-    let round_tail = bytes.windows(PQSB_ROUND_TAIL.len()).any(|w| w == PQSB_ROUND_TAIL);
-    let structural = bytes.len() >= PQSB_MIN_STRUCTURAL_BYTES;
-    if bytes.len() < BINOHASH_MIN_BYTES && !round_tail {
+    if bytes.len() < PQSB_ROUND.len() || bytes[0] == OP_RETURN.to_u8() {
         return false;
     }
-    // As mempool's parser, a truncated push ends the script.
-    let ops: Vec<Instruction> = script.instructions().map_while(Result::ok).collect();
-    (bytes.len() >= BINOHASH_MIN_BYTES && is_binohash(&ops))
-        || (round_tail && has_pqsb_round(&ops))
-        || (structural && is_pqsb_structural(&ops))
+    // Most scripts a spend reveals are short, too short for the Binohash or the structural shape:
+    // a round's tail, found without parsing, is then the only way in.
+    if bytes.len() < BINOHASH_MIN_BYTES {
+        return PQSB_ROUND_TAIL_FINDER.find(bytes).is_some()
+            && has_pqsb_round(&instructions(script));
+    }
+    // A long script is parsed whatever its bytes: its round, if any, is found among the opcodes,
+    // never by a byte scan of the large pushes an inscription carries.
+    let ops = instructions(script);
+    is_binohash(&ops)
+        || has_pqsb_round(&ops)
+        || (bytes.len() >= PQSB_MIN_STRUCTURAL_BYTES && is_pqsb_structural(&ops))
+}
+
+/// As mempool's parser, a truncated push ends the script.
+fn instructions(script: &Script) -> Vec<Instruction<'_>> {
+    script.instructions().map_while(Result::ok).collect()
 }
 
 /// A pool of dummy signatures, a CHECKMULTISIG digest round, hash commitments and a puzzle.

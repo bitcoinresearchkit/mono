@@ -24,8 +24,9 @@ impl Revealed {
     };
 
     /// Walks `script` once, up to the first instruction it can't parse: its sigops and template,
-    /// and its opcodes and keys for the counters.
+    /// and its opcodes and keys for the counters; the script itself is handed to `scan` too.
     pub fn of(script: &Script, scan: &mut TxScan<'_>) -> Self {
+        scan.post_quantum_script(script);
         let mut sigops = SigOpCount::default();
         let (mut instructions, mut pushes) = (0, 0);
         let (mut first, mut before_last, mut last) = (None, None, None);

@@ -1,5 +1,6 @@
 pub mod block;
 pub mod buffer;
+mod post_quantum;
 pub mod transaction;
 pub mod txin;
 pub mod txout;
