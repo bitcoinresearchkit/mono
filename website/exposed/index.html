@@ -466,6 +466,16 @@
            moved out: exposed_address_inflow, newly_exposed_address_supply, exposed_address_outflow) as this chart's
            parts; then who holds it, exposed by balance band (balance_<band>_exposed_address_supply). -->
 
+      <!-- (Shown where the server serves post-quantum transactions.) -->
+      <section id="pqsec" hidden>
+        <h2 id="pqh">Locked against quantum</h2>
+        <p class="live" id="pq">&nbsp;</p>
+        <div class="sea" id="pqsea"><svg class="days" id="pqdays" role="img" aria-label="Transactions that made or spent a post-quantum lock, each day since the first"></svg></div>
+        <p class="read" id="pqread">&nbsp;</p>
+        <p class="sub">The latest transactions that locked coins in one or unlocked them, newest first. Each row opens its transaction.</p>
+        <ol class="blocks" id="pqtx"></ol>
+      </section>
+
       <!-- Placed here when the exposed pack serves them: the exposed coins by the year their holder last signed, per kind
            (last_signed_<year>_exposed_address_supply); a year only shrinks, so an old year shrinking is a long-idle
            signer back. It leads into the oldest coins below. -->
@@ -488,21 +498,11 @@
       <p class="sub">The latest transactions that spent from a pay-to-key output or paid to one, newest first. Each row opens its transaction.</p>
       <ol class="blocks" id="keytx"></ol>
 
-      <!-- (Shown where the server serves post-quantum transactions.) -->
-      <section id="pqsec" hidden>
-        <h2 id="pqh">Locked against quantum</h2>
-        <p class="live" id="pq">&nbsp;</p>
-        <div class="sea" id="pqsea"><svg class="days" id="pqdays" role="img" aria-label="Transactions that made or spent a post-quantum lock, each day since the first"></svg></div>
-        <p class="read" id="pqread">&nbsp;</p>
-        <p class="sub">The latest transactions that locked coins in one or unlocked them, newest first. Each row opens its transaction.</p>
-        <ol class="blocks" id="pqtx"></ol>
-      </section>
-
       <h2>How it's counted</h2>
       <p class="note">Breaking Bitcoin's signatures, with a quantum computer or a new classical attack on its curve, needs the public key. Above the line: coins locked to the key itself (pay to key, bare multisig, Taproot), and hashed addresses (P2PKH, P2WPKH, P2SH, P2WSH) that have spent before and still hold coins, so their key is on the chain. Below: hashed addresses that never spent. Counted per address from the chain alone, only coins that can be spent, so a lower bound.</p>
+      <p class="note" id="pqnote" hidden>Locked against quantum: scripts built to a hash-based post-quantum scheme (QSB, PQB, PQSB and kin), by mempool.space's rule. A match means the script follows the scheme, not that its coins are safe. A lock wrapped in a script hash or a Taproot leaf looks like any other output until it's spent, so it can be counted only from its spend, and the coins still locked count bare locks alone.</p>
       <p class="note">The oldest coins: a coin counts in the year it last moved, every output made that year included, so a coin that wakes leaves its year for good. Nearly every coin of 2009 and 2010 was a block reward paid straight to a key. Days are UTC; today's runs to the latest block.</p>
       <p class="note">What's unusual: each figure's change over the past 30 days to the latest block (for a day's change, the latest whole day) beside the lowest and highest the same change reached on each day of the year before. Past either end is unusual; inside is the year's range, not an average. The oldest coins are ranked against every day since 2012 instead, and post-quantum transactions over each 7 days against every 7 days since the first, up to a year. Counts of days and transactions run to yesterday, whole days only.</p>
-      <p class="note" id="pqnote" hidden>Locked against quantum: scripts built to a hash-based post-quantum scheme (QSB, PQB, PQSB and kin), by mempool.space's rule. A match means the script follows the scheme, not that its coins are safe. A lock wrapped in a script hash or a Taproot leaf looks like any other output until it's spent, so it can be counted only from its spend, and the coins still locked count bare locks alone.</p>
     </main>
     <script type="module">
       import { createChart, Custom, inkOn } from "/modules/bitview-charts/index.js";
@@ -846,12 +846,6 @@
       }
       byKind(KINDS, (k) => y.exposed[k], "coins", " BTC", amount);
       byKind(ADDRESSED, (k) => y.addresses[k], "addresses", "", btc.format);
-      nows.push({ ...oldNow, href: "#oldest" });
-      {
-        let run = 0;
-        const spendDays = Float64Array.from(key.spent.subarray(0, -1), (v) => (run += v > 0 ? 1 : 0)), m = normal(spendDays);
-        nows.push({ fig: `${m.now} of 30 days`, what: `to yesterday with a pay-to-key spend, ${counted(m, "30 days", "of the past year")}`, unusual: m.unusual, href: "#key", m });
-      }
 
       // Every kind since 2009: its waterline on its own scale, then its 30 days against its year.
       function kindRows(/** @type {Record<string, string>} */ look) {
@@ -962,6 +956,12 @@
           const m = moved(tx, "unknown");
           return { amount: m.made || m.spent, mark: m.made ? "locked" : "unlocked", text: `<span class="btc">${btc.format(m.made || m.spent)} sats</span>${of(m.spent && m.made ? "unlocked, locked again" : m.spent ? "unlocked" : "locked", tx)}` };
         }), failed("pqtx", "The list"));
+      }
+      nows.push({ ...oldNow, href: "#oldest" });
+      {
+        let run = 0;
+        const spendDays = Float64Array.from(key.spent.subarray(0, -1), (v) => (run += v > 0 ? 1 : 0)), m = normal(spendDays);
+        nows.push({ fig: `${m.now} of 30 days`, what: `to yesterday with a pay-to-key spend, ${counted(m, "30 days", "of the past year")}`, unusual: m.unusual, href: "#key", m });
       }
       renderNow();
 
