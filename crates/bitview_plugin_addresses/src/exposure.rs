@@ -21,14 +21,14 @@ pub struct Exposure<M: StorageMode = Rw> {
     )]
     pub inflow: CumulativeValue<M>,
     /// Bitcoin left at hashed addresses by the spends that exposed them: what an address keeps
-    /// after its first spending block's spends. Inflow plus newly exposed minus outflow is each
+    /// after its first spending block's spends. Inflow plus revealed minus outflow is each
     /// block's change in the exposed supply.
     #[traversable(
         wrap = "exposed",
-        rename = "newly_exposed",
-        lead = "Newly exposed: bitcoin left at addresses by the spend that exposed them."
+        rename = "revealed",
+        lead = "Exposed revealed: bitcoin newly exposed, left at addresses by the spend that revealed their keys."
     )]
-    pub newly: CumulativeValue<M>,
+    pub revealed: CumulativeValue<M>,
     /// Bitcoin spent in each block from addresses exposed before the spend.
     #[traversable(
         wrap = "exposed",
@@ -46,7 +46,7 @@ impl Exposure {
         };
         Ok(Self {
             inflow: flow("exposed_address_inflow")?,
-            newly: flow("newly_exposed_address_supply")?,
+            revealed: flow("exposed_address_revealed")?,
             outflow: flow("exposed_address_outflow")?,
         })
     }
@@ -57,7 +57,7 @@ impl Exposure {
         let flows = &root.flows;
         for (vecs, value) in [
             (&mut self.inflow, flows.inflow),
-            (&mut self.newly, flows.newly),
+            (&mut self.revealed, flows.revealed),
             (&mut self.outflow, flows.outflow),
         ] {
             vecs.push_block(value, value.value_at(price));

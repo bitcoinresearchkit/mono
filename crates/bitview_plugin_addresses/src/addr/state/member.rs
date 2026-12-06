@@ -47,13 +47,13 @@ pub struct ReuseState {
     pub active: u64,
 }
 
-/// Per block, the exposed supply's moves: `inflow + newly - outflow` is its change.
+/// Per block, the exposed supply's moves: `inflow + revealed - outflow` is its change.
 #[derive(Default, Clone, Copy, AddAssign)]
 pub struct ExposureFlows {
     /// Paid to addresses already exposed; a forgotten BIP30 output takes its value back out.
     pub inflow: Sats,
     /// Left at hashed addresses by the spends that exposed them.
-    pub newly: Sats,
+    pub revealed: Sats,
     /// Spent from addresses exposed before the spend.
     pub outflow: Sats,
 }
@@ -213,7 +213,7 @@ impl MemberState {
         if was_exposed {
             self.flows.outflow += before - after;
         } else {
-            self.flows.newly += after;
+            self.flows.revealed += after;
         }
     }
 
@@ -405,4 +405,4 @@ shard_delta!(MemberState {
 });
 shard_delta!(BlockActivityCounts { reactivated, sending, receiving, bidirectional });
 shard_delta!(ReuseState { funded, total, supply, output_events, input_events, active });
-shard_delta!(ExposureFlows { inflow, newly, outflow });
+shard_delta!(ExposureFlows { inflow, revealed, outflow });
