@@ -34,13 +34,12 @@ export class Controller {
 
   /**
    * @param {HTMLElement} element @param {Timeline} time
-   * @param {{ move: () => void, left: () => number, signal?: AbortSignal, embedded?: boolean, still?: boolean }} options `embedded`: a chart in a scrolling page;
-   * `still`: no wheel listener, the wheel left to the page (its scroll, its zoom)
+   * @param {{ move: () => void, left: () => number, signal?: AbortSignal, embedded?: boolean }} options `embedded`: a chart in a scrolling page
    */
-  constructor(element, time, { move, left, signal, embedded = false, still = false }) {
+  constructor(element, time, { move, left, signal, embedded = false }) {
     this.#time = time;
     this.#move = move;
-    if (!still) element.addEventListener("wheel", (event) => {
+    element.addEventListener("wheel", (event) => {
       if (embedded && !event.ctrlKey && Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
       event.preventDefault();
       const box = element.getBoundingClientRect(), scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? box.height : 1;
