@@ -243,7 +243,10 @@ clears); avoid reflecting programmatic calls. A programmatic
   filled by value, parted exactly where its line crosses a zone's value, each part fading as the whole would;
   `gradient`, a `Gradient`: an area filled by value, by height in one fill, each height's color fading to
   `gradientFade`'s there (a gradient as long) as far down the pane as it is (not a baseline's: its sides' colors
-  say which side it's on).
+  say which side it's on). `label`, given at its making: its name written inside it near the view's right end (a stack's member
+  named on it, as the FT and Our World in Data do): at the right end where it keeps room for the words under their
+  whole width, else the nearest such place left of it within a quarter of the plot, centred in that room, in `inkOn` of
+  its `color` (a band of one color); left out where there's none (a member too thin there: the legend names it).
 - `Bars({ values, base, color, colors, palette, gradient, radius, partial })` (`gradient`: each bar by its value) (`partial`: its last bar at `PARTIAL` of its opacity), `Candles({ open, high, low, close, up, down, upWick,
   downWick, upBorder, downBorder, color, width, tag, priceLine, format, marker })` (a part's own color, else its body's: a hollow candle, its body the ground's):
   each with an `outline` (a color: each bar, each candle's body and wick, edged in it) and a `radius` (its corners', a
