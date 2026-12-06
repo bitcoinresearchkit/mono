@@ -6,8 +6,10 @@
 // Requests, each under the bulk read's weight cap (320,000): the weekly history (about 105,000); the three running
 // totals since 2012, one each (about 87,000 each: a running total weighs 16 a day, so in one request they'd pass the cap
 // within about three years); the past 31 days' spent outputs (1,500); the latest block's supplies (under 100); the past
-// 4,032 blocks (161,000); per transaction list, 20,000 blocks of running totals at a time (240,000) beside the tip's
-// last transaction, then one read a block that holds one and two per transaction shown.
+// 4,032 blocks (194,000), then for each block shown with a pay-to-key transaction its transactions' range, one read of
+// their flags and two per transaction shown; per transaction list, 20,000 blocks of running totals at a time (240,000)
+// beside the tip's last transaction, then one read a block that holds one and two per transaction shown; the past 396 days per kind
+// (about 70,000) beside the dollars at the latest block; post-quantum transactions' running total since 2009 (about 32,000).
 import { BitviewClientBase } from "/modules/bitview-client/core.js";
 
 const client = new BitviewClientBase({ baseUrl: location.origin, memCache: false, browserCache: false });
@@ -44,6 +46,77 @@ export async function history() {
       output: sum(DESIGN, (k, i) => whole[k][i]), spent: sum(HASHED, (k, i) => exposed[k][i]),
       hidden: sum(HASHED, (k, i) => whole[k][i] - exposed[k][i]), unknown: col("unknown_script_supply"),
     },
+  };
+}
+
+/** The kinds with an address, so a count of exposed addresses (bare multisig has none). */
+export const ADDRESSED = /** @type {const} */ (["p2pk", "p2tr", ...HASHED]);
+/** The window every normal is read over: a figure's change across this many days, against the same change on each day
+ * of the past year. */
+const MONTH = 30;
+/** The days a normal looks back over. */
+export const YEAR = 365;
+
+/** Day by day over the past year and a month (so every day of the year has its month before it): each kind's exposed
+ * coins and exposed addresses, the exposed total and its share; and, at the latest block, each kind's exposed coins in
+ * dollars. The last day runs to the latest block. */
+export async function year() {
+  const ids = ["date", "circulating_supply", ...DESIGN.map((k) => `${k}_supply`), ...HASHED.map((k) => `${k}_exposed_address_supply`), ...ADDRESSED.map((k) => `${k}_funded_exposed_address_count`)];
+  const usd = [...DESIGN.map((k) => `${k}_supply_usd`), ...HASHED.map((k) => `${k}_exposed_address_supply_usd`)];
+  const [days, tip] = await Promise.all([bulk(ids, "day1", -(YEAR + MONTH + 1)), bulk(usd, "height", -1)]);
+  if (days.some((g) => g.start !== days[0].start)) throw new Error(`exposed: the year's series start on different days (${days.map((g) => g.start)})`);
+  const got = Object.fromEntries(days.map((g, j) => [ids[j], g.data]));
+  const n = Math.min(...ids.map((id) => got[id].length));
+  const col = (/** @type {string} */ id) => Float64Array.from({ length: n }, (_, i) => {
+    const v = got[id][i];
+    if (typeof v !== "number") throw new Error(`exposed: ${id}/day1 has a gap at ${got.date[i]}`);
+    return v;
+  });
+  const exposed = /** @type {Record<Kind, Float64Array>} */ (Object.fromEntries(KINDS.map((k) => [k, col(DESIGN.includes(/** @type {any} */ (k)) ? `${k}_supply` : `${k}_exposed_address_supply`)])));
+  const total = Float64Array.from({ length: n }, (_, i) => KINDS.reduce((s, k) => s + exposed[k][i], 0)), circulating = col("circulating_supply");
+  return {
+    date: /** @type {string[]} */ (got.date.slice(0, n)), exposed, total, share: Float64Array.from(total, (v, i) => v / circulating[i]),
+    addresses: /** @type {Record<(typeof ADDRESSED)[number], Float64Array>} */ (Object.fromEntries(ADDRESSED.map((k) => [k, col(`${k}_funded_exposed_address_count`)]))),
+    usd: /** @type {Record<Kind, number>} */ (Object.fromEntries(KINDS.map((k, j) => {
+      const v = tip[j].data[0];
+      if (typeof v !== "number") throw new Error(`exposed: ${usd[j]} has no value at the latest block`);
+      return [k, v];
+    }))),
+  };
+}
+
+/** A figure today against its own past year: its change over `span` days to the last day, and the lowest
+ * and highest the same change reached on each day of the year before; unusual when today's is past either.
+ * @param {Float64Array} series daily, oldest first @param {number} [span] */
+export function normal(series, span = MONTH) {
+  const last = series.length - 1, change = (/** @type {number} */ i) => series[i] - series[i - span];
+  let low = Infinity, high = -Infinity;
+  for (let i = Math.max(span, last - YEAR); i < last; i++) (low = Math.min(low, change(i))), (high = Math.max(high, change(i)));
+  if (low === Infinity) throw new Error(`exposed: a normal needs ${span + 2} days, got ${series.length}`);
+  const now = change(last);
+  return { now, low, high, unusual: now < low || now > high };
+}
+
+/** Post-quantum transactions day by day since the first, from the running total: each day's count and the running
+ * total, or null where this server doesn't serve them yet (they came with a later release than the rest of the page). */
+export async function pqDays() {
+  /** @type {{ start: number, data: (number | null)[] }} */
+  let run;
+  try {
+    run = await get("post_quantum_script_tx_count_cumulative/day1?start=0");
+  } catch (error) {
+    if (/** @type {any} */ (error)?.code === "series_not_found") return null;
+    throw error;
+  }
+  const first = run.data.findIndex((v) => (v ?? 0) > 0);
+  if (first < 0) return null;
+  const total = Float64Array.from(run.data.slice(first), (v, i) => {
+    if (typeof v !== "number") throw new Error(`exposed: post_quantum_script_tx_count_cumulative/day1 has a gap at ${iso(run.start + first + i)}`);
+    return v;
+  });
+  return {
+    date: Array.from(total, (_, i) => iso(run.start + first + i)), total,
+    day: Float64Array.from(total, (v, i) => v - (i ? total[i - 1] : 0)),
   };
 }
 
@@ -89,29 +162,26 @@ export async function days() {
   };
 }
 
-/** The blocks of the past four weeks that spent coins last moved in 2009 or 2010, newest first: height, time, each
- * year's bitcoin, and the outputs spent. */
+/** The blocks of the past four weeks that spent coins last moved in 2009 or 2010 or held a pay-to-key transaction,
+ * newest first: height, time, each year's bitcoin, the outputs spent and the pay-to-key transactions it holds. */
 export async function blocks() {
-  const ids = ["timestamp", ...YEARS.flatMap((y) => [`vintage_${y}_transfer_volume`, `vintage_${y}_spent_utxo_count`])];
+  const ids = ["timestamp", ...YEARS.flatMap((y) => [`vintage_${y}_transfer_volume`, `vintage_${y}_spent_utxo_count`]), "p2pk_tx_count"];
   const got = await bulk(ids, "height", -BLOCKS), col = (/** @type {number} */ j) => got[j].data;
   const rows = [];
   for (let i = col(0).length - 1; i >= 0; i--) {
-    const btc = [col(1)[i] ?? 0, col(3)[i] ?? 0];
-    if (btc[0] + btc[1] > 0) rows.push({ height: got[0].start + i, time: col(0)[i] * 1000, btc, outputs: (col(2)[i] ?? 0) + (col(4)[i] ?? 0) });
+    const btc = [col(1)[i] ?? 0, col(3)[i] ?? 0], keys = col(5)[i] ?? 0;
+    if (btc[0] + btc[1] > 0 || keys > 0)
+      rows.push({ height: got[0].start + i, time: col(0)[i] * 1000, btc, outputs: (col(2)[i] ?? 0) + (col(4)[i] ?? 0), keys });
   }
   return rows;
 }
 
 /** Outputs locked by a script built to a post-quantum scheme: the bitcoin they hold, how many still hold coins, how
- * many were made, and the day of the first. */
+ * many were made. */
 export async function locked() {
   const ids = ["post_quantum_script_supply", "post_quantum_script_utxo_count", "post_quantum_script_output_count_cumulative"];
-  const [now, made] = await Promise.all([bulk(ids, "height", -1), get(`${ids[2]}/day1?start=0`)]);
-  const first = made.data.findIndex((/** @type {number | null} */ v) => (v ?? 0) > 0);
-  return {
-    btc: /** @type {number} */ (now[0].data[0]), unspent: /** @type {number} */ (now[1].data[0]), made: /** @type {number} */ (now[2].data[0]),
-    first: first < 0 ? null : iso(made.start + first),
-  };
+  const now = await bulk(ids, "height", -1);
+  return { btc: /** @type {number} */ (now[0].data[0]), unspent: /** @type {number} */ (now[1].data[0]), made: /** @type {number} */ (now[2].data[0]) };
 }
 
 /** Blocks of running totals the first read takes: a busy feature finds its latest transactions in one small read. */
@@ -147,6 +217,14 @@ export async function latest(feature, n) {
   }
 }
 
+/** The first `n` transactions with a feature in the block at `height`, as /api/tx answers each. Its range is read with
+ * an end, so a block landing meanwhile can't add its transactions to this one. @param {string} feature @param {number} height @param {number} n */
+export async function inBlock(feature, height, n) {
+  const [first, count] = (await bulk(["first_tx_index", "tx_count"], "height", height, height + 1)).map((g) => g.data[0]);
+  if (typeof first !== "number" || typeof count !== "number") throw new Error(`exposed: block ${height} has no first_tx_index or tx_count`);
+  return transactions(feature, [{ first, end: first + count }], n);
+}
+
 /** The flagged transactions of `blocks` (newest first), the first `n` of them, as /api/tx answers each.
  * @param {string} feature @param {{ first: number, end?: number }[]} blocks @param {number} n */
 async function transactions(feature, blocks, n) {
@@ -177,6 +255,11 @@ export const amount = (/** @type {number} */ v) => (v >= 1 ? btc : dust).format(
 export const outputs = (/** @type {number} */ n) => `${btc.format(n)} output${n === 1 ? "" : "s"}`;
 export const pct = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 export const millions = (/** @type {number} */ v) => `${(v / 1e6).toFixed(2)}M`;
+const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumSignificantDigits: 3 });
+/** Dollars to three figures: $321B, $96B, $3.02M. */
+export const usd = (/** @type {number} */ v) => `$${compact.format(v)}`;
+/** A change with its sign, a true minus: +9,380, −13,200. @param {number} v @param {(v: number) => string} [f] */
+export const signed = (v, f = btc.format) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${f(Math.abs(v))}`;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 /** An ISO day as "27 Nov". */
 export const dayMonth = (/** @type {string} */ iso) => `${+iso.slice(8, 10)} ${MONTHS[+iso.slice(5, 7) - 1]}`;
