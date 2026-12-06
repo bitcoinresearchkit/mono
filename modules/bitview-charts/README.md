@@ -67,7 +67,7 @@ chart.show(365);                                 // the last 365 points in view
 
 ## Chart
 
-- `createChart(element, { theme, axis, leftAxis, timeHeight, maxSpacing, dateFormat, embedded })`: `theme` is `DARK`
+- `createChart(element, { theme, axis, leftAxis, timeHeight, maxSpacing, dateFormat, embedded, still })`: `theme` is `DARK`
   (default) or `LIGHT`, or your own (`background`, any CSS color, a page's `var(--…)` too: set on `element` as given, read back as it resolves there for the canvases, so the element is in the document; the canvases hold resolved colours, so a page whose colours are `light-dark()` sets the theme again when the colour scheme flips; `text`, `grid`, `font`, `crosshair` and `across`, its lines down
   and across, `badge`, `separator`; its `font`, every word on the chart in one face and one size: axes, tags, marks,
   the crosshair's, its legends', as `--bc-font` on `element`; `DARK` and `LIGHT`: `12px system-ui, sans-serif`);
@@ -83,6 +83,10 @@ chart.show(365);                                 // the last 365 points in view
   takes no separator or price axis there (their drags are vertical; a mouse's still do). A pinch starts with both
   fingers: a second one joining a scroll already running is the browser's. Else (a chart filling its screen) it takes
   every gesture.
+  `still`, an embedded chart as a picture to read: nothing a hand does moves or stretches its data (no pan, zoom,
+  pinch, glide, axis or separator drag, wheel, double-tap reset, nor a stop to the page's own eased move); a finger's
+  sideways drag or hold, a mouse's hover or drag, reads the crosshair; an upward or downward swipe and the wheel are
+  the page's, a pinch nobody's. Its view and ranges are the page's alone (`show`, `setRange`, `viewTo`).
 - `setTimes(times)` (an end in view shifts by the change in point count, retaining its screen position on appends;
   a historical view stays put; callers replacing or rolling the timeline set their desired range explicitly),
   `addPane(options)`, `removePane(pane)`, `show(span)` (stops a flick when the view changes), `setRange(from, to, options?)` (logical indices,

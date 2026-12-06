@@ -506,13 +506,13 @@
       </div>
 
       <h2>Every figure, against its year</h2>
-      <p class="sub">Every figure the page follows, its latest move beside the same move on each day of the past year; a dot past its year's range is unusual. Those past it are ranked by how far back their last move as far lies.</p>
+      <p class="sub">Every figure the page follows, its latest move beside the same move on each day of the past year; a dot past its year's range is unusual. Those past it are ranked by how far back their last move as far lies. Each runs to the latest block, today so far, unless it names its last day.</p>
       <ul class="now" id="now"></ul>
 
       <h2 id="kinds">Every kind, since 2009</h2>
       <p class="live" id="drovelive">&nbsp;</p>
       <div class="drove" id="drove"></div>
-      <p class="sub">Each kind on its own scale: above the line its coins whose key is on the chain (<span class="swatch" style="background: var(--output)"></span>in the output, <span class="swatch" style="background: var(--spent)"></span>shown by a spend), below it those whose key isn't. Beside it, how its exposed coins and addresses moved over 30 days against their past year.</p>
+      <p class="sub">Each kind on its own scale: above the line its coins whose key is on the chain (<span class="swatch" style="background: var(--output)"></span>in the output, <span class="swatch" style="background: var(--spent)"></span>shown by a spend), below it those whose key isn't. Beside it, how its exposed coins and addresses moved over 30 days to the latest block, today so far, against their past year; one that names its last day stops there.</p>
       <div class="kinds" id="kindrows"></div>
 
       <h2 id="change">Each day's change</h2>
@@ -560,11 +560,11 @@
       <p class="note">Breaking Bitcoin's signatures, with a quantum computer or a new classical attack on its curve, needs the public key. Above the line: coins locked to the key itself (pay to key, bare multisig, Taproot), and hashed addresses (P2PKH, P2WPKH, P2SH, P2WSH) that have spent before and still hold coins, so their key is on the chain. Below: hashed addresses that never spent. Counted per address from the chain alone, only coins that can be spent, so a lower bound.</p>
       <p class="note" id="pqnote" hidden>Locked against quantum: scripts built to a hash-based post-quantum scheme (QSB, PQB, PQSB and kin), by mempool.space's rule. A match means the script follows the scheme, not that its coins are safe. A lock wrapped in a script hash or a Taproot leaf looks like any other output until it's spent, so it can be counted only from its spend, and the coins still locked count bare locks alone.</p>
       <p class="note">The oldest coins: a coin counts in the year it last moved, every output made that year included, so a coin that wakes leaves its year for good. Nearly every coin of 2009 and 2010 was a block reward paid straight to a key; a block's woken outputs count as 50 BTC each, a whole reward, when they come to exactly 50 BTC apiece. Days are UTC; today's runs to the latest block.</p>
-      <p class="note">What's unusual: the figure on top is the one past its year's range whose last move as far lies furthest back (read over every day since 2012 for the oldest coins and pay-to-key days, since the first for post-quantum transactions, over the year for the rest), then the furthest past its range. Each figure's change over the past 30 days to the latest block (for a day's change, the latest whole day) beside the lowest and highest the same change reached on each day of the year before. Past either end is unusual; inside is the year's range, not an average. Post-quantum transactions count over each 7 days, against every 7 days since the first, up to a year. Counts of days and transactions run to yesterday, whole days only.</p>
+      <p class="note">What's unusual: the figure on top is the one past its year's range whose last move as far lies furthest back (read over every day since 2012 for the oldest coins and pay-to-key days, since the first for post-quantum transactions, over the year for the rest), then the furthest past its range. Each figure's change over the past 30 days to the latest block (for a day's change, the day) beside the lowest and highest the same change reached on each day of the year before. Past either end is unusual; inside is the year's range, not an average. Post-quantum transactions count over each 7 days, against every 7 days since the first, up to a year. Today is counted, marked "so far". A window that ends today holds the day so far, so it can run up to a day short of the whole-day windows it is compared with: where it sets a record (a biggest, a most) it stands as one, but where it is merely low (a smallest, a fewest) it is no low, and the whole days to yesterday are read instead, as they are where they hold a finding that today so far does not.</p>
     </main>
     <script type="module">
       import { createChart, Custom, inkOn } from "/modules/bitview-charts/index.js";
-      import { history, days, blocks, year, normal, pqDays, locked, latest, inBlock, moved, lastReached, KINDS, DESIGN, ADDRESSED, YEAR, MONTH, btc, amount, outputs, pct, millions, usd, signed, dated, dayMonth } from "./data.js";
+      import { history, days, blocks, year, normal, past, pqDays, locked, latest, inBlock, moved, lastReached, KINDS, DESIGN, ADDRESSED, YEAR, MONTH, btc, amount, outputs, pct, millions, usd, signed, dated, dayMonth } from "./data.js";
       const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
       const NAMES = /** @type {const} */ ({
         p2pk: ["Pay to key", "P2PK"], p2tr: ["Taproot", "P2TR"], p2ms: ["Bare multisig", "P2MS"],
@@ -624,7 +624,7 @@
         const maxUp = Math.max(...exposed) * 1.14, maxDown = Math.max(...hidden) * 1.02;
         const line = box.clientHeight * (maxUp / (maxUp + maxDown)), depth = box.clientHeight - line + 40;
         horizon("sea", line, depth);
-        chart = createChart(box, { theme: { background: "var(--paper)", text: look.soft, grid: "transparent", font: `500 ${small}px Inter, sans-serif`, crosshair: look.soft, across: "transparent", badge: look.ink, separator: "transparent", active: look.output }, axis: 0, leftAxis: 0, timeHeight: 0, embedded: true });
+        chart = createChart(box, { theme: { background: "var(--paper)", text: look.soft, grid: "transparent", font: `500 ${small}px Inter, sans-serif`, crosshair: look.soft, across: "transparent", badge: look.ink, separator: "transparent", active: look.output }, axis: 0, leftAxis: 0, timeHeight: 0, still: true });
         chart.setTimes(Float64Array.from(h.date, (iso) => Date.parse(iso) / 1000));
         chart.time.minDataShare = 1;
         const pane = chart.addPane({ scale: { mode: "linear", top: 0, bottom: 0 }, format: () => "" });
@@ -700,7 +700,7 @@
        * @type {{ fig: string, what: string, say: string, unusual: boolean, back: number, past: number, spark: Spark }} */
       let oldNow;
       {
-        // Whole days only, so every figure is a bar below. Each line tells the larger of yesterday and today so far, and
+        // Each line tells the larger of yesterday and today so far, and
         // ranks it only where the rank reaches past the days the chart shows: a day on the chart says it on sight.
         const yesterday = today - 1, larger = (/** @type {Float64Array} */ s) => (s[today] > s[yesterday] ? today : yesterday);
         const on = (/** @type {number} */ i) => `${i === today ? "so far " : ""}on ${dayMonth(d.date[i])}`;
@@ -717,7 +717,7 @@
           const back = (/** @type {Float64Array} */ s) => (s[told] > 0 ? lastReached(s, told, s[told]) : told), j = back(old), j9 = back(y9.woke), by9 = j9 < j;
           oldNow = {
             fig: `${amount(old[told])} BTC`, what, say: live, unusual: rank !== "" || rank9 !== "", back: told - Math.max(0, by9 ? j9 : j), past: 0,
-            spark: { values: by9 ? y9.woke : old, dates: d.date, at: told, since: by9 ? j9 : j, what: `Coins last moved in ${by9 ? "2009" : "2009 or 2010"} that woke, each day since 2012.` },
+            spark: { values: by9 ? y9.woke : old, dates: d.date, at: told, since: by9 ? j9 : j, what: `Coins last moved in ${by9 ? "2009" : "2009 or 2010"} that woke, each day since 2012, the last of them today so far.`, partial: told === today },
           };
           if (told === yesterday && old[today] > 0) live += ` ${amount(old[today])} more ${on(today)}.`;
           $("live").textContent = `${live} ${asleep} BTC still sleep.`;
@@ -726,7 +726,7 @@
           $("live").textContent = `None of the ${asleep} BTC untouched since 2009 or 2010 woke ${on(yesterday)} or ${on(today)}.`
             + (j < 0 ? "" : ` The latest day any did was ${dated(d.date[j])}, when ${amount(old[j])} BTC moved.`);
           const what = `of the coins untouched since 2009 or 2010 woke ${on(yesterday)} or ${on(today)}`;
-          oldNow = { fig: "None", what, say: `None ${what}.`, unusual: false, back: 0, past: 0, spark: { values: old, dates: d.date, at: yesterday, since: j, what: "Coins last moved in 2009 or 2010 that woke, each day since 2012." } };
+          oldNow = { fig: "None", what, say: `None ${what}.`, unusual: false, back: 0, past: 0, spark: { values: old, dates: d.date, at: yesterday, since: j, what: "Coins last moved in 2009 or 2010 that woke, each day since 2012, the last of them today so far.", partial: false } };
         }
         // Pay to key on its own larger day: it also spends coins of later years.
         const k = larger(key.spent);
@@ -916,7 +916,7 @@
       // What's unusual now: a line a figure, unusual first, each leading to its section.
       /** @typedef {ReturnType<typeof normal>} Normal */
       /** The days a figure's history is drawn over in the lead: its values, their dates, the one now, the last day that
-       * reached it (or -1), and what they are. @typedef {{ values: Float64Array, dates: string[], at: number, since: number, what: string }} Spark */
+       * reached it (or -1), what they are, and whether the one now is today so far. @typedef {{ values: Float64Array, dates: string[], at: number, since: number, what: string, partial: boolean }} Spark */
       /** A line a figure: the figure, what it is and how it compares, its finding as a sentence, its section, its normal;
        * how many days back the last move as far was (or how far its history reaches), how far past its year's range it
        * went (in widths of the range), and its history.
@@ -928,11 +928,19 @@
        * the last day that reached today's move is looked for on the side it's unusual on (a fall as deep, a smallest
        * fall as small). @param {Normal} m @param {string[]} dates @param {number} span
        * @param {{ fig: string, what: string, say: string, href: string, chart: string }} line @param {boolean} [all] */
-      const track = (m, dates, span, { chart, ...line }, all = false) => {
-        const n = all ? m.changes.length : Math.min(m.changes.length, YEAR + 1), values = m.changes.subarray(-n), on = dates.slice(span).slice(-n);
-        const at = n - 1, j = lastReached(values, at, m.now, m.now < m.low || (m.now <= m.high && m.now < 0)), wide = m.high - m.low || 1;
-        nows.push({ ...line, unusual: m.unusual, m, back: daysApart(on[Math.max(0, j)], on[at]), past: Math.max(m.now - m.high, m.low - m.now, 0) / wide, spark: { values, dates: on, at, since: j, what: chart } });
+      const track = (m, span, { chart, ...line }, all = false) => {
+        const n = all ? m.changes.length : Math.min(m.changes.length, YEAR + 1), values = m.changes.subarray(-n), on = m.dates.slice(span).slice(-n);
+        const at = n - 1, j = lastReached(values, at, m.now, m.now < m.low || (m.now <= m.high && m.now < 0));
+        nows.push({ ...line, unusual: m.unusual, m, back: daysApart(on[Math.max(0, j)], on[at]), past: past(m), spark: { values, dates: on, at, since: j, partial: m.partial, what: `${chart}${m.partial ? ", the last of them today so far" : ""}.` } });
       };
+      /** Where a figure's window ends, in words: "6 Dec so far" through today, "5 Dec" where only whole days are read. @param {Normal} m */
+      const ends = (m) => `${dayMonth(m.to)}${m.partial ? " so far" : ""}`;
+      /** A window of `n` days to where it ends: "30 days to 6 Dec so far". @param {Normal} m @param {number} [n] */
+      const within = (m, n = MONTH) => `${n} days to ${ends(m)}`;
+      /** The same where a row's section already says it runs to today so far: only whole days name their end. @param {Normal} m */
+      const over = (m, n = MONTH) => (m.partial ? `${n} days` : `${n} days to ${dayMonth(m.to)}`);
+      /** A day's change in words, and a figure that didn't move said so. @param {number} v */
+      const change = (v) => (v ? `${rose(v)} ${btc.format(Math.abs(v))} BTC` : "didn't move");
       /** A figure against its year, drawn: the year's range a bar, zero a tick, today a dot. @param {Normal} [m] */
       const strip = (m) => {
         if (!m) return `<svg class="strip" aria-hidden="true"></svg>`;
@@ -990,24 +998,24 @@
           + `<line x1="0" x2="${W}" y1="${ny}" y2="${ny}" stroke="${look.output}" stroke-dasharray="2 3"/>`
           + `<rect x="${(now * bw - 0.5).toFixed(1)}" y="${Math.min(zero, +ny).toFixed(1)}" width="${Math.max(2, w + 1).toFixed(1)}" height="${Math.max(1.5, Math.abs(v) * s).toFixed(1)}" fill="${look.output}"/>`;
         const label = (/** @type {number} */ c, /** @type {string} */ text, /** @type {string} */ fill, /** @type {number} */ weight) => {
-          const tx = Math.min(W - 2.4 * small, Math.max(2.4 * small, +x(c)));
+          const half = Math.max(2.4, text.length * 0.3) * small, tx = Math.min(W - half, Math.max(half, +x(c)));
           return `<text x="${tx.toFixed(1)}" y="${H - 2}" text-anchor="middle" font-size="${small}" font-weight="${weight}" fill="${fill}">${text}</text>`;
         };
         out += label(0, dates[0].slice(0, 4) === dates[at].slice(0, 4) ? dayMonth(dates[0]) : dates[0].slice(0, 4), look.soft, 500);
         // (The last day as far, when one is far enough from both ends to be read apart from them.)
         if (j >= 0 && col(j) * bw > 5 * small && (now - col(j)) * bw > 5 * small) out += `<line x1="${x(col(j))}" x2="${x(col(j))}" y1="${ny}" y2="${zero.toFixed(1)}" stroke="${look.ink}"/>` + label(col(j), dated(dates[j]).replace(/^\d+ /, ""), look.ink, 600);
-        out += label(now, dayMonth(dates[at]), look.ink, 600);
+        out += label(now, `${dayMonth(dates[at])}${lead.spark.partial ? " so far" : ""}`, look.ink, 600);
         svg.setAttribute("viewBox", `0 0 ${W} ${H}`), (svg.innerHTML = out);
       }
       const Y = y.date.length, yLast = Y - 1;
       /** Each kind's figure against its year, the unusual ones a line each and the rest one line together.
        * @param {readonly string[]} kinds @param {(k: any) => Float64Array} series @param {string} what @param {string} unit @param {(v: number) => string} f */
       const byKind = (kinds, series, what, unit, f) => {
-        const all = kinds.map((k) => ({ k, m: normal(series(k)) })), usual = all.filter((a) => !a.m.unusual);
-        const line = (/** @type {any} */ k, /** @type {Normal} */ m, /** @type {string} */ compared) => track(m, y.date, MONTH, {
-          fig: `${signed(m.now, f)}${unit}`, what: `exposed ${NAMES[k][1]} ${what} in 30 days, ${compared}`, href: "#kinds",
-          say: `Exposed ${NAMES[k][1]} ${what} ${m.now ? `${rose(m.now)} ${what === "coins" ? `${f(Math.abs(m.now))} BTC` : `by ${f(Math.abs(m.now))}`}` : "didn't move"} in 30 days, ${compared}.`,
-          chart: `Exposed ${NAMES[k][1]} ${what}, their change over 30 days to each day of the past year.`,
+        const all = kinds.map((k) => ({ k, m: normal(series(k), y.date) })), usual = all.filter((a) => !a.m.unusual);
+        const line = (/** @type {any} */ k, /** @type {Normal} */ m, /** @type {string} */ compared) => track(m, MONTH, {
+          fig: `${signed(m.now, f)}${unit}`, what: `exposed ${NAMES[k][1]} ${what} in ${within(m)}, ${compared}`, href: "#kinds",
+          say: `Exposed ${NAMES[k][1]} ${what} ${m.now ? `${rose(m.now)} ${what === "coins" ? `${f(Math.abs(m.now))} BTC` : `by ${f(Math.abs(m.now))}`}` : "didn't move"} in ${within(m)}, ${compared}.`,
+          chart: `Exposed ${NAMES[k][1]} ${what}, their change over 30 days to each day of the past year`,
         });
         for (const { k, m } of all.filter((a) => a.m.unusual)) line(k, m, against(m, "month", f));
         if (!usual.length) return;
@@ -1015,21 +1023,23 @@
         line(top.k, top.m, usual.length === kinds.length ? `the most of all ${kinds.length} kinds` : usual.length === 1 ? "the one other kind" : `the most of the other ${usual.length} kinds`);
       };
       {
-        const m = normal(Float64Array.from(y.share, (v) => v * 100));
-        track(m, y.date, MONTH, {
-          fig: signed(m.now, pp), what: `the exposed share in 30 days, to ${pct.format(y.share[yLast] * 100)}%, ${against(m, "month", pp)}`, href: "#top",
-          say: `The exposed share ${rose(m.now)} ${pp(Math.abs(m.now))} in 30 days, to ${pct.format(y.share[yLast] * 100)}%, ${m.unusual ? against(m, "month", pp) : "inside its year's range"}.`,
-          chart: "The exposed share, its change over 30 days to each day of the past year, in percentage points.",
+        const m = normal(Float64Array.from(y.share, (v) => v * 100), y.date), reached = `${pct.format(y.share[m.dates.length - 1] * 100)}%`;
+        track(m, MONTH, {
+          fig: signed(m.now, pp), what: `the exposed share in ${within(m)}, reaching ${reached}, ${against(m, "month", pp)}`, href: "#top",
+          say: `The exposed share ${rose(m.now)} ${pp(Math.abs(m.now))} in ${within(m)}, reaching ${reached}, ${m.unusual ? against(m, "month", pp) : "inside its year's range"}.`,
+          chart: "The exposed share, its change over 30 days to each day of the past year, in percentage points",
         });
-        $("trend").innerHTML = `${strip(m)}<span><b>${signed(m.now, pp)}</b> in 30 days${m.now ? `, ${m.now > 0 ? "more" : "less"} exposed` : ""}, ${m.unusual ? against(m, "month", pp) : `inside its year's ${signed(m.low, pp)} to ${signed(m.high, pp)}`}</span>`;
+        $("trend").innerHTML = `${strip(m)}<span><b>${signed(m.now, pp)}</b> in ${within(m)}${m.now ? `, ${m.now > 0 ? "more" : "less"} exposed` : ""}, ${m.unusual ? against(m, "month", pp) : `inside its year's ${signed(m.low, pp)} to ${signed(m.high, pp)}`}</span>`;
       }
-      const whole = y.total.subarray(0, yLast), dayNormal = normal(whole, 1), monthNormal = normal(y.total);
+      const dayNormal = normal(y.total, y.date, 1), monthNormal = normal(y.total, y.date);
+      /** A day's words: "so far on 6 Dec" through today, "on 5 Dec" for a whole day. @param {Normal} m */
+      const onDay = (m) => `${m.partial ? "so far " : ""}on ${dayMonth(m.to)}`;
       {
         const m = dayNormal;
-        track(m, y.date.slice(0, yLast), 1, {
-          fig: `${signed(m.now)} BTC`, what: `exposed coins on ${dayMonth(y.date[yLast - 1])}, ${against(m, "day", btc.format)}`, href: "#change",
-          say: `Exposed coins ${rose(m.now)} ${btc.format(Math.abs(m.now))} BTC on ${dayMonth(y.date[yLast - 1])}, ${against(m, "day", btc.format)}.`,
-          chart: "Exposed coins, each whole day's change over the past year.",
+        track(m, 1, {
+          fig: `${signed(m.now)} BTC`, what: `exposed coins ${onDay(m)}, ${against(m, "day", btc.format)}`, href: "#change",
+          say: `Exposed coins ${change(m.now)} ${onDay(m)}, ${against(m, "day", btc.format)}.`,
+          chart: "Exposed coins, each day's change over the past year",
         });
       }
       byKind(KINDS, (k) => y.exposed[k], "coins", " BTC", amount);
@@ -1045,13 +1055,13 @@
         };
         const move = (/** @type {Normal} */ m, /** @type {string} */ text) => `<div class="move${m.unusual ? " unusual" : ""}"><span>${text}</span>${strip(m)}</div>`;
         box.innerHTML = `<div class="kind head" aria-hidden="true"><span class="years"><span>${h.date[0].slice(0, 4)}</span><span>${h.date[last].slice(0, 4)}</span></span></div>` + order.map((k) => {
-          const coins = normal(y.exposed[k]), count = /** @type {any} */ (y.addresses)[k];
-          const addresses = count ? normal(count) : null;
+          const coins = normal(y.exposed[k], y.date), count = /** @type {any} */ (y.addresses)[k];
+          const addresses = count ? normal(count, y.date) : null;
           return `<div class="kind"><div class="name">${NAMES[k][0]}<small>${NAMES[k][1]}, ${DESIGN.includes(/** @type {any} */ (k)) ? "by design" : "reused"}</small></div>`
             + `<svg data-kind="${k}" role="img" aria-label="${NAMES[k][0]}: exposed and hidden coins, week by week"></svg>`
             + `<div class="figs">${btc.format(h.exposed[k][last])} BTC<small>${usd(y.usd[k])} · ${part(k)}</small></div>`
-            + `<div class="moves">${move(coins, `30 days <b>${signed(coins.now, amount)} BTC</b>`)}`
-            + `<div class="move${addresses?.unusual ? " unusual" : ""}"><span>${addresses ? `<b>${short(count[yLast])}</b> addresses, ${signed(addresses.now)} in 30 days${addresses.unusual ? `, ${against(addresses, "month", btc.format)}` : ""}` : "No address of its own"}</span></div></div></div>`;
+            + `<div class="moves">${move(coins, `${over(coins)} <b>${signed(coins.now, amount)} BTC</b>`)}`
+            + `<div class="move${addresses?.unusual ? " unusual" : ""}"><span>${addresses ? `<b>${short(count[addresses.dates.length - 1])}</b> addresses, ${signed(addresses.now)} in ${over(addresses)}${addresses.unusual ? `, ${against(addresses, "month", btc.format)}` : ""}` : "No address of its own"}</span></div></div></div>`;
         }).join("");
         for (const svg of box.querySelectorAll("svg[data-kind]")) {
           const k = /** @type {import("./data.js").Kind} */ (/** @type {SVGElement} */ (svg).dataset.kind), W = svg.clientWidth, H = svg.clientHeight;
@@ -1107,17 +1117,19 @@
         svg.onpointerleave = (e) => e.pointerType === "mouse" && ((at = -1), hover.setAttribute("visibility", "hidden"), read(null));
       }
 
-      // Each day's change: whole days of the past year.
-      const keep = dayNormal.changes.length - YEAR, changeValues = dayNormal.changes.subarray(keep), changeOn = y.date.slice(1, yLast).slice(keep);
+      // Each day's change, the past year to the latest block: the last bar is today so far.
+      const dayChanges = y.total.subarray(1).map((v, i) => v - y.total[i]), keep = dayChanges.length - YEAR, changeValues = dayChanges.subarray(keep), changeOn = y.date.slice(1).slice(keep);
       {
         // The kind that moved most that day, on the day's side: what the day's change is mostly made of.
-        const day = (/** @type {import("./data.js").Kind} */ k) => y.exposed[k][yLast - 1] - y.exposed[k][yLast - 2], side = Math.sign(dayNormal.now);
+        const at = dayNormal.dates.length - 1, day = (/** @type {import("./data.js").Kind} */ k) => y.exposed[k][at] - y.exposed[k][at - 1], side = Math.sign(dayNormal.now);
         const most = KINDS.reduce((a, b) => (day(b) * side > day(a) * side ? b : a)), part = day(most) / dayNormal.now;
         const others = dayNormal.now - day(most);
         const made = !side || part <= 0 ? "" : part >= 1 ? ` ${NAMES[most][1]} alone ${rose(day(most))} ${btc.format(Math.abs(day(most)))} BTC; the other kinds ${rose(others)} ${btc.format(Math.abs(others))}.`
           : ` ${NAMES[most][1]} ${part >= 0.5 ? `made ${Math.round(part * 100)}% of it` : "moved the most"}, ${signed(day(most), btc.format)} BTC.`;
-        $("changelive").textContent = `Exposed coins ${rose(dayNormal.now)} ${btc.format(Math.abs(dayNormal.now))} BTC on ${dayMonth(y.date[yLast - 1])}, ${against(dayNormal, "day", btc.format)}.${made}`;
-        $("changesub").textContent = `Over 30 days they ${rose(monthNormal.now)} ${btc.format(Math.abs(monthNormal.now))} BTC, ${against(monthNormal, "month", btc.format)}.`;
+        // (A whole day, when today so far has no finding of its own, then tells today beside it.)
+        const today = dayNormal.partial ? "" : ` So far on ${dayMonth(y.date[yLast])} they ${change(y.total[yLast] - y.total[yLast - 1])}.`;
+        $("changelive").textContent = `Exposed coins ${change(dayNormal.now)} ${onDay(dayNormal)}, ${against(dayNormal, "day", btc.format)}.${made}${today}`;
+        $("changesub").textContent = `In the ${within(monthNormal)} they ${change(monthNormal.now)}, ${against(monthNormal, "month", btc.format)}.`;
       }
 
       // Every kind: what each added or took away since the share's low, the finding first.
@@ -1134,8 +1146,8 @@
         $("drove").innerHTML = since.map((c) => bar(NAMES[c.k][1], c.v, "")).join("") + bar("All exposed", net, "net");
       }
       function changeRead(/** @type {number | null} */ i) {
-        $("changeread").innerHTML = i === null ? `Each whole day of the past year, UTC: above the line a rise in exposed coins, below a fall.`
-          : `<b>${dated(changeOn[i])}</b>: exposed coins ${changeValues[i] ? `${rose(changeValues[i])} ${amount(Math.abs(changeValues[i]))} BTC` : "didn't move"}, to ${btc.format(y.total[keep + i + 1])} BTC.`;
+        $("changeread").innerHTML = i === null ? `Each day of the past year, UTC: above the line a rise in exposed coins, below a fall; the last, today, so far.`
+          : `<b>${dated(changeOn[i])}${i === changeValues.length - 1 ? ", so far" : ""}</b>: exposed coins ${changeValues[i] ? `${rose(changeValues[i])} ${amount(Math.abs(changeValues[i]))} BTC` : "didn't move"}, to ${btc.format(y.total[keep + i + 1])} BTC.`;
       }
 
       // Locked against quantum, where the server serves it: transactions each day since the first, the locks, the latest.
@@ -1143,20 +1155,20 @@
       let pq = null;
       function pqRead(/** @type {number | null} */ i) {
         if (!pq) return;
-        $("pqread").innerHTML = i === null ? `Each day since the first, UTC; today runs to the latest block.`
-          : `<b>${dated(pq.date[i])}</b>: ${btc.format(pq.day[i])} transaction${pq.day[i] === 1 ? "" : "s"}, ${btc.format(pq.total[i])} since the first.`;
+        $("pqread").innerHTML = i === null ? `Each day since the first, UTC; the last, today, so far.`
+          : `<b>${dated(pq.date[i])}${i === pq.day.length - 1 ? ", so far" : ""}</b>: ${btc.format(pq.day[i])} transaction${pq.day[i] === 1 ? "" : "s"}, ${btc.format(pq.total[i])} since the first.`;
       }
       if (pqGot instanceof Error) ($("pqsec").hidden = false), failed("pqsec", "Post-quantum transactions")(pqGot);
       else if (pqGot) {
         pq = pqGot;
         $("pqsec").hidden = $("pqnote").hidden = false;
         let line = `${btc.format(pq.total.at(-1) ?? 0)} transactions have made or spent a post-quantum lock since ${dated(pq.date[0])}`;
-        // Whole days, against every 7 days since the first (up to the past year).
+        // The past 7 days to the latest block, against every 7 days since the first (up to the past year).
         if (pq.total.length > 9) {
-          const m = normal(pq.total.subarray(0, -1), 7), since = pq.total.length > YEAR + 8 ? "of the past year" : "since the first";
-          line += `, ${btc.format(m.now)} in the 7 days to yesterday`;
-          const what = `made or spent a post-quantum lock in the 7 days to yesterday, ${counted(m, "7 days", since)}`;
-          track(m, pq.date.slice(0, -1), 7, { fig: count(m.now, "transaction"), what, href: "#pqh", say: `${count(m.now, "transaction")} ${what}.`, chart: "Post-quantum transactions in the 7 days to each day since the first." }, true);
+          const m = normal(pq.total, pq.date, 7), since = pq.total.length > YEAR + 8 ? "of the past year" : "since the first";
+          line += `, ${btc.format(m.now)} in the ${within(m, 7)}`;
+          const what = `made or spent a post-quantum lock in the ${within(m, 7)}, ${counted(m, "7 days", since)}`;
+          track(m, 7, { fig: count(m.now, "transaction"), what, href: "#pqh", say: `${count(m.now, "transaction")} ${what}.`, chart: "Post-quantum transactions in the 7 days to each day since the first" }, true);
         }
         $("pq").innerHTML = `${line}.`;
         pqRead(null);
@@ -1171,11 +1183,11 @@
       {
         // (Ranked against every 30 days since 2012, the history it has, beyond the year its range is read over.)
         let run = 0;
-        const spendDays = Float64Array.from(key.spent.subarray(0, -1), (v) => (run += v > 0 ? 1 : 0)), m = normal(spendDays), dates = d.date.slice(MONTH, D - 1);
+        const spendDays = Float64Array.from(key.spent, (v) => (run += v > 0 ? 1 : 0)), m = normal(spendDays, d.date), dates = m.dates.slice(MONTH);
         const j = lastReached(m.changes, m.changes.length - 1, m.now);
         const compared = m.now > m.high ? (j < 0 ? "more than in any 30 days since 2012" : `the most since ${dated(dates[j]).replace(/^\d+ /, "")}`) : counted(m, "30 days", "of the past year");
-        const what = `to yesterday with a pay-to-key spend, ${compared}`;
-        track(m, d.date.slice(0, -1), MONTH, { fig: `${m.now} of 30 days`, what, href: "#key", say: `${m.now} of the 30 days to yesterday held a pay-to-key spend, ${compared}.`, chart: "Days with a pay-to-key spend in the 30 days to each day since 2012." }, true);
+        const what = `to ${ends(m)} with a pay-to-key spend, ${compared}`;
+        track(m, MONTH, { fig: `${m.now} of 30 days`, what, href: "#key", say: `${m.now} of the 30 days to ${ends(m)} held a pay-to-key spend, ${compared}.`, chart: "Days with a pay-to-key spend in the 30 days to each day since 2012" }, true);
       }
       renderNow();
 
