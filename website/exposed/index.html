@@ -624,7 +624,7 @@
         const maxUp = Math.max(...exposed) * 1.14, maxDown = Math.max(...hidden) * 1.02;
         const line = box.clientHeight * (maxUp / (maxUp + maxDown)), depth = box.clientHeight - line + 40;
         horizon("sea", line, depth);
-        chart = createChart(box, { theme: { background: "var(--paper)", text: look.soft, grid: "transparent", font: `500 ${small}px Inter, sans-serif`, crosshair: look.soft, across: "transparent", badge: look.ink, separator: "transparent", active: look.output }, axis: 0, leftAxis: 0, timeHeight: 0, embedded: true });
+        chart = createChart(box, { theme: { background: "var(--paper)", text: look.soft, grid: "transparent", font: `500 ${small}px Inter, sans-serif`, crosshair: look.soft, across: "transparent", badge: look.ink, separator: "transparent", active: look.output }, axis: 0, leftAxis: 0, timeHeight: 0, still: true });
         chart.setTimes(Float64Array.from(h.date, (iso) => Date.parse(iso) / 1000));
         chart.time.minDataShare = 1;
         const pane = chart.addPane({ scale: { mode: "linear", top: 0, bottom: 0 }, format: () => "" });
