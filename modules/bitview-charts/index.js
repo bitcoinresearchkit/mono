@@ -35,6 +35,9 @@ export const DARK = { background: "#0e0f11", text: "#8a8f98", grid: "rgba(255, 2
 export const LIGHT = { background: "#ffffff", text: "#6b6f76", grid: "rgba(0, 0, 0, 0.06)", font: "12px system-ui, sans-serif", crosshair: "rgba(14, 15, 17, 0.35)", across: "rgba(14, 15, 17, 0.2)", badge: "#0e0f11", separator: "rgba(0, 0, 0, 0.12)", active: "#f2660f" };
 
 const HOLD = 240;
+// How much further across than up or down an embedded chart's drag sets off to be the chart's: iOS scrolls one under
+// pan-y up to about 57° from upright (iOS 27.2, measured), so past 2 (63°) the chart never pans under a scrolling page.
+const SIDEWAYS = 2;
 /** @param {PointerEvent} event */
 const fine = (event) => event.pointerType !== "touch";
 const NEAR_FINE = 4, NEAR_TOUCH = 12, LEAST = 32;
@@ -513,7 +516,7 @@ export class Chart {
     /**
          * @typedef {{ pane: Pane | null, side: "right" | "left", a: number, b: number, at: number, held?: number }} Axis
          */
-    const element = this.element, time = this.time, down = /** @type {Map<number, { x: number, y: number, startX: number, startY: number, panning: boolean, moved: boolean, axis: Axis | null, pane: Pane | null, beside: PointerEvent | null, stop: () => void, caught: boolean }>} */ (new Map());
+    const element = this.element, time = this.time, down = /** @type {Map<number, { x: number, y: number, startX: number, startY: number, panning: boolean, moved: boolean, page: boolean, axis: Axis | null, pane: Pane | null, beside: PointerEvent | null, stop: () => void, caught: boolean }>} */ (new Map());
     let held = -1;
     let twoFingers = false;
     let sizing = /** @type {[Pane, Pane] | null} */ (null), sizer = -1;
@@ -617,7 +620,7 @@ export class Chart {
       const id = event.pointerId, stop = hold(event);
       const box = element.getBoundingClientRect(), found = down.size ? null : axisAt(x0 - box.left, y), axis = page && found?.pane ? null : found;
       const caught = this.controller.grab();
-      down.set(event.pointerId, { x: x0, y: y0, startX: x0, startY: y0, panning: !touch, moved: false, axis, pane: this.panes.find((pane) => y >= pane.top && y < pane.top + pane.height) ?? null, beside: down.size ? event : null, stop, caught });
+      down.set(event.pointerId, { x: x0, y: y0, startX: x0, startY: y0, panning: !touch, moved: false, page: false, axis, pane: this.panes.find((pane) => y >= pane.top && y < pane.top + pane.height) ?? null, beside: down.size ? event : null, stop, caught });
       clearTimeout(this.holding);
       if (this.letting) cancelAnimationFrame(this.letting), this.#clearPointer();
       this.holding = this.letting = 0;
@@ -663,6 +666,8 @@ export class Chart {
       if (!at) return;
       if (!at.moved && Math.hypot(event.clientX - at.startX, event.clientY - at.startY) >= 6) {
         at.moved = true;
+        // (Embedded, a finger that doesn't set off clearly sideways is the page's scroll: it moves nothing.)
+        at.page = this.embedded && !fine(event) && down.size === 1 && Math.abs(event.clientX - at.startX) < SIDEWAYS * Math.abs(event.clientY - at.startY);
         if (at.axis && this.#crossedInput) this.#clearPointer();
       }
       if (held === event.pointerId) return void ((at.x = event.clientX), (at.y = event.clientY), point(event));
@@ -672,7 +677,7 @@ export class Chart {
         (at.panning = true), clearTimeout(this.holding), (this.holding = 0);
       }
       if (down.size === 1 && at.axis) {
-        if (!at.moved) return;
+        if (!at.moved || at.page) return;
         const box = element.getBoundingClientRect();
         scaleAxis(at.axis, event.clientX - box.left, event.clientY - box.top);
         (at.x = event.clientX), (at.y = event.clientY);
@@ -680,8 +685,9 @@ export class Chart {
         return void this.invalidate();
       }
       if (down.size === 1) {
-        this.controller.drag(event.clientX - at.x, event.clientX, event.timeStamp);
-        if (at.pane) slide(at.pane, event.clientY - at.y);
+        if (!at.page) this.controller.drag(event.clientX - at.x, event.clientX, event.timeStamp);
+        // (Embedded, the vertical part of a drag is the page's: it never shifts the values.)
+        if (at.pane && !this.embedded) slide(at.pane, event.clientY - at.y);
       } else if (down.size === 2) {
         let other = at;
         for (const each of down.values()) if (each !== at) other = each;
