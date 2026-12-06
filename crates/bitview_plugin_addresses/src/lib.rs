@@ -34,7 +34,7 @@ use compute::UnpublishedState;
 use exposure::Exposure;
 use state::AddrStates;
 
-const STORAGE: PluginStorage = PluginStorage::new(PluginId::new("addresses"), Version::new(51));
+const STORAGE: PluginStorage = PluginStorage::new(PluginId::new("addresses"), Version::new(52));
 pub const ID: PluginId = STORAGE.id();
 const SAVED_CHECKPOINTS: u16 = 10;
 const CAP_COUNT: usize = AmountRangeId::ALL.len();
