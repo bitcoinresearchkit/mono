@@ -16,13 +16,17 @@ export function motionClock() {
     return (last = next < now - 1000 / 60 ? now : Math.min(next, now + 1000 / 60));
   };
 }
-/** First frame counts a step on: a rounded or earlier time would stand it still a frame. @returns {(now?: number) => number} */
-export function motionTime() {
+/**
+ * First frame counts a step on: a rounded or earlier time would stand it still a frame.
+ * @param {number} [first] ms, that step
+ * @returns {(now?: number) => number}
+ */
+export function motionTime(first = 1000 / 120) {
   const clock = motionClock();
   let start = -1;
   return (now) => {
     now = clock(now);
-    if (start < 0) start = now - 1000 / 120;
+    if (start < 0) start = now - first;
     return now - start;
   };
 }

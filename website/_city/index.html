@@ -3676,7 +3676,7 @@
        */
       function fling(at) {
         const vx = pinched ? 0 : trailX.velocity(at), vy = pinched ? 0 : trailY.velocity(at), edge = pinched ? spread.velocity(at) * W : 0;
-        const glide = (/** @type {number} */ velocity) => thrown({ velocity, rate: FLICK_RATE, at });
+        const glide = (/** @type {number} */ velocity) => thrown({ velocity, rate: FLICK_RATE });
         if (Math.max(Math.hypot(vx, vy), Math.abs(edge)) < FLICK_LEAST) return;
         flung = { x: glide(vx), y: glide(vy), zoom: glide(edge), at: { ...pinchAt } };
         invalidate();

@@ -144,18 +144,18 @@ export class Controller {
     this.#velocity.reset();
     this.#spread.reset();
     if (reduced()) return;
-    if (Math.abs(speed) >= FLICK_LEAST) this.#fling(speed, at);
+    if (Math.abs(speed) >= FLICK_LEAST) this.#fling(speed);
     else if (Math.abs(edge) >= FLICK_LEAST) {
-      this.#zoom = { glide: thrown({ velocity: edge, rate: RATE, at }), x: this.#pinchX, width };
+      this.#zoom = { glide: thrown({ velocity: edge, rate: RATE }), x: this.#pinchX, width };
       this.#move();
     }
   }
 
-  /** @param {number} speed @param {number} at */
-  #fling(speed, at) {
+  /** @param {number} speed */
+  #fling(speed) {
     // A flick that would pass an end slows faster to rest there: held at it, it would stop dead.
     const room = this.#time.room(speed), toEnd = Math.abs(speed) / RATE > room;
-    this.#flick = thrown({ velocity: speed, rate: toEnd ? Math.abs(speed) / Math.max(room, 1e-9) : RATE, at, land: toEnd });
+    this.#flick = thrown({ velocity: speed, rate: toEnd ? Math.abs(speed) / Math.max(room, 1e-9) : RATE, land: toEnd });
     this.#move();
   }
 
@@ -164,7 +164,7 @@ export class Controller {
     const zoom = this.#zoom;
     if (zoom) {
       const by = zoom.glide.step(now), span = this.#time.to - this.#time.from;
-      // (A frame stamped at or before the lift asks for no zoom: that isn't the limit.)
+      // (A step that asks for no zoom, once the glide's spent, isn't the limit.)
       if (by) this.#time.zoom(zoom.x, Math.exp(-by / zoom.width));
       // Held at the least or most it zooms to: no more to glide.
       if (zoom.glide.done || (by && this.#time.to - this.#time.from === span)) this.#zoom = null;

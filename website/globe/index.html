@@ -1380,7 +1380,7 @@
         // (Degrees a millisecond back to the finger's px.)
         if ((Math.hypot(turn, tilt) * R) / 90 < FLICK_LEAST) return;
         // The globe's own turn goes on under the glide: the glide carries what the finger gave past it.
-        const glide = (/** @type {number} */ velocity) => thrown({ velocity, rate: FLICK_RATE, least: STILL, at });
+        const glide = (/** @type {number} */ velocity) => thrown({ velocity, rate: FLICK_RATE, least: STILL });
         flung = { turn: glide(turn - (turning() ? TURN : 0)), tilt: glide(tilt) };
       }
       function frame(/** @type {number} */ now) {

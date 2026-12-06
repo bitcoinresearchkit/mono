@@ -2,7 +2,7 @@
 // Functions of elapsed time, never of frames. Velocities stay in the value's own units a millisecond, scaled by the caller:
 // normalizing here is a trap (a spring from a value to itself has no travel to scale by).
 
-import { motionClock } from "./clock.js";
+import { motionTime } from "./clock.js";
 import { reduced } from "./reduced.js";
 
 /**
@@ -66,13 +66,15 @@ export const FLICK_RATE = -Math.log(0.997);
 export const FLICK_LEAST = 0.25;
 
 /**
- * A glide let go at an input event's time `at`, read each frame as how far it went on since the last read: for a value
- * other things move too (a view's limits, a globe's own turn). `land`: the last read reaches the glide's end, not
- * least / rate short of it.
- * @param {{ velocity: number, rate: number, least?: number, at: number, land?: boolean }} thrown
+ * A glide let go, read each frame as how far it went on since the last read: for a value other things move too (a view's
+ * limits, a globe's own turn). `land`: the last read reaches the glide's end, not least / rate short of it.
+ * @param {{ velocity: number, rate: number, least?: number, land?: boolean }} thrown
  */
-export function thrown({ velocity, rate, least, at, land = false }) {
-  const path = glide({ from: 0, velocity, rate, least }), clock = motionClock(), start = clock(at);
+export function thrown({ velocity, rate, least, land = false }) {
+  const path = glide({ from: 0, velocity, rate, least });
+  // It goes on from where the last frame drew it, at the speed let go: its first frame moves a frame's worth, not the
+  // time since the lift's stamp (iOS's can be 130 ms old by then; or a frame after the last move, the travel drawn).
+  const since = motionTime(1000 / 60);
   let moved = 0, done = path.done(0);
   return {
     get done() {
@@ -80,7 +82,7 @@ export function thrown({ velocity, rate, least, at, land = false }) {
     },
     /** @param {number} now a frame's time */
     step(now) {
-      const t = clock(now) - start;
+      const t = since(now);
       done = path.done(t);
       const to = done && land ? path.to : path.at(t), by = to - moved;
       moved = to;
