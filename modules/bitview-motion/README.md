@@ -23,8 +23,8 @@ import { spring } from "/modules/bitview-motion/physics.js";   // on bitview.spa
   Returns `{ to, duration, at(t), velocity(t), done(t) }`.
 - `FLICK_RATE`, `FLICK_LEAST`: a finger's flick slows at `FLICK_RATE`; one let go slower than `FLICK_LEAST` px a
   millisecond was placing, not flicking.
-- `thrown({ velocity, rate, least, at, land? })`: a glide let go at an input event's time, read each frame by
-  `step(now)` as how far it went on since the last read: for a value other things move too.
+- `thrown({ velocity, rate, least, land? })`: a glide let go, read each frame by `step(now)` as how far it went on
+  since the last read, its first a frame's worth: for a value other things move too.
 - `velocityTracker(span?)`: `add(t, x)` samples, `velocity(now)` their least-squares slope (iOS input timestamps are
   noisy; the last two samples would not do), `reset()`.
 - `motionClock()` and `motionTime()`: frame times that stay steady when the browser rounds them (fingerprinting
