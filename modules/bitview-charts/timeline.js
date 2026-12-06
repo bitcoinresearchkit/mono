@@ -159,9 +159,18 @@ export class Timeline {
     return Math.max(this.length - 1, 0, this.drawnTo(spacing));
   }
 
-  /** The farthest a view from `from`, of a span much like this one's, ends. @param {number} from */
+  /**
+   * The farthest a view from `from`, of a span much like this one's, ends: where the data in it holds the share a view
+   * panned forward keeps (see holds).
+   * @param {number} from
+   */
   endFrom(from) {
-    return latestViewFrom(from, this.furthest(this.spacing), this.blankShare).to;
+    return from + (this.furthest(this.spacing) - from) / this.#heldShare();
+  }
+
+  /** The share of a view that data holds panned forward as far as it goes, or a page's minEndShare. */
+  #heldShare() {
+    return this.minEndShare ?? Math.min(this.minDataShare, this.dataWidth / this.width);
   }
 
   /**
@@ -277,13 +286,13 @@ export class Timeline {
   }
 
   /**
-   * The point a change of span about `at` holds where it is: past the last point, in a view from `from` holding it,
-   * that point (the room after it is width, not time).
-   * @param {number} at @param {number} [from]
+   * The point a change of `range`'s span about its end holds where it is, by a resize's rule (see #rescale): at the
+   * latest, the last point, so the view ends at the latest still (the room after it is width, not time); any other
+   * view, its end.
+   * @param {Range} range
    */
-  about(at, from = this.from) {
-    const last = this.length - 1;
-    return at > last && last > from ? last : at;
+  endPivot(range) {
+    return this.atLatest(range) ? this.length - 1 : range.to;
   }
 
   /**
@@ -310,16 +319,16 @@ export class Timeline {
   /**
    * What holds a view of `span` points, wherever it's set, the one limit on it (see held). `start`, the least its end
    * is at: panned back, the data holds `minDataShare` of it (1: the first point at the left edge), or all of the data
-   * is in it with the offset's strip past the last point. `stop`, the most its start is at: it ends no further than the
-   * right offset past the last thing in it, the last point or what's drawn past it (see drawnTo). A page gives
-   * `minEndShare` for another end: that share of the view held up to there, all of the data at most (as `minDataShare`
-   * of it in a plot no wider than the offset, or with no data).
+   * is in it with the offset's strip past the last point. `stop`, the most its start is at: panned forward too, the data
+   * holds `minDataShare` of it (the last thing in it, the last point or what's drawn past it, see drawnTo, that share
+   * of the view from its left edge), or the view ends at the right offset past it, where that is further. A page gives
+   * `minEndShare` for another end: that share of the view held up to there. Either share holds all of the data at most.
    * @param {number} span
    */
   holds(span) {
     const data = Math.max(this.length - 1, 0) - this.first, blank = (span * (this.width - this.dataWidth)) / this.width;
-    const held = this.minEndShare === undefined && blank > 0 && data > 0 ? span - blank : Math.min(span * (this.minEndShare ?? this.minDataShare), data);
-    return { start: this.first + Math.min(span * this.minDataShare, data + blank), stop: this.furthest(this.width / span) - held };
+    const start = this.first + Math.min(span * this.minDataShare, data + blank);
+    return { start, stop: this.furthest(this.width / span) - Math.min(span * this.#heldShare(), data) };
   }
 
   /** @param {number} px */
