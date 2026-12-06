@@ -126,11 +126,13 @@ export class Chart {
 
   /**
    * @param {HTMLElement} element
-   * @param {{ theme?: import("./pane.js").Theme, axis?: number, leftAxis?: number, timeHeight?: number, maxSpacing?: number, dateFormat?: (t: number) => string, embedded?: boolean }} [options]
+   * @param {{ theme?: import("./pane.js").Theme, axis?: number, leftAxis?: number, timeHeight?: number, maxSpacing?: number, dateFormat?: (t: number) => string, embedded?: boolean, still?: boolean }} [options]
    */
-  constructor(element, { theme = DARK, axis = 64, leftAxis = axis, timeHeight = 26, maxSpacing, dateFormat, embedded = false } = {}) {
+  constructor(element, { theme = DARK, axis = 64, leftAxis = axis, timeHeight = 26, maxSpacing, dateFormat, embedded = false, still = false } = {}) {
     this.element = element;
-    this.embedded = embedded;
+    // (Still is embedded too: a picture in a page that scrolls.)
+    this.embedded = embedded || still;
+    this.still = still;
     this.theme = theme;
     this.axis = axis;
     this.leftAxis = leftAxis;
@@ -140,7 +142,7 @@ export class Chart {
     this.timeHeight = timeHeight;
     this.time = new Timeline({ maxSpacing });
     this.listening = new AbortController();
-    this.controller = new Controller(element, this.time, { move: () => this.invalidate(), left: () => this.left, signal: this.listening.signal, embedded });
+    this.controller = new Controller(element, this.time, { move: () => this.invalidate(), left: () => this.left, signal: this.listening.signal, embedded: this.embedded, still });
     this.timeAxis = new TimeAxis();
     this.crosshair = new Crosshair();
     if (dateFormat) this.crosshair.setFormat(dateFormat);
@@ -184,7 +186,7 @@ export class Chart {
     this.holding = 0;
     this.letting = 0;
     if (getComputedStyle(element).position === "static") element.style.position = "relative";
-    Object.assign(element.style, { overflow: "hidden", touchAction: embedded ? "pan-y" : "none", userSelect: "none", webkitUserSelect: "none" });
+    Object.assign(element.style, { overflow: "hidden", touchAction: this.embedded ? "pan-y" : "none", userSelect: "none", webkitUserSelect: "none" });
     this.corner = document.createElement("div");
     this.corner.style.cssText = "position: absolute; display: block";
     element.append(this.timeAxis.canvas, this.crosshair.canvas, this.corner);
@@ -610,13 +612,14 @@ export class Chart {
       banded = null;
       if ((!from && event.button) || sizer >= 0) return;
       const x0 = from?.x ?? event.clientX, y0 = from?.y ?? event.clientY;
-      const touch = !fine(event), page = touch && this.embedded, y = y0 - element.getBoundingClientRect().top, on = down.size || page || from ? -1 : separator(y, touch);
+      const touch = !fine(event), page = touch && this.embedded, y = y0 - element.getBoundingClientRect().top, on = down.size || page || from || this.still ? -1 : separator(y, touch);
       // (A press on a page's own element is the page's, unless it joins the chart's own.)
       if (!from && !down.size && event.target !== element && !this.#owns(event.target)) return void ((on >= 0 || (event.target instanceof Element && event.target.closest("[data-pans]"))) && (banded = { id: event.pointerId, x: event.clientX, y: event.clientY, on }));
       if (on >= 0) return size(event, on);
       const id = event.pointerId, stop = hold(event);
-      const box = element.getBoundingClientRect(), found = down.size ? null : axisAt(x0 - box.left, y), axis = page && found?.pane ? null : found;
-      const caught = this.controller.grab();
+      const box = element.getBoundingClientRect(), found = down.size || this.still ? null : axisAt(x0 - box.left, y), axis = page && found?.pane ? null : found;
+      // (A still chart's view is the page's: a press stops none of its moves.)
+      const caught = !this.still && this.controller.grab();
       down.set(event.pointerId, { x: x0, y: y0, startX: x0, startY: y0, panning: !touch, moved: false, axis, pane: this.panes.find((pane) => y >= pane.top && y < pane.top + pane.height) ?? null, beside: down.size ? event : null, stop, caught });
       clearTimeout(this.holding);
       if (this.letting) cancelAnimationFrame(this.letting), this.#clearPointer();
@@ -655,7 +658,7 @@ export class Chart {
       const at = down.get(event.pointerId);
       if (!at && fine(event)) {
         if (event.target !== element && !this.#owns(event.target)) return void (this.separatorLit && ((this.separatorLit = null), this.invalidate()), this.#clearPointer());
-        const box = element.getBoundingClientRect(), y = event.clientY - box.top, lit = separator(y, false), over = lit >= 0, axis = !over && findAxis(event.clientX - box.left, y);
+        const box = element.getBoundingClientRect(), y = event.clientY - box.top, lit = this.still ? -1 : separator(y, false), over = lit >= 0, axis = !over && !this.still && findAxis(event.clientX - box.left, y);
         element.style.cursor = over ? "row-resize" : axis ? (foundPane ? "ns-resize" : "ew-resize") : "";
         if (this.shownPanes[lit] !== (this.separatorLit ?? undefined)) (this.separatorLit = this.shownPanes[lit] ?? null), this.invalidate();
         return void (over ? this.#clearPointer() : point(event));
@@ -666,6 +669,13 @@ export class Chart {
         if (at.axis && this.#crossedInput) this.#clearPointer();
       }
       if (held === event.pointerId) return void ((at.x = event.clientX), (at.y = event.clientY), point(event));
+      // A still chart's press reads where it goes: a finger's once past the slop (an upward or downward swipe is the
+      // page's scroll, which cancels it), a mouse's at once; two fingers do nothing.
+      if (this.still) {
+        if ((!at.moved && !fine(event)) || down.size > 1) return;
+        clearTimeout(this.holding), (this.holding = 0), (at.x = event.clientX), (at.y = event.clientY);
+        return void point(event);
+      }
       if (!at.panning) {
         // A finger pans once it has moved the 6 px slop that counts as moved, else a hold would move the chart a little.
         if (Math.hypot(event.clientX - at.startX, event.clientY - at.startY) < 6) return;
@@ -720,6 +730,7 @@ export class Chart {
         return void this.#click(event);
       }
       tapAt = -Infinity;
+      if (this.still) return void (this.controller.forget(), !down.size && (!event || !fine(event)) && (this.letting = requestAnimationFrame(() => ((this.letting = 0), this.#clearPointer()))));
       if (down.size || !event || fine(event)) return void this.controller.forget();
       this.controller.flick(event.timeStamp, pinched);
     };
