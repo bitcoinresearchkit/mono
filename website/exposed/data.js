@@ -57,13 +57,13 @@ export const MONTH = 30;
 /** The days a normal looks back over. */
 export const YEAR = 365;
 
-/** Day by day over the past year and a month (so every day of the year has its month before it): each kind's exposed
- * coins and exposed addresses, the exposed total and its share; and, at the latest block, each kind's exposed coins in
- * dollars. The last day runs to the latest block. */
+/** Day by day over the past year and a month and a day (so every day of the year has its month before it, whether it is
+ * read to today or to yesterday): each kind's exposed coins and exposed addresses, the exposed total and its share; and,
+ * at the latest block, each kind's exposed coins in dollars. The last day runs to the latest block, so it is unfinished. */
 export async function year() {
   const ids = ["date", "circulating_supply", ...DESIGN.map((k) => `${k}_supply`), ...HASHED.map((k) => `${k}_exposed_address_supply`), ...ADDRESSED.map((k) => `${k}_funded_exposed_address_count`)];
   const usd = [...DESIGN.map((k) => `${k}_supply_usd`), ...HASHED.map((k) => `${k}_exposed_address_supply_usd`)];
-  const [days, tip] = await Promise.all([bulk(ids, "day1", -(YEAR + MONTH + 1)), bulk(usd, "height", -1)]);
+  const [days, tip] = await Promise.all([bulk(ids, "day1", -(YEAR + MONTH + 2)), bulk(usd, "height", -1)]);
   if (days.some((g) => g.start !== days[0].start)) throw new Error(`exposed: the year's series start on different days (${days.map((g) => g.start)})`);
   const got = Object.fromEntries(days.map((g, j) => [ids[j], g.data]));
   const n = Math.min(...ids.map((id) => got[id].length));
@@ -85,17 +85,41 @@ export async function year() {
   };
 }
 
-/** A figure today against its own past year: its change over `span` days to the last day, and the lowest
- * and highest the same change reached on each day of the year before; unusual when today's is past either. `changes`
- * holds the change on every day from day `span` on, so the series' own dates sliced by `span` date it.
- * @param {Float64Array} series daily, oldest first @param {number} [span] */
-export function normal(series, span = MONTH) {
+/** How far a move lies past its year's range, in widths of the range. @param {{ now: number, low: number, high: number }} m */
+export const past = (m) => Math.max(m.now - m.high, m.low - m.now, 0) / (m.high - m.low || 1);
+/** A record: a rise past every day of the year or a fall past every one (a biggest, a most). A smaller fall or rise past
+ * the range ends it from the other side (the smallest fall, fewest), and that is no record. @param {{ now: number, low: number, high: number }} m */
+const record = (m) => m.now > Math.max(m.high, 0) || m.now < Math.min(m.low, 0);
+
+/** @param {Float64Array} series daily, oldest first @param {number} span */
+function read(series, span) {
   const changes = series.subarray(span).map((v, i) => v - series[i]), last = changes.length - 1;
   if (last < 1) throw new Error(`exposed: a normal needs ${span + 2} days, got ${series.length}`);
   let low = Infinity, high = -Infinity;
   for (let i = Math.max(0, last - YEAR); i < last; i++) (low = Math.min(low, changes[i])), (high = Math.max(high, changes[i]));
   const now = changes[last];
   return { now, low, high, unusual: now < low || now > high, changes };
+}
+
+/** A figure against its own past year: its change over `span` days to the last day, and the lowest and highest the same
+ * change reached on each day of the year before; unusual when the change is past either. `changes` holds the change on
+ * every day from day `span` on, so the series' own dates sliced by `span` date it.
+ *
+ * The last day is unfinished (it runs to the latest block), so the change is read twice, to today and to yesterday, and
+ * one is kept. Today so far is kept where it sets a record (a biggest or a most, a rise where every day fell): a window
+ * ending today holds a day not done, so it runs short of the whole-day windows it is compared with, and a record
+ * stands against them. Where it is merely low (the smallest fall, fewest, a day not begun) it is no low, so the whole
+ * days to yesterday are kept; and a whole day's record stands against today's none.
+ * `partial` says it runs through today; `dates` and `to` are the days it covers and its last.
+ * @param {Float64Array} series daily, oldest first @param {string[]} dates the series' days @param {number} [span] */
+export function normal(series, dates, span = MONTH) {
+  if (dates.length !== series.length) throw new Error(`exposed: ${series.length} days of values for ${dates.length} dates`);
+  const live = read(series, span), whole = read(series.subarray(0, -1), span);
+  // (Two records on one side: today's beats yesterday's, whose day is in today's year. On opposite sides, the further out.)
+  const side = (/** @type {typeof live} */ m) => m.now > m.high;
+  const partial = live.unusual ? record(live) && (!record(whole) || side(live) === side(whole) || past(live) >= past(whole)) : !whole.unusual;
+  const days = series.length - (partial ? 0 : 1);
+  return { ...(partial ? live : whole), partial, dates: dates.slice(0, days), to: dates[days - 1] };
 }
 
 /** Post-quantum transactions day by day since the first, from the running total: each day's count and the running
