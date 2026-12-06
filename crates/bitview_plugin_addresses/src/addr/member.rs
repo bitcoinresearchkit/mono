@@ -1,3 +1,4 @@
+use bitview_cohort::Vintage;
 use bitview_distribution::families::{CountWithDeltas, Supply};
 use bitview_plugin_mappings::Vecs as MappingsVecs;
 use bitview_primitives::{Count, PartsPerMillion32};
@@ -15,7 +16,7 @@ use vecdb::{
     StorageMode, WritableVec,
 };
 
-use super::{BlockActivityCounts, ExposedState, MemberState, ReuseState};
+use super::{BlockActivityCounts, MemberState, ReuseState, YearSupply};
 
 pub struct ImportContext<'a> {
     pub db: &'a Database,
@@ -64,7 +65,15 @@ pub struct AddressVecs<M: StorageMode = Rw> {
     /// and P2TR are exposed when funded; hashed script types become exposed when
     /// spent.
     #[traversable(lead = "Exposed addresses: ones whose public key or spending script is visible on the chain.")]
-    pub exposed: ExposedVecs<M>,
+    pub exposed: ReuseVecs<M>,
+    /// The exposed supply by the calendar year its address last signed: the year of the
+    /// address's last spend, or of its funding when new or after being emptied (a pay-to-key or
+    /// Taproot address never spent from counts from its first funding). Funding an address more
+    /// keeps its year, so a year's supply falls only when its holders sign again or rises by
+    /// payments to them. Years are UTC calendar years of the block's monotonic time; the share is
+    /// of the exposed supply.
+    #[traversable(wrap = "exposed", lead = "Exposed bitcoin whose address last signed in")]
+    pub last_signed: Box<Vintage<PredicateSupply<M>>>,
     /// The supply the addresses hold, and the outputs they received and inputs they spent:
     /// the shares' and average balance's denominators.
     #[traversable(hidden)]
@@ -127,8 +136,8 @@ pub struct AvgBalance {
     pub usd: LazyPerBlock<Dollars>,
 }
 
-/// Addresses meeting a reuse predicate: receive-based reuse (more than one lifetime receive)
-/// or spend-based respending (more than one lifetime spend).
+/// Addresses meeting a predicate: receive-based reuse (more than one lifetime receive),
+/// spend-based respending (more than one lifetime spend), or exposure.
 #[derive(Traversable)]
 pub struct ReuseVecs<M: StorageMode = Rw> {
     pub count: FundedTotal<M>,
@@ -137,14 +146,6 @@ pub struct ReuseVecs<M: StorageMode = Rw> {
     #[traversable(lead = "The bitcoin these addresses hold.")]
     pub supply: PredicateSupply<M>,
     pub events: ReuseEvents<M>,
-}
-
-#[derive(Traversable)]
-pub struct ExposedVecs<M: StorageMode = Rw> {
-    pub count: FundedTotal<M>,
-    /// Balance held at the represented block by funded exposed addresses.
-    #[traversable(lead = "The bitcoin exposed addresses hold.")]
-    pub supply: PredicateSupply<M>,
 }
 
 #[derive(Traversable)]
@@ -170,9 +171,11 @@ pub struct PredicateSupply<M: StorageMode = Rw> {
 pub struct ReuseEvents<M: StorageMode = Rw> {
     /// Received outputs that leave their address meeting the predicate: for reuse, every output
     /// after an address's first lifetime output; for respending, outputs to an address that had
-    /// already spent more than one output when the receive was applied. Multiple qualifying
-    /// outputs to one address count separately. Shares are of the outputs the addresses
-    /// received; undefined (null) when there are none.
+    /// already spent more than one output when the receive was applied; for exposure, outputs to
+    /// an address exposed once the receive is applied (every pay-to-key and Taproot output, and
+    /// outputs to a hashed address that has spent). Multiple qualifying outputs to one address
+    /// count separately. Shares are of the outputs the addresses received; undefined (null) when
+    /// there are none.
     pub outputs: EventCount<M>,
     /// Inputs spending from an address that met the predicate immediately before the input was
     /// applied. Multiple qualifying inputs of one address count separately. Shares are of the
@@ -265,10 +268,22 @@ impl AddressVecs {
             outputs.cumulative_source(),
             inputs.cumulative_source(),
         )?;
-        let exposed = ExposedVecs {
-            count: FundedTotal::import(ctx, prefix, "exposed")?,
-            supply: PredicateSupply::import(ctx, &name("exposed_address_supply"), &supply)?,
-        };
+        let exposed = ReuseVecs::import(
+            ctx,
+            prefix,
+            "exposed",
+            &activity,
+            &supply,
+            outputs.cumulative_source(),
+            inputs.cumulative_source(),
+        )?;
+        let last_signed = Box::new(Vintage::try_from_fn(|id| {
+            PredicateSupply::import(
+                ctx,
+                &name(&format!("last_signed_{}_exposed_address_supply", 2009 + id.index())),
+                &exposed.supply.value.stored,
+            )
+        })?);
         Ok(Self {
             funded,
             empty,
@@ -279,6 +294,7 @@ impl AddressVecs {
             reused,
             respent,
             exposed,
+            last_signed,
             supply,
             outputs,
             inputs,
@@ -295,13 +311,10 @@ impl AddressVecs {
         self.activity.push(&state.activity);
         self.reused.push(&state.reused);
         self.respent.push(&state.respent);
-        let ExposedState {
-            funded,
-            total,
-            supply,
-        } = state.exposed;
-        self.exposed.count.push(funded, total);
-        self.exposed.supply.value.push(supply);
+        self.exposed.push(&state.exposed);
+        for (year, &value) in self.last_signed.iter_mut().zip(&state.last_signed.0) {
+            year.value.push(Sats::from(value));
+        }
     }
 
     /// The running counters at the end of `height`, `None` without that block.
@@ -316,33 +329,32 @@ impl AddressVecs {
                 ..ReuseState::default()
             })
         };
+        let mut last_signed = YearSupply::default();
+        for (slot, year) in last_signed.0.iter_mut().zip(self.last_signed.iter()) {
+            *slot = u64::from(supply(year)?);
+        }
         Some(MemberState {
             funded: count(&self.funded.stored)?,
             empty: count(&self.empty.stored)?,
             supply: self.supply.collect_one(height)?,
-            outputs: 0,
-            inputs: 0,
-            activity: BlockActivityCounts::default(),
             reused: reuse(&self.reused)?,
             respent: reuse(&self.respent)?,
-            exposed: ExposedState {
-                funded: count(&self.exposed.count.funded.stored)?,
-                total: count(&self.exposed.count.total.stored)?,
-                supply: supply(&self.exposed.supply)?,
-            },
+            exposed: reuse(&self.exposed)?,
+            last_signed,
+            ..MemberState::default()
         })
     }
 }
 
 impl StoredCount {
-    fn import(ctx: &ImportContext<'_>, name: &str, version: Version) -> Result<Self> {
+    pub(crate) fn import(ctx: &ImportContext<'_>, name: &str, version: Version) -> Result<Self> {
         let stored = import_cached(ctx.db, name, version, ctx.mappings)?;
         let value = LazyPerBlock::from_height_source::<Ident>(name, version, &stored, ctx.mappings);
         Ok(Self { value, stored })
     }
 
     #[inline(always)]
-    fn push(&mut self, count: u64) {
+    pub(crate) fn push(&mut self, count: u64) {
         self.stored.push(Count::from(count));
     }
 }
@@ -553,8 +565,8 @@ impl FundedTotal {
 }
 
 impl PredicateSupply {
-    /// `address_supply` is the supply all the member's addresses hold, the share's denominator.
-    fn import(
+    /// `address_supply` is the supply the predicate is a part of, the share's denominator.
+    pub fn import(
         ctx: &ImportContext<'_>,
         name: &str,
         address_supply: &CachedSeries<Sats>,

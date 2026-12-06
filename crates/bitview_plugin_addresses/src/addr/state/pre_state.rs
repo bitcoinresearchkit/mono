@@ -1,5 +1,5 @@
 use crate::addr::FundedAddressData;
-use brk_types::{OutputType, Sats};
+use brk_types::{Height, OutputType, Sats};
 use derive_more::Deref;
 
 /// Snapshot of [`FundedAddressData`]'s predicates and supply contributions, taken before a
@@ -11,6 +11,7 @@ pub struct AddrPreState {
     pub exposed_contribution: Sats,
     pub reused_contribution: Sats,
     pub respent_contribution: Sats,
+    pub last_signed: Height,
 }
 
 impl AddrPreState {
@@ -23,6 +24,7 @@ impl AddrPreState {
             exposed_contribution: addr_data.exposed_supply_contribution(output_type),
             reused_contribution: addr_data.reused_supply_contribution(),
             respent_contribution: addr_data.respent_supply_contribution(),
+            last_signed: addr_data.last_signed,
         }
     }
 }

@@ -11,7 +11,7 @@ use brk_types::{Cents, CentsSats, Height, Sats, Version};
 use vecdb::{ReadableBoxedVec, ReadableCloneableVec, ReadableVec, Rw, StorageMode, WritableVec};
 
 use crate::{
-    addr::ImportContext,
+    addr::{ImportContext, PredicateSupply, StoredCount},
     state::{AddrCohortState, RealizedOps},
 };
 
@@ -28,6 +28,28 @@ pub struct BalanceVecs<M: StorageMode = Rw> {
     pub utxos: BalanceUtxos<M>,
     pub activity: BalanceActivity<M>,
     pub realized: BalanceRealized<M>,
+    pub exposed: BalanceExposed<M>,
+}
+
+/// The band's exposed addresses: ones whose public key or spending script is visible on the
+/// chain (pay-to-key and Taproot from their first funding, hashed types once spent from).
+#[derive(Traversable)]
+pub struct BalanceExposed<M: StorageMode = Rw> {
+    /// Funded exposed addresses whose balance falls in the band.
+    #[traversable(lead = "Exposed addresses: how many hold a balance in the band.")]
+    pub count: StoredCount<M>,
+    /// Balance the band's exposed addresses hold; the share is of the band's supply.
+    #[traversable(lead = "The bitcoin exposed addresses hold.")]
+    pub supply: PredicateSupply<M>,
+}
+
+/// The empty band's exposed addresses: their count alone, holding nothing.
+#[derive(Traversable)]
+#[traversable(client = "ExposedCount")]
+pub struct ZeroBalanceExposed<M: StorageMode = Rw> {
+    /// Funded exposed addresses holding only zero-value outputs.
+    #[traversable(lead = "Exposed addresses: how many hold a balance in the band.")]
+    pub count: StoredCount<M>,
 }
 
 #[derive(Traversable)]
@@ -46,6 +68,7 @@ pub struct ZeroBalanceVecs<M: StorageMode = Rw> {
     #[traversable(lead = "Addresses: how many hold a balance in the band.")]
     pub address_count: CountWithDeltas<M>,
     pub utxos: BalanceUtxos<M>,
+    pub exposed: ZeroBalanceExposed<M>,
 }
 
 impl ZeroBalanceVecs {
@@ -61,6 +84,9 @@ impl ZeroBalanceVecs {
             address_count: count("address_count")?,
             utxos: BalanceUtxos {
                 count: count("utxo_count")?,
+            },
+            exposed: ZeroBalanceExposed {
+                count: StoredCount::import(ctx, &name("exposed_address_count"), version)?,
             },
         })
     }
@@ -81,6 +107,7 @@ impl ZeroBalanceVecs {
         self.utxos
             .count
             .push(Count::from(state.inner.supply.utxo_count));
+        self.exposed.count.push(state.exposed_count);
     }
 
     /// The band's state at the end of `height`, `None` without that block: no value.
@@ -88,6 +115,8 @@ impl ZeroBalanceVecs {
         state.inner.supply.value = Sats::ZERO;
         state.inner.supply.utxo_count = u64::from(self.utxos.count.stored.collect_one(height)?);
         state.addr_count = u64::from(self.address_count.stored.collect_one(height)?);
+        state.exposed_count = u64::from(self.exposed.count.stored.collect_one(height)?);
+        state.exposed_supply = Sats::ZERO;
         Some(())
     }
 }
@@ -128,6 +157,23 @@ impl BalanceVecs {
         let name = |metric: &str| CohortContext::Balance.metric_name(cohort, metric);
         let version = ctx.version + Version::ONE;
         let flow_version = ctx.version + Version::TWO;
+        let supply = CohortSupply::import(
+            ctx.db,
+            &name("supply"),
+            version,
+            ctx.mappings,
+            ctx.windows,
+            ctx.spot,
+            totals.supply,
+        )?;
+        let exposed = BalanceExposed {
+            count: StoredCount::import(ctx, &name("exposed_address_count"), version)?,
+            supply: PredicateSupply::import(
+                ctx,
+                &name("exposed_address_supply"),
+                &supply.total.stored,
+            )?,
+        };
         Ok(Self {
             address_count: CountWithDeltas::import(
                 ctx.db,
@@ -136,15 +182,7 @@ impl BalanceVecs {
                 ctx.mappings,
                 ctx.windows,
             )?,
-            supply: CohortSupply::import(
-                ctx.db,
-                &name("supply"),
-                version,
-                ctx.mappings,
-                ctx.windows,
-                ctx.spot,
-                totals.supply,
-            )?,
+            supply,
             capital: CohortCapital::import(
                 ctx.db,
                 name,
@@ -187,6 +225,7 @@ impl BalanceVecs {
                     ctx.windows,
                 )?,
             },
+            exposed,
         })
     }
 
@@ -202,6 +241,8 @@ impl BalanceVecs {
         self.capital.push(inner.realized.cap());
         self.realized.profit.push_block(inner.realized.profit());
         self.realized.loss.push_block(inner.realized.loss());
+        self.exposed.count.push(state.exposed_count);
+        self.exposed.supply.value.push(state.exposed_supply);
     }
 
     /// The band's state at the end of `height`, `None` without that block.
@@ -209,6 +250,8 @@ impl BalanceVecs {
         state.inner.supply.value = self.supply.total.stored.collect_one(height)?;
         state.inner.supply.utxo_count = u64::from(self.utxos.count.stored.collect_one(height)?);
         state.addr_count = u64::from(self.address_count.stored.collect_one(height)?);
+        state.exposed_count = u64::from(self.exposed.count.stored.collect_one(height)?);
+        state.exposed_supply = self.exposed.supply.value.stored.collect_one(height)?;
         Some(())
     }
 }

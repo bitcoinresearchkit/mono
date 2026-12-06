@@ -31,7 +31,7 @@ impl Changed {
     ) {
         self.0
             .get_mut_unwrap(addr_type)
-            .insert(type_index, (data.clone(), true));
+            .insert(type_index, (*data, true));
     }
 
     pub fn empty(&mut self, addr_type: OutputType, type_index: TypeIndex, data: &EmptyAddressData) {

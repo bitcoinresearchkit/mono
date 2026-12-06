@@ -3,11 +3,11 @@ use std::{
     ops::{ControlFlow, Range},
 };
 
-use bitview_cohort::{AddressType, AddressTypeId, AmountRange};
+use bitview_cohort::{AddressType, AddressTypeId, AmountRange, VintageId};
 use bitview_distribution::readers::{BatchColumns, BlockBounds, index_range};
 use bitview_plugin_indexer::{Indexer, overwritten_output};
 use bitview_plugin_mappings::Vecs as MappingsVecs;
-use bitview_primitives::{AddrTypeId, ByAddrType, Count, TypeIndex};
+use bitview_primitives::{AddrTypeId, ByAddrType, Count, TypeIndex, Year1};
 use bitview_vecs::PerBlockCumulativeRolling;
 use brk_error::{OptionData, Result};
 use brk_exit::Exit;
@@ -20,8 +20,11 @@ use vecdb::{AnyVec, ReadableVec, Stamp, VecIndex, unlikely};
 use super::{AddrReaders, Workspace, readers::tx_indexes};
 use crate::{
     Vecs,
-    addr::{AddrMetricsState, AddressVecs, Changed, MemberState, SHARDS, SourcedAddrData},
+    addr::{
+        AddrMetricsState, AddressVecs, Calendar, Changed, MemberState, SHARDS, SourcedAddrData,
+    },
     balance::Balances,
+    exposure::Exposure,
     block::{
         AddrTypeLookup, ShardBlocks, TransferAddressCache, TypeBlock, process_inputs, process_lost,
         process_outputs, process_received, process_sent,
@@ -44,10 +47,12 @@ struct PendingApply {
 
 impl PendingApply {
     /// Each block in order: its cohort changes into the bands, then every series' value.
+    #[allow(clippy::too_many_arguments, reason = "disjoint borrows of `Vecs`: the next batch's shards read `vecs.state` beside it")]
     fn apply(
         self,
         all: &mut AddressVecs,
         types: &mut AddressType<AddressVecs>,
+        exposure: &mut Exposure,
         balances: &mut Balances,
         reuse_total: &mut PerBlockCumulativeRolling<Count>,
         amount_range: &mut AmountRange<AddrCohortState>,
@@ -74,10 +79,12 @@ impl PendingApply {
                     metrics.add_member_delta(id, *member, &base);
                 }
             }
-            all.push(&metrics.all());
-            for (member, member_state) in types.iter_mut().zip(metrics.0.iter()) {
+            let root = metrics.all();
+            all.push(&root);
+            for (member, member_state) in types.iter_mut().zip(metrics.types.iter()) {
                 member.push(member_state);
             }
+            exposure.push(&root, prices[height]);
             balances.push(amount_range, prices[height]);
             reuse_total.push_block(direct_reuse);
             amount_range
@@ -161,6 +168,22 @@ pub fn process_chunk(
         })
         .collect::<Result<Vec<_>>>()?;
 
+    let year1 = &mappings.height.year1;
+    let years = year1
+        .collect_range_at(start_usize, end_usize)
+        .into_iter()
+        .map(|year| {
+            let year = year.to_usize();
+            assert!(
+                year < VintageId::ALL.len(),
+                "a block in {}: Vintage needs the year added",
+                2009 + year
+            );
+            year
+        })
+        .collect::<Vec<_>>();
+    let year_starts = year_starts(year1, *years.last().data()?, end_usize);
+
     let state_readers = AddrReaders::new(&vecs.state);
 
     let Workspace {
@@ -209,9 +232,10 @@ pub fn process_chunk(
         let first_addr_indexes = ByAddrType::from_fn(|id| id.select(&first_indexes)[offset]);
 
         let previous = pending.take();
-        let (all, types, balances, reuse_total) = (
+        let (all, types, exposure, balances, reuse_total) = (
             &mut vecs.all,
             &mut vecs.types,
+            &mut vecs.exposure,
             &mut vecs.balances,
             &mut vecs.direct_reuse,
         );
@@ -220,7 +244,15 @@ pub fn process_chunk(
         let (_, (lanes, direct_reuse)) = rayon::join(
             || {
                 if let Some(previous) = previous {
-                    previous.apply(all, types, balances, reuse_total, amount_range, prices);
+                    previous.apply(
+                        all,
+                        types,
+                        exposure,
+                        balances,
+                        reuse_total,
+                        amount_range,
+                        prices,
+                    );
                 }
             },
             || {
@@ -303,6 +335,7 @@ pub fn process_chunk(
         // Each address touches only its own state, so every shard of every type runs apart from
         // the same base metrics; cohort changes are logged per block and applied below in order.
         let block_prices = &prices[batch.blocks.clone()];
+        let block_years = &years[batch.blocks.start - start_usize..batch.blocks.end - start_usize];
         let mut base = addr_states.metrics.clone();
         base.reset_per_block();
         let base = &base;
@@ -317,13 +350,15 @@ pub fn process_chunk(
             .map(|(((output_type, addrs), blocks), processed)| {
                 // P2A is not an address type: its addresses update only their own data.
                 let id = AddressTypeId::from_output_type(output_type);
-                let member = id.map(|id| *id.select(&base.0));
+                let member = id.map(|id| *id.select(&base.types));
                 process_shard(
                     output_type,
                     addrs,
                     blocks,
                     batch.blocks.start,
                     block_prices,
+                    block_years,
+                    &year_starts,
                     member,
                     &lost,
                     processed,
@@ -358,6 +393,7 @@ pub fn process_chunk(
         pending.apply(
             &mut vecs.all,
             &mut vecs.types,
+            &mut vecs.exposure,
             &mut vecs.balances,
             &mut vecs.direct_reuse,
             &mut addr_states.amount_range,
@@ -396,6 +432,8 @@ fn process_shard(
     blocks: &mut [TypeBlock],
     first_height: usize,
     prices: &[Cents],
+    years: &[usize],
+    year_starts: &[Height],
     mut member: Option<MemberState>,
     lost: &[Lost],
     processed: &mut [(CohortLog, Option<MemberState>)],
@@ -407,9 +445,14 @@ fn process_shard(
     };
     let mut lookup = AddrTypeLookup::new(addrs);
     let mut transfers = TransferAddressCache::default();
-    for (height, ((block, &price), processed)) in
-        (first_height..).zip(blocks.iter_mut().zip(prices).zip(processed))
+    for (height, (((block, &price), &year), processed)) in
+        (first_height..).zip(blocks.iter_mut().zip(prices).zip(years).zip(processed))
     {
+        let calendar = Calendar {
+            height: Height::from(height),
+            year,
+            starts: year_starts,
+        };
         let TypeBlock {
             received,
             spends,
@@ -428,6 +471,7 @@ fn process_shard(
             price,
             output_type,
             member.as_mut(),
+            &calendar,
         );
         process_sent(
             &spends,
@@ -437,6 +481,7 @@ fn process_shard(
             output_type,
             member.as_mut(),
             &mut transfers,
+            &calendar,
         );
         // The duplicate coinbase pays the overwritten output's address in this block, so by now
         // the address is in this shard's map exactly when the shard owns it.
@@ -452,8 +497,34 @@ fn process_shard(
                 &mut lookup,
                 output_type,
                 member.as_mut(),
+                &calendar,
             );
         }
         *processed = (cohorts, member);
     }
+}
+
+/// Each calendar year's first height through `last` (a Vintage offset), found by bisecting the
+/// mappings' year of each block below `end`.
+fn year_starts(year1: &impl ReadableVec<Height, Year1>, last: usize, end: usize) -> Vec<Height> {
+    let year_at = |height: usize| {
+        year1
+            .collect_one(Height::from(height))
+            .expect("the mappings cover every block the addresses process")
+            .to_usize()
+    };
+    (0..=last)
+        .map(|year| {
+            let (mut low, mut high) = (0, end);
+            while low < high {
+                let middle = (low + high) / 2;
+                if year_at(middle) < year {
+                    low = middle + 1;
+                } else {
+                    high = middle;
+                }
+            }
+            Height::from(low)
+        })
+        .collect()
 }

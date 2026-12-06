@@ -6,6 +6,7 @@ mod block;
 mod checkpoint;
 mod compute;
 mod dependencies;
+mod exposure;
 mod has;
 mod import;
 mod state;
@@ -30,9 +31,10 @@ use vecdb::{Database, Rw, StorageMode};
 use addr::{AddrStateVecs, AddressVecs};
 use balance::Balances;
 use compute::UnpublishedState;
+use exposure::Exposure;
 use state::AddrStates;
 
-const STORAGE: PluginStorage = PluginStorage::new(PluginId::new("addresses"), Version::new(50));
+const STORAGE: PluginStorage = PluginStorage::new(PluginId::new("addresses"), Version::new(51));
 pub const ID: PluginId = STORAGE.id();
 const SAVED_CHECKPOINTS: u16 = 10;
 const CAP_COUNT: usize = AmountRangeId::ALL.len();
@@ -54,6 +56,8 @@ pub struct Vecs<M: StorageMode = Rw> {
     /// All addresses together.
     capital: CapitalViews,
     types: Box<AddressType<AddressVecs<M>>>,
+    #[traversable(flatten)]
+    exposure: Box<Exposure<M>>,
     balances: Box<Balances<M>>,
     /// Outputs paying an address that an input of the same transaction spends from: under
     /// `reused`, every address type's together.

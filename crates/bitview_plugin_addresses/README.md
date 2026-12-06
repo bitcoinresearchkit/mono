@@ -3,8 +3,11 @@
 Owns address records and the address metrics, members first: every address type together
 at the root, each type under `types` (P2PK one type; P2A, one fixed script, is not an
 address type), each balance band under `balances`. A member holds funded, empty, total and
-new counts, activity, the average balance, reuse, respending and exposure; a band holds its
-address count, supply, unspent outputs, transfer volume and realized cap and profit/loss.
+new counts, activity, the average balance, reuse, respending and exposure, each predicate with
+its outputs, inputs and active addresses; a band holds its address count, supply, unspent
+outputs, transfer volume, realized cap and profit/loss, and its exposed addresses and supply.
+The root alone holds the exposed supply's flows and its split by the calendar year its
+addresses last signed, from a height each funded record keeps.
 Each member also tracks the supply its addresses hold and the outputs and inputs they move,
 its shares' and average balance's denominators. Computation reads the indexer, mappings,
 input values and prices; the root's lazy shares also read UTXO Set's supply and Age's capital.

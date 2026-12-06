@@ -4,7 +4,7 @@ use std::{
 };
 
 use bitview_primitives::SupplyState;
-use brk_types::{Cents, CentsSats, OutputType, Sats};
+use brk_types::{Cents, CentsSats, Height, OutputType, Sats};
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
 use vecdb::{Bytes, Formattable, OverflowVecValue, Result, Version};
@@ -109,9 +109,12 @@ impl<'de> Deserialize<'de> for CentsSats96 {
     }
 }
 
-/// Kept compact because one value is stored for every funded address.
-#[derive(Debug, Default, Clone, Serialize, Deserialize, JsonSchema)]
-#[repr(C)]
+/// Kept compact because one value is stored for every funded address. Packed to 4: its 44 bytes
+/// would pad to 48 at the u64s' alignment, 8 bytes more in each of the up to 2^25 slots of the
+/// block loop's address cache (0.25 GiB at the from-zero peak). Packed fields can't be borrowed,
+/// so the u64s are copied out (`{ self.received }`) rather than referenced.
+#[derive(Debug, Default, Clone, Copy, Serialize, Deserialize, JsonSchema)]
+#[repr(C, packed(4))]
 pub struct FundedAddressData {
     /// Satoshis received by this address
     pub received: Sats,
@@ -122,7 +125,12 @@ pub struct FundedAddressData {
     pub tx_count: u32,
     pub funded_txo_count: u32,
     pub spent_txo_count: u32,
+    /// The block of the address's last spend, else of its funding from new or empty: the
+    /// last-signed year of the coins it holds once exposed.
+    pub(crate) last_signed: Height,
 }
+
+const _: () = assert!(size_of::<FundedAddressData>() == 44);
 
 impl FundedAddressData {
     pub fn balance(&self) -> Sats {
@@ -206,8 +214,9 @@ impl FundedAddressData {
     }
 
     /// Applies received outputs and returns their exact realized-cap delta.
+    #[allow(clippy::assign_op_pattern, reason = "`+=` borrows the packed u64 field, which packed(4) forbids")]
     pub fn receive_outputs(&mut self, amount: Sats, price: Cents, output_count: u32) -> CentsSats {
-        self.received += amount;
+        self.received = self.received + amount;
         self.funded_txo_count += output_count;
         let ps = CentsSats::from_price_sats(price, amount);
         self.realized_cap_raw.add(ps);
@@ -216,18 +225,20 @@ impl FundedAddressData {
 
     /// Forgets a received output that left the set without a spend (a BIP30-overwritten
     /// coinbase): the address holds as if it never received it.
+    #[allow(clippy::assign_op_pattern, reason = "`+=` borrows the packed u64 field, which packed(4) forbids")]
     pub fn forget_output(&mut self, amount: Sats, price: Cents) {
         debug_assert!(self.utxo_count() > 0 && self.balance() >= amount);
-        self.received -= amount;
+        self.received = self.received - amount;
         self.funded_txo_count -= 1;
         self.realized_cap_raw
             .subtract(CentsSats::from_price_sats(price, amount));
     }
 
     /// Applies a spent output and returns its exact realized-cap delta.
+    #[allow(clippy::assign_op_pattern, reason = "`+=` borrows the packed u64 field, which packed(4) forbids")]
     pub fn send(&mut self, amount: Sats, previous_price: Cents) -> CentsSats {
         debug_assert!(self.balance() >= amount, "sent more than the balance");
-        self.sent += amount;
+        self.sent = self.sent + amount;
         self.spent_txo_count += 1;
         let ps = CentsSats::from_price_sats(previous_price, amount);
         self.realized_cap_raw.subtract(ps);
@@ -252,6 +263,7 @@ impl From<&EmptyAddressData> for FundedAddressData {
             tx_count: value.tx_count,
             funded_txo_count: value.funded_txo_count,
             spent_txo_count: value.funded_txo_count,
+            last_signed: Height::ZERO,
         }
     }
 }
@@ -260,13 +272,14 @@ impl Display for FundedAddressData {
     fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
         write!(
             f,
-            "tx_count: {}, funded_txo_count: {}, spent_txo_count: {}, received: {}, sent: {}, realized_cap_raw: {}",
+            "tx_count: {}, funded_txo_count: {}, spent_txo_count: {}, received: {}, sent: {}, realized_cap_raw: {}, last_signed: {}",
             self.tx_count,
             self.funded_txo_count,
             self.spent_txo_count,
-            self.received,
-            self.sent,
+            { self.received },
+            { self.sent },
             self.realized_cap_raw(),
+            self.last_signed,
         )
     }
 }
@@ -297,12 +310,13 @@ unsafe impl Bytes for FundedAddressData {
 
     fn to_bytes(&self) -> Self::Array {
         let mut arr = [0u8; size_of::<Self>()];
-        arr[0..8].copy_from_slice(self.received.to_bytes().as_ref());
-        arr[8..16].copy_from_slice(self.sent.to_bytes().as_ref());
+        arr[0..8].copy_from_slice({ self.received }.to_bytes().as_ref());
+        arr[8..16].copy_from_slice({ self.sent }.to_bytes().as_ref());
         arr[16..28].copy_from_slice(&self.realized_cap_raw.to_bytes());
         arr[28..32].copy_from_slice(self.tx_count.to_bytes().as_ref());
         arr[32..36].copy_from_slice(self.funded_txo_count.to_bytes().as_ref());
         arr[36..40].copy_from_slice(self.spent_txo_count.to_bytes().as_ref());
+        arr[40..44].copy_from_slice(self.last_signed.to_bytes().as_ref());
         arr
     }
 
@@ -315,6 +329,7 @@ unsafe impl Bytes for FundedAddressData {
             tx_count: u32::from_bytes(&bytes[28..32])?,
             funded_txo_count: u32::from_bytes(&bytes[32..36])?,
             spent_txo_count: u32::from_bytes(&bytes[36..40])?,
+            last_signed: Height::from_bytes(&bytes[40..44])?,
         })
     }
 }
@@ -322,7 +337,7 @@ unsafe impl Bytes for FundedAddressData {
 impl OverflowVecValue for FundedAddressData {
     type Compact = FundedAddressDataCompact;
 
-    const VERSION: Version = Version::ONE;
+    const VERSION: Version = Version::TWO;
 
     #[inline(always)]
     fn to_compact(&self) -> Option<Self::Compact> {
@@ -333,20 +348,22 @@ impl OverflowVecValue for FundedAddressData {
             self.tx_count,
             self.funded_txo_count,
             self.spent_txo_count,
+            u32::from(self.last_signed),
         )
     }
 
     #[inline(always)]
     fn from_compact(compact: Self::Compact) -> Self {
         Self {
-            received: Sats::from(compact.received),
-            sent: Sats::from(compact.sent),
+            received: Sats::from(compact.received()),
+            sent: Sats::from(compact.sent()),
             realized_cap_raw: CentsSats96::from_wide(CentsSats::new(u128::from(
                 compact.realized_cap_raw,
             ))),
             tx_count: compact.tx_count(),
             funded_txo_count: compact.funded_txo_count(),
             spent_txo_count: compact.spent_txo_count(),
+            last_signed: Height::from(compact.last_signed()),
         }
     }
 
