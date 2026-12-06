@@ -340,6 +340,14 @@
       .row em { font-style: normal; }
       .row .meter { display: none; }
       .row.head { display: none; }
+      /* A block's pay-to-key transactions under it, one line each. */
+      .txs { margin: 0 0 6px; padding: 0; list-style: none; }
+      .blocks .txs li { border-top: 0; }
+      .row.tx { grid-template-columns: 6.2em 1fr auto; grid-template-areas: "h what btc"; align-items: center; min-height: 44px; box-sizing: border-box; padding: 0 0 0 16px; font-size: 13px; }
+      .row.tx .h { color: var(--text); font-weight: 500; }
+      .row.tx .what { grid-area: what; color: var(--soft); }
+      .row.tx .btc { color: var(--text); font-weight: 500; }
+      .row .btc.none { color: var(--soft); font-weight: 500; }
       .more { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--rule); color: var(--soft); font-size: 13px; }
       @media (hover: hover) { a.row:hover .h { text-decoration-color: currentColor; } }
       /* A figure against its past year: the year's range a bar, zero a tick, today a dot, orange past the range. */
@@ -397,7 +405,8 @@
         .kind .moves { gap: 6px; }
         h2 { font-size: 24px; margin-top: 96px; }
         h3 { font-size: 16px; }
-        .row { grid-template-columns: 96px 150px 1fr 100px 160px 120px; grid-template-areas: "h when meter btc y9 outs"; align-items: center; padding: 12px 0; font-size: 15px; }
+        .blocks, .row.head { --columns: 108px 138px 1fr 100px 160px 120px; }
+        .row { grid-template-columns: var(--columns); grid-template-areas: "h when meter btc y9 outs"; align-items: center; padding: 12px 0; font-size: 15px; }
         .row .when { font-size: 14px; }
         .row .of { display: contents; }
         .row .y9 { grid-area: y9; text-align: right; color: var(--text); }
@@ -407,9 +416,10 @@
         .row .meter i { display: block; height: 100%; }
         .row .meter .b9 { background: var(--ink); }
         .row .meter .b10 { background: var(--soft); }
-        .row .meter .key { background: var(--output); }
         .row .meter .locked { background: var(--tide); }
         .row .meter .unlocked { background: var(--faint); }
+        .row.tx { grid-template-columns: var(--columns); grid-template-areas: "h what what btc . ."; padding: 0; font-size: 14px; }
+        .row.tx .h { padding-left: 16px; }
         .row.head { display: grid; margin-top: 16px; padding: 0 0 6px; border-bottom: 1px solid var(--rule); color: var(--soft); font-size: 12px; font-weight: 600; }
         .row.head + .blocks { margin-top: 0; }
         .row.head > * { color: inherit; font-size: inherit; font-weight: inherit; text-decoration: none; }
@@ -488,15 +498,11 @@
       <p class="sub">A mark for each day they woke, taller for more up to 5,000 BTC: <span class="swatch" style="background: var(--ink)"></span>from 2009, <span class="swatch" style="background: var(--soft)"></span>from 2010. Each year's total at the right.</p>
       <svg class="years" id="years" role="img" aria-label="Each day since 2012 on which coins last moved in 2009 or 2010 woke, a row a year"></svg>
 
-      <h2>The blocks that moved them</h2>
-      <p class="sub" id="blocksub">The latest blocks that spent coins last moved in 2009 or 2010, newest first, read from the latest block when the page loaded. Each row opens its block.</p>
+      <h2 id="key">What moved, block by block</h2>
+      <p class="sub" id="blocksub">The latest blocks that spent coins last moved in 2009 or 2010 or held a pay-to-key transaction, newest first, read from the latest block when the page loaded; under each, up to three of its pay-to-key transactions. Each row opens its block or transaction.</p>
       <div class="row head" id="blockhead" aria-hidden="true"><span class="h">Block</span><span class="when">Mined</span><span class="meter"></span><span class="btc">Woke</span><span class="y9">From 2009</span><span class="outs">Outputs</span></div>
       <ol class="blocks" id="blocks"></ol>
       <p class="more" id="more" hidden></p>
-
-      <h2 id="key">Pay to key, transaction by transaction</h2>
-      <p class="sub">The latest transactions that spent from a pay-to-key output or paid to one, newest first. Each row opens its transaction.</p>
-      <ol class="blocks" id="keytx"></ol>
 
       <h2>How it's counted</h2>
       <p class="note">Breaking Bitcoin's signatures, with a quantum computer or a new classical attack on its curve, needs the public key. Above the line: coins locked to the key itself (pay to key, bare multisig, Taproot), and hashed addresses (P2PKH, P2WPKH, P2SH, P2WSH) that have spent before and still hold coins, so their key is on the chain. Below: hashed addresses that never spent. Counted per address from the chain alone, only coins that can be spent, so a lower bound.</p>
@@ -506,7 +512,7 @@
     </main>
     <script type="module">
       import { createChart, Custom, inkOn } from "/modules/bitview-charts/index.js";
-      import { history, days, blocks, year, normal, pqDays, locked, latest, moved, lastAtLeast, KINDS, DESIGN, ADDRESSED, YEAR, btc, amount, outputs, pct, millions, usd, signed, dated, dayMonth } from "./data.js";
+      import { history, days, blocks, year, normal, pqDays, locked, latest, inBlock, moved, lastAtLeast, KINDS, DESIGN, ADDRESSED, YEAR, btc, amount, outputs, pct, millions, usd, signed, dated, dayMonth } from "./data.js";
       const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
       const NAMES = /** @type {const} */ ({
         p2pk: ["Pay to key", "P2PK"], p2tr: ["Taproot", "P2TR"], p2ms: ["Bare multisig", "P2MS"],
@@ -756,23 +762,31 @@
         return `${day}, ${time.format(d)}`;
       };
 
-      // The blocks: the latest twelve rows, then what the rest of the window held.
+      // What moved: the latest blocks, each with its pay-to-key transactions, then what the rest of the window held.
+      /** Blocks shown, and pay-to-key transactions shown under each; the rest are counted. */
+      const SHOWN = 6, TXS = 3;
+      const shown = rows.slice(0, SHOWN);
       {
         const zone = new Intl.DateTimeFormat(undefined, { timeZoneName: "short" }).formatToParts(new Date()).find((p) => p.type === "timeZoneName")?.value ?? "";
         $("blocksub").textContent += ` Times are on your clock (${zone}).`;
-        const shown = rows.slice(0, 6), rest = rows.slice(6), most = Math.max(...shown.map((r) => r.btc[0] + r.btc[1]));
-        const row = (/** @type {typeof rows[number]} */ r) => `<li><a class="row" href="/explorer/block/${r.height}"><span class="h">${btc.format(r.height)}</span><span class="when">${when(r.time)}</span>`
-          + `<span class="meter" aria-hidden="true"><i class="b9" style="width:${(r.btc[0] / most) * 100}%"></i><i class="b10" style="width:${(r.btc[1] / most) * 100}%"></i></span>`
-          + `<span class="btc">${amount(r.btc[0] + r.btc[1])} BTC</span><span class="of"><span class="y9">${r.btc[0] ? `${amount(r.btc[0])} BTC<em> from 2009</em>` : "<em>none from 2009</em>"}</span><span class="outs">${outputs(r.outputs)}</span></span></a></li>`;
+        const woke = (/** @type {typeof rows[number]} */ r) => r.btc[0] + r.btc[1];
+        const rest = rows.slice(SHOWN), most = Math.max(...shown.map(woke));
+        const row = (/** @type {typeof rows[number]} */ r, /** @type {number} */ k) => `<li><a class="row" href="/explorer/block/${r.height}"><span class="h">${btc.format(r.height)}</span><span class="when">${when(r.time)}</span>`
+          + (woke(r)
+            ? `<span class="meter" aria-hidden="true"><i class="b9" style="width:${(r.btc[0] / most) * 100}%"></i><i class="b10" style="width:${(r.btc[1] / most) * 100}%"></i></span>`
+              + `<span class="btc">${amount(woke(r))} BTC</span><span class="of"><span class="y9">${r.btc[0] ? `${amount(r.btc[0])} BTC<em> from 2009</em>` : "<em>none from 2009</em>"}</span><span class="outs">${outputs(r.outputs)}</span></span>`
+            : `<span class="btc none">none woke</span>`)
+          + `</a>${r.keys ? `<ol class="txs" id="txs-${k}" aria-hidden="true">${`<li><span class="row tx">&nbsp;</span></li>`.repeat(Math.min(r.keys, TXS) + (r.keys > TXS ? 1 : 0))}</ol>` : ""}</li>`;
         $("blocks").innerHTML = shown.map(row).join("");
         const more = $("more");
         if (!rows.length) {
           $("blockhead").remove();
           const j = lastAtLeast(old, D, Number.MIN_VALUE);
-          (more.hidden = false), (more.textContent = `No block in the past four weeks spent them${j < 0 ? "." : `; the latest day any woke was ${dated(d.date[j])}.`}`);
+          (more.hidden = false), (more.textContent = `No block in the past four weeks spent them or held a pay-to-key transaction${j < 0 ? "." : `; the latest day any woke was ${dated(d.date[j])}.`}`);
         } else if (rest.length) {
-          const sum = rest.reduce((s, r) => s + r.btc[0] + r.btc[1], 0), outs = rest.reduce((s, r) => s + r.outputs, 0), oldest = rest[rest.length - 1];
-          (more.hidden = false), (more.textContent = `Before these, ${rest.length} more blocks since ${date.format(oldest.time)} moved ${amount(sum)} BTC in ${outputs(outs)} (the list reaches four weeks back).`);
+          const sum = rest.reduce((s, r) => s + woke(r), 0), outs = rest.reduce((s, r) => s + r.outputs, 0), keys = rest.reduce((s, r) => s + r.keys, 0), oldest = rest[rest.length - 1];
+          const parts = [sum ? `moved ${amount(sum)} BTC from 2009 or 2010 in ${outputs(outs)}` : "", keys ? `held ${btc.format(keys)} pay-to-key transaction${keys === 1 ? "" : "s"}` : ""].filter(Boolean);
+          (more.hidden = false), (more.textContent = `Before these, ${rest.length} more blocks since ${date.format(oldest.time)} ${parts.join(" and ")} (the list reaches four weeks back).`);
         }
       }
 
@@ -789,10 +803,16 @@
       const failed = (/** @type {string} */ id, /** @type {string} */ what) => (/** @type {unknown} */ error) =>
         ($(id).outerHTML = `<p class="more">${what} didn't load (${error instanceof Error ? error.message : error}).</p>`);
       const of = (/** @type {string} */ what, /** @type {any} */ tx) => `<span class="of"><span class="y9">${what}</span><span class="outs">block ${btc.format(tx.status.blockHeight)}</span></span>`;
-      latest("p2pk", 6).then((txs) => list("keytx", txs, (tx) => {
-        const m = moved(tx, "p2pk");
-        return { amount: m.spent || m.made, mark: "key", text: `<span class="btc">${amount((m.spent || m.made) / 1e8)} BTC</span>${of(m.spent && m.made ? "spent and paid to a key" : m.spent ? "spent from a key" : "paid to a key", tx)}` };
-      }), failed("keytx", "The list"));
+      // Each block's pay-to-key transactions, read after the drawings, in the rows kept for them.
+      shown.forEach((r, k) => r.keys && inBlock("p2pk", r.height, TXS).then((txs) => {
+        const ol = $(`txs-${k}`);
+        ol.removeAttribute("aria-hidden");
+        ol.innerHTML = txs.map((tx) => {
+          const m = moved(tx, "p2pk");
+          return `<li><a class="row tx" href="/explorer/tx/${tx.txid}"><span class="h">${tx.txid.slice(0, 8)}…</span>`
+            + `<span class="what">${m.spent && m.made ? "spent and paid to a key" : m.spent ? "spent from a key" : "paid to a key"}</span><span class="btc">${amount((m.spent || m.made) / 1e8)} BTC</span></a></li>`;
+        }).join("") + (r.keys > txs.length ? `<li><a class="row tx" href="/explorer/block/${r.height}"><span class="what">${r.keys - txs.length} more pay-to-key transaction${r.keys - txs.length === 1 ? "" : "s"} in this block</span></a></li>` : "");
+      }).catch(failed(`txs-${k}`, "Its transactions")));
 
       // What's unusual now: a line a figure, unusual first, each leading to its section.
       /** @typedef {ReturnType<typeof normal>} Normal */

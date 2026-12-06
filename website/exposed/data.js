@@ -6,8 +6,9 @@
 // Requests, each under the bulk read's weight cap (320,000): the weekly history (about 105,000); the three running
 // totals since 2012, one each (about 87,000 each: a running total weighs 16 a day, so in one request they'd pass the cap
 // within about three years); the past 31 days' spent outputs (1,500); the latest block's supplies (under 100); the past
-// 4,032 blocks (161,000); per transaction list, 20,000 blocks of running totals at a time (240,000) beside the tip's
-// last transaction, then one read a block that holds one and two per transaction shown; the past 396 days per kind
+// 4,032 blocks (194,000), then for each block shown with a pay-to-key transaction its transactions' range, one read of
+// their flags and two per transaction shown; per transaction list, 20,000 blocks of running totals at a time (240,000)
+// beside the tip's last transaction, then one read a block that holds one and two per transaction shown; the past 396 days per kind
 // (about 70,000) beside the dollars at the latest block; post-quantum transactions' running total since 2009 (about 32,000).
 import { BitviewClientBase } from "/modules/bitview-client/core.js";
 
@@ -161,15 +162,16 @@ export async function days() {
   };
 }
 
-/** The blocks of the past four weeks that spent coins last moved in 2009 or 2010, newest first: height, time, each
- * year's bitcoin, and the outputs spent. */
+/** The blocks of the past four weeks that spent coins last moved in 2009 or 2010 or held a pay-to-key transaction,
+ * newest first: height, time, each year's bitcoin, the outputs spent and the pay-to-key transactions it holds. */
 export async function blocks() {
-  const ids = ["timestamp", ...YEARS.flatMap((y) => [`vintage_${y}_transfer_volume`, `vintage_${y}_spent_utxo_count`])];
+  const ids = ["timestamp", ...YEARS.flatMap((y) => [`vintage_${y}_transfer_volume`, `vintage_${y}_spent_utxo_count`]), "p2pk_tx_count"];
   const got = await bulk(ids, "height", -BLOCKS), col = (/** @type {number} */ j) => got[j].data;
   const rows = [];
   for (let i = col(0).length - 1; i >= 0; i--) {
-    const btc = [col(1)[i] ?? 0, col(3)[i] ?? 0];
-    if (btc[0] + btc[1] > 0) rows.push({ height: got[0].start + i, time: col(0)[i] * 1000, btc, outputs: (col(2)[i] ?? 0) + (col(4)[i] ?? 0) });
+    const btc = [col(1)[i] ?? 0, col(3)[i] ?? 0], keys = col(5)[i] ?? 0;
+    if (btc[0] + btc[1] > 0 || keys > 0)
+      rows.push({ height: got[0].start + i, time: col(0)[i] * 1000, btc, outputs: (col(2)[i] ?? 0) + (col(4)[i] ?? 0), keys });
   }
   return rows;
 }
@@ -213,6 +215,14 @@ export async function latest(feature, n) {
     size = Math.min(size * 4, PAGE);
     [totals, firsts] = await bulk(ids, "height", Math.max(0, totals.start - size), totals.start);
   }
+}
+
+/** The first `n` transactions with a feature in the block at `height`, as /api/tx answers each. Its range is read with
+ * an end, so a block landing meanwhile can't add its transactions to this one. @param {string} feature @param {number} height @param {number} n */
+export async function inBlock(feature, height, n) {
+  const [first, count] = (await bulk(["first_tx_index", "tx_count"], "height", height, height + 1)).map((g) => g.data[0]);
+  if (typeof first !== "number" || typeof count !== "number") throw new Error(`exposed: block ${height} has no first_tx_index or tx_count`);
+  return transactions(feature, [{ first, end: first + count }], n);
 }
 
 /** The flagged transactions of `blocks` (newest first), the first `n` of them, as /api/tx answers each.
