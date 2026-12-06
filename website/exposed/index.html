@@ -626,7 +626,6 @@
         horizon("sea", line, depth);
         chart = createChart(box, { theme: { background: "var(--paper)", text: look.soft, grid: "transparent", font: `500 ${small}px Inter, sans-serif`, crosshair: look.soft, across: "transparent", badge: look.ink, separator: "transparent", active: look.output }, axis: 0, leftAxis: 0, timeHeight: 0, embedded: true });
         chart.setTimes(Float64Array.from(h.date, (iso) => Date.parse(iso) / 1000));
-        chart.time.minDataShare = 1;
         const pane = chart.addPane({ scale: { mode: "linear", top: 0, bottom: 0 }, format: () => "" });
         pane.setRange(-maxDown, maxUp);
         const zero = new Float64Array(n), clear = look.sea.replace(/\/\s*[\d.]+\)$/, "/ 0)");
@@ -671,11 +670,14 @@
               (g.strokeStyle = look.ink), g.setLineDash([2, 3]), g.beginPath(), g.moveTo(lx, top - 4), g.lineTo(lx, top - 22), g.stroke(), g.setLineDash([]);
               (g.fillStyle = look.ink), (g.font = `600 ${small + 1}px Inter, sans-serif`), g.fillText(`${pct.format(share[low] * 100)}%, the low`, lx, top - 27);
             }
-            // Each side named at its right end, the hidden amount once (the exposed amount is the headline's).
-            const ex = end - 10, down = scale.y(-hidden[last]);
+            // Each side named at its right end, the hidden amount once (the exposed amount is the headline's); whole or not at
+            // all, as a pan can take that end near the plot's left edge.
+            const ex = end - 10, down = scale.y(-hidden[last]), sided = [`${pct.format(share[last] * 100)}%`, "exposed", `${millions(hidden[last])} BTC`, "hidden"];
             (g.textAlign = "right"), (g.font = `600 ${small + 1}px Inter, sans-serif`);
-            (g.fillStyle = inkOn(look.spent)), (g.fillText(`${pct.format(share[last] * 100)}%`, ex, (scale.y(exposed[last]) + z) / 2 - small - 1), g.fillText("exposed", ex, (scale.y(exposed[last]) + z) / 2 + 4));
-            (g.fillStyle = look.onsea), g.fillText(`${millions(hidden[last])} BTC`, ex, (z + down) / 2 + 2), g.fillText("hidden", ex, (z + down) / 2 + small + 7);
+            if (ex - Math.max(...sided.map((w) => g.measureText(w).width)) >= x0) {
+              (g.fillStyle = inkOn(look.spent)), (g.fillText(sided[0], ex, (scale.y(exposed[last]) + z) / 2 - small - 1), g.fillText(sided[1], ex, (scale.y(exposed[last]) + z) / 2 + 4));
+              (g.fillStyle = look.onsea), g.fillText(sided[2], ex, (z + down) / 2 + 2), g.fillText(sided[3], ex, (z + down) / 2 + small + 7);
+            }
             // Band names inside, where the bands are wide.
             const at = h.date.findIndex((iso) => iso.startsWith("2018-06")), ax = time.x(at);
             if (ax > x0 + 60 && ax < end - 60) {
