@@ -52,6 +52,7 @@ pub struct Vecs<M: StorageMode = Rw> {
     halving_epochs: Box<ByHalvingEpoch<CreationCohort<M>>>,
     /// Years are UTC calendar years of the creation block's monotonic time, the running maximum of
     /// block-header times.
+    #[traversable(lead = "Coins last moved in")]
     vintages: Box<Vintage<CreationCohort<M>>>,
     /// Coinblocks destroyed by each block: each spent output's BTC value
     /// multiplied by the blocks it stayed unspent. Published by cointime, beside the coinblocks

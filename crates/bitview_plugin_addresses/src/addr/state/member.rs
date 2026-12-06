@@ -1,8 +1,10 @@
 use crate::addr::FundedAddressData;
-use brk_types::{OutputType, Sats};
+use brk_types::{Height, OutputType, Sats};
 use derive_more::AddAssign;
 
-use super::{AddrPreState, AddrReceivePreState, AddrReceiveStatus, delta::ShardDelta};
+use super::{
+    AddrPreState, AddrReceivePreState, AddrReceiveStatus, Calendar, YearSupply, delta::ShardDelta,
+};
 
 /// Running counters for one address type; the root sums all types.
 #[derive(Default, Clone, Copy, AddAssign)]
@@ -16,7 +18,11 @@ pub struct MemberState {
     pub activity: BlockActivityCounts,
     pub reused: ReuseState,
     pub respent: ReuseState,
-    pub exposed: ExposedState,
+    pub exposed: ReuseState,
+    /// Per block, published at the root alone.
+    pub flows: ExposureFlows,
+    /// The exposed supply by last-signed year.
+    pub last_signed: YearSupply,
 }
 
 /// Per-block activity counts, reset after every block.
@@ -28,7 +34,7 @@ pub struct BlockActivityCounts {
     pub bidirectional: u32,
 }
 
-/// Addresses meeting a reuse predicate: receive-based reuse or spend-based respending.
+/// Addresses meeting a predicate: receive-based reuse, spend-based respending, or exposure.
 #[derive(Default, Clone, Copy, AddAssign)]
 pub struct ReuseState {
     pub funded: u64,
@@ -41,12 +47,15 @@ pub struct ReuseState {
     pub active: u64,
 }
 
-/// Addresses whose public key or spending script is on-chain.
+/// Per block, the exposed supply's moves: `inflow + newly - outflow` is its change.
 #[derive(Default, Clone, Copy, AddAssign)]
-pub struct ExposedState {
-    pub funded: u64,
-    pub total: u64,
-    pub supply: Sats,
+pub struct ExposureFlows {
+    /// Paid to addresses already exposed; a forgotten BIP30 output takes its value back out.
+    pub inflow: Sats,
+    /// Left at hashed addresses by the spends that exposed them.
+    pub newly: Sats,
+    /// Spent from addresses exposed before the spend.
+    pub outflow: Sats,
 }
 
 impl MemberState {
@@ -57,6 +66,8 @@ impl MemberState {
         self.activity = BlockActivityCounts::default();
         self.reused.reset_per_block();
         self.respent.reset_per_block();
+        self.exposed.reset_per_block();
+        self.flows = ExposureFlows::default();
     }
 
     #[inline]
@@ -67,6 +78,7 @@ impl MemberState {
         addr_data: &FundedAddressData,
         pre: &AddrReceivePreState,
         output_count: u32,
+        calendar: &Calendar,
     ) {
         self.activity.receiving += 1;
         match status {
@@ -80,9 +92,29 @@ impl MemberState {
         }
         self.reused
             .on_receive_as_reused(addr_data, pre, output_count);
-        self.respent
-            .on_receive_as_respent(addr_data, pre, output_count);
-        self.exposed.on_receive(output_type, addr_data, pre, status);
+        self.respent.on_receive_as_spend_predicate(
+            pre.was_respent,
+            pre,
+            output_count,
+            pre.respent_contribution,
+            addr_data.respent_supply_contribution(),
+        );
+        // A receive changes no exposure: a pay-to-key or Taproot address is exposed from its first.
+        let exposed = addr_data.exposed_supply_contribution(output_type);
+        self.exposed.on_receive_as_spend_predicate(
+            pre.was_pubkey_exposed,
+            pre,
+            output_count,
+            pre.exposed_contribution,
+            exposed,
+        );
+        if output_type.pubkey_exposed_at_funding() && matches!(status, AddrReceiveStatus::New) {
+            self.exposed.total += 1;
+        }
+        if pre.was_pubkey_exposed {
+            self.flows.inflow += exposed - pre.exposed_contribution;
+        }
+        self.move_last_signed(pre, addr_data, exposed, calendar);
     }
 
     /// A received output left the address without a spend, as if never received: the address
@@ -92,6 +124,7 @@ impl MemberState {
         output_type: OutputType,
         addr_data: &FundedAddressData,
         pre: &AddrPreState,
+        calendar: &Calendar,
     ) {
         debug_assert!(addr_data.is_funded());
         debug_assert!(
@@ -117,14 +150,15 @@ impl MemberState {
             pre.respent_contribution,
             addr_data.respent_supply_contribution(),
         );
-        apply_supply_delta(
-            &mut self.exposed.supply,
-            pre.exposed_contribution,
-            addr_data.exposed_supply_contribution(output_type),
-        );
+        let exposed = addr_data.exposed_supply_contribution(output_type);
+        apply_supply_delta(&mut self.exposed.supply, pre.exposed_contribution, exposed);
+        // The address received in this block, so its inflow covers what leaves.
+        self.flows.inflow -= pre.exposed_contribution - exposed;
+        self.move_last_signed(pre, addr_data, exposed, calendar);
     }
 
     #[inline]
+    #[allow(clippy::too_many_arguments)]
     pub fn on_send_applied(
         &mut self,
         output_type: OutputType,
@@ -133,6 +167,7 @@ impl MemberState {
         is_first_encounter: bool,
         also_received: bool,
         will_be_empty: bool,
+        calendar: &Calendar,
     ) {
         if is_first_encounter {
             self.activity.sending += 1;
@@ -151,15 +186,72 @@ impl MemberState {
             also_received,
             will_be_empty,
         );
-        self.respent.on_send_as_respent(
-            addr_data,
-            pre,
-            is_first_encounter,
-            also_received,
-            will_be_empty,
+        let events = (is_first_encounter, also_received, will_be_empty);
+        self.respent.on_send_as_spend_predicate(
+            pre.was_respent,
+            addr_data.is_respent(),
+            events,
+            pre.respent_contribution,
+            addr_data.respent_supply_contribution(),
         );
-        self.exposed
-            .on_send(output_type, addr_data, pre, will_be_empty);
+        let exposed = addr_data.exposed_supply_contribution(output_type);
+        self.exposed.on_send_as_spend_predicate(
+            pre.was_pubkey_exposed,
+            true,
+            events,
+            pre.exposed_contribution,
+            exposed,
+        );
+        self.move_last_signed(pre, addr_data, exposed, calendar);
+    }
+
+    /// One address's consecutive spends in a block, from `before` (its exposed contribution, and
+    /// whether exposed) to `after`: an address exposed before them sends its spends out, one
+    /// exposed by them leaves what it holds after them newly exposed.
+    #[inline]
+    pub fn on_send_group(&mut self, was_exposed: bool, before: Sats, after: Sats) {
+        if was_exposed {
+            self.flows.outflow += before - after;
+        } else {
+            self.flows.newly += after;
+        }
+    }
+
+    /// Moves the address's exposed contribution from the year it last signed before the event to
+    /// the year it last signed after.
+    #[inline]
+    fn move_last_signed(
+        &mut self,
+        pre: &AddrPreState,
+        addr_data: &FundedAddressData,
+        exposed: Sats,
+        calendar: &Calendar,
+    ) {
+        self.last_signed.subtract(
+            calendar,
+            pre.last_signed,
+            pre.exposed_contribution,
+        );
+        self.last_signed
+            .add(calendar, addr_data.last_signed, exposed);
+    }
+}
+
+impl YearSupply {
+    #[inline]
+    fn add(&mut self, calendar: &Calendar, last_signed: Height, value: Sats) {
+        if value != Sats::ZERO {
+            let slot = &mut self.0[calendar.year_of(last_signed)];
+            *slot += u64::from(value);
+        }
+    }
+
+    #[inline]
+    fn subtract(&mut self, calendar: &Calendar, last_signed: Height, value: Sats) {
+        if value != Sats::ZERO {
+            let slot = &mut self.0[calendar.year_of(last_signed)];
+            *slot -= u64::from(value);
+        }
     }
 }
 
@@ -206,25 +298,25 @@ impl ReuseState {
         );
     }
 
+    /// A receive for a predicate a receive never changes (respent, exposed): `met` before and
+    /// after, the address's contribution `before` and `after` it.
     #[inline]
-    fn on_receive_as_respent(
+    fn on_receive_as_spend_predicate(
         &mut self,
-        addr_data: &FundedAddressData,
+        met: bool,
         pre: &AddrReceivePreState,
         output_count: u32,
+        before: Sats,
+        after: Sats,
     ) {
-        if pre.was_respent && !pre.was_funded {
-            self.funded += 1;
-        }
-        if pre.was_respent {
+        if met {
+            if !pre.was_funded {
+                self.funded += 1;
+            }
             self.output_events += u64::from(output_count);
             self.active += 1;
         }
-        apply_supply_delta(
-            &mut self.supply,
-            pre.respent_contribution,
-            addr_data.respent_supply_contribution(),
-        );
+        apply_supply_delta(&mut self.supply, before, after);
     }
 
     #[inline]
@@ -252,86 +344,35 @@ impl ReuseState {
         );
     }
 
+    /// A spend for a predicate only spends start (respent; exposed for hashed types): met
+    /// `was` before, `is_now` after; `events` are (first encounter in the block, also received
+    /// in it, emptied by this spend).
     #[inline]
-    fn on_send_as_respent(
+    fn on_send_as_spend_predicate(
         &mut self,
-        addr_data: &FundedAddressData,
-        pre: &AddrPreState,
-        is_first_encounter: bool,
-        also_received: bool,
-        will_be_empty: bool,
+        was: bool,
+        is_now: bool,
+        (is_first_encounter, also_received, will_be_empty): (bool, bool, bool),
+        before: Sats,
+        after: Sats,
     ) {
-        if pre.was_respent {
+        if was {
             self.input_events += 1;
         }
-
-        let is_now_respent = addr_data.is_respent();
-        if is_now_respent && !pre.was_respent {
+        let started = is_now && !was;
+        if started {
             self.total += 1;
             if !will_be_empty {
                 self.funded += 1;
             }
         }
-        if (is_first_encounter && pre.was_respent && !also_received)
-            || (is_now_respent && !pre.was_respent)
-        {
+        if (is_first_encounter && was && !also_received) || started {
             self.active += 1;
         }
-        if will_be_empty && pre.was_respent {
+        if will_be_empty && was {
             self.funded -= 1;
         }
-        apply_supply_delta(
-            &mut self.supply,
-            pre.respent_contribution,
-            addr_data.respent_supply_contribution(),
-        );
-    }
-}
-
-impl ExposedState {
-    #[inline]
-    fn on_receive(
-        &mut self,
-        output_type: OutputType,
-        addr_data: &FundedAddressData,
-        pre: &AddrReceivePreState,
-        status: AddrReceiveStatus,
-    ) {
-        if !pre.was_funded && pre.was_pubkey_exposed {
-            self.funded += 1;
-        }
-        if output_type.pubkey_exposed_at_funding() && matches!(status, AddrReceiveStatus::New) {
-            self.total += 1;
-        }
-        apply_supply_delta(
-            &mut self.supply,
-            pre.exposed_contribution,
-            addr_data.exposed_supply_contribution(output_type),
-        );
-    }
-
-    #[inline]
-    fn on_send(
-        &mut self,
-        output_type: OutputType,
-        addr_data: &FundedAddressData,
-        pre: &AddrPreState,
-        will_be_empty: bool,
-    ) {
-        apply_supply_delta(
-            &mut self.supply,
-            pre.exposed_contribution,
-            addr_data.exposed_supply_contribution(output_type),
-        );
-        if !pre.was_pubkey_exposed {
-            self.total += 1;
-            if !will_be_empty {
-                self.funded += 1;
-            }
-        }
-        if will_be_empty && pre.was_pubkey_exposed {
-            self.funded -= 1;
-        }
+        apply_supply_delta(&mut self.supply, before, after);
     }
 }
 
@@ -360,8 +401,8 @@ macro_rules! shard_delta {
 }
 
 shard_delta!(MemberState {
-    funded, empty, supply, outputs, inputs, activity, reused, respent, exposed
+    funded, empty, supply, outputs, inputs, activity, reused, respent, exposed, flows, last_signed
 });
 shard_delta!(BlockActivityCounts { reactivated, sending, receiving, bidirectional });
 shard_delta!(ReuseState { funded, total, supply, output_events, input_events, active });
-shard_delta!(ExposedState { funded, total, supply });
+shard_delta!(ExposureFlows { inflow, newly, outflow });

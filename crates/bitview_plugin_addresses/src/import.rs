@@ -14,6 +14,7 @@ use crate::{
     SAVED_CHECKPOINTS, STORAGE, Vecs,
     addr::{AddrStateVecs, AddressVecs, ImportContext},
     balance::Balances,
+    exposure::Exposure,
 };
 
 impl Vecs {
@@ -51,6 +52,7 @@ impl Vecs {
         let types = Box::new(AddressType::try_from_fn(|id| {
             AddressVecs::import(&ctx, &format!("{}_", id.key()))
         })?);
+        let exposure = Box::new(Exposure::import(&ctx)?);
         let address_supply = all.supply.read_only_boxed_clone();
         let balances = Box::new(Balances::import(&ctx, &address_supply)?);
         let supply = SupplyViews::new(
@@ -88,6 +90,7 @@ impl Vecs {
             supply,
             capital,
             types,
+            exposure,
             balances,
             state,
         };

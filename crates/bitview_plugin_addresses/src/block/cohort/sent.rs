@@ -4,11 +4,12 @@ use brk_types::{Cents, CentsSats, OutputType, Sats};
 
 use super::{super::cache::AddrTypeLookup, transfer_address_cache::TransferAddressCache};
 use crate::{
-    addr::{AddrPreState, MemberState},
+    addr::{AddrPreState, Calendar, MemberState},
     state::CohortLog,
 };
 
 /// Apply one shard's spends for a block, in input order.
+#[allow(clippy::too_many_arguments)]
 pub fn process_sent(
     spends: &[(TypeIndex, Sats, Cents)],
     cohorts: &mut CohortLog,
@@ -17,18 +18,29 @@ pub fn process_sent(
     output_type: OutputType,
     mut metrics: Option<&mut MemberState>,
     addresses: &mut TransferAddressCache,
+    calendar: &Calendar,
 ) {
     for group in spends.chunk_by(|a, b| a.0 == b.0) {
         let type_index = group[0].0;
         let (mut is_first_encounter, also_received) = addresses.observe_send(type_index);
         let addr_data = lookup.for_send(type_index);
+        let was_exposed = addr_data.is_pubkey_exposed(output_type);
+        let exposed_before = addr_data.exposed_supply_contribution(output_type);
         for &(_, value, prev_price) in group {
             debug_assert!(addr_data.is_funded());
             let pre = AddrPreState::capture(addr_data, output_type);
             let prev_balance = addr_data.balance();
             let will_be_empty = addr_data.utxo_count() == 1;
             let prev_bucket = AmountRangeId::from(prev_balance);
-            cohorts.send(prev_bucket, addr_data, value, current_price, prev_price);
+            cohorts.send(
+                prev_bucket,
+                addr_data,
+                value,
+                current_price,
+                prev_price,
+                pre.was_pubkey_exposed,
+            );
+            addr_data.last_signed = calendar.height;
             let new_bucket = AmountRangeId::from(addr_data.balance());
             let crossing_boundary = prev_bucket != new_bucket;
             if let Some(metrics) = metrics.as_deref_mut() {
@@ -41,18 +53,34 @@ pub fn process_sent(
                     is_first_encounter,
                     also_received,
                     will_be_empty,
+                    calendar,
                 );
             }
             is_first_encounter = false;
+            // A spend exposes its address: the band counts what it keeps, unless it leaves.
+            if !pre.was_pubkey_exposed && !will_be_empty {
+                cohorts.expose(prev_bucket, addr_data.balance());
+            }
             if will_be_empty || crossing_boundary {
-                cohorts.subtract(prev_bucket, addr_data);
+                cohorts.subtract(
+                    prev_bucket,
+                    addr_data,
+                    pre.was_pubkey_exposed || !will_be_empty,
+                );
             }
             if will_be_empty {
                 // Exact cost basis: an emptied address matches its stored empty form.
                 debug_assert_eq!(addr_data.realized_cap_raw(), CentsSats::ZERO);
             } else if crossing_boundary {
-                cohorts.add(new_bucket, addr_data);
+                cohorts.add(new_bucket, addr_data, true);
             }
+        }
+        if let Some(metrics) = metrics.as_deref_mut() {
+            metrics.on_send_group(
+                was_exposed,
+                exposed_before,
+                addr_data.exposed_supply_contribution(output_type),
+            );
         }
     }
 }
@@ -60,6 +88,7 @@ pub fn process_sent(
 /// Removes an output that left the set without a spend (a BIP30-overwritten coinbase): the
 /// address holds as if it never received it, with no activity, volume or realized profit and
 /// loss.
+#[allow(clippy::too_many_arguments)]
 pub fn process_lost(
     type_index: TypeIndex,
     value: Sats,
@@ -68,6 +97,7 @@ pub fn process_lost(
     lookup: &mut AddrTypeLookup<'_>,
     output_type: OutputType,
     metrics: Option<&mut MemberState>,
+    calendar: &Calendar,
 ) {
     let addr_data = lookup.for_send(type_index);
     debug_assert!(
@@ -76,11 +106,15 @@ pub fn process_lost(
     );
     let pre = AddrPreState::capture(addr_data, output_type);
     let prev_bucket = AmountRangeId::from(addr_data.balance());
-    cohorts.subtract(prev_bucket, addr_data);
+    cohorts.subtract(prev_bucket, addr_data, pre.was_pubkey_exposed);
     addr_data.forget_output(value, creation_price);
-    cohorts.add(AmountRangeId::from(addr_data.balance()), addr_data);
+    cohorts.add(
+        AmountRangeId::from(addr_data.balance()),
+        addr_data,
+        pre.was_pubkey_exposed,
+    );
     if let Some(metrics) = metrics {
         metrics.supply -= value;
-        metrics.on_output_lost(output_type, addr_data, &pre);
+        metrics.on_output_lost(output_type, addr_data, &pre, calendar);
     }
 }

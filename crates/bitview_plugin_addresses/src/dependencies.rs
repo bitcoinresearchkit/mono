@@ -22,6 +22,7 @@ impl Dependencies<'_> {
                 v.inputs.first_txin_index.version(),
                 self.mappings.tx_index.output_count.version(),
                 self.mappings.tx_index.input_count.version(),
+                self.mappings.height.year1.version(),
                 v.outputs.value.version(),
                 v.outputs.output_type.version(),
                 v.outputs.type_index.version(),

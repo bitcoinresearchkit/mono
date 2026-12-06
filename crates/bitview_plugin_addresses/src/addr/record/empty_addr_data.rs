@@ -28,7 +28,7 @@ impl From<&FundedAddressData> for EmptyAddressData {
     #[inline]
     fn from(value: &FundedAddressData) -> Self {
         debug_assert_eq!(
-            value.sent, value.received,
+            { value.sent }, { value.received },
             "address is not empty: {value:?}"
         );
         Self {

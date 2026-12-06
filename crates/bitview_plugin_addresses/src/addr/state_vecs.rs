@@ -349,7 +349,7 @@ impl<M: StorageMode> AddrStateRead<'_, M> {
             .as_ref()
             .and_then(|changed| changed.get(addr_type, type_index))
         {
-            return Ok(changed.clone());
+            return Ok(*changed);
         }
         self.stored_addr_data(addr_type, type_index)
     }
