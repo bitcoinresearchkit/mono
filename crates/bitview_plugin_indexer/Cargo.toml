@@ -27,7 +27,7 @@ bitview_traversable = { workspace = true }
 brk_types = { workspace = true, features = ["storage"] }
 crossbeam-channel = "0.5.17"
 fjall = { workspace = true }
-memchr = "2.8.3"
+memchr = { workspace = true }
 rayon = { workspace = true }
 rapidhash = { workspace = true }
 rustc-hash = { workspace = true }
