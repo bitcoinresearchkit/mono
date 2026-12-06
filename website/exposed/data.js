@@ -53,7 +53,7 @@ export async function history() {
 export const ADDRESSED = /** @type {const} */ (["p2pk", "p2tr", ...HASHED]);
 /** The window every normal is read over: a figure's change across this many days, against the same change on each day
  * of the past year. */
-const MONTH = 30;
+export const MONTH = 30;
 /** The days a normal looks back over. */
 export const YEAR = 365;
 
@@ -86,15 +86,16 @@ export async function year() {
 }
 
 /** A figure today against its own past year: its change over `span` days to the last day, and the lowest
- * and highest the same change reached on each day of the year before; unusual when today's is past either.
+ * and highest the same change reached on each day of the year before; unusual when today's is past either. `changes`
+ * holds the change on every day from day `span` on, so the series' own dates sliced by `span` date it.
  * @param {Float64Array} series daily, oldest first @param {number} [span] */
 export function normal(series, span = MONTH) {
-  const last = series.length - 1, change = (/** @type {number} */ i) => series[i] - series[i - span];
+  const changes = series.subarray(span).map((v, i) => v - series[i]), last = changes.length - 1;
+  if (last < 1) throw new Error(`exposed: a normal needs ${span + 2} days, got ${series.length}`);
   let low = Infinity, high = -Infinity;
-  for (let i = Math.max(span, last - YEAR); i < last; i++) (low = Math.min(low, change(i))), (high = Math.max(high, change(i)));
-  if (low === Infinity) throw new Error(`exposed: a normal needs ${span + 2} days, got ${series.length}`);
-  const now = change(last);
-  return { now, low, high, unusual: now < low || now > high };
+  for (let i = Math.max(0, last - YEAR); i < last; i++) (low = Math.min(low, changes[i])), (high = Math.max(high, changes[i]));
+  const now = changes[last];
+  return { now, low, high, unusual: now < low || now > high, changes };
 }
 
 /** Post-quantum transactions day by day since the first, from the running total: each day's count and the running
@@ -162,8 +163,9 @@ export async function days() {
   };
 }
 
-/** The blocks of the past four weeks that spent coins last moved in 2009 or 2010 or held a pay-to-key transaction,
- * newest first: height, time, each year's bitcoin, the outputs spent and the pay-to-key transactions it holds. */
+/** The past four weeks of blocks, from `start` to the latest, `end`: those that spent coins last moved in 2009 or
+ * 2010 or held a pay-to-key transaction, newest first: height, time, each year's bitcoin, the outputs spent and the
+ * pay-to-key transactions it holds. */
 export async function blocks() {
   const ids = ["timestamp", ...YEARS.flatMap((y) => [`vintage_${y}_transfer_volume`, `vintage_${y}_spent_utxo_count`]), "p2pk_tx_count"];
   const got = await bulk(ids, "height", -BLOCKS), col = (/** @type {number} */ j) => got[j].data;
@@ -173,7 +175,7 @@ export async function blocks() {
     if (btc[0] + btc[1] > 0 || keys > 0)
       rows.push({ height: got[0].start + i, time: col(0)[i] * 1000, btc, outputs: (col(2)[i] ?? 0) + (col(4)[i] ?? 0), keys });
   }
-  return rows;
+  return { start: got[0].start, end: got[0].start + col(0).length - 1, rows };
 }
 
 /** Outputs locked by a script built to a post-quantum scheme: the bitcoin they hold, how many still hold coins, how
@@ -242,9 +244,10 @@ export const moved = (tx, type) => ({
   spent: tx.vin.reduce((/** @type {number} */ s, /** @type {any} */ i) => s + (i.prevout?.scriptpubkeyType === type ? i.prevout.value : 0), 0),
 });
 
-/** The latest day before `i` whose value reached `v`, or -1. @param {Float64Array} days @param {number} i @param {number} v */
-export const lastAtLeast = (days, i, v) => {
-  for (let j = i - 1; j >= 0; j--) if (days[j] >= v) return j;
+/** The latest day before `i` whose value reached `v`: at least `v`, or with `low`, at most `v`; -1 if none.
+ * @param {Float64Array} days @param {number} i @param {number} v @param {boolean} [low] */
+export const lastReached = (days, i, v, low = false) => {
+  for (let j = i - 1; j >= 0; j--) if (low ? days[j] <= v : days[j] >= v) return j;
   return -1;
 };
 
