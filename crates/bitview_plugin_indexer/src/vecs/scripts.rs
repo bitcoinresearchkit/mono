@@ -19,9 +19,9 @@ pub struct ScriptsVecs<M: StorageMode = Rw> {
     pub p2ms: ScriptTypeWithSigOpsVecs<P2MSOutputIndex, M>,
     pub empty_script: ScriptTypeVecs<EmptyScriptOutputIndex, M>,
     pub unknown_script: ScriptTypeWithSigOpsVecs<UnknownScriptOutputIndex, M>,
-    /// Whether the unknown script is built to a post-quantum scheme: the one mark the
-    /// transaction flag and the utxos cohort read (a spend's from here, by type index), rolled
-    /// back with the unknown scripts it sits beside.
+    /// Whether the unknown script is built to a post-quantum scheme: the one mark a bare one's
+    /// spend and the utxos cohort read (by type index), rolled back with the unknown scripts it
+    /// sits beside. A wrapped script's spend reveals the script itself, read where it is spent.
     #[traversable(hidden)]
     pub is_post_quantum: M::Stored<BytesVec<UnknownScriptOutputIndex, Boolean>>,
 }
