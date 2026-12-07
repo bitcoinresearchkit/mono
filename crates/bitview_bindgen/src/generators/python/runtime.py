@@ -63,16 +63,17 @@ class BitviewClientBase:
         body: Optional[str],
         content_type: Optional[str],
     ) -> Tuple[int, bytes, Optional[str]]:
-        """One request to `server`, on its kept connection. A failed exchange closes the
-        connection, which `http.client` would otherwise leave mid-request for every later call.
-        A kept connection the server has since closed fails without the server being down, so
-        that failure (the peer's reset or close) is retried once on a fresh connection."""
+        """One request to `server`. A failed exchange closes the connection, which `http.client`
+        would otherwise leave mid-request for every later call. A GET goes on the kept connection;
+        one the server has since closed fails without the server being down, so that failure (the
+        peer's reset or close) is retried once on a fresh connection. A POST takes a fresh
+        connection: the same failure there may come after the server got it, so it isn't resent."""
         parsed = urlparse(server)
         headers = {"Accept-Encoding": "gzip"}
         if content_type:
             headers["Content-Type"] = content_type
         while True:
-            reused = self._conn is not None and self._conn_server == server
+            reused = method == "GET" and self._conn is not None and self._conn_server == server
             try:
                 if not reused:
                     self.close()

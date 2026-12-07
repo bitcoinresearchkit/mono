@@ -18,6 +18,8 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
   response alike. Before, `getSeriesCount` after `getJson('/api/series/count')` could return that call's camelCased
   database names (`byDb.utxoSet` for `byDb.utxo_set`), and likewise the other routes that keep map keys, while
   `getSeries` fetched again what a series path had just cached.
+- Python client: a POST (`post_tx`) is never sent twice. When the server closed a kept connection after receiving one,
+  the client sent it again on a new connection. A POST now takes a fresh connection.
 - A server takes the block audits other servers recorded, for blocks of its own chain it has no audit of: a file
   in `<bitviewdir>/mempool/audit-imports/`, named by the block's hash and holding the other server's
   `GET /api/server/audit/{hash}` (now documented and in the clients), is taken once the server is idle, up to 256 a
