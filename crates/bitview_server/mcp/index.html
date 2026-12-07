@@ -33,6 +33,8 @@
       }
     </script>
     <link rel="preload" href="{{API_URL}}/assets/fonts/Newsreader.mcp.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="{{API_URL}}/assets/fonts/InterVariable.core.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="{{API_URL}}/assets/fonts/Lilex.core.woff2" as="font" type="font/woff2" crossorigin />
     <style>
       @font-face {
         font-family: Newsreader;
@@ -58,9 +60,12 @@
         --ground: oklch(15% 0.004 60);
         --ink: oklch(95% 0.006 70);
         --dim: oklch(95% 0.006 70 / 0.62);
+        --thread: oklch(95% 0.006 70 / 0.24);
         --rule: oklch(95% 0.006 70 / 0.13);
         --orange: oklch(72% 0.18 48);
         --gutter: clamp(1rem, 4vw, 3rem);
+        --answer: 24rem;
+        --split: clamp(2rem, 5vw, 5rem);
         --serif: Newsreader, Georgia, serif;
         --sans: Inter, system-ui, sans-serif;
         --mono: Lilex, ui-monospace, monospace;
@@ -72,6 +77,7 @@
           --ground: oklch(98.5% 0.004 70);
           --ink: oklch(19% 0.01 60);
           --dim: oklch(19% 0.01 60 / 0.66);
+          --thread: oklch(19% 0.01 60 / 0.26);
           --rule: oklch(19% 0.01 60 / 0.13);
           --orange: oklch(56% 0.17 45);
         }
@@ -79,60 +85,81 @@
       * { box-sizing: border-box; margin: 0; }
       html, body { overflow-x: clip; }
       body { color: var(--ink); background: var(--ground); }
+      p { text-wrap: pretty; }
       a { color: inherit; text-underline-offset: 0.22em; text-decoration-color: var(--rule); }
       @media (hover: hover) { a:hover { text-decoration-color: currentColor; } }
       :focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; }
       code { font: 400 0.8125rem/1.5 var(--mono); font-variant-ligatures: none; }
       .wrap { width: min(100% - 2 * var(--gutter), 74rem); margin-inline: auto; }
 
-      header { padding-block: 1.25rem; }
+      header { padding-block: 1.1rem 0.6rem; }
       .mark { display: inline-flex; align-items: center; gap: 0.5rem; padding-block: 0.6rem; margin-block: -0.6rem; font-weight: 600; text-decoration: none; }
       .mark svg { width: 0.95rem; height: auto; color: var(--orange); }
 
-      .hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(2rem, 6vw, 6rem); align-items: start; padding-block: clamp(1rem, 3vw, 2rem) clamp(3rem, 7vw, 5rem); }
-      h1 { font: 400 clamp(2.25rem, 5vw, 4.25rem) / 1.02 var(--serif); letter-spacing: -0.02em; text-wrap: balance; }
-      .address { margin-top: clamp(1.25rem, 3vw, 2rem); }
-      .address span { display: block; color: var(--dim); font-size: 0.875rem; }
-      .address code {
-        display: block;
-        margin-top: 0.3rem;
-        color: var(--orange);
-        font-size: clamp(1.125rem, 2.4vw, 1.5rem);
-        font-weight: 500;
-        -webkit-user-select: all;
-        user-select: all;
-      }
-      .clients-inline { margin-top: 0.75rem; color: var(--dim); font-size: 0.9375rem; text-wrap: pretty; }
-      .clients-inline a { display: inline-block; padding-block: 0.7rem; margin-block: -0.7rem; color: var(--ink); }
+      /* The hero's connect block and the answers share one right column, so their edges line up. */
+      .hero, .qa { display: grid; grid-template-columns: minmax(0, 1fr) var(--answer); column-gap: var(--split); }
+      .hero { row-gap: 1.25rem; align-items: baseline; padding-block: clamp(0.75rem, 2.5vw, 2rem) clamp(1.5rem, 3.5vw, 2.75rem); }
+      h1 { font: 400 clamp(1.75rem, 3.8vw, 3.25rem) / 1.06 var(--serif); letter-spacing: -0.02em; text-wrap: balance; }
+      .intro { color: var(--dim); }
+      .address { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.3rem; }
+      .address code { font-size: 1.1875rem; font-weight: 500; }
+      code.take { -webkit-user-select: all; user-select: all; overflow-wrap: anywhere; }
+      /* One width for every label it takes, so a tap never rewraps what sits beside it. */
+      .copy { position: relative; flex: none; width: 4.5rem; min-height: 2.25rem; padding: 0; color: var(--ink); font: 500 0.875rem/1 var(--sans); background: none; border: 1px solid var(--thread); border-radius: 0.375rem; cursor: pointer; }
+      .copy::before { content: ""; position: absolute; inset: -0.4rem -0.2rem; }
+      @media (hover: hover) { .copy:hover { border-color: currentColor; } }
+      .for { margin-top: 0.5rem; color: var(--dim); }
+      .for a { color: var(--ink); white-space: nowrap; }
 
-      /* The signature: one chart of the price since 2020, carrying all four live answers as notes, each with the tools behind it. */
-      .hero > div { padding-top: 4.75rem; }
-      .picture { position: relative; padding: 4.75rem 7.25rem 0 0; }
-      .picture svg { display: block; width: 100%; height: clamp(16rem, 32vw, 26rem); overflow: visible; }
-      .note-pin { position: absolute; max-width: 13.5rem; font-size: 0.8125rem; line-height: 1.35; }
-      .note-pin q { display: block; color: var(--dim); font: 400 0.9375rem/1.25 var(--serif); quotes: none; }
-      .note-pin strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; margin-top: 0.15rem; font: 400 1.625rem/1.1 var(--serif); font-variant-numeric: lining-nums; overflow-wrap: anywhere; }
-      .note-pin code { display: block; margin-top: 0.2rem; color: var(--orange); font-size: 0.75rem; overflow-wrap: anywhere; }
-      /* Where block 840,000 falls on the time axis (about 0.62 of it today); the script sets it exactly. The note stays inside the chart. */
-      .note-pin.block { --at: 0.62; top: 0; width: 13.5rem; left: clamp(6.75rem, calc(var(--at) * (100% - 7.25rem)), calc(100% - 7.25rem - 6.75rem)); transform: translateX(-50%); text-align: center; }
-      .now-notes { position: absolute; right: 8rem; bottom: 3.6rem; display: grid; gap: 1rem; text-align: right; }
-      .now-notes .note-pin { position: static; }
-      .end { position: absolute; right: 0; width: 7rem; font-size: 0.8125rem; line-height: 1.25; }
-      .end b { display: block; font: 400 1.125rem/1.1 var(--serif); font-variant-numeric: lining-nums; }
-      .chart-q { margin-top: 0.75rem; color: var(--dim); font: 400 0.9375rem/1.3 var(--serif); }
-      .chart-q code { color: var(--orange); font-size: 0.75rem; }
-      .note-pin strong.unavailable { color: var(--dim); font-size: 1.125rem; font-style: italic; }
-      #pool small { color: var(--dim); }
+      /* The signature: questions this server answered as the page loaded, each with its real tool calls, timed. Every
+         call is drawn on one time scale, the axis under the heading, so a call that waits for another one's answer
+         starts where that one ends, and calls that run together line up. */
+      .asked { padding-bottom: clamp(2.75rem, 7vw, 4.5rem); }
+      .asked-head { position: relative; display: flex; justify-content: space-between; gap: 1rem; margin-right: calc(var(--answer) + var(--split)); padding-bottom: 0.45rem; color: var(--dim); font-size: 0.8125rem; border-bottom: 1px solid var(--thread); }
+      .asked-head::before, .asked-head::after { content: ""; position: absolute; bottom: -5px; left: 0; width: 1px; height: 5px; background: var(--thread); }
+      .asked-head::after { left: auto; right: 0; }
+      .asked-head h2 { font: inherit; letter-spacing: 0; }
+      .asked-head span { font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .axis { display: flex; justify-content: space-between; margin: 0.35rem calc(var(--answer) + var(--split)) 0 0; color: var(--dim); font-size: 0.75rem; line-height: 1; font-variant-numeric: tabular-nums; }
+      .qa { grid-template-rows: auto 1fr; padding-block: 0.95rem 0.45rem; }
+      .qa > h3 { align-self: baseline; font: 400 clamp(1.1875rem, 1.7vw, 1.5rem) / 1.25 var(--serif); text-wrap: balance; }
+      .qa > :last-child { grid-column: 2; grid-row: 1 / span 2; align-self: baseline; }
+      .calls { align-self: start; list-style: none; padding: 0; margin-top: 0.5rem; color: var(--dim); }
+      .calls li { --from: 0; --to: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1rem; align-items: baseline; }
+      .calls li + li { margin-top: 0.4rem; }
+      .calls li::after { content: ""; grid-column: 1 / -1; height: 4px; margin-top: 0.3rem; background: linear-gradient(to right, transparent calc(var(--from) * 100%), var(--orange) 0 calc(var(--to) * 100%), transparent 0), linear-gradient(to right, var(--thread) 1px, transparent 0) 0 50% / 4px 1px repeat-x; }
+      .calls li.failed::after { background-image: linear-gradient(to right, transparent calc(var(--from) * 100%), var(--thread) 0 calc(var(--to) * 100%), transparent 0); }
+      /* A wrapped call breaks only between arguments, and its continuation hangs under the tool's name. */
+      .calls code { padding-left: 2ch; text-indent: -2ch; line-height: 1.45; }
+      .calls code span { white-space: nowrap; }
+      .calls b { color: var(--ink); font-weight: 500; }
+      /* Each holds the room its returned hash will take, so nothing moves when it arrives. */
+      .calls .ret { display: inline-block; min-width: 17ch; text-indent: 0; }
+      .calls .hash { display: inline-block; min-width: 15ch; text-indent: 0; }
+      /* Its room is held from the start, a line high and wide enough for any time, so the call beside it never rewraps. */
+      .ms::before { content: "\200B"; }
+      .ms { width: 4rem; font-size: 0.8125rem; font-variant-numeric: tabular-nums; text-align: end; white-space: nowrap; }
+      .answer { font: 400 1.0625rem/1.25 var(--serif); color: var(--dim); }
+      .answer strong { color: var(--ink); font: 400 clamp(1.875rem, 2.8vw, 2.5rem) / 1.1 var(--serif); font-variant-numeric: lining-nums; overflow-wrap: anywhere; }
+      .answer small { display: block; margin-top: 0.2rem; font-size: inherit; }
+      .answer strong.unavailable { color: var(--dim); }
       .realized { color: var(--orange); }
-      .chart-fail { position: absolute; top: 45%; left: 0; color: var(--dim); font-style: italic; }
+      .chart { margin-top: 0.85rem; }
+      .chart svg { display: block; width: 100%; height: 5.5rem; overflow: visible; }
+      .years { position: relative; height: 1.1rem; margin-top: 0.35rem; color: var(--dim); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+      .years span { position: absolute; top: 0; line-height: 1.1rem; }
 
-      section.part { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 2rem; padding-block: clamp(3rem, 8vw, 5rem); border-top: 1px solid var(--rule); }
+      section.part { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 2rem; padding-block: clamp(2.75rem, 7vw, 4.5rem); border-top: 1px solid var(--rule); }
       h2 { font: 400 clamp(1.75rem, 3.5vw, 2.5rem) / 1.05 var(--serif); letter-spacing: -0.015em; text-wrap: balance; }
       .clients { list-style: none; padding: 0; }
       .clients li { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 1rem; padding-block: 0.8rem; border-bottom: 1px solid var(--rule); scroll-margin-top: 1rem; }
+      .clients li:first-child { padding-top: 0.2rem; }
       .clients b { font-weight: 600; }
       .clients span { color: var(--dim); }
-      .clients code { display: block; color: var(--ink); -webkit-user-select: all; user-select: all; overflow-wrap: anywhere; }
+      .cmd { display: flex; align-items: start; gap: 0.75rem; }
+      .steps > * + * { margin-top: 0.75rem; }
+      .steps > span { display: block; }
+      .cmd code { flex: 1; padding-top: 0.3rem; color: var(--ink); }
       .note { margin-top: 1.25rem; color: var(--dim); font-size: 0.9375rem; max-width: 44rem; }
 
       .tools { columns: 3 13rem; column-gap: 2rem; }
@@ -147,20 +174,14 @@
       footer { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; padding-block: 2rem 5rem; color: var(--dim); border-top: 1px solid var(--rule); font-size: 0.9375rem; }
 
       @media (max-width: 56rem) {
-        .hero, section.part { grid-template-columns: 1fr; }
-        .hero > div { padding-top: 0; }
-        .picture { padding: 4.5rem 5.75rem 0 0; }
-        .picture svg { height: 24rem; }
-        .chart-fail { top: 9rem; }
-        .now-notes { right: 5.75rem; bottom: 5rem; gap: 0.5rem; }
-        .note-pin { max-width: 10rem; }
-        .note-pin.block { width: 10rem; left: clamp(5rem, calc(var(--at) * (100% - 5.75rem)), calc(100% - 5.75rem - 5rem)); }
-        .note-pin q { font-size: 0.8125rem; }
-        .note-pin strong { font-size: 1.25rem; }
-        .note-pin code { font-size: 0.6875rem; }
-        .end { width: 5.5rem; font-size: 0.75rem; }
-        .end b { font-size: 1rem; }
-        .clients li { grid-template-columns: 1fr; gap: 0.1rem; }
+        .hero, section.part, .qa { grid-template-columns: 1fr; }
+        .hero { row-gap: 1rem; }
+        .address code { font-size: 1.0625rem; }
+        section.part { gap: 1.25rem; }
+        .qa > :last-child { grid-column: 1; grid-row: auto; margin-top: 0.55rem; }
+        .asked-head, .axis { margin-right: 0; }
+        .chart svg { height: 7rem; }
+        .clients li { grid-template-columns: 1fr; gap: 0.15rem; }
       }
     </style>
   </head>
@@ -174,34 +195,60 @@
 
     <main>
       <section class="hero wrap" aria-labelledby="title">
+        <h1 id="title">Bitcoin data for your AI, live from a full node.</h1>
         <div>
-          <h1 id="title">Bitcoin data for your AI, live from a full node.</h1>
-          <p class="address"><span>Add it as a remote MCP server. Free, read-only, no sign-in.</span><code>{{PUBLIC_URL}}</code></p>
-          <p class="clients-inline">Claude, ChatGPT, Claude Code, Codex, Gemini CLI, Cursor, Qwen Code: <a href="#connect">the step for each</a></p>
+          <p class="intro">Add it as a remote MCP server:</p>
+          <p class="address"><code class="take">{{PUBLIC_URL}}</code><button class="copy" type="button">Copy</button></p>
+          <p class="for">Free, read‑only, no sign-in. Steps for <a href="#claude">Claude</a>, <a href="#chatgpt">ChatGPT</a>, <a href="#claude-code">Claude Code</a>, <a href="#codex">Codex</a>, <a href="#gemini">Gemini CLI</a>, <a href="#cursor">Cursor</a> and <a href="#qwen">Qwen Code</a>.</p>
         </div>
-        <figure class="picture" id="picture" aria-label="Four questions, answered by this server as the page loaded">
-          <svg id="chart" preserveAspectRatio="none" viewBox="0 0 1000 400" aria-hidden="true"></svg>
-          <p class="note-pin block" id="block"><q>Fees in block 840,000?</q><strong>…</strong><code>get_block_hash_by_height → get_block_v1</code></p>
-          <div class="now-notes">
-            <p class="note-pin" id="fee"><q>Fee for the next block?</q><strong>…</strong><code>get_mempool_blocks</code></p>
-            <p class="note-pin" id="pool"><q>Top pool this week?</q><strong>…</strong><code>get_pool_ranking</code></p>
+      </section>
+
+      <section class="asked wrap" aria-labelledby="asked">
+        <div class="asked-head"><h2 id="asked">Answered as this page loaded</h2><span id="count"></span></div>
+        <p class="axis" aria-hidden="true"><span>0 ms</span><span id="total"></span></p>
+        <article class="qa" id="fee">
+          <h3>Fee for the next block?</h3>
+          <ol class="calls"><li><code><b>get_precise_fees</b>()</code><span class="ms"></span></li></ol>
+          <p class="answer"><strong>…</strong> <small>&nbsp;</small></p>
+        </article>
+        <article class="qa" id="block">
+          <h3>Fees paid in block 840,000?</h3>
+          <ol class="calls">
+            <li><code><b>get_block_hash_by_height</b>(<wbr><span>height: 840000</span>) <span class="ret">&nbsp;</span></code><span class="ms"></span></li>
+            <li><code><b>get_block_v1</b>(<wbr><span>hash: <span class="hash">…</span></span>)</code><span class="ms"></span></li>
+          </ol>
+          <p class="answer"><strong>…</strong> <small>&nbsp;</small></p>
+        </article>
+        <article class="qa" id="pool">
+          <h3>Top mining pool this week?</h3>
+          <ol class="calls"><li><code><b>get_pool_ranking</b>(<wbr><span>time_period: "1w"</span>)</code><span class="ms"></span></li></ol>
+          <p class="answer"><strong>…</strong> <small>&nbsp;</small></p>
+        </article>
+        <article class="qa" id="price">
+          <h3>Market against realized price, since 2020?</h3>
+          <ol class="calls">
+            <li><code><b>get_series</b>(<wbr><span>series: "price_close",</span> <span>index: "week1",</span> <span>start: "2020-01-01"</span>)</code><span class="ms"></span></li>
+            <li><code><b>get_series</b>(<wbr><span>series: "realized_price",</span> <span>index: "week1",</span> <span>start: "2020-01-01"</span>)</code><span class="ms"></span></li>
+          </ol>
+          <div>
+            <p class="answer"><strong>…</strong> <small>&nbsp;</small></p>
+            <div class="chart" aria-hidden="true"><svg id="chart" preserveAspectRatio="none" viewBox="0 0 1000 400"></svg><p class="years" id="years"></p></div>
           </div>
-          <figcaption class="chart-q">Market and <span class="realized">realized</span> price since 2020, weekly: <code>search_series → get_series</code> for <code>realized_price</code> and <code>price_close</code></figcaption>
-        </figure>
+        </article>
       </section>
 
       <section class="part wrap" aria-labelledby="connect">
         <h2 id="connect">Add it to your assistant</h2>
         <div>
           <ul class="clients">
-            <li id="claude"><b>Claude</b><span>Customize, Connectors, Add, Add custom connector. Name it Bitview, paste the URL, choose No sign in.</span></li>
-            <li id="chatgpt"><b>ChatGPT</b><span><a href="https://chatgpt.com/plugins">chatgpt.com/plugins</a>, the plus button, Add custom MCP server; paste the URL, no authentication.</span></li>
-            <li id="claude-code"><b>Claude Code</b><span><code>claude mcp add --transport http bitview {{PUBLIC_URL}}</code>With Bitview's skill, as a plugin:<code>claude plugin marketplace add bitcoinresearchkit/mono#prod --sparse .claude-plugin plugins</code><code>claude plugin install bitview@bitview</code></span></li>
-            <li id="codex"><b>Codex</b><code>codex mcp add bitview --url {{PUBLIC_URL}}</code></li>
-            <li id="gemini"><b>Gemini CLI</b><code>gemini mcp add --scope user --transport http bitview {{PUBLIC_URL}}</code></li>
+            <li id="claude"><b>Claude</b><span>Customize, Connectors, Add, Add custom connector. Paste the URL, Continue, check the name, choose No sign-in.</span></li>
+            <li id="chatgpt"><b>ChatGPT</b><span><a href="https://chatgpt.com/plugins">chatgpt.com/plugins</a>, the plus button, Add custom MCP server; name it Bitview, paste the URL, no authentication.</span></li>
+            <li id="claude-code"><b>Claude Code</b><div class="steps"><p class="cmd"><code class="take">claude mcp add --transport http bitview {{PUBLIC_URL}}</code><button class="copy" type="button">Copy</button></p><span>With Bitview's skill, as a plugin:</span><p class="cmd"><code class="take">claude plugin marketplace add bitcoinresearchkit/mono#prod --sparse .claude-plugin plugins</code><button class="copy" type="button">Copy</button></p><p class="cmd"><code class="take">claude plugin install bitview@bitview</code><button class="copy" type="button">Copy</button></p></div></li>
+            <li id="codex"><b>Codex</b><p class="cmd"><code class="take">codex mcp add bitview --url {{PUBLIC_URL}}</code><button class="copy" type="button">Copy</button></p></li>
+            <li id="gemini"><b>Gemini CLI</b><p class="cmd"><code class="take">gemini mcp add --scope user --transport http bitview {{PUBLIC_URL}}</code><button class="copy" type="button">Copy</button></p></li>
             <li id="cursor"><b>Cursor</b><span><a href="cursor://anysphere.cursor-deeplink/mcp/install?name=bitview&amp;config={{CURSOR_CONFIG}}">Add to Cursor</a></span></li>
-            <li id="qwen"><b>Qwen Code</b><code>qwen mcp add --transport http bitview {{PUBLIC_URL}}</code></li>
-            <li><b>Anything else</b><span>A remote MCP server, Streamable HTTP, no authentication.</span></li>
+            <li id="qwen"><b>Qwen Code</b><p class="cmd"><code class="take">qwen mcp add --transport http bitview {{PUBLIC_URL}}</code><button class="copy" type="button">Copy</button></p></li>
+            <li id="other"><b>Anything else</b><span>A remote MCP server, Streamable HTTP, no authentication.</span></li>
           </ul>
           <p class="note">Tested with Claude, Claude Code, Gemini CLI, OpenCode and Qwen Code. Clients on MCP {{PROTOCOL_OLDEST}} to {{PROTOCOL_NEWEST}} should work.</p>
         </div>
@@ -232,83 +279,100 @@
     </footer>
 
     <script type="module">
-      // Each answer is the API request its tool makes, so the picture is what an assistant would get. A failed request says so in place.
-      const api = (path) => fetch(`{{API_URL}}${path}`).then((r) => (r.ok ? r : Promise.reject(new Error(`HTTP ${r.status}`))));
+      // Each answer is the API request its tool makes, so what shows is what an assistant would get. A failed request says so in place.
       const $ = (id) => document.getElementById(id);
-      const set = (id, html) => { $(id).querySelector("strong").innerHTML = html; };
-      const unavailable = (id) => () => {
-        const strong = $(id).querySelector("strong");
-        strong.className = "unavailable";
-        strong.textContent = "unavailable right now";
-      };
+      const el = (tag, text, className = "") => Object.assign(document.createElement(tag), { textContent: text, className });
+      const answer = (id, ...parts) => $(id).querySelector(".answer").replaceChildren(...parts);
+      // A failure takes an answer's two lines, so nothing below it moves.
+      const unavailable = (id) => () => answer(id, el("strong", "—", "unavailable"), " ", el("small", "unavailable right now"));
       const number = (v, digits) => v.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
       const usd = (v) => `$${number(Math.round(v), 0)}`;
-      const svg = (tag, attrs) => {
-        const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
-        for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
-        return el;
-      };
-      const from = Date.UTC(2020, 0, 1);
 
-      api("/api/v1/fees/mempool-blocks").then((r) => r.json()).then(([next]) => {
-        const fee = number(next.feeRange[0], next.feeRange[0] < 10 ? 2 : 0);
-        set("fee", `${fee} <small>sat/vB</small>`);
+      // A tool call: its request, timed from sending to the last byte read, on the list item that shows it.
+      const spans = [];
+      const call = (item, path, read = "json") => {
+        const span = { item, start: performance.now() };
+        span.done = fetch(`{{API_URL}}${path}`)
+          .then((r) => (r.ok ? r[read]() : Promise.reject(new Error(`HTTP ${r.status}`))))
+          .finally(() => (span.end = performance.now()));
+        span.done.catch(() => (span.failed = true));
+        spans.push(span);
+        return span.done;
+      };
+      const calls = (id) => $(id).querySelectorAll(".calls li");
+
+      for (const button of document.querySelectorAll(".copy")) {
+        button.addEventListener("click", () => {
+          navigator.clipboard.writeText(button.previousElementSibling.textContent).then(
+            () => (button.textContent = "Copied"),
+            () => (button.textContent = "Failed"),
+          );
+          setTimeout(() => (button.textContent = "Copy"), 1600);
+        });
+      }
+
+      const fee = call(calls("fee")[0], "/api/v1/fees/precise").then(({ fastestFee: rate }) => {
+        answer("fee", el("strong", number(rate, rate < 10 ? 2 : 0)), " sat/vB ", el("small", "recommended for the next block"));
       }).catch(unavailable("fee"));
 
-      const block = api("/api/block-height/840000").then((r) => r.text()).then((hash) => api(`/api/v1/block/${hash}`)).then((r) => r.json());
-      block.then(({ timestamp, extras }) => {
-        const fees = `₿${number(extras.totalFees / 1e8, 2)}`;
-        set("block", fees);
-        $("block").style.setProperty("--at", (timestamp * 1000 - from) / (Date.now() - from));
+      // The second call takes the hash the first returned; the page shows it passing between them.
+      const [byHeight, byHash] = calls("block");
+      const block = call(byHeight, "/api/block-height/840000", "text").then((hash) => {
+        const short = `"${hash.slice(0, 4)}…${hash.slice(-8)}"`;
+        byHeight.querySelector(".ret").textContent = `→ ${short}`;
+        byHash.querySelector(".hash").textContent = short;
+        return call(byHash, `/api/v1/block/${hash}`);
+      }).then(({ extras }) => {
+        answer("block", el("strong", `₿${number(extras.totalFees / 1e8, 2)}`), ...(extras.pool ? [" ", el("small", `mined by ${extras.pool.name}`)] : []));
       }).catch(unavailable("block"));
 
-      api("/api/v1/mining/pools/1w").then((r) => r.json()).then(({ pools: [top] }) => {
-        const pool = $("pool").querySelector("strong");
-        pool.replaceChildren(`${top.name} `, Object.assign(document.createElement("small"), { textContent: `${Math.round(top.share * 100)}%` }));
-        pool.title = top.name;
+      const pool = call(calls("pool")[0], "/api/v1/mining/pools/1w").then(({ pools: [top] }) => {
+        answer("pool", el("strong", top.name), " ", el("small", `${Math.round(top.share * 100)}% of blocks`));
       }).catch(unavailable("pool"));
 
-      Promise.all(["price_close", "realized_price"].map((id) => api(`/api/series/${id}/week1?start=2020-01-01`).then((r) => r.json()))).then(([market, realized]) => {
+      const from = Date.UTC(2020, 0, 1);
+      const series = [...calls("price")].map((item, i) => call(item, `/api/series/${["price_close", "realized_price"][i]}/week1?start=2020-01-01`));
+      const price = Promise.all(series).then(([market, realized]) => {
         const chart = $("chart");
         const all = [...market.data, ...realized.data].filter((v) => v > 0).map(Math.log);
         const [lo, hi] = [Math.min(...all), Math.max(...all)];
-        const y = (v) => 400 - ((Math.log(v) - lo) / (hi - lo)) * 370;
-        const line = ({ data }, stroke, width) => chart.append(svg("polyline", {
-          points: data.map((v, i) => `${(i / (data.length - 1)) * 1000},${y(v)}`).join(" "),
-          fill: "none", stroke, "stroke-width": width, "vector-effect": "non-scaling-stroke", "stroke-linejoin": "round",
+        const y = (v) => 400 - ((Math.log(v) - lo) / (hi - lo)) * 400;
+        for (const [{ data }, stroke, width] of [[market, "currentColor", 1.25], [realized, "var(--orange)", 2]]) {
+          const line = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+          const attrs = { points: data.map((v, i) => `${(i / (data.length - 1)) * 1000},${y(v)}`).join(" "), fill: "none", stroke, "stroke-width": width, "vector-effect": "non-scaling-stroke", "stroke-linejoin": "round" };
+          for (const [k, v] of Object.entries(attrs)) line.setAttribute(k, v);
+          chart.append(line);
+        }
+        // Each year's label slides from left-aligned at the start to right-aligned at the end, so none leaves the chart.
+        const span = Date.now() - from;
+        $("years").replaceChildren(...Array.from({ length: Math.floor((new Date().getUTCFullYear() - 2020) / 2) + 1 }, (_, i) => {
+          const at = (Date.UTC(2020 + 2 * i, 0, 1) - from) / span;
+          const label = el("span", String(2020 + 2 * i));
+          label.style.cssText = `left: ${at * 100}%; translate: ${-at * 100}%`;
+          return label;
         }));
-        line(market, "currentColor", 1.25);
-        line(realized, "var(--orange)", 2);
-        const picture = $("picture");
-        const ends = [[market, "Market", "var(--ink)"], [realized, "Realized", "var(--orange)"]]
-          .map(([{ data }, label, color]) => {
-            const end = Object.assign(document.createElement("p"), { className: "end" });
-            end.style.color = color;
-            end.innerHTML = `<b></b>${label}`;
-            end.firstChild.textContent = usd(data.at(-1));
-            picture.append(end);
-            return { end, at: y(data.at(-1)) / 400 };
-          })
-          .sort((a, b) => a.at - b.at);
-        const place = () => {
-          const box = chart.getBoundingClientRect(), frame = picture.getBoundingClientRect();
-          const tops = ends.map(({ at }) => box.top - frame.top + at * box.height - 12);
-          // Two end values that nearly meet would print over each other: keep them a label's height apart, centred on where they meet.
-          const short = 38 - (tops[1] - tops[0]);
-          if (short > 0) { tops[0] -= short / 2; tops[1] += short / 2; }
-          ends.forEach(({ end }, i) => { end.style.top = `${tops[i]}px`; });
-        };
-        // Placed before their first frame, so they never shift in; then they follow the chart's height, which follows the
-        // window's width (and a tablet's rotation across the breakpoint).
-        place();
-        new ResizeObserver(place).observe(chart);
-        block.then(({ timestamp }) => {
-          const x = ((timestamp * 1000 - from) / (Date.now() - from)) * 1000;
-          const at = market.data[Math.round((x / 1000) * (market.data.length - 1))];
-          chart.prepend(svg("line", { x1: x, x2: x, y1: -40, y2: y(at), stroke: "currentColor", "stroke-opacity": 0.35, "stroke-dasharray": "2 4", "vector-effect": "non-scaling-stroke" }));
-        }).catch(() => {});
-      }).catch(() => {
-        $("picture").append(Object.assign(document.createElement("p"), { className: "chart-fail", textContent: "Price history unavailable right now." }));
+        const [now, paid] = [market.data.at(-1), realized.data.at(-1)];
+        const gap = Math.round((now / paid - 1) * 100);
+        const versus = gap === 0 ? "level with" : `${Math.abs(gap)}% ${gap < 0 ? "under" : "over"}`;
+        const context = el("small", `market, ${versus} `);
+        context.append(el("span", `realized ${usd(paid)}`, "realized"));
+        answer("price", el("strong", usd(now)), " ", context);
+      }).catch(unavailable("price"));
+
+      // Once every answer is in and every call has ended (a failed answer can leave its sibling call running), each
+      // call is drawn where it ran on the section's one time scale, in whole milliseconds from the first request sent.
+      Promise.all([fee, block, pool, price]).then(() => Promise.allSettled(spans.map((s) => s.done))).then(() => {
+        const first = Math.min(...spans.map((s) => s.start));
+        const ms = (t) => Math.round(t - first);
+        const total = Math.max(1, ...spans.map((s) => ms(s.end)));
+        for (const { item, start, end, failed } of spans) {
+          item.classList.toggle("failed", Boolean(failed));
+          item.style.setProperty("--from", ms(start) / total);
+          item.style.setProperty("--to", ms(end) / total);
+          item.querySelector(".ms").textContent = failed ? "failed" : `${ms(end) - ms(start)} ms`;
+        }
+        $("count").textContent = `${spans.length} calls`;
+        $("total").textContent = `${total} ms`;
       });
     </script>
   </body>
