@@ -3,11 +3,11 @@ use std::{
     ops::{ControlFlow, Range},
 };
 
-use bitview_cohort::{AddressType, AddressTypeId, AmountRange, VintageId};
+use bitview_cohort::{AddressType, AddressTypeId, AmountRange};
 use bitview_distribution::readers::{BatchColumns, BlockBounds, index_range};
 use bitview_plugin_indexer::{Indexer, overwritten_output};
 use bitview_plugin_mappings::Vecs as MappingsVecs;
-use bitview_primitives::{AddrTypeId, ByAddrType, Count, TypeIndex, Year1};
+use bitview_primitives::{AddrTypeId, ByAddrType, Count, TypeIndex};
 use bitview_vecs::PerBlockCumulativeRolling;
 use brk_error::{OptionData, Result};
 use brk_exit::Exit;
@@ -168,21 +168,14 @@ pub fn process_chunk(
         })
         .collect::<Result<Vec<_>>>()?;
 
-    let year1 = &mappings.height.year1;
-    let years = year1
+    let years = mappings
+        .height
+        .year1
         .collect_range_at(start_usize, end_usize)
         .into_iter()
-        .map(|year| {
-            let year = year.to_usize();
-            assert!(
-                year < VintageId::ALL.len(),
-                "a block in {}: Vintage needs the year added",
-                2009 + year
-            );
-            year
-        })
+        .map(VecIndex::to_usize)
         .collect::<Vec<_>>();
-    let year_starts = year_starts(year1, *years.last().data()?, end_usize);
+    let year_starts = mappings.first_height.year1.collect();
 
     let state_readers = AddrReaders::new(&vecs.state);
 
@@ -502,29 +495,4 @@ fn process_shard(
         }
         *processed = (cohorts, member);
     }
-}
-
-/// Each calendar year's first height through `last` (a Vintage offset), found by bisecting the
-/// mappings' year of each block below `end`.
-fn year_starts(year1: &impl ReadableVec<Height, Year1>, last: usize, end: usize) -> Vec<Height> {
-    let year_at = |height: usize| {
-        year1
-            .collect_one(Height::from(height))
-            .expect("the mappings cover every block the addresses process")
-            .to_usize()
-    };
-    (0..=last)
-        .map(|year| {
-            let (mut low, mut high) = (0, end);
-            while low < high {
-                let middle = (low + high) / 2;
-                if year_at(middle) < year {
-                    low = middle + 1;
-                } else {
-                    high = middle;
-                }
-            }
-            Height::from(low)
-        })
-        .collect()
 }

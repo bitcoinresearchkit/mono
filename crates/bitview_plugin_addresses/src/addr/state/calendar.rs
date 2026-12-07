@@ -8,7 +8,7 @@ pub struct Calendar<'a> {
     pub height: Height,
     /// The year of `height`.
     pub year: usize,
-    /// Each year's first height, through `year`'s.
+    /// Each year's first height, `year`'s included.
     pub starts: &'a [Height],
 }
 
@@ -23,7 +23,8 @@ impl Calendar<'_> {
     }
 }
 
-/// Exposed supply by last-signed year, one slot per Vintage year.
+/// Exposed supply by last-signed year, one slot per Vintage year; a later year's is in none (see
+/// [`bitview_cohort::creation_cohorts_ahead`], which warns a year ahead).
 #[derive(Clone, Copy)]
 pub struct YearSupply(pub [u64; VintageId::ALL.len()]);
 

@@ -4,7 +4,8 @@ const COUNT_BITS: u32 = 21;
 const COUNT_MASK: u32 = (1 << COUNT_BITS) - 1;
 const OVERFLOW_TAG: u64 = 1 << 63;
 /// Lifetime received and sent stay under 2^53 sats (90M BTC) inline; their high 11 bits each
-/// carry half of the last-signed height, 22 bits in all (block 4,194,303, about 2087).
+/// carry half of the last-signed height, 22 bits in all (block 4,194,303: about 2087 on mainnet,
+/// passed on testnet3).
 const SATS_BITS: u32 = 53;
 const SATS_MASK: u64 = (1 << SATS_BITS) - 1;
 const HEIGHT_HALF_BITS: u32 = 64 - SATS_BITS;
@@ -32,17 +33,13 @@ impl FundedAddressDataCompact {
         spent_txo_count: u32,
         last_signed: u32,
     ) -> Option<Self> {
-        debug_assert!(
-            last_signed >> (HEIGHT_HALF_BITS * 2) == 0,
-            "a last-signed height past {} needs a wider record",
-            (1_u32 << (HEIGHT_HALF_BITS * 2)) - 1
-        );
         // `sent` never exceeds `received`, so one compare bounds both.
         if received > SATS_MASK
             || realized_cap_raw > u128::from(u64::MAX)
             || tx_count > COUNT_MASK
             || funded_txo_count > COUNT_MASK
             || spent_txo_count > COUNT_MASK
+            || last_signed >> (HEIGHT_HALF_BITS * 2) != 0
         {
             return None;
         }

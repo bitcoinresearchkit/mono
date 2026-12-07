@@ -1,6 +1,6 @@
 # Bitview series by topic
 
-33077 series. Find one with `GET https://bitview.space/api/series/search?q=<plain words>`; this map is for browsing. Each branch lists its series count and first ids; a family's later members are left out of the branches, as they repeat the first one's series.
+33198 series. Find one with `GET https://bitview.space/api/series/search?q=<plain words>`; this map is for browsing. Each branch lists its series count and first ids; a family's later members are left out of the branches, as they repeat the first one's series.
 
 ## Branches
 
@@ -155,7 +155,7 @@
 - `age.ranges` (3105): `age_under_1h_supply`, `age_under_1h_supply_usd`, `age_under_1h_market_cap`, `age_under_1h_supply_delta_24h`, `age_under_1h_supply_delta_1w`
 - `age.rhodl_ratio` (1): `rhodl_ratio`
 - `age.halving_epochs` (558): `halving_epoch_0_supply`, `halving_epoch_0_supply_usd`, `halving_epoch_0_market_cap`, `halving_epoch_0_supply_delta_24h`, `halving_epoch_0_supply_delta_1w`
-- `age.vintages` (1767): `vintage_2009_supply`, `vintage_2009_supply_usd`, `vintage_2009_market_cap`, `vintage_2009_supply_delta_24h`, `vintage_2009_supply_delta_1w`
+- `age.vintages` (1860): `vintage_2009_supply`, `vintage_2009_supply_usd`, `vintage_2009_market_cap`, `vintage_2009_supply_delta_24h`, `vintage_2009_supply_delta_1w`
 
 ### utxos
 
@@ -174,10 +174,10 @@
 - `addresses.avg_balance` (2): `address_balance_avg`, `address_balance_avg_usd`
 - `addresses.reused` (49): `funded_reused_address_count`, `total_reused_address_count`, `reused_address_supply`, `reused_address_supply_usd`, `reused_address_market_cap`
 - `addresses.respent` (43): `funded_respent_address_count`, `total_respent_address_count`, `respent_address_supply`, `respent_address_supply_usd`, `respent_address_market_cap`
-- `addresses.exposed` (155): `funded_exposed_address_count`, `total_exposed_address_count`, `exposed_address_supply`, `exposed_address_supply_usd`, `exposed_address_market_cap`
+- `addresses.exposed` (159): `funded_exposed_address_count`, `total_exposed_address_count`, `exposed_address_supply`, `exposed_address_supply_usd`, `exposed_address_market_cap`
 - `addresses.supply` (12): `address_supply`, `address_supply_usd`, `address_market_cap`, `address_supply_delta_24h`, `address_supply_delta_1w`
 - `addresses.capital` (11): `address_capital`, `address_realized_cap`, `address_capital_delta_24h`, `address_capital_delta_1w`, `address_capital_delta_1m`
-- `addresses.types` (1638): `p2pk_funded_address_count`, `p2pk_funded_address_count_delta_24h`, `p2pk_funded_address_count_delta_1w`, `p2pk_funded_address_count_delta_1m`, `p2pk_funded_address_count_delta_1y`
+- `addresses.types` (1662): `p2pk_funded_address_count`, `p2pk_funded_address_count_delta_24h`, `p2pk_funded_address_count_delta_1w`, `p2pk_funded_address_count_delta_1m`, `p2pk_funded_address_count_delta_1y`
 - `addresses.balances` (999): `balance_0_sats_address_count`, `balance_0_sats_address_count_delta_24h`, `balance_0_sats_address_count_delta_1w`, `balance_0_sats_address_count_delta_1m`, `balance_0_sats_address_count_delta_1y`
 
 ### holders
@@ -242,13 +242,13 @@ Each member holds the family's series, its ids built on the member's base (`key 
 - `addresses.balances` (70 series each): `1_to_10_sats` → `balance_1_to_10_sats`, `10_to_100_sats` → `balance_10_to_100_sats`, `100_to_1k_sats` → `balance_100_to_1k_sats`, `1k_to_10k_sats` → `balance_1k_to_10k_sats`, `10k_to_100k_sats` → `balance_10k_to_100k_sats`, `100k_to_1m_sats` → `balance_100k_to_1m_sats`, `1m_to_10m_sats` → `balance_1m_to_10m_sats`, `10m_to_100m_sats` → `balance_10m_to_100m_sats`, `1_to_10_btc` → `balance_1_to_10_btc`, `10_to_100_btc` → `balance_10_to_100_btc`, `100_to_1k_btc` → `balance_100_to_1k_btc`, `1k_to_10k_btc` → `balance_1k_to_10k_btc`, `10k_to_100k_btc` → `balance_10k_to_100k_btc`, `over_100k_btc` → `balance_over_100k_btc`
 - `addresses.exposed` (12 series each): `inflow` → `exposed_address_inflow`, `revealed` → `exposed_address_revealed`, `outflow` → `exposed_address_outflow`
 - `addresses.exposed.events` (11 series each): `outputs` → `output_to_exposed_address`, `inputs` → `input_from_exposed_address`, `active` → `active_exposed_address`
-- `addresses.exposed.last_signed` (4 series each): `2009` → `last_signed_2009_exposed_address`, `2010` → `last_signed_2010_exposed_address`, `2011` → `last_signed_2011_exposed_address`, `2012` → `last_signed_2012_exposed_address`, `2013` → `last_signed_2013_exposed_address`, `2014` → `last_signed_2014_exposed_address`, `2015` → `last_signed_2015_exposed_address`, `2016` → `last_signed_2016_exposed_address`, `2017` → `last_signed_2017_exposed_address`, `2018` → `last_signed_2018_exposed_address`, `2019` → `last_signed_2019_exposed_address`, `2020` → `last_signed_2020_exposed_address`, `2021` → `last_signed_2021_exposed_address`, `2022` → `last_signed_2022_exposed_address`, `2023` → `last_signed_2023_exposed_address`, `2024` → `last_signed_2024_exposed_address`, `2025` → `last_signed_2025_exposed_address`, `2026` → `last_signed_2026_exposed_address`, `2027` → `last_signed_2027_exposed_address`
+- `addresses.exposed.last_signed` (4 series each): `2009` → `last_signed_2009_exposed_address`, `2010` → `last_signed_2010_exposed_address`, `2011` → `last_signed_2011_exposed_address`, `2012` → `last_signed_2012_exposed_address`, `2013` → `last_signed_2013_exposed_address`, `2014` → `last_signed_2014_exposed_address`, `2015` → `last_signed_2015_exposed_address`, `2016` → `last_signed_2016_exposed_address`, `2017` → `last_signed_2017_exposed_address`, `2018` → `last_signed_2018_exposed_address`, `2019` → `last_signed_2019_exposed_address`, `2020` → `last_signed_2020_exposed_address`, `2021` → `last_signed_2021_exposed_address`, `2022` → `last_signed_2022_exposed_address`, `2023` → `last_signed_2023_exposed_address`, `2024` → `last_signed_2024_exposed_address`, `2025` → `last_signed_2025_exposed_address`, `2026` → `last_signed_2026_exposed_address`, `2027` → `last_signed_2027_exposed_address`, `2028` → `last_signed_2028_exposed_address`
 - `addresses.respent.events` (11 series each): `outputs` → `output_to_respent_address`, `inputs` → `input_from_respent_address`, `active` → `active_respent_address`
 - `addresses.reused.events` (11 series each): `outputs` → `output_to_reused_address`, `inputs` → `input_from_reused_address`, `active` → `active_reused_address`
-- `addresses.types` (273 series each): `p2pk` → `p2pk`, `p2pkh` → `p2pkh`, `p2sh` → `p2sh`, `p2wpkh` → `p2wpkh`, `p2wsh` → `p2wsh`, `p2tr` → `p2tr`
+- `addresses.types` (277 series each): `p2pk` → `p2pk`, `p2pkh` → `p2pkh`, `p2sh` → `p2sh`, `p2wpkh` → `p2wpkh`, `p2wsh` → `p2wsh`, `p2tr` → `p2tr`
 - `age.halving_epochs` (93 series each): `0` → `halving_epoch_0`, `1` → `halving_epoch_1`, `2` → `halving_epoch_2`, `3` → `halving_epoch_3`, `4` → `halving_epoch_4`, `5` → `halving_epoch_5`
 - `age.ranges` (135 series each): `under_1h` → `age_under_1h`, `1h_to_1d` → `age_1h_to_1d`, `1d_to_1w` → `age_1d_to_1w`, `1w_to_1m` → `age_1w_to_1m`, `1m_to_2m` → `age_1m_to_2m`, `2m_to_3m` → `age_2m_to_3m`, `3m_to_4m` → `age_3m_to_4m`, `4m_to_5m` → `age_4m_to_5m`, `5m_to_6m` → `age_5m_to_6m`, `6m_to_9m` → `age_6m_to_9m`, `9m_to_1y` → `age_9m_to_1y`, `1y_to_18m` → `age_1y_to_18m`, `18m_to_2y` → `age_18m_to_2y`, `2y_to_3y` → `age_2y_to_3y`, `3y_to_4y` → `age_3y_to_4y`, `4y_to_5y` → `age_4y_to_5y`, `5y_to_6y` → `age_5y_to_6y`, `6y_to_7y` → `age_6y_to_7y`, `7y_to_8y` → `age_7y_to_8y`, `8y_to_10y` → `age_8y_to_10y`, `10y_to_12y` → `age_10y_to_12y`, `12y_to_15y` → `age_12y_to_15y`, `over_15y` → `age_over_15y`
-- `age.vintages` (93 series each): `2009` → `vintage_2009`, `2010` → `vintage_2010`, `2011` → `vintage_2011`, `2012` → `vintage_2012`, `2013` → `vintage_2013`, `2014` → `vintage_2014`, `2015` → `vintage_2015`, `2016` → `vintage_2016`, `2017` → `vintage_2017`, `2018` → `vintage_2018`, `2019` → `vintage_2019`, `2020` → `vintage_2020`, `2021` → `vintage_2021`, `2022` → `vintage_2022`, `2023` → `vintage_2023`, `2024` → `vintage_2024`, `2025` → `vintage_2025`, `2026` → `vintage_2026`, `2027` → `vintage_2027`
+- `age.vintages` (93 series each): `2009` → `vintage_2009`, `2010` → `vintage_2010`, `2011` → `vintage_2011`, `2012` → `vintage_2012`, `2013` → `vintage_2013`, `2014` → `vintage_2014`, `2015` → `vintage_2015`, `2016` → `vintage_2016`, `2017` → `vintage_2017`, `2018` → `vintage_2018`, `2019` → `vintage_2019`, `2020` → `vintage_2020`, `2021` → `vintage_2021`, `2022` → `vintage_2022`, `2023` → `vintage_2023`, `2024` → `vintage_2024`, `2025` → `vintage_2025`, `2026` → `vintage_2026`, `2027` → `vintage_2027`, `2028` → `vintage_2028`
 - `bedrock` (136 series each): `awake` → `bedrock_awake`, `mobile` → `bedrock_mobile`, `unweighted` → `bedrock_unweighted`
 - `blocks.fullness` (4 series each): `avg` → `block_fullness_avg`, `min` → `block_fullness_min`, `max` → `block_fullness_max`, `p10` → `block_fullness_p10`, `p25` → `block_fullness_p25`, `median` → `block_fullness_median`, `p75` → `block_fullness_p75`, `p90` → `block_fullness_p90`
 - `blocks.size` (4 series each): `sum` → `block_size_sum`, `avg` → `block_size_avg`, `min` → `block_size_min`, `max` → `block_size_max`, `p10` → `block_size_p10`, `p25` → `block_size_p25`, `median` → `block_size_median`, `p75` → `block_size_p75`, `p90` → `block_size_p90`
