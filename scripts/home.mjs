@@ -908,6 +908,7 @@ async function screen(/** @type {string} */ port, /** @type {string} */ url, /**
     ws.send(JSON.stringify({ id, method, params }));
   }), method);
   await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: density, mobile: false });
+  await send("Emulation.setTimezoneOverride", { timezoneId: "UTC" });
   await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "dark" }, { name: "prefers-reduced-motion", value: "reduce" }] });
   await send("Page.enable");
   await send("Page.setLifecycleEventsEnabled", { enabled: true });
