@@ -336,7 +336,7 @@
       .failed > :not(.top), .failed > .top > :not(.lede), .failed :is(.big, .trend) { display: none; }
       /* The way back to a chart's whole, once a hand moved it: in the corner its two axes leave, its tap reaching up the
          value axis. */
-      .back { position: absolute; right: 0; bottom: 0; min-width: 44px; height: 44px; padding: 0 0 8px; border: 0; background: none; color: var(--ink); font: 600 12px/1 Inter, "Inter Fallback", system-ui, sans-serif; text-align: end; text-decoration: underline; text-underline-offset: 4px; align-content: end; cursor: pointer; }
+      .back { position: absolute; right: 0; bottom: 0; min-width: 44px; height: 44px; padding: 18px 0 0; border: 0; background: none; color: var(--ink); font: 600 12px/1 Inter, "Inter Fallback", system-ui, sans-serif; text-align: end; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
       .back[hidden] { display: none; }
       .unit { display: flex; }
       .unit button { min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--soft); font: 600 13px Inter, "Inter Fallback", system-ui, sans-serif; cursor: pointer; }
@@ -426,7 +426,7 @@
       .lead strong { display: block; min-height: 1lh; margin-top: 8px; color: var(--ink); font: 600 17px/1.3 Inter, "Inter Fallback", system-ui, sans-serif; letter-spacing: -0.01em; text-wrap: balance; }
       .lead .to { display: block; margin-top: 4px; color: var(--soft); font-size: 13px; }
       /* How many others are past their range, one link to the table that lists them. */
-      .lead .more { display: inline-block; min-height: 32px; margin-top: 8px; padding-top: 6px; color: var(--text); font-size: 13px; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
+      .lead .more { display: inline-block; min-height: 44px; margin-top: 2px; padding-top: 12px; border: 0; color: var(--text); font-size: 13px; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
       @media (hover: hover) { .lead a:hover strong, .lead .more:hover { text-decoration: underline; text-decoration-color: currentColor; text-underline-offset: 4px; } }
       /* Every block of the past four weeks, one thin column each. */
       .chain { height: 130px; margin-top: 4px; }
@@ -683,7 +683,7 @@
       <section id="balsec">
         <h2 id="bal">Who holds it?</h2>
         <p class="live" id="ballive">&nbsp;</p>
-        <p class="read">BTC by the balance of its address</p>
+        <p class="read">BTC by the balance of its address, exposed addresses counted</p>
         <div class="key" id="balkey" role="group" aria-label="Shown"><button type="button" data-of="x" style="--c:var(--exposed)">Exposed</button><button type="button" data-of="o" style="--c:var(--hidden)">Hidden</button></div>
         <div class="held" id="bals"></div>
       </section>
@@ -918,7 +918,7 @@
       /** @type {"btc" | "pct"} */
       let unit = "btc";
       const inUnit = (/** @type {number} */ v, /** @type {number} */ i) => (unit === "pct" ? v / h.circulating[i] : v);
-      const percent = (/** @type {number} */ v) => (v > 0.9995 ? "100%" : v < 0.001 ? "<0.1%" : `${pct.format(v * 100)}%`);
+      const percent = (/** @type {number} */ v) => (!v ? "0%" : v > 0.9995 ? "100%" : v < 0.001 ? "<0.1%" : `${pct.format(v * 100)}%`);
       const told = (/** @type {number} */ v, /** @type {number} */ i) => (unit === "pct" ? percent(v / h.circulating[i]) : v >= 1e5 ? millions(v) : short(v));
       const seriesOf = (/** @type {string} */ id) => (id[0] === "x" ? h.exposed[/** @type {import("./data.js").Kind} */ (id.slice(1))] : belowOf[id.slice(1)]);
       const cells = /** @type {HTMLElement[]} */ ([...document.querySelectorAll(".sides button[data-of]")]).map((b) => ({ el: /** @type {Element} */ (b.querySelector("b")), of: (b.dataset.of ?? "").split(" ").map(seriesOf) }));
@@ -1268,8 +1268,7 @@
         const n = all ? m.changes.length : Math.min(m.changes.length, YEAR + 1), values = m.changes.subarray(-n), on = dates.slice(span).slice(-n);
         const at = n - 1, j = lastReached(values, at, m.now, m.now < m.low || (m.now <= m.high && m.now < 0)), wide = m.high - m.low || 1;
         // (Only a figure past its range leads, so its pointer is always the finding.)
-        const point = `${subject}: ${finding}`;
-        nows.push({ ...line, point, m, back: daysApart(on[Math.max(0, j)], on[at]), past: Math.max(m.now - m.high, m.low - m.now, 0) / wide });
+        nows.push({ ...line, point: `${subject}: ${finding}`, m, back: daysApart(on[Math.max(0, j)], on[at]), past: Math.max(m.now - m.high, m.low - m.now, 0) / wide });
       };
       /** A figure against its year, drawn: the year's range a bar, zero a tick, today a dot. @param {Normal} m */
       const strip = (m) => {
@@ -1282,8 +1281,7 @@
         const one = unit === "day" ? "one-day " : "";
         if (!m.unusual) return `the year's range ${signed(m.low, f)} to ${signed(m.high, f)}`;
         if (m.now > m.high) return m.now <= 0 ? `the smallest ${one}fall in a year` : m.high < 0 ? `the first ${one}rise in a year` : `the biggest ${one}rise in a year`;
-        if (m.now < m.low) return m.now >= 0 ? `the smallest ${one}rise in a year` : m.low > 0 ? `the first ${one}fall in a year` : `the biggest ${one}fall in a year`;
-        return `the year's range ${signed(m.low, f)} to ${signed(m.high, f)}`;
+        return m.now >= 0 ? `the smallest ${one}rise in a year` : m.low > 0 ? `the first ${one}fall in a year` : `the biggest ${one}fall in a year`;
       };
       /** A count past its range, against the same window on every day before. @param {Normal} m @param {string} span @param {string} before */
       const counted = (m, span, before) => `${m.now > m.high ? "more" : "fewer"} than in any ${span} ${before}`;
@@ -1619,7 +1617,7 @@
           const asked = (view = VIEWS[j]);
           press();
           // (A view that fails says so in the finding's place, the switch back on the one still drawn; a later click's answer wins.)
-          const got = await lastSigned(2008 + YEARS.length, asked.kinds).catch((/** @type {unknown} */ e) => (e instanceof Error ? e : new Error(String(e))));
+          const got = await orError(lastSigned(2008 + YEARS.length, asked.kinds));
           if (view !== asked) return;
           if (got instanceof Error) return (view = drawn), press(), void ($("signedlive").textContent = `${asked.says}didn't load (${got.message}).`);
           // (Every kind's weeks start at its own first coins, so a view kept by its weeks would be other dates: back to all the years.)
@@ -1736,7 +1734,7 @@
         }
         const top = rows[0], part = (/** @type {typeof top} */ r) => Math.round((r.exposed / (r.whole || 1)) * 100);
         const addr = (/** @type {number} */ n) => `${short(n)} address${n === 1 ? "" : "es"}`;
-        $("ballive").textContent = `${addr(top.addresses)} over 100,000 BTC hold${top.addresses === 1 ? "s" : ""} ${btc.format(top.exposed)} BTC exposed${part(top) === 100 ? ": all of theirs" : `, ${part(top)}% of theirs`}`;
+        $("ballive").textContent = `${short(top.addresses)} exposed address${top.addresses === 1 ? "" : "es"} over 100,000 BTC hold${top.addresses === 1 ? "s" : ""} ${btc.format(top.exposed)} BTC, ${part(top)}% of all coins at that size`;
         $("bals").innerHTML = splitRows(rows.map((r) => ({ ...r, name: `${r.name} BTC <small>${addr(r.addresses)}</small>`, after: `${part(r)}%` })), balOff).join("");
       }
 

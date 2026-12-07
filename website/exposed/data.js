@@ -86,9 +86,10 @@ export async function year() {
   };
 }
 
-/** Whether a day (UTC) is still running: the newest one served is, but from midnight until its first block, when the
- * newest is yesterday, whole. @param {string} iso */
-export const running = (iso) => iso === new Date().toISOString().slice(0, 10);
+const OPENED = new Date().toISOString().slice(0, 10);
+/** Whether a day (UTC) was still running when the page read its data: the newest one served is, but from midnight until
+ * its first block, when the newest is yesterday, whole. @param {string} iso */
+export const running = (iso) => iso === OPENED;
 
 /** A figure's change over `span` days to the last day, against its own past year (`ofYear`). `changes` starts at day
  * `span`, so the series' own dates sliced by `span` date it.
