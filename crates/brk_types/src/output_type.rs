@@ -183,6 +183,12 @@ impl OutputType {
     pub fn pubkey_exposed_at_funding(&self) -> bool {
         matches!(self, Self::P2PK65 | Self::P2PK33 | Self::P2TR)
     }
+
+    /// Whether the address type hides its public key behind a hash until the address first spends:
+    /// the address types [`Self::pubkey_exposed_at_funding`] leaves, P2A aside.
+    pub fn pubkey_exposed_by_spending(&self) -> bool {
+        matches!(self, Self::P2PKH | Self::P2SH | Self::P2WPKH | Self::P2WSH)
+    }
 }
 
 impl From<&ScriptBuf> for OutputType {

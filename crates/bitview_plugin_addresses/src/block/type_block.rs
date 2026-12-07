@@ -1,5 +1,5 @@
 use bitview_primitives::{ByAddrType, TypeIndex};
-use brk_types::{Cents, Sats};
+use brk_types::{Cents, Sats, TxIndex};
 use rustc_hash::FxHashMap;
 
 use crate::{
@@ -12,8 +12,8 @@ use crate::{
 #[derive(Default)]
 pub struct TypeBlock {
     pub received: FxHashMap<TypeIndex, Received>,
-    /// Spends in input order, with their creation prices.
-    pub spends: Vec<(TypeIndex, Sats, Cents)>,
+    /// Spends in input order, with their transactions and creation prices.
+    pub spends: Vec<(TypeIndex, TxIndex, Sats, Cents)>,
     /// Transactions each address spent in.
     pub sent_txs: FxHashMap<TypeIndex, TxIndexes>,
 }

@@ -4985,6 +4985,8 @@ class Reuse(_Node):
     inflow: ValueFlow = _at(ValueFlow, '*_inflow')
     revealed: ValueFlow = _at(ValueFlow, '*_revealed')
     outflow: ValueFlow = _at(ValueFlow, '*_outflow')
+    outflow_to_hidden_address: ValueFlow = _at(ValueFlow, '*_outflow_to_hidden_address')
+    p2pk_outflow_to_hidden_address: ValueFlow = _at(ValueFlow, 'p2pk_*_outflow_to_hidden_address')
     never_spent: NeverSpent = _at(NeverSpent, 'never_spent_*')
 
 

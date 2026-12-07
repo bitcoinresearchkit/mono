@@ -1,4 +1,5 @@
 use bitview_primitives::TypeIndex;
+use brk_types::TxIndex;
 use rustc_hash::FxHashMap;
 
 use crate::{
@@ -6,14 +7,33 @@ use crate::{
     block::{Received, TxIndexes},
 };
 
+/// The exposing transaction of an address no spend has exposed: after every other.
+const NONE_YET: TxIndex = TxIndex::new(u32::MAX);
+
 /// Cached address data of one output type.
 pub struct AddrTypeLookup<'a> {
     addrs: &'a mut FxHashMap<TypeIndex, SourcedAddrData>,
+    exposed_by: &'a mut FxHashMap<TypeIndex, TxIndex>,
 }
 
 impl<'a> AddrTypeLookup<'a> {
-    pub fn new(addrs: &'a mut FxHashMap<TypeIndex, SourcedAddrData>) -> Self {
-        Self { addrs }
+    pub fn new(
+        addrs: &'a mut FxHashMap<TypeIndex, SourcedAddrData>,
+        exposed_by: &'a mut FxHashMap<TypeIndex, TxIndex>,
+    ) -> Self {
+        Self { addrs, exposed_by }
+    }
+
+    /// A payment found the address's key hidden.
+    #[inline]
+    pub fn still_hidden(&mut self, type_index: TypeIndex) {
+        self.exposed_by.insert(type_index, NONE_YET);
+    }
+
+    /// The address first spent, in `tx_index`.
+    #[inline]
+    pub fn exposed_by(&mut self, type_index: TypeIndex, tx_index: TxIndex) {
+        self.exposed_by.insert(type_index, tx_index);
     }
 
     pub fn contains(&self, type_index: TypeIndex) -> bool {

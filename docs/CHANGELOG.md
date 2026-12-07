@@ -8,6 +8,17 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 
 ## Unreleased
 
+- Where the exposed bitcoin goes: of what leaves addresses whose public key is shown on the chain, the part paid to
+  addresses whose key is still hidden (hashed addresses that never spent), as
+  `exposed_address_outflow_to_hidden_address`, and the same for pay-to-public-key outputs alone, a part of
+  `p2pk_transfer_volume`, as `p2pk_exposed_address_outflow_to_hidden_address`. Each has the 12 series of
+  `exposed_address_outflow`: per block, cumulative and over 24 hours, a week, a month and a year, in BTC and dollars.
+  Addresses compute again from the first block.
+- `exposed_address_revealed` is 18.9% lower over the whole history (up to 31% in a year, 2016) and
+  `exposed_address_outflow` 0.3%, both by the same amount in a block. When an address first spent several outputs in one
+  block, some of those first spends could count as coins newly exposed and then as coins leaving an exposed address.
+  Now only addresses exposed before the block count as outflow. `exposed_address_supply` and `exposed_address_inflow`
+  don't change.
 - How much of the exposed bitcoin sits at addresses that never spent, by the year each was first funded (2009 to
   2028): `first_funded_2011_never_spent_exposed_address_supply`, with `_supply_usd` and `_market_cap` (60 series), for
   all addresses together. Only pay-to-key and Taproot addresses can be in it, since the other kinds are exposed only by

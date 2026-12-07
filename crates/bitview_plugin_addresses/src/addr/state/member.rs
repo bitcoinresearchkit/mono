@@ -47,15 +47,11 @@ pub struct ReuseState {
     pub active: u64,
 }
 
-/// Per block, the exposed supply's moves: `inflow + revealed - outflow` is its change.
+/// Per block, what each shard sees of the exposed supply's moves; the rest is in `Outflow`.
 #[derive(Default, Clone, Copy, AddAssign)]
 pub struct ExposureFlows {
     /// Paid to addresses already exposed; a forgotten BIP30 output takes its value back out.
     pub inflow: Sats,
-    /// Left at hashed addresses by the spends that exposed them.
-    pub revealed: Sats,
-    /// Spent from addresses exposed before the spend.
-    pub outflow: Sats,
     /// The change in the exposed supply of addresses that never spent, by first-funding year.
     pub never_spent: YearSats<i64>,
 }
@@ -205,18 +201,6 @@ impl MemberState {
             exposed,
         );
         self.move_last_signed(pre, addr_data, exposed, calendar);
-    }
-
-    /// One address's consecutive spends in a block, from `before` (its exposed contribution, and
-    /// whether exposed) to `after`: an address exposed before them sends its spends out, one
-    /// exposed by them leaves what it holds after them newly exposed.
-    #[inline]
-    pub fn on_send_group(&mut self, was_exposed: bool, before: Sats, after: Sats) {
-        if was_exposed {
-            self.flows.outflow += before - after;
-        } else {
-            self.flows.revealed += after;
-        }
     }
 
     /// Moves the address's exposed contribution from the year it last signed before the event to
@@ -399,4 +383,4 @@ shard_delta!(MemberState {
 });
 shard_delta!(BlockActivityCounts { reactivated, sending, receiving, bidirectional });
 shard_delta!(ReuseState { funded, total, supply, output_events, input_events, active });
-shard_delta!(ExposureFlows { inflow, revealed, outflow, never_spent });
+shard_delta!(ExposureFlows { inflow, never_spent });

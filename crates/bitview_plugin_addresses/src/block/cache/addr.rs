@@ -3,7 +3,7 @@ use std::sync::LazyLock;
 use bitview_primitives::{ByAddrType, TypeIndex};
 use crate::addr::DecodedAddrState;
 use brk_error::Result;
-use brk_types::OutputType;
+use brk_types::{OutputType, TxIndex};
 use rayon::{ThreadPool, ThreadPoolBuilder, current_num_threads, prelude::*};
 use rustc_hash::FxHashMap;
 
@@ -83,6 +83,10 @@ static LOAD_POOL: LazyLock<Option<ThreadPool>> = LazyLock::new(|| {
 #[derive(Default)]
 pub struct AddrCache {
     shards: [ByAddrType<FxHashMap<TypeIndex, SourcedAddrData>>; SHARDS],
+    /// The addresses whose key was still hidden in the batch, and the transaction that exposed each
+    /// (u32::MAX while no spend has exposed it). One the batch touches and this leaves out was
+    /// exposed before it.
+    exposed_by: [ByAddrType<FxHashMap<TypeIndex, TxIndex>>; SHARDS],
     /// Reusable scratch space for the unique addresses touched by one batch.
     addresses: Vec<AddressKey>,
     /// Reusable scratch space for their loaded sources (`None`: already cached).
@@ -90,7 +94,7 @@ pub struct AddrCache {
 }
 
 impl AddrCache {
-    /// Load existing addresses touched by the batch once. New addresses are
+    /// Start a batch: load existing addresses it touches once. New addresses are
     /// initialized when their first block assigns transaction counts.
     pub fn load_addresses(
         &mut self,
@@ -99,6 +103,9 @@ impl AddrCache {
         state_readers: &AddrReaders,
         state: &AddrStateVecs,
     ) {
+        for exposed_by in self.exposed_by.iter_mut().flat_map(ByAddrType::values_mut) {
+            exposed_by.clear();
+        }
         self.addresses.clear();
         let first_addr_indexes = first_addr_indexes.output_type_refs();
         self.addresses.extend(
@@ -150,11 +157,62 @@ impl AddrCache {
             .sum()
     }
 
-    /// Each shard's cached addresses per type, shard by shard, for processing them apart.
+    /// Each shard's cached addresses and the batch's hidden ones per type, shard by shard, for
+    /// processing them apart.
     pub fn shards_mut(
         &mut self,
-    ) -> impl Iterator<Item = (OutputType, &mut FxHashMap<TypeIndex, SourcedAddrData>)> {
-        self.shards.iter_mut().flat_map(|shard| shard.iter_mut())
+    ) -> impl Iterator<
+        Item = (
+            OutputType,
+            &mut FxHashMap<TypeIndex, SourcedAddrData>,
+            &mut FxHashMap<TypeIndex, TxIndex>,
+        ),
+    > {
+        self.shards
+            .iter_mut()
+            .flat_map(|shard| shard.iter_mut())
+            .zip(self.exposed_by.iter_mut().flat_map(ByAddrType::values_mut))
+            .map(|((output_type, addrs), exposed_by)| (output_type, addrs, exposed_by))
+    }
+
+    /// Once the batch is applied, whether an address it touches had its key shown before
+    /// transaction `tx_index`. P2A has no key to show or hide.
+    #[inline]
+    pub fn was_exposed_before(
+        &self,
+        output_type: OutputType,
+        type_index: TypeIndex,
+        tx_index: TxIndex,
+    ) -> bool {
+        output_type.pubkey_exposed_at_funding()
+            || output_type.pubkey_exposed_by_spending()
+                && self
+                    .exposing_tx(output_type, type_index)
+                    .is_none_or(|exposing| exposing < tx_index)
+    }
+
+    /// Once the batch is applied, whether an address it touches had its key still hidden after
+    /// transaction `tx_index`.
+    #[inline]
+    pub fn was_hidden_after(
+        &self,
+        output_type: OutputType,
+        type_index: TypeIndex,
+        tx_index: TxIndex,
+    ) -> bool {
+        output_type.pubkey_exposed_by_spending()
+            && self
+                .exposing_tx(output_type, type_index)
+                .is_some_and(|exposing| exposing > tx_index)
+    }
+
+    /// The transaction of the batch that exposed the address, `None` if an earlier batch's did.
+    #[inline]
+    fn exposing_tx(&self, output_type: OutputType, type_index: TypeIndex) -> Option<TxIndex> {
+        self.exposed_by[shard_of(type_index)]
+            .get_unwrap(output_type)
+            .get(&type_index)
+            .copied()
     }
 
     /// Persist pending address states. Each table keeps room for as many addresses as it just

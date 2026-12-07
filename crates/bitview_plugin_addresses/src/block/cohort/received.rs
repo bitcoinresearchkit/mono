@@ -67,5 +67,8 @@ pub fn process_received(
                 calendar,
             );
         }
+        if !exposed {
+            lookup.still_hidden(type_index);
+        }
     }
 }

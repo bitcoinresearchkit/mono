@@ -1,6 +1,6 @@
 use bitview_cohort::AmountRangeId;
 use bitview_primitives::TypeIndex;
-use brk_types::{Cents, CentsSats, OutputType, Sats};
+use brk_types::{Cents, CentsSats, OutputType, Sats, TxIndex};
 
 use super::{super::cache::AddrTypeLookup, transfer_address_cache::TransferAddressCache};
 use crate::{
@@ -11,7 +11,7 @@ use crate::{
 /// Apply one shard's spends for a block, in input order.
 #[allow(clippy::too_many_arguments)]
 pub fn process_sent(
-    spends: &[(TypeIndex, Sats, Cents)],
+    spends: &[(TypeIndex, TxIndex, Sats, Cents)],
     cohorts: &mut CohortLog,
     lookup: &mut AddrTypeLookup<'_>,
     current_price: Cents,
@@ -25,8 +25,7 @@ pub fn process_sent(
         let (mut is_first_encounter, also_received) = addresses.observe_send(type_index);
         let addr_data = lookup.for_send(type_index);
         let was_exposed = addr_data.is_pubkey_exposed(output_type);
-        let exposed_before = addr_data.exposed_supply_contribution(output_type);
-        for &(_, value, prev_price) in group {
+        for &(_, _, value, prev_price) in group {
             debug_assert!(addr_data.is_funded());
             let pre = AddrPreState::capture(addr_data, output_type);
             let prev_balance = addr_data.balance();
@@ -75,12 +74,8 @@ pub fn process_sent(
                 cohorts.add(new_bucket, addr_data, true);
             }
         }
-        if let Some(metrics) = metrics.as_deref_mut() {
-            metrics.on_send_group(
-                was_exposed,
-                exposed_before,
-                addr_data.exposed_supply_contribution(output_type),
-            );
+        if !was_exposed {
+            lookup.exposed_by(type_index, group[0].1);
         }
     }
 }

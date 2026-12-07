@@ -17,7 +17,7 @@ use rustc_hash::FxHashMap;
 use tracing::info;
 use vecdb::{AnyVec, ReadableVec, Stamp, VecIndex, unlikely};
 
-use super::{AddrReaders, Workspace, readers::tx_indexes};
+use super::{AddrReaders, Workspace};
 use crate::{
     Vecs,
     addr::{
@@ -26,8 +26,8 @@ use crate::{
     balance::Balances,
     exposure::Exposure,
     block::{
-        AddrTypeLookup, ShardBlocks, TransferAddressCache, TypeBlock, process_inputs, process_lost,
-        process_outputs, process_received, process_sent,
+        AddrTypeLookup, Outflow, ShardBlocks, TransferAddressCache, TxCounts, TypeBlock,
+        process_inputs, process_lost, process_outputs, process_received, process_sent,
     },
     compute::write::{UnpublishedState, write},
     state::{AddrCohortState, AddrStates, CohortLog},
@@ -43,6 +43,7 @@ struct PendingApply {
     processed: Vec<(CohortLog, Option<MemberState>)>,
     /// Each block's outputs paying an address the same transaction spends from.
     direct_reuse: Vec<Count>,
+    outflows: Vec<Outflow>,
 }
 
 impl PendingApply {
@@ -64,10 +65,12 @@ impl PendingApply {
             ids,
             processed,
             direct_reuse,
+            outflows,
         } = self;
         let block_count = direct_reuse.len();
         let mut metrics = base.clone();
-        for (offset, direct_reuse) in direct_reuse.into_iter().enumerate() {
+        let mut exposed_supply = base.all().exposed.supply;
+        for (offset, (direct_reuse, outflow)) in direct_reuse.into_iter().zip(outflows).enumerate() {
             let height = first_height + offset;
             if unlikely(height.is_multiple_of(100)) {
                 info!("Computing address metrics at block {height}...");
@@ -84,7 +87,8 @@ impl PendingApply {
             for (member, member_state) in types.iter_mut().zip(metrics.types.iter()) {
                 member.push(member_state);
             }
-            exposure.push(&root, prices[height]);
+            exposure.push(&root, exposed_supply, outflow, prices[height]);
+            exposed_supply = root.exposed.supply;
             balances.push(amount_range, prices[height]);
             reuse_total.push_block(direct_reuse);
             amount_range
@@ -234,7 +238,7 @@ pub fn process_chunk(
         );
         let amount_range = &mut addr_states.amount_range;
         let state = &vecs.state;
-        let (_, (lanes, direct_reuse)) = rayon::join(
+        let (_, (lanes, direct_reuse, txs)) = rayon::join(
             || {
                 if let Some(previous) = previous {
                     previous.apply(
@@ -278,15 +282,18 @@ pub fn process_chunk(
                             offset + 1,
                             tx_count,
                         );
-                        let first_tx = TxIndex::from(transactions.start);
-                        let tx_len = transactions.len() as u64;
+                        let txs = TxCounts::read(
+                            transactions,
+                            tx_index_to_input_count,
+                            tx_index_to_output_count,
+                        );
                         let output_range = batch.block_outputs(height);
                         // Omit this block's coinbase, including coinbase-only blocks.
                         let input_range = batch.block_spends(height);
                         let mut blocks = ShardBlocks::default();
                         process_inputs(
                             &mut blocks,
-                            tx_indexes(first_tx, tx_len, tx_index_to_input_count).skip(1),
+                            txs.input_txs().skip(1),
                             &input_values[input_range.clone()],
                             &input_types[input_range.clone()],
                             &input_indexes[input_range.clone()],
@@ -295,12 +302,12 @@ pub fn process_chunk(
                         );
                         let direct_reuse = process_outputs(
                             &mut blocks,
-                            tx_indexes(first_tx, tx_len, tx_index_to_output_count),
+                            txs.output_txs(),
                             &output_values[output_range.clone()],
                             &output_types[output_range.clone()],
                             &output_indexes[output_range],
                         );
-                        (blocks, direct_reuse)
+                        (blocks, direct_reuse, txs)
                     })
                     .collect::<Vec<_>>();
                 // Every shard of every type is a lane holding its blocks side by side, lanes in
@@ -312,14 +319,16 @@ pub fn process_chunk(
                     TypeBlock::default,
                 );
                 let mut direct_reuse = Vec::with_capacity(block_count);
-                for (offset, (blocks, count)) in groups.into_iter().enumerate() {
+                let mut txs = Vec::with_capacity(block_count);
+                for (offset, (blocks, count, counts)) in groups.into_iter().enumerate() {
                     let blocks = blocks.into_iter().flat_map(|shard| shard.into_iter());
                     for (lane, (_, block)) in blocks.enumerate() {
                         lanes[lane * block_count + offset] = block;
                     }
                     direct_reuse.push(count);
+                    txs.push(counts);
                 }
-                (lanes, direct_reuse)
+                (lanes, direct_reuse, txs)
             },
         );
         let mut lanes = lanes;
@@ -340,13 +349,14 @@ pub fn process_chunk(
             .zip(processed.chunks_mut(block_count))
             .collect::<Vec<_>>()
             .into_par_iter()
-            .map(|(((output_type, addrs), blocks), processed)| {
+            .map(|(((output_type, addrs, exposed_by), blocks), processed)| {
                 // P2A is not an address type: its addresses update only their own data.
                 let id = AddressTypeId::from_output_type(output_type);
                 let member = id.map(|id| *id.select(&base.types));
                 process_shard(
                     output_type,
                     addrs,
+                    exposed_by,
                     blocks,
                     batch.blocks.start,
                     block_prices,
@@ -358,6 +368,15 @@ pub fn process_chunk(
                 );
                 id
             })
+            .collect::<Vec<_>>();
+
+        // The transaction that exposed each address is known once every shard is done.
+        let outflows = batch
+            .blocks
+            .clone()
+            .into_par_iter()
+            .zip(&txs)
+            .map(|(height, txs)| Outflow::of_block(height, batch, columns, txs, cache))
             .collect::<Vec<_>>();
 
         // The next batch's shards start from this one's last counters: set now, from each lane's
@@ -375,6 +394,7 @@ pub fn process_chunk(
             ids,
             processed,
             direct_reuse,
+            outflows,
         });
         if cache.len() >= MAX_CACHED_ADDRS {
             next = batch.blocks.end;
@@ -417,11 +437,12 @@ pub fn process_chunk(
 /// Apply one shard of an address type's blocks in order: per block its transaction counts,
 /// receives, then spends (the block-level convention the README states). `member` is the type's
 /// counters (none for P2A) the shard starts from. Writes each block's cohort changes and the
-/// member after it to `processed`.
+/// member after it to `processed`, and each hidden address's exposing transaction to `exposed_by`.
 #[allow(clippy::too_many_arguments)]
 fn process_shard(
     output_type: OutputType,
     addrs: &mut FxHashMap<TypeIndex, SourcedAddrData>,
+    exposed_by: &mut FxHashMap<TypeIndex, TxIndex>,
     blocks: &mut [TypeBlock],
     first_height: usize,
     prices: &[Cents],
@@ -436,7 +457,7 @@ fn process_shard(
     } else {
         &[]
     };
-    let mut lookup = AddrTypeLookup::new(addrs);
+    let mut lookup = AddrTypeLookup::new(addrs, exposed_by);
     let mut transfers = TransferAddressCache::default();
     for (height, (((block, &price), &year), processed)) in
         (first_height..).zip(blocks.iter_mut().zip(prices).zip(years).zip(processed))
