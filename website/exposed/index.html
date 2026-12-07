@@ -409,6 +409,8 @@
       .split .x { background: var(--exposed); }
       .split .o { background: var(--hidden); }
       .split small { margin-left: 8px; }
+      /* A link to a section leaves the page's margin over its name. */
+      .chapter, h2 { scroll-margin-top: calc(20px + env(safe-area-inset-top)); }
       /* A section's name is its label; its finding, worded from the data, is the headline under it. */
       h2 { margin: 64px 0 0; color: var(--soft); font: 600 13px/1.2 var(--unbounded); letter-spacing: 0.01em; }
       h3 { margin: 40px 0 0; color: var(--ink); font: 600 14px/1.2 var(--unbounded); }
@@ -439,7 +441,7 @@
       .chapters a { display: flex; align-items: center; min-height: 44px; border-bottom: 1px solid var(--rule); color: var(--text); font-size: 14px; text-decoration: none; }
       .chapters a::after { content: "↓"; margin-left: 6px; color: var(--soft); }
       @media (hover: hover) { .chapters a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; } }
-      .chapter { margin: 112px 0 0; padding-top: 12px; border-top: 2px solid var(--ink); color: var(--ink); font: 600 12px/1.2 var(--unbounded); letter-spacing: 0.02em; scroll-margin-top: 16px; }
+      .chapter { margin: 112px 0 0; padding-top: 12px; border-top: 2px solid var(--ink); color: var(--ink); font: 600 12px/1.2 var(--unbounded); letter-spacing: 0.02em; }
       .chapter + h2, .chapter + :is(section, div) > h2:first-child { margin-top: 28px; }
       .chapters + .chapter { margin-top: 56px; }
       .lead a { display: block; color: inherit; text-decoration: none; }
@@ -564,7 +566,7 @@
       #signedkind { min-height: 88px; } #signedbars { min-height: 216px; } #bals { min-height: 462px; } #neverrows { min-height: 224px; } #fall { min-height: 152px; } #pqtx { min-height: 253px; }
       /* (And for what's drawn first, while it's empty: its usual height, the blocks' with the two lines under them.) */
       #held:empty { height: 484px; } #kindrows:empty { height: 793px; } #signedkey:empty { height: 88px; } #idlekey:empty { height: 44px; } #years:empty { height: 349px; } #blocks:empty { height: 550px; }
-      #pqweeks:empty { height: 234px; } #monthrows:empty { height: 370px; } #addrrows:empty { height: 315px; } #split:empty { height: 169px; } #now:empty { height: 960px; }
+      #pqweeks:empty { height: 234px; } #monthrows:empty { height: 370px; } #addrrows:empty { height: 315px; } #split:empty { height: 169px; } #figures:empty { height: 960px; }
       @media (min-width: 640px) { #kindrows:empty { height: 942px; } #years:empty { height: 471px; } }
       .note { margin: 10px 0 0; color: var(--soft); font-size: 13px; max-width: 34em; }
       @media (min-width: 900px) {
@@ -845,9 +847,9 @@
       </section>
 
       <!-- The reference under the pointers: every figure the page follows, each against its year. -->
-      <h2>Every figure, against its year</h2>
+      <h2 id="now">Every figure, against its year</h2>
       <p class="sub strips"><svg class="strip" aria-hidden="true"><rect class="range" x="5%" y="4" width="62%" height="6" rx="3"/><line class="zero" x1="20%" x2="20%" y1="1" y2="13"/><circle class="ring" cx="86%" cy="7" r="6.5"/><circle class="dot" cx="86%" cy="7" r="3"/></svg>Bar: the year's range. Dot: now, ringed when past it. Tick: zero.</p>
-      <ul class="now" id="now"></ul>
+      <ul class="now" id="figures"></ul>
 
       <h2>How it's counted</h2>
       <p class="note">Exposed: coins on a public key (pay to key, bare multisig, Taproot) or on a hashed address that has spent before. Per address, spendable coins only: a lower bound.</p>
@@ -1021,14 +1023,11 @@
         const up = out(UP, "x", 1), down = out(DOWN, "h", -1);
         // (Room over the highest week for the low's words, in %, where the top edge is the whole exposed share.)
         const marked = unit === "pct" && up.length === UP.length, room = marked ? small + 22 : 4;
-        // (One scale both ways, fitted to what's on: zero is the line whatever is off.)
-        const highest = Math.max(0, ...(up.at(-1)?.to ?? [])), deepest = -Math.min(0, ...(down.at(-1)?.to ?? []));
-        const maxDown = deepest * 1.02, maxUp = (H * highest + room * maxDown) / (H - room) || (deepest ? 0 : 1);
+        const none = [...up, ...down].every((b) => b.to.every((v) => !v));
         readAt(null), makeWay("sea", NaN), $("sea").classList.toggle("both", up.length > 0 && down.length > 0);
         chart = pageChart(box, look, { axis: wayWidth(box), axisLeast: wayWidth(box) });
         chart.setTimes(Float64Array.from(h.date, (iso) => Date.parse(iso) / 1000));
-        const pane = chart.addPane({ scale: { mode: "linear", top: 0, bottom: 0 }, format: (v, step) => ((!highest && !deepest) || (!v && !step) ? "" : unit === "pct" ? `${Math.round(Math.abs(v) * 1000) / 10}%` : compact(Math.abs(v))) });
-        pane.setRange(-maxDown, maxUp);
+        const pane = chart.addPane({ scale: { mode: "linear", top: room / H, bottom: 0 }, format: (v, step) => (none || (!v && !step) || (unit === "pct" && Math.abs(v) > 1) ? "" : unit === "pct" ? `${step ? Math.round(Math.abs(v) * 1e3) / 10 : Math.round(Math.abs(v) * 1e4) / 100}%` : compact(Math.abs(v))) });
         // The sea under the line, in the plot alone: the chart's ground is opaque (the library's), so a page wash beside it
         // would frame the plot as a pale box; the horizon alone runs past its edges.
         const sea = pane.addBand({ upper: zero, to: "foot", color: look.sea, fade: look.sea.replace(/\/\s*[\d.]+\)$/, "/ 0)") });
@@ -1037,14 +1036,24 @@
         for (const b of down) pane.addBand({ lower: b.to, upper: b.from, color: b.color, label: kindName(b.k) });
         // (Each kind's edge a hairline of the ground, so neighbours part even where their colours meet.)
         const hairlines = [...up, ...down].map((b) => pane.addLine({ values: b.to, color: look.paper, width: 1, marker: 0 }));
+        // One scale both ways, fitted to what's on in the years on screen, from the zero line out. With both sides on, each
+        // keeps the room of its name beside that line (.way-of), however little of it those years hold. Never finer than a
+        // bitcoin, or than the hundredths of a percent its labels say: years with a speck of a kind read as nearly none.
+        const finest = unit === "pct" ? 0.001 : 1, least = up.length && down.length ? 20 / (H - room - 20) : 0, own = new Float64Array(2), ends = [hairlines[up.length - 1], hairlines.at(-1)];
+        sea.fit = (a, b, positive, out) => {
+          own.fill(0);
+          for (const edge of ends) edge?.extent(a, b, positive, own);
+          if (own[1] - own[0] < finest) down.length && !up.length ? (own[0] = -finest) : (own[1] = finest);
+          (out[0] = Math.min(own[0] * 1.02, -own[1] * least)), (out[1] = Math.max(own[1], -own[0] * least));
+        };
         // As a share, its low marked on the top edge: the turn the share has risen from since. (In BTC that week is one dip
         // among others: no mark.)
-        if (marked) pane.add(new Marks({ series: hairlines[UP.length - 1], marks: [{ at: low, position: "above", color: look.ink, text: `${percent(share[low])}, the low, ${lowWhen}` }] }));
-        // (The page's horizon on the chart's: where its zero lies once laid out.)
-        chart.onLayout(() => {
-          const z = chart?.y(sea, 0) ?? NaN;
-          if (z === z) horizon("sea", z, 0);
-        });
+        if (marked) pane.add(new Marks({ series: hairlines[UP.length - 1], room: false, marks: [{ at: low, position: "above", color: look.ink, text: `${percent(share[low])}, the low, ${lowWhen}` }] }));
+        // (The page's horizon and the sides' names on the chart's zero, in the frame that draws it: it moves with the years on
+        // screen. On the device pixel zero lies in, so the line covers where the two colours blend.)
+        const waterline = () => { const z = Math.floor(pane.scale.y(0) * devicePixelRatio) / devicePixelRatio; if (z !== drawn) horizon("sea", (drawn = z), 0); };
+        let drawn = NaN;
+        chart.onRange(waterline), chart.onLayout(() => chart && (pane.fit(chart.time), waterline()));
         chart.onCrosshair((index, _p, y, input) => input && (readAt(Number.isNaN(index) ? null : index), makeWay("sea", Number.isNaN(index) ? NaN : y)));
         settle(chart, "All years", edgeToEdge(chart, box), at);
       }
@@ -1399,7 +1408,7 @@
         const more = $("more-past");
         (more.hidden = out.length < 2), (more.textContent = `and ${out.length - 1} more past their year's range ↓`);
         // The reference table at the foot: every figure, by what it's of, the ones past their range ringed.
-        $("now").innerHTML = [...Map.groupBy(nows, (l) => l.group)].map(([name, ls]) => `<li class="group">${name}</li>${ls.map(row).join("")}`).join("");
+        $("figures").innerHTML = [...Map.groupBy(nows, (l) => l.group)].map(([name, ls]) => `<li class="group">${name}</li>${ls.map(row).join("")}`).join("");
       }
 
       const Y = y.date.length, yLast = Y - 1;
@@ -1811,8 +1820,8 @@
       }
       /** Bands stacked out from the line over `weeks`, a hairline of the ground between neighbours, the page's horizon on
        * the chart's. @param {string} id @param {Record<string, string>} look @param {string[]} dates @param {{ values: Float64Array, color: string, label?: string, parts?: Float64Array[] }[]} bands `parts`, what a band adds up, each edge a fainter hairline
-       * @param {(i: number | null) => void} read @param {string} says what its whole is @param {{ from: number, to: number } | null} at @param {{ top: number, bottom: number }} room @param {string} [newest] the last band's name, said over its end */
-      const stacked = (id, look, dates, bands, read, says, at, room, newest = "") => {
+       * @param {(i: number | null) => void} read @param {string} says what its whole is @param {{ from: number, to: number } | null} at @param {{ top: number, bottom: number }} room */
+      const stacked = (id, look, dates, bands, read, says, at, room) => {
         const box = $(`${id}plot`), c = pageChart(box, look, { axis: labelSize(box) * 3 }), N = dates.length, flat = bands.every((b) => b.values.every((v) => Math.abs(v) < 1));
         read(null);
         c.setTimes(Float64Array.from(dates, (iso) => Date.parse(iso) / 1000));
@@ -1830,8 +1839,6 @@
           pane.addBand({ lower: down ? to : foot, upper: down ? foot : to, color: resolvedColor(b.color), label: b.label }), edges.push({ values: (foot = to), color: look.paper });
         }
         for (const e of edges.slice(0, -1)) pane.addLine({ ...e, width: 1, marker: 0 });
-        // (No dot: it stands over its point, and read as a higher total.)
-        if (newest && bands.length) pane.add(new Marks({ series: pane.addLine({ values: foot, color: "transparent", width: 1, marker: 0 }), marks: [{ at: N - 1, position: "above", color: look.ink, text: newest, size: 0 }] }));
         c.onLayout(() => {
           const z = c.y(line, 0);
           if (z === z) horizon(`${id}sea`, z - 0.5, 0);
@@ -1844,8 +1851,8 @@
         if (!signed9) return;
         const { date, weekly } = signed9, at = kept(wavesChart);
         wavesChart?.destroy(), $("wavesplot").replaceChildren();
-        const bands = [3, 2, 1, 0].filter((j) => !signedOff.has(String(j))).map((j) => ({ values: Float64Array.from(date, (_, i) => inGroup(j, (k) => weekly[k][i])), color: GROUPS[j].color, label: j ? GROUPS[j].name.replace(/^Last active /, "") : "", parts: weekly.slice(GROUPS[j].from, GROUPS[j].to + 1) }));
-        wavesChart = stacked("waves", look, date, bands, wavesRead, "All years", at, { top: 0.04, bottom: 0 }, signedOff.has("0") ? "" : `since ${YEARS[lastYear - 1]}`);
+        const bands = [3, 2, 1, 0].filter((j) => !signedOff.has(String(j))).map((j) => ({ values: Float64Array.from(date, (_, i) => inGroup(j, (k) => weekly[k][i])), color: GROUPS[j].color, label: `${YEARS[GROUPS[j].from]}–${YEARS[GROUPS[j].to].slice(2)}`, parts: weekly.slice(GROUPS[j].from, GROUPS[j].to + 1) }));
+        wavesChart = stacked("waves", look, date, bands, wavesRead, "All years", at, { top: 0.04, bottom: 0 });
       }
       function idleDraw(/** @type {Record<string, string>} */ look) {
         if (!signed9) return;
