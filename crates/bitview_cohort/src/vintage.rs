@@ -27,6 +27,7 @@ pub const VINTAGE_NAMES: Vintage<CohortName> = Vintage {
     _2025: CohortName::new("vintage_2025", "2025", "Vintage 2025"),
     _2026: CohortName::new("vintage_2026", "2026", "Vintage 2026"),
     _2027: CohortName::new("vintage_2027", "2027", "Vintage 2027"),
+    _2028: CohortName::new("vintage_2028", "2028", "Vintage 2028"),
 };
 
 #[derive(Debug, Default, Clone, Serialize, Deserialize, JsonSchema)]
@@ -70,6 +71,8 @@ pub struct Vintage<T> {
     _2026: T,
     #[cfg_attr(feature = "storage", traversable(lead = "2027."))]
     _2027: T,
+    #[cfg_attr(feature = "storage", traversable(lead = "2028."))]
+    _2028: T,
 }
 
 define_cohort_id!(
@@ -93,6 +96,7 @@ define_cohort_id!(
         _2025 => _2025,
         _2026 => _2026,
         _2027 => _2027,
+        _2028 => _2028,
     }
 );
 

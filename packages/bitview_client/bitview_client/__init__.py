@@ -3674,6 +3674,7 @@ class AddressesVintage(_Node):
     _2025: PredicateSupply = _at(PredicateSupply, '*_2025_exposed_address')
     _2026: PredicateSupply = _at(PredicateSupply, '*_2026_exposed_address')
     _2027: PredicateSupply = _at(PredicateSupply, '*_2027_exposed_address')
+    _2028: PredicateSupply = _at(PredicateSupply, '*_2028_exposed_address')
 
 
 class ReusedCount(_Node):
@@ -4552,6 +4553,7 @@ class Vintage(_Node):
     _2025: CreationCohort[CreationSupply, CreationCapital, CreationActivity, CreationRealized, CreationUnrealized, CohortCostBasis] = _at((CreationCohort, CreationSupply, CreationCapital, CreationActivity, CreationRealized, CreationUnrealized, CohortCostBasis), '*_2025')
     _2026: CreationCohort[CreationSupply, CreationCapital, CreationActivity, CreationRealized, CreationUnrealized, CohortCostBasis] = _at((CreationCohort, CreationSupply, CreationCapital, CreationActivity, CreationRealized, CreationUnrealized, CohortCostBasis), '*_2026')
     _2027: CreationCohort[CreationSupply, CreationCapital, CreationActivity, CreationRealized, CreationUnrealized, CohortCostBasis] = _at((CreationCohort, CreationSupply, CreationCapital, CreationActivity, CreationRealized, CreationUnrealized, CohortCostBasis), '*_2027')
+    _2028: CreationCohort[CreationSupply, CreationCapital, CreationActivity, CreationRealized, CreationUnrealized, CohortCostBasis] = _at((CreationCohort, CreationSupply, CreationCapital, CreationActivity, CreationRealized, CreationUnrealized, CohortCostBasis), '*_2028')
 
 
 class ByHalvingEpoch(_Node):
@@ -6062,6 +6064,11 @@ class BitviewClient(BitviewClientBase):
         "id": "vintage_2027",
         "short": "2027",
         "long": "Vintage 2027"
+      },
+      "_2028": {
+        "id": "vintage_2028",
+        "short": "2028",
+        "long": "Vintage 2028"
       }
     }
 

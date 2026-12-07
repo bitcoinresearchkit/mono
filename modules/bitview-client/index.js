@@ -3243,6 +3243,7 @@ const _BalanceExposed = _s({
  *   _2025: PredicateSupply,
  *   _2026: PredicateSupply,
  *   _2027: PredicateSupply,
+ *   _2028: PredicateSupply,
  * }} AddressesVintage
  */
 const _AddressesVintage = _s({
@@ -3265,6 +3266,7 @@ const _AddressesVintage = _s({
   _2025: [_PredicateSupply, '*_2025_exposed_address'],
   _2026: [_PredicateSupply, '*_2026_exposed_address'],
   _2027: [_PredicateSupply, '*_2027_exposed_address'],
+  _2028: [_PredicateSupply, '*_2028_exposed_address'],
 });
 
 /**
@@ -5119,6 +5121,7 @@ const _Holders = _s({
  *   _2025: CreationCohort<CreationSupply, CreationCapital, CreationActivity, CreationRealized, CreationUnrealized, CohortCostBasis>,
  *   _2026: CreationCohort<CreationSupply, CreationCapital, CreationActivity, CreationRealized, CreationUnrealized, CohortCostBasis>,
  *   _2027: CreationCohort<CreationSupply, CreationCapital, CreationActivity, CreationRealized, CreationUnrealized, CohortCostBasis>,
+ *   _2028: CreationCohort<CreationSupply, CreationCapital, CreationActivity, CreationRealized, CreationUnrealized, CohortCostBasis>,
  * }} Vintage
  */
 const _Vintage = _s({
@@ -5141,6 +5144,7 @@ const _Vintage = _s({
   _2025: [(c, b) => _CreationCohort(c, b, _CreationSupply, _CreationCapital, _CreationActivity, _CreationRealized, _CreationUnrealized, _CohortCostBasis), '*_2025'],
   _2026: [(c, b) => _CreationCohort(c, b, _CreationSupply, _CreationCapital, _CreationActivity, _CreationRealized, _CreationUnrealized, _CohortCostBasis), '*_2026'],
   _2027: [(c, b) => _CreationCohort(c, b, _CreationSupply, _CreationCapital, _CreationActivity, _CreationRealized, _CreationUnrealized, _CohortCostBasis), '*_2027'],
+  _2028: [(c, b) => _CreationCohort(c, b, _CreationSupply, _CreationCapital, _CreationActivity, _CreationRealized, _CreationUnrealized, _CohortCostBasis), '*_2028'],
 });
 
 /**
@@ -7597,7 +7601,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.14.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "a648c17fb7916c57dffa54bda701db1ae7db072d1e4dc81fbed99de680b6053a";
+  static HASH = "c7eb1b23e42705dffd27e64687ca462ae789ec6f5a211119f8939512132fe90d";
 
   INDEXES = /** @type {const} */ ([
     "minute10",
@@ -7945,6 +7949,11 @@ class BitviewClient extends BitviewClientBase {
       "id": "vintage_2027",
       "short": "2027",
       "long": "Vintage 2027"
+    },
+    "_2028": {
+      "id": "vintage_2028",
+      "short": "2028",
+      "long": "Vintage 2028"
     }
   });
 

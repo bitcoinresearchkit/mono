@@ -8,6 +8,9 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 
 ## Unreleased
 
+- 2028 is listed among the years: `vintage_2028` (93 series) and, for all addresses and for each of the six address
+  types, `last_signed_2028_exposed_address_supply` (4 series each), all zero until the first block of 2028. Addresses
+  and Age compute again from the first block, with the same values for every earlier year.
 - `bitviewd` no longer stops on a chain without prices once it reaches the second halving (block 420,000 on
   testnet3, 300 on regtest): Bedrock's entry supply tried to value coins at a price those chains don't have. Its
   series stay null there, as before. Mainnet is unchanged.

@@ -938,6 +938,7 @@ pub mod tree {
         _2025: PredicateSupply = "*_2025_exposed_address",
         _2026: PredicateSupply = "*_2026_exposed_address",
         _2027: PredicateSupply = "*_2027_exposed_address",
+        _2028: PredicateSupply = "*_2028_exposed_address",
     } }
     shape! { ReusedCount at "series().addresses.reused.count" {
         funded: SeriesPattern1<Count> = "*_funded_reused_address_count",
@@ -1709,6 +1710,7 @@ pub mod tree {
         _2025: CreationCohort<CreationSupply, CreationCapital, CreationActivity, CreationRealized, CreationUnrealized, CohortCostBasis> = "*_2025",
         _2026: CreationCohort<CreationSupply, CreationCapital, CreationActivity, CreationRealized, CreationUnrealized, CohortCostBasis> = "*_2026",
         _2027: CreationCohort<CreationSupply, CreationCapital, CreationActivity, CreationRealized, CreationUnrealized, CohortCostBasis> = "*_2027",
+        _2028: CreationCohort<CreationSupply, CreationCapital, CreationActivity, CreationRealized, CreationUnrealized, CohortCostBasis> = "*_2028",
     } }
     shape! { ByHalvingEpoch at "series().age.halving_epochs" {
         _0: CreationCohort<CreationSupply, CreationCapital, CreationActivity, CreationRealized, CreationUnrealized, CohortCostBasis> = "*_0",
