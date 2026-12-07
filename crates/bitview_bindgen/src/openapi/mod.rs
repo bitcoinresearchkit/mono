@@ -177,12 +177,22 @@ fn extract_endpoint(
     let path_params = extract_path_parameters(path, operation);
     let query_params = extract_parameters(operation, "query");
 
-    let content = operation
-        .get("responses")
+    let responses = operation.get("responses");
+    let content = responses
         .and_then(|responses| object(responses.get("200")?))
         .map(media_types);
     let content = content.as_ref();
-    let response_kind = extract_response_kind(content, schemas);
+    let mut response_kind = extract_response_kind(content, schemas);
+    // A declared 204 is an answer too, with no body. Every client reads it as null.
+    if responses.is_some_and(|responses| responses.get("204").is_some()) {
+        let ResponseKind::Json(ty) = response_kind else {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                format!("{method} {path} answers 204 beside a body that isn't JSON, which no client can type"),
+            ));
+        };
+        response_kind = ResponseKind::Json(Ty::Nullable(Box::new(ty)));
+    }
     // The complete JSON response schema, for MCP output schemas.
     let json_response_schema = content
         .and_then(|content| content.get("application/json")?.get("schema"))

@@ -8,7 +8,7 @@ use aide::openapi::OpenApi;
 use axum::{
     Router,
     body::Body,
-    http::{Request, header::ACCEPT},
+    http::{Request, StatusCode, header::ACCEPT},
     middleware,
     response::Redirect,
     routing::{any, get, post},
@@ -146,8 +146,11 @@ impl AppState {
             }));
         }
         let is_json = content_type == "application/json" || content_type.ends_with("+json");
+        // A 204 has no content: the tool answers JSON `null`, as the clients do.
+        let content = if status == StatusCode::NO_CONTENT {
+            json!([{ "type": "text", "text": "null" }])
         // Pass JSON through unparsed so every number stays exact.
-        let content = if is_json || content_type.starts_with("text/") {
+        } else if is_json || content_type.starts_with("text/") {
             match String::from_utf8(body) {
                 Ok(text) => json!([{ "type": "text", "text": text }]),
                 Err(_) => return Some(self.tool_error("Bitview API returned invalid UTF-8 text")),

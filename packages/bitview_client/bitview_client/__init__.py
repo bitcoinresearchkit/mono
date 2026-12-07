@@ -1972,6 +1972,11 @@ def _response_error(status: int, data: bytes, url: str) -> BitviewError:
     )
 
 
+def _json(status: int, data: bytes) -> Any:
+    """The decoded JSON, or `None` for a 204, an answer with no content."""
+    return None if status == 204 else json.loads(data)
+
+
 def _segment(value: Any) -> str:
     """A path segment, percent-encoded so `/`, `?` or `#` in a value stay inside it."""
     return quote(str(value), safe='')
@@ -2038,7 +2043,7 @@ class BitviewClientBase:
         path: str,
         body: Optional[str] = None,
         content_type: Optional[str] = None,
-    ) -> bytes:
+    ) -> Tuple[int, bytes]:
         """`path` from the pinned server, else the configured URL; any answer but a 2xx raises."""
         pinned = self._pinned
         server = pinned or self._base
@@ -2059,7 +2064,7 @@ class BitviewClientBase:
         self._follow(origin)
         if not 200 <= status < 300:
             raise _response_error(status, data, server + path)
-        return data
+        return status, data
 
     def _follow(self, origin: Optional[str]) -> None:
         """Pin the server an answer names, unless it's the configured URL or refused."""
@@ -2072,19 +2077,19 @@ class BitviewClientBase:
             self._pinned = origin
 
     def get(self, path: str) -> bytes:
-        return self._request("GET", path)
+        return self._request("GET", path)[1]
 
     def get_json(self, path: str) -> Any:
-        return json.loads(self.get(path))
+        return _json(*self._request("GET", path))
 
     def get_text(self, path: str) -> str:
         return self.get(path).decode()
 
     def post(self, path: str, body: str = "", content_type: Optional[str] = None) -> bytes:
-        return self._request("POST", path, body, content_type)
+        return self._request("POST", path, body, content_type)[1]
 
     def post_json(self, path: str, body: str = "", content_type: Optional[str] = None) -> Any:
-        return json.loads(self.post(path, body, content_type))
+        return _json(*self._request("POST", path, body, content_type))
 
     def post_text(self, path: str, body: str = "", content_type: Optional[str] = None) -> str:
         return self.post(path, body, content_type).decode()
@@ -7041,8 +7046,10 @@ class BitviewClient(BitviewClientBase):
         Endpoint: `GET /api/v1/block/{hash}/audit-summary`"""
         return self.get_json(f'/api/v1/block/{_segment(hash)}/audit-summary')
 
-    def get_block_audit(self, hash: BlockHash) -> AuditDetail:
-        """Recorded missing, fresh, conflicting, added and unseen transactions
+    def get_block_audit(self, hash: BlockHash) -> Optional[AuditDetail]:
+        """Recorded missing, fresh, conflicting, added and unseen transactions.
+
+        How the block differs from the one this server expected: its missing, fresh, conflicting, added and unseen transactions. A block this server recorded no audit of answers 204 with no body, as mempool.space does, which Bitview's clients and MCP tool read as `null`.
 
         Endpoint: `GET /api/v1/mining/blocks/audit/{hash}`"""
         return self.get_json(f'/api/v1/mining/blocks/audit/{_segment(hash)}')

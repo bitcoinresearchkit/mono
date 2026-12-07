@@ -7597,7 +7597,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.14.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "4a058a1a4ecef364ce4f23c4296e5306ee96da6d4be2033d0f405f5cc94699fc";
+  static HASH = "6ef75dcf576ce07ac66a13034732223e67b2a47bb35300559f5a5d044cde4cbc";
 
   INDEXES = /** @type {const} */ ([
     "minute10",
@@ -9570,15 +9570,17 @@ class BitviewClient extends BitviewClientBase {
   /**
    * Recorded missing, fresh, conflicting, added and unseen transactions
    *
+   * How the block differs from the one this server expected: its missing, fresh, conflicting, added and unseen transactions. A block this server recorded no audit of answers 204 with no body, as mempool.space does, which Bitview's clients and MCP tool read as `null`.
+   *
    * Endpoint: `GET /api/v1/mining/blocks/audit/{hash}`
    *
    * @param {BlockHash} hash
    * @param {object} [options]
    * @param {AbortSignal} [options.signal]
-   * @param {(value: Frozen<AuditDetail>) => void} [options.onValue]
+   * @param {(value: Frozen<?AuditDetail>) => void} [options.onValue]
    * @param {boolean} [options.cache]
    * @param {boolean} [options.memCache]
-   * @returns {Promise<Frozen<AuditDetail>>}
+   * @returns {Promise<Frozen<?AuditDetail>>}
    */
   async getBlockAudit(hash, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/mining/blocks/audit/${encodeURIComponent(hash)}`;

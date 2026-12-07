@@ -275,7 +275,7 @@ pub static COMMANDS: &[Command] = &[
         method: "GET",
         path: "/api/v1/mining/blocks/audit/{hash}",
         summary: "Recorded missing, fresh, conflicting, added and unseen transactions",
-        description: "",
+        description: "How the block differs from the one this server expected: its missing, fresh, conflicting, added and unseen transactions. A block this server recorded no audit of answers 204 with no body, as mempool.space does, which Bitview's clients and MCP tool read as `null`.",
         path_parameters: &[
             Parameter { api_name: "hash", name: "hash", required: true, value_name: "BlockHash", repeatable: false, description: None },
         ],

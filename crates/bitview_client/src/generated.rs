@@ -3680,8 +3680,10 @@ impl BitviewClient {
 
     /// Recorded missing, fresh, conflicting, added and unseen transactions
     ///
+    /// How the block differs from the one this server expected: its missing, fresh, conflicting, added and unseen transactions. A block this server recorded no audit of answers 204 with no body, as mempool.space does, which Bitview's clients and MCP tool read as `null`.
+    ///
     /// Endpoint: `GET /api/v1/mining/blocks/audit/{hash}`
-    pub fn get_block_audit(&self, hash: BlockHash) -> Result<AuditDetail> {
+    pub fn get_block_audit(&self, hash: BlockHash) -> Result<Option<AuditDetail>> {
         self.base.get_json(&format!(
             "/api/v1/mining/blocks/audit/{}",
             path_segment(hash)

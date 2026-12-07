@@ -87,15 +87,17 @@ fn compact_parameter(param: &mut Map<String, Value>) {
     param.insert("type".to_owned(), compact_schema(Value::Object(schema)));
 }
 
-/// The successful response's type, followed by its media type when it is not JSON.
+/// The successful response's type, followed by its media type when it is not JSON, or by the 204
+/// a JSON route also answers.
 fn return_type(mut responses: Map<String, Value>) -> Option<String> {
+    let no_content = if responses.contains_key("204") { " | 204 No Content" } else { "" };
     let mut success = responses.shift_remove("200")?;
     let content = success.get_mut("content")?.as_object_mut()?;
     if let Some(schema) = content
         .get_mut("application/json")
         .and_then(|json| json.get_mut("schema"))
     {
-        return Some(type_name(schema.take()));
+        return Some(type_name(schema.take()) + no_content);
     }
     let (media_type, body) = content.iter_mut().next()?;
     let media_type = media_type.split(';').next().unwrap();

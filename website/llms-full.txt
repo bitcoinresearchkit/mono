@@ -597,10 +597,12 @@ Returns: JSON `AuditScore[]`
 
 Recorded missing, fresh, conflicting, added and unseen transactions
 
+How the block differs from the one this server expected: its missing, fresh, conflicting, added and unseen transactions. A block this server recorded no audit of answers 204 with no body, as mempool.space does, which Bitview's clients and MCP tool read as `null`.
+
 Parameters:
 - `hash` (path, BlockHash, required)
 
-Returns: JSON `AuditDetail`
+Returns: JSON `AuditDetail | null`
 
 #### GET `/api/v1/mining/blocks/fee-rates/{time_period}`
 

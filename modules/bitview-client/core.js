@@ -88,10 +88,12 @@ const _camelName = (key) => {
 };
 
 /**
- * `getJson`'s body reader: the JSON, its field names camelCased (map keys as `keep` says).
+ * `getJson`'s body reader: the JSON, its field names camelCased (map keys as `keep` says), or `null`
+ * for a 204, an answer with no content.
  * @param {*} keep
  */
-const _readJson = (keep) => async (/** @type {Response} */ res) => _camelKeys(await res.json(), keep);
+const _readJson = (keep) => async (/** @type {Response} */ res) =>
+  res.status === 204 ? null : _camelKeys(await res.json(), keep);
 
 /**
  * Freezes a parsed value and everything in it, once, before the memory cache shares it: every
@@ -691,8 +693,7 @@ class BitviewClientBase {
    * @returns {Promise<T>}
    */
   async postJson(path, body, options, keep) {
-    const res = await this.post(path, body, options);
-    return _camelKeys(await res.json(), keep);
+    return _readJson(keep)(await this.post(path, body, options));
   }
 
   /**

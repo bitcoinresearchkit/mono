@@ -8,6 +8,12 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 
 ## Unreleased
 
+- A block this server has no audit of (nearly every block) reads as "no audit" in the clients and over MCP.
+  `GET /api/v1/mining/blocks/audit/{hash}` answered 204 with no body, as it still does, and `get_block_audit` /
+  `getBlockAudit` failed to parse it: in `bitview-client` it now returns `null` (`AuditDetail | null`, a `SyntaxError`
+  before), in the Python client `None` (`Optional[AuditDetail]`), in the Rust client `Option<AuditDetail>` (a breaking
+  change of its signature), and the MCP tool answers `null` where it answered an empty text. `/api.json` and
+  `llms-full.txt` name the case.
 - A server takes the block audits other servers recorded, for blocks of its own chain it has no audit of: a file
   in `<bitviewdir>/mempool/audit-imports/`, named by the block's hash and holding the other server's
   `GET /api/server/audit/{hash}` (now documented and in the clients), is taken once the server is idle, up to 256 a
