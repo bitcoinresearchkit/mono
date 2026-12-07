@@ -73,20 +73,10 @@ impl Query {
         })
     }
 
-    /// Network hashrate of the day containing `height`; `Internal` when it is missing or
-    /// undefined.
+    /// Network hashrate over the 24 hours ending at `height`; `Internal` when it is missing.
     pub(crate) fn hashrate_at(&self, height: Height) -> Result<u128> {
-        let plugins = self.plugins();
-        let day = plugins.mappings.height.day1.collect_one(height).data()?;
-        Ok(*plugins
-            .mining
-            .hash
-            .hashrate
-            .value
-            .day1
-            .collect_one(day)
-            .flatten()
-            .data()? as u128)
+        let hashrate = &self.plugins().mining.hash.hashrate.value.height;
+        Ok(*hashrate.collect_one(height).data()? as u128)
     }
 
     /// Network hashrate over the `days` days ending at `height`: the work its blocks proved per

@@ -64,7 +64,8 @@ canonical chain ──► Locate ──► Parsers ──► BlockReceiver
      frames appended since are read, with no directory scan;
    * otherwise at a file whose first block is no newer than the anchor (a binary search over
      the files' first blocks), 21 files back (the margin for out-of-order writes), or at the
-     first file from genesis.
+     first file from genesis. The files before that one are hopped last, if a block is still
+     missing: a node started from a UTXO snapshot writes newer blocks below older ones.
 3. **Parsers** (a third of the cores, at most four) read each located body with one positioned
    read (on macOS past the OS page cache) and decode it. Each block is answered on its own
    channel, and the receiver takes the answers in chain order.
