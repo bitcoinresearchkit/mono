@@ -330,7 +330,7 @@
         --bar: light-dark(rgb(53 87 196 / 0.12), rgb(138 168 255 / 0.12));
         --sans: Inter, "Inter Fallback", ui-sans-serif, system-ui, -apple-system, sans-serif;
         --mono: Lilex, "Lilex Fallback", ui-monospace, "SF Mono", Menlo, monospace;
-        --gutter: max(16px, env(safe-area-inset-left));
+        --gutter: 16px;
       }
 
       /* Written out in OKLab, so canvases get plain colours. */
@@ -368,6 +368,8 @@
         display: flex;
         flex-direction: column;
         margin: 0;
+        /* (The notch's room is the page's, once: past the gutter every part has.) */
+        padding: 0 max(0px, env(safe-area-inset-right) - var(--gutter)) 0 max(0px, env(safe-area-inset-left) - var(--gutter));
         color: var(--text);
         background: var(--app);
         font: 400 13px/1.45 var(--sans);
@@ -1030,6 +1032,7 @@
           bottom: 0;
           z-index: 5;
           width: min(380px, 100%);
+          padding-right: max(18px, env(safe-area-inset-right));
           box-shadow: -18px 0 40px -20px rgb(0 0 0 / 0.45);
           animation: slide 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
 
@@ -1227,7 +1230,7 @@
           left: 0;
           width: 100%;
           max-height: 82vh;
-          padding: 0 20px calc(24px + env(safe-area-inset-bottom));
+          padding: 0 max(20px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
           border-left: 0;
           border-top: 1px solid var(--line2);
           border-radius: 18px 18px 0 0;
