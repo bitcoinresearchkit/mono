@@ -856,7 +856,7 @@
     </main>
     <script type="module">
       import { createChart, Marks, compact, press, rightBlank } from "/modules/bitview-charts/index.js";
-      import { history, blockTime, days, blocks, year, totals, normal, ofYear, running, locks, lastSigned, neverSpent, SIGNED_KINDS, flows, balances, locked, latest, inBlock, moved, lastReached, KINDS, DESIGN, ADDRESSED, YEAR, MONTH, btc, amount, outputs, pct, millions, usd, signed, dated, dayMonth } from "./data.js";
+      import { history, blockTime, days, blocks, year, totals, kindDays, normal, ofYear, running, locks, lastSigned, neverSpent, SIGNED_KINDS, flows, balances, locked, latest, inBlock, moved, lastReached, KINDS, DESIGN, ADDRESSED, YEAR, MONTH, btc, amount, outputs, pct, millions, usd, signed, dated, dayMonth } from "./data.js";
       const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
       /** A sentence's first letter up. @param {string} text */
       const up = (text) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -1482,12 +1482,33 @@
         $("paceread").innerHTML = `Exposed, ${windowTo(date[at])}: <b>${v === v ? `${signed(v)} BTC` : "none yet"}</b>`;
       };
       const windowTo = (/** @type {string} */ iso) => (span > 1 ? `${span} days to ${running(iso) ? "now" : dated(iso)}` : running(iso) ? "today so far" : dated(iso));
-      // (In the key's order in every window, zero in the middle as on the chart, so a switch moves no name and no line.)
+      /** The day a hand is on, the kinds' coins of every day, read once one is, and how far any moved over the window told.
+       * @type {number | null} */
+      let heldDay = null;
+      /** @type {Awaited<ReturnType<typeof kindDays>> | undefined} */
+      let kindsOf;
+      /** Failed till the hand lets go, so the next one asks again. @type {Promise<void> | "failed" | undefined} */
+      let kindsRead;
+      let kindsMost = 0;
+      // What the change told is made of. (In the key's order in every window, zero in the middle as on the chart, so a
+      // switch moves no name and no line; on one scale for every day a hand reads, so their bars compare.)
       const paceRows = () => {
-        const at = toldAt();
-        $("paceof").textContent = `By kind, ${windowTo(y.date[at])}`;
-        diverge("pacerows", UP.map((k) => { const v = Math.round(y.exposed[k][at] - y.exposed[k][at - span]); return { name: named(k), v, say: `<b>${signed(v)}</b>`, color: tinted(k) }; }), true);
+        if (heldDay === null && kindsRead === "failed") kindsRead = undefined;
+        if (heldDay !== null && !kindsOf) {
+          kindsRead ??= kindDays(y, /** @type {NonNullable<typeof pace>} */ (pace).multisig).then((got) => ((kindsOf = got), paceRows()), (error) => {
+            console.error(error), (kindsRead = heldDay === null ? undefined : "failed");
+            if (kindsRead) $("paceof").append(" (other days didn't load)");
+          });
+          return;
+        }
+        const of = heldDay === null ? y.exposed : /** @type {NonNullable<typeof kindsOf>} */ (kindsOf), at = heldDay ?? toldAt();
+        if (heldDay !== null) kindsMost ||= Math.max(...UP.map((k) => changesOver(of[k], span).reduce((most, v) => (Math.abs(v) > most ? Math.abs(v) : most), 0)));
+        $("paceof").textContent = `By kind, ${windowTo((heldDay === null ? y : /** @type {NonNullable<typeof pace>} */ (pace)).date[at])}`;
+        const rows = UP.map((k) => { const v = Math.round(of[k][at] - of[k][at - span]); return { name: named(k), v, say: `<b>${v === v ? signed(v) : "–"}</b>`, color: tinted(k) }; });
+        diverge("pacerows", rows, heldDay === null ? Math.max(...rows.map((r) => Math.abs(r.v))) : kindsMost);
       };
+      /** The change to a day, or at rest the one told. @param {number | null} i */
+      const paceTell = (i) => { (heldDay = i), paceRead(i), paceRows(); };
       /** What the chart adds to the latest change: the last one as large, where a year or more lies between the two, else
        * how it compares with most. Only changes that share no day with it: one a day older is the same move.
        * @param {string[]} date @param {Float64Array} changes */
@@ -1501,7 +1522,7 @@
           : `${says}, ${size < usual ? "less" : "more"} than ${span === 1 ? "on" : "in"} most ${one}s since 2009`;
       };
       function paceDraw(/** @type {Record<string, string>} */ look) {
-        paceRead(null), paceRows();
+        (kindsMost = 0), paceTell(null);
         if (!pace) return;
         const { date, total } = pace, box = $("paceplot"), changes = changesOver(total, span), end = date.length - 1, at = kept(paceChart);
         $("pacelive").textContent = paceSays(date, changes);
@@ -1531,7 +1552,7 @@
           const z = c.y(rises, 0);
           if (z === z) horizon("pacesea", z - 0.5, 0);
         });
-        c.onCrosshair((index, _p, y, input) => input && (paceRead(Number.isNaN(index) ? null : index), makeWay("pacesea", Number.isNaN(index) ? NaN : y)));
+        c.onCrosshair((index, _p, y, input) => input && (paceTell(Number.isNaN(index) ? null : index), makeWay("pacesea", Number.isNaN(index) ? NaN : y)));
         // (The latest day under the top chart's latest week, so the years of the two line up: its axis gives the dot its room.)
         settle(c, "All years", edgeToEdge(c, box, DOT), at);
       }
@@ -1608,9 +1629,9 @@
         }
       }
 
-      /** Changes, a row each, on one scale from one zero. @param {string} id @param {{ name: string, v: number, say: string, note?: string, color: string }[]} rows in the order drawn @param {boolean} [middle] as far left as right, so zero is the middle */
-      const diverge = (id, rows, middle = false) => {
-        const at = trackOn(rows.flatMap((r) => (middle ? [r.v, -r.v] : r.v)));
+      /** Changes, a row each, on one scale from one zero. @param {string} id @param {{ name: string, v: number, say: string, note?: string, color: string }[]} rows in the order drawn @param {number} [most] as far as they reach either way, so zero is the middle */
+      const diverge = (id, rows, most) => {
+        const at = trackOn(most === undefined ? rows.map((r) => r.v) : [-most, most]);
         $(id).innerHTML = rows.map((r) => `<div class="dv" style="--kind:${r.color}"><span class="n"><b>${r.name}</b>${r.note ? ` <em>${r.note}</em>` : ""}</span><span class="v">${r.say}</span>${at(r.v)}</div>`).join("");
       };
       /** A kind's move past its year's range, said beside its number. @param {Normal} m @param {(v: number) => string} f */

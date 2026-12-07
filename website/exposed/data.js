@@ -11,7 +11,8 @@
 // totals at a time (up to 240,000), then one read a block that holds one and two per transaction shown; the past 396
 // days per kind (about 70,000) beside the dollars at the latest block; post-quantum transactions' and locks' running totals since 2009
 // (about 64,000); then, read after the rest is drawn: the latest block's time, the exposed total of every day before those 396 (about 100,000), the years last signed weekly since 2009 (about 160,000 a kind, as
-// much for the never spent) and at the latest block, the three flows' running totals for the past year (about 18,000), the balance bands at the latest block.
+// much for the never spent) and at the latest block, the three flows' running totals for the past year (about 18,000), the balance bands at the latest block; and at the first touch of the
+// change chart, each kind's exposed coins of those earlier days (two reads, about 250,000 each).
 import { BitviewClientBase } from "/modules/bitview-client/core.js";
 
 const client = new BitviewClientBase({ baseUrl: location.origin, memCache: false, browserCache: false });
@@ -27,6 +28,8 @@ export const DESIGN = /** @type {const} */ (["p2pk", "p2tr", "p2ms"]);
 const HASHED = /** @type {const} */ (["p2pkh", "p2wpkh", "p2sh", "p2wsh"]);
 export const KINDS = /** @type {const} */ ([...DESIGN, ...HASHED]);
 /** @typedef {(typeof KINDS)[number]} Kind */
+/** The series of a kind's exposed coins. @param {Kind} k */
+const exposedId = (k) => (DESIGN.includes(/** @type {any} */ (k)) ? `${k}_supply` : `${k}_exposed_address_supply`);
 
 /** Where every bitcoin's key stands, week by week since 2009 (a day is under a pixel across 17 years, and its noise drew
  * as jitter): each band's amount, each kind's coins and its exposed part, and each week's date and supply. Only coins
@@ -76,7 +79,7 @@ export async function year() {
     if (typeof v !== "number") throw new Error(`exposed: ${id}/day1 has a gap at ${got.date[i]}`);
     return v;
   });
-  const exposed = /** @type {Record<Kind, Float64Array>} */ (Object.fromEntries(KINDS.map((k) => [k, col(DESIGN.includes(/** @type {any} */ (k)) ? `${k}_supply` : `${k}_exposed_address_supply`)])));
+  const exposed = /** @type {Record<Kind, Float64Array>} */ (Object.fromEntries(KINDS.map((k) => [k, col(exposedId(k))])));
   const total = Float64Array.from({ length: n }, (_, i) => KINDS.reduce((s, k) => s + exposed[k][i], 0)), circulating = col("circulating_supply");
   return {
     /** The first day's `day1` index. */
@@ -99,7 +102,22 @@ export async function totals(y) {
   const all = new Float64Array(y.start + y.total.length);
   addresses.forEach((v, i) => (all[i] = v === null ? NaN : v + multisig[i] - 50));
   all.set(y.total, y.start);
-  return { date: Array.from(all, (_, i) => iso(i)), total: all };
+  return { date: Array.from(all, (_, i) => iso(i)), total: all, /** Bare multisig's, before the year. */ multisig: /** @type {(number | null)[]} */ (multisig) };
+}
+
+/** Each kind's exposed coins on each of `totals()`'s days, `year()`'s from its first day on. (Bare multisig's was read
+ * with the total; the others in two requests, as one would pass the weight cap.)
+ * @param {Awaited<ReturnType<typeof year>>} y @param {(number | null)[]} multisig */
+export async function kindDays(y, multisig) {
+  const asks = /** @type {Kind[][]} */ ([["p2pkh", "p2sh", "p2pk"], ["p2wpkh", "p2wsh", "p2tr"]]);
+  const got = await Promise.all(asks.map((kinds) => bulk(kinds.map(exposedId), "day1", 0, y.start)));
+  const before = /** @type {[Kind, (number | null)[]][]} */ ([["p2ms", multisig], ...asks.flatMap((kinds, j) => kinds.map((k, i) => [k, got[j][i].data]))]);
+  return /** @type {Record<Kind, Float64Array>} */ (Object.fromEntries(before.map(([k, data]) => {
+    if (data.length !== y.start) throw new Error(`exposed: ${exposedId(k)} has ${data.length} of the ${y.start} days before the year`);
+    const all = new Float64Array(y.start + y.total.length);
+    data.forEach((v, i) => (all[i] = v ?? NaN)), all.set(y.exposed[k], y.start);
+    return [k, all];
+  })));
 }
 
 const OPENED = new Date().toISOString().slice(0, 10);
