@@ -3520,6 +3520,7 @@
           navigator.clipboard.writeText(copy.dataset.copy);
           const label = copy.querySelector("span");
           const was = label.textContent;
+          if (was === "Copied") return; // (Pressed again while it says so: the first press puts its text back.)
           label.style.minWidth = `${label.getBoundingClientRect().width}px`;
           label.textContent = "Copied";
           setTimeout(() => (label.textContent = was), 1200);
