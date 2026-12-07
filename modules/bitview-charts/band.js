@@ -1,5 +1,5 @@
 // @ts-check
-import { Fill, zoneSpans } from "./color.js";
+import { Fill, inkOn, zoneSpans } from "./color.js";
 import { NOISE, firstFrom } from "./timeline.js";
 import { measure } from "./recorder.js";
 import { TextureFill } from "./texture.js";
@@ -48,9 +48,9 @@ export class Band {
   /**
    * Its fades are gradients fixed to the pane, so a pan moves them with its picture. A textured fill doesn't fade, and a
    * baseline, zones and a gradient take no texture.
-   * @param {{ lower?: Float64Array, upper: Float64Array, base?: number, color?: string, fade?: string | null, below?: string | null, belowFade?: string | null, to?: "base" | "top" | "foot", steps?: boolean, curve?: boolean, colors?: Uint8Array | Uint16Array | null, palette?: BandFill[], zones?: readonly BandZone[] | null, gradient?: import("./color.js").Gradient | null, gradientFade?: import("./color.js").Gradient | null, texture?: Texture | null, hold?: boolean }} options
+   * @param {{ lower?: Float64Array, upper: Float64Array, base?: number, color?: string, fade?: string | null, below?: string | null, belowFade?: string | null, to?: "base" | "top" | "foot", steps?: boolean, curve?: boolean, colors?: Uint8Array | Uint16Array | null, palette?: BandFill[], zones?: readonly BandZone[] | null, gradient?: import("./color.js").Gradient | null, gradientFade?: import("./color.js").Gradient | null, texture?: Texture | null, hold?: boolean, label?: string }} options
    */
-  constructor({ lower, upper, base = 0, color = "rgba(247, 248, 248, 0.2)", fade = null, below = null, belowFade = null, to = "base", steps = false, curve = false, colors = null, palette = [], zones = null, gradient = null, gradientFade = null, texture = null, hold = false }) {
+  constructor({ lower, upper, base = 0, color = "rgba(247, 248, 248, 0.2)", fade = null, below = null, belowFade = null, to = "base", steps = false, curve = false, colors = null, palette = [], zones = null, gradient = null, gradientFade = null, texture = null, hold = false, label = "" }) {
     /** @type {Float64Array} */
     this.lower = lower ?? new Float64Array(upper.length).fill(base);
     this.base = base;
@@ -105,6 +105,9 @@ export class Band {
     /** @type {[{ lows: Float64Array, highs: Float64Array, low: Float64Array, high: Float64Array } | null, { lows: Float64Array, highs: Float64Array, low: Float64Array, high: Float64Array } | null]} */
     this.fits = [null, null];
     this.fitVersion = -1;
+    this.label = label;
+    // (Only a labelled band draws over its pane: its pane makes that layer for the series that do.)
+    if (label) this.drawOver = labelOver;
   }
 
   /** @param {number} i */
@@ -371,5 +374,35 @@ export class Band {
     }
     outline.close();
     g.fill();
+  }
+}
+
+/**
+ * A band's label, inside it near the view's right end: at the right end where the band keeps room for the words under
+ * their whole width, else the nearest such place left of it within a quarter of the plot, centred in that room; left out
+ * where there's none (a thin member: the page's legend names it). Words in `inkOn` of its color, so they read on it in
+ * either theme.
+ * @this {Band} @param {CanvasRenderingContext2D} g @param {import("./timeline.js").Timeline} time @param {import("./scale.js").Scale} scale
+ * @param {number} _x0 @param {number} plot @param {number} _dpr @param {{ font: string }} theme
+ * @param {(x: number, y: number, width: number, height: number) => void} drew
+ */
+function labelOver(g, time, scale, _x0, plot, _dpr, theme, drew) {
+  const last = Math.min(time.lastVisible, this.upper.length - 1);
+  if (this.hidden || last < 0) return;
+  g.font = theme.font;
+  const box = g.measureText(this.label), tall = box.actualBoundingBoxAscent + box.actualBoundingBoxDescent, width = box.width;
+  const end = Math.min(time.x(last), plot) - 6;
+  for (let right = end; right - width >= Math.max(0, end - plot / 4); right -= width / 2) {
+    const left = right - width;
+    let top = -Infinity, bottom = Infinity;
+    for (let i = Math.max(0, Math.floor(time.index(left))), to = Math.min(last, Math.ceil(time.index(right))); i <= to; i++) {
+      const up = scale.y(this.upper[i]), down = scale.y(this.lower[i]);
+      if (up !== up || down !== down) (top = Infinity), (i = to);
+      else (top = Math.max(top, Math.min(up, down))), (bottom = Math.min(bottom, Math.max(up, down)));
+    }
+    if (!(bottom - top >= tall + 4)) continue;
+    const y = (top + bottom) / 2 + (box.actualBoundingBoxAscent - box.actualBoundingBoxDescent) / 2;
+    (g.fillStyle = inkOn(this.color)), (g.textAlign = "left"), (g.textBaseline = "alphabetic"), g.fillText(this.label, left, y);
+    return drew(left, y - box.actualBoundingBoxAscent, width, tall);
   }
 }
