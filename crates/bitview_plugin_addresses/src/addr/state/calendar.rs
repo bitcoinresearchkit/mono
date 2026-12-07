@@ -23,7 +23,8 @@ impl Calendar<'_> {
     }
 }
 
-/// Exposed supply by last-signed year, one slot per Vintage year.
+/// Exposed supply by last-signed year, one slot per Vintage year; a later year's is in none (see
+/// [`bitview_cohort::creation_cohorts_ahead`], which warns a year ahead).
 #[derive(Clone, Copy)]
 pub struct YearSupply(pub [u64; VintageId::ALL.len()]);
 

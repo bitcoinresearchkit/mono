@@ -240,16 +240,18 @@ impl MemberState {
 impl YearSupply {
     #[inline]
     fn add(&mut self, calendar: &Calendar, last_signed: Height, value: Sats) {
-        if value != Sats::ZERO {
-            let slot = &mut self.0[calendar.year_of(last_signed)];
+        if value != Sats::ZERO
+            && let Some(slot) = self.0.get_mut(calendar.year_of(last_signed))
+        {
             *slot += u64::from(value);
         }
     }
 
     #[inline]
     fn subtract(&mut self, calendar: &Calendar, last_signed: Height, value: Sats) {
-        if value != Sats::ZERO {
-            let slot = &mut self.0[calendar.year_of(last_signed)];
+        if value != Sats::ZERO
+            && let Some(slot) = self.0.get_mut(calendar.year_of(last_signed))
+        {
             *slot -= u64::from(value);
         }
     }

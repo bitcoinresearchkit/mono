@@ -3,7 +3,7 @@ use std::{
     ops::{ControlFlow, Range},
 };
 
-use bitview_cohort::{AddressType, AddressTypeId, AmountRange, VintageId};
+use bitview_cohort::{AddressType, AddressTypeId, AmountRange};
 use bitview_distribution::readers::{BatchColumns, BlockBounds, index_range};
 use bitview_plugin_indexer::{Indexer, overwritten_output};
 use bitview_plugin_mappings::Vecs as MappingsVecs;
@@ -172,15 +172,7 @@ pub fn process_chunk(
     let years = year1
         .collect_range_at(start_usize, end_usize)
         .into_iter()
-        .map(|year| {
-            let year = year.to_usize();
-            assert!(
-                year < VintageId::ALL.len(),
-                "a block in {}: Vintage needs the year added",
-                2009 + year
-            );
-            year
-        })
+        .map(VecIndex::to_usize)
         .collect::<Vec<_>>();
     let year_starts = year_starts(year1, *years.last().data()?, end_usize);
 
