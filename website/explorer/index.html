@@ -1728,7 +1728,16 @@
         const r = await client.get(`/api${path}`);
         return r.headers.get("content-type")?.includes("json") ? r.json() : r.text();
       };
-      const series = async (id, index, start, end) => (await get(`/series/${id}/${index}?start=${start}&end=${end}`)).data;
+      // Reads asked with the tip, counted from each series' end: the first read of a series takes its one, if it holds the range.
+      const ahead = new Map();
+      const askAhead = (id, index, count) => ahead.set(`${id}/${index}`, get(`/series/${id}/${index}?start=-${count}`).catch(() => null));
+      const series = async (id, index, start, end) => {
+        const key = `${id}/${index}`;
+        const asked = ahead.get(key);
+        ahead.delete(key);
+        const a = await asked;
+        return a && a.start <= start && end <= a.end ? a.data.slice(start - a.start, end - a.start) : (await get(`/series/${key}?start=${start}&end=${end}`)).data;
+      };
       const memo = new Map();
       const once = (key, read) => {
         if (!memo.has(key)) memo.set(key, read().catch((e) => (memo.delete(key), Promise.reject(e))));
@@ -3570,6 +3579,13 @@
       const ready = Promise.allSettled([tipKnown, readProjected(), readPrice()]);
       readDifficulty().catch(() => {});
       render();
+      if (state.view.kind === "home") {
+        askAhead("tx_effective_fee_rate_low_estimate", "height", 1200);
+        askAhead("timestamp", "height", 1200);
+        askAhead("first_tx_index", "height", 2 * SIDE + 1);
+        askAhead("tx_effective_fee_rate", "tx_index", SPAN);
+        askAhead("tx_vsize", "tx_index", SPAN);
+      }
       await ready;
       state.booted = true;
       setInterval(() => showsNext() && readNext().catch(() => {}), 4000);
