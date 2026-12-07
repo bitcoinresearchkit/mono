@@ -10,8 +10,8 @@
 // their flags and two per transaction shown; per page of the transaction list, 1,024 to 20,000 blocks of running
 // totals at a time (up to 240,000), then one read a block that holds one and two per transaction shown; the past 396
 // days per kind (about 70,000) beside the dollars at the latest block; post-quantum transactions' and locks' running totals since 2009
-// (about 64,000); then, read after the rest is drawn: the years last signed weekly since 2009 (about 160,000 a kind) and
-// at the latest block, the three flows' running totals for the past year (about 18,000), the balance bands at the latest block.
+// (about 64,000); then, read after the rest is drawn: the years last signed weekly since 2009 (about 160,000 a kind, as
+// much for the never spent) and at the latest block, the three flows' running totals for the past year (about 18,000), the balance bands at the latest block.
 import { BitviewClientBase } from "/modules/bitview-client/core.js";
 
 const client = new BitviewClientBase({ baseUrl: location.origin, memCache: false, browserCache: false });
@@ -112,9 +112,34 @@ export function ofYear(changes, partial = false) {
 /** The kinds the server splits by the year last signed (each also served whole). */
 export const SIGNED_KINDS = /** @type {const} */ (["p2pk", "p2pkh", "p2sh", "p2wpkh", "p2wsh", "p2tr"]);
 
-/** Each kind's years as read, kept: the two ways a key got shown add up the same kinds the switch also shows alone.
- * @type {Map<string, Promise<{ weeks: { data: any[] }[], tip: { data: any[] }[] }>>} */
-const signedReads = new Map();
+/** The exposed coins of a kind ("" for all kinds) whose address last signed in a year, or was first paid then if it never spent. */
+const lastSignedIn = (/** @type {string} */ kind, /** @type {string} */ year) => `${kind && `${kind}_`}last_signed_${year}_exposed_address_supply`;
+/** The part of all kinds' `lastSignedIn` at addresses that never spent: each in the year it was first paid. */
+const neverSpentFrom = (/** @type {string} */ year) => `first_funded_${year}_never_spent_exposed_address_supply`;
+
+/** Splits by year as read, kept by their first id: the two ways a key got shown add up the same kinds the switch also
+ * shows alone, and the never spent are told of all kinds' years.
+ * @type {Map<string, Promise<{ date: string[], weeks: (number | null)[][], now: number[] }>>} */
+const yearReads = new Map();
+/** A series a year, each week by week since 2009 and at the latest block. @param {string[]} ids */
+const byYear = (ids) => {
+  let read = yearReads.get(ids[0]);
+  if (!read) {
+    read = Promise.all([bulk(["date", ...ids], "week1", 0), bulk(ids, "height", -1)]).then(([weeks, tip]) => {
+      const n = Math.min(...weeks.map((w) => w.data.length)), [date, ...years] = weeks.map((w) => w.data.slice(0, n));
+      return {
+        date, weeks: years, now: tip.map(({ data: [v] }, k) => {
+          if (typeof v !== "number") throw new Error(`exposed: ${ids[k]} has no value at the latest block`);
+          return v;
+        }),
+      };
+    });
+    yearReads.set(ids[0], read);
+    read.catch(() => yearReads.delete(ids[0])); // (a failed read is asked again)
+  }
+  return read;
+};
+const yearsTo = (/** @type {number} */ last) => Array.from({ length: last - 2008 }, (_, k) => String(2009 + k));
 
 /** The exposed coins by the calendar year their address last signed, of `kinds` together ("" for all kinds), week by
  * week since their first week with coins (the latest alone where they never had any), and each year's at the latest
@@ -122,27 +147,23 @@ const signedReads = new Map();
  * shrinking is a long-idle signer back.
  * @param {number} last the newest day's year @param {readonly string[]} [kinds] */
 export async function lastSigned(last, kinds = [""]) {
-  const years = Array.from({ length: last - 2008 }, (_, k) => String(2009 + k));
-  const got = await Promise.all(kinds.map((kind) => {
-    const ids = years.map((y) => `${kind && `${kind}_`}last_signed_${y}_exposed_address_supply`);
-    let read = signedReads.get(kind);
-    if (!read) {
-      read = Promise.all([bulk(["date", ...ids], "week1", 0), bulk(ids, "height", -1)]).then(([weeks, tip]) => ({ weeks, tip }));
-      signedReads.set(kind, read);
-      read.catch(() => signedReads.delete(kind)); // (a failed read is asked again)
-    }
-    return read;
-  }));
-  const all = Math.min(...got.flatMap((g) => g.weeks.map((w) => w.data.length)));
-  const weekly = years.map((_, k) => Float64Array.from({ length: all }, (_, i) => got.reduce((s, g) => s + (g.weeks[k + 1].data[i] ?? 0), 0)));
+  const years = yearsTo(last), got = await Promise.all(kinds.map((kind) => byYear(years.map((y) => lastSignedIn(kind, y)))));
+  const all = Math.min(...got.map((g) => g.date.length));
+  const weekly = years.map((_, k) => Float64Array.from({ length: all }, (_, i) => got.reduce((s, g) => s + (g.weeks[k][i] ?? 0), 0)));
   const some = weekly[0].findIndex((_, i) => weekly.some((w) => w[i] > 0)), first = some < 0 ? all - 1 : some;
+  return { date: got[0].date.slice(first, all), weekly: weekly.map((w) => w.subarray(first)), now: years.map((_, k) => got.reduce((s, g) => s + g.now[k], 0)) };
+}
+
+/** All exposed coins in two, those at addresses that never spent and the rest: week by week since the first week with
+ * any, and by year at the latest block (`all`, as `lastSigned`). Only pay to key and Taproot hold any never spent: the
+ * other kinds are exposed by spending. @param {number} last the newest day's year */
+export async function neverSpent(last) {
+  const years = yearsTo(last), [never, all] = await Promise.all([byYear(years.map(neverSpentFrom)), byYear(years.map((y) => lastSignedIn("", y)))]);
+  const length = Math.min(never.date.length, all.date.length), total = (/** @type {typeof all} */ g) => Float64Array.from({ length }, (_, i) => g.weeks.reduce((s, w) => s + (w[i] ?? 0), 0));
+  const whole = total(all), kept = total(never), first = whole.findIndex((v) => v > 0);
   return {
-    date: /** @type {string[]} */ (got[0].weeks[0].data.slice(first, all)), weekly: weekly.map((w) => w.subarray(first)),
-    now: years.map((y, k) => got.reduce((s, g, j) => {
-      const v = g.tip[k].data[0];
-      if (typeof v !== "number") throw new Error(`exposed: ${kinds[j]} last signed in ${y} has no value at the latest block`);
-      return s + v;
-    }, 0)),
+    date: all.date.slice(first, length), never: kept.subarray(first), spent: whole.map((v, i) => v - kept[i]).subarray(first),
+    now: { never: never.now, all: all.now },
   };
 }
 
