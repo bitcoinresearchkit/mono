@@ -2098,6 +2098,8 @@ pub mod tree {
         inflow: ValueFlow = "*_inflow",
         revealed: ValueFlow = "*_revealed",
         outflow: ValueFlow = "*_outflow",
+        outflow_to_hidden_address: ValueFlow = "*_outflow_to_hidden_address",
+        p2pk_outflow_to_hidden_address: ValueFlow = "p2pk_*_outflow_to_hidden_address",
         never_spent: NeverSpent = "never_spent_*",
     } }
     shape! { RespentEvents at "series().addresses.respent.events" {

@@ -6047,6 +6047,8 @@ const _AddressesReuse = _s({
  *   inflow: ValueFlow,
  *   revealed: ValueFlow,
  *   outflow: ValueFlow,
+ *   outflowToHiddenAddress: ValueFlow,
+ *   p2pkOutflowToHiddenAddress: ValueFlow,
  *   neverSpent: NeverSpent,
  * }} Reuse
  */
@@ -6058,6 +6060,8 @@ const _Reuse = _s({
   inflow: [_ValueFlow, '*_inflow'],
   revealed: [_ValueFlow, '*_revealed'],
   outflow: [_ValueFlow, '*_outflow'],
+  outflowToHiddenAddress: [_ValueFlow, '*_outflow_to_hidden_address'],
+  p2pkOutflowToHiddenAddress: [_ValueFlow, 'p2pk_*_outflow_to_hidden_address'],
   neverSpent: [_NeverSpent, 'never_spent_*'],
 });
 
@@ -7650,7 +7654,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.14.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "dde7faacd6cdb8998416e5dfff121693d0b4277583c085fdbcc9eb7ce3497378";
+  static HASH = "605f9232b6bf4b8d6a96cb91d5853a846f4caea016d66c22f1e370ff2220b117";
 
   INDEXES = /** @type {const} */ ([
     "minute10",

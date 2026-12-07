@@ -6,7 +6,7 @@
       "type": "skill-md",
       "description": "Fetches live and historical Bitcoin data from Bitview, read from a full node: on-chain metrics (MVRV, realized price, SOPR, holder cohorts, supply by age), blocks, transactions, addresses, mempool and fees, mining and difficulty, and the BTC/USD price, computed from the chain since 2015. Use when a question needs Bitcoin on-chain, market, mempool, fee, mining or holder-cohort data.",
       "url": "bitview/SKILL.md",
-      "digest": "sha256:52082215a97757ecfc52413fdb071201302d398731f8042bec0fe000b77169af"
+      "digest": "sha256:9be212089752382d4da1868b58ebba4b4ac54f319c6e31c30bedc9142ec7cef9"
     }
   ]
 }

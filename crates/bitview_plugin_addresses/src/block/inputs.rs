@@ -44,7 +44,7 @@ pub fn process_inputs(
         let block = blocks[shard_of(type_index)].get_mut_unwrap(output_type);
         block
             .spends
-            .push((type_index, value, prices[usize::from(creation_height)]));
+            .push((type_index, tx_index, value, prices[usize::from(creation_height)]));
         match block.sent_txs.entry(type_index) {
             Entry::Occupied(mut entry) => {
                 entry.get_mut().push(tx_index);
