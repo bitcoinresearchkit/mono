@@ -1701,6 +1701,12 @@
           grid-template-columns: 10px minmax(0, 1fr) 52px 28%;
         }
       }
+      /* A 320px phone: the longest kind, "Key exposed" and Copy still share one line. */
+      @media (width < 360px) {
+        .address .lead-kicker {
+          column-gap: 5px;
+        }
+      }
       @media (prefers-reduced-motion: reduce) {
         .live::before {
           animation: none;
@@ -3322,6 +3328,10 @@
 
       // An address's kind in people's words: one for every type of output that has an address.
       const SCRIPTS = { p2pk65: "Public key", p2pk33: "Public key", p2pkh: "Legacy", p2sh: "Script hash", p2wpkh: "SegWit", p2wsh: "SegWit script", p2tr: "Taproot", p2a: "Anchor" };
+      // Said only when the chain proves it, as Exposed counts: the output holds the key, or a spend has shown it, one still
+      // waiting too (an anchor has no key). The reverse can't be proven: a hashed address's key may have been paid directly.
+      const keyChip = ({ address_type: type, chain_stats: c, mempool_stats: m }) =>
+        type !== "p2a" && (["p2pk65", "p2pk33", "p2tr"].includes(type) || c.spent_txo_count + m.spent_txo_count > 0) ? `<a class="chip" href="/exposed/">Key exposed</a>` : "";
       async function viewAddress(address) {
         const v = state.view;
         const [a, txs, listed] = await Promise.all([
@@ -3376,7 +3386,7 @@
         $("view").innerHTML = `
           <div class="focus address">
             <div class="lead">
-              <p class="lead-kicker"><span class="chip">${SCRIPTS[a.address_type] ?? a.address_type}</span>${copyPill(address, "Copy")}</p>
+              <p class="lead-kicker"><span class="chip">${SCRIPTS[a.address_type] ?? a.address_type}</span>${keyChip(a)}${copyPill(address, "Copy")}</p>
               <p class="lead-addr">${esc(address)}</p>
               <h2 class="lead-title">${balance ? `Holds ${btc(balance)}\u00a0BTC` : "Holds nothing"}</h2>
               <p class="lead-lede">${balance ? `Worth ${usd((balance / 1e8) * price)}. ` : ""}Received ${btc(c.funded_txo_sum)}\u00a0BTC and sent ${btc(c.spent_txo_sum)}\u00a0BTC over ${plural(c.tx_count, "transaction")}.</p>
