@@ -20,6 +20,9 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
   `getSeries` fetched again what a series path had just cached.
 - Python client: a POST (`post_tx`) is never sent twice. When the server closed a kept connection after receiving one,
   the client sent it again on a new connection. A POST now takes a fresh connection.
+- Pools whose coinbase tag isn't ASCII are now matched. 30 blocks tagged `七彩神仙鱼` or `🐟` are F2Pool's (28 were
+  Unknown, one Bixin's, one EMCDPool's), and no other block changes. mempool.space still credits them as before. The
+  pool series are computed again once, on the first start.
 - A server takes the block audits other servers recorded, for blocks of its own chain it has no audit of: a file
   in `<bitviewdir>/mempool/audit-imports/`, named by the block's hash and holding the other server's
   `GET /api/server/audit/{hash}` (now documented and in the clients), is taken once the server is idle, up to 256 a

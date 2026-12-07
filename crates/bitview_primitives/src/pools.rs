@@ -13,7 +13,7 @@ use vecdb::Version;
 
 /// Increment when pool IDs, payout addresses, coinbase tags or the matching rule change.
 #[cfg(feature = "storage")]
-pub const POOL_ATTRIBUTION_VERSION: Version = Version::new(6);
+pub const POOL_ATTRIBUTION_VERSION: Version = Version::new(7);
 
 const JSON_DATA: &str = include_str!("../pools-v2.json");
 const TESTNET_IDS: &[u16] = &[145, 146, 149, 150, 156, 163];
@@ -66,8 +66,11 @@ impl Pools {
         EMPTY.get_or_init(Self::default)
     }
 
-    pub fn find_from_coinbase_tag(&self, coinbase_tag: &str) -> Option<&Pool> {
-        let coinbase_tag = coinbase_tag.to_lowercase();
+    /// The first pool with a tag in the coinbase script's bytes, ASCII case aside. Read as UTF-8, which
+    /// non-ASCII tags are written in.
+    pub fn find_from_coinbase_tag(&self, coinbase_tag: &[u8]) -> Option<&Pool> {
+        let mut coinbase_tag = String::from_utf8_lossy(coinbase_tag).into_owned();
+        coinbase_tag.make_ascii_lowercase();
         self.iter().find(|pool| {
             pool.tags_lowercase
                 .iter()
@@ -122,7 +125,7 @@ pub fn mainnet_pools() -> &'static Pools {
             let tags_lowercase = entry
                 .tags
                 .iter()
-                .map(|t| t.to_lowercase())
+                .map(|t| t.to_ascii_lowercase())
                 .collect::<Vec<_>>()
                 .into_boxed_slice();
             pools[id] = Pool {

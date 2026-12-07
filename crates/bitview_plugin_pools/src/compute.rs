@@ -221,7 +221,7 @@ impl Vecs {
                             .and_then(|addr| self.pools.find_from_addr(&addr))
                     })
                     .min_by_key(|pool| pool.slug);
-                let by_tag = self.pools.find_from_coinbase_tag(&coinbase_tag.to_string());
+                let by_tag = self.pools.find_from_coinbase_tag(coinbase_tag.as_bytes());
                 by_addr
                     .into_iter()
                     .chain(by_tag)
