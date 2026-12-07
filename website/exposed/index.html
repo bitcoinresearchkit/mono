@@ -534,7 +534,8 @@
       }
       /* Post-quantum locks, 7 days a row: made and opened each from its own zero, on one scale, their counts after them. */
       .weeks { color: var(--ink); font-size: 13px; font-weight: 600; }
-      .wk { display: grid; grid-template-columns: var(--columns); gap: 0; align-items: center; height: 26px; }
+      /* (The fallback is the key's, in the page before its counts set the columns: without it, it wraps to two lines.) */
+      .wk { display: grid; grid-template-columns: var(--columns, 92px 1fr 1fr); gap: 0; align-items: center; height: 26px; }
       /* (Their key heads the columns.) */
       .wk.key { height: auto; }
       .wk.key button:first-child { grid-column: 2; }
@@ -556,6 +557,10 @@
       .plot.low { height: 180px; }
       /* (Room kept for what's read after the rest is drawn, so it lands without moving what's under it.) */
       #signedkind { min-height: 88px; } #signedbars { min-height: 216px; } #bals { min-height: 462px; } #neverrows { min-height: 224px; } #fall { min-height: 152px; } #pqtx { min-height: 253px; }
+      /* (And for what's drawn first, while it's empty: its usual height, the blocks' with the two lines under them.) */
+      #held:empty { height: 484px; } #kindrows:empty { height: 793px; } #signedkey:empty { height: 88px; } #idlekey:empty { height: 44px; } #years:empty { height: 349px; } #blocks:empty { height: 550px; }
+      #pqweeks:empty { height: 234px; } #monthrows:empty { height: 370px; } #addrrows:empty { height: 315px; } #split:empty { height: 169px; } #now:empty { height: 960px; }
+      @media (min-width: 640px) { #kindrows:empty { height: 942px; } #years:empty { height: 471px; } }
       .note { margin: 10px 0 0; color: var(--soft); font-size: 13px; max-width: 34em; }
       @media (min-width: 900px) {
         .unit.kinds { justify-content: start; gap: 0 20px; }
@@ -579,7 +584,7 @@
         .plot.mid { height: 340px; }
         .plot.low { height: 220px; }
         .ycols { height: 260px; }
-        #signedbars { min-height: 260px; } #pqtx { min-height: 189px; }
+        #signedbars { min-height: 260px; } #pqtx { min-height: 189px; } #signedkey:empty { height: 44px; } #blocks:empty { height: 480px; }
         .top .plot { height: clamp(272px, 100svh - 398px - env(safe-area-inset-top), 420px); }
         .live { font-size: 25px; }
         .lead strong { font-size: 19px; }
@@ -630,28 +635,30 @@
         .dv .n em { display: block; }
         .dv .n em::before { content: none; }
         #bals { min-height: 278px; } #neverrows { min-height: 132px; } #neverkey { grid-template-columns: 276px auto; justify-content: start; } #fall { min-height: 92px; }
+        #held:empty { height: 323px; } #kindrows:empty { height: 739px; } #monthrows:empty { height: 297px; } #addrrows:empty { height: 218px; }
       }
     </style>
     <!-- place -->
     <script>
-      // Written into the page by home.mjs. A reload or a Back lands where the reader was: what the browser put back while
-      // the page was building, short of rows that landed later, is put right once it's built, unless the reader moved.
+      // Written into the page by home.mjs. While the page builds it stays on its place: where the reader was, on a reload
+      // or a Back, else the section its address names. What lands above would push that down the page: the page goes with
+      // it before the frame is painted, until the reader moves.
       {
-        const root = document.documentElement, place = history.state?.place, moved = new AbortController();
-        for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => moved.abort(), { once: true, passive: true, signal: moved.signal });
+        const root = document.documentElement, building = () => root.hasAttribute("data-drawing");
+        let place = history.state?.place, moved = false;
+        const stay = new ResizeObserver(() => (place === undefined ? document.querySelector(":target")?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: place, behavior: "instant" })));
+        stay.observe(root);
+        for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => ((moved = true), stay.disconnect()), { passive: true });
+        // (A link of the page's own, followed while it builds.)
+        addEventListener("hashchange", () => building() && ((place = undefined), stay.observe(root)));
+        // (A frame after it's built: the last to land is laid out in the frame that says so.)
+        new MutationObserver(() => building() || requestAnimationFrame(() => stay.disconnect())).observe(root, { attributeFilter: ["data-drawing"] });
         const keep = () => history.state?.place !== scrollY && history.replaceState({ ...history.state, place: scrollY }, "");
         // (Kept as each scroll ends: a reload drops what pagehide writes in Chromium and Firefox; pagehide for a scroll
         // still moving. While it builds, only the reader's own scrolls: not the browser's restore, cut short by the short
         // page, nor where the page is at pagehide, which WebKit fires after failing its cancelled reads.)
-        addEventListener("scrollend", () => (!root.hasAttribute("data-drawing") || moved.signal.aborted) && keep());
-        addEventListener("pagehide", () => !root.hasAttribute("data-drawing") && keep());
-        if (place > 0)
-          new MutationObserver((_, watch) => {
-            if (root.hasAttribute("data-drawing")) return;
-            watch.disconnect();
-            if (!moved.signal.aborted) scrollTo({ top: place, behavior: "instant" });
-            moved.abort();
-          }).observe(root, { attributeFilter: ["data-drawing"] });
+        addEventListener("scrollend", () => (!building() || moved) && keep());
+        addEventListener("pagehide", () => !building() && keep());
       }
     </script>
     <!-- /place -->
@@ -782,7 +789,7 @@
         <div class="weeks" id="pqweeks"></div>
         <h3>The latest</h3>
         <ol class="blocks" id="pqtx"></ol>
-        <button type="button" class="next" id="pqnext" hidden></button>
+        <button type="button" class="next" id="pqnext">Loading…</button>
       </div>
 
       <p class="chapter" id="moving">How it's moving</p>
@@ -885,10 +892,10 @@
       const drawings = [];
       /** What the sections still read once drawn. @type {Promise<unknown>[]} */
       const late = [];
-      /** A failed read said in its place: a section keeps its question, so a link to it still lands. @param {string} id @param {string} what */
+      /** A failed read said in its place: a section keeps its questions, so a link to one still lands. @param {string} id @param {string} what */
       const failed = (id, what) => (/** @type {unknown} */ error) => {
-        const said = Object.assign(document.createElement("p"), { className: "more", textContent: `${what} didn't load (${error instanceof Error ? error.message : error}).` }), head = $(id).querySelector("h2");
-        head ? $(id).replaceChildren(head, said) : $(id).replaceWith(said);
+        const said = () => Object.assign(document.createElement("p"), { className: "more", textContent: `${what} didn't load (${error instanceof Error ? error.message : error}).` }), heads = [...$(id).querySelectorAll("h2")];
+        heads.length ? $(id).replaceChildren(...heads.flatMap((head) => [head, said()])) : $(id).replaceWith(said());
       };
       /** A section from its read. @template T @param {T | Error} got @param {string} id @param {(got: T) => void} show */
       const section = (got, id, show) => (got instanceof Error ? failed(id, "This section")(got) : show(got));
@@ -1869,7 +1876,7 @@
       // Drawn again at a new width (a rotation, a window resized): every drawing is laid out in px for the width it had.
       let width = $("env").clientWidth;
       new ResizeObserver(() => $("env").clientWidth !== width && ((width = $("env").clientWidth), requestAnimationFrame(draw))).observe(document.body);
-      // (Built once every section has landed, so a reload's place is put back on the page as the reader left it.)
+      // (Built once every section has landed, so a reload's place is kept till the page is as the reader left it.)
       Promise.all(landing).then(() => requestAnimationFrame(() => document.documentElement.removeAttribute("data-drawing")));
       /** @type {any} */ (window).bitviewLaunch?.ready();
     </script>
