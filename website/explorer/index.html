@@ -426,6 +426,7 @@
       }
       .tt-w b a,
       small a,
+      .lead-kicker a,
       .wait a {
         text-decoration: underline;
         text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
@@ -433,6 +434,7 @@
       }
       .tt-w b a:hover,
       small a:hover,
+      .lead-kicker a:hover,
       .wait a:hover {
         text-decoration-color: currentColor;
       }
@@ -1240,9 +1242,20 @@
         flex-wrap: wrap;
         align-items: center;
         gap: 10px;
-        .chip {
+        span.chip {
           --c: var(--sig);
           color: var(--sig-text, var(--sig));
+        }
+        a.chip {
+          position: relative;
+        }
+        a.chip[hidden] {
+          display: none;
+        }
+        a.chip::before {
+          content: "";
+          position: absolute;
+          inset: -9px 0;
         }
       }
       .lead-title {
@@ -1923,6 +1936,7 @@
 
       // First kind in this order wins (a coinjoin that writes data is a coinjoin).
       const KINDS = [
+        ["has_post_quantum_script", "Post-quantum", "var(--ink)"],
         ["has_inscription", "Inscriptions", "#e35d9f"],
         ["is_coinjoin", "CoinJoins", "#8a6cf2"],
         ["is_consolidation", "Consolidations", "#27b3a1"],
@@ -2358,7 +2372,9 @@
         card.style.top = `${top - height - 12 >= 8 ? top - height - 12 : bottom + 12}px`;
       }
 
-      const MINER = () => getComputedStyle(document.documentElement).getPropertyValue("--miner");
+      // A canvas takes no var().
+      const painted = (color) => color.replace(/var\((.+)\)/, (_, name) => getComputedStyle(document.documentElement).getPropertyValue(name));
+      const MINER = () => painted("var(--miner)");
       const map = (() => {
         let canvas;
         let txs = [];
@@ -2654,8 +2670,9 @@
           if (!button) return;
           for (const other of $("lens").querySelectorAll("button")) other.setAttribute("aria-pressed", other === button);
           if (button.dataset.lens === "kind") {
+            const colors = KINDS.map(([, , color]) => painted(color));
             map.lens(
-              (t, i) => (kinds[i] < 0 ? OTHER : KINDS[kinds[i]][2]),
+              (t, i) => (kinds[i] < 0 ? OTHER : colors[kinds[i]]),
               (i) => (kinds[i] < 0 ? null : KINDS[kinds[i]][1]),
             );
             $("legend").innerHTML = `<span class="keys">${named.map(([name, color]) => `<span><i style="background:${color}"></i>${name}</span>`).join("")}</span>`;
@@ -2998,7 +3015,7 @@
                   `<span class="vc">value created ${usd(k.created)}</span><span class="vd">value destroyed ${usd(k.destroyed)}${k.pricedAll ? "" : `, of its first ${BIRTHS} coins`}</span>`,
                 ));
         return `<div class="lead">
-            <p class="lead-kicker">${W ? `<span class="chip">Waiting</span>` : ""}${copyPill(k.txid)}</p>
+            <p class="lead-kicker">${W ? `<span class="chip">Waiting</span>` : ""}${copyPill(k.txid)}<a class="chip" id="post-quantum" href="/exposed/#pqh" hidden>Post-quantum</a></p>
             <h2 class="lead-title">${k.title}</h2>
             <p class="lead-lede">${k.lede}</p>
             ${state.alike.has(k.txid) ? alikeNote(state.alike.get(k.txid), "the address you came from") : ""}
@@ -3077,11 +3094,15 @@
       async function viewTx(txid) {
         const v = state.view;
         const tx = await get(`/tx/${txid}`).catch((e) => (e.status === 404 ? null : Promise.reject(e)));
+        // Never waited for: the tag's place, after the id, moves nothing. The series has no value for a waiting one.
+        const postQuantum = tx?.status.confirmed && series("has_post_quantum_script", "tx_index", tx.index, tx.index + 1).catch(() => null);
+        const tag = async () => (await postQuantum)?.[0] && state.view === v && $("post-quantum")?.removeAttribute("hidden");
         // A confirmed one answers at once, never over its failure or its shown page; a waiting one needs the reads.
         const sketch = () => {
           if (state.view !== v || v.done || !tx.status.confirmed || $("view").querySelector(`.focus [data-copy="${tx.txid}"]`)) return;
           const k = factsOf(txFacts(tx));
           $("view").innerHTML = `<div class="focus ${k.state}">${answerOf(k)}</div>`;
+          tag();
           v.painted();
         };
         const [t] = tx ? await Promise.all([readTx(tx), tipKnown.then(sketch)]) : [null];
@@ -3091,6 +3112,7 @@
         if (state.view !== v) return;
         v.facts = k;
         $("view").innerHTML = `<div class="focus ${k.state}">${answerOf(k)}<ol class="tt-rows" aria-label="Its life, moment by moment">${timelineOf(moments)}</ol></div>${t ? coinsOf(t) : ""}`;
+        tag();
         paintTimeline(moments);
         if (!t) return;
         state.flow = t;
@@ -3498,6 +3520,7 @@
           navigator.clipboard.writeText(copy.dataset.copy);
           const label = copy.querySelector("span");
           const was = label.textContent;
+          label.style.minWidth = `${label.getBoundingClientRect().width}px`;
           label.textContent = "Copied";
           setTimeout(() => (label.textContent = was), 1200);
         }
