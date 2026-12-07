@@ -3167,6 +3167,15 @@ const _HoldersSpotValue = _s({
 
 /**
  * @typedef {{
+ *   count: SeriesPattern1<Count>,
+ * }} ExposedCount
+ */
+const _ExposedCount = _s({
+  count: [_i1, '*'],
+});
+
+/**
+ * @typedef {{
  *   funded: SeriesPattern1<Count>,
  *   total: SeriesPattern1<Count>,
  * }} FundedTotal
@@ -3204,13 +3213,58 @@ const _PredicateSupply = _s({
 
 /**
  * @typedef {{
- *   count: FundedTotal,
+ *   count: SeriesPattern1<Count>,
  *   supply: PredicateSupply,
- * }} Exposed
+ * }} BalanceExposed
  */
-const _Exposed = _s({
-  count: [_FundedTotal, '*'],
-  supply: [_PredicateSupply, '*_exposed_address'],
+const _BalanceExposed = _s({
+  count: [_i1, '*_count'],
+  supply: [_PredicateSupply, '*'],
+});
+
+/**
+ * @typedef {{
+ *   _2009: PredicateSupply,
+ *   _2010: PredicateSupply,
+ *   _2011: PredicateSupply,
+ *   _2012: PredicateSupply,
+ *   _2013: PredicateSupply,
+ *   _2014: PredicateSupply,
+ *   _2015: PredicateSupply,
+ *   _2016: PredicateSupply,
+ *   _2017: PredicateSupply,
+ *   _2018: PredicateSupply,
+ *   _2019: PredicateSupply,
+ *   _2020: PredicateSupply,
+ *   _2021: PredicateSupply,
+ *   _2022: PredicateSupply,
+ *   _2023: PredicateSupply,
+ *   _2024: PredicateSupply,
+ *   _2025: PredicateSupply,
+ *   _2026: PredicateSupply,
+ *   _2027: PredicateSupply,
+ * }} AddressesVintage
+ */
+const _AddressesVintage = _s({
+  _2009: [_PredicateSupply, '*_2009_exposed_address'],
+  _2010: [_PredicateSupply, '*_2010_exposed_address'],
+  _2011: [_PredicateSupply, '*_2011_exposed_address'],
+  _2012: [_PredicateSupply, '*_2012_exposed_address'],
+  _2013: [_PredicateSupply, '*_2013_exposed_address'],
+  _2014: [_PredicateSupply, '*_2014_exposed_address'],
+  _2015: [_PredicateSupply, '*_2015_exposed_address'],
+  _2016: [_PredicateSupply, '*_2016_exposed_address'],
+  _2017: [_PredicateSupply, '*_2017_exposed_address'],
+  _2018: [_PredicateSupply, '*_2018_exposed_address'],
+  _2019: [_PredicateSupply, '*_2019_exposed_address'],
+  _2020: [_PredicateSupply, '*_2020_exposed_address'],
+  _2021: [_PredicateSupply, '*_2021_exposed_address'],
+  _2022: [_PredicateSupply, '*_2022_exposed_address'],
+  _2023: [_PredicateSupply, '*_2023_exposed_address'],
+  _2024: [_PredicateSupply, '*_2024_exposed_address'],
+  _2025: [_PredicateSupply, '*_2025_exposed_address'],
+  _2026: [_PredicateSupply, '*_2026_exposed_address'],
+  _2027: [_PredicateSupply, '*_2027_exposed_address'],
 });
 
 /**
@@ -4341,11 +4395,13 @@ const _BalanceUtxos = _s({
  * @typedef {{
  *   funded: WithDelta<Count, CountSigned>,
  *   utxos: BalanceUtxos,
+ *   exposed: ExposedCount,
  * }} ZeroBalance
  */
 const _ZeroBalance = _s({
   funded: [_WithDelta, '*_address_count'],
   utxos: [_BalanceUtxos, '*_utxo_count'],
+  exposed: [_ExposedCount, '*_exposed_address_count'],
 });
 
 /**
@@ -4777,6 +4833,7 @@ const _Realized = _s({
  *   utxos: BalanceUtxos,
  *   activity: Activity,
  *   realized: Realized,
+ *   exposed: BalanceExposed,
  * }} Balance
  */
 const _Balance = _s({
@@ -4786,6 +4843,7 @@ const _Balance = _s({
   utxos: [_BalanceUtxos, '*_utxo_count'],
   activity: [_Activity, '*_transfer_volume'],
   realized: [_Realized, '*_realized'],
+  exposed: [_BalanceExposed, '*_exposed_address'],
 });
 
 /**
@@ -5909,6 +5967,55 @@ const _EventCount = (c, b, f0) => _n(c, b, {
  * }} ReuseEvents
  */
 const _ReuseEvents = _s({
+  outputs: [(c, b) => _EventCount(c, b, _Flow), '*_output_to_exposed_address'],
+  inputs: [(c, b) => _EventCount(c, b, _Flow), '*_input_from_exposed_address'],
+  active: [(c, b) => _EventCount(c, b, _Averaged), '*_active_exposed_address'],
+});
+
+/**
+ * @typedef {{
+ *   count: FundedTotal,
+ *   supply: PredicateSupply,
+ *   events: ReuseEvents,
+ *   lastSigned: AddressesVintage,
+ * }} AddressesReuse
+ */
+const _AddressesReuse = _s({
+  count: [_FundedTotal, '*'],
+  supply: [_PredicateSupply, '*_exposed_address'],
+  events: [_ReuseEvents, '*'],
+  lastSigned: [_AddressesVintage, '*_last_signed'],
+});
+
+/**
+ * @typedef {{
+ *   count: FundedTotal,
+ *   supply: PredicateSupply,
+ *   events: ReuseEvents,
+ *   lastSigned: AddressesVintage,
+ *   inflow: ValueFlow,
+ *   revealed: ValueFlow,
+ *   outflow: ValueFlow,
+ * }} Reuse
+ */
+const _Reuse = _s({
+  count: [_FundedTotal, ''],
+  supply: [_PredicateSupply, '*'],
+  events: [_ReuseEvents, ''],
+  lastSigned: [_AddressesVintage, 'last_signed'],
+  inflow: [_ValueFlow, '*_inflow'],
+  revealed: [_ValueFlow, '*_revealed'],
+  outflow: [_ValueFlow, '*_outflow'],
+});
+
+/**
+ * @typedef {{
+ *   outputs: EventCount<Flow<Count>>,
+ *   inputs: EventCount<Flow<Count>>,
+ *   active: EventCount<Averaged<Count, ?CountFract>>,
+ * }} RespentEvents
+ */
+const _RespentEvents = _s({
   outputs: [(c, b) => _EventCount(c, b, _Flow), '*_output_to_respent_address'],
   inputs: [(c, b) => _EventCount(c, b, _Flow), '*_input_from_respent_address'],
   active: [(c, b) => _EventCount(c, b, _Averaged), '*_active_respent_address'],
@@ -5918,13 +6025,13 @@ const _ReuseEvents = _s({
  * @typedef {{
  *   count: RespentCount,
  *   supply: PredicateSupply,
- *   events: ReuseEvents,
+ *   events: RespentEvents,
  * }} Respent
  */
 const _Respent = _s({
   count: [_RespentCount, '*'],
   supply: [_PredicateSupply, '*_respent_address'],
-  events: [_ReuseEvents, '*'],
+  events: [_RespentEvents, '*'],
 });
 
 /**
@@ -5932,9 +6039,9 @@ const _Respent = _s({
  *   outputs: EventCount<Flow<Count>>,
  *   inputs: EventCount<Flow<Count>>,
  *   active: EventCount<Averaged<Count, ?CountFract>>,
- * }} AddressesReuseEvents
+ * }} ReusedEvents
  */
-const _AddressesReuseEvents = _s({
+const _ReusedEvents = _s({
   outputs: [(c, b) => _EventCount(c, b, _Flow), '*_output_to_reused_address'],
   inputs: [(c, b) => _EventCount(c, b, _Flow), '*_input_from_reused_address'],
   active: [(c, b) => _EventCount(c, b, _Averaged), '*_active_reused_address'],
@@ -5944,27 +6051,27 @@ const _AddressesReuseEvents = _s({
  * @typedef {{
  *   count: ReusedCount,
  *   supply: PredicateSupply,
- *   events: AddressesReuseEvents,
+ *   events: ReusedEvents,
  * }} AddressesReused
  */
 const _AddressesReused = _s({
   count: [_ReusedCount, '*'],
   supply: [_PredicateSupply, '*_reused_address'],
-  events: [_AddressesReuseEvents, '*'],
+  events: [_ReusedEvents, '*'],
 });
 
 /**
  * @typedef {{
  *   count: ReusedCount,
  *   supply: PredicateSupply,
- *   events: AddressesReuseEvents,
+ *   events: ReusedEvents,
  *   direct: OutputCount,
  * }} Reused
  */
 const _Reused = _s({
   count: [_ReusedCount, ''],
   supply: [_PredicateSupply, 'reused_*'],
-  events: [_AddressesReuseEvents, ''],
+  events: [_ReusedEvents, ''],
   direct: [_OutputCount, 'output_back_to_input_*_count'],
 });
 
@@ -5995,7 +6102,7 @@ const _AddressesActivity = _s({
  *   avgBalance: Value,
  *   reused: AddressesReused,
  *   respent: Respent,
- *   exposed: Exposed,
+ *   exposed: AddressesReuse,
  * }} AddressSeries
  */
 const _AddressSeries = _s({
@@ -6007,7 +6114,7 @@ const _AddressSeries = _s({
   avgBalance: [_Value, '*_address_balance_avg'],
   reused: [_AddressesReused, '*'],
   respent: [_Respent, '*'],
-  exposed: [_Exposed, '*'],
+  exposed: [_AddressesReuse, '*'],
 });
 
 /**
@@ -6039,7 +6146,7 @@ const _AddressType = _s({
  *   avgBalance: Value,
  *   reused: Reused,
  *   respent: Respent,
- *   exposed: Exposed,
+ *   exposed: Reuse,
  *   supply: CohortSupply,
  *   capital: CapitalViews,
  *   types: AddressType,
@@ -6055,7 +6162,7 @@ const _Addresses = _s({
   avgBalance: [_Value, '*_balance_avg'],
   reused: [_Reused, '*'],
   respent: [_Respent, ''],
-  exposed: [_Exposed, ''],
+  exposed: [_Reuse, 'exposed_*'],
   supply: [_CohortSupply, '*'],
   capital: [_CapitalViews, '*'],
   types: [_AddressType, 'p2pk'],
@@ -7490,7 +7597,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.14.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "04429a2eaa579b7cc81a541865dd371d56ae9df51db37430ffb2c98b44236382";
+  static HASH = "4a058a1a4ecef364ce4f23c4296e5306ee96da6d4be2033d0f405f5cc94699fc";
 
   INDEXES = /** @type {const} */ ([
     "minute10",

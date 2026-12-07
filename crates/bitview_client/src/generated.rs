@@ -897,6 +897,9 @@ pub mod tree {
         usd: SeriesPattern1<Option<Dollars>> = "*_usd",
         market_cap: SeriesPattern1<Option<Dollars>> = "market_cap",
     } }
+    shape! { ExposedCount at "series().addresses.balances._0_sats.exposed" {
+        count: SeriesPattern1<Count> = "*",
+    } }
     shape! { FundedTotal at "series().addresses.exposed.count" {
         funded: SeriesPattern1<Count> = "*_funded_exposed_address_count",
         total: SeriesPattern1<Count> = "*_total_exposed_address_count",
@@ -911,9 +914,30 @@ pub mod tree {
         market_cap: SeriesPattern1<Option<Dollars>> = "*_market_cap",
         share: SeriesPattern1<Option<Percent>> = "*_supply_share",
     } }
-    shape! { Exposed at "series().addresses.exposed" {
-        count: FundedTotal = "*",
-        supply: PredicateSupply = "*_exposed_address",
+    shape! { BalanceExposed at "series().addresses.balances._100_to_1k_btc.exposed" {
+        count: SeriesPattern1<Count> = "*_count",
+        supply: PredicateSupply = "*",
+    } }
+    shape! { AddressesVintage at "series().addresses.exposed.last_signed" {
+        _2009: PredicateSupply = "*_2009_exposed_address",
+        _2010: PredicateSupply = "*_2010_exposed_address",
+        _2011: PredicateSupply = "*_2011_exposed_address",
+        _2012: PredicateSupply = "*_2012_exposed_address",
+        _2013: PredicateSupply = "*_2013_exposed_address",
+        _2014: PredicateSupply = "*_2014_exposed_address",
+        _2015: PredicateSupply = "*_2015_exposed_address",
+        _2016: PredicateSupply = "*_2016_exposed_address",
+        _2017: PredicateSupply = "*_2017_exposed_address",
+        _2018: PredicateSupply = "*_2018_exposed_address",
+        _2019: PredicateSupply = "*_2019_exposed_address",
+        _2020: PredicateSupply = "*_2020_exposed_address",
+        _2021: PredicateSupply = "*_2021_exposed_address",
+        _2022: PredicateSupply = "*_2022_exposed_address",
+        _2023: PredicateSupply = "*_2023_exposed_address",
+        _2024: PredicateSupply = "*_2024_exposed_address",
+        _2025: PredicateSupply = "*_2025_exposed_address",
+        _2026: PredicateSupply = "*_2026_exposed_address",
+        _2027: PredicateSupply = "*_2027_exposed_address",
     } }
     shape! { ReusedCount at "series().addresses.reused.count" {
         funded: SeriesPattern1<Count> = "*_funded_reused_address_count",
@@ -1374,6 +1398,7 @@ pub mod tree {
     shape! { ZeroBalance at "series().addresses.balances._0_sats" {
         funded: WithDelta<Count, CountSigned> = "*_address_count",
         utxos: BalanceUtxos = "*_utxo_count",
+        exposed: ExposedCount = "*_exposed_address_count",
     } }
     shape! { CreationCapital at "series().entry.discount.capital" {
         total: SeriesPattern1<Option<Dollars>> = "*_capital",
@@ -1559,6 +1584,7 @@ pub mod tree {
         utxos: BalanceUtxos = "*_utxo_count",
         activity: Activity = "*_transfer_volume",
         realized: Realized = "*_realized",
+        exposed: BalanceExposed = "*_exposed_address",
     } }
     shape! { CreationActivity at "series().entry.discount.activity" {
         transfer_volume: ValueFlow = "*_transfer_volume",
@@ -2025,11 +2051,31 @@ pub mod tree {
         sum: Windows<A> = "*_sum",
         avg: Windows<B> = "*_avg",
     } }
-    shape! { EventCount<A> at "series().addresses.respent.events.active" {
+    shape! { EventCount<A> at "series().addresses.exposed.events.active" {
         count: A = "*_count",
         share: Share = "*_share",
     } }
-    shape! { ReuseEvents at "series().addresses.respent.events" {
+    shape! { ReuseEvents at "series().addresses.exposed.events" {
+        outputs: EventCount<Flow<Count>> = "*_output_to_exposed_address",
+        inputs: EventCount<Flow<Count>> = "*_input_from_exposed_address",
+        active: EventCount<Averaged<Count, Option<CountFract>>> = "*_active_exposed_address",
+    } }
+    shape! { AddressesReuse at "series().addresses.types.p2pk.exposed" {
+        count: FundedTotal = "*",
+        supply: PredicateSupply = "*_exposed_address",
+        events: ReuseEvents = "*",
+        last_signed: AddressesVintage = "*_last_signed",
+    } }
+    shape! { Reuse at "series().addresses.exposed" {
+        count: FundedTotal = "",
+        supply: PredicateSupply = "*",
+        events: ReuseEvents = "",
+        last_signed: AddressesVintage = "last_signed",
+        inflow: ValueFlow = "*_inflow",
+        revealed: ValueFlow = "*_revealed",
+        outflow: ValueFlow = "*_outflow",
+    } }
+    shape! { RespentEvents at "series().addresses.respent.events" {
         outputs: EventCount<Flow<Count>> = "*_output_to_respent_address",
         inputs: EventCount<Flow<Count>> = "*_input_from_respent_address",
         active: EventCount<Averaged<Count, Option<CountFract>>> = "*_active_respent_address",
@@ -2037,9 +2083,9 @@ pub mod tree {
     shape! { Respent at "series().addresses.respent" {
         count: RespentCount = "*",
         supply: PredicateSupply = "*_respent_address",
-        events: ReuseEvents = "*",
+        events: RespentEvents = "*",
     } }
-    shape! { AddressesReuseEvents at "series().addresses.reused.events" {
+    shape! { ReusedEvents at "series().addresses.reused.events" {
         outputs: EventCount<Flow<Count>> = "*_output_to_reused_address",
         inputs: EventCount<Flow<Count>> = "*_input_from_reused_address",
         active: EventCount<Averaged<Count, Option<CountFract>>> = "*_active_reused_address",
@@ -2047,12 +2093,12 @@ pub mod tree {
     shape! { AddressesReused at "series().addresses.types.p2pk.reused" {
         count: ReusedCount = "*",
         supply: PredicateSupply = "*_reused_address",
-        events: AddressesReuseEvents = "*",
+        events: ReusedEvents = "*",
     } }
     shape! { Reused at "series().addresses.reused" {
         count: ReusedCount = "",
         supply: PredicateSupply = "reused_*",
-        events: AddressesReuseEvents = "",
+        events: ReusedEvents = "",
         direct: OutputCount = "output_back_to_input_*_count",
     } }
     shape! { AddressesActivity at "series().addresses.activity" {
@@ -2071,7 +2117,7 @@ pub mod tree {
         avg_balance: Value = "*_address_balance_avg",
         reused: AddressesReused = "*",
         respent: Respent = "*",
-        exposed: Exposed = "*",
+        exposed: AddressesReuse = "*",
     } }
     shape! { AddressType at "series().addresses.types" {
         p2pk: AddressSeries = "*",
@@ -2090,7 +2136,7 @@ pub mod tree {
         avg_balance: Value = "*_balance_avg",
         reused: Reused = "*",
         respent: Respent = "",
-        exposed: Exposed = "",
+        exposed: Reuse = "exposed_*",
         supply: CohortSupply = "*",
         capital: CapitalViews = "*",
         types: AddressType = "p2pk",

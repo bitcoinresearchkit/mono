@@ -3622,6 +3622,10 @@ class HoldersSpotValue(_Node):
     market_cap: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, 'market_cap')
 
 
+class ExposedCount(_Node):
+    count: SeriesPattern1[Count] = _at(SeriesPattern1, '*')
+
+
 class FundedTotal(_Node):
     funded: SeriesPattern1[Count] = _at(SeriesPattern1, '*_funded_exposed_address_count')
     total: SeriesPattern1[Count] = _at(SeriesPattern1, '*_total_exposed_address_count')
@@ -3639,9 +3643,31 @@ class PredicateSupply(_Node):
     share: SeriesPattern1[Optional[Percent]] = _at(SeriesPattern1, '*_supply_share')
 
 
-class Exposed(_Node):
-    count: FundedTotal = _at(FundedTotal, '*')
-    supply: PredicateSupply = _at(PredicateSupply, '*_exposed_address')
+class BalanceExposed(_Node):
+    count: SeriesPattern1[Count] = _at(SeriesPattern1, '*_count')
+    supply: PredicateSupply = _at(PredicateSupply, '*')
+
+
+class AddressesVintage(_Node):
+    _2009: PredicateSupply = _at(PredicateSupply, '*_2009_exposed_address')
+    _2010: PredicateSupply = _at(PredicateSupply, '*_2010_exposed_address')
+    _2011: PredicateSupply = _at(PredicateSupply, '*_2011_exposed_address')
+    _2012: PredicateSupply = _at(PredicateSupply, '*_2012_exposed_address')
+    _2013: PredicateSupply = _at(PredicateSupply, '*_2013_exposed_address')
+    _2014: PredicateSupply = _at(PredicateSupply, '*_2014_exposed_address')
+    _2015: PredicateSupply = _at(PredicateSupply, '*_2015_exposed_address')
+    _2016: PredicateSupply = _at(PredicateSupply, '*_2016_exposed_address')
+    _2017: PredicateSupply = _at(PredicateSupply, '*_2017_exposed_address')
+    _2018: PredicateSupply = _at(PredicateSupply, '*_2018_exposed_address')
+    _2019: PredicateSupply = _at(PredicateSupply, '*_2019_exposed_address')
+    _2020: PredicateSupply = _at(PredicateSupply, '*_2020_exposed_address')
+    _2021: PredicateSupply = _at(PredicateSupply, '*_2021_exposed_address')
+    _2022: PredicateSupply = _at(PredicateSupply, '*_2022_exposed_address')
+    _2023: PredicateSupply = _at(PredicateSupply, '*_2023_exposed_address')
+    _2024: PredicateSupply = _at(PredicateSupply, '*_2024_exposed_address')
+    _2025: PredicateSupply = _at(PredicateSupply, '*_2025_exposed_address')
+    _2026: PredicateSupply = _at(PredicateSupply, '*_2026_exposed_address')
+    _2027: PredicateSupply = _at(PredicateSupply, '*_2027_exposed_address')
 
 
 class ReusedCount(_Node):
@@ -4171,6 +4197,7 @@ class BalanceUtxos(_Node):
 class ZeroBalance(_Node):
     funded: WithDelta[Count, CountSigned] = _at(WithDelta, '*_address_count')
     utxos: BalanceUtxos = _at(BalanceUtxos, '*_utxo_count')
+    exposed: ExposedCount = _at(ExposedCount, '*_exposed_address_count')
 
 
 class CreationCapital(_Node):
@@ -4379,6 +4406,7 @@ class Balance(_Node):
     utxos: BalanceUtxos = _at(BalanceUtxos, '*_utxo_count')
     activity: Activity = _at(Activity, '*_transfer_volume')
     realized: Realized = _at(Realized, '*_realized')
+    exposed: BalanceExposed = _at(BalanceExposed, '*_exposed_address')
 
 
 class CreationActivity(_Node):
@@ -4906,6 +4934,29 @@ class EventCount(_Node, Generic[A]):
 
 
 class ReuseEvents(_Node):
+    outputs: EventCount[Flow[Count]] = _at((EventCount, Flow), '*_output_to_exposed_address')
+    inputs: EventCount[Flow[Count]] = _at((EventCount, Flow), '*_input_from_exposed_address')
+    active: EventCount[Averaged[Count, Optional[CountFract]]] = _at((EventCount, Averaged), '*_active_exposed_address')
+
+
+class AddressesReuse(_Node):
+    count: FundedTotal = _at(FundedTotal, '*')
+    supply: PredicateSupply = _at(PredicateSupply, '*_exposed_address')
+    events: ReuseEvents = _at(ReuseEvents, '*')
+    last_signed: AddressesVintage = _at(AddressesVintage, '*_last_signed')
+
+
+class Reuse(_Node):
+    count: FundedTotal = _at(FundedTotal, '')
+    supply: PredicateSupply = _at(PredicateSupply, '*')
+    events: ReuseEvents = _at(ReuseEvents, '')
+    last_signed: AddressesVintage = _at(AddressesVintage, 'last_signed')
+    inflow: ValueFlow = _at(ValueFlow, '*_inflow')
+    revealed: ValueFlow = _at(ValueFlow, '*_revealed')
+    outflow: ValueFlow = _at(ValueFlow, '*_outflow')
+
+
+class RespentEvents(_Node):
     outputs: EventCount[Flow[Count]] = _at((EventCount, Flow), '*_output_to_respent_address')
     inputs: EventCount[Flow[Count]] = _at((EventCount, Flow), '*_input_from_respent_address')
     active: EventCount[Averaged[Count, Optional[CountFract]]] = _at((EventCount, Averaged), '*_active_respent_address')
@@ -4914,10 +4965,10 @@ class ReuseEvents(_Node):
 class Respent(_Node):
     count: RespentCount = _at(RespentCount, '*')
     supply: PredicateSupply = _at(PredicateSupply, '*_respent_address')
-    events: ReuseEvents = _at(ReuseEvents, '*')
+    events: RespentEvents = _at(RespentEvents, '*')
 
 
-class AddressesReuseEvents(_Node):
+class ReusedEvents(_Node):
     outputs: EventCount[Flow[Count]] = _at((EventCount, Flow), '*_output_to_reused_address')
     inputs: EventCount[Flow[Count]] = _at((EventCount, Flow), '*_input_from_reused_address')
     active: EventCount[Averaged[Count, Optional[CountFract]]] = _at((EventCount, Averaged), '*_active_reused_address')
@@ -4926,13 +4977,13 @@ class AddressesReuseEvents(_Node):
 class AddressesReused(_Node):
     count: ReusedCount = _at(ReusedCount, '*')
     supply: PredicateSupply = _at(PredicateSupply, '*_reused_address')
-    events: AddressesReuseEvents = _at(AddressesReuseEvents, '*')
+    events: ReusedEvents = _at(ReusedEvents, '*')
 
 
 class Reused(_Node):
     count: ReusedCount = _at(ReusedCount, '')
     supply: PredicateSupply = _at(PredicateSupply, 'reused_*')
-    events: AddressesReuseEvents = _at(AddressesReuseEvents, '')
+    events: ReusedEvents = _at(ReusedEvents, '')
     direct: OutputCount = _at(OutputCount, 'output_back_to_input_*_count')
 
 
@@ -4953,7 +5004,7 @@ class AddressSeries(_Node):
     avg_balance: Value = _at(Value, '*_address_balance_avg')
     reused: AddressesReused = _at(AddressesReused, '*')
     respent: Respent = _at(Respent, '*')
-    exposed: Exposed = _at(Exposed, '*')
+    exposed: AddressesReuse = _at(AddressesReuse, '*')
 
 
 class AddressType(_Node):
@@ -4974,7 +5025,7 @@ class Addresses(_Node):
     avg_balance: Value = _at(Value, '*_balance_avg')
     reused: Reused = _at(Reused, '*')
     respent: Respent = _at(Respent, '')
-    exposed: Exposed = _at(Exposed, '')
+    exposed: Reuse = _at(Reuse, 'exposed_*')
     supply: CohortSupply = _at(CohortSupply, '*')
     capital: CapitalViews = _at(CapitalViews, '*')
     types: AddressType = _at(AddressType, 'p2pk')
