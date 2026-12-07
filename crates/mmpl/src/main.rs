@@ -8,6 +8,7 @@ use std::{
 
 use brk_error::{Error, Result};
 use brk_mempool::Mempool;
+use brk_types::Chain;
 use emitter::Emitter;
 use event::Event;
 
@@ -37,6 +38,8 @@ fn run() -> Result<()> {
         return Ok(());
     }
     let client = args::parse(raw)?.client()?;
+    // The mempool's types read the process's active chain: the node's.
+    Chain::for_network(client.get_network()?).activate()?;
     let mut mempool = Mempool::new(&client);
     let published = mempool.read_only_clone();
 

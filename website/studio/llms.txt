@@ -154,14 +154,14 @@ Each section's page lists its charts; each chart's own address is in https://bit
   - At or above each UTXO amount (285): https://bitview.space/studio/presets/utxos/over-an-amount/index.html.md
   - Under each UTXO amount (285): https://bitview.space/studio/presets/utxos/under-an-amount/index.html.md
   - By type (206): https://bitview.space/studio/presets/utxos/by-type/index.html.md
-- Addresses (1049): https://bitview.space/studio/presets/addresses/index.html.md
+- Addresses (1091): https://bitview.space/studio/presets/addresses/index.html.md
   - Count (4): https://bitview.space/studio/presets/addresses/count/index.html.md
   - Reused addresses (11): https://bitview.space/studio/presets/addresses/reused/index.html.md
   - Addresses with more than one spent output (9): https://bitview.space/studio/presets/addresses/respent/index.html.md
-  - Addresses with exposed keys or scripts (3): https://bitview.space/studio/presets/addresses/exposed/index.html.md
+  - Addresses with exposed keys or scripts (9): https://bitview.space/studio/presets/addresses/exposed/index.html.md
   - Supply (3): https://bitview.space/studio/presets/addresses/supply/index.html.md
   - Capital (3): https://bitview.space/studio/presets/addresses/capital/index.html.md
-  - By type (160): https://bitview.space/studio/presets/addresses/by-type/index.html.md
+  - By type (196): https://bitview.space/studio/presets/addresses/by-type/index.html.md
   - By balance (287): https://bitview.space/studio/presets/addresses/by-balance/index.html.md
   - At or above each address balance (284): https://bitview.space/studio/presets/addresses/over-a-balance/index.html.md
   - Under each address balance (284): https://bitview.space/studio/presets/addresses/under-a-balance/index.html.md

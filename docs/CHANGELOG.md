@@ -8,6 +8,23 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 
 ## Unreleased
 
+- A block this server has no audit of (nearly every block) reads as "no audit" in the clients and over MCP.
+  `GET /api/v1/mining/blocks/audit/{hash}` answered 204 with no body, as it still does, and `get_block_audit` /
+  `getBlockAudit` failed to parse it: in `bitview-client` it now returns `null` (`AuditDetail | null`, a `SyntaxError`
+  before), in the Python client `None` (`Optional[AuditDetail]`), in the Rust client `Option<AuditDetail>` (a breaking
+  change of its signature), and the MCP tool answers `null` where it answered an empty text. `/api.json` and
+  `llms-full.txt` name the case.
+- `bitview-client`: a GET method and `getJson` on its path now share one memory-cache entry only when they read the
+  response alike. Before, `getSeriesCount` after `getJson('/api/series/count')` could return that call's camelCased
+  database names (`byDb.utxoSet` for `byDb.utxo_set`), and likewise the other routes that keep map keys, while
+  `getSeries` fetched again what a series path had just cached.
+- Python client: a POST (`post_tx`) is never sent twice. When the server closed a kept connection after receiving one,
+  the client sent it again on a new connection. A POST now takes a fresh connection.
+- Pools whose coinbase tag isn't ASCII are now matched. 30 blocks tagged `七彩神仙鱼` or `🐟` are F2Pool's (28 were
+  Unknown, one Bixin's, one EMCDPool's), and no other block changes. mempool.space still credits them as before. The
+  pool series are computed again once, on the first start.
+- `mmpl` runs again: 0.14.0 panicked ("Bitcoin network has not been activated") on the first mempool transaction. It
+  now takes the network from the node when it starts.
 - A server takes the block audits other servers recorded, for blocks of its own chain it has no audit of: a file
   in `<bitviewdir>/mempool/audit-imports/`, named by the block's hash and holding the other server's
   `GET /api/server/audit/{hash}` (now documented and in the clients), is taken once the server is idle, up to 256 a

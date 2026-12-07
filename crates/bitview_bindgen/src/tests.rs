@@ -53,8 +53,8 @@ fn javascript_keeps_untyped_values_and_maps_as_sent() {
 }
 
 /// The generated methods pass those rules on: a document's untyped body kept whole, series
-/// responses (one or a bulk list) by the runtime's `_SERIES_KEEP`, which the base client emits
-/// from `SeriesData`'s schema.
+/// responses (one or a bulk list) through the runtime's series fetch, which keeps by
+/// `_SERIES_KEEP`, emitted by the base client from `SeriesData`'s schema.
 #[test]
 fn javascript_methods_forward_their_keep_rules() {
     let ok = |schema: Value| json!({"200": {"description": "", "content": {"application/json": {"schema": schema}}}});
@@ -93,8 +93,8 @@ fn javascript_methods_forward_their_keep_rules() {
         output[start..].split("\n  }\n").next().unwrap().to_owned()
     };
     assert!(output.contains(r#"const _SERIES_KEEP = { "data": true };"#));
-    assert!(method("getOpenapi").contains("_readJson(true)"), "{}", method("getOpenapi"));
+    assert!(method("getOpenapi").contains("}, true)"), "{}", method("getOpenapi"));
     for name in ["getSeries", "getSeriesBulk"] {
-        assert!(method(name).contains("_readJson(_SERIES_KEEP)"), "{}", method(name));
+        assert!(method(name).contains("this._getSeriesJson("), "{}", method(name));
     }
 }

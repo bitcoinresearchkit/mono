@@ -17,7 +17,7 @@ pub struct Endpoint {
     pub(crate) path_params: Vec<Parameter>,
     pub(crate) query_params: Vec<Parameter>,
     pub(crate) request_body: Option<RequestBody>,
-    /// Body kind for the 200 response.
+    /// Body kind for the 200 response; nullable JSON when a 204 is declared too.
     pub(crate) response_kind: ResponseKind,
     /// Raw JSON schema for the application/json 200 response, when present.
     pub(crate) json_response_schema: Option<Value>,

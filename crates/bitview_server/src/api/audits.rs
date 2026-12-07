@@ -92,6 +92,9 @@ pub(super) fn add_routes(router: ApiRouter<AppState>) -> ApiRouter<AppState> {
             serve(state, headers, Read::Detail(path.hash)).await
         },
         |op| op.id("get_block_audit").tag(tags::MINING).summary("Recorded missing, fresh, conflicting, added and unseen transactions")
+            .description("How the block differs from the one this server expected: its missing, fresh, conflicting, \
+                added and unseen transactions. A block this server recorded no audit of answers 204 with no body, as \
+                mempool.space does, which Bitview's clients and MCP tool read as `null`.")
             .json_response::<AuditDetail>()
             .response_with::<204, (), _>(|response| response.description("No audit was recorded on this server"))
             .not_found().not_modified(),

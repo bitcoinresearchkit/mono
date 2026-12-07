@@ -87,7 +87,7 @@ impl BitviewClientBase {
     fn get<T>(
         &self,
         path: &str,
-        read: impl Fn(BodyWithConfig<'_>) -> std::result::Result<T, ureq::Error>,
+        read: impl Fn(StatusCode, BodyWithConfig<'_>) -> std::result::Result<T, ureq::Error>,
     ) -> Result<T> {
         let send = |base: &str| self.agent.get(format!("{base}{path}")).call();
         let pinned = self.pin().server.clone();
@@ -109,7 +109,7 @@ impl BitviewClientBase {
         &self,
         pinned: Option<&str>,
         response: std::result::Result<Response<Body>, ureq::Error>,
-        read: impl FnOnce(BodyWithConfig<'_>) -> std::result::Result<T, ureq::Error>,
+        read: impl FnOnce(StatusCode, BodyWithConfig<'_>) -> std::result::Result<T, ureq::Error>,
     ) -> (bool, Attempt<T>) {
         let named = response.as_ref().is_ok_and(names_server);
         let attempt = response.and_then(|response| self.read(response, read));
@@ -168,15 +168,15 @@ impl BitviewClientBase {
     }
 
     pub fn get_json<T: DeserializeOwned>(&self, path: &str) -> Result<T> {
-        parse_json(self.get_bytes(path)?)
+        parse_json(self.get(path, read_json)?)
     }
 
     pub fn get_text(&self, path: &str) -> Result<String> {
-        self.get(path, |body| body.read_to_string())
+        self.get(path, |_, body| body.read_to_string())
     }
 
     pub fn get_bytes(&self, path: &str) -> Result<Vec<u8>> {
-        self.get(path, |body| body.read_to_vec())
+        self.get(path, |_, body| body.read_to_vec())
     }
 
     /// POSTs `body` as `content_type`, reading the JSON answer.
@@ -186,17 +186,17 @@ impl BitviewClientBase {
         body: &str,
         content_type: &str,
     ) -> Result<T> {
-        parse_json(self.post_bytes(path, body, content_type)?)
+        parse_json(self.post(path, body, content_type, read_json)?)
     }
 
     /// POSTs `body` as `content_type`, reading the text answer.
     pub fn post_text(&self, path: &str, body: &str, content_type: &str) -> Result<String> {
-        self.post(path, body, content_type, |body| body.read_to_string())
+        self.post(path, body, content_type, |_, body| body.read_to_string())
     }
 
     /// POSTs `body` as `content_type`, reading the binary answer.
     pub fn post_bytes(&self, path: &str, body: &str, content_type: &str) -> Result<Vec<u8>> {
-        self.post(path, body, content_type, |body| body.read_to_vec())
+        self.post(path, body, content_type, |_, body| body.read_to_vec())
     }
 
     fn post<T>(
@@ -204,7 +204,7 @@ impl BitviewClientBase {
         path: &str,
         body: &str,
         content_type: &str,
-        read: impl FnOnce(BodyWithConfig<'_>) -> std::result::Result<T, ureq::Error>,
+        read: impl FnOnce(StatusCode, BodyWithConfig<'_>) -> std::result::Result<T, ureq::Error>,
     ) -> Result<T> {
         let pinned = self.pin().server.clone();
         let base = pinned.as_deref().unwrap_or(&self.base_url);
@@ -228,7 +228,7 @@ impl BitviewClientBase {
     fn read<T>(
         &self,
         mut response: Response<Body>,
-        read: impl FnOnce(BodyWithConfig<'_>) -> std::result::Result<T, ureq::Error>,
+        read: impl FnOnce(StatusCode, BodyWithConfig<'_>) -> std::result::Result<T, ureq::Error>,
     ) -> Attempt<T> {
         let status = response.status();
         if !status.is_success() {
@@ -239,7 +239,7 @@ impl BitviewClientBase {
             return Ok(Err(Self::http_error(status, text.unwrap_or_default())));
         }
 
-        let value = match read(response.body_mut().with_config().limit(u64::MAX)) {
+        let value = match read(status, response.body_mut().with_config().limit(u64::MAX)) {
             Ok(value) => value,
             Err(error) => {
                 let payload_error =
@@ -259,6 +259,15 @@ impl BitviewClientBase {
 /// An answer carrying `bitview-origin` came from the server itself, whatever its status.
 fn names_server(response: &Response<Body>) -> bool {
     response.headers().contains_key("bitview-origin")
+}
+
+/// A JSON answer's bytes. A 204 has none: it reads as `null`, which a nullable type takes as `None`.
+fn read_json(status: StatusCode, body: BodyWithConfig<'_>) -> std::result::Result<Vec<u8>, ureq::Error> {
+    if status == StatusCode::NO_CONTENT {
+        Ok(b"null".to_vec())
+    } else {
+        body.read_to_vec()
+    }
 }
 
 fn parse_json<T: DeserializeOwned>(bytes: Vec<u8>) -> Result<T> {

@@ -1972,6 +1972,11 @@ def _response_error(status: int, data: bytes, url: str) -> BitviewError:
     )
 
 
+def _json(status: int, data: bytes) -> Any:
+    """The decoded JSON, or `None` for a 204, an answer with no content."""
+    return None if status == 204 else json.loads(data)
+
+
 def _segment(value: Any) -> str:
     """A path segment, percent-encoded so `/`, `?` or `#` in a value stay inside it."""
     return quote(str(value), safe='')
@@ -2005,16 +2010,17 @@ class BitviewClientBase:
         body: Optional[str],
         content_type: Optional[str],
     ) -> Tuple[int, bytes, Optional[str]]:
-        """One request to `server`, on its kept connection. A failed exchange closes the
-        connection, which `http.client` would otherwise leave mid-request for every later call.
-        A kept connection the server has since closed fails without the server being down, so
-        that failure (the peer's reset or close) is retried once on a fresh connection."""
+        """One request to `server`. A failed exchange closes the connection, which `http.client`
+        would otherwise leave mid-request for every later call. A GET goes on the kept connection;
+        one the server has since closed fails without the server being down, so that failure (the
+        peer's reset or close) is retried once on a fresh connection. A POST takes a fresh
+        connection: the same failure there may come after the server got it, so it isn't resent."""
         parsed = urlparse(server)
         headers = {"Accept-Encoding": "gzip"}
         if content_type:
             headers["Content-Type"] = content_type
         while True:
-            reused = self._conn is not None and self._conn_server == server
+            reused = method == "GET" and self._conn is not None and self._conn_server == server
             try:
                 if not reused:
                     self.close()
@@ -2038,7 +2044,7 @@ class BitviewClientBase:
         path: str,
         body: Optional[str] = None,
         content_type: Optional[str] = None,
-    ) -> bytes:
+    ) -> Tuple[int, bytes]:
         """`path` from the pinned server, else the configured URL; any answer but a 2xx raises."""
         pinned = self._pinned
         server = pinned or self._base
@@ -2059,7 +2065,7 @@ class BitviewClientBase:
         self._follow(origin)
         if not 200 <= status < 300:
             raise _response_error(status, data, server + path)
-        return data
+        return status, data
 
     def _follow(self, origin: Optional[str]) -> None:
         """Pin the server an answer names, unless it's the configured URL or refused."""
@@ -2072,19 +2078,19 @@ class BitviewClientBase:
             self._pinned = origin
 
     def get(self, path: str) -> bytes:
-        return self._request("GET", path)
+        return self._request("GET", path)[1]
 
     def get_json(self, path: str) -> Any:
-        return json.loads(self.get(path))
+        return _json(*self._request("GET", path))
 
     def get_text(self, path: str) -> str:
         return self.get(path).decode()
 
     def post(self, path: str, body: str = "", content_type: Optional[str] = None) -> bytes:
-        return self._request("POST", path, body, content_type)
+        return self._request("POST", path, body, content_type)[1]
 
     def post_json(self, path: str, body: str = "", content_type: Optional[str] = None) -> Any:
-        return json.loads(self.post(path, body, content_type))
+        return _json(*self._request("POST", path, body, content_type))
 
     def post_text(self, path: str, body: str = "", content_type: Optional[str] = None) -> str:
         return self.post(path, body, content_type).decode()
@@ -3622,6 +3628,10 @@ class HoldersSpotValue(_Node):
     market_cap: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, 'market_cap')
 
 
+class ExposedCount(_Node):
+    count: SeriesPattern1[Count] = _at(SeriesPattern1, '*')
+
+
 class FundedTotal(_Node):
     funded: SeriesPattern1[Count] = _at(SeriesPattern1, '*_funded_exposed_address_count')
     total: SeriesPattern1[Count] = _at(SeriesPattern1, '*_total_exposed_address_count')
@@ -3639,9 +3649,31 @@ class PredicateSupply(_Node):
     share: SeriesPattern1[Optional[Percent]] = _at(SeriesPattern1, '*_supply_share')
 
 
-class Exposed(_Node):
-    count: FundedTotal = _at(FundedTotal, '*')
-    supply: PredicateSupply = _at(PredicateSupply, '*_exposed_address')
+class BalanceExposed(_Node):
+    count: SeriesPattern1[Count] = _at(SeriesPattern1, '*_count')
+    supply: PredicateSupply = _at(PredicateSupply, '*')
+
+
+class AddressesVintage(_Node):
+    _2009: PredicateSupply = _at(PredicateSupply, '*_2009_exposed_address')
+    _2010: PredicateSupply = _at(PredicateSupply, '*_2010_exposed_address')
+    _2011: PredicateSupply = _at(PredicateSupply, '*_2011_exposed_address')
+    _2012: PredicateSupply = _at(PredicateSupply, '*_2012_exposed_address')
+    _2013: PredicateSupply = _at(PredicateSupply, '*_2013_exposed_address')
+    _2014: PredicateSupply = _at(PredicateSupply, '*_2014_exposed_address')
+    _2015: PredicateSupply = _at(PredicateSupply, '*_2015_exposed_address')
+    _2016: PredicateSupply = _at(PredicateSupply, '*_2016_exposed_address')
+    _2017: PredicateSupply = _at(PredicateSupply, '*_2017_exposed_address')
+    _2018: PredicateSupply = _at(PredicateSupply, '*_2018_exposed_address')
+    _2019: PredicateSupply = _at(PredicateSupply, '*_2019_exposed_address')
+    _2020: PredicateSupply = _at(PredicateSupply, '*_2020_exposed_address')
+    _2021: PredicateSupply = _at(PredicateSupply, '*_2021_exposed_address')
+    _2022: PredicateSupply = _at(PredicateSupply, '*_2022_exposed_address')
+    _2023: PredicateSupply = _at(PredicateSupply, '*_2023_exposed_address')
+    _2024: PredicateSupply = _at(PredicateSupply, '*_2024_exposed_address')
+    _2025: PredicateSupply = _at(PredicateSupply, '*_2025_exposed_address')
+    _2026: PredicateSupply = _at(PredicateSupply, '*_2026_exposed_address')
+    _2027: PredicateSupply = _at(PredicateSupply, '*_2027_exposed_address')
 
 
 class ReusedCount(_Node):
@@ -4171,6 +4203,7 @@ class BalanceUtxos(_Node):
 class ZeroBalance(_Node):
     funded: WithDelta[Count, CountSigned] = _at(WithDelta, '*_address_count')
     utxos: BalanceUtxos = _at(BalanceUtxos, '*_utxo_count')
+    exposed: ExposedCount = _at(ExposedCount, '*_exposed_address_count')
 
 
 class CreationCapital(_Node):
@@ -4379,6 +4412,7 @@ class Balance(_Node):
     utxos: BalanceUtxos = _at(BalanceUtxos, '*_utxo_count')
     activity: Activity = _at(Activity, '*_transfer_volume')
     realized: Realized = _at(Realized, '*_realized')
+    exposed: BalanceExposed = _at(BalanceExposed, '*_exposed_address')
 
 
 class CreationActivity(_Node):
@@ -4906,6 +4940,29 @@ class EventCount(_Node, Generic[A]):
 
 
 class ReuseEvents(_Node):
+    outputs: EventCount[Flow[Count]] = _at((EventCount, Flow), '*_output_to_exposed_address')
+    inputs: EventCount[Flow[Count]] = _at((EventCount, Flow), '*_input_from_exposed_address')
+    active: EventCount[Averaged[Count, Optional[CountFract]]] = _at((EventCount, Averaged), '*_active_exposed_address')
+
+
+class AddressesReuse(_Node):
+    count: FundedTotal = _at(FundedTotal, '*')
+    supply: PredicateSupply = _at(PredicateSupply, '*_exposed_address')
+    events: ReuseEvents = _at(ReuseEvents, '*')
+    last_signed: AddressesVintage = _at(AddressesVintage, '*_last_signed')
+
+
+class Reuse(_Node):
+    count: FundedTotal = _at(FundedTotal, '')
+    supply: PredicateSupply = _at(PredicateSupply, '*')
+    events: ReuseEvents = _at(ReuseEvents, '')
+    last_signed: AddressesVintage = _at(AddressesVintage, 'last_signed')
+    inflow: ValueFlow = _at(ValueFlow, '*_inflow')
+    revealed: ValueFlow = _at(ValueFlow, '*_revealed')
+    outflow: ValueFlow = _at(ValueFlow, '*_outflow')
+
+
+class RespentEvents(_Node):
     outputs: EventCount[Flow[Count]] = _at((EventCount, Flow), '*_output_to_respent_address')
     inputs: EventCount[Flow[Count]] = _at((EventCount, Flow), '*_input_from_respent_address')
     active: EventCount[Averaged[Count, Optional[CountFract]]] = _at((EventCount, Averaged), '*_active_respent_address')
@@ -4914,10 +4971,10 @@ class ReuseEvents(_Node):
 class Respent(_Node):
     count: RespentCount = _at(RespentCount, '*')
     supply: PredicateSupply = _at(PredicateSupply, '*_respent_address')
-    events: ReuseEvents = _at(ReuseEvents, '*')
+    events: RespentEvents = _at(RespentEvents, '*')
 
 
-class AddressesReuseEvents(_Node):
+class ReusedEvents(_Node):
     outputs: EventCount[Flow[Count]] = _at((EventCount, Flow), '*_output_to_reused_address')
     inputs: EventCount[Flow[Count]] = _at((EventCount, Flow), '*_input_from_reused_address')
     active: EventCount[Averaged[Count, Optional[CountFract]]] = _at((EventCount, Averaged), '*_active_reused_address')
@@ -4926,13 +4983,13 @@ class AddressesReuseEvents(_Node):
 class AddressesReused(_Node):
     count: ReusedCount = _at(ReusedCount, '*')
     supply: PredicateSupply = _at(PredicateSupply, '*_reused_address')
-    events: AddressesReuseEvents = _at(AddressesReuseEvents, '*')
+    events: ReusedEvents = _at(ReusedEvents, '*')
 
 
 class Reused(_Node):
     count: ReusedCount = _at(ReusedCount, '')
     supply: PredicateSupply = _at(PredicateSupply, 'reused_*')
-    events: AddressesReuseEvents = _at(AddressesReuseEvents, '')
+    events: ReusedEvents = _at(ReusedEvents, '')
     direct: OutputCount = _at(OutputCount, 'output_back_to_input_*_count')
 
 
@@ -4953,7 +5010,7 @@ class AddressSeries(_Node):
     avg_balance: Value = _at(Value, '*_address_balance_avg')
     reused: AddressesReused = _at(AddressesReused, '*')
     respent: Respent = _at(Respent, '*')
-    exposed: Exposed = _at(Exposed, '*')
+    exposed: AddressesReuse = _at(AddressesReuse, '*')
 
 
 class AddressType(_Node):
@@ -4974,7 +5031,7 @@ class Addresses(_Node):
     avg_balance: Value = _at(Value, '*_balance_avg')
     reused: Reused = _at(Reused, '*')
     respent: Respent = _at(Respent, '')
-    exposed: Exposed = _at(Exposed, '')
+    exposed: Reuse = _at(Reuse, 'exposed_*')
     supply: CohortSupply = _at(CohortSupply, '*')
     capital: CapitalViews = _at(CapitalViews, '*')
     types: AddressType = _at(AddressType, 'p2pk')
@@ -6990,8 +7047,10 @@ class BitviewClient(BitviewClientBase):
         Endpoint: `GET /api/v1/block/{hash}/audit-summary`"""
         return self.get_json(f'/api/v1/block/{_segment(hash)}/audit-summary')
 
-    def get_block_audit(self, hash: BlockHash) -> AuditDetail:
-        """Recorded missing, fresh, conflicting, added and unseen transactions
+    def get_block_audit(self, hash: BlockHash) -> Optional[AuditDetail]:
+        """Recorded missing, fresh, conflicting, added and unseen transactions.
+
+        How the block differs from the one this server expected: its missing, fresh, conflicting, added and unseen transactions. A block this server recorded no audit of answers 204 with no body, as mempool.space does, which Bitview's clients and MCP tool read as `null`.
 
         Endpoint: `GET /api/v1/mining/blocks/audit/{hash}`"""
         return self.get_json(f'/api/v1/mining/blocks/audit/{_segment(hash)}')

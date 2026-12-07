@@ -46,10 +46,12 @@ const _camelName = (key) => {
 };
 
 /**
- * `getJson`'s body reader: the JSON, its field names camelCased (map keys as `keep` says).
+ * `getJson`'s body reader: the JSON, its field names camelCased (map keys as `keep` says), or `null`
+ * for a 204, an answer with no content.
  * @param {*} keep
  */
-const _readJson = (keep) => async (/** @type {Response} */ res) => _camelKeys(await res.json(), keep);
+const _readJson = (keep) => async (/** @type {Response} */ res) =>
+  res.status === 204 ? null : _camelKeys(await res.json(), keep);
 
 /**
  * Freezes a parsed value and everything in it, once, before the memory cache shares it: every
@@ -605,6 +607,16 @@ class BitviewClientBase {
   }
 
   /**
+   * `getJson` for series answers, typed by the caller as the series they are (their data already frozen).
+   * @param {string} path
+   * @param {ClientFetchOptions<any>} [options]
+   * @returns {Promise<any>}
+   */
+  _getSeriesJson(path, options) {
+    return this.getJson(path, options, _SERIES_KEEP);
+  }
+
+  /**
    * Cached and supports `onValue`, same as `getJson`.
    * @param {string} path
    * @param {ClientFetchOptions<string>} [options]
@@ -649,8 +661,7 @@ class BitviewClientBase {
    * @returns {Promise<T>}
    */
   async postJson(path, body, options, keep) {
-    const res = await this.post(path, body, options);
-    return _camelKeys(await res.json(), keep);
+    return _readJson(keep)(await this.post(path, body, options));
   }
 
   /**
@@ -688,8 +699,7 @@ class BitviewClientBase {
       : { ...(arg ?? {}), ...(options ?? {}) };
     const onValue = requestOptions.onValue;
     const wrappedOnValue = onValue ? (/** @type {SeriesData<T>} */ raw) => onValue(_wrapSeriesData(raw)) : undefined;
-    // `getJson`'s reader, typed as the series it is (its data already frozen).
-    const raw = await this._getCached(path, 'json', _readJson(_SERIES_KEEP), { ...requestOptions, onValue: wrappedOnValue }, _SERIES_KEEP);
+    const raw = await this._getSeriesJson(path, { ...requestOptions, onValue: wrappedOnValue });
     return _wrapSeriesData(raw);
   }
 }
@@ -842,4 +852,4 @@ function addressPayloadHashPrefix(payload, nibbles) {
   return _rapidHashV3(payload).toString(16).padStart(16, "0").slice(0, nibbles);
 }
 
-export { BitviewClientBase, BitviewError, _SERIES_KEEP, _endpoint, _lazy, _readJson, _validateAddressPayloadForType, _wrapSeriesData, addressPayloadHashPrefix, dateToIndex, indexToDate };
+export { BitviewClientBase, BitviewError, _endpoint, _lazy, _validateAddressPayloadForType, _wrapSeriesData, addressPayloadHashPrefix, dateToIndex, indexToDate };

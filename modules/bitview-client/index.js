@@ -1937,7 +1937,7 @@
 
 /** @template T @typedef {{ etag: string | null, value: T }} _MemEntry */
 
-import { BitviewClientBase, BitviewError, _SERIES_KEEP, _endpoint, _lazy, _readJson, _validateAddressPayloadForType, _wrapSeriesData, addressPayloadHashPrefix, dateToIndex, indexToDate } from './core.js';
+import { BitviewClientBase, BitviewError, _endpoint, _lazy, _validateAddressPayloadForType, _wrapSeriesData, addressPayloadHashPrefix, dateToIndex, indexToDate } from './core.js';
 
 const _i1 = /** @type {const} */ (["minute10", "minute30", "hour1", "hour4", "hour12", "day1", "day3", "week1", "month1", "month3", "month6", "year1", "year10", "halving_epoch", "difficulty_epoch", "height"]);
 const _i2 = /** @type {const} */ (["minute10", "minute30", "hour1", "hour4", "hour12", "day1", "day3", "week1", "month1", "month3", "month6", "year1", "year10", "halving_epoch", "difficulty_epoch", "height"]);
@@ -3167,6 +3167,15 @@ const _HoldersSpotValue = _s({
 
 /**
  * @typedef {{
+ *   count: SeriesPattern1<Count>,
+ * }} ExposedCount
+ */
+const _ExposedCount = _s({
+  count: [_i1, '*'],
+});
+
+/**
+ * @typedef {{
  *   funded: SeriesPattern1<Count>,
  *   total: SeriesPattern1<Count>,
  * }} FundedTotal
@@ -3204,13 +3213,58 @@ const _PredicateSupply = _s({
 
 /**
  * @typedef {{
- *   count: FundedTotal,
+ *   count: SeriesPattern1<Count>,
  *   supply: PredicateSupply,
- * }} Exposed
+ * }} BalanceExposed
  */
-const _Exposed = _s({
-  count: [_FundedTotal, '*'],
-  supply: [_PredicateSupply, '*_exposed_address'],
+const _BalanceExposed = _s({
+  count: [_i1, '*_count'],
+  supply: [_PredicateSupply, '*'],
+});
+
+/**
+ * @typedef {{
+ *   _2009: PredicateSupply,
+ *   _2010: PredicateSupply,
+ *   _2011: PredicateSupply,
+ *   _2012: PredicateSupply,
+ *   _2013: PredicateSupply,
+ *   _2014: PredicateSupply,
+ *   _2015: PredicateSupply,
+ *   _2016: PredicateSupply,
+ *   _2017: PredicateSupply,
+ *   _2018: PredicateSupply,
+ *   _2019: PredicateSupply,
+ *   _2020: PredicateSupply,
+ *   _2021: PredicateSupply,
+ *   _2022: PredicateSupply,
+ *   _2023: PredicateSupply,
+ *   _2024: PredicateSupply,
+ *   _2025: PredicateSupply,
+ *   _2026: PredicateSupply,
+ *   _2027: PredicateSupply,
+ * }} AddressesVintage
+ */
+const _AddressesVintage = _s({
+  _2009: [_PredicateSupply, '*_2009_exposed_address'],
+  _2010: [_PredicateSupply, '*_2010_exposed_address'],
+  _2011: [_PredicateSupply, '*_2011_exposed_address'],
+  _2012: [_PredicateSupply, '*_2012_exposed_address'],
+  _2013: [_PredicateSupply, '*_2013_exposed_address'],
+  _2014: [_PredicateSupply, '*_2014_exposed_address'],
+  _2015: [_PredicateSupply, '*_2015_exposed_address'],
+  _2016: [_PredicateSupply, '*_2016_exposed_address'],
+  _2017: [_PredicateSupply, '*_2017_exposed_address'],
+  _2018: [_PredicateSupply, '*_2018_exposed_address'],
+  _2019: [_PredicateSupply, '*_2019_exposed_address'],
+  _2020: [_PredicateSupply, '*_2020_exposed_address'],
+  _2021: [_PredicateSupply, '*_2021_exposed_address'],
+  _2022: [_PredicateSupply, '*_2022_exposed_address'],
+  _2023: [_PredicateSupply, '*_2023_exposed_address'],
+  _2024: [_PredicateSupply, '*_2024_exposed_address'],
+  _2025: [_PredicateSupply, '*_2025_exposed_address'],
+  _2026: [_PredicateSupply, '*_2026_exposed_address'],
+  _2027: [_PredicateSupply, '*_2027_exposed_address'],
 });
 
 /**
@@ -4341,11 +4395,13 @@ const _BalanceUtxos = _s({
  * @typedef {{
  *   funded: WithDelta<Count, CountSigned>,
  *   utxos: BalanceUtxos,
+ *   exposed: ExposedCount,
  * }} ZeroBalance
  */
 const _ZeroBalance = _s({
   funded: [_WithDelta, '*_address_count'],
   utxos: [_BalanceUtxos, '*_utxo_count'],
+  exposed: [_ExposedCount, '*_exposed_address_count'],
 });
 
 /**
@@ -4777,6 +4833,7 @@ const _Realized = _s({
  *   utxos: BalanceUtxos,
  *   activity: Activity,
  *   realized: Realized,
+ *   exposed: BalanceExposed,
  * }} Balance
  */
 const _Balance = _s({
@@ -4786,6 +4843,7 @@ const _Balance = _s({
   utxos: [_BalanceUtxos, '*_utxo_count'],
   activity: [_Activity, '*_transfer_volume'],
   realized: [_Realized, '*_realized'],
+  exposed: [_BalanceExposed, '*_exposed_address'],
 });
 
 /**
@@ -5909,6 +5967,55 @@ const _EventCount = (c, b, f0) => _n(c, b, {
  * }} ReuseEvents
  */
 const _ReuseEvents = _s({
+  outputs: [(c, b) => _EventCount(c, b, _Flow), '*_output_to_exposed_address'],
+  inputs: [(c, b) => _EventCount(c, b, _Flow), '*_input_from_exposed_address'],
+  active: [(c, b) => _EventCount(c, b, _Averaged), '*_active_exposed_address'],
+});
+
+/**
+ * @typedef {{
+ *   count: FundedTotal,
+ *   supply: PredicateSupply,
+ *   events: ReuseEvents,
+ *   lastSigned: AddressesVintage,
+ * }} AddressesReuse
+ */
+const _AddressesReuse = _s({
+  count: [_FundedTotal, '*'],
+  supply: [_PredicateSupply, '*_exposed_address'],
+  events: [_ReuseEvents, '*'],
+  lastSigned: [_AddressesVintage, '*_last_signed'],
+});
+
+/**
+ * @typedef {{
+ *   count: FundedTotal,
+ *   supply: PredicateSupply,
+ *   events: ReuseEvents,
+ *   lastSigned: AddressesVintage,
+ *   inflow: ValueFlow,
+ *   revealed: ValueFlow,
+ *   outflow: ValueFlow,
+ * }} Reuse
+ */
+const _Reuse = _s({
+  count: [_FundedTotal, ''],
+  supply: [_PredicateSupply, '*'],
+  events: [_ReuseEvents, ''],
+  lastSigned: [_AddressesVintage, 'last_signed'],
+  inflow: [_ValueFlow, '*_inflow'],
+  revealed: [_ValueFlow, '*_revealed'],
+  outflow: [_ValueFlow, '*_outflow'],
+});
+
+/**
+ * @typedef {{
+ *   outputs: EventCount<Flow<Count>>,
+ *   inputs: EventCount<Flow<Count>>,
+ *   active: EventCount<Averaged<Count, ?CountFract>>,
+ * }} RespentEvents
+ */
+const _RespentEvents = _s({
   outputs: [(c, b) => _EventCount(c, b, _Flow), '*_output_to_respent_address'],
   inputs: [(c, b) => _EventCount(c, b, _Flow), '*_input_from_respent_address'],
   active: [(c, b) => _EventCount(c, b, _Averaged), '*_active_respent_address'],
@@ -5918,13 +6025,13 @@ const _ReuseEvents = _s({
  * @typedef {{
  *   count: RespentCount,
  *   supply: PredicateSupply,
- *   events: ReuseEvents,
+ *   events: RespentEvents,
  * }} Respent
  */
 const _Respent = _s({
   count: [_RespentCount, '*'],
   supply: [_PredicateSupply, '*_respent_address'],
-  events: [_ReuseEvents, '*'],
+  events: [_RespentEvents, '*'],
 });
 
 /**
@@ -5932,9 +6039,9 @@ const _Respent = _s({
  *   outputs: EventCount<Flow<Count>>,
  *   inputs: EventCount<Flow<Count>>,
  *   active: EventCount<Averaged<Count, ?CountFract>>,
- * }} AddressesReuseEvents
+ * }} ReusedEvents
  */
-const _AddressesReuseEvents = _s({
+const _ReusedEvents = _s({
   outputs: [(c, b) => _EventCount(c, b, _Flow), '*_output_to_reused_address'],
   inputs: [(c, b) => _EventCount(c, b, _Flow), '*_input_from_reused_address'],
   active: [(c, b) => _EventCount(c, b, _Averaged), '*_active_reused_address'],
@@ -5944,27 +6051,27 @@ const _AddressesReuseEvents = _s({
  * @typedef {{
  *   count: ReusedCount,
  *   supply: PredicateSupply,
- *   events: AddressesReuseEvents,
+ *   events: ReusedEvents,
  * }} AddressesReused
  */
 const _AddressesReused = _s({
   count: [_ReusedCount, '*'],
   supply: [_PredicateSupply, '*_reused_address'],
-  events: [_AddressesReuseEvents, '*'],
+  events: [_ReusedEvents, '*'],
 });
 
 /**
  * @typedef {{
  *   count: ReusedCount,
  *   supply: PredicateSupply,
- *   events: AddressesReuseEvents,
+ *   events: ReusedEvents,
  *   direct: OutputCount,
  * }} Reused
  */
 const _Reused = _s({
   count: [_ReusedCount, ''],
   supply: [_PredicateSupply, 'reused_*'],
-  events: [_AddressesReuseEvents, ''],
+  events: [_ReusedEvents, ''],
   direct: [_OutputCount, 'output_back_to_input_*_count'],
 });
 
@@ -5995,7 +6102,7 @@ const _AddressesActivity = _s({
  *   avgBalance: Value,
  *   reused: AddressesReused,
  *   respent: Respent,
- *   exposed: Exposed,
+ *   exposed: AddressesReuse,
  * }} AddressSeries
  */
 const _AddressSeries = _s({
@@ -6007,7 +6114,7 @@ const _AddressSeries = _s({
   avgBalance: [_Value, '*_address_balance_avg'],
   reused: [_AddressesReused, '*'],
   respent: [_Respent, '*'],
-  exposed: [_Exposed, '*'],
+  exposed: [_AddressesReuse, '*'],
 });
 
 /**
@@ -6039,7 +6146,7 @@ const _AddressType = _s({
  *   avgBalance: Value,
  *   reused: Reused,
  *   respent: Respent,
- *   exposed: Exposed,
+ *   exposed: Reuse,
  *   supply: CohortSupply,
  *   capital: CapitalViews,
  *   types: AddressType,
@@ -6055,7 +6162,7 @@ const _Addresses = _s({
   avgBalance: [_Value, '*_balance_avg'],
   reused: [_Reused, '*'],
   respent: [_Respent, ''],
-  exposed: [_Exposed, ''],
+  exposed: [_Reuse, 'exposed_*'],
   supply: [_CohortSupply, '*'],
   capital: [_CapitalViews, '*'],
   types: [_AddressType, 'p2pk'],
@@ -7490,7 +7597,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.14.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "04429a2eaa579b7cc81a541865dd371d56ae9df51db37430ffb2c98b44236382";
+  static HASH = "a648c17fb7916c57dffa54bda701db1ae7db072d1e4dc81fbed99de680b6053a";
 
   INDEXES = /** @type {const} */ ([
     "minute10",
@@ -8333,7 +8440,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getHealth({ signal, onValue, cache, memCache } = {}) {
     const path = `/health`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -8349,7 +8456,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getVersion({ signal, onValue, cache, memCache } = {}) {
     const path = `/version`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -8367,7 +8474,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getSyncStatus({ signal, onValue, cache, memCache } = {}) {
     const path = `/api/server/sync`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -8390,7 +8497,7 @@ class BitviewClient extends BitviewClientBase {
     if (after != null) params.set('after', String(after));
     const query = params.toString();
     const path = `/api/server/logs${query ? '?' + query : ''}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -8408,7 +8515,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getDiskUsage({ signal, onValue, cache, memCache } = {}) {
     const path = `/api/server/disk`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -8426,7 +8533,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getSeriesTree({ signal, onValue, cache, memCache } = {}) {
     const path = `/api/series`;
-    return this._getCached(path, 'json', _readJson(true), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache }, true);
   }
 
   /**
@@ -8444,7 +8551,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getSeriesCount({ signal, onValue, cache, memCache } = {}) {
     const path = `/api/series/count`;
-    return this._getCached(path, 'json', _readJson({ "by_db": true }), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache }, { "by_db": true });
   }
 
   /**
@@ -8462,7 +8569,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async listIndexes({ signal, onValue, cache, memCache } = {}) {
     const path = `/api/series/indexes`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -8489,7 +8596,7 @@ class BitviewClient extends BitviewClientBase {
     if (q != null) params.set('q', String(q));
     const query = params.toString();
     const path = `/api/series/list${query ? '?' + query : ''}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -8516,7 +8623,7 @@ class BitviewClient extends BitviewClientBase {
     if (limit != null) params.set('limit', String(limit));
     const query = params.toString();
     const path = `/api/series/search${query ? '?' + query : ''}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -8536,7 +8643,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getSeriesInfo(series, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/series/${encodeURIComponent(series)}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -8568,7 +8675,7 @@ class BitviewClient extends BitviewClientBase {
     const query = params.toString();
     const path = `/api/series/${encodeURIComponent(series)}/${encodeURIComponent(index)}${query ? '?' + query : ''}`;
     if (format === 'csv') return this.getText(path, { signal, onValue, cache, memCache });
-    return _wrapSeriesData(await this._getCached(path, 'json', _readJson(_SERIES_KEEP), { signal, onValue: onValue && ((v) => onValue(_wrapSeriesData(v))), cache, memCache }));
+    return _wrapSeriesData(await this._getSeriesJson(path, { signal, onValue: onValue && ((v) => onValue(_wrapSeriesData(v))), cache, memCache }));
   }
 
   /**
@@ -8600,7 +8707,7 @@ class BitviewClient extends BitviewClientBase {
     const query = params.toString();
     const path = `/api/series/${encodeURIComponent(series)}/${encodeURIComponent(index)}/data${query ? '?' + query : ''}`;
     if (format === 'csv') return this.getText(path, { signal, onValue, cache, memCache });
-    return this._getCached(path, 'json', _readJson(true), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache }, true);
   }
 
   /**
@@ -8621,7 +8728,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getSeriesLatest(series, index, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/series/${encodeURIComponent(series)}/${encodeURIComponent(index)}/latest`;
-    return this._getCached(path, 'json', _readJson(true), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache }, true);
   }
 
   /**
@@ -8640,7 +8747,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getSeriesLen(series, index, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/series/${encodeURIComponent(series)}/${encodeURIComponent(index)}/len`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -8661,7 +8768,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getSeriesVersion(series, index, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/series/${encodeURIComponent(series)}/${encodeURIComponent(index)}/version`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -8698,7 +8805,7 @@ class BitviewClient extends BitviewClientBase {
     const query = params.toString();
     const path = `/api/series/bulk${query ? '?' + query : ''}`;
     if (format === 'csv') return this.getText(path, { signal, onValue, cache, memCache });
-    return (await this._getCached(path, 'json', _readJson(_SERIES_KEEP), { signal, onValue: onValue && ((v) => onValue(v.map(_wrapSeriesData))), cache, memCache })).map(_wrapSeriesData);
+    return (await this._getSeriesJson(path, { signal, onValue: onValue && ((v) => onValue(v.map(_wrapSeriesData))), cache, memCache })).map(_wrapSeriesData);
   }
 
   /**
@@ -8716,7 +8823,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async listUrpdCohorts({ signal, onValue, cache, memCache } = {}) {
     const path = `/api/urpd`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -8742,7 +8849,7 @@ class BitviewClient extends BitviewClientBase {
     if (weight != null) params.set('weight', String(weight));
     const query = params.toString();
     const path = `/api/urpd/${encodeURIComponent(cohort)}${query ? '?' + query : ''}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -8769,7 +8876,7 @@ class BitviewClient extends BitviewClientBase {
     if (weight != null) params.set('weight', String(weight));
     const query = params.toString();
     const path = `/api/urpd/${encodeURIComponent(cohort)}/${encodeURIComponent(point)}${query ? '?' + query : ''}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -8789,7 +8896,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getDifficultyAdjustment({ signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/difficulty-adjustment`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -8809,7 +8916,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getPrices({ signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/prices`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -8836,7 +8943,7 @@ class BitviewClient extends BitviewClientBase {
     if (currency != null) params.set('currency', String(currency));
     const query = params.toString();
     const path = `/api/v1/historical-price${query ? '?' + query : ''}`;
-    return this._getCached(path, 'json', _readJson({ "exchangeRates": true }), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache }, { "exchangeRates": true });
   }
 
   /**
@@ -8858,7 +8965,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getAddressHashPrefixMatches(address_type, prefix, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/address/hash-prefix/${encodeURIComponent(address_type)}/${encodeURIComponent(prefix)}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -8880,7 +8987,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getAddress(address, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/address/${encodeURIComponent(address)}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -8909,7 +9016,7 @@ class BitviewClient extends BitviewClientBase {
     if (max_txs != null) params.set('max_txs', String(max_txs));
     const query = params.toString();
     const path = `/api/address/${encodeURIComponent(address)}/txs${query ? '?' + query : ''}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -8935,7 +9042,7 @@ class BitviewClient extends BitviewClientBase {
     if (max_txs != null) params.set('max_txs', String(max_txs));
     const query = params.toString();
     const path = `/api/address/${encodeURIComponent(address)}/txs/chain${query ? '?' + query : ''}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -8962,7 +9069,7 @@ class BitviewClient extends BitviewClientBase {
     if (max_txs != null) params.set('max_txs', String(max_txs));
     const query = params.toString();
     const path = `/api/address/${encodeURIComponent(address)}/txs/chain/${encodeURIComponent(after_txid)}${query ? '?' + query : ''}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -8988,7 +9095,7 @@ class BitviewClient extends BitviewClientBase {
     if (max_txs != null) params.set('max_txs', String(max_txs));
     const query = params.toString();
     const path = `/api/address/${encodeURIComponent(address)}/txs/mempool${query ? '?' + query : ''}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9010,7 +9117,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getAddressUtxos(address, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/address/${encodeURIComponent(address)}/utxo`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9033,7 +9140,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async validateAddress(address, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/validate-address/${encodeURIComponent(address)}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9055,7 +9162,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getBlock(hash, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/block/${encodeURIComponent(hash)}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9077,7 +9184,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getBlockV1(hash, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/block/${encodeURIComponent(hash)}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9143,7 +9250,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getBlockByTimestamp(timestamp, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/mining/blocks/timestamp/${encodeURIComponent(timestamp)}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9187,7 +9294,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getBlockStatus(hash, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/block/${encodeURIComponent(hash)}/status`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9272,7 +9379,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getBlockTxids(hash, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/block/${encodeURIComponent(hash)}/txids`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9294,7 +9401,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getBlockTxs(hash, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/block/${encodeURIComponent(hash)}/txs`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9317,7 +9424,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getBlockTxsFromIndex(hash, start_index, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/block/${encodeURIComponent(hash)}/txs/${encodeURIComponent(start_index)}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9337,7 +9444,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getBlocks({ signal, onValue, cache, memCache } = {}) {
     const path = `/api/blocks`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9359,7 +9466,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getBlocksFromHeight(height, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/blocks/${encodeURIComponent(height)}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9379,7 +9486,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getBlocksV1({ signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/blocks`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9401,7 +9508,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getBlocksV1FromHeight(height, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/blocks/${encodeURIComponent(height)}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9439,7 +9546,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getAuditedHeights({ signal, onValue, cache, memCache } = {}) {
     const path = `/api/server/audits`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9457,25 +9564,27 @@ class BitviewClient extends BitviewClientBase {
    */
   async getBlockAuditSummary(hash, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/block/${encodeURIComponent(hash)}/audit-summary`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
    * Recorded missing, fresh, conflicting, added and unseen transactions
+   *
+   * How the block differs from the one this server expected: its missing, fresh, conflicting, added and unseen transactions. A block this server recorded no audit of answers 204 with no body, as mempool.space does, which Bitview's clients and MCP tool read as `null`.
    *
    * Endpoint: `GET /api/v1/mining/blocks/audit/{hash}`
    *
    * @param {BlockHash} hash
    * @param {object} [options]
    * @param {AbortSignal} [options.signal]
-   * @param {(value: Frozen<AuditDetail>) => void} [options.onValue]
+   * @param {(value: Frozen<?AuditDetail>) => void} [options.onValue]
    * @param {boolean} [options.cache]
    * @param {boolean} [options.memCache]
-   * @returns {Promise<Frozen<AuditDetail>>}
+   * @returns {Promise<Frozen<?AuditDetail>>}
    */
   async getBlockAudit(hash, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/mining/blocks/audit/${encodeURIComponent(hash)}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9495,7 +9604,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getBlockAuditScore(hash, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/mining/blocks/audit/score/${encodeURIComponent(hash)}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9511,7 +9620,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getRecentAuditScores({ signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/mining/blocks/audit/scores`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9529,7 +9638,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getAuditScores(height, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/mining/blocks/audit/scores/${encodeURIComponent(height)}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9547,7 +9656,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getAuditPredictions(time_period, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/mining/blocks/predictions/${encodeURIComponent(time_period)}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9566,7 +9675,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getTransactionAudit(hash, txid, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/block/${encodeURIComponent(hash)}/tx/${encodeURIComponent(txid)}/audit`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9586,7 +9695,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getPools({ signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/mining/pools`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9608,7 +9717,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getPoolRanking(time_period, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/mining/pools/${encodeURIComponent(time_period)}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9630,7 +9739,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getPool(slug, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/mining/pool/${encodeURIComponent(slug)}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9650,7 +9759,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getPoolsHashrate({ signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/mining/hashrate/pools`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9672,7 +9781,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getPoolsHashrateByPeriod(time_period, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/mining/hashrate/pools/${encodeURIComponent(time_period)}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9694,7 +9803,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getPoolHashrate(slug, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/mining/pool/${encodeURIComponent(slug)}/hashrate`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9716,7 +9825,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getPoolBlocks(slug, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/mining/pool/${encodeURIComponent(slug)}/blocks`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9739,7 +9848,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getPoolBlocksFromHeight(slug, height, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/mining/pool/${encodeURIComponent(slug)}/blocks/${encodeURIComponent(height)}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9759,7 +9868,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getHashrate({ signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/mining/hashrate`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9781,7 +9890,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getHashrateByPeriod(time_period, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/mining/hashrate/${encodeURIComponent(time_period)}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9801,7 +9910,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getDifficultyAdjustments({ signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/mining/difficulty-adjustments`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9823,7 +9932,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getDifficultyAdjustmentsByPeriod(time_period, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/mining/difficulty-adjustments/${encodeURIComponent(time_period)}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9845,7 +9954,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getRewardStats(block_count, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/mining/reward-stats/${encodeURIComponent(block_count)}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9867,7 +9976,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getBlockFees(time_period, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/mining/blocks/fees/${encodeURIComponent(time_period)}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9889,7 +9998,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getBlockRewards(time_period, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/mining/blocks/rewards/${encodeURIComponent(time_period)}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9911,7 +10020,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getBlockFeeRates(time_period, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/mining/blocks/fee-rates/${encodeURIComponent(time_period)}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9933,7 +10042,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getBlockFeeRatesPrecise(time_period, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/mining/blocks/fee-rates/${encodeURIComponent(time_period)}/precise`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9955,7 +10064,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getBlockSizesWeights(time_period, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/mining/blocks/sizes-weights/${encodeURIComponent(time_period)}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9975,7 +10084,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getMempoolBlocks({ signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/fees/mempool-blocks`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -9995,7 +10104,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getRecommendedFees({ signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/fees/recommended`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -10015,7 +10124,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getPreciseFees({ signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/fees/precise`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -10035,7 +10144,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getMempool({ signal, onValue, cache, memCache } = {}) {
     const path = `/api/mempool`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -10055,7 +10164,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getMempoolTxids({ signal, onValue, cache, memCache } = {}) {
     const path = `/api/mempool/txids`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -10075,7 +10184,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getMempoolRecent({ signal, onValue, cache, memCache } = {}) {
     const path = `/api/mempool/recent`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -10095,7 +10204,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getReplacements({ signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/replacements`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -10115,7 +10224,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getFullrbfReplacements({ signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/fullrbf/replacements`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -10135,7 +10244,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getMempoolBlock(index, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/mempool-blocks/${encodeURIComponent(index)}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -10156,7 +10265,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getMempoolBlockDiff(index, since, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/mempool-blocks/${encodeURIComponent(index)}/diff/${encodeURIComponent(since)}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -10176,7 +10285,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getBlockTemplate({ signal, onValue, cache, memCache } = {}) {
     const path = `/api/block-template`;
-    return this._getCached(path, 'json', _readJson({ "coinbaseaux": true, "vbavailable": true }), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache }, { "coinbaseaux": true, "vbavailable": true });
   }
 
   /**
@@ -10218,7 +10327,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getCpfp(txid, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/cpfp/${encodeURIComponent(txid)}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -10240,7 +10349,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getTxRbf(txid, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/tx/${encodeURIComponent(txid)}/rbf`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -10262,7 +10371,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getTx(txid, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/tx/${encodeURIComponent(txid)}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -10328,7 +10437,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getTxMerkleProof(txid, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/tx/${encodeURIComponent(txid)}/merkle-proof`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -10351,7 +10460,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getTxOutspend(txid, vout, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/tx/${encodeURIComponent(txid)}/outspend/${encodeURIComponent(vout)}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -10373,7 +10482,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getTxOutspends(txid, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/tx/${encodeURIComponent(txid)}/outspends`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -10417,7 +10526,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getTxStatus(txid, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/tx/${encodeURIComponent(txid)}/status`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -10444,7 +10553,7 @@ class BitviewClient extends BitviewClientBase {
     for (const _v of txids) params.append('txId[]', String(_v));
     const query = params.toString();
     const path = `/api/v1/transaction-times${query ? '?' + query : ''}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -10481,7 +10590,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getUtxoSetLatest({ signal, onValue, cache, memCache } = {}) {
     const path = `/api/utxo-set`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -10501,7 +10610,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getUtxoSet(point, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/utxo-set/${encodeURIComponent(point)}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -10521,7 +10630,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getUtxoSetDiff(point, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/utxo-set/${encodeURIComponent(point)}/diff`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -10539,7 +10648,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getBlindbitInfo({ signal, onValue, cache, memCache } = {}) {
     const path = `/blindbit/mainnet/info`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -10557,7 +10666,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getBlindbitBlockHeight({ signal, onValue, cache, memCache } = {}) {
     const path = `/blindbit/mainnet/block-height`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -10577,7 +10686,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getBlindbitBlockHash(height, { signal, onValue, cache, memCache } = {}) {
     const path = `/blindbit/mainnet/block-hash/${encodeURIComponent(height)}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -10601,7 +10710,7 @@ class BitviewClient extends BitviewClientBase {
     if (dustLimit != null) params.set('dustLimit', String(dustLimit));
     const query = params.toString();
     const path = `/blindbit/mainnet/tweak-index/${encodeURIComponent(height)}${query ? '?' + query : ''}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -10625,7 +10734,7 @@ class BitviewClient extends BitviewClientBase {
     if (dustLimit != null) params.set('dustLimit', String(dustLimit));
     const query = params.toString();
     const path = `/blindbit/mainnet/tweaks/${encodeURIComponent(height)}${query ? '?' + query : ''}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -10646,7 +10755,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getBlindbitFilter(kind, height, { signal, onValue, cache, memCache } = {}) {
     const path = `/blindbit/mainnet/filter/${encodeURIComponent(kind)}/${encodeURIComponent(height)}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -10666,7 +10775,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getBlindbitSpentIndex(height, { signal, onValue, cache, memCache } = {}) {
     const path = `/blindbit/mainnet/spent-index/${encodeURIComponent(height)}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -10686,7 +10795,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getBlindbitUtxos(height, { signal, onValue, cache, memCache } = {}) {
     const path = `/blindbit/mainnet/utxos/${encodeURIComponent(height)}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -10721,7 +10830,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getLivePrice({ signal, onValue, cache, memCache } = {}) {
     const path = `/api/oracle/price`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -10739,7 +10848,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getOracleLive({ signal, onValue, cache, memCache } = {}) {
     const path = `/api/oracle/live`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -10759,7 +10868,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getOracleBlock(height, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/oracle/blocks/${encodeURIComponent(height)}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -10779,7 +10888,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getOraclePayments(start, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/oracle/payments/${encodeURIComponent(start)}`;
-    return this._getCached(path, 'json', _readJson(undefined), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**
@@ -10797,7 +10906,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getOpenapi({ signal, onValue, cache, memCache } = {}) {
     const path = `/openapi.json`;
-    return this._getCached(path, 'json', _readJson(true), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache }, true);
   }
 
   /**
@@ -10815,7 +10924,7 @@ class BitviewClient extends BitviewClientBase {
    */
   async getApi({ signal, onValue, cache, memCache } = {}) {
     const path = `/api.json`;
-    return this._getCached(path, 'json', _readJson(true), { signal, onValue, cache, memCache });
+    return this.getJson(path, { signal, onValue, cache, memCache }, true);
   }
 
 }
