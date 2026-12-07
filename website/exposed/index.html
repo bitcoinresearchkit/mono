@@ -959,7 +959,7 @@
       let chart;
       /** A chart in the page's look: its words in the page's face and greys, its ground the paper. @param {HTMLElement} box @param {Record<string, string>} look @param {object} [options] */
       const pageChart = (box, look, options = {}) => {
-        const c = createChart(box, { theme: { background: "var(--paper)", text: look.soft, grid: "transparent", font: `500 ${labelSize(box)}px Inter, sans-serif`, crosshair: look.soft, across: look.soft, badge: look.ink, separator: "transparent", active: look.ink }, embedded: true, ...options });
+        const c = createChart(box, { theme: { background: "var(--paper)", text: look.soft, grid: "transparent", font: `500 ${labelSize(box)}px Inter, sans-serif`, crosshair: look.soft, across: look.soft, cased: true, badge: look.ink, separator: "transparent", active: look.ink }, embedded: true, ...options });
         // (Held past the last point, the line and its tags stay on it, as the caption does: the library reads on into the future.)
         c.onCrosshair((index, _p, y, input) => input && index > c.time.length - 1 && c.setCrosshair(c.time.length - 1, y, true));
         return c;

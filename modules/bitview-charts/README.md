@@ -69,7 +69,7 @@ chart.show(365);                                 // the last 365 points in view
 
 - `createChart(element, { theme, axis, leftAxis, timeHeight, maxSpacing, dateFormat, embedded })`: `theme` is `DARK`
   (default) or `LIGHT`, or your own (`background`, any CSS color, a page's `var(--…)` too: set on `element` as given, read back as it resolves there for the canvases, so the element is in the document; the canvases hold resolved colours, so a page whose colours are `light-dark()` sets the theme again when the colour scheme flips; `text`, `grid`, `font`, `crosshair` and `across`, its lines down
-  and across, `badge`, `separator`; its `font`, every word on the chart in one face and one size: axes, tags, marks,
+  and across, `cased`, true: half a pixel of the background each side of them, so they show on a fill of their own colour too; `badge`, `separator`; its `font`, every word on the chart in one face and one size: axes, tags, marks,
   the crosshair's, its legends', as `--bc-font` on `element`; `DARK` and `LIGHT`: `12px system-ui, sans-serif`);
   `axis`, whether there's an axis at the right (0, none) and its width till drawn:
   then as wide as its labels and tags need (`axisShown`: wider at once, never narrower by itself: `fitAxes()`, or a price axis' double-click, fits them again; every point kept where it is on the screen, the axis growing over the plot's edge);

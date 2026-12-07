@@ -68,17 +68,13 @@ export class Crosshair {
     if (i !== i) return;
     g.translate(left, 0);
     const plot = time.width, x = Math.round(time.x(i) * dpr) / dpr + 0.5 / dpr;
-    g.lineWidth = 1;
-    if (x >= 0 && x <= plot) (g.strokeStyle = theme.crosshair), g.beginPath(), g.moveTo(x, 0), g.lineTo(x, room), g.stroke();
+    if (x >= 0 && x <= plot) rule(g, x, 0, x, room, theme.crosshair, theme);
     // (The level follows the line under the pointer, never one a page keeps lit: off every line it is the pointer's own price.)
     const pane = panes[this.pane], pointed = this.pointed !== undefined ? this.pointed : this.hit, level = levelOf(pane, this.hit, i, this.y, time);
     if (pane && level >= pane.top && level <= pane.top + pane.height) {
       const y = Math.round(level * dpr) / dpr + 0.5 / dpr;
-      g.strokeStyle = theme.across;
       g.setLineDash(DASH);
-      g.beginPath();
-      g.moveTo(0, y), g.lineTo(plot, y);
-      g.stroke();
+      rule(g, 0, y, plot, y, theme.across, theme);
       g.setLineDash(NONE);
     }
     const from = Math.max(0, time.firstVisible), on = x >= 0 && x <= plot;
@@ -183,7 +179,7 @@ export class Crosshair {
       g.fillStyle = theme.background;
       for (let n = 0; n < axis.drawnCount; n++) {
         const at = axis.drawnX[n], reach = axis.drawnHalf[n] + 2;
-        if (Math.abs(at - middle) < half + reach) g.fillRect(at - reach, room, 2 * reach, axis.height);
+        if (Math.abs(at - middle) < half + reach) g.fillRect(at - reach, room + (axis.height - PILL) / 2, 2 * reach, PILL);
       }
       pill(g, words, theme.badge, inkOn(theme.badge), middle, room + 13, "center");
     }
@@ -191,6 +187,17 @@ export class Crosshair {
 }
 
 const DASH = [6, 6], NONE = /** @type {number[]} */ ([]);
+
+/**
+ * One of the two lines, over half a pixel of the ground each side where the theme is `cased`.
+ * @param {CanvasRenderingContext2D} g @param {number} x0 @param {number} y0 @param {number} x1 @param {number} y1
+ * @param {string} color @param {import("./pane.js").Theme} theme
+ */
+function rule(g, x0, y0, x1, y1, color, theme) {
+  g.beginPath(), g.moveTo(x0, y0), g.lineTo(x1, y1);
+  if (theme.cased) (g.strokeStyle = theme.background), (g.lineWidth = 2), g.stroke();
+  (g.strokeStyle = color), (g.lineWidth = 1), g.stroke();
+}
 
 /**
  * The level across and its tags: on the series under the pointer, where it reads a value there (a line, the one of a
