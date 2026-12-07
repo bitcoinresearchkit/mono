@@ -2,7 +2,7 @@
 
 import { Line } from "./line.js";
 import { NOISE } from "./timeline.js";
-import { barStyle } from "./bar-style.js";
+import { OWN_FROM, barStyle } from "./bar-style.js";
 
 const ROUND_UP = [0, 0, 0, 0], ROUND_DOWN = [0, 0, 0, 0];
 export const PARTIAL = 0.4;
@@ -53,8 +53,8 @@ export class Bars extends Line {
    */
   draw(g, time, scale, x0, x1, dpr) {
     if (!this.values.length) return;
-    const colors = this.pointColors(), palette = this.pointPalette(), partial = time.spacing >= 3 ? this.partialAt() : -1;
-    if (time.spacing < 3) this.#farthest(time, scale, Math.floor(x0) - 3, Math.ceil(x1) + 3);
+    const colors = this.pointColors(), palette = this.pointPalette(), partial = time.spacing >= OWN_FROM ? this.partialAt() : -1;
+    if (time.spacing < OWN_FROM) this.#farthest(time, scale, Math.floor(x0) - 3, Math.ceil(x1) + 3);
     if (this.outline) (g.fillStyle = this.outline), g.beginPath(), this.#shapes(g, time, scale, x0, x1, dpr, null, -1, Math.max(1.5, 1 / dpr), partial), g.fill();
     for (let pass = colors ? 0 : -1; pass < (colors ? palette.length : 0); pass++) {
       g.fillStyle = pass < 0 ? this.color : palette[pass];
@@ -80,7 +80,7 @@ export class Bars extends Line {
    */
   #shapes(g, time, scale, x0, x1, dpr, colors, pass, pad, skip = -1, only = -1) {
     const values = this.values, n = values.length, base = this.base, log = scale.mode === "log";
-    const spacing = time.spacing, wide = spacing >= 3, baseY = scale.y(log && !(base > 0) ? scale.lo : base);
+    const spacing = time.spacing, wide = spacing >= OWN_FROM, baseY = scale.y(log && !(base > 0) ? scale.lo : base);
     const style = barStyle(spacing, typeof this.radius === "function" ? this.radius(spacing) : this.radius);
     const half = style.width / 2, radius = style.radius > 0 ? style.radius + pad : 0;
     ROUND_UP[0] = ROUND_UP[1] = ROUND_DOWN[2] = ROUND_DOWN[3] = radius;
@@ -111,10 +111,11 @@ export class Bars extends Line {
   }
 
   /**
-   * The point the pixel column `x` draws while points are under 3 px apart: its farthest from the base; -1: none.
+   * The point the pixel column `x` draws for all of its own, zoomed out: its farthest from the base; -1 where it has none or each point has its own bar.
    * @param {import("./timeline.js").Timeline} time @param {import("./scale.js").Scale} scale @param {number} x whole
    */
   farthestIn(time, scale, x) {
+    if (time.spacing >= OWN_FROM) return -1;
     const values = this.values, base = this.base, log = scale.mode === "log";
     const b = Math.min(values.length - 1, Math.ceil(time.index(x + 1) - NOISE) - 1);
     let far = -1, most = -1;

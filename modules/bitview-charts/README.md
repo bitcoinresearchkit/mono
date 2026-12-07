@@ -93,7 +93,7 @@ chart.show(365);                                 // the last 365 points in view
   `onLayout(listener)` (its size, its panes' places: a page's own things kept on them; a separator's drag, at each move),
   `setCrosshair(index, y)` (its date written by `crosshair.setFormat`: written as nothing, no badge, as a value's),
   `onCrosshair(listener)` (its point, its pane, the series a pointer's on there), `reads` (a page's `(x, y) => index`, the point a
-  pointer reads: zoomed out, bars' `farthestIn(time, scale, x)`, the one its pixel column draws; -1, the nearest, as with none), `onClick(listener)` (a click or a
+  pointer reads: zoomed out, bars' `farthestIn(time, scale, x)`, the one its pixel column draws, -1 once each point has its own bar; -1, the nearest, as with none), `onClick(listener)` (a click or a
   tap: its point, its pane, the series hit there; not a tap that caught a glide, which only stops it), `tagAt(x, y)` (the line whose tag is at a point on an axis),
   `y(series, value)` and `value(series, y)` (a value's height in its pane on its series' scale, a relative one read
   against its first value in view, and back; NaN where it has none),
@@ -248,7 +248,7 @@ clears); avoid reflecting programmatic calls. A programmatic
   say which side it's on). `label`, given at its making: its name written inside it near the view's right end (a stack's member
   named on it, as the FT and Our World in Data do): at the right end where it keeps room for the words under their
   whole width, else the nearest such place left of it within a quarter of the plot, centred in that room, in `inkOn` of
-  its `color` (a band of one color); left out where there's none (a member too thin there: the legend names it).
+  its `color` (a band of one color), in the theme's `label` font (its `font` without one); left out where there's none (a member too thin there: the legend names it).
 - `Bars({ values, base, color, colors, palette, gradient, radius, partial })` (`gradient`: each bar by its value) (`partial`: its last bar at `PARTIAL` of its opacity), `Candles({ open, high, low, close, up, down, upWick,
   downWick, upBorder, downBorder, color, width, tag, priceLine, format, marker })` (a part's own color, else its body's: a hollow candle, its body the ground's):
   each with an `outline` (a color: each bar, each candle's body and wick, edged in it) and a `radius` (its corners', a

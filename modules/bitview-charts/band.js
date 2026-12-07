@@ -383,13 +383,13 @@ export class Band {
  * where there's none (a thin member: the page's legend names it). Words in `inkOn` of its color, so they read on it in
  * either theme.
  * @this {Band} @param {CanvasRenderingContext2D} g @param {import("./timeline.js").Timeline} time @param {import("./scale.js").Scale} scale
- * @param {number} _x0 @param {number} plot @param {number} _dpr @param {{ font: string }} theme
+ * @param {number} _x0 @param {number} plot @param {number} _dpr @param {{ font: string, label?: string }} theme
  * @param {(x: number, y: number, width: number, height: number) => void} drew
  */
 function labelOver(g, time, scale, _x0, plot, _dpr, theme, drew) {
   const last = Math.min(time.lastVisible, this.upper.length - 1);
   if (this.hidden || last < 0) return;
-  g.font = theme.font;
+  g.font = theme.label ?? theme.font;
   const box = g.measureText(this.label), tall = box.actualBoundingBoxAscent + box.actualBoundingBoxDescent, width = box.width;
   const end = Math.min(time.x(last), plot) - 6;
   for (let right = end; right - width >= Math.max(0, end - plot / 4); right -= width / 2) {
@@ -400,7 +400,7 @@ function labelOver(g, time, scale, _x0, plot, _dpr, theme, drew) {
       if (up !== up || down !== down) (top = Infinity), (i = to);
       else (top = Math.max(top, Math.min(up, down))), (bottom = Math.min(bottom, Math.max(up, down)));
     }
-    if (!(bottom - top >= tall + 4)) continue;
+    if (!(bottom - top >= tall + 1)) continue;
     const y = (top + bottom) / 2 + (box.actualBoundingBoxAscent - box.actualBoundingBoxDescent) / 2;
     (g.fillStyle = inkOn(this.color)), (g.textAlign = "left"), (g.textBaseline = "alphabetic"), g.fillText(this.label, left, y);
     return drew(left, y - box.actualBoundingBoxAscent, width, tall);

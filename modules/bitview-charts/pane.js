@@ -15,7 +15,7 @@ import { layer } from "./layer.js";
 import { alike } from "./timeline.js";
 
 /**
- * @typedef {{ background: string, text: string, grid: string, font: string, crosshair: string, across: string, badge: string, separator: string, active: string, cased?: boolean }} Theme
+ * @typedef {{ background: string, text: string, grid: string, font: string, label?: string, crosshair: string, across: string, badge: string, separator: string, active: string, cased?: boolean }} Theme
  */
 
 /** ms: a pane drawing whole slower than this stretches its picture on a zoom instead. */
