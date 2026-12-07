@@ -338,7 +338,7 @@
          value axis. */
       .back { position: absolute; right: 0; bottom: 0; min-width: 44px; height: 44px; padding: 0 0 8px; border: 0; background: none; color: var(--ink); font: 600 12px/1 Inter, "Inter Fallback", system-ui, sans-serif; text-align: end; text-decoration: underline; text-underline-offset: 4px; align-content: end; cursor: pointer; }
       .back[hidden] { display: none; }
-      .unit { display: flex; flex: none; }
+      .unit { display: flex; }
       .unit button { min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--soft); font: 600 13px Inter, "Inter Fallback", system-ui, sans-serif; cursor: pointer; }
       /* (Three ways on one line, the six kinds on the next.) */
       .unit.kinds { flex-wrap: wrap; justify-content: space-between; margin: 8px 0 0; }
@@ -352,7 +352,7 @@
       :is(.key, .sides) button { min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: 500 13px/1.25 Inter, "Inter Fallback", system-ui, sans-serif; text-align: start; white-space: nowrap; cursor: pointer; }
       :is(.key, .sides) b { display: block; min-height: 1lh; color: var(--ink); font-weight: 600; }
       :is(.key button, .sides button:not(.side))::before { content: ""; display: inline-block; width: var(--w, 10px); height: 10px; margin-right: 6px; border-radius: 2px; background: var(--c); vertical-align: -1px; }
-      .key button:has(b)::before { float: left; margin: 3px 8px 14px 0; }
+      .key button:has(b)::before { float: left; margin: 3px 6px 14px 0; }
       :is(.key, .sides) button[aria-pressed="false"]::before { background: none; box-shadow: inset 0 0 0 1px var(--off, var(--c)); }
       :is(.key, .sides) button[aria-pressed="false"], :is(.key, .sides) button[aria-pressed="false"] b { color: var(--soft); }
       .key:has(b) { margin-top: 4px; }
@@ -695,7 +695,7 @@
         <h2 id="signed">Could its owners still move it?</h2>
         <p class="live" id="signedlive">&nbsp;</p>
         <p class="sub">Last active: the year its address last spent, or was first paid if it never has.</p>
-        <div class="unit kinds" id="signedkind" role="group" aria-label="Kind"></div>
+        <div class="unit kinds" id="signedkind" role="group" aria-label="Keys shown"></div>
         <p class="read" id="signedread">&nbsp;</p>
         <div class="years" id="signedbars" role="img" aria-label="Exposed bitcoin by the year its address was last active, now"></div>
         <div class="key two" id="signedkey" role="group" aria-label="Last active"></div>
@@ -802,7 +802,7 @@
     </main>
     <script type="module">
       import { createChart, Marks, compact } from "/modules/bitview-charts/index.js";
-      import { history, days, blocks, year, normal, running, locks, lastSigned, SIGNED_KINDS, flows, balances, locked, latest, inBlock, moved, lastReached, KINDS, DESIGN, ADDRESSED, YEAR, MONTH, btc, amount, outputs, pct, millions, usd, signed, dated, dayMonth } from "./data.js";
+      import { history, days, blocks, year, normal, ofYear, running, locks, lastSigned, SIGNED_KINDS, flows, balances, locked, latest, inBlock, moved, lastReached, KINDS, DESIGN, ADDRESSED, YEAR, MONTH, btc, amount, outputs, pct, millions, usd, signed, dated, dayMonth } from "./data.js";
       const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
       /** A sentence's first letter up. @param {string} text */
       const up = (text) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -996,11 +996,11 @@
         const [y9, y10] = d.years, key = d.key;
         const R = d.recent[0].length, from = d.from;
         /** The oldest coins' line for the top of the page: the day of the current run that ranks furthest back (its 2009
-         * part or both cohorts), unusual where it ranks past the 30 days its chart shows.
-         * @type {{ fig: string, point: string, row: string, unusual: boolean, m: Normal, back: number, past: number }} */
+         * part or both cohorts).
+         * @type {{ fig: string, point: string, row: string, m: Normal, back: number, past: number }} */
         let oldNow;
         /** A day's wake against the year before it. @param {Float64Array} s @param {number} i */
-        const ofYear = (s, i) => { let run = 0; return normal(Float64Array.from(s.subarray(0, i + 1), (v) => (run += v)), 1); };
+        const wake = (s, i) => ofYear(s.subarray(0, i + 1), running(d.date[i]));
         /** The current run: the days in a row with a wake, back from today so far or, while today has none, yesterday. */
         let runFrom = -1, runTo = -1;
         {
@@ -1030,7 +1030,7 @@
             oldNow = {
               fig: `${amount((nine ? y9.woke : old)[told])} BTC`, row: `Coins from ${nine ? "2009" : "2009 and 2010"} woken ${on(told)}`,
               point: `Coins from ${nine ? "2009" : "2009 and 2010"} woke ${on(told)}${ranked ? `: ${ranked.slice(2)}` : ""}`,
-              unusual: rank !== "" || rank9 !== "", m: ofYear(nine ? y9.woke : old, told), back: told - Math.max(0, nine ? j9 : j), past: 0,
+              m: wake(nine ? y9.woke : old, told), back: told - Math.max(0, nine ? j9 : j), past: 0,
             };
             $("live").textContent = many
               ? `${amount(sum)} BTC from 2009 and 2010 woke since ${dayMonth(d.date[runFrom])}${running(d.date[runTo]) ? ", so far" : ""}`
@@ -1040,7 +1040,7 @@
             const j = lastReached(old, yesterday, Number.MIN_VALUE);
             $("live").textContent = `No coin from 2009 or 2010 woke ${on(yesterday)} or ${on(today)}`;
             $("still").textContent = `${j < 0 ? "" : `Last on ${dated(d.date[j])}. `}${asleep} BTC of both years still sleep.`;
-            oldNow = { fig: "None", row: `Coins from 2009 and 2010 woken ${on(yesterday)} or ${on(today)}`, point: up(`no coin from 2009 or 2010 woke ${on(yesterday)} or ${on(today)}`), unusual: false, m: ofYear(old, today), back: 0, past: 0 };
+            oldNow = { fig: "None", row: `Coins from 2009 and 2010 woken ${on(yesterday)} or ${on(today)}`, point: up(`no coin from 2009 or 2010 woke ${on(yesterday)} or ${on(today)}`), m: wake(old, today), back: 0, past: 0 };
           }
         }
         // How rare: this year's wakes so far against every whole year since 2012.
@@ -1145,7 +1145,7 @@
           const spendDays = Float64Array.from(key.spent, (v) => (run += v > 0 ? 1 : 0)), m = normal(spendDays, MONTH, running(d.date[today])), dates = d.date.slice(MONTH);
           const j = lastReached(m.changes, m.changes.length - 1, m.now);
           const compared = m.now <= m.high ? counted(m, "30 days", "of the past year") : j < 0 ? "more than in any 30 days since 2012" : `the most since ${dated(dates[j]).replace(/^\d+ /, "")}`;
-          track(m, d.date, MONTH, { fig: `${m.now} of 30`, group: "Oldest coins and locks", row: "Days with a pay to key spend", href: "#key", subject: "Days with a pay-to-key spend, past 30 days", finding: compared }, true);
+          track(m, d.date, MONTH, { fig: `${m.now} of 30`, group: "Oldest coins and locks", row: "Days with a pay-to-key spend", href: "#key", subject: "Days with a pay-to-key spend, past 30 days", finding: compared }, true);
         }
       };
 
@@ -1256,7 +1256,7 @@
       /** A line a figure: the figure, its finding in words (the lead's pointer), what it is (its row in the table), its
        * section, its normal; how many days back the last move as far was (or how far its history reaches), and how far
        * past its year's range it went (in widths of the range).
-       * @type {{ fig: string, point: string, group: string, row: string, unusual: boolean, href: string, m: Normal, back: number, past: number }[]} */
+       * @type {{ fig: string, point: string, group: string, row: string, href: string, m: Normal, back: number, past: number }[]} */
       const nows = [];
       const daysApart = (/** @type {string} */ a, /** @type {string} */ b) => (Date.parse(b) - Date.parse(a)) / 864e5;
       /** A figure's line from its normal over a series dated `dates` with changes over `span` days, its pointer the
@@ -1269,7 +1269,7 @@
         const at = n - 1, j = lastReached(values, at, m.now, m.now < m.low || (m.now <= m.high && m.now < 0)), wide = m.high - m.low || 1;
         // (Only a figure past its range leads, so its pointer is always the finding.)
         const point = `${subject}: ${finding}`;
-        nows.push({ ...line, point, unusual: m.unusual, m, back: daysApart(on[Math.max(0, j)], on[at]), past: Math.max(m.now - m.high, m.low - m.now, 0) / wide });
+        nows.push({ ...line, point, m, back: daysApart(on[Math.max(0, j)], on[at]), past: Math.max(m.now - m.high, m.low - m.now, 0) / wide });
       };
       /** A figure against its year, drawn: the year's range a bar, zero a tick, today a dot. @param {Normal} m */
       const strip = (m) => {
@@ -1292,9 +1292,9 @@
       const pp = (/** @type {number} */ v) => `${v.toFixed(2)} points`;
       function renderNow() {
         // (A row says what the figure is; its finding is told in its section, the strip draws where it stands.)
-        const row = (/** @type {typeof nows[number]} */ l) => `<li class="${l.unusual ? "unusual" : ""}"><a href="${l.href}"><span>${l.row}</span><b>${l.fig}</b>${strip(l.m)}</a></li>`;
+        const row = (/** @type {typeof nows[number]} */ l) => `<li class="${l.m.unusual ? "unusual" : ""}"><a href="${l.href}"><span>${l.row}</span><b>${l.fig}</b>${strip(l.m)}</a></li>`;
         // (The lead: the unusual figure whose last move as far lies furthest back, then the furthest past its range.)
-        const out = nows.filter((l) => l.unusual).sort((a, b) => b.back - a.back || b.past - a.past), lead = out[0], to = lead && /** @type {HTMLElement} */ (document.querySelector(lead.href));
+        const out = nows.filter((l) => l.m.unusual).sort((a, b) => b.back - a.back || b.past - a.past), lead = out[0], to = lead && /** @type {HTMLElement} */ (document.querySelector(lead.href));
         // (The share's own section is the hero, above the pointer on a phone and beside it on a wide screen: no arrow there.)
         $("leadkick").textContent = lead ? "Most unusual now" : "Nothing past its year's range";
         $("leadsay").textContent = lead ? `${lead.point}.` : "Every figure the page follows is inside its year's range.";
@@ -1621,7 +1621,7 @@
           // (A view that fails says so in the finding's place, the switch back on the one still drawn; a later click's answer wins.)
           const got = await lastSigned(2008 + YEARS.length, asked.kinds).catch((/** @type {unknown} */ e) => (e instanceof Error ? e : new Error(String(e))));
           if (view !== asked) return;
-          if (got instanceof Error) return (view = drawn), press(), void ($("signedlive").textContent = `${asked.tab} didn't load (${got.message}).`);
+          if (got instanceof Error) return (view = drawn), press(), void ($("signedlive").textContent = `${asked.says}didn't load (${got.message}).`);
           // (Every kind's weeks start at its own first coins, so a view kept by its weeks would be other dates: back to all the years.)
           (drawn = asked), (signed9 = got), wavesChart?.destroy(), idleChart?.destroy(), (wavesChart = idleChart = undefined), signedInit(), signedDraw(looks());
         }));

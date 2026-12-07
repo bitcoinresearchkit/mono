@@ -90,15 +90,18 @@ export async function year() {
  * newest is yesterday, whole. @param {string} iso */
 export const running = (iso) => iso === new Date().toISOString().slice(0, 10);
 
-/** A figure today against its own past year: its change over `span` days to the last day, and the lowest
- * and highest the same change reached on each day of the year before; unusual when today's is past either. `changes`
- * holds the change on every day from day `span` on, so the series' own dates sliced by `span` date it. With `partial`
+/** A figure's change over `span` days to the last day, against its own past year (`ofYear`). `changes` starts at day
+ * `span`, so the series' own dates sliced by `span` date it.
+ * @param {Float64Array} series daily, oldest first @param {number} [span] @param {boolean} [partial] */
+export const normal = (series, span = MONTH, partial = false) => ofYear(series.subarray(span).map((v, i) => v - series[i]), partial);
+
+/** The last day's change, and the lowest and highest of the year before it; unusual when it's past either. With `partial`
  * the last day is still running (today so far): it can already be a record away from zero, but a move merely small
  * so far is no low, so only a rise past the highest or a fall past the lowest counts.
- * @param {Float64Array} series daily, oldest first @param {number} [span] @param {boolean} [partial] */
-export function normal(series, span = MONTH, partial = false) {
-  const changes = series.subarray(span).map((v, i) => v - series[i]), last = changes.length - 1;
-  if (last < 1) throw new Error(`exposed: a normal needs ${span + 2} days, got ${series.length}`);
+ * @param {Float64Array} changes daily, oldest first @param {boolean} [partial] */
+export function ofYear(changes, partial = false) {
+  const last = changes.length - 1;
+  if (last < 1) throw new Error(`exposed: a year's range needs 2 days, got ${changes.length}`);
   let low = Infinity, high = -Infinity;
   for (let i = Math.max(0, last - YEAR); i < last; i++) (low = Math.min(low, changes[i])), (high = Math.max(high, changes[i]));
   const now = changes[last];
