@@ -1,9 +1,9 @@
 use crate::addr::FundedAddressData;
-use brk_types::{Height, OutputType, Sats};
+use brk_types::{OutputType, Sats};
 use derive_more::AddAssign;
 
 use super::{
-    AddrPreState, AddrReceivePreState, AddrReceiveStatus, Calendar, YearSupply, delta::ShardDelta,
+    AddrPreState, AddrReceivePreState, AddrReceiveStatus, Calendar, YearSats, delta::ShardDelta,
 };
 
 /// Running counters for one address type; the root sums all types.
@@ -22,7 +22,7 @@ pub struct MemberState {
     /// Per block, published at the root alone.
     pub flows: ExposureFlows,
     /// The exposed supply by last-signed year.
-    pub last_signed: YearSupply,
+    pub last_signed: YearSats<u64>,
 }
 
 /// Per-block activity counts, reset after every block.
@@ -56,6 +56,8 @@ pub struct ExposureFlows {
     pub revealed: Sats,
     /// Spent from addresses exposed before the spend.
     pub outflow: Sats,
+    /// The change in the exposed supply of addresses that never spent, by first-funding year.
+    pub never_spent: YearSats<i64>,
 }
 
 impl MemberState {
@@ -218,7 +220,8 @@ impl MemberState {
     }
 
     /// Moves the address's exposed contribution from the year it last signed before the event to
-    /// the year it last signed after.
+    /// the year it last signed after, and adds it to those years' never-spent change while the
+    /// address never spent (its last-signed height is then its first funding).
     #[inline]
     fn move_last_signed(
         &mut self,
@@ -227,32 +230,21 @@ impl MemberState {
         exposed: Sats,
         calendar: &Calendar,
     ) {
-        self.last_signed.subtract(
-            calendar,
-            pre.last_signed,
-            pre.exposed_contribution,
-        );
-        self.last_signed
-            .add(calendar, addr_data.last_signed, exposed);
-    }
-}
-
-impl YearSupply {
-    #[inline]
-    fn add(&mut self, calendar: &Calendar, last_signed: Height, value: Sats) {
-        if value != Sats::ZERO
-            && let Some(slot) = self.0.get_mut(calendar.year_of(last_signed))
-        {
-            *slot += u64::from(value);
+        if pre.exposed_contribution != Sats::ZERO {
+            let year = calendar.year_of(pre.last_signed);
+            let value = u64::from(pre.exposed_contribution);
+            self.last_signed.subtract(year, value);
+            if !pre.had_spent {
+                self.flows.never_spent.subtract(year, value.cast_signed());
+            }
         }
-    }
-
-    #[inline]
-    fn subtract(&mut self, calendar: &Calendar, last_signed: Height, value: Sats) {
-        if value != Sats::ZERO
-            && let Some(slot) = self.0.get_mut(calendar.year_of(last_signed))
-        {
-            *slot -= u64::from(value);
+        if exposed != Sats::ZERO {
+            let year = calendar.year_of(addr_data.last_signed);
+            let value = u64::from(exposed);
+            self.last_signed.add(year, value);
+            if !addr_data.has_spent() {
+                self.flows.never_spent.add(year, value.cast_signed());
+            }
         }
     }
 }
@@ -407,4 +399,4 @@ shard_delta!(MemberState {
 });
 shard_delta!(BlockActivityCounts { reactivated, sending, receiving, bidirectional });
 shard_delta!(ReuseState { funded, total, supply, output_events, input_events, active });
-shard_delta!(ExposureFlows { inflow, revealed, outflow });
+shard_delta!(ExposureFlows { inflow, revealed, outflow, never_spent });

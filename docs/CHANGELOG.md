@@ -8,6 +8,11 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 
 ## Unreleased
 
+- How much of the exposed bitcoin sits at addresses that never spent, by the year each was first funded (2009 to
+  2028): `first_funded_2011_never_spent_exposed_address_supply`, with `_supply_usd` and `_market_cap` (60 series), for
+  all addresses together. Only pay-to-key and Taproot addresses can be in it, since the other kinds are exposed only by
+  spending, and an address leaves at its first spend for good. Each year is a part of
+  `last_signed_2011_exposed_address_supply`. Addresses compute again from the first block.
 - 2028 is listed among the years: `vintage_2028` (93 series) and, for all addresses and for each of the six address
   types, `last_signed_2028_exposed_address_supply` (4 series each), all zero until the first block of 2028. Addresses
   and Age compute again from the first block, with the same values for every earlier year. A later year's coins are in

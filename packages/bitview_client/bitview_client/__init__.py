@@ -3654,7 +3654,7 @@ class BalanceExposed(_Node):
     supply: PredicateSupply = _at(PredicateSupply, '*')
 
 
-class AddressesVintage(_Node):
+class LastSigned(_Node):
     _2009: PredicateSupply = _at(PredicateSupply, '*_2009_exposed_address')
     _2010: PredicateSupply = _at(PredicateSupply, '*_2010_exposed_address')
     _2011: PredicateSupply = _at(PredicateSupply, '*_2011_exposed_address')
@@ -3782,6 +3782,29 @@ class Profitability(_Node):
     all: ProfitabilityRange = _at(ProfitabilityRange, '')
     sth: ProfitabilityRange = _at(ProfitabilityRange, '*')
     lth: ProfitabilityRange = _at(ProfitabilityRange, 'lth')
+
+
+class NeverSpent(_Node):
+    _2009: SpotValue = _at(SpotValue, 'first_funded_2009_*')
+    _2010: SpotValue = _at(SpotValue, 'first_funded_2010_*')
+    _2011: SpotValue = _at(SpotValue, 'first_funded_2011_*')
+    _2012: SpotValue = _at(SpotValue, 'first_funded_2012_*')
+    _2013: SpotValue = _at(SpotValue, 'first_funded_2013_*')
+    _2014: SpotValue = _at(SpotValue, 'first_funded_2014_*')
+    _2015: SpotValue = _at(SpotValue, 'first_funded_2015_*')
+    _2016: SpotValue = _at(SpotValue, 'first_funded_2016_*')
+    _2017: SpotValue = _at(SpotValue, 'first_funded_2017_*')
+    _2018: SpotValue = _at(SpotValue, 'first_funded_2018_*')
+    _2019: SpotValue = _at(SpotValue, 'first_funded_2019_*')
+    _2020: SpotValue = _at(SpotValue, 'first_funded_2020_*')
+    _2021: SpotValue = _at(SpotValue, 'first_funded_2021_*')
+    _2022: SpotValue = _at(SpotValue, 'first_funded_2022_*')
+    _2023: SpotValue = _at(SpotValue, 'first_funded_2023_*')
+    _2024: SpotValue = _at(SpotValue, 'first_funded_2024_*')
+    _2025: SpotValue = _at(SpotValue, 'first_funded_2025_*')
+    _2026: SpotValue = _at(SpotValue, 'first_funded_2026_*')
+    _2027: SpotValue = _at(SpotValue, 'first_funded_2027_*')
+    _2028: SpotValue = _at(SpotValue, 'first_funded_2028_*')
 
 
 class PowerLaw(_Node):
@@ -4951,17 +4974,18 @@ class AddressesReuse(_Node):
     count: FundedTotal = _at(FundedTotal, '*')
     supply: PredicateSupply = _at(PredicateSupply, '*_exposed_address')
     events: ReuseEvents = _at(ReuseEvents, '*')
-    last_signed: AddressesVintage = _at(AddressesVintage, '*_last_signed')
+    last_signed: LastSigned = _at(LastSigned, '*_last_signed')
 
 
 class Reuse(_Node):
     count: FundedTotal = _at(FundedTotal, '')
     supply: PredicateSupply = _at(PredicateSupply, '*')
     events: ReuseEvents = _at(ReuseEvents, '')
-    last_signed: AddressesVintage = _at(AddressesVintage, 'last_signed')
+    last_signed: LastSigned = _at(LastSigned, 'last_signed')
     inflow: ValueFlow = _at(ValueFlow, '*_inflow')
     revealed: ValueFlow = _at(ValueFlow, '*_revealed')
     outflow: ValueFlow = _at(ValueFlow, '*_outflow')
+    never_spent: NeverSpent = _at(NeverSpent, 'never_spent_*')
 
 
 class RespentEvents(_Node):

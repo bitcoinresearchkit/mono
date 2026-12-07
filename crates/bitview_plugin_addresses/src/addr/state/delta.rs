@@ -13,6 +13,13 @@ impl ShardDelta for u64 {
     }
 }
 
+impl ShardDelta for i64 {
+    #[inline]
+    fn add_delta(&mut self, shard: Self, base: Self) {
+        *self += shard - base;
+    }
+}
+
 impl ShardDelta for u32 {
     #[inline]
     fn add_delta(&mut self, shard: Self, base: Self) {

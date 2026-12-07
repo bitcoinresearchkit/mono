@@ -6,8 +6,9 @@ address type), each balance band under `balances`. A member holds funded, empty,
 new counts, activity, the average balance, reuse, respending and exposure, each predicate with
 its outputs, inputs and active addresses; a band holds its address count, supply, unspent
 outputs, transfer volume, realized cap and profit/loss, and its exposed addresses and supply.
-The root alone holds the exposed supply's flows and its split by the calendar year its
-addresses last signed, from a height each funded record keeps.
+A member also splits its exposed supply by the calendar year its addresses last signed, from a
+height each funded record keeps. The root alone holds the exposed supply's flows, and by first
+funding year its part at addresses that never spent.
 Each member also tracks the supply its addresses hold and the outputs and inputs they move,
 its shares' and average balance's denominators. Computation reads the indexer, mappings,
 input values and prices; the root's lazy shares also read UTXO Set's supply and Age's capital.
