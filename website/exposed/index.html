@@ -757,7 +757,7 @@
 
       <h2>How it's counted</h2>
       <p class="note">Exposed: coins on a public key (pay to key, bare multisig, Taproot) or on a hashed address that has spent before. Per address, spendable coins only: a lower bound.</p>
-      <p class="note">Post-quantum locks: hash-based schemes (QSB, PQB, PQSB and kin) by mempool.space's rule, not proven safe. Most show only when opened, so made and still holding count bare locks alone; opened, the transactions beyond those made.</p>
+      <p class="note">Post-quantum locks: hash-based schemes (QSB, PQB, PQSB and kin) by mempool.space's rule, not proven safe. Most show only when opened, so made and still holding count bare locks alone; opened, at least the transactions beyond those made.</p>
       <p class="note">The oldest coins count in the year they last moved.</p>
       <p class="note">Days are UTC, today so far. A range: the same change on each day of the year before. Most unusual: past its range, with its last move as large furthest back.</p>
     </main>
@@ -1251,10 +1251,12 @@
       const dayToday = normal(y.total, 1, running(y.date[yLast])), dayWhole = normal(y.total.subarray(0, yLast), 1);
       const toldToday = !dayToday.partial || dayToday.unusual || Math.abs(dayToday.now) >= Math.abs(dayWhole.now), dayNormal = toldToday ? dayToday : dayWhole, dayAt = toldToday ? yLast : yLast - 1;
       const monthNormal = normal(y.total, MONTH, running(y.date[yLast]));
+      // (A record day bigger than the 30 days it's part of is said to be, the same way: else the two read as a contradiction.)
+      const outweighs = dayNormal.unusual && Math.sign(dayNormal.now) === Math.sign(monthNormal.now) && Math.abs(dayNormal.now) > Math.abs(monthNormal.now);
       // (The hero's move in the BTC its figure and chart are in, so the two never tell opposite stories in two units.)
       // (Today so far beside it when it's a record: a day bigger than the month reads as a contradiction without it.)
       $("trend").innerHTML = `<b>${signed(monthNormal.now)} BTC</b> in 30 days${monthNormal.unusual ? `, ${against(monthNormal, "month", btc.format)}` : ""}`
-        + (toldToday && dayNormal.unusual ? `; <b>${signed(dayNormal.now)}</b> ${dayToday.partial ? "so far today" : onDay(dayAt)}${Math.abs(dayNormal.now) > Math.abs(monthNormal.now) ? ", more than the whole 30 days" : ""}` : "");
+        + (toldToday && dayNormal.unusual ? `; <b>${signed(dayNormal.now)}</b> ${dayToday.partial ? "so far today" : onDay(dayAt)}${outweighs ? ", more than the whole 30 days" : ""}` : "");
       track(dayNormal, y.date.slice(0, dayAt + 1), 1, {
         fig: `${signed(dayNormal.now)} BTC`, group: "The whole", row: `Exposed coins, ${dayMonth(y.date[dayAt])}`, href: "#change",
         subject: `Exposed coins ${onDay(dayAt)}`, finding: against(dayNormal, "day", btc.format),
@@ -1396,9 +1398,7 @@
         diverge("split", parts.map(({ k, v }) => ({ name: up(NAMES[k][0]), v, say: `<b>${signed(v)}</b>`, color: tinted(k) })));
         $("splith").textContent = `Exposed BTC by kind, ${onDay(dayAt)}`;
         $("changelive").textContent = `Exposed coins ${rose(dayNormal.now)} ${btc.format(Math.abs(dayNormal.now))} BTC ${onDay(dayAt)}`;
-        // (Where the day outweighs the 30 days, say so: else the two read as a contradiction.)
-        const more = Math.sign(dayNormal.now) === Math.sign(monthNormal.now) && Math.abs(dayNormal.now) > Math.abs(monthNormal.now);
-        $("changesub").textContent = `${up(against(dayNormal, "day", btc.format))}${more ? `, more than the 30 days' whole ${dayNormal.now < 0 ? "fall" : "rise"}` : ""}.`;
+        $("changesub").textContent = `${up(against(dayNormal, "day", btc.format))}${outweighs ? `, more than the 30 days' whole ${dayNormal.now < 0 ? "fall" : "rise"}` : ""}.`;
       }
 
       // How each kind got here: the one that added (or shed) the most since the share's low.
@@ -1435,7 +1435,7 @@
         // The 7 days to now (today so far counts), against every 7 days since the first (up to the past year).
         const m = normal(total, 7, running(date[N - 1])), since = N > YEAR + 8 ? "of the past year" : "since the first";
         track(m, date, 7, { fig: btc.format(m.now), group: "Oldest coins and locks", row: "Post-quantum transactions, 7 days", href: "#pqh", subject: "Post-quantum transactions in the past 7 days", finding: counted(m, "7 days", since) }, true);
-        $("pq").textContent = `${btc.format(pq.down.at(-1) ?? 0)} post-quantum locks opened in the past 7 days, ${btc.format(pq.up.at(-1) ?? 0)} made`;
+        $("pq").textContent = `${count(pq.down.at(-1) ?? 0, "post-quantum lock")} opened in the past 7 days, ${btc.format(pq.up.at(-1) ?? 0)} made`;
         // (Text, not a bar: against the exposed millions the sats still locked are a few hundred-millionths, no width at all.)
         const said = "A lock: a script built to hold against a quantum computer. Most show only when opened", sub = $("pqsub");
         sub.textContent = `${said}.`;
@@ -1549,14 +1549,16 @@
         const group = $("signedkind");
         group.innerHTML = VIEWS.map((v, j) => `<button type="button"${j < 3 ? ` class="way"` : ""} aria-pressed="${!j}">${v.tab}</button>`).join("");
         const tabs = [...group.querySelectorAll("button")], press = () => tabs.forEach((b, j) => b.setAttribute("aria-pressed", String(VIEWS[j] === view)));
+        let drawn = view;
         tabs.forEach((b, j) => b.addEventListener("click", async () => {
-          const was = view, asked = (view = VIEWS[j]);
+          const asked = (view = VIEWS[j]);
           press();
           // (A view that fails says so in the finding's place, the switch back on the one still drawn; a later click's answer wins.)
           const got = await lastSigned(2008 + YEARS.length, asked.kinds).catch((/** @type {unknown} */ e) => (e instanceof Error ? e : new Error(String(e))));
           if (view !== asked) return;
-          if (got instanceof Error) return (view = was), press(), void ($("signedlive").textContent = `${asked.tab} didn't load (${got.message}).`);
-          (signed9 = got), signedInit(), signedDraw(looks());
+          if (got instanceof Error) return (view = drawn), press(), void ($("signedlive").textContent = `${asked.tab} didn't load (${got.message}).`);
+          // (Every kind's weeks start at its own first coins, so a view kept by its weeks would be other dates: back to all the years.)
+          (drawn = asked), (signed9 = got), ($("wavesback").hidden = $("idleback").hidden = true), signedInit(), signedDraw(looks());
         }));
       }
       /** Bands stacked out from the line over `weeks`, a hairline of the ground between neighbours, the page's horizon on
