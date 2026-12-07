@@ -351,32 +351,34 @@
       .key { display: flex; flex-wrap: wrap; gap: 0 18px; color: var(--text); font-size: 13px; }
       :is(.key, .sides) button { min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: 500 13px/1.25 Inter, "Inter Fallback", system-ui, sans-serif; text-align: start; white-space: nowrap; cursor: pointer; }
       :is(.key, .sides) b { display: block; min-height: 1lh; color: var(--ink); font-weight: 600; }
-      :is(.key button, .sides b)::before { content: ""; display: inline-block; width: var(--w, 10px); height: 10px; margin-right: 6px; border-radius: 2px; background: var(--c); vertical-align: -1px; }
+      :is(.key button, .sides button:not(.side))::before { content: ""; display: inline-block; width: var(--w, 10px); height: 10px; margin-right: 6px; border-radius: 2px; background: var(--c); vertical-align: -1px; }
       .key button:has(b)::before { float: left; margin: 3px 8px 14px 0; }
-      :is(.key button[aria-pressed="false"], .sides button[aria-pressed="false"] b)::before { background: none; box-shadow: inset 0 0 0 1px var(--off, var(--c)); }
+      :is(.key, .sides) button[aria-pressed="false"]::before { background: none; box-shadow: inset 0 0 0 1px var(--off, var(--c)); }
       :is(.key, .sides) button[aria-pressed="false"], :is(.key, .sides) button[aria-pressed="false"] b { color: var(--soft); }
       .key:has(b) { margin-top: 4px; }
       .key.two { display: grid; grid-template-columns: 1fr 1fr; margin-top: 10px; }
       .key.two b { font-size: 15px; }
-      /* The hero's: how a side's keys got shown, then a column a kind (the same in both halves), its name over its swatch
-         and its coins. */
+      /* The hero's: how a side's keys got shown, then a column a kind (the same in both halves), its swatch over its
+         name and its coins: beside them, a narrow column's swatch stood nearer the coins before it. */
       .sides { display: grid; grid-template-columns: repeat(2, minmax(44px, 1fr)) minmax(48px, 1.1fr) repeat(4, minmax(44px, 1fr)); column-gap: 2px; color: var(--text); }
       .sides > button { font-size: 11px; }
       .sides > button i { display: none; font-style: normal; }
-      .sides b::before { width: var(--w, 8px); height: 8px; margin-right: 3px; vertical-align: 0; }
+      .sides button:not(.side)::before { display: block; margin: 0 0 2px; width: var(--w, 10px); height: 8px; }
       /* (A way's swatch is its kinds' own, side by side; a side has none.) */
       .ways { --off: var(--soft); }
-      .ways .side b::before { display: none; }
       .ways { grid-column: 1 / -1; display: flex; justify-content: space-between; }
-      .ways .unit button:last-child { text-align: end; }
+      /* (What the whole chart is in: over its corner where the key leaves room, under it on a phone.) */
+      .sea .unit { position: absolute; right: 0; top: 100%; }
+      .sea .unit button:last-child { text-align: end; }
       .ways > button { font-size: 12px; }
+      /* (As if it had one too: its words level with its neighbours'.) */
+      .ways .side:not(:only-child) { padding-top: 10px; }
       .ways .side { color: var(--ink); font-weight: 600; }
       .ways .side span { color: var(--text); font-weight: 500; }
       /* (A narrower phone: its columns under 44 px, the seven still side by side.) */
       @media (max-width: 374px) {
         .sides { grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.25fr) repeat(4, minmax(0, 1fr)); }
         .sides > button { min-width: 0; letter-spacing: -0.03em; }
-        .sides > button b::before { width: 6px; margin-right: 2px; }
         .ways { flex-wrap: wrap; }
       }
       .plot.mid { height: 260px; }
@@ -495,7 +497,8 @@
       .diverge { display: grid; gap: 12px; margin-top: 12px; }
       .dv { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 5px 12px; color: var(--text); font-size: 13px; }
       .dv b { color: var(--ink); font-size: 14px; font-weight: 600; }
-      .dv em { display: inline-block; font-style: normal; }
+      .dv em { display: inline-block; color: var(--ink); font-style: normal; }
+      .dv em::before { content: "· "; color: var(--soft); }
       .dv .track { grid-column: 1 / -1; height: 16px; }
       .dv .track::before { top: -3px; bottom: -3px; }
       /* (A line a row, as on a wide screen, where the bars are slivers and no record needs saying: the kind's code goes.) */
@@ -541,13 +544,14 @@
         .sides > button { font-size: 13px; }
         .sides > button i { display: block; }
         .sides > button b, .ways b { display: inline; }
-        .sides b::before { display: none; }
-        :is(.sides, .ways) > button:not(.side)::before { content: ""; display: inline-block; width: var(--w, 10px); height: 10px; margin-right: 8px; border-radius: 2px; background: var(--c); vertical-align: -1px; }
+        .ways button:not(.side)::before { display: inline-block; margin: 0 8px 0 0; }
+        .sides button:not(.side)::before { height: 10px; }
+        .ways .side:not(:only-child) { padding-top: 0; }
+        .way-of { font-size: 13px; }
         .sides > button { position: relative; padding-left: 18px; }
-        .sides > button:not(.side)::before { position: absolute; left: 0; top: calc(50% - 13px); }
-        :is(.sides, .ways) > button[aria-pressed="false"]:not(.side)::before { background: none; box-shadow: inset 0 0 0 1px var(--off, var(--c)); }
+        .sides > button::before { position: absolute; left: 0; top: calc(50% - 13px); }
         .ways { justify-content: start; gap: 32px; }
-        .ways .unit { margin-left: auto; }
+        .sea .unit { top: auto; bottom: calc(100% + 48px); }
         .key.two { grid-template-columns: repeat(4, 1fr); }
         .live { min-height: 1lh; }
         .share { font-size: 17px; }
@@ -605,6 +609,7 @@
         .hk .split, .dv .track { grid-column: 2; grid-row: 1; }
         .hk .v, .dv .v { grid-column: 3; text-align: right; }
         .dv .n em { display: block; }
+        .dv .n em::before { content: none; }
         #bals { min-height: 278px; } #fall { min-height: 92px; }
       }
     </style>
@@ -649,9 +654,9 @@
           <div class="ways"><button type="button" class="side" data-of="xp2pkh xp2sh xp2wpkh xp2wsh xp2pk xp2ms xp2tr">Exposed <b></b></button><button type="button" data-of="xp2pkh xp2sh xp2wpkh xp2wsh" style="--c:linear-gradient(90deg, var(--x-p2pkh) 25%, var(--x-p2sh) 0 50%, var(--x-p2wpkh) 0 75%, var(--x-p2wsh) 0);--w:18px">Key shown by a past spend <b></b></button><button type="button" data-of="xp2pk xp2ms xp2tr" style="--c:linear-gradient(90deg, var(--x-p2pk) 33%, var(--x-p2ms) 0 67%, var(--x-p2tr) 0);--w:18px">Key in the output <b></b></button></div>
           <button type="button" data-of="xp2pkh" style="--c:var(--x-p2pkh)"><i>Key hash</i> P2PKH <b></b></button><button type="button" data-of="xp2sh" style="--c:var(--x-p2sh)"><i>Script hash</i> P2SH <b></b></button><button type="button" data-of="xp2wpkh" style="--c:var(--x-p2wpkh)"><i>SegWit key hash</i> P2WPKH <b></b></button><button type="button" data-of="xp2wsh" style="--c:var(--x-p2wsh)"><i>SegWit script hash</i> P2WSH <b></b></button><button type="button" data-of="xp2pk" style="--c:var(--x-p2pk)"><i>Pay to key</i> P2PK <b></b></button><button type="button" data-of="xp2ms" style="--c:var(--x-p2ms)"><i>Bare multisig</i> P2MS <b></b></button><button type="button" data-of="xp2tr" style="--c:var(--x-p2tr)"><i>Taproot</i> P2TR <b></b></button>
         </div>
-        <div class="sea" id="sea"><div class="plot" id="env" role="img" aria-label="Exposed bitcoin by kind above the line and hidden bitcoin below it, week by week since January 2009"></div><p class="way-of up" aria-hidden="true">exposed ↑</p><p class="way-of" aria-hidden="true">hidden ↓</p></div>
+        <div class="sea" id="sea"><div class="plot" id="env" role="img" aria-label="Exposed bitcoin by kind above the line and hidden bitcoin below it, week by week since January 2009"></div><p class="way-of up" aria-hidden="true">exposed ↑</p><p class="way-of" aria-hidden="true">hidden ↓</p><div class="unit" role="group" aria-label="Chart in"><button type="button" data-unit="btc" aria-pressed="true">BTC</button><button type="button" data-unit="pct" aria-pressed="false" aria-label="% of all bitcoin">%</button></div></div>
         <div class="sides" id="keyh" role="group" aria-label="Hidden, by kind">
-          <div class="ways"><button type="button" class="side" data-of="hp2pkh hp2sh hp2wpkh hp2wsh hunknown">Hidden<span>, key not shown yet</span> <b></b></button><div class="unit" role="group" aria-label="Chart in"><button type="button" data-unit="btc" aria-pressed="true">BTC</button><button type="button" data-unit="pct" aria-pressed="false" aria-label="% of all bitcoin">%</button></div></div>
+          <div class="ways"><button type="button" class="side" data-of="hp2pkh hp2sh hp2wpkh hp2wsh hunknown">Hidden<span>, key not shown yet</span> <b></b></button></div>
           <button type="button" data-of="hp2pkh" style="--c:var(--h-p2pkh)"><i>Key hash</i> P2PKH <b></b></button><button type="button" data-of="hp2sh" style="--c:var(--h-p2sh)"><i>Script hash</i> P2SH <b></b></button><button type="button" data-of="hp2wpkh" style="--c:var(--h-p2wpkh)"><i>SegWit key hash</i> P2WPKH <b></b></button><button type="button" data-of="hp2wsh" style="--c:var(--h-p2wsh)"><i>SegWit script hash</i> P2WSH <b></b></button><button type="button" data-of="hunknown" style="--c:var(--h-unknown)"><i>No known kind</i> Other <b></b></button>
         </div>
         <div class="lead"><span class="kick" id="leadkick">Most unusual now</span><a id="lead" href="#now"><strong id="leadsay">&nbsp;</strong><span class="to" id="leadto">&nbsp;</span></a><a class="more" id="more-past" href="#now" hidden></a></div>
@@ -724,7 +729,7 @@
         <h2 id="key">Which blocks moved them?</h2>
         <p class="live" id="movedlive">&nbsp;</p>
         <p class="sub" id="movedsub">&nbsp;</p>
-        <p class="read">BTC woken, each block of the past four weeks</p>
+        <p class="read">BTC woken a block, four weeks, square-root scale</p>
         <div class="key" id="chainkey" role="group" aria-label="Shown"><button type="button" data-of="9" style="--c:var(--ink)">From 2009</button><button type="button" data-of="10" style="--c:var(--soft)">From 2010</button><button type="button" data-of="key" style="--c:var(--x-p2pk)">Pay to key</button></div>
         <div class="sea" id="chainsea"><svg class="chain" id="chain" role="img" aria-label="Each block of the past four weeks: the coins last moved in 2009 and 2010 it spent, and whether it held a pay-to-key transaction"></svg></div>
         <div class="row head" id="blockhead" aria-hidden="true"><span class="h">Block</span><span class="when" id="zone">Mined</span><span class="meter"></span><span class="btc">Woke</span><span class="y9">From 2009</span><span class="outs">Outputs</span></div>
@@ -786,7 +791,7 @@
 
       <!-- The reference under the pointers: every figure the page follows, each against its year. -->
       <h2>Every figure, against its year</h2>
-      <p class="sub strips"><svg class="strip" aria-hidden="true"><rect class="range" x="5%" y="4" width="62%" height="6" rx="3"/><line class="zero" x1="20%" x2="20%" y1="1" y2="13"/><circle class="ring" cx="86%" cy="7" r="6.5"/><circle class="dot" cx="86%" cy="7" r="3"/></svg>Dot: now, ringed past its year's range, the bar. Tick: zero.</p>
+      <p class="sub strips"><svg class="strip" aria-hidden="true"><rect class="range" x="5%" y="4" width="62%" height="6" rx="3"/><line class="zero" x1="20%" x2="20%" y1="1" y2="13"/><circle class="ring" cx="86%" cy="7" r="6.5"/><circle class="dot" cx="86%" cy="7" r="3"/></svg>Bar: the year's range. Dot: now, ringed when past it. Tick: zero.</p>
       <ul class="now" id="now"></ul>
 
       <h2>How it's counted</h2>
@@ -992,8 +997,10 @@
         const R = d.recent[0].length, from = d.from;
         /** The oldest coins' line for the top of the page: the day of the current run that ranks furthest back (its 2009
          * part or both cohorts), unusual where it ranks past the 30 days its chart shows.
-         * @type {{ fig: string, point: string, row: string, unusual: boolean, back: number, past: number }} */
+         * @type {{ fig: string, point: string, row: string, unusual: boolean, m: Normal, back: number, past: number }} */
         let oldNow;
+        /** A day's wake against the year before it. @param {Float64Array} s @param {number} i */
+        const ofYear = (s, i) => { let run = 0; return normal(Float64Array.from(s.subarray(0, i + 1), (v) => (run += v)), 1); };
         /** The current run: the days in a row with a wake, back from today so far or, while today has none, yesterday. */
         let runFrom = -1, runTo = -1;
         {
@@ -1023,7 +1030,7 @@
             oldNow = {
               fig: `${amount((nine ? y9.woke : old)[told])} BTC`, row: `Coins from ${nine ? "2009" : "2009 and 2010"} woken ${on(told)}`,
               point: `Coins from ${nine ? "2009" : "2009 and 2010"} woke ${on(told)}${ranked ? `: ${ranked.slice(2)}` : ""}`,
-              unusual: rank !== "" || rank9 !== "", back: told - Math.max(0, nine ? j9 : j), past: 0,
+              unusual: rank !== "" || rank9 !== "", m: ofYear(nine ? y9.woke : old, told), back: told - Math.max(0, nine ? j9 : j), past: 0,
             };
             $("live").textContent = many
               ? `${amount(sum)} BTC from 2009 and 2010 woke since ${dayMonth(d.date[runFrom])}${running(d.date[runTo]) ? ", so far" : ""}`
@@ -1033,7 +1040,7 @@
             const j = lastReached(old, yesterday, Number.MIN_VALUE);
             $("live").textContent = `No coin from 2009 or 2010 woke ${on(yesterday)} or ${on(today)}`;
             $("still").textContent = `${j < 0 ? "" : `Last on ${dated(d.date[j])}. `}${asleep} BTC of both years still sleep.`;
-            oldNow = { fig: "None", row: `Coins from 2009 and 2010 woken ${on(yesterday)} or ${on(today)}`, point: up(`no coin from 2009 or 2010 woke ${on(yesterday)} or ${on(today)}`), unusual: false, back: 0, past: 0 };
+            oldNow = { fig: "None", row: `Coins from 2009 and 2010 woken ${on(yesterday)} or ${on(today)}`, point: up(`no coin from 2009 or 2010 woke ${on(yesterday)} or ${on(today)}`), unusual: false, m: ofYear(old, today), back: 0, past: 0 };
           }
         }
         // How rare: this year's wakes so far against every whole year since 2012.
@@ -1138,7 +1145,7 @@
           const spendDays = Float64Array.from(key.spent, (v) => (run += v > 0 ? 1 : 0)), m = normal(spendDays, MONTH, running(d.date[today])), dates = d.date.slice(MONTH);
           const j = lastReached(m.changes, m.changes.length - 1, m.now);
           const compared = m.now <= m.high ? counted(m, "30 days", "of the past year") : j < 0 ? "more than in any 30 days since 2012" : `the most since ${dated(dates[j]).replace(/^\d+ /, "")}`;
-          track(m, d.date, MONTH, { fig: `${m.now} of 30`, group: "Oldest coins and locks", row: "Days with a pay-to-key spend", href: "#key", subject: "Days with a pay-to-key spend, past 30 days", finding: compared }, true);
+          track(m, d.date, MONTH, { fig: `${m.now} of 30`, group: "Oldest coins and locks", row: "Days with a pay to key spend", href: "#key", subject: "Days with a pay-to-key spend, past 30 days", finding: compared }, true);
         }
       };
 
@@ -1249,7 +1256,7 @@
       /** A line a figure: the figure, its finding in words (the lead's pointer), what it is (its row in the table), its
        * section, its normal; how many days back the last move as far was (or how far its history reaches), and how far
        * past its year's range it went (in widths of the range).
-       * @type {{ fig: string, point: string, group: string, row: string, unusual: boolean, href: string, m?: Normal, back: number, past: number }[]} */
+       * @type {{ fig: string, point: string, group: string, row: string, unusual: boolean, href: string, m: Normal, back: number, past: number }[]} */
       const nows = [];
       const daysApart = (/** @type {string} */ a, /** @type {string} */ b) => (Date.parse(b) - Date.parse(a)) / 864e5;
       /** A figure's line from its normal over a series dated `dates` with changes over `span` days, its pointer the
@@ -1264,9 +1271,8 @@
         const point = `${subject}: ${finding}`;
         nows.push({ ...line, point, unusual: m.unusual, m, back: daysApart(on[Math.max(0, j)], on[at]), past: Math.max(m.now - m.high, m.low - m.now, 0) / wide });
       };
-      /** A figure against its year, drawn: the year's range a bar, zero a tick, today a dot. @param {Normal} [m] */
+      /** A figure against its year, drawn: the year's range a bar, zero a tick, today a dot. @param {Normal} m */
       const strip = (m) => {
-        if (!m) return `<svg class="strip" aria-hidden="true"></svg>`;
         const lo = Math.min(0, m.low, m.now), hi = Math.max(0, m.high, m.now), x = (/** @type {number} */ v) => `${(5 + ((v - lo) / (hi - lo || 1)) * 90).toFixed(1)}%`;
         return `<svg class="strip" aria-hidden="true"><rect class="range" x="${x(m.low)}" y="4" width="${((m.high - m.low) / (hi - lo || 1) * 90).toFixed(1)}%" height="6" rx="3"/>`
           + `<line class="zero" x1="${x(0)}" x2="${x(0)}" y1="1" y2="13"/>${m.unusual ? `<circle class="ring" cx="${x(m.now)}" cy="7" r="6.5"/>` : ""}<circle class="dot" cx="${x(m.now)}" cy="7" r="3"/></svg>`;
@@ -1357,7 +1363,7 @@
       }
       {
         const reused = h.bands.spent[last] / exposed[last];
-        $("kindslive").textContent = `${Math.round(reused * 100)}% is exposed by an earlier spend, ${Math.round((1 - reused) * 100)}% by a key in the output`;
+        $("kindslive").textContent = `${Math.round(reused * 100)}% is exposed by a past spend, ${Math.round((1 - reused) * 100)}% by a key in the output`;
         held();
       }
 
@@ -1554,8 +1560,8 @@
       /** The switch's views: all exposed coins, the two ways a key got shown, each kind alone; what each is in a finding. */
       const VIEWS = [
         { tab: "All", says: "", kinds: [""] },
-        { tab: "Key shown by a past spend", says: "Key shown by a past spend: ", kinds: SIGNED_KINDS.filter((k) => !DESIGN.includes(/** @type {any} */ (k))) },
-        { tab: "Key in the output", says: "Key in the output: ", kinds: SIGNED_KINDS.filter((k) => DESIGN.includes(/** @type {any} */ (k))) },
+        { tab: "By a past spend", says: "Key shown by a past spend: ", kinds: SIGNED_KINDS.filter((k) => !DESIGN.includes(/** @type {any} */ (k))) },
+        { tab: "In the output", says: "Key in the output: ", kinds: SIGNED_KINDS.filter((k) => DESIGN.includes(/** @type {any} */ (k))) },
         ...SIGNED_KINDS.map((k) => ({ tab: kindName(k), says: `${up(NAMES[k][0])}: `, kinds: [k] })),
       ];
       let view = VIEWS[0];
@@ -1564,7 +1570,7 @@
       function wavesRead(i) {
         if (!signed9) return;
         const { weekly, now, date } = signed9, at = (/** @type {number} */ k) => (i === null ? now[k] : weekly[k][i]), all = GROUPS.reduce((s, _, j) => s + inGroup(j, at), 0) || 1;
-        $("wavesread").innerHTML = i === null ? "Exposed BTC by the year last active, a line a year" : `<b>Week of ${dated(date[i])}</b>`;
+        $("wavesread").innerHTML = i === null ? "Exposed BTC over time, split by the year last active" : `<b>Week of ${dated(date[i])}</b>`;
         keyValues("signedkey", (j) => `${short(inGroup(+j, at))} · ${Math.round((inGroup(+j, at) / all) * 100)}%`);
       }
       /** What each idle group lost since a year ago, to now or to the week read. @param {number | null} i */
@@ -1639,7 +1645,8 @@
           pane.addBand({ lower: down ? to : foot, upper: down ? foot : to, color: resolvedColor(b.color), label: b.label }), edges.push({ values: (foot = to), color: look.paper });
         }
         for (const e of edges.slice(0, -1)) pane.addLine({ ...e, width: 1, marker: 0 });
-        if (newest && bands.length) pane.add(new Marks({ series: pane.addLine({ values: foot, color: "transparent", width: 1, marker: 0 }), marks: [{ at: N - 1, position: "above", color: look.ink, text: newest }] }));
+        // (No dot: it stands over its point, and read as a higher total.)
+        if (newest && bands.length) pane.add(new Marks({ series: pane.addLine({ values: foot, color: "transparent", width: 1, marker: 0 }), marks: [{ at: N - 1, position: "above", color: look.ink, text: newest, size: 0 }] }));
         c.onLayout(() => {
           const z = c.y(line, 0);
           if (z === z) horizon(`${id}sea`, z - 0.5, 0);
