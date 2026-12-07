@@ -14,6 +14,10 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
   before), in the Python client `None` (`Optional[AuditDetail]`), in the Rust client `Option<AuditDetail>` (a breaking
   change of its signature), and the MCP tool answers `null` where it answered an empty text. `/api.json` and
   `llms-full.txt` name the case.
+- `bitview-client`: a GET method and `getJson` on its path now share one memory-cache entry only when they read the
+  response alike. Before, `getSeriesCount` after `getJson('/api/series/count')` could return that call's camelCased
+  database names (`byDb.utxoSet` for `byDb.utxo_set`), and likewise the other routes that keep map keys, while
+  `getSeries` fetched again what a series path had just cached.
 - A server takes the block audits other servers recorded, for blocks of its own chain it has no audit of: a file
   in `<bitviewdir>/mempool/audit-imports/`, named by the block's hash and holding the other server's
   `GET /api/server/audit/{hash}` (now documented and in the clients), is taken once the server is idle, up to 256 a

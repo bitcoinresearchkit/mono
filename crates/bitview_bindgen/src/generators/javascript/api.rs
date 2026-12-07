@@ -153,7 +153,7 @@ fn generate_method(output: &mut String, endpoint: &Endpoint, schemas: &TypeSchem
         format!("this.{verb}Bytes({args})")
     } else if response.is_some_and(|ty| ty.is_ref("SeriesData")) {
         format!(
-            "_wrapSeriesData(await this._getCached(path, 'json', _readJson(_SERIES_KEEP), {}))",
+            "_wrapSeriesData(await this._getSeriesJson(path, {}))",
             request_options(
                 request_fields,
                 Some("onValue && ((v) => onValue(_wrapSeriesData(v)))")
@@ -161,23 +161,17 @@ fn generate_method(output: &mut String, endpoint: &Endpoint, schemas: &TypeSchem
         )
     } else if matches!(response, Some(Ty::List(item)) if item.is_ref("SeriesData")) {
         format!(
-            "(await this._getCached(path, 'json', _readJson(_SERIES_KEEP), {})).map(_wrapSeriesData)",
+            "(await this._getSeriesJson(path, {})).map(_wrapSeriesData)",
             request_options(
                 request_fields,
                 Some("onValue && ((v) => onValue(v.map(_wrapSeriesData)))")
             )
         )
     } else if endpoint.returns_json() {
-        // Map keys are data: they stay as sent while field names are camelCased. A GET reads
-        // through the cache as `getJson` does, typed by the method (its `Frozen` return).
-        let keep = response.and_then(|ty| keep_expr(ty, schemas));
-        match (post, keep) {
-            (false, keep) => format!(
-                "this._getCached(path, 'json', _readJson({}), {request_args})",
-                keep.as_deref().unwrap_or("undefined")
-            ),
-            (true, Some(keep)) => format!("this.postJson({args}, {keep})"),
-            (true, None) => format!("this.postJson({args})"),
+        // Map keys are data: they stay as sent while field names are camelCased.
+        match response.and_then(|ty| keep_expr(ty, schemas)) {
+            Some(keep) => format!("this.{verb}Json({args}, {keep})"),
+            None => format!("this.{verb}Json({args})"),
         }
     } else if endpoint.response_kind.text_is_numeric() && post {
         format!("Number(await this.postText({args}))")
