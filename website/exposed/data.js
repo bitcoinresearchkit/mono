@@ -7,9 +7,9 @@
 // totals since 2012, one each (about 87,000 each: a running total weighs 16 a day, so in one request they'd pass the cap
 // within about three years); the past 31 days' spent outputs (1,500); the latest block's supplies (under 100); the past
 // 4,032 blocks (194,000), then for each block shown with a pay-to-key transaction its transactions' range, one read of
-// their flags and two per transaction shown; per transaction list, 20,000 blocks of running totals at a time (240,000)
-// beside the tip's last transaction, then one read a block that holds one and two per transaction shown; the past 396 days per kind
-// (about 70,000) beside the dollars at the latest block; post-quantum transactions' and locks' running totals since 2009
+// their flags and two per transaction shown; per page of the transaction list, 1,024 to 20,000 blocks of running
+// totals at a time (up to 240,000), then one read a block that holds one and two per transaction shown; the past 396
+// days per kind (about 70,000) beside the dollars at the latest block; post-quantum transactions' and locks' running totals since 2009
 // (about 64,000); then, read after the rest is drawn: the years last signed weekly since 2009 (about 160,000 a kind) and
 // at the latest block, the three flows' running totals for the past year (about 18,000), the balance bands at the latest block.
 import { BitviewClientBase } from "/modules/bitview-client/core.js";
@@ -272,31 +272,40 @@ const FIRST_PAGE = 1_024;
  * weight cap. */
 const PAGE = 20_000;
 
-/** The latest `n` transactions with a feature, newest first, as /api/tx answers each: `<feature>_tx_count_cumulative`
- * read back a page at a time, each four times the last, until it has dropped by `n`, each block where it rose read
- * through `has_<feature>`, then each flagged transaction's txid. @param {string} feature @param {number} n */
-export async function latest(feature, n) {
+/** The transactions with a feature, newest first, a page a call: the next `n`, as /api/tx answers each, and how many are
+ * `left` after them. `<feature>_tx_count_cumulative` numbers them from the oldest, so a page is a range of numbers: the
+ * total is read back, each read four times the last, until it's under the range, each block where it rose is read through
+ * `has_<feature>`, then each of the range's transactions. So a block landing between two calls only adds higher numbers,
+ * and a call that fails leaves its page to the next. @param {string} feature */
+export function latest(feature) {
   const ids = [`${feature}_tx_count_cumulative`, "first_tx_index"];
-  let size = FIRST_PAGE;
-  let [totals, firsts] = await bulk(ids, "height", -size);
-  const floor = Math.max(0, totals.data.at(-1) - n);
-  /** @type {{ first: number, end?: number }[]} */
-  const blocks = [];
-  // The block above the row being read: its running total and its transactions. None is above the tip, so the tip's
-  // end stays open and a block landing between reads only adds newer transactions.
-  /** @type {{ total: number, first: number, end?: number } | null} */
-  let above = null;
-  for (;;) {
-    for (let i = totals.data.length - 1; i >= 0; i--) {
-      const total = totals.data[i];
-      if (above && above.total > total) blocks.push(above);
-      if (total <= floor) return transactions(feature, blocks, n);
-      above = { total, first: firsts.data[i], end: above?.first };
+  /** The page's newest number, the height its block is under and that height's first transaction; at first the tip's,
+   * its end open. @type {{ newest?: number, under?: number, end?: number }} */
+  let at = {};
+  return async (/** @type {number} */ n) => {
+    /** @type {{ total: number, height: number, first: number, end?: number }[]} */
+    const blocks = [];
+    /** @type {typeof blocks[number] | undefined} */
+    let above;
+    let { newest, under, end } = at;
+    for (let size = FIRST_PAGE; ; size = Math.min(size * 4, PAGE)) {
+      const [totals, firsts] = await bulk(ids, "height", under === undefined ? -size : Math.max(0, under - size), under);
+      newest ??= /** @type {number} */ (totals.data.at(-1));
+      const floor = Math.max(0, newest - n);
+      // (Under the first block, the total is 0.)
+      for (let i = totals.data.length - 1; i >= (totals.start ? 0 : -1); i--) {
+        const total = totals.data[i] ?? 0;
+        if (above && above.total > total && total < newest) blocks.push(above);
+        if (total <= floor) {
+          const flags = await flagged(feature, blocks), top = total + flags.length, txs = await transactions(flags.slice(top - newest, top - floor)), last = blocks.at(-1);
+          at = { newest: floor, under: last && last.height + 1, end: last?.end };
+          return { txs, left: floor };
+        }
+        above = { total, height: totals.start + i, first: firsts.data[i], end: above ? above.first : end };
+      }
+      under = totals.start;
     }
-    if (totals.start === 0) return transactions(feature, above ? [...blocks, above] : blocks, n);
-    size = Math.min(size * 4, PAGE);
-    [totals, firsts] = await bulk(ids, "height", Math.max(0, totals.start - size), totals.start);
-  }
+  };
 }
 
 /** The first `n` transactions with a feature in the block at `height`, as /api/tx answers each. Its range is read with
@@ -304,18 +313,18 @@ export async function latest(feature, n) {
 export async function inBlock(feature, height, n) {
   const [first, count] = (await bulk(["first_tx_index", "tx_count"], "height", height, height + 1)).map((g) => g.data[0]);
   if (typeof first !== "number" || typeof count !== "number") throw new Error(`exposed: block ${height} has no first_tx_index or tx_count`);
-  return transactions(feature, [{ first, end: first + count }], n);
+  return transactions((await flagged(feature, [{ first, end: first + count }])).slice(0, n));
 }
 
-/** The flagged transactions of `blocks` (newest first), the first `n` of them, as /api/tx answers each.
- * @param {string} feature @param {{ first: number, end?: number }[]} blocks @param {number} n */
-async function transactions(feature, blocks, n) {
-  const flagged = await Promise.all(blocks.map(async ({ first, end }) =>
-    /** @type {(boolean | null)[]} */ ((await get(`has_${feature}/tx_index?start=${first}${end === undefined ? "" : `&end=${end}`}`)).data)
-      .flatMap((on, i) => (on ? [first + i] : [])).reverse()));
-  return /** @type {Promise<any[]>} */ (Promise.all(flagged.flat().slice(0, n).map(async (i) =>
-    client.getJson(`/api/tx/${(await get(`txid/tx_index?start=${i}&end=${i + 1}`)).data[0]}`))));
-}
+/** The indexes of the transactions of `blocks` (newest first) with a feature, newest first.
+ * @param {string} feature @param {{ first: number, end?: number }[]} blocks */
+const flagged = async (feature, blocks) => (await Promise.all(blocks.map(async ({ first, end }) =>
+  /** @type {(boolean | null)[]} */ ((await get(`has_${feature}/tx_index?start=${first}${end === undefined ? "" : `&end=${end}`}`)).data)
+    .flatMap((on, i) => (on ? [first + i] : [])).reverse()))).flat();
+
+/** Transactions by index, as /api/tx answers each. @param {number[]} indexes */
+const transactions = (indexes) => /** @type {Promise<any[]>} */ (Promise.all(indexes.map(async (i) =>
+  client.getJson(`/api/tx/${(await get(`txid/tx_index?start=${i}&end=${i + 1}`)).data[0]}`))));
 
 /** A transaction's outputs of `type`, and the outputs of `type` its inputs spent, in sats.
  * @param {any} tx @param {string} type */
