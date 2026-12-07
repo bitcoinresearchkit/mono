@@ -838,7 +838,7 @@
       <p class="note">Days are UTC, today so far. A range: the same change on each day of the year before. Most unusual: past its range, with its last move as large furthest back.</p>
     </main>
     <script type="module">
-      import { createChart, Marks, compact } from "/modules/bitview-charts/index.js";
+      import { createChart, Marks, compact, press, rightBlank } from "/modules/bitview-charts/index.js";
       import { history, days, blocks, year, normal, ofYear, running, locks, lastSigned, neverSpent, SIGNED_KINDS, flows, balances, locked, latest, inBlock, moved, lastReached, KINDS, DESIGN, ADDRESSED, YEAR, MONTH, btc, amount, outputs, pct, millions, usd, signed, dated, dayMonth } from "./data.js";
       const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
       /** A sentence's first letter up. @param {string} text */
@@ -917,7 +917,7 @@
       const keyValues = (id, value) => { for (const b of $(id).querySelectorAll("button[data-of]")) /** @type {Element} */ (b.querySelector("b")).textContent = value(/** @type {HTMLElement} */ (b).dataset.of ?? ""); };
       const sum = (/** @type {Float64Array | number[]} */ series) => series.reduce((s, v) => s + v, 0);
       /** A chart set on its whole, and the way back there once a hand moved it: a button in its corner, under its value
-       * axis, while it's elsewhere (a double click on its dates goes back too). @param {ReturnType<typeof createChart>} c @param {string} says what its whole is
+       * axis, from when it leaves its whole till it's pressed or the chart rests there (a double click on its dates goes back too). @param {ReturnType<typeof createChart>} c @param {string} says what its whole is
        * @param {() => { from: number, to: number }} whole @param {{ from: number, to: number } | null} [at] a view kept from the chart it replaces */
       const settle = (c, says, whole, at = null) => {
         const button = Object.assign(document.createElement("button"), { type: "button", className: "back", textContent: "All", hidden: !at }), t = c.time;
@@ -925,12 +925,16 @@
         // (On its way somewhere, it counts as there: the button goes as it's pressed, and a redraw lands where it was headed.)
         const away = () => { const v = whole(), at = c.controller.target ?? t, px = t.width / (v.to - v.from); return Math.abs(at.from - v.from) * px > 2 || Math.abs(at.to - v.to) * px > 2; };
         const set = () => { const v = whole(); c.setRange(v.from, v.to, { exact: true }); };
-        const home = () => { c.controller.handMoved(), c.controller.viewTo(whole(), 250); };
-        let moved = Boolean(at);
+        const home = () => { (button.hidden = true), c.controller.handMoved(), c.controller.viewTo(whole(), 250); };
+        // At rest: no finger on it, and its view still for 150 ms (a flick moves it each frame; a wheel never says it's done).
+        let fingers = 0, rest = 0;
+        const rests = () => { clearTimeout(rest), (rest = setTimeout(() => fingers || (button.hidden = !away()), 150)); };
+        c.element.addEventListener("pointerdown", (e) => { fingers++, press(e, { signal: c.listening.signal, end: () => { fingers--, rests(); } }); }, { signal: c.listening.signal });
         at ? c.setRange(at.from, at.to, { exact: true }) : set();
-        c.onRange(() => { if (c.controller.handMoves) (moved = away()), (button.hidden = !moved); });
+        if (at) rests();
+        c.onRange(() => { if (c.controller.handMoves) away() && (button.hidden = false), rests(); });
         // (Set again after a layout, an axis widened on the first draw, while no hand has moved it.)
-        c.onLayout(() => !moved && !c.controller.target && away() && set());
+        c.onLayout(() => button.hidden && !c.controller.target && away() && set());
         button.onclick = home;
         c.onTimeReset(home);
       };
@@ -993,6 +997,8 @@
         const maxDown = deepest * 1.02, maxUp = (H * highest + room * maxDown) / (H - room) || (deepest ? 0 : 1);
         readAt(null), makeWay(NaN), $("sea").classList.toggle("both", up.length > 0 && down.length > 0);
         chart = pageChart(box, look, { axis: small * 3 });
+        // (The bands run to the axis: nothing is drawn after the last week.)
+        chart.time.reserve = (w) => -rightBlank(w);
         chart.setTimes(Float64Array.from(h.date, (iso) => Date.parse(iso) / 1000));
         // (Zero's label, the one asked without a step, is blank, as wide as .way-of at its place: the axis fits its widest label, and a narrower one would run them into the bands.)
         const pane = chart.addPane({ scale: { mode: "linear", top: 0, bottom: 0 }, format: (v, step) => (!highest && !deepest ? "" : !v && !step ? "\u2003\u2003\u2003\u2003\u2002" : unit === "pct" ? `${Math.round(Math.abs(v) * 1000) / 10}%` : compact(Math.abs(v))) });

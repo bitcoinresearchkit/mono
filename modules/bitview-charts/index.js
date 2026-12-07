@@ -532,7 +532,7 @@ export class Chart {
       for (let k = 0; k < this.shownPanes.length - 1; k++) if (Math.abs(this.shownPanes[k].top + this.shownPanes[k].height - y) <= (touch ? NEAR_TOUCH : NEAR_FINE)) return k;
       return -1;
     };
-    /** @param {Pick<PointerEvent, "clientX" | "clientY">} event @param {boolean} [holding] a held finger past the plot's edge reads the last point before it: only its lift ends the hold */
+    /** @param {Pick<PointerEvent, "clientX" | "clientY">} event @param {boolean} [holding] a held finger past the plot's edge reads the last place in view (the last point, where the crosshair stops on it): only its lift ends the hold */
     const point = (event, holding = false) => {
       const box = element.getBoundingClientRect(), at = event.clientX - box.left - this.left, x = holding ? Math.max(0, time.x(time.firstVisible), Math.min(at, time.width, time.x(time.lastVisible))) : at, over = x >= 0 && x <= time.width;
       if (this.recrossing) return void ((this.pointerX = x), (this.crosshair.y = event.clientY - box.top), this.invalidate());
