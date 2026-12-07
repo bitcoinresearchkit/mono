@@ -45,8 +45,7 @@ export async function history() {
   return {
     date: /** @type {string[]} */ (got.date.slice(first, all)), circulating: col("circulating_supply"), whole, exposed,
     bands: {
-      output: sum(DESIGN, (k, i) => whole[k][i]), spent: sum(HASHED, (k, i) => exposed[k][i]),
-      hidden: sum(HASHED, (k, i) => whole[k][i] - exposed[k][i]), unknown: col("unknown_script_supply"),
+      output: sum(DESIGN, (k, i) => whole[k][i]), spent: sum(HASHED, (k, i) => exposed[k][i]), unknown: col("unknown_script_supply"),
     },
   };
 }
@@ -64,8 +63,8 @@ export const YEAR = 365;
  * dollars. The last day runs to the latest block. */
 export async function year() {
   const ids = ["date", "circulating_supply", ...DESIGN.map((k) => `${k}_supply`), ...HASHED.map((k) => `${k}_exposed_address_supply`), ...ADDRESSED.map((k) => `${k}_funded_exposed_address_count`)];
-  const usd = [...DESIGN.map((k) => `${k}_supply_usd`), ...HASHED.map((k) => `${k}_exposed_address_supply_usd`)], shares = ADDRESSED.map((k) => `${k}_exposed_address_supply_share`);
-  const [days, tip] = await Promise.all([bulk(ids, "day1", -(YEAR + MONTH + 1)), bulk([...usd, ...shares], "height", -1)]);
+  const usd = [...DESIGN.map((k) => `${k}_supply_usd`), ...HASHED.map((k) => `${k}_exposed_address_supply_usd`)];
+  const [days, tip] = await Promise.all([bulk(ids, "day1", -(YEAR + MONTH + 1)), bulk(usd, "height", -1)]);
   if (days.some((g) => g.start !== days[0].start)) throw new Error(`exposed: the year's series start on different days (${days.map((g) => g.start)})`);
   const got = Object.fromEntries(days.map((g, j) => [ids[j], g.data]));
   const n = Math.min(...ids.map((id) => got[id].length));
@@ -84,28 +83,26 @@ export async function year() {
       if (typeof v !== "number") throw new Error(`exposed: ${usd[j]} has no value at the latest block`);
       return [k, v];
     }))),
-    /** Each addressed kind's exposed share of its coins at the latest block, in percent. */
-    kindShare: /** @type {Record<(typeof ADDRESSED)[number], number>} */ (Object.fromEntries(ADDRESSED.map((k, j) => {
-      const v = tip[usd.length + j].data[0];
-      if (typeof v !== "number") throw new Error(`exposed: ${shares[j]} has no value at the latest block`);
-      return [k, v];
-    }))),
   };
 }
 
-/** Whether a day (UTC) is still running: the newest one served is, but from midnight until its first block, when the
- * newest is yesterday, whole. @param {string} iso */
-export const running = (iso) => iso === new Date().toISOString().slice(0, 10);
+const OPENED = new Date().toISOString().slice(0, 10);
+/** Whether a day (UTC) was still running when the page read its data: the newest one served is, but from midnight until
+ * its first block, when the newest is yesterday, whole. @param {string} iso */
+export const running = (iso) => iso === OPENED;
 
-/** A figure today against its own past year: its change over `span` days to the last day, and the lowest
- * and highest the same change reached on each day of the year before; unusual when today's is past either. `changes`
- * holds the change on every day from day `span` on, so the series' own dates sliced by `span` date it. With `partial`
+/** A figure's change over `span` days to the last day, against its own past year (`ofYear`). `changes` starts at day
+ * `span`, so the series' own dates sliced by `span` date it.
+ * @param {Float64Array} series daily, oldest first @param {number} [span] @param {boolean} [partial] */
+export const normal = (series, span = MONTH, partial = false) => ofYear(series.subarray(span).map((v, i) => v - series[i]), partial);
+
+/** The last day's change, and the lowest and highest of the year before it; unusual when it's past either. With `partial`
  * the last day is still running (today so far): it can already be a record away from zero, but a move merely small
  * so far is no low, so only a rise past the highest or a fall past the lowest counts.
- * @param {Float64Array} series daily, oldest first @param {number} [span] @param {boolean} [partial] */
-export function normal(series, span = MONTH, partial = false) {
-  const changes = series.subarray(span).map((v, i) => v - series[i]), last = changes.length - 1;
-  if (last < 1) throw new Error(`exposed: a normal needs ${span + 2} days, got ${series.length}`);
+ * @param {Float64Array} changes daily, oldest first @param {boolean} [partial] */
+export function ofYear(changes, partial = false) {
+  const last = changes.length - 1;
+  if (last < 1) throw new Error(`exposed: a year's range needs 2 days, got ${changes.length}`);
   let low = Infinity, high = -Infinity;
   for (let i = Math.max(0, last - YEAR); i < last; i++) (low = Math.min(low, changes[i])), (high = Math.max(high, changes[i]));
   const now = changes[last];
@@ -120,8 +117,9 @@ export const SIGNED_KINDS = /** @type {const} */ (["p2pk", "p2pkh", "p2sh", "p2w
 const signedReads = new Map();
 
 /** The exposed coins by the calendar year their address last signed, of `kinds` together ("" for all kinds), week by
- * week since their first week with coins, and each year's at the latest block. A year only grows while it's this year,
- * then only shrinks (but for dust paid to an idle address): an old year shrinking is a long-idle signer back.
+ * week since their first week with coins (the latest alone where they never had any), and each year's at the latest
+ * block. A year only grows while it's this year, then only shrinks (but for dust paid to an idle address): an old year
+ * shrinking is a long-idle signer back.
  * @param {number} last the newest day's year @param {readonly string[]} [kinds] */
 export async function lastSigned(last, kinds = [""]) {
   const years = Array.from({ length: last - 2008 }, (_, k) => String(2009 + k));
@@ -137,10 +135,9 @@ export async function lastSigned(last, kinds = [""]) {
   }));
   const all = Math.min(...got.flatMap((g) => g.weeks.map((w) => w.data.length)));
   const weekly = years.map((_, k) => Float64Array.from({ length: all }, (_, i) => got.reduce((s, g) => s + (g.weeks[k + 1].data[i] ?? 0), 0)));
-  const first = weekly[0].findIndex((_, i) => weekly.some((w) => w[i] > 0));
-  if (first < 0) throw new Error(`exposed: the years last signed have no week with coins (${kinds})`);
+  const some = weekly[0].findIndex((_, i) => weekly.some((w) => w[i] > 0)), first = some < 0 ? all - 1 : some;
   return {
-    years, date: /** @type {string[]} */ (got[0].weeks[0].data.slice(first, all)), weekly: weekly.map((w) => w.subarray(first)),
+    date: /** @type {string[]} */ (got[0].weeks[0].data.slice(first, all)), weekly: weekly.map((w) => w.subarray(first)),
     now: years.map((y, k) => got.reduce((s, g, j) => {
       const v = g.tip[k].data[0];
       if (typeof v !== "number") throw new Error(`exposed: ${kinds[j]} last signed in ${y} has no value at the latest block`);
@@ -174,14 +171,14 @@ export async function flows() {
  * whole, at the latest block. */
 const BANDS = /** @type {const} */ (["1_to_10_sats", "10_to_100_sats", "100_to_1k_sats", "1k_to_10k_sats", "10k_to_100k_sats", "100k_to_1m_sats", "1m_to_10m_sats", "10m_to_100m_sats", "1_to_10_btc", "10_to_100_btc", "100_to_1k_btc", "1k_to_10k_btc", "10k_to_100k_btc", "over_100k_btc"]);
 export async function balances() {
-  const of = (/** @type {string} */ what) => BANDS.map((b) => `balance_${b}_${what}`);
-  const got = await Promise.all(["exposed_address_supply", "exposed_address_count", "supply"].map((w) => bulk(of(w), "height", -1)));
+  const of = ["exposed_address_supply", "exposed_address_count", "supply"].map((what) => BANDS.map((b) => `balance_${b}_${what}`));
+  const got = await Promise.all(of.map((ids) => bulk(ids, "height", -1)));
   const col = (/** @type {number} */ j) => got[j].map((g, k) => {
     const v = g.data[0];
-    if (typeof v !== "number") throw new Error(`exposed: ${of(["exposed_address_supply", "exposed_address_count", "supply"][j])[k]} has no value at the latest block`);
+    if (typeof v !== "number") throw new Error(`exposed: ${of[j][k]} has no value at the latest block`);
     return v;
   });
-  return { bands: BANDS, exposed: col(0), addresses: col(1), whole: col(2) };
+  return { exposed: col(0), addresses: col(1), whole: col(2) };
 }
 
 /** Post-quantum locks day by day since the first transaction that made or opened one, from the running totals: the
