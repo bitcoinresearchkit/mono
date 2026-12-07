@@ -1236,6 +1236,7 @@
       .lead {
         position: sticky;
         top: 84px;
+        container-type: inline-size;
       }
       .lead-kicker {
         display: flex;
@@ -1259,8 +1260,11 @@
         }
       }
       .lead-title {
+        --size: 52px;
         margin-top: 26px;
-        font-size: 52px;
+        /* An amount never wraps: its title gives its length (--chars) and shrinks only as far as the column needs, a
+           tabular figure with its share of points and unit being under 0.56em. */
+        font-size: min(var(--size), 100cqi / (var(--chars, 1) * 0.56));
         font-weight: 650;
         letter-spacing: -0.035em;
         line-height: 1.1;
@@ -1665,8 +1669,8 @@
           padding-top: 24px;
         }
         .lead-title {
+          --size: 38px;
           margin-top: 20px;
-          font-size: 38px;
         }
         .lead-lede {
           font-size: 16.5px;
@@ -3383,12 +3387,13 @@
           ...waiting.map((tx) => moment(tx, net(tx), 0)),
         ];
         const coins = utxos.map((u) => ({ ...u, age: u.status.confirmed ? nowS() - u.status.block_time : null })).sort((x, y) => (y.age ?? -1) - (x.age ?? -1));
+        const amount = balance ? `${btc(balance)}\u00a0BTC` : "";
         $("view").innerHTML = `
           <div class="focus address">
             <div class="lead">
               <p class="lead-kicker"><span class="chip">${SCRIPTS[a.address_type] ?? a.address_type}</span>${keyChip(a)}${copyPill(address, "Copy")}</p>
               <p class="lead-addr">${esc(address)}</p>
-              <h2 class="lead-title">${balance ? `Holds ${btc(balance)}\u00a0BTC` : "Holds nothing"}</h2>
+              <h2 class="lead-title" style="--chars: ${amount.length || 1}">${amount ? `Holds ${amount}` : "Holds nothing"}</h2>
               <p class="lead-lede">${balance ? `Worth ${usd((balance / 1e8) * price)}. ` : ""}Received ${btc(c.funded_txo_sum)}\u00a0BTC and sent ${btc(c.spent_txo_sum)}\u00a0BTC over ${plural(c.tx_count, "transaction")}.</p>
               ${pending ? `<p class="lead-note"><b>${pending > 0 ? "+" : "−"}${btc(Math.abs(pending))}\u00a0BTC</b> waiting to confirm.</p>` : ""}
               ${warn}
