@@ -318,7 +318,7 @@ export function latest(feature) {
         const total = totals.data[i] ?? 0;
         if (above && above.total > total && total < newest) blocks.push(above);
         if (total <= floor) {
-          const flags = await flagged(feature, blocks), top = total + flags.length, txs = await transactions(flags.slice(top - newest, top - floor)), last = blocks.at(-1);
+          const flags = await flagged(feature, blocks), top = total + flags.length, txs = await transactions(flags.slice(Math.max(0, top - newest), top - floor)), last = blocks.at(-1);
           at = { newest: floor, under: last && last.height + 1, end: last?.end };
           return { txs, left: floor };
         }
