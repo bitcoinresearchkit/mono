@@ -8,7 +8,7 @@ pub struct Calendar<'a> {
     pub height: Height,
     /// The year of `height`.
     pub year: usize,
-    /// Each year's first height, through `year`'s.
+    /// Each year's first height, `year`'s included.
     pub starts: &'a [Height],
 }
 
