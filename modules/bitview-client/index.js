@@ -3244,9 +3244,9 @@ const _BalanceExposed = _s({
  *   _2026: PredicateSupply,
  *   _2027: PredicateSupply,
  *   _2028: PredicateSupply,
- * }} AddressesVintage
+ * }} LastSigned
  */
-const _AddressesVintage = _s({
+const _LastSigned = _s({
   _2009: [_PredicateSupply, '*_2009_exposed_address'],
   _2010: [_PredicateSupply, '*_2010_exposed_address'],
   _2011: [_PredicateSupply, '*_2011_exposed_address'],
@@ -3496,6 +3496,53 @@ const _Profitability = _s({
   all: [_ProfitabilityRange, ''],
   sth: [_ProfitabilityRange, '*'],
   lth: [_ProfitabilityRange, 'lth'],
+});
+
+/**
+ * @typedef {{
+ *   _2009: SpotValue,
+ *   _2010: SpotValue,
+ *   _2011: SpotValue,
+ *   _2012: SpotValue,
+ *   _2013: SpotValue,
+ *   _2014: SpotValue,
+ *   _2015: SpotValue,
+ *   _2016: SpotValue,
+ *   _2017: SpotValue,
+ *   _2018: SpotValue,
+ *   _2019: SpotValue,
+ *   _2020: SpotValue,
+ *   _2021: SpotValue,
+ *   _2022: SpotValue,
+ *   _2023: SpotValue,
+ *   _2024: SpotValue,
+ *   _2025: SpotValue,
+ *   _2026: SpotValue,
+ *   _2027: SpotValue,
+ *   _2028: SpotValue,
+ * }} NeverSpent
+ */
+const _NeverSpent = _s({
+  _2009: [_SpotValue, 'first_funded_2009_*'],
+  _2010: [_SpotValue, 'first_funded_2010_*'],
+  _2011: [_SpotValue, 'first_funded_2011_*'],
+  _2012: [_SpotValue, 'first_funded_2012_*'],
+  _2013: [_SpotValue, 'first_funded_2013_*'],
+  _2014: [_SpotValue, 'first_funded_2014_*'],
+  _2015: [_SpotValue, 'first_funded_2015_*'],
+  _2016: [_SpotValue, 'first_funded_2016_*'],
+  _2017: [_SpotValue, 'first_funded_2017_*'],
+  _2018: [_SpotValue, 'first_funded_2018_*'],
+  _2019: [_SpotValue, 'first_funded_2019_*'],
+  _2020: [_SpotValue, 'first_funded_2020_*'],
+  _2021: [_SpotValue, 'first_funded_2021_*'],
+  _2022: [_SpotValue, 'first_funded_2022_*'],
+  _2023: [_SpotValue, 'first_funded_2023_*'],
+  _2024: [_SpotValue, 'first_funded_2024_*'],
+  _2025: [_SpotValue, 'first_funded_2025_*'],
+  _2026: [_SpotValue, 'first_funded_2026_*'],
+  _2027: [_SpotValue, 'first_funded_2027_*'],
+  _2028: [_SpotValue, 'first_funded_2028_*'],
 });
 
 /**
@@ -5981,14 +6028,14 @@ const _ReuseEvents = _s({
  *   count: FundedTotal,
  *   supply: PredicateSupply,
  *   events: ReuseEvents,
- *   lastSigned: AddressesVintage,
+ *   lastSigned: LastSigned,
  * }} AddressesReuse
  */
 const _AddressesReuse = _s({
   count: [_FundedTotal, '*'],
   supply: [_PredicateSupply, '*_exposed_address'],
   events: [_ReuseEvents, '*'],
-  lastSigned: [_AddressesVintage, '*_last_signed'],
+  lastSigned: [_LastSigned, '*_last_signed'],
 });
 
 /**
@@ -5996,20 +6043,22 @@ const _AddressesReuse = _s({
  *   count: FundedTotal,
  *   supply: PredicateSupply,
  *   events: ReuseEvents,
- *   lastSigned: AddressesVintage,
+ *   lastSigned: LastSigned,
  *   inflow: ValueFlow,
  *   revealed: ValueFlow,
  *   outflow: ValueFlow,
+ *   neverSpent: NeverSpent,
  * }} Reuse
  */
 const _Reuse = _s({
   count: [_FundedTotal, ''],
   supply: [_PredicateSupply, '*'],
   events: [_ReuseEvents, ''],
-  lastSigned: [_AddressesVintage, 'last_signed'],
+  lastSigned: [_LastSigned, 'last_signed'],
   inflow: [_ValueFlow, '*_inflow'],
   revealed: [_ValueFlow, '*_revealed'],
   outflow: [_ValueFlow, '*_outflow'],
+  neverSpent: [_NeverSpent, 'never_spent_*'],
 });
 
 /**
@@ -7601,7 +7650,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.14.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "c7eb1b23e42705dffd27e64687ca462ae789ec6f5a211119f8939512132fe90d";
+  static HASH = "dde7faacd6cdb8998416e5dfff121693d0b4277583c085fdbcc9eb7ce3497378";
 
   INDEXES = /** @type {const} */ ([
     "minute10",

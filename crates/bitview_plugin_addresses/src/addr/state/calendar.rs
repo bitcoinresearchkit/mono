@@ -1,5 +1,9 @@
+use std::ops::{AddAssign, SubAssign};
+
 use bitview_cohort::VintageId;
 use brk_types::Height;
+
+use super::delta::ShardDelta;
 
 /// The block being applied and the calendar years, for setting an address's last-signed height
 /// and finding the year of one: years are Vintage's offsets (2009 is 0), from the mappings' year
@@ -23,18 +27,28 @@ impl Calendar<'_> {
     }
 }
 
-/// Exposed supply by last-signed year, one slot per Vintage year; a later year's is in none (see
+/// Sats by calendar year, one slot per Vintage year; a later year's are in none (see
 /// [`bitview_cohort::creation_cohorts_ahead`], which warns a year ahead).
-#[derive(Clone, Copy)]
-pub struct YearSupply(pub [u64; VintageId::ALL.len()]);
+#[derive(Default, Clone, Copy)]
+pub struct YearSats<T>(pub [T; VintageId::ALL.len()]);
 
-impl Default for YearSupply {
-    fn default() -> Self {
-        Self([0; VintageId::ALL.len()])
+impl<T: AddAssign + SubAssign> YearSats<T> {
+    #[inline]
+    pub fn add(&mut self, year: usize, value: T) {
+        if let Some(slot) = self.0.get_mut(year) {
+            *slot += value;
+        }
+    }
+
+    #[inline]
+    pub fn subtract(&mut self, year: usize, value: T) {
+        if let Some(slot) = self.0.get_mut(year) {
+            *slot -= value;
+        }
     }
 }
 
-impl std::ops::AddAssign for YearSupply {
+impl<T: AddAssign> AddAssign for YearSats<T> {
     #[inline]
     fn add_assign(&mut self, other: Self) {
         for (slot, value) in self.0.iter_mut().zip(other.0) {
@@ -43,7 +57,7 @@ impl std::ops::AddAssign for YearSupply {
     }
 }
 
-impl super::delta::ShardDelta for YearSupply {
+impl<T: ShardDelta> ShardDelta for YearSats<T> {
     #[inline]
     fn add_delta(&mut self, shard: Self, base: Self) {
         for ((slot, shard), base) in self.0.iter_mut().zip(shard.0).zip(base.0) {

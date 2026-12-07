@@ -16,7 +16,7 @@ use vecdb::{
     StorageMode, WritableVec,
 };
 
-use super::{BlockActivityCounts, MemberState, ReuseState, YearSupply};
+use super::{BlockActivityCounts, MemberState, ReuseState, YearSats};
 
 pub struct ImportContext<'a> {
     pub db: &'a Database,
@@ -329,7 +329,7 @@ impl AddressVecs {
                 ..ReuseState::default()
             })
         };
-        let mut last_signed = YearSupply::default();
+        let mut last_signed = YearSats::default();
         for (slot, year) in last_signed.0.iter_mut().zip(self.last_signed.iter()) {
             *slot = u64::from(supply(year)?);
         }

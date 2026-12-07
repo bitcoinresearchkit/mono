@@ -168,6 +168,12 @@ impl FundedAddressData {
         self.funded_txo_count > 1
     }
 
+    /// Spent an output over its lifetime: an emptied address, paid again, has.
+    #[inline]
+    pub(crate) fn has_spent(&self) -> bool {
+        self.spent_txo_count > 0
+    }
+
     /// Spent more than one output over its lifetime: the spend-side counterpart to `is_reused`.
     #[inline]
     pub fn is_respent(&self) -> bool {
@@ -179,7 +185,7 @@ impl FundedAddressData {
     /// funding output; for other types it's only revealed when spending.
     #[inline]
     pub fn is_pubkey_exposed(&self, output_type: OutputType) -> bool {
-        output_type.pubkey_exposed_at_funding() || self.spent_txo_count > 0
+        output_type.pubkey_exposed_at_funding() || self.has_spent()
     }
 
     /// This address's contribution to the "funds at quantum risk" supply: its balance once its
