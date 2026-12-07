@@ -129,15 +129,16 @@ export class Chart {
 
   /**
    * @param {HTMLElement} element
-   * @param {{ theme?: import("./pane.js").Theme, axis?: number, leftAxis?: number, timeHeight?: number, maxSpacing?: number, dateFormat?: (t: number) => string, embedded?: boolean, ahead?: boolean }} [options]
+   * @param {{ theme?: import("./pane.js").Theme, axis?: number, leftAxis?: number, axisLeast?: number, timeHeight?: number, maxSpacing?: number, dateFormat?: (t: number) => string, embedded?: boolean, ahead?: boolean }} [options]
    */
-  constructor(element, { theme = DARK, axis = 64, leftAxis = axis, timeHeight = 26, maxSpacing, dateFormat, embedded = false, ahead = true } = {}) {
+  constructor(element, { theme = DARK, axis = 64, leftAxis = axis, axisLeast = AXIS_LEAST, timeHeight = 26, maxSpacing, dateFormat, embedded = false, ahead = true } = {}) {
     this.element = element;
     this.embedded = embedded;
     this.theme = theme;
     this.axis = axis;
     this.ahead = ahead;
     this.leftAxis = leftAxis;
+    this.axisLeast = axisLeast;
     this.fitted = [0, 0];
     this.fitting = false;
     this.refit = false;
@@ -152,6 +153,8 @@ export class Chart {
     this.crosshairListeners = [];
     /** @type {Pane | null} */
     this.crossedPane = null;
+    /** A page's: the point a pointer at `x`, `y` reads; -1: the nearest. @type {((x: number, y: number) => number) | null} */
+    this.reads = null;
     /** NaN: the crosshair stays on its index. */
     this.pointerX = NaN;
     this.recrossing = false;
@@ -313,8 +316,8 @@ export class Chart {
   /** @param {number} index @param {number} y @param {boolean} input @param {number} x */
   #placeCrosshair(index, y, input, x) {
     const time = this.time, crosshair = this.crosshair;
-    const end = this.ahead ? Infinity : time.length - 1;
-    const k = index === index && time.length ? Math.min(Math.max(Math.round(index), 0), time.lastSlot, end) : NaN;
+    const end = this.ahead ? Infinity : time.length - 1, own = input && x === x && this.reads ? this.reads(x, y) : -1;
+    const k = index === index && time.length ? Math.min(Math.max(Math.round(own < 0 ? index : own), 0), time.lastSlot, end) : NaN;
     let pane = -1;
     for (let p = 0; p < this.panes.length; p++) if (y >= this.panes[p].top && y < this.panes[p].top + this.panes[p].height) pane = p;
     // (By its pane, not its place: one removed, the next takes its place.)
@@ -479,7 +482,7 @@ export class Chart {
     {
       let right = 0, leftNeed = 0;
       for (let k = 0; k < this.shownPanes.length; k++) (right = Math.max(right, this.shownPanes[k].axisNeed[0])), (leftNeed = Math.max(leftNeed, this.shownPanes[k].left ? this.shownPanes[k].axisNeed[1] : 0));
-      const fit = (/** @type {number} */ need) => Math.max(AXIS_LEAST, Math.ceil(need / 4) * 4), refit = this.refit;
+      const fit = (/** @type {number} */ need) => Math.max(this.axisLeast, Math.ceil(need / 4) * 4), refit = this.refit;
       this.refit = false;
       const next = (/** @type {number} */ want, /** @type {number} */ fitted) => (want > fitted || refit || !fitted ? want : fitted);
       const wantRight = this.axis ? next(fit(right), this.fitted[0]) : 0, wantLeft = this.left ? next(fit(leftNeed), this.fitted[1]) : 0;

@@ -10,7 +10,7 @@
 // their flags and two per transaction shown; per page of the transaction list, 1,024 to 20,000 blocks of running
 // totals at a time (up to 240,000), then one read a block that holds one and two per transaction shown; the past 396
 // days per kind (about 70,000) beside the dollars at the latest block; post-quantum transactions' and locks' running totals since 2009
-// (about 64,000); then, read after the rest is drawn: the years last signed weekly since 2009 (about 160,000 a kind, as
+// (about 64,000); then, read after the rest is drawn: the exposed total of every day before those 396 (about 100,000), the years last signed weekly since 2009 (about 160,000 a kind, as
 // much for the never spent) and at the latest block, the three flows' running totals for the past year (about 18,000), the balance bands at the latest block.
 import { BitviewClientBase } from "/modules/bitview-client/core.js";
 
@@ -76,7 +76,8 @@ export async function year() {
   const exposed = /** @type {Record<Kind, Float64Array>} */ (Object.fromEntries(KINDS.map((k) => [k, col(DESIGN.includes(/** @type {any} */ (k)) ? `${k}_supply` : `${k}_exposed_address_supply`)])));
   const total = Float64Array.from({ length: n }, (_, i) => KINDS.reduce((s, k) => s + exposed[k][i], 0)), circulating = col("circulating_supply");
   return {
-    date: /** @type {string[]} */ (got.date.slice(0, n)), exposed, total, share: Float64Array.from(total, (v, i) => v / circulating[i]),
+    /** The first day's `day1` index. */
+    start: days[0].start, date: /** @type {string[]} */ (got.date.slice(0, n)), exposed, total, share: Float64Array.from(total, (v, i) => v / circulating[i]),
     addresses: /** @type {Record<(typeof ADDRESSED)[number], Float64Array>} */ (Object.fromEntries(ADDRESSED.map((k) => [k, col(`${k}_funded_exposed_address_count`)]))),
     usd: /** @type {Record<Kind, number>} */ (Object.fromEntries(KINDS.map((k, j) => {
       const v = tip[j].data[0];
@@ -84,6 +85,18 @@ export async function year() {
       return [k, v];
     }))),
   };
+}
+
+/** The exposed total of each day since 2009-01-01, `year()`'s from its first day on: before it, the addresses' coins and
+ * bare multisig's, which has no address, less the genesis block's 50 BTC, which nobody can spend (the same sum as the
+ * kinds'). NaN on the days before any block. @param {Awaited<ReturnType<typeof year>>} y */
+export async function totals(y) {
+  const [addresses, multisig] = (await bulk(["exposed_address_supply", "p2ms_supply"], "day1", 0, y.start)).map((g) => g.data);
+  if (addresses.length !== y.start || multisig.length !== y.start) throw new Error(`exposed: the total has ${addresses.length} and ${multisig.length} of the ${y.start} days before the year`);
+  const all = new Float64Array(y.start + y.total.length);
+  addresses.forEach((v, i) => (all[i] = v === null ? NaN : v + multisig[i] - 50));
+  all.set(y.total, y.start);
+  return { date: Array.from(all, (_, i) => iso(i)), total: all };
 }
 
 const OPENED = new Date().toISOString().slice(0, 10);
@@ -371,7 +384,10 @@ const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumSig
 /** Dollars to three figures: $321B, $96B, $3.02M. */
 export const usd = (/** @type {number} */ v) => `$${compact.format(v)}`;
 /** A change with its sign, a true minus: +9,380, −13,200. @param {number} v @param {(v: number) => string} [f] */
-export const signed = (v, f = btc.format) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${f(Math.abs(v))}`;
+export const signed = (v, f = btc.format) => {
+  const size = f(Math.abs(v));
+  return `${/[1-9]/.test(size) ? (v > 0 ? "+" : "−") : ""}${size}`; // (none on one that rounds to 0)
+};
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 /** An ISO day as "27 Nov". */
 export const dayMonth = (/** @type {string} */ iso) => `${+iso.slice(8, 10)} ${MONTHS[+iso.slice(5, 7) - 1]}`;
