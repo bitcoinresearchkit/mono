@@ -333,8 +333,8 @@
       .stand { margin: 10px 0 0; color: var(--text); font-size: 15px; line-height: 1.4; max-width: 30em; }
       /* Over a chart: what it draws, or the day or week read; the way back to its whole; the hero's unit. */
       .tools { display: flex; align-items: center; gap: 12px; margin-top: 22px; }
-      /* (Their taps reach past the line, so a button come or gone moves nothing.) */
-      .tools button { margin-block: -12px; }
+      /* (Their taps reach past the line, so a button come or gone moves nothing; over the key they reach into.) */
+      .tools button { position: relative; margin-block: -12px; }
       .top > .tools { grid-area: tools; margin-block: 14px 4px; }
       .tools .read { flex: 1; min-height: 0; margin: 0; font-size: 13px; }
       .read b { color: var(--ink); font-weight: 600; }
