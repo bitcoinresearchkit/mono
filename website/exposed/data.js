@@ -3,14 +3,14 @@
 // moved in 2009 and in 2010) and pay to key day by day since 2012 and block by block. Every
 // number is a served series; sums, differences, rankings and comparisons over them are the page's own composition.
 //
-// Requests, each under the bulk read's weight cap (320,000): the weekly history (about 105,000); the three running
+// Requests, each under the bulk read's weight cap (320,000): the weekly history (about 115,000); the three running
 // totals since 2012, one each (about 87,000 each: a running total weighs 16 a day, so in one request they'd pass the cap
 // within about three years); the past 31 days' spent outputs (1,500); the latest block's supplies (under 100); the past
 // 4,032 blocks (194,000), then for each block shown with a pay-to-key transaction its transactions' range, one read of
 // their flags and two per transaction shown; per page of the transaction list, 1,024 to 20,000 blocks of running
 // totals at a time (up to 240,000), then one read a block that holds one and two per transaction shown; the past 396
 // days per kind (about 70,000) beside the dollars at the latest block; post-quantum transactions' and locks' running totals since 2009
-// (about 64,000); then, read after the rest is drawn: the exposed total of every day before those 396 (about 100,000), the years last signed weekly since 2009 (about 160,000 a kind, as
+// (about 64,000); then, read after the rest is drawn: the latest block's time, the exposed total of every day before those 396 (about 100,000), the years last signed weekly since 2009 (about 160,000 a kind, as
 // much for the never spent) and at the latest block, the three flows' running totals for the past year (about 18,000), the balance bands at the latest block.
 import { BitviewClientBase } from "/modules/bitview-client/core.js";
 
@@ -30,10 +30,10 @@ export const KINDS = /** @type {const} */ ([...DESIGN, ...HASHED]);
 
 /** Where every bitcoin's key stands, week by week since 2009 (a day is under a pixel across 17 years, and its noise drew
  * as jitter): each band's amount, each kind's coins and its exposed part, and each week's date and supply. Only coins
- * that can be spent: each kind's whole is the UTXO set's (`*_supply`; pay to key's leaves out the genesis block's 50 BTC
+ * that can be spent, up to the block at `height`: each kind's whole is the UTXO set's (`*_supply`; pay to key's leaves out the genesis block's 50 BTC
  * that `p2pk_exposed_address_supply` counts), so the bands add up to circulating supply. */
 export async function history() {
-  const ids = ["date", "circulating_supply", "unknown_script_supply", ...KINDS.map((k) => `${k}_supply`), ...HASHED.map((k) => `${k}_exposed_address_supply`)];
+  const ids = ["date", "circulating_supply", "block_count_cumulative", "unknown_script_supply", ...KINDS.map((k) => `${k}_supply`), ...HASHED.map((k) => `${k}_exposed_address_supply`)];
   const got = Object.fromEntries((await bulk(ids, "week1", 0)).map((g, j) => [ids[j], g.data]));
   // (The weeks before the first block's have no supply: the timeline starts at the first week with any.)
   const all = Math.min(...ids.map((id) => got[id].length)), first = got.circulating_supply.findIndex((/** @type {number | null} */ v) => v > 0);
@@ -43,12 +43,15 @@ export async function history() {
   const exposed = /** @type {Record<Kind, Float64Array>} */ ({ ...whole, ...Object.fromEntries(HASHED.map((k) => [k, col(`${k}_exposed_address_supply`)])) });
   const sum = (/** @type {readonly Kind[]} */ kinds, /** @type {(k: Kind, i: number) => number} */ f) => Float64Array.from({ length: n }, (_, i) => kinds.reduce((s, k) => s + f(k, i), 0));
   return {
-    date: /** @type {string[]} */ (got.date.slice(first, all)), circulating: col("circulating_supply"), whole, exposed,
+    date: /** @type {string[]} */ (got.date.slice(first, all)), circulating: col("circulating_supply"), whole, exposed, height: got.block_count_cumulative[all - 1] - 1,
     bands: {
       output: sum(DESIGN, (k, i) => whole[k][i]), spent: sum(HASHED, (k, i) => exposed[k][i]), unknown: col("unknown_script_supply"),
     },
   };
 }
+
+/** A block's time, in ms. @param {number} height */
+export const blockTime = async (height) => (await bulk(["timestamp"], "height", height, height + 1))[0].data[0] * 1000;
 
 /** The kinds with an address, so a count of exposed addresses (bare multisig has none). */
 export const ADDRESSED = /** @type {const} */ (["p2pk", "p2tr", ...HASHED]);
