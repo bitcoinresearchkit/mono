@@ -203,7 +203,7 @@
         <p class="axis" aria-hidden="true"><span>0 ms</span><span id="total"></span></p>
         <article class="qa" id="fee">
           <h3>Fee for the next block?</h3>
-          <ol class="calls"><li><code><b>get_mempool_blocks</b>()</code><span class="ms"></span></li></ol>
+          <ol class="calls"><li><code><b>get_precise_fees</b>()</code><span class="ms"></span></li></ol>
           <p class="answer"><strong>…</strong> <small>&nbsp;</small></p>
         </article>
         <article class="qa" id="block">
@@ -236,8 +236,8 @@
         <h2 id="connect">Add it to your assistant</h2>
         <div>
           <ul class="clients">
-            <li id="claude"><b>Claude</b><span>Customize, Connectors, Add, Add custom connector. Name it Bitview, paste the URL, choose No sign in.</span></li>
-            <li id="chatgpt"><b>ChatGPT</b><span><a href="https://chatgpt.com/plugins">chatgpt.com/plugins</a>, the plus button, Add custom MCP server; paste the URL, no authentication.</span></li>
+            <li id="claude"><b>Claude</b><span>Customize, Connectors, Add, Add custom connector. Paste the URL, Continue, check the name, choose No sign-in.</span></li>
+            <li id="chatgpt"><b>ChatGPT</b><span><a href="https://chatgpt.com/plugins">chatgpt.com/plugins</a>, the plus button, Add custom MCP server; name it Bitview, paste the URL, no authentication.</span></li>
             <li id="claude-code"><b>Claude Code</b><div class="steps"><p class="cmd"><code class="take">claude mcp add --transport http bitview {{PUBLIC_URL}}</code><button class="copy" type="button">Copy</button></p><span>With Bitview's skill, as a plugin:</span><p class="cmd"><code class="take">claude plugin marketplace add bitcoinresearchkit/mono#prod --sparse .claude-plugin plugins</code><button class="copy" type="button">Copy</button></p><p class="cmd"><code class="take">claude plugin install bitview@bitview</code><button class="copy" type="button">Copy</button></p></div></li>
             <li id="codex"><b>Codex</b><p class="cmd"><code class="take">codex mcp add bitview --url {{PUBLIC_URL}}</code><button class="copy" type="button">Copy</button></p></li>
             <li id="gemini"><b>Gemini CLI</b><p class="cmd"><code class="take">gemini mcp add --scope user --transport http bitview {{PUBLIC_URL}}</code><button class="copy" type="button">Copy</button></p></li>
@@ -305,9 +305,8 @@
         });
       }
 
-      const fee = call(calls("fee")[0], "/api/v1/fees/mempool-blocks").then(([next]) => {
-        const rate = next.feeRange[0];
-        answer("fee", el("strong", number(rate, rate < 10 ? 2 : 0)), " sat/vB ", el("small", "the lowest rate in the next block"));
+      const fee = call(calls("fee")[0], "/api/v1/fees/precise").then(({ fastestFee: rate }) => {
+        answer("fee", el("strong", number(rate, rate < 10 ? 2 : 0)), " sat/vB ", el("small", "recommended for the next block"));
       }).catch(unavailable("fee"));
 
       // The second call takes the hash the first returned; the page shows it passing between them.
