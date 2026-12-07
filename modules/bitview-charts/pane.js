@@ -789,8 +789,7 @@ export class Pane {
       // (A tick its writer leaves blank has no label: nothing to draw, measure or keep clear of the crosshair.)
       const words = texts ? (texts[k] ?? "") : this.axisLabel(this.axisTicks[k], scale);
       if (!words) continue;
-      // (One of spaces holds the axis' width: nothing for the crosshair's tag to cover.)
-      if (words.trim()) labels.at[labels.count++] = y;
+      labels.at[labels.count++] = y;
       g.fillText(words, at, y);
       need = Math.max(need, g.measureText(words).width + 16);
     }

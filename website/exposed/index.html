@@ -298,6 +298,8 @@
         --h-unknown: color-mix(in oklab, var(--ink) 25%, var(--paper));
         /* (Each side whole, where no kind is told apart.) */
         --exposed: var(--x-p2wpkh); --hidden: var(--h-p2wpkh);
+        /* (A fall: hidden's blue, a step lighter on black, its bars being a pixel wide.) */
+        --fell: light-dark(var(--h-p2wpkh), var(--h-p2pkh));
         /* (The exposed that has spent, beside the never spent in full.) */
         --spent: color-mix(in oklab, var(--exposed) 42%, var(--paper));
         /* (What leaves, under its line; and a thin line, deeper than a fill to be seen.) */
@@ -328,13 +330,13 @@
       .sea::before { content: ""; position: absolute; z-index: -1; left: -100vw; right: -100vw; top: var(--line, 50%); height: var(--depth, 50%); background: linear-gradient(var(--sea), transparent); pointer-events: none; }
       .sea::after { content: ""; position: absolute; left: -100vw; right: -100vw; top: var(--line, 50%); height: 1px; background: var(--ink); box-shadow: 0 1px 0 var(--glint); pointer-events: none; }
       /* (Until the first draw places the line, the sea isn't drawn: moving it would shift the page.) */
-      .sea:not([style])::before, .sea:not([style])::after, .sea:not(.both) .way-of, .sea.tagged .way-of { display: none; }
-      /* Which way each side grows, where the value axis leaves its zero: without it the hidden side, growing down, reads as a fall. */
+      .sea:not([style])::before, .sea:not([style])::after, .sea:not([style]) .way-of, .sea:not(.both) .way-of, .sea.tagged .way-of { display: none; }
+      /* Each side's name, where the value axis leaves its zero. */
       .way-of { position: absolute; right: 0; top: var(--line); margin: 0; color: var(--ink); font: 600 11px/16px Inter, "Inter Fallback", sans-serif; pointer-events: none; }
       .way-of.up { translate: 0 -100%; }
       .plot { height: 330px; margin-top: 16px; }
       /* (The hero's chart takes about what the headline and its key leave of the first screen; on a short phone its years fall just under it, for its bands to keep their names and its axis its steps.) */
-      .top .plot { height: clamp(248px, 100svh - 284px - env(safe-area-inset-top), 380px); }
+      .top #env { height: clamp(248px, 100svh - 284px - env(safe-area-inset-top), 380px); }
       .share b { color: var(--ink); font-weight: 600; }
       .trend { min-height: 1lh; margin: 6px 0 0; color: var(--soft); font-size: 13px; }
       .trend b { color: var(--ink); font-weight: 600; }
@@ -418,10 +420,13 @@
       .room > span, .room::after { grid-area: 1 / 1; }
       .room::after { content: attr(data-room); visibility: hidden; }
       .live + .sub { margin-top: 8px; color: var(--text); }
-      .top { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "lede" "keyx" "sea" "keyh" "lead"; }
+      .top { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "lede" "keyx" "sea" "keyh" "pace" "lead"; }
       #keyx { grid-area: keyx; }
       #keyh { grid-area: keyh; }
       .lede { grid-area: lede; }
+      #pacesec { grid-area: pace; }
+      #pacespan { margin: 8px 0 0 -9px; button { padding: 0 9px; } }
+      #paceread { margin-top: 2px; }
       /* (The plot's gap sits on the sea: a grid item's margin doesn't pass through it, and the horizon is placed from its top.) */
       .top > .sea { grid-area: sea; margin-top: 4px; }
       .top .plot { margin-top: 0; }
@@ -585,7 +590,7 @@
         .plot.low { height: 220px; }
         .ycols { height: 260px; }
         #signedbars { min-height: 260px; } #pqtx { min-height: 189px; } #signedkey:empty { height: 44px; } #blocks:empty { height: 480px; }
-        .top .plot { height: clamp(272px, 100svh - 398px - env(safe-area-inset-top), 420px); }
+        .top #env { height: clamp(272px, 100svh - 398px - env(safe-area-inset-top), 420px); }
         .live { font-size: 25px; }
         .lead strong { font-size: 19px; }
         .chain { height: 160px; }
@@ -618,7 +623,7 @@
       }
       /* The lead beside the headline only where both fit, the figure at full size. */
       @media (min-width: 1100px) {
-        .top { grid-template-columns: minmax(0, 1fr) minmax(0, 420px); column-gap: 64px; grid-template-areas: "lede lead" "keyx keyx" "sea sea" "keyh keyh"; }
+        .top { grid-template-columns: minmax(0, 1fr) minmax(0, 420px); column-gap: 64px; grid-template-areas: "lede lead" "keyx keyx" "sea sea" "keyh keyh" "pace pace"; }
         /* (Across the headline's row and the chart's: its words fill in after the data, and a row of its own would move the
            chart down when they do; what runs past the headline lands on the chart's empty top right, the share far under it.) */
         .lead { grid-row: 1; align-self: start; position: relative; margin: 6px 0 0; }
@@ -681,11 +686,18 @@
           <button type="button" class="how" data-of="xp2pkh xp2sh xp2wpkh xp2wsh">Key shown by a past spend <b></b></button><button type="button" class="how" data-of="xp2pk xp2ms xp2tr">Key in the output <b></b></button>
           <button type="button" data-of="xp2pkh" style="--c:var(--x-p2pkh)"><i>Key hash</i> P2PKH <b></b></button><button type="button" data-of="xp2sh" style="--c:var(--x-p2sh)"><i>Script hash</i> P2SH <b></b></button><button type="button" data-of="xp2wpkh" style="--c:var(--x-p2wpkh)"><i>SegWit key hash</i> P2WPKH <b></b></button><button type="button" data-of="xp2wsh" style="--c:var(--x-p2wsh)"><i>SegWit script hash</i> P2WSH <b></b></button><button type="button" data-of="xp2pk" style="--c:var(--x-p2pk)"><i>Pay to key</i> P2PK <b></b></button><button type="button" data-of="xp2ms" style="--c:var(--x-p2ms)"><i>Bare multisig</i> P2MS <b></b></button><button type="button" data-of="xp2tr" style="--c:var(--x-p2tr)"><i>Taproot</i> P2TR <b></b></button>
         </div>
-        <div class="sea" id="sea"><div class="plot" id="env" role="img" aria-label="Exposed bitcoin by kind above the line and hidden bitcoin below it, week by week since January 2009"></div><p class="way-of up" aria-hidden="true">exposed ↑</p><p class="way-of" aria-hidden="true">hidden ↓</p></div>
+        <div class="sea" id="sea"><div class="plot" id="env" role="img" aria-label="Exposed bitcoin by kind above the line and hidden bitcoin below it, week by week since January 2009"></div><p class="way-of up" aria-hidden="true">exposed</p><p class="way-of" aria-hidden="true">hidden</p></div>
         <div class="sides" id="keyh" role="group" aria-label="Hidden, by kind">
           <button type="button" class="side" data-of="hp2pkh hp2sh hp2wpkh hp2wsh hunknown">Hidden<span>, key not shown yet</span> <b></b></button>
           <button type="button" data-of="hp2pkh" style="--c:var(--h-p2pkh)"><i>Key hash</i> P2PKH <b></b></button><button type="button" data-of="hp2sh" style="--c:var(--h-p2sh)"><i>Script hash</i> P2SH <b></b></button><button type="button" data-of="hp2wpkh" style="--c:var(--h-p2wpkh)"><i>SegWit key hash</i> P2WPKH <b></b></button><button type="button" data-of="hp2wsh" style="--c:var(--h-p2wsh)"><i>SegWit script hash</i> P2WSH <b></b></button><button type="button" data-of="hunknown" style="--c:var(--h-unknown)"><i>No known kind</i> Other <b></b></button>
         </div>
+        <section id="pacesec">
+          <h2 id="pace">Is it growing or shrinking?</h2>
+          <p class="live room" data-room="Hardly moving so far today, less than on most days since 2009"><span id="pacelive">&nbsp;</span></p>
+          <div class="unit" id="pacespan" role="group" aria-label="Change over"><button type="button" data-days="1" aria-pressed="false">1 day</button><button type="button" data-days="7" aria-pressed="false">1 week</button><button type="button" data-days="30" aria-pressed="true">1 month</button><button type="button" data-days="365" aria-pressed="false">1 year</button></div>
+          <p class="read" id="paceread">&nbsp;</p>
+          <div class="sea both" id="pacesea"><div class="plot mid" id="paceplot" role="img" aria-label="How much the exposed bitcoin grew or shrank over the days before each day since 2009"></div><p class="way-of up" aria-hidden="true">grew</p><p class="way-of" aria-hidden="true">shrank</p></div>
+        </section>
         <div class="lead"><span class="kick" id="leadkick">Most unusual now</span><a id="lead" href="#now"><strong id="leadsay">&nbsp;</strong><span class="to" id="leadto">&nbsp;</span></a><a class="more" id="more-past" href="#now" hidden></a></div>
       </div>
       <!-- The journey's four chapters, to jump to; each opens on its own heading below. -->
@@ -846,7 +858,7 @@
     </main>
     <script type="module">
       import { createChart, Marks, compact, press, rightBlank } from "/modules/bitview-charts/index.js";
-      import { history, days, blocks, year, normal, ofYear, running, locks, lastSigned, neverSpent, SIGNED_KINDS, flows, balances, locked, latest, inBlock, moved, lastReached, KINDS, DESIGN, ADDRESSED, YEAR, MONTH, btc, amount, outputs, pct, millions, usd, signed, dated, dayMonth } from "./data.js";
+      import { history, days, blocks, year, totals, normal, ofYear, running, locks, lastSigned, neverSpent, SIGNED_KINDS, flows, balances, locked, latest, inBlock, moved, lastReached, KINDS, DESIGN, ADDRESSED, YEAR, MONTH, btc, amount, outputs, pct, millions, usd, signed, dated, dayMonth } from "./data.js";
       const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
       /** A sentence's first letter up. @param {string} text */
       const up = (text) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -982,8 +994,18 @@
       /** A chart in the page's look: its words in the page's face and greys, its ground the paper. @param {HTMLElement} box @param {Record<string, string>} look @param {object} [options] */
       const pageChart = (box, look, options = {}) =>
         createChart(box, { theme: { background: "var(--paper)", text: look.soft, grid: "transparent", font: `500 ${labelSize(box)}px Inter, sans-serif`, crosshair: look.soft, across: look.soft, cased: true, badge: look.ink, separator: "transparent", active: look.ink }, embedded: true, ahead: false, ...options });
-      /** The words beside the zero line give their place to the value's tag near it, as the axis's own labels do. @param {number} y the pointer's, the tag within 6 px of it */
-      const makeWay = (y) => $("sea").classList.toggle("tagged", Math.abs(y - parseFloat($("sea").style.getPropertyValue("--line"))) < 30);
+      /** The words beside a zero line give their place to the value's tag near it, as the axis's own labels do. @param {string} sea @param {number} y the pointer's, the tag within 6 px of it */
+      const makeWay = (sea, y) => $(sea).classList.toggle("tagged", Math.abs(y - parseFloat($(sea).style.getPropertyValue("--line"))) < 30);
+      /** The room of .way-of's words beside a plot, the axis of the two charts of every year; and of half a dot after the last point. @param {HTMLElement} box */
+      const wayWidth = (box) => (labelSize(box) === 11 ? 52 : 60), DOT = 4;
+      /** The whole of a chart of every year: its first point on the text's margin (where the plot runs on past it to the
+       * screen's edge, see .top .plot, that strip is kept blank), its last `after` px from the axis.
+       * @param {ReturnType<typeof createChart>} c @param {HTMLElement} box @param {number} [after] */
+      const edgeToEdge = (c, box, after = 0) => {
+        const bleed = -parseFloat(getComputedStyle(box).marginLeft), t = c.time;
+        t.reserve = (w) => after - rightBlank(w);
+        return () => t.latest((t.width * (t.length - 1)) / (t.dataWidth - bleed));
+      };
       function hero(/** @type {Record<string, string>} */ look) {
         const box = $("env"), small = labelSize(box), H = box.clientHeight, at = kept(chart);
         chart?.destroy(), box.replaceChildren();
@@ -1002,13 +1024,10 @@
         // (One scale both ways, fitted to what's on: zero is the line whatever is off.)
         const highest = Math.max(0, ...(up.at(-1)?.to ?? [])), deepest = -Math.min(0, ...(down.at(-1)?.to ?? []));
         const maxDown = deepest * 1.02, maxUp = (H * highest + room * maxDown) / (H - room) || (deepest ? 0 : 1);
-        readAt(null), makeWay(NaN), $("sea").classList.toggle("both", up.length > 0 && down.length > 0);
-        chart = pageChart(box, look, { axis: small * 3 });
-        // (The bands run to the axis: nothing is drawn after the last week.)
-        chart.time.reserve = (w) => -rightBlank(w);
+        readAt(null), makeWay("sea", NaN), $("sea").classList.toggle("both", up.length > 0 && down.length > 0);
+        chart = pageChart(box, look, { axis: wayWidth(box), axisLeast: wayWidth(box) });
         chart.setTimes(Float64Array.from(h.date, (iso) => Date.parse(iso) / 1000));
-        // (Zero's label, the one asked without a step, is blank, as wide as .way-of at its place: the axis fits its widest label, and a narrower one would run them into the bands.)
-        const pane = chart.addPane({ scale: { mode: "linear", top: 0, bottom: 0 }, format: (v, step) => (!highest && !deepest ? "" : !v && !step ? "\u2003\u2003\u2003\u2003\u2002" : unit === "pct" ? `${Math.round(Math.abs(v) * 1000) / 10}%` : compact(Math.abs(v))) });
+        const pane = chart.addPane({ scale: { mode: "linear", top: 0, bottom: 0 }, format: (v, step) => ((!highest && !deepest) || (!v && !step) ? "" : unit === "pct" ? `${Math.round(Math.abs(v) * 1000) / 10}%` : compact(Math.abs(v))) });
         pane.setRange(-maxDown, maxUp);
         // The sea under the line, in the plot alone: the chart's ground is opaque (the library's), so a page wash beside it
         // would frame the plot as a pale box; the horizon alone runs past its edges.
@@ -1026,11 +1045,8 @@
           const z = chart?.y(sea, 0) ?? NaN;
           if (z === z) horizon("sea", z, 0);
         });
-        chart.onCrosshair((index, _p, y, input) => input && (readAt(Number.isNaN(index) ? null : index), makeWay(Number.isNaN(index) ? NaN : y)));
-        // The whole history, 2009 on the text's margin: where the plot runs on past it to the screen's edge (see .top .plot),
-        // that strip is kept blank before the first week, as the right offset is after the last.
-        const bleed = -parseFloat(getComputedStyle(box).marginLeft), t = chart.time;
-        settle(chart, "All years", () => t.latest((t.width * last) / (t.dataWidth - bleed)), at);
+        chart.onCrosshair((index, _p, y, input) => input && (readAt(Number.isNaN(index) ? null : index), makeWay("sea", Number.isNaN(index) ? NaN : y)));
+        settle(chart, "All years", edgeToEdge(chart, box), at);
       }
       drawings.push(hero);
       const heroOff = switches(["keyx", "keyh"], () => hero(looks()));
@@ -1357,12 +1373,12 @@
         return `<svg class="strip" aria-hidden="true"><rect class="range" x="${x(m.low)}" y="4" width="${((m.high - m.low) / (hi - lo || 1) * 90).toFixed(1)}%" height="6" rx="3"/>`
           + `<line class="zero" x1="${x(0)}" x2="${x(0)}" y1="1" y2="13"/>${m.unusual ? `<circle class="ring" cx="${x(m.now)}" cy="7" r="6.5"/>` : ""}<circle class="dot" cx="${x(m.now)}" cy="7" r="3"/></svg>`;
       };
-      /** A move against its year, in words. @param {Normal} m @param {"month" | "day"} unit @param {(v: number) => string} f */
-      const against = (m, unit, f) => {
+      /** A move against its year, in words. @param {Normal} m @param {"month" | "day"} unit @param {(v: number) => string} f @param {string} [reach] how far back its record goes */
+      const against = (m, unit, f, reach = "in a year") => {
         const one = unit === "day" ? "one-day " : "";
         if (!m.unusual) return `the year's range ${signed(m.low, f)} to ${signed(m.high, f)}`;
-        if (m.now > m.high) return m.now <= 0 ? `the smallest ${one}fall in a year` : m.high < 0 ? `the first ${one}rise in a year` : `the biggest ${one}rise in a year`;
-        return m.now >= 0 ? `the smallest ${one}rise in a year` : m.low > 0 ? `the first ${one}fall in a year` : `the biggest ${one}fall in a year`;
+        if (m.now > m.high) return m.now <= 0 ? `the smallest ${one}fall ${reach}` : m.high < 0 ? `the first ${one}rise ${reach}` : `the biggest ${one}rise ${reach}`;
+        return m.now >= 0 ? `the smallest ${one}rise ${reach}` : m.low > 0 ? `the first ${one}fall ${reach}` : `the biggest ${one}fall ${reach}`;
       };
       /** A count past its range, against the same window on every day before. @param {Normal} m @param {string} span @param {string} before */
       const counted = (m, span, before) => `${m.now > m.high ? "more" : "fewer"} than in any ${span} ${before}`;
@@ -1446,6 +1462,81 @@
         $("kindslive").textContent = `${Math.round(reused * 100)}% is exposed by a past spend, ${Math.round((1 - reused) * 100)}% by a key in the output`;
         held();
       }
+
+      // Growing or shrinking: the exposed total less the total 1, 7, 30 or 365 days before, each day since 2009, orange
+      // where it grew and blue where it shrank.
+      /** @type {Awaited<ReturnType<typeof totals>> | undefined} */
+      let pace;
+      /** @type {ReturnType<typeof createChart> | undefined} */
+      let paceChart;
+      const SPANS = /** @type {const} */ ({ 1: "day", 7: "week", 30: "month", 365: "year" });
+      /** @type {keyof typeof SPANS} */
+      let span = 30;
+      /** Each day's change over `days` days; NaN while there's no day to compare with. @param {Float64Array} total @param {number} days */
+      const changesOver = (total, days) => total.map((v, i) => (i < days ? NaN : v - total[i - days]));
+      /** What the chart adds to the latest change: the last one as large, where a year or more lies between the two, else
+       * how it compares with most. Only changes that share no day with it: one a day older is the same move.
+       * @param {string[]} date @param {Float64Array} changes */
+      const paceSays = (date, changes) => {
+        // (Of one-day changes, the day "How much does it move in a day?" tells.)
+        const at = span === 1 ? y.start + dayAt : changes.length - 1, v = changes[at], one = SPANS[span], whole = span === 1 && !running(date[at]);
+        const sizes = changes.map(Math.abs).filter((s) => s === s).sort(), usual = sizes[sizes.length >> 1], size = Math.abs(v);
+        const is = size < usual / 10 ? ["Hardly moving", "Hardly moved"] : v > 0 ? ["Growing", "Grew"] : ["Shrinking", "Shrank"];
+        const says = whole ? `${is[1]} on ${dayMonth(date[at])}` : span === 1 ? `${is[0]} so far today` : is[0], j = lastReached(changes, at - span + 1, v, v < 0), far = v > 0 ? "rose" : "fell";
+        return j < 0 ? `${says}: it never ${far} this much in a ${one} before`
+          : at - span - j >= YEAR ? `${says}: it last ${far} this much ${span === 1 ? "on" : `in the ${one} to`} ${dated(date[j])}`
+          : `${says}, ${size < usual ? "less" : "more"} than ${span === 1 ? "on" : "in"} most ${one}s since 2009`;
+      };
+      function paceDraw(/** @type {Record<string, string>} */ look) {
+        if (!pace) return;
+        const { date, total } = pace, box = $("paceplot"), changes = changesOver(total, span), end = date.length - 1, at = kept(paceChart);
+        $("pacelive").textContent = paceSays(date, changes);
+        const read = (/** @type {number | null} */ i) => {
+          const j = i ?? end, v = changes[j], on = j === end && running(date[j]) ? (span === 1 ? "today so far" : "now") : dated(date[j]);
+          $("paceread").innerHTML = `Exposed, ${span === 1 ? on : `${span} days to ${on}`}: <b>${v === v ? `${signed(v)} BTC` : "none yet"}</b>`;
+        };
+        paceChart?.destroy(), box.replaceChildren(), read(null), makeWay("pacesea", NaN);
+        const c = (paceChart = pageChart(box, look, { axis: wayWidth(box) - DOT, axisLeast: wayWidth(box) - DOT }));
+        c.setTimes(Float64Array.from(date, (iso) => Date.parse(iso) / 1000));
+        const pane = c.addPane({ scale: { mode: "linear", top: 0.04, bottom: 0.04 }, format: (v, step) => (!v && !step ? "" : compact(Math.abs(v))) });
+        // (The rises and the falls apart: zoomed out, a column draws the farthest day of each.)
+        const down = changes[end] < 0, partial = span === 1 && running(date[end]);
+        const rises = pane.addBars({ values: changes.map((v) => (v < 0 ? NaN : v)), color: look.exposed, radius: 0, partial: partial && !down });
+        const falls = pane.addBars({ values: changes.map((v) => (v < 0 ? v : NaN)), color: look.fell, radius: 0, partial: partial && down });
+        // (As far down as up, so zero is the middle in every window and view.)
+        rises.fit = falls.fit = (a, b, positive, out) => {
+          const own = new Float64Array([0, 0]);
+          rises.extent(a, b, positive, own), falls.extent(a, b, positive, own), (out[1] = Math.max(-own[0], own[1])), (out[0] = -out[1]);
+        };
+        // (A pointer on a bar reads the day that bar draws; off both, the farther of its column's two.)
+        c.reads = (x, y) => {
+          if (c.time.spacing >= 3) return -1;
+          const [up, low] = [rises, falls].map((s) => s.farthestIn(c.time, pane.scale, Math.floor(x))), v = c.value(rises, y);
+          if (up < 0 || low < 0) return Math.max(up, low);
+          return v >= 0 && v <= changes[up] ? up : v < 0 && v >= changes[low] ? low : changes[up] > -changes[low] ? up : low;
+        };
+        // (The latest is marked where it stands: its column may draw farther days.)
+        pane.add(new Marks({ series: down ? falls : rises, marks: [{ at: end, position: "on", color: look.ink }] }));
+        c.onLayout(() => {
+          const z = c.y(rises, 0);
+          if (z === z) horizon("pacesea", z - 0.5, 0);
+        });
+        c.onCrosshair((index, _p, y, input) => input && (read(Number.isNaN(index) ? null : index), makeWay("pacesea", Number.isNaN(index) ? NaN : y)));
+        // (The latest day under the top chart's latest week, so the years of the two line up: its axis gives the dot its room.)
+        settle(c, "All years", edgeToEdge(c, box, DOT), at);
+      }
+      for (const b of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll("#pacespan button")))
+        b.addEventListener("click", () => {
+          span = /** @type {keyof typeof SPANS} */ (Number(b.dataset.days));
+          for (const o of document.querySelectorAll("#pacespan button")) o.setAttribute("aria-pressed", String(o === b));
+          paceDraw(looks());
+        });
+      /** @param {NonNullable<typeof pace>} got */
+      const paceInit = (got) => {
+        pace = got;
+        const at = y.start + dayAt, j = lastReached(changesOver(got.total, 1), at, dayNormal.now, dayNormal.now < dayNormal.low);
+        dayRecord(j < 0 ? "ever" : `since ${dated(got.date[j])}`), paceDraw(looks()), drawings.push(paceDraw);
+      };
 
       // How each kind got here, a row each in the order of what it added since the share's low: its waterline since 2009,
       // every row on one scale (a kind as tall as its coins), and what it added or took away since, on one scale and one
@@ -1549,7 +1640,11 @@
         diverge("split", parts.map(({ k, v }) => ({ name: named(k), v, say: `<b>${signed(v)}</b>`, color: tinted(k) })));
         $("splith").textContent = `Exposed BTC by kind, ${onDay(dayAt)}`;
         $("changelive").textContent = `Exposed coins ${changed(dayNormal.now, amount, " BTC")} ${onDay(dayAt)}`;
-        $("changesub").textContent = `${up(against(dayNormal, "day", btc.format))}${outweighs ? `, more than the 30 days' whole ${dayNormal.now < 0 ? "fall" : "rise"}` : ""}.`;
+        dayRecord();
+      }
+      /** The day told against its year; past it, how far back its record goes, once every day is read. @param {string} [reach] */
+      function dayRecord(reach) {
+        $("changesub").textContent = `${up(against(dayNormal, "day", btc.format, reach))}${outweighs ? `, more than the 30 days' whole ${dayNormal.now < 0 ? "fall" : "rise"}` : ""}.`;
       }
 
       // How each kind got here: the one that added (or shed) the most since the share's low.
@@ -1858,7 +1953,7 @@
         $("bals").innerHTML = splitRows(rows.map((r) => ({ ...r, name: `${r.name} BTC <small>${short(r.addresses)} exposed</small>`, after: `${part(r)}%` })), balOff).join("");
       }
 
-      const looks = () => Object.fromEntries(["paper", "sea", "ink", "soft", "rule", "exposed", "y9", "y10", "out", "thin", ...KINDS.map((k) => `x-${k}`), ...DOWN.map((k) => `h-${k}`)].map((k) => [k, resolved(k)]));
+      const looks = () => Object.fromEntries(["paper", "sea", "ink", "soft", "rule", "exposed", "fell", "y9", "y10", "out", "thin", ...KINDS.map((k) => `x-${k}`), ...DOWN.map((k) => `h-${k}`)].map((k) => [k, resolved(k)]));
       drawings.push(kindRows, (look) => bars("changes", "changesea", changeSides, changeOn, changeRead, look, { at: changeOn.indexOf(y.date[dayAt]), says: `${signed(dayNormal.now)} on ${dayMonth(y.date[dayAt])}` }));
       const draw = () => { const look = looks(); for (const drawing of drawings) drawing(look); };
       draw();
@@ -1867,7 +1962,7 @@
       /** @template T @param {Promise<T>} pending @param {string} id @param {(got: T) => void} show */
       const land = async (pending, id, show) => section(await orError(pending), id, show);
       const years = lastSigned(2008 + YEARS.length);
-      const landing = [land(years, "signedsec", (got) => ((signed9 = got), signedInit(), signedDraw(looks()), drawings.push(signedDraw), signedViews())),
+      const landing = [land(totals(y), "pacesec", paceInit), land(years, "signedsec", (got) => ((signed9 = got), signedInit(), signedDraw(looks()), drawings.push(signedDraw), signedViews())),
         years.catch(failed("idlesec", "This section")), // (drawn with the one above, from the same read)
         land(neverSpent(2008 + YEARS.length), "neversec", (got) => ((unspent = got), neverRows(), neverDraw(looks()), drawings.push(neverDraw))),
         land(flows(), "flowsec", (got) => ((flow = got), flowInit(), flowDraw(looks()), drawings.push(flowDraw))),

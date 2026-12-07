@@ -105,19 +105,25 @@ export class Bars extends Line {
 
   /** @param {import("./timeline.js").Timeline} time @param {import("./scale.js").Scale} scale @param {number} from @param {number} to */
   #farthest(time, scale, from, to) {
-    const values = this.values, n = values.length, base = this.base, log = scale.mode === "log";
     if (FAR.length < to - from + 1) FAR = new Int32Array(to - from + 1);
     FAR_FROM = from;
-    for (let x = from; x <= to; x++) {
-      const a = Math.max(0, Math.ceil(time.index(x) - NOISE)), b = Math.min(n - 1, Math.ceil(time.index(x + 1) - NOISE) - 1);
-      let far = -1, most = -1;
-      for (let i = a; i <= b; i++) {
-        const v = values[i];
-        if (!(log ? v > 0 : v === v)) continue;
-        const off = Math.abs(v - base);
-        if (off > most) (most = off), (far = i);
-      }
-      FAR[x - from] = far;
+    for (let x = from; x <= to; x++) FAR[x - from] = this.farthestIn(time, scale, x);
+  }
+
+  /**
+   * The point the pixel column `x` draws while points are under 3 px apart: its farthest from the base; -1: none.
+   * @param {import("./timeline.js").Timeline} time @param {import("./scale.js").Scale} scale @param {number} x whole
+   */
+  farthestIn(time, scale, x) {
+    const values = this.values, base = this.base, log = scale.mode === "log";
+    const b = Math.min(values.length - 1, Math.ceil(time.index(x + 1) - NOISE) - 1);
+    let far = -1, most = -1;
+    for (let i = Math.max(0, Math.ceil(time.index(x) - NOISE)); i <= b; i++) {
+      const v = values[i];
+      if (!(log ? v > 0 : v === v)) continue;
+      const off = Math.abs(v - base);
+      if (off > most) (most = off), (far = i);
     }
+    return far;
   }
 }
