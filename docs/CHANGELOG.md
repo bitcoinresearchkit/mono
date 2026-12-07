@@ -8,6 +8,9 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 
 ## Unreleased
 
+- `bitviewd` no longer stops on a chain without prices once it reaches the second halving (block 420,000 on
+  testnet3, 300 on regtest): Bedrock's entry supply tried to value coins at a price those chains don't have. Its
+  series stay null there, as before. Mainnet is unchanged.
 - A block this server has no audit of (nearly every block) reads as "no audit" in the clients and over MCP.
   `GET /api/v1/mining/blocks/audit/{hash}` answered 204 with no body, as it still does, and `get_block_audit` /
   `getBlockAudit` failed to parse it: in `bitview-client` it now returns `null` (`AuditDetail | null`, a `SyntaxError`

@@ -1,6 +1,7 @@
 use std::ops::{AddAssign, Range, SubAssign};
 
 use bitview_compute::{write_chunks, write_locked};
+use bitview_vecs::priced_from;
 use brk_error::Result;
 use brk_exit::Exit;
 use brk_types::{Cents, CentsSats, Height, Sats};
@@ -11,9 +12,10 @@ use vecdb::ReadableVec;
 use super::{BAND_FLOORS, FloorBandId, FloorBands, MeasureId, Measures, ModeId, ModeVecs, Modes};
 
 /// The first block whose outputs count toward a floor band: the second halving's, by which
-/// Bedrock's calibration has left its early years behind.
+/// Bedrock's calibration has left its early years behind. None does on a chain without prices:
+/// it is past every height there.
 fn floor_supply_start() -> usize {
-    2 * brk_types::chain().halving_interval as usize
+    usize::from(priced_from()).max(2 * brk_types::chain().halving_interval as usize)
 }
 
 /// What a band holds: unspent supply and its capital (each output at its creation price).
