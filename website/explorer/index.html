@@ -1236,6 +1236,7 @@
       .lead {
         position: sticky;
         top: 84px;
+        container-type: inline-size;
       }
       .lead-kicker {
         display: flex;
@@ -1259,8 +1260,11 @@
         }
       }
       .lead-title {
+        --size: 52px;
         margin-top: 26px;
-        font-size: 52px;
+        /* An amount never wraps: its title gives its length (--chars) and shrinks only as far as the column needs, a
+           tabular figure with its share of points and unit being under 0.56em. */
+        font-size: min(var(--size), 100cqi / (var(--chars, 1) * 0.56));
         font-weight: 650;
         letter-spacing: -0.035em;
         line-height: 1.1;
@@ -1665,8 +1669,8 @@
           padding-top: 24px;
         }
         .lead-title {
+          --size: 38px;
           margin-top: 20px;
-          font-size: 38px;
         }
         .lead-lede {
           font-size: 16.5px;
@@ -1699,6 +1703,12 @@
         }
         .kinds .kind {
           grid-template-columns: 10px minmax(0, 1fr) 52px 28%;
+        }
+      }
+      /* A 320px phone: the longest kind, "Key exposed" and Copy still share one line. */
+      @media (width < 360px) {
+        .address .lead-kicker {
+          column-gap: 5px;
         }
       }
       @media (prefers-reduced-motion: reduce) {
@@ -3322,6 +3332,10 @@
 
       // An address's kind in people's words: one for every type of output that has an address.
       const SCRIPTS = { p2pk65: "Public key", p2pk33: "Public key", p2pkh: "Legacy", p2sh: "Script hash", p2wpkh: "SegWit", p2wsh: "SegWit script", p2tr: "Taproot", p2a: "Anchor" };
+      // Said only when the chain proves it, as Exposed counts: the output holds the key, or a spend has shown it, one still
+      // waiting too (an anchor has no key). The reverse can't be proven: a hashed address's key may have been paid directly.
+      const keyChip = ({ address_type: type, chain_stats: c, mempool_stats: m }) =>
+        type !== "p2a" && (["p2pk65", "p2pk33", "p2tr"].includes(type) || c.spent_txo_count + m.spent_txo_count > 0) ? `<a class="chip" href="/exposed/">Key exposed</a>` : "";
       async function viewAddress(address) {
         const v = state.view;
         const [a, txs, listed] = await Promise.all([
@@ -3373,12 +3387,13 @@
           ...waiting.map((tx) => moment(tx, net(tx), 0)),
         ];
         const coins = utxos.map((u) => ({ ...u, age: u.status.confirmed ? nowS() - u.status.block_time : null })).sort((x, y) => (y.age ?? -1) - (x.age ?? -1));
+        const amount = balance ? `${btc(balance)}\u00a0BTC` : "";
         $("view").innerHTML = `
           <div class="focus address">
             <div class="lead">
-              <p class="lead-kicker"><span class="chip">${SCRIPTS[a.address_type] ?? a.address_type}</span>${copyPill(address, "Copy")}</p>
+              <p class="lead-kicker"><span class="chip">${SCRIPTS[a.address_type] ?? a.address_type}</span>${keyChip(a)}${copyPill(address, "Copy")}</p>
               <p class="lead-addr">${esc(address)}</p>
-              <h2 class="lead-title">${balance ? `Holds ${btc(balance)}\u00a0BTC` : "Holds nothing"}</h2>
+              <h2 class="lead-title" style="--chars: ${amount.length || 1}">${amount ? `Holds ${amount}` : "Holds nothing"}</h2>
               <p class="lead-lede">${balance ? `Worth ${usd((balance / 1e8) * price)}. ` : ""}Received ${btc(c.funded_txo_sum)}\u00a0BTC and sent ${btc(c.spent_txo_sum)}\u00a0BTC over ${plural(c.tx_count, "transaction")}.</p>
               ${pending ? `<p class="lead-note"><b>${pending > 0 ? "+" : "−"}${btc(Math.abs(pending))}\u00a0BTC</b> waiting to confirm.</p>` : ""}
               ${warn}
