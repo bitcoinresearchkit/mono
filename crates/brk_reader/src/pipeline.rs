@@ -143,7 +143,9 @@ fn locate(
         Some(time) => first_file(&files, reader.xor_bytes, reader.magic, time)?,
         None => 0,
     };
-    if located.hop(files[first..].iter().copied(), 0)? {
+    // The files below `first` come last: file numbers don't always follow heights. A node started
+    // from a UTXO snapshot writes the blocks above it to files below much of the older history.
+    if located.hop(files[first..].iter().chain(&files[..first]).copied(), 0)? {
         return Ok(());
     }
     Err(Error::NotFound(format!(
