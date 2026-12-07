@@ -123,7 +123,7 @@ chart.show(365);                                 // the last 365 points in view
   a flick does), a trackpad's sideways scroll pans (a diagonal swipe pans and zooms at once). None takes the view's end
   past the right offset: it stops there, as a scroll does at the end of a page (see `time.held`). The crosshair: where a
   mouse or pen is; a finger held still for 240 ms shows it, and moves it then till it lifts (past the plot's edge, on
-  the last point before it); a finger pans once it's moved 6 pixels; none over a page's own element over the chart (a
+  the last place in view; the last point with `ahead: false`); a finger pans once it's moved 6 pixels; none over a page's own element over the chart (a
   legend); its level across at the pointer, or on the line the pointer's on at its value
   there (a `Custom`'s `reading`), its value's badge over its axis' tags (each still read beside it), its date's
   covering the time axis' labels it touches (none shows cut beside it); a dot on each line at its point, the line
