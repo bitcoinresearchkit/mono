@@ -68,7 +68,7 @@ export class Pane {
   #coverFont = "";
 
   /**
-   * @param {{ share?: number, scale?: import("./scale.js").Look, left?: import("./scale.js").Look, format?: (v: number) => string }} [options]
+   * @param {{ share?: number, scale?: import("./scale.js").Look, left?: import("./scale.js").Look, format?: (v: number, step?: number) => string }} [options]
    */
   constructor({ share = 1, scale, left, format = compact } = {}) {
     // (Its left axis, plot and right axis on one canvas, in that order: one layer to paint and lay on a frame, where
@@ -789,7 +789,8 @@ export class Pane {
       // (A tick its writer leaves blank has no label: nothing to draw, measure or keep clear of the crosshair.)
       const words = texts ? (texts[k] ?? "") : this.axisLabel(this.axisTicks[k], scale);
       if (!words) continue;
-      labels.at[labels.count++] = y;
+      // (One of spaces holds the axis' width: nothing for the crosshair's tag to cover.)
+      if (words.trim()) labels.at[labels.count++] = y;
       g.fillText(words, at, y);
       need = Math.max(need, g.measureText(words).width + 16);
     }

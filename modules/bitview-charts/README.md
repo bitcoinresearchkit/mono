@@ -67,7 +67,7 @@ chart.show(365);                                 // the last 365 points in view
 
 ## Chart
 
-- `createChart(element, { theme, axis, leftAxis, timeHeight, maxSpacing, dateFormat, embedded })`: `theme` is `DARK`
+- `createChart(element, { theme, axis, leftAxis, timeHeight, maxSpacing, dateFormat, embedded, ahead })`: `theme` is `DARK`
   (default) or `LIGHT`, or your own (`background`, any CSS color, a page's `var(--…)` too: set on `element` as given, read back as it resolves there for the canvases, so the element is in the document; the canvases hold resolved colours, so a page whose colours are `light-dark()` sets the theme again when the colour scheme flips; `text`, `grid`, `font`, `crosshair` and `across`, its lines down
   and across, `cased`, true: half a pixel of the background each side of them, so they show on a fill of their own colour too; `badge`, `separator`; its `font`, every word on the chart in one face and one size: axes, tags, marks,
   the crosshair's, its legends', as `--bc-font` on `element`; `DARK` and `LIGHT`: `12px system-ui, sans-serif`);
@@ -78,6 +78,7 @@ chart.show(365);                                 // the last 365 points in view
   none there, null for the library's. The axis names time, not the data: past the last point too, as time goes on by
   its last step (in whole months from one month's start to another's: `time.timeAt(i)`). The canvases it lays in `element` are `aria-hidden`: the chart's name and
   words are the page's (a heading, its legends).
+  `ahead` false, the crosshair stops on the last point (else it reads on into the time after it).
   `embedded`, a chart in a page that scrolls: a finger's mostly vertical swipe scrolls the page (the browser deciding:
   `touch-action: pan-y`), a sideways one pans, a pinch zooms, a held finger's crosshair holds the page still; a finger
   takes no separator or price axis there (their drags are vertical; a mouse's still do). A pinch starts with both
@@ -121,9 +122,9 @@ chart.show(365);                                 // the last 365 points in view
   with its fingers, in the room after the last point too (a pinch let go with both fingers at once zooms on, slowing as
   a flick does), a trackpad's sideways scroll pans (a diagonal swipe pans and zooms at once). None takes the view's end
   past the right offset: it stops there, as a scroll does at the end of a page (see `time.held`). The crosshair: where a
-  mouse or pen is; a finger held still for 240 ms shows it, and moves it then; a finger pans once it's moved 6 pixels;
-  none over a page's
-  own element over the chart (a legend); its level across at the pointer, or on the line the pointer's on at its value
+  mouse or pen is; a finger held still for 240 ms shows it, and moves it then till it lifts (past the plot's edge, on
+  the last point before it); a finger pans once it's moved 6 pixels; none over a page's own element over the chart (a
+  legend); its level across at the pointer, or on the line the pointer's on at its value
   there (a `Custom`'s `reading`), its value's badge over its axis' tags (each still read beside it), its date's
   covering the time axis' labels it touches (none shows cut beside it); a dot on each line at its point, the line
   pointed at's larger, ringed in its color (`crosshair.pointed`: a page's line, null none; left undefined, the one a

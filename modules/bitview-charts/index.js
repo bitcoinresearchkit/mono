@@ -129,13 +129,14 @@ export class Chart {
 
   /**
    * @param {HTMLElement} element
-   * @param {{ theme?: import("./pane.js").Theme, axis?: number, leftAxis?: number, timeHeight?: number, maxSpacing?: number, dateFormat?: (t: number) => string, embedded?: boolean }} [options]
+   * @param {{ theme?: import("./pane.js").Theme, axis?: number, leftAxis?: number, timeHeight?: number, maxSpacing?: number, dateFormat?: (t: number) => string, embedded?: boolean, ahead?: boolean }} [options]
    */
-  constructor(element, { theme = DARK, axis = 64, leftAxis = axis, timeHeight = 26, maxSpacing, dateFormat, embedded = false } = {}) {
+  constructor(element, { theme = DARK, axis = 64, leftAxis = axis, timeHeight = 26, maxSpacing, dateFormat, embedded = false, ahead = true } = {}) {
     this.element = element;
     this.embedded = embedded;
     this.theme = theme;
     this.axis = axis;
+    this.ahead = ahead;
     this.leftAxis = leftAxis;
     this.fitted = [0, 0];
     this.fitting = false;
@@ -312,7 +313,8 @@ export class Chart {
   /** @param {number} index @param {number} y @param {boolean} input @param {number} x */
   #placeCrosshair(index, y, input, x) {
     const time = this.time, crosshair = this.crosshair;
-    const k = index === index && time.length ? Math.min(Math.max(Math.round(index), 0), time.lastSlot) : NaN;
+    const end = this.ahead ? Infinity : time.length - 1;
+    const k = index === index && time.length ? Math.min(Math.max(Math.round(index), 0), time.lastSlot, end) : NaN;
     let pane = -1;
     for (let p = 0; p < this.panes.length; p++) if (y >= this.panes[p].top && y < this.panes[p].top + this.panes[p].height) pane = p;
     // (By its pane, not its place: one removed, the next takes its place.)
@@ -322,7 +324,7 @@ export class Chart {
     const viewChanged = input && k === k && (time.from !== this.crossedFrom || time.spacing !== this.crossedSpacing);
     this.recrossing = false;
     (this.#crossedInput = input), (crosshair.index = k), (crosshair.y = y), (crosshair.pane = pane), (this.crossedPane = inPane), (this.pointerX = x);
-    const within = inPane ? y - inPane.top : NaN, at = x === x ? x : k === k ? time.x(k) : NaN;
+    const within = inPane ? y - inPane.top : NaN, at = x === x ? Math.min(x, time.x(end)) : k === k ? time.x(k) : NaN;
     if (!moved && !refresh && !viewChanged) return;
     const hit = input && k === k && inPane ? inPane.hit(time, k, at, within) : -1;
     const series = hit >= 0 && inPane ? inPane.series[hit] : null, hitChanged = crosshair.hit !== series;
@@ -530,8 +532,9 @@ export class Chart {
       for (let k = 0; k < this.shownPanes.length - 1; k++) if (Math.abs(this.shownPanes[k].top + this.shownPanes[k].height - y) <= (touch ? NEAR_TOUCH : NEAR_FINE)) return k;
       return -1;
     };
-    const point = (/** @type {PointerEvent} */ event) => {
-      const box = element.getBoundingClientRect(), x = event.clientX - box.left - this.left, over = x >= 0 && x <= time.width;
+    /** @param {Pick<PointerEvent, "clientX" | "clientY">} event @param {boolean} [holding] a held finger past the plot's edge reads the last point before it: only its lift ends the hold */
+    const point = (event, holding = false) => {
+      const box = element.getBoundingClientRect(), at = event.clientX - box.left - this.left, x = holding ? Math.max(0, time.x(time.firstVisible), Math.min(at, time.width, time.x(time.lastVisible))) : at, over = x >= 0 && x <= time.width;
       if (this.recrossing) return void ((this.pointerX = x), (this.crosshair.y = event.clientY - box.top), this.invalidate());
       this.setCrosshair(over ? time.index(x) : NaN, event.clientY - box.top, true, over ? x : NaN);
     };
@@ -636,8 +639,7 @@ export class Chart {
           this.holding = 0;
           if (!at || at.panning || down.size !== 1) return;
           held = id;
-          const box = element.getBoundingClientRect();
-          this.setCrosshair(time.index(at.x - box.left - this.left), at.y - box.top, true, at.x - box.left - this.left);
+          point({ clientX: at.x, clientY: at.y }, true);
         }, HOLD);
       }
     };
@@ -670,7 +672,7 @@ export class Chart {
         at.page = this.embedded && !fine(event) && down.size === 1 && Math.abs(event.clientX - at.startX) < SIDEWAYS * Math.abs(event.clientY - at.startY);
         if (at.axis && this.#crossedInput) this.#clearPointer();
       }
-      if (held === event.pointerId) return void ((at.x = event.clientX), (at.y = event.clientY), point(event));
+      if (held === event.pointerId) return void ((at.x = event.clientX), (at.y = event.clientY), point(event, true));
       if (!at.panning) {
         // A finger pans once it has moved the 6 px slop that counts as moved, else a hold would move the chart a little.
         if (Math.hypot(event.clientX - at.startX, event.clientY - at.startY) < 6) return;

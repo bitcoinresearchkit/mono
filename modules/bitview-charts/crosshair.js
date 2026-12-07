@@ -67,7 +67,8 @@ export class Crosshair {
     }
     if (i !== i) return;
     g.translate(left, 0);
-    const plot = time.width, x = Math.round(time.x(i) * dpr) / dpr + 0.5 / dpr;
+    // (A point on the plot's last pixel keeps its line; NaN: past it.)
+    const plot = time.width, place = time.x(i), x = place > plot + 0.5 ? NaN : Math.min(Math.round(place * dpr) / dpr, plot - 1 / dpr) + 0.5 / dpr;
     if (x >= 0 && x <= plot) rule(g, x, 0, x, room, theme.crosshair, theme);
     // (The level follows the line under the pointer, never one a page keeps lit: off every line it is the pointer's own price.)
     const pane = panes[this.pane], pointed = this.pointed !== undefined ? this.pointed : this.hit, level = levelOf(pane, this.hit, i, this.y, time);
