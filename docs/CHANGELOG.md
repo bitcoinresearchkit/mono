@@ -23,6 +23,8 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 - Pools whose coinbase tag isn't ASCII are now matched. 30 blocks tagged `七彩神仙鱼` or `🐟` are F2Pool's (28 were
   Unknown, one Bixin's, one EMCDPool's), and no other block changes. mempool.space still credits them as before. The
   pool series are computed again once, on the first start.
+- `mmpl` runs again: 0.14.0 panicked ("Bitcoin network has not been activated") on the first mempool transaction. It
+  now takes the network from the node when it starts.
 - A server takes the block audits other servers recorded, for blocks of its own chain it has no audit of: a file
   in `<bitviewdir>/mempool/audit-imports/`, named by the block's hash and holding the other server's
   `GET /api/server/audit/{hash}` (now documented and in the clients), is taken once the server is idle, up to 256 a
