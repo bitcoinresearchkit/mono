@@ -9,9 +9,9 @@
 // 4,032 blocks (194,000), then for each block shown with a pay-to-key transaction its transactions' range, one read of
 // their flags and two per transaction shown; per transaction list, 20,000 blocks of running totals at a time (240,000)
 // beside the tip's last transaction, then one read a block that holds one and two per transaction shown; the past 396 days per kind
-// (about 70,000) beside the dollars at the latest block; post-quantum transactions' running total since 2009 (about 32,000);
-// the exposed pack, each read after the rest is drawn: the years last signed weekly since 2009 (about 160,000) and at the
-// latest block, the three flows' running totals for the past year (about 18,000), the balance bands at the latest block.
+// (about 70,000) beside the dollars at the latest block; post-quantum transactions' and locks' running totals since 2009
+// (about 64,000); then, read after the rest is drawn: the years last signed weekly since 2009 (about 160,000 a kind) and
+// at the latest block, the three flows' running totals for the past year (about 18,000), the balance bands at the latest block.
 import { BitviewClientBase } from "/modules/bitview-client/core.js";
 
 const client = new BitviewClientBase({ baseUrl: location.origin, memCache: false, browserCache: false });
@@ -112,42 +112,42 @@ export function normal(series, span = MONTH, partial = false) {
   return { now, low, high, unusual: partial ? (now > high && now > 0) || (now < low && now < 0) : now < low || now > high, partial, changes };
 }
 
-/** The exposed pack (a later release than the rest of the page): a read that answers null where this server doesn't
- * serve its series yet, so its section stays hidden. @template T @param {() => Promise<T>} read */
-const pack = async (read) => {
-  try {
-    return await read();
-  } catch (error) {
-    if (/** @type {any} */ (error)?.code === "series_not_found") return null;
-    throw error;
-  }
-};
-
 /** The kinds the server splits by the year last signed (each also served whole). */
 export const SIGNED_KINDS = /** @type {const} */ (["p2pk", "p2pkh", "p2sh", "p2wpkh", "p2wsh", "p2tr"]);
 
-/** The exposed coins by the calendar year their address last signed, of all kinds or of `kind`, week by week since
- * their first week with coins, and each year's at the latest block. A year only grows while it's this year, then only
- * shrinks (but for dust paid to an idle address): an old year shrinking is a long-idle signer back.
- * @param {number} last the newest day's year @param {typeof SIGNED_KINDS[number] | ""} [kind] */
-export const lastSigned = (last, kind = "") => pack(async () => {
+/** Each kind's years as read, kept: the two ways a key got shown add up the same kinds the switch also shows alone.
+ * @type {Map<string, Promise<{ weeks: { data: any[] }[], tip: { data: any[] }[] }>>} */
+const signedReads = new Map();
+
+/** The exposed coins by the calendar year their address last signed, of `kinds` together ("" for all kinds), week by
+ * week since their first week with coins, and each year's at the latest block. A year only grows while it's this year,
+ * then only shrinks (but for dust paid to an idle address): an old year shrinking is a long-idle signer back.
+ * @param {number} last the newest day's year @param {readonly string[]} [kinds] */
+export async function lastSigned(last, kinds = [""]) {
   const years = Array.from({ length: last - 2008 }, (_, k) => String(2009 + k));
-  const ids = years.map((y) => `${kind && `${kind}_`}last_signed_${y}_exposed_address_supply`);
-  const [weeks, tip] = await Promise.all([bulk(["date", ...ids], "week1", 0), bulk(ids, "height", -1)]);
-  const all = Math.min(...weeks.map((g) => g.data.length));
-  let first = 0;
-  while (first < all && !weeks.some((g, k) => k && /** @type {number | null} */ (g.data[first]) > 0)) first++;
-  if (first === all) throw new Error(`exposed: ${ids[0]} and its other years have no week with coins`);
+  const got = await Promise.all(kinds.map((kind) => {
+    const ids = years.map((y) => `${kind && `${kind}_`}last_signed_${y}_exposed_address_supply`);
+    let read = signedReads.get(kind);
+    if (!read) {
+      read = Promise.all([bulk(["date", ...ids], "week1", 0), bulk(ids, "height", -1)]).then(([weeks, tip]) => ({ weeks, tip }));
+      signedReads.set(kind, read);
+      read.catch(() => signedReads.delete(kind)); // (a failed read is asked again)
+    }
+    return read;
+  }));
+  const all = Math.min(...got.flatMap((g) => g.weeks.map((w) => w.data.length)));
+  const weekly = years.map((_, k) => Float64Array.from({ length: all }, (_, i) => got.reduce((s, g) => s + (g.weeks[k + 1].data[i] ?? 0), 0)));
+  const first = weekly[0].findIndex((_, i) => weekly.some((w) => w[i] > 0));
+  if (first < 0) throw new Error(`exposed: the years last signed have no week with coins (${kinds})`);
   return {
-    years, date: /** @type {string[]} */ (weeks[0].data.slice(first, all)),
-    weekly: ids.map((_, k) => Float64Array.from(weeks[k + 1].data.slice(first, all), (v) => v ?? 0)),
-    now: tip.map((g, k) => {
-      const v = g.data[0];
-      if (typeof v !== "number") throw new Error(`exposed: ${ids[k]} has no value at the latest block`);
-      return v;
-    }),
+    years, date: /** @type {string[]} */ (got[0].weeks[0].data.slice(first, all)), weekly: weekly.map((w) => w.subarray(first)),
+    now: years.map((y, k) => got.reduce((s, g, j) => {
+      const v = g.tip[k].data[0];
+      if (typeof v !== "number") throw new Error(`exposed: ${kinds[j]} last signed in ${y} has no value at the latest block`);
+      return s + v;
+    }, 0)),
   };
-});
+}
 
 /** The flow of coins newly exposed: each block's coins left at hashed addresses by their first spend. */
 const REVEALED = "exposed_address_revealed";
@@ -155,7 +155,7 @@ const REVEALED = "exposed_address_revealed";
 /** What moved the exposed coins each day of the past year, from the running totals (a day is the difference of
  * two days' totals, so the three add up to the day's change in `exposed_address_supply`): coins paid to addresses
  * already exposed, coins newly exposed, coins spent from exposed addresses. The last day is today so far. */
-export const flows = () => pack(async () => {
+export async function flows() {
   const ids = ["exposed_address_inflow", REVEALED, "exposed_address_outflow"].map((id) => `${id}_cumulative`), REUSED = "output_to_exposed_address_share_1w";
   const got = await bulk(["date", ...ids, REUSED], "day1", -(YEAR + 2));
   const n = Math.min(...got.map((g) => g.data.length)) - 1, day = (/** @type {number} */ k) => Float64Array.from({ length: n }, (_, i) => {
@@ -168,12 +168,12 @@ export const flows = () => pack(async () => {
     /** The share of the week's outputs paid to an address already exposed (Taproot's and pay to key's every one), in percent. */
     reused: Float64Array.from({ length: n }, (_, i) => got[4].data[i + 1] ?? NaN),
   };
-});
+}
 
 /** The funded balance bands, smallest first: what their exposed addresses hold and how many there are, and the band's
  * whole, at the latest block. */
 const BANDS = /** @type {const} */ (["1_to_10_sats", "10_to_100_sats", "100_to_1k_sats", "1k_to_10k_sats", "10k_to_100k_sats", "100k_to_1m_sats", "1m_to_10m_sats", "10m_to_100m_sats", "1_to_10_btc", "10_to_100_btc", "100_to_1k_btc", "1k_to_10k_btc", "10k_to_100k_btc", "over_100k_btc"]);
-export const balances = () => pack(async () => {
+export async function balances() {
   const of = (/** @type {string} */ what) => BANDS.map((b) => `balance_${b}_${what}`);
   const got = await Promise.all(["exposed_address_supply", "exposed_address_count", "supply"].map((w) => bulk(of(w), "height", -1)));
   const col = (/** @type {number} */ j) => got[j].map((g, k) => {
@@ -182,29 +182,25 @@ export const balances = () => pack(async () => {
     return v;
   });
   return { bands: BANDS, exposed: col(0), addresses: col(1), whole: col(2) };
-});
+}
 
-/** Post-quantum transactions day by day since the first, from the running total: each day's count and the running
- * total, or null where this server doesn't serve them yet (they came with a later release than the rest of the page). */
-export async function pqDays() {
-  /** @type {{ start: number, data: (number | null)[] }} */
-  let run;
-  try {
-    run = await get("post_quantum_script_tx_count_cumulative/day1?start=0");
-  } catch (error) {
-    if (/** @type {any} */ (error)?.code === "series_not_found") return null;
-    throw error;
-  }
-  const first = run.data.findIndex((v) => (v ?? 0) > 0);
-  if (first < 0) return null;
-  const total = Float64Array.from(run.data.slice(first), (v, i) => {
-    if (typeof v !== "number") throw new Error(`exposed: post_quantum_script_tx_count_cumulative/day1 has a gap at ${iso(run.start + first + i)}`);
+/** Post-quantum locks day by day since the first transaction that made or opened one, from the running totals: the
+ * locks made (bare ones: a lock wrapped in a script hash is only a hash until it's opened), and the transactions that
+ * only opened one. Those are the day's transactions less its locks made, since a transaction that makes none opens one:
+ * at least that many, as one may make several. */
+export async function locks() {
+  const ids = ["post_quantum_script_tx_count_cumulative", "post_quantum_script_output_count_cumulative"];
+  const runs = await bulk(ids, "day1", 0), first = runs[0].data.findIndex((v) => (v ?? 0) > 0);
+  if (first < 0) throw new Error(`exposed: ${ids[0]}/day1 has no transaction`);
+  const n = Math.min(...runs.map((r) => r.data.length)) - first;
+  const total = (/** @type {number} */ j) => Float64Array.from({ length: n }, (_, i) => {
+    const v = runs[j].data[first + i];
+    if (typeof v !== "number") throw new Error(`exposed: ${ids[j]}/day1 has a gap at ${iso(runs[j].start + first + i)}`);
     return v;
   });
-  return {
-    date: Array.from(total, (_, i) => iso(run.start + first + i)), total,
-    day: Float64Array.from(total, (v, i) => v - (i ? total[i - 1] : 0)),
-  };
+  const day = (/** @type {Float64Array} */ t) => t.map((v, i) => v - (i ? t[i - 1] : 0));
+  const txs = total(0), made = day(total(1));
+  return { date: Array.from(txs, (_, i) => iso(runs[0].start + first + i)), total: txs, made, opened: day(txs).map((v, i) => Math.max(0, v - made[i])) };
 }
 
 /** The two oldest cohorts, as served: a coin counts in the year it last moved (every output created then, change
