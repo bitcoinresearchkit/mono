@@ -3,7 +3,7 @@
 Charts of Bitcoin's on-chain data from bitview.space, drawn in the browser (with JavaScript on).
 
 ## In short
-- A chart is a link: https://bitview.space/studio/#chart= followed by its JSON (below), such as {"layers": [{"series": "price"}, {"series": "realized_price"}]}.
+- A chart is a link: https://bitview.space/studio/#chart= followed by its JSON (below), such as {"panes": [{}], "layers": [{"series": "price"}, {"series": "realized_price"}]} ({}: a pane whose scale suits what it shows).
 - Its picture alone: the same link with #image= in place of #chart=, a page that is, once drawn, that picture (with only screenshots to work with, take one of it).
 - Thousands of ready-made charts (presets), each at an address of its own: https://bitview.space/studio/presets/ and its place, such as https://bitview.space/studio/presets/valuation/mvrv; their sections at the same, ending in a slash, such as https://bitview.space/studio/presets/valuation/; every one listed in https://bitview.space/studio/sitemap.xml.
 - From a script in the page: await studio.open(chart); await studio.ready(); await studio.png({ width: 1200, height: 760, scale: 2 }), its picture as a PNG data URL, in one result (see "From a script").
@@ -13,7 +13,7 @@ Charts of Bitcoin's on-chain data from bitview.space, drawn in the browser (with
 A link carries a whole chart: https://bitview.space/studio/#chart= followed by the chart as JSON, URL-encoded or as it is. It opens as a preview: whoever opens it sees the chart, and keeps it or not. All a chart can be is written this way. For example (before encoding):
 
 ```js
-{"title": "Price and realized price", "range": "4y", "layers": [{"series": "price"}, {"series": "realized_price", "color": "orange"}, {"formula": "A / B", "pane": 2}]}
+{"title": "Price and realized price", "range": "4y", "panes": [{}, {}], "layers": [{"series": "price"}, {"series": "realized_price", "color": "orange"}, {"formula": "A / B", "pane": 2}]}
 ```
 
 A preset has an address of its own, https://bitview.space/studio/presets/ and its place (see the sitemap), which opens that preset itself. After it, # and what to look at, all of it optional: "range" (3M, 1Y, 4Y, 8Y or Max) or "from" and "to" (dates, as 2021-01-01 or 2021-01-01T14:30: "from" alone runs up to now), "interval" (10m, 30m, 1h, 4h, 12h, 1D, 3D, 1W, 1M, 3M, 6M, 1Y or 10Y), and, for a preset over a trailing window, "window" (24h, 1w, 30d or 1y), written as Studio's buttons show them and read in any case, as in https://bitview.space/studio/presets/valuation/mvrv#from=2021-01-01&to=2022-06-30 or https://bitview.space/studio/presets/valuation/mvrv#range=1Y&interval=1W. A chart's link takes the same after its chart.
@@ -23,7 +23,7 @@ A preset has an address of its own, https://bitview.space/studio/presets/ and it
 - "title".
 - "index": its interval: minute10, minute30, hour1, hour4, hour12, day1, day3, week1, month1, month3, month6, year1 or year10 (day1 if none).
 - "range": what it shows: 3m, 1y, 4y, 8y or max (8y if none; max: all of history at day1 or coarser; at a finer interval, as far back as fits on the screen). Or "view": {"from": "2021-01-01", "to": "2022-06-30"}, a window by dates: from the bar holding its "from" to the one holding its "to" (now if none). Dates and times are UTC: "2026-10-08", or with a time where it needs one, "2026-10-08T14:00:00Z".
-- "panes": [{"mode": 1}, {"mode": 0, "stack": "stack"}], top to bottom: "mode" is its scale (0 linear, 1 logarithmic, 2 percent change, 3 indexed to 100; with no "panes" listed the first pane is logarithmic and the rest linear; a listed pane that names none is logarithmic where the first layer it shows (signals, and bubbles on another layer, aside) is in dollars, as a heatmap's axis is, linear otherwise), "stack" stacks its layers ("stack", or "percent" for shares) or draws them as a heatmap ("rows": each layer a row of cells colored by its value, about the level they share if any; daily or coarser, two or more layers on one scale), "outline": true outlines a heatmap's region under that level, "gradient" colors its heatmap (a heatmap of an amount, or its layers as one without a level: "inferno" if none, "magma", "viridis" or "plasma"), "size" is its height relative to the others' (3 for the first, 1.4 for the others if none: 1 and 1 halves the chart), "reverse": true puts its last layer in front, "average": "7d" averages every layer before stacking ("7d", "30d", "90d" or "1y"; absent: raw). Formulas always read raw measurements. A pane containing a heatmap or profile stays raw.
+- "panes": [{"mode": 1}, {"mode": 0, "stack": "stack"}], top to bottom: "mode" is its scale (0 linear, 1 logarithmic, 2 percent change, 3 indexed to 100; with no "panes" listed the first pane is logarithmic, where nothing at or under zero shows, and the rest linear; a listed pane that names none is logarithmic where the first layer it shows (signals, and bubbles on another layer, aside) is in dollars, as a heatmap's axis is, linear otherwise), "stack" stacks its layers ("stack", or "percent" for shares) or draws them as a heatmap ("rows": each layer a row of cells colored by its value, about the level they share if any; daily or coarser, two or more layers on one scale), "outline": true outlines a heatmap's region under that level, "gradient" colors its heatmap (a heatmap of an amount, or its layers as one without a level: "inferno" if none, "magma", "viridis" or "plasma"), "size" is its height relative to the others' (3 for the first, 1.4 for the others if none: 1 and 1 halves the chart), "reverse": true puts its last layer in front, "average": "7d" averages every layer before stacking ("7d", "30d", "90d" or "1y"; absent: raw). Formulas always read raw measurements. A pane containing a heatmap or profile stays raw.
 - "halvings": true: a line at each halving, and at the next three, estimated (a block each ten minutes).
 - "legend": "off": no legend over the panes.
 - "drawings" (see below).
@@ -83,7 +83,7 @@ For a script run in the page (a browser's console, an assistant driving a browse
 What a chart can't hold is left out, or at its default, without a word: an interval or a range it doesn't know, day1 or 8y.
 
 ```js
-await studio.open({"title": "Cost basis", "layers": [{"series": "price"}, {"series": "realized_price"}]});
+await studio.open({"title": "Cost basis", "panes": [{}], "layers": [{"series": "price"}, {"series": "realized_price"}]});
 await studio.ready();
 const picture = await studio.png({ width: 1200, height: 760, scale: 2 });
 // One result: "data:image/png;base64,...". Saved to a file by your tool as too long? Decode the base64 from that file.
