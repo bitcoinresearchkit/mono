@@ -2,11 +2,47 @@
 
 import { Timeline } from "./timeline.js";
 import { motionTime } from "../bitview-motion/clock.js";
-import { FLICK_LEAST, FLICK_RATE as RATE, thrown, velocityTracker } from "../bitview-motion/physics.js";
+import { FLICK_LEAST, FLICK_RATE as RATE, RUBBER, spring, thrown, velocityTracker } from "../bitview-motion/physics.js";
 import { reduced } from "../bitview-motion/reduced.js";
 
 const FLICK_SPAN = 50;
 const PINCH_LEAST = 8;
+
+/** A finger's pull past one of the view's bounds, in its own px: let go, it springs back to the bound. */
+class Pull {
+  by = 0;
+  /** @type {ReturnType<typeof spring> | null} */
+  #back = null;
+  #since = motionTime();
+  /** The side of the bound it springs on. */
+  #side = 0;
+
+  get springing() {
+    return this.#back !== null;
+  }
+
+  /** From where it is, or from its bound (a glide that crossed it `ago` ms before this frame). @param {number} velocity px a millisecond @param {number} [ago] */
+  spring(velocity, ago) {
+    // (At rest once what shows rounds to its bound. Its first frame a frame's worth, as a glide's: see thrown.)
+    this.#back = spring({ from: this.by, to: 0, velocity, rest: 0.5 });
+    (this.#side = Math.sign(this.by || velocity)), (this.#since = motionTime(ago ?? 1000 / 60));
+  }
+
+  hold() {
+    this.#back = null;
+  }
+
+  /** @param {number} now @returns {number} the speed it crossed its bound at, thrown back in; else 0 */
+  step(now) {
+    const back = this.#back;
+    if (!back) return 0;
+    const t = this.#since(now);
+    this.by = back.at(t);
+    if (!back.done(t) && this.by * this.#side > 0) return 0;
+    (this.by = 0), (this.#back = null);
+    return back.done(t) ? 0 : back.velocity(t);
+  }
+}
 
 export class Controller {
   #time;
@@ -18,9 +54,13 @@ export class Controller {
   #velocity = velocityTracker(FLICK_SPAN);
   /** The log of the pinching fingers' distance. */
   #spread = velocityTracker(FLICK_SPAN);
-  /** Where the pinch was, the zoom's glide held about it. */
+  /** Where the pinch was, the zoom's glide and pull held about it. */
   #pinchX = 0;
-  /** The pinch under way, since a finger last went down or up: the view and the point between the fingers as it began, and the span their distance asks for. @type {{ view: { from: number, to: number }, x: number, span: number } | null} */
+  /** Past an end, earlier positive. */
+  #past = new Pull();
+  /** Past the zoom's bounds, at the plot's edge, zooming in positive. */
+  #wide = new Pull();
+  /** The pinch under way, since a finger last went down or up: the view and the point between the fingers as it began (less a pull past an end), and the span their distance asks for. @type {{ view: { from: number, to: number }, x: number, span: number } | null} */
   #pinch = null;
   /** @type {{ from: number, to: number } | null} */
   #to = null;
@@ -71,7 +111,7 @@ export class Controller {
 
   /** @param {{ from: number, to: number }} to @param {number} duration */
   viewTo(to, duration) {
-    const from = this.range;
+    const from = this.#time.length ? { ...this.#time.bound } : null;
     this.stop();
     if (!(to.from < to.to)) return;
     if (!from || !(from.from < from.to) || !duration || reduced()) return this.#set(to.from, to.to);
@@ -89,8 +129,10 @@ export class Controller {
     this.#move();
   }
 
+  /** Glides stop; a pull springs back. */
   halt() {
     this.#flick = this.#zoom = this.#pinch = null;
+    for (const pull of [this.#past, this.#wide]) if (pull.by && !pull.springing) pull.spring(0), this.#move();
   }
 
   stop() {
@@ -98,10 +140,12 @@ export class Controller {
     this.#to = null;
   }
 
-  /** Whether it caught a flick or a pinch's glide: a tap that does only stops it. */
+  /** Whether it caught a glide or a pull springing back, which stays where it is: a tap that does only stops it. */
   grab() {
-    const caught = Boolean(this.#flick || this.#zoom);
-    this.stop();
+    const caught = Boolean(this.#flick || this.#zoom || this.#past.springing || this.#wide.springing);
+    this.#flick = this.#zoom = this.#pinch = this.#to = null;
+    this.#past.hold();
+    this.#wide.hold();
     this.#velocity.reset();
     this.#spread.reset();
     return caught;
@@ -116,8 +160,20 @@ export class Controller {
   /** @param {number} dx @param {number} x @param {number} at */
   drag(dx, x, at) {
     this.handMoved();
-    this.#time.pan(dx);
+    // A pull unwinds before the view moves; what an end holds back pulls.
+    const past = this.#past, by = past.by + dx;
+    past.hold();
+    if (past.by && past.by * by > 0) past.by = by;
+    else past.by = this.#time.pan(past.by ? by : dx);
+    this.#show();
     this.#velocity.add(at, x);
+  }
+
+  #show() {
+    const time = this.#time, past = this.#past.by, wide = this.#wide.by;
+    if (past === time.past && wide === time.wide) return;
+    (time.past = past), (time.wide = wide), (time.pulledX = this.#pinchX);
+    time.limit();
   }
 
   /**
@@ -128,46 +184,45 @@ export class Controller {
    */
   pinch(x, was, now, dx, at) {
     this.handMoved();
-    const time = this.#time, pinch = (this.#pinch ??= { view: { from: time.from, to: time.to }, x, span: time.to - time.from });
-    if (was > PINCH_LEAST && now > PINCH_LEAST) (pinch.span = time.within((pinch.span * was) / now)), this.#spread.add(at, Math.log(now)), (this.#pinchX = x + dx);
-    time.zoom(x + dx, pinch.span / (pinch.view.to - pinch.view.from), pinch.view, pinch.x);
+    const time = this.#time, width = time.width, pinch = (this.#pinch ??= ((view) => ({ view, x: x - this.#past.by, span: (view.to - view.from) * Math.exp(-this.#wide.by / width) }))({ ...time.bound }));
+    if (was > PINCH_LEAST && now > PINCH_LEAST) (pinch.span *= was / now), this.#spread.add(at, Math.log(now)), (this.#pinchX = x + dx);
+    const span = time.within(pinch.span), went = x + dx - pinch.x, back = time.zoom(x + dx, span / (pinch.view.to - pinch.view.from), pinch.view, pinch.x);
+    // Only the fingers' own travel pulls past an end: a zoom out that meets one is only held there.
+    this.#past.by = back * went > 0 ? Math.sign(went) * Math.min(Math.abs(went), Math.abs(back)) : 0;
+    this.#past.hold(), this.#wide.hold();
+    this.#wide.by = Math.log(span / pinch.span) * width;
+    this.#show();
   }
 
   /**
-   * After a pinch, its zoom glides on if both fingers left within the tracker's span, never a pan: the finger left last
+   * The last finger off: a pull springs back with its speed, else the view glides on. After a pinch, its zoom glides on if both fingers left within the tracker's span, never a pan: the finger left last
    * moves apart from the other, not the view.
    * @param {number} at @param {boolean} [pinched]
    */
-  flick(at, pinched = false) {
+  letGo(at, pinched = false) {
     // A zoom's speed as the plot's edge moves, in the flick's own pixels a millisecond.
     const speed = pinched ? 0 : this.#velocity.velocity(at), width = this.#time.width, edge = this.#spread.velocity(at) * width;
     this.#velocity.reset();
     this.#spread.reset();
-    if (reduced()) return;
-    if (Math.abs(speed) >= FLICK_LEAST) this.#fling(speed);
-    else if (Math.abs(edge) >= FLICK_LEAST) {
-      this.#zoom = { glide: thrown({ velocity: edge, rate: RATE }), x: this.#pinchX, width };
-      this.#move();
-    }
-  }
-
-  /** @param {number} speed */
-  #fling(speed) {
-    // A flick that would pass an end slows faster to rest there: held at it, it would stop dead.
-    const room = this.#time.room(speed), toEnd = Math.abs(speed) / RATE > room;
-    this.#flick = thrown({ velocity: speed, rate: toEnd ? Math.abs(speed) / Math.max(room, 1e-9) : RATE, land: toEnd });
+    if (this.#past.by) this.#past.spring(speed);
+    else if (Math.abs(speed) >= FLICK_LEAST) this.#flick = thrown({ velocity: speed, rate: RATE });
+    if (this.#wide.by) this.#wide.spring(edge);
+    else if (!this.#flick && Math.abs(edge) >= FLICK_LEAST) this.#zoom = { glide: thrown({ velocity: edge, rate: RATE }), x: this.#pinchX, width };
     this.#move();
   }
 
-  /** @param {number} now */
+  /**
+   * A glide that meets a bound hands its speed to the pull's spring, from the moment it crossed; a pull thrown back in, to
+   * a glide. Both through the band's give, so what shows keeps its speed across the bound.
+   * @param {number} now
+   */
   step(now) {
     const zoom = this.#zoom;
     if (zoom) {
-      const by = zoom.glide.step(now), span = this.#time.to - this.#time.from;
-      // (A step that asks for no zoom, once the glide's spent, isn't the limit.)
-      if (by) this.#time.zoom(zoom.x, Math.exp(-by / zoom.width));
-      // Held at the least or most it zooms to: no more to glide.
-      if (zoom.glide.done || (by && this.#time.to - this.#time.from === span)) this.#zoom = null;
+      const { from, to } = this.#time.bound, by = zoom.glide.step(now), asked = (to - from) * Math.exp(-by / zoom.width), past = Math.log(this.#time.within(asked) / asked) * zoom.width;
+      if (by) this.#time.zoom(zoom.x, asked / (to - from));
+      if (Math.abs(past) > 1e-6 && zoom.glide.velocity) (this.#zoom = null), this.#wide.spring(zoom.glide.velocity / RUBBER, Math.abs(past / zoom.glide.velocity));
+      else if (zoom.glide.done) this.#zoom = null;
       this.#move();
     }
     if (this.#to) {
@@ -177,11 +232,18 @@ export class Controller {
       if (t === 1) this.#to = null;
     }
     const flick = this.#flick;
-    if (!flick) return;
-    // Closed form, not stepped per frame: any frame rate or a late frame reads alike.
-    const by = flick.step(now);
-    if (!this.#time.pan(by) || flick.done) this.halt();
-    else this.#move();
-    if (flick.done && by) this.#move();
+    if (flick) {
+      // Closed form, not stepped per frame: any frame rate or a late frame reads alike.
+      const past = this.#time.pan(flick.step(now));
+      if (past && flick.velocity) (this.#flick = null), this.#past.spring(flick.velocity / RUBBER, Math.abs(past / flick.velocity));
+      else if (flick.done) this.#flick = null;
+      this.#move();
+    }
+    if (!this.#past.springing && !this.#wide.springing) return;
+    const pan = this.#past.step(now) * RUBBER, zoomed = this.#wide.step(now) * RUBBER;
+    this.#show();
+    if (pan) this.#flick = thrown({ velocity: pan, rate: RATE });
+    if (zoomed) this.#zoom = { glide: thrown({ velocity: zoomed, rate: RATE }), x: this.#pinchX, width: this.#time.width };
+    this.#move();
   }
 }

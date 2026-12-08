@@ -3082,8 +3082,6 @@ function layOutLegends() {
 }
 /** @type {Chart | null} */
 let lookDoc = null;
-// The person takes over: a press stops any glide (a wheel does by itself).
-$("chart").addEventListener("pointerdown", () => engine.controller.stop(), { capture: true, passive: true });
 
 let hoverTime = null;
 const legendWidth = new ResizeObserver((entries) => entries.forEach(({ target }) => fitSoon(/** @type {HTMLElement} */ (target))));

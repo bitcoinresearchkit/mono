@@ -12,7 +12,7 @@ import { solid, tint, painted } from "./color.js";
 import { Tags, pill, PILL } from "./tags.js";
 import { Legend } from "./legend.js";
 import { layer } from "./layer.js";
-import { alike } from "./timeline.js";
+import { alike, NOISE } from "./timeline.js";
 
 /**
  * @typedef {{ background: string, text: string, grid: string, font: string, label?: string, crosshair: string, across: string, badge: string, separator: string, active: string, cased?: boolean }} Theme
@@ -509,9 +509,9 @@ export class Pane {
     return (this.tickTexts[slot] = /** @type {(values: number[]) => string[]} */ (this.tickWriters[slot])(values));
   }
 
-  /** Every relative reading starts at the first point whose center is in view, the last point in a view past it. @param {import("./timeline.js").Timeline} time */
+  /** Every relative reading starts at the first point whose center is in view (a pull past an end aside), the last point in a view past it. @param {import("./timeline.js").Timeline} time */
   #from(time) {
-    return Math.max(0, Math.min(time.firstVisible, time.length - 1));
+    return Math.max(0, Math.min(Math.ceil(time.bound.from - NOISE), time.length - 1));
   }
 
   /**
@@ -534,7 +534,8 @@ export class Pane {
   /** @param {import("./timeline.js").Timeline} time */
   fit(time) {
     // (A view past the last point is fitted as the last one holding it was, the step into that point included: its scales stay.)
-    const n = this.series.length, a = Math.min(Math.floor(time.from), time.length - 2), b = Math.ceil(time.to);
+    // (Pulled past an end, its scales stay too: what the pull hides still counts.)
+    const n = this.series.length, { from, to } = time.bound, a = Math.min(Math.floor(Math.min(from, time.from)), time.length - 2), b = Math.ceil(Math.max(to, time.to));
     if (this.bases.length < n) (this.bases = new Float64Array(n * 2)), (this.drawnBases = new Float64Array(n * 2));
     this.basesSame = true;
     const state = this.fitting, bindings = state.bindings;

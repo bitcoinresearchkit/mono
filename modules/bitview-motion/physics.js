@@ -6,12 +6,12 @@ import { motionTime } from "./clock.js";
 import { reduced } from "./reduced.js";
 
 /**
- * Apple's spring (WWDC23 10158): bounce -1 to 1, 0 critically damped.
+ * Apple's spring (WWDC23 10158): bounce -1 to 1, 0 critically damped. Under reduced motion too, as iOS settles a rubber
+ * band: one for show asks `reduced()` itself.
  * @param {{ from: number, to: number, velocity?: number, duration?: number, bounce?: number, rest?: number }} spring
  */
 export function spring({ from, to, velocity = 0, duration = 500, bounce = 0, rest = 0.01 }) {
   if (!(Math.abs(bounce) < 1)) throw new Error(`spring: bounce ${bounce} is outside -1 to 1 (at ±1 it never rests)`);
-  if (reduced()) (from = to), (velocity = 0);
   const w0 = (2 * Math.PI) / duration, zeta = bounce >= 0 ? 1 - bounce : 1 / (1 + bounce), x0 = from - to;
   /** @type {(t: number) => number} */ let x;
   /** @type {(t: number) => number} */ let v;
@@ -67,29 +67,42 @@ export const FLICK_LEAST = 0.25;
 
 /**
  * A glide let go, read each frame as how far it went on since the last read: for a value other things move too (a view's
- * limits, a globe's own turn). `land`: the last read reaches the glide's end, not least / rate short of it.
- * @param {{ velocity: number, rate: number, least?: number, land?: boolean }} thrown
+ * limits, a globe's own turn).
+ * @param {{ velocity: number, rate: number, least?: number }} thrown
  */
-export function thrown({ velocity, rate, least, land = false }) {
+export function thrown({ velocity, rate, least }) {
   const path = glide({ from: 0, velocity, rate, least });
   // It goes on from where the last frame drew it, at the speed let go: its first frame moves a frame's worth, not the
   // time since the lift's stamp (iOS's can be 130 ms old by then; or a frame after the last move, the travel drawn).
   const since = motionTime(1000 / 60);
-  let moved = 0, done = path.done(0);
+  let moved = 0, done = path.done(0), speed = path.velocity(0);
   return {
     get done() {
       return done;
     },
+    /** At the last step. */
+    get velocity() {
+      return speed;
+    },
     /** @param {number} now a frame's time */
     step(now) {
       const t = since(now);
-      done = path.done(t);
-      const to = done && land ? path.to : path.at(t), by = to - moved;
+      (done = path.done(t)), (speed = path.velocity(t));
+      const to = path.at(t), by = to - moved;
       moved = to;
       return by;
     },
   };
 }
+
+/** A rubber band's give as it starts: what shows of a pull's first px. */
+export const RUBBER = 0.55;
+
+/**
+ * How far a pull past an end shows, up to `size`: iOS's rubber band.
+ * @param {number} past @param {number} size
+ */
+export const rubber = (past, size) => (size > 0 ? (past * RUBBER * size) / (Math.abs(past) * RUBBER + size) : 0);
 
 /**
  * Least-squares slope, not the last two samples: iOS input timestamps are noisy.
