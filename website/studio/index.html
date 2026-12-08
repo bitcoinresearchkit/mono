@@ -1403,15 +1403,24 @@
           }
         }
 
+        /* (Opened often, it only fades.) */
         dialog.palette {
-          transition: background var(--quick), opacity var(--brief), transform var(--brief), visibility var(--dur-micro);
+          transition: background var(--quick), opacity var(--brief), visibility var(--dur-micro);
+
+          &:popover-open {
+            animation-name: appear;
+          }
+
+          &:is(:not(:popover-open), [data-leaving]) {
+            transform: none;
+          }
 
           &::backdrop {
             transition: background var(--quick), opacity var(--brief);
           }
 
           @supports (overlay: auto) {
-            transition: background var(--quick), opacity var(--brief), transform var(--brief), visibility var(--dur-micro), display var(--dur-micro) allow-discrete, overlay var(--dur-micro) allow-discrete;
+            transition: background var(--quick), opacity var(--brief), visibility var(--dur-micro), display var(--dur-micro) allow-discrete, overlay var(--dur-micro) allow-discrete;
 
             &::backdrop {
               transition: background var(--quick), opacity var(--brief), display var(--dur-micro) allow-discrete, overlay var(--dur-micro) allow-discrete;
@@ -1431,7 +1440,7 @@
           }
 
           dialog.palette {
-            transition: background var(--quick), box-shadow var(--quick), opacity var(--brief), transform var(--brief), visibility var(--dur-micro);
+            transition: background var(--quick), box-shadow var(--quick), opacity var(--brief), visibility var(--dur-micro);
           }
         }
 
@@ -3374,14 +3383,13 @@
         border-radius: var(--home-radius);
         --dim: transparent;
         clip-path: inset(-100px);
-        transition: opacity var(--quick), clip-path var(--sheet), border-radius var(--sheet);
+        transition: opacity var(--quick), clip-path var(--quick), border-radius var(--quick);
 
         &:popover-open {
           animation: none;
         }
 
         &:is(:not(:popover-open), [data-leaving], [data-arriving]) {
-          transform: none;
           clip-path: inset(0 0 calc(100% - 48px) 0 round var(--radius-lg));
           border-radius: var(--radius-lg);
         }
