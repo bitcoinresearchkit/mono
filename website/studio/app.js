@@ -2577,11 +2577,12 @@ function releaseSize() {
   laidOut.observe(/** @type {HTMLElement} */ (document.querySelector(".app")), { attributes: true, attributeFilter: ["data-full"] });
 }
 addEventListener("resize", () => {
-  releaseSize();
   // A turn, a breakpoint or full screen's own window lands at once: its boxes' moves would resize the chart each frame,
   // nothing sizing it once. Those already started (WebKit and Chromium restyle a turned page before this event) finish
-  // now; the card's don't start again until the frame after next.
+  // now; the card's don't start again until the frame after next. A chart held through one takes its size after: its
+  // box is the end's then.
   for (const motion of layoutMotions()) motion.finish();
+  releaseSize();
   const card = $("main");
   card.style.setProperty("--card-motion", "0s");
   requestAnimationFrame(() => requestAnimationFrame(() => card.style.removeProperty("--card-motion")));
