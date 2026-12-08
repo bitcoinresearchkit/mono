@@ -4055,6 +4055,8 @@ function pointProfile(hit) {
 let swallow = false;
 let gesturePointer = -1, gestureTouch = false;
 function take(event) {
+  // (A glide or an eased move still going ends here: the chart, not hearing the press, would go on under the gesture.)
+  engine.controller.stop();
   event.preventDefault();
   event.stopPropagation();
   // (Its press's own focus move held back: what had the focus outside the chart lets go of it, as a press anywhere
