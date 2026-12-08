@@ -79,7 +79,7 @@
       @font-face {
         font-family: "Inter Fallback";
         src: local("ArialMT"), local("Arial");
-        font-weight: 100 425;
+        font-weight: 400 425;
         size-adjust: 107.08%;
         ascent-override: 90.47%;
         descent-override: 22.53%;
@@ -88,7 +88,7 @@
       @font-face {
         font-family: "Inter Fallback";
         src: local("ArialMT"), local("Arial");
-        font-weight: 100 425;
+        font-weight: 400 425;
         unicode-range: U+30-39;
         size-adjust: 116.59%;
         ascent-override: 83.09%;
@@ -288,7 +288,7 @@
       @font-face {
         font-family: "Lilex Fallback";
         src: local("Menlo-Regular"), local("Menlo Regular");
-        font-weight: 500 575;
+        font-weight: 400 575;
         size-adjust: 99.66%;
         ascent-override: 100.24%;
         descent-override: 30.20%;
@@ -309,14 +309,14 @@
         font-family: Inter;
         src: url("/assets/fonts/InterVariable.core.woff2") format("woff2");
         unicode-range: U+0000-017F, U+0192, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0394, U+03A3, U+03C3, U+2000-206F, U+20AC, U+20BF, U+2122, U+2190-23FF, U+2500-25FF, U+2713-2715, U+FE0E-FE0F, U+FEFF, U+FFFD;
-        font-weight: 100 900;
+        /* no font-weight, so Lockdown Mode can draw a bold */
         font-display: swap;
       }
       @font-face {
         font-family: Inter;
         src: url("/assets/fonts/InterVariable.rest.woff2") format("woff2");
         unicode-range: U+0180-0191, U+0193-02BA, U+02BD-02C5, U+02C7-02D9, U+02DB, U+02DD-0393, U+0395-03A1, U+03A4-03C2, U+03C4-03DD, U+03F0-04FF, U+052F, U+0E3F, U+1D00-1D1B, U+1D43-1D65, U+1D9C-1DA0, U+1DBB-1FFE, U+2070-20AB, U+20AD-20BE, U+20C0, U+20DB-2121, U+2126-213B, U+214D-2189, U+2423, U+2460-2468, U+24B6-24CF, U+24EA, U+2600-2606, U+263C, U+2661-266B, U+26A0, U+2717, U+2756-2764, U+2780-2788, U+27EF-27FA, U+2913, U+2A38, U+2B06-2B24, U+2C7C-2C7F, U+2DFF, U+2E18, U+A69F, U+A7FF, U+A92E, U+E000-E0F5, U+E106-E163, U+E1C3-E2DC, U+EE01-EEE1, U+F6C3, U+1F12F-1F149, U+1F16A-1F16B, U+1F850-1F852;
-        font-weight: 100 900;
+        /* no font-weight, so Lockdown Mode can draw a bold */
         font-display: swap;
       }
 
@@ -326,23 +326,22 @@
         font-family: Inter;
         src: url("/assets/fonts/InterVariable.first.woff2") format("woff2");
         unicode-range: U+20-7E, U+A0, U+B7, U+D7, U+2013-2014, U+2019, U+2026, U+203A, U+20BF, U+2191, U+2193, U+2212, U+2248, U+2318, U+2325;
-        font-weight: 100 900;
+        /* no font-weight, so Lockdown Mode can draw a bold */
         font-display: swap;
       }
 
-      /* Lilex starts at 500 so mono keeps up with Inter (lighter weights clamp there). */
       @font-face {
         font-family: Lilex;
         src: url("/assets/fonts/Lilex.core.woff2") format("woff2");
         unicode-range: U+0000-017F, U+0192, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0394, U+03A3, U+03C3, U+2000-206F, U+20AC, U+20BF, U+2122, U+2190-23FF, U+2500-25FF, U+2713-2715, U+FE0E-FE0F, U+FEFF, U+FFFD;
-        font-weight: 500 700;
+        /* no font-weight, so Lockdown Mode can draw a bold */
         font-display: swap;
       }
       @font-face {
         font-family: Lilex;
         src: url("/assets/fonts/Lilex.rest.woff2") format("woff2");
         unicode-range: U+018F, U+01A0-01B0, U+01CD-01FF, U+0218-021B, U+0237, U+0259, U+02C7, U+02D8-02D9, U+02DB, U+02DD, U+0300-0328, U+037E-0393, U+0395-03A1, U+03A4-03C2, U+03C4-03CE, U+0400-0475, U+0490-04F9, U+0524-0525, U+0E3F, U+1E28-1E29, U+1E80-1E85, U+1E9E-1EF9, U+2070-2089, U+20A1-20AB, U+20AD-20BD, U+2113-2116, U+2126-212E, U+2150-215E, U+2B0E-2B11, U+2B58, U+3000, U+E0A0-E0B3;
-        font-weight: 500 700;
+        /* no font-weight, so Lockdown Mode can draw a bold */
         font-display: swap;
       }
 
@@ -420,6 +419,8 @@
         --sans: Inter, "Inter Fallback", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
         --chart-sans: "Inter Chart", var(--sans);
         --mono: Lilex, "Lilex Fallback", ui-monospace, SFMono-Regular, Menlo, monospace;
+        /* (The least Lockdown Mode draws as a bold.) */
+        --bold: 600;
         --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
         --dur-micro: 120ms;
         --dur-small: 160ms;
@@ -555,9 +556,15 @@
         user-select: none;
       }
 
+      /* Mono is 500 where the words beside it are 400, to keep up with Inter. */
       code,
       pre {
         font-family: var(--mono);
+        font-weight: 500;
+      }
+
+      h4 > code {
+        font-weight: inherit;
       }
 
       :focus-visible {
@@ -651,7 +658,7 @@
             margin: 0;
             color: var(--ink);
             font-size: 15px;
-            font-weight: 590;
+            font-weight: var(--bold);
           }
 
           p {
@@ -1080,7 +1087,7 @@
 
         b {
           color: var(--ink);
-          font-weight: 590;
+          font-weight: var(--bold);
         }
       }
 
@@ -1834,7 +1841,7 @@
         h2 {
           color: var(--ink);
           font-size: 15px;
-          font-weight: 590;
+          font-weight: var(--bold);
           line-height: 22px;
           letter-spacing: -0.015em;
         }
@@ -1924,7 +1931,7 @@
         color: var(--ink);
         background: none;
         font-size: 15px;
-        font-weight: 590;
+        font-weight: var(--bold);
         line-height: 30px;
         letter-spacing: -0.015em;
         text-overflow: ellipsis;
@@ -2688,13 +2695,15 @@
         color: var(--on);
         background: color-mix(in srgb, var(--card) 85%, transparent);
         box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 50%, transparent);
-        font: 590 var(--size) / var(--line) var(--sans);
+        font: var(--bold) var(--size) / var(--line) var(--sans);
         text-align: center;
         white-space: pre;
         caret-color: var(--on);
 
         &::placeholder {
-          color: color-mix(in srgb, var(--on) 50%, transparent);
+          /* (Not a see-through colour, which Lockdown Mode's bold would draw twice.) */
+          color: var(--on);
+          opacity: 0.5;
         }
 
         &:is([data-back="soft"], [data-back="soft-outline"]) {
@@ -2824,7 +2833,7 @@
         margin: 0;
         color: var(--ink);
         font-size: 28px;
-        font-weight: 590;
+        font-weight: var(--bold);
         line-height: 1.2;
         letter-spacing: -0.026em;
       }
@@ -2845,7 +2854,7 @@
           overflow: hidden;
           color: var(--ink);
           font-size: 28px;
-          font-weight: 590;
+          font-weight: var(--bold);
           line-height: 1.2;
           letter-spacing: -0.026em;
           text-overflow: ellipsis;
@@ -2862,7 +2871,7 @@
         .folder-rename {
           inset: 0 auto 0 -8px;
           width: min(480px, 100%);
-          font: 590 28px/1.2 var(--sans);
+          font: var(--bold) 28px/1.2 var(--sans);
           letter-spacing: -0.026em;
         }
       }
@@ -3127,7 +3136,7 @@
         h2 {
           margin: 0;
           color: var(--ink);
-          font: 590 13px/20px var(--sans);
+          font: var(--bold) 13px/20px var(--sans);
         }
 
         .count {
@@ -3157,13 +3166,13 @@
         .call-sig {
           overflow-x: auto;
           color: var(--muted);
-          font: 12px/1.6 var(--mono);
+          font: 500 12px/1.6 var(--mono);
           white-space: nowrap;
           scrollbar-width: none;
 
           b {
             color: var(--ink);
-            font-weight: 590;
+            font-weight: var(--bold);
           }
 
           .on {
@@ -3303,7 +3312,7 @@
           margin: 0;
           color: var(--ink);
           font-size: 15px;
-          font-weight: 590;
+          font-weight: var(--bold);
           white-space: nowrap;
         }
       }
@@ -3556,6 +3565,7 @@
       .palette[data-mode="formula"] .palette-search input,
       .palette-list code {
         font-family: var(--mono);
+        font-weight: 500;
       }
 
       .palette-list {
@@ -3716,11 +3726,11 @@
         h4 {
           margin: 0;
           color: var(--ink);
-          font: 590 13px/1.45 var(--mono);
+          font: var(--bold) 13px/1.45 var(--mono);
           overflow-wrap: anywhere;
 
           &.plain {
-            font: 590 14px/1.35 var(--sans);
+            font: var(--bold) 14px/1.35 var(--sans);
             letter-spacing: -0.01em;
           }
         }
@@ -3896,7 +3906,7 @@
           margin: 18px 0 6px;
           color: var(--ink);
           font-size: 13px;
-          font-weight: 590;
+          font-weight: var(--bold);
         }
 
         p,
@@ -3919,7 +3929,7 @@
           padding: 10px 12px;
           background: var(--field);
           box-shadow: inset 0 0 0 1px var(--line);
-          font: 12px/18px var(--mono);
+          font: 500 12px/18px var(--mono);
           white-space: pre-wrap;
         }
 
@@ -3927,7 +3937,7 @@
           border-radius: var(--radius-sm);
           padding: 1px 4px;
           background: var(--field);
-          font: 12px/18px var(--mono);
+          font: 500 12px/18px var(--mono);
           overflow-wrap: anywhere;
           -webkit-box-decoration-break: clone;
           box-decoration-break: clone;
@@ -4574,7 +4584,7 @@
       .home-question {
         margin: 0 0 24px;
         color: var(--ink);
-        font: 590 28px/1.2 var(--sans);
+        font: var(--bold) 28px/1.2 var(--sans);
         letter-spacing: -0.026em;
       }
 
@@ -5181,7 +5191,7 @@
           margin: -10px 0 4px -4px;
           padding: 0 4px;
           color: var(--ink);
-          font: 590 15px/1 var(--sans);
+          font: var(--bold) 15px/1 var(--sans);
           letter-spacing: -0.01em;
 
           img {

@@ -36,7 +36,7 @@
       @font-face {
         font-family: "Lilex Fallback";
         src: local("Menlo-Regular"), local("Menlo Regular");
-        font-weight: 100 575;
+        font-weight: 400 575;
         size-adjust: 99.66%;
         ascent-override: 100.24%;
         descent-override: 30.20%;
@@ -54,7 +54,7 @@
       @font-face {
         font-family: "Inter Fallback";
         src: local("ArialMT"), local("Arial");
-        font-weight: 100 425;
+        font-weight: 400 425;
         size-adjust: 107.08%;
         ascent-override: 90.47%;
         descent-override: 22.53%;
@@ -63,7 +63,7 @@
       @font-face {
         font-family: "Inter Fallback";
         src: local("ArialMT"), local("Arial");
-        font-weight: 100 425;
+        font-weight: 400 425;
         unicode-range: U+30-39;
         size-adjust: 116.59%;
         ascent-override: 83.09%;
@@ -306,7 +306,7 @@
           format("woff2-variations");
         unicode-range: U+0000-017F, U+0192, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0394, U+03A3, U+03C3, U+2000-206F, U+20AC, U+20BF, U+2122, U+2190-23FF, U+2500-25FF, U+2713-2715, U+FE0E-FE0F, U+FEFF, U+FFFD;
         font-style: normal;
-        font-weight: 100 700;
+        /* no font-weight, so Lockdown Mode can draw a bold */
         font-display: block;
       }
       @font-face {
@@ -315,7 +315,7 @@
           format("woff2-variations");
         unicode-range: U+018F, U+01A0-01B0, U+01CD-01FF, U+0218-021B, U+0237, U+0259, U+02C7, U+02D8-02D9, U+02DB, U+02DD, U+0300-0328, U+037E-0393, U+0395-03A1, U+03A4-03C2, U+03C4-03CE, U+0400-0475, U+0490-04F9, U+0524-0525, U+0E3F, U+1E28-1E29, U+1E80-1E85, U+1E9E-1EF9, U+2070-2089, U+20A1-20AB, U+20AD-20BD, U+2113-2116, U+2126-212E, U+2150-215E, U+2B0E-2B11, U+2B58, U+3000, U+E0A0-E0B3;
         font-style: normal;
-        font-weight: 100 700;
+        /* no font-weight, so Lockdown Mode can draw a bold */
         font-display: block;
       }
 
@@ -323,7 +323,7 @@
         font-family: "Inter";
         src: url("/assets/fonts/InterVariable.core.woff2") format("woff2");
         unicode-range: U+0000-017F, U+0192, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0394, U+03A3, U+03C3, U+2000-206F, U+20AC, U+20BF, U+2122, U+2190-23FF, U+2500-25FF, U+2713-2715, U+FE0E-FE0F, U+FEFF, U+FFFD;
-        font-weight: 100 900;
+        /* no font-weight, so Lockdown Mode can draw a bold */
         font-display: block;
       }
 
@@ -343,7 +343,7 @@
         --muted: light-dark(#374a42, rgb(155 171 161));
         --hint: light-dark(rgb(15 38 34 / 0.7), rgb(253 245 223 / 0.5));
         --hint-over: light-dark(#0f2622, rgb(253 245 223 / 0.67));
-        --label: light-dark(#4b5f57, rgb(155 171 161 / 0.75));
+        --label: light-dark(#4b5f57, #77867e);
         --edge: light-dark(rgb(15 38 34 / 0.52), rgb(253 245 223 / 0.37));
         --warm-accent: light-dark(rgb(110 78 20), rgb(245 229 190));
         --accent-edge: color-mix(in srgb, var(--warm-accent) 70%, transparent);

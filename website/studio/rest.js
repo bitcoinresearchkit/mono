@@ -12,4 +12,4 @@ export * as presetsEdit from "/studio/presets-edit.js";
 export * as gestures from "/studio/gestures.js";
 export * as xkcd from "/modules/xkcd-colors/index.js";
 
-document.fonts.load("590 10px Lilex").catch(() => {});
+document.fonts.load("10px Lilex").catch(() => {});

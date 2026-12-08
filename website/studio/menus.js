@@ -945,8 +945,8 @@ function setApart() {
     for (const [legend, display] of apart) delete legend.dataset.apart, (legend.style.display = display);
   };
 }
-const APART = { row: 20, top: 6, bottom: 10, gap: 8, columnGap: 14, textGap: 8, mark: 16, markHeight: 12, markGap: 6, size: 12, nameWeight: 510, valueWeight: 590 };
-const apartFonts = (scale = 1, sans = css("--sans")) => ({ name: `${APART.nameWeight} ${APART.size * scale}px ${sans}`, value: `${APART.valueWeight} ${APART.size * scale}px ${sans}` });
+const APART = { row: 20, top: 6, bottom: 10, gap: 8, columnGap: 14, textGap: 8, mark: 16, markHeight: 12, markGap: 6, size: 12, nameWeight: 510 };
+const apartFonts = (scale = 1, sans = css("--sans")) => ({ name: `${APART.nameWeight} ${APART.size * scale}px ${sans}`, value: `${css("--bold")} ${APART.size * scale}px ${sans}` });
 function apartLayout(/** @type {number} */ width) {
   const groups = apartItems();
   const g = measure, fonts = apartFonts();
