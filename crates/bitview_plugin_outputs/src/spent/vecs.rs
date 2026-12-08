@@ -1,3 +1,4 @@
+use bitview_plugin_mappings::HeightOfVec;
 use bitview_primitives::{Index40, Lengths, TxInIndex, TxOutIndex};
 use bitview_traversable::{Compact, Traversable};
 use vecdb::{BytesVec, MutableVec, Rw, StorageMode};
@@ -18,4 +19,8 @@ pub fn published_spend(stored: Index40<TxInIndex>, safe: Lengths) -> Option<TxIn
 pub struct Vecs<M: StorageMode = Rw> {
     /// The transaction input that spends the output; null while the output is unspent.
     pub spending_txin_index: Compact<Spends, Option<TxInIndex>, M>,
+    /// Height of the spending block, the one holding the input that spends the output; null while the
+    /// output is unspent.
+    #[traversable(lead = "The block each output was spent in.")]
+    pub(super) spending_txin_height: HeightOfVec<TxOutIndex, TxInIndex>,
 }

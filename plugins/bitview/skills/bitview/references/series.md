@@ -1,6 +1,6 @@
 # Bitview series by topic
 
-33282 series. Find one with `GET https://bitview.space/api/series/search?q=<plain words>`; this map is for browsing. Each branch lists its series count and first ids; a family's later members are left out of the branches, as they repeat the first one's series.
+33283 series. Find one with `GET https://bitview.space/api/series/search?q=<plain words>`; this map is for browsing. Each branch lists its series count and first ids; a family's later members are left out of the branches, as they repeat the first one's series.
 
 ## Branches
 
@@ -82,6 +82,7 @@
 ### outputs
 
 - `outputs.spending_txin_index` (1): `spending_txin_index`
+- `outputs.spending_txin_height` (1): `spending_txin_height`
 - `outputs.count` (38): `output_count`, `output_count_cumulative`, `output_count_sum_24h`, `output_count_sum_1w`, `output_count_sum_1m`
 - `outputs.per_second` (4): `outputs_per_second_24h`, `outputs_per_second_1w`, `outputs_per_second_1m`, `outputs_per_second_1y`
 - `outputs.non_op_return_count` (6): `non_op_return_output_count`, `non_op_return_output_count_cumulative`, `non_op_return_output_count_sum_24h`, `non_op_return_output_count_sum_1w`, `non_op_return_output_count_sum_1m`

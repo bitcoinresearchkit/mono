@@ -5969,6 +5969,7 @@ const _FlowStats = _s({
 /**
  * @typedef {{
  *   spendingTxinIndex: SeriesPattern24<TxInIndex>,
+ *   spendingTxinHeight: SeriesPattern24<Height>,
  *   count: FlowStats<Count, ?CountFract>,
  *   perSecond: Windows<?PerSecond>,
  *   nonOpReturnCount: Flow<Count>,
@@ -5980,6 +5981,7 @@ const _FlowStats = _s({
  */
 const _Outputs = _s({
   spendingTxinIndex: [_i24, 'spending_txin_index'],
+  spendingTxinHeight: [_i24, 'spending_txin_height'],
   count: [_FlowStats, '*_count'],
   perSecond: [_Windows, 'outputs_per_second'],
   nonOpReturnCount: [_Flow, 'non_op_return_*_count'],
@@ -7662,7 +7664,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.14.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "a60324f10b3bb02499c3744aa7c34445e88758c2e0b48f5cde1a5c08ece50449";
+  static HASH = "a54d2fdc4ee77f8cbe05873e58ad2c30c712916443c8c67d1f255f1d16632720";
 
   INDEXES = /** @type {const} */ ([
     "minute10",

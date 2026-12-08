@@ -2061,6 +2061,7 @@ pub mod tree {
     } }
     shape! { Outputs at "series().outputs" {
         spending_txin_index: SeriesPattern24<TxInIndex> = "spending_txin_index",
+        spending_txin_height: SeriesPattern24<Height> = "spending_txin_height",
         count: FlowStats<Count, Option<CountFract>> = "*_count",
         per_second: Windows<Option<PerSecond>> = "outputs_per_second",
         non_op_return_count: Flow<Count> = "non_op_return_*_count",
