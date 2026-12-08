@@ -15,11 +15,12 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
   `top_2_pools_antpool_group_as_one_block_count`, `top_3_pools_antpool_group_as_one_block_count`,
   `top_4_pools_antpool_group_as_one_block_count`, `top_5_pools_antpool_group_as_one_block_count` and
   `top_6_pools_antpool_group_as_one_block_count` from July 2022 on. Luxor and SECPOOL no longer count, as only some of
-  their blocks matched the group's jobs and the chain doesn't show which. WhitePool counts from block 956,117.
-  CloverPool, Poolin and Braiins count from where their coinbases changed (748,849, 765,204 and 820,859), not all from
-  743,088, and Braiins until 956,102. Through block 979,258 the group found 22.4% of the past year's blocks, not 30.0%.
-  These series are computed again once, on the first start. Miners reads the same table, and its line of the two largest
-  builders since 2022 follows.
+  their blocks matched the group's jobs and the chain doesn't show which. WhitePool counts from block 956,117. RedRock
+  from 910,338 and BitFuFu from 872,580 until 894,246 are added, as most of their blocks checked hold exactly the
+  transactions of the group's jobs. CloverPool, Poolin and Braiins count from where their coinbases changed (748,849,
+  765,204 and 820,859), not all from 743,088, and Braiins until 956,102. Through block 979,270 the group found 22.5% of
+  the past year's blocks, not 30.0%. These series are computed again once, on the first start. Miners reads the same
+  table, and its line of the two largest builders since 2022 follows.
 - Where the exposed bitcoin goes: of what leaves addresses whose public key is shown on the chain, the part paid to
   addresses whose key is still hidden (hashed addresses that never spent), as
   `exposed_address_outflow_to_hidden_address`, and the same for pay-to-public-key outputs alone, a part of

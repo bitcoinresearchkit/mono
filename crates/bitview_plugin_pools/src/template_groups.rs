@@ -37,19 +37,28 @@ const fn member(pool: PoolSlug, builder: PoolSlug, heights: Range<usize>) -> Mem
 const ASSUMED: usize = 743_088;
 const NOW: usize = usize::MAX;
 
-/// That these pools are one group is read from the jobs they send their miners (stratum.work, since
-/// June 2024): the same transactions, or the same losing block built on in a race. A height other
-/// than `ASSUMED` is the pool's own first block once its coinbases had changed payout address and
-/// layout. Only pools counted with all their blocks are here: Luxor and SECPOOL match AntPool's jobs
-/// with a part of theirs, which the chain can't tell from the rest. `cargo bindgen` writes this table
-/// for the Miners page; the description of `antpool_group` in lib.rs lists it by hand.
-pub const MEMBERS: [Member; 7] = [
+/// A pool counts where most of its checked blocks, in more than a handful, carry exactly the group's
+/// transactions, or where its feed sends the same lists of them as the members' feeds. Both are read from
+/// the jobs pools send their miners, which stratum.work has recorded since June 2024. A coinbase (its payout
+/// address, its layout, the byte that tells its builder) dates a start and makes no member by itself.
+///
+/// Out by that rule: Luxor, SECPOOL and 1THash, of whose blocks too few match; MaxiPool, which found eight;
+/// EMCD and KuCoin, known by the byte alone.
+///
+/// Assumed: that AntPool writes the templates, who was in before June 2024, the starts at `ASSUMED`, and that
+/// CloverPool, Poolin and Braiins joined when their payout address changed.
+///
+/// `cargo bindgen` writes this table for the Miners page; the description of `antpool_group` in lib.rs lists
+/// it by hand.
+pub const MEMBERS: [Member; 9] = [
     member(PoolSlug::BinancePool, PoolSlug::AntPool, ASSUMED..NOW),
     member(PoolSlug::UltimusPool, PoolSlug::AntPool, ASSUMED..NOW),
     member(PoolSlug::MiningSquared, PoolSlug::AntPool, ASSUMED..NOW),
     member(PoolSlug::CloverPool, PoolSlug::AntPool, 748_849..NOW),
     member(PoolSlug::Poolin, PoolSlug::AntPool, 765_204..NOW),
     member(PoolSlug::BraiinsPool, PoolSlug::AntPool, 820_859..956_102),
+    member(PoolSlug::BitFuFuPool, PoolSlug::AntPool, 872_580..894_246),
+    member(PoolSlug::RedRockPool, PoolSlug::AntPool, 910_338..NOW),
     member(PoolSlug::WhitePool, PoolSlug::AntPool, 956_117..NOW),
 ];
 

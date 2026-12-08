@@ -42,8 +42,8 @@ const GROUPS = [
     sources: [STRATUM_WORK, MAINNET_OBSERVER],
   },
   {
-    // (What was seen doesn't date when they began.)
-    members: { spiderpool: [0], bitfufupool: [0] },
+    // (What was seen doesn't date when they began: BitFuFu counts from where it left AntPool's.)
+    members: { spiderpool: [0], bitfufupool: [/** @type {number} */ (MEMBERS.antpool.bitfufupool[1])] },
     also: ["Lincoin"],
     matched: { spiderpool: [104, 134] },
     open: "Which of them writes the template isn't shown.",
