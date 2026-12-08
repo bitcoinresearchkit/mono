@@ -27,6 +27,11 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg" />
     <style>
+      /* motion curves */
+      :root {
+        --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      }
+      /* /motion curves */
       /* craft rules */
       /* Written into every page by home.mjs: headings balance their lines and text pretties its last, so no one-word last
          lines (zero specificity, a page's own text-wrap wins); digits are equal width, so a number that changes never
@@ -296,8 +301,6 @@
         --gain-fill: light-dark(rgb(0 214 50 / 0.04), rgb(0 214 50 / 0.06));
         --loss-fill: light-dark(rgb(217 45 32 / 0.04), rgb(255 81 71 / 0.06));
         --sans: Inter, "Inter Fallback", -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
-        --spring: cubic-bezier(0.3, 0.7, 0.4, 1.4);
-        --slide: cubic-bezier(0.2, 0.8, 0.2, 1);
       }
 
       /* Increase Contrast: mixed in OKLab and written out as plain colours, so the canvases read them too. */
@@ -592,7 +595,7 @@
         font-weight: 600;
         cursor: pointer;
         transition:
-          transform 160ms var(--spring),
+          transform 160ms var(--ease-out),
           background-color 120ms,
           color 120ms;
 
@@ -845,7 +848,7 @@
           cursor: pointer;
           appearance: none;
           -webkit-appearance: none;
-          transition: transform 160ms var(--spring);
+          transition: transform 160ms var(--ease-out);
 
           @media (min-width: 720px) {
             width: 152px;
@@ -969,7 +972,7 @@
             border-radius: 16px;
             background: var(--ink);
             transform: translateX(calc(var(--at, 1) * (100% + 4px)));
-            transition: transform 240ms var(--slide);
+            transition: transform 240ms var(--ease-out);
           }
 
           .pill {

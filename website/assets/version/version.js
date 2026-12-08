@@ -10,6 +10,8 @@
   /** Read as the page loads: a deploy between the page and this read is missed. */
   let was = served().catch(() => null);
   let showing = false;
+  /** The pages' --ease-out. */
+  const EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
 
   async function look() {
     if (showing || document.hidden || !navigator.onLine) return;
@@ -77,10 +79,10 @@
     </style><div class="box" role="status"><span class="mark" aria-hidden="true"><img src="${logo}" alt="" /></span><span class="text"><b></b><span></span></span><button class="reload" type="button">Reload</button><button class="close" type="button" aria-label="Dismiss"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m4.25 4.25 7.5 7.5M11.75 4.25l-7.5 7.5"/></svg></button></div>`;
     const box = /** @type {HTMLElement} */ (root.querySelector(".box"));
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches, edge = () => (phone.matches ? -1 : 1);
-    box.animate(still ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: `translateY(${14 * edge()}px) scale(0.94)` }, { opacity: 1, transform: "none" }], { duration: still ? 200 : 420, easing: "cubic-bezier(0.32, 1.25, 0.5, 1)" });
+    box.animate(still ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: `translateY(${14 * edge()}px) scale(0.94)` }, { opacity: 1, transform: "none" }], { duration: 300, easing: EASE });
     root.querySelector(".reload")?.addEventListener("click", () => location.reload());
     root.querySelector(".close")?.addEventListener("click", () => {
-      const out = box.animate(still ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translateY(${10 * edge()}px) scale(0.97)` }], { duration: 180, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" });
+      const out = box.animate(still ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translateY(${10 * edge()}px) scale(0.97)` }], { duration: 150, easing: EASE, fill: "forwards" });
       const gone = () => (host.remove(), (showing = false));
       out.finished.then(gone, gone);
     });

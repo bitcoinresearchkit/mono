@@ -195,7 +195,13 @@ export class Chart {
     this.corner = document.createElement("div");
     this.corner.style.cssText = "position: absolute; display: block";
     element.append(this.timeAxis.canvas, this.crosshair.canvas, this.corner);
-    this.resizer = new ResizeObserver(() => this.layout());
+    // (Drawn in the observer, not a frame later: resized, its opaque canvases are cleared, and an observer runs after
+    // this frame's callbacks, so they'd show blank for a frame, black in Gecko.)
+    this.resizer = new ResizeObserver(() => {
+      this.layout();
+      cancelAnimationFrame(this.frame);
+      this.#frame(performance.now());
+    });
     this.resizer.observe(element);
     this.#input();
     this.#watchDpr();
@@ -512,8 +518,9 @@ export class Chart {
     for (let k = 0; k < this.shownPanes.length; k++) this.shownPanes[k].drawOver(time, this.dpr);
     if (time.from !== this.drawnFrom || time.to !== this.drawnTo) {
       (this.drawnFrom = time.from), (this.drawnTo = time.to);
-      const listeners = this.rangeListeners;
-      for (let k = 0; k < listeners.length; k++) listeners[k](time.from, time.to);
+      // (Told at each move drawn, a pull's too, for what a page draws along; what it's told, the view without the pull.)
+      const listeners = this.rangeListeners, { from, to } = time.bound;
+      for (let k = 0; k < listeners.length; k++) listeners[k](from, to);
     }
   }
 
@@ -620,8 +627,8 @@ export class Chart {
       if ((!from && event.button) || sizer >= 0) return;
       const x0 = from?.x ?? event.clientX, y0 = from?.y ?? event.clientY;
       const touch = !fine(event), page = touch && this.embedded, y = y0 - element.getBoundingClientRect().top, on = down.size || page || from ? -1 : separator(y, touch);
-      // (A press on a page's own element is the page's, unless it joins the chart's own.)
-      if (!from && !down.size && event.target !== element && !this.#owns(event.target)) return void ((on >= 0 || (event.target instanceof Element && event.target.closest("[data-pans]"))) && (banded = { id: event.pointerId, x: event.clientX, y: event.clientY, on }));
+      // (A press on a page's own element is the page's, unless it joins the chart's own; it stops what moves either way.)
+      if (!from && !down.size && event.target !== element && !this.#owns(event.target)) return void (this.controller.stop(), (on >= 0 || (event.target instanceof Element && event.target.closest("[data-pans]"))) && (banded = { id: event.pointerId, x: event.clientX, y: event.clientY, on }));
       if (on >= 0) return size(event, on);
       const id = event.pointerId, stop = hold(event);
       const box = element.getBoundingClientRect(), found = down.size ? null : axisAt(x0 - box.left, y), axis = page && found?.pane ? null : found;
@@ -717,10 +724,12 @@ export class Chart {
       if (!down.size) twoFingers = false;
       clearTimeout(this.holding);
       this.holding = 0;
-      // (The held crosshair goes at the next frame, after the page's own lift handling.)
-      if (held === id) return void ((held = -1), this.controller.forget(), (tapAt = -Infinity), (this.letting = requestAnimationFrame(() => ((this.letting = 0), this.#clearPointer()))));
+      // (Let go without a throw, a pull past an end springs back from rest. The held crosshair goes at the next frame,
+      // after the page's own lift handling.)
+      const still = () => (this.controller.forget(), down.size || this.controller.halt());
+      if (held === id) return void ((held = -1), still(), (tapAt = -Infinity), (this.letting = requestAnimationFrame(() => ((this.letting = 0), this.#clearPointer()))));
       if (event && !down.size && !pinched && !at.moved && Math.hypot(event.clientX - at.startX, event.clientY - at.startY) < 6) {
-        this.controller.forget();
+        still();
         // A tap that caught a glide only stops it (nor is it the first of a double tap).
         if (at.caught) return void (tapAt = -Infinity);
         const axis = at.axis;
@@ -731,8 +740,8 @@ export class Chart {
         return void this.#click(event);
       }
       tapAt = -Infinity;
-      if (down.size || !event || fine(event)) return void this.controller.forget();
-      this.controller.flick(event.timeStamp, pinched);
+      if (down.size || !event || fine(event)) return void still();
+      this.controller.letGo(event.timeStamp, pinched);
     };
     // (Embedded, touch-action can't say "vertical unless held": touchmove is cancelled while a finger holds the crosshair
     // or two of the chart's fingers pinch; one joining a running scroll is the browser's.)

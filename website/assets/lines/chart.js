@@ -99,7 +99,7 @@ const ten = (/** @type {number} */ v) => { const power = Math.log10(v); return M
  * values are tagged on the axis.
  */
 const END = 4;
-const GLIDE = 420, DARK = matchMedia("(prefers-color-scheme: dark)");
+const DARK = matchMedia("(prefers-color-scheme: dark)");
 
 /** @typedef {{ hovered: number | null, view: string | null, inView: number }} Reading the day under the pointer, if any; the view (a `data-view`, or null, the reader's own); the last day in view */
 /**
@@ -156,7 +156,7 @@ export function heroChart(box, { close, shown, font, look, crowd, spans, span, d
   // (As the chart shows days itself, so it holds the view where asked: one it moved would settle off its days, as a drag.)
   const rangeOf = (/** @type {string} */ v) => { const days = v === "all" ? { from: shown, to: last } : span(v); return { from: days.from, to: days.from + ((days.to - days.from) * time.width) / (time.width - END) }; };
   const press = () => { for (const b of spans.querySelectorAll("[data-view]")) b.setAttribute("aria-pressed", String(/** @type {HTMLElement} */ (b).dataset.view === view)); said(); };
-  const glide = (/** @type {string} */ v) => { view = v; press(); controller.viewTo((goal = rangeOf(v)), GLIDE); };
+  const glide = (/** @type {string} */ v) => { view = v; press(); controller.viewTo((goal = rangeOf(v))); };
   spans.addEventListener("click", (event) => { const v = /** @type {HTMLElement} */ (event.target).closest?.("[data-view]")?.getAttribute("data-view"); if (v) glide(v); });
   chart.onLayout(() => {
     // (No wider than the days shown.)

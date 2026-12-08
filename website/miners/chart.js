@@ -101,6 +101,6 @@ function draw(host, o, { createChart, Band, Custom, Levels, Line }) {
   };
   DARK.addEventListener("change", paint), document.fonts.load(font).then(paint).catch(console.error);
   // (A double-click on the dates brings every day back into view.)
-  chart.onTimeReset(() => chart.controller.viewTo(chart.time.shown(n), 300));
+  chart.onTimeReset(() => chart.controller.viewTo(chart.time.shown(n)));
   paint(), chart.show(n);
 }

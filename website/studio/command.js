@@ -11,7 +11,7 @@ import {
   historyFor, home, homeAt, importCharts, indexAt, isOhlc, isPreview, isYours, keepChart, letterChip, library,
   libraryEdits, linkView, listedPreviews, magnifying, markFor, marksOf, measure, mostBars, MOTION, noteUse, notice,
   openPalette, paletteOnField, paletteOpenings, panelShown, paneShowing, pathResume, phone, prefs, presets, previews,
-  previousChart, quick, quickHide, quickShow, quickWorks, recentCharts, redoLast, reduced, renderPalette, reshape,
+  previousChart, quick, quickHide, quickShow, quickWorks, recentCharts, redoLast, renderPalette, reshape,
   resolved, revision, say, selected, seriesCount, setSingleKeys, SHARE, sharedTops, SHARES_IMAGES, SHEET_SHARE,
   showGuide, showLook, showPalette, showShortcuts, signalShown, STACKED_ONLY, startTyping, studioVersion, supportedIntervals, tabletHead,
   takeUp, THEMES, timeAt, toast, togglePanel, toggleSidebar, tokensMedia, tool, toolKept, trendShort, undoLast,
@@ -1109,20 +1109,17 @@ function pushPage(page, turn = true) {
   palette.pages = [...palette.pages, page];
   palette.query = page.input?.value ?? page.query ?? "";
   $("palette-input").value = palette.query;
-  if (turn) turnPage(1);
+  if (turn) turnPage();
   else showPalette();
   paletteKeys(true);
 }
-/** @param {1 | -1} way */
-function turnPage(way) {
-  pageLeaves(way);
+function turnPage() {
+  pageLeaves();
   showPalette();
-  pageComes(way);
+  pageComes();
 }
-/** @param {1 | -1} way */
-const pageLeaves = (way) => isOpen($("palette")) && fadeOut(pageSide(), [{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translateX(${-8 * way}px)` }], MOTION.micro, true);
-/** @param {1 | -1} way */
-const pageComes = (way) => isOpen($("palette")) && !reduced() && pageSide().animate([{ opacity: 0, transform: `translateX(${8 * way}px)` }, { opacity: 1, transform: "none" }], { duration: MOTION.small, easing: MOTION.ease });
+const pageLeaves = () => isOpen($("palette")) && fadeOut(pageSide(), [{ opacity: 1 }, { opacity: 0 }], MOTION.micro, true);
+const pageComes = () => isOpen($("palette")) && pageSide().animate({ opacity: [0, 1] }, { duration: MOTION.micro, easing: MOTION.ease });
 const pageSide = () => /** @type {HTMLElement} */ ($("palette-list").parentElement);
 function popPage(depth = palette.pages.length - 1) {
   leavePages(Math.max(0, depth));
@@ -1130,7 +1127,7 @@ function popPage(depth = palette.pages.length - 1) {
   palette.query = back.query ?? "";
   palette.landOn = back.landOn ?? null;
   $("palette-input").value = palette.query;
-  turnPage(-1);
+  turnPage();
   paletteKeys();
 }
 function leavePages(/** @type {number} */ depth) {
@@ -1916,10 +1913,10 @@ const datePage = () => inputPage({
 /** @param {Page} page */
 function openPage(page) {
   const was = isOpen($("palette"));
-  if (was) pageLeaves(1);
+  if (was) pageLeaves();
   openPalette();
   pushPage(page, false);
-  if (was) pageComes(1);
+  if (was) pageComes();
 }
 
 async function newChartWith(name) {

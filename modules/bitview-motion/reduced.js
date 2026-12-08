@@ -1,5 +1,5 @@
 // @ts-check
-// `prefers-reduced-motion` read once for every page: springs and glides resolve at once under it.
+// `prefers-reduced-motion` read once for every page: glides resolve at once under it.
 
 /** @type {MediaQueryList | null} */
 const query = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null;

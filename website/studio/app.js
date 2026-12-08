@@ -179,7 +179,7 @@ function stillStep(shown) {
   for (const motion of document.getAnimations()) if (motion.timeline === document.timeline && Number.isFinite(Number(motion.effect?.getComputedTiming().endTime))) motion.finish();
   requestAnimationFrame(() => setTimeout(() => requestAnimationFrame(() => at === stillSteps && ((stepShown = false), document.documentElement.removeAttribute("data-still")))));
 }
-const MOTION = { micro: parseFloat(css("--dur-micro")), small: parseFloat(css("--dur-small")), panel: parseFloat(css("--dur-panel")), page: parseFloat(css("--dur-page")), ease: css("--ease"), layout: parseFloat(css("--dur-layout")), easeLayout: css("--ease-layout"), wordsWait: parseFloat(css("--words-wait")), wordsIn: parseFloat(css("--words-in")) };
+const MOTION = { micro: parseFloat(css("--dur-micro")), small: parseFloat(css("--dur-small")), panel: parseFloat(css("--dur-panel")), page: parseFloat(css("--dur-page")), ease: css("--ease-out"), layout: parseFloat(css("--dur-layout")), easeSheet: css("--ease-sheet"), out: bezierOf(css("--ease-out")), drawer: bezierOf(css("--ease-drawer")), wordsWait: parseFloat(css("--words-wait")), wordsIn: parseFloat(css("--words-in")) };
 const phone = matchMedia(MEDIA.phone);
 const railed = () => document.body.dataset.sidebar === "collapsed";
 const onRail = () => railed() && !phone.matches;
@@ -2478,8 +2478,10 @@ const sizeChart = (/** @type {number} */ width, /** @type {number} */ height) =>
 let motionsSized = 0, sizeHeld = false;
 /** @type {string | null} */
 let stretchKept = null;
+/** The moves of the page's boxes: what resizes the chart. */
+const layoutMotions = () => /** @type {CSSTransition[]} */ (document.querySelector(".app")?.getAnimations({ subtree: true }).filter((motion) => motion instanceof CSSTransition && /^(width|height|margin|padding|border|inset|left|right|top|bottom)/.test(motion.transitionProperty)) ?? []);
 function sizeOnce() {
-  const box = $("chart"), inMotion = /** @type {CSSTransition[]} */ (document.querySelector(".app")?.getAnimations({ subtree: true }).filter((motion) => motion instanceof CSSTransition && /^(width|height|margin|padding|border|inset|left|right|top|bottom)/.test(motion.transitionProperty)) ?? []);
+  const box = $("chart"), inMotion = layoutMotions();
   if (!inMotion.length) {
     const { width, height } = box.getBoundingClientRect();
     if (sizeHeld || Math.abs(width - chartWidth()) < 1 || !resolved?.times.length || !chartShown()) return;
@@ -2552,7 +2554,7 @@ function keepStretch(was) {
   if (view) showSpan(view, EXACT_RANGE);
   engine.render(true);
   const range = heldNow();
-  lastBox = chartWidth();
+  lastBox = engine.width;
   (heldView = range ? { box: lastBox, at: range } : null), (madeView = null);
 }
 function releaseSize() {
@@ -2575,14 +2577,13 @@ function releaseSize() {
   laidOut.observe(/** @type {HTMLElement} */ (document.querySelector(".app")), { attributes: true, attributeFilter: ["data-full"] });
 }
 addEventListener("resize", () => {
+  // A turn, a breakpoint or full screen's own window lands at once: its boxes' moves would resize the chart each frame,
+  // nothing sizing it once. Those already started (WebKit and Chromium restyle a turned page before this event) finish
+  // now; the card's don't start again until the frame after next. A chart held through one takes its size after: its
+  // box is the end's then.
+  for (const motion of layoutMotions()) motion.finish();
   releaseSize();
-  // A turn or a breakpoint lands at once: moving the card's margins and padding for it would resize the chart each
-  // frame, nothing sizing it once. Those already started (WebKit and Chromium restyle a turned page before this event)
-  // finish now; none start until the frame after next.
-  const card = /** @type {HTMLElement} */ (document.querySelector(".card"));
-  for (const motion of card.getAnimations({ subtree: true })) {
-    if (motion instanceof CSSTransition && /^(margin|padding)-/.test(motion.transitionProperty)) motion.finish();
-  }
+  const card = $("main");
   card.style.setProperty("--card-motion", "0s");
   requestAnimationFrame(() => requestAnimationFrame(() => card.style.removeProperty("--card-motion")));
 });
@@ -2745,7 +2746,7 @@ function buildChart(doc, data, refit) {
   const panesShape = shapeOf(doc), priorShape = prior ? shapeOf(prior.doc) : "";
   const keep = sameView && panesShape === priorShape;
   const paneIds = (/** @type {string} */ shape) => shape.split(",").map((pane) => pane.split(":")[0]).join();
-  if (prior?.doc.id === doc.id && paneIds(priorShape) !== paneIds(panesShape) && !reduced() && !document.body.hasAttribute("data-picture")) fadeOut($("chart"), [{ opacity: 1 }, { opacity: 0 }], MOTION.panel, true, MOTION.ease);
+  if (prior?.doc.id === doc.id && paneIds(priorShape) !== paneIds(panesShape) && !reduced() && !document.body.hasAttribute("data-picture")) fadeOut($("chart"), [{ opacity: 1 }, { opacity: 0 }], MOTION.panel, true);
   const glidingTo = engine.controller.target;
   engine.controller.stop();
   const was = new Map(drawn);
@@ -3082,8 +3083,6 @@ function layOutLegends() {
 }
 /** @type {Chart | null} */
 let lookDoc = null;
-// The person takes over: a press stops any glide (a wheel does by itself).
-$("chart").addEventListener("pointerdown", () => engine.controller.stop(), { capture: true, passive: true });
 
 let hoverTime = null;
 const legendWidth = new ResizeObserver((entries) => entries.forEach(({ target }) => fitSoon(/** @type {HTMLElement} */ (target))));
@@ -3537,13 +3536,17 @@ function paintNavigator(lit) {
     context.fillText(date.text, date.x, foot);
   }
 }
-new ResizeObserver(() => (holdView(), relayout())).observe(engine.element);
+new ResizeObserver(relayout).observe(engine.element);
 /** @type {{ box: number, at: NonNullable<ReturnType<typeof heldNow>> } | null} */
 let heldView = null, madeView = /** @type {{ from: number, to: number } | null} */ (null);
 let lastBox = 0;
 let exporting = false;
+// (Put back as the chart lays out, before it draws: drawn first, the view it clamps at the new width would be held
+// instead, and each turn or window resize would drift it. A box is known by its own width: the plot's and the axes'
+// add back to it only to float noise.)
+engine.onLayout(holdView);
 function holdView() {
-  const width = engine.time.width, box = chartWidth(), was = heldView, resized = box !== lastBox;
+  const width = engine.time.width, box = engine.width, was = heldView, resized = box !== lastBox;
   if (exporting) return;
   if (width) lastBox = box;
   if (!was || !width || !resized) return;
@@ -3559,7 +3562,7 @@ engine.onRange(() => {
     lastBox ||= box;
     const made = madeView && Math.abs(range.from - madeView.from) < 0.05 && Math.abs(range.to - madeView.to) < 0.05;
     if (!heldView || heldView.box === box || (madeView && !made)) (heldView = { box, at: { ...range, latest: engine.time.atLatest() } }), (madeView = null);
-  })(shownSpan(), engine.time.width, chartWidth());
+  })(shownSpan(), engine.time.width, engine.width);
   if (lensAt) lookAt(lensAt);
   nameAxis();
   if (writing) heatmaps.placeField();
@@ -4053,6 +4056,8 @@ function pointProfile(hit) {
 let swallow = false;
 let gesturePointer = -1, gestureTouch = false;
 function take(event) {
+  // (A glide or an eased move still going ends here: the chart, not hearing the press, would go on under the gesture.)
+  engine.controller.stop();
   event.preventDefault();
   event.stopPropagation();
   // (Its press's own focus move held back: what had the focus outside the chart lets go of it, as a press anywhere
@@ -5196,7 +5201,6 @@ function bezierOf(css) {
     return at(b, d, (lo + hi) / 2);
   };
 }
-const layoutCurve = bezierOf(MOTION.easeLayout);
 function deleteFolder(/** @type {string} */ id) {
   const at = library.folders.findIndex((folder) => folder.id === id), folder = library.folders[at];
   if (!folder) return;
@@ -7299,7 +7303,7 @@ async function chartImage(size = {}, wait = false, grown = false) {
       hoverTime = hovered;
       updateReadout();
       if (profileLit) drawn.get(profileLit.layer)?.redraw();
-      lastBox = chartWidth();
+      lastBox = engine.width;
       if (crossSet) holdCross();
     }
   };
@@ -7711,7 +7715,7 @@ function toast(text, action, done = true) {
   syncUndo();
   placeToast(host);
   element.classList.add("visible");
-  if (replacing) element.animate({ opacity: [0, 1] }, { duration: MOTION.micro, easing: MOTION.easeLayout });
+  if (replacing) element.animate({ opacity: [0, 1] }, { duration: MOTION.micro, easing: MOTION.ease });
   toastFor = Math.max(action ? 6000 : done ? 2600 : 4500, 1500 + text.length * 55);
   hideToastLater();
 }
@@ -9136,7 +9140,7 @@ export {
   hideDrawings, hideTip, histories, historyFor, holding, home, homeAt, homeScroll, homeScroller, hoverTime,
   importCharts, indexAt, indexCatalog, inLibrary, isDeleted, isOhlc, isPreview, isView, isYours, keepChart, keepDrawing,
   keepSidePresets, keepsLeaving, keepStretch, keptAsEdited, keyAway, keysNow, keyTime, keyValue, labelTyping,
-  layerPicks, layersBatch, layoutCurve, layoutOwed, leaveHome, leftView, leftWith, lensAt, letterChip, letterOf,
+  layerPicks, layersBatch, layoutOwed, leaveHome, leftView, leftWith, lensAt, letterChip, letterOf,
   library, libraryEdits, libraryStep, light, linkView, listedPreviews, listOwed, LIVE, liveHeight, livePrice,
   loadPresets, lookDoc, lookShown, magnifying, markFor, markPicks, marksOf, measure, measurer, measuring, memberable,
   menuNameOf, minedHalvings, morphFrom, mostBars, MOTION, motionsSized, moving, navBar, navigations, newDraft, nextHalvings,

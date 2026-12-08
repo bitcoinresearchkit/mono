@@ -2,6 +2,7 @@
 // The page's grid: tiles, mini charts, the presets' gallery, picking charts and moving them.
 import { initialsOf, initialsWord } from "/studio/initials.js";
 import { QuickMatch, QuickMatchConfig } from "/modules/quickmatch-js/src/index.js";
+import { RUBBER, rubber } from "/modules/bitview-motion/physics.js";
 import { columnWidth, indexed, PARTIAL as PARTIAL_SHARE, press, latestViewFrom } from "/modules/bitview-charts/index.js";
 import { capitalized } from "/studio/words.js";
 import {
@@ -10,7 +11,7 @@ import {
   folderAgain, folderMark, folderNow, fromUnfit, galleryAhead, galleryPlace, galleryShown, galleryTilesAhead,
   galleryTilesSeen, goTo, GROUP_OF, GROUPS, HEAT_PICTURE_AGG, HEAT_PICTURE_GRID, HEAT_PICTURE_ROWS, HEAT_TILE_COLUMNS,
   heatKnown, heldUpright, home, homeAt, homeScroll, importCharts, inLibrary, isPreview, isYours, keepSidePresets,
-  keepsLeaving, keptAsEdited, keysNow, layoutCurve, layoutOwed, leaveHome, leftView, leftWith, letterOf, library,
+  keepsLeaving, keptAsEdited, keysNow, layoutOwed, leaveHome, leftView, leftWith, letterOf, library,
   libraryEdits, libraryStep, light, listedPreviews, listOwed, livePrice, loadPresets, minedHalvings, mostBars, MOTION,
   newDraft, notice, onRail, openChart, openView, paletteMarksSeen, phone, pickPreset, placeGallery, prefs, presetLabels,
   presetMarks, presets, presetsFailed, presetsMatching, pressedTile, previewCharts, previews, previousChart,
@@ -1046,7 +1047,7 @@ function renderHomeHead() {
   else if (!top && undo.parentElement !== $("home-title").parentElement) /** @type {HTMLElement} */ ($("home-title").parentElement).append(undo);
   for (const own of [$("home-horizon"), $("home-help"), $("home-top")]) {
     if (own.hidden === !top) continue;
-    if (!top && started) fadeOut(own, [{ opacity: 1 }, { opacity: 0 }], MOTION.small, true, MOTION.ease);
+    if (!top && started) fadeOut(own, [{ opacity: 1 }, { opacity: 0 }], MOTION.small, true);
     else cutFade(own);
     own.hidden = !top;
     if (top && started && !reduced()) own.animate({ opacity: [0, 1] }, { duration: MOTION.small, easing: MOTION.ease });
@@ -1946,8 +1947,8 @@ const speedOf = (trail, along) => {
   return last && past ? (along(last) - along(past)) / Math.max(1, now - past.at) : 0;
 };
 const sheetGoes = (/** @type {number} */ by, /** @type {number} */ speed, /** @type {number} */ height) => restOf(by, speed) > height / 3;
-const stretched = (/** @type {number} */ past) => (1 - 1 / ((past * 0.55) / innerHeight + 1)) * innerHeight;
-const unstretched = (/** @type {number} */ shown) => ((1 / (1 - Math.min(shown, innerHeight - 1) / innerHeight) - 1) * innerHeight) / 0.55;
+const stretched = (/** @type {number} */ past) => rubber(past, innerHeight);
+const unstretched = (/** @type {number} */ shown) => ((1 / (1 - Math.min(shown, innerHeight - 1) / innerHeight) - 1) * innerHeight) / RUBBER;
 /**
  * Slid first, once out of sight: closed in Safari it's gone at once (no `overlay` there), so its backdrop fades with
  * the slide. Opened or closed meanwhile (esc, ×, Back, another menu), the slide stops, never closed later. A dialog
@@ -2473,7 +2474,7 @@ function rowsUnder(/** @type {HTMLElement} */ head) {
 let closings = 0;
 
 /**
- * One edge moving down from the one above (or back up to it) on the layout's curve: each row opened (its gap, then
+ * One edge moving down from the one above (or back up to it) on ease-out: each row opened (its gap, then
  * itself) as the edge passes it, its words in place, fading in over its own height; what's below moves with the edge.
  * One under way turns back from where its edge is. All measured first, then all moved (a long folder: one layout, not
  * one a row).
@@ -2499,9 +2500,9 @@ function foldRows(elements, closing, was = () => undefined) {
     // first; the edge's time all spent in sight, so a long group's isn't run through in a blink.
   const list = elements[0]?.parentElement, room = list ? Math.max(0, list.getBoundingClientRect().bottom - first) : 0;
   const past = (/** @type {{ top: number, at: number }} */ row) => row.top >= room && row.at >= room, near = rows.filter((row) => !past(row));
-  const reach = Math.min(y, Math.max(room, ...near.map((row) => row.top + row.gap + row.full))), steps = Math.max(2, Math.ceil(MOTION.layout / 16));
+  const reach = Math.min(y, Math.max(room, ...near.map((row) => row.top + row.gap + row.full))), steps = Math.max(2, Math.ceil(MOTION.small / 16));
   const start = closing ? Math.max(0, ...near.map((row) => (row.now > 0 ? row.top + row.now : 0))) : Math.min(reach, ...near.map((row) => (row.now < row.gap + row.full ? row.top + row.now : reach)));
-  const edges = Array.from({ length: steps + 1 }, (_, j) => start + ((closing ? 0 : reach) - start) * layoutCurve(j / steps));
+  const edges = Array.from({ length: steps + 1 }, (_, j) => start + ((closing ? 0 : reach) - start) * MOTION.out(j / steps));
   return rows.map((row) => {
     const { element, gap, full, top, now } = row;
     element.inert = closing;
@@ -2509,7 +2510,7 @@ function foldRows(elements, closing, was = () => undefined) {
       const passed = Math.min(Math.max(edge - top, 0), gap + full), shown = past(row) ? (j === 0 ? now : j === steps && !closing ? gap + full : 0) : closing ? Math.min(now, passed) : Math.max(now, passed), height = Math.max(shown - gap, 0);
       return { offset: j / steps, height: `${height}px`, marginTop: `${Math.min(shown, gap) - gap}px`, opacity: full ? height / full : 1, overflow: "clip", overflowClipMargin: "1px", alignItems: "flex-start" };
     });
-    const animation = element.animate(frames, { duration: MOTION.layout, easing: "linear", fill: closing ? "forwards" : "none" });
+    const animation = element.animate(frames, { duration: MOTION.small, easing: "linear", fill: closing ? "forwards" : "none" });
     foldOf.set(element, animation);
     const still = () => foldOf.get(element) === animation && foldOf.delete(element);
     if (!closing) animation.finished.then(still, still);
@@ -2830,7 +2831,7 @@ const lifts = new WeakMap();
  */
 function slide(elements, key, was, { moved = null, fade = false, pseudo, layout = false } = {}) {
   if (reduced()) return;
-  const timing = { duration: layout ? MOTION.layout : MOTION.panel, easing: layout ? MOTION.easeLayout : MOTION.ease, ...(pseudo ? { pseudoElement: pseudo } : {}) };
+  const timing = { duration: layout ? MOTION.small : MOTION.panel, easing: MOTION.ease, ...(pseudo ? { pseudoElement: pseudo } : {}) };
   const come = elements.filter((element) => was.get(key(element)) === undefined), going = elements.filter((element) => was.get(key(element)) !== undefined);
   // A glide still under way goes first: where it's laid out now is measured, not where it's being carried. All
     // cancelled, then all read, then all moved: a read between writes would lay a long list out again for each row.

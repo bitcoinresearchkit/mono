@@ -22,6 +22,12 @@
     <link rel="preload" href="/assets/fonts/SpaceGrotesk-500.rate.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/assets/fonts/SpaceGrotesk-400.rate.woff2" as="font" type="font/woff2" crossorigin />
     <style>
+      /* motion curves */
+      :root {
+        --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+        --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+      }
+      /* /motion curves */
       /* fallback fonts */
       /* Written by home.mjs from scripts/fallback-fonts.json: local faces given each web face's room while it loads, digits their own. */
       @font-face {
@@ -334,8 +340,6 @@
            their bright figures, keeping 4.5:1 or better over the land under any of them. */
         --on-ground: light-dark(color-mix(in oklab, var(--ink) 72%, transparent), color-mix(in oklab, var(--ink) 65%, transparent));
         --accent: oklch(70% 0.18 50);
-        --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-        --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
         --gutter: max(20px, env(safe-area-inset-left));
         --column: 420px;
         --inset: 18px;

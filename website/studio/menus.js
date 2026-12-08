@@ -66,7 +66,7 @@ function showMenu(anchor, html, onPick, /** @type {{ x: number, y: number } | nu
     if (scrimFade) {
       const shows = Number(getComputedStyle(menuScrim).opacity);
       scrimFade.cancel();
-      if (shows < 1) menuScrim.animate({ opacity: [shows, 1] }, { duration: MOTION.layout, easing: MOTION.easeLayout });
+      if (shows < 1) menuScrim.animate({ opacity: [shows, 1] }, { duration: MOTION.layout, easing: MOTION.easeSheet });
     }
     if (menuScrim.parentElement !== host || menuScrim.nextElementSibling !== menu) host.insertBefore(menuScrim, menu);
   }
@@ -362,14 +362,14 @@ function hideMenu(away = null) {
   menuTarget?.classList.remove("menu-target");
   menuTarget = null;
   if (!$("menu").hidden && $("menu").classList.contains("as-sheet") && menuScrim.isConnected && !reduced()) {
-    const fade = (scrimFade = menuScrim.animate({ opacity: 0 }, { duration: MOTION.layout, easing: MOTION.easeLayout }));
+    const fade = (scrimFade = menuScrim.animate({ opacity: 0 }, { duration: MOTION.layout, easing: MOTION.easeSheet }));
     menuScrim.style.pointerEvents = "none";
     const done = (/** @type {boolean} */ gone) => scrimFade === fade && ((scrimFade = null), (menuScrim.style.pointerEvents = ""), gone && menuScrim.remove());
     fade.finished.then(() => done(true), () => done(false));
   } else if (!scrimFade) menuScrim.remove();
   holdPage("menu", false);
   if (away) fadeOut($("menu"), away.frames, away.duration, false, away.easing);
-  else fadeOut($("menu"), $("menu").classList.contains("as-sheet") ? [{ transform: getComputedStyle($("menu")).transform }, { transform: "translateY(100%)" }] : [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(0.96)" }], $("menu").classList.contains("as-sheet") ? MOTION.layout : MOTION.micro);
+  else fadeOut($("menu"), $("menu").classList.contains("as-sheet") ? [{ transform: getComputedStyle($("menu")).transform }, { transform: "translateY(100%)" }] : [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(0.96)" }], ...($("menu").classList.contains("as-sheet") ? [MOTION.layout, false, MOTION.easeSheet] : []));
   $("menu").hidden = true;
   unexpand(ownerNow());
   // Only a menu that was open: closing again keeps who opened the last.
@@ -517,7 +517,7 @@ function showSubmenu(/** @type {HTMLElement} */ row, /** @type {string} */ html,
   sub.style.animation = "";
 }
 /** @param {HTMLElement} menu @param {DOMRect} was */
-const slideFrom = (menu, was) => ((now) => reduced() || menu.animate({ translate: [`${was.left - now.left}px ${was.top - now.top}px`, "0 0"] }, { duration: MOTION.micro, easing: MOTION.easeLayout }))(menu.getBoundingClientRect());
+const slideFrom = (menu, was) => ((now) => reduced() || menu.animate({ translate: [`${was.left - now.left}px ${was.top - now.top}px`, "0 0"] }, { duration: MOTION.micro, easing: MOTION.ease }))(menu.getBoundingClientRect());
 function settleMenu(/** @type {HTMLElement} */ menu) {
   for (const words of all$(":scope > button:not([data-tip]) > .label, :scope > .menu-group", menu)) {
     if (words.scrollWidth > words.clientWidth) (words.closest("button") ?? words).dataset.tip = words.textContent ?? "";

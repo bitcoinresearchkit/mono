@@ -154,7 +154,7 @@ export function build(box, { days, swept, look, lit = null, range = null, read }
     (pointed = near), (day = on), chart.invalidate(), read(on >= 0 ? asOf[on] : near, on);
   });
 
-  const whole = () => chart.controller.viewTo(chart.time.shown(shown), 500);
+  const whole = () => chart.controller.viewTo(chart.time.shown(shown));
   chart.show(shown);
   if (range) chart.setRange(range.from, range.to);
   return {
@@ -167,7 +167,7 @@ export function build(box, { days, swept, look, lit = null, range = null, read }
       if (run.last < 0) return whole();
       // (About two years around it, moved to where the chart holds a view on its data.)
       const from = run.last - 540, to = run.last + 180, shift = chart.time.held(from, to);
-      chart.controller.viewTo({ from: from + shift, to: to + shift }, 500);
+      chart.controller.viewTo({ from: from + shift, to: to + shift });
     },
     /** The view now, to open a rebuilt chart on. */
     range: () => ({ from: chart.time.from, to: chart.time.to }),

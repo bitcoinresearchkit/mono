@@ -69,6 +69,11 @@
     </script>
     <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg" />
     <style>
+      /* motion curves */
+      :root {
+        --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      }
+      /* /motion curves */
       /* craft rules */
       /* Written into every page by home.mjs: headings balance their lines and text pretties its last, so no one-word last
          lines (zero specificity, a page's own text-wrap wins); digits are equal width, so a number that changes never
@@ -527,7 +532,6 @@
         --sans: Inter, "Inter Fallback", -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
         --mono: Lilex, "Lilex Fallback", ui-monospace, "SF Mono", Menlo, monospace;
         --gutter: 16px;
-        --lift: cubic-bezier(0.2, 0.7, 0.2, 1);
         --radius: 10px;
         --bar-top: env(safe-area-inset-top);
 
@@ -1115,7 +1119,7 @@
           font-weight: 650;
           letter-spacing: -0.01em;
           cursor: pointer;
-          transition: background-color 0.2s, scale 0.2s var(--lift);
+          transition: background-color 0.2s, scale 0.2s var(--ease-out);
 
           &:active {
             scale: 0.96;
@@ -1368,7 +1372,7 @@
         height: 1em;
         margin-left: 0.15em;
         vertical-align: -0.15em;
-        transition: translate 0.2s var(--lift);
+        transition: translate 0.2s var(--ease-out);
 
         a:hover > & {
           translate: 0.15em 0;
@@ -1652,7 +1656,7 @@
         background: #151311;
         box-shadow: 0 0 0 1px var(--line);
         outline: none;
-        transition: scale 0.3s var(--lift), box-shadow 0.3s;
+        transition: scale 0.3s var(--ease-out), box-shadow 0.3s;
 
         > img,
         > canvas {
@@ -2099,7 +2103,7 @@
             #151311;
           box-shadow: 0 0 0 1px var(--line);
           text-align: center;
-          transition: scale 0.3s var(--lift);
+          transition: scale 0.3s var(--ease-out);
 
           .logo {
             flex: none;

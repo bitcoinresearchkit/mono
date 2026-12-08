@@ -1,6 +1,8 @@
 // @ts-check
 // Pans move the view by whole CSS pixels (the rest kept), so a drawn picture can be moved.
 
+import { rubber } from "../bitview-motion/physics.js";
+
 /** A view: its ends, in points of the timeline. @typedef {{ from: number, to: number }} Range */
 
 /** Under it an index counts as whole (1190.0000000000002 put point 1190 in the next column). */
@@ -59,6 +61,8 @@ export class Timeline {
   #reserve = () => 0;
   /** @type {((steps: number) => number) | undefined} */
   #onward;
+  /** The view its bounds hold, while a pull shows it past them. @type {Range | null} */
+  #bound = null;
 
   /** @param {{ minSpacing?: number, maxSpacing?: number, minDataShare?: number }} [options] */
   constructor({ minSpacing = 0, maxSpacing = 60, minDataShare = 1 / 6 } = {}) {
@@ -82,6 +86,19 @@ export class Timeline {
     this.rest = 0;
     /** A view a resize kept past `maxSpacing`: no zooming in past it. Infinity: none. */
     this.kept = Infinity;
+    /** A finger's pull past an end, in its px, earlier positive; and past the zoom's bounds, in px at the plot's edge, in positive, about `pulledX`. limit() shows them. */
+    this.past = 0;
+    this.wide = 0;
+    this.pulledX = 0;
+  }
+
+  /** The view without a pull. @returns {Range} */
+  get bound() {
+    return this.#bound ?? this;
+  }
+
+  #unpull() {
+    if (this.#bound) ({ from: this.from, to: this.to } = this.#bound), (this.#bound = null);
   }
 
   // Only float noise is allowed past an edge: a value beyond it never becomes the resting readout.
@@ -149,7 +166,7 @@ export class Timeline {
   }
 
   /** True: `range` ends at the latest (to a pixel). @param {Range} [range] */
-  atLatest({ from, to } = this) {
+  atLatest({ from, to } = this.bound) {
     const span = to - from;
     return this.length > 1 && this.width > this.rightOffset && Math.abs(to - this.latest(span).to) * (this.width / span) < 1;
   }
@@ -187,6 +204,7 @@ export class Timeline {
    * @param {() => void} change
    */
   #rescale(change) {
+    this.#unpull();
     const ends = this.atLatest();
     change();
     if (ends) this.follow(this);
@@ -212,6 +230,7 @@ export class Timeline {
 
   /** @param {Float64Array} times */
   setTimes(times) {
+    this.#unpull();
     const length = this.length, end = length > 0 && this.x(length - 1) <= this.width;
     (this.times = times), (this.#onward = undefined);
     if (end) {
@@ -237,6 +256,7 @@ export class Timeline {
 
   /** @param {number} from @param {number} to */
   setRange(from, to) {
+    this.#bound = null;
     this.from = from;
     this.to = to;
     this.rest = 0;
@@ -245,6 +265,7 @@ export class Timeline {
 
   /** @param {number} from @param {number} to */
   slide(from, to) {
+    this.#unpull();
     const span = to - from;
     if (this.length && Math.abs(span - (this.to - this.from)) <= span * 1e-9) this.pan((this.from - from) * this.spacing - this.rest);
     else this.setRange(from, to);
@@ -261,28 +282,35 @@ export class Timeline {
     this.limit();
   }
 
-  /** False: held at an end. @param {number} px */
+  /** The px an end held back. @param {number} px */
   pan(px) {
     const whole = Math.round(px + this.rest);
     this.rest += px - whole;
-    if (!whole) return true;
-    const by = whole / this.spacing;
-    const was = this.from;
-    this.from -= by;
+    if (!whole) return 0;
+    this.#unpull();
+    const by = whole / this.spacing, from = (this.from -= by);
     this.to -= by;
     this.limit();
-    return this.from !== was;
+    return this.#heldBack(from);
+  }
+
+  /** The px from where a move asked the view to start to where its bounds did. @param {number} from */
+  #heldBack(from) {
+    const { from: at, to } = this.bound;
+    return Math.round(((at - from) * this.width) / (to - at));
   }
 
   /**
    * `was`, its span scaled by `factor` and its point at `held` taken to `x`: a wheel's stays under it, a pinch's goes
    * with its fingers, in the room past the last point too, as far as the view's end goes (see holds).
-   * @param {number} x @param {number} factor @param {Range} [was] @param {number} [held]
+   * @param {number} x @param {number} factor @param {Range} [was] @param {number} [held] @returns {number} the px an end held back
    */
   zoom(x, factor, was = this, held = x) {
+    this.#unpull();
     const span = was.to - was.from, at = was.from + (held / this.width) * span, next = this.within(span * factor), from = at - (x / this.width) * next;
     (this.from = from), (this.to = from + next);
     this.limit();
+    return this.#heldBack(from);
   }
 
   /**
@@ -331,13 +359,9 @@ export class Timeline {
     return { start, stop: this.furthest(this.width / span) - Math.min(span * this.#heldShare(), data) };
   }
 
-  /** @param {number} px */
-  room(px) {
-    const { start, stop } = this.holds(this.to - this.from);
-    return Math.max(0, (px > 0 ? this.to - start : stop - this.from) * this.spacing);
-  }
-
+  /** Holds the view at its bounds, then shows a pull past them through a rubber band. */
   limit() {
+    this.#unpull();
     let span = this.to - this.from;
     if (span >= this.width / this.maxSpacing) this.kept = Infinity;
     const fits = this.within(span);
@@ -350,5 +374,17 @@ export class Timeline {
     // Layout and pan arithmetic can leave an endpoint a fraction past its bar.
     const from = snap(this.from), to = snap(this.to);
     if (to > from) (this.from = from), (this.to = to);
+    if (this.past || this.wide) this.#pull();
+  }
+
+  /** (A pan's pull reaches half the data's room on the plot at most: some of it stays in sight.) */
+  #pull() {
+    const { from, to, width, first, spacing } = this, earlier = this.past > 0;
+    this.#bound = { from, to };
+    const room = (earlier ? Math.min(to, this.length - 1) - first : this.furthest(spacing) - Math.max(from, first)) * spacing;
+    const at = this.index(this.pulledX), span = (to - from) * Math.exp(-rubber(this.wide, width) / width);
+    const by = (Math.round(rubber(this.past, Math.min(width, room / 2))) * span) / width;
+    this.from = at - (this.pulledX / width) * span - by;
+    this.to = this.from + span;
   }
 }
