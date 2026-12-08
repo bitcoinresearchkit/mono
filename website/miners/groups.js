@@ -26,6 +26,8 @@ const STRATUM_WORK = { name: "stratum.work", href: "https://stratum.work/", befo
 const MAINNET_OBSERVER = { name: "mainnet.observer", href: "https://mainnet.observer/charts/mining-pools-antpool-and-friends/", before: "", after: ", for when the first pools joined AntPool's" };
 /** When the counts were taken: every block at heights 976,200 to 978,215. */
 const MEASURED = "17–30 November 2026";
+/** What is read and what is assumed of AntPool's group, as the server describes its count. (A builder is a pool on this page, so the several behind AntPool's blocks are "sources".) */
+export const ANTPOOL_TEMPLATES = "Some of the template sources behind AntPool's blocks also serve the other pools. About half of those pools' blocks since April 2025 come from sources AntPool's don't use, as we read one byte of each coinbase. That AntPool writes the templates is assumed, as is who used them before June 2024, when the record of jobs begins.";
 /**
  * Who is counted with a known builder, and from which heights, is the server's own table (`MEMBERS`); the rest is kept
  * here. None of it is on-chain: the counts are stratum.work's record of the jobs pools sent their miners, set against
@@ -38,7 +40,7 @@ const GROUPS = [
     members: { antpool: [0], ...MEMBERS.antpool },
     matched: { antpool: [152, 323], cloverpool: [8, 8], poolin: [5, 5], whitepool: [1, 1] },
     part: { luxor: [11, 107], secpool: [16, 73] },
-    open: "The other pools had no block to measure then, or had left: the jobs they sent since June 2024 place them. When each began is assumed, as is AntPool being the one that writes the templates.",
+    open: `The other pools had no block to measure then, or had left: earlier jobs and blocks place them. ${ANTPOOL_TEMPLATES}`,
     sources: [STRATUM_WORK, MAINNET_OBSERVER],
   },
   {

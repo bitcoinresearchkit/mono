@@ -5,7 +5,7 @@
 import * as data from "./data.js";
 import { belt } from "./belt.js";
 import { flow } from "./flow.js";
-import { apart, blocksOf, groupAt, mates, read, reading, templates, wholes } from "./groups.js";
+import { ANTPOOL_TEMPLATES, apart, blocksOf, groupAt, mates, read, reading, templates, wholes } from "./groups.js";
 import { auditLine, auditOf, faces, fold, later, near, part } from "./parts.js";
 import { lineChart, share } from "./chart.js";
 import { blockFacts, brand, el, frameSwitch, fullDate, grouped, live, logo, monthYear, NUMBER_WORDS, pct, plural, poolHref, short, svg } from "./kit.js";
@@ -244,7 +244,7 @@ export async function main(/** @type {HTMLElement} */ app) {
       part("The builders, ranked", boardSays, "Match and fees: their blocks against the ones Bitview's node expected at the time.", el("div", { className: "board" }, ranks, audited)),
       part("What a template decides", el("h2", {}, "A template is a set of choices."), `Of each builder's blocks among the last ${grouped(RECENT)}, about two weeks, the share that did each thing. The pools on a builder's templates stand under it. ${apart().join(" ")}`,
         later(() => habits(names)), fold("The first to do each", () => firsts(history, names))),
-      part("Since 2011", el("h2", {}, `It was as much as ${pct(Math.max(...history.builders2.slice(from)))} in early 2023.`), "The share of each 30 days' blocks from the two largest pools of each day, and from the two largest builders once pools began mining on AntPool's templates. Which pools did, and from when, is partly assumed: the record of the jobs pools send begins in June 2024.", historyHost, calls),
+      part("Since 2011", el("h2", {}, `It was as much as ${pct(Math.max(...history.builders2.slice(from)))} in early 2023.`), `The share of each 30 days' blocks from the two largest pools of each day, and from the two largest builders once pools began mining on AntPool's templates. ${ANTPOOL_TEMPLATES}`, historyHost, calls),
       part("The way out", el("h2", {}, `${pct(/** @type {number} */ (oceanShare[oceanLast]), 1)} of ${oceanLast === oceanShare.length - 1 ? "the month's" : `the 30 days' to ${fullDate(data.dayDate(history.start + history.heights.length - oceanShare.length + oceanLast))}`} blocks came from OCEAN, the pool whose miners can write their own templates.`), "Blocks don't say yet whose template they were built on, so this is only a sign: how many of OCEAN's miners did isn't on-chain.",
         el("div", { className: "card chart-card" }, el("span", { className: "label" }, "OCEAN's share of each 30 days' blocks"), oceanHost,
           el("p", { className: "note" }, `${grouped(sv2)} blocks have ever tagged themselves as mined over Stratum V2, which lets a miner declare its own block. ${pct(noPool, 1)} of the month's blocks carry no pool's mark: solo miners, and pools Bitview can't name.`))),
