@@ -195,7 +195,13 @@ export class Chart {
     this.corner = document.createElement("div");
     this.corner.style.cssText = "position: absolute; display: block";
     element.append(this.timeAxis.canvas, this.crosshair.canvas, this.corner);
-    this.resizer = new ResizeObserver(() => this.layout());
+    // (Drawn in the observer, not a frame later: resized, its opaque canvases are cleared, and an observer runs after
+    // this frame's callbacks, so they'd show blank for a frame, black in Gecko.)
+    this.resizer = new ResizeObserver(() => {
+      this.layout();
+      cancelAnimationFrame(this.frame);
+      this.#frame(performance.now());
+    });
     this.resizer.observe(element);
     this.#input();
     this.#watchDpr();
