@@ -1325,7 +1325,7 @@
             + `</a>${r.keys ? `<ol class="txs">${txs}</ol>` : ""}</li>`;
           /** A block's pay-to-key transactions, a line each. @param {typeof rows[number]} r */
           const keyTxs = async (r) => {
-            const txs = r.keys ? await inBlock("p2pk", r.height, TXS) : [], more = r.keys - txs.length;
+            const txs = r.keys ? await inBlock(r, TXS) : [], more = r.keys - txs.length;
             return txs.map((tx) => {
               const m = moved(tx, "p2pk");
               return `<li><a class="row tx" href="/explorer/tx/${tx.txid}"><span class="h">${shortId(tx.txid)}</span>`
