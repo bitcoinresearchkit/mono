@@ -17,10 +17,12 @@ use crate::{Error, OptionData, Query, Result, read_sorted};
 pub(crate) mod body;
 pub mod confirmed;
 pub mod info;
+mod kind;
 pub mod outspend;
 
 pub use confirmed::ResolvedConfirmedTx;
 pub use info::ResolvedTransaction;
+pub use kind::ResolvedKindTxs;
 
 impl Query {
     /// The txid at `index`, and whether its block lies below the reorg window.

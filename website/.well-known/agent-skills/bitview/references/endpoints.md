@@ -89,6 +89,7 @@ Base URL: https://bitview.space. Every operation, with its query parameters (`*`
 - `GET /api/mempool-blocks/{index}/diff/{since}` Projected mempool block changes
 - `GET /api/block-template` Next block template
 - `GET /api/tx-index/{index}` Txid by index
+- `GET /api/txs/kind/{kind}` Transactions of a kind. Query: `start`, `end`
 - `GET /api/v1/cpfp/{txid}` CPFP info
 - `GET /api/v1/tx/{txid}/rbf` RBF replacement history
 - `GET /api/tx/{txid}` Transaction information

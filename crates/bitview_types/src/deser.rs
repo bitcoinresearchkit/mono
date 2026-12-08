@@ -1,11 +1,12 @@
 use serde::{Deserialize, Deserializer, de::DeserializeOwned, de::Error};
 
-/// A number as a URL must write it, `None` for any other spelling: digits alone, which JSON's
-/// grammar allows in one form, with no leading zeros. A CDN keys on the URL's text, so `0600` or
-/// `+600` would each be one more way past its cache for the same answer.
+/// A number as a URL must write it, `None` for any other spelling: digits alone, or
+/// after a `-` in a signed type, which JSON's grammar allows in one form, with no leading zeros. A
+/// CDN keys on the URL's text, so `0600` or `+600` would each be one more way past its cache for
+/// the same answer.
 pub(crate) fn plain_number<T: DeserializeOwned>(text: &str) -> Option<T> {
     text.bytes()
-        .all(|byte| byte.is_ascii_digit())
+        .all(|byte| byte.is_ascii_digit() || byte == b'-')
         .then(|| serde_json::from_str(text).ok())
         .flatten()
 }

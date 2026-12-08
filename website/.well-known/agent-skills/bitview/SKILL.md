@@ -52,7 +52,7 @@ Traps:
 - Mining: `/api/v1/mining/pools[/{time_period}]`, `/api/v1/mining/hashrate[/pools|/{time_period}|/pools/{time_period}]`, `/api/v1/mining/pool/{slug}[/blocks|/hashrate|/blocks/{height}]`, `/api/v1/block/{hash}/audit-summary`, `/api/v1/mining/blocks/audit/scores[/{height}]`, `/api/v1/mining/blocks/audit/{hash}`, `/api/v1/block/{hash}/tx/{txid}/audit`, `/api/v1/mining/difficulty-adjustments[/{time_period}]`, `/api/v1/mining/blocks/audit/score/{hash}`, `/api/v1/mining/blocks/fees/{time_period}`, `/api/v1/mining/reward-stats/{block_count}`, `/api/v1/mining/blocks/rewards/{time_period}`, `/api/v1/mining/blocks/fee-rates/{time_period}[/precise]`, `/api/v1/mining/blocks/predictions/{time_period}`, `/api/v1/mining/blocks/sizes-weights/{time_period}`
 - Fees: `/api/v1/fees/precise`, `/api/v1/fees/recommended`, `/api/v1/fees/mempool-blocks`
 - Mempool: `/api/mempool[/txids|/recent]`, `/api/block-template`, `/api/v1/replacements`, `/api/mempool-blocks/{index}[/diff/{since}]`, `/api/v1/fullrbf/replacements`
-- Transactions: `/api/tx/{txid}[/hex|/raw|/status|/outspends|/merkle-proof|/outspend/{vout}|/merkleblock-proof]`, `/api/v1/cpfp/{txid}`, `/api/tx-index/{index}`, `/api/v1/tx/{txid}/rbf`, `/api/v1/transaction-times`
+- Transactions: `/api/tx/{txid}[/hex|/raw|/status|/outspends|/merkle-proof|/outspend/{vout}|/merkleblock-proof]`, `/api/v1/cpfp/{txid}`, `/api/txs/kind/{kind}`, `/api/tx-index/{index}`, `/api/v1/tx/{txid}/rbf`, `/api/v1/transaction-times`
 - Oracle: `/api/oracle/live`, `/api/oracle/price`, `/api/oracle/blocks/{height}`, `/api/oracle/payments/{start}`
 - UTXO Set: `/api/utxo-set[/{point}|/{point}/diff]`
 - URPD: `/api/urpd[/{cohort}|/{cohort}/{point}]`

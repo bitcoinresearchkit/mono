@@ -12,7 +12,7 @@
 - Support: https://bitview.space/support/
 - Data and charts: CC BY 4.0; republishing charts or substantial data needs credit to "Bitview (bitview.space)", quoting a few numbers doesn't; third-party parts are excluded. Code: MIT.
 - Metrics: 33282
-- Operations: 115
+- Operations: 116
 
 For machine-readable tool construction, use [https://bitview.space/openapi.json](https://bitview.space/openapi.json). For the complete source-derived series tree, use [https://bitview.space/api/series](https://bitview.space/api/series).
 
@@ -1001,6 +1001,19 @@ Parameters:
 
 Returns: JSON `TxStatus`
 
+#### GET `/api/txs/kind/{kind}`
+
+Transactions of a kind
+
+Full details of the confirmed transactions of one kind, numbered from the oldest, 25 at most: `start` to `end` as in a series, the latest 25 without them. A kind is any the series both flag on each transaction (`has_{kind}` or `is_{kind}`, by `tx_index`) and count (`{kind}_tx_count_cumulative`, by `height`), such as `post_quantum_script`, `p2pk`, `inscription` or `coinjoin`; an unknown one answers with them all. That count is also each block's place in the list: a block's transactions are numbered from the count through the block before it to its own.
+
+Parameters:
+- `kind` (path, string, required): Kind of transaction
+- `start` (query, integer, optional): Inclusive start: a number from 0, the oldest. Negative numbers count from the end. Omitted, 25 before `end`.
+- `end` (query, integer, optional): Exclusive end. Negative numbers count from the end. Omitted, 25 after `start`, or the latest without one.
+
+Returns: JSON `KindTxs`
+
 #### GET `/api/v1/cpfp/{txid}`
 
 CPFP info
@@ -1752,6 +1765,12 @@ Returns: JSON `BlindbitUtxo[]`
 ### `JsonType`
 
 `null | boolean | integer | number | string | array | object`
+
+### `KindTxs`
+
+- `start`: `integer` (required) — The first transaction's number, from 0
+- `end`: `integer` (required) — The number after the last transaction's
+- `txs`: `Transaction[]` (required) — Oldest first
 
 ### `Limit`
 

@@ -4162,6 +4162,33 @@ impl BitviewClient {
             .and_then(parse_text)
     }
 
+    /// Transactions of a kind
+    ///
+    /// Full details of the confirmed transactions of one kind, numbered from the oldest, 25 at most: `start` to `end` as in a series, the latest 25 without them. A kind is any the series both flag on each transaction (`has_{kind}` or `is_{kind}`, by `tx_index`) and count (`{kind}_tx_count_cumulative`, by `height`), such as `post_quantum_script`, `p2pk`, `inscription` or `coinjoin`; an unknown one answers with them all. That count is also each block's place in the list: a block's transactions are numbered from the count through the block before it to its own.
+    ///
+    /// Endpoint: `GET /api/txs/kind/{kind}`
+    pub fn get_kind_txs(
+        &self,
+        kind: &str,
+        start: Option<i64>,
+        end: Option<i64>,
+    ) -> Result<KindTxs> {
+        let mut query = Vec::new();
+        if let Some(v) = start {
+            query.push(query_pair("start", v));
+        }
+        if let Some(v) = end {
+            query.push(query_pair("end", v));
+        }
+        let query_str = if query.is_empty() {
+            String::new()
+        } else {
+            format!("?{}", query.join("&"))
+        };
+        let path = format!("/api/txs/kind/{}{}", path_segment(kind), query_str);
+        self.base.get_json(&path)
+    }
+
     /// CPFP info
     ///
     /// Returns ancestors and descendants for a CPFP (Child Pays For Parent) transaction, including the effective fee rate of the package. A mempool transaction answers its live package; a confirmed one its package among its block's transactions; an unknown transaction, or a confirmed one without relatives in its block, `{"ancestors":[]}`.
