@@ -2830,7 +2830,7 @@ const lifts = new WeakMap();
  */
 function slide(elements, key, was, { moved = null, fade = false, pseudo, layout = false } = {}) {
   if (reduced()) return;
-  const timing = { duration: layout ? MOTION.layout : MOTION.panel, easing: layout ? MOTION.easeSheet : MOTION.ease, ...(pseudo ? { pseudoElement: pseudo } : {}) };
+  const timing = { duration: layout ? MOTION.small : MOTION.panel, easing: MOTION.ease, ...(pseudo ? { pseudoElement: pseudo } : {}) };
   const come = elements.filter((element) => was.get(key(element)) === undefined), going = elements.filter((element) => was.get(key(element)) !== undefined);
   // A glide still under way goes first: where it's laid out now is measured, not where it's being carried. All
     // cancelled, then all read, then all moved: a read between writes would lay a long list out again for each row.

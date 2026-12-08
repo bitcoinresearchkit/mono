@@ -51,8 +51,12 @@ export class TimeAxis {
     this.g = g;
     this.height = 0;
     this.width = 0;
+    this.k = 1;
+    this.shift = 0;
     this.drawnX = new Float64Array(64);
     this.drawnHalf = new Float64Array(64);
+    /** @type {string[]} */
+    this.drawnText = [];
     this.drawnCount = 0;
     const date = (/** @type {number} */ t) => new Date(t * 1000);
     const day = (/** @type {Date} */ d) => `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}${d.getUTCDate() === 1 && d.getUTCMonth() === 0 ? ` ${d.getUTCFullYear()}` : ""}`;
@@ -93,6 +97,34 @@ export class TimeAxis {
     Object.assign(this.canvas.style, { top: `${top}px`, width: `${width}px`, height: `${height}px` });
     this.width = width;
     this.height = height;
+    this.k = 1;
+    this.shift = 0;
+  }
+
+  /**
+   * As last laid out, across `width`, each label at `x * k + shift` and true to size: for a page that stretches the
+   * chart while its box moves. `place` ends it.
+   * @param {number} width @param {number} k @param {number} shift @param {import("./pane.js").Theme} theme @param {number} dpr
+   */
+  stretch(width, k, shift, theme, dpr) {
+    this.place(parseFloat(this.canvas.style.top), width, this.height, dpr);
+    this.k = k;
+    this.shift = shift;
+    this.#paint(theme, dpr);
+  }
+
+  /** @param {import("./pane.js").Theme} theme @param {number} dpr */
+  #paint(theme, dpr) {
+    const g = this.g, page = this.page, y = this.height / 2, at = (/** @type {number} */ x, /** @type {number} */ half) => Math.min(Math.max(x * this.k + this.shift, half), this.width - half);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.fillStyle = theme.background;
+    g.fillRect(0, 0, this.width, this.height);
+    g.font = theme.font;
+    g.fillStyle = theme.text;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    for (let k = 0; k < this.drawnCount; k++) g.fillText(this.drawnText[k], at(this.drawnX[k], this.drawnHalf[k]), y);
+    for (let k = 0; k < page.count; k++) pill(g, page.texts[k], page.colors[k], page.inks[k], at(page.at[k], this.halves[k]), y, "center");
   }
 
   /**
@@ -100,11 +132,8 @@ export class TimeAxis {
    * @param {import("./pane.js").Pane[]} panes
    */
   draw(time, theme, dpr, plot, panes) {
-    const g = this.g, page = this.page;
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.fillStyle = theme.background;
-    g.fillRect(0, 0, this.width, this.height);
-    g.font = theme.font;
+    const page = this.page;
+    this.g.font = theme.font;
     if (this.#widthsFont !== theme.font || this.#roomsFormat !== this.format) {
       this.#widths.clear();
       this.#rooms.clear();
@@ -115,9 +144,8 @@ export class TimeAxis {
     for (const pane of panes) for (let k = 0; k < pane.series.length; k++) if (!pane.series[k].hidden && !pane.series[k].faint) pane.series[k].timeTags?.(page.add);
     if (this.halves.length < page.count) this.halves = new Float64Array(page.count * 2);
     for (let k = 0; k < page.count; k++) (this.halves[k] = this.#half(page.texts[k]) + 6), (page.at[k] = Math.min(Math.max(page.at[k], this.halves[k]), plot - this.halves[k]));
-    this.#labels(time, theme, plot, page);
-    g.textBaseline = "middle";
-    for (let k = 0; k < page.count; k++) pill(g, page.texts[k], page.colors[k], page.inks[k], page.at[k], this.height / 2, "center");
+    this.#labels(time, plot, page);
+    this.#paint(theme, dpr);
   }
 
   /** @param {(typeof STEPS)[number][2]} unit */
@@ -136,10 +164,8 @@ export class TimeAxis {
     return false;
   }
 
-  /**
-   * @param {import("./timeline.js").Timeline} time @param {import("./pane.js").Theme} theme @param {number} plot @param {Tags} page
-   */
-  #labels(time, theme, plot, page) {
+  /** @param {import("./timeline.js").Timeline} time @param {number} plot @param {Tags} page */
+  #labels(time, plot, page) {
     if (time.length < 2) return;
     // (Time's labels, not the data's: the room past the last point is named by the same rule.)
     const a = Math.max(0, Math.floor(time.from)), b = Math.ceil(time.to);
@@ -147,23 +173,20 @@ export class TimeAxis {
     const perPx = (time.timeAt(b) - time.timeAt(a)) / Math.max(1, time.x(b) - time.x(a));
     let k = 0;
     while (k < STEPS.length - 1 && STEPS[k][0] / perPx < this.#room(STEPS[k][2])) k++;
-    if (this.#row(time, theme, plot, page, a, b, STEPS[k])) return;
+    if (this.#row(time, plot, page, a, b, STEPS[k])) return;
     let gap = Infinity;
     for (let i = a + 1; i <= b; i++) gap = Math.min(gap, time.timeAt(i) - time.timeAt(i - 1));
-    while (k > 0 && STEPS[k - 1][0] >= gap && !this.#row(time, theme, plot, page, a, b, STEPS[--k]));
+    while (k > 0 && STEPS[k - 1][0] >= gap && !this.#row(time, plot, page, a, b, STEPS[--k]));
   }
 
   /**
-   * Returns how many it drew.
-   * @param {import("./timeline.js").Timeline} time @param {import("./pane.js").Theme} theme @param {number} plot @param {Tags} page
+   * Returns how many it laid out.
+   * @param {import("./timeline.js").Timeline} time @param {number} plot @param {Tags} page
    * @param {number} a @param {number} b @param {(typeof STEPS)[number]} step
    */
-  #row(time, theme, plot, page, a, b, step) {
-    const g = this.g, first = time.timeAt(a), end = time.timeAt(b), [seconds, size, unit] = step, label = this.labels[unit], room = this.#room(unit);
+  #row(time, plot, page, a, b, step) {
+    const first = time.timeAt(a), end = time.timeAt(b), [seconds, size, unit] = step, label = this.labels[unit], room = this.#room(unit);
     let drawn = 0;
-    g.fillStyle = theme.text;
-    g.textAlign = "center";
-    g.textBaseline = "middle";
     civil(first);
     const calendar = unit === "year" || unit === "month";
     let y = unit === "year" ? Math.floor(civilYear / size) * size : civilYear, m = unit === "month" ? Math.floor(civilMonth / size) * size : 0;
@@ -182,9 +205,8 @@ export class TimeAxis {
         if (words !== "" && x - last >= room) {
           const text = words ?? label(named), half = this.#half(text);
           if (x < half || x + half > plot || x - half < lastRight + 4 || this.#covered(x, page, half)) { t = next; continue; }
-          g.fillText(text, x, this.height / 2);
           if (this.drawnCount === this.drawnX.length) (this.drawnX = grown(this.drawnX)), (this.drawnHalf = grown(this.drawnHalf));
-          (this.drawnX[this.drawnCount] = x), (this.drawnHalf[this.drawnCount++] = half), (last = x), (lastRight = x + half), drawn++;
+          (this.drawnText[this.drawnCount] = text), (this.drawnX[this.drawnCount] = x), (this.drawnHalf[this.drawnCount++] = half), (last = x), (lastRight = x + half), drawn++;
         }
       }
       t = next;

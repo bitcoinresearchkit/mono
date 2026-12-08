@@ -437,8 +437,8 @@
         --dur-layout: 280ms;
         --sheet: var(--dur-layout) var(--ease-sheet);
         --words-out: 90ms;
-        --words-wait: 120ms;
-        --words-in: 160ms;
+        --words-wait: 60ms;
+        --words-in: 90ms;
         --dur-page: 380ms;
         /* A loading sweep's pass (text shimmering, a value's bar, a tile's): one rhythm, however many show at once. */
         --dur-sweep: 1.4s;
@@ -1031,7 +1031,7 @@
         min-height: 0;
         overflow: hidden;
         padding: 10px 8px 8px;
-        transition: width var(--sheet), margin-left var(--sheet), visibility 0s;
+        transition: width var(--quick), margin-left var(--quick), visibility 0s;
 
         > :not(.chart-list) {
           flex-shrink: 0;
@@ -1578,8 +1578,8 @@
         }
 
         .sidebar .search > :not([data-icon]) {
-          --words-wait: 170ms;
-          --words-in: 110ms;
+          --words-wait: 90ms;
+          --words-in: 60ms;
         }
 
         /* (Sliding open or shut: a name clipped as it comes, its "…" not redrawn each frame; the list's scrollbar out of
@@ -1608,11 +1608,11 @@
         .sidebar {
           .brand,
           .nav-item {
-            transition: width var(--sheet), margin var(--sheet), padding var(--sheet), background var(--fade), color var(--fade);
+            transition: width var(--quick), margin var(--quick), padding var(--quick), background var(--fade), color var(--fade);
           }
 
           .search {
-            transition: width var(--sheet), margin var(--sheet), padding var(--sheet), box-shadow var(--fade), color var(--fade);
+            transition: width var(--quick), margin var(--quick), padding var(--quick), box-shadow var(--fade), color var(--fade);
           }
 
           .chart-list :is(.chart-row, .folder-row):not(.active, .in-folder, .action-row) > .nav-item {
@@ -1621,7 +1621,7 @@
 
           .side-rule::after,
           .list-head::before {
-            transition: left var(--sheet), width var(--sheet);
+            transition: left var(--quick), width var(--quick);
           }
         }
       }
@@ -1635,7 +1635,7 @@
         margin: 8px 8px 8px 0;
         /* Its margins move as the layout does, the chart sized once for it (see sizeOnce); a breakpoint or a turned
                    phone lands at once (--card-motion, see the resize listener): it would resize the chart each frame. */
-        transition: margin var(--card-motion, var(--sheet)), border-radius var(--sheet);
+        transition: margin var(--card-motion, var(--quick)), border-radius var(--quick);
         border: 1px solid var(--line);
         border-radius: var(--radius-xl);
         /* (Its sheen a line of its background, its ring an outline: resized, as the sidebar and the panel move, a box with
@@ -1655,7 +1655,7 @@
         min-width: 0;
         min-height: 0;
         clip-path: inset(0 round calc(var(--radius-xl) - 1px));
-        transition: clip-path var(--sheet), padding var(--card-motion, var(--sheet));
+        transition: clip-path var(--quick), padding var(--card-motion, var(--quick));
       }
 
       .card-head {
@@ -1668,7 +1668,7 @@
         flex-shrink: 0;
         border-bottom: 1px solid var(--line);
         padding: 14px;
-        transition: margin-top var(--sheet), visibility 0s;
+        transition: margin-top var(--quick), visibility 0s;
       }
 
       @container head (max-width: 40rem) {
@@ -1734,7 +1734,7 @@
         .sidebar {
           margin-left: calc(-1 * var(--side));
           visibility: hidden;
-          transition: width var(--sheet), margin-left var(--sheet), visibility 0s var(--dur-layout);
+          transition-delay: 0s, 0s, var(--dur-small);
         }
 
         .card {
@@ -1751,7 +1751,7 @@
         .card-head {
           margin-top: calc(-1 * var(--head-height, 59px));
           visibility: hidden;
-          transition: margin-top var(--sheet), visibility 0s var(--dur-layout);
+          transition-delay: 0s, var(--dur-small);
         }
 
         .mobile-bar {
@@ -2986,7 +2986,7 @@
         min-height: 0;
         overflow: hidden;
         border-left: 1px solid var(--line);
-        transition: width var(--sheet), border-width var(--sheet);
+        transition: width var(--quick), border-width var(--quick), visibility 0s;
 
         > .panel-view {
           min-width: calc(var(--panel-width) - 1px);
@@ -3066,7 +3066,7 @@
         body:is([data-panel="open"], [data-peek]) #panel-grip {
           display: block;
           /* (Placed at the panel's full width: shown once it has slid open, not ahead of it meanwhile.) */
-          transition: visibility 0s var(--dur-layout);
+          transition: visibility 0s var(--dur-small);
 
           @starting-style {
             visibility: hidden;
@@ -3088,7 +3088,7 @@
           width: 0;
           border-left-width: 0;
           visibility: hidden;
-          transition: width var(--sheet), border-width var(--sheet), visibility 0s var(--dur-layout);
+          transition-delay: 0s, 0s, var(--dur-small);
         }
 
         body[data-empty] .panel {
@@ -4811,7 +4811,7 @@
           border-radius: var(--radius-xl);
           background: var(--raise);
           box-shadow: var(--pop);
-          transition: transform var(--dur-panel) var(--ease-out), opacity var(--dur-panel) var(--ease-out);
+          transition: transform var(--quick), opacity var(--quick);
         }
 
         @media (min-width: 761px) and (min-height: 501px) {
@@ -4819,7 +4819,7 @@
             width: var(--panel-width);
             opacity: 0;
             transform: translateX(24px);
-            transition: transform var(--dur-panel) var(--ease-out), opacity var(--dur-panel) var(--ease-out), visibility 0s var(--dur-panel);
+            transition: transform var(--quick), opacity var(--quick), visibility 0s var(--dur-small);
           }
         }
 
@@ -5083,8 +5083,10 @@
             height: var(--sheet-whole-height);
           }
 
+          /* (The chart's foot rides up on the sheet; the sheet going, it's back in place before it's uncovered.) */
           body[data-sheet="panel"] .card-inner {
             padding-bottom: var(--sheet-half-height);
+            transition: padding var(--card-motion, var(--sheet));
           }
 
           body[data-sheet="panel"] .stage-foot {

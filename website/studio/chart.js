@@ -868,8 +868,9 @@ function placeFoot(height) {
  * @param {number | null} shown
  */
 function stretchDrawn(shown) {
-  const element = engine.element, panes = engine.panes, canvases = [...panes.flatMap((pane) => (pane.overCanvas ? [pane.overCanvas] : [])), engine.timeAxis.canvas], legends = all$(LEGENDS, element);
+  const element = engine.element, panes = engine.panes, canvases = panes.flatMap((pane) => (pane.overCanvas ? [pane.overCanvas] : [])), legends = all$(LEGENDS, element);
   if (shown === null || !drawnStretch) {
+    if (drawnStretch) stretchDates(drawnStretch.to, 1, 0, drawnStretch.left);
     for (const [item, overflow] of drawnStretch?.clipped ?? []) item.style.overflow = overflow;
     drawnStretch = null;
     for (const item of [...canvases, ...panes.map((pane) => pane.canvas), ...legends]) Object.assign(item.style, { transform: "", transformOrigin: "", clipPath: "" });
@@ -878,13 +879,14 @@ function stretchDrawn(shown) {
   }
   const { to, sides, left, leftAxis, room, lead, latest } = drawnStretch, from = Math.max(1, shown - sides);
   const held = latest && to - lead - room > 1, gap = held ? rightGap(from) : 0, k = held ? (from - lead - gap) / (to - lead - room) : from / to;
-  const transform = leftAxis ? `translateX(${held ? lead * (1 - k) : 0}px) scaleX(${k})` : `translateX(${held ? k * room - gap : 0}px) scaleX(${k})`;
+  const shift = !held ? 0 : leftAxis ? lead * (1 - k) : k * room - gap, transform = `translateX(${shift}px) scaleX(${k})`;
   for (const canvas of canvases) Object.assign(canvas.style, { transformOrigin: leftAxis ? "left" : "right", transform });
   // (A pane's axes share its plot's canvas: that stretched held to its plot, about the plot's own edge, so it lands
-  // where the time axis does, and its axes copied each frame where they stand, unstretched.)
+  // where the time axis does (a pixel in: stretched, it'd show the tags' edge), and its axes copied each frame where they
+  // stand, unstretched.)
   dropAxes(engine.shownPanes);
   for (const pane of engine.shownPanes) {
-    Object.assign(pane.canvas.style, { transformOrigin: `${leftAxis ? left : left + pane.plot}px`, transform, clipPath: `inset(0 ${pane.width - pane.plot}px 0 ${left}px)` });
+    Object.assign(pane.canvas.style, { transformOrigin: `${leftAxis ? left : left + pane.plot}px`, transform, clipPath: `inset(0 ${pane.width - pane.plot + 1}px 0 ${left && left + 1}px)` });
     let axes = axesHeld.get(pane);
     if (!axes) axesHeld.set(pane, (axes = [axisCopy(), axisCopy()]));
     const source = pane.canvas, h = source.height;
@@ -896,8 +898,15 @@ function stretchDrawn(shown) {
     }
     axes[0].style.transform = leftAxis ? "" : `translateX(${to - from}px)`;
   }
+  if (leftAxis) stretchDates(from, k, shift, left);
+  else stretchDates(from, k, shift + from - to * k, left + to - from);
   if (!leftAxis) for (const legend of legends) legend.style.transform = `translateX(${to - from}px)`;
   if (!leftAxis) for (const [legend, at, wide] of drawnStretch.legends) legend.style.clipPath = at + wide > from ? `inset(0 ${at + wide - from}px 0 0)` : "";
+}
+/** The dates where the stretch puts them, at their own size. @param {number} width @param {number} k @param {number} shift @param {number} left */
+function stretchDates(width, k, shift, left) {
+  engine.timeAxis.stretch(width, k, shift, engine.theme, engine.dpr);
+  engine.timeAxis.canvas.style.left = `${left}px`;
 }
 /** A pane's axes while its canvas is stretched, left and right (see stretchDrawn). @type {Map<any, HTMLCanvasElement[]>} */
 const axesHeld = new Map();
