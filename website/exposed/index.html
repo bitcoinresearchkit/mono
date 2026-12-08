@@ -569,11 +569,30 @@
       .yc i .start { left: 0; translate: 0 -3px; }
       .yc i .end { left: auto; right: 0; translate: 0 -3px; }
       .plot.low { height: 180px; }
+      /* Of every 100 BTC that moved in a year, a square each, the hidden ones from the bottom up, as under the line; then
+         each year, a column split the same way. */
+      #wherelive { min-height: 2lh; span { display: inline-block; } }
+      .pair { display: grid; gap: 36px; max-width: 640px; margin-top: 14px; }
+      .half { display: grid; grid-template-columns: 150px minmax(0, 1fr); column-gap: 18px; color: var(--soft); font-size: 13px; font-weight: 500; line-height: 1.4; p { margin: 0; } b { color: var(--ink); font-size: 15px; font-weight: 600; } :is(h3, .went, .each, .landed) { grid-column: 1 / -1; } }
+      .half h3 { margin: 0; color: var(--ink); font: 600 17px/1.35 Inter, "Inter Fallback", system-ui, sans-serif; small { color: var(--soft); font-size: 13px; font-weight: 500; white-space: nowrap; } }
+      .hundred { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; aspect-ratio: 1; margin: 8px 0; i { border-radius: 1px; background: var(--rule); } .x { background: var(--exposed); } .o { background: var(--hidden); } }
+      .got { display: grid; align-content: center; gap: 10px; b { font-size: 17px; } }
+      .got p { padding-left: 16px; span { white-space: nowrap; } &::before { content: ""; float: left; width: 10px; height: 10px; margin: 5px 0 0 -16px; border-radius: 2px; background: var(--c); } }
+      .each { padding-top: 14px; }
+      /* (It takes a finger from around it too.) */
+      .landed { margin: 0 -12px; padding: 6px 12px 16px; touch-action: pan-y; -webkit-user-select: none; user-select: none; cursor: crosshair; }
+      .landed div { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1.5px; height: 56px; }
+      .landed i { background: linear-gradient(to top, var(--hidden) var(--part), var(--exposed) 0); }
+      .landed .none { background: var(--rule); }
+      .landed .on { outline: 2px solid var(--ink); }
+      .landed p { display: flex; justify-content: space-between; margin-top: 4px; font-size: 11px; }
       /* (Room kept for what's read after the rest is drawn, so it lands without moving what's under it.) */
       #signedkind { min-height: 88px; } #signedbars { min-height: 216px; } #bals { min-height: 462px; } #neverrows { min-height: 224px; } #fall { min-height: 152px; } #pqtx { min-height: 253px; }
       /* (And for what's drawn first, while it's empty: its usual height, the blocks' with the two lines under them.) */
-      #held:empty { height: 484px; } #kindrows:empty { height: 793px; } #signedkey:empty { height: 88px; } #idlekey:empty { height: 44px; } #years:empty { height: 349px; } #blocks:empty { height: 550px; }
+      #held:empty { height: 484px; } #kindrows:empty { height: 793px; } #signedkey:empty { height: 88px; } #idlekey:empty { height: 44px; } #years:empty { height: 349px; } #wherepair:empty { height: 715px; } #blocks:empty { height: 550px; }
       #pqweeks:empty { height: 234px; } #pacerows:empty { height: 188px; } #addrrows:empty { height: 315px; } #figures:empty { height: 960px; }
+      /* (Where only some years' amounts would fit beside their words, each has its own line.) */
+      @media (width < 375px) { .half .went b { display: block; } #wherepair:empty { height: 751px; } }
       @media (min-width: 640px) { #kindrows:empty { height: 942px; } #years:empty { height: 471px; } }
       .note { margin: 10px 0 0; color: var(--soft); font-size: 13px; max-width: 34em; }
       @media (min-width: 900px) {
@@ -598,7 +617,14 @@
         .plot.mid { height: 340px; }
         .plot.low { height: 220px; }
         .ycols { height: 260px; }
-        #signedbars { min-height: 260px; } #pqtx { min-height: 189px; } #signedkey:empty { height: 44px; } #blocks:empty { height: 480px; }
+        /* (Each block beside its years, as tall as it: a year's column and its squares fill to one height.) */
+        #wherelive { min-height: 1lh; }
+        .pair { grid-template-columns: 1fr 1fr; gap: 48px; max-width: none; }
+        .half { grid-template-columns: minmax(0, 10fr) minmax(0, 13fr); column-gap: 24px; h3 { grid-row: 1; } .each { grid-area: 1 / 2; padding: 0; place-self: end; } .went { grid-row: 2; } .hundred { grid-area: 3 / 1; } .landed { grid-area: 3 / 2; } .got { grid-area: 4 / 1; } }
+        .got { gap: 2px; }
+        .hundred { gap: 3px; i { border-radius: 2px; } }
+        .landed { display: grid; grid-template-rows: minmax(0, 1fr) 0; margin: 8px -12px; padding: 0 12px; div { height: auto; gap: 3px; } p { font-size: 13px; } }
+        #signedbars { min-height: 260px; } #pqtx { min-height: 189px; } #signedkey:empty { height: 44px; } #wherepair:empty { height: 320px; } #blocks:empty { height: 480px; }
         .top #env { height: clamp(272px, 100svh - 398px - env(safe-area-inset-top), 420px); }
         .live { font-size: 25px; }
         .lead strong { font-size: 19px; }
@@ -649,7 +675,7 @@
         .dv .n em { display: block; }
         .dv .n em::before { content: none; }
         #bals { min-height: 278px; } #neverrows { min-height: 132px; } #neverkey { grid-template-columns: 276px auto; justify-content: start; } #fall { min-height: 92px; }
-        #held:empty { height: 323px; } #kindrows:empty { height: 739px; } #addrrows:empty { height: 218px; }
+        #held:empty { height: 323px; } #kindrows:empty { height: 739px; } #wherepair:empty { height: 342px; } #addrrows:empty { height: 218px; }
       }
     </style>
     <!-- place -->
@@ -802,6 +828,15 @@
       </section>
 
       <p class="chapter" id="way-out">The way out</p>
+      <!-- Whether the coins that move from exposed addresses stay exposed: of every 100 BTC, a square each, of all of them, then
+           of pay to key alone; with each its years, which a hand reads. -->
+      <section id="wheresec">
+        <h2 id="where">Do exposed coins stay exposed when they move?</h2>
+        <p class="live" id="wherelive">&nbsp;</p>
+        <div class="pair" id="wherepair"></div>
+        <p class="note">Became hidden: went to an address that hasn't shown its key. Any payment can do that, even the sender's own change: the chain doesn't say why a coin moved.</p>
+      </section>
+
       <div id="pqbody">
         <h2 id="pqh">Is anyone locking coins against quantum?</h2>
         <p class="live" id="pq">&nbsp;</p>
@@ -850,13 +885,14 @@
       <h2>How it's counted</h2>
       <p class="note">Exposed: coins on a public key (pay to key, bare multisig, Taproot) or on a hashed address that has spent before. Per address, spendable coins only: a lower bound.</p>
       <p class="note">Post-quantum locks: hash-based schemes (QSB, PQB, PQSB and kin) by mempool.space's rule, not proven safe. Most show only when opened, so made and still holding count bare locks alone; opened, at least the transactions beyond those made.</p>
+      <p class="note">Stayed exposed: all that moved but didn't go to a hidden key. Fees and outputs of no known kind are in it, under 0.001% of 2026's.</p>
       <p class="note">Last active: an address emptied and later paid counts from that payment.</p>
       <p class="note">The oldest coins count in the year they last moved.</p>
       <p class="note">Days are UTC, today so far. A range: the same change on each day of the year before. Most unusual: past its range, with its last move as large furthest back: since 2009 for all exposed coins, 2012 for the oldest, a year for each kind.</p>
     </main>
     <script type="module">
       import { createChart, Marks, compact, press, rightBlank } from "/modules/bitview-charts/index.js";
-      import { history, blockTime, days, blocks, year, totals, kindDays, normal, ofYear, running, locks, lastSigned, neverSpent, SIGNED_KINDS, flows, balances, locked, latest, inBlock, moved, lastReached, KINDS, DESIGN, ADDRESSED, YEAR, MONTH, btc, amount, outputs, pct, millions, usd, signed, dated, dayMonth } from "./data.js";
+      import { history, blockTime, days, blocks, year, totals, kindDays, normal, ofYear, running, locks, lastSigned, neverSpent, SIGNED_KINDS, flows, landings, balances, locked, latest, inBlock, moved, lastReached, KINDS, DESIGN, ADDRESSED, YEAR, MONTH, btc, amount, outputs, pct, millions, usd, signed, dated, dayMonth } from "./data.js";
       const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
       /** A sentence's first letter up. @param {string} text */
       const up = (text) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -914,6 +950,13 @@
       /** Amounts one way down a column: 465, 9.8K, 181K, 2.21M. */
       const short = (/** @type {number} */ v) => (v < 1e3 ? btc.format(v) : v < 1e6 ? `${(v / 1e3).toFixed(v < 1e4 ? 1 : 0)}K` : millions(v));
 
+      /** A hand on an area reads the nearest of its columns, which a tap keeps; a mouse that leaves, or a scroll that takes the
+       * touch, puts the one at rest back. @param {HTMLElement} area @param {HTMLElement} columns @param {(at: number) => void} read @param {number} rest */
+      const readColumns = (area, columns, read, rest) => {
+        area.onpointermove = area.onpointerdown = (e) => { const r = columns.getBoundingClientRect(), n = columns.children.length; read(Math.max(0, Math.min(n - 1, Math.floor(((e.clientX - r.left) / r.width) * n)))); };
+        area.onpointerleave = (e) => e.pointerType === "mouse" && read(rest);
+        area.onpointercancel = () => read(rest);
+      };
       /** A key's entries as switches: each takes what it names (data-of, several for a group) off the chart or puts it
        * back, then `draw` draws it again; answers what's off. A group off in part says so, and a tap fills it.
        * @param {string[]} ids @param {(off: Set<string>) => void} draw */
@@ -1778,8 +1821,7 @@
           $("signedread").innerHTML = k < 0 ? "Exposed BTC today, by the year last active" : `<b>${YEARS[k]}</b>: ${amount(/** @type {any} */ (signed9).now[k])} BTC last active`;
         };
         read(-1);
-        cols.onpointermove = cols.onpointerdown = (e) => { const r = cols.getBoundingClientRect(); read(Math.max(0, Math.min(lastYear, Math.floor(((e.clientX - r.left) / r.width) * YEARS.length)))); };
-        cols.onpointerleave = (e) => e.pointerType === "mouse" && read(-1);
+        readColumns(cols, cols, read, -1);
       }
       // Its switch: each view's years read on its first ask and kept (data.js).
       function signedViews() {
@@ -1925,6 +1967,37 @@
         flowChart("reuse", look, { top: 0.15, bottom: 0.15 }, (v) => `${Math.round(v)}%`, (pane, f) => pane.addLine({ values: f.reused, color: look.thin, marker: 0 }));
       };
 
+      // Whether the coins that move stay exposed: of every 100 BTC that moved in a year, how many went to a hidden key, all
+      // exposed coins, then pay to key; the year told, or the one a hand reads.
+      /** @param {Awaited<ReturnType<typeof landings>>} gone */
+      const whereInit = ({ years, all, key }) => {
+        // (A year just begun says little: the one before is told until February.)
+        const told = years.length - (y.date[yLast].slice(5, 7) === "01" ? 2 : 1);
+        const halves = [{ name: "All exposed coins", ...all }, { name: `The oldest kind <small>pay to key, P2PK</small>`, ...key }];
+        const stay = (/** @type {typeof all} */ of) => of.hidden[told] * 2 < of.left[told];
+        $("wherelive").innerHTML = `<span>In ${years[told]}, most ${stay(all) ? "do" : "don't"}.</span> <span>${!key.left[told] ? "None of the oldest kind moved." : `The oldest kind ${stay(key) === stay(all) ? "too" : `mostly ${stay(key) ? "does" : "doesn't"}`}.`}</span>`;
+        $("wherepair").innerHTML = halves.map(({ name, left, hidden }) => `<div class="half"><h3>${name}</h3><p class="went"></p><div class="hundred" aria-hidden="true">${"<i></i>".repeat(100)}</div><div class="got"></div><p class="each" aria-hidden="true">Each year since ${years[0]}</p>`
+          + `<div class="landed" aria-hidden="true"><div>${years.map((_, i) => (left[i] ? `<i style="--part:${((hidden[i] / left[i]) * 100).toFixed(1)}%"></i>` : `<i class="none"></i>`)).join("")}</div><p><span>${years[0]}</span><span>${years.at(-1)}</span></p></div></div>`).join("");
+        const drawn = [...$("wherepair").children].map((half, j) => {
+          const part = (/** @type {string} */ name) => /** @type {HTMLElement} */ (half.querySelector(name));
+          return { ...halves[j], went: part(".went"), hundred: part(".hundred"), got: part(".got"), strip: part(".landed"), columns: part(".landed div") };
+        });
+        const read = (/** @type {number} */ at) => {
+          for (const { left: { [at]: left }, hidden: { [at]: hidden }, went, hundred, got, columns } of drawn) {
+            // (None or all of the 100 only where it's so.)
+            const n = hidden <= 0 ? 0 : hidden >= left ? 100 : Math.min(99, Math.max(1, Math.round((hidden / left) * 100)));
+            went.innerHTML = `Every move in ${years[at]}${at === years.length - 1 ? " so far" : ""} added up: <b>${left < 1e5 ? amount(left) : short(left)} BTC</b>`;
+            const parts = [["--exposed", 100 - n, "stayed exposed"], ["--hidden", n, "became hidden"]].sort((a, b) => +b[1] - +a[1]);
+            got.innerHTML = parts.map(([color, of, what], i) => `<p style="--c:var(${color})${left ? "" : ";visibility:hidden"}">${i ? `${of} ${what}` : `<b>${of} of 100 BTC <span>${what}</span></b>`}</p>`).join("");
+            // (From the bottom row up, each from its left.)
+            [...hundred.children].forEach((square, j) => (square.className = !left ? "" : (9 - Math.floor(j / 10)) * 10 + (j % 10) < n ? "o" : "x"));
+            [...columns.children].forEach((column, i) => column.classList.toggle("on", i === at));
+          }
+        };
+        for (const { strip, columns } of drawn) readColumns(strip, columns, read, told);
+        read(told);
+      };
+
       // Who holds it: each balance band (those under 0.1 BTC as one), the largest first, its coins a bar, exposed and
       // hidden in the page's two colours, on one scale.
       const balOff = switches(["balkey"], () => balInit());
@@ -1953,6 +2026,7 @@
         years.catch(failed("idlesec", "This section")), // (drawn with the one above, from the same read)
         land(neverSpent(2008 + YEARS.length), "neversec", (got) => ((unspent = got), neverRows(), neverDraw(looks()), drawings.push(neverDraw))),
         land(flows(), "flowsec", (got) => ((flow = got), flowInit(), flowDraw(looks()), drawings.push(flowDraw))),
+        land(landings(), "wheresec", whereInit),
         land(balances(), "balsec", (got) => ((bal = got), balInit())), ...late];
       matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
       // Drawn again at a new width (a rotation, a window resized): every drawing is laid out in px for the width it had.

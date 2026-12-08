@@ -11,7 +11,7 @@
 // totals at a time (up to 240,000), then one read a block that holds one and two per transaction shown; the past 396
 // days per kind (about 70,000) beside the dollars at the latest block; post-quantum transactions' and locks' running totals since 2009
 // (about 64,000); then, read after the rest is drawn: the latest block's time, the exposed total of every day before those 396 (about 100,000), the years last signed weekly since 2009 (about 160,000 a kind, as
-// much for the never spent) and at the latest block, the three flows' running totals for the past year (about 18,000), the balance bands at the latest block; and at the first touch of the
+// much for the never spent) and at the latest block, the three flows' running totals for the past year (about 18,000), the balance bands at the latest block, what left by year (about 1,200); and at the first touch of the
 // change chart, each kind's exposed coins of those earlier days (two reads, about 250,000 each).
 import { BitviewClientBase } from "/modules/bitview-client/core.js";
 
@@ -220,6 +220,18 @@ export async function flows() {
     /** The share of the week's outputs paid to an address already exposed (Taproot's and pay to key's every one), in percent. */
     reused: Float64Array.from({ length: n }, (_, i) => got[4].data[i + 1] ?? NaN),
   };
+}
+
+/** What left exposed addresses each year since 2009, this one so far, and the part of it that landed on a hidden key: of
+ * all exposed coins, and of pay to key, all of whose coins are exposed. */
+export async function landings() {
+  const ids = ["exposed_address_outflow", "exposed_address_outflow_to_hidden_address", "p2pk_transfer_volume", "p2pk_exposed_address_outflow_to_hidden_address"].map((id) => `${id}_cumulative`);
+  const [date, ...runs] = (await bulk(["date", ...ids], "year1", 0)).map((g) => g.data);
+  const [left, hidden, keyLeft, keyHidden] = runs.map((run, k) => Float64Array.from(date, (iso, i) => {
+    if (typeof run[i] !== "number") throw new Error(`exposed: ${ids[k]}/year1 has a gap at ${iso}`);
+    return run[i] - (i ? run[i - 1] : 0);
+  }));
+  return { years: date.map((iso) => iso.slice(0, 4)), all: { left, hidden }, key: { left: keyLeft, hidden: keyHidden } };
 }
 
 /** The funded balance bands, smallest first: what their exposed addresses hold and how many there are, and the band's
