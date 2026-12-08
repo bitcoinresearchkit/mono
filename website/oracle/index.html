@@ -27,6 +27,11 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg" />
     <style>
+      /* motion curves */
+      :root {
+        --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+      }
+      /* /motion curves */
       /* craft rules */
       /* Written into every page by home.mjs: headings balance their lines and text pretties its last, so no one-word last
          lines (zero specificity, a page's own text-wrap wins); digits are equal width, so a number that changes never
@@ -1015,7 +1020,7 @@
           background:
             linear-gradient(var(--soft), var(--soft)) 0 0 / var(--share, 0%) 100% no-repeat,
             var(--grid);
-          transition: background-size 0.3s;
+          transition: background-size 0.25s var(--ease-in-out);
 
           @media (prefers-reduced-motion: reduce) {
             transition: none;

@@ -9,7 +9,7 @@
 // featured app's banner with Bitview's mark and name; Bitview's icon (the touch icons at /apple-touch-icon.png and its
 // -precomposed twin, the installed app's, and the MCP server's) and the favicon at /favicon.ico; and every page's share card (assets/cards/NAME.jpg, as CARDS makes it). Each
 // page's head checked as a link to it previews and a search engine reads it, the sitemap (sitemap.xml) written from
-// the rows, every preloaded file there, fallback fonts kept inline in every page that uses them and the craft rules (balanced headings, pretty text, equal-width digits, a place kept while it builds) in every page, the reader's place put right once built in every page that builds after it loads, answered() (a fetch given up when no answer begins) in every page that holds its markers, and the stars on GitHub written into every page that counts them. Run it after changing an app, and
+// the rows, every preloaded file there, fallback fonts kept inline in every page that uses them and the craft rules (balanced headings, pretty text, equal-width digits, a place kept while it builds) in every page, the motion curves in every page that moves on one, the reader's place put right once built in every page that builds after it loads, answered() (a fetch given up when no answer begins) in every page that holds its markers, and the stars on GitHub written into every page that counts them. Run it after changing an app, and
 // before a release:
 //
 //   bun scripts/home.mjs [server]              writes FROM_APPS and Bottoms' stored ranking (by the server's data), then checks
@@ -383,6 +383,22 @@ const placeKept = `<!-- place -->
       }
     </script>
     <!-- /place -->`;
+// ── The motion curves, each in the pages that move on it ──
+
+const CURVES = {
+  // Entering, leaving or answering.
+  "--ease-out": "cubic-bezier(0.23, 1, 0.32, 1)",
+  // Moving on screen.
+  "--ease-in-out": "cubic-bezier(0.77, 0, 0.175, 1)",
+  // A sheet on a screen's edge.
+  "--ease-drawer": "cubic-bezier(0.32, 0.72, 0, 1)",
+};
+/** The curves the page's style or script names, null if none. */
+const motionCurves = (/** @type {string} */ page) => {
+  const used = Object.entries(CURVES).filter(([name]) => page.includes(`var(${name})`) || page.includes(`"${name}"`));
+  return used.length ? [`/* motion curves */`, `:root {`, ...used.map(([name, curve]) => `  ${name}: ${curve};`), `}`, `/* /motion curves */`].join("\n      ") : null;
+};
+
 // ── Each launch tag's app, written after it as plain HTML ──
 
 // (One app, Bitview, whichever page it's added from: its manifest (manifest.webmanifest, which names it and its icon
@@ -404,6 +420,7 @@ const atFirstStyle = (/** @type {string} */ page, /** @type {string} */ block) =
 const BLOCKS = [
   { name: "fallback fonts", text: fallbackFonts, wanted: (/** @type {string} */ page) => fallbackFonts(page) !== null, place: atFirstStyle },
   { name: "craft rules", text: () => craftRules, wanted: () => true, place: atFirstStyle },
+  { name: "motion curves", text: motionCurves, wanted: (/** @type {string} */ page) => motionCurves(page) !== null, place: atFirstStyle },
   { name: "answered", text: () => answeredFetch, wanted: () => false, place: atFirstStyle },
   {
     name: "place", marks: ["<!-- place -->", "<!-- /place -->"], text: () => placeKept, wanted: (/** @type {string} */ page) => /<html[^>]*\sdata-drawing[\s>]/.test(page),

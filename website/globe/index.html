@@ -27,6 +27,11 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg" />
     <style>
+      /* motion curves */
+      :root {
+        --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      }
+      /* /motion curves */
       /* craft rules */
       /* Written into every page by home.mjs: headings balance their lines and text pretties its last, so no one-word last
          lines (zero specificity, a page's own text-wrap wins); digits are equal width, so a number that changes never
@@ -449,7 +454,7 @@
           font-size: 13px;
 
           &.new {
-            animation: arrive 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+            animation: arrive 0.6s var(--ease-out);
           }
 
           &:nth-child(n + 5) {

@@ -30,6 +30,11 @@
     <link rel="modulepreload" href="/assets/pools/logos.js" />
     <link rel="modulepreload" href="/modules/fee-rate/index.js" />
     <style>
+      /* motion curves */
+      :root {
+        --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+      }
+      /* /motion curves */
       /* craft rules */
       /* Written into every page by home.mjs: headings balance their lines and text pretties its last, so no one-word last
          lines (zero specificity, a page's own text-wrap wins); digits are equal width, so a number that changes never
@@ -2094,7 +2099,7 @@
         document.body.append(copy);
         bead.style.opacity = "0";
         const k = to.width / from.width;
-        flight = copy.animate([{ transform: "none" }, { transform: `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(${k})` }], { duration: 950, easing: "cubic-bezier(0.55, 0, 0.15, 1)" });
+        flight = copy.animate([{ transform: "none" }, { transform: `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(${k})` }], { duration: 950, easing: getComputedStyle(document.documentElement).getPropertyValue("--ease-in-out") });
         flight.finished
           .catch(() => {})
           .finally(() => {

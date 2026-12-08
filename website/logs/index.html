@@ -27,6 +27,11 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg" />
     <style>
+      /* motion curves */
+      :root {
+        --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      }
+      /* /motion curves */
       /* craft rules */
       /* Written into every page by home.mjs: headings balance their lines and text pretties its last, so no one-word last
          lines (zero specificity, a page's own text-wrap wins); digits are equal width, so a number that changes never
@@ -1034,7 +1039,7 @@
           width: min(380px, 100%);
           padding-right: max(18px, env(safe-area-inset-right));
           box-shadow: -18px 0 40px -20px rgb(0 0 0 / 0.45);
-          animation: slide 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+          animation: slide 0.22s var(--ease-out);
 
           .close {
             display: grid;
@@ -1169,7 +1174,7 @@
               border-bottom: 1.5px solid var(--soft);
               rotate: 45deg;
               translate: 0 -2px;
-              transition: rotate 0.15s;
+              transition: rotate 0.15s var(--ease-out);
             }
           }
 
@@ -1608,7 +1613,7 @@
           if (li.hidden) continue;
           for (const animation of li.getAnimations()) animation.cancel();
           if (li.getBoundingClientRect().top - shift > innerHeight) break;
-          li.animate(i < added ? [{ ...from, opacity: 0 }, { transform: "none", opacity: 1 }] : [from, { transform: "none" }], { duration: 260, easing: "cubic-bezier(0.2, 0.8, 0.3, 1)" });
+          li.animate(i < added ? [{ ...from, opacity: 0 }, { transform: "none", opacity: 1 }] : [from, { transform: "none" }], { duration: 260, easing: getComputedStyle(document.documentElement).getPropertyValue("--ease-out") });
         }
       }
 
