@@ -12,9 +12,8 @@
  * Asks `client.getLivePrice` every `every` ms while the page is visible, at once when it shows again, never two asks at
  * once. `told` hears every change of price or of reach. The next ask waits `every` after the last one ends, failed or
  * not. An ask is given 10 s, within which get() asks a failing server again (doubling, jittered, after Retry-After), so a
- * page shows the price missed within seconds rather than after get()'s minute of retries, or never while get() hangs
- * when every server fails. The browser's HTTP cache revalidates each ask (the server sends max-age=1 and an ETag), so an
- * unchanged price costs a 304.
+ * page shows the price missed within seconds rather than after get()'s minute of retries. The browser's HTTP cache
+ * revalidates each ask (the server sends max-age=1 and an ETag), so an unchanged price costs a 304.
  * @param {{ getLivePrice(options?: { signal?: AbortSignal, memCache?: boolean }): Promise<unknown> }} client
  * @param {number} every ms between asks: 1000 for a page about the price, longer where it's a detail
  * @param {(reading: Reading) => void} told
