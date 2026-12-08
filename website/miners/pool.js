@@ -60,9 +60,11 @@ export async function pool(/** @type {HTMLElement} */ app, /** @type {string} */
     : mines(place);
   function draw(morph = false) {
     const frame = current(), share = frame.pools.find((x) => x.slug === slug)?.share ?? 0, b = under(frame, slug), others = b ? mates(b) : [];
+    // (A pool that joined or left a group within the time frame has no one template to name for all its blocks.)
+    const changed = frame.builders.flatMap((x) => x.members ?? [x]).some((x) => x.slug === slug && x.past);
     const me = el("b", { className: kinds(frame).get(slug) ?? "rest" }, f.name), of = blocksOf(frame);
     say.replaceChildren(...(!share ? [me, ` found none of ${of}.${f.lastBlock ? ` Its last was in ${monthYear(new Date(f.lastBlock.time * 1000))}.` : ""}`]
-      : frame.key === "all" ? [me, ` found ${pct(share, 1)} of ${of}.`]
+      : frame.key === "all" || changed ? [me, ` found ${pct(share, 1)} of ${of}.`]
       : b?.group && b.slug !== slug ? [me, ` found ${pct(share, 1)} of ${of}, on `, ...whose(b), "."]
       : b?.group?.builder && others.length ? [me, ` writes the templates ${plural(others.length, "more pool")} mine on: ${pct(b.share)} of ${of}.`]
       : place && !builder ? [me, ` found ${pct(share, 1)} of ${of}, on ${on(place.group)}.`]

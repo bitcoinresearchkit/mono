@@ -57,9 +57,8 @@ pub struct Vecs<M: StorageMode = Rw> {
     concentration: Concentration<M>,
     /// The same, with AntPool and the pools sharing its block templates counted as one:
     /// `pool_antpool_group_block_count_cumulative` says which, from which heights and on what evidence.
-    /// That AntPool writes the templates is assumed. A pool that shares only some of its jobs, as Luxor
-    /// and SECPOOL do, stays a pool of its own: the chain doesn't show which of its blocks were built on
-    /// them.
+    /// That AntPool writes the templates is assumed. A pool only some of whose blocks match the group's
+    /// jobs, as Luxor's and SECPOOL's do, stays a pool of its own: the chain doesn't show which.
     concentration_grouped: Concentration<M>,
     /// AntPool counts throughout; Binance Pool, Ultimus and Mining Squared from height 743,088 (the
     /// first block of 2022-07-01), CloverPool from 748,849, Poolin from 765,204, Braiins from 820,859
@@ -67,9 +66,10 @@ pub struct Vecs<M: StorageMode = Rw> {
     /// 956,117.
     ///
     /// Who shares templates isn't on-chain: it is read from the jobs pools send their miners, on record
-    /// only since June 2024. Who was in the group before is assumed, and so is that AntPool writes the
-    /// templates. A pool that shares only some of its jobs, as Luxor and SECPOOL do, isn't counted: the
-    /// chain doesn't show which of its blocks were built on them.
+    /// only since June 2024. Who was in the group before is assumed, also for the 1,829 blocks Binance
+    /// Pool and CloverPool found from April to October 2023 that paid other addresses, and so is that
+    /// AntPool writes the templates. A pool only some of whose blocks match the group's jobs, as Luxor's
+    /// and SECPOOL's do, isn't counted: the chain doesn't show which.
     ///
     /// AntPool's own blocks come from several template builders, some of which also build the other
     /// pools' blocks. About half of those pools' blocks since April 2025 come from builders that

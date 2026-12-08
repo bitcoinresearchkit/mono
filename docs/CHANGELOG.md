@@ -8,7 +8,7 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 
 ## Unreleased
 
-- AntPool's group, the pools finding blocks on its templates, is counted from one corrected table of pools and heights.
+- AntPool's group, the pools sharing its block templates, is counted from one corrected table of pools and heights.
   Ten series keep their ids and change values: `pool_antpool_group_block_count_cumulative`,
   `pool_antpool_group_block_count_sum_24h`, `pool_antpool_group_block_count_sum_1w`,
   `pool_antpool_group_block_count_sum_1m` and `pool_antpool_group_block_count_sum_1y` from block 743,093 on, and
