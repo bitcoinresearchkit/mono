@@ -9,6 +9,8 @@ const DAY = 86400;
 const SAMPLE = { year: Date.UTC(2000, 0, 1) / 1000, month: Date.UTC(2000, 8, 1) / 1000, day: Date.UTC(2000, 8, 28) / 1000, hour: Date.UTC(2000, 8, 28, 22, 30) / 1000, minute: Date.UTC(2000, 8, 28, 22, 30) / 1000 };
 /** @param {Float64Array} column */
 const grown = (column) => ((longer) => (longer.set(column), longer))(new Float64Array(column.length * 2));
+/** A label's centre in the axis as it's sized now, whole inside it. @param {TimeAxis} axis @param {number} x @param {number} half */
+const placed = (axis, x, half) => Math.min(Math.max(x * axis.k + axis.shift, half), axis.width - half);
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 /** [seconds a step (about), step in its unit, its unit], from the finest. */
 const STEPS = /** @type {const} */ ([
@@ -115,7 +117,7 @@ export class TimeAxis {
 
   /** @param {import("./pane.js").Theme} theme @param {number} dpr */
   #paint(theme, dpr) {
-    const g = this.g, page = this.page, y = this.height / 2, at = (/** @type {number} */ x, /** @type {number} */ half) => Math.min(Math.max(x * this.k + this.shift, half), this.width - half);
+    const g = this.g, page = this.page, y = this.height / 2;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.fillStyle = theme.background;
     g.fillRect(0, 0, this.width, this.height);
@@ -123,8 +125,8 @@ export class TimeAxis {
     g.fillStyle = theme.text;
     g.textAlign = "center";
     g.textBaseline = "middle";
-    for (let k = 0; k < this.drawnCount; k++) g.fillText(this.drawnText[k], at(this.drawnX[k], this.drawnHalf[k]), y);
-    for (let k = 0; k < page.count; k++) pill(g, page.texts[k], page.colors[k], page.inks[k], at(page.at[k], this.halves[k]), y, "center");
+    for (let k = 0; k < this.drawnCount; k++) g.fillText(this.drawnText[k], placed(this, this.drawnX[k], this.drawnHalf[k]), y);
+    for (let k = 0; k < page.count; k++) pill(g, page.texts[k], page.colors[k], page.inks[k], placed(this, page.at[k], this.halves[k]), y, "center");
   }
 
   /**
