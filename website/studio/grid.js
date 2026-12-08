@@ -10,7 +10,7 @@ import {
   folderAgain, folderMark, folderNow, fromUnfit, galleryAhead, galleryPlace, galleryShown, galleryTilesAhead,
   galleryTilesSeen, goTo, GROUP_OF, GROUPS, HEAT_PICTURE_AGG, HEAT_PICTURE_GRID, HEAT_PICTURE_ROWS, HEAT_TILE_COLUMNS,
   heatKnown, heldUpright, home, homeAt, homeScroll, importCharts, inLibrary, isPreview, isYours, keepSidePresets,
-  keepsLeaving, keptAsEdited, keysNow, layoutCurve, layoutOwed, leaveHome, leftView, leftWith, letterOf, library,
+  keepsLeaving, keptAsEdited, keysNow, layoutOwed, leaveHome, leftView, leftWith, letterOf, library,
   libraryEdits, libraryStep, light, listedPreviews, listOwed, livePrice, loadPresets, minedHalvings, mostBars, MOTION,
   newDraft, notice, onRail, openChart, openView, paletteMarksSeen, phone, pickPreset, placeGallery, prefs, presetLabels,
   presetMarks, presets, presetsFailed, presetsMatching, pressedTile, previewCharts, previews, previousChart,
@@ -2473,7 +2473,7 @@ function rowsUnder(/** @type {HTMLElement} */ head) {
 let closings = 0;
 
 /**
- * One edge moving down from the one above (or back up to it) on the layout's curve: each row opened (its gap, then
+ * One edge moving down from the one above (or back up to it) on ease-out: each row opened (its gap, then
  * itself) as the edge passes it, its words in place, fading in over its own height; what's below moves with the edge.
  * One under way turns back from where its edge is. All measured first, then all moved (a long folder: one layout, not
  * one a row).
@@ -2499,9 +2499,9 @@ function foldRows(elements, closing, was = () => undefined) {
     // first; the edge's time all spent in sight, so a long group's isn't run through in a blink.
   const list = elements[0]?.parentElement, room = list ? Math.max(0, list.getBoundingClientRect().bottom - first) : 0;
   const past = (/** @type {{ top: number, at: number }} */ row) => row.top >= room && row.at >= room, near = rows.filter((row) => !past(row));
-  const reach = Math.min(y, Math.max(room, ...near.map((row) => row.top + row.gap + row.full))), steps = Math.max(2, Math.ceil(MOTION.layout / 16));
+  const reach = Math.min(y, Math.max(room, ...near.map((row) => row.top + row.gap + row.full))), steps = Math.max(2, Math.ceil(MOTION.small / 16));
   const start = closing ? Math.max(0, ...near.map((row) => (row.now > 0 ? row.top + row.now : 0))) : Math.min(reach, ...near.map((row) => (row.now < row.gap + row.full ? row.top + row.now : reach)));
-  const edges = Array.from({ length: steps + 1 }, (_, j) => start + ((closing ? 0 : reach) - start) * layoutCurve(j / steps));
+  const edges = Array.from({ length: steps + 1 }, (_, j) => start + ((closing ? 0 : reach) - start) * MOTION.out(j / steps));
   return rows.map((row) => {
     const { element, gap, full, top, now } = row;
     element.inert = closing;
@@ -2509,7 +2509,7 @@ function foldRows(elements, closing, was = () => undefined) {
       const passed = Math.min(Math.max(edge - top, 0), gap + full), shown = past(row) ? (j === 0 ? now : j === steps && !closing ? gap + full : 0) : closing ? Math.min(now, passed) : Math.max(now, passed), height = Math.max(shown - gap, 0);
       return { offset: j / steps, height: `${height}px`, marginTop: `${Math.min(shown, gap) - gap}px`, opacity: full ? height / full : 1, overflow: "clip", overflowClipMargin: "1px", alignItems: "flex-start" };
     });
-    const animation = element.animate(frames, { duration: MOTION.layout, easing: "linear", fill: closing ? "forwards" : "none" });
+    const animation = element.animate(frames, { duration: MOTION.small, easing: "linear", fill: closing ? "forwards" : "none" });
     foldOf.set(element, animation);
     const still = () => foldOf.get(element) === animation && foldOf.delete(element);
     if (!closing) animation.finished.then(still, still);

@@ -179,7 +179,7 @@ function stillStep(shown) {
   for (const motion of document.getAnimations()) if (motion.timeline === document.timeline && Number.isFinite(Number(motion.effect?.getComputedTiming().endTime))) motion.finish();
   requestAnimationFrame(() => setTimeout(() => requestAnimationFrame(() => at === stillSteps && ((stepShown = false), document.documentElement.removeAttribute("data-still")))));
 }
-const MOTION = { micro: parseFloat(css("--dur-micro")), small: parseFloat(css("--dur-small")), panel: parseFloat(css("--dur-panel")), page: parseFloat(css("--dur-page")), ease: css("--ease-out"), layout: parseFloat(css("--dur-layout")), easeSheet: css("--ease-sheet"), drawer: bezierOf(css("--ease-drawer")), wordsWait: parseFloat(css("--words-wait")), wordsIn: parseFloat(css("--words-in")) };
+const MOTION = { micro: parseFloat(css("--dur-micro")), small: parseFloat(css("--dur-small")), panel: parseFloat(css("--dur-panel")), page: parseFloat(css("--dur-page")), ease: css("--ease-out"), layout: parseFloat(css("--dur-layout")), easeSheet: css("--ease-sheet"), out: bezierOf(css("--ease-out")), drawer: bezierOf(css("--ease-drawer")), wordsWait: parseFloat(css("--words-wait")), wordsIn: parseFloat(css("--words-in")) };
 const phone = matchMedia(MEDIA.phone);
 const railed = () => document.body.dataset.sidebar === "collapsed";
 const onRail = () => railed() && !phone.matches;
@@ -5194,7 +5194,6 @@ function bezierOf(css) {
     return at(b, d, (lo + hi) / 2);
   };
 }
-const layoutCurve = bezierOf(MOTION.easeSheet);
 function deleteFolder(/** @type {string} */ id) {
   const at = library.folders.findIndex((folder) => folder.id === id), folder = library.folders[at];
   if (!folder) return;
@@ -9134,7 +9133,7 @@ export {
   hideDrawings, hideTip, histories, historyFor, holding, home, homeAt, homeScroll, homeScroller, hoverTime,
   importCharts, indexAt, indexCatalog, inLibrary, isDeleted, isOhlc, isPreview, isView, isYours, keepChart, keepDrawing,
   keepSidePresets, keepsLeaving, keepStretch, keptAsEdited, keyAway, keysNow, keyTime, keyValue, labelTyping,
-  layerPicks, layersBatch, layoutCurve, layoutOwed, leaveHome, leftView, leftWith, lensAt, letterChip, letterOf,
+  layerPicks, layersBatch, layoutOwed, leaveHome, leftView, leftWith, lensAt, letterChip, letterOf,
   library, libraryEdits, libraryStep, light, linkView, listedPreviews, listOwed, LIVE, liveHeight, livePrice,
   loadPresets, lookDoc, lookShown, magnifying, markFor, markPicks, marksOf, measure, measurer, measuring, memberable,
   menuNameOf, minedHalvings, morphFrom, mostBars, MOTION, motionsSized, moving, navBar, navigations, newDraft, nextHalvings,
