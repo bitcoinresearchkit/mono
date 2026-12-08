@@ -1,3 +1,4 @@
+use bitview_plugin_mappings::{HeightOfVec, Vecs as MappingsVecs};
 use bitview_primitives::{Index40, TxInIndex};
 use bitview_traversable::Compact;
 use brk_error::Result;
@@ -24,17 +25,25 @@ impl UnaryTransform<Index40<TxInIndex>, Option<TxInIndex>> for PublishedSpend {
 }
 
 impl Vecs {
-    pub(crate) fn import(db: &Database, version: Version) -> Result<Self> {
+    pub(crate) fn import(
+        db: &Database,
+        version: Version,
+        mappings: &MappingsVecs,
+    ) -> Result<Self> {
         // TWO: 5-byte `Index40` values.
         let txin_index = MutableVec::<BytesVec<_, _>>::import_with(
             ImportOptions::new(db, "txin_index", version + Version::TWO)
                 .with_saved_stamped_changes(10),
         )?;
+        let spending_txin_index =
+            Compact::named_with::<PublishedSpend>(txin_index, "spending_txin_index");
         Ok(Vecs {
-            spending_txin_index: Compact::named_with::<PublishedSpend>(
-                txin_index,
-                "spending_txin_index",
+            spending_txin_height: HeightOfVec::new(
+                "spending_txin_height",
+                spending_txin_index.view(),
+                &mappings.input_heights,
             ),
+            spending_txin_index,
         })
     }
 }

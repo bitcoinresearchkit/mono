@@ -32,6 +32,9 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
   block, some of those first spends could count as coins newly exposed and then as coins leaving an exposed address.
   Now only addresses exposed before the block count as outflow. `exposed_address_supply` and `exposed_address_inflow`
   don't change.
+- A new series, `spending_txin_height` on `txout_index`: the height of the block each output was spent in, null while
+  it's unspent. It mirrors `spent_txout_height`, and is read from `spending_txin_index` and the block boundaries, so
+  nothing is stored and nothing is computed again.
 - How much of the exposed bitcoin sits at addresses that never spent, by the year each was first funded (2009 to
   2028): `first_funded_2011_never_spent_exposed_address_supply`, with `_supply_usd` and `_market_cap` (60 series), for
   all addresses together. Only pay-to-key and Taproot addresses can be in it, since the other kinds are exposed only by

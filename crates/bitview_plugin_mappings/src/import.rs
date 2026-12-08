@@ -167,6 +167,7 @@ impl Vecs {
             sources,
             tx_heights: HeightLookup::init(&indexer.vecs().transactions.first_tx_index),
             output_heights: HeightLookup::init(&indexer.vecs().outputs.first_txout_index),
+            input_heights: HeightLookup::init(&indexer.vecs().inputs.first_txin_index),
             addresses,
             scripts,
             height,

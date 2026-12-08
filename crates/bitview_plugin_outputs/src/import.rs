@@ -19,7 +19,7 @@ impl Vecs {
         let db = STORAGE.open_database(context, 20_000_000)?;
         let version = STORAGE.schema_version();
 
-        let spent = spent::Vecs::import(&db, version)?;
+        let spent = spent::Vecs::import(&db, version, mappings)?;
         let count = PerBlockFullFromCumulative::import(
             &db,
             "output_count",

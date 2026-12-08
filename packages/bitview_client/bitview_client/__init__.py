@@ -4956,6 +4956,7 @@ class FlowStats(_Node, Generic[A, B]):
 
 class Outputs(_Node):
     spending_txin_index: SeriesPattern24[TxInIndex] = _at(SeriesPattern24, 'spending_txin_index')
+    spending_txin_height: SeriesPattern24[Height] = _at(SeriesPattern24, 'spending_txin_height')
     count: FlowStats[Count, Optional[CountFract]] = _at(FlowStats, '*_count')
     per_second: Windows[Optional[PerSecond]] = _at(Windows, 'outputs_per_second')
     non_op_return_count: Flow[Count] = _at(Flow, 'non_op_return_*_count')
