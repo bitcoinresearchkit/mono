@@ -1683,6 +1683,19 @@ class Transaction(_TransactionRequired, total=False):
     """
     index: Optional[TxIndex]
 
+class KindTxs(TypedDict):
+    """
+    A range of one kind's transactions, numbered from the oldest
+
+    Attributes:
+        start: The first transaction's number, from 0
+        end: The number after the last transaction's
+        txs: Oldest first
+    """
+    start: int
+    end: int
+    txs: List[Transaction]
+
 class PoolDetailInfo(TypedDict):
     """
     Attributes:
@@ -7413,6 +7426,19 @@ class BitviewClient(BitviewClientBase):
 
         Endpoint: `GET /api/tx-index/{index}`"""
         return self.get_text(f'/api/tx-index/{_segment(index)}')
+
+    def get_kind_txs(self, kind: str, *, start: Optional[int] = None, end: Optional[int] = None) -> KindTxs:
+        """Transactions of a kind.
+
+        Full details of the confirmed transactions of one kind, numbered from the oldest, 25 at most: `start` to `end` as in a series, the latest 25 without them. A kind is any the series both flag on each transaction (`has_{kind}` or `is_{kind}`, by `tx_index`) and count (`{kind}_tx_count_cumulative`, by `height`), such as `post_quantum_script`, `p2pk`, `inscription` or `coinjoin`; an unknown one answers with them all. That count is also each block's place in the list: a block's transactions are numbered from the count through the block before it to its own.
+
+        Endpoint: `GET /api/txs/kind/{kind}`"""
+        params: List[Tuple[str, Any]] = []
+        if start is not None: params.append(('start', start))
+        if end is not None: params.append(('end', end))
+        query = urlencode(params)
+        path = f'/api/txs/kind/{_segment(kind)}{"?" + query if query else ""}'
+        return self.get_json(path)
 
     def get_cpfp(self, txid: Txid) -> Cpfp:
         """CPFP info.

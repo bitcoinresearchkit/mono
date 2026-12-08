@@ -155,7 +155,7 @@ where
     S: VecValue + CheckedSub + Default,
     C: VecValue + CheckedSub + Default,
     T: VecValue,
-    F: BinaryTransform<S, C, T> + Send + Sync,
+    F: BinaryTransform<S, C, T> + Send + Sync + 'static,
 {
     type I = Height;
     type T = T;
@@ -275,5 +275,5 @@ bitview_traversable::leaf!([S, C, T, F] LazyRollingRatioVec<S, C, T, F> where
     S: VecValue + CheckedSub + Default,
     C: VecValue + CheckedSub + Default,
     T: VecValue + Formattable + Serialize + JsonSchema,
-    F: BinaryTransform<S, C, T> + Send + Sync,
+    F: BinaryTransform<S, C, T> + Send + Sync + 'static,
 );

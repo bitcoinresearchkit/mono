@@ -731,6 +731,21 @@ pub static COMMANDS: &[Command] = &[
         request_body: None,
     },
     Command {
+        name: "get-kind-txs",
+        method: "GET",
+        path: "/api/txs/kind/{kind}",
+        summary: "Transactions of a kind",
+        description: "Full details of the confirmed transactions of one kind, numbered from the oldest, 25 at most: `start` to `end` as in a series, the latest 25 without them. A kind is any the series both flag on each transaction (`has_{kind}` or `is_{kind}`, by `tx_index`) and count (`{kind}_tx_count_cumulative`, by `height`), such as `post_quantum_script`, `p2pk`, `inscription` or `coinjoin`; an unknown one answers with them all. That count is also each block's place in the list: a block's transactions are numbered from the count through the block before it to its own.",
+        path_parameters: &[
+            Parameter { api_name: "kind", name: "kind", required: true, value_name: "string", repeatable: false, description: Some("Kind of transaction") },
+        ],
+        query_parameters: &[
+            Parameter { api_name: "start", name: "start", required: false, value_name: "integer", repeatable: false, description: Some("Inclusive start: a number from 0, the oldest. Negative numbers count from the end. Omitted, 25 before `end`.") },
+            Parameter { api_name: "end", name: "end", required: false, value_name: "integer", repeatable: false, description: Some("Exclusive end. Negative numbers count from the end. Omitted, 25 after `start`, or the latest without one.") },
+        ],
+        request_body: None,
+    },
+    Command {
         name: "get-live-price",
         method: "GET",
         path: "/api/oracle/price",

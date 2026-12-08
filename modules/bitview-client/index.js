@@ -828,6 +828,14 @@
  * @typedef {("null"|"boolean"|"integer"|"number"|"string"|"array"|"object")} JsonType
  */
 /**
+ * A range of one kind's transactions, numbered from the oldest
+ *
+ * @typedef {Object} KindTxs
+ * @property {number} start - The first transaction's number, from 0
+ * @property {number} end - The number after the last transaction's
+ * @property {Transaction[]} txs - Oldest first
+ */
+/**
  * Maximum number of results to return; each parameter states what omitting it means.
  *
  * @typedef {number} Limit
@@ -7654,7 +7662,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.14.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "605f9232b6bf4b8d6a96cb91d5853a846f4caea016d66c22f1e370ff2220b117";
+  static HASH = "a60324f10b3bb02499c3744aa7c34445e88758c2e0b48f5cde1a5c08ece50449";
 
   INDEXES = /** @type {const} */ ([
     "minute10",
@@ -10368,6 +10376,32 @@ class BitviewClient extends BitviewClientBase {
   async getTxidByIndex(index, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/tx-index/${encodeURIComponent(index)}`;
     return this.getText(path, { signal, onValue, cache, memCache });
+  }
+
+  /**
+   * Transactions of a kind
+   *
+   * Full details of the confirmed transactions of one kind, numbered from the oldest, 25 at most: `start` to `end` as in a series, the latest 25 without them. A kind is any the series both flag on each transaction (`has_{kind}` or `is_{kind}`, by `tx_index`) and count (`{kind}_tx_count_cumulative`, by `height`), such as `post_quantum_script`, `p2pk`, `inscription` or `coinjoin`; an unknown one answers with them all. That count is also each block's place in the list: a block's transactions are numbered from the count through the block before it to its own.
+   *
+   * Endpoint: `GET /api/txs/kind/{kind}`
+   *
+   * @param {string} kind - Kind of transaction
+   * @param {object} [options]
+   * @param {number} [options.start] - Inclusive start: a number from 0, the oldest. Negative numbers count from the end. Omitted, 25 before `end`.
+   * @param {number} [options.end] - Exclusive end. Negative numbers count from the end. Omitted, 25 after `start`, or the latest without one.
+   * @param {AbortSignal} [options.signal]
+   * @param {(value: Frozen<KindTxs>) => void} [options.onValue]
+   * @param {boolean} [options.cache]
+   * @param {boolean} [options.memCache]
+   * @returns {Promise<Frozen<KindTxs>>}
+   */
+  async getKindTxs(kind, { start, end, signal, onValue, cache, memCache } = {}) {
+    const params = new URLSearchParams();
+    if (start != null) params.set('start', String(start));
+    if (end != null) params.set('end', String(end));
+    const query = params.toString();
+    const path = `/api/txs/kind/${encodeURIComponent(kind)}${query ? '?' + query : ''}`;
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**

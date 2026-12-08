@@ -1,9 +1,12 @@
+use std::any::Any;
+
 use crate::{AnyVec, Error, Formattable, ReadableVec, Result, TypedVec, ValueWriter, nullable};
 
 use super::chunk_folds::chunk_end;
 
-/// Type-erased trait for vectors that serialize their values (JSON, CSV, value by value).
-pub trait AnyExportableVec: AnyVec {
+/// Type-erased trait for vectors that serialize their values (JSON, CSV, value by value). [`Any`]
+/// gives the vector itself back to a reader that knows its type.
+pub trait AnyExportableVec: AnyVec + Any {
     /// Whether JSON values can be `null`: missing or undefined (see [`Formattable`]).
     fn nullable(&self) -> bool;
 

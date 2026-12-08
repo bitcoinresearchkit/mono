@@ -4,14 +4,14 @@ use aide::axum::{
 };
 use axum::{
     body::Bytes,
-    extract::{DefaultBodyLimit, Path},
+    extract::{DefaultBodyLimit, Path, Query as UrlQuery},
     http::HeaderMap,
     response::Response,
 };
 use bitview_query::{
     Query, RepresentationId, ResolvedConfirmedTx, ResolvedTransaction, Result as QueryResult,
 };
-use bitview_types::{MerkleProof, RbfResponse};
+use bitview_types::{KindTxs, MerkleProof, RbfResponse};
 use brk_types::{Cpfp, Hex, Timestamp, Transaction, TxIndex, TxOutspend, TxStatus, Txid, Vout};
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -49,6 +49,25 @@ struct TxidVout {
     /// Output index
     #[serde(deserialize_with = "bitview_types::de_plain")]
     vout: Vout,
+}
+
+#[derive(Deserialize, JsonSchema)]
+struct TxKindParam {
+    /// Kind of transaction
+    #[schemars(example = &"post_quantum_script")]
+    kind: String,
+}
+
+/// A range of a kind's transactions.
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct KindTxsQuery {
+    /// Inclusive start: a number from 0, the oldest. Negative numbers count from the end. Omitted, 25 before `end`.
+    #[serde(default, deserialize_with = "bitview_types::de_plain")]
+    start: Option<i64>,
+    /// Exclusive end. Negative numbers count from the end. Omitted, 25 after `start`, or the latest without one.
+    #[serde(default, deserialize_with = "bitview_types::de_plain")]
+    end: Option<i64>,
 }
 
 impl AppState {
@@ -127,6 +146,18 @@ pub(super) fn add_routes(router: ApiRouter<AppState>) -> ApiRouter<AppState> {
         |op| op.id("get_txid_by_index").tag(tags::TRANSACTIONS).summary("Txid by index")
             .description("Retrieve the transaction ID (txid) at a given global transaction index. Returns the txid as plain text.")
             .text_response::<Txid>().not_modified().not_found(),
+    )).api_route("/api/txs/kind/{kind}", get_with(
+        async |headers: HeaderMap, Path(TxKindParam { kind }): Path<TxKindParam>, UrlQuery(range): UrlQuery<KindTxsQuery>,
+               RequestState(state): RequestState| {
+            state.respond(&headers, state.chain(), move |q| {
+                let source = q.resolve_kind_txs(&kind, range.start, range.end)?;
+                let settled = source.settled;
+                Ok(Answer::new(source.tag.clone(), move |q| Ok(Content::new(JSON, q.kind_txs_json(source)?))).settled(settled))
+            }).await
+        },
+        |op| op.id("get_kind_txs").tag(tags::TRANSACTIONS).summary("Transactions of a kind")
+            .description("Full details of the confirmed transactions of one kind, numbered from the oldest, 25 at most: `start` to `end` as in a series, the latest 25 without them. A kind is any the series both flag on each transaction (`has_{kind}` or `is_{kind}`, by `tx_index`) and count (`{kind}_tx_count_cumulative`, by `height`), such as `post_quantum_script`, `p2pk`, `inscription` or `coinjoin`; an unknown one answers with them all. That count is also each block's place in the list: a block's transactions are numbered from the count through the block before it to its own.")
+            .json_response::<KindTxs>().not_modified().not_found(),
     )).api_route("/api/v1/cpfp/{txid}", get_with(
         async |headers: HeaderMap, Path(param): Path<TxidParam>, _: Empty, RequestState(state): RequestState| {
             state.respond_resolved(
