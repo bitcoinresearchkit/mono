@@ -3654,7 +3654,7 @@ $("navigator").addEventListener("keydown", (event) => {
   glide(event.key === "Home" ? { from: -0.5, to: width - 0.5 } : event.key === "End" ? engine.time.latest(width) : { from: range.from + by, to: range.to + by });
 });
 
-const SANS = css("--sans");
+const SANS = css("--sans"), BOLD = css("--bold");
 const measurer = /** @type {CanvasRenderingContext2D} */ (document.createElement("canvas").getContext("2d"));
 document.fonts.addEventListener("loadingdone", () => {
   tagShapes.clear();
@@ -7376,7 +7376,7 @@ async function chartImage(size = {}, wait = false, grown = false) {
   context.fillStyle = cardColor;
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.fillStyle = inkColor;
-  context.font = font(590, 20);
+  context.font = font(BOLD, 20);
   titled.forEach((line, i) => context.fillText(fitted(context, line, canvas.width - pad * 2), pad, px(38 + 26 * i)));
   context.drawImage(shot, pad, head);
   const axis = Math.round(axisHeight * scale), left = pad + Math.round(leftWidth * scale), fade = context.createLinearGradient(left, 0, left + px(14), 0);
@@ -7426,7 +7426,7 @@ async function chartImage(size = {}, wait = false, grown = false) {
     context.restore();
     at += box.width * k + px(6);
   })(/** @type {SVGSVGElement | null} */ (document.querySelector(".brand .logo svg")));
-  context.font = font(590, 12);
+  context.font = font(BOLD, 12);
   context.fillStyle = inkColor;
   context.fillText("Bitview", at, baseline);
   at += context.measureText("Bitview ").width;
@@ -7456,7 +7456,7 @@ async function chartImage(size = {}, wait = false, grown = false) {
   return out;
 }
 function pictureTitle(/** @type {string} */ text, /** @type {number} */ width) {
-  measure.font = `590 20px ${(figuresFont ||= css("--sans"))}`;
+  measure.font = `${BOLD} 20px ${(figuresFont ||= css("--sans"))}`;
   // (Its room less what the drawn size's rounding to whole pixels can add: 20 at a scale of 4/3 is drawn at 27.)
   const words = text.split(" "), room = width * 0.97;
   if (words.length < 2 || measure.measureText(text).width <= room) return [text];
@@ -9121,7 +9121,7 @@ const starting = navigate(start().catch((error) => {
   throw error;
 }).finally(() => ((started = true), (document.documentElement.dataset.ready = ""), /** @type {any} */ (window).bitviewLaunch?.ready())));
 export {
-  acrossUnfit, afterHands, answers, applyPanel, applyTheme, asThen, atWindow, averageFor, bandLit, beltStop, boxing,
+  acrossUnfit, afterHands, answers, applyPanel, applyTheme, asThen, atWindow, averageFor, bandLit, beltStop, BOLD, boxing,
   bubbleRing, buildAsked, buildChart, byBlock, byKeys, byTouch, canLook, canTravel, capturing,
   cardsSeen, catalogIndex, catalogIntervals, changesOf, chart, chartAgain, chartById, chartHeight, chartImage, chartNow, chartSans,
   chartShown, chartSize, CHART_TEXT, chartWindow, windowFamilies, chooseDrawings, chosen, clearLayerPicks, clearLook, client, closePreview, CLOUD,

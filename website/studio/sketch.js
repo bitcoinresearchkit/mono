@@ -12,7 +12,7 @@ import { THROUGH, TEXT_SIZE, BOXES, POINTED } from "/studio/tools.js";
 import { paints } from "/studio/vocabulary.js";
 import { FAINT, inkOn, Custom, indexed } from "/modules/bitview-charts/index.js";
 import { lowerBound, clamp } from "/studio/math.js";
-import { indexAt, timeAt, resolved, engine, css, SANS, labelTyping, measurer, chart, shownOklch, revision, drawVersion, minedHalvings, nextHalvings, typingIn, capturing, chosen, draft, measuring, drawingsHidden, shownDrawings, reshaped, home, placing, moving, boxing, displayed, liveHeight } from "/studio/app.js";
+import { indexAt, timeAt, resolved, engine, css, SANS, BOLD, labelTyping, measurer, chart, shownOklch, revision, drawVersion, minedHalvings, nextHalvings, typingIn, capturing, chosen, draft, measuring, drawingsHidden, shownDrawings, reshaped, home, placing, moving, boxing, displayed, liveHeight } from "/studio/app.js";
 import { shownIndex, shownSpan, seriesY, alpha, ink, dashFor, unitFor, viewName, drawn, fadedNow, seriesPane, seriesScale, layerFormats, firstInView, paneBox } from "/studio/chart.js";
 
 function fitted(context, text, width) {
@@ -224,7 +224,7 @@ function tagShape(/** @type {string} */ text, /** @type {number} */ size) {
 }
 function measureTag(/** @type {string} */ text, /** @type {number} */ size) {
   const lines = (text || " ").split("\n");
-  measurer.font = `590 ${size}px ${SANS}`;
+  measurer.font = `${BOLD} ${size}px ${SANS}`;
   return { lines, size, width: Math.max(...lines.map((line) => measurer.measureText(line).width)) + size, height: lines.length * Math.round(size * 1.33) + Math.round(size / 6) };
 }
 const textPlace = (/** @type {Drawing} */ drawing, point, text = drawing.text ?? "") => ({ x: point.x, y: point.y, angle: 0, ...tagShape(text, drawing.size ?? TEXT_SIZE) });
@@ -262,7 +262,7 @@ function paintLabel(context, place, /** @type {{ color: string, back: string, on
     context.strokeStyle = color;
     context.stroke();
   }
-  context.font = `590 ${place.size}px ${SANS}`;
+  context.font = `${BOLD} ${place.size}px ${SANS}`;
   context.textAlign = "center";
   context.textBaseline = "middle";
   context.lineJoin = "round";
@@ -307,7 +307,7 @@ function paintRuler(context, /** @type {Drawing} */ drawing, a, b, size) {
   context.lineWidth = 1;
   context.strokeRect(left + 0.5, top + 0.5, Math.max(0, width - 1), Math.max(0, height - 1));
   if (!reading) return;
-  const parts = [[reading.name, css("--soft"), 510], ...reading.figures.map((figure) => [figure, css("--ink"), 590]), [reading.span, css("--muted"), 510]];
+  const parts = [[reading.name, css("--soft"), 510], ...reading.figures.map((figure) => [figure, css("--ink"), BOLD]), [reading.span, css("--muted"), 510]];
   const widths = parts.map(([text, , weight]) => {
     context.font = `${weight} 12px ${SANS}`;
     return context.measureText(String(text)).width;

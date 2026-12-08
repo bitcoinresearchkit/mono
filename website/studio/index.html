@@ -419,6 +419,8 @@
         --sans: Inter, "Inter Fallback", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
         --chart-sans: "Inter Chart", var(--sans);
         --mono: Lilex, "Lilex Fallback", ui-monospace, SFMono-Regular, Menlo, monospace;
+        /* (The least Lockdown Mode draws as a bold.) */
+        --bold: 600;
         --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
         --dur-micro: 120ms;
         --dur-small: 160ms;
@@ -656,7 +658,7 @@
             margin: 0;
             color: var(--ink);
             font-size: 15px;
-            font-weight: 590;
+            font-weight: var(--bold);
           }
 
           p {
@@ -1085,7 +1087,7 @@
 
         b {
           color: var(--ink);
-          font-weight: 590;
+          font-weight: var(--bold);
         }
       }
 
@@ -1839,7 +1841,7 @@
         h2 {
           color: var(--ink);
           font-size: 15px;
-          font-weight: 590;
+          font-weight: var(--bold);
           line-height: 22px;
           letter-spacing: -0.015em;
         }
@@ -1929,7 +1931,7 @@
         color: var(--ink);
         background: none;
         font-size: 15px;
-        font-weight: 590;
+        font-weight: var(--bold);
         line-height: 30px;
         letter-spacing: -0.015em;
         text-overflow: ellipsis;
@@ -2693,7 +2695,7 @@
         color: var(--on);
         background: color-mix(in srgb, var(--card) 85%, transparent);
         box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 50%, transparent);
-        font: 590 var(--size) / var(--line) var(--sans);
+        font: var(--bold) var(--size) / var(--line) var(--sans);
         text-align: center;
         white-space: pre;
         caret-color: var(--on);
@@ -2831,7 +2833,7 @@
         margin: 0;
         color: var(--ink);
         font-size: 28px;
-        font-weight: 590;
+        font-weight: var(--bold);
         line-height: 1.2;
         letter-spacing: -0.026em;
       }
@@ -2852,7 +2854,7 @@
           overflow: hidden;
           color: var(--ink);
           font-size: 28px;
-          font-weight: 590;
+          font-weight: var(--bold);
           line-height: 1.2;
           letter-spacing: -0.026em;
           text-overflow: ellipsis;
@@ -2869,7 +2871,7 @@
         .folder-rename {
           inset: 0 auto 0 -8px;
           width: min(480px, 100%);
-          font: 590 28px/1.2 var(--sans);
+          font: var(--bold) 28px/1.2 var(--sans);
           letter-spacing: -0.026em;
         }
       }
@@ -3134,7 +3136,7 @@
         h2 {
           margin: 0;
           color: var(--ink);
-          font: 590 13px/20px var(--sans);
+          font: var(--bold) 13px/20px var(--sans);
         }
 
         .count {
@@ -3170,7 +3172,7 @@
 
           b {
             color: var(--ink);
-            font-weight: 590;
+            font-weight: var(--bold);
           }
 
           .on {
@@ -3310,7 +3312,7 @@
           margin: 0;
           color: var(--ink);
           font-size: 15px;
-          font-weight: 590;
+          font-weight: var(--bold);
           white-space: nowrap;
         }
       }
@@ -3724,11 +3726,11 @@
         h4 {
           margin: 0;
           color: var(--ink);
-          font: 590 13px/1.45 var(--mono);
+          font: var(--bold) 13px/1.45 var(--mono);
           overflow-wrap: anywhere;
 
           &.plain {
-            font: 590 14px/1.35 var(--sans);
+            font: var(--bold) 14px/1.35 var(--sans);
             letter-spacing: -0.01em;
           }
         }
@@ -3904,7 +3906,7 @@
           margin: 18px 0 6px;
           color: var(--ink);
           font-size: 13px;
-          font-weight: 590;
+          font-weight: var(--bold);
         }
 
         p,
@@ -4582,7 +4584,7 @@
       .home-question {
         margin: 0 0 24px;
         color: var(--ink);
-        font: 590 28px/1.2 var(--sans);
+        font: var(--bold) 28px/1.2 var(--sans);
         letter-spacing: -0.026em;
       }
 
@@ -5189,7 +5191,7 @@
           margin: -10px 0 4px -4px;
           padding: 0 4px;
           color: var(--ink);
-          font: 590 15px/1 var(--sans);
+          font: var(--bold) 15px/1 var(--sans);
           letter-spacing: -0.01em;
 
           img {
