@@ -2162,7 +2162,6 @@
       const YEARS = 30;
       /** The room a price's marks take past it: the crosshair's dot with its glow. */
       const MARK = 12;
-      const GLIDE = 380;
       const themeOf = (/** @type {Paint} */ p) => ({ background: p.app, text: p.faint, grid: "transparent", font: FONTS.dates, crosshair: "transparent", across: "transparent", badge: "transparent", separator: "transparent", active: "transparent" });
       /** Crosshair and date tag drawn as nothing: the page's own marks show the day, a tag under a finger being hidden. */
       const engine = createChart(chartBox, { axis: 0, leftAxis: 0, timeHeight: YEARS, embedded: true, dateFormat: () => "" });
@@ -2276,7 +2275,7 @@
         stopPlay();
         (pinned = null), (hovered = null);
         const g = goal();
-        controller.viewTo(time.latest(g.to - g.from), GLIDE);
+        controller.viewTo(time.latest(g.to - g.from));
         show(true);
       }
       /** Tells a home screen's launch the page is ready (launch.js keeps to its first). */
@@ -2327,7 +2326,7 @@
         pressSpans();
         spanGoal = spanRange(s);
         if (pinned !== null && pinned < spanGoal.from + 0.5) pinned = Math.ceil(spanGoal.from + 0.5);
-        controller.viewTo(spanGoal, GLIDE);
+        controller.viewTo(spanGoal);
         remember();
         show();
       }
@@ -2339,7 +2338,7 @@
       }
       function keepVisible(/** @type {number} */ day, ease = false) {
         const g = goal(), length = g.to - g.from, room = (time.rightOffset / time.width) * length;
-        const to = (/** @type {number} */ from) => controller.viewTo(fit(from, length), ease ? GLIDE : 0);
+        const to = (/** @type {number} */ from) => controller.viewTo(fit(from, length), ease ? undefined : 0);
         if (day < Math.ceil(g.from + 0.5)) to(day - 0.5);
         // (The last day rests at the latest: its point at the room's edge, as the chart puts it.)
         else if (day > Math.floor(g.to - room)) to(Math.min(day + 0.5, time.length - 1) + room - length);
@@ -2366,7 +2365,7 @@
       function zoom(/** @type {number} */ by) {
         stopPlay();
         const g = goal(), next = time.within((g.to - g.from) * by);
-        controller.viewTo(fit((g.from + g.to) / 2 - next / 2, next), GLIDE);
+        controller.viewTo(fit((g.from + g.to) / 2 - next / 2, next));
       }
       chartBox.addEventListener("keyup", (e) => {
         if (days && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) show(true);
@@ -2381,7 +2380,7 @@
         overview: () => (days ? panSpan() : null),
         length: () => { const d = /** @type {Days} */ (days); return d.last - d.first + 1; },
         data: () => days,
-        glide: ({ from, to }) => controller.viewTo(fit(from, to - from), GLIDE),
+        glide: ({ from, to }) => controller.viewTo(fit(from, to - from)),
         window: pan,
         least: PAN_LEAST,
         grip: TOUCH ? 7 : 5,

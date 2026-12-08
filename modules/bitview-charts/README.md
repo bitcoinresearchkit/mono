@@ -136,8 +136,8 @@ chart.show(365);                                 // the last 365 points in view
   each move; the separator pointed at or dragged in the theme's `active` color). A drag on a price axis scales it about its middle (its range then set by hand; a
   double-click fits it again), on the time axis zooms holding the point pressed where it is (a
   double-click there tells `onTimeReset`'s listeners: the page's view to come back to).
-- `chart.controller`: how the view moves: the wheel, a flick, an eased `viewTo({ from, to }, duration)` (cubic, out; at
-  once with no duration; where it starts or goes ends at the latest, there still through a width change on the way, the
+- `chart.controller`: how the view moves: the wheel, a flick, an eased `viewTo({ from, to }, duration?)` (quint, out,
+  in 250 ms; at once with 0; where it starts or goes ends at the latest, there still through a width change on the way, the
   object given for `to` moved with it: `time.follow(view)`). `range` is the view, `target` where an eased move goes
   (null at rest), `halt()` ends a flick or a pinch's glide (a pull past an end springs back), `stop()` every motion. `handMoves` counts the moves a hand
   made (a drag, a pinch, the wheel, the navigator, the time axis), `handMoved()` adds a page's own (a glide a key or

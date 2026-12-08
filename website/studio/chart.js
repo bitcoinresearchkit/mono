@@ -1110,7 +1110,7 @@ function glide(target, preset = null) {
   target = ontoData(target) ?? target;
   glided = { to: target, preset };
   engine.controller.handMoved();
-  engine.controller.viewTo(target, reduced() ? 0 : MOTION.page);
+  engine.controller.viewTo(target);
 }
 function showsPreset() {
   if (glided?.preset != null && engine.controller.target === glided.to) return glided.preset === chart.range;

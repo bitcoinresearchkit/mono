@@ -7,6 +7,8 @@ import { reduced } from "../bitview-motion/reduced.js";
 
 const FLICK_SPAN = 50;
 const PINCH_LEAST = 8;
+/** Ms of an eased move. */
+const EASED = 250;
 
 /** A finger's pull past one of the view's bounds, in its own px: let go, it springs back to the bound. */
 class Pull {
@@ -109,8 +111,8 @@ export class Controller {
     this.#handMoves++;
   }
 
-  /** @param {{ from: number, to: number }} to @param {number} duration */
-  viewTo(to, duration) {
+  /** @param {{ from: number, to: number }} to @param {number} [duration] */
+  viewTo(to, duration = EASED) {
     const from = this.#time.length ? { ...this.#time.bound } : null;
     this.stop();
     if (!(to.from < to.to)) return;
@@ -227,7 +229,8 @@ export class Controller {
     }
     if (this.#to) {
       for (const view of this.#latest) this.#time.follow(view);
-      const t = Math.min(1, this.#since(now) / this.#duration), eased = 1 - (1 - t) ** 3, from = this.#from, to = this.#to;
+      // (Quint out: the pages' --ease-out, cubic-bezier(0.23, 1, 0.32, 1), within 2%.)
+      const t = Math.min(1, this.#since(now) / this.#duration), eased = 1 - (1 - t) ** 5, from = this.#from, to = this.#to;
       this.#set(from.from + (to.from - from.from) * eased, from.to + (to.to - from.to) * eased);
       if (t === 1) this.#to = null;
     }
