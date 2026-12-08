@@ -1599,7 +1599,9 @@
         };
         // (The change told is marked where it stands: its column may draw farther days.)
         pane.add(new Marks({ series: changes[told] < 0 ? falls : rises, marks: [{ at: told, position: "on", color: look.ink }] }));
+        // (Fitted first: a layout can come before the first draw, as after a resize.)
         c.onLayout(() => {
+          pane.fit(c.time);
           const z = c.y(rises, 0);
           if (z === z) horizon("pacesea", z - 0.5, 0);
         });
