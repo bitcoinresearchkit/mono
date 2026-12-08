@@ -1603,8 +1603,24 @@
           list-style: none;
         }
 
-        .runs + .runs {
+        .runs + .held {
           margin-top: 8px;
+        }
+
+        /* A part that changes holds the room of its longest form, drawn unseen in the same place, so nothing moves. */
+        .held {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr);
+          align-content: start;
+
+          > * {
+            grid-area: 1 / 1;
+            align-self: start;
+          }
+
+          > [aria-hidden] {
+            visibility: hidden;
+          }
         }
 
         .runs li {
@@ -1656,7 +1672,7 @@
           }
 
           &[hidden] {
-            display: none;
+            visibility: hidden;
           }
 
           @media (max-width: 719px) {
@@ -1675,7 +1691,7 @@
         }
 
         .split:has(> i:only-child) {
-          display: none;
+          visibility: hidden;
         }
 
         /* Each piece at least as wide as the bar is tall: one only the end's width read as a clipped cap. */
@@ -1903,23 +1919,40 @@
               <h3 class="named" id="mood-named"></h3>
               <p class="where" id="mood-where"></p>
             </header>
-            <p class="lead" id="mood-lead"></p>
+            <p class="lead held"><span id="mood-lead"></span><span aria-hidden="true">Its last run lasted 11&nbsp;months, to 30 May 2028, longer than 9 in 10 runs before it.</span></p>
             <figure>
               <ol class="hist" id="mood-hist" aria-hidden="true"></ol>
-              <figcaption id="mood-hist-said"></figcaption>
+              <figcaption class="held"><span id="mood-hist-said"></span><span aria-hidden="true">999 Optimism runs by length in days&nbsp;· median run 29&nbsp;days</span></figcaption>
             </figure>
+            <section>
+              <h4>What came next</h4>
+              <p class="split" id="mood-split" aria-hidden="true"></p>
+              <div class="held">
+                <ol class="next" id="mood-next"></ol>
+                <ol class="next" aria-hidden="true"><li><span>Optimism</span><b>99%</b></li><li><span>Anxiety</span><b>99%</b></li><li><span>Apathy</span><b>99%</b></li></ol>
+              </div>
+            </section>
             <section>
               <h4>Runs as long or longer</h4>
               <ol class="runs">
                 <li class="told" id="mood-told"><time></time><span class="sr"> · </span><i></i><span></span><span class="to"></span></li>
               </ol>
-              <ol class="runs" id="mood-long"></ol>
-              <p class="quiet" id="mood-long-said"></p>
-            </section>
-            <section>
-              <h4>What came next</h4>
-              <p class="split" id="mood-split" aria-hidden="true"></p>
-              <ol class="next" id="mood-next"></ol>
+              <div class="held">
+                <div>
+                  <ol class="runs" id="mood-long"></ol>
+                  <p class="quiet" id="mood-long-said"></p>
+                </div>
+                <div aria-hidden="true">
+                  <ol class="runs">
+                    <li><time>May 2028</time><i></i><span>999 days</span><span class="to"> → Optimism</span></li>
+                    <li><time>May 2028</time><i></i><span>999 days</span><span class="to"> → Optimism</span></li>
+                    <li><time>May 2028</time><i></i><span>999 days</span><span class="to"> → Optimism</span></li>
+                    <li><time>May 2028</time><i></i><span>999 days</span><span class="to"> → Optimism</span></li>
+                    <li><time>May 2028</time><i></i><span>999 days</span><span class="to"> → Optimism</span></li>
+                  </ol>
+                  <p class="quiet">The latest 5 of 999, each turned into Optimism.</p>
+                </div>
+              </div>
             </section>
           </div>
         </div>
@@ -2961,7 +2994,7 @@
           give(toldTo, going ? (day === d.last ? " now" : " this run") : ` → ${STATES[/** @type {Run} */ (run).next].name}`);
           give(toldRow, String(run.length), "--len");
         }
-        give(/** @type {Element} */ ($("mood-long").parentElement), String(Math.max(run?.length ?? 1, ...long.map((r) => r.length))), "--longest");
+        give(/** @type {Element} */ ($("mood-long").closest("section")), String(Math.max(run?.length ?? 1, ...long.map((r) => r.length))), "--longest");
         give($("mood-long"), long.length ? long.map((r) => `<li style="--len: ${r.length}"><time>${monthOf(r.first)}</time><span class="sr"> · </span><i></i><span>${dayWords(r.length)}</span>${into ? "" : `<span class="to" style="--to: var(--s-${STATES[r.next].id})"> → ${STATES[r.next].name}</span>`}</li>`).join("") : `<li class="none">${run && before ? `None: the longest ${s.name} run so far.` : "None yet."}</li>`);
         const turned = ended ? STATES.map((_, j) => ({ j, share: shareOf(all, ended, (r) => r.next === j) })).filter((x) => x.share).sort((a, b) => b.share - a.share) : [], next = turned.slice(0, 3);
         give($("mood-split"), turned.map(({ j, share }) => `<i style="--to: var(--s-${STATES[j].id}); --w: ${share.toFixed(3)}"></i>`).join(""));
