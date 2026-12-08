@@ -1944,14 +1944,15 @@
           .filter((_, k) => k % 32 === 0 || k === 255)
           .join(",")})"></i><span>200+\u00a0sat/vB</span></span>`;
 
-      // First kind in this order wins (a coinjoin that writes data is a coinjoin).
+      // First kind in this order wins (a coinjoin that writes data is a coinjoin). Any two kinds can touch on the map, so
+      // every pair of colours stays apart for colour-blind readers too: OKLab ΔE×100 of 15, and 8 as they see it.
       const KINDS = [
         ["has_post_quantum_script", "Post-quantum", "var(--ink)"],
-        ["has_inscription", "Inscriptions", "#e35d9f"],
+        ["has_inscription", "Inscriptions", "#cb468e"],
         ["is_coinjoin", "CoinJoins", "#8a6cf2"],
         ["is_consolidation", "Consolidations", "#27b3a1"],
-        ["is_batch_payout", "Batch payouts", "#f0a23a"],
-        ["has_op_return", "OP_RETURN data", "#5f97de"],
+        ["is_batch_payout", "Batch payouts", "#d38e0e"],
+        ["has_op_return", "OP_RETURN data", "#3981b1"],
         ["is_cpfp_child", "Paying for a parent", "#8acf55"],
       ];
       const OTHER = "rgb(128 128 140 / 0.4)";
