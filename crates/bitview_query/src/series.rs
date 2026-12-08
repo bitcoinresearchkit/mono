@@ -2,7 +2,7 @@ use std::{cmp::Ordering, fmt::Write, ops::Range};
 
 use bitview_catalog::TreeNode;
 use bitview_primitives::{
-    BlockHashPrefix, Date, DifficultyEpoch, HalvingEpoch, Index, SeriesName, TxOutIndex,
+    BlockHashPrefix, Date, DifficultyEpoch, HalvingEpoch, Index, SeriesName, TxInIndex, TxOutIndex,
 };
 use bitview_types::{
     DetailedSeriesCount, Format, PaginatedSeries, RangeIndex, SearchQuery, SeriesInfo,
@@ -371,8 +371,9 @@ impl Query {
             Index::DifficultyEpoch | Index::HalvingEpoch => {
                 mappings.first_height_at(index, row + 1)?.decremented()
             }
-            // Every block has transactions and outputs: the block holding `row`.
+            // Every block has transactions, inputs and outputs: the block holding `row`.
             Index::TxIndex => mappings.tx_heights.get(TxIndex::from(row)),
+            Index::TxInIndex => mappings.input_heights.get(TxInIndex::from(row)),
             Index::TxOutIndex => mappings.output_heights.get(TxOutIndex::from(row)),
             // Other entities: the block before the first one below the cutoff starting past
             // `row`.

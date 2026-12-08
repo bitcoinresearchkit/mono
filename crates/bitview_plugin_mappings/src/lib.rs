@@ -57,6 +57,8 @@ pub struct Vecs<M: StorageMode = Rw> {
     pub tx_heights: HeightLookup<TxIndex>,
     #[traversable(skip)]
     pub output_heights: HeightLookup<TxOutIndex>,
+    #[traversable(skip)]
+    pub input_heights: HeightLookup<TxInIndex>,
     addresses: AddressesVecs,
     scripts: ScriptVecs,
     pub height: HeightVecs,

@@ -34,6 +34,8 @@ impl ComputePlugin for Vecs {
             .update(&indexer.vecs().transactions.first_tx_index, starting_height);
         self.output_heights
             .update(&indexer.vecs().outputs.first_txout_index, starting_height);
+        self.input_heights
+            .update(&indexer.vecs().inputs.first_txin_index, starting_height);
 
         // timestamp_monotonic must be computed first — other mappings read it
         self.timestamp
