@@ -518,8 +518,9 @@ export class Chart {
     for (let k = 0; k < this.shownPanes.length; k++) this.shownPanes[k].drawOver(time, this.dpr);
     if (time.from !== this.drawnFrom || time.to !== this.drawnTo) {
       (this.drawnFrom = time.from), (this.drawnTo = time.to);
-      const listeners = this.rangeListeners;
-      for (let k = 0; k < listeners.length; k++) listeners[k](time.from, time.to);
+      // (Told at each move drawn, a pull's too, for what a page draws along; what it's told, the view without the pull.)
+      const listeners = this.rangeListeners, { from, to } = time.bound;
+      for (let k = 0; k < listeners.length; k++) listeners[k](from, to);
     }
   }
 

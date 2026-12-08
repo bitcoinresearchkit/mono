@@ -166,7 +166,7 @@ export class Timeline {
   }
 
   /** True: `range` ends at the latest (to a pixel). @param {Range} [range] */
-  atLatest({ from, to } = this) {
+  atLatest({ from, to } = this.bound) {
     const span = to - from;
     return this.length > 1 && this.width > this.rightOffset && Math.abs(to - this.latest(span).to) * (this.width / span) < 1;
   }

@@ -93,8 +93,11 @@ export class Controller {
     }, { passive: false, signal });
   }
 
+  /** The view at its bounds: a pull past them is only drawn. */
   get range() {
-    return this.#time.length ? { from: this.#time.from, to: this.#time.to } : null;
+    if (!this.#time.length) return null;
+    const { from, to } = this.#time.bound;
+    return { from, to };
   }
 
   get target() {

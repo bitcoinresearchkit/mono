@@ -89,7 +89,7 @@ chart.show(365);                                 // the last 365 points in view
   `addPane(options)`, `removePane(pane)`, `show(span)` (stops a flick when the view changes), `setRange(from, to, options?)` (logical indices,
   fractions allowed, within the zoom's bounds: narrower, centred at the closest; moved as a pan, by whole pixels, where
   as wide as the view; `{ exact: true }`, at its endpoints as given; stops a flick when the effective range changes),
-  `onRange(listener)`,
+  `onRange(listener)` (told `(from, to)` at each move drawn; a pull past a bound isn't in them, see below),
   `onLayout(listener)` (its size, its panes' places: a page's own things kept on them; a separator's drag, at each move),
   `setCrosshair(index, y)` (its date written by `crosshair.setFormat`: written as nothing, no badge, as a value's),
   `onCrosshair(listener)` (its point, its pane, the series a pointer's on there), `reads` (a page's `(x, y) => index`, the point a
@@ -123,7 +123,8 @@ chart.show(365);                                 // the last 365 points in view
   a flick does), a trackpad's sideways scroll pans (a diagonal swipe pans and zooms at once). Past an
   end (see `time.held`) or the zoom's bounds, a drag or a pinch shows less and less of itself, some data still in sight,
   and springs back let go, as a list does on iOS; a glide that meets one goes a little past and settles; the wheel stops
-  there (`time.bound`: the view without that pull). The crosshair: where a
+  there. The pull is only drawn: `controller.range`, what `onRange` tells and `time.atLatest()` stay the view at its
+  bound (`time.bound`), while `time.from` and `to` are what's on screen, for what's drawn along. The crosshair: where a
   mouse or pen is; a finger held still for 240 ms shows it, and moves it then till it lifts (past the plot's edge, on
   the last place in view; the last point with `ahead: false`); a finger pans once it's moved 6 pixels; none over a page's own element over the chart (a
   legend); its level across at the pointer, or on the line the pointer's on at its value
@@ -138,7 +139,7 @@ chart.show(365);                                 // the last 365 points in view
   double-click there tells `onTimeReset`'s listeners: the page's view to come back to).
 - `chart.controller`: how the view moves: the wheel, a flick, an eased `viewTo({ from, to }, duration?)` (quint, out,
   in 250 ms; at once with 0; where it starts or goes ends at the latest, there still through a width change on the way, the
-  object given for `to` moved with it: `time.follow(view)`). `range` is the view, `target` where an eased move goes
+  object given for `to` moved with it: `time.follow(view)`). `range` is the view (without a pull), `target` where an eased move goes
   (null at rest), `halt()` ends a flick or a pinch's glide (a pull past an end springs back), `stop()` every motion. `handMoves` counts the moves a hand
   made (a drag, a pinch, the wheel, the navigator, the time axis), `handMoved()` adds a page's own (a glide a key or
   button asked for): a page tells them from the view's other moves (new data, a new size, a refitted axis) by it. In an `embedded` chart a mostly
