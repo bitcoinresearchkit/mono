@@ -13,13 +13,13 @@
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f2" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />
     <title>Stack · Bitview</title>
-    <meta name="description" content="Dollar-cost averaging that saves from each all-time high and buys bitcoin from the cycle's floor: what any plan since 2010 would be worth, beside the plain plan buying the same each time, and how every start and length turned out." />
+    <meta name="description" content="Dollar-cost averaging that saves from each all-time high and buys bitcoin from the cycle's floor: what any plan since 2013 would be worth, beside the plain plan buying the same each time, and how every start and length turned out." />
     <link rel="canonical" href="https://bitview.space/stack/" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://bitview.space/stack/" />
     <meta property="og:site_name" content="Bitview" />
     <meta property="og:title" content="Stack on Bitview" />
-    <meta property="og:description" content="Dollar-cost averaging that saves from each all-time high and buys bitcoin from the cycle's floor: what any plan since 2010 would be worth, beside the plain plan buying the same each time, and how every start and length turned out." />
+    <meta property="og:description" content="Dollar-cost averaging that saves from each all-time high and buys bitcoin from the cycle's floor: what any plan since 2013 would be worth, beside the plain plan buying the same each time, and how every start and length turned out." />
     <meta property="og:image" content="https://bitview.space/assets/cards/stack.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -1874,9 +1874,11 @@
             `${young}_median_capitalized_price`,
           ];
           const all = await Promise.all(ids.map(read));
-          // Each whole over the plans' days: a day missing would change the rule's answer, not just a number.
+          // The server publishes a series from the day it can say one (a floor, only once it has history to rank), so
+          // plans start once every one has begun. From then each is whole: a day missing would change the rule's answer.
+          since = Math.max(first, ...all.map((series) => series.start + series.data.findIndex((v) => v !== null)));
           for (const series of all) {
-            if (series.start > first || series.start + series.data.length - 1 < last || series.data.slice(first - series.start).some((v) => v === null)) throw new Error("its series have days missing");
+            if (series.start + series.data.length - 1 < last || series.data.slice(since - series.start).some((v) => v === null)) throw new Error("its series have days missing");
           }
           const at = (/** @type {number} */ k, /** @type {number} */ d) => /** @type {number} */ (all[k].data[d - all[k].start]);
           const MEAN = FLOORS.length, MEDIAN = MEAN + 1;
@@ -1894,14 +1896,13 @@
             if (record) now = WAIT;
             else if (now === RETAKE) now = DCA;
             else {
-              if (now === WAIT && p <= at(0, d)) now = FLOOR;
+              if (now === WAIT && d >= since && p <= at(0, d)) now = FLOOR;
               if (now === FLOOR && p > Math.max(at(MEAN, d), at(MEDIAN, d))) now = RETAKE;
             }
             phase[d] = now;
             began[d] = d === first || now !== was ? d : began[d - 1];
             if (now === FLOOR) FLOORS.forEach(([, s], k) => p <= at(k, d) && (share[d] = s));
           }
-          since = first;
         }
 
         /** @returns {Stepper} */
@@ -2965,17 +2966,17 @@
           const signal = AbortSignal.timeout(8000);
           const why = await Smart.prepare((id) => read(id, signal)).then(() => "", (error) => (error instanceof Error && error.name !== "TimeoutError" ? error.message : "its series couldn't be read"));
           comparable = !why;
+          // One first day for the whole page: every plan on it has both to compare.
+          if (comparable) first = Smart.since();
           $("smart-fine").textContent = Smart.words.fine;
           if (!comparable) {
             $("verdict").textContent = `Unavailable: ${why}.`;
             $("versus").innerHTML = `<em class="badge smart">Smart</em> unavailable: ${why}`;
             /** @type {HTMLButtonElement} */ (document.querySelector('[data-atlas="edge"]')).disabled = true;
           }
-          $("since").textContent = !comparable
-            ? `Prices are this server's daily ones, from ${dated(first)}; the smart plan's series are unavailable.`
-            : Smart.since() === first
-              ? `Prices and the smart plan's series are this server's daily ones, from ${dated(first)}.`
-              : `Prices and the smart plan's series are this server's daily ones: prices from ${dated(first)}, the smart plan's from ${dated(Smart.since())}.`;
+          $("since").textContent = comparable
+            ? `Prices and the smart plan's series are this server's daily ones, from ${dated(first)}.`
+            : `Prices are this server's daily ones, from ${dated(first)}; the smart plan's series are unavailable.`;
           for (const id of ["calculator", "atlas"]) $(id).inert = false;
           const unusable = readAddress();
           $("tops").append(...tops().map((day) => {
