@@ -230,14 +230,14 @@ const REMAKE = "run uv run scripts/fallback-fonts.py";
 /** A page's text and its own stylesheets'. */
 const withSheets = (/** @type {string} */ page) => [page, ...tags(page, "link").filter(({ rel, href }) => rel === "stylesheet" && href?.startsWith("/")).map(({ href }) => readFileSync(join(SITE, href.split("?")[0]), "utf8"))];
 /** The @font-face rules a page and its own stylesheets declare that load a font file: family, file, table key, and the
- * descriptors as the key has them. */
+ * descriptors as the key has them (a rule without font-weight draws the weights its file holds, as the table has them). */
 const declaredFaces = (/** @type {string} */ page) =>
   withSheets(page).flatMap((text) => [...text.matchAll(/@font-face\s*{([^}]*)}/g)].flatMap(([, rule]) => {
       const file = /url\("?\/([^")]+\.woff2)/.exec(rule)?.[1];
       if (!file) return [];
       const value = (/** @type {string} */ name, /** @type {string} */ normal) => new RegExp(`${name}:\\s*([^;]+);`).exec(rule)?.[1].trim() ?? normal;
       const numbers = (/** @type {string} */ text) => { const n = [...text.matchAll(/[\d.]+/g)].map(([x]) => parseFloat(x)); return [n[0], n.at(-1)]; };
-      const weight = numbers(value("font-weight", "400").replace("normal", "400").replace("bold", "700")), stretch = numbers(value("font-stretch", "100%").replace("normal", "100%")), style = value("font-style", "normal");
+      const declared = value("font-weight", ""), weight = declared ? numbers(declared.replace("normal", "400").replace("bold", "700")) : FALLBACKS.fonts[file]?.weights ?? [], stretch = numbers(value("font-stretch", "100%").replace("normal", "100%")), style = value("font-style", "normal");
       return [{ family: value("font-family", "").replace(/^["']|["']$/g, ""), file, key: [file, ...weight, ...stretch, style].join(" "), stretched: stretch.join() !== "100,100", style }];
     }));
 /** A page's text with its fallback faces left out: what names them. */
@@ -298,7 +298,7 @@ for (const [at, page] of sources) {
     if (!existsSync(join(SITE, file))) { problems.push(`${label(at)}: loads /${file}, no such file`); continue; }
     if (!sha256.has(file)) sha256.set(file, new Bun.CryptoHasher("sha256").update(readFileSync(join(SITE, file))).digest("hex"));
     if (!FALLBACKS.faces[key]) problems.push(`${label(at)}: declares ${key}, not in scripts/fallback-fonts.json: ${REMAKE}`);
-    else if (FALLBACKS.fonts[file] !== sha256.get(file)) problems.push(`${label(at)}: loads ${file}, changed since scripts/fallback-fonts.json: ${REMAKE}`);
+    else if (FALLBACKS.fonts[file].sha256 !== sha256.get(file)) problems.push(`${label(at)}: loads ${file}, changed since scripts/fallback-fonts.json: ${REMAKE}`);
     else if (cover === undefined && FALLBACKS.faces[key].bands.length) problems.push(`${label(at)}: loads ${file} among its family's files as scripts/fallback-fonts.json doesn't hold: ${REMAKE}`);
   }
   // (A family's fallback faces hold nothing until the page's stacks name them, after the family.)

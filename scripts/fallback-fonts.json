@@ -1,28 +1,148 @@
 {
  "fonts": {
-  "assets/fonts/InterVariable.core.woff2": "040b9a08c673fc6dd7311025a6bb8e666c5f00aabf865dbb9bcbd49ff45f1720",
-  "assets/fonts/InterVariable.rest.woff2": "d300fa258e1d4fbb2d64c424a297828ddb834d40e882a788d218d99803ece035",
-  "assets/fonts/Lilex.core.woff2": "e853cb50e473622db2994b6f60c01c9180c550afeb9f5fbd639c913aa060eea2",
-  "assets/fonts/Lilex.rest.woff2": "aec612508a99691dd877ccbac23fb689a4556f2558a09219bad1494fb6bf967d",
-  "assets/fonts/InstrumentSerif-Italic.woff2": "e30e19d030ead13c3c1a79233b495fbea90ac1972d5995590f6aeaf5c48f9e10",
-  "assets/fonts/InstrumentSerif-Regular.woff2": "e0f99b39b63f5e81cae60d3913576aa1aa5dc0ad813dfadd39ff357f66fef440",
-  "assets/fonts/BricolageGrotesque-ExtraBold.bedrock.woff2": "baf291244af91de7705682f6f3f378571a4dbb7cb4692531714549868879c019",
-  "assets/fonts/Archivo-Black.bottoms.woff2": "3dffaed0145a1c7d29411d33fdfa2649cea9161442fbf1813dd32e28ff5c9759",
-  "assets/fonts/Fraunces.never.woff2": "c0347ec32e1be2c472eaa6449cb8d50451666f53f208d89c104709a6e3c60844",
-  "assets/fonts/MartianMono.midlines.woff2": "e40248d1520cb2aacc56c03c11ce8dc94dc22fcb80f22d71eaeae88ab8264b0a",
-  "assets/fonts/SpaceGrotesk-500.rate.woff2": "857f9f58ddf1cdebeb6c53759dd2f0ac06fcbd384fd6c61b0839900371554862",
-  "assets/fonts/BigShouldersDisplay-800.benchmarks.woff2": "088f423f09136bc96b5a7cc7232d671a1ad06a5ff1cf90cd1e24a8d9809d471c",
-  "assets/fonts/Archivo.core.woff2": "b32ab13945832dfc126c6d397d7f74d0ee2d8e3262bbf3ddd123228768d1df85",
-  "assets/fonts/Unbounded-600.exposed.woff2": "3787ee52a39256a57d7c8fc347e3dcf27bce97c37e36a0d94646136b195d1fc9",
-  "assets/fonts/Fraunces.growth.woff2": "b0d548cc30bf77e1bfa350d79bc672b5c711a607a6172dea37d1a24c5c095857",
-  "miners/fonts/BricolageGrotesque-ExtraBold.miners.woff2": "6b32362c10d7b5f05e27f59136b543873a114fc5350c3b3a93632ac3da880614",
-  "miners/fonts/IBMPlexMono-Medium.miners.woff2": "490f9879f1b0414049e0549cebe3a7cc9514b85549a85e27a1b97edc312b5444",
-  "miners/fonts/IBMPlexMono-SemiBold.miners.woff2": "66f22e3d67d7955503a0e335fd3df199a35eb9e831b14a589806ab082babec21",
-  "assets/fonts/SpaceGrotesk-400.rate.woff2": "1d848541d813c4bd66a74461a6e9ea6b4e377d2c1bfe5eb3799a43f40b31e023",
-  "assets/fonts/InterVariable.first.woff2": "7c77e4d91fe62c26861a11c261f8b7ea0e11fc79edd57ebb75aaae8cd421fc48"
+  "assets/fonts/InterVariable.core.woff2": {
+   "sha256": "040b9a08c673fc6dd7311025a6bb8e666c5f00aabf865dbb9bcbd49ff45f1720",
+   "weights": [
+    400.0,
+    900.0
+   ]
+  },
+  "assets/fonts/InterVariable.rest.woff2": {
+   "sha256": "d300fa258e1d4fbb2d64c424a297828ddb834d40e882a788d218d99803ece035",
+   "weights": [
+    400.0,
+    900.0
+   ]
+  },
+  "assets/fonts/Lilex.core.woff2": {
+   "sha256": "e853cb50e473622db2994b6f60c01c9180c550afeb9f5fbd639c913aa060eea2",
+   "weights": [
+    400.0,
+    700.0
+   ]
+  },
+  "assets/fonts/Lilex.rest.woff2": {
+   "sha256": "aec612508a99691dd877ccbac23fb689a4556f2558a09219bad1494fb6bf967d",
+   "weights": [
+    400.0,
+    700.0
+   ]
+  },
+  "assets/fonts/InstrumentSerif-Italic.woff2": {
+   "sha256": "e30e19d030ead13c3c1a79233b495fbea90ac1972d5995590f6aeaf5c48f9e10",
+   "weights": [
+    400,
+    400
+   ]
+  },
+  "assets/fonts/InstrumentSerif-Regular.woff2": {
+   "sha256": "e0f99b39b63f5e81cae60d3913576aa1aa5dc0ad813dfadd39ff357f66fef440",
+   "weights": [
+    400,
+    400
+   ]
+  },
+  "assets/fonts/BricolageGrotesque-ExtraBold.bedrock.woff2": {
+   "sha256": "baf291244af91de7705682f6f3f378571a4dbb7cb4692531714549868879c019",
+   "weights": [
+    800,
+    800
+   ]
+  },
+  "assets/fonts/Archivo-Black.bottoms.woff2": {
+   "sha256": "3dffaed0145a1c7d29411d33fdfa2649cea9161442fbf1813dd32e28ff5c9759",
+   "weights": [
+    900,
+    900
+   ]
+  },
+  "assets/fonts/Fraunces.never.woff2": {
+   "sha256": "c0347ec32e1be2c472eaa6449cb8d50451666f53f208d89c104709a6e3c60844",
+   "weights": [
+    600,
+    600
+   ]
+  },
+  "assets/fonts/MartianMono.midlines.woff2": {
+   "sha256": "e40248d1520cb2aacc56c03c11ce8dc94dc22fcb80f22d71eaeae88ab8264b0a",
+   "weights": [
+    560,
+    560
+   ]
+  },
+  "assets/fonts/SpaceGrotesk-500.rate.woff2": {
+   "sha256": "857f9f58ddf1cdebeb6c53759dd2f0ac06fcbd384fd6c61b0839900371554862",
+   "weights": [
+    500,
+    500
+   ]
+  },
+  "assets/fonts/BigShouldersDisplay-800.benchmarks.woff2": {
+   "sha256": "088f423f09136bc96b5a7cc7232d671a1ad06a5ff1cf90cd1e24a8d9809d471c",
+   "weights": [
+    800,
+    800
+   ]
+  },
+  "assets/fonts/Archivo.core.woff2": {
+   "sha256": "b32ab13945832dfc126c6d397d7f74d0ee2d8e3262bbf3ddd123228768d1df85",
+   "weights": [
+    100.0,
+    900.0
+   ]
+  },
+  "assets/fonts/Unbounded-600.exposed.woff2": {
+   "sha256": "3787ee52a39256a57d7c8fc347e3dcf27bce97c37e36a0d94646136b195d1fc9",
+   "weights": [
+    600,
+    600
+   ]
+  },
+  "assets/fonts/Fraunces.growth.woff2": {
+   "sha256": "b0d548cc30bf77e1bfa350d79bc672b5c711a607a6172dea37d1a24c5c095857",
+   "weights": [
+    700,
+    700
+   ]
+  },
+  "miners/fonts/BricolageGrotesque-ExtraBold.miners.woff2": {
+   "sha256": "6b32362c10d7b5f05e27f59136b543873a114fc5350c3b3a93632ac3da880614",
+   "weights": [
+    800,
+    800
+   ]
+  },
+  "miners/fonts/IBMPlexMono-Medium.miners.woff2": {
+   "sha256": "490f9879f1b0414049e0549cebe3a7cc9514b85549a85e27a1b97edc312b5444",
+   "weights": [
+    500,
+    500
+   ]
+  },
+  "miners/fonts/IBMPlexMono-SemiBold.miners.woff2": {
+   "sha256": "66f22e3d67d7955503a0e335fd3df199a35eb9e831b14a589806ab082babec21",
+   "weights": [
+    600,
+    600
+   ]
+  },
+  "assets/fonts/SpaceGrotesk-400.rate.woff2": {
+   "sha256": "1d848541d813c4bd66a74461a6e9ea6b4e377d2c1bfe5eb3799a43f40b31e023",
+   "weights": [
+    400,
+    400
+   ]
+  },
+  "assets/fonts/InterVariable.first.woff2": {
+   "sha256": "7c77e4d91fe62c26861a11c261f8b7ea0e11fc79edd57ebb75aaae8cd421fc48",
+   "weights": [
+    400.0,
+    900.0
+   ]
+  }
  },
  "faces": {
-  "assets/fonts/InterVariable.core.woff2 100 900 100 100 normal": {
+  "assets/fonts/InterVariable.core.woff2 400 900 100 100 normal": {
    "vertical": [
     0.96875,
     0.24121,
@@ -31,7 +151,7 @@
    "bands": [
     {
      "weight": [
-      100.0,
+      400.0,
       425
      ],
      "local": [
@@ -163,7 +283,7 @@
     }
    ]
   },
-  "assets/fonts/InterVariable.rest.woff2 100 900 100 100 normal": {
+  "assets/fonts/InterVariable.rest.woff2 400 900 100 100 normal": {
    "vertical": [
     0.96875,
     0.24121,
@@ -219,8 +339,8 @@
    "bands": [
     {
      "weight": [
-      400.0,
-      400.0
+      400,
+      400
      ],
      "local": [
       "Georgia-Italic",
@@ -240,8 +360,8 @@
    "bands": [
     {
      "weight": [
-      400.0,
-      400.0
+      400,
+      400
      ],
      "local": [
       "Georgia"
@@ -356,7 +476,7 @@
     }
    ]
   },
-  "assets/fonts/Lilex.core.woff2 100 700 100 100 normal": {
+  "assets/fonts/Lilex.core.woff2 400 700 100 100 normal": {
    "vertical": [
     0.999,
     0.301,
@@ -365,7 +485,7 @@
    "bands": [
     {
      "weight": [
-      100.0,
+      400.0,
       575
      ],
      "local": [
@@ -387,7 +507,7 @@
     }
    ]
   },
-  "assets/fonts/Lilex.rest.woff2 100 700 100 100 normal": {
+  "assets/fonts/Lilex.rest.woff2 400 700 100 100 normal": {
    "vertical": [
     0.999,
     0.301,
@@ -768,45 +888,6 @@
     }
    ]
   },
-  "assets/fonts/Lilex.core.woff2 400 700 100 100 normal": {
-   "vertical": [
-    0.999,
-    0.301,
-    0.0
-   ],
-   "bands": [
-    {
-     "weight": [
-      400.0,
-      575
-     ],
-     "local": [
-      "Menlo-Regular",
-      "Menlo Regular"
-     ],
-     "size": 0.99659
-    },
-    {
-     "weight": [
-      576,
-      700.0
-     ],
-     "local": [
-      "Menlo-Bold",
-      "Menlo Bold"
-     ],
-     "size": 0.99659
-    }
-   ]
-  },
-  "assets/fonts/Lilex.rest.woff2 400 700 100 100 normal": {
-   "vertical": [
-    0.999,
-    0.301,
-    0.0
-   ],
-   "bands": []
-  },
   "assets/fonts/Unbounded-600.exposed.woff2 600 600 100 100 normal": {
    "vertical": [
     0.995,
@@ -929,7 +1010,7 @@
     }
    ]
   },
-  "assets/fonts/InterVariable.first.woff2 100 900 100 100 normal": {
+  "assets/fonts/InterVariable.first.woff2 400 900 100 100 normal": {
    "vertical": [
     0.96875,
     0.24121,
@@ -938,7 +1019,7 @@
    "bands": [
     {
      "weight": [
-      100.0,
+      400.0,
       425
      ],
      "local": [

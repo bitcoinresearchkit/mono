@@ -92,6 +92,9 @@ class Web:
         self.cmap, self.upm, hhea = font.getBestCmap(), font["head"].unitsPerEm, font["hhea"]
         self.sample = {c: w for c, w in SAMPLE.items() if ord(c) in self.cmap}
         self.axes = {a.axisTag: a for a in font["fvar"].axes} if "fvar" in font else {}
+        # The weights it draws: what a face that declares none is given.
+        wght, own = self.axes.get("wght"), font["OS/2"].usWeightClass
+        self.weights = (wght.minValue, wght.maxValue) if wght else (own, own)
         self.italic, self.mono = is_italic(font), bool(font["post"].isFixedPitch)
         self.vertical = (hhea.ascent / self.upm, -hhea.descent / self.upm, hhea.lineGap / self.upm)
         self.tnum = {}
@@ -205,10 +208,10 @@ def stylesheets(page):
             yield (SITE / attrs["href"].split("?")[0].lstrip("/")).read_text()
 
 
-def key(file, rule):
-    """A declared face's key, as home.mjs makes it: file, weights, stretches, style."""
+def key(file, rule, weights):
+    """A declared face's key, as home.mjs makes it: file, weights (the file's own where none are declared), stretches, style."""
     value = lambda prop, default: (m[1].strip() if (m := re.search(rf"{prop}:\s*([^;]+);", rule)) else default)
-    weight = [float(n) for n in re.findall(r"[\d.]+", value("font-weight", "400").replace("normal", "400").replace("bold", "700"))]
+    weight = [float(n) for n in re.findall(r"[\d.]+", value("font-weight", "").replace("normal", "400").replace("bold", "700"))] or weights
     stretch = [float(n) for n in re.findall(r"[\d.]+", value("font-stretch", "100%").replace("normal", "100%"))]
     weight, stretch = (weight[0], weight[-1]), (stretch[0], stretch[-1])
     return f"{file} {weight[0]:g} {weight[1]:g} {stretch[0]:g} {stretch[1]:g} {value('font-style', 'normal')}", weight, stretch
@@ -240,12 +243,12 @@ def main():
                 if not (src := re.search(r"url\(\"?/([^\")]+\.woff2)", rule)):
                     continue
                 file = src[1]
-                name, weight, stretch = key(file, rule)
                 if not (SITE / file).exists():
                     raise SystemExit(f"{page}: loads /{file}, no such file")
                 if file not in web:
                     web[file] = Web(SITE / file)
-                    table["fonts"][file] = hashlib.sha256((SITE / file).read_bytes()).hexdigest()
+                    table["fonts"][file] = {"sha256": hashlib.sha256((SITE / file).read_bytes()).hexdigest(), "weights": web[file].weights}
+                name, weight, stretch = key(file, rule, web[file].weights)
                 if name not in table["faces"]:
                     table["faces"][name] = {"vertical": [round(v, 5) for v in web[file].vertical], "bands": face_bands(web[file], weight, stretch)}
                 family.setdefault(re.search(r"font-family:\s*[\"']?([^\"';]+)", rule)[1], set()).add(file)
