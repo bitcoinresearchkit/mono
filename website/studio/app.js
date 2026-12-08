@@ -2554,7 +2554,7 @@ function keepStretch(was) {
   if (view) showSpan(view, EXACT_RANGE);
   engine.render(true);
   const range = heldNow();
-  lastBox = chartWidth();
+  lastBox = engine.width;
   (heldView = range ? { box: lastBox, at: range } : null), (madeView = null);
 }
 function releaseSize() {
@@ -3535,13 +3535,17 @@ function paintNavigator(lit) {
     context.fillText(date.text, date.x, foot);
   }
 }
-new ResizeObserver(() => (holdView(), relayout())).observe(engine.element);
+new ResizeObserver(relayout).observe(engine.element);
 /** @type {{ box: number, at: NonNullable<ReturnType<typeof heldNow>> } | null} */
 let heldView = null, madeView = /** @type {{ from: number, to: number } | null} */ (null);
 let lastBox = 0;
 let exporting = false;
+// (Put back as the chart lays out, before it draws: drawn first, the view it clamps at the new width would be held
+// instead, and each turn or window resize would drift it. A box is known by its own width: the plot's and the axes'
+// add back to it only to float noise.)
+engine.onLayout(holdView);
 function holdView() {
-  const width = engine.time.width, box = chartWidth(), was = heldView, resized = box !== lastBox;
+  const width = engine.time.width, box = engine.width, was = heldView, resized = box !== lastBox;
   if (exporting) return;
   if (width) lastBox = box;
   if (!was || !width || !resized) return;
@@ -3557,7 +3561,7 @@ engine.onRange(() => {
     lastBox ||= box;
     const made = madeView && Math.abs(range.from - madeView.from) < 0.05 && Math.abs(range.to - madeView.to) < 0.05;
     if (!heldView || heldView.box === box || (madeView && !made)) (heldView = { box, at: { ...range, latest: engine.time.atLatest() } }), (madeView = null);
-  })(shownSpan(), engine.time.width, chartWidth());
+  })(shownSpan(), engine.time.width, engine.width);
   if (lensAt) lookAt(lensAt);
   nameAxis();
   if (writing) heatmaps.placeField();
@@ -7296,7 +7300,7 @@ async function chartImage(size = {}, wait = false, grown = false) {
       hoverTime = hovered;
       updateReadout();
       if (profileLit) drawn.get(profileLit.layer)?.redraw();
-      lastBox = chartWidth();
+      lastBox = engine.width;
       if (crossSet) holdCross();
     }
   };
