@@ -2482,12 +2482,14 @@
           const step = () => (draw() ? requestAnimationFrame(step) : (glowing = false));
           requestAnimationFrame(step);
         }
+        /** The square under the pointer: -1 for none there, OFF past the map's edge (a finger's events go on out there). */
+        const OFF = -2;
         function at(e) {
-          if (!layout) return -1;
+          if (!layout) return OFF;
           const r = canvas.getBoundingClientRect();
           const x = Math.floor(((e.clientX - r.left) / r.width) * layout.S);
           const y = Math.floor(((e.clientY - r.top) / r.height) * layout.S);
-          if (x < 0 || y < 0 || x >= layout.S || y >= layout.S) return -1;
+          if (x < 0 || y < 0 || x >= layout.S || y >= layout.S) return OFF;
           return layout.hit[y * layout.S + x];
         }
         const card = $("card");
@@ -2496,10 +2498,16 @@
           lit = i;
           draw();
         };
+        function leave() {
+          card.hidden = true;
+          light(-1);
+        }
         function hover(e) {
           const i = at(e);
+          if (i === OFF) return leave();
+          // Between squares the card stays on the last one, so it doesn't blink as the pointer crosses a gap.
+          if (i < 0) return;
           light(i);
-          if (i < 0) return (card.hidden = true);
           const t = txs[i];
           card.innerHTML = t.coinbase
             ? `<header>The coinbase</header><div>the miner's reward</div>`
@@ -2517,10 +2525,7 @@
             colorOf = (t) => feeColor(t.rate);
             describe = null;
             canvas.addEventListener("pointermove", hover);
-            canvas.addEventListener("pointerleave", () => {
-              card.hidden = true;
-              light(-1);
-            });
+            canvas.addEventListener("pointerleave", leave);
             canvas.addEventListener("click", (e) => {
               const i = at(e);
               if (i >= 0) onOpen(i, txs[i]);
