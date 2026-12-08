@@ -2654,6 +2654,17 @@
               <figcaption class="caption">${lone ? "" : lensSwitch}<span id="legend">${scaleKey()}</span></figcaption></figure>
           </div>
           ${lone ? "" : `<section class="lower"><div class="sechead"><h2>Inside</h2><p>by share of its space</p></div><div class="kinds" id="kinds">${`<div class="kind"><i></i><span>&nbsp;</span><b></b><em></em></div>`.repeat(5)}</div></section>`}`;
+        // The switch answers from the first paint: the map takes its choice once the block's kinds are in.
+        let byKind = false;
+        let paint = () => {};
+        if (!lone)
+          $("lens").onclick = (e) => {
+            const button = e.target.closest("[data-lens]");
+            if (!button) return;
+            for (const other of $("lens").querySelectorAll("button")) other.setAttribute("aria-pressed", other === button);
+            byKind = button.dataset.lens === "kind";
+            paint();
+          };
         paintChain(chain);
         const { start, txs } = await txsOf(b);
         if (state.view !== v) return;
@@ -2681,11 +2692,8 @@
             return `<div class="kind" style="--c:${color};--w:${(share * 100).toFixed(1)}%"><i style="background:${color}"></i><span>${name} <span class="soft">${int(count[k])}</span></span><b>${nf(1).format(share * 100)}%</b><em></em></div>`;
           })
           .join("");
-        $("lens").onclick = (e) => {
-          const button = e.target.closest("[data-lens]");
-          if (!button) return;
-          for (const other of $("lens").querySelectorAll("button")) other.setAttribute("aria-pressed", other === button);
-          if (button.dataset.lens === "kind") {
+        paint = () => {
+          if (byKind) {
             const colors = KINDS.map(([, , color]) => painted(color));
             map.lens(
               (t, i) => (kinds[i] < 0 ? OTHER : colors[kinds[i]]),
@@ -2697,6 +2705,7 @@
             $("legend").innerHTML = scaleKey();
           }
         };
+        if (byKind) paint();
       }
 
       const AGES = [
