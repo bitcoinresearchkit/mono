@@ -1196,7 +1196,9 @@
 
         #distribution-trends {
           display: flex;
-          gap: 6px;
+          flex-wrap: wrap;
+          /* A second row, on the narrowest phones, stays clear of the first one's 8px of extra touch height. */
+          gap: 16px 6px;
         }
 
         .distribution-entry {
@@ -2755,7 +2757,7 @@
             : lower ? `The index ${has} been lower than this bar for ${time} of the time.` : `The index ${has} never been lower than this bar.`;
           give(bucketLabel, headline);
           const held = valid ? combined.days[b] : 0, trended = TRENDS.flatMap((_, t) => (valid && visible[t] && histogram[t].days[b] ? [t] : []));
-          counts.forEach((count, t) => give(count, trended.includes(t) ? grouped(histogram[t].days[b]) : ""));
+          counts.forEach((count, t) => give(count, valid ? grouped(histogram[t].days[b]) : ""));
           give($("distribution-at"), !valid ? "" : `At ${interval}: ${held ? `${grouped(held)} day${held === 1 ? "" : "s"}${trended.length === 1 ? `, all ${TRENDS[trended[0]].name.toLowerCase()}` : ""}` : "no days"}`);
           const said = [headline.replace(/\.$/, ""), ...(valid ? [$("distribution-at").textContent] : []), ...trended.map((t) => `${TRENDS[t].name}: ${grouped(histogram[t].days[b])}`)];
           input.disabled = !valid;
@@ -2766,7 +2768,11 @@
         function draw() {
           const d = days, { w, h } = size;
           if (!d || !w || !h) return;
-          if (source !== d) (source = d), (slotted = slotsOf(d)), (counted = NaN);
+          if (source !== d) {
+            (source = d), (slotted = slotsOf(d)), (counted = NaN);
+            // Each count holds the room of its trend's most days in one bar by the last day, so no entry moves as numbers change.
+            distributionOf(slotted, d.last).forEach((trend, t) => (counts[t].style.minWidth = `${grouped(Math.max(...trend.days)).length}ch`));
+          }
           if (counted !== toldDay) (counted = toldDay), (histogram = distributionOf(slotted, counted));
           combined = combinedDistribution(histogram, visible);
           give(spanLabel, counted < slotted.from ? "No days yet" : `${grouped(histogram.reduce((n, p) => n + p.days.reduce((a, b) => a + b, 0), 0))} days, ${dated(slotted.from)} to ${dated(counted)}.`);
