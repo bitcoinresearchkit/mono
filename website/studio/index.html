@@ -4940,7 +4940,7 @@
 
         .stage-foot .navigator {
           margin-block: 0;
-          transition: height var(--sheet), margin var(--sheet), opacity var(--brief), visibility 0s;
+          transition: height var(--quick), margin var(--quick), opacity var(--brief), visibility 0s;
         }
 
         body[data-sheet="panel"]:not([data-sheet-size="full"]) .navigator {
@@ -4948,7 +4948,7 @@
           margin-block: 0 -12px;
           opacity: 0;
           visibility: hidden;
-          transition-delay: 0s, 0s, 0s, var(--dur-layout);
+          transition: height var(--sheet), margin var(--sheet), opacity var(--brief), visibility 0s var(--dur-layout);
         }
 
         .belt {
