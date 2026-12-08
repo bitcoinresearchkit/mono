@@ -45,13 +45,13 @@
       @font-face {
         font-family: Inter;
         src: url("{{API_URL}}/assets/fonts/InterVariable.core.woff2") format("woff2");
-        font-weight: 100 900;
+        /* no font-weight, so Lockdown Mode can draw a bold */
         font-display: swap;
       }
       @font-face {
         font-family: Lilex;
         src: url("{{API_URL}}/assets/fonts/Lilex.core.woff2") format("woff2");
-        font-weight: 400 700;
+        /* no font-weight, so Lockdown Mode can draw a bold */
         font-display: swap;
       }
 
@@ -70,7 +70,6 @@
         --sans: Inter, system-ui, sans-serif;
         --mono: Lilex, ui-monospace, monospace;
         font: 400 1rem/1.55 var(--sans);
-        font-synthesis: none;
       }
       @media (prefers-color-scheme: light) {
         :root {
