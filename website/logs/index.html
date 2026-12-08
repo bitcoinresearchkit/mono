@@ -1612,12 +1612,12 @@
       const still = matchMedia("(prefers-reduced-motion: reduce)");
       function settle(feed, added, shift) {
         if (still.matches || shift <= 0 || shift > innerHeight) return;
-        const from = { transform: `translateY(${-shift}px)` };
+        const from = { transform: `translateY(${-shift}px)` }, easing = getComputedStyle(document.documentElement).getPropertyValue("--ease-out");
         for (const [i, li] of [...feed.children].entries()) {
           if (li.hidden) continue;
           for (const animation of li.getAnimations()) animation.cancel();
           if (li.getBoundingClientRect().top - shift > innerHeight) break;
-          li.animate(i < added ? [{ ...from, opacity: 0 }, { transform: "none", opacity: 1 }] : [from, { transform: "none" }], { duration: 260, easing: getComputedStyle(document.documentElement).getPropertyValue("--ease-out") });
+          li.animate(i < added ? [{ ...from, opacity: 0 }, { transform: "none", opacity: 1 }] : [from, { transform: "none" }], { duration: 260, easing });
         }
       }
 
