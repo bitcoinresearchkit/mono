@@ -23,7 +23,7 @@ import { MEMBERS } from "./members.js";
 /** @typedef {data.Frame & { builders: Builder[], topShare: number }} Frame `topShare`: what the two largest builders wrote */
 
 const STRATUM_WORK = { name: "stratum.work", href: "https://stratum.work/", before: "the jobs pools send their miners, as ", after: " records them" };
-const MAINNET_OBSERVER = { name: "mainnet.observer", href: "https://mainnet.observer/charts/mining-pools-antpool-and-friends/", before: "the pools ", after: " has seen mining on AntPool's templates" };
+const MAINNET_OBSERVER = { name: "mainnet.observer", href: "https://mainnet.observer/charts/mining-pools-antpool-and-friends/", before: "", after: ", for when the first pools joined AntPool's" };
 /** When the counts were taken: every block at heights 976,200 to 978,215. */
 const MEASURED = "17–30 November 2026";
 /**

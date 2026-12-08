@@ -42,7 +42,7 @@ const NOW: usize = usize::MAX;
 /// than `ASSUMED` is the pool's own first block once its coinbases had changed payout address and
 /// layout. Only pools counted with all their blocks are here: Luxor and SECPOOL match AntPool's jobs
 /// with a part of theirs, which the chain can't tell from the rest. `cargo bindgen` writes this table
-/// for the Miners page.
+/// for the Miners page; the description of `antpool_group` in lib.rs lists it by hand.
 pub const MEMBERS: [Member; 7] = [
     member(PoolSlug::BinancePool, PoolSlug::AntPool, ASSUMED..NOW),
     member(PoolSlug::UltimusPool, PoolSlug::AntPool, ASSUMED..NOW),

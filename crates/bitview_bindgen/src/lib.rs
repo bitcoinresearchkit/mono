@@ -75,6 +75,7 @@ mod topological;
 mod types;
 
 pub use client_paths::*;
+pub use generators::write_if_changed;
 pub use site_pages::fill_site_pages;
 pub(crate) use generators::*;
 pub(crate) use openapi::*;

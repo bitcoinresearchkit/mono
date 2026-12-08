@@ -64,13 +64,13 @@ pub struct Vecs<M: StorageMode = Rw> {
     /// first block of 2022-07-01), CloverPool from 748,849, Poolin from 765,204, Braiins from 820,859
     /// to below 956,102 and WhitePool from 956,117. A pool that shares only some of its jobs isn't
     /// counted, as the chain doesn't show which of its blocks were built on them: so not Luxor and
-    /// SECPOOL, which mainnet.observer counts. WhitePool's earlier blocks are too little measured.
+    /// SECPOOL, which mainnet.observer counts. Nor are WhitePool's earlier blocks: too few were measured.
     ///
     /// Who shares templates isn't on-chain: it is read from the jobs pools send their miners, recorded
-    /// since June 2024. Assumed are that AntPool writes the templates, and before that record who was in
-    /// and who, as Luxor and SECPOOL, was out. A pool's start is where its coinbases had changed, and
-    /// 743,088 is mainnet.observer's "around Q3 2022". Binance Pool's and CloverPool's blocks of April to
-    /// October 2023 all count, though 1,829 of them paid other addresses.
+    /// since June 2024. Assumed are that AntPool writes the templates, and who was in the group before that
+    /// record, with Luxor and SECPOOL left out. CloverPool, Poolin, Braiins and WhitePool start where their
+    /// coinbases had changed; the other three at mainnet.observer's "around Q3 2022". Binance Pool's and
+    /// CloverPool's blocks of April to October 2023 all count, though 1,829 of them paid other addresses.
     #[traversable(
         wrap = "groups/antpool",
         rename = "block_count",
