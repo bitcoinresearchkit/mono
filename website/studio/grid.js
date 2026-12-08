@@ -2,6 +2,7 @@
 // The page's grid: tiles, mini charts, the presets' gallery, picking charts and moving them.
 import { initialsOf, initialsWord } from "/studio/initials.js";
 import { QuickMatch, QuickMatchConfig } from "/modules/quickmatch-js/src/index.js";
+import { RUBBER, rubber } from "/modules/bitview-motion/physics.js";
 import { columnWidth, indexed, PARTIAL as PARTIAL_SHARE, press, latestViewFrom } from "/modules/bitview-charts/index.js";
 import { capitalized } from "/studio/words.js";
 import {
@@ -1946,8 +1947,8 @@ const speedOf = (trail, along) => {
   return last && past ? (along(last) - along(past)) / Math.max(1, now - past.at) : 0;
 };
 const sheetGoes = (/** @type {number} */ by, /** @type {number} */ speed, /** @type {number} */ height) => restOf(by, speed) > height / 3;
-const stretched = (/** @type {number} */ past) => (1 - 1 / ((past * 0.55) / innerHeight + 1)) * innerHeight;
-const unstretched = (/** @type {number} */ shown) => ((1 / (1 - Math.min(shown, innerHeight - 1) / innerHeight) - 1) * innerHeight) / 0.55;
+const stretched = (/** @type {number} */ past) => rubber(past, innerHeight);
+const unstretched = (/** @type {number} */ shown) => ((1 / (1 - Math.min(shown, innerHeight - 1) / innerHeight) - 1) * innerHeight) / RUBBER;
 /**
  * Slid first, once out of sight: closed in Safari it's gone at once (no `overlay` there), so its backdrop fades with
  * the slide. Opened or closed meanwhile (esc, ×, Back, another menu), the slide stops, never closed later. A dialog
