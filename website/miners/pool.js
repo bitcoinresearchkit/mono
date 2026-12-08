@@ -3,7 +3,7 @@
 // pool, fact by fact, and what isn't.
 import * as data from "./data.js";
 import { flow } from "./flow.js";
-import { apartOf, blocksOf, evidence, kinds, listed, mates, partOf, placeOf, read, reading, templatesOf, under, whose } from "./groups.js";
+import { apartOf, blocksOf, evidence, kinds, listed, mates, partOf, placesOf, read, reading, templatesOf, under, whose } from "./groups.js";
 import { audit, faces, matchText, part, signed } from "./parts.js";
 import { lineChart, share } from "./chart.js";
 import { blockFacts, brand, btc, el, frameSwitch, fullDate, grouped, hashrate, live, monthYear, pct, plural, poolFacts, svg, when } from "./kit.js";
@@ -51,21 +51,23 @@ export async function pool(/** @type {HTMLElement} */ app, /** @type {string} */
   const f = poolFacts(p), current = () => /** @type {Frame} */ (frames.find((x) => x.key === key)), say = el("h1", { className: "finding" }), flowHost = el("div", {}), shareHost = el("div", {}), paidHost = el("div", {}), against = el("div", {});
   const figure = flow(flowHost, current, slug), a = audit(p.found);
   const rank = (/** @type {Frame} */ fr) => fr.pools.filter((x) => x.slug !== "unknown").findIndex((x) => x.slug === slug) + 1;
-  const place = placeOf(slug), apart = partOf(slug), week = under(frames[1], slug), builder = place?.group.builder, names = new Map(frames[4].pools.map((x) => [x.slug, x.name]));
+  const [place, ...earlier] = placesOf(slug), apart = partOf(slug), week = under(frames[1], slug), builder = place?.group.builder, names = new Map(frames[4].pools.map((x) => [x.slug, x.name]));
   // (A template no pool is shown to write is said by who shares it.)
-  const on = place && !builder ? `a template shared with ${listed([...Object.keys(place.group.members).filter((x) => x !== slug).map((x) => ({ name: names.get(x) ?? x })), ...(place.group.also ?? []).map((name) => ({ name }))])}` : templatesOf(place?.group);
+  const on = (/** @type {import("./groups.js").Group} */ group) => (group.builder ? templatesOf(group) : `a template shared with ${listed([...Object.keys(group.members).filter((x) => x !== slug).map((x) => ({ name: names.get(x) ?? x })), ...(group.also ?? []).map((name) => ({ name }))])}`);
+  const mines = (/** @type {typeof place} */ { group, span: [start, end] }) => (end ? `It mined on ${on(group)} until block ${grouped(end - 1)}.` : `It mines on ${on(group)}${start ? `, counted from block ${grouped(start)}` : ""}.`);
   const builds = !place || (builder === slug && !(week && mates(week).length)) ? "It writes its own templates, as far as is seen."
     : builder === slug && week ? `It writes the templates ${plural(mates(week).length, "more pool")} mine on.`
-    : place.span[1] ? `It mined on ${on} until block ${grouped(place.span[1] - 1)}.`
-    : `It mines on ${on}${place.span[0] ? `, since block ${grouped(place.span[0])}` : ""}.`;
+    : mines(place);
   function draw(morph = false) {
     const frame = current(), share = frame.pools.find((x) => x.slug === slug)?.share ?? 0, b = under(frame, slug), others = b ? mates(b) : [];
+    // (A pool that joined or left a group within the time frame has no one template to name for all its blocks.)
+    const changed = frame.builders.flatMap((x) => x.members ?? [x]).some((x) => x.slug === slug && x.past);
     const me = el("b", { className: kinds(frame).get(slug) ?? "rest" }, f.name), of = blocksOf(frame);
     say.replaceChildren(...(!share ? [me, ` found none of ${of}.${f.lastBlock ? ` Its last was in ${monthYear(new Date(f.lastBlock.time * 1000))}.` : ""}`]
-      : frame.key === "all" ? [me, ` found ${pct(share, 1)} of ${of}.`]
+      : frame.key === "all" || changed ? [me, ` found ${pct(share, 1)} of ${of}.`]
       : b?.group && b.slug !== slug ? [me, ` found ${pct(share, 1)} of ${of}, on `, ...whose(b), "."]
       : b?.group?.builder && others.length ? [me, ` writes the templates ${plural(others.length, "more pool")} mine on: ${pct(b.share)} of ${of}.`]
-      : place && !builder ? [me, ` found ${pct(share, 1)} of ${of}, on ${on}.`]
+      : place && !builder ? [me, ` found ${pct(share, 1)} of ${of}, on ${on(place.group)}.`]
       : [me, ` found ${pct(share, 1)} of ${of}, on its own templates.`]));
     figure(morph);
   }
@@ -91,7 +93,7 @@ export async function pool(/** @type {HTMLElement} */ app, /** @type {string} */
         el("div", { className: "bento two" }, sheet(said("Payout scheme", "its payout scheme", told.payout), said("Pool fee", "its fee", told.fee), fact("Paid so far", btc(f.earned)), fact("Of which fees", `${btc(f.fees)}, ${pct(f.fees / f.earned, 1)}`), fact("Paid, last 30 days", btc(f.month))),
           el("div", { className: "card chart-card" }, el("span", { className: "label" }, "Paid per 30 days"), paidHost))),
       part("How it builds blocks", h2(builds),
-        [...(place ? [`${evidence(place.group)} `] : []), ...apart.map(({ group, seen }) => `${apartOf(group, seen)} `), ...reading((place ?? apart[0])?.group.sources)],
+        [...(place ? [`${evidence(place.group)} `] : []), ...earlier.map((was) => `${mines(was)} `), ...apart.map(({ group, seen }) => `${apartOf(group, seen)} `), ...reading((place ?? apart[0])?.group.sources)],
         sheet(said("Who builds its templates", "who builds its templates", told.templates), said("Stratum V2", "whether it offers Stratum V2", told.stratumV2), said("Filtering policy", "its filtering policy", told.filtering), fact("Stratum V2 tag, last 100 blocks", grouped(f.sv2)), fact("BIP-54 locktime, last month", f.bip54 === null ? "no blocks" : pct(f.bip54)), fact("BIP-110 signal, last 100 blocks", grouped(f.bip110)), fact("Empty blocks", `${grouped(f.empty)}, ${pct(f.empty / f.blocks, 2)}`), fact("Its coinbase says", f.writes.length ? f.writes.map((w) => el("q", {}, w)) : "nothing readable"))),
       part("Where its miners are", h2(told.miners?.value ? lower(told.miners.value) + "." : `Where ${f.name}'s miners are isn't published.`), told.miners?.value ? null : "Most pools don't say.", told.miners?.value ? sheet(said("Where its miners are", "", told.miners)) : null),
       part("Its blocks, against the expected ones", h2(a.n < 10 ? `Too few of its blocks were audited to say: ${a.n}.` : `Its blocks held ${matchText(Math.round(a.match * 10) / 10)} of the expected ones, with fees ${signed(a.gap)}.`),

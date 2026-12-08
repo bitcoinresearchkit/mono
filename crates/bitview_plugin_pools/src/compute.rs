@@ -47,7 +47,7 @@ impl ComputePlugin for Vecs {
             from,
             exit,
         )?;
-        crate::antpool_group::compute(&mut self.antpool_group, &self.block_pool, from, exit)?;
+        crate::template_groups::compute(&mut self.antpool_group, &self.block_pool, from, exit)?;
         self.stratum_v2_tagged.compute_cumulative_transformed(
             from,
             &indexer.vecs().blocks.coinbase_tag,

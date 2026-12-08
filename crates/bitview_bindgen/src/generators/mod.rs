@@ -60,7 +60,7 @@ pub(crate) fn sha256_hex(bytes: &[u8]) -> String {
 
 /// Write `content` to `path`, creating its parent directories, unless the file already holds it:
 /// an unchanged file keeps its mtime, avoiding needless cargo rebuilds.
-pub(crate) fn write_if_changed(path: &Path, content: &str) -> io::Result<()> {
+pub fn write_if_changed(path: &Path, content: &str) -> io::Result<()> {
     if let Ok(existing) = fs::read_to_string(path)
         && existing == content
     {

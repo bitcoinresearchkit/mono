@@ -3,13 +3,14 @@
 // each time frame's pools counted under the builder whose templates they mine on.
 import * as data from "./data.js";
 import { el, tint } from "./kit.js";
+import { MEMBERS } from "./members.js";
 
 /** @typedef {{ name: string, href: string, before: string, after: string }} Source What it gives, its name between `before` and `after` */
 /** @typedef {Record<string, [matched: number, held: number]>} Counts Of each pool's blocks stratum.work held a job for, how many carried exactly the transactions of a job another pool on the group's templates sent its miners. */
 /**
  * @typedef {object} Group Pools found mining on the same templates.
  * @property {string} [builder] The pool that writes them, when the evidence shows which.
- * @property {Record<string, [from: number, to?: number]>} members Each pool whose blocks are the group's, from a height (0: as far back as groups are counted) to before another.
+ * @property {Record<string, [from: number, to?: number]>} members Each pool whose blocks are the group's, from a height (0: as far back as groups are counted) to before another. A pool may be in one group, then in another, never in two at a height.
  * @property {Counts} matched What was measured of its pools.
  * @property {Counts} [part] The same of pools counted alone: too few of their blocks did.
  * @property {string[]} [also] Pools on them that Bitview credits no block to.
@@ -22,26 +23,29 @@ import { el, tint } from "./kit.js";
 /** @typedef {data.Frame & { builders: Builder[], topShare: number }} Frame `topShare`: what the two largest builders wrote */
 
 const STRATUM_WORK = { name: "stratum.work", href: "https://stratum.work/", before: "the jobs pools send their miners, as ", after: " records them" };
-const MAINNET_OBSERVER = { name: "mainnet.observer", href: "https://mainnet.observer/charts/mining-pools-antpool-and-friends/", before: "the pools ", after: " has seen mining on AntPool's templates" };
+const MAINNET_OBSERVER = { name: "mainnet.observer", href: "https://mainnet.observer/charts/mining-pools-antpool-and-friends/", before: "", after: ", for when the first pools joined AntPool's" };
 /** When the counts were taken: every block at heights 976,200 to 978,215. */
 const MEASURED = "17–30 November 2026";
+/** What is read and what is assumed of AntPool's group, as the server describes its count. (A builder is a pool on this page, so the several behind AntPool's blocks are "sources".) */
+export const ANTPOOL_TEMPLATES = "Some of the template sources behind AntPool's blocks also serve the pools counted with it. About half of those pools' blocks since April 2025 come from sources AntPool's don't use, as we read one byte of each coinbase. That AntPool writes the templates is assumed, as is who used them before June 2024, when the record of jobs begins.";
 /**
- * Kept here until the server serves the same shape. None of it is on-chain: the counts are stratum.work's record
- * of the jobs pools sent their miners, set against each block's transactions.
+ * Who is counted with a known builder, and from which heights, is the server's own table (`MEMBERS`); the rest is kept
+ * here. None of it is on-chain: the counts are stratum.work's record of the jobs pools sent their miners, set against
+ * each block's transactions.
  * @type {Group[]}
  */
 const GROUPS = [
   {
     builder: "antpool",
-    members: { antpool: [0], poolin: [0], cloverpool: [0], rawpool: [0], ultimuspool: [0], sigmapoolcom: [0], miningsquared: [0], binancepool: [0, 974_744], braiinspool: [0, 956_057], whitepool: [957_239] },
+    members: { antpool: [0], ...MEMBERS.antpool },
     matched: { antpool: [152, 323], cloverpool: [8, 8], poolin: [5, 5], whitepool: [1, 1] },
     part: { luxor: [11, 107], secpool: [16, 73] },
-    open: "The other pools counted with it weren't measured: they are there on mainnet.observer's assumption, as is AntPool being the one that writes the templates.",
+    open: `The other pools had no block to measure then, or had left: earlier jobs and blocks place them. ${ANTPOOL_TEMPLATES}`,
     sources: [STRATUM_WORK, MAINNET_OBSERVER],
   },
   {
-    // (What was seen doesn't date when they began.)
-    members: { spiderpool: [0], bitfufupool: [0] },
+    // (What was seen doesn't date when they began: BitFuFu counts from where it left AntPool's.)
+    members: { spiderpool: [0], bitfufupool: [/** @type {number} */ (MEMBERS.antpool.bitfufupool[1])] },
     also: ["Lincoin"],
     matched: { spiderpool: [104, 134] },
     open: "Which of them writes the template isn't shown.",
@@ -63,24 +67,20 @@ const tally = (/** @type {Counts} */ counts) => list.format(Object.entries(count
 
 /** The group a pool's block at a height was built in, if any. */
 export const groupAt = (/** @type {string} */ slug, /** @type {number} */ height) => GROUPS.find(({ members: { [slug]: span } }) => span && height >= span[0] && height < (span[1] ?? Infinity));
-/** The group the table puts a pool in, with its heights there. */
-export const placeOf = (/** @type {string} */ slug) => {
-  const group = GROUPS.find((g) => slug in g.members);
-  return group && { group, span: group.members[slug] };
-};
+/** The groups the table puts a pool in, each with its heights there: first the one it is in now, or was in last. */
+export const placesOf = (/** @type {string} */ slug) => GROUPS.flatMap((group) => (group.members[slug] ? [{ group, span: group.members[slug] }] : [])).sort((a, b) => b.span[0] - a.span[0]);
 /** The groups a pool is counted apart from though some of its blocks matched their jobs, each with that count. */
 export const partOf = (/** @type {string} */ slug) => GROUPS.flatMap((group) => (group.part?.[slug] ? [{ group, seen: group.part[slug] }] : []));
 
-const counted = (/** @type {string} */ slug) => `/api/series/pool_${slug}_block_count_cumulative/height`;
+const counted = (/** @type {string} */ slug) => `pool_${slug}_block_count_cumulative`;
 /** @type {Map<string, Promise<number>>} a pool's blocks below a height: it never changes */
 const below = new Map();
 /** How many blocks a pool has found from a height the table names: all of them from 0, none from no height. */
 async function since() {
-  const marks = GROUPS.flatMap((g) => Object.entries(g.members).flatMap(([slug, span]) => span.filter(Boolean).map((height) => ({ slug, key: `${slug}@${height}`, before: `${counted(slug)}?start=${/** @type {number} */ (height) - 1}&end=${height}` }))));
-  const counts = new Map(await Promise.all(marks.map(async ({ slug, key, before }) => {
-    const [now, then] = await Promise.all([data.get(`${counted(slug)}/latest`), below.get(key) ?? below.set(key, data.get(before).then((r) => r.data[0])).get(key)]);
-    return /** @type {[string, number]} */ ([key, now - then]);
-  })));
+  const marks = GROUPS.flatMap((g) => Object.entries(g.members).flatMap(([slug, span]) => span.filter(Boolean).map((height) => ({ slug, key: `${slug}@${height}`, before: `/api/series/${counted(slug)}/height?start=${/** @type {number} */ (height) - 1}&end=${height}` }))));
+  const slugs = [...new Set(marks.map((m) => m.slug))];
+  const [latest, ...then] = await Promise.all([data.bulk(slugs.map(counted), "height", "&start=-1"), ...marks.map(({ key, before }) => below.get(key) ?? /** @type {Promise<number>} */ (below.set(key, data.get(before).then((r) => r.data[0])).get(key)))]);
+  const now = new Map(slugs.map((slug, i) => [slug, latest[i].data[0]])), counts = new Map(marks.map(({ slug, key }, i) => [key, now.get(slug) - then[i]]));
   return (/** @type {string} */ slug, /** @type {number | undefined} */ height) => (height === undefined ? 0 : height ? /** @type {number} */ (counts.get(`${slug}@${height}`)) : Infinity);
 }
 
@@ -102,7 +102,7 @@ function regroup(/** @type {data.Frame} */ frame, /** @type {Awaited<ReturnType<
     });
     if (found.length < 2) continue;
     // (A pool that joined or left within the time frame is two rows, the one it no longer is named for what it was.)
-    for (const { pool, blocks, gone } of found) left.set(pool.slug, pool.blocks - blocks), blocks < pool.blocks && !gone && joined.add(pool.slug);
+    for (const { pool, blocks, gone } of found) left.set(pool.slug, /** @type {number} */ (left.get(pool.slug)) - blocks), blocks < pool.blocks && !gone && joined.add(pool.slug);
     const members = found.map(({ pool, blocks, gone }) => cut(pool, blocks, gone && blocks < pool.blocks ? "left" : "")).sort((x, y) => y.blocks - x.blocks);
     const lead = members.find((m) => m.slug === group.builder) ?? every.find((p) => p.slug === group.builder) ?? members[0];
     builders.push({ ...tag(cut(lead, members.reduce((sum, m) => sum + m.blocks, 0))), members, group });

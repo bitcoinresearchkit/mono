@@ -1,4 +1,3 @@
-mod antpool_group;
 mod compute;
 mod concentration;
 mod dependencies;
@@ -6,10 +5,12 @@ mod has;
 mod import;
 mod pool;
 mod pool_heights;
+mod template_groups;
 
 pub use dependencies::Dependencies;
 pub use has::HasPools;
 pub use pool::PoolVecs;
+pub use template_groups::MEMBERS;
 
 use std::{collections::BTreeMap, ops::Deref};
 
@@ -54,12 +55,26 @@ pub struct Vecs<M: StorageMode = Rw> {
     pub by_slug: BySlug,
     /// What the largest pools of each day found, ranked by that day's blocks.
     concentration: Concentration<M>,
-    /// The same, with AntPool and the pools sharing its block templates counted as one.
+    /// The same, with AntPool and the pools sharing its block templates counted as one:
+    /// `pool_antpool_group_block_count_cumulative` says which, from which heights and on what evidence.
+    /// That AntPool writes the templates is assumed. A pool only some of whose blocks match the group's
+    /// jobs, as Luxor's and SECPOOL's do, stays a pool of its own: the chain doesn't show which.
     concentration_grouped: Concentration<M>,
-    /// AntPool counts throughout. Poolin, Ultimus, SECPOOL, Sigmapool, Binance Pool, Rawpool,
-    /// Luxor, CloverPool and Mining Squared count from the first block of 2022-07-01 (height
-    /// 743,088), and Braiins from there to below height 956,057. That start is an assumption:
-    /// mainnet.observer says the first pools joined around Q3 2022, and per-pool dates aren't public.
+    /// AntPool counts throughout; Binance Pool, Ultimus and Mining Squared from height 743,088 (the
+    /// first block of 2022-07-01), CloverPool from 748,849, Poolin from 765,204, Braiins from 820,859
+    /// to below 956,102, BitFuFu from 872,580 to below 894,246, RedRock from 910,338 and WhitePool from
+    /// 956,117.
+    ///
+    /// Who shares templates isn't on-chain: it is read from the jobs pools send their miners, on record
+    /// only since June 2024. Who was in the group before is assumed, also for the 1,829 blocks Binance
+    /// Pool and CloverPool found from April to October 2023 that paid other addresses, and so is that
+    /// AntPool writes the templates. A pool only some of whose blocks match the group's jobs, as Luxor's
+    /// and SECPOOL's do, isn't counted: the chain doesn't show which.
+    ///
+    /// AntPool's own blocks come from several template builders, some of which also build the other
+    /// pools' blocks. About half of those pools' blocks since April 2025 come from builders that
+    /// AntPool's own blocks don't use. Which builder made a block is read from one byte of its coinbase:
+    /// that is our interpretation.
     #[traversable(
         wrap = "groups/antpool",
         rename = "block_count",

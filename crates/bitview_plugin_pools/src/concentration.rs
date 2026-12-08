@@ -3,7 +3,7 @@ use bitview_plugin_mappings::Vecs as MappingsVecs;
 use bitview_primitives::{Count32, Day1, PoolSlug};
 use bitview_vecs::{DayVec, OpenDayBook};
 
-use crate::antpool_group::{ANTPOOL_GROUP_VERSION, in_antpool_group};
+use crate::template_groups::{MEMBERS_VERSION, builder};
 use bitview_traversable::Traversable;
 use brk_error::{OptionData, Result};
 use brk_exit::Exit;
@@ -91,7 +91,7 @@ pub(crate) fn compute(
     let version = block_pool.version()
         + day_of_height.version()
         + first_height.version()
-        + ANTPOOL_GROUP_VERSION
+        + MEMBERS_VERSION
         + CONCENTRATION_VERSION;
     let last_day = day_of_height
         .collect_one(Height::from(end - 1))
@@ -130,8 +130,7 @@ pub(crate) fn compute(
         // A day without blocks ranks nothing and pushes zeros; its range is empty.
         for (height, &slug) in (start..next).zip(&slugs[start - first_block..next - first_block]) {
             counts[slug as usize] += 1;
-            let in_group = in_antpool_group(slug, height);
-            grouped_counts[if in_group { PoolSlug::AntPool } else { slug } as usize] += 1;
+            grouped_counts[builder(slug, height) as usize] += 1;
         }
         let open = day == last_day;
         collect_counts(&mut counts, &mut blocks);
