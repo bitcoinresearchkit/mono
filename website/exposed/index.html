@@ -334,10 +334,13 @@
       .sea::before { content: ""; position: absolute; z-index: -1; left: -100vw; right: -100vw; top: var(--line, 50%); height: var(--depth, 50%); background: linear-gradient(var(--sea), transparent); pointer-events: none; }
       .sea::after { content: ""; position: absolute; left: -100vw; right: -100vw; top: var(--line, 50%); height: 1px; background: var(--ink); box-shadow: 0 1px 0 var(--glint); pointer-events: none; }
       /* (Until the first draw places the line, the sea isn't drawn: moving it would shift the page.) */
-      .sea:not([style])::before, .sea:not([style])::after, .sea:not([style]) .way-of, .sea:not(.both) .way-of, .sea.tagged .way-of { display: none; }
+      .sea:not([style])::before, .sea:not([style])::after { display: none; }
+      .sea:not([style]) .way-of, .sea:not(.both) .way-of, .sea.tagged .way-of { visibility: hidden; }
       /* Each side's name, where the value axis leaves its zero. */
       .way-of { position: absolute; right: 0; top: var(--line); margin: 0; color: var(--ink); font: 600 11px/16px Inter, "Inter Fallback", sans-serif; pointer-events: none; }
       .way-of.up { translate: 0 -100%; }
+      /* (From the width where the axis's labels are 13 px too: labelSize.) */
+      @media (min-width: 620px) { .way-of { font-size: 13px; } }
       .plot { height: 330px; margin-top: 16px; }
       /* (The hero's chart takes about what the headline and its key leave of the first screen; on a short phone its years fall just under it, for its bands to keep their names and its axis its steps.) */
       .top #env { height: clamp(248px, 100svh - 284px - env(safe-area-inset-top), 380px); }
@@ -421,11 +424,11 @@
       h3 { margin: 40px 0 0; color: var(--ink); font: 600 14px/1.2 var(--unbounded); }
       .sub { margin: 6px 0 0; color: var(--soft); font-size: 14px; max-width: 36em; }
       .live { min-height: 2lh; margin: 10px 0 0; color: var(--ink); font: 600 19px/1.32 Inter, "Inter Fallback", system-ui, sans-serif; letter-spacing: -0.01em; max-width: 32em; text-wrap: balance; }
-      /* (A finding a switch rewords keeps the room of its longest, so nothing under it moves.) */
+      /* (A finding a switch rewords lies over all it may say, unseen: its room is the tallest's, so nothing under it moves.) */
       .room { display: grid; }
       .room:has(#idlelive) { max-width: 36em; }
-      .room > span, .room::after { grid-area: 1 / 1; }
-      .room::after { content: attr(data-room); visibility: hidden; }
+      .room > span { grid-area: 1 / 1; }
+      .room > span + span { visibility: hidden; }
       .live + .sub { margin-top: 8px; color: var(--text); }
       .top { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "lede" "keyx" "sea" "keyh" "pace" "lead"; }
       #keyx { grid-area: keyx; }
@@ -609,7 +612,6 @@
         .sides b { min-width: 3.6em; }
         .sides > button b { display: inline-block; }
         .sides > button:not(.side, .how)::before { position: absolute; left: 0; top: calc(50% - 13px); height: 10px; }
-        .way-of { font-size: 13px; }
         .sides > button:not(.side, .how) { position: relative; padding-left: 18px; }
         .key.two { grid-template-columns: repeat(4, 1fr); }
         .live { min-height: 1lh; }
@@ -729,7 +731,7 @@
         </div>
         <section id="pacesec">
           <h2 id="pace">Is it growing or shrinking?</h2>
-          <p class="live room" data-room="Hardly moving so far today, less than on most days since 2009"><span id="pacelive">&nbsp;</span></p>
+          <p class="live room"><span id="pacelive">&nbsp;</span></p>
           <div class="unit" id="pacespan" role="group" aria-label="Change over"><button type="button" data-days="1" aria-pressed="false">1 day</button><button type="button" data-days="7" aria-pressed="false">1 week</button><button type="button" data-days="30" aria-pressed="true">1 month</button><button type="button" data-days="365" aria-pressed="false">1 year</button></div>
           <p class="read" id="paceread">&nbsp;</p>
           <div class="sea both" id="pacesea"><div class="plot mid" id="paceplot" role="img" aria-label="How much the exposed bitcoin grew or shrank over the days before each day since 2009"></div><p class="way-of up" aria-hidden="true">grew</p><p class="way-of" aria-hidden="true">shrank</p></div>
@@ -976,6 +978,8 @@
       };
       /** A key's values, an entry's by what it names. @param {string} id @param {(k: string) => string} value */
       const keyValues = (id, value) => { for (const b of $(id).querySelectorAll("button[data-of]")) /** @type {Element} */ (b.querySelector("b")).textContent = value(/** @type {HTMLElement} */ (b).dataset.of ?? ""); };
+      /** Keeps the room of all a finding may say (.room). @param {string} id @param {string[]} says */
+      const keepRoom = (id, says) => $(id).after(...says.map((textContent) => Object.assign(document.createElement("span"), { textContent })));
       const sum = (/** @type {Float64Array | number[]} */ series) => series.reduce((s, v) => s + v, 0);
       /** A chart set on its whole, and the way back there once a hand moved it: a button in its corner, under its value
        * axis, from when it leaves its whole till it's pressed or the chart rests there (a double click on its dates goes back too). @param {ReturnType<typeof createChart>} c @param {string} says what its whole is
@@ -1039,8 +1043,8 @@
         createChart(box, { theme: { background: "var(--paper)", text: look.soft, grid: "transparent", font: `500 ${labelSize(box)}px Inter, sans-serif`, label: `500 ${labelSize(box) - 1}px Inter, sans-serif`, crosshair: look.soft, across: look.soft, cased: true, badge: look.ink, separator: "transparent", active: look.ink }, embedded: true, ahead: false, ...options });
       /** The words beside a zero line give their place to the value's tag near it, as the axis's own labels do. @param {string} sea @param {number} y the pointer's, the tag within 6 px of it */
       const makeWay = (sea, y) => $(sea).classList.toggle("tagged", Math.abs(y - parseFloat($(sea).style.getPropertyValue("--line"))) < 30);
-      /** The room of .way-of's words beside a plot, the axis of the two charts of every year; and of half a dot after the last point. @param {HTMLElement} box */
-      const wayWidth = (box) => (labelSize(box) === 11 ? 52 : 60), DOT = 4;
+      /** The room of .way-of's widest word and a gap, in the axis's steps of 4 px: the axis of the two charts of every year; and the room of half a dot after the last point. */
+      const wayWidth = () => Math.ceil(Math.max(...[.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(".way-of"))].map((word) => word.offsetWidth)) / 4 + 1) * 4, DOT = 4;
       /** The whole of a chart of every year: its first point on the text's margin (where the plot runs on past it to the
        * screen's edge, see .top .plot, that strip is kept blank), its last `after` px from the axis.
        * @param {ReturnType<typeof createChart>} c @param {HTMLElement} box @param {number} [after] */
@@ -1066,7 +1070,7 @@
         const marked = unit === "pct" && up.length === UP.length, room = marked ? small + 22 : 4;
         const none = [...up, ...down].every((b) => b.to.every((v) => !v));
         readAt(null), makeWay("sea", NaN), $("sea").classList.toggle("both", up.length > 0 && down.length > 0);
-        chart = pageChart(box, look, { axis: wayWidth(box), axisLeast: wayWidth(box) });
+        chart = pageChart(box, look, { axis: wayWidth(), axisLeast: wayWidth() });
         chart.setTimes(Float64Array.from(h.date, (iso) => Date.parse(iso) / 1000));
         const pane = chart.addPane({ scale: { mode: "linear", top: room / H, bottom: 0 }, format: (v, step) => (none || (!v && !step) || (unit === "pct" && Math.abs(v) > 1) ? "" : unit === "pct" ? `${step ? Math.round(Math.abs(v) * 1e3) / 10 : Math.round(Math.abs(v) * 1e4) / 100}%` : compact(Math.abs(v))) });
         // The sea under the line, in the plot alone: the chart's ground is opaque (the library's), so a page wash beside it
@@ -1294,21 +1298,22 @@
        * goes with the last row. Answers what a tap does. @param {string} id @param {string} button @param {() => Promise<{ rows: string, left: number }>} next */
       const pages = (id, button, next) => {
         const b = $(button);
-        let reading = false, landed = -Infinity;
+        let reading = false;
         const load = async () => {
           if (reading) return;
           (reading = true), (b.hidden = false), (b.textContent = "Loading…");
           const got = await orError(next());
           reading = false;
           if (got instanceof Error) return void (b.textContent = `Didn't load, try again (${got.message})`);
-          landed = performance.now();
           $(id).insertAdjacentHTML("beforeend", got.rows), (b.hidden = !got.left), (b.textContent = "Load more");
         };
         b.onclick = load;
-        // (A double tap's second lands on a row where the button was: no row opens in the half second after they land.)
-        $(id).addEventListener("click", (e) => performance.now() - landed < 500 && e.preventDefault());
+        // (A double tap's second lands on a row where the button was: the second click of a double click opens none.)
+        $(id).addEventListener("click", (e) => e.detail > 1 && e.preventDefault());
         return load;
       };
+      // (iOS counts a double tap's clicks, `detail`, only where the window listens for it.)
+      addEventListener("dblclick", () => {});
       /** @param {Awaited<ReturnType<typeof blocks>>} chain */
       const moves = (chain) => {
         const rows = chain.rows, woke = (/** @type {typeof rows[number]} */ r) => r.btc[0] + r.btc[1];
@@ -1518,8 +1523,8 @@
       let span = 30;
       /** Each day's change over `days` days; NaN while there's no day to compare with. @param {Float64Array} total @param {number} days */
       const changesOver = (total, days) => total.map((v, i) => (i < days ? NaN : v - total[i - days]));
-      /** The day told, in the year's days: the latest, but of one-day changes `dayAt`. */
-      const toldAt = () => (span === 1 ? dayAt : yLast);
+      /** The day told, in the year's days: the latest, but of one-day changes `dayAt`. @param {number} [days] */
+      const toldAt = (days = span) => (days === 1 ? dayAt : yLast);
       /** The change told, or the one to the day read. @param {number | null} i */
       const paceRead = (i) => {
         const { date, total } = i === null || !pace ? y : pace, at = i ?? toldAt(), v = total[at] - total[at - span];
@@ -1555,23 +1560,25 @@
       const paceTell = (i) => { (heldDay = i), paceRead(i), paceRows(); };
       /** What the chart adds to the latest change: the last one as large, where a year or more lies between the two, else
        * how it compares with most. Only changes that share no day with it: one a day older is the same move.
-       * @param {string[]} date @param {Float64Array} changes */
-      const paceSays = (date, changes) => {
-        const at = y.start + toldAt(), v = changes[at], one = SPANS[span], whole = span === 1 && !running(date[at]);
+       * @param {NonNullable<typeof pace>} got @param {keyof typeof SPANS} days */
+      const paceSays = ({ date, total }, days) => {
+        const changes = changesOver(total, days), at = y.start + toldAt(days), v = changes[at], one = SPANS[days], whole = days === 1 && !running(date[at]);
         const sizes = changes.map(Math.abs).filter((s) => s === s).sort(), usual = sizes[sizes.length >> 1], size = Math.abs(v);
         const is = size < usual / 10 ? ["Hardly moving", "Hardly moved"] : v > 0 ? ["Growing", "Grew"] : ["Shrinking", "Shrank"];
-        const says = whole ? `${is[1]} on ${dayMonth(date[at])}` : span === 1 ? `${is[0]} so far today` : is[0], j = lastReached(changes, at - span + 1, v, v < 0), far = v > 0 ? "rose" : "fell";
+        const says = whole ? `${is[1]} on ${dayMonth(date[at])}` : days === 1 ? `${is[0]} so far today` : is[0], j = lastReached(changes, at - days + 1, v, v < 0), far = v > 0 ? "rose" : "fell";
         return j < 0 ? `${says}: it never ${far} this much in a ${one} before`
-          : at - span - j >= YEAR ? `${says}: it last ${far} this much ${span === 1 ? "on" : `in the ${one} to`} ${dated(date[j])}`
-          : `${says}, ${size < usual ? "less" : "more"} than ${span === 1 ? "on" : "in"} most ${one}s since 2009`;
+          : at - days - j >= YEAR ? `${says}: it last ${far} this much ${days === 1 ? "on" : `in the ${one} to`} ${dated(date[j])}`
+          : `${says}, ${size < usual ? "less" : "more"} than ${days === 1 ? "on" : "in"} most ${one}s since 2009`;
       };
+      /** Each span's finding. @type {Record<keyof typeof SPANS, string>} */
+      let paceFindings;
       function paceDraw(/** @type {Record<string, string>} */ look) {
         (kindsMost = 0), paceTell(null);
         if (!pace) return;
         const { date, total } = pace, box = $("paceplot"), changes = changesOver(total, span), end = date.length - 1, at = kept(paceChart);
-        $("pacelive").textContent = paceSays(date, changes);
+        $("pacelive").textContent = paceFindings[span];
         paceChart?.destroy(), box.replaceChildren(), makeWay("pacesea", NaN);
-        const c = (paceChart = pageChart(box, look, { axis: wayWidth(box) - DOT, axisLeast: wayWidth(box) - DOT }));
+        const c = (paceChart = pageChart(box, look, { axis: wayWidth() - DOT, axisLeast: wayWidth() - DOT }));
         c.setTimes(Float64Array.from(date, (iso) => Date.parse(iso) / 1000));
         const pane = c.addPane({ scale: { mode: "linear", top: 0.04, bottom: 0.04 }, format: (v, step) => (!v && !step ? "" : compact(Math.abs(v))) });
         // (The rises and the falls apart: zoomed out, a column draws the farthest day of each.)
@@ -1612,7 +1619,8 @@
       const inYear = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
       /** @param {NonNullable<typeof pace>} got */
       const paceInit = (got) => {
-        pace = got;
+        (pace = got), (paceFindings = { 1: paceSays(got, 1), 7: paceSays(got, 7), 30: paceSays(got, 30), 365: paceSays(got, 365) });
+        keepRoom("pacelive", Object.values(paceFindings));
         // The headline's line: how far it stands from its highest day.
         const { date, total } = got, end = total.length - 1;
         let peak = end;
@@ -1779,9 +1787,14 @@
         ...SIGNED_KINDS.map((k) => ({ tab: kindName(k), says: `${kindName(k)}: `, kinds: [k] })),
       ];
       let view = VIEWS[0];
-      // (The longest each finding gets, so its room is kept whatever the view.)
-      for (const [id, longest] of [["signedlive", `79% has been active since ${YEARS[lastYear - 1]}; 24%, 1.69M BTC, idle since 2009 or 2010`], ["idlelive", `1.35M BTC idle since ${YEARS[lastYear - 6]} or before, down 651K in a year`]])
-        /** @type {HTMLElement} */ ($(id).parentElement).dataset.room = VIEWS[1].says + longest;
+      const percentOf = (/** @type {number} */ v, /** @type {number} */ all) => `${Math.round((v / (all || 1)) * 100)}%`;
+      /** A view's finding: the part active of late, and the oldest group's. @param {typeof view} of @param {string} active @param {number} oldest @param {string} part @param {number} coins */
+      const signedSays = (of, active, oldest, part, coins) => `${of.says}${active} has been active since ${YEARS[lastYear - 1]}`
+        + (oldest > 0 ? `; ${part}, ${short(coins)} BTC, idle since ${oldest === 3 ? "2009 or 2010" : GROUPS[oldest].name.replace(/^Last active /, "")}` : "");
+      /** A view's idle coins, and their change in a year. @param {typeof view} of @param {number} left @param {number} change */
+      const idleSays = (of, left, change) => `${of.says}${short(left)} BTC idle since ${YEARS[lastYear - 6]} or before, ${change <= 0 ? "down" : "up"} ${short(Math.abs(change))} in a year`;
+      // (No view holds more than all the exposed coins; its years are read when it's asked for.)
+      keepRoom("signedlive", VIEWS.map((v) => signedSays(v, "99%", 3, "99%", exposed[last]))), keepRoom("idlelive", VIEWS.map((v) => idleSays(v, exposed[last], -exposed[last])));
       const weekSpan = () => Math.max(0, (signed9?.date.length ?? 0) - 1 - 52);
       /** The groups' key in the week read, or now. @param {number | null} i */
       function wavesRead(i) {
@@ -1802,12 +1815,11 @@
         const { now, weekly } = signed9, coins = now.reduce((a, b) => a + b, 0), all = coins || 1, of = (/** @type {number} */ j) => inGroup(j, (k) => now[k]);
         // (The oldest group the view has coins in: most kinds are younger than 2010.)
         const oldest = GROUPS.findLastIndex((_, j) => of(j) / all >= 0.005);
-        $("signedlive").textContent = !coins ? `${view.says}no coins now` : `${view.says}${Math.round((of(0) / all) * 100)}% has been active since ${YEARS[lastYear - 1]}`
-          + (oldest > 0 ? `; ${Math.round((of(oldest) / all) * 100)}%, ${short(of(oldest))} BTC, idle since ${oldest === 3 ? "2009 or 2010" : GROUPS[oldest].name.replace(/^Last active /, "")}` : "");
+        $("signedlive").textContent = !coins ? `${view.says}no coins now` : signedSays(view, percentOf(of(0), coins), oldest, percentOf(of(oldest), coins), of(oldest));
         // The idle part over time: what's idle five years or more, now against a year ago (old years only shrink, so the
         // difference is coins woken, less dust paid in). A view younger than that has none: said, its chart flat at zero, so nothing moves.
         const part = (/** @type {(k: number) => number} */ at) => IDLE.reduce((s, j) => s + inGroup(j, at), 0), ago = part((k) => weekly[k][weekSpan()]), left = part((k) => now[k]), none = left < 1 && ago < 1;
-        $("idlelive").textContent = none ? `${view.says}no coins idle since ${YEARS[lastYear - 6]} or before` : `${view.says}${short(left)} BTC idle since ${YEARS[lastYear - 6]} or before, ${left <= ago ? `down ${short(ago - left)}` : `up ${short(left - ago)}`} in a year`;
+        $("idlelive").textContent = none ? `${view.says}no coins idle since ${YEARS[lastYear - 6]} or before` : idleSays(view, left, left - ago);
         signedBars();
       }
       /** A bar a year now, coloured by its group, the tallest of each group that stands out with its coins over it; a touch or
@@ -1895,7 +1907,6 @@
       /** @type {ReturnType<typeof createChart> | undefined} */
       let neverChart;
       const neverOff = switches(["neverkey"], () => (neverRows(), neverDraw(looks())));
-      const percentOf = (/** @type {number} */ v, /** @type {number} */ all) => `${Math.round((v / (all || 1)) * 100)}%`;
       /** The two parts in the week read, or now. @param {number | null} i */
       function neverRead(i) {
         if (!unspent) return;
