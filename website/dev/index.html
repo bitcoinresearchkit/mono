@@ -707,7 +707,10 @@
 
             h3 span {
               color: var(--accent);
-              translate: 2px 0;
+
+              @media (prefers-reduced-motion: no-preference) {
+                translate: 2px 0;
+              }
             }
           }
         }
