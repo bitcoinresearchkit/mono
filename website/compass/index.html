@@ -746,8 +746,32 @@
             font-weight: 600;
           }
 
+          /* The date comes last, and the two before it hold the room of their widest value, drawn unseen under each. */
+          #price,
+          #index-now {
+            display: inline-grid;
+
+            &::after {
+              content: attr(data-widest);
+              height: 0;
+              visibility: hidden;
+            }
+          }
+
           #index-now {
             color: var(--trend);
+          }
+
+          /* One gap parts the three; the dots between them are said, not shown. */
+          #index-at,
+          #day {
+            margin-inline-start: 1em;
+          }
+
+          /* Once a day is shown, one with no index keeps its room, so the date after it stays put. */
+          &:has(#day:not(:empty)) #index-at[hidden] {
+            display: inline;
+            visibility: hidden;
           }
 
           /* (In the words' place only while there are none: over them it pushed them down, and they rose as it left.) */
@@ -1834,7 +1858,7 @@
 
       <section class="hero shell" id="hero" aria-labelledby="state">
         <h1 class="named" id="state"><span class="sr">Compass: </span></h1>
-        <p class="day" id="when"><span id="day"></span><b id="price"></b><span id="index-at" hidden> · Index <b id="index-now"></b></span></p>
+        <p class="day" id="when"><b id="price"></b><span id="index-at" hidden><span class="sr"> · </span>Index <b id="index-now"></b></span><span class="sr"> · </span><span id="day"></span></p>
       </section>
 
       <div class="foot shell" id="foot">
@@ -2389,14 +2413,19 @@
         if ($("hero-name").dataset.light !== String(s)) ($("hero-name").dataset.light = String(s)), sayLitAt($("hero-name"));
         // "As of" while the server isn't answering, so a reading that's stopped isn't taken for a live one.
         const named = dayName(d, day), when = named === "Today" && failing ? `As of ${clock(readAt)}` : named;
-        give($("day"), `${when} · `);
+        give($("day"), when);
+        if (anew) {
+          const most = (/** @type {Float64Array} */ values) => values.reduce((a, b) => (b > a ? b : a), 0);
+          $("price").dataset.widest = usd(most(d.close));
+          $("index-now").dataset.widest = String(Math.round(most(d.index)));
+        }
         give($("price"), usd(d.close[day]));
         // Never past the day shown: on any day, what was known that day.
         const runs = runsOf(d)[s];
         give($("hero-tag"), `${state.move} · Day ${day - runs[endedBy(runs, day)].first + 1}`);
         const index = Math.round(d.index[day]);
         if ($("index-at").hidden !== Number.isNaN(index)) $("index-at").hidden = Number.isNaN(index);
-        give($("index-now"), String(index));
+        give($("index-now"), Number.isNaN(index) ? "" : String(index));
         give($("index-now"), `var(--s-${TRENDS[state.trend].color})`, "--trend");
         give($("index-read"), Number.isNaN(index) ? "Where the day sits on the compass." : `${named} <b>${index}</b>: where the day sits on the compass.`);
         if (anew || say || seen.has("atlas")) tellCompass(day);
