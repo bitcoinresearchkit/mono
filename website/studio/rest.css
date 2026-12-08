@@ -600,6 +600,7 @@ body.carrying * {
 
     &.code {
       font-family: var(--mono);
+      font-weight: 500;
     }
   }
 
@@ -1438,7 +1439,7 @@ body.carrying * {
     flex: 1;
     min-width: 0;
     color: var(--ink);
-    font: 12px/18px var(--mono);
+    font: 500 12px/18px var(--mono);
     overflow-wrap: anywhere;
   }
 }
@@ -1564,7 +1565,7 @@ body.carrying * {
 
     code {
       color: var(--ink);
-      font: 12px/18px var(--mono);
+      font: 500 12px/18px var(--mono);
     }
 
     .btn {
@@ -1597,7 +1598,7 @@ body.carrying * {
     margin: 0;
     border: 0;
     padding: 9px 11px;
-    font: 13px/1.6 var(--mono);
+    font: 500 13px/1.6 var(--mono);
     letter-spacing: 0;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -1813,7 +1814,7 @@ body.carrying * {
 
       b {
         color: var(--ink);
-        font: 400 12px/1.45 var(--mono);
+        font: 500 12px/1.45 var(--mono);
       }
 
       span {
@@ -2226,7 +2227,7 @@ body[data-sidebar="collapsed"]:not([data-sliding]) .sidebar .preset-row.edited .
     padding: 0 8px;
     color: var(--ink);
     background: none;
-    font: 12px/28px var(--mono);
+    font: 500 12px/28px var(--mono);
 
     &:focus {
       outline: none;
