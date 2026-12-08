@@ -2478,8 +2478,10 @@ const sizeChart = (/** @type {number} */ width, /** @type {number} */ height) =>
 let motionsSized = 0, sizeHeld = false;
 /** @type {string | null} */
 let stretchKept = null;
+/** The moves of the page's boxes: what resizes the chart. */
+const layoutMotions = () => /** @type {CSSTransition[]} */ (document.querySelector(".app")?.getAnimations({ subtree: true }).filter((motion) => motion instanceof CSSTransition && /^(width|height|margin|padding|border|inset|left|right|top|bottom)/.test(motion.transitionProperty)) ?? []);
 function sizeOnce() {
-  const box = $("chart"), inMotion = /** @type {CSSTransition[]} */ (document.querySelector(".app")?.getAnimations({ subtree: true }).filter((motion) => motion instanceof CSSTransition && /^(width|height|margin|padding|border|inset|left|right|top|bottom)/.test(motion.transitionProperty)) ?? []);
+  const box = $("chart"), inMotion = layoutMotions();
   if (!inMotion.length) {
     const { width, height } = box.getBoundingClientRect();
     if (sizeHeld || Math.abs(width - chartWidth()) < 1 || !resolved?.times.length || !chartShown()) return;
@@ -2576,13 +2578,11 @@ function releaseSize() {
 }
 addEventListener("resize", () => {
   releaseSize();
-  // A turn or a breakpoint lands at once: moving the card's margins and padding for it would resize the chart each
-  // frame, nothing sizing it once. Those already started (WebKit and Chromium restyle a turned page before this event)
-  // finish now; none start until the frame after next.
-  const card = /** @type {HTMLElement} */ (document.querySelector(".card"));
-  for (const motion of card.getAnimations({ subtree: true })) {
-    if (motion instanceof CSSTransition && /^(margin|padding)-/.test(motion.transitionProperty)) motion.finish();
-  }
+  // A turn, a breakpoint or full screen's own window lands at once: its boxes' moves would resize the chart each frame,
+  // nothing sizing it once. Those already started (WebKit and Chromium restyle a turned page before this event) finish
+  // now; the card's don't start again until the frame after next.
+  for (const motion of layoutMotions()) motion.finish();
+  const card = $("main");
   card.style.setProperty("--card-motion", "0s");
   requestAnimationFrame(() => requestAnimationFrame(() => card.style.removeProperty("--card-motion")));
 });
