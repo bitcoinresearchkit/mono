@@ -5344,7 +5344,7 @@
             font: 510 10px/12px var(--sans);
             isolation: isolate;
             translate: var(--shift, 0%) 0;
-            transition: color var(--fade), translate var(--sheet);
+            transition: color var(--fade), translate var(--quick);
 
             &::before {
               content: "";
@@ -5352,7 +5352,7 @@
               inset: 0 calc(-1 * var(--reach, 0%));
               z-index: -1;
               border-radius: inherit;
-              transition: background var(--fade), inset var(--sheet);
+              transition: background var(--fade), inset var(--quick);
             }
 
             > span[data-icon] {
@@ -5396,7 +5396,7 @@
 
         #mobile-layers {
           overflow: hidden;
-          transition: color var(--fade), translate var(--sheet), opacity var(--sheet), visibility var(--dur-layout) allow-discrete;
+          transition: color var(--fade), translate var(--quick), opacity var(--quick), visibility var(--dur-small) allow-discrete;
 
           body[data-home] & {
             visibility: hidden;
