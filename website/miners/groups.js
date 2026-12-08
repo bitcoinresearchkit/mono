@@ -10,7 +10,7 @@ import { MEMBERS } from "./members.js";
 /**
  * @typedef {object} Group Pools found mining on the same templates.
  * @property {string} [builder] The pool that writes them, when the evidence shows which.
- * @property {Record<string, [from: number, to?: number]>} members Each pool whose blocks are the group's, from a height (0: as far back as groups are counted) to before another.
+ * @property {Record<string, [from: number, to?: number]>} members Each pool whose blocks are the group's, from a height (0: as far back as groups are counted) to before another. A pool may be in one group, then in another, never in two at a height.
  * @property {Counts} matched What was measured of its pools.
  * @property {Counts} [part] The same of pools counted alone: too few of their blocks did.
  * @property {string[]} [also] Pools on them that Bitview credits no block to.
@@ -65,11 +65,8 @@ const tally = (/** @type {Counts} */ counts) => list.format(Object.entries(count
 
 /** The group a pool's block at a height was built in, if any. */
 export const groupAt = (/** @type {string} */ slug, /** @type {number} */ height) => GROUPS.find(({ members: { [slug]: span } }) => span && height >= span[0] && height < (span[1] ?? Infinity));
-/** The group the table puts a pool in, with its heights there. */
-export const placeOf = (/** @type {string} */ slug) => {
-  const group = GROUPS.find((g) => slug in g.members);
-  return group && { group, span: group.members[slug] };
-};
+/** The groups the table puts a pool in, each with its heights there: first the one it is in now, or was in last. */
+export const placesOf = (/** @type {string} */ slug) => GROUPS.flatMap((group) => (group.members[slug] ? [{ group, span: group.members[slug] }] : [])).sort((a, b) => b.span[0] - a.span[0]);
 /** The groups a pool is counted apart from though some of its blocks matched their jobs, each with that count. */
 export const partOf = (/** @type {string} */ slug) => GROUPS.flatMap((group) => (group.part?.[slug] ? [{ group, seen: group.part[slug] }] : []));
 
@@ -103,7 +100,7 @@ function regroup(/** @type {data.Frame} */ frame, /** @type {Awaited<ReturnType<
     });
     if (found.length < 2) continue;
     // (A pool that joined or left within the time frame is two rows, the one it no longer is named for what it was.)
-    for (const { pool, blocks, gone } of found) left.set(pool.slug, pool.blocks - blocks), blocks < pool.blocks && !gone && joined.add(pool.slug);
+    for (const { pool, blocks, gone } of found) left.set(pool.slug, /** @type {number} */ (left.get(pool.slug)) - blocks), blocks < pool.blocks && !gone && joined.add(pool.slug);
     const members = found.map(({ pool, blocks, gone }) => cut(pool, blocks, gone && blocks < pool.blocks ? "left" : "")).sort((x, y) => y.blocks - x.blocks);
     const lead = members.find((m) => m.slug === group.builder) ?? every.find((p) => p.slug === group.builder) ?? members[0];
     builders.push({ ...tag(cut(lead, members.reduce((sum, m) => sum + m.blocks, 0))), members, group });
