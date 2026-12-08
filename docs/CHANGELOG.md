@@ -8,6 +8,12 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 
 ## Unreleased
 
+- AntPool's group (the pools finding blocks on its templates) is counted from one table of pools and heights, corrected:
+  `pool_antpool_group_block_count` and `top_{2..6}_pools_antpool_group_as_one_block_count` keep their ids, and their
+  values change from block 743,093 on. Luxor and SECPOOL no longer count: only a part of their blocks matched AntPool's
+  jobs. WhitePool counts from block 956,117. CloverPool, Poolin and Braiins count from where their coinbases changed
+  (748,849, 765,204 and 820,859), not all from 743,088, and Braiins until 956,102. Through block 979,258 the group found
+  22.4% of the past year's blocks, not 30.0%. These series are computed again once, on the first start.
 - Where the exposed bitcoin goes: of what leaves addresses whose public key is shown on the chain, the part paid to
   addresses whose key is still hidden (hashed addresses that never spent), as
   `exposed_address_outflow_to_hidden_address`, and the same for pay-to-public-key outputs alone, a part of

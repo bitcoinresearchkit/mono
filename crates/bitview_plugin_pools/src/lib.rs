@@ -1,4 +1,3 @@
-mod antpool_group;
 mod compute;
 mod concentration;
 mod dependencies;
@@ -6,6 +5,7 @@ mod has;
 mod import;
 mod pool;
 mod pool_heights;
+mod template_groups;
 
 pub use dependencies::Dependencies;
 pub use has::HasPools;
@@ -56,10 +56,13 @@ pub struct Vecs<M: StorageMode = Rw> {
     concentration: Concentration<M>,
     /// The same, with AntPool and the pools sharing its block templates counted as one.
     concentration_grouped: Concentration<M>,
-    /// AntPool counts throughout. Poolin, Ultimus, SECPOOL, Sigmapool, Binance Pool, Rawpool,
-    /// Luxor, CloverPool and Mining Squared count from the first block of 2022-07-01 (height
-    /// 743,088), and Braiins from there to below height 956,057. That start is an assumption:
-    /// mainnet.observer says the first pools joined around Q3 2022, and per-pool dates aren't public.
+    /// AntPool counts throughout; Binance Pool, Ultimus and Mining Squared from height 743,088 (the
+    /// first block of 2022-07-01), CloverPool from 748,849, Poolin from 765,204, Braiins from 820,859
+    /// to below 956,102 and WhitePool from 956,117. That they share templates isn't on-chain: it is
+    /// read from the jobs they send their miners, recorded since June 2024. Height 743,088 is an
+    /// assumption (mainnet.observer says the first pools joined around Q3 2022); at the others the
+    /// pool's coinbases had changed. Luxor and SECPOOL aren't counted, nor WhitePool before 956,117:
+    /// only a part of their blocks matched.
     #[traversable(
         wrap = "groups/antpool",
         rename = "block_count",
