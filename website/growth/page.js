@@ -99,7 +99,7 @@ function words(/** @type {Growth} */ g) {
     slowing: `Down from ${was} a year over four-year runs ending around 2017. If it keeps to its trend, about ${pct(growth(law, END32))} a year by 2032.`,
     slowingCap: `The floor's growth a year over the four years to each day. Its trend's, in blue, is a rough guide: ${pct(growth(law, latest))} today, ${pct(g.likely[0])}–${pct(g.likely[1])} when the past years are resampled. Every published power law slows the same way.`,
     meets: met ? `Price has met the floor at every bear-market low, and is ${above(ratio)} it today.` : `Price is ${above(ratio)} the floor today; at the bear-market lows it closed ${list(lows.map(({ low }) => above(close[low] / floor[low])))} it.`,
-    meetsCap: `The floor is the price under which about a fifth of Bitcoin's coins last moved, each coin counted by its age's estimated chance of ever being spent, so long-dormant coins count less. It is #1 on <a href="/bottoms/">Bottoms</a>, of every on-chain line the one that sat nearest under past bottoms. Price ÷ the floor by day; each ring is a bear-market low as Bottoms dates it. The floor was ranked for how near it sat under these same bottoms, so its meeting them is partly selection.`,
+    meetsCap: `The floor is ${g.said}. Of every line ranked on <a href="/bottoms/">Bottoms</a>, where its name opens what it means, it sat nearest to past bottoms. Price ÷ the floor by day; each ring is a bear-market low as Bottoms dates it. The floor was ranked for how near it sat to these same bottoms, so its meeting them is partly selection.`,
     spread: `The ${field.length} published power laws put 2032 anywhere from ${usdShort(Math.min(...ends))} to ${usdShort(Math.max(...ends))}.`,
     spreadCap: `${count(published.length).replace(/^./, (c) => c.toUpperCase())} are published formulas, each its author's latest, its support line where one was given, else its centre line; ${count(field.length - published.length)} are "lows" lines rebuilt by their posts' rules. Touch a line to name it. The floor's own trend, drawn as a band, runs ${span(lo32, hi32)} by then if the floor keeps to it.`,
     crossed: `Price has closed under the floor lines of ${count(new Set(crossed.map((c) => c.l.name)).size)} of ${count(new Set(windows.map((w) => w.l.name)).size)} authors.`,
@@ -355,10 +355,10 @@ export function lawChart(box, g, o) {
   document.addEventListener("pointerdown", (e) => e.target !== over && hide());
 }
 
-/** The floor's growth a year over four-year runs ending around 2017, as a span: the four years to 2017 start the day
- * before its 30% jump of 2 January 2013, so a day's shift moves that one rate from 200% to 181%. */
+/** The floor's growth a year over four-year runs ending around 2017, as a span: one day's rate hangs on where
+ * the floor stood on one day of 2013. Only over days it has a value four years before: Bottoms' #1 may start in late 2012. */
 const early = (/** @type {Float64Array} */ floor) => {
-  const near = Array.from({ length: 91 }, (_, i) => measured(floor, FROM - 45 + i)), tens = (/** @type {number} */ g) => Math.round(g * 10) * 10;
+  const near = Array.from({ length: 91 }, (_, i) => measured(floor, FROM - 45 + i)).filter(Number.isFinite), tens = (/** @type {number} */ g) => Math.round(g * 10) * 10;
   return `${tens(Math.min(...near))}–${tens(Math.max(...near))}%`;
 };
 
