@@ -3,6 +3,7 @@
 // each time frame's pools counted under the builder whose templates they mine on.
 import * as data from "./data.js";
 import { el, tint } from "./kit.js";
+import { MEMBERS } from "./members.js";
 
 /** @typedef {{ name: string, href: string, before: string, after: string }} Source What it gives, its name between `before` and `after` */
 /** @typedef {Record<string, [matched: number, held: number]>} Counts Of each pool's blocks stratum.work held a job for, how many carried exactly the transactions of a job another pool on the group's templates sent its miners. */
@@ -26,17 +27,18 @@ const MAINNET_OBSERVER = { name: "mainnet.observer", href: "https://mainnet.obse
 /** When the counts were taken: every block at heights 976,200 to 978,215. */
 const MEASURED = "17–30 November 2026";
 /**
- * Kept here until the server serves the same shape. None of it is on-chain: the counts are stratum.work's record
- * of the jobs pools sent their miners, set against each block's transactions.
+ * Who is counted with a known builder, and from which heights, is the server's own table (`MEMBERS`); the rest is kept
+ * here. None of it is on-chain: the counts are stratum.work's record of the jobs pools sent their miners, set against
+ * each block's transactions.
  * @type {Group[]}
  */
 const GROUPS = [
   {
     builder: "antpool",
-    members: { antpool: [0], poolin: [0], cloverpool: [0], rawpool: [0], ultimuspool: [0], sigmapoolcom: [0], miningsquared: [0], binancepool: [0, 974_744], braiinspool: [0, 956_057], whitepool: [957_239] },
+    members: { antpool: [0], ...MEMBERS.antpool },
     matched: { antpool: [152, 323], cloverpool: [8, 8], poolin: [5, 5], whitepool: [1, 1] },
     part: { luxor: [11, 107], secpool: [16, 73] },
-    open: "The other pools counted with it weren't measured: they are there on mainnet.observer's assumption, as is AntPool being the one that writes the templates.",
+    open: "The other pools had no block to measure then, or had left: the jobs they sent since June 2024 place them. When each began is assumed, as is AntPool being the one that writes the templates.",
     sources: [STRATUM_WORK, MAINNET_OBSERVER],
   },
   {
@@ -71,16 +73,15 @@ export const placeOf = (/** @type {string} */ slug) => {
 /** The groups a pool is counted apart from though some of its blocks matched their jobs, each with that count. */
 export const partOf = (/** @type {string} */ slug) => GROUPS.flatMap((group) => (group.part?.[slug] ? [{ group, seen: group.part[slug] }] : []));
 
-const counted = (/** @type {string} */ slug) => `/api/series/pool_${slug}_block_count_cumulative/height`;
+const counted = (/** @type {string} */ slug) => `pool_${slug}_block_count_cumulative`;
 /** @type {Map<string, Promise<number>>} a pool's blocks below a height: it never changes */
 const below = new Map();
 /** How many blocks a pool has found from a height the table names: all of them from 0, none from no height. */
 async function since() {
-  const marks = GROUPS.flatMap((g) => Object.entries(g.members).flatMap(([slug, span]) => span.filter(Boolean).map((height) => ({ slug, key: `${slug}@${height}`, before: `${counted(slug)}?start=${/** @type {number} */ (height) - 1}&end=${height}` }))));
-  const counts = new Map(await Promise.all(marks.map(async ({ slug, key, before }) => {
-    const [now, then] = await Promise.all([data.get(`${counted(slug)}/latest`), below.get(key) ?? below.set(key, data.get(before).then((r) => r.data[0])).get(key)]);
-    return /** @type {[string, number]} */ ([key, now - then]);
-  })));
+  const marks = GROUPS.flatMap((g) => Object.entries(g.members).flatMap(([slug, span]) => span.filter(Boolean).map((height) => ({ slug, key: `${slug}@${height}`, before: `/api/series/${counted(slug)}/height?start=${/** @type {number} */ (height) - 1}&end=${height}` }))));
+  const slugs = [...new Set(marks.map((m) => m.slug))];
+  const [latest, ...then] = await Promise.all([data.bulk(slugs.map(counted), "height", "&start=-1"), ...marks.map(({ key, before }) => below.get(key) ?? /** @type {Promise<number>} */ (below.set(key, data.get(before).then((r) => r.data[0])).get(key)))]);
+  const now = new Map(slugs.map((slug, i) => [slug, latest[i].data[0]])), counts = new Map(marks.map(({ slug, key }, i) => [key, now.get(slug) - then[i]]));
   return (/** @type {string} */ slug, /** @type {number | undefined} */ height) => (height === undefined ? 0 : height ? /** @type {number} */ (counts.get(`${slug}@${height}`)) : Infinity);
 }
 

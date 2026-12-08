@@ -57,7 +57,7 @@ export async function pool(/** @type {HTMLElement} */ app, /** @type {string} */
   const builds = !place || (builder === slug && !(week && mates(week).length)) ? "It writes its own templates, as far as is seen."
     : builder === slug && week ? `It writes the templates ${plural(mates(week).length, "more pool")} mine on.`
     : place.span[1] ? `It mined on ${on} until block ${grouped(place.span[1] - 1)}.`
-    : `It mines on ${on}${place.span[0] ? `, since block ${grouped(place.span[0])}` : ""}.`;
+    : `It mines on ${on}${place.span[0] ? `, counted from block ${grouped(place.span[0])}` : ""}.`;
   function draw(morph = false) {
     const frame = current(), share = frame.pools.find((x) => x.slug === slug)?.share ?? 0, b = under(frame, slug), others = b ? mates(b) : [];
     const me = el("b", { className: kinds(frame).get(slug) ?? "rest" }, f.name), of = blocksOf(frame);

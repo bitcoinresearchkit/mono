@@ -12,10 +12,17 @@ use brk_types::Height;
 use vecdb::{AnyVec, BytesVec, ReadableVec, VecIndex, Version};
 
 /// A pool whose blocks, at these heights, count as `builder`'s.
-struct Member {
-    pool: PoolSlug,
-    builder: PoolSlug,
-    heights: Range<usize>,
+pub struct Member {
+    pub pool: PoolSlug,
+    pub builder: PoolSlug,
+    pub heights: Range<usize>,
+}
+
+impl Member {
+    /// The height it leaves at, if it has left.
+    pub fn end(&self) -> Option<usize> {
+        (self.heights.end != NOW).then_some(self.heights.end)
+    }
 }
 
 const fn member(pool: PoolSlug, builder: PoolSlug, heights: Range<usize>) -> Member {
@@ -34,8 +41,9 @@ const NOW: usize = usize::MAX;
 /// June 2024): the same transactions, or the same losing block built on in a race. A height other
 /// than `ASSUMED` is the pool's own first block once its coinbases had changed payout address and
 /// layout. Only pools counted with all their blocks are here: Luxor and SECPOOL match AntPool's jobs
-/// with a part of theirs, which the chain can't tell from the rest.
-const MEMBERS: [Member; 7] = [
+/// with a part of theirs, which the chain can't tell from the rest. `cargo bindgen` writes this table
+/// for the Miners page.
+pub const MEMBERS: [Member; 7] = [
     member(PoolSlug::BinancePool, PoolSlug::AntPool, ASSUMED..NOW),
     member(PoolSlug::UltimusPool, PoolSlug::AntPool, ASSUMED..NOW),
     member(PoolSlug::MiningSquared, PoolSlug::AntPool, ASSUMED..NOW),

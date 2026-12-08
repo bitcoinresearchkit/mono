@@ -369,6 +369,7 @@ dependencies = [
  "bitview_catalog",
  "bitview_default",
  "bitview_plugin",
+ "bitview_plugin_pools",
  "bitview_query",
  "bitview_server",
  "brk_error",

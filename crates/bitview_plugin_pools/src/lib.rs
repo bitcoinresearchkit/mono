@@ -10,6 +10,7 @@ mod template_groups;
 pub use dependencies::Dependencies;
 pub use has::HasPools;
 pub use pool::PoolVecs;
+pub use template_groups::MEMBERS;
 
 use std::{collections::BTreeMap, ops::Deref};
 
@@ -54,15 +55,22 @@ pub struct Vecs<M: StorageMode = Rw> {
     pub by_slug: BySlug,
     /// What the largest pools of each day found, ranked by that day's blocks.
     concentration: Concentration<M>,
-    /// The same, with AntPool and the pools sharing its block templates counted as one.
+    /// The same, with AntPool and the pools sharing its block templates counted as one:
+    /// `pool_antpool_group_block_count_cumulative` says which, from which heights. That AntPool writes
+    /// the templates is an assumption. A pool that shares only some of its jobs, as Luxor and SECPOOL
+    /// do, stays a pool of its own: the chain doesn't show which of its blocks were built on them.
     concentration_grouped: Concentration<M>,
     /// AntPool counts throughout; Binance Pool, Ultimus and Mining Squared from height 743,088 (the
     /// first block of 2022-07-01), CloverPool from 748,849, Poolin from 765,204, Braiins from 820,859
-    /// to below 956,102 and WhitePool from 956,117. That they share templates isn't on-chain: it is
-    /// read from the jobs they send their miners, recorded since June 2024. Height 743,088 is an
-    /// assumption (mainnet.observer says the first pools joined around Q3 2022); at the others the
-    /// pool's coinbases had changed. Luxor and SECPOOL aren't counted, nor WhitePool before 956,117:
-    /// only a part of their blocks matched.
+    /// to below 956,102 and WhitePool from 956,117. A pool that shares only some of its jobs isn't
+    /// counted, as the chain doesn't show which of its blocks were built on them: so not Luxor and
+    /// SECPOOL, which mainnet.observer counts. WhitePool's earlier blocks are too little measured.
+    ///
+    /// Who shares templates isn't on-chain: it is read from the jobs pools send their miners, recorded
+    /// since June 2024. Assumed are that AntPool writes the templates, and before that record who was in
+    /// and who, as Luxor and SECPOOL, was out. A pool's start is where its coinbases had changed, and
+    /// 743,088 is mainnet.observer's "around Q3 2022". Binance Pool's and CloverPool's blocks of April to
+    /// October 2023 all count, though 1,829 of them paid other addresses.
     #[traversable(
         wrap = "groups/antpool",
         rename = "block_count",
