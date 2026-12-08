@@ -2699,7 +2699,9 @@
         caret-color: var(--on);
 
         &::placeholder {
-          color: color-mix(in srgb, var(--on) 50%, transparent);
+          /* (Not a see-through colour, which Lockdown Mode's bold would draw twice.) */
+          color: var(--on);
+          opacity: 0.5;
         }
 
         &:is([data-back="soft"], [data-back="soft-outline"]) {

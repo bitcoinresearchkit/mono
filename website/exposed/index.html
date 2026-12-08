@@ -280,8 +280,9 @@
         color-scheme: light dark;
         --paper: light-dark(#f4f6f7, #06080b);
         --ink: light-dark(#0e1114, #eef2f5);
-        --text: light-dark(rgb(14 17 20 / 0.78), rgb(238 242 245 / 0.76));
-        --soft: light-dark(rgb(14 17 20 / 0.6), rgb(238 242 245 / 0.56));
+        /* (Not see-through colours, which Lockdown Mode's bold would draw twice.) */
+        --text: light-dark(#414346, #b6babd);
+        --soft: light-dark(#6a6d6f, #888b8e);
         --faint: light-dark(rgb(14 17 20 / 0.38), rgb(238 242 245 / 0.36));
         --rule: light-dark(rgb(14 17 20 / 0.12), rgb(238 242 245 / 0.12));
         --sea: light-dark(oklch(90% 0.035 232 / 0.55), oklch(24% 0.05 240 / 0.45));
@@ -497,7 +498,7 @@
       /* A figure against its past year: the year's range a bar, zero a tick, today a dot. */
       .strip { flex: none; width: 76px; height: 14px; overflow: visible; }
       .strip .range { fill: light-dark(rgb(14 17 20 / 0.14), rgb(238 242 245 / 0.2)); }
-      .strip .zero { stroke: var(--soft); }
+      .strip .zero { stroke: light-dark(rgb(14 17 20 / 0.6), rgb(238 242 245 / 0.56)); }
       .strip .dot { fill: var(--ink); }
       /* (Past the range: the dot ringed, not coloured; orange means exposed coins alone.) */
       .strip .ring { fill: none; stroke: var(--ink); stroke-width: 1.25; }
