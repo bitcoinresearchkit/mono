@@ -210,7 +210,7 @@ body.carrying * {
   padding: 4px 8px 8px;
   background: var(--raise);
   box-shadow: var(--pop);
-  animation: menu var(--dur-small) var(--ease);
+  animation: menu var(--quick);
 
   .menu-group {
     margin: 0;
@@ -263,7 +263,7 @@ body.carrying * {
   color: var(--count);
   opacity: 0;
   rotate: 90deg;
-  transition: rotate var(--dur-small) var(--ease);
+  transition: rotate var(--quick);
 }
 
 :is(.list-head, .folder-row).closed .turn {
@@ -730,14 +730,14 @@ body.carrying * {
 }
 
 .live.block i::before {
-  animation: block 1.2s var(--ease);
+  animation: block 1.2s var(--ease-out);
 }
 
 @media (min-width: 761px) and (min-height: 501px) {
 
   /* Out of sight while the sidebar slides: the row's shape changes under it. */
   .sidebar :is([data-preview-row] .chart-item.edited, .preset-row.edited .chart-item)::after {
-    transition: opacity var(--dur-small) var(--ease);
+    transition: opacity var(--quick);
   }
 
   body[data-sliding] .sidebar :is([data-preview-row] .chart-item.edited, .preset-row.edited .chart-item)::after {
@@ -1781,7 +1781,7 @@ body.carrying * {
       border-right: 1.5px solid currentColor;
       border-bottom: 1.5px solid currentColor;
       transform: rotate(-45deg);
-      transition: transform var(--dur-micro) var(--ease);
+      transition: transform var(--brief);
     }
 
     &:hover:where(.can-hover *) {
@@ -2711,7 +2711,7 @@ body[data-sidebar="collapsed"]:not([data-sliding]) .sidebar .preset-row.edited .
     width: 100%;
     height: 100%;
     border-radius: inherit;
-    transition: opacity var(--dur-small) var(--ease);
+    transition: opacity var(--quick);
   }
 
   &[data-waiting] canvas {
@@ -3293,7 +3293,7 @@ body[data-home] #charts-nav[aria-current="page"] {
   background: none;
   box-shadow: inset 0 0 0 1px var(--line);
   font: var(--bold) 13px/18px var(--sans);
-  transition: color var(--fade), background var(--fade), transform var(--dur-micro) var(--ease);
+  transition: color var(--fade), background var(--fade), transform var(--brief);
 
   svg {
     width: 16px;
@@ -3358,7 +3358,7 @@ body[data-home] #charts-nav[aria-current="page"] {
   border-radius: var(--radius-xl);
   background: var(--card);
   box-shadow: inset 0 0 0 1px var(--line), var(--sheen);
-  transition: background var(--fade), box-shadow var(--fade), transform var(--dur-micro) var(--ease);
+  transition: background var(--fade), box-shadow var(--fade), transform var(--brief);
 
   /* Pressed: under a finger resting on it (a moment on: a scroll's touch shows nothing), and as its chart opens (the
      grid as it's pictured while the chart's made, see leaveHome). */
@@ -3657,7 +3657,7 @@ svg.plot {
   opacity: 0;
   appearance: none;
   cursor: pointer;
-  transition: border-color var(--dur-micro) var(--ease), background var(--dur-micro) var(--ease);
+  transition: border-color var(--brief), background var(--brief);
 
   &:hover:where(.can-hover *) {
     border-color: var(--soft);
@@ -3766,7 +3766,7 @@ svg.plot {
   inset: 0;
   z-index: 19;
   background: var(--scrim);
-  animation: appear var(--dur-layout) var(--ease-layout);
+  animation: appear var(--sheet);
 }
 
 @media (max-width: 760px), (max-height: 500px) {
@@ -3818,7 +3818,7 @@ svg.plot {
     max-height: 70dvh;
     border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
     padding: 7px calc(6px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(6px + env(safe-area-inset-left));
-    transition: transform var(--dur-layout) var(--ease-layout);
+    transition: transform var(--sheet);
     animation: none;
 
     @starting-style {

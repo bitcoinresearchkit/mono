@@ -179,7 +179,7 @@ function stillStep(shown) {
   for (const motion of document.getAnimations()) if (motion.timeline === document.timeline && Number.isFinite(Number(motion.effect?.getComputedTiming().endTime))) motion.finish();
   requestAnimationFrame(() => setTimeout(() => requestAnimationFrame(() => at === stillSteps && ((stepShown = false), document.documentElement.removeAttribute("data-still")))));
 }
-const MOTION = { micro: parseFloat(css("--dur-micro")), small: parseFloat(css("--dur-small")), panel: parseFloat(css("--dur-panel")), page: parseFloat(css("--dur-page")), ease: css("--ease"), layout: parseFloat(css("--dur-layout")), easeLayout: css("--ease-layout"), wordsWait: parseFloat(css("--words-wait")), wordsIn: parseFloat(css("--words-in")) };
+const MOTION = { micro: parseFloat(css("--dur-micro")), small: parseFloat(css("--dur-small")), panel: parseFloat(css("--dur-panel")), page: parseFloat(css("--dur-page")), ease: css("--ease-out"), layout: parseFloat(css("--dur-layout")), easeSheet: css("--ease-sheet"), drawer: bezierOf(css("--ease-drawer")), wordsWait: parseFloat(css("--words-wait")), wordsIn: parseFloat(css("--words-in")) };
 const phone = matchMedia(MEDIA.phone);
 const railed = () => document.body.dataset.sidebar === "collapsed";
 const onRail = () => railed() && !phone.matches;
@@ -2745,7 +2745,7 @@ function buildChart(doc, data, refit) {
   const panesShape = shapeOf(doc), priorShape = prior ? shapeOf(prior.doc) : "";
   const keep = sameView && panesShape === priorShape;
   const paneIds = (/** @type {string} */ shape) => shape.split(",").map((pane) => pane.split(":")[0]).join();
-  if (prior?.doc.id === doc.id && paneIds(priorShape) !== paneIds(panesShape) && !reduced() && !document.body.hasAttribute("data-picture")) fadeOut($("chart"), [{ opacity: 1 }, { opacity: 0 }], MOTION.panel, true, MOTION.ease);
+  if (prior?.doc.id === doc.id && paneIds(priorShape) !== paneIds(panesShape) && !reduced() && !document.body.hasAttribute("data-picture")) fadeOut($("chart"), [{ opacity: 1 }, { opacity: 0 }], MOTION.panel, true);
   const glidingTo = engine.controller.target;
   engine.controller.stop();
   const was = new Map(drawn);
@@ -5194,7 +5194,7 @@ function bezierOf(css) {
     return at(b, d, (lo + hi) / 2);
   };
 }
-const layoutCurve = bezierOf(MOTION.easeLayout);
+const layoutCurve = bezierOf(MOTION.easeSheet);
 function deleteFolder(/** @type {string} */ id) {
   const at = library.folders.findIndex((folder) => folder.id === id), folder = library.folders[at];
   if (!folder) return;
@@ -7709,7 +7709,7 @@ function toast(text, action, done = true) {
   syncUndo();
   placeToast(host);
   element.classList.add("visible");
-  if (replacing) element.animate({ opacity: [0, 1] }, { duration: MOTION.micro, easing: MOTION.easeLayout });
+  if (replacing) element.animate({ opacity: [0, 1] }, { duration: MOTION.micro, easing: MOTION.ease });
   toastFor = Math.max(action ? 6000 : done ? 2600 : 4500, 1500 + text.length * 55);
   hideToastLater();
 }

@@ -1031,7 +1031,7 @@ function reveal(/** @type {number} */ join, /** @type {-1 | 1} */ outward) {
     duration ||= MOTION.panel + ((MOTION.page - MOTION.panel) * way) / plot;
     const t = Math.min(1, since() / duration);
     if (t >= 1) return endReveal();
-    const front = at + outward * ((way + soft) * wiped(t) - soft), shown = Math.min(1, (outward * (front - at) + soft) / soft);
+    const front = at + outward * ((way + soft) * MOTION.drawer(t) - soft), shown = Math.min(1, (outward * (front - at) + soft) / soft);
     if (outward > 0) maskPlots(`linear-gradient(to right, #000 ${Math.max(at, front)}px, rgb(0 0 0 / ${shown}) ${Math.max(at, front)}px, transparent ${front + soft}px)`);
     else maskPlots(`linear-gradient(to right, transparent ${front - soft}px, rgb(0 0 0 / ${shown}) ${Math.min(at, front)}px, #000 ${Math.min(at, front)}px)`);
     requestAnimationFrame(step);
@@ -2705,17 +2705,6 @@ function overviewSource() {
   return layer && values ? { layer, values, log: modeOf(chart, layer) === 1 } : null;
 }
 const eased = (/** @type {number} */ t) => 1 - (1 - t) ** 3;
-/** The page's wipe curve, cubic-bezier(0.32, 0.72, 0.2, 1), at a share of its time (its time solved by halving). */
-function wiped(/** @type {number} */ x) {
-  const at = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ t) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3;
-  let lo = 0, hi = 1, t = x;
-  for (let i = 0; i < 20; i++) {
-    t = (lo + hi) / 2;
-    if (at(0.32, 0.2, t) < x) lo = t;
-    else hi = t;
-  }
-  return at(0.72, 1, t);
-}
 function overviewSpan(/** @type {number} */ n) {
   const t = morphFrom ? Math.min(1, (performance.now() - morphFrom.at) / MOTION.page) : 1;
   if (!morphFrom || t >= 1) return { from: 0, to: n - 1, t: 1 };

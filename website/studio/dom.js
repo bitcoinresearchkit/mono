@@ -217,7 +217,7 @@ function twinIn(copy, of, element) {
  * gone at once.
  * @param {HTMLElement} element @param {Keyframe[]} frames @returns {Promise<void> | undefined}
  */
-function fadeOut(element, frames, duration = MOTION.micro, placed = false, easing = MOTION.easeLayout, prune = false) {
+function fadeOut(element, frames, duration = MOTION.micro, placed = false, easing = MOTION.ease, prune = false) {
   if (element.hidden) return;
   cutFade(element);
   if (reduced() || !element.checkVisibility({ visibilityProperty: true })) return;

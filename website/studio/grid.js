@@ -1046,7 +1046,7 @@ function renderHomeHead() {
   else if (!top && undo.parentElement !== $("home-title").parentElement) /** @type {HTMLElement} */ ($("home-title").parentElement).append(undo);
   for (const own of [$("home-horizon"), $("home-help"), $("home-top")]) {
     if (own.hidden === !top) continue;
-    if (!top && started) fadeOut(own, [{ opacity: 1 }, { opacity: 0 }], MOTION.small, true, MOTION.ease);
+    if (!top && started) fadeOut(own, [{ opacity: 1 }, { opacity: 0 }], MOTION.small, true);
     else cutFade(own);
     own.hidden = !top;
     if (top && started && !reduced()) own.animate({ opacity: [0, 1] }, { duration: MOTION.small, easing: MOTION.ease });
@@ -2830,7 +2830,7 @@ const lifts = new WeakMap();
  */
 function slide(elements, key, was, { moved = null, fade = false, pseudo, layout = false } = {}) {
   if (reduced()) return;
-  const timing = { duration: layout ? MOTION.layout : MOTION.panel, easing: layout ? MOTION.easeLayout : MOTION.ease, ...(pseudo ? { pseudoElement: pseudo } : {}) };
+  const timing = { duration: layout ? MOTION.layout : MOTION.panel, easing: layout ? MOTION.easeSheet : MOTION.ease, ...(pseudo ? { pseudoElement: pseudo } : {}) };
   const come = elements.filter((element) => was.get(key(element)) === undefined), going = elements.filter((element) => was.get(key(element)) !== undefined);
   // A glide still under way goes first: where it's laid out now is measured, not where it's being carried. All
     // cancelled, then all read, then all moved: a read between writes would lay a long list out again for each row.
