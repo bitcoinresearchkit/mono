@@ -2627,25 +2627,21 @@
       /**
        * Pictures new, asked again or resized: those on the screen are painted before it is next drawn, so a press, a
        * hand or a new width answers in that frame; those within a screen of it come a task each after, nearest first;
-       * the rest when they come that near. A paint can say words that change a part's height, so a first one keeps the
-       * reader's place.
+       * the rest when they come that near.
        */
       const flush = () => {
         const list = [...due].filter((p) => !p.signal.aborted);
         due.clear();
-        // (Every read before any paint: a paint's words would have the next read lay the page out again.)
+        // (Every read before any paint.)
         const now = list.filter((p) => {
           if (p.painted && !p.near) return false;
-          const r = zoneOf(p).getBoundingClientRect();
+          const r = p.box.getBoundingClientRect();
           if (r.bottom > 0 && r.top < innerHeight) return (p.near = true);
           const far = Math.max(0, -r.bottom, r.top - innerHeight);
-          // (One a hand moves says its part's words as it paints: it's painted once wherever it is, so they're there.)
-          if (p.painted || (p.near = far <= innerHeight) || p.handed) soon(p, far);
+          if (p.painted || (p.near = far <= innerHeight)) soon(p, far);
           return false;
         });
-        now.forEach(measure);
-        const place = now.some((p) => !p.painted) ? held() : null;
-        now.forEach(paintOne), place?.();
+        now.forEach(measure), now.forEach(paintOne);
       };
       /** @type {{ p: Picture, far: number }[]} */
       let later = [];
@@ -2658,25 +2654,11 @@
         for (let one; (one = later.shift()); ) {
           const { p } = one;
           p.queued = false;
-          if (p.signal.aborted || !p.stale || (p.painted && !p.near)) continue;
-          const place = p.painted ? null : held();
-          measure(p), p.near ? paintOne(p) : sayOnly(p), place?.();
+          if (p.signal.aborted || !p.stale || !p.near) continue;
+          measure(p), paintOne(p);
           break;
         }
         if (later.length) setTimeout(paintLater);
-      };
-      /** Whether the paint under way is for its words alone, so what lies under it needn't be laid. */
-      let saying = false;
-      /**
-       * Paints one a hand moves, out of reach, for its words alone: on one pixel (a canvas of none can't make a
-       * pattern), which stays out of date.
-       */
-      const sayOnly = (/** @type {Picture} */ p) => {
-        if (!p.w || !p.h || !p.theme) return;
-        [INK, PAGE, night] = p.theme;
-        (p.canvas.width = p.canvas.height = 1), (saying = true);
-        try { p.paint(p.g, p.w, p.h, dprNow()); } finally { saying = false; }
-        p.painted = true;
       };
       /** Within a screen of the screen, or out of it: out of it, a picture's pixels go to the store, or for one a hand moves, go. */
       const reach = (/** @type {Picture} */ p, /** @type {boolean} */ near) => {
@@ -2688,24 +2670,18 @@
           else stow(p.key, p.canvas, () => ((p.stale = true), (p.key = "")));
         }
       };
-      /** What a picture's nearness is read from: for one a hand moves, its part, since its paint says the part's words. */
-      const zoneOf = (/** @type {Picture} */ p) => (p.handed ? p.box.closest("section") ?? p.box : p.box);
-      /** @type {Map<Element, Set<Picture>>} */
-      const watching = new Map();
-      const sight = new IntersectionObserver((seen) => { for (const { target, isIntersecting } of seen) for (const p of watching.get(target) ?? []) reach(p, isIntersecting); }, { rootMargin: "100% 0px" });
       /** @type {Map<Element, Picture>} */
-      const sizes = new Map();
+      const pictures = new Map();
+      const sight = new IntersectionObserver((seen) => { for (const { target, isIntersecting } of seen) { const p = pictures.get(target); if (p) reach(p, isIntersecting); } }, { rootMargin: "100% 0px" });
       const sized = new ResizeObserver((seen) => {
         for (const { target } of seen) {
-          const p = sizes.get(target);
+          const p = pictures.get(target);
           if (p?.painted && (target.clientWidth !== p.w || target.clientHeight !== p.h)) (p.stale = true), p.near && due.add(p);
         }
         if (due.size) flush();
       });
-      /** The pictures of the build shown. @type {Set<Picture>} */
-      const live = new Set();
       const redo = (/** @type {Picture} */ p) => { p.stale = true; if (p.near !== false) ask(p); };
-      dark.addEventListener("change", () => { for (const p of live) (p.theme = null), redo(p); });
+      dark.addEventListener("change", () => { for (const p of pictures.values()) (p.theme = null), redo(p); });
       /**
        * Draws on a canvas filling `box`, again at each size, when the theme turns and when one of `hands` moves, but
        * only within a screen of the screen: further away it waits until it comes that near.
@@ -2718,14 +2694,11 @@
         canvas.setAttribute("aria-hidden", "true"), empty(canvas);
         /** @type {Picture} */
         const p = { box, paint, canvas, g: context(canvas), handed: hands.length > 0, pair: picked(), slot: "", key: "", w: 0, h: 0, theme: null, stale: true, painted: false, near: null, queued: false, signal: building.signal };
-        const zone = zoneOf(p), again = () => redo(p);
-        if (!watching.has(zone)) watching.set(zone, new Set()), sight.observe(zone);
-        /** @type {Set<Picture>} */ (watching.get(zone)).add(p), sizes.set(box, p), sized.observe(box), live.add(p);
+        const again = () => redo(p);
+        pictures.set(box, p), sight.observe(box), sized.observe(box);
         for (const hand of hands) hand.on(again);
         letGo(() => {
-          const others = /** @type {Set<Picture>} */ (watching.get(zone));
-          others.delete(p), others.size || (watching.delete(zone), sight.unobserve(zone));
-          sizes.delete(box), sized.unobserve(box), live.delete(p);
+          pictures.delete(box), sight.unobserve(box), sized.unobserve(box);
           // (A picture's pixels are kept for the pair, out of the page.)
           if (p.key && !p.stale) stow(p.key, p.canvas);
           else if (stowed.get(p.key)?.canvas !== p.canvas) empty(p.canvas);
@@ -2741,7 +2714,6 @@
       const laid = (name, paint) => {
         const pair = picked();
         return (g, w, h, dpr) => {
-          if (saying) return;
           const key = `${name} laid ${pair} ${w} ${h} ${dpr} ${night}`;
           let sheet = take(key);
           if (!sheet) {
@@ -2827,10 +2799,12 @@
        * The handle: a round grip on a line, the one part of a picture a finger moves. Dragged along `axis` it tells `to`
        * where it is in the picture, px; the arrow keys `step`. A mouse can also press anywhere in the picture.
        * @param {HTMLElement} box
-       * @param {{ axis: "x" | "y", name: string, to: (px: number) => void, step: (by: number) => void, most?: number, hue?: string }} how (`most`: its highest value; `hue`: what it holds, when not the price)
-       * @returns {(px: number, now: number, text: string) => void} puts the grip where its line is, and says its value
+       * @param {{ axis: "x" | "y", name: string, to: (px: number) => void, step: (by: number) => void, most?: number, hue?: string, ends?: [number, number] }} how (`most`: its highest value; `hue`: what it holds, when not the price; `ends`: the px at each end of the box the line never goes into)
+       * @returns {(at: number, now: number, text: string) => void} puts the grip where its line is, `at` from 0 to 1 of the
+       *   way between the ends, and says its value: the grip is placed by the page from that, so it's right before the
+       *   picture is painted and at every size
        */
-      const handle = (box, { axis, name, to, step, most = 100, hue = "" }) => {
+      const handle = (box, { axis, name, to, step, most = 100, hue = "", ends = [0, 0] }) => {
         const grip = box.appendChild(document.createElement("div")), upright = axis === "y";
         (grip.className = "grip"), (grip.dataset.axis = axis), (grip.tabIndex = 0), (grip.id = `${box.id}-grip`);
         if (hue) grip.dataset.hue = hue;
@@ -2847,7 +2821,11 @@
         grip.addEventListener("pointermove", (event) => { if (off !== null) to(where(event) - off); });
         for (const end of ["pointerup", "pointercancel"]) grip.addEventListener(end, () => (off = null));
         grip.addEventListener("keydown", (event) => { const by = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -10, PageUp: 10, Home: -Infinity, End: Infinity }[event.key]; if (by) event.preventDefault(), step(by); });
-        return (px, now, text) => { (grip.style.translate = upright ? `0 ${px}px` : `${px}px 0`), grip.setAttribute("aria-valuenow", String(now)), grip.setAttribute("aria-valuetext", text); };
+        const [start, end] = ends;
+        return (at, now, text) => {
+          grip.style[upright ? "top" : "left"] = `calc(${start - 28}px + ${at} * (100% - ${start + end}px))`;
+          grip.setAttribute("aria-valuenow", String(now)), grip.setAttribute("aria-valuetext", text);
+        };
       };
       /**
        * The places a tap takes a price to: the highest so far, the rock's first floor, today's.
@@ -3023,7 +3001,7 @@
         // move stops the glide where it is.)
         let gliding = NaN, frame = 0;
         const shown = () => (gliding === gliding ? gliding : lifted ? high : inHand.price.get());
-        const move = (/** @type {number} */ next) => { cancelAnimationFrame(frame), (gliding = NaN), (lifted = false); if (next === inHand.price.get()) again(); else inHand.price.set(next); };
+        const move = (/** @type {number} */ next) => { cancelAnimationFrame(frame), (gliding = NaN), (lifted = false); if (next === inHand.price.get()) tell(), again(); else inHand.price.set(next); };
         const glide = (/** @type {number} */ price) => {
           const from = m.pile.share(shown()), to = m.pile.share(price), start = performance.now();
           if (calm.matches) return move(price);
@@ -3031,12 +3009,12 @@
           const step = (/** @type {number} */ now) => {
             const t = Math.min(1, (now - start) / GLIDE);
             if (t === 1) return move(price);
-            (gliding = roundly(m, from + (to - from) * (1 - (1 - t) ** 3))), again(), (frame = requestAnimationFrame(step));
+            (gliding = roundly(m, from + (to - from) * (1 - (1 - t) ** 3))), tell(), again(), (frame = requestAnimationFrame(step));
           };
           frame = requestAnimationFrame(step);
         };
         letGo(() => cancelAnimationFrame(frame));
-        // (A paint takes the height it was given: reading the box's would lay the page out again after the last paint's words.)
+        // (A paint takes the height it was given: reading the box's would lay the page out again after the hand's words.)
         const tall = (h = box.clientHeight) => h - OVER - UNDER, Ys = (/** @type {number} */ h) => (/** @type {number} */ share) => OVER + (1 - share / 100) * tall(h);
         const ground = new Ground(m.shares);
         const back = laid("stack", (g, w, h, dpr) => {
@@ -3046,7 +3024,7 @@
           g.restore();
         });
         const columns = columnsOf(d, m);
-        const place = handle(box, { axis: "y", name: `The price, through the ${counting().things} in play`, ...shareHand(m, OVER, tall, shown, move) }), pressed = stepper(/** @type {HTMLElement} */ (box.querySelector(".taps")), m, shown, glide);
+        const place = handle(box, { axis: "y", name: `The price, through the ${counting().things} in play`, ...shareHand(m, OVER, tall, shown, move), ends: [OVER, UNDER] }), pressed = stepper(/** @type {HTMLElement} */ (box.querySelector(".taps")), m, shown, glide);
         // A finger's tap on the stack sends the line there (a mouse moves it already, by pressing).
         let by = "";
         const tapped = shareHand(m, OVER, tall, shown, glide);
@@ -3071,7 +3049,7 @@
         const marked = (/** @type {number} */ layer) => { const part = !layer ? "" : layer <= SAND ? "water" : layer <= EARTH ? "sand" : "rock"; for (const b of parts) b.setAttribute("aria-pressed", String(b.dataset.to === part)); };
         const again = drawn(box, (g, w, h, dpr) => {
           back(g, w, h, dpr);
-          const Y = Ys(h), at = shown(), share = m.pile.share(at), y = Y(share), told = answer(m, at), side = w < 720 ? 16 : 24;
+          const Y = Ys(h), at = shown(), share = m.pile.share(at), y = Y(share), side = w < 720 ? 16 : 24;
           // Over the line the coins are at a loss: the light is out there.
           (g.fillStyle = faded(NIGHT, night ? 0.56 : 0.46)), g.fillRect(0, Y(100), w, y - Y(100));
           // (The layer at a height, for the words there: only under the line, where the stone keeps its own lightness.)
@@ -3096,9 +3074,14 @@
           (g.fillStyle = ink(0.1)), g.fillRect(left, top, least.length, 18), (g.fillStyle = ink(0.86));
           for (let k = 0; k < least.length; k++) if (least[k] <= share) g.fillRect(left + k, top, 1, 18);
           yearsAcross(g, (day) => left + ((day - d.from) / (d.last - d.from + 1)) * wide, top + 18, left + wide + 20, d.from, d.last);
-          say(box, told), pressed(), marked(at >= high ? 0 : layerOf(m, at)), place(y, Math.round(share), `${told.share} of the ${counting().things} in play ${told.of}. ${told.where} ${told.days}`);
         }, [inHand.price]);
         inHand.price.on(() => (lifted = false));
+        /** Says the stack's answer for the line where it is, and marks its steps and its part. */
+        const tell = () => {
+          const at = shown(), share = m.pile.share(at), told = answer(m, at);
+          say(box, told), pressed(), marked(at >= high ? 0 : layerOf(m, at)), place(1 - share / 100, Math.round(share), `${told.share} of the ${counting().things} in play ${told.of}. ${told.where} ${told.days}`);
+        };
+        inHand.price.on(tell), tell();
       }
 
       /**
@@ -3276,7 +3259,7 @@
         // Where the most stands, read at $100 and said to the $1,000, so it's the same at every width whatever the columns drawn.
         const byHundred = m.pile.steps(0, Math.ceil(top / 100) * 100, Math.ceil(top / 100)), peak = Math.round((byHundred.indexOf(Math.max(...byHundred)) + 0.5) / 10) * 1000;
         drawn(box, (g, w, h, dpr) => {
-          const { base } = frame(h), at = inHand.price.get(), share = m.pile.share(at), told = answer(m, at);
+          const { base } = frame(h), at = inHand.price.get(), share = m.pile.share(at);
           back(g, w, h, dpr);
           const x = over(g, w, h, 4), px = (peak / top) * w + 6;
           // The tallest column is a column, not a mark: it's named, where the line's own words leave it the room.
@@ -3284,8 +3267,12 @@
           // Each side of the line says its coins, where it has the room to.
           if (x > 96) boxed(g, amount((share / 100) * m.held), x - 8, 44, { align: "right", size: 13, weight: 700, color: ink() }), boxed(g, "in profit", x - 8, 62, { align: "right", size: 13, color: ink(0.8) });
           if (w - x > 96) boxed(g, amount((1 - share / 100) * m.held), x + 8, 44, { size: 13, weight: 700, color: ink() }), boxed(g, "at a loss", x + 8, 62, { size: 13, color: ink(0.8) });
-          say(scope, told), pressed(), place(x, Math.round(at), `${usd(at)}: ${told.share} of the ${things} in play ${told.of}. ${told.where} ${told.days}`);
         }, [inHand.price]);
+        const tell = () => {
+          const at = inHand.price.get(), told = answer(m, at);
+          say(scope, told), pressed(), place(at / top, Math.round(at), `${usd(at)}: ${told.share} of the ${things} in play ${told.of}. ${told.where} ${told.days}`);
+        };
+        inHand.price.on(tell), tell();
         say(scope, { above: `${Math.round(100 - m.today)}% of the ${things} in play ${pair.version === "supply" ? "last moved" : "were paid"} above today's price.` });
       }
 
@@ -3331,12 +3318,15 @@
             const high = Math.round(base - moved * per);
             (g.fillStyle = ink()), g.fillRect(x - 3, high, 6, base - high), g.fillRect(x - 8, high - 1, 16, 2), g.fillRect(x - 8, base - 1, 16, 2);
           }
-          const then = m.today + (at < m.price ? -1 : 1) * points(moved);
+        }, [aim]);
+        const tell = () => {
+          const at = aim.get(), moved = between(at), then = m.today + (at < m.price ? -1 : 1) * points(moved);
           const told = at === m.price
             ? { moved: "0", side: `${things} change sides`, at: "at today's price", shift: `In profit: ${tenth(m.today)}` }
             : { moved: figure(moved), side: at < m.price ? `more ${unit}at a loss` : `${unit}back in profit`, at: `at ${usd(at)}`, shift: `In profit: ${tenth(m.today)} → ${tenth(then)}` };
-          say(scope, { ...told, shiftOf: `of the ${things} in play` }), pressed(), place(x, Math.round(at), `${told.moved} ${told.side} ${told.at}. ${told.shift} of the ${things} in play.`);
-        }, [aim]);
+          say(scope, { ...told, shiftOf: `of the ${things} in play` }), pressed(), place(at / top, Math.round(at), `${told.moved} ${told.side} ${told.at}. ${told.shift} of the ${things} in play.`);
+        };
+        aim.on(tell), tell();
         const down = between(m.price - REACH);
         say(scope, { next: `A ${usd(REACH)} fall would put ${more(down)} at a loss: ${Math.round((100 * down) / held)}% of the ${figure(held)} in profit today.` });
       }
@@ -3482,10 +3472,10 @@
           // The scale, said at the right, over the days: every day's height is a share in profit.
           for (const share of [100, 50]) (g.fillStyle = ink(0.16)), g.fillRect(left, Math.round(Y(share)), w - left, 1), boxed(g, share === 100 ? "100% in profit" : "50%", w - 8, Y(share) + 11, { align: "right" });
         });
-        const place = handle(box, { axis: "y", name: `The price, as the share of the ${counting().things} in play in profit`, ...shareHand(m, TOP, tall) }), pressed = stepper(/** @type {HTMLElement} */ (scope.querySelector(".taps")), m);
+        const place = handle(box, { axis: "y", name: `The price, as the share of the ${counting().things} in play in profit`, ...shareHand(m, TOP, tall), ends: [TOP, FOOT] }), pressed = stepper(/** @type {HTMLElement} */ (scope.querySelector(".taps")), m);
         drawn(box, (g, w, h, dpr) => {
           back(g, w, h, dpr);
-          const Y = Ys(h), at = price.get(), share = m.pile.share(at), y = Math.round(Y(share)), told = rarity(m, at), x0 = edgeOf(w), left = x0 + STACK, base = h - FOOT, { mean } = columns(w - left);
+          const Y = Ys(h), at = price.get(), share = m.pile.share(at), y = Math.round(Y(share)), x0 = edgeOf(w), left = x0 + STACK, base = h - FOOT, { mean } = columns(w - left);
           // Over the line, the days that didn't end under it: faded, so the part the line counts stands at full strength.
           (g.globalAlpha = 1 - DIMMED), (g.fillStyle = night ? "#181b1e" : "#ffffff"), g.fillRect(left, Y(100), w - left, y - Y(100)), (g.globalAlpha = 1);
           // Where the rock starts today, carried across from the stack: the one of its layers the days are read against.
@@ -3495,8 +3485,12 @@
           gripLine(g, () => (g.moveTo(x0, y), g.lineTo(w, y)));
           tagged(g, `${at === m.price ? "Today · " : ""}${tenth(share)} in profit`, left + 8, y);
           yearsAcross(g, (day) => left + ((day - d.from) / (d.last - d.from + 1)) * mean.length, base + 10, w, d.from, d.last);
-          say(scope, told), pressed(), place(y, Math.round(share), `${told.count} of ${told.all} ${SINCE} ended with ${told.as}. ${told.where}`);
         }, [price]);
+        const tell = () => {
+          const at = price.get(), told = rarity(m, at);
+          say(scope, told), pressed(), place(1 - m.pile.share(at) / 100, Math.round(m.pile.share(at)), `${told.count} of ${told.all} ${SINCE} ended with ${told.as}. ${told.where}`);
+        };
+        price.on(tell), tell();
         const low = m.low(m.today);
         const few = `as few ${counting().things} in profit as today`;
         say(scope, { rarely: low ? `${low < m.days / 10 ? "Only " : ""}${WHOLE.format(low)} of the ${WHOLE.format(m.days)} days ${SINCE} ended with ${few}.` : `No day ${SINCE} ended with ${few}.` });
@@ -3848,26 +3842,28 @@
       const AGES_ROOM = 74;
       /**
        * A picture over the ages' line, with the age in hand's grip under it: dragged, or stepped by the arrow keys, it
-       * picks the age for every picture of this part. `paint` draws what stands on the line, down to `base`, and
-       * returns what the grip says.
+       * picks the age for every picture of this part. `paint` draws what stands on the line, down to `base`; `tell`
+       * says the part's words for the age `k` and returns what the grip says.
        */
-      const aged = (/** @type {HTMLElement} */ box, /** @type {(g: CanvasRenderingContext2D, w: number, base: number, k: number) => string} */ paint) => {
+      const aged = (/** @type {HTMLElement} */ box, /** @type {(g: CanvasRenderingContext2D, w: number, base: number, k: number) => void} */ paint, /** @type {(k: number) => string} */ tell) => {
         const age = inHand.age, last = AGES.length - 1;
         const place = handle(box, { axis: "x", name: "The age of the coins in hand", most: last, hue: "age", to: (px) => age.set(across(box.clientWidth).at(px)), step: (by) => age.set(clamp(age.get() - by, 0, last)) });
         // (The grip's disc begins under the names: its centre lies 46 px under the line.)
         box.style.setProperty("--grip", `calc(100% - ${AGES_ROOM - 18}px)`);
         drawn(box, (g, w, h) => {
-          const base = h - AGES_ROOM, { cell, left } = across(w), k = age.get(), told = paint(g, w, base, k);
+          const base = h - AGES_ROOM;
+          paint(g, w, base, age.get());
           (g.fillStyle = ink(0.3)), g.fillRect(0, base, w, 1), ageNames(g, w, base + 17);
           // Which way the line runs, said at its two ends, beside the grip (which hides the one it stands on).
           words(g, "← moved long ago", 0, base + 46), words(g, "moved lately →", w, base + 46, { align: "right" });
-          place(left(k) + cell / 2, last - k, told);
         }, [age]);
+        const told = () => { const k = age.get(); place((last - k + 0.5) / AGES.length, last - k, tell(k)); };
+        age.on(told), told();
       };
       /** How an age is said after "last moved". */
       const ago = (/** @type {Age} */ a) => `${a.name} ago`;
       /** The ages on their line alone, each as tall as its coins: where an age is picked under a picture of another scale. */
-      const agesPlate = (/** @type {HTMLElement} */ box, /** @type {Age[]} */ ages) => aged(box, (g, w, base, k) => (ageBars(g, ages, w, base, base - 4), `Coins last moved ${ago(ages[k])}: ${amount(ages[k].supply)}`));
+      const agesPlate = (/** @type {HTMLElement} */ box, /** @type {Age[]} */ ages) => aged(box, (g, w, base) => ageBars(g, ages, w, base, base - 4), (k) => `Coins last moved ${ago(ages[k])}: ${amount(ages[k].supply)}`);
 
       /**
        * What's in profit at each price, counted two ways, along the pile's own prices: of every coin (a line, pale
@@ -3956,11 +3952,12 @@
         const places = { far: ages.length - 1, here: OPENING, worst: ages.reduce((least, a, k) => (a.profit / a.supply < ages[least].profit / ages[least].supply ? k : least), 0) };
         say(scope, { here: capital(ages[OPENING].name), old: `${Math.round((100 * old) / every.below(LOWEST))}%` });
         const pressed = taps(scope, places, inHand.age.get, inHand.age.set);
-        drawn($("heap"), (g, w, h, dpr) => {
+        drawn($("heap"), (g, w, h, dpr) => pile(g, w, h, dpr, ages[inHand.age.get()].pile, ink()), [inHand.age]);
+        const tell = () => {
           const a = ages[inHand.age.get()], part = a.profit / a.supply;
-          pile(g, w, h, dpr, a.pile, ink());
           say(scope, { count: amount(a.supply), age: a.name, profit: part > 0.9995 ? "All of them are in profit today." : part < 0.0005 ? "None of them is in profit today." : `${tenth(100 * part)} of them are in profit today.` }), pressed();
-        }, [inHand.age]);
+        };
+        inHand.age.on(tell), tell();
       }
 
       /** The share in profit of the coins a cut keeps: those of the ages before `kept`. */
@@ -4024,8 +4021,9 @@
             boxed(g, text, x, Y(v) - 12, { align: j > i ? "center" : "left", size: 13, weight: 700, color: ink() });
             i = j + 1;
           }
-          say(scope, { out: amount(now(picked)), cut: `${CUTS.find(([, kept]) => kept === picked)?.[0]} years` }), pressed();
         }, [cut]);
+        const tell = () => { const picked = cut.get(); say(scope, { out: amount(now(picked)), cut: `${CUTS.find(([, kept]) => kept === picked)?.[0]} years` }), pressed(); };
+        cut.on(tell), tell();
       }
 
       /**
@@ -4048,9 +4046,8 @@
       function weightsPlate(/** @type {Aged} */ { ages }) {
         const scope = $("weights"), counted = (/** @type {number} */ k) => String(of100(ages[k][pair.weight]));
         say(scope, { newest: counted(2), decade: counted(20), eldest: counted(ages.length - 1) });
-        aged($("hundreds"), (g, w, base, k) => {
+        aged($("hundreds"), (g, w, base) => { words(g, "Of 100 coins of each age, how many count", 0, 8), hundreds(g, ages, w, 22, base, pair.weight); }, (k) => {
           const a = ages[k], told = `${of100(a[pair.weight])} of 100`;
-          words(g, "Of 100 coins of each age, how many count", 0, 8), hundreds(g, ages, w, 22, base, pair.weight);
           say(scope, { weight: told, age: a.name });
           return `${told} coins last moved ${ago(a)} count as in play`;
         });
@@ -4061,9 +4058,9 @@
         // (The cuts count coins, so the share beside them does too; by dollars, the ground's own share is said after.)
         // With no weights and with them, each on its own ruler: the shares are far apart and the rocks close, and why.
         say(scope, { today: tenth(m.coinsToday), least: tenth(Math.min(...lines)), most: tenth(Math.max(...lines)), drawn: pair.version === "supply" ? "This is the share the ground is drawn from." : `The ground here counts dollars instead: ${tenth(m.today)} of the dollars in play are in profit.`, plain: `With no weights, every coin counted in full: ${ruled(100 - plainLoss, plainLine)}, at ${usd(plainRock)}. With weights: ${ruled(m.today, m.marks[0])}, at ${usd(m.floors[0])}. ${Math.abs(100 - plainLoss - m.today) > 5 ? "The two shares are far apart and the two rocks are close, because each count is ranked against its own past: the old coins lift the share on every day alike, and the share where the rock starts with it." : "Each count is ranked against its own past, so each has its own rock."}` });
-        aged($("parts"), (g, w, base, k) => {
+        aged($("parts"), (g, w, base) => ageBars(g, ages, w, base, base - 6, { part: (one) => one[pair.weight] }), (k) => {
           const a = ages[k], told = { part: amount(a.supply * a[pair.weight]), count: amount(a.supply), age: a.name };
-          ageBars(g, ages, w, base, base - 6, { part: (one) => one[pair.weight] }), say(scope, told);
+          say(scope, told);
           return `${told.part} of ${told.count} coins last moved ${ago(a)} are in play`;
         });
       }
@@ -4125,6 +4122,8 @@
           });
           head(base - GAPS - 11, "How many more by mobility", String(Math.round(gaps[k])));
           gaps.forEach((gap, i) => { const [x, wide] = barOf(w, i), tall = Math.max(1, Math.abs(gap) * per); (g.fillStyle = ink(i === k ? 1 : 0.38)), g.fillRect(x, base - tall, wide, tall); });
+        }, (k) => {
+          const a = ages[k];
           say(scope, { two: `${of100(a.awake)} and ${of100(a.mobile)}`, age: a.name });
           return `Of 100 coins last moved ${ago(a)}, ${of100(a.awake)} count by wakefulness and ${of100(a.mobile)} by mobility`;
         });
@@ -4167,7 +4166,6 @@
           path(g, f, k), (g.lineJoin = "round"), (g.strokeStyle = page()), (g.lineWidth = 5), g.stroke(), (g.strokeStyle = ink()), (g.lineWidth = 2.5), g.stroke();
           if (Math.abs(Y(now) - Y(1)) > 14 && Math.abs(Y(now) - Y(0.5)) > 14) words(g, `${of100(now)} of 100`, w - right + 8, Y(now), { weight: 700, color: ink() });
           else g.beginPath(), g.arc(X(d.last), Y(now), 4, 0, 7), (g.fillStyle = ink()), g.fill();
-          const then = weeks[k][0], began = monthOf(d.from);
           /** How many of the line's weeks a label's box would hide, centred at height `y` from `x0` to `x1`. */
           const hidden = (/** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ y) => weeks[k].slice(0, n).filter((v, week) => { const x = X(dayOfWeek(start + week)); return !none(v) && x >= x0 - 2 && x <= x1 + 2 && Math.abs(Y(v) - y) <= 11; }).length;
           for (const day of marks) {
@@ -4180,11 +4178,15 @@
             g.beginPath(), g.arc(X(day), Y(v), 4, 0, 7), (g.fillStyle = ink()), g.fill(), boxed(g, text, X(day), hidden(x0, x0 + wide, over) <= hidden(x0, x0 + wide, under) || under + 9 > base ? over : under, { align, size: 13, weight: 700, color: ink() });
           }
           yearsAcross(g, X, base, w - right, d.from, d.last);
-          say(scope, { weight: `${of100(now)} of 100`, age: ages[k].name, then: none(then) ? `No coin was that old in ${began}.` : `In ${began}, ${of100(then)} of 100 did.` });
         }, [inHand.age]);
+        const tell = () => {
+          const k = inHand.age.get(), then = weeks[k][0], began = monthOf(d.from);
+          say(scope, { weight: `${of100(ages[k][pair.weight])} of 100`, age: ages[k].name, then: none(then) ? `No coin was that old in ${began}.` : `In ${began}, ${of100(then)} of 100 did.` });
+        };
+        inHand.age.on(tell), tell();
         const early = weeks.findIndex((week) => none(week[0]));
-        aged($("since-ages"), (g, w, base, k) => {
-          const TOP = 26, then = weeks[k][0], a = ages[k];
+        aged($("since-ages"), (g, w, base) => {
+          const TOP = 26;
           const end = words(g, "Of 100 coins of each age today, and", 0, 8);
           (g.fillStyle = ink()), g.fillRect(end + 6, 7, 14, 2), words(g, `in ${yearOf(d.from)}`, end + 26, 8);
           hundreds(g, ages, w, TOP, base, pair.weight);
@@ -4195,7 +4197,9 @@
             (g.fillStyle = page()), g.fillRect(x - 1, y - 2, wide + 2, 4), (g.fillStyle = ink()), g.fillRect(x - 1, y - 1, wide + 2, 2);
           });
           if (early > 0) words(g, `none in ${yearOf(d.from)}`, 4, TOP + 12, { size: 11 });
-          return `Of 100 coins last moved ${ago(a)}, ${of100(a[pair.weight])} count today${none(then) ? "" : `, and ${of100(then)} did in ${monthOf(d.from)}`}`;
+        }, (k) => {
+          const then = weeks[k][0];
+          return `Of 100 coins last moved ${ago(ages[k])}, ${of100(ages[k][pair.weight])} count today${none(then) ? "" : `, and ${of100(then)} did in ${monthOf(d.from)}`}`;
         });
       }
 
