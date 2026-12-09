@@ -81,8 +81,8 @@ chart.show(365);                                 // the last 365 points in view
   `ahead`, the time after the last point is the chart's too (false by default): the crosshair reads on into it and the
   time axis names it; without, the crosshair stops on the last point and the axis names no date past it.
   `embedded`, a chart in a page that scrolls: a finger's mostly vertical swipe scrolls the page (the browser deciding:
-  `touch-action: pan-y`), a sideways one pans, a pinch zooms, a held finger's crosshair holds the page still; a finger
-  takes no separator or price axis there (their drags are vertical; a mouse's still do). A pinch starts with both
+  `touch-action: pan-y`), a sideways one pans, a pinch zooms, a finger held still for 150 ms reads, its crosshair
+  holding the page still till it lifts; a finger takes no separator or price axis there (their drags are vertical; a mouse's still do). A pinch starts with both
   fingers: a second one joining a scroll already running is the browser's. Else (a chart filling its screen) it takes
   every gesture.
 - `setTimes(times)` (an end in view shifts by the change in point count, retaining its screen position on appends;
@@ -125,7 +125,7 @@ chart.show(365);                                 // the last 365 points in view
   and springs back let go, as a list does on iOS; a glide that meets one goes a little past and settles; the wheel stops
   there. The pull is only drawn: `controller.range`, what `onRange` tells and `time.atLatest()` stay the view at its
   bound (`time.bound`), while `time.from` and `to` are what's on screen, for what's drawn along. The crosshair: where a
-  mouse or pen is; a finger held still for 240 ms shows it, and moves it then till it lifts (past the plot's edge, on
+  mouse or pen is; a finger held still for 240 ms (150 `embedded`) shows it, and moves it then till it lifts (past the plot's edge, on
   the last place in view; the last point with `ahead: false`); a finger pans once it's moved 6 pixels; none over a page's own element over the chart (a
   legend); its level across at the pointer, or on the line the pointer's on at its value
   there (a `Custom`'s `reading`), its value's badge over its axis' tags (each still read beside it), its date's
