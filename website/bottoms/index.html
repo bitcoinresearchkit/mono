@@ -2159,7 +2159,7 @@
       function drawn(/** @type {{ pane: any, tone: (name: string) => string }} */ { pane, tone }) {
         for (const series of own) pane.remove(series);
         (ink = tone("ink")), (paper = tone("paper")), (tones = ["one", "two", "three", "four"].map(tone));
-        const price = priceSeries(close, candles, tone, { outline: paper });
+        const price = priceSeries(close, SHOWN, candles, tone, { outline: paper });
         tops = ranked.slice(0, 3).map((r) => lines.get(r.row.id));
         if (choice.id && toneOf(choice.id) === "4") tops.push(lines.get(choice.id));
         // (None widens the scale: the price alone sets it.)
