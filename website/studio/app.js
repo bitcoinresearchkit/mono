@@ -2459,7 +2459,7 @@ const resized = new ResizeObserver((entries) => {
 resized.observe($("chart"));
 resized.observe($("navigator"));
 resized.observe($("overview"));
-const engine = createChart($("chart").appendChild(Object.assign(document.createElement("div"), { style: `width: ${$("chart").clientWidth}px; height: ${$("chart").clientHeight}px` })));
+const engine = createChart($("chart").appendChild(Object.assign(document.createElement("div"), { style: `width: ${$("chart").clientWidth}px; height: ${$("chart").clientHeight}px` })), { ahead: true });
 engine.theme = chartTheme();
 const RIGHT_AXIS = engine.axis;
 // (The panel's grip ends above the chart's time axis, as tall as the chart makes it.)

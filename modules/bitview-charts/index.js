@@ -131,7 +131,7 @@ export class Chart {
    * @param {HTMLElement} element
    * @param {{ theme?: import("./pane.js").Theme, axis?: number, leftAxis?: number, axisLeast?: number, timeHeight?: number, maxSpacing?: number, dateFormat?: (t: number) => string, embedded?: boolean, ahead?: boolean }} [options]
    */
-  constructor(element, { theme = DARK, axis = 64, leftAxis = axis, axisLeast = AXIS_LEAST, timeHeight = 26, maxSpacing, dateFormat, embedded = false, ahead = true } = {}) {
+  constructor(element, { theme = DARK, axis = 64, leftAxis = axis, axisLeast = AXIS_LEAST, timeHeight = 26, maxSpacing, dateFormat, embedded = false, ahead = false } = {}) {
     this.element = element;
     this.embedded = embedded;
     this.theme = theme;
@@ -511,7 +511,7 @@ export class Chart {
       if (x === x && !(x >= 0 && x <= time.width)) this.#clearPointer();
       else this.#placeCrosshair(x === x ? time.index(x) : crosshair.index, crosshair.y, true, x);
     }
-    this.timeAxis.draw(time, this.theme, this.dpr, time.width, this.shownPanes);
+    this.timeAxis.draw(time, this.theme, this.dpr, time.width, this.shownPanes, this.ahead);
     this.crosshair.draw(time, this.panes, Math.max(0, this.height - this.timeHeight), this.left, this.theme, this.dpr, this.timeAxis, this.separatorLit);
     const read = this.#focus();
     for (const pane of this.shownPanes) if (pane.legend) pane.legend.point(pane.legend.itemOf(read)), pane.legend.read(crosshair.index, (series, v) => pane.words(series, v, time), (series) => pane.restOf(series, time));

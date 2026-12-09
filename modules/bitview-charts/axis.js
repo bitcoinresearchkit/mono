@@ -131,9 +131,9 @@ export class TimeAxis {
 
   /**
    * @param {import("./timeline.js").Timeline} time @param {import("./pane.js").Theme} theme @param {number} dpr @param {number} plot
-   * @param {import("./pane.js").Pane[]} panes
+   * @param {import("./pane.js").Pane[]} panes @param {boolean} ahead
    */
-  draw(time, theme, dpr, plot, panes) {
+  draw(time, theme, dpr, plot, panes, ahead) {
     const page = this.page;
     this.g.font = theme.font;
     if (this.#widthsFont !== theme.font || this.#roomsFormat !== this.format) {
@@ -146,7 +146,7 @@ export class TimeAxis {
     for (const pane of panes) for (let k = 0; k < pane.series.length; k++) if (!pane.series[k].hidden && !pane.series[k].faint) pane.series[k].timeTags?.(page.add);
     if (this.halves.length < page.count) this.halves = new Float64Array(page.count * 2);
     for (let k = 0; k < page.count; k++) (this.halves[k] = this.#half(page.texts[k]) + 6), (page.at[k] = Math.min(Math.max(page.at[k], this.halves[k]), plot - this.halves[k]));
-    this.#labels(time, plot, page);
+    this.#labels(time, plot, page, ahead);
     this.#paint(theme, dpr);
   }
 
@@ -166,11 +166,12 @@ export class TimeAxis {
     return false;
   }
 
-  /** @param {import("./timeline.js").Timeline} time @param {number} plot @param {Tags} page */
-  #labels(time, plot, page) {
+  /** @param {import("./timeline.js").Timeline} time @param {number} plot @param {Tags} page @param {boolean} ahead */
+  #labels(time, plot, page, ahead) {
     if (time.length < 2) return;
-    // (Time's labels, not the data's: the room past the last point is named by the same rule.)
-    const a = Math.max(0, Math.floor(time.from)), b = Math.ceil(time.to);
+    // (Time's labels, not the data's: with ahead, the room past the last point is named by the same rule; without, a
+    // date there would read as one the data reaches.)
+    const a = Math.max(0, Math.floor(time.from)), b = Math.ceil(ahead ? time.to : Math.min(time.to, time.length - 1));
     if (b <= a) return;
     const perPx = (time.timeAt(b) - time.timeAt(a)) / Math.max(1, time.x(b) - time.x(a));
     let k = 0;
