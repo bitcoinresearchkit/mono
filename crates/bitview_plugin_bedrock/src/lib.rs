@@ -29,7 +29,7 @@ use brk_types::{Height, Timestamp, Version};
 use vecdb::{Database, ReadableBoxedVec, Rw, StorageMode};
 
 use block_result::{BlockResult, Evaluated};
-use calibration::{Calibration, LossShares, VERSION as CALIBRATION_VERSION};
+use calibration::{Calibration, DayRank, LossShares, VERSION as CALIBRATION_VERSION};
 use cumulative_bucket::CumulativeBucket;
 use earlier::EarlierIds;
 use entry_layers::{EntryLayerId, EntryLayers};

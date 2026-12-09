@@ -1,5 +1,6 @@
 use std::{
     mem,
+    ops::Range,
     time::{Duration, Instant},
 };
 
@@ -9,19 +10,18 @@ use bitview_compute::{
     write_locked,
 };
 use bitview_plugin::{ComputePlugin, UpdateContext, compute_items};
-use bitview_primitives::{BoundedRatio, Day1, Ratio};
+use bitview_primitives::{BoundedRatio, Day1, Percent, Ratio};
 use bitview_urpd::COMPUTE_VERSION as URPD_COMPUTE_VERSION;
-use bitview_vecs::DayVec;
 use brk_error::{OptionData, Result};
 use brk_exit::Exit;
 use brk_types::{Cents, Height, Sats, Version};
 use log::info;
 use statedb::Reader;
-use vecdb::{AnyVec, Cursor, ReadableVec, VecIndex, VecValue};
+use vecdb::{AnyStoredVec, AnyVec, Cursor, ReadableVec, VecIndex, VecValue};
 
 use crate::{
-    BlockResult, CALIBRATION_VERSION, Calibration, Dependencies, LossShares, Measures, ModeVecs, Modes,
-    Vecs,
+    BlockResult, CALIBRATION_VERSION, Calibration, DayRank, Dependencies, LossShares, Measures,
+    ModeVecs, Modes, Vecs,
 };
 
 impl ComputePlugin for Vecs {
@@ -78,7 +78,7 @@ impl ComputePlugin for Vecs {
             + self.day_of_height.version()
             + self.first_height.version();
         let ranked_days = prepare_computed(
-            rank_vecs(&mut self.modes),
+            day_vecs(&mut self.modes),
             rank_version,
             usize::MAX,
             context.exit(),
@@ -107,31 +107,48 @@ impl ComputePlugin for Vecs {
             .collect_one(Day1::from(ranked_days + 1))
             .map_or(start, usize::from)
             .min(start);
-        let mut calibration = self
-            .calibration
-            .take()
-            .filter(|c| c.end == observed && c.version == source_version)
-            .unwrap_or_else(|| Calibration::from_sources(&loss_shares, observed, source_version));
+        let days = self.prepare_days(observed, end, rank_version, context.exit())?;
+        // A day's low needs every block of it observed in turn: the calibration kept from the
+        // last update holds the open day's ranks so far, or it starts again at the day's first block.
+        let mut calibration = match self.calibration.take() {
+            Some(c) if c.end == observed && c.version == source_version && c.day == days.start => c,
+            _ => {
+                let day_start = self.first_height.collect_one_at(days.start).data()?;
+                Calibration::from_sources(
+                    &loss_shares,
+                    day_start.into(),
+                    days.start,
+                    source_version,
+                )
+            }
+        };
         // The calibrations follow the stored loss shares alone, so one sequential pass fixes them
         // and the URPD evaluation can walk in parallel.
-        // The ranks from the block before, already observed: its day, open until this update, is
-        // written again.
-        let ranked_from = observed.saturating_sub(1);
-        let mut ranks = Vec::with_capacity(end - ranked_from);
+        let mut closes = day_closes(&self.first_height, days.clone(), end)
+            .into_iter()
+            .peekable();
+        let mut day_ranks = Vec::with_capacity(days.len());
         let mut calibrations = Vec::with_capacity(end - start);
-        let mut shares_at = loss_shares.reader(ranked_from, end);
-        for index in ranked_from..end {
+        let mut shares_at = loss_shares.reader(calibration.end, end);
+        for index in calibration.end..end {
+            while closes
+                .next_if(|close| close.is_none_or(|close| close < index))
+                .is_some()
+            {
+                day_ranks.push(calibration.close_day());
+            }
             let shares = shares_at(index);
             if index >= start {
                 calibrations.push(calibration.calibrate(&shares));
             }
-            if index >= observed {
-                calibration.observe(shares);
-            }
-            ranks.push(calibration.ranks(&shares));
+            calibration.observe(shares);
         }
-        self.write_ranks(observed, end, &ranks, rank_version, context.exit())?;
-        drop(ranks);
+        if closes.next().is_some() {
+            day_ranks.push(calibration.day_ranks());
+        }
+        debug_assert_eq!(closes.len(), 0, "the blocks end in the open day");
+        self.write_ranks(days, &day_ranks, context.exit())?;
+        drop(day_ranks);
         let mut last_progress = Instant::now();
         let mut walk = mem::take(&mut self.walk);
         walk.map(
@@ -226,43 +243,57 @@ impl ComputePlugin for Vecs {
 }
 
 impl Vecs {
-    /// Each day's rank at its last block, once the blocks from `changed` on may have changed:
-    /// `ranks` end before block `end` and reach back to the block before `changed`.
-    fn write_ranks(
+    /// The days to write once the blocks from `changed` on may have changed, before block `end`:
+    /// from the day of the block before `changed` through the open day.
+    fn prepare_days(
         &mut self,
         changed: usize,
         end: usize,
-        ranks: &[Modes<Measures<f64>>],
         version: Version,
         exit: &Exit,
-    ) -> Result<()> {
-        let Some(last) = end.checked_sub(1) else {
-            return Ok(());
-        };
-        let last_day = self.day_of_height.collect_one_at(last).data()?.to_usize();
+    ) -> Result<Range<usize>> {
+        let days = end
+            .checked_sub(1)
+            .map(|last| self.day_of_height.collect_one_at(last).data())
+            .transpose()?
+            .map_or(0, |day| day.to_usize() + 1);
         let first_day = prepare_days(
-            rank_vecs(&mut self.modes),
+            day_vecs(&mut self.modes),
             version,
             &self.day_of_height,
             Height::from(changed),
-            last_day + 1,
+            days,
             exit,
         )?;
-        let closes = day_closes(&self.first_height, first_day..last_day + 1, end);
-        let from = end - ranks.len();
-        debug_assert!(
-            closes.iter().flatten().all(|&close| close >= from),
-            "the ranks resume within the days they hold"
-        );
-        let none = Modes::from_versions_fn(|_, _| f64::NAN);
-        let mut vecs = rank_vecs(&mut self.modes);
-        for (day, close) in (first_day..).zip(closes) {
-            let values = close.map_or(&none, |height| &ranks[height - from]);
-            for (vec, &value) in vecs.iter_mut().zip(values.versions()) {
-                vec.push_day(Ratio::from(value), day == last_day);
+        Ok(first_day..days)
+    }
+
+    /// Each of `days`' ranks, the last one open.
+    fn write_ranks(
+        &mut self,
+        days: Range<usize>,
+        ranks: &[Modes<Measures<DayRank>>],
+        exit: &Exit,
+    ) -> Result<()> {
+        debug_assert_eq!(days.len(), ranks.len());
+        let last_day = days.end.saturating_sub(1);
+        for (day, ranks) in days.zip(ranks) {
+            let open = day == last_day;
+            for (vecs, rank) in self
+                .modes
+                .iter_mut()
+                .flat_map(|vecs| vecs.measures.iter_mut())
+                .zip(ranks.versions())
+            {
+                vecs.in_profit_share_rank
+                    .push_day(Ratio::from(rank.close), open);
+                vecs.in_profit_share_low
+                    .push_day(Percent::from(rank.low * 100.0), open);
+                vecs.in_profit_share_low_rank
+                    .push_day(Ratio::from(rank.low_rank), open);
             }
         }
-        write_locked(vecs, exit)
+        write_locked(day_vecs(&mut self.modes), exit)
     }
 
     /// The entry layers' holdings, from the depths and marks at spot the walk stored,
@@ -329,12 +360,18 @@ impl Vecs {
     }
 }
 
-/// Each version's rank, in [`Modes::versions`]' order.
-fn rank_vecs(modes: &mut Modes<ModeVecs>) -> Vec<&mut DayVec<Ratio>> {
+/// Every version's day-level vecs, as one group of their two value types.
+fn day_vecs(modes: &mut Modes<ModeVecs>) -> Vec<&mut dyn AnyStoredVec> {
     modes
         .iter_mut()
         .flat_map(|vecs| vecs.measures.iter_mut())
-        .map(|vecs| &mut vecs.in_profit_share_rank)
+        .flat_map(|vecs| {
+            [
+                &mut vecs.in_profit_share_rank as &mut dyn AnyStoredVec,
+                &mut vecs.in_profit_share_low,
+                &mut vecs.in_profit_share_low_rank,
+            ]
+        })
         .collect()
 }
 

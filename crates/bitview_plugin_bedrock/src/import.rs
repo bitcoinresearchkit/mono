@@ -112,6 +112,18 @@ impl MeasureVecs {
                 version,
                 open_days,
             )?,
+            in_profit_share_low: DayVec::import(
+                db,
+                &format!("{named}_in_profit_share_low"),
+                version,
+                open_days,
+            )?,
+            in_profit_share_low_rank: DayVec::import(
+                db,
+                &format!("{named}_in_profit_share_low_rank"),
+                version,
+                open_days,
+            )?,
             in_profit_share_threshold,
             in_loss_share_threshold,
             in_loss_share_threshold_block_count,
