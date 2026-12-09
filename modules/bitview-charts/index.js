@@ -35,6 +35,10 @@ export const DARK = { background: "#0e0f11", text: "#8a8f98", grid: "rgba(255, 2
 export const LIGHT = { background: "#ffffff", text: "#6b6f76", grid: "rgba(0, 0, 0, 0.06)", font: "12px system-ui, sans-serif", crosshair: "rgba(14, 15, 17, 0.35)", across: "rgba(14, 15, 17, 0.2)", badge: "#0e0f11", separator: "rgba(0, 0, 0, 0.12)", active: "#f2660f" };
 
 const HOLD = 240;
+// Embedded, a finger still this long reads instead of scrolling the page: about iOS's own line between a press on a
+// scroll view's content and a scroll (UIScrollView holds a still touch about 150 ms before its content gets it). Past it, a read starting with a slow move
+// would go to the page.
+const PAGE_HOLD = 150;
 // How much further across than up or down an embedded chart's drag sets off to be the chart's: iOS scrolls one under
 // pan-y up to about 57° from upright (iOS 27.2, measured), so past 2 (63°) the chart never pans under a scrolling page.
 const SIDEWAYS = 2;
@@ -529,6 +533,7 @@ export class Chart {
          * @typedef {{ pane: Pane | null, side: "right" | "left", a: number, b: number, at: number, held?: number }} Axis
          */
     const element = this.element, time = this.time, down = /** @type {Map<number, { x: number, y: number, startX: number, startY: number, panning: boolean, moved: boolean, page: boolean, axis: Axis | null, pane: Pane | null, beside: PointerEvent | null, stop: () => void, caught: boolean }>} */ (new Map());
+    // (No finger: -1, the id the Pointer Events spec keeps for no pointer. A touch's id can be negative (iOS WebKit).)
     let held = -1;
     let twoFingers = false;
     let sizing = /** @type {[Pane, Pane] | null} */ (null), sizer = -1;
@@ -624,7 +629,7 @@ export class Chart {
     /** @param {PointerEvent} event @param {{ x: number, y: number } | null} [from] a held press it continues, from where it went down */
     const take = (event, from = null) => {
       banded = null;
-      if ((!from && event.button) || sizer >= 0) return;
+      if ((!from && event.button) || sizer !== -1) return;
       const x0 = from?.x ?? event.clientX, y0 = from?.y ?? event.clientY;
       const touch = !fine(event), page = touch && this.embedded, y = y0 - element.getBoundingClientRect().top, on = down.size || page || from ? -1 : separator(y, touch);
       // (A press on a page's own element is the page's, unless it joins the chart's own; it stops what moves either way.)
@@ -637,7 +642,7 @@ export class Chart {
       clearTimeout(this.holding);
       if (this.letting) cancelAnimationFrame(this.letting), this.#clearPointer();
       this.holding = this.letting = 0;
-      if (held >= 0) (held = -1), this.#clearPointer();
+      if (held !== -1) (held = -1), this.#clearPointer();
       if (down.size > 1) {
         twoFingers = true;
         for (const each of down.values()) each.axis = null;
@@ -650,7 +655,7 @@ export class Chart {
           if (!at || at.panning || down.size !== 1) return;
           held = id;
           point({ clientX: at.x, clientY: at.y }, true);
-        }, HOLD);
+        }, this.embedded ? PAGE_HOLD : HOLD);
       }
     };
     element.addEventListener("pointerdown", take, { signal });
@@ -745,7 +750,7 @@ export class Chart {
     };
     // (Embedded, touch-action can't say "vertical unless held": touchmove is cancelled while a finger holds the crosshair
     // or two of the chart's fingers pinch; one joining a running scroll is the browser's.)
-    if (this.embedded) element.addEventListener("touchmove", (event) => (held >= 0 || down.size > 1) && event.cancelable && event.preventDefault(), { passive: false, signal });
+    if (this.embedded) element.addEventListener("touchmove", (event) => (held !== -1 || down.size > 1) && event.cancelable && event.preventDefault(), { passive: false, signal });
     const recover = () => {
       let error, failed = false;
       for (const [id, at] of [...down]) if (at.beside && touchesDown.has(id) && touchesNew.has(id)) {
