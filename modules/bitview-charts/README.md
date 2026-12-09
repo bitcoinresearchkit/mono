@@ -110,9 +110,8 @@ chart.show(365);                                 // the last 365 points in view
   `lastIn(values, from, to)` (exported: the last index within inclusive bounds whose value isn't NaN, -1 if none: a
   reading kept from before the view, its date then said by its reader),
   `time.held(from, to)` (how far a view would move to be where the chart holds it, however it's set: keeping
-  `minDataShare` of data in it (1/6 by default) panned back or forward, or, forward, where it's further, ending at the
-  right offset past the last thing in it; a page's glide aimed there ends where the chart stops it; a page's
-  `time.minEndShare`, that share of the view held up to there, for another end), `time.drawnTo` (a page's: `(spacing) => point`, the furthest point past the last that something it draws
+  a sixth of data in it panned back or forward, every chart alike, or, forward, where it's further, ending at the right
+  offset past the last thing in it; a page's glide aimed there ends where the chart stops it), `time.drawnTo` (a page's: `(spacing) => point`, the furthest point past the last that something it draws
   reaches, as a line or a words' box in the room ahead; -Infinity, none, the default; asked at each move; after a change
   of it, `time.limit()`),
   `invalidate(whole)` (after changing a series through its methods, `invalidate()`: its pane sees its version change and

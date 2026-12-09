@@ -41,9 +41,7 @@ function draw(host, o, { createChart, Band, Custom, Levels, Line }) {
   const t0 = dayDate(o.start).getTime() / 1000, n = o.series[0].values.length;
   const chart = createChart(box, { theme: theme(), timeHeight: 24, embedded: true, dateFormat: (t) => fullDate(new Date(t * 1000)) });
   chart.setTimes(Float64Array.from({ length: n }, (_, i) => t0 + i * 86400));
-  // (The view holds on the days drawn, none before the first or after the last, and on a season at least: each day is
-  // a 30 days' share, which a closer look only blurs.)
-  chart.time.minDataShare = 1;
+  // (A view of a season at least: each day is a 30 days' share, which a closer look only blurs.)
   chart.onLayout(() => (chart.time.maxSpacing = chart.time.width / SEASON));
   const yearsOnly = (/** @type {number} */ _t, /** @type {string} */ kind) => (kind === "year" ? null : "");
   let yearly = false;

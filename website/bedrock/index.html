@@ -1359,24 +1359,25 @@
         const pane = chart.addPane({ scale: { mode: "log", top: 0, bottom: 0 }, format: () => "" });
         chart.setTimes(times);
         chart.time.first = d.first;
-        for (const band of landscape(d.edges)) pane.add(band);
+        // (Drawn from the first day with floors: before it, a pan shows empty room. The prices are NaN there already.)
+        for (const band of landscape(d.edges.map((edge) => edge.map((v, i) => (i < d.first ? NaN : v))))) pane.add(band);
         // In the line's two inks, so the landscape keeps its colours: a day that rose filled cream, one that fell dark, ringed cream.
         pane.add(new Candles({ open: d.open, high: d.high, low: d.low, close: d.close, up: OVER.ink, down: OVER.outline, downWick: OVER.ink, downBorder: OVER.ink, outline: OVER.outline, color: OVER.ink, width: 1.75 }));
         // Hatched from its edge so the picture's strips meet; part of the picture, so it moves with a pan.
         pane.add(new Custom({
           draw(g, { time }) {
-            const x = time.x(d.from - 0.5), y = top ? top() + 14 : 0, h = pane.height - y;
-            if (x <= 0) return;
-            (g.fillStyle = "rgba(223, 225, 227, 0.62)"), g.fillRect(0, y, x, h);
+            const x0 = Math.max(0, time.x(d.first - 0.5)), x = time.x(d.from - 0.5), y = top ? top() + 14 : 0, h = pane.height - y;
+            if (x <= x0) return;
+            (g.fillStyle = "rgba(223, 225, 227, 0.62)"), g.fillRect(x0, y, x - x0, h);
             if (!(hatch ??= hatched(g))) return;
             hatch.setTransform(new DOMMatrix().translateSelf(x, 0));
-            (g.fillStyle = hatch), g.fillRect(0, y, x, h);
+            (g.fillStyle = hatch), g.fillRect(x0, y, x - x0, h);
           },
         }));
         pane.add(new Custom({
           draw(g, { time, scale }) {
-            const x = Math.min(time.x(d.from - 0.5), time.width);
-            if (x >= 96) (g.font = FONT.replace("500", "700")), (g.textAlign = "center"), (g.textBaseline = "middle"), (g.lineWidth = 3), (g.lineJoin = "round"), (g.strokeStyle = OVER.ink), g.strokeText("Calibrating", x / 2, pane.height / 2), (g.fillStyle = OVER.outline), g.fillText("Calibrating", x / 2, pane.height / 2);
+            const x0 = Math.max(0, time.x(d.first - 0.5)), x = Math.min(time.x(d.from - 0.5), time.width), mid = (x0 + x) / 2;
+            if (x - x0 >= 96) (g.font = FONT.replace("500", "700")), (g.textAlign = "center"), (g.textBaseline = "middle"), (g.lineWidth = 3), (g.lineJoin = "round"), (g.strokeStyle = OVER.ink), g.strokeText("Calibrating", mid, pane.height / 2), (g.fillStyle = OVER.outline), g.fillText("Calibrating", mid, pane.height / 2);
             if (d.last < time.from || d.last > time.to) return;
             g.beginPath(), g.arc(time.x(d.last), scale.y(d.close[d.last]), 4.5, 0, Math.PI * 2);
             (g.fillStyle = OVER.ink), g.fill(), (g.lineWidth = 2), (g.strokeStyle = OVER.outline), g.stroke();
@@ -1398,9 +1399,9 @@
         chart.onRange(tell);
         chart.onLayout(() => {
           const h = pane.height;
-          // A view never leaves the days with floors, but for the blank a chart keeps past the last.
+          // A view no wider than the days with floors, but for the blank a chart keeps past the last.
           const { time } = chart;
-          (time.minSpacing = time.dataWidth / (d.last - d.first)), (time.minDataShare = 1);
+          time.minSpacing = time.dataWidth / (d.last - d.first);
           if (h > 0) pane.setScale("right", { top: ((top?.() ?? 0) + 14) / h, bottom: 14 / h }), chart.invalidate(true);
         });
         return { chart, tell };

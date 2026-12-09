@@ -45,9 +45,6 @@ export function build(box, { days, swept, look, lit = null, range = null, read }
   });
   const ground = chart.theme.background;
   chart.setTimes(times);
-  // (The view holds on the days priced: none before the first, and past the last a quarter of the room at most.)
-  chart.time.minDataShare = 1;
-  chart.onLayout(() => (chart.time.minEndShare = (0.75 * chart.time.dataWidth) / chart.time.width));
   const price = chart.addPane({ scale: { mode: "log", top: 0.06, bottom: 0.04 }, format: short });
 
   const end = (/** @type {number} */ weeks) => (weeks === N || firstBreak[weeks] < 0 ? last : firstBreak[weeks]);

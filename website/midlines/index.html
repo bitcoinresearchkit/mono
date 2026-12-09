@@ -1124,7 +1124,7 @@
         // tagged with today's value at the axis. The price a line zoomed out, and candles zoomed in once they're read. A
         // chosen line doesn't widen the scale: the price and the named line set it, and the crowd runs off it.)
         const it = line && Object.assign(new Line({ values: line, color: colour, tag: true, format: short }), id === first() ? {} : { fit: () => {} });
-        own = [priceSeries(close, candles, tone), it].filter(Boolean);
+        own = [priceSeries(close, SHOWN, candles, tone), it].filter(Boolean);
         for (const series of own) pane.add(series);
         pane.order(own);
         if (!gaps) return;

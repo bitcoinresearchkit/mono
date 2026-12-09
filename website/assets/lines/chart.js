@@ -104,13 +104,13 @@ const DARK = matchMedia("(prefers-color-scheme: dark)");
 /** @typedef {{ hovered: number | null, view: string | null, inView: number }} Reading the day under the pointer, if any; the view (a `data-view`, or null, the reader's own); the last day in view */
 /**
  * The price as it's drawn everywhere: its closes as a line, and once its candles are read, candles in a view zoomed in
- * (up open in the paper's colour, down filled in ink, both edged in ink), tagged with today's close. `line`: the page's
- * own look of it (Bottoms' paper outline).
- * @param {Float64Array} close @param {{ open: Float64Array, high: Float64Array, low: Float64Array } | null} candles
+ * (up open in the paper's colour, down filled in ink, both edged in ink), tagged with today's close, from the first day
+ * shown, `shown`. `line`: the page's own look of it (Bottoms' paper outline).
+ * @param {Float64Array} closes @param {number} shown @param {{ open: Float64Array, high: Float64Array, low: Float64Array } | null} candles
  * @param {(name: string) => string} tone @param {{ outline?: string }} [line]
  */
-export function priceSeries(close, candles, tone, line = {}) {
-  const ink = tone("ink"), paper = tone("paper"), look = { color: ink, tag: true, format: short, ...line };
+export function priceSeries(closes, shown, candles, tone, line = {}) {
+  const ink = tone("ink"), paper = tone("paper"), look = { color: ink, tag: true, format: short, ...line }, close = closes.map((v, i) => (i < shown ? NaN : v));
   return candles ? new Candles({ ...candles, close, up: paper, down: ink, upWick: ink, downWick: ink, upBorder: ink, downBorder: ink, ...look }) : new Line({ values: close, ...look });
 }
 
@@ -147,8 +147,8 @@ export function heroChart(box, { close, shown, font, look, crowd, spans, span, d
   pane.setFormat(() => "", (/** @type {number[]} */ values) => { const tens = values.filter(ten).length; return values.map((v) => (tens > 1 && !ten(v) ? "" : short(v))); });
   chart.setTimes(Float64Array.from(close, (_, i) => t0 + i * 86400));
   const { time, controller } = chart;
-  // (The view holds on the days shown: no day before the first, past the last a quarter of the room at most.)
-  (time.first = shown), (time.minDataShare = 1);
+  // (The chart's data starts at the days shown.)
+  time.first = shown;
   const crowded = pane.add(crowdLayer({ pane, colour: () => tone("crowd"), last, crowd }));
 
   let view = /** @type {string | null} */ ("all"), hovered = /** @type {number | null} */ (null), goal = /** @type {{ from: number, to: number } | null} */ (null);
@@ -160,7 +160,7 @@ export function heroChart(box, { close, shown, font, look, crowd, spans, span, d
   spans.addEventListener("click", (event) => { const v = /** @type {HTMLElement} */ (event.target).closest?.("[data-view]")?.getAttribute("data-view"); if (v) glide(v); });
   chart.onLayout(() => {
     // (No wider than the days shown.)
-    (time.minEndShare = (0.75 * (time.width - END)) / time.width), (time.minSpacing = (time.width - END) / (last - shown));
+    time.minSpacing = (time.width - END) / (last - shown);
     if (view !== null && !controller.target) controller.viewTo(rangeOf(view), 0);
   });
   // (Over several years the time axis names years only, as Studio's: a lone month between them reads as noise.)
