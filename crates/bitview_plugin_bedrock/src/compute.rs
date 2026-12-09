@@ -5,23 +5,23 @@ use std::{
 
 use bitview_cohort::AgeRange;
 use bitview_compute::{
-    Inputs, WRITE_INTERVAL, collect_cohort_weights, day_closes, prepare_computed, prepare_days,
+    Inputs, WRITE_INTERVAL, day_closes, prepare_computed, prepare_days, resolve_cohort_weight,
     write_locked,
 };
 use bitview_plugin::{ComputePlugin, UpdateContext, compute_items};
-use bitview_primitives::{Day1, Ratio};
+use bitview_primitives::{BoundedRatio, Day1, Ratio};
 use bitview_urpd::COMPUTE_VERSION as URPD_COMPUTE_VERSION;
 use bitview_vecs::DayVec;
 use brk_error::{OptionData, Result};
 use brk_exit::Exit;
-use brk_types::{Cents, Height, Version};
+use brk_types::{Cents, Height, Sats, Version};
 use log::info;
 use statedb::Reader;
-use vecdb::{AnyVec, ReadableVec, VecIndex};
+use vecdb::{AnyVec, Cursor, ReadableVec, VecIndex, VecValue};
 
 use crate::{
-    BAND_FLOORS, BlockResult, Calibration, Dependencies, LossShares, Measures, ModeVecs, Modes,
-    Percentiles, Vecs,
+    BlockResult, CALIBRATION_VERSION, Calibration, Dependencies, LossShares, Measures, ModeVecs, Modes,
+    Vecs,
 };
 
 impl ComputePlugin for Vecs {
@@ -63,7 +63,7 @@ impl ComputePlugin for Vecs {
             },
         };
         let mut inputs = Inputs::new(
-            urpd.version() + URPD_COMPUTE_VERSION,
+            urpd.version() + URPD_COMPUTE_VERSION + CALIBRATION_VERSION,
             [prices as &dyn AnyVec, age.all_supply()]
                 .into_iter()
                 .chain(loss_shares.sources())
@@ -112,18 +112,18 @@ impl ComputePlugin for Vecs {
             .take()
             .filter(|c| c.end == observed && c.version == source_version)
             .unwrap_or_else(|| Calibration::from_sources(&loss_shares, observed, source_version));
-        // Thresholds follow the stored loss shares alone, so one sequential pass fixes them
+        // The calibrations follow the stored loss shares alone, so one sequential pass fixes them
         // and the URPD evaluation can walk in parallel.
         // The ranks from the block before, already observed: its day, open until this update, is
         // written again.
         let ranked_from = observed.saturating_sub(1);
         let mut ranks = Vec::with_capacity(end - ranked_from);
-        let mut thresholds = Vec::with_capacity(end - start);
+        let mut calibrations = Vec::with_capacity(end - start);
         let mut shares_at = loss_shares.reader(ranked_from, end);
         for index in ranked_from..end {
             let shares = shares_at(index);
             if index >= start {
-                thresholds.push(calibration.thresholds(&shares));
+                calibrations.push(calibration.calibrate(&shares));
             }
             if index >= observed {
                 calibration.observe(shares);
@@ -140,6 +140,7 @@ impl ComputePlugin for Vecs {
             |blocks| {
                 let (from, to) = (blocks.start, blocks.end);
                 Worker {
+                    prices: prices.bounded_cursor_at(from, to),
                     supplies: AgeRange::from_fn(|age| {
                         age.select(&age_supplies).bounded_cursor_at(from, to)
                     }),
@@ -154,36 +155,39 @@ impl ComputePlugin for Vecs {
             },
             |worker, scratch, height, cells| {
                 let index = usize::from(height);
-                let thresholds = &thresholds[index - start];
+                let calibrations = &calibrations[index - start];
                 let mut result = BlockResult::undefined();
-                if thresholds.versions().any(Percentiles::is_defined) {
+                if calibrations
+                    .versions()
+                    .any(|calibrated| calibrated.thresholds.is_defined())
+                {
+                    let spot = worker.prices.get(index).expect("validated price range");
                     let supplies = AgeRange::from_fn(|age| {
                         age.select_mut(&mut worker.supplies)
                             .get(index)
                             .expect("validated age supply range")
                     });
-                    let ct_weights =
-                        collect_cohort_weights(height, &mut worker.cointime, &supplies);
-                    let cf_weights =
-                        collect_cohort_weights(height, &mut worker.coinflow, &supplies);
+                    let wakefulness = weights(index, &mut worker.cointime, &supplies);
+                    let mobility = weights(index, &mut worker.coinflow, &supplies);
                     result.evaluate(
-                        thresholds,
+                        calibrations,
+                        spot,
                         cells,
-                        &[ct_weights.as_ref(), cf_weights.as_ref()],
+                        &[Some(&wakefulness), Some(&mobility)],
                         scratch,
                     );
                 }
                 Ok(result)
             },
             |height, result| {
-                let thresholds = &thresholds[usize::from(height) - start];
-                for ((vecs, prices), thresholds) in self
+                let calibrations = &calibrations[usize::from(height) - start];
+                for ((vecs, result), calibrations) in self
                     .modes
                     .iter_mut()
                     .zip(result.iter())
-                    .zip(thresholds.iter())
+                    .zip(calibrations.iter())
                 {
-                    vecs.push(prices, thresholds);
+                    vecs.push(result, calibrations);
                 }
                 let end_block = usize::from(height) + 1;
                 if end_block.is_multiple_of(1_000)
@@ -208,8 +212,16 @@ impl ComputePlugin for Vecs {
         )?;
         self.calibration = Some(calibration);
         self.walk = walk;
-        drop(thresholds);
-        self.compute_entry_supply(start, history, prices, context)
+        drop(calibrations);
+        self.compute_entry_supply(
+            start,
+            history,
+            prices,
+            &age_supplies,
+            &cointime_wakefulness,
+            &coinflow_mobility,
+            context,
+        )
     }
 }
 
@@ -253,25 +265,32 @@ impl Vecs {
         write_locked(vecs, exit)
     }
 
-    /// The floor bands' holdings, from the band floors the walk stored: their own group, so each
-    /// resumes from where it was written.
+    /// The entry layers' holdings, from the depths and marks at spot the walk stored,
+    /// each age range under its mode's weight as the walk takes it (`supplies`, `wakefulness`,
+    /// `mobility`): their own group, so each resumes from where it was written.
+    #[allow(clippy::too_many_arguments)]
     fn compute_entry_supply(
         &mut self,
         max_from: usize,
         history: &Reader<'_>,
         prices: &dyn ReadableVec<Height, Cents>,
+        supplies: &AgeRange<&impl ReadableVec<Height, Sats>>,
+        wakefulness: &AgeRange<&impl ReadableVec<Height, BoundedRatio>>,
+        mobility: &AgeRange<&impl ReadableVec<Height, BoundedRatio>>,
         context: UpdateContext<'_>,
     ) -> Result<()> {
-        let floors = Inputs::new(
-            Version::ZERO,
+        let inputs = Inputs::new(
+            Version::ONE,
             self.modes
                 .iter()
                 .flat_map(|vecs| vecs.measures.iter())
-                .flat_map(|vecs| BAND_FLOORS.map(|band| vecs.prices_stored.floor.select(band)))
-                .map(|vec| vec as &dyn AnyVec)
-                .chain([prices as &dyn AnyVec]),
+                .flat_map(|vecs| [&vecs.depth_stored as &dyn AnyVec, &vecs.marks_at_spot_stored])
+                .chain([prices as &dyn AnyVec, &self.timestamps])
+                .chain(supplies.iter().map(|vec| *vec as &dyn AnyVec))
+                .chain(wakefulness.iter().map(|vec| *vec as &dyn AnyVec))
+                .chain(mobility.iter().map(|vec| *vec as &dyn AnyVec)),
         );
-        let range = floors.prepare(
+        let range = inputs.prepare(
             self.modes
                 .iter_mut()
                 .flat_map(ModeVecs::entry_stored_mut)
@@ -280,8 +299,31 @@ impl Vecs {
             context.exit(),
         )?;
         let mut entry_supply = mem::take(&mut self.entry_supply);
-        entry_supply.resume(&range, &self.modes, history, prices)?;
-        entry_supply.compute(range, history, &mut self.modes, context.exit())?;
+        entry_supply.resume(
+            &range,
+            &self.modes,
+            history,
+            prices,
+            &self.timestamps,
+        )?;
+        let (from, to) = (range.start, range.end);
+        let mut supplies = AgeRange::from_fn(|age| age.select(supplies).bounded_cursor_at(from, to));
+        let mut wakefulness =
+            AgeRange::from_fn(|age| age.select(wakefulness).bounded_cursor_at(from, to));
+        let mut mobility = AgeRange::from_fn(|age| age.select(mobility).bounded_cursor_at(from, to));
+        let weights_at = |height: usize| {
+            let held = AgeRange::from_fn(|age| {
+                age.select_mut(&mut supplies)
+                    .get(height)
+                    .expect("validated age supply range")
+            });
+            Modes {
+                awake: Some(weights(height, &mut wakefulness, &held)),
+                mobile: Some(weights(height, &mut mobility, &held)),
+                unweighted: None,
+            }
+        };
+        entry_supply.compute(range, history, &mut self.modes, weights_at, context.exit())?;
         self.entry_supply = entry_supply;
         Ok(())
     }
@@ -296,8 +338,27 @@ fn rank_vecs(modes: &mut Modes<ModeVecs>) -> Vec<&mut DayVec<Ratio>> {
         .collect()
 }
 
+/// A mode's weight of each age range at `height`, read the same way by every pass: 0 for a range
+/// with none yet (rule 9b).
+fn weights<T, V>(
+    height: usize,
+    cursors: &mut AgeRange<Cursor<'_, Height, T, V>>,
+    supplies: &AgeRange<Sats>,
+) -> AgeRange<f64>
+where
+    T: VecValue,
+    V: ReadableVec<Height, T>,
+    f64: From<T>,
+{
+    AgeRange::from_fn(|age| {
+        let weight = age.select_mut(cursors).get(height);
+        resolve_cohort_weight(weight, *age.select(supplies)).unwrap_or(0.0)
+    })
+}
+
 /// One segment's cursors.
-struct Worker<S, T, F> {
+struct Worker<P, S, T, F> {
+    prices: P,
     supplies: AgeRange<S>,
     cointime: AgeRange<T>,
     coinflow: AgeRange<F>,

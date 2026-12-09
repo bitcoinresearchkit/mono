@@ -1,30 +1,47 @@
 use bitview_traversable::Traversable;
 use bitview_vecs::{
-    CachedSeries, IndexSources, LazyFiatPerBlock, LazySpotValuePerBlock, import_cached,
+    CachedSeries, IndexSources, LazyFiatPerBlock, LazyIndexedVec, LazyPerBlock,
+    LazySpotValuePerBlock, SpotValue, import_cached,
 };
 use brk_error::Result;
-use brk_types::{Cents, Height, Sats, Version};
-use vecdb::{Database, ReadableBoxedVec, Rw, StorageMode, WritableVec};
+use brk_types::{Bitcoin, Cents, Dollars, Height, Sats, Version};
+use vecdb::{
+    Database, Ident, ReadableBoxedVec, ReadableCloneableVec, Rw, StorageMode, UnaryTransform,
+    WritableVec,
+};
 
-use super::{FloorBands, Holding, MeasureId};
+use super::{EntryLayers, Holding, MeasureId};
 
-/// A version's holdings by the band of its floors spot sat in when they were created.
+/// A version's holdings by the layer it placed their creation block in.
 #[derive(Traversable)]
 pub struct EntryVecs<M: StorageMode = Rw> {
-    /// Supply created since the second halving (block 420,000) while spot sat in this band of
-    /// the version's floors at its creation block, less what has been spent since.
-    #[traversable(lead = "Entry supply: the bitcoin that last moved while the price sat in this band.")]
-    pub entry_supply: FloorBands<LazySpotValuePerBlock>,
-    /// Capital of the supply created since the second halving (block 420,000) while spot sat in
-    /// this band of the version's floors at its creation block and not spent since: each unspent
-    /// output at its creation price (the band's realized cap).
+    /// Supply created at a block the version placed in this layer, by its depth there (a rock
+    /// band) or, above the rock, by how much of the measure above it cost spot or less (a slice),
+    /// less what has been spent since, each age range of it weighted as the mode weighs it (all of
+    /// it unweighted). With the remainder, the supply created before the floors existed, the
+    /// layers add up to the mode's supply. Null until a coin can be placed in the layer.
+    #[traversable(lead = "Entry supply: the bitcoin that last moved while the price sat in this layer.")]
+    pub entry_supply: EntryLayers<LazySpotValuePerBlock>,
+    /// Capital of the supply created at a block the version placed in this layer and not spent
+    /// since: each unspent output at its creation price (the layer's realized cap), each age range
+    /// of it weighted as the mode weighs it (all of it unweighted). With the remainder, the layers
+    /// add up to the mode's capital. Null until a coin can be placed in the layer.
     #[traversable(lead = "Entry capital: what that bitcoin cost.")]
-    pub entry_capital: FloorBands<LazyFiatPerBlock<Cents>>,
+    pub entry_capital: EntryLayers<LazyFiatPerBlock<Cents>>,
     #[traversable(hidden)]
-    pub(crate) supply_stored: FloorBands<CachedSeries<Sats, M>>,
+    pub(crate) supply_stored: EntryLayers<CachedSeries<Sats, M>>,
     #[traversable(hidden)]
-    pub(crate) capital_stored: FloorBands<CachedSeries<Cents, M>>,
+    pub(crate) capital_stored: EntryLayers<CachedSeries<Cents, M>>,
 }
+
+/// The supply stored before a coin can be placed in a layer, where nothing is counted yet; its
+/// capital there is [`Cents::NAN`]. Their views read both as null.
+const UNCOUNTED: Sats = Sats::MAX;
+
+/// Added to the entry series' version: each coin is placed by its creation block's depth and
+/// marks at spot, a layer reads null until a coin can be placed in it, and each age range weighs
+/// as the mode weighs it.
+pub(crate) const ENTRY_VERSION: Version = Version::new(7);
 
 impl EntryVecs {
     /// `name` is the mode's (`bedrock_awake`); each id names the version's measure before its
@@ -37,7 +54,8 @@ impl EntryVecs {
         mappings: &IndexSources,
         spot_price: &ReadableBoxedVec<Height, Cents>,
     ) -> Result<Self> {
-        let supply_stored = FloorBands::try_from_fn(|id| {
+        let version = version + ENTRY_VERSION;
+        let supply_stored = EntryLayers::try_from_fn(|id| {
             import_cached(
                 db,
                 &format!("{name}_entry_supply_{}_sats", id.name_in(measure)),
@@ -45,7 +63,7 @@ impl EntryVecs {
                 mappings,
             )
         })?;
-        let capital_stored = FloorBands::try_from_fn(|id| {
+        let capital_stored = EntryLayers::try_from_fn(|id| {
             import_cached(
                 db,
                 &format!("{name}_entry_capital_{}_cents", id.name_in(measure)),
@@ -54,39 +72,90 @@ impl EntryVecs {
             )
         })?;
         Ok(Self {
-            entry_supply: FloorBands::from_fn(|id| {
-                let band = id.name_in(measure);
-                LazySpotValuePerBlock::from_sats_source_named(
-                    &format!("{name}_entry_supply_{band}"),
-                    &format!("{name}_entry_market_cap_{band}"),
-                    version,
-                    supply_stored.select(id),
-                    mappings,
-                    spot_price,
-                )
+            entry_supply: EntryLayers::from_fn(|id| {
+                let layer = id.name_in(measure);
+                supply_view(name, &layer, version, supply_stored.select(id), mappings, spot_price)
             }),
-            entry_capital: FloorBands::from_fn(|id| {
-                LazyFiatPerBlock::from_cents_source(
-                    &format!("{name}_entry_capital_{}", id.name_in(measure)),
-                    version,
-                    capital_stored.select(id),
-                    mappings,
-                )
+            entry_capital: EntryLayers::from_fn(|id| {
+                capital_view(name, &id.name_in(measure), version, capital_stored.select(id), mappings)
             }),
             supply_stored,
             capital_stored,
         })
     }
 
-    pub(crate) fn push(&mut self, held: &FloorBands<Holding>) {
-        for ((supply, capital), held) in self
-            .supply_stored
-            .iter_mut()
-            .zip(self.capital_stored.iter_mut())
-            .zip(held.iter())
+    /// Pushes a block's holdings, None for a layer before a coin can be placed in it.
+    pub(crate) fn push(&mut self, held: &EntryLayers<Option<Holding>>) {
+        for (held, (supply, capital)) in held
+            .iter()
+            .zip(self.supply_stored.iter_mut().zip(self.capital_stored.iter_mut()))
         {
-            supply.push(held.supply);
-            capital.push(held.capital.to_cents());
+            let (sats, cents) = held.map_or((UNCOUNTED, Cents::NAN), |held| {
+                (held.supply, held.capital.to_cents())
+            });
+            supply.push(sats);
+            capital.push(cents);
         }
     }
+}
+
+/// Bitcoin, null where nothing is counted yet.
+struct CountedBitcoin;
+
+impl UnaryTransform<Sats, Bitcoin> for CountedBitcoin {
+    #[inline]
+    fn apply(sats: Sats) -> Bitcoin {
+        if sats == UNCOUNTED { Bitcoin::from(f64::NAN) } else { sats.into() }
+    }
+}
+
+/// A layer's entry supply (`{name}_entry_supply_{layer}`) in BTC and dollars, and its market cap:
+/// [`LazySpotValuePerBlock::from_sats_source_named`], null where nothing is counted yet. `name`
+/// is the mode's.
+pub(crate) fn supply_view(
+    name: &str,
+    layer: &str,
+    version: Version,
+    source: &impl ReadableCloneableVec<Height, Sats>,
+    mappings: &IndexSources,
+    spot_price: &ReadableBoxedVec<Height, Cents>,
+) -> LazySpotValuePerBlock {
+    let name = format!("{name}_entry_supply_{layer}");
+    let sats =
+        LazyPerBlock::from_height_source::<Ident>(&format!("{name}_sats"), version, source, mappings);
+    let btc = LazyPerBlock::from_lazy::<CountedBitcoin, Sats>(&name, version, &sats);
+    let usd_source = LazyIndexedVec::new(
+        &format!("{name}_usd_source"),
+        version,
+        &sats.height,
+        spot_price,
+        |_, sats: Sats, spot| {
+            if sats == UNCOUNTED { Dollars::NAN } else { Dollars::from(sats.value_at(spot)) }
+        },
+    );
+    let dollars =
+        |id: &str| LazyPerBlock::from_height_source::<Ident>(id, version, &usd_source, mappings);
+    SpotValue {
+        btc,
+        sats,
+        usd: dollars(&format!("{name}_usd")),
+        market_cap: dollars(&name.replacen("_entry_supply_", "_entry_market_cap_", 1)),
+    }
+}
+
+/// A layer's entry capital (`{name}_entry_capital_{layer}`), null where nothing is counted yet.
+/// `name` is the mode's.
+pub(crate) fn capital_view(
+    name: &str,
+    layer: &str,
+    version: Version,
+    source: &impl ReadableCloneableVec<Height, Cents>,
+    mappings: &IndexSources,
+) -> LazyFiatPerBlock<Cents> {
+    LazyFiatPerBlock::from_cents_source(
+        &format!("{name}_entry_capital_{layer}"),
+        version,
+        source,
+        mappings,
+    )
 }

@@ -212,6 +212,12 @@ scalar! {
 }
 
 scalar! {
+    /// A number of things that fits 31 bits; undefined (null) where it doesn't apply yet, such as
+    /// a count over a history that hasn't started.
+    nullable int NullableCount(i32)
+}
+
+scalar! {
     /// A change in a number of things.
     int CountSigned(i64)
 }

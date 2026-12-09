@@ -12,9 +12,10 @@ pub struct PriceBands<T> {
     /// has a positive creation price, or without a historical threshold.
     #[traversable(lead = "The floor price.")]
     pub floor: Percentiles<T>,
-    /// Creation-price percentiles of the version's measure at or above its 95th-percentile floor
-    /// (mode-weighted supply by coin, or its capital by dollar), on the same rounded creation
-    /// prices. Unavailable when that floor is, or nothing is at or above it.
+    /// Creation-price percentiles of the version's measure above the rock: at prices whose share
+    /// in loss is short of the 95th-percentile threshold (mode-weighted supply by coin, or its
+    /// capital by dollar), on the same rounded creation prices. Unavailable when that threshold
+    /// is, or nothing is above the rock.
     #[traversable(lead = "Cost basis above the 95th-percentile floor: the prices the coins above it last moved at.")]
     pub cost_basis_above_p95_floor: Levels<T>,
 }

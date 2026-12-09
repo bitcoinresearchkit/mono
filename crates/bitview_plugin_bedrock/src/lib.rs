@@ -7,9 +7,9 @@ mod compute;
 mod cumulative_bucket;
 mod dependencies;
 mod earlier;
+mod entry_layers;
 mod entry_supply;
 mod entry_vecs;
-mod floor_bands;
 mod import;
 mod levels;
 mod measures;
@@ -25,20 +25,20 @@ use bitview_plugin::{Plugin, PluginId, PluginStorage};
 use bitview_traversable::Traversable;
 use bitview_urpd::UrpdWalk;
 use bitview_primitives::Day1;
-use brk_types::{Height, Version};
+use brk_types::{Height, Timestamp, Version};
 use vecdb::{Database, ReadableBoxedVec, Rw, StorageMode};
 
-use block_result::BlockResult;
-use calibration::{Calibration, LossShares};
+use block_result::{BlockResult, Evaluated};
+use calibration::{Calibration, LossShares, VERSION as CALIBRATION_VERSION};
 use cumulative_bucket::CumulativeBucket;
 use earlier::EarlierIds;
+use entry_layers::{EntryLayerId, EntryLayers};
 use entry_supply::{EntrySupply, Holding};
-use entry_vecs::EntryVecs;
-use floor_bands::{BAND_FLOORS, FloorBandId, FloorBands};
+use entry_vecs::{ENTRY_VERSION, EntryVecs, capital_view, supply_view};
 use levels::{LevelId, Levels};
 use measures::{MeasureId, Measures};
 use mode_vecs::{MeasureVecs, ModeVecs};
-use modes::{MODE_COUNT, ModeId, Modes, Thresholds};
+use modes::{Calibrated, Calibrations, MODE_COUNT, ModeId, Modes};
 use percentiles::{LossPercentileId, Percentiles, ProfitPercentiles};
 use price_band_id::PriceBandId;
 use price_bands::PriceBands;
@@ -55,6 +55,8 @@ pub struct Vecs<M: StorageMode = Rw> {
     day_of_height: ReadableBoxedVec<Height, Day1>,
     #[traversable(skip)]
     first_height: ReadableBoxedVec<Day1, Height>,
+    #[traversable(skip)]
+    timestamps: ReadableBoxedVec<Height, Timestamp>,
     calibration: M::WriteOnly<Option<Calibration>>,
     walk: M::WriteOnly<UrpdWalk<Vec<CumulativeBucket>>>,
     entry_supply: M::WriteOnly<EntrySupply>,

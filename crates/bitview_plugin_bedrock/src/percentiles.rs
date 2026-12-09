@@ -21,8 +21,7 @@ pub struct Percentiles<T> {
     /// Uses the 99.99th percentile of the version's loss-share history.
     #[traversable(lead = "At its 99.99th percentile: losses as heavy as in the worst 0.01% of its history.")]
     pub p99_99: T,
-    /// Uses the 99.999th percentile of the version's loss-share history: its heaviest share
-    /// until it holds 100,000 blocks.
+    /// Uses the 99.999th percentile of the version's loss-share history.
     #[traversable(lead = "At its 99.999th percentile: losses as heavy as in the worst 0.001% of its history.")]
     pub p99_999: T,
 }
