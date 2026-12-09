@@ -3,7 +3,7 @@
 // The version is the `Bitview-Version` header, not the ETag, which a CDN that rewrites pages drops.
 // Never reloaded on its own; said once a version, even after a dismissal or a reload to a still-old page.
 (() => {
-  const logo = new URL("../logo/logo.svg", /** @type {HTMLScriptElement} */ (document.currentScript).src).href;
+  const logo = /** @type {any} */ (window).bitviewLaunch.resolve("/assets/logo/logo.svg");
   const TOLD = `bitview-version-told:${location.pathname}`;
   const url = location.href.split("#")[0];
   const served = () => fetch(url, { method: "HEAD", cache: "no-store" }).then((response) => response.headers.get("bitview-version"));

@@ -11,22 +11,27 @@ the site's `404.html` for a request whose `Accept` lists `text/html` (a browser'
 `Bitview-Version` header, which an open page reads to tell when a newer version of it is served
 (`website/assets/version`).
 
-The embedded site is served under one release, a hash of every file's path, content type and content: each file is
-also at `/v/<release>/<path>`, cached for good (`immutable`), while pages stay revalidated. A page as served starts
-its head with an import map sending every module it loads (static, dynamic, relative or absolute) to the release's
-address, and names the site's files it lists by path from the root (`src`, `srcset`, `url()`, a `<link>`'s `href`, a
-script's string; never an `<a href>`) at that address: a reload asks for the page alone. So pages name the site's files
-by their path from the root, and a URL computed at run time goes through `import.meta.resolve` (a classic script's:
-`new URL` from its own `src`); anything else still works, revalidated on every load. A release changes every address,
-so a returning visitor downloads the files it uses once again. An earlier release's address (an open page loading
-late) answers the current file, revalidated, as only the current release is held. Workers start at the same files'
-second address, `/w/<release>/<path>`, and import relative to it (a worker has no import map): in WebKit, a page's
-module whose address a worker has also loaded comes from the network on each reload after (Studio's
-`website/studio/workers.js`): the import map's `worker/` entry supplies their address. Pages need a literal
-`<head>` and module scripts with a `src` name a site file by its absolute path. Invalid embedded pages stop router
-initialization with every bad file named.
+The embedded site is served under one release, a hash of every file's path, content type and content. A page as
+served names each of the site's files it lists by path from the root (`src`, `srcset`, `url()`, a `<link>`'s `href`;
+never an `<a href>`) at the file's own version, `/<path>?v=<version>` (the first 8 hex of its hash), held for good
+(`immutable`), and starts its head with an import map giving each module the page can reach that address. The modules
+a page reaches are worked out at startup: the quoted names of module files in the page, then in each module they
+name, transitively. Imports, static or dynamic, relative or absolute, resolve to the plain path and the map adds the
+version, so a release that changes one module changes its address and the pages, nothing else: a reload asks for the
+page alone, and after a release, for what changed. A dynamic import given anything but a module's name as written
+stops router initialization, as its module, left out of the map, would load at a second address as a second copy.
+An earlier version's address (an open page loading late) answers the current file, revalidated, as only the current
+version is held.
 
-Outside a release's address, browsers revalidate every answer (`max-age=1, must-revalidate`). With
+Every file is also at `/v/<release>/<path>`, cached for good, for what a script names at run time (`import.meta.resolve`
+through the map's `/`; a classic script's through `bitviewLaunch.resolve`). Workers start at the same files' second
+address, `/w/<release>/<path>` (the map's `worker/`), and import relative to it (a worker has no import map): in
+WebKit, a page's module whose address a worker has also loaded comes from the network on each reload after (Studio's
+`website/studio/workers.js`). An earlier release's address answers the current file, revalidated. Pages need a
+literal `<head>`, and module scripts with a `src` name a site file by its absolute path. Invalid embedded pages stop
+router initialization with every bad file named.
+
+Outside a release's or a file version's address, browsers revalidate every answer (`max-age=1, must-revalidate`). With
 `router(true)` (the server's `--cdn`: a CDN in front, purged on every release) the site's files and
 pages also carry `CDN-Cache-Control: immutable`, as only a release changes them; redirects don't.
 

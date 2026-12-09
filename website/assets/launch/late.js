@@ -3,8 +3,6 @@
 // notice (version.js, after load). Loaded by launch.js without holding the page.
 (() => {
   const ORANGE = "#e65b00";
-  const script = /** @type {HTMLScriptElement} */ (/** @type {any} */ (window).bitviewLaunch.script);
-  const asset = (/** @type {string} */ path) => new URL(`../${path}`, script.src).href;
   // iOS takes its launch screen from the page when it's added: made as the page starts (this script isn't held past
   // load), else an app added earlier launches white for good. Safari only: a tab says navigator.standalone false.
   if (/** @type {any} */ (navigator).standalone === false) {
@@ -20,6 +18,6 @@
       document.head.append(link);
     });
   }
-  const loaded = () => document.head.append(Object.assign(document.createElement("script"), { src: asset("version/version.js") }));
+  const loaded = () => document.head.append(Object.assign(document.createElement("script"), { src: /** @type {any} */ (window).bitviewLaunch.resolve("/assets/version/version.js") }));
   document.readyState === "complete" ? loaded() : addEventListener("load", loaded, { once: true });
 })();
