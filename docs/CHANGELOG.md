@@ -8,6 +8,32 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 
 ## Unreleased
 
+- Bedrock's entry series place every unspent coin by its creation block, in one of 17 layers or the remainder. A coin
+  created in the rock is in the band of its depth there, one band per floor down to the 99.999th. A coin created above
+  the rock is in one of ten slices, by how much of the measure above the rock cost that block's price or less, cut at
+  10% to 90% (`bedrock_{mode}_entry_supply_cost_basis_above_p95_{version}_floor_above_p90`, `…_between_p80_and_p90` …
+  `…_between_median_and_p60`, `…_between_p40_and_median` … `…_below_p10`). The remainder,
+  `bedrock_{mode}_entry_supply_before_{version}_floors` (with its `_usd`, `…_entry_market_cap_…` and
+  `…_entry_capital_…`), holds the coins created before the floors existed (up to the first halving, block 210,000). A layer reads null, not 0,
+  until a coin can be placed in it. Each age range is weighted as the mode weighs it at each block (Cointime's
+  wakefulness, Coinflow's mobility, all of it unweighted; a range with no weight yet weighs 0), so the layers and the
+  remainder add up to `awake_supply`, `mobile_supply` or `circulating_supply` (and `awake_capital`, `mobile_capital` or
+  `realized_cap`): exactly unweighted, within a few sats or cents of rounding weighted. Three bands are new, between the
+  99.9th and 99.99th floors, between the 99.99th and 99.999th, and below the 99.999th; they replace the band below the
+  99.9th floor, whose 36 ids are removed (`bedrock_{mode}_entry_{supply,market_cap,capital}_below_p99_9_{version}_floor`,
+  the supply's `_usd`, and the same four under the earlier `bedrock_{mode}_entry_*_below_p99_9_floor` ids). 336 ids are
+  new, each new layer's and the remainder's entry supply (in BTC and dollars), market cap and capital. The four bands
+  between the 95th and 99.9th floors keep their ids and change values.
+- Bedrock publishes each block's depth, how many of its version's thresholds the share in loss is at or beyond (0 to 7,
+  in the rock from 1), as `bedrock_{mode}_{version}_in_loss_share_depth`, and, for each threshold, the earlier blocks
+  since the first halving at or beyond it, as `bedrock_{mode}_{version}_in_loss_share_threshold_{p95…p99_999}_block_count`:
+  48 new ids. A tie counts as at or beyond everywhere, so `bedrock_{mode}_{version}_in_profit_share_rank` now counts the
+  earlier blocks with as much in loss, and the cost-basis levels above the 95th-percentile floor leave out a price whose
+  share in loss equals its threshold.
+- Every Bedrock floor, threshold and rank starts at block 210,001, the block after the first halving, over the blocks
+  ranked so far, as a moving average fills its window: they were null until block 262,560, a year later. From there on
+  they keep their values; the entry layers start at block 210,001 too, so the coins created between those blocks leave
+  the remainder for the layers. Bedrock is computed again once, on the first start.
 - AntPool's group, the pools sharing its block templates, is counted from one corrected table of pools and heights.
   Ten series keep their ids and change values: `pool_antpool_group_block_count_cumulative`,
   `pool_antpool_group_block_count_sum_24h`, `pool_antpool_group_block_count_sum_1w`,
@@ -88,8 +114,8 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
   (`bedrock_{mode}_capital_*`) how much of what the bitcoin cost is in loss, its realized capital weighted as the mode
   weighs coins. Each places its floors where its own measure says, and the capital version splits the cost basis above
   its 95th-percentile floor by dollar, not by coin. Both now rank the blocks from the first halving (block 210,000)
-  on, not from the genesis block, and serve floors once a year of blocks is ranked: from 2013-10-09 (block 262,560),
-  not from 2010-08-16, so every supply floor and threshold moves (Bottoms' Bedrock rows with them). Each version has
+  on, not from the genesis block, and serve floors from the block after it (2012-11-28, block 210,001), not from
+  2010-08-16, so every supply floor and threshold moves (Bottoms' Bedrock rows with them). Each version has
   two deeper floors and thresholds, the 99.99th and 99.999th percentiles; the entry bands stay between the five floors
   from the 95th to the 99.9th. 306 ids in all, 273 of them new: the supply version's thresholds and rank keep their
   ids, and the 102 floor, cost-basis and entry-band ids from before stay served as the supply version's under their

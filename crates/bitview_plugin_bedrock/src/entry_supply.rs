@@ -1,24 +1,18 @@
 use std::ops::{AddAssign, Range, SubAssign};
 
-use bitview_compute::{write_chunks, write_locked};
-use bitview_vecs::priced_from;
+use bitview_cohort::{
+    AGE_RANGE_COUNT, Age, AgeRange, AgeRangeId, age_boundary_positions, for_each_age_crossing,
+};
+use bitview_compute::{WRITE_INTERVAL, write_locked};
 use brk_error::Result;
 use brk_exit::Exit;
-use brk_types::{Cents, CentsSats, Height, Sats};
-use rayon::{current_num_threads, prelude::*};
-use statedb::Reader;
+use brk_types::{Cents, CentsSats, Height, Sats, Timestamp};
+use statedb::{BlockDiff, Reader};
 use vecdb::ReadableVec;
 
-use super::{BAND_FLOORS, FloorBandId, FloorBands, MeasureId, Measures, ModeId, ModeVecs, Modes};
+use super::{EntryLayerId, EntryLayers, MeasureId, Measures, ModeId, ModeVecs, Modes};
 
-/// The first block whose outputs count toward a floor band: the second halving's, by which
-/// Bedrock's calibration has left its early years behind. None does on a chain without prices:
-/// it is past every height there.
-fn floor_supply_start() -> usize {
-    usize::from(priced_from()).max(2 * brk_types::chain().halving_interval as usize)
-}
-
-/// What a band holds: unspent supply and its capital (each output at its creation price).
+/// Unspent supply and its capital (each output at its creation price).
 #[derive(Clone, Copy, Default)]
 pub struct Holding {
     pub supply: Sats,
@@ -26,108 +20,138 @@ pub struct Holding {
 }
 
 impl Holding {
-    /// This holding after `change`, which never takes more than it holds.
-    fn after(self, change: Change) -> Self {
-        let (supply, capital) = (u64::from(self.supply), self.capital.inner());
-        debug_assert!(
-            supply.checked_add_signed(change.supply).is_some()
-                && capital.checked_add_signed(change.capital).is_some()
-        );
-        Self {
-            supply: Sats::from(supply.wrapping_add_signed(change.supply)),
-            capital: CentsSats::new(capital.wrapping_add_signed(change.capital)),
-        }
-    }
-}
-
-/// A change in a band's holding.
-#[derive(Clone, Copy, Default)]
-struct Change {
-    supply: i64,
-    capital: i128,
-}
-
-impl Change {
     /// `sats` created at `price`.
     fn of(price: Cents, sats: u64) -> Self {
+        let supply = Sats::from(sats);
         Self {
-            supply: sats as i64,
-            capital: CentsSats::from_price_sats(price, Sats::from(sats)).inner() as i128,
+            supply,
+            capital: CentsSats::from_price_sats(price, supply),
+        }
+    }
+
+    /// What `cells` hold under `weights`, each age range's share; all of it without.
+    fn weighed(cells: &AgeRange<Holding>, weights: Option<&AgeRange<f64>>) -> Self {
+        let Some(weights) = weights else {
+            return cells.iter().fold(Self::default(), |mut sum, &cell| {
+                sum += cell;
+                sum
+            });
+        };
+        let (supply, capital) = cells.iter().zip(weights.iter()).fold(
+            (0.0, 0.0),
+            |(supply, capital), (cell, &weight)| {
+                (
+                    supply + weight * u64::from(cell.supply) as f64,
+                    capital + weight * cell.capital.inner() as f64,
+                )
+            },
+        );
+        Self {
+            supply: Sats::from(supply.round() as u64),
+            capital: CentsSats::new(capital.round() as u128),
         }
     }
 }
 
-impl AddAssign for Change {
+impl AddAssign for Holding {
     fn add_assign(&mut self, rhs: Self) {
         self.supply += rhs.supply;
-        self.capital += rhs.capital;
+        self.capital = CentsSats::new(self.capital.inner() + rhs.capital.inner());
     }
 }
 
-impl SubAssign for Change {
+impl SubAssign for Holding {
+    /// Never takes more than it holds.
     fn sub_assign(&mut self, rhs: Self) {
         self.supply -= rhs.supply;
-        self.capital -= rhs.capital;
+        self.capital = CentsSats::new(self.capital.inner() - rhs.capital.inner());
     }
 }
 
-/// Each version's holdings by the floor band spot sat in when they were created, from the second
-/// halving, less what has been spent since.
+/// Each version's layers, each split by age range.
+type Cells = Modes<Measures<EntryLayers<AgeRange<Holding>>>>;
+
+/// Each block's weight of each age range per mode at a height (none: unweighted).
+pub type ModeWeights = Modes<Option<AgeRange<f64>>>;
+
+/// The unspent outputs, by the layer each version placed their creation block in and by age range,
+/// less what has been spent since.
 #[derive(Default)]
 pub struct EntrySupply {
-    /// Each block's spot price from the second halving: its outputs' creation price.
+    /// Each block's spot price: its outputs' creation price.
     prices: Vec<Cents>,
-    /// Each block's band per version from the second halving: where its outputs are held.
-    bands: Vec<Modes<Measures<Option<FloorBandId>>>>,
+    /// Each block's monotonic time.
+    timestamps: Vec<Timestamp>,
+    /// Each block's layer per version: where its outputs are held.
+    layers: Vec<Modes<Measures<EntryLayerId>>>,
+    /// Per version, the first classified block with a depth: the floors' first, from which every
+    /// layer can hold a coin.
+    floors_from: Modes<Measures<Option<usize>>>,
+    /// What each block still holds, before block `held_end`.
+    amounts: Vec<u64>,
+    /// The first block younger than each age boundary, before block `held_end`.
+    positions: [usize; AGE_RANGE_COUNT - 1],
     /// The holdings before block `held_end`.
-    held: Modes<Measures<FloorBands<Holding>>>,
+    cells: Cells,
     held_end: usize,
 }
 
 impl EntrySupply {
-    /// Prepares the pass over `range`: drops what a rewind invalidated, classifies each block up to
-    /// its end from the stored floors and spot prices (all of them after a restart), and, unless
-    /// the last pass ended at its start, restores the holdings there from the UTXO set.
+    /// Prepares the pass over `range`: drops what a rewind invalidated, places each block up to
+    /// its end from the stored depths and marks at spot (all of them after a restart),
+    /// and, unless the last pass ended at its start, restores the holdings there from the UTXO
+    /// set.
     pub fn resume(
         &mut self,
         range: &Range<usize>,
         modes: &Modes<ModeVecs>,
         history: &Reader<'_>,
         prices: &dyn ReadableVec<Height, Cents>,
+        timestamps: &dyn ReadableVec<Height, Timestamp>,
     ) -> Result<()> {
-        let start_height = floor_supply_start();
-        let index = |height: usize| height.max(start_height) - start_height;
-        self.prices.truncate(index(range.start));
-        self.bands.truncate(index(range.start));
-        let classified = self.bands.len();
-        let (from, end) = (start_height + classified, range.end.max(start_height));
+        self.prices.truncate(range.start);
+        self.timestamps.truncate(range.start);
+        self.layers.truncate(range.start);
+        for from in self.floors_from.versions_mut() {
+            if from.is_some_and(|from| from >= range.start) {
+                *from = None;
+            }
+        }
+        let (from, end) = (self.layers.len(), range.end);
         self.prices.extend(prices.collect_range_dyn(from, end));
-        self.bands.resize(index(end), Modes::default());
-        // One version's floors at a time bounds the memory a long rebuild takes.
+        self.timestamps.extend(timestamps.collect_range_dyn(from, end));
+        self.layers.resize(end, Modes::from_versions_fn(|_, _| EntryLayerId::BeforeFloors));
+        // One version at a time bounds the memory a long rebuild takes.
         for &mode in ModeId::ALL {
             for &measure in MeasureId::ALL {
-                let stored = &modes.select(mode).measures.select(measure).prices_stored.floor;
-                let floors = BAND_FLOORS
-                    .map(|percentile| stored.select(percentile).collect_range_at(from, end));
-                for (offset, (bands, &spot)) in self.bands[classified..]
-                    .iter_mut()
-                    .zip(&self.prices[classified..])
-                    .enumerate()
-                {
-                    let block = floors.each_ref().map(|floors| floors[offset]);
-                    *bands.select_mut(mode).select_mut(measure) = FloorBandId::locate(block, spot);
+                let vecs = modes.select(mode).measures.select(measure);
+                let depths = vecs.depth_stored.collect_range_at(from, end);
+                let marks = vecs.marks_at_spot_stored.collect_range_at(from, end);
+                let floors_from = self.floors_from.select_mut(mode).select_mut(measure);
+                for (offset, layers) in self.layers[from..].iter_mut().enumerate() {
+                    if !depths[offset].is_nan() {
+                        floors_from.get_or_insert(from + offset);
+                    }
+                    *layers.select_mut(mode).select_mut(measure) =
+                        EntryLayerId::place(depths[offset], marks[offset]);
                 }
             }
         }
         if self.held_end != range.start {
-            self.held = Modes::default();
-            if range.start > start_height {
+            let counted = range.start;
+            self.cells = Cells::default();
+            self.amounts.clear();
+            self.positions = age_boundary_positions(&self.timestamps[..counted]);
+            if counted > 0 {
                 let state = history.state_at(range.start)?;
-                let amounts = &state.amounts()[start_height..range.start];
-                for ((amount, &price), bands) in amounts.iter().zip(&self.prices).zip(&self.bands) {
-                    let created = Change::of(price, amount.sats);
-                    for held in held_in(&mut self.held, bands) {
-                        *held = held.after(created);
+                self.amounts
+                    .extend(state.amounts()[..counted].iter().map(|amount| amount.sats));
+                let now = self.timestamps[counted - 1];
+                for origin in 0..counted {
+                    let age = AgeRangeId::from(Age::new(now, self.timestamps[origin]));
+                    let held = Holding::of(self.prices[origin], self.amounts[origin]);
+                    for cells in self.cells_of(origin) {
+                        *age.select_mut(cells) += held;
                     }
                 }
             }
@@ -136,86 +160,104 @@ impl EntrySupply {
         Ok(())
     }
 
-    /// Pushes each version's holdings after each block of the resumed `range`. Each chunk's changes
-    /// come from its own read of the history, in parallel; carrying the holdings across is all
-    /// that stays sequential.
+    /// Pushes each version's holdings after each block of the resumed `range`, none for a layer
+    /// before it can hold a coin, under `weights_at` its height. One block after the other: what
+    /// ages past a boundary moves with what it still holds.
     pub fn compute(
         &mut self,
         range: Range<usize>,
         history: &Reader<'_>,
         modes: &mut Modes<ModeVecs>,
+        mut weights_at: impl FnMut(usize) -> ModeWeights,
         exit: &Exit,
     ) -> Result<()> {
         debug_assert_eq!(self.held_end, range.start);
-        let chunks = write_chunks(range.clone()).collect::<Vec<_>>();
-        for window in chunks.chunks(current_num_threads()) {
-            let changes = window
-                .par_iter()
-                .map(|chunk| self.changes(chunk.clone(), history))
-                .collect::<Result<Vec<_>>>()?;
-            for changes in changes {
-                let base = self.held;
-                for change in &changes {
-                    self.held = Modes::from_versions_fn(|mode, measure| {
-                        let base = base.version(mode, measure);
-                        let change = change.version(mode, measure);
-                        FloorBands::from_fn(|band| base.select(band).after(*change.select(band)))
-                    });
-                    for (vecs, held) in modes.iter_mut().zip(self.held.iter()) {
-                        vecs.push_entry(held);
-                    }
-                }
+        if range.is_empty() {
+            return Ok(());
+        }
+        let mut diffs = history.diffs(range.start)?;
+        for height in range.clone() {
+            let diff = diffs.advance()?.expect("history covers the computed blocks");
+            self.apply(height, &diff);
+            let weights = weights_at(height);
+            for (&mode, vecs) in ModeId::ALL.iter().zip(modes.iter_mut()) {
+                let weights = weights.select(mode).as_ref();
+                let held = Measures::from_fn(|measure| {
+                    let cells = self.cells.select(mode).select(measure);
+                    let floors_from = *self.floors_from.select(mode).select(measure);
+                    EntryLayers::from_fn(|layer| {
+                        let open = layer == EntryLayerId::BeforeFloors
+                            || floors_from.is_some_and(|from| from <= height);
+                        open.then(|| Holding::weighed(cells.select(layer), weights))
+                    })
+                });
+                vecs.push_entry(&held);
             }
-            write_locked(modes.iter_mut().flat_map(ModeVecs::entry_stored_mut), exit)?;
+            self.saved(height, range.end, modes, exit)?;
         }
         self.held_end = range.end;
         Ok(())
     }
 
-    /// Each block's change in holdings since the start of `chunk`: its creations join its bands,
-    /// its spends leave the bands of the blocks that created what they spend. None before
-    /// the second halving.
-    fn changes(
+    /// Writes every [`WRITE_INTERVAL`] blocks and after the last.
+    fn saved(
         &self,
-        chunk: Range<usize>,
-        history: &Reader<'_>,
-    ) -> Result<Vec<Modes<Measures<FloorBands<Change>>>>> {
-        let mut changes = Vec::with_capacity(chunk.len());
-        let start_height = floor_supply_start();
-        let start = chunk.start.max(start_height).min(chunk.end);
-        changes.resize(start - chunk.start, Modes::default());
-        if start == chunk.end {
-            return Ok(changes);
+        height: usize,
+        end: usize,
+        modes: &mut Modes<ModeVecs>,
+        exit: &Exit,
+    ) -> Result<()> {
+        if (height + 1).is_multiple_of(WRITE_INTERVAL) || height + 1 == end {
+            write_locked(modes.iter_mut().flat_map(ModeVecs::entry_stored_mut), exit)?;
         }
-        let mut diffs = history.diffs(start)?;
-        let mut change = Modes::<Measures<FloorBands<Change>>>::default();
-        for height in start..chunk.end {
-            let diff = diffs.advance()?.expect("history covers the floors");
-            let index = height - start_height;
-            let created = Change::of(self.prices[index], diff.created.sats);
-            for held in held_in(&mut change, &self.bands[index]) {
-                *held += created;
-            }
-            for (origin, amount) in diff.removed() {
-                if let Some(index) = (origin as usize).checked_sub(start_height) {
-                    let spent = Change::of(self.prices[index], amount.sats);
-                    for held in held_in(&mut change, &self.bands[index]) {
-                        *held -= spent;
-                    }
-                }
-            }
-            changes.push(change);
-        }
-        Ok(changes)
+        Ok(())
     }
-}
 
-/// Each version's entry for its band of `bands`, for the versions that have one.
-fn held_in<'a, T>(
-    held: &'a mut Modes<Measures<FloorBands<T>>>,
-    bands: &'a Modes<Measures<Option<FloorBandId>>>,
-) -> impl Iterator<Item = &'a mut T> {
-    held.versions_mut()
-        .zip(bands.versions())
-        .filter_map(|(held, band)| band.map(|band| held.select_mut(band)))
+    /// Block `block`, in the order the age cohorts take it: what aged past a
+    /// boundary since the block before moves to the older range as it stood, the block's outputs
+    /// arrive under an hour old, and its spends leave the range of their origin's age.
+    fn apply(&mut self, block: usize, diff: &BlockDiff<'_>) {
+        let now = self.timestamps[block];
+        let mut positions = self.positions;
+        let mut crossings = Vec::new();
+        for_each_age_crossing(
+            &self.timestamps[..block],
+            now,
+            &mut positions,
+            |origin, younger, older, _| crossings.push((origin, younger, older)),
+        );
+        self.positions = positions;
+        for (origin, younger, older) in crossings {
+            let held = Holding::of(self.prices[origin], self.amounts[origin]);
+            for cells in self.cells_of(origin) {
+                *younger.select_mut(cells) -= held;
+                *older.select_mut(cells) += held;
+            }
+        }
+        let created = diff.created.sats;
+        debug_assert_eq!(self.amounts.len(), block);
+        self.amounts.push(created);
+        let held = Holding::of(self.prices[block], created);
+        for cells in self.cells_of(block) {
+            *AgeRangeId::Under1H.select_mut(cells) += held;
+        }
+        for (origin, amount) in diff.removed() {
+            let origin = origin as usize;
+            let age = AgeRangeId::from(Age::new(now, self.timestamps[origin]));
+            let held = Holding::of(self.prices[origin], amount.sats);
+            for cells in self.cells_of(origin) {
+                *age.select_mut(cells) -= held;
+            }
+            self.amounts[origin] -= amount.sats;
+        }
+    }
+
+    /// Each version's cells of the layer block `origin` is in.
+    fn cells_of(&mut self, origin: usize) -> impl Iterator<Item = &mut AgeRange<Holding>> {
+        let layers = &self.layers[origin];
+        self.cells
+            .versions_mut()
+            .zip(layers.versions())
+            .map(|(cells, &layer)| cells.select_mut(layer))
+    }
 }

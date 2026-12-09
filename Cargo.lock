@@ -498,7 +498,6 @@ dependencies = [
  "brk_exit",
  "brk_types",
  "log",
- "rayon",
  "statedb",
  "vecdb",
 ]

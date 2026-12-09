@@ -5,7 +5,9 @@ use bitview_vecs::{IndexSources, LazyFiatPerBlock, LazyPerBlock, LazySpotValuePe
 use brk_types::{Cents, Height, Version};
 use vecdb::ReadableBoxedVec;
 
-use super::{FloorBands, Levels, LossPercentileId, MeasureVecs};
+use super::{
+    ENTRY_VERSION, EntryLayerId, Levels, LossPercentileId, MeasureVecs, capital_view, supply_view,
+};
 
 /// The supply version's floor series under the ids they were first published with, at their
 /// earlier places in the tree, for clients written before the capital version: views of the
@@ -21,8 +23,29 @@ pub struct EarlierIds {
 struct EarlierViews {
     floor: EarlierFloors,
     cost_basis_above_p95_floor: Levels<Price<LazyPerBlock<Cents>>>,
-    entry_supply: FloorBands<LazySpotValuePerBlock>,
-    entry_capital: FloorBands<LazyFiatPerBlock<Cents>>,
+    entry_supply: EarlierBands<LazySpotValuePerBlock>,
+    entry_capital: EarlierBands<LazyFiatPerBlock<Cents>>,
+}
+
+/// The entry bands published before the capital version that are still layers: the one below
+/// the 99.9th-percentile floor is now split by the deeper floors.
+#[derive(Clone, Traversable)]
+struct EarlierBands<T> {
+    between_p95_and_p98_floors: T,
+    between_p98_and_p99_floors: T,
+    between_p99_and_p99_5_floors: T,
+    between_p99_5_and_p99_9_floors: T,
+}
+
+impl<T> EarlierBands<T> {
+    fn from_fn(mut create: impl FnMut(EntryLayerId) -> T) -> Self {
+        Self {
+            between_p95_and_p98_floors: create(EntryLayerId::BetweenP95AndP98Floors),
+            between_p98_and_p99_floors: create(EntryLayerId::BetweenP98AndP99Floors),
+            between_p99_and_p99_5_floors: create(EntryLayerId::BetweenP99AndP99_5Floors),
+            between_p99_5_and_p99_9_floors: create(EntryLayerId::BetweenP99_5AndP99_9Floors),
+        }
+    }
 }
 
 /// The floors published before the two deeper ones.
@@ -70,19 +93,21 @@ impl EarlierIds {
                     mappings,
                 )
             }),
-            entry_supply: FloorBands::from_fn(|id| {
-                LazySpotValuePerBlock::from_sats_source(
-                    &format!("{name}_entry_supply_{}", id.name()),
-                    version,
+            entry_supply: EarlierBands::from_fn(|id| {
+                supply_view(
+                    name,
+                    id.name(),
+                    version + ENTRY_VERSION,
                     supply.entry.supply_stored.select(id),
                     mappings,
                     spot_price,
                 )
             }),
-            entry_capital: FloorBands::from_fn(|id| {
-                LazyFiatPerBlock::from_cents_source(
-                    &format!("{name}_entry_capital_{}", id.name()),
-                    version,
+            entry_capital: EarlierBands::from_fn(|id| {
+                capital_view(
+                    name,
+                    id.name(),
+                    version + ENTRY_VERSION,
                     supply.entry.capital_stored.select(id),
                     mappings,
                 )

@@ -1,16 +1,18 @@
 use bitview_compute::ExactOrderStats;
-use bitview_primitives::{BoundedRatio, PartsPerMillion32};
+use bitview_primitives::{BoundedRatio, NullableCount, PartsPerMillion32};
 use brk_types::{Height, Version};
 use vecdb::{AnyVec, Cursor, Pco, ReadableVec, VecValue};
 
-use super::{Measures, Modes, Percentiles, Thresholds};
+use super::{Calibrated, Calibrations, Measures, Modes, Percentiles};
 
-// One nominal year of block observations. The represented block is excluded.
-const MINIMUM_BLOCKS: usize = 365 * 144;
+/// The calibration's rule: a change to it recomputes every threshold, depth and price.
+pub(crate) const VERSION: Version = Version::new(3);
+
 const PERCENTILES: [f64; 7] = [0.95, 0.98, 0.99, 0.995, 0.999, 0.9999, 0.99999];
 
-/// The first block the histories observe, the first halving's: every block ranks against the
-/// blocks since, so the chain's first years, before a market price formed, set no extremes.
+/// The first block the histories observe, the first halving's (S, block 210,000): every block
+/// ranks against the blocks since, so the chain's first years, before a market price formed, set
+/// no extremes.
 fn rank_start() -> usize {
     brk_types::chain().halving_interval as usize
 }
@@ -85,39 +87,43 @@ impl Calibration {
         }
     }
 
-    /// Each version's thresholds before the block of `current`, its shares.
-    pub fn thresholds(&self, current: &Shares) -> Thresholds {
-        Thresholds::from_versions_fn(|mode, measure| {
+    /// Each version's calibration before the block of `current`, its shares: every threshold over
+    /// the history there is, the blocks at or beyond it, and how many `current` is at or beyond,
+    /// all by exact keys. None without a share or a history.
+    pub fn calibrate(&self, current: &Shares) -> Calibrations {
+        Calibrations::from_versions_fn(|mode, measure| {
             let history = self.histories.version(mode, measure);
-            if current.version(mode, measure).is_none() || history.keys.count() < MINIMUM_BLOCKS {
-                return Percentiles::undefined();
+            let Some(key) = *current.version(mode, measure) else {
+                return Calibrated::undefined();
+            };
+            if history.keys.count() == 0 {
+                return Calibrated::undefined();
             }
-            let [p95, p98, p99, p99_5, p99_9, p99_99, p99_999] = history
-                .keys
-                .percentiles(PERCENTILES)
-                .map(|key| BoundedRatio::from((history.share)(key)));
-            Percentiles {
-                p95,
-                p98,
-                p99,
-                p99_5,
-                p99_9,
-                p99_99,
-                p99_999,
+            let keys = history.keys.percentiles(PERCENTILES);
+            Calibrated {
+                thresholds: Percentiles::from_fn(|id| {
+                    BoundedRatio::from((history.share)(keys[id as usize]))
+                }),
+                block_counts: Percentiles::from_fn(|id| {
+                    NullableCount::from(history.keys.at_or_above(keys[id as usize]) as f64)
+                }),
+                depth: NullableCount::from(
+                    keys.iter().filter(|&&threshold| key >= threshold).count() as f64,
+                ),
             }
         })
     }
 
-    /// Each version's part of the earlier blocks with more of its measure in loss than `current`,
-    /// the block observed last; NaN where its thresholds are undefined. That block's own share is
-    /// in the history, and neither counts nor is counted.
+    /// Each version's part of the earlier blocks with as much of its measure in loss as `current`
+    /// or more, the block observed last; NaN without an earlier one. That block's own share is in
+    /// the history, and neither counts nor is counted.
     pub fn ranks(&self, current: &Shares) -> Modes<Measures<f64>> {
         Modes::from_versions_fn(|mode, measure| {
             let history = &self.histories.version(mode, measure).keys;
             let earlier = history.count().saturating_sub(1);
             match *current.version(mode, measure) {
-                Some(key) if earlier >= MINIMUM_BLOCKS => {
-                    history.above(key) as f64 / earlier as f64
+                Some(key) if earlier > 0 => {
+                    (history.at_or_above(key) - 1) as f64 / earlier as f64
                 }
                 _ => f64::NAN,
             }

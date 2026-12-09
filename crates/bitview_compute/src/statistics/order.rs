@@ -144,15 +144,15 @@ impl<T: OrderKey> ExactOrderStats<T> {
         true
     }
 
-    /// How many values are greater than `value`: a binary search over the blocks' last values,
+    /// How many values are at or above `value`: a binary search over the blocks' last values,
     /// then one within the block it lands in.
-    pub fn above(&self, value: T) -> usize {
+    pub fn at_or_above(&self, value: T) -> usize {
         let at = self
             .blocks
-            .partition_point(|block| block.last().is_some_and(|last| last.order(&value).is_le()));
+            .partition_point(|block| block.last().is_some_and(|last| last.order(&value).is_lt()));
         let before = self.blocks[..at].iter().map(Vec::len).sum::<usize>();
         let within = self.blocks.get(at).map_or(0, |block| {
-            block.partition_point(|candidate| candidate.order(&value).is_le())
+            block.partition_point(|candidate| candidate.order(&value).is_lt())
         });
         self.len - before - within
     }

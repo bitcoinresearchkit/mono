@@ -1,4 +1,4 @@
-use bitview_primitives::BoundedRatio;
+use bitview_primitives::{BoundedRatio, NullableCount};
 use bitview_traversable::Traversable;
 
 use super::{Measures, Percentiles};
@@ -34,6 +34,28 @@ collection!(
 
 pub const MODE_COUNT: usize = ModeId::ALL.len();
 
-/// Each version's historical loss-share thresholds as published: undefined (NaN) until it has
-/// enough history.
-pub type Thresholds = Modes<Measures<Percentiles<BoundedRatio>>>;
+/// A version's calibration at a block, by its loss share against the earlier blocks' since the
+/// first halving, "at or beyond" counting ties.
+#[derive(Clone, Copy)]
+pub struct Calibrated {
+    /// The loss-share thresholds as published: all undefined (NaN) before an earlier block's share.
+    pub thresholds: Percentiles<BoundedRatio>,
+    /// The earlier blocks at or beyond each threshold; undefined where it is.
+    pub block_counts: Percentiles<NullableCount>,
+    /// How many thresholds the block's share is at or beyond, 0 to 7: in the rock from 1.
+    /// Undefined without the 95th percentile's.
+    pub depth: NullableCount,
+}
+
+impl Calibrated {
+    pub fn undefined() -> Self {
+        Self {
+            thresholds: Percentiles::undefined(),
+            block_counts: Percentiles::from_fn(|_| NullableCount::NAN),
+            depth: NullableCount::NAN,
+        }
+    }
+}
+
+/// Each version's calibration at a block.
+pub type Calibrations = Modes<Measures<Calibrated>>;

@@ -1004,6 +1004,12 @@
  * @typedef {number} Multiple
  */
 /**
+ * A number of things that fits 31 bits; undefined (null) where it doesn't apply yet, such as
+ * a count over a history that hasn't started.
+ *
+ * @typedef {number} NullableCount
+ */
+/**
  * Open, high, low and close prices in US dollars per bitcoin: [open, high, low, close].
  *
  * @typedef {Dollars[]} OHLCDollars
@@ -2647,9 +2653,9 @@ const _RarityMeter = _s({
  *   btc: SeriesPattern1<?Bitcoin>,
  *   usd: SeriesPattern1<?Dollars>,
  *   marketCap: SeriesPattern1<?Dollars>,
- * }} UnweightedEntrySupplyBelowP99_9Floor
+ * }} UnweightedEntrySupplyBetweenP95AndP98Floors
  */
-const _UnweightedEntrySupplyBelowP99_9Floor = _s({
+const _UnweightedEntrySupplyBetweenP95AndP98Floors = _s({
   btc: [_i1, 'bedrock_unweighted_entry_supply_*'],
   usd: [_i1, 'bedrock_unweighted_entry_supply_*_usd'],
   marketCap: [_i1, 'bedrock_unweighted_entry_market_cap_*'],
@@ -2660,9 +2666,9 @@ const _UnweightedEntrySupplyBelowP99_9Floor = _s({
  *   btc: SeriesPattern1<?Bitcoin>,
  *   usd: SeriesPattern1<?Dollars>,
  *   marketCap: SeriesPattern1<?Dollars>,
- * }} MobileEntrySupplyBelowP99_9Floor
+ * }} MobileEntrySupplyBetweenP95AndP98Floors
  */
-const _MobileEntrySupplyBelowP99_9Floor = _s({
+const _MobileEntrySupplyBetweenP95AndP98Floors = _s({
   btc: [_i1, 'bedrock_mobile_entry_supply_*'],
   usd: [_i1, 'bedrock_mobile_entry_supply_*_usd'],
   marketCap: [_i1, 'bedrock_mobile_entry_market_cap_*'],
@@ -2674,15 +2680,13 @@ const _MobileEntrySupplyBelowP99_9Floor = _s({
  *   betweenP98AndP99Floors: SeriesPattern1<?Dollars>,
  *   betweenP99AndP99_5Floors: SeriesPattern1<?Dollars>,
  *   betweenP99_5AndP99_9Floors: SeriesPattern1<?Dollars>,
- *   belowP99_9Floor: SeriesPattern1<?Dollars>,
- * }} FloorBands
+ * }} EntryCapital
  */
-const _FloorBands = _s({
-  betweenP95AndP98Floors: [_i1, '*_between_p95_and_p98_floors'],
-  betweenP98AndP99Floors: [_i1, '*_between_p98_and_p99_floors'],
-  betweenP99AndP99_5Floors: [_i1, '*_between_p99_and_p99_5_floors'],
-  betweenP99_5AndP99_9Floors: [_i1, '*_between_p99_5_and_p99_9_floors'],
-  belowP99_9Floor: [_i1, '*_below_p99_9_floor'],
+const _EntryCapital = _s({
+  betweenP95AndP98Floors: [_i1, '*_p95_and_p98_floors'],
+  betweenP98AndP99Floors: [_i1, '*_p98_and_p99_floors'],
+  betweenP99AndP99_5Floors: [_i1, '*_p99_and_p99_5_floors'],
+  betweenP99_5AndP99_9Floors: [_i1, '*_p99_5_and_p99_9_floors'],
 });
 
 /**
@@ -2704,36 +2708,88 @@ const _EarlierFloors = _s({
 
 /**
  * @typedef {{
+ *   costBasisAboveP95FloorAboveP90: SeriesPattern1<?Dollars>,
+ *   costBasisAboveP95FloorBetweenP80AndP90: SeriesPattern1<?Dollars>,
+ *   costBasisAboveP95FloorBetweenP70AndP80: SeriesPattern1<?Dollars>,
+ *   costBasisAboveP95FloorBetweenP60AndP70: SeriesPattern1<?Dollars>,
+ *   costBasisAboveP95FloorBetweenMedianAndP60: SeriesPattern1<?Dollars>,
+ *   costBasisAboveP95FloorBetweenP40AndMedian: SeriesPattern1<?Dollars>,
+ *   costBasisAboveP95FloorBetweenP30AndP40: SeriesPattern1<?Dollars>,
+ *   costBasisAboveP95FloorBetweenP20AndP30: SeriesPattern1<?Dollars>,
+ *   costBasisAboveP95FloorBetweenP10AndP20: SeriesPattern1<?Dollars>,
+ *   costBasisAboveP95FloorBelowP10: SeriesPattern1<?Dollars>,
  *   betweenP95AndP98Floors: SeriesPattern1<?Dollars>,
  *   betweenP98AndP99Floors: SeriesPattern1<?Dollars>,
  *   betweenP99AndP99_5Floors: SeriesPattern1<?Dollars>,
  *   betweenP99_5AndP99_9Floors: SeriesPattern1<?Dollars>,
- *   belowP99_9Floor: SeriesPattern1<?Dollars>,
- * }} CapitalEntryCapital
+ *   betweenP99_9AndP99_99Floors: SeriesPattern1<?Dollars>,
+ *   betweenP99_99AndP99_999Floors: SeriesPattern1<?Dollars>,
+ *   belowP99_999Floor: SeriesPattern1<?Dollars>,
+ *   beforeFloors: SeriesPattern1<?Dollars>,
+ * }} EntryLayers
  */
-const _CapitalEntryCapital = _s({
+const _EntryLayers = _s({
+  costBasisAboveP95FloorAboveP90: [_i1, '*_cost_basis_above_p95_capital_floor_above_p90'],
+  costBasisAboveP95FloorBetweenP80AndP90: [_i1, '*_cost_basis_above_p95_capital_floor_between_p80_and_p90'],
+  costBasisAboveP95FloorBetweenP70AndP80: [_i1, '*_cost_basis_above_p95_capital_floor_between_p70_and_p80'],
+  costBasisAboveP95FloorBetweenP60AndP70: [_i1, '*_cost_basis_above_p95_capital_floor_between_p60_and_p70'],
+  costBasisAboveP95FloorBetweenMedianAndP60: [_i1, '*_cost_basis_above_p95_capital_floor_between_median_and_p60'],
+  costBasisAboveP95FloorBetweenP40AndMedian: [_i1, '*_cost_basis_above_p95_capital_floor_between_p40_and_median'],
+  costBasisAboveP95FloorBetweenP30AndP40: [_i1, '*_cost_basis_above_p95_capital_floor_between_p30_and_p40'],
+  costBasisAboveP95FloorBetweenP20AndP30: [_i1, '*_cost_basis_above_p95_capital_floor_between_p20_and_p30'],
+  costBasisAboveP95FloorBetweenP10AndP20: [_i1, '*_cost_basis_above_p95_capital_floor_between_p10_and_p20'],
+  costBasisAboveP95FloorBelowP10: [_i1, '*_cost_basis_above_p95_capital_floor_below_p10'],
   betweenP95AndP98Floors: [_i1, '*_between_p95_and_p98_capital_floors'],
   betweenP98AndP99Floors: [_i1, '*_between_p98_and_p99_capital_floors'],
   betweenP99AndP99_5Floors: [_i1, '*_between_p99_and_p99_5_capital_floors'],
   betweenP99_5AndP99_9Floors: [_i1, '*_between_p99_5_and_p99_9_capital_floors'],
-  belowP99_9Floor: [_i1, '*_below_p99_9_capital_floor'],
+  betweenP99_9AndP99_99Floors: [_i1, '*_between_p99_9_and_p99_99_capital_floors'],
+  betweenP99_99AndP99_999Floors: [_i1, '*_between_p99_99_and_p99_999_capital_floors'],
+  belowP99_999Floor: [_i1, '*_below_p99_999_capital_floor'],
+  beforeFloors: [_i1, '*_before_capital_floors'],
 });
 
 /**
  * @typedef {{
+ *   costBasisAboveP95FloorAboveP90: SeriesPattern1<?Dollars>,
+ *   costBasisAboveP95FloorBetweenP80AndP90: SeriesPattern1<?Dollars>,
+ *   costBasisAboveP95FloorBetweenP70AndP80: SeriesPattern1<?Dollars>,
+ *   costBasisAboveP95FloorBetweenP60AndP70: SeriesPattern1<?Dollars>,
+ *   costBasisAboveP95FloorBetweenMedianAndP60: SeriesPattern1<?Dollars>,
+ *   costBasisAboveP95FloorBetweenP40AndMedian: SeriesPattern1<?Dollars>,
+ *   costBasisAboveP95FloorBetweenP30AndP40: SeriesPattern1<?Dollars>,
+ *   costBasisAboveP95FloorBetweenP20AndP30: SeriesPattern1<?Dollars>,
+ *   costBasisAboveP95FloorBetweenP10AndP20: SeriesPattern1<?Dollars>,
+ *   costBasisAboveP95FloorBelowP10: SeriesPattern1<?Dollars>,
  *   betweenP95AndP98Floors: SeriesPattern1<?Dollars>,
  *   betweenP98AndP99Floors: SeriesPattern1<?Dollars>,
  *   betweenP99AndP99_5Floors: SeriesPattern1<?Dollars>,
  *   betweenP99_5AndP99_9Floors: SeriesPattern1<?Dollars>,
- *   belowP99_9Floor: SeriesPattern1<?Dollars>,
+ *   betweenP99_9AndP99_99Floors: SeriesPattern1<?Dollars>,
+ *   betweenP99_99AndP99_999Floors: SeriesPattern1<?Dollars>,
+ *   belowP99_999Floor: SeriesPattern1<?Dollars>,
+ *   beforeFloors: SeriesPattern1<?Dollars>,
  * }} SupplyEntryCapital
  */
 const _SupplyEntryCapital = _s({
+  costBasisAboveP95FloorAboveP90: [_i1, '*_cost_basis_above_p95_supply_floor_above_p90'],
+  costBasisAboveP95FloorBetweenP80AndP90: [_i1, '*_cost_basis_above_p95_supply_floor_between_p80_and_p90'],
+  costBasisAboveP95FloorBetweenP70AndP80: [_i1, '*_cost_basis_above_p95_supply_floor_between_p70_and_p80'],
+  costBasisAboveP95FloorBetweenP60AndP70: [_i1, '*_cost_basis_above_p95_supply_floor_between_p60_and_p70'],
+  costBasisAboveP95FloorBetweenMedianAndP60: [_i1, '*_cost_basis_above_p95_supply_floor_between_median_and_p60'],
+  costBasisAboveP95FloorBetweenP40AndMedian: [_i1, '*_cost_basis_above_p95_supply_floor_between_p40_and_median'],
+  costBasisAboveP95FloorBetweenP30AndP40: [_i1, '*_cost_basis_above_p95_supply_floor_between_p30_and_p40'],
+  costBasisAboveP95FloorBetweenP20AndP30: [_i1, '*_cost_basis_above_p95_supply_floor_between_p20_and_p30'],
+  costBasisAboveP95FloorBetweenP10AndP20: [_i1, '*_cost_basis_above_p95_supply_floor_between_p10_and_p20'],
+  costBasisAboveP95FloorBelowP10: [_i1, '*_cost_basis_above_p95_supply_floor_below_p10'],
   betweenP95AndP98Floors: [_i1, '*_between_p95_and_p98_supply_floors'],
   betweenP98AndP99Floors: [_i1, '*_between_p98_and_p99_supply_floors'],
   betweenP99AndP99_5Floors: [_i1, '*_between_p99_and_p99_5_supply_floors'],
   betweenP99_5AndP99_9Floors: [_i1, '*_between_p99_5_and_p99_9_supply_floors'],
-  belowP99_9Floor: [_i1, '*_below_p99_9_supply_floor'],
+  betweenP99_9AndP99_99Floors: [_i1, '*_between_p99_9_and_p99_99_supply_floors'],
+  betweenP99_99AndP99_999Floors: [_i1, '*_between_p99_99_and_p99_999_supply_floors'],
+  belowP99_999Floor: [_i1, '*_below_p99_999_supply_floor'],
+  beforeFloors: [_i1, '*_before_supply_floors'],
 });
 
 /**
@@ -2741,9 +2797,9 @@ const _SupplyEntryCapital = _s({
  *   btc: SeriesPattern1<?Bitcoin>,
  *   usd: SeriesPattern1<?Dollars>,
  *   marketCap: SeriesPattern1<?Dollars>,
- * }} AwakeEntrySupplyBelowP99_9Floor
+ * }} AwakeEntrySupplyBetweenP95AndP98Floors
  */
-const _AwakeEntrySupplyBelowP99_9Floor = _s({
+const _AwakeEntrySupplyBetweenP95AndP98Floors = _s({
   btc: [_i1, 'bedrock_awake_entry_supply_*'],
   usd: [_i1, 'bedrock_awake_entry_supply_*_usd'],
   marketCap: [_i1, 'bedrock_awake_entry_market_cap_*'],
@@ -2756,16 +2812,59 @@ const _AwakeEntrySupplyBelowP99_9Floor = _s({
  *   betweenP98AndP99Floors: A,
  *   betweenP99AndP99_5Floors: A,
  *   betweenP99_5AndP99_9Floors: A,
- *   belowP99_9Floor: A,
  * }} EntrySupply
  */
 /** @type {_Make} */
 const _EntrySupply = (c, b, f0) => _n(c, b, {
+  betweenP95AndP98Floors: [f0, '*_p95_and_p98_floors'],
+  betweenP98AndP99Floors: [f0, '*_p98_and_p99_floors'],
+  betweenP99AndP99_5Floors: [f0, '*_p99_and_p99_5_floors'],
+  betweenP99_5AndP99_9Floors: [f0, '*_p99_5_and_p99_9_floors'],
+});
+
+/**
+ * @template A
+ * @typedef {{
+ *   costBasisAboveP95FloorAboveP90: A,
+ *   costBasisAboveP95FloorBetweenP80AndP90: A,
+ *   costBasisAboveP95FloorBetweenP70AndP80: A,
+ *   costBasisAboveP95FloorBetweenP60AndP70: A,
+ *   costBasisAboveP95FloorBetweenMedianAndP60: A,
+ *   costBasisAboveP95FloorBetweenP40AndMedian: A,
+ *   costBasisAboveP95FloorBetweenP30AndP40: A,
+ *   costBasisAboveP95FloorBetweenP20AndP30: A,
+ *   costBasisAboveP95FloorBetweenP10AndP20: A,
+ *   costBasisAboveP95FloorBelowP10: A,
+ *   betweenP95AndP98Floors: A,
+ *   betweenP98AndP99Floors: A,
+ *   betweenP99AndP99_5Floors: A,
+ *   betweenP99_5AndP99_9Floors: A,
+ *   betweenP99_9AndP99_99Floors: A,
+ *   betweenP99_99AndP99_999Floors: A,
+ *   belowP99_999Floor: A,
+ *   beforeFloors: A,
+ * }} CapitalEntrySupply
+ */
+/** @type {_Make} */
+const _CapitalEntrySupply = (c, b, f0) => _n(c, b, {
+  costBasisAboveP95FloorAboveP90: [f0, 'cost_basis_above_p95_*_floor_above_p90'],
+  costBasisAboveP95FloorBetweenP80AndP90: [f0, 'cost_basis_above_p95_*_floor_between_p80_and_p90'],
+  costBasisAboveP95FloorBetweenP70AndP80: [f0, 'cost_basis_above_p95_*_floor_between_p70_and_p80'],
+  costBasisAboveP95FloorBetweenP60AndP70: [f0, 'cost_basis_above_p95_*_floor_between_p60_and_p70'],
+  costBasisAboveP95FloorBetweenMedianAndP60: [f0, 'cost_basis_above_p95_*_floor_between_median_and_p60'],
+  costBasisAboveP95FloorBetweenP40AndMedian: [f0, 'cost_basis_above_p95_*_floor_between_p40_and_median'],
+  costBasisAboveP95FloorBetweenP30AndP40: [f0, 'cost_basis_above_p95_*_floor_between_p30_and_p40'],
+  costBasisAboveP95FloorBetweenP20AndP30: [f0, 'cost_basis_above_p95_*_floor_between_p20_and_p30'],
+  costBasisAboveP95FloorBetweenP10AndP20: [f0, 'cost_basis_above_p95_*_floor_between_p10_and_p20'],
+  costBasisAboveP95FloorBelowP10: [f0, 'cost_basis_above_p95_*_floor_below_p10'],
   betweenP95AndP98Floors: [f0, 'between_p95_and_p98_*_floors'],
   betweenP98AndP99Floors: [f0, 'between_p98_and_p99_*_floors'],
   betweenP99AndP99_5Floors: [f0, 'between_p99_and_p99_5_*_floors'],
   betweenP99_5AndP99_9Floors: [f0, 'between_p99_5_and_p99_9_*_floors'],
-  belowP99_9Floor: [f0, 'below_p99_9_*_floor'],
+  betweenP99_9AndP99_99Floors: [f0, 'between_p99_9_and_p99_99_*_floors'],
+  betweenP99_99AndP99_999Floors: [f0, 'between_p99_99_and_p99_999_*_floors'],
+  belowP99_999Floor: [f0, 'below_p99_999_*_floor'],
+  beforeFloors: [f0, 'before_*_floors'],
 });
 
 /**
@@ -2791,6 +2890,27 @@ const _Levels = _s({
   p70: [_i1, '*_p70'],
   p80: [_i1, '*_p80'],
   p90: [_i1, '*_p90'],
+});
+
+/**
+ * @typedef {{
+ *   p95: SeriesPattern1<?NullableCount>,
+ *   p98: SeriesPattern1<?NullableCount>,
+ *   p99: SeriesPattern1<?NullableCount>,
+ *   p99_5: SeriesPattern1<?NullableCount>,
+ *   p99_9: SeriesPattern1<?NullableCount>,
+ *   p99_99: SeriesPattern1<?NullableCount>,
+ *   p99_999: SeriesPattern1<?NullableCount>,
+ * }} BedrockPercentiles
+ */
+const _BedrockPercentiles = _s({
+  p95: [_i1, '*_p95_block_count'],
+  p98: [_i1, '*_p98_block_count'],
+  p99: [_i1, '*_p99_block_count'],
+  p99_5: [_i1, '*_p99_5_block_count'],
+  p99_9: [_i1, '*_p99_9_block_count'],
+  p99_99: [_i1, '*_p99_99_block_count'],
+  p99_999: [_i1, '*_p99_999_block_count'],
 });
 
 /**
@@ -2841,22 +2961,26 @@ const _ProfitPercentiles = _s({
  * @typedef {{
  *   inProfitShareThreshold: ProfitPercentiles,
  *   inLossShareThreshold: Percentiles<?Percent>,
+ *   inLossShareThresholdBlockCount: BedrockPercentiles,
+ *   inLossShareDepth: SeriesPattern1<?NullableCount>,
  *   inProfitShareRank: SeriesPattern9<?Ratio>,
  *   floor: Percentiles<?Dollars>,
  *   costBasisAboveP95Floor: Levels,
- *   entrySupply: EntrySupply<A>,
- *   entryCapital: CapitalEntryCapital,
+ *   entrySupply: CapitalEntrySupply<A>,
+ *   entryCapital: EntryLayers,
  * }} BedrockCapital
  */
 /** @type {_Make} */
 const _BedrockCapital = (c, b, f0) => _n(c, b, {
   inProfitShareThreshold: [_ProfitPercentiles, '*_capital_in_profit_share_threshold'],
   inLossShareThreshold: [_Percentiles, '*_capital_in_loss_share_threshold'],
+  inLossShareThresholdBlockCount: [_BedrockPercentiles, '*_capital_in_loss_share_threshold'],
+  inLossShareDepth: [_i1, '*_capital_in_loss_share_depth'],
   inProfitShareRank: [_i9, '*_capital_in_profit_share_rank'],
   floor: [_Percentiles, '*_capital_floor'],
   costBasisAboveP95Floor: [_Levels, '*_cost_basis_above_p95_capital_floor'],
-  entrySupply: [(c, b) => _EntrySupply(c, b, f0), 'capital'],
-  entryCapital: [_CapitalEntryCapital, '*_entry_capital'],
+  entrySupply: [(c, b) => _CapitalEntrySupply(c, b, f0), 'capital'],
+  entryCapital: [_EntryLayers, '*_entry_capital'],
 });
 
 /**
@@ -2864,10 +2988,12 @@ const _BedrockCapital = (c, b, f0) => _n(c, b, {
  * @typedef {{
  *   inProfitShareThreshold: ProfitPercentiles,
  *   inLossShareThreshold: Percentiles<?Percent>,
+ *   inLossShareThresholdBlockCount: BedrockPercentiles,
+ *   inLossShareDepth: SeriesPattern1<?NullableCount>,
  *   inProfitShareRank: SeriesPattern9<?Ratio>,
  *   floor: Percentiles<?Dollars>,
  *   costBasisAboveP95Floor: Levels,
- *   entrySupply: EntrySupply<A>,
+ *   entrySupply: CapitalEntrySupply<A>,
  *   entryCapital: SupplyEntryCapital,
  * }} BedrockSupply
  */
@@ -2875,10 +3001,12 @@ const _BedrockCapital = (c, b, f0) => _n(c, b, {
 const _BedrockSupply = (c, b, f0) => _n(c, b, {
   inProfitShareThreshold: [_ProfitPercentiles, '*_supply_in_profit_share_threshold'],
   inLossShareThreshold: [_Percentiles, '*_supply_in_loss_share_threshold'],
+  inLossShareThresholdBlockCount: [_BedrockPercentiles, '*_supply_in_loss_share_threshold'],
+  inLossShareDepth: [_i1, '*_supply_in_loss_share_depth'],
   inProfitShareRank: [_i9, '*_supply_in_profit_share_rank'],
   floor: [_Percentiles, '*_supply_floor'],
   costBasisAboveP95Floor: [_Levels, '*_cost_basis_above_p95_supply_floor'],
-  entrySupply: [(c, b) => _EntrySupply(c, b, f0), 'supply'],
+  entrySupply: [(c, b) => _CapitalEntrySupply(c, b, f0), 'supply'],
   entryCapital: [_SupplyEntryCapital, '*_entry_capital'],
 });
 
@@ -2890,7 +3018,7 @@ const _BedrockSupply = (c, b, f0) => _n(c, b, {
  *   floor: EarlierFloors,
  *   costBasisAboveP95Floor: Levels,
  *   entrySupply: EntrySupply<A>,
- *   entryCapital: FloorBands,
+ *   entryCapital: EntryCapital,
  * }} Mode
  */
 /** @type {_Make} */
@@ -2899,21 +3027,21 @@ const _Mode = (c, b, f0) => _n(c, b, {
   capital: [(c, b) => _BedrockCapital(c, b, f0), '*'],
   floor: [_EarlierFloors, '*_floor'],
   costBasisAboveP95Floor: [_Levels, '*_cost_basis_above_p95_floor'],
-  entrySupply: [(c, b) => _EntrySupply(c, b, f0), ''],
-  entryCapital: [_FloorBands, '*_entry_capital'],
+  entrySupply: [(c, b) => _EntrySupply(c, b, f0), 'between'],
+  entryCapital: [_EntryCapital, '*_entry_capital_between'],
 });
 
 /**
  * @typedef {{
- *   awake: Mode<AwakeEntrySupplyBelowP99_9Floor>,
- *   mobile: Mode<MobileEntrySupplyBelowP99_9Floor>,
- *   unweighted: Mode<UnweightedEntrySupplyBelowP99_9Floor>,
+ *   awake: Mode<AwakeEntrySupplyBetweenP95AndP98Floors>,
+ *   mobile: Mode<MobileEntrySupplyBetweenP95AndP98Floors>,
+ *   unweighted: Mode<UnweightedEntrySupplyBetweenP95AndP98Floors>,
  * }} Bedrock
  */
 const _Bedrock = _s({
-  awake: [(c, b) => _Mode(c, b, _AwakeEntrySupplyBelowP99_9Floor), '*_awake'],
-  mobile: [(c, b) => _Mode(c, b, _MobileEntrySupplyBelowP99_9Floor), '*_mobile'],
-  unweighted: [(c, b) => _Mode(c, b, _UnweightedEntrySupplyBelowP99_9Floor), '*_unweighted'],
+  awake: [(c, b) => _Mode(c, b, _AwakeEntrySupplyBetweenP95AndP98Floors), '*_awake'],
+  mobile: [(c, b) => _Mode(c, b, _MobileEntrySupplyBetweenP95AndP98Floors), '*_mobile'],
+  unweighted: [(c, b) => _Mode(c, b, _UnweightedEntrySupplyBetweenP95AndP98Floors), '*_unweighted'],
 });
 
 /**
@@ -7664,7 +7792,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.14.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "a54d2fdc4ee77f8cbe05873e58ad2c30c712916443c8c67d1f255f1d16632720";
+  static HASH = "fb26de3f408573b5f65d28f229a5809ae444ee85d90aa313d5455bdd539f8201";
 
   INDEXES = /** @type {const} */ ([
     "minute10",

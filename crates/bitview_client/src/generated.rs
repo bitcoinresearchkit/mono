@@ -681,22 +681,21 @@ pub mod tree {
         cycle: Meter = "cycle_*",
         compass: Compass = "compass",
     } }
-    shape! { UnweightedEntrySupplyBelowP99_9Floor at "series().bedrock.unweighted.entry_supply.below_p99_9_floor" {
+    shape! { UnweightedEntrySupplyBetweenP95AndP98Floors at "series().bedrock.unweighted.entry_supply.between_p95_and_p98_floors" {
         btc: SeriesPattern1<Option<Bitcoin>> = "bedrock_unweighted_entry_supply_*",
         usd: SeriesPattern1<Option<Dollars>> = "bedrock_unweighted_entry_supply_*_usd",
         market_cap: SeriesPattern1<Option<Dollars>> = "bedrock_unweighted_entry_market_cap_*",
     } }
-    shape! { MobileEntrySupplyBelowP99_9Floor at "series().bedrock.mobile.entry_supply.below_p99_9_floor" {
+    shape! { MobileEntrySupplyBetweenP95AndP98Floors at "series().bedrock.mobile.entry_supply.between_p95_and_p98_floors" {
         btc: SeriesPattern1<Option<Bitcoin>> = "bedrock_mobile_entry_supply_*",
         usd: SeriesPattern1<Option<Dollars>> = "bedrock_mobile_entry_supply_*_usd",
         market_cap: SeriesPattern1<Option<Dollars>> = "bedrock_mobile_entry_market_cap_*",
     } }
-    shape! { FloorBands at "series().bedrock.awake.entry_capital" {
-        between_p95_and_p98_floors: SeriesPattern1<Option<Dollars>> = "*_between_p95_and_p98_floors",
-        between_p98_and_p99_floors: SeriesPattern1<Option<Dollars>> = "*_between_p98_and_p99_floors",
-        between_p99_and_p99_5_floors: SeriesPattern1<Option<Dollars>> = "*_between_p99_and_p99_5_floors",
-        between_p99_5_and_p99_9_floors: SeriesPattern1<Option<Dollars>> = "*_between_p99_5_and_p99_9_floors",
-        below_p99_9_floor: SeriesPattern1<Option<Dollars>> = "*_below_p99_9_floor",
+    shape! { EntryCapital at "series().bedrock.awake.entry_capital" {
+        between_p95_and_p98_floors: SeriesPattern1<Option<Dollars>> = "*_p95_and_p98_floors",
+        between_p98_and_p99_floors: SeriesPattern1<Option<Dollars>> = "*_p98_and_p99_floors",
+        between_p99_and_p99_5_floors: SeriesPattern1<Option<Dollars>> = "*_p99_and_p99_5_floors",
+        between_p99_5_and_p99_9_floors: SeriesPattern1<Option<Dollars>> = "*_p99_5_and_p99_9_floors",
     } }
     shape! { EarlierFloors at "series().bedrock.awake.floor" {
         p95: SeriesPattern1<Option<Dollars>> = "*_p95",
@@ -705,31 +704,76 @@ pub mod tree {
         p99_5: SeriesPattern1<Option<Dollars>> = "*_p99_5",
         p99_9: SeriesPattern1<Option<Dollars>> = "*_p99_9",
     } }
-    shape! { CapitalEntryCapital at "series().bedrock.awake.capital.entry_capital" {
+    shape! { EntryLayers at "series().bedrock.awake.capital.entry_capital" {
+        cost_basis_above_p95_floor_above_p90: SeriesPattern1<Option<Dollars>> = "*_cost_basis_above_p95_capital_floor_above_p90",
+        cost_basis_above_p95_floor_between_p80_and_p90: SeriesPattern1<Option<Dollars>> = "*_cost_basis_above_p95_capital_floor_between_p80_and_p90",
+        cost_basis_above_p95_floor_between_p70_and_p80: SeriesPattern1<Option<Dollars>> = "*_cost_basis_above_p95_capital_floor_between_p70_and_p80",
+        cost_basis_above_p95_floor_between_p60_and_p70: SeriesPattern1<Option<Dollars>> = "*_cost_basis_above_p95_capital_floor_between_p60_and_p70",
+        cost_basis_above_p95_floor_between_median_and_p60: SeriesPattern1<Option<Dollars>> = "*_cost_basis_above_p95_capital_floor_between_median_and_p60",
+        cost_basis_above_p95_floor_between_p40_and_median: SeriesPattern1<Option<Dollars>> = "*_cost_basis_above_p95_capital_floor_between_p40_and_median",
+        cost_basis_above_p95_floor_between_p30_and_p40: SeriesPattern1<Option<Dollars>> = "*_cost_basis_above_p95_capital_floor_between_p30_and_p40",
+        cost_basis_above_p95_floor_between_p20_and_p30: SeriesPattern1<Option<Dollars>> = "*_cost_basis_above_p95_capital_floor_between_p20_and_p30",
+        cost_basis_above_p95_floor_between_p10_and_p20: SeriesPattern1<Option<Dollars>> = "*_cost_basis_above_p95_capital_floor_between_p10_and_p20",
+        cost_basis_above_p95_floor_below_p10: SeriesPattern1<Option<Dollars>> = "*_cost_basis_above_p95_capital_floor_below_p10",
         between_p95_and_p98_floors: SeriesPattern1<Option<Dollars>> = "*_between_p95_and_p98_capital_floors",
         between_p98_and_p99_floors: SeriesPattern1<Option<Dollars>> = "*_between_p98_and_p99_capital_floors",
         between_p99_and_p99_5_floors: SeriesPattern1<Option<Dollars>> = "*_between_p99_and_p99_5_capital_floors",
         between_p99_5_and_p99_9_floors: SeriesPattern1<Option<Dollars>> = "*_between_p99_5_and_p99_9_capital_floors",
-        below_p99_9_floor: SeriesPattern1<Option<Dollars>> = "*_below_p99_9_capital_floor",
+        between_p99_9_and_p99_99_floors: SeriesPattern1<Option<Dollars>> = "*_between_p99_9_and_p99_99_capital_floors",
+        between_p99_99_and_p99_999_floors: SeriesPattern1<Option<Dollars>> = "*_between_p99_99_and_p99_999_capital_floors",
+        below_p99_999_floor: SeriesPattern1<Option<Dollars>> = "*_below_p99_999_capital_floor",
+        before_floors: SeriesPattern1<Option<Dollars>> = "*_before_capital_floors",
     } }
     shape! { SupplyEntryCapital at "series().bedrock.awake.supply.entry_capital" {
+        cost_basis_above_p95_floor_above_p90: SeriesPattern1<Option<Dollars>> = "*_cost_basis_above_p95_supply_floor_above_p90",
+        cost_basis_above_p95_floor_between_p80_and_p90: SeriesPattern1<Option<Dollars>> = "*_cost_basis_above_p95_supply_floor_between_p80_and_p90",
+        cost_basis_above_p95_floor_between_p70_and_p80: SeriesPattern1<Option<Dollars>> = "*_cost_basis_above_p95_supply_floor_between_p70_and_p80",
+        cost_basis_above_p95_floor_between_p60_and_p70: SeriesPattern1<Option<Dollars>> = "*_cost_basis_above_p95_supply_floor_between_p60_and_p70",
+        cost_basis_above_p95_floor_between_median_and_p60: SeriesPattern1<Option<Dollars>> = "*_cost_basis_above_p95_supply_floor_between_median_and_p60",
+        cost_basis_above_p95_floor_between_p40_and_median: SeriesPattern1<Option<Dollars>> = "*_cost_basis_above_p95_supply_floor_between_p40_and_median",
+        cost_basis_above_p95_floor_between_p30_and_p40: SeriesPattern1<Option<Dollars>> = "*_cost_basis_above_p95_supply_floor_between_p30_and_p40",
+        cost_basis_above_p95_floor_between_p20_and_p30: SeriesPattern1<Option<Dollars>> = "*_cost_basis_above_p95_supply_floor_between_p20_and_p30",
+        cost_basis_above_p95_floor_between_p10_and_p20: SeriesPattern1<Option<Dollars>> = "*_cost_basis_above_p95_supply_floor_between_p10_and_p20",
+        cost_basis_above_p95_floor_below_p10: SeriesPattern1<Option<Dollars>> = "*_cost_basis_above_p95_supply_floor_below_p10",
         between_p95_and_p98_floors: SeriesPattern1<Option<Dollars>> = "*_between_p95_and_p98_supply_floors",
         between_p98_and_p99_floors: SeriesPattern1<Option<Dollars>> = "*_between_p98_and_p99_supply_floors",
         between_p99_and_p99_5_floors: SeriesPattern1<Option<Dollars>> = "*_between_p99_and_p99_5_supply_floors",
         between_p99_5_and_p99_9_floors: SeriesPattern1<Option<Dollars>> = "*_between_p99_5_and_p99_9_supply_floors",
-        below_p99_9_floor: SeriesPattern1<Option<Dollars>> = "*_below_p99_9_supply_floor",
+        between_p99_9_and_p99_99_floors: SeriesPattern1<Option<Dollars>> = "*_between_p99_9_and_p99_99_supply_floors",
+        between_p99_99_and_p99_999_floors: SeriesPattern1<Option<Dollars>> = "*_between_p99_99_and_p99_999_supply_floors",
+        below_p99_999_floor: SeriesPattern1<Option<Dollars>> = "*_below_p99_999_supply_floor",
+        before_floors: SeriesPattern1<Option<Dollars>> = "*_before_supply_floors",
     } }
-    shape! { AwakeEntrySupplyBelowP99_9Floor at "series().bedrock.awake.entry_supply.below_p99_9_floor" {
+    shape! { AwakeEntrySupplyBetweenP95AndP98Floors at "series().bedrock.awake.entry_supply.between_p95_and_p98_floors" {
         btc: SeriesPattern1<Option<Bitcoin>> = "bedrock_awake_entry_supply_*",
         usd: SeriesPattern1<Option<Dollars>> = "bedrock_awake_entry_supply_*_usd",
         market_cap: SeriesPattern1<Option<Dollars>> = "bedrock_awake_entry_market_cap_*",
     } }
     shape! { EntrySupply<A> at "series().bedrock.awake.entry_supply" {
+        between_p95_and_p98_floors: A = "*_p95_and_p98_floors",
+        between_p98_and_p99_floors: A = "*_p98_and_p99_floors",
+        between_p99_and_p99_5_floors: A = "*_p99_and_p99_5_floors",
+        between_p99_5_and_p99_9_floors: A = "*_p99_5_and_p99_9_floors",
+    } }
+    shape! { CapitalEntrySupply<A> at "series().bedrock.awake.capital.entry_supply" {
+        cost_basis_above_p95_floor_above_p90: A = "cost_basis_above_p95_*_floor_above_p90",
+        cost_basis_above_p95_floor_between_p80_and_p90: A = "cost_basis_above_p95_*_floor_between_p80_and_p90",
+        cost_basis_above_p95_floor_between_p70_and_p80: A = "cost_basis_above_p95_*_floor_between_p70_and_p80",
+        cost_basis_above_p95_floor_between_p60_and_p70: A = "cost_basis_above_p95_*_floor_between_p60_and_p70",
+        cost_basis_above_p95_floor_between_median_and_p60: A = "cost_basis_above_p95_*_floor_between_median_and_p60",
+        cost_basis_above_p95_floor_between_p40_and_median: A = "cost_basis_above_p95_*_floor_between_p40_and_median",
+        cost_basis_above_p95_floor_between_p30_and_p40: A = "cost_basis_above_p95_*_floor_between_p30_and_p40",
+        cost_basis_above_p95_floor_between_p20_and_p30: A = "cost_basis_above_p95_*_floor_between_p20_and_p30",
+        cost_basis_above_p95_floor_between_p10_and_p20: A = "cost_basis_above_p95_*_floor_between_p10_and_p20",
+        cost_basis_above_p95_floor_below_p10: A = "cost_basis_above_p95_*_floor_below_p10",
         between_p95_and_p98_floors: A = "between_p95_and_p98_*_floors",
         between_p98_and_p99_floors: A = "between_p98_and_p99_*_floors",
         between_p99_and_p99_5_floors: A = "between_p99_and_p99_5_*_floors",
         between_p99_5_and_p99_9_floors: A = "between_p99_5_and_p99_9_*_floors",
-        below_p99_9_floor: A = "below_p99_9_*_floor",
+        between_p99_9_and_p99_99_floors: A = "between_p99_9_and_p99_99_*_floors",
+        between_p99_99_and_p99_999_floors: A = "between_p99_99_and_p99_999_*_floors",
+        below_p99_999_floor: A = "below_p99_999_*_floor",
+        before_floors: A = "before_*_floors",
     } }
     shape! { Levels at "series().bedrock.awake.cost_basis_above_p95_floor" {
         p10: SeriesPattern1<Option<Dollars>> = "*_p10",
@@ -741,6 +785,15 @@ pub mod tree {
         p70: SeriesPattern1<Option<Dollars>> = "*_p70",
         p80: SeriesPattern1<Option<Dollars>> = "*_p80",
         p90: SeriesPattern1<Option<Dollars>> = "*_p90",
+    } }
+    shape! { BedrockPercentiles at "series().bedrock.awake.capital.in_loss_share_threshold_block_count" {
+        p95: SeriesPattern1<Option<NullableCount>> = "*_p95_block_count",
+        p98: SeriesPattern1<Option<NullableCount>> = "*_p98_block_count",
+        p99: SeriesPattern1<Option<NullableCount>> = "*_p99_block_count",
+        p99_5: SeriesPattern1<Option<NullableCount>> = "*_p99_5_block_count",
+        p99_9: SeriesPattern1<Option<NullableCount>> = "*_p99_9_block_count",
+        p99_99: SeriesPattern1<Option<NullableCount>> = "*_p99_99_block_count",
+        p99_999: SeriesPattern1<Option<NullableCount>> = "*_p99_999_block_count",
     } }
     shape! { Percentiles<A> at "series().bedrock.awake.capital.floor" {
         p95: SeriesPattern1<A> = "*_p95",
@@ -763,19 +816,23 @@ pub mod tree {
     shape! { BedrockCapital<A> at "series().bedrock.awake.capital" {
         in_profit_share_threshold: ProfitPercentiles = "*_capital_in_profit_share_threshold",
         in_loss_share_threshold: Percentiles<Option<Percent>> = "*_capital_in_loss_share_threshold",
+        in_loss_share_threshold_block_count: BedrockPercentiles = "*_capital_in_loss_share_threshold",
+        in_loss_share_depth: SeriesPattern1<Option<NullableCount>> = "*_capital_in_loss_share_depth",
         in_profit_share_rank: SeriesPattern9<Option<Ratio>> = "*_capital_in_profit_share_rank",
         floor: Percentiles<Option<Dollars>> = "*_capital_floor",
         cost_basis_above_p95_floor: Levels = "*_cost_basis_above_p95_capital_floor",
-        entry_supply: EntrySupply<A> = "capital",
-        entry_capital: CapitalEntryCapital = "*_entry_capital",
+        entry_supply: CapitalEntrySupply<A> = "capital",
+        entry_capital: EntryLayers = "*_entry_capital",
     } }
     shape! { BedrockSupply<A> at "series().bedrock.awake.supply" {
         in_profit_share_threshold: ProfitPercentiles = "*_supply_in_profit_share_threshold",
         in_loss_share_threshold: Percentiles<Option<Percent>> = "*_supply_in_loss_share_threshold",
+        in_loss_share_threshold_block_count: BedrockPercentiles = "*_supply_in_loss_share_threshold",
+        in_loss_share_depth: SeriesPattern1<Option<NullableCount>> = "*_supply_in_loss_share_depth",
         in_profit_share_rank: SeriesPattern9<Option<Ratio>> = "*_supply_in_profit_share_rank",
         floor: Percentiles<Option<Dollars>> = "*_supply_floor",
         cost_basis_above_p95_floor: Levels = "*_cost_basis_above_p95_supply_floor",
-        entry_supply: EntrySupply<A> = "supply",
+        entry_supply: CapitalEntrySupply<A> = "supply",
         entry_capital: SupplyEntryCapital = "*_entry_capital",
     } }
     shape! { Mode<A> at "series().bedrock.awake" {
@@ -783,13 +840,13 @@ pub mod tree {
         capital: BedrockCapital<A> = "*",
         floor: EarlierFloors = "*_floor",
         cost_basis_above_p95_floor: Levels = "*_cost_basis_above_p95_floor",
-        entry_supply: EntrySupply<A> = "",
-        entry_capital: FloorBands = "*_entry_capital",
+        entry_supply: EntrySupply<A> = "between",
+        entry_capital: EntryCapital = "*_entry_capital_between",
     } }
     shape! { Bedrock at "series().bedrock" {
-        awake: Mode<AwakeEntrySupplyBelowP99_9Floor> = "*_awake",
-        mobile: Mode<MobileEntrySupplyBelowP99_9Floor> = "*_mobile",
-        unweighted: Mode<UnweightedEntrySupplyBelowP99_9Floor> = "*_unweighted",
+        awake: Mode<AwakeEntrySupplyBetweenP95AndP98Floors> = "*_awake",
+        mobile: Mode<MobileEntrySupplyBetweenP95AndP98Floors> = "*_mobile",
+        unweighted: Mode<UnweightedEntrySupplyBetweenP95AndP98Floors> = "*_unweighted",
     } }
     shape! { CointimePriceWithRatio at "series().cointime.prices.true_market_mean" {
         value: SeriesPattern1<Option<Dollars>> = "*",

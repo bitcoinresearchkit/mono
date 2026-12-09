@@ -5,7 +5,7 @@ use bitview_vecs::{
 };
 use brk_error::Result;
 use brk_types::{Cents, Height, Version};
-use vecdb::{Database, ReadableBoxedVec, ReadableCloneableVec};
+use vecdb::{Database, Ident, ReadableBoxedVec, ReadableCloneableVec};
 
 use crate::{
     EarlierIds, EntryVecs, MeasureId, MeasureVecs, Measures, ModeVecs, Modes, Percentiles,
@@ -82,6 +82,28 @@ impl MeasureVecs {
                 mappings,
             )
         });
+        let block_count_stored = Percentiles::try_from_fn(|id| {
+            import_cached(
+                db,
+                &format!("{named}_in_loss_share_threshold_{}_block_count", id.name()),
+                version,
+                mappings,
+            )
+        })?;
+        let in_loss_share_threshold_block_count = Percentiles::from_fn(|id| {
+            LazyPerBlock::from_height_source::<Ident>(
+                &format!("{named}_in_loss_share_threshold_{}_block_count", id.name()),
+                version,
+                block_count_stored.select(id),
+                mappings,
+            )
+        });
+        let depth_id = format!("{named}_in_loss_share_depth");
+        let depth_stored = import_cached(db, &depth_id, version, mappings)?;
+        let in_loss_share_depth =
+            LazyPerBlock::from_height_source::<Ident>(&depth_id, version, &depth_stored, mappings);
+        let marks_at_spot_stored =
+            import_cached(db, &format!("{named}_marks_at_spot"), version, mappings)?;
         let entry = EntryVecs::import(db, name, measure, version, mappings, spot_price)?;
         Ok(Self {
             in_profit_share_rank: DayVec::import(
@@ -92,10 +114,15 @@ impl MeasureVecs {
             )?,
             in_profit_share_threshold,
             in_loss_share_threshold,
+            in_loss_share_threshold_block_count,
+            in_loss_share_depth,
             prices,
             entry,
             in_loss_share_threshold_stored,
             prices_stored,
+            block_count_stored,
+            depth_stored,
+            marks_at_spot_stored,
         })
     }
 }
@@ -126,6 +153,7 @@ impl Vecs {
             modes,
             day_of_height: mappings.height.day1.read_only_boxed_clone(),
             first_height: mappings.day1.first_height.read_only_boxed_clone(),
+            timestamps: mappings.timestamp.monotonic.read_only_boxed_clone(),
             calibration: None,
             walk: Default::default(),
             entry_supply: Default::default(),
