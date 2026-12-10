@@ -9,7 +9,7 @@ export function startWorker(url) {
   const name = url.pathname.slice(url.pathname.lastIndexOf("/") + 1);
   let address = url.href;
   try {
-    address = import.meta.resolve(`worker/${url.pathname.slice(new URL(import.meta.resolve("/")).pathname.length)}`);
+    address = import.meta.resolve(`worker${url.pathname}`);
   } catch {
   }
   let worker;

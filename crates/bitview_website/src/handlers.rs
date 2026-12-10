@@ -169,17 +169,25 @@ fn respond(site: &Site, uri: &Uri, request_headers: &HeaderMap) -> Result<Respon
             uri.query(),
         )));
     }
-    // A slash after a file's name, or a query for anything but a page, whose script reads it.
-    if (has_slash && file.ends_with(Path::new(path)))
-        || (uri.query().is_some() && content_type != "text/html")
-    {
+    // No slash after a file's name. A query only for a page, whose script reads it, or a file's version (`?v=`, as
+    // pages name files): its own is held for good; another (an open page's from before a release) gets the current
+    // file, revalidated, as only the current version is served.
+    if has_slash && file.ends_with(Path::new(path)) {
         return Err(Error::not_found());
     }
+    let kept = match uri.query().filter(|_| content_type != "text/html") {
+        None => Kept::Document,
+        Some(query) => match query.strip_prefix("v=") {
+            Some(version) if version == website::version(found.hash) => Kept::Versioned,
+            Some(_) => Kept::Document,
+            None => return Err(Error::not_found()),
+        },
+    };
     match site.pages.find(&found.path, uri.path()) {
         Listing::Listed(listed) => {
             listed_answer(site, &listed, Form::Html, uri.path(), request_headers)
         }
-        Listing::Unlisted => Ok(answer(found, site.kept(Kept::Document), request_headers)),
+        Listing::Unlisted => Ok(answer(found, site.kept(kept), request_headers)),
         // Not one of an app's addresses. One it once had: where it opens now. One of them written the slash the other
         // way, or under a folder that moved, or both: there. Else a 404 for search engines; a browser still gets the
         // app, to say what's missing there (a renamed address).
@@ -269,15 +277,15 @@ fn released(
     {
         return Err(Error::not_found());
     }
-    let kept = site.kept(if current { Kept::Release } else { Kept::Document });
+    let kept = site.kept(if current { Kept::Versioned } else { Kept::Document });
     Ok(answer(found, kept, request_headers))
 }
 
 /// How long an answer's bytes stay what they are at its address.
 #[derive(Clone, Copy)]
 enum Kept {
-    /// At the current release's address: for good.
-    Release,
+    /// At an address naming the version served (a file's, or the current release's): for good.
+    Versioned,
     /// Anywhere else: until the next release.
     Document,
 }
@@ -288,7 +296,7 @@ impl Site {
     /// keeps an embedded site's documents until then, as only a release changes them.
     fn kept(&self, kept: Kept) -> (&'static str, Option<&'static str>) {
         match kept {
-            Kept::Release => (IMMUTABLE, None),
+            Kept::Versioned => (IMMUTABLE, None),
             Kept::Document => {
                 (REVALIDATE, self.cdn_purged.then_some(IMMUTABLE))
             }

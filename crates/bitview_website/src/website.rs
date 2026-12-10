@@ -1,5 +1,5 @@
 use std::{
-    collections::HashMap,
+    collections::{BTreeMap, BTreeSet, HashMap},
     fmt::Write,
     path::{Path, PathBuf},
     sync::OnceLock,
@@ -13,8 +13,8 @@ use crate::Error;
 
 pub(crate) static EMBEDDED: Dir = include_dir!("$CARGO_MANIFEST_DIR/website");
 
-/// The embedded site as served, made once on first use: each file's bytes and content hash, its pages with the
-/// release's addresses written in (`versioned`), and the release itself, one hash of every file's path and hash.
+/// The embedded site as served, made once on first use: each file's bytes and content hash, its pages with each file's
+/// version written in (`versioned`), and the release itself, one hash of every file's path and hash.
 struct Served {
     release: String,
     files: HashMap<&'static Path, (Bytes, String)>,
@@ -57,6 +57,12 @@ impl File {
 /// The hash a file's validator names.
 pub(crate) fn hash(contents: &[u8]) -> String {
     format!("{:016x}", rapidhash_v3(contents))
+}
+
+/// A file's version in its address (`?v=`): the start of its hash, which only has to differ between one file's
+/// versions (one change in 4 billion keeps the old address, its file stale until the next).
+pub(crate) fn version(hash: &str) -> &str {
+    &hash[..8]
 }
 
 /// The content type a file's name declares: the kinds a site holds, bytes otherwise.
@@ -129,22 +135,57 @@ fn served() -> &'static Served {
             writeln!(every, "{path}\0{kind}\0{file_hash}").unwrap();
         }
         let release = hash(every.as_bytes());
-        let is_file = |path: &str| !path.ends_with(".html") && EMBEDDED.get_file(path).is_some();
+        // Each file a page may name, by its path from the root, with its version.
+        let versions: BTreeMap<&str, &str> = files
+            .iter()
+            .zip(&hashes)
+            .filter(|(file, _)| content_type(file.path()) != "text/html")
+            .filter_map(|(file, file_hash)| Some((file.path().to_str()?, version(file_hash))))
+            .collect();
         let mut errors = Vec::new();
+        // The modules each module names, for the ones a page reaches (`import_map`).
+        let mut named: HashMap<&str, Vec<&str>> = HashMap::new();
+        for file in &files {
+            let Some(path) = file.path().to_str() else {
+                continue;
+            };
+            if content_type(file.path()) != "application/javascript" {
+                continue;
+            }
+            match std::str::from_utf8(file.contents())
+                .map_err(|e| e.to_string())
+                .and_then(|text| named_modules(text, path, &versions))
+            {
+                Ok(names) => {
+                    named.insert(path, names);
+                }
+                Err(e) => errors.push(format!("{path}: {e}")),
+            }
+        }
+        let version_at = |path: &str| versions.get(path).copied();
         let files = files
             .into_iter()
-            .zip(hashes)
+            .zip(&hashes)
             .filter_map(|(file, file_hash)| {
                 let result = if content_type(file.path()) == "text/html" {
                     std::str::from_utf8(file.contents())
                         .map_err(|e| e.to_string())
-                        .and_then(|html| versioned(html, &release, is_file))
+                        .and_then(|html| {
+                            let path = file.path().to_str().ok_or("Non-UTF-8 page path")?;
+                            let map = import_map(
+                                named_modules(html, path, &versions)?,
+                                &named,
+                                &versions,
+                                &release,
+                            );
+                            versioned(html, version_at, &map)
+                        })
                         .map(|page| {
                             let page_hash = hash(page.as_bytes());
                             (Bytes::from(page), page_hash)
                         })
                 } else {
-                    Ok((Bytes::from_static(file.contents()), file_hash))
+                    Ok((Bytes::from_static(file.contents()), file_hash.clone()))
                 };
                 match result {
                     Ok(contents) => Some((file.path(), contents)),
@@ -168,12 +209,54 @@ fn served() -> &'static Served {
 /// image, structured data's).
 const ORIGIN: &str = "https://bitview.space";
 
-/// A page as a release serves it: its import map first in its head, sending every module the page loads (static,
-/// dynamic, relative or absolute; addresses already a release's excepted) to the release's address, and each of the
-/// site's files it names by its path from the root (in `src`, `srcset`, `url()`, a `<link>`'s `href`, a script's
-/// string), or at `ORIGIN` as a quoted value (a preview's `og:image`: a link preview keeps a picture per address, so a
-/// changed one needs a new address), written at the release's address. A link's (`<a href>`) stays where readers go.
-fn versioned(html: &str, release: &str, is_file: impl Fn(&str) -> bool) -> Result<String, String> {
+/// A page's import map: each module it reaches (`roots`, the ones it names, then each one those name, `named`) at its
+/// own version's address, so the page's and its modules' imports (static, dynamic, relative or absolute) load what the
+/// release serves, and a release that changes one module changes only that module's address and the pages reaching
+/// it. Any other file a script resolves (`import.meta.resolve`: a name it makes, such as a pool's logo), and a worker
+/// (`worker/`), at the release's: a version per file there would list every file the site has in every page (956
+/// files, 17 KB more of each page compressed).
+fn import_map<'a>(
+    roots: Vec<&'a str>,
+    named: &HashMap<&str, Vec<&'a str>>,
+    versions: &BTreeMap<&str, &str>,
+    release: &str,
+) -> String {
+    let mut reached = BTreeSet::new();
+    let mut next = roots;
+    while let Some(path) = next.pop() {
+        if reached.insert(path) {
+            next.extend(named.get(path).into_iter().flatten().copied());
+        }
+    }
+    let mut imports = serde_json::Map::new();
+    for path in reached {
+        imports.insert(
+            format!("/{path}"),
+            format!("/{path}?v={}", versions[path]).into(),
+        );
+    }
+    // Any other file at the release's address, and what one there imports kept there (not sent there twice).
+    imports.insert("/".into(), format!("/{RELEASES}{release}/").into());
+    imports.insert(format!("/{RELEASES}"), format!("/{RELEASES}").into());
+    imports.insert("worker/".into(), format!("/{WORKERS}{release}/").into());
+    format!(
+        r#"<script type="importmap">{}</script>"#,
+        serde_json::json!({ "imports": imports })
+    )
+}
+
+/// A page as a release serves it: the `import_map` first in its head, and each of the site's files it names by its
+/// path from the root (in `src`, `srcset`, `url()`, a `<link>`'s `href`, a script's string), or at `ORIGIN` as a quoted
+/// value (a preview's `og:image`: a link preview keeps a picture per address, so a changed one needs a new address),
+/// written with its version (`?v=`), so a page's cached files stay cached until they change. A link's (`<a href>`)
+/// stays where readers go, and a module named anywhere but a tag's `src` or `href` (a script's import) stays as
+/// written: the map gives it its version, and would send one already written to the release's address. A file named
+/// with a query of its own has no address with a version: an error.
+fn versioned<'a>(
+    html: &str,
+    version: impl Fn(&str) -> Option<&'a str>,
+    import_map: &str,
+) -> Result<String, String> {
     for tag in html
         .split("<script")
         .skip(1)
@@ -185,14 +268,13 @@ fn versioned(html: &str, release: &str, is_file: impl Fn(&str) -> bool) -> Resul
             let src = rest.split('"').next().unwrap_or_default();
             if !src
                 .strip_prefix('/')
-                .is_some_and(|p| !p.contains(['?', '#']) && is_file(p))
+                .is_some_and(|p| !p.contains(['?', '#']) && version(p).is_some())
             {
                 return Err(format!("Cannot rewrite module src {src:?}"));
             }
         }
     }
-    let (prefix, workers) = (format!("/{RELEASES}{release}"), format!("/{WORKERS}{release}"));
-    let mut page = String::with_capacity(html.len() + 4096);
+    let mut page = String::with_capacity(html.len() + import_map.len() + 4096);
     let mut last = 0;
     for (at, _) in html.match_indices('/') {
         let before = match html[..at].strip_suffix(ORIGIN) {
@@ -206,28 +288,114 @@ fn versioned(html: &str, release: &str, is_file: impl Fn(&str) -> bool) -> Resul
         let path = &rest[..rest
             .find(|c: char| matches!(c, '"' | '\'' | ')' | ',' | '?' | '#') || c.is_whitespace())
             .unwrap_or(rest.len())];
-        if is_file(path) && !is_link(before) {
-            page.push_str(&html[last..at]);
-            page.push_str(&prefix);
-            last = at;
+        let is_module = content_type(Path::new(path)) == "application/javascript";
+        if let Some(version) = version(path)
+            && !is_link(before)
+            && (!is_module || matches!(attribute(before), Some("src" | "href")))
+        {
+            let end = at + 1 + path.len();
+            if html[end..].starts_with('?') {
+                return Err(format!("Cannot version /{path}: it has a query"));
+            }
+            page.push_str(&html[last..end]);
+            page.push_str("?v=");
+            page.push_str(version);
+            last = end;
         }
     }
     page.push_str(&html[last..]);
     let head = page.find("<head>").ok_or("Page has no <head>")? + "<head>".len();
-    page.insert_str(
-        head,
-        &format!(
-            r#"<script type="importmap">{{"imports":{{"/":"{prefix}/","/{RELEASES}":"/{RELEASES}","worker/":"{workers}/"}}}}</script>"#
-        ),
-    );
+    page.insert_str(head, import_map);
     Ok(page)
+}
+
+/// The site's modules a module's or page's `text` names (`file`, its path from the root): each quoted name of a module
+/// file, from the root or from the file's folder, as an import (static or dynamic), a `src` or a script's string.
+/// Wider than its imports (a name in a comment counts), never narrower, as long as each dynamic import is given one
+/// such name as written: one given anything else (`import(name)`, `import("./" + name + ".js")`, `import("./x")`, in a
+/// comment too) is an error, as its module, left out of a page's map, would load at the release's address beside the
+/// map's (two of one module). A comment between `import` and its `(` hides one, which unbuilt code has no reason to do.
+fn named_modules<'a>(
+    text: &str,
+    file: &str,
+    versions: &BTreeMap<&'a str, &str>,
+) -> Result<Vec<&'a str>, String> {
+    let folder = file.rsplit_once('/').map_or("", |(folder, _)| folder);
+    let module = |name: &str| {
+        if !name.ends_with(".js") && !name.ends_with(".mjs") {
+            return None;
+        }
+        let (&path, _) = versions.get_key_value(from_root(folder, name)?.as_str())?;
+        Some(path)
+    };
+    for (at, _) in text.match_indices("import") {
+        let after = text[at + "import".len()..].trim_start();
+        let is_dynamic = after.starts_with('(')
+            && !text[..at].ends_with(|c: char| c.is_alphanumeric() || matches!(c, '_' | '$' | '.'));
+        if is_dynamic && literal_argument(&after[1..]).and_then(module).is_none() {
+            let line = text[at..].lines().next().unwrap_or_default();
+            return Err(format!(
+                "A dynamic import of anything but a site module's name as written: {line}"
+            ));
+        }
+    }
+    Ok(text
+        .match_indices(['"', '\''])
+        .filter_map(|(end, quote)| {
+            let before = &text[..end];
+            let start = before.rfind(|c: char| quote.starts_with(c) || c.is_whitespace())?;
+            module(before[start..].strip_prefix(quote)?)
+        })
+        .collect())
+}
+
+/// A call's first argument when it's one string literal, alone or before the call's options.
+fn literal_argument(arguments: &str) -> Option<&str> {
+    let arguments = arguments.trim_start();
+    let quote = arguments
+        .chars()
+        .next()
+        .filter(|c| matches!(c, '"' | '\''))?;
+    let end = 1 + arguments[1..].find([quote, '\n'])?;
+    let after = arguments[end..].strip_prefix(quote)?.trim_start();
+    after.starts_with([')', ',']).then_some(&arguments[1..end])
+}
+
+/// `name` as a path from the site's root: written from it (`/x.js`) or from `folder` (`./x.js`, `../x.js`).
+fn from_root(folder: &str, name: &str) -> Option<String> {
+    let (mut parts, rest) = match name.strip_prefix('/') {
+        Some(rest) => (Vec::new(), rest),
+        None if name.starts_with("./") || name.starts_with("../") => (
+            folder.split('/').filter(|part| !part.is_empty()).collect(),
+            name,
+        ),
+        None => return None,
+    };
+    for part in rest.split('/') {
+        match part {
+            "." => {}
+            ".." => {
+                parts.pop()?;
+            }
+            part => parts.push(part),
+        }
+    }
+    Some(parts.join("/"))
+}
+
+/// The name of the attribute whose value `before` ends opening (`src` for `<script src="`).
+fn attribute(before: &str) -> Option<&str> {
+    before
+        .strip_suffix(['"', '\''])?
+        .strip_suffix('=')?
+        .rsplit(char::is_whitespace)
+        .next()
 }
 
 /// Whether the attribute value that `before` ends opening is a link's (`<a href="`).
 fn is_link(before: &str) -> bool {
-    before
-        .strip_suffix(['"', '\''])
-        .and_then(|before| before.strip_suffix("href="))
-        .and_then(|before| before.rfind('<').map(|tag| &before[tag + 1..]))
-        .is_some_and(|tag| tag.split_whitespace().next() == Some("a"))
+    attribute(before) == Some("href")
+        && before
+            .rfind('<')
+            .is_some_and(|tag| before[tag + 1..].split_whitespace().next() == Some("a"))
 }

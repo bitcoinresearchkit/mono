@@ -4,7 +4,7 @@
 (() => {
   const ORANGE = "#e65b00";
   const root = document.documentElement, api = /** @type {any} */ (window).bitviewLaunch, script = /** @type {HTMLScriptElement} */ (api.script);
-  const asset = (/** @type {string} */ path) => new URL(`../${path}`, script.src).href;
+  const asset = (/** @type {string} */ path) => api.resolve(`/assets/${path}`);
   // iOS (26 on) colors its status bar from the first fixed box at the top edge: a full-screen blur there kept a blur under the bar until a reload. So this box is the launch's orange, then the page's color.
   // iOS reads its color as the box comes: a new box for each color (a color changed in place left the launch's orange).
   let status = document.createElement("div"), striped = "";
