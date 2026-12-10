@@ -8,7 +8,7 @@ use std::{
 
 use axum::body::Bytes;
 use flate2::read::GzDecoder;
-use include_dir::Dir;
+use include_dir::{Dir, File};
 use serde::Deserialize;
 use tracing::info;
 
@@ -131,36 +131,54 @@ impl Listed<'_> {
 #[derive(Default)]
 pub(crate) struct Pages(HashMap<PathBuf, Folder>);
 
-impl Pages {
-    pub(crate) fn load() -> Result<Self> {
-        fn embedded(dir: &Dir<'_>, files: &mut Vec<PathBuf>) {
-            files.extend(
-                dir.files()
-                    .filter(|file| file.path().file_name().is_some_and(|name| name == NAME))
-                    .map(|file| file.path().to_owned()),
-            );
-            for dir in dir.dirs() {
-                embedded(dir, files);
-            }
+/// Every folder's page info as embedded, decoded: the bulk of loading it, which needs nothing of the served site.
+pub(crate) struct Decoded(Vec<(&'static Path, HashMap<String, Source>)>);
+
+/// Every folder's page info decoded (`Decoded`), its file named in an error.
+pub(crate) fn decode() -> std::result::Result<Decoded, String> {
+    fn embedded(dir: &'static Dir<'static>, files: &mut Vec<&'static File<'static>>) {
+        files.extend(
+            dir.files()
+                .filter(|file| file.path().file_name().is_some_and(|name| name == NAME)),
+        );
+        for dir in dir.dirs() {
+            embedded(dir, files);
         }
+    }
+    let start = Instant::now();
+    let mut files = Vec::new();
+    embedded(&EMBEDDED, &mut files);
+    let decoded = files
+        .into_iter()
+        .map(|file| {
+            let decode = || -> Result<HashMap<String, Source>> {
+                let mut decoded = Vec::new();
+                GzDecoder::new(file.contents()).read_to_end(&mut decoded)?;
+                Ok(serde_json::from_slice(&decoded)?)
+            };
+            decode()
+                .map(|sources| (file.path(), sources))
+                .map_err(|error| format!("{}: {error}", file.path().display()))
+        })
+        .collect::<std::result::Result<_, _>>()?;
+    info!(elapsed = ?start.elapsed(), "Website page info decoded");
+    Ok(Decoded(decoded))
+}
+
+impl Pages {
+    /// The pages of every folder's page info, `decoded`, written into the folder's index as served.
+    pub(crate) fn load(Decoded(decoded): Decoded) -> Result<Self> {
         let start = Instant::now();
-        let mut files = Vec::new();
-        embedded(&EMBEDDED, &mut files);
         // The embedded site's files are what they are for good: its templates and tags are made here, once.
         let mut pages = Self::default();
-        for file in files {
+        for (path, sources) in decoded {
             let load = || -> Result<Folder> {
-                let contents = website::get_file(file.to_str().ok_or("Non-UTF-8 page-info path")?)
-                    .map_err(|_| "Cannot read page-info file")?;
-                let mut decoded = Vec::new();
-                GzDecoder::new(contents.contents.as_ref()).read_to_end(&mut decoded)?;
-                let sources: HashMap<String, Source> = serde_json::from_slice(&decoded)?;
-                let index = file.with_file_name(INDEX);
+                let index = path.with_file_name(INDEX);
                 let template = website::get_file(index.to_str().ok_or("Non-UTF-8 index path")?)
                     .map_err(|_| "Cannot read page-info index.html")?;
                 let slots = slots(std::str::from_utf8(&template.contents)?)?;
                 // Kept by the address as requested: the folder's own path, then the key.
-                let folder = file
+                let folder = path
                     .parent()
                     .and_then(Path::to_str)
                     .ok_or("Non-UTF-8 website folder")?;
@@ -179,7 +197,7 @@ impl Pages {
                     })
                     .collect::<Result<HashMap<_, _>>>()?;
                 let moved = match website::get_file(
-                    file.with_file_name(MOVED).to_str().ok_or("Non-UTF-8 moved path")?,
+                    path.with_file_name(MOVED).to_str().ok_or("Non-UTF-8 moved path")?,
                 ) {
                     Ok(moved) => std::str::from_utf8(&moved.contents)?
                         .lines()
@@ -211,9 +229,9 @@ impl Pages {
                     moved,
                 })
             };
-            let folder = load().map_err(|error| format!("{}: {error}", file.display()))?;
-            info!(file = %file.display(), entries = folder.pages.len(), "Loaded website page info");
-            pages.0.insert(file.with_file_name(INDEX), folder);
+            let folder = load().map_err(|error| format!("{}: {error}", path.display()))?;
+            info!(file = %path.display(), entries = folder.pages.len(), "Loaded website page info");
+            pages.0.insert(path.with_file_name(INDEX), folder);
         }
         info!(elapsed = ?start.elapsed(), "Website page info ready");
         Ok(pages)

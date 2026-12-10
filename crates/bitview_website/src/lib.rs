@@ -1,4 +1,4 @@
-//! Website router for Bitview: the embedded site, or in debug builds the repository's folder live.
+//! Website router for Bitview: the site embedded in the build, minified at startup.
 //!
 //! This crate provides website serving without any BRK data layer dependencies.
 //!
@@ -6,6 +6,7 @@
 
 mod error;
 mod handlers;
+mod minify;
 mod page_info;
 mod router;
 mod website;

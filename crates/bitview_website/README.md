@@ -11,6 +11,11 @@ the site's `404.html` for a request whose `Accept` lists `text/html` (a browser'
 `Bitview-Version` header, which an open page reads to tell when a newer version of it is served
 (`website/assets/version`).
 
+The site's scripts, stylesheets and pages' inline scripts and styles are served without their comments and the
+whitespace no reader needs, made once at startup (`src/minify.rs`, a pass over tokens), debug builds included; a page's
+markup stays as written. Everything below names and hashes the served bytes. A script the pass can't read (a string,
+template, comment or regular expression left open) stops router initialization with its file and line.
+
 The embedded site is served under one release, a hash of every file's path, content type and content. A page as
 served names each of the site's files it lists by path from the root (`src`, `srcset`, `url()`, a `<link>`'s `href`;
 never an `<a href>`) at the file's own version, `/<path>?v=<version>` (the first 8 hex of its hash), held for good
