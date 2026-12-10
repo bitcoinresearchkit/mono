@@ -9,12 +9,13 @@ use axum::body::Bytes;
 use include_dir::{Dir, File as EmbeddedFile, include_dir};
 use rapidhash::v3::rapidhash_v3;
 
-use crate::Error;
+use crate::{Error, minify};
 
 pub(crate) static EMBEDDED: Dir = include_dir!("$CARGO_MANIFEST_DIR/website");
 
-/// The embedded site as served, made once on first use: each file's bytes and content hash, its pages with each file's
-/// version written in (`versioned`), and the release itself, one hash of every file's path and hash.
+/// The embedded site as served, made once on first use: each file's bytes (its scripts, styles and pages minified) and
+/// their hash, its pages with each file's version written in (`versioned`), and the release itself, one hash of every
+/// file's path and hash.
 struct Served {
     release: String,
     files: HashMap<&'static Path, (Bytes, String)>,
@@ -127,51 +128,55 @@ fn served() -> &'static Served {
         let mut files = Vec::new();
         collect(&EMBEDDED, &mut files);
         files.sort_unstable_by_key(|file| file.path());
-        let hashes: Vec<String> = files.iter().map(|file| hash(file.contents())).collect();
+        let mut errors = Vec::new();
+        let files: Vec<(&Path, Bytes)> = files
+            .into_iter()
+            .filter_map(|file| {
+                let contents = kept(&mut errors, file.path(), as_served(file))?;
+                Some((file.path(), contents))
+            })
+            .collect();
+        let hashes: Vec<String> = files.iter().map(|(_, contents)| hash(contents)).collect();
         // (The content type too: how a file is served is part of what the release holds for good.)
         let mut every = String::new();
-        for (file, file_hash) in files.iter().zip(&hashes) {
-            let (path, kind) = (file.path().display(), content_type(file.path()));
-            writeln!(every, "{path}\0{kind}\0{file_hash}").unwrap();
+        for ((path, _), file_hash) in files.iter().zip(&hashes) {
+            let kind = content_type(path);
+            writeln!(every, "{}\0{kind}\0{file_hash}", path.display()).unwrap();
         }
         let release = hash(every.as_bytes());
         // Each file a page may name, by its path from the root, with its version.
         let versions: BTreeMap<&str, &str> = files
             .iter()
             .zip(&hashes)
-            .filter(|(file, _)| content_type(file.path()) != "text/html")
-            .filter_map(|(file, file_hash)| Some((file.path().to_str()?, version(file_hash))))
+            .filter(|((path, _), _)| content_type(path) != "text/html")
+            .filter_map(|((path, _), file_hash)| Some((path.to_str()?, version(file_hash))))
             .collect();
-        let mut errors = Vec::new();
         // The modules each module names, for the ones a page reaches (`import_map`).
         let mut named: HashMap<&str, Vec<&str>> = HashMap::new();
-        for file in &files {
-            let Some(path) = file.path().to_str() else {
-                continue;
-            };
-            if content_type(file.path()) != "application/javascript" {
+        for (path, contents) in &files {
+            if content_type(path) != "application/javascript" {
                 continue;
             }
-            match std::str::from_utf8(file.contents())
+            let Some(name) = path.to_str() else {
+                continue;
+            };
+            let names = std::str::from_utf8(contents)
                 .map_err(|e| e.to_string())
-                .and_then(|text| named_modules(text, path, &versions))
-            {
-                Ok(names) => {
-                    named.insert(path, names);
-                }
-                Err(e) => errors.push(format!("{path}: {e}")),
+                .and_then(|text| named_modules(text, name, &versions));
+            if let Some(names) = kept(&mut errors, path, names) {
+                named.insert(name, names);
             }
         }
         let version_at = |path: &str| versions.get(path).copied();
         let files = files
             .into_iter()
             .zip(&hashes)
-            .filter_map(|(file, file_hash)| {
-                let result = if content_type(file.path()) == "text/html" {
-                    std::str::from_utf8(file.contents())
+            .filter_map(|((path, contents), file_hash)| {
+                let result = if content_type(path) == "text/html" {
+                    std::str::from_utf8(&contents)
                         .map_err(|e| e.to_string())
                         .and_then(|html| {
-                            let path = file.path().to_str().ok_or("Non-UTF-8 page path")?;
+                            let path = path.to_str().ok_or("Non-UTF-8 page path")?;
                             let map = import_map(
                                 named_modules(html, path, &versions)?,
                                 &named,
@@ -185,15 +190,9 @@ fn served() -> &'static Served {
                             (Bytes::from(page), page_hash)
                         })
                 } else {
-                    Ok((Bytes::from_static(file.contents()), file_hash.clone()))
+                    Ok((contents, file_hash.clone()))
                 };
-                match result {
-                    Ok(contents) => Some((file.path(), contents)),
-                    Err(e) => {
-                        errors.push(format!("{}: {e}", file.path().display()));
-                        None
-                    }
-                }
+                kept(&mut errors, path, result).map(|served| (path, served))
             })
             .collect();
         assert!(
@@ -203,6 +202,25 @@ fn served() -> &'static Served {
         );
         Served { release, files }
     })
+}
+
+/// A file's contents as served: the site's scripts, styles and pages minified (`minify`), the rest as embedded.
+fn as_served(file: &'static EmbeddedFile<'static>) -> Result<Bytes, String> {
+    let minify = match content_type(file.path()) {
+        "application/javascript" => minify::js,
+        "text/css" => minify::css,
+        "text/html" => minify::html,
+        _ => return Ok(Bytes::from_static(file.contents())),
+    };
+    let text = std::str::from_utf8(file.contents()).map_err(|e| e.to_string())?;
+    minify(text).map(Bytes::from)
+}
+
+/// `result`'s value, or none, its error noted for the file at `path`.
+fn kept<T>(errors: &mut Vec<String>, path: &Path, result: Result<T, String>) -> Option<T> {
+    result
+        .map_err(|e| errors.push(format!("{}: {e}", path.display())))
+        .ok()
 }
 
 /// The site's own address, as a page names its files absolutely where only a whole address will do (a link preview's
@@ -311,10 +329,11 @@ fn versioned<'a>(
 
 /// The site's modules a module's or page's `text` names (`file`, its path from the root): each quoted name of a module
 /// file, from the root or from the file's folder, as an import (static or dynamic), a `src` or a script's string.
-/// Wider than its imports (a name in a comment counts), never narrower, as long as each dynamic import is given one
-/// such name as written: one given anything else (`import(name)`, `import("./" + name + ".js")`, `import("./x")`, in a
-/// comment too) is an error, as its module, left out of a page's map, would load at the release's address beside the
-/// map's (two of one module). A comment between `import` and its `(` hides one, which unbuilt code has no reason to do.
+/// Wider than its imports (a name in any string counts), never narrower, as long as each dynamic import is given one
+/// such name as written: one given anything else (`import(name)`, `import("./" + name + ".js")`, `import("./x")`) is
+/// an error, as its module, left out of a page's map, would load at the release's address beside the map's (two of one
+/// module). Scripts, a page's inline ones too, are minified by then, so no JavaScript comment hides or fakes one (a
+/// page's markup comments are read as written).
 fn named_modules<'a>(
     text: &str,
     file: &str,
