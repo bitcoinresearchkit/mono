@@ -1,4 +1,4 @@
-use std::num::NonZero;
+use std::{num::NonZero, sync::LazyLock};
 
 use aide::axum::{ApiRouter, routing::get_with};
 use axum::{
@@ -10,8 +10,8 @@ use bitview_primitives::PoolSlug;
 use bitview_query::{Error as QueryError, Query, Result as QueryResult, TipPin, pools};
 use bitview_types::{
     BlockFeeRatesEntry, BlockFeeRatesPreciseEntry, BlockFeesEntry, BlockInfoV1, BlockRewardsEntry,
-    BlockSizesWeights, DifficultyAdjustmentEntry, HashrateSummary, PoolDetail, PoolHashrateEntry,
-    PoolInfo, PoolsSummary, RewardStats,
+    BlockSizesWeights, DEPLOYMENTS, Deployment, DifficultyAdjustmentEntry, HashrateSummary,
+    PoolDetail, PoolHashrateEntry, PoolInfo, PoolsSummary, RewardStats,
 };
 use brk_types::Height;
 use schemars::JsonSchema;
@@ -24,6 +24,7 @@ use crate::{
     extended::TransformResponseExtended,
     gates::Gate,
     params::{Empty, TimePeriodParam},
+    prepared_json::PreparedJson,
     request_state::RequestState,
 };
 
@@ -115,8 +116,22 @@ impl AppState {
     }
 }
 
+/// Fixed for a build, so prepared once.
+static DEPLOYMENTS_BODY: LazyLock<PreparedJson> = LazyLock::new(|| PreparedJson::new(DEPLOYMENTS));
+
 pub(super) fn add_routes(router: ApiRouter<AppState>) -> ApiRouter<AppState> {
-    router.api_route("/api/v1/mining/pools", get_with(
+    router.api_route("/api/deployments", get_with(
+        async |headers: HeaderMap, _: Empty, RequestState(state): RequestState| {
+            state.respond_now(&headers, DEPLOYMENTS_BODY.answer())
+        },
+        |op| op.id("get_deployments").tag(tags::MINING).summary("Soft-fork deployments")
+            .description("Every soft fork miners signalled for with a block version number or one \
+                of version bits 0 to 12, oldest first: its signal, counting window, threshold, start \
+                and timeout, activation height and the source of each value. The series \
+                `version_bit_{bit}_block_count_*` and `version_{number}_or_higher_block_count_*` \
+                count the blocks signalling each.")
+            .json_response::<Vec<Deployment>>().not_modified(),
+    )).api_route("/api/v1/mining/pools", get_with(
         async |headers: HeaderMap, _: Empty, RequestState(state): RequestState| {
             state.respond_now(&headers, state.mining_pools_body.answer())
         },

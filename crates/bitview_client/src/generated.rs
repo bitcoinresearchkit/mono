@@ -2447,8 +2447,25 @@ pub mod tree {
         nonzero: CumulativeFlow = "nonzero_*",
         bip54: CumulativeFlow = "bip54_*",
     } }
+    shape! { VersionNumbers at "series().blocks.version_numbers" {
+        v2: CumulativeFlow = "version_2_*",
+        v3: CumulativeFlow = "version_3_*",
+        v4: CumulativeFlow = "version_4_*",
+    } }
     shape! { VersionBits at "series().blocks.version_bits" {
-        bit4: CumulativeFlow = "*",
+        bit0: CumulativeFlow = "*_0_block_count",
+        bit1: CumulativeFlow = "*_1_block_count",
+        bit2: CumulativeFlow = "*_2_block_count",
+        bit3: CumulativeFlow = "*_3_block_count",
+        bit4: CumulativeFlow = "*_4_block_count",
+        bit5: CumulativeFlow = "*_5_block_count",
+        bit6: CumulativeFlow = "*_6_block_count",
+        bit7: CumulativeFlow = "*_7_block_count",
+        bit8: CumulativeFlow = "*_8_block_count",
+        bit9: CumulativeFlow = "*_9_block_count",
+        bit10: CumulativeFlow = "*_10_block_count",
+        bit11: CumulativeFlow = "*_11_block_count",
+        bit12: CumulativeFlow = "*_12_block_count",
     } }
     shape! { Blocks at "series().blocks" {
         count: CumulativeFlow = "*_count",
@@ -2461,7 +2478,8 @@ pub mod tree {
         halving: Halving = "halving",
         empty_count: CumulativeFlow = "empty_*_count",
         work: Flow<Option<Work>> = "*_work",
-        version_bits: VersionBits = "version_bit_4_*_count",
+        version_bits: VersionBits = "version_bit",
+        version_numbers: VersionNumbers = "or_higher_*_count",
         coinbase_locktime: CoinbaseLocktime = "coinbase_locktime_*_count",
     } }
     shape! { Price at "series().price" {
@@ -3831,6 +3849,15 @@ impl BitviewClient {
             path_segment(hash),
             path_segment(txid)
         ))
+    }
+
+    /// Soft-fork deployments
+    ///
+    /// Every soft fork miners signalled for with a block version number or one of version bits 0 to 12, oldest first: its signal, counting window, threshold, start and timeout, activation height and the source of each value. The series `version_bit_{bit}_block_count_*` and `version_{number}_or_higher_block_count_*` count the blocks signalling each.
+    ///
+    /// Endpoint: `GET /api/deployments`
+    pub fn get_deployments(&self) -> Result<Vec<Deployment>> {
+        self.base.get_json(&format!("/api/deployments"))
     }
 
     /// List all mining pools

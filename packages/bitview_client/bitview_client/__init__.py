@@ -36,6 +36,8 @@ Week1 = int
 Vout = int
 # Input index in the spending transaction
 Vin = int
+# What a block sets in its version to signal for a deployment.
+VersionSignal = Union[dict, dict]
 # Schema or computation version of a stored vector: when it changes, the data is reset and
 # recomputed.
 Version = int
@@ -335,6 +337,34 @@ Address = str
 # How a series' values combine over time.
 Accumulation = Union[Literal["flow"], Literal["level"], Literal["cumulative"]]
 TreeNode = Union[dict[str, "TreeNode"], "SeriesLeafWithSchema"]
+class _DeploymentRequired(TypedDict):
+    id: str
+    name: str
+    signal: VersionSignal
+    window: int
+    threshold: int
+    source: str
+
+class Deployment(_DeploymentRequired, total=False):
+    """
+    A soft-fork deployment that miners signalled for in block versions, with the parameters its
+    deployment published.
+
+    Attributes:
+        id: Its deployment name: Bitcoin Core's where Core deployed it, else its BIP's.
+        name: What it changed, with its BIPs.
+        signal: What a block sets in its version to signal for it.
+        window: The blocks a count covers: for a version number, the `window` blocks before each block; for a bit, each run of `window` blocks from a height that is a multiple of `window`.
+        threshold: The signalling blocks in a window that lock it in (for a version number: that activate it by rejecting blocks of a lower version).
+        start_time: Median time past, in Unix seconds, from which signalling counts; null for a version number.
+        timeout: Median time past, in Unix seconds, after which it fails if not locked in; null when it has none.
+        activation_height: The first height its rules applied at, as its deployment or Bitcoin Core publishes it; null where none does.
+        source: Where each value comes from.
+    """
+    start_time: Optional[int]
+    timeout: Optional[int]
+    activation_height: Optional[int]
+
 class OutPoint(TypedDict):
     """
     The output a transaction input spends: its transaction index and output position, written as
@@ -5369,8 +5399,26 @@ class CoinbaseLocktime(_Node):
     bip54: CumulativeFlow = _at(CumulativeFlow, 'bip54_*')
 
 
+class VersionNumbers(_Node):
+    v2: CumulativeFlow = _at(CumulativeFlow, 'version_2_*')
+    v3: CumulativeFlow = _at(CumulativeFlow, 'version_3_*')
+    v4: CumulativeFlow = _at(CumulativeFlow, 'version_4_*')
+
+
 class VersionBits(_Node):
-    bit4: CumulativeFlow = _at(CumulativeFlow, '*')
+    bit0: CumulativeFlow = _at(CumulativeFlow, '*_0_block_count')
+    bit1: CumulativeFlow = _at(CumulativeFlow, '*_1_block_count')
+    bit2: CumulativeFlow = _at(CumulativeFlow, '*_2_block_count')
+    bit3: CumulativeFlow = _at(CumulativeFlow, '*_3_block_count')
+    bit4: CumulativeFlow = _at(CumulativeFlow, '*_4_block_count')
+    bit5: CumulativeFlow = _at(CumulativeFlow, '*_5_block_count')
+    bit6: CumulativeFlow = _at(CumulativeFlow, '*_6_block_count')
+    bit7: CumulativeFlow = _at(CumulativeFlow, '*_7_block_count')
+    bit8: CumulativeFlow = _at(CumulativeFlow, '*_8_block_count')
+    bit9: CumulativeFlow = _at(CumulativeFlow, '*_9_block_count')
+    bit10: CumulativeFlow = _at(CumulativeFlow, '*_10_block_count')
+    bit11: CumulativeFlow = _at(CumulativeFlow, '*_11_block_count')
+    bit12: CumulativeFlow = _at(CumulativeFlow, '*_12_block_count')
 
 
 class Blocks(_Node):
@@ -5384,7 +5432,8 @@ class Blocks(_Node):
     halving: Halving = _at(Halving, 'halving')
     empty_count: CumulativeFlow = _at(CumulativeFlow, 'empty_*_count')
     work: Flow[Optional[Work]] = _at(Flow, '*_work')
-    version_bits: VersionBits = _at(VersionBits, 'version_bit_4_*_count')
+    version_bits: VersionBits = _at(VersionBits, 'version_bit')
+    version_numbers: VersionNumbers = _at(VersionNumbers, 'or_higher_*_count')
     coinbase_locktime: CoinbaseLocktime = _at(CoinbaseLocktime, 'coinbase_locktime_*_count')
 
 
@@ -7199,6 +7248,14 @@ class BitviewClient(BitviewClientBase):
 
         Endpoint: `GET /api/v1/block/{hash}/tx/{txid}/audit`"""
         return self.get_json(f'/api/v1/block/{_segment(hash)}/tx/{_segment(txid)}/audit')
+
+    def get_deployments(self) -> List[Deployment]:
+        """Soft-fork deployments.
+
+        Every soft fork miners signalled for with a block version number or one of version bits 0 to 12, oldest first: its signal, counting window, threshold, start and timeout, activation height and the source of each value. The series `version_bit_{bit}_block_count_*` and `version_{number}_or_higher_block_count_*` count the blocks signalling each.
+
+        Endpoint: `GET /api/deployments`"""
+        return self.get_json('/api/deployments')
 
     def get_pools(self) -> List[PoolInfo]:
         """List all mining pools.

@@ -2,29 +2,13 @@ use std::ops::Range;
 
 use bitview_compute::{Inputs, write_locked};
 use bitview_plugin_indexer::Indexer;
-use bitview_primitives::{BlockVersion, Count};
+use bitview_primitives::Count;
 use bitview_traversable::Traversable;
 use bitview_vecs::{CumulativeRolling, IndexSources, LazyWindowStartVec, shapes::Windows};
 use brk_error::Result;
 use brk_exit::Exit;
 use brk_types::{Height, Version};
 use vecdb::{AnyVec, Database, ReadableVec, Rw, StorageMode, VecIndex};
-
-/// Blocks with bit 4 set in a BIP-9 version, the bit BIP-110 signals with: the top three version
-/// bits are 001 and bit 4 is 1.
-pub(crate) fn compute_version_bit_4(
-    total: &mut CumulativeRolling<Count>,
-    indexer: &Indexer,
-    from: Height,
-    exit: &Exit,
-) -> Result<()> {
-    total.compute_cumulative_transformed(
-        from,
-        &indexer.vecs().blocks.version,
-        |version: BlockVersion| Count::from(version.is_signalling_soft_fork(4)),
-        exit,
-    )
-}
 
 #[derive(Traversable)]
 pub struct CoinbaseLocktime<M: StorageMode = Rw> {

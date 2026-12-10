@@ -6,7 +6,7 @@ use brk_error::Result;
 
 use super::{
     BlockRolling, CoinbaseLocktime, DifficultyVecs, Fullness, HalvingVecs, IntervalVecs, STORAGE,
-    Vecs, count,
+    Vecs, VersionSignals, count,
 };
 
 impl Vecs {
@@ -71,13 +71,7 @@ impl Vecs {
                 mappings,
                 &window_starts,
             )?,
-            version_bit_4: CumulativeRolling::import(
-                &db,
-                "version_bit_4_block_count",
-                version,
-                mappings,
-                &window_starts,
-            )?,
+            version_signals: VersionSignals::import(&db, version, mappings, &window_starts)?,
             coinbase_locktime: CoinbaseLocktime::import(&db, version, mappings, &window_starts)?,
             db,
         };

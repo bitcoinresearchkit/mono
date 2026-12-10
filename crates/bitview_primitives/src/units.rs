@@ -75,13 +75,6 @@ scalar! {
     int BlockVersion(u32)
 }
 
-impl BlockVersion {
-    /// Whether it signals with `bit` by BIP-9: its top three bits 001 and that bit set.
-    pub fn is_signalling_soft_fork(self, bit: u8) -> bool {
-        bitcoin::block::Version::from_consensus(u32::from(self) as i32).is_signalling_soft_fork(bit)
-    }
-}
-
 scalar! {
     /// A transaction input's sequence field, bit for bit.
     int RawSequence(u32)

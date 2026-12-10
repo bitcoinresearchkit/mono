@@ -11,8 +11,8 @@
 - Privacy policy: https://bitview.space/privacy/
 - Support: https://bitview.space/support/
 - Data and charts: CC BY 4.0; republishing charts or substantial data needs credit to "Bitview (bitview.space)", quoting a few numbers doesn't; third-party parts are excluded. Code: MIT.
-- Metrics: 33643
-- Operations: 116
+- Metrics: 33718
+- Operations: 117
 
 For machine-readable tool construction, use [https://bitview.space/openapi.json](https://bitview.space/openapi.json). For the complete source-derived series tree, use [https://bitview.space/api/series](https://bitview.space/api/series).
 
@@ -547,6 +547,14 @@ Parameters:
 Returns: JSON `BlockTimestamp`
 
 ### Mining
+
+#### GET `/api/deployments`
+
+Soft-fork deployments
+
+Every soft fork miners signalled for with a block version number or one of version bits 0 to 12, oldest first: its signal, counting window, threshold, start and timeout, activation height and the source of each value. The series `version_bit_{bit}_block_count_*` and `version_{number}_or_higher_block_count_*` count the blocks signalling each.
+
+Returns: JSON `Deployment[]`
 
 #### GET `/api/v1/block/{hash}/audit-summary`
 
@@ -1648,6 +1656,18 @@ Returns: JSON `BlindbitUtxo[]`
 
 `string`
 
+### `Deployment`
+
+- `id`: `string` (required) — Its deployment name: Bitcoin Core's where Core deployed it, else its BIP's.
+- `name`: `string` (required) — What it changed, with its BIPs.
+- `signal`: `VersionSignal` (required) — What a block sets in its version to signal for it.
+- `window`: `integer` (required) — The blocks a count covers: for a version number, the `window` blocks before each block; for a bit, each run of `window` blocks from a height that is a multiple of `window`.
+- `threshold`: `integer` (required) — The signalling blocks in a window that lock it in (for a version number: that activate it by rejecting blocks of a lower version).
+- `start_time`: `integer | null` — Median time past, in Unix seconds, from which signalling counts; null for a version number.
+- `timeout`: `integer | null` — Median time past, in Unix seconds, after which it fails if not locked in; null when it has none.
+- `activation_height`: `integer | null` — The first height its rules applied at, as its deployment or Bitcoin Core publishes it; null where none does.
+- `source`: `string` (required) — Where each value comes from.
+
 ### `DetailedSeriesCount`
 
 - `distinct`: `integer` (required) — Number of unique series available (e.g., realized_price, market_cap)
@@ -2291,6 +2311,10 @@ Returns: JSON `BlindbitUtxo[]`
 ### `Version`
 
 `integer`
+
+### `VersionSignal`
+
+`object | object`
 
 ### `Vin`
 

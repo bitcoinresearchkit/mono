@@ -1,6 +1,6 @@
 # Bitview series by topic
 
-33643 series. Find one with `GET https://bitview.space/api/series/search?q=<plain words>`; this map is for browsing. Each branch lists its series count and first ids; a family's later members are left out of the branches, as they repeat the first one's series.
+33718 series. Find one with `GET https://bitview.space/api/series/search?q=<plain words>`; this map is for browsing. Each branch lists its series count and first ids; a family's later members are left out of the branches, as they repeat the first one's series.
 
 ## Branches
 
@@ -61,7 +61,8 @@
 - `blocks.halving` (3): `halving_epoch`, `blocks_to_halving`, `days_to_halving`
 - `blocks.empty_count` (5): `empty_block_count_cumulative`, `empty_block_count_sum_24h`, `empty_block_count_sum_1w`, `empty_block_count_sum_1m`, `empty_block_count_sum_1y`
 - `blocks.work` (6): `block_work`, `block_work_cumulative`, `block_work_sum_24h`, `block_work_sum_1w`, `block_work_sum_1m`
-- `blocks.version_bits` (5): `version_bit_4_block_count_cumulative`, `version_bit_4_block_count_sum_24h`, `version_bit_4_block_count_sum_1w`, `version_bit_4_block_count_sum_1m`, `version_bit_4_block_count_sum_1y`
+- `blocks.version_bits` (65): `version_bit_0_block_count_cumulative`, `version_bit_0_block_count_sum_24h`, `version_bit_0_block_count_sum_1w`, `version_bit_0_block_count_sum_1m`, `version_bit_0_block_count_sum_1y`
+- `blocks.version_numbers` (15): `version_2_or_higher_block_count_cumulative`, `version_2_or_higher_block_count_sum_24h`, `version_2_or_higher_block_count_sum_1w`, `version_2_or_higher_block_count_sum_1m`, `version_2_or_higher_block_count_sum_1y`
 - `blocks.coinbase_locktime` (10): `nonzero_coinbase_locktime_block_count_cumulative`, `nonzero_coinbase_locktime_block_count_sum_24h`, `nonzero_coinbase_locktime_block_count_sum_1w`, `nonzero_coinbase_locktime_block_count_sum_1m`, `nonzero_coinbase_locktime_block_count_sum_1y`
 
 ### inputs
@@ -254,6 +255,8 @@ Each member holds the family's series, its ids built on the member's base (`key 
 - `bedrock` (256 series each): `awake` → `bedrock_awake`, `mobile` → `bedrock_mobile`, `unweighted` → `bedrock_unweighted`
 - `blocks.fullness` (4 series each): `avg` → `block_fullness_avg`, `min` → `block_fullness_min`, `max` → `block_fullness_max`, `p10` → `block_fullness_p10`, `p25` → `block_fullness_p25`, `median` → `block_fullness_median`, `p75` → `block_fullness_p75`, `p90` → `block_fullness_p90`
 - `blocks.size` (4 series each): `sum` → `block_size_sum`, `avg` → `block_size_avg`, `min` → `block_size_min`, `max` → `block_size_max`, `p10` → `block_size_p10`, `p25` → `block_size_p25`, `median` → `block_size_median`, `p75` → `block_size_p75`, `p90` → `block_size_p90`
+- `blocks.version_bits` (5 series each): `bit0` → `version_bit_0_block_count`, `bit1` → `version_bit_1_block_count`, `bit2` → `version_bit_2_block_count`, `bit3` → `version_bit_3_block_count`, `bit4` → `version_bit_4_block_count`, `bit5` → `version_bit_5_block_count`, `bit6` → `version_bit_6_block_count`, `bit7` → `version_bit_7_block_count`, `bit8` → `version_bit_8_block_count`, `bit9` → `version_bit_9_block_count`, `bit10` → `version_bit_10_block_count`, `bit11` → `version_bit_11_block_count`, `bit12` → `version_bit_12_block_count`
+- `blocks.version_numbers` (5 series each): `v2` → `version_2_or_higher_block_count`, `v3` → `version_3_or_higher_block_count`, `v4` → `version_4_or_higher_block_count`
 - `blocks.weight` (4 series each): `sum` → `block_weight_sum`, `avg` → `block_weight_avg`, `min` → `block_weight_min`, `max` → `block_weight_max`, `p10` → `block_weight_p10`, `p25` → `block_weight_p25`, `median` → `block_weight_median`, `p75` → `block_weight_p75`, `p90` → `block_weight_p90`
 - `coinflow.age_ranges` (9 series each): `under_1h` → `age_under_1h`, `1h_to_1d` → `age_1h_to_1d`, `1d_to_1w` → `age_1d_to_1w`, `1w_to_1m` → `age_1w_to_1m`, `1m_to_2m` → `age_1m_to_2m`, `2m_to_3m` → `age_2m_to_3m`, `3m_to_4m` → `age_3m_to_4m`, `4m_to_5m` → `age_4m_to_5m`, `5m_to_6m` → `age_5m_to_6m`, `6m_to_9m` → `age_6m_to_9m`, `9m_to_1y` → `age_9m_to_1y`, `1y_to_18m` → `age_1y_to_18m`, `18m_to_2y` → `age_18m_to_2y`, `2y_to_3y` → `age_2y_to_3y`, `3y_to_4y` → `age_3y_to_4y`, `4y_to_5y` → `age_4y_to_5y`, `5y_to_6y` → `age_5y_to_6y`, `6y_to_7y` → `age_6y_to_7y`, `7y_to_8y` → `age_7y_to_8y`, `8y_to_10y` → `age_8y_to_10y`, `10y_to_12y` → `age_10y_to_12y`, `12y_to_15y` → `age_12y_to_15y`, `over_15y` → `age_over_15y`
 - `coinflow.cohorts` (96 series each): `all` → (none), `sth` → `sth`, `lth` → `lth`, `under_4m` → `age_under_4m`, `under_6m` → `age_under_6m`, `over_4m` → `age_over_4m`, `over_6m` → `age_over_6m`

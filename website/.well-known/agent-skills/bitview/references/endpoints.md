@@ -59,6 +59,7 @@ Base URL: https://bitview.space. Every operation, with its query parameters (`*`
 - `GET /api/v1/mining/blocks/audit/scores/{height}` Audited scores through a canonical height
 - `GET /api/v1/mining/blocks/predictions/{time_period}` Time-bucketed canonical audit match rates
 - `GET /api/v1/block/{hash}/tx/{txid}/audit` How this server's expectation classified a confirmed transaction
+- `GET /api/deployments` Soft-fork deployments
 - `GET /api/v1/mining/pools` List all mining pools
 - `GET /api/v1/mining/pools/{time_period}` Mining pool statistics
 - `GET /api/v1/mining/pool/{slug}` Mining pool details

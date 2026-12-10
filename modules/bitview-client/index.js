@@ -587,6 +587,25 @@
  * @typedef {number} Days
  */
 /**
+ * A soft-fork deployment that miners signalled for in block versions, with the parameters its
+ * deployment published.
+ *
+ * @typedef {Object} Deployment
+ * @property {string} id - Its deployment name: Bitcoin Core's where Core deployed it, else its BIP's.
+ * @property {string} name - What it changed, with its BIPs.
+ * @property {VersionSignal} signal - What a block sets in its version to signal for it.
+ * @property {number} window - The blocks a count covers: for a version number, the `window` blocks before each block; for
+ *   a bit, each run of `window` blocks from a height that is a multiple of `window`.
+ * @property {number} threshold - The signalling blocks in a window that lock it in (for a version number: that activate it
+ *   by rejecting blocks of a lower version).
+ * @property {?number=} startTime - Median time past, in Unix seconds, from which signalling counts; null for a version number.
+ * @property {?number=} timeout - Median time past, in Unix seconds, after which it fails if not locked in; null when it has
+ *   none.
+ * @property {?number=} activationHeight - The first height its rules applied at, as its deployment or Bitcoin Core publishes it; null
+ *   where none does.
+ * @property {string} source - Where each value comes from.
+ */
+/**
  * Detailed series count with per-database breakdown.
  *
  * @typedef {Object} DetailedSeriesCount
@@ -1767,6 +1786,11 @@
  * recomputed.
  *
  * @typedef {number} Version
+ */
+/**
+ * What a block sets in its version to signal for a deployment.
+ *
+ * @typedef {(Object|Object)} VersionSignal
  */
 /**
  * Input index in the spending transaction
@@ -6827,11 +6851,48 @@ const _CoinbaseLocktime = _s({
 
 /**
  * @typedef {{
+ *   v2: CumulativeFlow,
+ *   v3: CumulativeFlow,
+ *   v4: CumulativeFlow,
+ * }} VersionNumbers
+ */
+const _VersionNumbers = _s({
+  v2: [_CumulativeFlow, 'version_2_*'],
+  v3: [_CumulativeFlow, 'version_3_*'],
+  v4: [_CumulativeFlow, 'version_4_*'],
+});
+
+/**
+ * @typedef {{
+ *   bit0: CumulativeFlow,
+ *   bit1: CumulativeFlow,
+ *   bit2: CumulativeFlow,
+ *   bit3: CumulativeFlow,
  *   bit4: CumulativeFlow,
+ *   bit5: CumulativeFlow,
+ *   bit6: CumulativeFlow,
+ *   bit7: CumulativeFlow,
+ *   bit8: CumulativeFlow,
+ *   bit9: CumulativeFlow,
+ *   bit10: CumulativeFlow,
+ *   bit11: CumulativeFlow,
+ *   bit12: CumulativeFlow,
  * }} VersionBits
  */
 const _VersionBits = _s({
-  bit4: [_CumulativeFlow, '*'],
+  bit0: [_CumulativeFlow, '*_0_block_count'],
+  bit1: [_CumulativeFlow, '*_1_block_count'],
+  bit2: [_CumulativeFlow, '*_2_block_count'],
+  bit3: [_CumulativeFlow, '*_3_block_count'],
+  bit4: [_CumulativeFlow, '*_4_block_count'],
+  bit5: [_CumulativeFlow, '*_5_block_count'],
+  bit6: [_CumulativeFlow, '*_6_block_count'],
+  bit7: [_CumulativeFlow, '*_7_block_count'],
+  bit8: [_CumulativeFlow, '*_8_block_count'],
+  bit9: [_CumulativeFlow, '*_9_block_count'],
+  bit10: [_CumulativeFlow, '*_10_block_count'],
+  bit11: [_CumulativeFlow, '*_11_block_count'],
+  bit12: [_CumulativeFlow, '*_12_block_count'],
 });
 
 /**
@@ -6847,6 +6908,7 @@ const _VersionBits = _s({
  *   emptyCount: CumulativeFlow,
  *   work: Flow<?Work>,
  *   versionBits: VersionBits,
+ *   versionNumbers: VersionNumbers,
  *   coinbaseLocktime: CoinbaseLocktime,
  * }} Blocks
  */
@@ -6861,7 +6923,8 @@ const _Blocks = _s({
   halving: [_Halving, 'halving'],
   emptyCount: [_CumulativeFlow, 'empty_*_count'],
   work: [_Flow, '*_work'],
-  versionBits: [_VersionBits, 'version_bit_4_*_count'],
+  versionBits: [_VersionBits, 'version_bit'],
+  versionNumbers: [_VersionNumbers, 'or_higher_*_count'],
   coinbaseLocktime: [_CoinbaseLocktime, 'coinbase_locktime_*_count'],
 });
 
@@ -7800,7 +7863,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.14.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "88f9911b12e0a1abe7a3ed72feba98f1ffbdda5dfc53a736951bf8c96dce5b9f";
+  static HASH = "0eff766911375f889f82a2fe29c0359bdc9389c8c8e22ecb01f219ce6e8de448";
 
   INDEXES = /** @type {const} */ ([
     "minute10",
@@ -9884,6 +9947,24 @@ class BitviewClient extends BitviewClientBase {
   async getTransactionAudit(hash, txid, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/block/${encodeURIComponent(hash)}/tx/${encodeURIComponent(txid)}/audit`;
     return this.getJson(path, { signal, onValue, cache, memCache });
+  }
+
+  /**
+   * Soft-fork deployments
+   *
+   * Every soft fork miners signalled for with a block version number or one of version bits 0 to 12, oldest first: its signal, counting window, threshold, start and timeout, activation height and the source of each value. The series `version_bit_{bit}_block_count_*` and `version_{number}_or_higher_block_count_*` count the blocks signalling each.
+   *
+   * Endpoint: `GET /api/deployments`
+   * @param {object} [options]
+   * @param {AbortSignal} [options.signal]
+   * @param {(value: Frozen<Deployment[]>) => void} [options.onValue]
+   * @param {boolean} [options.cache]
+   * @param {boolean} [options.memCache]
+   * @returns {Promise<Frozen<Deployment[]>>}
+   */
+  async getDeployments({ signal, onValue, cache, memCache } = {}) {
+    const path = `/api/deployments`;
+    return this.getJson(path, { signal, onValue, cache, memCache }, { "signal": true });
   }
 
   /**
