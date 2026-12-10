@@ -406,17 +406,21 @@
       .thanks { margin-top: 24px; font-size: 15px; }
       .thanks b { color: var(--ink); }
 
-      .parts li { display: grid; grid-template-columns: 4.4em 1fr; column-gap: 10px; padding: 14px 0; border-top: 1px solid var(--line); }
+      .parts li { display: grid; grid-template-columns: 5.4em 1fr; column-gap: 10px; padding: 14px 0; border-top: 1px solid var(--line); }
       .parts b { color: var(--ink); font-weight: 720; font-variant-numeric: tabular-nums; }
+      .parts b::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 7px; background: var(--c); }
       .parts .n { color: var(--ink); font-weight: 650; }
       .parts .n i { font-style: normal; font-weight: 400; color: var(--soft); }
       .parts .buys { grid-column: 2; color: var(--ink); margin-top: 2px; }
       .parts .d { grid-column: 2; font-size: 14px; color: var(--soft); line-height: 1.45; margin-top: 4px; }
       .parts .this { grid-column: 2; justify-self: start; color: var(--act); font-weight: 650; font-size: 14px; padding: 10px 0 13px; margin-bottom: -13px; text-underline-offset: 3px; }
       .split { margin: 20px 0 6px; }
-      .split .bar i { background: var(--ink); opacity: 0.85; }
-      .split .bar i + i { opacity: 0.45; }
-      .split .bar i + i + i { opacity: 0.22; }
+      /* Each part's shade, for its block in the strip and the swatch by its row. Solid mixes of ink into the ground;
+         the lightest still clears 2:1 on both grounds. */
+      .split .bar i { background: var(--c); }
+      .split i:nth-child(1), .parts li:nth-child(1) { --c: color-mix(in srgb, var(--ink) 90%, var(--app)); }
+      .split i:nth-child(2), .parts li:nth-child(2) { --c: color-mix(in srgb, var(--ink) 60%, var(--app)); }
+      .split i:nth-child(3), .parts li:nth-child(3) { --c: color-mix(in srgb, var(--ink) 32%, var(--app)); }
       .perks li { padding: 12px 0; border-top: 1px solid var(--line); color: var(--ink); }
       .perks li span { display: block; font-size: 14px; color: var(--soft); margin-top: 2px; }
       .give h3 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--soft); }
@@ -639,12 +643,12 @@
       $("n1").textContent = NOTE[0];
       $("n2").textContent = NOTE[1];
       $("sign").innerHTML = `— ${DEVELOPER.handle} · ${DEVELOPER.links.map((a) => `<a href="${a.url}">${a.name}</a>`).join(" · ")}`;
-      $("built").textContent = `Apps, an API anyone can call and a connector that lets AI assistants read the same data, under the MIT licence. Every number computed from the raw chain by our own node, with the whole history since 2009, updated with every block. Commits on ${PROOF.commitDays} of the ${PROOF.days} days to ${PROOF.commitsTo}.`;
+      $("built").textContent = `Apps, an API anyone can call and a connector that lets AI assistants read the same data, under the MIT licence. Every number computed from the raw chain by Bitview's own node, with the whole history since 2009, updated with every block. Commits on ${PROOF.commitDays} of the ${PROOF.days} days to ${PROOF.commitsTo}.`;
       $("self-h").textContent = SELF.point;
       $("self-more").textContent = SELF.detail;
       $("gains").innerHTML = SELF.gains.map((g) => `<li><b><s>${g.before} →</s> ${g.after}</b><span>${g.what}</span><small>${g.when}</small></li>`).join("");
       $("stops").textContent = `Without funding for development after ${longLabel(GRANT_END)}, work on Bitview stops.`;
-      $("thanks").innerHTML = `Thank you, <b>${listed.name}</b>, our first sponsor: ${towards(FIRST)}, since ${longLabel(FIRST.from)}.`;
+      $("thanks").innerHTML = `Thank you, <b>${listed.name}</b>, Bitview's first sponsor: ${towards(FIRST)}, since ${longLabel(FIRST.from)}.`;
       $("renew").textContent = `${GRANT.who} currently funds ${fmt(GRANT.usd)} a month through ${longLabel(GRANT_END)}; each renewal is a new application, with no promise. Sponsors make Bitview independent of any one renewal.`;
       $("split").innerHTML = `<div class="bar">${GOAL.map((p) => `<i style="flex: ${p.usd}"></i>`).join("")}</div>`;
       $("split").setAttribute("aria-label", GOAL.map((p) => `${fmt(p.usd)} ${p.name}`).join(", "));
