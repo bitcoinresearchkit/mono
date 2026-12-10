@@ -664,7 +664,7 @@ for (const path of studioPaths) if (!sitemap.has(path)) problems.push(`/studio/p
     ]);
   }
 
-  const { USERS } = /** @type {typeof import("../website/assets/used-by/list.js")} */ (await import(join(ASSETS, "used-by", "list.js")));
+  const { USERS, USED_BY } = /** @type {typeof import("../website/assets/used-by/list.js")} */ (await import(join(ASSETS, "used-by", "list.js")));
   const users = sized("used-by", USERS, USERS.length < 3 && "fewer than three users, while the API page's line names two and others");
   if (users) {
     // /dev: each logo's shape in the page's ink (a mask, so one file reads on light and dark), its width from its
@@ -680,8 +680,8 @@ for (const path of studioPaths) if (!sitemap.has(path)) problems.push(`/studio/p
       }).join("");
     const [a, b] = users.map((user) => escape(user.name));
     write("used by", "used-by", [
-      [join(REPO, "docs", "README.md"), `**Used by**\n\n${readme("used-by", users)}\n`],
-      [join(SITE, "dev", "index.html"), `<div class="used-by" id="used-by"><div class="head"><p class="label" id="used-by-label">Used by</p><button class="pause" type="button" aria-pressed="false" aria-label="Pause the logos" hidden></button></div><div class="strip"><div class="track" style="--users: ${users.length}"><ul aria-labelledby="used-by-label">${strip(false)}</ul><ul aria-hidden="true">${strip(true)}</ul></div></div></div>`],
+      [join(REPO, "docs", "README.md"), `**${USED_BY}**\n\n${readme("used-by", users)}\n`],
+      [join(SITE, "dev", "index.html"), `<div class="used-by" id="used-by"><div class="head"><p class="label" id="used-by-label">${USED_BY}</p><button class="pause" type="button" aria-pressed="false" aria-label="Pause the logos" hidden></button></div><div class="strip"><div class="track" style="--users: ${users.length}"><ul aria-labelledby="used-by-label">${strip(false)}</ul><ul aria-hidden="true">${strip(true)}</ul></div></div></div>`],
       [join(SITE, "api", "index.html"), `<template id="used-by"><p class="used-by"><a href="/dev/#used-by">Used by ${a}, ${b} and others →</a></p></template>`],
     ]);
   }
