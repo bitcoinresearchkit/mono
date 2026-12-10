@@ -1916,7 +1916,12 @@
       /** A choice's ink on this box's page, or the ink itself for words that name no choice. */
       const inkOf = (/** @type {string} */ choice) => (Object.hasOwn(NAMED_INK, choice) ? NAMED_INK[/** @type {keyof typeof NAMED_INK} */ (choice)][night ? 1 : 0] : ink());
       /** Writes a word or a number where the page says it, within `scope`. */
-      const say = (/** @type {ParentNode} */ scope, /** @type {Record<string, string>} */ words) => { for (const [key, text] of Object.entries(words)) for (const el of all(`[data-say="${key}"]`, scope)) if (el.textContent !== text) el.textContent = text; };
+      /** While a part is made, the parts its words are said into. @type {Set<Element> | null} */
+      let saidInto = null;
+      const say = (/** @type {ParentNode} */ scope, /** @type {Record<string, string>} */ words) => {
+        for (const [key, text] of Object.entries(words))
+          for (const el of all(`[data-say="${key}"]`, scope)) { if (el.textContent !== text) el.textContent = text; saidInto?.add(el.closest("main > section") ?? el); }
+      };
 
       const DAY = 86400e3, EPOCH = Date.UTC(2009, 0, 1);
       const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -2105,9 +2110,15 @@
           group.forEach((id, i) => {
             const own = parts.map((answer) => answer?.[i]);
             if (!own.every((part) => Array.isArray(part?.data))) throw new Error(`${id}: the server's answer couldn't be read`);
-            const length = Math.max(...own.map((part) => part.start + part.data.length)), width = Array.isArray(own.flatMap((part) => part.data).find((v) => v !== null)) ? 4 : 1;
+            const length = Math.max(...own.map((part) => part.start + part.data.length)), width = Array.isArray(own.map((part) => part.data.find((/** @type {any} */ v) => v !== null)).find((v) => v != null)) ? 4 : 1;
             const made = Array.from({ length: width }, () => new Float64Array(length).fill(NaN));
-            for (const part of own) part.data.forEach((/** @type {any} */ v, /** @type {number} */ j) => made.forEach((column, c) => (column[part.start + j] = (width > 1 ? v?.[c] : v) ?? NaN)));
+            // (Plain loops: a call per value was most of a new pair's read on a phone.)
+            for (const { start, data } of own)
+              for (let j = 0; j < data.length; j++) {
+                const v = data[j];
+                if (width === 1) made[0][start + j] = v ?? NaN;
+                else for (let c = 0; c < width; c++) made[c][start + j] = v?.[c] ?? NaN;
+              }
             out.push(made);
           });
         }
@@ -2146,7 +2157,7 @@
       };
       const ohlc = () => columns("price_ohlc", "day1", 32);
       /** Each day's depth, the server's (rule 4 at the day's last block; 0 above the rock and before the floors). */
-      const depthsOf = (/** @type {typeof pair} */ { weight, version }) => series(`bedrock_${weight}_${version}_in_loss_share_depth`).then((day) => Uint8Array.from(day, (n) => n || 0));
+      const depthsOf = (/** @type {typeof pair} */ { weight, version }) => series(`bedrock_${weight}_${version}_in_loss_share_depth`).then((day) => new Uint8Array(day));
       /** The price and the ground under it, day by day, for one pair of choices: all the first screen reads. */
       const readDays = (/** @type {typeof pair} */ way) => kept(`days ${way.weight} ${way.version}`, async () => {
         const { weight, version } = way;
@@ -2158,7 +2169,7 @@
         const [open, high, low, close] = price.map((a) => a.slice(0, last + 1).fill(NaN, 0, RANKED)), edges = read.map((a) => a.slice(0, last + 1).fill(NaN, 0, first).fill(a[first], first - 1, first));
         let start = RANKED;
         while (!(close[start] > 0)) start++;
-        const levels = edges.map((edge) => Float64Array.from(edge, (v) => (v > 0 ? Math.log10(v) : NaN)));
+        const levels = edges.map((edge) => edge.map((v) => (v > 0 ? Math.log10(v) : NaN)));
         return /** @type {Days} */ ({ first, from, last, start, open, high, low, close, edges, levels, floors: edges.slice(EARTH), depth: deep.slice(0, last + 1) });
       });
       /**
@@ -2643,22 +2654,24 @@
         });
         now.forEach(measure), now.forEach(paintOne);
       };
-      /** @type {{ p: Picture, far: number }[]} */
-      let later = [];
+      /** Work out of the screen's frame, a task each, nearest first: pictures to paint, parts to make. Each says whether it had any. @type {{ far: number, work: () => boolean }[]} */
+      const turns = [];
+      const inTurn = (/** @type {number} */ far, /** @type {() => boolean} */ work) => {
+        if (!turns.length) setTimeout(nextTurn);
+        turns.splice(turns.findIndex((one) => one.far > far) >>> 0, 0, { far, work });
+      };
+      const nextTurn = () => {
+        for (let one; (one = turns.shift()) && !one.work(); );
+        if (turns.length) setTimeout(nextTurn);
+      };
       const soon = (/** @type {Picture} */ p, /** @type {number} */ far) => {
         if (p.queued) return;
-        if (!later.length) setTimeout(paintLater);
-        (p.queued = true), later.splice(later.findIndex((one) => one.far > far) >>> 0, 0, { p, far });
-      };
-      const paintLater = () => {
-        for (let one; (one = later.shift()); ) {
-          const { p } = one;
+        p.queued = true;
+        inTurn(far, () => {
           p.queued = false;
-          if (p.signal.aborted || !p.stale || !p.near) continue;
-          measure(p), paintOne(p);
-          break;
-        }
-        if (later.length) setTimeout(paintLater);
+          if (p.signal.aborted || !p.stale || !p.near) return false;
+          return measure(p), paintOne(p), true;
+        });
       };
       /** Within a screen of the screen, or out of it: out of it, a picture's pixels go to the store, or for one a hand moves, go. */
       const reach = (/** @type {Picture} */ p, /** @type {boolean} */ near) => {
@@ -2766,15 +2779,35 @@
         }
       };
 
+      /** The parts each part's words were said into, besides its own (or the words' own place, outside the parts). @type {Map<string, Set<Element>>} */
+      const wordsGo = new Map();
+      /** How far each part of the page, and each place words go, is from the screen, px, read as the page is made, before any of it changes. @type {Map<Element, number>} */
+      let away = new Map();
+      const readAway = () => {
+        const places = new Set([...all("main > section"), ...[...wordsGo.values()].flatMap((parts) => [...parts])]);
+        away = new Map([...places].map((place) => { const r = place.getBoundingClientRect(); return [place, Math.max(0, -r.bottom, r.top - innerHeight)]; }));
+      };
       /**
        * A part of the page, made from what it `needs` once all of it is read, unless another build has started since. A
-       * part that failed says so in its place.
+       * part that failed says so in its place. One within a screen of the screen, its own or where its words go, is made
+       * at once, so a press answers in its frame; the rest a task each after, nearest first, the reader's place kept.
        * @template {unknown[]} T @param {string} id @param {[...{ [K in keyof T]: Promise<T[K]> }]} needs @param {(...got: T) => void} make
        */
       const piece = async (id, needs, make) => {
-        const { signal } = building;
-        try { const got = /** @type {T} */ (await Promise.all(needs)); if (signal.aborted) return; make(...got); for (const box of all("figure", $(id))) box.dataset.shown = ""; }
-        catch (error) { if (signal.aborted) return; console.error(error); for (const wait of all(".waiting", $(id))) wait.textContent = `This picture's numbers couldn't be read: ${error instanceof Error ? error.message : error}.`; }
+        const { signal } = building, part = $(id), far = Math.min(...[part, ...(wordsGo.get(id) ?? [])].map((one) => away.get(one) ?? Infinity));
+        const sayFailed = (/** @type {unknown} */ error) => { if (signal.aborted) return; console.error(error); for (const wait of all(".waiting", part)) wait.textContent = `This picture's numbers couldn't be read: ${error instanceof Error ? error.message : error}.`; };
+        const made = (/** @type {T} */ got) => {
+          saidInto = new Set();
+          try { make(...got); for (const box of all("figure", part)) box.dataset.shown = ""; }
+          catch (error) { sayFailed(error); }
+          finally { saidInto.delete(part), wordsGo.set(id, new Set([...(wordsGo.get(id) ?? []), ...saidInto])), (saidInto = null); }
+        };
+        try {
+          const got = /** @type {T} */ (await Promise.all(needs));
+          if (signal.aborted) return;
+          if (far <= innerHeight) return made(got);
+          inTurn(far, () => { if (signal.aborted) return false; const place = held(); return made(got), place(), true; });
+        } catch (error) { sayFailed(error); }
       };
 
       /** A value several pictures share: set in one, drawn again in all. @template T @param {T} value */
@@ -4480,6 +4513,7 @@
       /** Everything under the chart, each part made once what it needs is read. */
       function rest(/** @type {Days} */ d, /** @type {Gathered} */ got) {
         const { ages } = got;
+        readAway();
         // The price in hand starts at today's, before any picture that shows it is made, and stays where a hand put it.
         const model = got.model.then((m) => { if (inHand.price.get() !== inHand.price.get()) inHand.price.set(m.price); return m; });
         // (Not waited for: they're read only once the reader nears them.)
@@ -4537,8 +4571,10 @@
       const build = async (/** @type {Days} */ d, /** @type {Gathered} */ got) => {
         const place = held(), started = performance.now();
         building.abort(), (building = new AbortController());
+        // (The parts are read where they are first: each word said after would have it laid out again.)
+        const near = rest(d, got);
         reword(), /** @type {(d?: Days) => void} */ (retold)(d);
-        await rest(d, got);
+        await near;
         place();
         // (How long a press takes, read and made again, shows in the browser's performance timeline.)
         performance.measure("made again", { start: started });
