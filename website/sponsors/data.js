@@ -16,7 +16,9 @@ export const DEVELOPER = { handle: "nym21", links: [{ name: "X", url: "https://x
 const GOALS = [{ from: "2026-12", parts: [
   { name: "Developer and running costs", usd: 8000, buys: "Keeps Bitview's one developer working on it full time.", ways: "In dollars or bitcoin." },
   { name: "AI subscriptions", usd: 1000, buys: "Pays for the AI tools the developer builds Bitview with; each one makes the work faster.", ways: "As a Claude or Google AI subscription, or in dollars or bitcoin." },
-  { name: "Hardware and servers", usd: 1000, gloss: "bought and rented", buys: "Growth, not upkeep: more machines on more continents, so Bitview is sturdier and much faster wherever you are.", ways: "As a rented VPS, or in dollars or bitcoin." },
+  { name: "Hardware and servers", usd: 1000, gloss: "bought and rented", buys: "Growth, not upkeep: more machines on more continents, so Bitview is sturdier and much faster wherever you are.", ways: "As a rented VPS, or in dollars or bitcoin.",
+    // Purchases so far (each machine at the price paid with tax), said once on this row.
+    bought: "Bought so far: a development machine, about $4,000 (2023); servers, $1,000, $1,000 and $2,500 (2024 to 2026)." },
 ] }];
 export const GOAL = /** @type {typeof GOALS[number]} */ (GOALS.findLast((g) => g.from <= TODAY)).parts;
 export const GOAL_TOTAL = GOAL.reduce((a, p) => a + p.usd, 0);
@@ -35,8 +37,6 @@ export const SUPPORT = [
   { who: "Checkonchain", kind: "sponsor", part: "AI subscriptions", from: "2026-12", to: null, usd: 200 },
 ];
 
-/** Purchases, said once under the Hardware and servers row (the machine at the price paid with tax). */
-export const BOUGHT = "Bought so far: a development machine, about $4,000 (2023); servers, $1,000, $1,000 and $2,500 (2024 to 2026).";
 export const AMOUNTS = "Amounts in US dollars, rounded: an overview, not accounts.";
 
 /** Measured by Cloudflare's analytics over 30 whole days, 10 November to 9 December 2026 (UTC), read 10 December 2026;
@@ -75,7 +75,7 @@ export const VOICES = [
   { who: "Checkmatey", of: "Checkonchain", user: "Checkonchain", at: "2026-03-23", url: "https://x.com/_Checkmatey_/status/2036212180144783867",
     text: "If you're a student of Bitcoin data, Bitcoin Research Kit is an invaluable resource. Checkonchain has been extracting all our onchain data using a self-hosted instance since late last year, and it has changed everything for us. Every onchain metric you could possibly ask for, and more." },
   { who: "Sparrow Wallet", user: "Sparrow Wallet", at: "2026-05-21", url: "https://x.com/SparrowWallet/status/2057417442133999930", fact: true,
-    text: "Reads its fee rates from bitview.space, since Sparrow 2.5.0." },
+    text: "Offers bitview.space as a fee rate source, since Sparrow 2.5.0." },
   { who: "Darkfost", at: "2026-09-19", url: "https://x.com/Darkfost_Coc/status/2101388128829215010",
     text: "Personally, I love using Bitview's data. It's very accurate, and the charts are always designed to track how the market evolves…" },
   { who: "profchaine", of: "Papang Labs", user: "Papang Labs", at: "2026-11-16", url: "https://x.com/profchaine/status/2122295939003998542",

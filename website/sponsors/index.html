@@ -303,6 +303,9 @@
       }
       html, body { overflow-x: clip; }
       body { margin: 0; background: var(--app); color: var(--text); font: 400 16px/1.55 var(--sans); -webkit-text-size-adjust: 100%; }
+      /* (Shown once the script has written the words and drawn both charts: the used-by wall, written into the page,
+         would otherwise move down as they land.) */
+      body:not(.ready) main { visibility: hidden; }
       main { max-width: 1080px; margin: 0 auto; padding: 0 16px 56px; }
       p { margin: 0; text-wrap: pretty; }
       ul { margin: 0; padding: 0; list-style: none; }
@@ -474,7 +477,7 @@
       </section>
 
       <section aria-labelledby="pay-h">
-        <p class="label">How it's paid for today</p>
+        <p class="label">How it's funded today</p>
         <h2 id="pay-h">Mostly grant-funded through May&nbsp;2027. After that, Bitview needs&nbsp;sponsors.</h2>
         <svg class="chart" id="cols" role="img"></svg>
         <p class="stops" id="stops"></p>
@@ -507,7 +510,7 @@
       </section>
     </main>
     <script type="module">
-      import { AMOUNTS, BOUGHT, DEVELOPER, EMAIL, END, GOAL, GOAL_TOTAL, NOTE, OLD_NAME, PERKS, PROOF, SELF, START, SUPPORT, TODAY, VOICES } from "./data.js";
+      import { AMOUNTS, DEVELOPER, EMAIL, END, GOAL, GOAL_TOTAL, NOTE, OLD_NAME, PERKS, PROOF, SELF, START, SUPPORT, TODAY, VOICES } from "./data.js";
       import { SPONSORS } from "/assets/sponsors/list.js";
       import { USERS } from "/assets/used-by/list.js";
 
@@ -536,8 +539,11 @@
       // The first sponsor's name, site and logo are the sponsors list's.
       const listed = SPONSORS.find((s) => s.name === FIRST?.who);
       if (!FIRST || !listed?.logo) throw new Error(`sponsors/data.js: the first sponsor, ${FIRST?.who}, isn't in assets/sponsors/list.js with a logo`);
-      const sponsorFile = (/** @type {string} */ file) => new URL(file, new URL("/assets/sponsors/", location.href)).pathname;
-      const towards = (/** @type {typeof FIRST} */ s) => `${fmt(s.usd)} a month towards ${s.part}`;
+      const sponsorFile = (/** @type {string} */ file) => new URL(file, location.origin + "/assets/sponsors/").pathname;
+      const towards = (/** @type {NonNullable<typeof FIRST>} */ s) => `${fmt(s.usd)} a month towards ${s.part}`;
+
+      // A sponsor's part is a row of the goal, where its line sits.
+      for (const s of SUPPORT) if (s.part && !GOAL.some((p) => p.name === s.part)) throw new Error(`sponsors/data.js: ${s.who} gives to ${s.part}, not a part of GOAL`);
 
       /** Every month, oldest first: who gave, sponsors first (the base of the stack), and what came in all told. */
       const MONTHS = [];
@@ -545,6 +551,7 @@
         const by = SUPPORT.filter((s) => m >= s.from && (s.to === null || m <= s.to)).sort((a, b) => (a.kind === "sponsor" ? 0 : 1) - (b.kind === "sponsor" ? 0 : 1));
         MONTHS.push({ month: m, by, usd: by.reduce((a, s) => a + s.usd, 0) });
       }
+      const sponsOf = (/** @type {typeof MONTHS[number]} */ m) => m.by.filter((s) => s.kind === "sponsor").reduce((t, s) => t + s.usd, 0);
       const at = (/** @type {string} */ m) => /** @type {typeof MONTHS[number]} */ (MONTHS.find((x) => x.month === m));
       const FIRST_FUNDED = /** @type {typeof MONTHS[number]} */ (MONTHS.find((m) => m.usd > 0)).month;
       const OPEN_NOW = GOAL_TOTAL - at(TODAY).usd, OPEN_AFTER = GOAL_TOTAL - at(AFTER).usd;
@@ -556,18 +563,19 @@
 
       // ── The page's words ──
 
+      const DAY = 864e5, FROM = Date.parse(PROOF.periodsFrom), FIRST_TO = dayLong(new Date(FROM + 29 * DAY).toISOString());
       const V = PROOF.visitorPeriods, ago = count(Math.round(V[0] / 100) * 100), latest = /** @type {number} */ (V.at(-1));
-      $("used").innerHTML = `<b>${big(latest)}</b> IP addresses used it in the last 30&nbsp;days, up from ${ago} in the 30&nbsp;days to 13&nbsp;January&nbsp;2026. No ads, no account.`;
+      $("used").innerHTML = `<b>${big(latest)}</b> IP addresses used it in the last 30&nbsp;days, up from ${ago} in the 30&nbsp;days to ${FIRST_TO.replaceAll(" ", "&nbsp;")}. No ads, no account.`;
 
       // The signature: a month as a bar the length of the goal, filled left to right in the order the chart stacks
       // bottom up: sponsors, the foundation, then grants, then what's open.
       const MONTH = (/** @type {string} */ m, /** @type {string} */ when) => {
-        const { by, usd } = at(m), open = GOAL_TOTAL - usd, sp = by.filter((s) => s.kind === "sponsor").reduce((t, s) => t + s.usd, 0);
+        const month = at(m), { by, usd } = month, open = GOAL_TOTAL - usd, sp = sponsOf(month);
         // Sponsors as one figure here: the first sponsor is thanked by name by the chart, not at the top.
         const named = [...(sp ? [["Sponsors", sp]] : []), ...by.filter((s) => s.kind === "grant").map((s) => [s.who, s.usd])];
         return `<div class="month"><p class="when"><span>${when}</span><span>${fmt(GOAL_TOTAL)} goal</span></p>
           <div class="bar">${by.map((s) => `<i class="${s.kind === "grant" ? "g" : "s"}" style="flex: ${s.usd}"></i>`).join("")}<i class="o" style="flex: ${open}"></i></div>
-          <p class="says"><span class="paid">Paid by<b>${named.map(([who, usd]) => `${who} ${fmt(+usd)}`).join(" · ")}</b></span><span class="r"><b>${fmt(open)} open</b>a month</span></p></div>`;
+          <p class="says"><span class="paid">Funded by<b>${named.map(([who, usd]) => `${who} ${fmt(+usd)}`).join(" · ")}</b></span><span class="r"><b>${fmt(open)} open</b>a month</span></p></div>`;
       };
       $("months").innerHTML = MONTH(TODAY, `This month, ${longLabel(TODAY)}`) + MONTH(AFTER, `From ${longLabel(AFTER)}, after the grant`);
       $("months").setAttribute("aria-label", `This month ${fmt(OPEN_NOW)} of the ${fmt(GOAL_TOTAL)} goal is open; from ${longLabel(AFTER)}, ${fmt(OPEN_AFTER)}.`);
@@ -577,7 +585,8 @@
       $("voices").innerHTML = VOICES.map((v) => {
         const user = v.user && USERS.find((u) => u.name === v.user);
         if (v.user && !user) throw new Error(`sponsors/data.js: the voice of ${v.who} names ${v.user}, not in assets/used-by/list.js`);
-        const mark = user ? document.querySelector(`#users a[href="${user.url}"] .mark`)?.outerHTML ?? "" : "";
+        const mark = user ? document.querySelector(`.users a[href="${user.url}"] .mark`)?.outerHTML : "";
+        if (mark === undefined) throw new Error(`sponsors: the used-by wall has no mark for ${v.user}`);
         return `<figure class="voice${v.fact ? " fact" : ""}"><q>${v.text}</q>
           <figcaption class="by">${mark}<span><b>${v.who}</b>${v.of ? `, ${v.of}` : ""}</span><a href="${v.url}">${v.fact ? "Release post" : "On X"}, ${dayLong(v.at)}</a></figcaption></figure>`;
       }).join("");
@@ -590,7 +599,7 @@
         [big(PROOF.mcp), "questions from AI assistants, through Bitview's connector for them."],
       ];
       $("facts").innerHTML = facts.map(([n, t]) => `<li><b>${n}</b><span>${t}</span></li>`).join("");
-      $("src").textContent = `As Cloudflare counted them, ${PROOF.window}, from ${PROOF.countries} countries and territories. The first step is 15 December 2025 to 13 January 2026, the oldest 30 days Cloudflare still holds. An IP address is a person or a program; each counts once.`;
+      $("src").textContent = `As Cloudflare counted them, ${PROOF.window}, from ${PROOF.countries} countries and territories. The first step is ${dayLong(PROOF.periodsFrom)} to ${FIRST_TO}, the oldest 30 days Cloudflare still holds. An IP address is a person or a program; each counts once.`;
 
       $("n1").textContent = NOTE[0];
       $("n2").textContent = NOTE[1];
@@ -601,12 +610,12 @@
       $("gains").innerHTML = SELF.gains.map((g) => `<li><b><s>${g.before} →</s> ${g.after}</b><span>${g.what}</span><small>${g.when}</small></li>`).join("");
       $("stops").textContent = `Without funding for development after ${longLabel(GRANT_END)}, work on Bitview stops.`;
       $("thanks").innerHTML = `Thank you, <b>${listed.name}</b>, our first sponsor: ${towards(FIRST)}, since ${longLabel(FIRST.from)}.`;
-      $("renew").textContent = `${GRANT.who} pays ${fmt(GRANT.usd)} a month through ${longLabel(GRANT_END)}; each renewal is a new application, with no promise. Sponsors make Bitview independent of any one renewal.`;
+      $("renew").textContent = `${GRANT.who} currently funds ${fmt(GRANT.usd)} a month through ${longLabel(GRANT_END)}; each renewal is a new application, with no promise. Sponsors make Bitview independent of any one renewal.`;
       $("split").innerHTML = `<div class="bar">${GOAL.map((p) => `<i style="flex: ${p.usd}"></i>`).join("")}</div>`;
       $("split").setAttribute("aria-label", GOAL.map((p) => `${fmt(p.usd)} ${p.name}`).join(", "));
       $("parts").innerHTML = GOAL.map(
         (p) => `<li><b>${fmt(p.usd)}</b><span class="n">${p.name}${p.gloss ? `<i>, ${p.gloss}</i>` : ""}</span>
-          <span class="buys">${p.buys}</span><span class="d">${p.ways}${SUPPORT.filter((s) => s.part === p.name).map((s) => ` ${s.who} gives ${fmt(s.usd)} a month to this part, since ${longLabel(s.from)}.`).join("")}${p.name === "Hardware and servers" ? " " + BOUGHT : ""}</span>
+          <span class="buys">${p.buys}</span><span class="d">${p.ways}${SUPPORT.filter((s) => s.part === p.name).map((s) => ` ${s.who} gives ${fmt(s.usd)} a month to this part, since ${longLabel(s.from)}.`).join("")}${p.bought ? " " + p.bought : ""}</span>
           <a class="this" data-part="${p.name}">Sponsor this →</a></li>`,
       ).join("");
       $("perks").innerHTML = PERKS.map((k) => `<li>${Array.isArray(k) ? `${k[0]}<span>${k[1]}</span>` : k}</li>`).join("");
@@ -632,7 +641,7 @@
       const rule = (/** @type {string} */ d, w = 1) => `<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="${w}"/>`;
 
       // How much it's used: each 30-day count is one flat step as wide as its 30 days, on a time axis.
-      const DAY = 864e5, FROM = Date.parse(PROOF.periodsFrom), SPAN = V.length * 30;
+      const SPAN = V.length * 30;
       $("up").setAttribute("aria-label", `IP addresses in each 30 days, from ${dayLong(PROOF.periodsFrom)}: ${V.map(count).join(", ")}`);
       const usage = (/** @type {number} */ W) => {
         const wide = W > 700, fs = wide ? 13 : 11, H = wide ? 180 : 120, T = fs + 10, peak = Math.max(...V);
@@ -640,10 +649,12 @@
         const top = V.map((v, i) => `${i ? "L" : "M"}${x(i * 30).toFixed(1)} ${y(v).toFixed(1)}H${x(i * 30 + 30).toFixed(1)}`).join("");
         let o = `<path d="${top}V${AX}H0Z" fill="var(--open)"/>` + rule(top, 2) + rule(`M0 ${AX}H${W}`);
         o += tx(0, y(V[0]) - 6, ago, "ink", fs) + tx(W, y(latest) - 6, big(latest), "ink", fs, 'text-anchor="end"');
-        for (let m = 0; m < 12; m++) {
-          const d = (Date.UTC(2026, m, 1) - FROM) / DAY;
+        const from = new Date(FROM);
+        for (let t = Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + 1, 1); (t - FROM) / DAY <= SPAN; ) {
+          const d = (t - FROM) / DAY, m = new Date(t).getUTCMonth();
           o += rule(`M${x(d).toFixed(1)} ${AX}v4`);
-          if (m % 3 === 0) o += tx(x(d) + 3, AX + fs + 6, m ? SHORT[m] : "Jan 2026", "", fs);
+          if (m % 3 === 0) o += tx(x(d) + 3, AX + fs + 6, m ? SHORT[m] : `Jan ${new Date(t).getUTCFullYear()}`, "", fs);
+          t = Date.UTC(new Date(t).getUTCFullYear(), m + 1, 1);
         }
         $("up").setAttribute("viewBox", `0 0 ${W} ${AX + fs + 10}`);
         $("up").innerHTML = o;
@@ -654,7 +665,6 @@
       // until it ends; from today, the space up to the goal is what's open.
       const N = MONTHS.length, iOf = (/** @type {string} */ m) => MONTHS.findIndex((x) => x.month === m);
       const i0 = iOf(FIRST_FUNDED), ti = iOf(TODAY), ai = iOf(AFTER), si = MONTHS.findIndex((m) => m.by.some((s) => s.kind === "sponsor"));
-      const sponsOf = (/** @type {typeof MONTHS[number]} */ m) => m.by.filter((s) => s.kind === "sponsor").reduce((t, s) => t + s.usd, 0);
       const totalOf = (/** @type {typeof MONTHS[number]} */ m) => m.usd;
       $("cols").setAttribute(
         "aria-label",
@@ -713,10 +723,14 @@
         go();
         new ResizeObserver(go).observe(el);
       };
-      Promise.all([document.fonts.load('650 12px "Inter"'), document.fonts.load(`${DISPLAY_W} 20px ${DISPLAY}`)]).then(() => {
-        onWidth($("up"), usage);
-        onWidth($("cols"), funding);
-      });
+      Promise.all([document.fonts.load('650 12px "Inter"'), document.fonts.load(`${DISPLAY_W} 20px ${DISPLAY}`)])
+        // (A face that failed to load is said in the console; the charts measure the fallback instead.)
+        .catch((e) => console.error("sponsors: a chart font failed to load", e))
+        .then(() => {
+          onWidth($("up"), usage);
+          onWidth($("cols"), funding);
+          document.body.classList.add("ready");
+        });
     </script>
   </body>
 </html>

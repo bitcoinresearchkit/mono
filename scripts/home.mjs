@@ -655,7 +655,7 @@ for (const path of studioPaths) if (!sitemap.has(path)) problems.push(`/studio/p
   };
 
   const { SPONSORS } = /** @type {typeof import("../website/assets/sponsors/list.js")} */ (await import(join(ASSETS, "sponsors", "list.js")));
-  const sponsors = sized("sponsors", SPONSORS, !SPONSORS.length && "no sponsor, while the README and the API page say who sponsors");
+  const sponsors = sized("sponsors", SPONSORS, !SPONSORS.length && "no sponsor, while the README, the API page and the support page say who sponsors");
   if (sponsors) {
     const links = sponsors.map(({ name, url }) => `<a href="${escape(url)}" rel="sponsored">${escape(name)}</a>`);
     const named = new Intl.ListFormat("en-GB").format(links);
