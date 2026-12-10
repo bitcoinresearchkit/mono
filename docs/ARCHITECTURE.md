@@ -85,12 +85,15 @@ is recomputed forward.
 
 ## Storage
 
-The default data directory is `~/.bitview/`:
+`~/.bitview/config.toml` is always read from there. The data directory
+(`--bitviewdir`) defaults to `~/.bitview/`, with a chain subfolder on any
+network but mainnet:
 
 ```text
-~/.bitview/
-|-- config.toml
+~/.bitview/config.toml
+<data directory>/
 |-- logs/
+|-- mempool/
 `-- plugins/
     |-- indexer/
     |-- mappings/

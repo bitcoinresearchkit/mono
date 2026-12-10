@@ -12,7 +12,7 @@ claude plugin install bitview@bitview
 ## What it adds
 
 - **The `bitview` skill.** It shows Claude how to read a series (id, index, range, units) and the mistakes to avoid, and lists every endpoint. Two references load only when needed: every operation with its parameters, and a map of the series by topic.
-- **The `bitview` MCP server** at `https://bitview.space/mcp`. It is remote, stateless and read-only, and offers one tool for each API operation.
+- **The `bitview` MCP server** at `https://bitview.space/mcp`. It is remote, stateless and read-only, and offers a tool for most API operations.
 
 ## What it runs and sends
 

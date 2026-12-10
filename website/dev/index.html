@@ -483,34 +483,13 @@
         border-bottom: 1px solid var(--rule);
 
         @media (min-width: 760px) {
-          grid-template-columns: repeat(6, minmax(0, 1fr));
-        }
-
-        @media (min-width: 1024px) {
-          grid-template-columns: repeat(5, minmax(0, 1fr));
+          grid-template-columns: repeat(3, minmax(0, 1fr));
         }
 
         > div {
           padding: 16px 16px 18px 0;
 
-          @media (min-width: 760px) and (max-width: 1023px) {
-            grid-column: span 2;
-
-            &:nth-child(n + 4) {
-              grid-column: span 3;
-            }
-
-            &:nth-child(-n + 3) {
-              border-bottom: 1px solid var(--hair);
-            }
-
-            &:not(:first-child, :nth-child(4)) {
-              border-left: 1px solid var(--hair);
-              padding-left: 18px;
-            }
-          }
-
-          @media (min-width: 1024px) {
+          @media (min-width: 760px) {
             & + div {
               border-left: 1px solid var(--hair);
               padding-left: 18px;
@@ -983,8 +962,6 @@
           <div><dt>First index</dt><dd>~1¼ h<small>from block 0</small></dd></div>
           <div><dt>Peak memory</dt><dd>7.7 GiB<small>16 GiB recommended</small></dd></div>
           <div><dt>On disk</dt><dd>295 GiB<small>beside Bitcoin Core’s</small></dd></div>
-          <div><dt>Series</dt><dd>21,154<small>across their indexes</small></dd></div>
-          <div><dt>API operations</dt><dd>98<small>series, blocks, mempool and more</small></dd></div>
         </dl>
         <p class="specs-foot">Measured on an Apple M6 Mac mini, 16 GB, external NVMe SSD; every run on <a href="/benchmarks/">Benchmarks</a>.</p>
       </section>
