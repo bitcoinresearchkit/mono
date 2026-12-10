@@ -8,6 +8,9 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 
 ## Unreleased
 
+- Sponsors, at `/sponsors/`: how Bitview is paid for month by month against its $10,000 goal, where a sponsorship
+  goes, what sponsors get and how to become one, with who uses it (the used-by list) and its first sponsor (the
+  sponsors list). The site's footer, the support page, the API docs and the README link to it.
 - `GET /api/v1/chain-tips` serves the node's `getchaintips` as it answered, and `GET /api/v1/stale-tips[/{height}]`
   the tips of the forks it holds as valid, highest first, in mempool.space's pages of 25 (a page ends between
   heights). Both read the list the server already keeps for `extras.orphans`, refreshed at each new block; a stale tip

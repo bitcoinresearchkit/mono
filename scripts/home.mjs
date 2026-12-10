@@ -4,7 +4,7 @@
 // it, every Studio chart and section it or another page links to in Studio's sitemap, every series it draws on the server, the pool logos' list
 // every page draws from (assets/pools/logos.js) against that folder's files; who sponsors Bitview
 // (assets/sponsors/list.js) and who uses it (assets/used-by/list.js) against their logos, and written where they're
-// shown (docs/README.md, /api's lines, and /dev's strip for its users). With --pictures, its pictures made
+// shown (docs/README.md, /api's lines, /support's for its sponsors, and /dev's strip and /sponsors' wall for its users). With --pictures, its pictures made
 // again from the apps as they are now (each from its app's own screen, cut where PICTURES says): after an app's
 // redesign, as well as its words; its share card (assets/home/og.jpg, 1200×630, as links to it show it), the first
 // featured app's banner with Bitview's mark and name; Bitview's icon (the touch icons at /apple-touch-icon.png and its
@@ -573,8 +573,8 @@ for (const path of studioPaths) if (!sitemap.has(path)) problems.push(`/studio/p
 }
 
 // ── Who sponsors Bitview (assets/sponsors/list.js) and who uses it (assets/used-by/list.js), written where each is
-// shown: the README, the API page's line and, for users, the project page's strip; each list checked against its
-// folder's logos ──
+// shown: the README, the API page's line, for sponsors the support page's (each with a link to the sponsors page) and,
+// for users, the project page's strip and the sponsors page's wall; each list checked against its folder's logos ──
 
 {
   const ASSETS = join(SITE, "assets");
@@ -658,9 +658,13 @@ for (const path of studioPaths) if (!sitemap.has(path)) problems.push(`/studio/p
   const sponsors = sized("sponsors", SPONSORS, !SPONSORS.length && "no sponsor, while the README and the API page say who sponsors");
   if (sponsors) {
     const links = sponsors.map(({ name, url }) => `<a href="${escape(url)}" rel="sponsored">${escape(name)}</a>`);
+    const named = new Intl.ListFormat("en-GB").format(links);
+    // (The sponsors page's address, for every place that asks for sponsors but the site's footer, which lists it by hand.)
+    const ask = "Become a sponsor →", page = "/sponsors/";
     write("sponsors", "sponsors", [
-      [join(REPO, "docs", "README.md"), `**Sponsored by**\n\n${readme("sponsors", sponsors)}\n`],
-      [join(SITE, "api", "index.html"), `<template id="sponsors"><p class="sponsors"><span>Sponsored by ${new Intl.ListFormat("en-GB").format(links)}</span></p></template>`],
+      [join(REPO, "docs", "README.md"), `**Sponsored by**\n\n${readme("sponsors", sponsors)}\n\n[${ask}](${PROD}${page})\n`],
+      [join(SITE, "api", "index.html"), `<template id="sponsors"><p class="sponsors"><span>Sponsored by ${named}</span><a href="${page}">${ask}</a></p></template>`],
+      [join(SITE, "support", "index.html"), `<h2 id="sponsors">Sponsoring</h2>\n<p>Bitview is sponsored by ${named}. <a href="${page}">${ask}</a></p>`],
     ]);
   }
 
@@ -683,6 +687,14 @@ for (const path of studioPaths) if (!sitemap.has(path)) problems.push(`/studio/p
       [join(REPO, "docs", "README.md"), `**${USED_BY}**\n\n${readme("used-by", users)}\n`],
       [join(SITE, "dev", "index.html"), `<div class="used-by" id="used-by"><div class="head"><p class="label" id="used-by-label">${USED_BY}</p><button class="pause" type="button" aria-pressed="false" aria-label="Pause the logos" hidden></button></div><div class="strip"><div class="track" style="--users: ${users.length}"><ul aria-labelledby="used-by-label">${strip(false)}</ul><ul aria-hidden="true">${strip(true)}</ul></div></div></div>`],
       [join(SITE, "api", "index.html"), `<template id="used-by"><p class="used-by"><a href="/dev/#used-by">Used by ${a}, ${b} and others →</a></p></template>`],
+      // The sponsors page's wall: every user in the page's ink, a mark beside its name at one height, a wordmark alone
+      // at its scale, a name without a logo as text.
+      [join(SITE, "sponsors", "index.html"), `<p class="users-h" id="users-h">${USED_BY}</p>\n<ul class="users" aria-labelledby="users-h">${users.map(({ name, url, logo, mark, scale, ratio }) => {
+        const to = `<li><a href="${escape(url)}"`;
+        if (!logo) return `${to}><span>${escape(name)}</span></a></li>`;
+        const style = `--logo: url(/assets/used-by/${logo}); --scale: ${mark ? 1 : scale}; aspect-ratio: ${+ratio.toFixed(3)}`;
+        return `${to}${mark ? "" : ` aria-label="${escape(name)}"`}><span class="mark" style="${style}"></span>${mark ? `<span>${escape(name)}</span>` : ""}</a></li>`;
+      }).join("")}</ul>`],
     ]);
   }
 }
