@@ -58,6 +58,9 @@
 //                    header image on https://jptsantossilva.github.io/BEC/; fetched 2026-12-05), its "BEC" text made
 //                    paths in Arial Bold as the file names it, viewBox trimmed to the ink; light as published (#172033),
 //                    dark filled white
+//   loopxxi          https://loopxxi.com/assets/visual/wordmark-270.webp (its header's wordmark; no SVG published; fetched
+//                    2026-12-10), trimmed and kept as PNG; its cream is for dark: dark is it as published, light its
+//                    cream made the site's own ink (#121211)
 
 /**
  * @typedef {object} User
@@ -90,4 +93,5 @@ export const USERS = [
   { name: "Paradigma Education", url: "https://paradigma.education/", logo: "paradigma.svg", mark: true, scale: 1.2 },
   { name: "Ibis Wallet", url: "https://github.com/aeonBTC/IbisWallet", logo: "ibiswallet.png", dark: "ibiswallet-dark.png", mark: true, scale: 1.2 },
   { name: "BEC", url: "https://jptsantossilva.github.io/BEC/", logo: "bec.svg", dark: "bec-dark.svg", scale: 0.6 },
+  { name: "Loop XXI", url: "https://loopxxi.com/", logo: "loopxxi.png", dark: "loopxxi-dark.png", scale: 1.3 },
 ];
