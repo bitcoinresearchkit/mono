@@ -9,6 +9,7 @@ mod halving;
 mod has;
 mod import;
 mod interval;
+mod version_signals;
 
 pub use dependencies::Dependencies;
 pub use difficulty::Vecs as DifficultyVecs;
@@ -26,6 +27,7 @@ use counts::CoinbaseLocktime;
 use fullness::Fullness;
 use halving::Vecs as HalvingVecs;
 use interval::Vecs as IntervalVecs;
+use version_signals::VersionSignals;
 
 const STORAGE: PluginStorage = PluginStorage::new(PluginId::new("blocks"), Version::new(10));
 pub const ID: PluginId = STORAGE.id();
@@ -69,13 +71,7 @@ pub struct Vecs<M: StorageMode = Rw> {
     /// exact integer one.
     #[traversable(lead = "Proof of work: the hashes expected to find the blocks.")]
     work: PerBlockCumulativeRolling<Work, M>,
-    /// Blocks with bit 4 set in a BIP-9 version, the bit BIP-110 signals with (and BIP-91 did in
-    /// 2017): the top three version bits are 001 and bit 4 is 1.
-    #[traversable(
-        wrap = "version_bits",
-        rename = "bit4",
-        lead = "Blocks signaling bit 4, as BIP-110 does."
-    )]
-    version_bit_4: CumulativeRolling<Count, M>,
+    #[traversable(flatten)]
+    version_signals: VersionSignals<M>,
     pub coinbase_locktime: CoinbaseLocktime<M>,
 }

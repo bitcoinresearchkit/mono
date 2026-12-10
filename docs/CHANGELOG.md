@@ -8,6 +8,13 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 
 ## Unreleased
 
+- Version signals for every bit a deployment can use, not only bit 4: blocks signalling each BIP-9 bit from 0 to 12
+  (`version_bit_{bit}_block_count_*`; bits 13 to 28 are left to version rolling by BIP-320), and blocks at or above
+  each version number the upgrades before BIP-9 used, 2 to 4, counted as Bitcoin Core's `IsSuperMajority` did
+  (`version_{number}_or_higher_block_count_*`): cumulative and over each window, 75 new series beside bit 4's five,
+  which keep their ids. `GET /api/deployments` lists the deployments signalled this way (BIP-34, BIP-66, BIP-65, CSV,
+  SegWit, BIP-91, Taproot, BIP-110) with each one's signal, window, threshold, start and timeout, activation height
+  and the Bitcoin Core release or BIP each value comes from.
 - Bedrock's entry series place every unspent coin by its creation block, in one of 17 layers or the remainder. A coin
   created in the rock is in the band of its depth there, one band per floor down to the 99.999th. A coin created above
   the rock is in one of ten slices, by how much of the measure above the rock cost that block's price or less, cut at

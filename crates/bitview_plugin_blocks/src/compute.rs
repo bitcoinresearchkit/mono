@@ -32,7 +32,7 @@ impl ComputePlugin for Vecs {
             sigop_cost,
             empty_count,
             work,
-            version_bit_4,
+            version_signals,
             coinbase_locktime,
             ..
         } = self;
@@ -70,7 +70,7 @@ impl ComputePlugin for Vecs {
             |txs| Count::from(u64::from(txs) == 1),
             exit,
         )?;
-        crate::counts::compute_version_bit_4(version_bit_4, indexer, starting_height, exit)?;
+        version_signals.compute(indexer, starting_height, exit)?;
         coinbase_locktime.compute(indexer, starting_height, exit)?;
         work.compute_cumulative_transformed(
             starting_height,

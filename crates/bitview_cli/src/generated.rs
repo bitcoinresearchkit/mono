@@ -619,6 +619,18 @@ pub static COMMANDS: &[Command] = &[
         request_body: None,
     },
     Command {
+        name: "get-deployments",
+        method: "GET",
+        path: "/api/deployments",
+        summary: "Soft-fork deployments",
+        description: "Every soft fork miners signalled for with a block version number or one of version bits 0 to 12, oldest first: its signal, counting window, threshold, start and timeout, activation height and the source of each value. The series `version_bit_{bit}_block_count_*` and `version_{number}_or_higher_block_count_*` count the blocks signalling each.",
+        path_parameters: &[
+        ],
+        query_parameters: &[
+        ],
+        request_body: None,
+    },
+    Command {
         name: "get-difficulty-adjustment",
         method: "GET",
         path: "/api/v1/difficulty-adjustment",

@@ -142,8 +142,8 @@ Each section's page lists its charts; each chart's own address is in https://bit
 - Fees (43): https://bitview.space/studio/presets/fees/index.html.md
   - By fee rate (20): https://bitview.space/studio/presets/fees/by-fee-rate/index.html.md
   - Block space by effective fee rate (16): https://bitview.space/studio/presets/fees/block-space-by-effective-fee-rate/index.html.md
-- Network (551): https://bitview.space/studio/presets/network/index.html.md
-  - Blocks (17): https://bitview.space/studio/presets/network/blocks/index.html.md
+- Network (563): https://bitview.space/studio/presets/network/index.html.md
+  - Blocks (29): https://bitview.space/studio/presets/network/blocks/index.html.md
   - Transactions (162): https://bitview.space/studio/presets/network/transactions/index.html.md
   - Inputs (96): https://bitview.space/studio/presets/network/inputs/index.html.md
   - Outputs (59): https://bitview.space/studio/presets/network/outputs/index.html.md
