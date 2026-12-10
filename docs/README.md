@@ -18,7 +18,7 @@ Bitview is a free, open-source Bitcoin data server: on-chain metrics, blocks, me
 <!-- /sponsors -->
 
 <!-- used by -->
-**Used by**
+**Used by many projects, including**
 
 <a href="https://sparrowwallet.com/"><picture><source media="(prefers-color-scheme: dark)" srcset="../website/assets/used-by/sparrowwallet-dark.png" /><img src="../website/assets/used-by/sparrowwallet.png" width="24" height="24" align="absmiddle" alt="" /></picture> Sparrow Wallet</a>&emsp;
 <a href="https://www.lookintobitcoin.com/"><picture><source media="(prefers-color-scheme: dark)" srcset="../website/assets/used-by/lookintobitcoin-dark.png" /><img src="../website/assets/used-by/lookintobitcoin.png" width="157" height="19" align="absmiddle" alt="Look Into Bitcoin" /></picture></a>&emsp;

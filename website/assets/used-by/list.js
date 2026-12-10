@@ -1,7 +1,7 @@
 // Order: how well a sponsor would know the name, best known first.
 //
 // Who uses Bitview, each linking to its own website, its logo (if it publishes one) in this folder: the one list the
-// README's "Used by", the project page's strip (/dev/#used-by) and the API page's line are written from, by
+// README's logos, the project page's strip (/dev/#used-by) and the API page's line are written from, by
 // scripts/home.mjs, which also checks this list against the folder's files.
 //
 // Each logo fetched once, 2026-11-18, from the org's own site, trimmed to its ink and kept as published unless noted.
@@ -108,6 +108,9 @@
  * @property {true} [mark] the logo is a mark alone: the name is set beside it, in the page's own font
  * @property {number} [scale] the logo's height against the others' (1), so all read at one optical height
  */
+
+/** The words over the list, saying we know only some of its users. */
+export const USED_BY = "Used by many projects, including";
 
 /** In the order shown. @type {User[]} */
 export const USERS = [
