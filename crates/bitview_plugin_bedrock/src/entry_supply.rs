@@ -4,6 +4,7 @@ use bitview_cohort::{
     AGE_RANGE_COUNT, Age, AgeRange, AgeRangeId, age_boundary_positions, for_each_age_crossing,
 };
 use bitview_compute::{WRITE_INTERVAL, write_locked};
+use bitview_vecs::first_price_height;
 use brk_error::Result;
 use brk_exit::Exit;
 use brk_types::{Cents, CentsSats, Height, Sats, Timestamp};
@@ -11,6 +12,12 @@ use statedb::{BlockDiff, Reader};
 use vecdb::ReadableVec;
 
 use super::{EntryLayerId, EntryLayers, MeasureId, Measures, ModeId, ModeVecs, Modes};
+
+/// Whether the pass holds any output. A chain without prices has nothing to value one at, so
+/// there it reads no history and every holding stays empty.
+fn holds_outputs() -> bool {
+    first_price_height().is_some()
+}
 
 /// Unspent supply and its capital (each output at its creation price).
 #[derive(Clone, Copy, Default)]
@@ -142,7 +149,7 @@ impl EntrySupply {
             self.cells = Cells::default();
             self.amounts.clear();
             self.positions = age_boundary_positions(&self.timestamps[..counted]);
-            if counted > 0 {
+            if counted > 0 && holds_outputs() {
                 let state = history.state_at(range.start)?;
                 self.amounts
                     .extend(state.amounts()[..counted].iter().map(|amount| amount.sats));
@@ -175,10 +182,16 @@ impl EntrySupply {
         if range.is_empty() {
             return Ok(());
         }
-        let mut diffs = history.diffs(range.start)?;
+        let mut diffs = holds_outputs()
+            .then(|| history.diffs(range.start))
+            .transpose()?;
         for height in range.clone() {
-            let diff = diffs.advance()?.expect("history covers the computed blocks");
-            self.apply(height, &diff);
+            if let Some(diffs) = &mut diffs {
+                let diff = diffs
+                    .advance()?
+                    .expect("history covers the computed blocks");
+                self.apply(height, &diff);
+            }
             let weights = weights_at(height);
             for (&mode, vecs) in ModeId::ALL.iter().zip(modes.iter_mut()) {
                 let weights = weights.select(mode).as_ref();
