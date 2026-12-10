@@ -2412,7 +2412,7 @@
             const right = time.width - (phone() ? 8 : 20), cut = Math.round(time.x(d.last + 0.5)) + 1, today = time.width - cut >= 40;
             // Each part as much of it as shows: a name stands wholly inside its own part and clear of the words over the
             // picture (the bar, the page's name), or isn't said; one pinned to a part's edge would stand on the next part.
-            const parts = /** @type {[string, number, number][]} */ ([["Water", y(0), y(SAND)], ["Sand", y(SAND), y(EARTH)], ["Rock", y(EARTH), pane.height]]).map(([name, upper, lower]) => /** @type {[string, Box]} */ ([name, [0, Math.max(upper, 4) + 1, time.width, Math.min(lower, pane.height - 4) - 1]]));
+            const parts = /** @type {[string, number, number | null][]} */ ([["Water", 0, SAND], ["Sand", SAND, EARTH], ["Rock", EARTH, null]]);
             const frame = box.getBoundingClientRect(), title = document.createRange();
             title.selectNodeContents($("name"));
             const words = [...all(".brand, .spans", $("hero")).map((e) => e.getBoundingClientRect()), ...title.getClientRects()].map((r) => /** @type {Box} */ ([r.left - frame.left - 6, r.top - frame.top - 6, r.right - frame.left + 6, r.bottom - frame.top + 6]));
@@ -2427,14 +2427,61 @@
             }
             const look = today ? { x: (cut + time.width) / 2, align: /** @type {const} */ ("center"), size: 11, weight: 600, quiet: false } : { x: right, align: /** @type {const} */ ("right"), size: 12, weight: 500, quiet: true };
             const place = clearing(g, strip, today ? 0 : 3, words);
-            for (const [name, inside] of parts) {
-              // The middle of what shows of the part (out of view, the rock's near its top), then a step at a time either way.
-              const first = !today && name === "Rock" ? inside[1] + 14 : (inside[1] + inside[3]) / 2, spots = /** @type {[number, number][]} */ ([]);
+            // A part too thin for its name there, or crowded, is named beside it instead: on the open water over the ground
+            // and the price, with a line down from the name into the part's middle where the names stand (today's ground,
+            // or the right edge), at a column the price doesn't cross. As near the ground as it can, then the shortest line,
+            // then the name centred over it, then the leftmost (so names read in the parts' order).
+            const near = Math.max(0, Math.floor(right - 120)), lead = Math.ceil(today ? cut : right - 60) + 3, callout = { ...look, align: /** @type {const} */ ("center"), pad: 3 };
+            /** Per column from `near` to `right`: the highest the ground or the price reaches there, and the price alone, each 3 px either way (the line's width). */
+            let sky = /** @type {{ tops: number[], price: number[] } | null} */ (null);
+            const skyline = () => {
+              const over = [], high = [];
+              for (let c = near - 3; c <= right + 4; c++) {
+                let ground = Infinity, price = Infinity;
+                for (let i = Math.floor(time.index(c)); i <= Math.ceil(time.index(c + 1)); i++) {
+                  if (i >= d.start && i <= d.last) price = Math.min(price, scale.y(d.high[i]));
+                  ground = Math.min(ground, scale.y(d.edges[0][Math.max(d.first, Math.min(d.last, i))]));
+                }
+                over.push(Math.min(ground, price)), high.push(price);
+              }
+              const widened = (/** @type {number[]} */ column) => Array.from({ length: Math.floor(right) - near + 1 }, (_, k) => Math.min(...column.slice(k, k + 8)));
+              return { tops: widened(over), price: widened(high) };
+            };
+            const beside = function* (/** @type {number} */ wide, /** @type {number} */ upperEdge, /** @type {number | null} */ lowerEdge) {
+              const { tops, price } = (sky ??= skyline()), half = wide / 2, size = callout.size, lowest = /** @type {[number, number, number, number, number, number][]} */ ([]);
+              for (let lx = Math.max(near, lead); lx <= right - 3; lx += 2) {
+                const day = Math.max(d.first, Math.min(d.last, Math.round(time.index(lx)))), upper = Math.max(scale.y(d.edges[upperEdge][day]), 4), lower = Math.min(lowerEdge === null ? pane.height : scale.y(d.edges[lowerEdge][day]), pane.height - 4), end = (upper + lower) / 2;
+                if (lower - upper < 4 || price[lx - near] < end + 3) continue;
+                for (let shift = 3 - half; shift <= half - 3; shift += 4) {
+                  const x = lx + shift;
+                  if (x - half < near || x + half > right) continue;
+                  let floor = Infinity;
+                  for (let c = Math.floor(x - half); c <= Math.ceil(x + half); c++) floor = Math.min(floor, tops[c - near] ?? Infinity);
+                  const at = floor - callout.pad - size / 2 - 2;
+                  lowest.push([end - at, Math.abs(shift), lx, x, at, end]);
+                }
+              }
+              lowest.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+              // (Each spot, then 3 px higher, up to a 48 px line: made as asked for, as the first clear one usually comes first.)
+              for (let rise = 0; rise <= 48; rise += 3) for (const [length, , lx, x, at, end] of lowest) if (length + rise <= 48) yield /** @type {[number, number, Box]} */ ([x, at - rise, [lx - 1, at - rise + size / 2 + 1, lx + 1, end]]);
+            };
+            for (const [name, upperEdge, lowerEdge] of parts) {
+              const inside = /** @type {Box} */ ([0, Math.max(y(upperEdge), 4) + 1, time.width, Math.min(lowerEdge === null ? pane.height : y(lowerEdge), pane.height - 4) - 1]);
+              // The middle of what shows of the part, or near its top where the picture cuts it off (the rock: its middle there
+              // would be the picture's, far from the floors), then a step at a time either way.
+              const cutOff = lowerEdge === null || y(lowerEdge) > pane.height - 4, first = cutOff ? inside[1] + 14 : (inside[1] + inside[3]) / 2, spots = /** @type {[number, number][]} */ ([]);
               for (let step = 0; step < 40; step++) spots.push([look.x, first + (step % 2 ? 1 : -1) * Math.ceil(step / 2) * 4]);
-              const spot = place(name, spots, look, inside);
+              g.font = `${look.weight} ${look.size}px ${FONT}`;
+              const spot = place(name, spots, look, inside) ?? place(name, beside(g.measureText(name).width, upperEdge, lowerEdge), callout, [near, 4, right, pane.height - 4]);
               // (A picked day's price tag stands at the right edge: a name at its height gives way.)
               if (!spot || (hovered !== null && Math.abs(spot[1] - scale.y(d.close[hovered])) < 14)) continue;
-              named(g, name, look.x, spot[1], look.align, look.size, look.weight, look.quiet, d.edges.filter((_, k) => y(k) <= spot[1]).length || ON_WATER);
+              const [x, at, line] = spot;
+              named(g, name, x, at, line ? callout.align : look.align, look.size, look.weight, look.quiet, line ? ON_WATER : d.edges.filter((_, k) => y(k) <= at).length || ON_WATER);
+              if (line) {
+                // (In the name's ink.)
+                const lx = Math.round((line[0] + line[2]) / 2) + 0.5;
+                (g.strokeStyle = g.fillStyle), (g.lineWidth = 1), g.beginPath(), g.moveTo(lx, line[1]), g.lineTo(lx, line[3]), g.stroke();
+              }
             }
             // The price's scale, at the left: each tenfold in view under the name; where none is, the twos and fives. So the
             // level nearest the price always shows. A level whose words the price line would cross moves right, along its
@@ -3146,18 +3193,20 @@
       /**
        * Words a picture sets where they keep clear, `gap` px each way, of the words set before, of `points` (its
        * lines, its dots) and of `held` (what stands over it). Each asks with its places in order of preference, within
-       * `inside`, and gets the first clear one, or none: two words never meet, at any width.
+       * `inside`, and gets the first clear one, or none: two words never meet, at any width. A place may bring a line's
+       * box (a leader to what the word names), which must not meet the words either, and is then kept clear of too.
        */
       const clearing = (/** @type {CanvasRenderingContext2D} */ g, /** @type {[number, number][]} */ points = [], gap = 6, /** @type {Box[]} */ held = []) => {
         const taken = [...held];
-        const clear = (/** @type {Box} */ b) => !taken.some((t) => b[0] < t[2] + gap && t[0] < b[2] + gap && b[1] < t[3] + gap && t[1] < b[3] + gap) && !points.some(([px, py]) => px > b[0] - gap && px < b[2] + gap && py > b[1] - gap && py < b[3] + gap);
-        return (/** @type {string} */ text, /** @type {[number, number][]} */ places, /** @type {{ align?: CanvasTextAlign, size?: number, weight?: number, pad?: number }} */ how = {}, /** @type {Box} */ inside = [-Infinity, -Infinity, Infinity, Infinity]) => {
+        const meets = (/** @type {Box} */ b, room = gap) => taken.some((t) => b[0] < t[2] + room && t[0] < b[2] + room && b[1] < t[3] + room && t[1] < b[3] + room);
+        const clear = (/** @type {Box} */ b) => !meets(b) && !points.some(([px, py]) => px > b[0] - gap && px < b[2] + gap && py > b[1] - gap && py < b[3] + gap);
+        return (/** @type {string} */ text, /** @type {Iterable<[number, number, Box?]>} */ places, /** @type {{ align?: CanvasTextAlign, size?: number, weight?: number, pad?: number }} */ how = {}, /** @type {Box} */ inside = [-Infinity, -Infinity, Infinity, Infinity]) => {
           const { align = "left", size = 12, weight = 500, pad = 0 } = how;
           g.font = `${weight} ${size}px ${FONT}`;
           const wide = g.measureText(text).width;
-          for (const [x, y] of places) {
-            const left = align === "right" ? x - wide : align === "center" ? x - wide / 2 : x, b = /** @type {Box} */ ([left - pad, y - size / 2 - 1 - pad, left + wide + pad, y + size / 2 + 1 + pad]);
-            if (b[0] >= inside[0] && b[1] >= inside[1] && b[2] <= inside[2] && b[3] <= inside[3] && clear(b)) return taken.push(b), /** @type {[number, number]} */ ([x, y]);
+          for (const place of places) {
+            const [x, y, line] = place, left = align === "right" ? x - wide : align === "center" ? x - wide / 2 : x, b = /** @type {Box} */ ([left - pad, y - size / 2 - 1 - pad, left + wide + pad, y + size / 2 + 1 + pad]);
+            if (b[0] >= inside[0] && b[1] >= inside[1] && b[2] <= inside[2] && b[3] <= inside[3] && clear(b) && !(line && meets(line, 0))) return taken.push(b, ...(line ? [line] : [])), place;
           }
           return null;
         };
