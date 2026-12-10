@@ -51,8 +51,9 @@ pub struct LogFile {
 struct State {
     /// The file being written and its day.
     open: Option<(String, File)>,
-    /// The second being counted, and each level's lines in it.
+    /// The second being counted, its time as lines show it, and each level's lines in it.
     second: i64,
+    stamp: String,
     counts: [u32; LEVELS],
 }
 
@@ -65,13 +66,21 @@ impl LogFile {
         })
     }
 
-    /// Appends `line`, logged at `second` of `date` (`YYYY-MM-DD`), unless its level has had its
-    /// lines for that second. One lock holds the count and the write, so lines land in order.
+    /// Appends `line` (its first 19 bytes the time), logged at `second` of `date` (`YYYY-MM-DD`),
+    /// unless its level has had its lines for that second; how many a level lost is said once the
+    /// second is over. One lock holds the count and the write, so lines land in order.
     pub fn write(&self, second: i64, date: &str, level: Level, line: &str) -> io::Result<()> {
         let state = &mut *self.state.lock();
         if state.second != second {
+            let dropped = std::mem::replace(&mut state.counts, [0; LEVELS])
+                .map(|count| count.saturating_sub(MAX_WRITES_PER_SEC));
+            let stamp = std::mem::replace(&mut state.stamp, line.get(..19).unwrap_or(line).to_owned());
             state.second = second;
-            state.counts = [0; LEVELS];
+            if let Some((_, file)) = state.open.as_mut() {
+                for (name, n) in LEVEL_NAMES.iter().zip(dropped).filter(|(_, n)| *n > 0) {
+                    writeln!(file, "{stamp} - warn  {n} {name} lines dropped: over {MAX_WRITES_PER_SEC} that second")?;
+                }
+            }
         }
         let count = &mut state.counts[level_index(level)];
         *count += 1;
