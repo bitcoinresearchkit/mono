@@ -50,6 +50,9 @@ Base URL: https://bitview.space. Every operation, with its query parameters (`*`
 - `GET /api/blocks/{height}` Blocks from height
 - `GET /api/v1/blocks` Recent blocks with extras
 - `GET /api/v1/blocks/{height}` Blocks from height with extras
+- `GET /api/v1/chain-tips` Chain tips
+- `GET /api/v1/stale-tips` Stale tips
+- `GET /api/v1/stale-tips/{height}` Stale tips below a height
 - `GET /api/server/audit/{hash}` Stored block audit
 - `GET /api/server/audits` Audited heights
 - `GET /api/v1/block/{hash}/audit-summary` This server's recorded block expectation

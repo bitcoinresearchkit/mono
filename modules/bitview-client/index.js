@@ -442,6 +442,21 @@
  * @typedef {number} BytesFract
  */
 /**
+ * The last block of a chain the node knows (bitcoind's `getchaintips`): the best chain's tip,
+ * or a fork's.
+ *
+ * @typedef {Object} ChainTip
+ * @property {Height} height
+ * @property {BlockHash} hash
+ * @property {number} branchlen - Length of the branch off the best chain, in blocks: 0 for the best chain's tip
+ * @property {ChainTipStatus} status
+ */
+/**
+ * How far the node got with a chain (bitcoind's `getchaintips` statuses).
+ *
+ * @typedef {(("invalid")|("headers-only")|("valid-headers")|("valid-fork")|("active")|("unknown"))} ChainTipStatus
+ */
+/**
  * Bitcoin multiplied by the blocks it was held.
  *
  * @typedef {number} CoinBlocks
@@ -7863,7 +7878,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.14.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "fef5d6ea132f6cd400a41a06475a3cb4cbd1f17f0983b46afe887d0889baf01d";
+  static HASH = "03b7028a2e218a05c70f48bb583c6a434fae3aa1a300c100db519c9c61234283";
 
   INDEXES = /** @type {const} */ ([
     "minute10",
@@ -9779,6 +9794,62 @@ class BitviewClient extends BitviewClientBase {
    */
   async getBlocksV1FromHeight(height, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/blocks/${encodeURIComponent(height)}`;
+    return this.getJson(path, { signal, onValue, cache, memCache });
+  }
+
+  /**
+   * Chain tips
+   *
+   * Every chain tip the server's node knows (bitcoind's `getchaintips`, read at each new block): the best chain's tip and the last block of each fork, as the node lists them. Only what this node saw: a resynced one knows few forks. 503 until the node's first answer is read.
+   *
+   * Endpoint: `GET /api/v1/chain-tips`
+   * @param {object} [options]
+   * @param {AbortSignal} [options.signal]
+   * @param {(value: Frozen<ChainTip[]>) => void} [options.onValue]
+   * @param {boolean} [options.cache]
+   * @param {boolean} [options.memCache]
+   * @returns {Promise<Frozen<ChainTip[]>>}
+   */
+  async getChainTips({ signal, onValue, cache, memCache } = {}) {
+    const path = `/api/v1/chain-tips`;
+    return this.getJson(path, { signal, onValue, cache, memCache });
+  }
+
+  /**
+   * Stale tips
+   *
+   * The last blocks of the 25 highest forks the server's node holds as valid (`valid-fork` or `valid-headers` in `getchaintips`), highest first; every fork at the last height listed comes along, so a page ends between heights. Each fork's other blocks are listed in `extras.orphans` of the block rows at their heights. mempool.space's `stale`, `canonical`, `resolvedBy` and `txOverlap` are left out: the stale block's own details aren't indexed, and the canonical blocks at the tip's height and the next are rows of `/api/v1/blocks/{height}`. 503 until the node's first answer is read.
+   *
+   * Endpoint: `GET /api/v1/stale-tips`
+   * @param {object} [options]
+   * @param {AbortSignal} [options.signal]
+   * @param {(value: Frozen<ChainTip[]>) => void} [options.onValue]
+   * @param {boolean} [options.cache]
+   * @param {boolean} [options.memCache]
+   * @returns {Promise<Frozen<ChainTip[]>>}
+   */
+  async getStaleTips({ signal, onValue, cache, memCache } = {}) {
+    const path = `/api/v1/stale-tips`;
+    return this.getJson(path, { signal, onValue, cache, memCache });
+  }
+
+  /**
+   * Stale tips below a height
+   *
+   * The next page of `/api/v1/stale-tips`: the stale tips below `height`, highest first, 25 forks and every other at the last height listed; empty past the last.
+   *
+   * Endpoint: `GET /api/v1/stale-tips/{height}`
+   *
+   * @param {Height} height
+   * @param {object} [options]
+   * @param {AbortSignal} [options.signal]
+   * @param {(value: Frozen<ChainTip[]>) => void} [options.onValue]
+   * @param {boolean} [options.cache]
+   * @param {boolean} [options.memCache]
+   * @returns {Promise<Frozen<ChainTip[]>>}
+   */
+  async getStaleTipsBelow(height, { signal, onValue, cache, memCache } = {}) {
+    const path = `/api/v1/stale-tips/${encodeURIComponent(height)}`;
     return this.getJson(path, { signal, onValue, cache, memCache });
   }
 

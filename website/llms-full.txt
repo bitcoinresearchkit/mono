@@ -12,7 +12,7 @@
 - Support: https://bitview.space/support/
 - Data and charts: CC BY 4.0; republishing charts or substantial data needs credit to "Bitview (bitview.space)", quoting a few numbers doesn't; third-party parts are excluded. Code: MIT.
 - Metrics: 33718
-- Operations: 117
+- Operations: 120
 
 For machine-readable tool construction, use [https://bitview.space/openapi.json](https://bitview.space/openapi.json). For the complete source-derived series tree, use [https://bitview.space/api/series](https://bitview.space/api/series).
 
@@ -535,6 +535,14 @@ Parameters:
 
 Returns: JSON `BlockInfoV1[]`
 
+#### GET `/api/v1/chain-tips`
+
+Chain tips
+
+Every chain tip the server's node knows (bitcoind's `getchaintips`, read at each new block): the best chain's tip and the last block of each fork, as the node lists them. Only what this node saw: a resynced one knows few forks. 503 until the node's first answer is read.
+
+Returns: JSON `ChainTip[]`
+
 #### GET `/api/v1/mining/blocks/timestamp/{timestamp}`
 
 Block by timestamp
@@ -545,6 +553,25 @@ Parameters:
 - `timestamp` (path, Timestamp, required)
 
 Returns: JSON `BlockTimestamp`
+
+#### GET `/api/v1/stale-tips`
+
+Stale tips
+
+The last blocks of the 25 highest forks the server's node holds as valid (`valid-fork` or `valid-headers` in `getchaintips`), highest first; every fork at the last height listed comes along, so a page ends between heights. Each fork's other blocks are listed in `extras.orphans` of the block rows at their heights. mempool.space's `stale`, `canonical`, `resolvedBy` and `txOverlap` are left out: the stale block's own details aren't indexed, and the canonical blocks at the tip's height and the next are rows of `/api/v1/blocks/{height}`. 503 until the node's first answer is read.
+
+Returns: JSON `ChainTip[]`
+
+#### GET `/api/v1/stale-tips/{height}`
+
+Stale tips below a height
+
+The next page of `/api/v1/stale-tips`: the stale tips below `height`, highest first, 25 forks and every other at the last height listed; empty past the last.
+
+Parameters:
+- `height` (path, Height, required)
+
+Returns: JSON `ChainTip[]`
 
 ### Mining
 
@@ -1596,6 +1623,17 @@ Returns: JSON `BlindbitUtxo[]`
 - `avgHeight`: `Height` (required) — Average block height in this bucket
 - `timestamp`: `Timestamp` (required) — Average block timestamp in this bucket
 - `avgWeight`: `Weight` (required) — Mean block weight in this bucket, rounded half up (weight units)
+
+### `ChainTip`
+
+- `height`: `Height` (required)
+- `hash`: `BlockHash` (required)
+- `branchlen`: `integer` (required) — Length of the branch off the best chain, in blocks: 0 for the best chain's tip
+- `status`: `ChainTipStatus` (required)
+
+### `ChainTipStatus`
+
+`invalid | headers-only | valid-headers | valid-fork | active | unknown`
 
 ### `ConfirmedCpfp`
 
