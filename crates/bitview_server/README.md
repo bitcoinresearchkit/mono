@@ -51,10 +51,11 @@ is the API request it names, sent to this server's own router without a socket:
 the same handler, admission and answer as over HTTP, logged as that one request.
 
 A `GET` of `/mcp` is the server's page; `/mcp/` redirects to `/mcp`. Beside it
-are `/mcp/logo.png`, `/mcp/server-card`, `/mcp/.well-known/ai-catalog.json`, and
-`/mcp/privacy`, `/mcp/terms` and `/mcp/support`, which redirect to the site's
-pages. The server names itself by `ServerConfig::site_url` (bitviewd's
-`--siteurl`, `http://localhost:<port>` by default).
+are `/mcp/logo.png`, `/mcp/server-card`, and `/mcp/privacy`, `/mcp/terms` and
+`/mcp/support`, which redirect to the site's pages; the AI Catalog naming the
+card is at the origin's `/.well-known/ai-catalog.json`. The server names itself
+by `ServerConfig::site_url` (bitviewd's `--siteurl`, `http://localhost:<port>`
+by default).
 
 ## Caching
 

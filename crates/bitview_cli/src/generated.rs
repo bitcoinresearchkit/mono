@@ -118,8 +118,8 @@ pub static COMMANDS: &[Command] = &[
         name: "get-audit-predictions",
         method: "GET",
         path: "/api/v1/mining/blocks/predictions/{time_period}",
-        summary: "Time-bucketed canonical audit match rates",
-        description: "",
+        summary: "Block health over time",
+        description: "Block health against the block templates expected from the mempool over the period, as `[timestamp, height, matchRate]` rows (in percent, as `GET /api/v1/block/{hash}/audit-summary` defines it): one per time bucket, its first audited block. Over HTTP, the `x-total-count` header counts the period's audited blocks.",
         path_parameters: &[
             Parameter { api_name: "time_period", name: "time-period", required: true, value_name: "TimePeriod", repeatable: false, description: Some("Lookback period: `24h`, `3d`, `1w`, `1m`, `3m`, `6m`, `1y`, `2y`, `3y`, `4y` or `all`.") },
         ],
@@ -131,8 +131,8 @@ pub static COMMANDS: &[Command] = &[
         name: "get-audit-scores",
         method: "GET",
         path: "/api/v1/mining/blocks/audit/scores/{height}",
-        summary: "Audited scores through a canonical height",
-        description: "",
+        summary: "Block health of the 16 blocks through a height",
+        description: "The health of each audited block among the 16 ending at `height` against the block template expected from the mempool: `matchRate` in percent, mempool.space's block health, as `GET /api/v1/block/{hash}/audit-summary` defines it; each row names its block by hash.",
         path_parameters: &[
             Parameter { api_name: "height", name: "height", required: true, value_name: "Height", repeatable: false, description: None },
         ],
@@ -274,8 +274,8 @@ pub static COMMANDS: &[Command] = &[
         name: "get-block-audit",
         method: "GET",
         path: "/api/v1/mining/blocks/audit/{hash}",
-        summary: "Recorded missing, fresh, conflicting, added and unseen transactions",
-        description: "How the block differs from the one this server expected: its missing, fresh, conflicting, added and unseen transactions. A block this server recorded no audit of answers 204 with no body, as mempool.space does, which Bitview's clients and MCP tool read as `null`.",
+        summary: "Transactions a block left out of or added to its expected template",
+        description: "The block's health and which transactions it left out of, or added to, the block template expected from the mempool: `missingTxs` (expected at 1 sat/vB or more, not mined, and not displaced by better-paying extras), `freshTxs` (expected, their package first seen within 3 minutes of the block, so not counted), `fullrbfTxs` (expected ones the block double-spent, with their descendants, and the mined ones that did it), `addedTxs` (mined, known but not expected) and `unseenTxs` (mined, not in the mempool before); `prioritizedTxs`, `sigopTxs` and `acceleratedTxs` are always empty here. A block with no audit answers 204 with no body, as mempool.space does, which Bitview's clients and MCP tool read as `null`.",
         path_parameters: &[
             Parameter { api_name: "hash", name: "hash", required: true, value_name: "BlockHash", repeatable: false, description: None },
         ],
@@ -300,8 +300,8 @@ pub static COMMANDS: &[Command] = &[
         name: "get-block-audit-score",
         method: "GET",
         path: "/api/v1/mining/blocks/audit/score/{hash}",
-        summary: "Recorded audit score for a block hash",
-        description: "A permanent server-local score. A missing audit returns the JSON string \"null\".",
+        summary: "Block health score of a block",
+        description: "The block's health against the block template expected from the mempool, as `GET /api/v1/block/{hash}/audit-summary` defines it, in mempool.space's score shape: `matchRate` (percent), expected fees and weight. A block with no audit returns the JSON string \"null\".",
         path_parameters: &[
             Parameter { api_name: "hash", name: "hash", required: true, value_name: "BlockHash", repeatable: false, description: None },
         ],
@@ -313,8 +313,8 @@ pub static COMMANDS: &[Command] = &[
         name: "get-block-audit-summary",
         method: "GET",
         path: "/api/v1/block/{hash}/audit-summary",
-        summary: "This server's recorded block expectation",
-        description: "",
+        summary: "Block health of a block",
+        description: "The block's health against the block template expected from the mempool: `matchRate`, the percent of the template's counted transactions the block included, as mempool.space computes block health (extra transactions don't lower it; ones too fresh, conflicting, under 1 sat/vB or displaced by better-paying extras aren't counted), with the template's expected fees and weight and the block's height and time. A block with no audit answers 404.",
         path_parameters: &[
             Parameter { api_name: "hash", name: "hash", required: true, value_name: "BlockHash", repeatable: false, description: None },
         ],
@@ -1050,8 +1050,8 @@ pub static COMMANDS: &[Command] = &[
         name: "get-recent-audit-scores",
         method: "GET",
         path: "/api/v1/mining/blocks/audit/scores",
-        summary: "Audited scores in the latest sixteen height slots",
-        description: "",
+        summary: "Block health of the latest 16 blocks",
+        description: "The health of each audited block among the latest 16 against the block template expected from the mempool: `matchRate` in percent, mempool.space's block health, as `GET /api/v1/block/{hash}/audit-summary` defines it; each row names its block by hash.",
         path_parameters: &[
         ],
         query_parameters: &[
@@ -1269,8 +1269,8 @@ pub static COMMANDS: &[Command] = &[
         name: "get-transaction-audit",
         method: "GET",
         path: "/api/v1/block/{hash}/tx/{txid}/audit",
-        summary: "How this server's expectation classified a confirmed transaction",
-        description: "",
+        summary: "Whether a mined transaction was expected",
+        description: "How one of the block's transactions compared with the block template expected from the mempool: `expected` (in the template), `seen` (in the mempool before the block) and `conflict` (it double-spent an expected transaction); `added`, `prioritized` and `accelerated` are always false here.",
         path_parameters: &[
             Parameter { api_name: "hash", name: "hash", required: true, value_name: "BlockHash", repeatable: false, description: None },
             Parameter { api_name: "txid", name: "txid", required: true, value_name: "Txid", repeatable: false, description: None },

@@ -2562,12 +2562,14 @@
         tx: (txid) => `${BASE}tx/${txid}`,
         address: (a) => `${BASE}address/${encodeURIComponent(a)}`,
       };
-      // Each place names its own address to search engines as it opens, and the HTML names none: Google trusts a script's
-      // canonical only where the page's first has none to contradict it.
+      // Each place names its own address (canonical and og:url) to crawlers that run scripts as it opens, and the HTML names
+      // none: Google trusts a script's canonical only where the page's first has none to contradict it.
       const canonical = document.head.appendChild(Object.assign(document.createElement("link"), { rel: "canonical" }));
+      const ogUrl = document.head.appendChild(document.createElement("meta"));
+      ogUrl.setAttribute("property", "og:url");
       const placeAt = (path) => {
         if (path !== location.pathname) history.replaceState(null, "", path + location.hash);
-        canonical.href = `https://bitview.space/explorer/${path.slice(BASE.length)}`;
+        ogUrl.content = canonical.href = `https://bitview.space/explorer/${path.slice(BASE.length)}`;
       };
       const linkTo = (r) => (r.kind === "home" ? BASE : r.kind === "tx" ? url.tx(r.txid) : r.kind === "address" ? url.address(r.address) : /^next-\d+$/.test(r.ref) ? url.ahead(Number(r.ref.slice(5))) : url.block(r.ref));
 
@@ -3473,6 +3475,7 @@
                         : null;
         if (!route) {
           canonical.removeAttribute("href");
+          ogUrl.removeAttribute("content");
           return { kind: "missing" };
         }
         placeAt(linkTo(route));

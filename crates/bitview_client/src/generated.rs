@@ -3803,7 +3803,9 @@ impl BitviewClient {
         self.base.get_json(&format!("/api/server/audits"))
     }
 
-    /// This server's recorded block expectation
+    /// Block health of a block
+    ///
+    /// The block's health against the block template expected from the mempool: `matchRate`, the percent of the template's counted transactions the block included, as mempool.space computes block health (extra transactions don't lower it; ones too fresh, conflicting, under 1 sat/vB or displaced by better-paying extras aren't counted), with the template's expected fees and weight and the block's height and time. A block with no audit answers 404.
     ///
     /// Endpoint: `GET /api/v1/block/{hash}/audit-summary`
     pub fn get_block_audit_summary(&self, hash: BlockHash) -> Result<AuditSummary> {
@@ -3813,9 +3815,9 @@ impl BitviewClient {
         ))
     }
 
-    /// Recorded missing, fresh, conflicting, added and unseen transactions
+    /// Transactions a block left out of or added to its expected template
     ///
-    /// How the block differs from the one this server expected: its missing, fresh, conflicting, added and unseen transactions. A block this server recorded no audit of answers 204 with no body, as mempool.space does, which Bitview's clients and MCP tool read as `null`.
+    /// The block's health and which transactions it left out of, or added to, the block template expected from the mempool: `missingTxs` (expected at 1 sat/vB or more, not mined, and not displaced by better-paying extras), `freshTxs` (expected, their package first seen within 3 minutes of the block, so not counted), `fullrbfTxs` (expected ones the block double-spent, with their descendants, and the mined ones that did it), `addedTxs` (mined, known but not expected) and `unseenTxs` (mined, not in the mempool before); `prioritizedTxs`, `sigopTxs` and `acceleratedTxs` are always empty here. A block with no audit answers 204 with no body, as mempool.space does, which Bitview's clients and MCP tool read as `null`.
     ///
     /// Endpoint: `GET /api/v1/mining/blocks/audit/{hash}`
     pub fn get_block_audit(&self, hash: BlockHash) -> Result<Option<AuditDetail>> {
@@ -3825,9 +3827,9 @@ impl BitviewClient {
         ))
     }
 
-    /// Recorded audit score for a block hash
+    /// Block health score of a block
     ///
-    /// A permanent server-local score. A missing audit returns the JSON string "null".
+    /// The block's health against the block template expected from the mempool, as `GET /api/v1/block/{hash}/audit-summary` defines it, in mempool.space's score shape: `matchRate` (percent), expected fees and weight. A block with no audit returns the JSON string "null".
     ///
     /// Endpoint: `GET /api/v1/mining/blocks/audit/score/{hash}`
     pub fn get_block_audit_score(&self, hash: BlockHash) -> Result<AuditScoreResponse> {
@@ -3837,7 +3839,9 @@ impl BitviewClient {
         ))
     }
 
-    /// Audited scores in the latest sixteen height slots
+    /// Block health of the latest 16 blocks
+    ///
+    /// The health of each audited block among the latest 16 against the block template expected from the mempool: `matchRate` in percent, mempool.space's block health, as `GET /api/v1/block/{hash}/audit-summary` defines it; each row names its block by hash.
     ///
     /// Endpoint: `GET /api/v1/mining/blocks/audit/scores`
     pub fn get_recent_audit_scores(&self) -> Result<Vec<AuditScore>> {
@@ -3845,7 +3849,9 @@ impl BitviewClient {
             .get_json(&format!("/api/v1/mining/blocks/audit/scores"))
     }
 
-    /// Audited scores through a canonical height
+    /// Block health of the 16 blocks through a height
+    ///
+    /// The health of each audited block among the 16 ending at `height` against the block template expected from the mempool: `matchRate` in percent, mempool.space's block health, as `GET /api/v1/block/{hash}/audit-summary` defines it; each row names its block by hash.
     ///
     /// Endpoint: `GET /api/v1/mining/blocks/audit/scores/{height}`
     pub fn get_audit_scores(&self, height: Height) -> Result<Vec<AuditScore>> {
@@ -3855,7 +3861,9 @@ impl BitviewClient {
         ))
     }
 
-    /// Time-bucketed canonical audit match rates
+    /// Block health over time
+    ///
+    /// Block health against the block templates expected from the mempool over the period, as `[timestamp, height, matchRate]` rows (in percent, as `GET /api/v1/block/{hash}/audit-summary` defines it): one per time bucket, its first audited block. Over HTTP, the `x-total-count` header counts the period's audited blocks.
     ///
     /// Endpoint: `GET /api/v1/mining/blocks/predictions/{time_period}`
     pub fn get_audit_predictions(
@@ -3868,7 +3876,9 @@ impl BitviewClient {
         ))
     }
 
-    /// How this server's expectation classified a confirmed transaction
+    /// Whether a mined transaction was expected
+    ///
+    /// How one of the block's transactions compared with the block template expected from the mempool: `expected` (in the template), `seen` (in the mempool before the block) and `conflict` (it double-spent an expected transaction); `added`, `prioritized` and `accelerated` are always false here.
     ///
     /// Endpoint: `GET /api/v1/block/{hash}/tx/{txid}/audit`
     pub fn get_transaction_audit(&self, hash: BlockHash, txid: Txid) -> Result<TxAudit> {

@@ -16,9 +16,9 @@
       },
       {
         "path": "references/endpoints.md",
-        "digest": "sha256:5c9ddb3ae0f4d2b3f9f99d31489e8896daa62efa6c22b6790123e01957ec4d03",
-        "size": 5641,
-        "text": "# Bitview tools\n\nEvery tool, with its arguments (`*` required). Each tool's description says what it returns.\n\n- `get_sync_status` Sync status\n- `get_series_count` Series count\n- `list_indexes` List available indexes\n- `list_series` Series list. Arguments: `page`, `per_page`, `q`\n- `search_series` Search series. Arguments: `q`*, `limit`\n- `get_series_info` Get series info. Arguments: `series`*\n- `get_series` Get series data. Arguments: `series`*, `index`*, `start`, `end`, `limit`, `format`\n- `get_series_latest` Get latest series value. Arguments: `series`*, `index`*\n- `get_series_len` Get series data length. Arguments: `series`*, `index`*\n- `get_series_version` Get series version. Arguments: `series`*, `index`*\n- `get_series_bulk` Bulk series data. Arguments: `series`*, `index`*, `start`, `end`, `limit`, `format`\n- `list_urpd_cohorts` Available URPD cohorts\n- `get_urpd_latest` Latest URPD. Arguments: `cohort`*, `agg`, `weight`\n- `get_urpd` URPD at block height or date. Arguments: `cohort`*, `point`*, `agg`, `weight`\n- `get_difficulty_adjustment` Difficulty adjustment\n- `get_prices` Current BTC price\n- `get_historical_price` Historical price. Arguments: `timestamp`, `currency`\n- `get_address_hash_prefix_matches` Address hash-prefix matches. Arguments: `address_type`*, `prefix`*\n- `get_address` Address information. Arguments: `address`*\n- `get_address_txs` Address transactions. Arguments: `address`*, `after_txid`, `max_txs`\n- `get_address_confirmed_txs` Address confirmed transactions. Arguments: `address`*, `max_txs`\n- `get_address_confirmed_txs_after` Address confirmed transactions (paginated). Arguments: `address`*, `after_txid`*, `max_txs`\n- `get_address_mempool_txs` Address mempool transactions. Arguments: `address`*, `max_txs`\n- `get_address_utxos` Address UTXOs. Arguments: `address`*\n- `validate_address` Validate address. Arguments: `address`*\n- `get_block` Block information. Arguments: `hash`*\n- `get_block_v1` Block (v1). Arguments: `hash`*\n- `get_block_header` Block header. Arguments: `hash`*\n- `get_block_hash_by_height` Block hash by height. Arguments: `height`*\n- `get_block_by_timestamp` Block by timestamp. Arguments: `timestamp`*\n- `get_block_status` Block status. Arguments: `hash`*\n- `get_block_tip_height` Block tip height\n- `get_block_tip_hash` Block tip hash\n- `get_block_txid` Transaction ID at index. Arguments: `hash`*, `index`*\n- `get_block_txs_from_index` Block transactions (paginated). Arguments: `hash`*, `start_index`*\n- `get_blocks` Recent blocks\n- `get_blocks_from_height` Blocks from height. Arguments: `height`*\n- `get_blocks_v1` Recent blocks with extras\n- `get_blocks_v1_from_height` Blocks from height with extras. Arguments: `height`*\n- `get_chain_tips` Chain tips\n- `get_stale_tips` Stale tips\n- `get_stale_tips_below` Stale tips below a height. Arguments: `height`*\n- `get_block_audit_summary` This server's recorded block expectation. Arguments: `hash`*\n- `get_block_audit` Recorded missing, fresh, conflicting, added and unseen transactions. Arguments: `hash`*\n- `get_block_audit_score` Recorded audit score for a block hash. Arguments: `hash`*\n- `get_recent_audit_scores` Audited scores in the latest sixteen height slots\n- `get_audit_scores` Audited scores through a canonical height. Arguments: `height`*\n- `get_audit_predictions` Time-bucketed canonical audit match rates. Arguments: `time_period`*\n- `get_transaction_audit` How this server's expectation classified a confirmed transaction. Arguments: `hash`*, `txid`*\n- `get_deployments` Soft-fork deployments\n- `get_pools` List all mining pools\n- `get_pool_ranking` Mining pool statistics. Arguments: `time_period`*\n- `get_pool` Mining pool details. Arguments: `slug`*\n- `get_pools_hashrate_by_period` All pools hashrate. Arguments: `time_period`*\n- `get_pool_hashrate` Mining pool hashrate. Arguments: `slug`*\n- `get_pool_blocks` Mining pool blocks. Arguments: `slug`*\n- `get_pool_blocks_from_height` Mining pool blocks before height. Arguments: `slug`*, `height`*\n- `get_hashrate_by_period` Network hashrate. Arguments: `time_period`*\n- `get_difficulty_adjustments_by_period` Difficulty adjustments. Arguments: `time_period`*\n- `get_reward_stats` Mining reward statistics. Arguments: `block_count`*\n- `get_block_fees` Block fees. Arguments: `time_period`*\n- `get_block_rewards` Block rewards. Arguments: `time_period`*\n- `get_block_fee_rates_precise` Block fee rates (precise). Arguments: `time_period`*\n- `get_block_sizes_weights` Block sizes and weights. Arguments: `time_period`*\n- `get_mempool_blocks` Projected mempool blocks\n- `get_precise_fees` Recommended fee rates (precise)\n- `get_mempool` Mempool statistics\n- `get_mempool_recent` Recent mempool transactions\n- `get_replacements` Recent RBF replacements\n- `get_fullrbf_replacements` Recent full-RBF replacements\n- `get_txid_by_index` Txid by index. Arguments: `index`*\n- `get_kind_txs` Transactions of a kind. Arguments: `kind`*, `start`, `end`\n- `get_cpfp` CPFP info. Arguments: `txid`*\n- `get_tx_rbf` RBF replacement history. Arguments: `txid`*\n- `get_tx` Transaction information. Arguments: `txid`*\n- `get_tx_hex` Transaction hex. Arguments: `txid`*\n- `get_tx_merkleblock_proof` Transaction merkleblock proof. Arguments: `txid`*\n- `get_tx_merkle_proof` Transaction merkle proof. Arguments: `txid`*\n- `get_tx_outspend` Output spend status. Arguments: `txid`*, `vout`*\n- `get_tx_outspends` All output spend statuses. Arguments: `txid`*\n- `get_tx_status` Transaction status. Arguments: `txid`*\n- `get_transaction_times` Transaction first-seen times. Arguments: `txids`*\n- `get_utxo_set_diff` UTXO set changes of a block or date. Arguments: `point`*\n"
+        "digest": "sha256:f48108b8c65a166431f7e0f18d4305cbcf808b50086fe94f4a0d866860dd3a47",
+        "size": 5564,
+        "text": "# Bitview tools\n\nEvery tool, with its arguments (`*` required). Each tool's description says what it returns.\n\n- `get_sync_status` Sync status\n- `get_series_count` Series count\n- `list_indexes` List available indexes\n- `list_series` Series list. Arguments: `page`, `per_page`, `q`\n- `search_series` Search series. Arguments: `q`*, `limit`\n- `get_series_info` Get series info. Arguments: `series`*\n- `get_series` Get series data. Arguments: `series`*, `index`*, `start`, `end`, `limit`, `format`\n- `get_series_latest` Get latest series value. Arguments: `series`*, `index`*\n- `get_series_len` Get series data length. Arguments: `series`*, `index`*\n- `get_series_version` Get series version. Arguments: `series`*, `index`*\n- `get_series_bulk` Bulk series data. Arguments: `series`*, `index`*, `start`, `end`, `limit`, `format`\n- `list_urpd_cohorts` Available URPD cohorts\n- `get_urpd_latest` Latest URPD. Arguments: `cohort`*, `agg`, `weight`\n- `get_urpd` URPD at block height or date. Arguments: `cohort`*, `point`*, `agg`, `weight`\n- `get_difficulty_adjustment` Difficulty adjustment\n- `get_prices` Current BTC price\n- `get_historical_price` Historical price. Arguments: `timestamp`, `currency`\n- `get_address_hash_prefix_matches` Address hash-prefix matches. Arguments: `address_type`*, `prefix`*\n- `get_address` Address information. Arguments: `address`*\n- `get_address_txs` Address transactions. Arguments: `address`*, `after_txid`, `max_txs`\n- `get_address_confirmed_txs` Address confirmed transactions. Arguments: `address`*, `max_txs`\n- `get_address_confirmed_txs_after` Address confirmed transactions (paginated). Arguments: `address`*, `after_txid`*, `max_txs`\n- `get_address_mempool_txs` Address mempool transactions. Arguments: `address`*, `max_txs`\n- `get_address_utxos` Address UTXOs. Arguments: `address`*\n- `validate_address` Validate address. Arguments: `address`*\n- `get_block` Block information. Arguments: `hash`*\n- `get_block_v1` Block (v1). Arguments: `hash`*\n- `get_block_header` Block header. Arguments: `hash`*\n- `get_block_hash_by_height` Block hash by height. Arguments: `height`*\n- `get_block_by_timestamp` Block by timestamp. Arguments: `timestamp`*\n- `get_block_status` Block status. Arguments: `hash`*\n- `get_block_tip_height` Block tip height\n- `get_block_tip_hash` Block tip hash\n- `get_block_txid` Transaction ID at index. Arguments: `hash`*, `index`*\n- `get_block_txs_from_index` Block transactions (paginated). Arguments: `hash`*, `start_index`*\n- `get_blocks` Recent blocks\n- `get_blocks_from_height` Blocks from height. Arguments: `height`*\n- `get_blocks_v1` Recent blocks with extras\n- `get_blocks_v1_from_height` Blocks from height with extras. Arguments: `height`*\n- `get_chain_tips` Chain tips\n- `get_stale_tips` Stale tips\n- `get_stale_tips_below` Stale tips below a height. Arguments: `height`*\n- `get_block_audit_summary` Block health of a block. Arguments: `hash`*\n- `get_block_audit` Transactions a block left out of or added to its expected template. Arguments: `hash`*\n- `get_block_audit_score` Block health score of a block. Arguments: `hash`*\n- `get_recent_audit_scores` Block health of the latest 16 blocks\n- `get_audit_scores` Block health of the 16 blocks through a height. Arguments: `height`*\n- `get_audit_predictions` Block health over time. Arguments: `time_period`*\n- `get_transaction_audit` Whether a mined transaction was expected. Arguments: `hash`*, `txid`*\n- `get_deployments` Soft-fork deployments\n- `get_pools` List all mining pools\n- `get_pool_ranking` Mining pool statistics. Arguments: `time_period`*\n- `get_pool` Mining pool details. Arguments: `slug`*\n- `get_pools_hashrate_by_period` All pools hashrate. Arguments: `time_period`*\n- `get_pool_hashrate` Mining pool hashrate. Arguments: `slug`*\n- `get_pool_blocks` Mining pool blocks. Arguments: `slug`*\n- `get_pool_blocks_from_height` Mining pool blocks before height. Arguments: `slug`*, `height`*\n- `get_hashrate_by_period` Network hashrate. Arguments: `time_period`*\n- `get_difficulty_adjustments_by_period` Difficulty adjustments. Arguments: `time_period`*\n- `get_reward_stats` Mining reward statistics. Arguments: `block_count`*\n- `get_block_fees` Block fees. Arguments: `time_period`*\n- `get_block_rewards` Block rewards. Arguments: `time_period`*\n- `get_block_fee_rates_precise` Block fee rates (precise). Arguments: `time_period`*\n- `get_block_sizes_weights` Block sizes and weights. Arguments: `time_period`*\n- `get_mempool_blocks` Projected mempool blocks\n- `get_precise_fees` Recommended fee rates (precise)\n- `get_mempool` Mempool statistics\n- `get_mempool_recent` Recent mempool transactions\n- `get_replacements` Recent RBF replacements\n- `get_fullrbf_replacements` Recent full-RBF replacements\n- `get_txid_by_index` Txid by index. Arguments: `index`*\n- `get_kind_txs` Transactions of a kind. Arguments: `kind`*, `start`, `end`\n- `get_cpfp` CPFP info. Arguments: `txid`*\n- `get_tx_rbf` RBF replacement history. Arguments: `txid`*\n- `get_tx` Transaction information. Arguments: `txid`*\n- `get_tx_hex` Transaction hex. Arguments: `txid`*\n- `get_tx_merkleblock_proof` Transaction merkleblock proof. Arguments: `txid`*\n- `get_tx_merkle_proof` Transaction merkle proof. Arguments: `txid`*\n- `get_tx_outspend` Output spend status. Arguments: `txid`*, `vout`*\n- `get_tx_outspends` All output spend statuses. Arguments: `txid`*\n- `get_tx_status` Transaction status. Arguments: `txid`*\n- `get_transaction_times` Transaction first-seen times. Arguments: `txids`*\n- `get_utxo_set_diff` UTXO set changes of a block or date. Arguments: `point`*\n"
       }
     ]
   },
@@ -370,8 +370,8 @@
     {
       "tool": {
         "name": "get_audit_predictions",
-        "title": "Time-bucketed canonical audit match rates",
-        "description": "Bitcoin: Time-bucketed canonical audit match rates",
+        "title": "Block health over time",
+        "description": "Bitcoin: Block health against the block templates expected from the mempool over the period, as `[timestamp, height, matchRate]` rows (in percent, as `get_block_audit_summary` defines it): one per time bucket, its first audited block. Over HTTP, the `x-total-count` header counts the period's audited blocks.",
         "inputSchema": {
           "type": "object",
           "properties": {
@@ -420,8 +420,8 @@
     {
       "tool": {
         "name": "get_audit_scores",
-        "title": "Audited scores through a canonical height",
-        "description": "Bitcoin: Audited scores through a canonical height",
+        "title": "Block health of the 16 blocks through a height",
+        "description": "Bitcoin: The health of each audited block among the 16 ending at `height` against the block template expected from the mempool: `matchRate` in percent, mempool.space's block health, as `get_block_audit_summary` defines it; each row names its block by hash.",
         "inputSchema": {
           "type": "object",
           "properties": {
@@ -496,8 +496,8 @@
     {
       "tool": {
         "name": "get_block_audit",
-        "title": "Recorded missing, fresh, conflicting, added and unseen transactions",
-        "description": "Bitcoin: How the block differs from the one this server expected: its missing, fresh, conflicting, added and unseen transactions. A block this server recorded no audit of answers 204 with no body, as mempool.space does, which Bitview's clients and MCP tool read as `null`.",
+        "title": "Transactions a block left out of or added to its expected template",
+        "description": "Bitcoin: The block's health and which transactions it left out of, or added to, the block template expected from the mempool: `missingTxs` (expected at 1 sat/vB or more, not mined, and not displaced by better-paying extras), `freshTxs` (expected, their package first seen within 3 minutes of the block, so not counted), `fullrbfTxs` (expected ones the block double-spent, with their descendants, and the mined ones that did it), `addedTxs` (mined, known but not expected) and `unseenTxs` (mined, not in the mempool before); `prioritizedTxs`, `sigopTxs` and `acceleratedTxs` are always empty here. A block with no audit answers 204 with no body, as mempool.space does, which Bitview's clients and MCP tool read as `null`.",
         "inputSchema": {
           "type": "object",
           "properties": {
@@ -534,8 +534,8 @@
     {
       "tool": {
         "name": "get_block_audit_score",
-        "title": "Recorded audit score for a block hash",
-        "description": "Bitcoin: A permanent server-local score. A missing audit returns the JSON string \"null\".",
+        "title": "Block health score of a block",
+        "description": "Bitcoin: The block's health against the block template expected from the mempool, as `get_block_audit_summary` defines it, in mempool.space's score shape: `matchRate` (percent), expected fees and weight. A block with no audit returns the JSON string \"null\".",
         "inputSchema": {
           "type": "object",
           "properties": {
@@ -572,8 +572,8 @@
     {
       "tool": {
         "name": "get_block_audit_summary",
-        "title": "This server's recorded block expectation",
-        "description": "Bitcoin: This server's recorded block expectation",
+        "title": "Block health of a block",
+        "description": "Bitcoin: The block's health against the block template expected from the mempool: `matchRate`, the percent of the template's counted transactions the block included, as mempool.space computes block health (extra transactions don't lower it; ones too fresh, conflicting, under 1 sat/vB or displaced by better-paying extras aren't counted), with the template's expected fees and weight and the block's height and time. A block with no audit answers 404.",
         "inputSchema": {
           "type": "object",
           "properties": {
@@ -1950,8 +1950,8 @@
     {
       "tool": {
         "name": "get_recent_audit_scores",
-        "title": "Audited scores in the latest sixteen height slots",
-        "description": "Bitcoin: Audited scores in the latest sixteen height slots",
+        "title": "Block health of the latest 16 blocks",
+        "description": "Bitcoin: The health of each audited block among the latest 16 against the block template expected from the mempool: `matchRate` in percent, mempool.space's block health, as `get_block_audit_summary` defines it; each row names its block by hash.",
         "inputSchema": {
           "type": "object",
           "properties": {},
@@ -2773,8 +2773,8 @@
     {
       "tool": {
         "name": "get_transaction_audit",
-        "title": "How this server's expectation classified a confirmed transaction",
-        "description": "Bitcoin: How this server's expectation classified a confirmed transaction",
+        "title": "Whether a mined transaction was expected",
+        "description": "Bitcoin: How one of the block's transactions compared with the block template expected from the mempool: `expected` (in the template), `seen` (in the mempool before the block) and `conflict` (it double-spent an expected transaction); `added`, `prioritized` and `accelerated` are always false here.",
         "inputSchema": {
           "type": "object",
           "properties": {
