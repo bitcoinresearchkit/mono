@@ -14,7 +14,7 @@ pub struct LazyValuePerBlockCumulativeRolling {
     #[traversable(accumulation = Flow)]
     pub block: LazyValueBlock,
     /// Cumulative value through the represented block. At time-period indexes,
-    /// the value is taken at the period's final block.
+    /// the value is taken at the last block at or before the period's end.
     #[traversable(accumulation = Cumulative)]
     pub cumulative: LazyCumulativeValuePerBlock,
     pub sum: LazyRollingSumsAmountFromHeight,

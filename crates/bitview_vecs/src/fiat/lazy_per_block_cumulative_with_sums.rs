@@ -14,7 +14,7 @@ pub struct LazyFiatPerBlockCumulativeWithSums<C: FiatType> {
     #[traversable(accumulation = Flow)]
     block: LazyFiatBlock<C>,
     /// Cumulative value through the represented block. At time-period indexes,
-    /// the value is taken at the period's final block.
+    /// the value is taken at the last block at or before the period's end.
     #[traversable(accumulation = Cumulative)]
     cumulative: LazyFiatPerBlock<C>,
     pub sum: LazyRollingSumsFiatFromHeight<C>,

@@ -1932,7 +1932,7 @@ class SeriesLeafWithSchema(_SeriesLeafWithSchemaRequired, total=False):
 
     Attributes:
         kind: The value type, by its schema's name (e.g., "Sats", "Ratio").
-        nullable: Indexes whose values can be null: a missing value (e.g. a period without blocks) or an undefined one (e.g. NaN).
+        nullable: Indexes whose values can be null: a missing value (e.g. a period before the first block) or an undefined one (e.g. NaN).
         description: Human-readable metric definition, when documented.
         accumulation: How its values combine over time: summed over a window, read at a point, or differenced across one.
         unit: What its values measure, when that isn't its value type's unit (e.g. dollars that are a price per bitcoin, not an amount).
@@ -1951,7 +1951,7 @@ class SeriesInfo(_SeriesInfoRequired, total=False):
     """
     Attributes:
         description: Human-readable metric definition, when documented
-        nullable: Indexes whose values can be null: a missing value (e.g. a period without blocks) or an undefined one (e.g. NaN)
+        nullable: Indexes whose values can be null: a missing value (e.g. a period before the first block) or an undefined one (e.g. NaN)
         type: Value type (e.g. "Ratio", "Sats", "Cents")
         unit: What the values measure, when documented: the series' own unit, else its value type's (e.g. "A duration in days.")
         accumulation: How values combine over time: a `flow` sums over a window, a `level` is read at a point, and a `cumulative` series is already a running total, its flow the difference.

@@ -41,13 +41,20 @@ impl Query {
 
         let mut hr_cursor = plugins.mining.hash.hashrate.value.day1.cursor();
         let mut ts_cursor = plugins.mappings.timestamp.day1.cursor();
+        let mut first_height_cursor = plugins.mappings.day1.first_height.cursor();
+        let mut first_height = first_height_cursor.get(start_day1.to_usize()).data()?;
 
         let mut hashrates = Vec::with_capacity(days);
         for di in start_day1.to_usize()..end_day1.to_usize() {
             let hr = hr_cursor.get(di).data()?;
             // The day's end: the next day's start.
             let timestamp = ts_cursor.get(di + 1).data()?;
-            if let Some(hr) = hr {
+            let next_first_height = first_height_cursor.get(di + 1).data()?;
+            // Only days with a block, as mempool.space lists them: one without carries the day
+            // before's hashrate.
+            let has_block = first_height < next_first_height;
+            first_height = next_first_height;
+            if has_block && let Some(hr) = hr {
                 hashrates.push(HashrateEntry {
                     timestamp,
                     avg_hashrate: *hr as u128,

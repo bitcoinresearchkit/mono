@@ -11,7 +11,7 @@ pub struct SeriesLeaf {
     /// The value type, by its schema's name (e.g., "Sats", "Ratio").
     pub kind: String,
     pub indexes: BTreeSet<Index>,
-    /// Indexes whose values can be null: a missing value (e.g. a period without blocks) or an
+    /// Indexes whose values can be null: a missing value (e.g. a period before the first block) or an
     /// undefined one (e.g. NaN).
     pub nullable: BTreeSet<Index>,
     /// Human-readable metric definition, when documented.

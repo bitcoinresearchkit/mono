@@ -1,16 +1,34 @@
 use rangeindex::RangeMap;
 
-use vecdb::{ReadableVec, VecIndex, VecValue};
+use vecdb::{ReadableVec, VecIndex, VecValue, Version};
 
 use super::{AggFold, read_sorted_optional};
 
-/// Sparse aggregation: emits `Option<T>` per output index.
-///
-/// `Some(last_value)` when the range contains source elements,
-/// `None` when the range is empty.
-pub struct Sparse;
+/// A period's value as of its end: the source's value at the last height at or before the
+/// period's end, so a period without a block carries the previous block's. `None` before the
+/// first block and for a period starting at or past the source's end.
+pub struct AsOf;
 
-impl<T: VecValue, SI: VecIndex> AggFold<Option<T>, SI, T> for Sparse {
+impl AsOf {
+    /// Added to the periods' versions: from this one on, a period without a block carries the
+    /// previous block's value instead of none.
+    pub(crate) const VERSION: Version = Version::ONE;
+
+    #[inline]
+    fn height<SI: VecIndex, MI>(
+        mapping: &RangeMap<SI, MI>,
+        index: usize,
+        source_len: usize,
+    ) -> Option<usize> {
+        let heights = mapping.range(index, source_len);
+        heights
+            .end
+            .checked_sub(1)
+            .filter(|_| heights.start < source_len)
+    }
+}
+
+impl<T: VecValue, SI: VecIndex> AggFold<Option<T>, SI, T> for AsOf {
     #[inline]
     fn try_fold<
         MI: VecIndex,
@@ -29,8 +47,8 @@ impl<T: VecValue, SI: VecIndex> AggFold<Option<T>, SI, T> for Sparse {
         let source_len = source.visible_len();
         read_sorted_optional(
             source,
-            (from..to).map(|index| mapping.range(index, source_len).next_back()),
-            false,
+            (from..to).map(|index| Self::height(mapping, index, source_len)),
+            true,
         )
         .try_fold(init, f)
     }
@@ -45,10 +63,8 @@ impl<T: VecValue, SI: VecIndex> AggFold<Option<T>, SI, T> for Sparse {
             return None;
         }
         Some(
-            mapping
-                .range(index, source.visible_len())
-                .next_back()
-                .and_then(|i| source.collect_one_at(i)),
+            Self::height(mapping, index, source.visible_len())
+                .and_then(|height| source.collect_one_at(height)),
         )
     }
 
@@ -67,7 +83,7 @@ impl<T: VecValue, SI: VecIndex> AggFold<Option<T>, SI, T> for Sparse {
             source,
             indices
                 .iter()
-                .map(|&index| mapping.range(index, source_len).next_back()),
+                .map(|&index| Self::height(mapping, index, source_len)),
             true,
         ));
     }

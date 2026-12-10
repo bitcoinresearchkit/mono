@@ -53,7 +53,7 @@ pub struct Vecs<M: StorageMode = Rw> {
     /// a model-derived block price, not a contemporaneous exchange ticker. Before
     /// the first exchange price (block 74,641, August 2010), this price and USD
     /// amounts valued with it are zero. At time-period indexes, the value is taken
-    /// at the period's final block; null when the period has no block.
+    /// at the last block at or before the period's end.
     #[traversable(lead = "Bitcoin's price in US dollars, block by block: from exchanges' history at first, then estimated from the chain itself.")]
     pub spot: Price<PerBlock<Cents, M>>,
     /// Whole satoshis one US dollar buys at the spot price, rounded down: 100,000,000 divided

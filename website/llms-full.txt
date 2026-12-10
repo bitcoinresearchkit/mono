@@ -2096,13 +2096,13 @@ Returns: JSON `BlindbitUtxo[]`
 - `type`: `string` — Value type (e.g. "Ratio", "Sats", "Cents")
 - `start`: `integer` (required) — Start index (inclusive) of the returned range
 - `end`: `integer` (required) — End index (exclusive) of the returned range
-- `data`: `value[]` (required) — The series data. A value is `null` where it is missing (a period without blocks) or undefined (e.g. NaN, a ratio over zero); CSV leaves such a cell empty.
+- `data`: `value[]` (required) — The series data. A value is `null` where it is missing (a period before the first block) or undefined (e.g. NaN, a ratio over zero); CSV leaves such a cell empty.
 
 ### `SeriesInfo`
 
 - `description`: `string | null` — Human-readable metric definition, when documented
 - `indexes`: `Index[]` (required)
-- `nullable`: `Index[]` (required) — Indexes whose values can be null: a missing value (e.g. a period without blocks) or an undefined one (e.g. NaN)
+- `nullable`: `Index[]` (required) — Indexes whose values can be null: a missing value (e.g. a period before the first block) or an undefined one (e.g. NaN)
 - `type`: `string` (required) — Value type (e.g. "Ratio", "Sats", "Cents")
 - `unit`: `string | null` — What the values measure, when documented: the series' own unit, else its value type's (e.g. "A duration in days.")
 - `accumulation`: `Accumulation` (required) — How values combine over time: a `flow` sums over a window, a `level` is read at a point, and a `cumulative` series is already a running total, its flow the difference.
@@ -2112,7 +2112,7 @@ Returns: JSON `BlindbitUtxo[]`
 - `name`: `SeriesName` (required)
 - `kind`: `string` (required) — The value type, by its schema's name (e.g., "Sats", "Ratio").
 - `indexes`: `Index[]` (required)
-- `nullable`: `Index[]` (required) — Indexes whose values can be null: a missing value (e.g. a period without blocks) or an undefined one (e.g. NaN).
+- `nullable`: `Index[]` (required) — Indexes whose values can be null: a missing value (e.g. a period before the first block) or an undefined one (e.g. NaN).
 - `description`: `string | null` — Human-readable metric definition, when documented.
 - `accumulation`: `Accumulation` (required) — How its values combine over time: summed over a window, read at a point, or differenced across one.
 - `unit`: `string | null` — What its values measure, when that isn't its value type's unit (e.g. dollars that are a price per bitcoin, not an amount).

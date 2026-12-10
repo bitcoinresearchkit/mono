@@ -1484,7 +1484,7 @@
  * @typedef {Object} SeriesInfo
  * @property {?string=} description - Human-readable metric definition, when documented
  * @property {Index[]} indexes
- * @property {Index[]} nullable - Indexes whose values can be null: a missing value (e.g. a period without blocks) or an
+ * @property {Index[]} nullable - Indexes whose values can be null: a missing value (e.g. a period before the first block) or an
  *   undefined one (e.g. NaN)
  * @property {string} type - Value type (e.g. "Ratio", "Sats", "Cents")
  * @property {?string=} unit - What the values measure, when documented: the series' own unit, else its value type's
@@ -1498,7 +1498,7 @@
  * @property {SeriesName} name
  * @property {string} kind - The value type, by its schema's name (e.g., "Sats", "Ratio").
  * @property {Index[]} indexes
- * @property {Index[]} nullable - Indexes whose values can be null: a missing value (e.g. a period without blocks) or an
+ * @property {Index[]} nullable - Indexes whose values can be null: a missing value (e.g. a period before the first block) or an
  *   undefined one (e.g. NaN).
  * @property {?string=} description - Human-readable metric definition, when documented.
  * @property {Accumulation} accumulation - How its values combine over time: summed over a window, read at a point, or differenced
@@ -7863,7 +7863,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.14.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "0eff766911375f889f82a2fe29c0359bdc9389c8c8e22ecb01f219ce6e8de448";
+  static HASH = "fef5d6ea132f6cd400a41a06475a3cb4cbd1f17f0983b46afe887d0889baf01d";
 
   INDEXES = /** @type {const} */ ([
     "minute10",

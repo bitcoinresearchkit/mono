@@ -3,9 +3,10 @@ use std::collections::BTreeSet;
 use bitview_catalog::{SeriesLeafWithSchema, TreeNode};
 use bitview_primitives::Index;
 
-/// How clients reach a leaf: its indexes, and those whose values can be missing (an empty
-/// period), which clients type as nullable. A property of the series, never of its value type:
-/// undefined values (NaN, sentinels) are typed with the value type, so shapes stay shared.
+/// How clients reach a leaf: its indexes, and those whose values can be missing (a period
+/// before the first block), which clients type as nullable. A property of the series, never of
+/// its value type: undefined values (NaN, sentinels) are typed with the value type, so shapes
+/// stay shared.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub(crate) struct Access {
     indexes: BTreeSet<Index>,

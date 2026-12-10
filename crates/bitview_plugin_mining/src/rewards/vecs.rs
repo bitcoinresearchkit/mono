@@ -25,8 +25,9 @@ pub struct Vecs<M: StorageMode = Rw> {
     /// trailing-365-day claimed subsidy in USD, valued at each block's spot price.
     /// At an exact UTC day boundary these windows are that day's issuance and
     /// the sum of 365 daily issuances, so this is daily issuance / its 365-day
-    /// moving average. Period indexes sample the final block, which can precede
-    /// that boundary. Windows use monotonic block time; null until the whole
+    /// moving average. Period indexes sample the last block at or before the
+    /// period's end, which can precede that boundary. Windows use monotonic
+    /// block time; null until the whole
     /// year has exchange prices, or when its issuance value is zero.
     #[traversable(lead = "Puell Multiple: miners' daily issuance value against its yearly average.")]
     pub puell_multiple: LazyPerBlock<Multiple>,

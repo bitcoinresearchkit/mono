@@ -23,7 +23,7 @@ pub trait SeriesPattern<T>: AnySeriesPattern {
 }
 
 pub trait SeriesValue {
-    /// The value where it can be missing (e.g. a period without blocks): `Option<Self>`, or the
+    /// The value where it can be missing (e.g. a period before the first block): `Option<Self>`, or the
     /// value itself when it is already optional.
     type Nullable;
 }

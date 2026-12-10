@@ -19,7 +19,7 @@ const VERSION: Version = Version::ONE;
 pub struct RollingAvgs<A>(
     /// Arithmetic mean of the per-block values over the trailing window ending
     /// at the represented block; each block has equal weight. At time-period
-    /// indexes, the value is taken at the period's final block.
+    /// indexes, the value is taken at the last block at or before the period's end.
     pub Windows<A>,
 );
 
