@@ -525,13 +525,18 @@ const CARDS = {
   dev: { url: "/dev/" },
   brk: { url: "/brk/" },
   benchmarks: { url: "/benchmarks/" },
+  ledger: { url: "/ledger/" },
+  sponsors: { url: "/sponsors/" },
+  support: { url: "/support/" },
+  terms: { url: "/terms/" },
+  privacy: { url: "/privacy/" },
 };
-// (Every page in the rows: its canonical address and its preview's its own on bitview.space, wherever it's served from
-// (a mini's own host, someone's own server: one page, not copies); its preview named, described and pictured, the
-// picture its card, shown large. Studio's and the Explorer's address is each place's, set as it opens, so theirs isn't checked.)
-for (const href of [...apps, ...dev]) {
+// (Every page served, not just the rows' (an unlisted draft's folder starts with "_"): its canonical address and its
+// preview's its own on bitview.space, wherever it's served from (a mini's own host, someone's own server: one page, not
+// copies); its preview named, described and pictured, the picture its card, shown large. Studio's and the Explorer's
+// address is each place's, set as it opens, so theirs isn't checked.)
+for (const href of folders.map((name) => `/${name}/`)) {
   const file = join(SITE, href, "index.html");
-  if (!existsSync(file)) continue;
   const page = readFileSync(file, "utf8"), head = page.slice(0, page.indexOf("</head>")), url = `${ORIGIN}${href}`;
   const meta = Object.fromEntries(tags(head, "meta").map((tag) => [tag.property ?? tag.name, tag.content]));
   const wrong = (/** @type {string} */ what) => problems.push(`${href}: ${what}`);

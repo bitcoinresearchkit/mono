@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="en">
+<!-- (data-drawing until its charts are drawn: home.mjs shoots its card then, as the page is hidden until it's ready.) -->
+<html lang="en" data-drawing>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -12,6 +13,16 @@
       content="Bitview is free, open-source Bitcoin data, mostly grant-funded through May 2027. Where sponsorship goes, what sponsors get, and how to become one."
     />
     <link rel="canonical" href="https://bitview.space/sponsors/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://bitview.space/sponsors/" />
+    <meta property="og:site_name" content="Bitview" />
+    <meta property="og:title" content="Sponsors · Bitview" />
+    <meta property="og:description" content="Bitview is free, open-source Bitcoin data, mostly grant-funded through May 2027. Where sponsorship goes, what sponsors get, and how to become one." />
+    <meta property="og:image" content="https://bitview.space/assets/cards/sponsors.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Bitview's sponsors page: free, open-source Bitcoin data, read straight from the chain, and how much of the $10,000 a month goal is funded this month and from June 2027, after the grant" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg" />
     <link rel="preload" href="/assets/fonts/InterVariable.core.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/assets/fonts/YoungSerif.sponsors.woff2" as="font" type="font/woff2" crossorigin />
@@ -431,6 +442,30 @@
         .give { grid-template-columns: 1fr 1fr; gap: 56px; }
       }
     </style>
+    <!-- place -->
+    <script>
+      // Written into the page by home.mjs. While the page builds it stays on its place: where the reader was, on a reload
+      // or a Back, else the section its address names. What lands above would push that down the page: the page goes with
+      // it before the frame is painted, until the reader moves.
+      {
+        const root = document.documentElement, building = () => root.hasAttribute("data-drawing");
+        let place = history.state?.place, moved = false;
+        const stay = new ResizeObserver(() => (place === undefined ? document.querySelector(":target")?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: place, behavior: "instant" })));
+        stay.observe(root);
+        for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => ((moved = true), stay.disconnect()), { passive: true });
+        // (A link of the page's own, followed while it builds.)
+        addEventListener("hashchange", () => building() && ((place = undefined), stay.observe(root)));
+        // (A frame after it's built: the last to land is laid out in the frame that says so.)
+        new MutationObserver(() => building() || requestAnimationFrame(() => stay.disconnect())).observe(root, { attributeFilter: ["data-drawing"] });
+        const keep = () => history.state?.place !== scrollY && history.replaceState({ ...history.state, place: scrollY }, "");
+        // (Kept as each scroll ends: a reload drops what pagehide writes in Chromium and Firefox; pagehide for a scroll
+        // still moving. While it builds, only the reader's own scrolls: not the browser's restore, cut short by the short
+        // page, nor where the page is at pagehide, which WebKit fires after failing its cancelled reads.)
+        addEventListener("scrollend", () => (!building() || moved) && keep());
+        addEventListener("pagehide", () => !building() && keep());
+      }
+    </script>
+    <!-- /place -->
   </head>
   <body>
     <main>
@@ -730,6 +765,7 @@
           onWidth($("up"), usage);
           onWidth($("cols"), funding);
           document.body.classList.add("ready");
+          document.documentElement.removeAttribute("data-drawing");
         });
     </script>
   </body>
