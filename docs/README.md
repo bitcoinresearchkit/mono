@@ -32,7 +32,8 @@ Bitview is a free, open-source Bitcoin data server: on-chain metrics, blocks, me
 <a href="https://www.criptonoticias.com/"><img src="../website/assets/used-by/criptonoticias.png" width="153" height="22" align="absmiddle" alt="CriptoNoticias" /></a>&emsp;
 <a href="https://paradigma.education/"><img src="../website/assets/used-by/paradigma.svg" width="20" height="26" align="absmiddle" alt="" /> Paradigma Education</a>&emsp;
 <a href="https://github.com/aeonBTC/IbisWallet"><picture><source media="(prefers-color-scheme: dark)" srcset="../website/assets/used-by/ibiswallet-dark.png" /><img src="../website/assets/used-by/ibiswallet.png" width="42" height="26" align="absmiddle" alt="" /></picture> Ibis Wallet</a>&emsp;
-<a href="https://jptsantossilva.github.io/BEC/"><picture><source media="(prefers-color-scheme: dark)" srcset="../website/assets/used-by/bec-dark.svg" /><img src="../website/assets/used-by/bec.svg" width="35" height="13" align="absmiddle" alt="BEC" /></picture></a>
+<a href="https://jptsantossilva.github.io/BEC/"><picture><source media="(prefers-color-scheme: dark)" srcset="../website/assets/used-by/bec-dark.svg" /><img src="../website/assets/used-by/bec.svg" width="35" height="13" align="absmiddle" alt="BEC" /></picture></a>&emsp;
+<a href="https://loopxxi.com/"><picture><source media="(prefers-color-scheme: dark)" srcset="../website/assets/used-by/loopxxi-dark.png" /><img src="../website/assets/used-by/loopxxi.png" width="73" height="29" align="absmiddle" alt="Loop XXI" /></picture></a>
 <!-- /used by -->
 
 See [Architecture](./ARCHITECTURE.md) for the component and data-flow details.
