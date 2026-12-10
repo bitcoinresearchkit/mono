@@ -1,6 +1,6 @@
 // Who sponsors Bitview, each thanked by name and linking to its own website: the one list the README's "Sponsored by"
-// and the API page's line are written from, by scripts/home.mjs, which also checks this list against the folder's
-// files.
+// and the API and support pages' lines are written from, by scripts/home.mjs, which also checks this list against the
+// folder's files; the sponsors page (/sponsors/) reads it for its first sponsor's name and logo.
 //
 // A logo is a file in this folder, or one the used-by list already holds, named from here (`../used-by/…`), so there's
 // one copy of it; where it came from is said beside the file's list.

@@ -1,8 +1,8 @@
 // Order: how well a sponsor would know the name, best known first.
 //
 // Who uses Bitview, each linking to its own website, its logo (if it publishes one) in this folder: the one list the
-// README's logos, the project page's strip (/dev/#used-by) and the API page's line are written from, by
-// scripts/home.mjs, which also checks this list against the folder's files.
+// README's logos, the project page's strip (/dev/#used-by), the sponsors page's wall and the API page's line are
+// written from, by scripts/home.mjs, which also checks this list against the folder's files.
 //
 // Each logo fetched once, 2026-11-18, from the org's own site, trimmed to its ink and kept as published unless noted.
 // `dark` is for dark backgrounds (the README's dark mode); /dev draws `logo`'s shape alone, in the page's ink.
