@@ -512,7 +512,7 @@
 
       /* Touch reach: at least 44px each way; an absolute box measures from the padding box. Zero specificity, so a control placed absolute stays so. */
       @media (pointer: coarse) {
-        :where(.bar :is(.brand, .stars, .more), .small, .foot a, .crumbs a, .about a, .used-by a, .op h2 a, .fields summary) {
+        :where(.bar :is(.brand, .stars, .more), .small, .foot a, .crumbs a, .about a, .sponsors a, .used-by a, .op h2 a, .fields summary) {
           position: relative;
 
           &::before {
@@ -925,6 +925,7 @@
       }
 
       .about,
+      .sponsors,
       .used-by {
         display: flex;
         flex-wrap: wrap;
@@ -1313,6 +1314,9 @@
       <nav class="pages" id="pages" popover aria-label="Developers"><a href="/api/" aria-current="page">API</a><a href="/catalog/">Catalog</a><a href="/changes/">Changes</a><a href="/dev/">Run your own</a><a href="/logs/">Logs</a><a href="/benchmarks/">Benchmarks</a><a href="/brk/">BRK</a><a href="/mcp">MCP</a></nav>
       <a class="stars" href="https://github.com/bitcoinresearchkit/mono"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.1 9.79 6.03l5.25.18-4.14 3.23 1.45 5.05L8 11.55l-4.35 2.94 1.45-5.05L.96 6.21l5.25-.18Z" /></svg><b class="stars-count">180+</b><span> GitHub stars</span></a>
     </header>
+    <!-- sponsors -->
+    <template id="sponsors"><p class="sponsors"><span>Sponsored by <a href="https://www.checkonchain.com/" rel="sponsored">Checkonchain</a></span></p></template>
+    <!-- /sponsors -->
     <!-- used by -->
     <template id="used-by"><p class="used-by"><a href="/dev/#used-by">Used by Sparrow Wallet, Look Into Bitcoin and others →</a></p></template>
     <!-- /used by -->
@@ -1578,6 +1582,7 @@
         return `<h1>API</h1>
           <p class="lede">${inline(lede)}</p>
           <p class="about"><span>${escape(spec.info.version)}</span><span>OpenAPI ${escape(spec.openapi)}</span><a href="/openapi.json">openapi.json</a><a href="/api.json">api.json</a><a href="/llms.txt">llms.txt</a><a href="/changes/">What changed</a></p>
+          ${byId("sponsors").innerHTML}
           ${byId("used-by").innerHTML}
           <div class="split intro">
             <div class="md">${markdown(rest.join("\n\n"))}</div>

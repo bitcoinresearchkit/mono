@@ -11,6 +11,12 @@ Bitview is a free, open-source Bitcoin data server: on-chain metrics, blocks, me
   indexer and analytics plugin graph, query layer, REST server, website, and
   generated clients.
 
+<!-- sponsors -->
+**Sponsored by**
+
+<a href="https://www.checkonchain.com/"><picture><source media="(prefers-color-scheme: dark)" srcset="../website/assets/used-by/checkonchain-dark.svg" /><img src="../website/assets/used-by/checkonchain.svg" width="107" height="25" align="absmiddle" alt="Checkonchain" /></picture></a>
+<!-- /sponsors -->
+
 <!-- used by -->
 **Used by**
 
