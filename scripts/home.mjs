@@ -2,8 +2,9 @@
 // into the front page's FROM_APPS (its title before " · Bitview", else its launch tag's data-app; its meta
 // description) and its footer's app links, and what it can't take from them checked: every app in the repository on
 // it, every Studio chart and section it or another page links to in Studio's sitemap, every series it draws on the server, the pool logos' list
-// every page draws from (assets/pools/logos.js) against that folder's files; who uses Bitview (assets/used-by/list.js)
-// against its logos, and written where it's shown (docs/README.md, /dev's strip, /api's line). With --pictures, its pictures made
+// every page draws from (assets/pools/logos.js) against that folder's files; who sponsors Bitview
+// (assets/sponsors/list.js) and who uses it (assets/used-by/list.js) against their logos, and written where they're
+// shown (docs/README.md, /api's lines, and /dev's strip for its users). With --pictures, its pictures made
 // again from the apps as they are now (each from its app's own screen, cut where PICTURES says): after an app's
 // redesign, as well as its words; its share card (assets/home/og.jpg, 1200×630, as links to it show it), the first
 // featured app's banner with Bitview's mark and name; Bitview's icon (the touch icons at /apple-touch-icon.png and its
@@ -23,7 +24,7 @@
 //                                                page's share card too if it's its picture
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, posix, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { told as bottomsTold, weekOf } from "../website/bottoms/study.js";
 import { told as midlinesTold, described } from "../website/midlines/study.js";
@@ -571,51 +572,99 @@ for (const path of studioPaths) if (!sitemap.has(path)) problems.push(`/studio/p
   if (files.symmetricDifference(listed).size) problems.push("assets/pools/logos.js isn't the folder's logos: run crates/bitview_primitives/pools.sh");
 }
 
-// ── Who uses Bitview (assets/used-by/list.js), written where it's shown: the README, the project page's strip, the API
-// page's line; and the list checked against its folder's logos ──
+// ── Who sponsors Bitview (assets/sponsors/list.js) and who uses it (assets/used-by/list.js), written where each is
+// shown: the README, the API page's line and, for users, the project page's strip; each list checked against its
+// folder's logos ──
 
 {
-  const FOLDER = join(SITE, "assets", "used-by");
-  const { USERS } = /** @type {typeof import("../website/assets/used-by/list.js")} */ (await import(join(FOLDER, "list.js")));
-  const files = new Set(readdirSync(FOLDER).filter((file) => file !== "list.js" && !file.startsWith(".")));
-  const listed = USERS.flatMap(({ logo, dark }) => (dark ? [logo, dark] : [logo]));
-  /** A logo's width over its height, from its file: a PNG's header, an SVG's viewBox; NaN for anything else. */
-  const ratio = (/** @type {string} */ file) => {
-    const bytes = readFileSync(join(FOLDER, file));
-    if (file.endsWith(".png")) return bytes.readUInt32BE(0) === 0x89504e47 ? bytes.readUInt32BE(16) / bytes.readUInt32BE(20) : NaN;
-    const box = bytes.toString().match(/viewBox="[\d.-]+[ ,]+[\d.-]+[ ,]+([\d.]+)[ ,]+([\d.]+)"/);
-    return box ? Number(box[1]) / Number(box[2]) : NaN;
+  const ASSETS = join(SITE, "assets");
+  /** @typedef {import("../website/assets/used-by/list.js").User} Entry */
+  /**
+   * A list's entries, each with its logo's ratio and its scale (1 unless set), what the writers size it by; or null,
+   * and why said, if the list isn't its folder's logos (one may be used-by's, named `../used-by/name.svg`).
+   * @param {string} folder
+   * @param {Entry[]} entries
+   * @param {string | false} short why they're too few for what's written, when they are
+   */
+  const sized = (folder, entries, short) => {
+    const at = join(ASSETS, folder);
+    const files = new Set(readdirSync(at).filter((file) => file !== "list.js" && !file.startsWith(".")));
+    const listed = entries.flatMap(({ logo, dark }) => (dark ? [logo, dark] : [logo]));
+    /** A logo's width over its height, from its file: a PNG's header, an SVG's viewBox; NaN for anything else. */
+    const ratio = (/** @type {string} */ file) => {
+      const bytes = readFileSync(join(at, file));
+      if (file.endsWith(".png")) return bytes.readUInt32BE(0) === 0x89504e47 ? bytes.readUInt32BE(16) / bytes.readUInt32BE(20) : NaN;
+      const box = bytes.toString().match(/viewBox="[\d.-]+[ ,]+[\d.-]+[ ,]+([\d.]+)[ ,]+([\d.]+)"/);
+      return box ? Number(box[1]) / Number(box[2]) : NaN;
+    };
+    const wrong = [
+      ...listed.filter((file, i) => listed.indexOf(file) !== i).map((file) => `${file} listed twice`),
+      ...[...files.difference(new Set(listed))].map((file) => `${file} not listed`),
+      ...[...new Set(listed)].filter((file) => !existsSync(join(at, file))).map((file) => `${file} listed but not there`),
+      ...listed.filter((file) => !/^(\.\.\/used-by\/)?[a-z0-9-]+\.(png|svg)$/.test(file)).map((file) => `${file} isn't a plain name.png or name.svg`),
+      ...(short ? [short] : []),
+    ];
+    /** @type {Map<string, number>} Each file's ratio, read once every file is there and named as it should be. */
+    const ratios = new Map();
+    if (!wrong.length) {
+      for (const file of listed) ratios.set(file, ratio(file));
+      for (const [file, r] of ratios) if (!(r > 0)) wrong.push(`${file} has no size to read (a PNG, or an SVG with a viewBox)`);
+      for (const { logo, dark } of entries)
+        if (dark && Math.abs(Number(ratios.get(dark)) / Number(ratios.get(logo)) - 1) > 0.01) wrong.push(`${dark} isn't ${logo}'s shape`);
+    }
+    if (wrong.length) {
+      problems.push(`assets/${folder}/list.js isn't the folder's logos: ${wrong.join("; ")}`);
+      return null;
+    }
+    return entries.map(({ scale = 1, ...entry }) => ({ ...entry, scale, ratio: Number(ratios.get(entry.logo)) }));
   };
-  const wrong = [
-    ...listed.filter((file, i) => listed.indexOf(file) !== i).map((file) => `${file} listed twice`),
-    ...[...files.difference(new Set(listed))].map((file) => `${file} not listed`),
-    ...[...new Set(listed).difference(files)].map((file) => `${file} listed but not there`),
-    ...listed.filter((file) => !/^[a-z0-9-]+\.(png|svg)$/.test(file)).map((file) => `${file} isn't a plain name.png or name.svg`),
-    ...(USERS.length < 3 ? ["fewer than three users, while the API page's line names two and others"] : []),
-  ];
-  /** @type {Map<string, number>} Each file's ratio, read once every file is there and named as it should be. */
-  const ratios = new Map();
-  if (!wrong.length) {
-    for (const file of listed) ratios.set(file, ratio(file));
-    for (const [file, r] of ratios) if (!(r > 0)) wrong.push(`${file} has no size to read (a PNG, or an SVG with a viewBox)`);
-    for (const { logo, dark } of USERS)
-      if (dark && Math.abs(Number(ratios.get(dark)) / Number(ratios.get(logo)) - 1) > 0.01) wrong.push(`${dark} isn't ${logo}'s shape`);
-  }
-  if (wrong.length) problems.push(`assets/used-by/list.js isn't the folder's logos: ${wrong.join("; ")}`);
-  else {
-    /** Each user with its logo's ratio and its scale (1 unless set): what both writers size it by. */
-    const users = USERS.map(({ scale = 1, ...user }) => ({ ...user, scale, ratio: Number(ratios.get(user.logo)) }));
-    // The README: each logo as published, its dark one in GitHub's dark mode, 22 px high at scale 1, about GitHub's
-    // text (/dev's are 24 px beside its 17 px names), sized so nothing moves as they load, and centred on the line by
-    // `absmiddle` (GitHub keeps `align`; "middle" sits on the baseline); a mark with its name beside it (a line may
-    // still break between them: browsers allow a break beside any image, a no-break space included, and GitHub strips
-    // the styles that could stop it).
-    const readme = users.map(({ name, url, logo, dark, mark, scale, ratio }) => {
-      const at = "../website/assets/used-by/", height = Math.round(22 * scale), width = Math.round(height * ratio);
-      const img = `<img src="${at}${logo}" width="${width}" height="${height}" align="absmiddle" alt="${mark ? "" : escape(name)}" />`;
-      const picture = dark ? `<picture><source media="(prefers-color-scheme: dark)" srcset="${at}${dark}" />${img}</picture>` : img;
+  // The README: each logo as published, its dark one in GitHub's dark mode, 22 px high at scale 1, about GitHub's
+  // text (/dev's are 24 px beside its 17 px names), sized so nothing moves as they load, and centred on the line by
+  // `absmiddle` (GitHub keeps `align`; "middle" sits on the baseline); a mark with its name beside it (a line may
+  // still break between them: browsers allow a break beside any image, a no-break space included, and GitHub strips
+  // the styles that could stop it).
+  const readme = (/** @type {string} */ folder, /** @type {NonNullable<ReturnType<typeof sized>>} */ entries) =>
+    entries.map(({ name, url, logo, dark, mark, scale, ratio }) => {
+      const at = (/** @type {string} */ file) => posix.join("../website/assets", folder, file);
+      const height = Math.round(22 * scale), width = Math.round(height * ratio);
+      const img = `<img src="${at(logo)}" width="${width}" height="${height}" align="absmiddle" alt="${mark ? "" : escape(name)}" />`;
+      const picture = dark ? `<picture><source media="(prefers-color-scheme: dark)" srcset="${at(dark)}" />${img}</picture>` : img;
       return `<a href="${escape(url)}">${picture}${mark ? ` ${escape(name)}` : ""}</a>`;
-    });
+    }).join("&emsp;\n");
+  /** Each block replaced whole between its markers, exactly one of each in its file.
+   * @param {string} marker
+   * @param {string} folder whose list it's written from
+   * @param {[string, string][]} blocks each file and its block */
+  const write = (marker, folder, blocks) => {
+    for (const [at, block] of blocks) {
+      const file = relative(REPO, at), was = readFileSync(at, "utf8");
+      // (Each marker on a line of its own; the block indented as the opening one is.)
+      const marked = new RegExp(`^( *)<!-- ${marker} -->\\n[\\s\\S]*?^ *<!-- \\/${marker} -->$`, "gm"), found = [...was.matchAll(marked)];
+      if (found.length !== 1 || was.split(`<!-- ${marker} -->`).length !== 2) {
+        problems.push(`${file}: needs exactly one "<!-- ${marker} -->" and one "<!-- /${marker} -->" after it, each on its own line`);
+        continue;
+      }
+      const indent = found[0][1], lines = [`<!-- ${marker} -->`, ...block.trimEnd().split("\n"), `<!-- /${marker} -->`];
+      const now = was.replace(marked, () => lines.map((line) => (line ? indent + line : line)).join("\n"));
+      if (now === was) continue;
+      if (check) problems.push(`${file}: its "${marker}" block isn't assets/${folder}/list.js now: run bun scripts/home.mjs`);
+      else (writeFileSync(at, now), console.log(`${file}: "${marker}" written`));
+    }
+  };
+
+  const { SPONSORS } = /** @type {typeof import("../website/assets/sponsors/list.js")} */ (await import(join(ASSETS, "sponsors", "list.js")));
+  const sponsors = sized("sponsors", SPONSORS, !SPONSORS.length && "no sponsor, while the README and the API page say who sponsors");
+  if (sponsors) {
+    const links = sponsors.map(({ name, url }) => `<a href="${escape(url)}" rel="sponsored">${escape(name)}</a>`);
+    write("sponsors", "sponsors", [
+      [join(REPO, "docs", "README.md"), `**Sponsored by**\n\n${readme("sponsors", sponsors)}\n`],
+      [join(SITE, "api", "index.html"), `<template id="sponsors"><p class="sponsors"><span>Sponsored by ${new Intl.ListFormat("en-GB").format(links)}</span></p></template>`],
+    ]);
+  }
+
+  const { USERS } = /** @type {typeof import("../website/assets/used-by/list.js")} */ (await import(join(ASSETS, "used-by", "list.js")));
+  const users = sized("used-by", USERS, USERS.length < 3 && "fewer than three users, while the API page's line names two and others");
+  if (users) {
     // /dev: each logo's shape in the page's ink (a mask, so one file reads on light and dark), its width from its
     // ratio, so nothing moves as it loads; the list twice for the strip's seamless loop, the copy hidden from readers
     // and from Tab; beside the label, the drift's pause (a toggle the page's script shows).
@@ -626,26 +675,11 @@ for (const path of studioPaths) if (!sitemap.has(path)) problems.push(`/studio/p
         return `<li><a href="${escape(url)}"${label}${copy ? ` tabindex="-1"` : ""}><span class="logo" style="${style}"></span>${mark ? escape(name) : ""}</a></li>`;
       }).join("");
     const [a, b] = users.map((user) => escape(user.name));
-    /** Each block replaced whole between its markers, exactly one of each in its file. @type {[string, string][]} */
-    const blocks = [
-      [join(REPO, "docs", "README.md"), `**Used by**\n\n${readme.join("&emsp;\n")}\n`],
+    write("used by", "used-by", [
+      [join(REPO, "docs", "README.md"), `**Used by**\n\n${readme("used-by", users)}\n`],
       [join(SITE, "dev", "index.html"), `<div class="used-by" id="used-by"><div class="head"><p class="label" id="used-by-label">Used by</p><button class="pause" type="button" aria-pressed="false" aria-label="Pause the logos" hidden></button></div><div class="strip"><div class="track" style="--users: ${users.length}"><ul aria-labelledby="used-by-label">${strip(false)}</ul><ul aria-hidden="true">${strip(true)}</ul></div></div></div>`],
       [join(SITE, "api", "index.html"), `<template id="used-by"><p class="used-by"><a href="/dev/#used-by">Used by ${a}, ${b} and others →</a></p></template>`],
-    ];
-    for (const [at, block] of blocks) {
-      const file = relative(REPO, at), was = readFileSync(at, "utf8");
-      // (Each marker on a line of its own; the block indented as the opening one is.)
-      const marked = /^( *)<!-- used by -->\n[\s\S]*?^ *<!-- \/used by -->$/gm, found = [...was.matchAll(marked)];
-      if (found.length !== 1 || was.split("<!-- used by -->").length !== 2) {
-        problems.push(`${file}: needs exactly one "<!-- used by -->" and one "<!-- /used by -->" after it, each on its own line`);
-        continue;
-      }
-      const indent = found[0][1], lines = [`<!-- used by -->`, ...block.trimEnd().split("\n"), `<!-- /used by -->`];
-      const now = was.replace(marked, () => lines.map((line) => (line ? indent + line : line)).join("\n"));
-      if (now === was) continue;
-      if (check) problems.push(`${file}: "Used by" isn't assets/used-by/list.js now: run bun scripts/home.mjs`);
-      else (writeFileSync(at, now), console.log(`${file}: "Used by" written`));
-    }
+    ]);
   }
 }
 
