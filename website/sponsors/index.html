@@ -605,9 +605,9 @@
       // The signature: a month as a bar the length of the goal, filled left to right in the order the chart stacks
       // bottom up: sponsors, the foundation, then grants, then what's open.
       const MONTH = (/** @type {string} */ m, /** @type {string} */ when) => {
-        const month = at(m), { by, usd } = month, open = GOAL_TOTAL - usd, sp = sponsOf(month);
-        // Sponsors as one figure here: the first sponsor is thanked by name by the chart, not at the top.
-        const named = [...(sp ? [["Sponsors", sp]] : []), ...by.filter((s) => s.kind === "grant").map((s) => [s.who, s.usd])];
+        const month = at(m), { by, usd } = month, open = GOAL_TOTAL - usd;
+        // Each funder by name, sponsors first as the bar stacks them ("Funded by Sponsors" said nothing).
+        const named = [...by.filter((s) => s.kind === "sponsor"), ...by.filter((s) => s.kind === "grant")].map((s) => [s.who, s.usd]);
         return `<div class="month"><p class="when"><span>${when}</span><span>${fmt(GOAL_TOTAL)} goal</span></p>
           <div class="bar">${by.map((s) => `<i class="${s.kind === "grant" ? "g" : "s"}" style="flex: ${s.usd}"></i>`).join("")}<i class="o" style="flex: ${open}"></i></div>
           <p class="says"><span class="paid">Funded by<b>${named.map(([who, usd]) => `${who} ${fmt(+usd)}`).join(" · ")}</b></span><span class="r"><b>${fmt(open)} open</b>a month</span></p></div>`;
