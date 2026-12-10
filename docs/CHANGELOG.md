@@ -8,6 +8,11 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 
 ## Unreleased
 
+- `GET /api/v1/chain-tips` serves the node's `getchaintips` as it answered, and `GET /api/v1/stale-tips[/{height}]`
+  the tips of the forks it holds as valid, highest first, in mempool.space's pages of 25 (a page ends between
+  heights). Both read the list the server already keeps for `extras.orphans`, refreshed at each new block; a stale tip
+  carries its height, hash, branch length and status, without mempool.space's `stale`, `canonical`, `resolvedBy` and
+  `txOverlap` blocks.
 - A time period without a block (over a third of 10-minute periods, one 30-minute period in 20, one hour in 300) reads
   the value at the block before it, instead of null: trailing-window sums and averages, cumulatives, stocks such as
   `realized_cap`, and every other series at `minute10` through `year10` no longer break their lines there. Null at

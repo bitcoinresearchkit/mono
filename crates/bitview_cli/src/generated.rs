@@ -606,6 +606,18 @@ pub static COMMANDS: &[Command] = &[
         request_body: None,
     },
     Command {
+        name: "get-chain-tips",
+        method: "GET",
+        path: "/api/v1/chain-tips",
+        summary: "Chain tips",
+        description: "Every chain tip the server's node knows (bitcoind's `getchaintips`, read at each new block): the best chain's tip and the last block of each fork, as the node lists them. Only what this node saw: a resynced one knows few forks. 503 until the node's first answer is read.",
+        path_parameters: &[
+        ],
+        query_parameters: &[
+        ],
+        request_body: None,
+    },
+    Command {
         name: "get-cpfp",
         method: "GET",
         path: "/api/v1/cpfp/{txid}",
@@ -1211,6 +1223,31 @@ pub static COMMANDS: &[Command] = &[
         path_parameters: &[
             Parameter { api_name: "series", name: "series", required: true, value_name: "SeriesName", repeatable: false, description: None },
             Parameter { api_name: "index", name: "index", required: true, value_name: "Index", repeatable: false, description: None },
+        ],
+        query_parameters: &[
+        ],
+        request_body: None,
+    },
+    Command {
+        name: "get-stale-tips",
+        method: "GET",
+        path: "/api/v1/stale-tips",
+        summary: "Stale tips",
+        description: "The last blocks of the 25 highest forks the server's node holds as valid (`valid-fork` or `valid-headers` in `getchaintips`), highest first; every fork at the last height listed comes along, so a page ends between heights. Each fork's other blocks are listed in `extras.orphans` of the block rows at their heights. mempool.space's `stale`, `canonical`, `resolvedBy` and `txOverlap` are left out: the stale block's own details aren't indexed, and the canonical blocks at the tip's height and the next are rows of `/api/v1/blocks/{height}`. 503 until the node's first answer is read.",
+        path_parameters: &[
+        ],
+        query_parameters: &[
+        ],
+        request_body: None,
+    },
+    Command {
+        name: "get-stale-tips-below",
+        method: "GET",
+        path: "/api/v1/stale-tips/{height}",
+        summary: "Stale tips below a height",
+        description: "The next page of `/api/v1/stale-tips`: the stale tips below `height`, highest first, 25 forks and every other at the last height listed; empty past the last.",
+        path_parameters: &[
+            Parameter { api_name: "height", name: "height", required: true, value_name: "Height", repeatable: false, description: None },
         ],
         query_parameters: &[
         ],

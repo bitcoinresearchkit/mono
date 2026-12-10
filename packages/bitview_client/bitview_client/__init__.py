@@ -309,6 +309,8 @@ CoinbaseTag = str
 CoinDays = float
 # Bitcoin multiplied by the blocks it was held.
 CoinBlocks = float
+# How far the node got with a chain (bitcoind's `getchaintips` statuses).
+ChainTipStatus = Union[Literal["invalid"], Literal["headers-only"], Literal["valid-headers"], Literal["valid-fork"], Literal["active"], Literal["unknown"]]
 # A mean size in bytes.
 BytesFract = float
 # A size in bytes.
@@ -1349,6 +1351,19 @@ class OracleBlock(TypedDict):
     outputs: OracleOutputs
     fit: OracleFit
     stencil: List[OracleAmount]
+
+class ChainTip(TypedDict):
+    """
+    The last block of a chain the node knows (bitcoind's `getchaintips`): the best chain's tip,
+    or a fork's.
+
+    Attributes:
+        branchlen: Length of the branch off the best chain, in blocks: 0 for the best chain's tip
+    """
+    height: Height
+    hash: BlockHash
+    branchlen: int
+    status: ChainTipStatus
 
 class BlockTimestamp(TypedDict):
     """
@@ -7186,6 +7201,30 @@ class BitviewClient(BitviewClientBase):
 
         Endpoint: `GET /api/v1/blocks/{height}`"""
         return self.get_json(f'/api/v1/blocks/{_segment(height)}')
+
+    def get_chain_tips(self) -> List[ChainTip]:
+        """Chain tips.
+
+        Every chain tip the server's node knows (bitcoind's `getchaintips`, read at each new block): the best chain's tip and the last block of each fork, as the node lists them. Only what this node saw: a resynced one knows few forks. 503 until the node's first answer is read.
+
+        Endpoint: `GET /api/v1/chain-tips`"""
+        return self.get_json('/api/v1/chain-tips')
+
+    def get_stale_tips(self) -> List[ChainTip]:
+        """Stale tips.
+
+        The last blocks of the 25 highest forks the server's node holds as valid (`valid-fork` or `valid-headers` in `getchaintips`), highest first; every fork at the last height listed comes along, so a page ends between heights. Each fork's other blocks are listed in `extras.orphans` of the block rows at their heights. mempool.space's `stale`, `canonical`, `resolvedBy` and `txOverlap` are left out: the stale block's own details aren't indexed, and the canonical blocks at the tip's height and the next are rows of `/api/v1/blocks/{height}`. 503 until the node's first answer is read.
+
+        Endpoint: `GET /api/v1/stale-tips`"""
+        return self.get_json('/api/v1/stale-tips')
+
+    def get_stale_tips_below(self, height: Height) -> List[ChainTip]:
+        """Stale tips below a height.
+
+        The next page of `/api/v1/stale-tips`: the stale tips below `height`, highest first, 25 forks and every other at the last height listed; empty past the last.
+
+        Endpoint: `GET /api/v1/stale-tips/{height}`"""
+        return self.get_json(f'/api/v1/stale-tips/{_segment(height)}')
 
     def get_block_audit_record(self, hash: BlockHash) -> bytes:
         """Stored block audit.
