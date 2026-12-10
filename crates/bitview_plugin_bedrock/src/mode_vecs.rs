@@ -46,6 +46,15 @@ pub struct MeasureVecs<M: StorageMode = Rw> {
     /// that history holds a block before the close.
     #[traversable(lead = "Profit rank: the part of earlier blocks with as little in profit as today, or less.")]
     pub in_profit_share_rank: M::Stored<DayVec<Ratio>>,
+    /// The day's lowest share in profit: 100% less the highest share in loss among its blocks
+    /// (UTC), at the first block to reach it. Null on a day without a share.
+    #[traversable(lead = "Profit low: the day's lowest share in profit, at its deepest block.")]
+    pub in_profit_share_low: M::Stored<DayVec<Percent>>,
+    /// The day's deepest block's profit rank, as it stood at that block: the part of the version's
+    /// prior finite block shares in loss, over the history the thresholds use, at or beyond that
+    /// block's. Null until that history holds a block before it.
+    #[traversable(lead = "Profit low rank: the part of earlier blocks with as little in profit as the day's low, or less.")]
+    pub in_profit_share_low_rank: M::Stored<DayVec<Ratio>>,
     #[traversable(flatten)]
     /// Bedrock maps the version's historically stressed shares in loss onto the represented
     /// block's UTXO creation prices, weighted by the mode and counted in the version's measure,

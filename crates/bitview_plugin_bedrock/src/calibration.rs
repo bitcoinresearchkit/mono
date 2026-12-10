@@ -72,10 +72,53 @@ pub struct Calibration {
     pub(crate) end: usize,
     pub(crate) version: Version,
     histories: Modes<Measures<History>>,
+    /// The day of block `end - 1`, open while blocks join it, and each version's ranks over it.
+    pub(crate) day: usize,
+    open_day: Modes<Measures<DayRanks>>,
+}
+
+/// A version's ranks over a day's blocks so far: its last block's, and its deepest block's, the
+/// first to reach the day's highest share in loss.
+#[derive(Clone, Copy)]
+struct DayRanks {
+    close: f64,
+    low: Option<u32>,
+    low_rank: f64,
+}
+
+impl DayRanks {
+    const EMPTY: Self = Self {
+        close: f64::NAN,
+        low: None,
+        low_rank: f64::NAN,
+    };
+
+    fn add(&mut self, key: Option<u32>, rank: f64) {
+        self.close = rank;
+        if key > self.low {
+            self.low = key;
+            self.low_rank = rank;
+        }
+    }
+}
+
+/// A version's day as published: the rank at its close, its lowest share in profit (NaN without a
+/// share) and that block's rank.
+#[derive(Clone, Copy)]
+pub struct DayRank {
+    pub close: f64,
+    pub low: f64,
+    pub low_rank: f64,
 }
 
 impl Calibration {
-    pub fn from_sources<U, W>(sources: &LossShares<'_, U, W>, end: usize, version: Version) -> Self
+    /// The histories before block `end`, the first of `day`.
+    pub fn from_sources<U, W>(
+        sources: &LossShares<'_, U, W>,
+        end: usize,
+        day: usize,
+        version: Version,
+    ) -> Self
     where
         U: ReadableVec<Height, PartsPerMillion32>,
         W: ReadableVec<Height, BoundedRatio>,
@@ -84,6 +127,8 @@ impl Calibration {
             end,
             version,
             histories: sources.histories(end),
+            day,
+            open_day: Modes::from_versions_fn(|_, _| DayRanks::EMPTY),
         }
     }
 
@@ -114,23 +159,9 @@ impl Calibration {
         })
     }
 
-    /// Each version's part of the earlier blocks with as much of its measure in loss as `current`
-    /// or more, the block observed last; NaN without an earlier one. That block's own share is in
-    /// the history, and neither counts nor is counted.
-    pub fn ranks(&self, current: &Shares) -> Modes<Measures<f64>> {
-        Modes::from_versions_fn(|mode, measure| {
-            let history = &self.histories.version(mode, measure).keys;
-            let earlier = history.count().saturating_sub(1);
-            match *current.version(mode, measure) {
-                Some(key) if earlier > 0 => {
-                    (history.at_or_above(key) - 1) as f64 / earlier as f64
-                }
-                _ => f64::NAN,
-            }
-        })
-    }
-
-    /// Advances past block `end`, which joins the histories from the first halving on.
+    /// Advances past block `end`, which joins the histories from the first halving on and its
+    /// day's ranks: its part of the earlier blocks with as much of its measure in loss or more (its
+    /// own share in the history neither counts nor is counted), NaN without an earlier one.
     pub fn observe(&mut self, shares: Shares) {
         if self.end >= rank_start() {
             for (history, &key) in self.histories.versions_mut().zip(shares.versions()) {
@@ -139,7 +170,42 @@ impl Calibration {
                 }
             }
         }
+        for (day, (history, &key)) in self
+            .open_day
+            .versions_mut()
+            .zip(self.histories.versions().zip(shares.versions()))
+        {
+            let earlier = history.keys.count().saturating_sub(1);
+            let rank = match key {
+                Some(key) if earlier > 0 => {
+                    (history.keys.at_or_above(key) - 1) as f64 / earlier as f64
+                }
+                _ => f64::NAN,
+            };
+            day.add(key, rank);
+        }
         self.end += 1;
+    }
+
+    /// Each version's open day as it stands.
+    pub fn day_ranks(&self) -> Modes<Measures<DayRank>> {
+        Modes::from_versions_fn(|mode, measure| {
+            let day = self.open_day.version(mode, measure);
+            let share = self.histories.version(mode, measure).share;
+            DayRank {
+                close: day.close,
+                low: day.low.map_or(f64::NAN, |key| 1.0 - share(key)),
+                low_rank: day.low_rank,
+            }
+        })
+    }
+
+    /// Closes the open day, returning its ranks, and opens the next.
+    pub fn close_day(&mut self) -> Modes<Measures<DayRank>> {
+        let ranks = self.day_ranks();
+        self.open_day = Modes::from_versions_fn(|_, _| DayRanks::EMPTY);
+        self.day += 1;
+        ranks
     }
 }
 

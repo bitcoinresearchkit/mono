@@ -2964,6 +2964,8 @@ const _ProfitPercentiles = _s({
  *   inLossShareThresholdBlockCount: BedrockPercentiles,
  *   inLossShareDepth: SeriesPattern1<?NullableCount>,
  *   inProfitShareRank: SeriesPattern9<?Ratio>,
+ *   inProfitShareLow: SeriesPattern9<?Percent>,
+ *   inProfitShareLowRank: SeriesPattern9<?Ratio>,
  *   floor: Percentiles<?Dollars>,
  *   costBasisAboveP95Floor: Levels,
  *   entrySupply: CapitalEntrySupply<A>,
@@ -2977,6 +2979,8 @@ const _BedrockCapital = (c, b, f0) => _n(c, b, {
   inLossShareThresholdBlockCount: [_BedrockPercentiles, '*_capital_in_loss_share_threshold'],
   inLossShareDepth: [_i1, '*_capital_in_loss_share_depth'],
   inProfitShareRank: [_i9, '*_capital_in_profit_share_rank'],
+  inProfitShareLow: [_i9, '*_capital_in_profit_share_low'],
+  inProfitShareLowRank: [_i9, '*_capital_in_profit_share_low_rank'],
   floor: [_Percentiles, '*_capital_floor'],
   costBasisAboveP95Floor: [_Levels, '*_cost_basis_above_p95_capital_floor'],
   entrySupply: [(c, b) => _CapitalEntrySupply(c, b, f0), 'capital'],
@@ -2991,6 +2995,8 @@ const _BedrockCapital = (c, b, f0) => _n(c, b, {
  *   inLossShareThresholdBlockCount: BedrockPercentiles,
  *   inLossShareDepth: SeriesPattern1<?NullableCount>,
  *   inProfitShareRank: SeriesPattern9<?Ratio>,
+ *   inProfitShareLow: SeriesPattern9<?Percent>,
+ *   inProfitShareLowRank: SeriesPattern9<?Ratio>,
  *   floor: Percentiles<?Dollars>,
  *   costBasisAboveP95Floor: Levels,
  *   entrySupply: CapitalEntrySupply<A>,
@@ -3004,6 +3010,8 @@ const _BedrockSupply = (c, b, f0) => _n(c, b, {
   inLossShareThresholdBlockCount: [_BedrockPercentiles, '*_supply_in_loss_share_threshold'],
   inLossShareDepth: [_i1, '*_supply_in_loss_share_depth'],
   inProfitShareRank: [_i9, '*_supply_in_profit_share_rank'],
+  inProfitShareLow: [_i9, '*_supply_in_profit_share_low'],
+  inProfitShareLowRank: [_i9, '*_supply_in_profit_share_low_rank'],
   floor: [_Percentiles, '*_supply_floor'],
   costBasisAboveP95Floor: [_Levels, '*_cost_basis_above_p95_supply_floor'],
   entrySupply: [(c, b) => _CapitalEntrySupply(c, b, f0), 'supply'],
@@ -7792,7 +7800,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.14.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "fb26de3f408573b5f65d28f229a5809ae444ee85d90aa313d5455bdd539f8201";
+  static HASH = "88f9911b12e0a1abe7a3ed72feba98f1ffbdda5dfc53a736951bf8c96dce5b9f";
 
   INDEXES = /** @type {const} */ ([
     "minute10",
