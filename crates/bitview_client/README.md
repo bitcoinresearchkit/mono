@@ -8,9 +8,8 @@ Bitview is a free, open-source Bitcoin data server: on-chain metrics, blocks, me
 
 ## Installation
 
-```toml
-[dependencies]
-bitview_client = "0.12"
+```bash
+cargo add bitview_client
 ```
 
 ## Quick start

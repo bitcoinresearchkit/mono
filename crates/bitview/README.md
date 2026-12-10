@@ -42,8 +42,8 @@ reorg-safe computation, composition, read-only queries, and automatic series API
 exposure. A custom binary depends on `bitview` plus its own composition (which
 may extend `bitview_default`, as the example does, or start from scratch):
 
-```toml
-bitview = { version = "0.12", features = ["series"] }
+```bash
+cargo add bitview --features series
 ```
 
 `series` serves the generic series API, which any composition with the mappings plugin can

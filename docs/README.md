@@ -121,11 +121,8 @@ installation, configuration, initial sync, and custom compositions.
 
 ## Build with BRK
 
-```toml
-[dependencies]
-brk_reader = "0.12"
-brk_rpc = "0.12"
-brk_types = "0.12"
+```bash
+cargo add brk_reader brk_rpc brk_types
 ```
 
 For a new Bitview metric or composition, start with the

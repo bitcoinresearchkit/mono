@@ -73,7 +73,7 @@ during downtime is accepted without refreshing the restored body.
 
 On a loaded `ReadOnlyState`:
 
-- `info_json`, `txids`/`txids_hash`, `recent_txs` and `transaction_times_with_hash` need a
+- `info_json`, `txids`/`txids_hash`, `recent_json` and `transaction_times_with_hash` need a
   completed pool observation and return `StateUpdating` before the first one.
 - `fees_json`, `precise_fees`/`precise_fees_json`, `block_stats` and `mempool_blocks_json` expose
   recommendations and projected-block statistics; the JSON bodies are serialized once per

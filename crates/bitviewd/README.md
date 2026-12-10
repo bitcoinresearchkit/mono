@@ -142,14 +142,17 @@ RUST_LOG=... bitviewd # Control log filtering directly
 ## Files
 
 ```text
-~/.bitview/
-├── config.toml  Daemon configuration
+~/.bitview/config.toml   Daemon configuration, always read from here
+
+<bitviewdir>/
 ├── logs/        Runtime logs
+├── mempool/     Block audits and the RBF graveyard
 └── plugins/     One directory per active plugin ID
 ```
 
-`~/.bitview` is the default data directory and can be changed with
-`--bitviewdir`.
+`<bitviewdir>` is `~/.bitview` by default, with a chain subfolder (for
+example `testnet4/`) on any network but mainnet, and can be changed with
+`--bitviewdir`; `config.toml` does not move with it.
 
 The active composition owns the entire `plugins/` directory. At startup,
 Bitview removes every entry whose name is not claimed by an active plugin ID.
