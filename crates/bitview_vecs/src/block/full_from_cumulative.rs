@@ -22,7 +22,7 @@ where
     #[traversable(accumulation = Flow)]
     pub block: LazyPreviousDeltaVec<Height, T::Sum>,
     /// Cumulative value through the represented block. At time-period indexes,
-    /// the value is taken at the period's final block.
+    /// the value is taken at the last block at or before the period's end.
     #[traversable(accumulation = Cumulative)]
     pub cumulative: LazyPerBlock<T::Sum>,
     #[traversable(flatten)]

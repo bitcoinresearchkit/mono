@@ -16,7 +16,7 @@ pub struct SeriesData<T = Value> {
     pub start: usize,
     /// End index (exclusive) of the returned range
     pub end: usize,
-    /// The series data. A value is `null` where it is missing (a period without blocks) or
+    /// The series data. A value is `null` where it is missing (a period before the first block) or
     /// undefined (e.g. NaN, a ratio over zero); CSV leaves such a cell empty.
     pub data: Vec<T>,
 }

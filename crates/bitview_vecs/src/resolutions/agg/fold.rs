@@ -7,7 +7,7 @@ use vecdb::{ReadableVec, VecIndex, VecValue};
 /// Determines how values are produced from a source vec and a range map.
 /// Implement this on a zero-sized marker type to define a custom strategy.
 ///
-/// `Sparse` (the last value, or none) is the built-in one.
+/// `AsOf` (the value at the last block at or before the period's end) is `LazyAggVec`'s default.
 pub trait AggFold<O: VecValue, S1I: VecIndex, S1T: VecValue>: 'static {
     /// The output's length: one value per mapped range. A strategy that answers every range from
     /// the source's rows (not missing past them) stops at the ranges the source reaches.

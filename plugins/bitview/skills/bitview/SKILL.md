@@ -34,7 +34,7 @@ Traps:
 
 - `end` is exclusive: one block is start 900000, end 900001; one day is start 2025-01-01, end 2025-01-02.
 - A `Ratio` or `Multiple` is a plain number (0.55, not 55%); a `Percent` is already a percent (55 means 55%).
-- `null` means missing or undefined (before the data exists, or a period with no block), never zero.
+- `null` means missing or undefined (before the data exists), never zero; a period with no block carries the block before it.
 - `price` reads 0, not null, before block 74,641 (August 2010): there was no price yet.
 - Index names are exact (`day1`, not `day`); a wrong one is rejected with the valid list.
 - The latest value is the newest one only, never a past one.

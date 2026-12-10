@@ -8,6 +8,10 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 
 ## Unreleased
 
+- A time period without a block (over a third of 10-minute periods, one 30-minute period in 20, one hour in 300) reads
+  the value at the block before it, instead of null: trailing-window sums and averages, cumulatives, stocks such as
+  `realized_cap`, and every other series at `minute10` through `year10` no longer break their lines there. Null at
+  those indexes now means only before the first block. Values at periods with a block are unchanged.
 - Version signals for every bit a deployment can use, not only bit 4: blocks signalling each BIP-9 bit from 0 to 12
   (`version_bit_{bit}_block_count_*`; bits 13 to 28 are left to version rolling by BIP-320), and blocks at or above
   each version number the upgrades before BIP-9 used, 2 to 4, counted as Bitcoin Core's `IsSuperMajority` did

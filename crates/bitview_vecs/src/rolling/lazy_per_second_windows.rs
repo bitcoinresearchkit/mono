@@ -13,7 +13,7 @@ pub struct LazyPerSecondWindows(
     /// Per-second average over a trailing window: the window's total
     /// count divided by its fixed duration in seconds. The divisor remains the
     /// full duration before enough history exists. At time-period indexes, the
-    /// value is taken from the period's final block.
+    /// value is taken at the last block at or before the period's end.
     pub Windows<LazyPerBlock<PerSecond, Count>>,
 );
 

@@ -6,7 +6,7 @@ use vecdb::{ReadOnlyClone, ReadableBoxedVec, ReadableCloneableVec, VecValue};
 
 use bitview_primitives::with_resolution_fields;
 
-use crate::{AggFold, CoarserIndex, IndexSources, LazyAggVec, shapes::PerResolution};
+use crate::{AggFold, AsOf, CoarserIndex, IndexSources, LazyAggVec, shapes::PerResolution};
 
 macro_rules! define_resolutions {
     (
@@ -40,7 +40,10 @@ macro_rules! define_resolutions {
 
                 Self(PerResolution {
                     $($field: LazyAggVec::new(
-                        name, version, height_source.clone(), &indexes.first_height.$field,
+                        name,
+                        version + AsOf::VERSION,
+                        height_source.clone(),
+                        &indexes.first_height.$field,
                     ),)*
                     $($epoch: LazyAggVec::new(
                         name, version, height_source.clone(), &indexes.first_height.$epoch,

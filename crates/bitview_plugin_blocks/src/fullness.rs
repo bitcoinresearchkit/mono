@@ -46,12 +46,12 @@ pub struct Fullness {
     block: LazyPercentVec<PartsPerMillion32, Weight32>,
     /// Mean fullness (block weight as a share of the 4,000,000-weight-unit consensus limit) of
     /// the blocks in a trailing window, each block weighted equally. At time-period indexes,
-    /// the value is taken at the period's final block.
+    /// the value is taken at the last block at or before the period's end.
     #[traversable(lead = "Block fullness: how full blocks were, on average.")]
     avg: Windows<LazyPercentPerBlock<PartsPerMillion32>>,
     /// Fullness (block weight as a share of the 4,000,000-weight-unit consensus limit) of the
-    /// blocks in a trailing window. At time-period indexes, the value is taken at the period's
-    /// final block.
+    /// blocks in a trailing window. At time-period indexes, the value is taken at the last
+    /// block at or before the period's end.
     #[traversable(flatten)]
     #[traversable(lead = "Block fullness: how full blocks were, from the emptiest to the fullest.")]
     distribution: DistributionStats<Windows<LazyPercentPerBlock<PartsPerMillion32>>>,

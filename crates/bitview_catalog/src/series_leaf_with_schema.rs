@@ -18,7 +18,7 @@ pub struct SeriesLeafWithSchema {
     /// JSON Schema for the value type, shared by every leaf of the type.
     #[serde(skip)]
     pub schema: Arc<Value>,
-    /// Indexes whose values can be missing (e.g. a period without blocks), written as `null`.
+    /// Indexes whose values can be missing (e.g. a period before the first block), written as `null`.
     #[serde(skip)]
     pub missing: BTreeSet<Index>,
     /// The value type has an undefined value of its own (NaN, or a sentinel), written as `null`.

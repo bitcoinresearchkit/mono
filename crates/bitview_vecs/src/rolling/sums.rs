@@ -14,8 +14,8 @@ use crate::{
 #[derive(Clone, Deref, DerefMut, Traversable)]
 pub struct RollingSums<A>(
     /// Total of the per-block values over the trailing window ending at the
-    /// represented block. At time-period indexes, the value is taken at the
-    /// period's final block.
+    /// represented block. At time-period indexes, the value is taken at the last block at or
+    /// before the period's end.
     pub Windows<A>,
 );
 
