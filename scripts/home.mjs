@@ -589,7 +589,7 @@ for (const path of studioPaths) if (!sitemap.has(path)) problems.push(`/studio/p
   const sized = (folder, entries, short) => {
     const at = join(ASSETS, folder);
     const files = new Set(readdirSync(at).filter((file) => file !== "list.js" && !file.startsWith(".")));
-    const listed = entries.flatMap(({ logo, dark }) => (dark ? [logo, dark] : [logo]));
+    const listed = entries.flatMap(({ logo, dark }) => [logo, dark].filter((file) => file !== undefined));
     /** A logo's width over its height, from its file: a PNG's header, an SVG's viewBox; NaN for anything else. */
     const ratio = (/** @type {string} */ file) => {
       const bytes = readFileSync(join(at, file));
@@ -610,13 +610,14 @@ for (const path of studioPaths) if (!sitemap.has(path)) problems.push(`/studio/p
       for (const file of listed) ratios.set(file, ratio(file));
       for (const [file, r] of ratios) if (!(r > 0)) wrong.push(`${file} has no size to read (a PNG, or an SVG with a viewBox)`);
       for (const { logo, dark } of entries)
-        if (dark && Math.abs(Number(ratios.get(dark)) / Number(ratios.get(logo)) - 1) > 0.01) wrong.push(`${dark} isn't ${logo}'s shape`);
+        if (logo && dark && Math.abs(Number(ratios.get(dark)) / Number(ratios.get(logo)) - 1) > 0.01) wrong.push(`${dark} isn't ${logo}'s shape`);
     }
     if (wrong.length) {
       problems.push(`assets/${folder}/list.js isn't the folder's logos: ${wrong.join("; ")}`);
       return null;
     }
-    return entries.map(({ scale = 1, ...entry }) => ({ ...entry, scale, ratio: Number(ratios.get(entry.logo)) }));
+    // (No ratio for a name alone: nothing is sized by it.)
+    return entries.map(({ scale = 1, ...entry }) => ({ ...entry, scale, ratio: Number(ratios.get(entry.logo ?? "")) }));
   };
   // The README: each logo as published, its dark one in GitHub's dark mode, 22 px high at scale 1, about GitHub's
   // text (/dev's are 24 px beside its 17 px names), sized so nothing moves as they load, and centred on the line by
@@ -625,6 +626,7 @@ for (const path of studioPaths) if (!sitemap.has(path)) problems.push(`/studio/p
   // the styles that could stop it).
   const readme = (/** @type {string} */ folder, /** @type {NonNullable<ReturnType<typeof sized>>} */ entries) =>
     entries.map(({ name, url, logo, dark, mark, scale, ratio }) => {
+      if (!logo) return `<a href="${escape(url)}">${escape(name)}</a>`;
       const at = (/** @type {string} */ file) => posix.join("../website/assets", folder, file);
       const height = Math.round(22 * scale), width = Math.round(height * ratio);
       const img = `<img src="${at(logo)}" width="${width}" height="${height}" align="absmiddle" alt="${mark ? "" : escape(name)}" />`;
@@ -670,9 +672,11 @@ for (const path of studioPaths) if (!sitemap.has(path)) problems.push(`/studio/p
     // and from Tab; beside the label, the drift's pause (a toggle the page's script shows).
     const strip = (/** @type {boolean} */ copy) =>
       users.map(({ name, url, logo, mark, scale, ratio }) => {
+        const to = `<li><a href="${escape(url)}"`, tab = copy ? ` tabindex="-1"` : "";
+        if (!logo) return `${to}${tab}>${escape(name)}</a></li>`;
         const style = `--logo: url(/assets/used-by/${logo}); --scale: ${scale}; aspect-ratio: ${+ratio.toFixed(3)}`;
         const label = mark ? "" : ` aria-label="${escape(name)}"`;
-        return `<li><a href="${escape(url)}"${label}${copy ? ` tabindex="-1"` : ""}><span class="logo" style="${style}"></span>${mark ? escape(name) : ""}</a></li>`;
+        return `${to}${label}${tab}><span class="logo" style="${style}"></span>${mark ? escape(name) : ""}</a></li>`;
       }).join("");
     const [a, b] = users.map((user) => escape(user.name));
     write("used by", "used-by", [
