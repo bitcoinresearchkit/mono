@@ -35,13 +35,14 @@ pub struct PoolStats {
     /// URL-friendly pool identifier
     pub slug: PoolSlug,
 
-    /// Mean share of the expected block template the pool's blocks matched, from mempool.space's
-    /// own audits (always null: it needs the mempool as it was)
+    /// Mean match rate (percent) of the pool's blocks in the period that this server holds an audit
+    /// of; null when it holds none. Blocks without one are left out: audits start when the server
+    /// first ran with them, so a period reaching further back averages only the audited part.
     #[serde(rename = "avgMatchRate")]
     pub avg_match_rate: Option<f64>,
 
-    /// Mean relative difference of the pool's fees from the expected template's, a decimal
-    /// string at mempool.space, from its own audits (always null: it needs the mempool as it was)
+    /// Mean of `(fees - expectedFees) / expectedFees` over the same audited blocks (those expecting
+    /// fees), a decimal string as mempool.space writes it; null when there are none.
     #[serde(rename = "avgFeeDelta")]
     pub avg_fee_delta: Option<String>,
 
@@ -62,6 +63,8 @@ impl PoolStats {
         empty_blocks: u64,
         rank: u32,
         share: f64,
+        avg_match_rate: Option<f64>,
+        avg_fee_delta: Option<String>,
     ) -> Self {
         Self {
             pool_id: pool.mempool_id(),
@@ -71,8 +74,8 @@ impl PoolStats {
             rank,
             empty_blocks,
             slug: pool.slug,
-            avg_match_rate: None,
-            avg_fee_delta: None,
+            avg_match_rate,
+            avg_fee_delta,
             pool_unique_id: pool.mempool_unique_id(),
             share,
         }

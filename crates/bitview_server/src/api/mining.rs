@@ -96,6 +96,23 @@ impl AppState {
         self.respond_tip(headers, self.history(), value).await
     }
 
+    /// [`Self::respond_history`] for an aggregate of the audits too, which land after the block
+    /// they audit: their count joins the tag. It is read before the body, and audits are only ever
+    /// added, so a body is never older than its tag.
+    async fn respond_audited<T: Serialize>(
+        &self,
+        headers: &HeaderMap,
+        value: impl FnOnce(&Query, &TipPin) -> QueryResult<T> + Clone + Send + 'static,
+    ) -> Response {
+        self.respond(headers, self.history(), move |q| {
+            let at = q.pin_tip()?;
+            Ok(Answer::json(format!("h{}-a{}", at.hash(), q.audit_count()), move |q| {
+                value(q, &at)
+            }))
+        })
+        .await
+    }
+
     /// An answer that is a function of the published chain and the build, so the tip names it
     /// (`h{tip}`), and the pin that reads the tip is the one `value` reads under: a request
     /// holding the tag is answered before any of it is built. Inputs `value` would reject are
@@ -141,7 +158,7 @@ pub(super) fn add_routes(router: ApiRouter<AppState>) -> ApiRouter<AppState> {
     )).api_route("/api/v1/mining/pools/{time_period}", get_with(
         async |headers: HeaderMap, Path(path): Path<TimePeriodParam>, _: Empty, RequestState(state): RequestState| {
             let time_period = path.time_period;
-            state.respond_history(&headers, move |q, at| q.mining_pools(at, time_period)).await
+            state.respond_audited(&headers, move |q, at| q.mining_pools(at, time_period)).await
         },
         |op| op.id("get_pool_ranking").tag(tags::MINING).summary("Mining pool statistics")
             .description("Get mining pool statistics for a time period.\n\n*[Mempool.space docs](https://mempool.space/docs/api/rest#get-mining-pools)*")
@@ -149,7 +166,7 @@ pub(super) fn add_routes(router: ApiRouter<AppState>) -> ApiRouter<AppState> {
     )).api_route("/api/v1/mining/pool/{slug}", get_with(
         async |headers: HeaderMap, Path(path): Path<PoolSlugParam>, _: Empty, RequestState(state): RequestState| {
             match path.slug.pool() {
-                Ok(slug) => state.respond_history(&headers, move |q, at| q.pool_detail(at, slug)).await,
+                Ok(slug) => state.respond_audited(&headers, move |q, at| q.pool_detail(at, slug)).await,
                 Err(error) => Error::from(error).into_response(),
             }
         },

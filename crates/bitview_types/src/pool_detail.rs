@@ -24,8 +24,9 @@ pub struct PoolDetail {
     #[serde(rename = "reportedHashrate")]
     pub reported_hashrate: Option<u128>,
 
-    /// Mean health of the pool's blocks, from mempool.space's own audits (always null: it needs
-    /// the mempool as it was)
+    /// Mean match rate (percent) of all the pool's blocks this server holds an audit of; null when
+    /// it holds none. Blocks without one are left out: audits start when the server first ran with
+    /// them.
     #[serde(rename = "avgBlockHealth")]
     pub avg_block_health: Option<f64>,
 

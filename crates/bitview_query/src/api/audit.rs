@@ -33,6 +33,11 @@ impl Query {
         });
     }
 
+    /// How many audits this server holds: they are only ever added, so the count names the set.
+    pub fn audit_count(&self) -> usize {
+        self.0.audits.load().len()
+    }
+
     /// The hashes of the blocks `begin..end`, which the caller's pin must bound.
     fn block_hashes(&self, begin: usize, end: usize) -> Result<Vec<BlockHash>> {
         let hashes = self.indexer().vecs().blocks.blockhash.collect_range_at(begin, end);
@@ -159,7 +164,7 @@ impl Query {
     /// Calls `each` with the summaries of this chain's blocks from `start` through `tip`
     /// (the caller's pin's), ascending. A summary counts only if it is its height's block, read
     /// in one pass over the hashes from the first audit (audits start long after genesis).
-    fn canonical_audits(&self, start: Height, tip: Height, mut each: impl FnMut(&Summary)) -> Result<()> {
+    pub(crate) fn canonical_audits(&self, start: Height, tip: Height, mut each: impl FnMut(&Summary)) -> Result<()> {
         let end = usize::from(tip) + 1;
         let all = self.0.audits.load();
         let window = &all[all.partition_point(|s| s.height < start)..];
