@@ -2387,7 +2387,7 @@
         chart.timeAxis.format = (/** @type {number} */ _t, /** @type {string} */ kind) => (kind === "month" && chart.time.to - chart.time.from > 3 * 365 ? "" : null);
         // Room after today: today's ground again, set apart, with its parts named on it.
         chart.time.reserve = (/** @type {number} */ width) => (width < 720 ? 52 : 64);
-        const top = () => $("title").getBoundingClientRect().bottom - box.getBoundingClientRect().top, head = () => top() + 8;
+        const top = () => $("title").getBoundingClientRect().bottom - box.getBoundingClientRect().top;
         // The water, the sand and the rock, none of them fitted: the scale is the price's. So land can rise up under the name.
         // Past today the ground goes on as it is today, level, and the line ends at the last day: a key to today's ground,
         // named on it, not a forecast (the readers took a ground running on for one).
@@ -2409,32 +2409,32 @@
             // The ground, named at its side as a section's layers are: by the day at the view's right edge.
             const at = Math.max(d.first, Math.min(d.last, Math.round(time.index(time.width)))), y = (/** @type {number} */ k) => scale.y(d.edges[k][at]);
             // (The ground's names keep the screen's right edge, as the ranges over them do; the prices stand on the grid with the name.)
-            const right = time.width - (phone() ? 8 : 20), least = head() + 10, cut = Math.round(time.x(d.last + 0.5)) + 1, middle = (cut + time.width) / 2;
-            if (time.width - cut >= 40) {
-              // Today in view: the three names stand on today's ground past the line's end, each on its own part (the
-              // rock's at the middle of what shows of it), kept 14 px apart and inside the picture where the parts are
-              // thinner than their names, in the ink of what they stand on.
-              const places = [Math.max(head() + 8, (y(0) + y(SAND)) / 2), (y(SAND) + y(EARTH)) / 2, (y(EARTH) + pane.height) / 2];
-              for (let k = 1; k < 3; k++) places[k] = Math.max(places[k], places[k - 1] + 14);
-              for (const [k, name] of /** @type {[number, string][]} */ ([[0, "Water"], [1, "Sand"], [2, "Rock"]])) {
-                const at = places[k];
-                // (A picked day's price tag stands at the right edge: a name at its height gives way.)
-                if (hovered !== null && Math.abs(at - scale.y(d.close[hovered])) < 14) continue;
-                if (at < pane.height - 8) named(g, name, middle, at, "center", 11, 600, false, d.edges.filter((_, e) => y(e) <= at).length || ON_WATER);
-              }
-            } else {
-              // Today out of view: each name at the right edge in its own part, at the first height clear of the candles
-              // and of the parts' edges there (its middle, then a step at a time either way), or not at all.
-              const strip = /** @type {[number, number][]} */ ([]), from = Math.max(d.start, Math.floor(time.index(right - 60))), to = Math.min(d.last, Math.ceil(time.index(time.width)));
+            const right = time.width - (phone() ? 8 : 20), cut = Math.round(time.x(d.last + 0.5)) + 1, today = time.width - cut >= 40;
+            // Each part as much of it as shows: a name stands wholly inside its own part and clear of the words over the
+            // picture (the bar, the page's name), or isn't said; one pinned to a part's edge would stand on the next part.
+            const parts = /** @type {[string, number, number][]} */ ([["Water", y(0), y(SAND)], ["Sand", y(SAND), y(EARTH)], ["Rock", y(EARTH), pane.height]]).map(([name, upper, lower]) => /** @type {[string, Box]} */ ([name, [0, Math.max(upper, 4) + 1, time.width, Math.min(lower, pane.height - 4) - 1]]));
+            const frame = box.getBoundingClientRect(), title = document.createRange();
+            title.selectNodeContents($("name"));
+            const words = [...all(".brand, .spans", $("hero")).map((e) => e.getBoundingClientRect()), ...title.getClientRects()].map((r) => /** @type {Box} */ ([r.left - frame.left - 6, r.top - frame.top - 6, r.right - frame.left + 6, r.bottom - frame.top + 6]));
+            // Today in view: the names stand on today's ground past the line's end, centred there, where its edges are
+            // level; the parts don't overlap, so neither do their names. Out of view: at the right edge, clear of the
+            // candles and of the parts' edges there.
+            const strip = /** @type {[number, number][]} */ ([]);
+            if (!today) {
+              const from = Math.max(d.start, Math.floor(time.index(right - 60))), to = Math.min(d.last, Math.ceil(time.index(time.width)));
               for (let i = from; i <= to; i++) for (let at = scale.y(d.high[i]), x = time.x(i); at <= scale.y(d.low[i]); at += 3) strip.push([x, at]);
               for (let x = right - 60; x <= right; x += 4) for (const edge of d.edges) strip.push([x, scale.y(edge[Math.max(d.first, Math.min(d.last, Math.round(time.index(x))))])]);
-              const place = clearing(g, strip, 3);
-              for (const [name, upper, lower] of /** @type {[string, number, number][]} */ ([["Water", Math.max(y(0), least - 7), y(SAND)], ["Sand", Math.max(y(SAND), least - 7), y(EARTH)], ["Rock", Math.max(y(EARTH), least - 7), pane.height - 4]])) {
-                const middle = name === "Rock" ? upper + 15 : (upper + lower) / 2, spots = /** @type {[number, number][]} */ ([]);
-                for (let step = 0; step < 40; step++) spots.push([right, middle + (step % 2 ? 1 : -1) * Math.ceil(step / 2) * 4]);
-                const spot = place(name, spots, { align: "right" }, [0, upper + 1, time.width, Math.min(lower, pane.height - 4) - 1]);
-                if (spot) named(g, name, right, spot[1], "right", 12, 500, true, d.edges.filter((_, k) => y(k) <= spot[1]).length || ON_WATER);
-              }
+            }
+            const look = today ? { x: (cut + time.width) / 2, align: /** @type {const} */ ("center"), size: 11, weight: 600, quiet: false } : { x: right, align: /** @type {const} */ ("right"), size: 12, weight: 500, quiet: true };
+            const place = clearing(g, strip, today ? 0 : 3, words);
+            for (const [name, inside] of parts) {
+              // The middle of what shows of the part (out of view, the rock's near its top), then a step at a time either way.
+              const first = !today && name === "Rock" ? inside[1] + 14 : (inside[1] + inside[3]) / 2, spots = /** @type {[number, number][]} */ ([]);
+              for (let step = 0; step < 40; step++) spots.push([look.x, first + (step % 2 ? 1 : -1) * Math.ceil(step / 2) * 4]);
+              const spot = place(name, spots, look, inside);
+              // (A picked day's price tag stands at the right edge: a name at its height gives way.)
+              if (!spot || (hovered !== null && Math.abs(spot[1] - scale.y(d.close[hovered])) < 14)) continue;
+              named(g, name, look.x, spot[1], look.align, look.size, look.weight, look.quiet, d.edges.filter((_, k) => y(k) <= spot[1]).length || ON_WATER);
             }
             // The price's scale, at the left: each tenfold in view under the name; where none is, the twos and fives. So the
             // level nearest the price always shows. A level whose words the price line would cross moves right, along its
@@ -3144,12 +3144,12 @@
       const MARK = 6;
       /** A box's corners: left, top, right, bottom. @typedef {[number, number, number, number]} Box */
       /**
-       * Words a picture sets where they keep clear, `gap` px each way, of the words set before and of `points` (its
-       * lines, its dots). Each asks with its places in order of preference, within `inside`, and gets the first clear
-       * one, or none: two words never meet, at any width.
+       * Words a picture sets where they keep clear, `gap` px each way, of the words set before, of `points` (its
+       * lines, its dots) and of `held` (what stands over it). Each asks with its places in order of preference, within
+       * `inside`, and gets the first clear one, or none: two words never meet, at any width.
        */
-      const clearing = (/** @type {CanvasRenderingContext2D} */ g, /** @type {[number, number][]} */ points = [], gap = 6) => {
-        const taken = /** @type {Box[]} */ ([]);
+      const clearing = (/** @type {CanvasRenderingContext2D} */ g, /** @type {[number, number][]} */ points = [], gap = 6, /** @type {Box[]} */ held = []) => {
+        const taken = [...held];
         const clear = (/** @type {Box} */ b) => !taken.some((t) => b[0] < t[2] + gap && t[0] < b[2] + gap && b[1] < t[3] + gap && t[1] < b[3] + gap) && !points.some(([px, py]) => px > b[0] - gap && px < b[2] + gap && py > b[1] - gap && py < b[3] + gap);
         return (/** @type {string} */ text, /** @type {[number, number][]} */ places, /** @type {{ align?: CanvasTextAlign, size?: number, weight?: number, pad?: number }} */ how = {}, /** @type {Box} */ inside = [-Infinity, -Infinity, Infinity, Infinity]) => {
           const { align = "left", size = 12, weight = 500, pad = 0 } = how;
