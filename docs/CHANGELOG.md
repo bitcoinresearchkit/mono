@@ -13,6 +13,12 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
   heights). Both read the list the server already keeps for `extras.orphans`, refreshed at each new block; a stale tip
   carries its height, hash, branch length and status, without mempool.space's `stale`, `canonical`, `resolvedBy` and
   `txOverlap` blocks.
+- The block-audit operations and MCP tools say what an audit compares: the mined block against the block template
+  expected from the mempool, its score (mempool.space's block health) the percent of the template's counted
+  transactions the block included, and what each list of left-out or added transactions holds.
+- MCP: the AI Catalog moves from `/mcp/.well-known/ai-catalog.json` to the origin's `/.well-known/ai-catalog.json`,
+  where clients look for it, served as `application/ai-catalog+json` and naming the server's own card (from
+  `--siteurl`); the site's hand-written copy, which named bitview.space's card on every server, is gone.
 - A time period without a block (over a third of 10-minute periods, one 30-minute period in 20, one hour in 300) reads
   the value at the block before it, instead of null: trailing-window sums and averages, cumulatives, stocks such as
   `realized_cap`, and every other series at `minute10` through `year10` no longer break their lines there. Null at

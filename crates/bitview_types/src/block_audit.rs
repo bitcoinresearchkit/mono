@@ -2,7 +2,7 @@ use brk_types::{BlockHash, Height, Sats, Timestamp, Txid, Weight};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-/// This server's permanent live observation of a block expectation.
+/// A block's audit: its health against the block template expected from the mempool.
 #[derive(Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct AuditSummary {
