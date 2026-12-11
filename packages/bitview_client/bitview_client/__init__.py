@@ -571,8 +571,8 @@ class PoolStats(_PoolStatsRequired, total=False):
         rank: Pool ranking by block count (1 = most blocks)
         emptyBlocks: Number of empty (coinbase-only) blocks mined in the time period
         slug: URL-friendly pool identifier
-        avgMatchRate: Mean share of the expected block template the pool's blocks matched, from mempool.space's own audits (always null: it needs the mempool as it was)
-        avgFeeDelta: Mean relative difference of the pool's fees from the expected template's, a decimal string at mempool.space, from its own audits (always null: it needs the mempool as it was)
+        avgMatchRate: Mean match rate (percent) of the pool's blocks in the period that this server holds an audit of; null when it holds none. Blocks without one are left out: audits start when the server first ran with them, so a period reaching further back averages only the audited part.
+        avgFeeDelta: Mean of `(fees - expectedFees) / expectedFees` over the same audited blocks (those expecting fees), a decimal string as mempool.space writes it; null when there are none.
         poolUniqueId: Zero-based pool ID, matching mempool.space's `unique_id`
         share: Pool's share of total blocks (0.0 - 1.0)
     """
@@ -1774,7 +1774,7 @@ class PoolDetail(_PoolDetailRequired, total=False):
     Attributes:
         estimatedHashrate: Estimated hashrate based on blocks mined (H/s)
         reportedHashrate: Self-reported hashrate (if available, H/s)
-        avgBlockHealth: Mean health of the pool's blocks, from mempool.space's own audits (always null: it needs the mempool as it was)
+        avgBlockHealth: Mean match rate (percent) of all the pool's blocks this server holds an audit of; null when it holds none. Blocks without one are left out: audits start when the server first ran with them.
         totalReward: Total reward earned by this pool: coinbase output value of every block it mined (sats), as a decimal string
     """
     reportedHashrate: Optional[int]

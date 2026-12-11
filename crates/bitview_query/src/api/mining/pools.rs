@@ -7,6 +7,7 @@ use bitview_types::{
     PoolStats, PoolsSummary, TimePeriod,
 };
 use brk_types::Height;
+use rustc_hash::FxHashMap;
 use vecdb::{ReadableVec, VecIndex};
 
 use super::{cumulative_delta, start_height};
@@ -24,14 +25,39 @@ struct HashrateSamples {
     day_ends: Vec<Height>,
 }
 
+/// One pool's audited blocks in a window, which mempool.space's `avgMatchRate`, `avgBlockHealth`
+/// and `avgFeeDelta` average: a block without an audit is left out.
+#[derive(Default)]
+struct AuditSums {
+    blocks: u32,
+    /// In hundredths of a percent, as audits store it.
+    match_rate: u64,
+    /// The blocks with expected fees: only they have a fee delta.
+    fee_blocks: u32,
+    fee_delta: f64,
+}
+
+impl AuditSums {
+    /// The mean match rate, a percent rounded to hundredths as mempool.space rounds it.
+    fn avg_match_rate(&self) -> Option<f64> {
+        (self.blocks > 0).then(|| (self.match_rate as f64 / f64::from(self.blocks)).round() / 100.0)
+    }
+
+    /// The mean of `(fees - expected) / expected`, written to 8 places as mempool.space writes it.
+    fn avg_fee_delta(&self) -> Option<String> {
+        (self.fee_blocks > 0).then(|| format!("{:.8}", self.fee_delta / f64::from(self.fee_blocks)))
+    }
+}
+
 impl Query {
     /// Pools ranked by blocks mined over `time_period`'s timestamp lookback from the tip (`All`:
-    /// from genesis), with their shares and coinbase-only blocks, plus the current, 3-day and
-    /// 7-day network hashrates.
+    /// from genesis), with their shares, coinbase-only blocks and audit means, plus the current,
+    /// 3-day and 7-day network hashrates.
     pub fn mining_pools(&self, at: &TipPin, time_period: TimePeriod) -> Result<PoolsSummary> {
         let tip = at.height;
         let start = start_height(self, time_period, tip)?;
         let pool_data = self.ranked_pools(start, tip)?;
+        let audits = self.pool_audits(start, tip)?;
 
         let last_estimated_hashrate = self.hashrate_at(tip)?;
         let last_estimated_hashrate3d = self.trailing_hashrate(tip, 3)?;
@@ -47,12 +73,15 @@ impl Query {
                 let share = block_count as f64 / total_blocks as f64;
                 let cumulative = &pools[&pool.slug].empty_block_count.cumulative.height;
                 let empty_blocks = *cumulative_delta(cumulative, start, tip)?;
+                let audit = audits.get(&pool.slug);
                 Ok(PoolStats::new(
                     pool,
                     block_count,
                     empty_blocks,
                     (idx + 1) as u32,
                     share,
+                    audit.and_then(AuditSums::avg_match_rate),
+                    audit.and_then(AuditSums::avg_fee_delta),
                 ))
             })
             .collect::<Result<_>>()?;
@@ -64,6 +93,35 @@ impl Query {
             last_estimated_hashrate3d,
             last_estimated_hashrate1w,
         })
+    }
+
+    /// Each pool's sums over this chain's audited blocks `start..=tip`.
+    fn pool_audits(&self, start: Height, tip: Height) -> Result<FxHashMap<PoolSlug, AuditSums>> {
+        let mut audits = Vec::new();
+        self.canonical_audits(start, tip, |summary| audits.push(*summary))?;
+        let Some(first) = audits.first() else {
+            return Ok(FxHashMap::default());
+        };
+        let (begin, end) = (first.height.to_usize(), tip.to_usize() + 1);
+        let plugins = self.plugins();
+        let slugs = plugins.pools.block_pool.collect_range_at(begin, end);
+        let fees = plugins.mining.rewards.fees.block.sats.collect_range_at(begin, end);
+        if slugs.len() != end - begin || fees.len() != end - begin {
+            return Err(Error::Internal("Incomplete audited pool blocks"));
+        }
+        let mut sums = FxHashMap::<_, AuditSums>::default();
+        for audit in audits {
+            let i = audit.height.to_usize() - begin;
+            let sum = sums.entry(slugs[i]).or_default();
+            sum.blocks += 1;
+            sum.match_rate += u64::from(audit.match_rate);
+            let expected = u64::from(audit.expected_fees);
+            if expected > 0 {
+                sum.fee_blocks += 1;
+                sum.fee_delta += (u64::from(fees[i]) as f64 - expected as f64) / expected as f64;
+            }
+        }
+        Ok(sums)
     }
 
     /// Pools that mined blocks `start..=tip`, most blocks first.
@@ -90,7 +148,7 @@ impl Query {
     /// each as a share of network blocks in the same window. The 24h share is
     /// also used to weight the current 1-day network hashrate into a per-pool
     /// `estimated_hashrate`. `total_reward` is the coinbase value of every block
-    /// the pool mined.
+    /// the pool mined; `avg_block_health` the mean match rate of its audited ones.
     pub fn pool_detail(&self, at: &TipPin, slug: PoolSlug) -> Result<PoolDetail> {
         let tip = at.height;
         let plugins = self.plugins();
@@ -144,7 +202,10 @@ impl Query {
             },
             estimated_hashrate,
             reported_hashrate: None,
-            avg_block_health: None,
+            avg_block_health: self
+                .pool_audits(Height::ZERO, tip)?
+                .get(&slug)
+                .and_then(AuditSums::avg_match_rate),
             total_reward,
         })
     }

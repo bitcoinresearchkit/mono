@@ -1299,8 +1299,9 @@
  * @property {PoolBlockShares} blockShare
  * @property {number} estimatedHashrate - Estimated hashrate based on blocks mined (H/s)
  * @property {?number=} reportedHashrate - Self-reported hashrate (if available, H/s)
- * @property {?number=} avgBlockHealth - Mean health of the pool's blocks, from mempool.space's own audits (always null: it needs
- *   the mempool as it was)
+ * @property {?number=} avgBlockHealth - Mean match rate (percent) of all the pool's blocks this server holds an audit of; null when
+ *   it holds none. Blocks without one are left out: audits start when the server first ran with
+ *   them.
  * @property {string} totalReward - Total reward earned by this pool: coinbase output value of every block it mined (sats),
  *   as a decimal string
  */
@@ -1343,10 +1344,11 @@
  * @property {number} rank - Pool ranking by block count (1 = most blocks)
  * @property {number} emptyBlocks - Number of empty (coinbase-only) blocks mined in the time period
  * @property {PoolSlug} slug - URL-friendly pool identifier
- * @property {?number=} avgMatchRate - Mean share of the expected block template the pool's blocks matched, from mempool.space's
- *   own audits (always null: it needs the mempool as it was)
- * @property {?string=} avgFeeDelta - Mean relative difference of the pool's fees from the expected template's, a decimal
- *   string at mempool.space, from its own audits (always null: it needs the mempool as it was)
+ * @property {?number=} avgMatchRate - Mean match rate (percent) of the pool's blocks in the period that this server holds an audit
+ *   of; null when it holds none. Blocks without one are left out: audits start when the server
+ *   first ran with them, so a period reaching further back averages only the audited part.
+ * @property {?string=} avgFeeDelta - Mean of `(fees - expectedFees) / expectedFees` over the same audited blocks (those expecting
+ *   fees), a decimal string as mempool.space writes it; null when there are none.
  * @property {number} poolUniqueId - Zero-based pool ID, matching mempool.space's `unique_id`
  * @property {number} share - Pool's share of total blocks (0.0 - 1.0)
  */
@@ -7878,7 +7880,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.14.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "0c174c8884134949bcbc043f0d22250daaeeda74d6013e1a06f5bb76fc70564e";
+  static HASH = "2c0ba97ad800478f7e84a7f865800ee91e8068b57d29a461fe22e491d50330a7";
 
   INDEXES = /** @type {const} */ ([
     "minute10",
