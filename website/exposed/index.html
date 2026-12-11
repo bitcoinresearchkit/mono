@@ -2293,7 +2293,7 @@
         // (Typical: the median whole day, today's running one left out.)
         const typical = Float64Array.from(got.hidden.subarray(0, -1)).sort()[(got.hidden.length - 1) >> 1];
         spent = { ...got, typical };
-        $("spendlive").textContent = `A hidden key shows only till its spend is in a block: on a typical day, ${short(typical)} BTC`;
+        $("spendlive").textContent = "A hidden key is open only while its spend waits for a block.";
       }
       function spendDraw(/** @type {Record<string, string>} */ look) {
         if (!spent) return;
@@ -2303,7 +2303,7 @@
         c.setTimes(Float64Array.from(date, (iso) => Date.parse(iso) / 1000));
         const pane = c.addPane({ scale: { mode: "linear", top: 0.24, bottom: 0 }, format: compact });
         const bars = pane.addBars({ values: hidden, color: look.hidden, radius: 0, partial: running(date[N - 1]) });
-        pane.add(new Levels({ lines: [{ value: typical, color: look.ink, dash: [3, 3], tag: true }], format: short }));
+        pane.add(new Levels({ lines: [{ value: typical, color: look.ink, dash: [3, 3], tag: true }], format: (v) => `${short(v)} BTC a typical day` }));
         // (The year's highest day named on it.)
         let top = 0;
         for (let i = 1; i < N; i++) if (hidden[i] > hidden[top]) top = i;
