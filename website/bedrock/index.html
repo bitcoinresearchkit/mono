@@ -310,18 +310,20 @@
         /* The sizes, few, and none over the name's: the name, the answer, a part's heading, a large sentence or figure. */
         --name: clamp(44px, 5.4vw, 80px);
         /* The answer's line well under the name, so the screen has one focal word and the figures under it lead the eye. */
-        --say: clamp(28px, min(3.4vw, 6svh), 50px);
+        --say: clamp(22px, max(min(3.4vw, 6svh), min(6.9vw, 28px)), 50px);
+        /* The answer's large line, two lines tall: where the price is, and how rare that is. */
+        --big: calc(2 * var(--say));
         --head: clamp(26px, 3vw, 40px);
         --large: clamp(22px, 2.3vw, 30px);
         --figure: clamp(34px, 3.4vw, 48px);
         --display: "Bricolage Grotesque", "Bricolage Grotesque Fallback", var(--sans);
         --lines: 3;
-        --leads: 3;
+        --leads: 2;
         --lead: clamp(17px, 1.6vw, 22px);
         --small: clamp(15px, 1.3vw, 17px);
         /* The two choices, always in sight at the screen's foot: the first screen and the tallest pictures leave it its room. */
         --bar: calc(54px + env(safe-area-inset-bottom));
-        --said: calc(var(--over) + var(--say) + 2 * var(--gap) + var(--leads) * var(--lead) * 1.35 + var(--lines) * var(--small) * 1.4 + 16px);
+        --said: calc(var(--over) + var(--big) + 2 * var(--gap) + var(--leads) * var(--lead) * 1.35 + var(--lines) * var(--small) * 1.4 + 16px);
         /* (Over the answer, and between its two parts: no more than it needs, so the chart has the rest of the first screen.) */
         --over: clamp(14px, 1.6vw, 24px);
         --gap: clamp(8px, 1vw, 14px);
@@ -406,7 +408,7 @@
          (the small line, the prices, starts whole under the bar, never cut by it). */
       .hero {
         position: relative;
-        height: clamp(300px, calc(100svh - var(--over) - var(--say) - var(--gap) - var(--leads) * var(--lead) * 1.35 - var(--gap) - var(--bar)), 980px);
+        height: clamp(300px, calc(100svh - var(--over) - var(--big) - var(--gap) - var(--leads) * var(--lead) * 1.35 - var(--gap) - var(--bar)), 980px);
         background: var(--water);
       }
 
@@ -507,14 +509,16 @@
         color: var(--ink);
 
         .big {
+          /* (Two lines at every width, set as one headline: the longest, "In the water: 1 day in 1,234 since 2012 ended
+             higher.", still fits them, down to a 320 px phone.) */
+          max-width: 16em;
+          height: var(--big);
           font-size: var(--say);
           line-height: 1;
-          white-space: nowrap;
-          /* One line, whatever font it is drawn in while the page's own loads. */
-          height: 1lh;
+          text-wrap: balance;
         }
 
-        /* The figures the visitor came for: how many coins are in profit, and how rare that is. */
+        /* The figures under it: where in the ground, and how many coins are in profit. */
         /* (As tall as its most lines, so the line under it stays put as the lead changes.) */
         .lead {
           min-height: calc(var(--leads) * 1lh);
@@ -540,7 +544,6 @@
       @media (min-width: 700px) {
         :root {
           --lines: 2;
-          --leads: 2;
         }
       }
 
@@ -1500,7 +1503,7 @@
         <figure class="chart" id="chart" tabindex="0" style="max-width: none; height: auto; margin: 0"></figure>
       </section>
       <div class="verdict" id="answer" aria-live="polite">
-        <p class="big" data-say="big">&nbsp;</p>
+        <p class="big"><span data-say="big">&nbsp;</span> <span data-say="rare"></span></p>
         <p class="lead" data-say="lead">&nbsp;</p>
         <p class="small"><span data-say="one">&nbsp;</span> <span data-say="three"></span></p>
       </div>
@@ -2232,20 +2235,22 @@
       const edgeIds = (/** @type {typeof pair} */ { weight, version }) => ["price_ath", ...LEVELS.map((k) => `bedrock_${weight}_cost_basis_above_p95_${version}_floor_${k}`), ...FLOORS.map((k) => `bedrock_${weight}_${version}_floor_${k}`)];
       /**
        * A way's share in profit on each day, and its ranks on the last: the share at each floor (`marks`, the server's),
-       * the part of the blocks before with less in profit (`rank`; on every day, `ranked`), the share at each of the ground's edges (`shares`:
-       * every coin at the highest price so far, the coins above the rock in ten equal slices, then the seven the floors
-       * mark), and on how many counted days the share ended as low as a given one (`low`).
+       * the share at each of the ground's edges (`shares`: every coin at the highest price so far, the coins above the rock
+       * in ten equal slices, then the seven the floors mark), and on how many counted days the share ended as low as a
+       * given one (`low`; as it stood on a given day, `lowOn`).
        */
       const readRank = (/** @type {typeof pair} */ { weight, version }, /** @type {{ from: number, last: number }} */ { from, last }) => kept(`rank ${weight} ${version}`, async () => {
-        const [loss, ranked, marks] = await Promise.all([series(`${weight}_${version}_in_loss_share`), series(`bedrock_${weight}_${version}_in_profit_share_rank`), values([...THRESHOLDS.map((k) => `bedrock_${weight}_${version}_in_profit_share_threshold_${k}`), `bedrock_${weight}_${version}_in_profit_share_rank`], last)]);
-        const rank = 100 * /** @type {number} */ (marks.pop()), share = Float64Array.from(loss, (v) => 100 - v);
+        const [loss, marks] = await Promise.all([series(`${weight}_${version}_in_loss_share`), values(THRESHOLDS.map((k) => `bedrock_${weight}_${version}_in_profit_share_threshold_${k}`), last)]);
+        const share = Float64Array.from(loss, (v) => 100 - v);
         // Every counted day's share, least first: on how many of them it ended as low as a given share.
         const sorted = share.subarray(from, last + 1).filter((v) => v === v).sort();
         // (A share read off the pinned pile at one of the server's own prices comes back a rounding under the server's
         // share there: rule 4's slack, or today's own day and the days at 100% fall out of their own count.)
         const low = (/** @type {number} */ at) => { let lo = 0, hi = sorted.length; while (lo < hi) { const mid = (lo + hi) >> 1; within(sorted[mid], at) ? (lo = mid + 1) : (hi = mid); } return lo; };
         const shares = Array.from({ length: EARTH + FLOORS.length }, (_, k) => (k < EARTH ? marks[0] + (100 - marks[0]) * (1 - k / EARTH) : marks[k - EARTH]));
-        return { share, ranked, rank, marks, shares, low, days: sorted.length, today: share[last] };
+        /** As `low`, as it stood on `day`: on how many counted days up to it the share ended as low as that day's, and of how many. */
+        const lowOn = (/** @type {number} */ day) => { let c = 0, n = 0; for (let i = from; i <= day; i++) { const v = share[i]; if (v === v) n++, within(v, share[day]) && c++; } return [c, n]; };
+        return { share, marks, shares, low, lowOn, days: sorted.length, today: share[last] };
       });
       /** @typedef {Awaited<ReturnType<typeof readRank>>} Rank */
       /** @typedef {{ ranked: number, under: number[] }} Counted (the blocks since the first halving, before the latest, and how many of them each floor's share is above today) */
@@ -2527,6 +2532,7 @@
           if (!r) { const key = picked(); readRank({ ...pair }, d).then((got) => { if (!ranks.has(key)) ranks.set(key, got), (was = ""), tell(); }, (error) => failed(error)); }
           if (day < d.first) return say(answered, {
             big: "No ground yet.",
+            rare: "",
             lead: `The ground starts on ${dated(d.first)}.`,
             one: `${dated(day)} · ${usd(price)}.`,
             three: "",
@@ -2537,13 +2543,17 @@
           // share decides, and the rock's price is only its picture: within that picture's reach of it, the price is at
           // its edge, just in or just out by the share, and the two prices aren't set side by side.
           const [are, has] = today ? ["are", "has"] : ["were", "had"], what = `under it, so few ${things} ${are} in profit that it ${has} rarely happened`;
-          // The layer within its part, counted from the top; and how rare the day's share was, the server's rank of it
-          // among the blocks before (rule 2), said as "1 in X" when it's rare.
+          // The layer within its part, counted from the top.
           const within = !layer ? "" : deep ? `${NTH[layer - EARTH]} of the rock's 7 floors. ` : `${NTH[layer > SAND ? layer - SAND : layer]} of the 5 ${layer > SAND ? "sand" : "water"} layers. `;
-          const part = r?.ranked[day], odds = part !== part || part === undefined ? "." : !part ? "; no earlier block had as few." : part < 0.1 ? `; 1 earlier block in ${WHOLE.format(Math.round(1 / part))} had as few.` : `; ${Math.round(100 * part)}% of earlier blocks had as few.`;
+          // The large line: where, then how rare, in days (people count days, and the chart is days): of the counted days
+          // up to this one, those that ended as low, the day among them; or, when that's most of them, those that ended
+          // higher. (An edge is said in the small line: the large one keeps two lines on a phone.)
+          const [c, n] = r && r.share[day] === r.share[day] ? r.lowOn(day) : [NaN, NaN], N = WHOLE.format(Math.round(2 * c <= n ? n / c : n / (n - c)));
+          const rare = c !== c ? "" : c <= 1 ? "the\u00a0fewest since 2012" : 2 * c <= n ? `1 day in ${N} since 2012 ended this low` : c === n ? "no day since 2012 ended higher" : `1 day in ${N} since 2012 ended higher`;
           say(answered, {
-            big: edge ? `Just ${deep ? "in" : "out of"} the rock${today ? " today" : ""}.` : today ? `${where} today.` : `${where}.`,
-            lead: !r ? "\u00a0" : today ? `${within}${tenth(r.today)} of the ${things} in play are in profit${odds}` : `${within}On ${dated(day)}, ${tenth(r.share[day])} of the ${things} in play were in profit${odds}`,
+            big: rare ? `${where}:` : today ? `${where} today.` : `${where}.`,
+            rare: rare && `${rare}.`,
+            lead: !r ? "\u00a0" : today ? `${within}${tenth(r.today)} of the ${things} in play are in profit.` : `${within}${tenth(r.share[day])} of the ${things} in play were in profit.`,
             one: `${usd(price)}${edge ? `, right at the rock's edge. Under the rock, so few ${things} ${are} in profit that it ${has} rarely happened.` : `. The rock ${today ? "starts" : "started"} at ${usd(rock)}${deep ? "" : `, ${usd(price - rock)} lower`}: ${what}.`}`,
             three: today && fourWays ? otherSide(fourWays, deep) : "",
           });
