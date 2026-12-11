@@ -294,8 +294,9 @@
         --x-p2pkh: light-dark(oklch(86% 0.1 75), oklch(88% 0.1 75)); --x-p2sh: light-dark(oklch(79% 0.13 66), oklch(81% 0.13 66));
         --x-p2wpkh: light-dark(oklch(72% 0.15 58), oklch(74% 0.15 58)); --x-p2wsh: light-dark(oklch(65% 0.17 50), oklch(67% 0.17 50));
         --x-p2pk: light-dark(oklch(56% 0.2 36), oklch(60% 0.2 36)); --x-p2ms: light-dark(oklch(47% 0.18 30), oklch(51% 0.18 30)); --x-p2tr: light-dark(oklch(39% 0.15 26), oklch(43% 0.15 26));
-        --h-p2pkh: light-dark(oklch(89% 0.04 228), oklch(64% 0.08 232)); --h-p2sh: light-dark(oklch(81% 0.07 232), oklch(55% 0.09 236));
-        --h-p2wpkh: light-dark(oklch(73% 0.09 236), oklch(46% 0.09 240)); --h-p2wsh: light-dark(oklch(65% 0.1 240), oklch(38% 0.08 244));
+        --h-p2pkh: light-dark(oklch(72% 0.075 228), oklch(64% 0.08 232)); --h-p2sh: light-dark(oklch(67% 0.085 232), oklch(55% 0.09 236));
+        --h-p2wpkh: light-dark(oklch(62% 0.09 236), oklch(46% 0.09 240)); --h-p2wsh: light-dark(oklch(57% 0.095 240), oklch(38% 0.08 244));
+        /* (Light: the lightest hidden kind holds 2.25:1 on the paper, up from 1.27; 3:1 would need it at 64% lightness or less, and the whole hidden side turns steel.) */
         --h-unknown: color-mix(in oklab, var(--ink) 25%, var(--paper));
         /* (Each side whole, where no kind is told apart.) */
         --exposed: var(--x-p2wpkh); --hidden: var(--h-p2wpkh);
@@ -1797,9 +1798,11 @@
         // The 7 days to now (today so far counts), against every 7 days since the first (up to the past year).
         const m = normal(total, 7, running(date[N - 1])), since = N > YEAR + 8 ? "of the past year" : "since the first";
         track(m, date, 7, { fig: btc.format(m.now), group: "Oldest coins and locks", row: "Post-quantum transactions, 7 days", href: "#pqh", subject: "Post-quantum transactions in the past 7 days", finding: counted(m, "7 days", since) }, true);
-        $("pq").textContent = `${count(weeks[0].opened, "post-quantum lock")} opened in the past 7 days, ${btc.format(weeks[0].made)} made`;
+        // (Opened, then made: a lock usually shows only once opened, so made is a floor, and the line under says so.)
+        const made7 = weeks[0].made, opened7 = weeks[0].opened;
+        $("pq").textContent = made7 || opened7 ? `${count(opened7, "post-quantum lock")} opened in the past 7 days, ${btc.format(made7)} seen made` : "No post-quantum lock opened or seen made in the past 7 days";
         // (Text, not a bar: against the exposed millions the sats still locked are a few hundred-millionths, no width at all.)
-        const said = "A lock: a script built to hold against a quantum computer. Most show only when opened", sub = $("pqsub");
+        const said = "A lock: a script built to hold against a quantum computer. Most show only once opened, so made is a floor", sub = $("pqsub");
         sub.textContent = `${said}.`;
         late.push(locked().then((l) => (sub.textContent = `${said}; of ${btc.format(l.made)} seen made since ${dated(date[0])}, ${btc.format(l.unspent)} still hold${l.unspent === 1 ? "s" : ""} ${btc.format(Math.round(l.btc * 1e8))} sats.`), (e) => (sub.textContent = `${said}. The locks didn't load (${e instanceof Error ? e.message : e}).`)));
         // A row a transaction: a bare lock made or spent, or else (the flag's other case) a lock kept inside a script hash
@@ -2114,6 +2117,7 @@
         sizeChart?.destroy(), $("sizeplot").replaceChildren();
         const whole = Float64Array.from(date, (_, i) => bands.reduce((t, b) => t + b[i], 0));
         const share = (/** @type {(typeof SIZES)[number]} */ g) => Float64Array.from(date, (_, i) => (bands.slice(g.from, g.to).reduce((t, b) => t + b[i], 0) / (whole[i] || 1)) * 100);
+        // (The sizes are the exposed coins, so their ramp is orange: orange means exposed on this page.)
         sizeChart = stacked("size", look, date, SIZES.map((g, j) => ({ values: share(g), color: `var(--size-${j})`, label: g.name })), sizeRead, "All years", at, { top: 0, bottom: 0 }, (v) => `${Math.round(v)}%`);
       }
       // The weeks come once the chart is a screen away. A failure says so in its title's place and the next approach asks again.
