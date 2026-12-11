@@ -90,6 +90,27 @@ pub struct CompassSeries<M: StorageMode = Rw> {
         lead = "Compass extreme: 1 when under 1% of the earlier days, by weight, sat lower than the day, or higher, against either cloud."
     )]
     extreme: M::Stored<DayVec<Flag>>,
+    /// The highest close at or under which the day would be extreme low, with its clouds and the
+    /// earlier days as they are: the higher of the two clouds' own. Null for the first year, or
+    /// when no price would be. The open day's moves with its blocks, as the clouds do.
+    #[traversable(
+        lead = "Compass extreme low price: the day turns extreme at or under this close.",
+        unit = "A price in US dollars per bitcoin."
+    )]
+    extreme_low_price: M::Stored<DayVec<Dollars>>,
+    /// The lowest close at or over which the day would be extreme high, as the low price: the
+    /// lower of the two clouds' own.
+    #[traversable(
+        lead = "Compass extreme high price: the day turns extreme at or over this close.",
+        unit = "A price in US dollars per bitcoin."
+    )]
+    extreme_high_price: M::Stored<DayVec<Dollars>>,
+    /// The index the day would read if it closed at its extreme low price.
+    #[traversable(lead = "Compass index at the extreme low price: where extreme low starts.")]
+    index_at_extreme_low: M::Stored<DayVec<Float>>,
+    /// The index the day would read if it closed at its extreme high price.
+    #[traversable(lead = "Compass index at the extreme high price: where extreme high starts.")]
+    index_at_extreme_high: M::Stored<DayVec<Float>>,
     /// Days into the mood's current run so far, the day itself included; never the run's final
     /// length.
     #[traversable(lead = "Days in the mood so far: the current run's days up to the day.")]
@@ -174,6 +195,25 @@ impl CompassSeries {
             )?,
             mood: DayVec::import(db, &name("mood"), version, open_days)?,
             extreme: DayVec::import(db, &name("extreme"), version, open_days)?,
+            extreme_low_price: DayVec::import(db, &name("extreme_low_price"), version, open_days)?,
+            extreme_high_price: DayVec::import(
+                db,
+                &name("extreme_high_price"),
+                version,
+                open_days,
+            )?,
+            index_at_extreme_low: DayVec::import(
+                db,
+                &name("index_at_extreme_low"),
+                version,
+                open_days,
+            )?,
+            index_at_extreme_high: DayVec::import(
+                db,
+                &name("index_at_extreme_high"),
+                version,
+                open_days,
+            )?,
             mood_days: DayVec::import(db, &name("mood_days"), version, open_days)?,
             lines,
             folded: Default::default(),
@@ -218,10 +258,13 @@ impl CompassSeries {
         for (at, day) in (first..end).enumerate() {
             let inputs = Inputs::of(closes[at], |k| lines[k][at]);
             let today = folded.read(day, inputs);
-            // A day's extreme scans every earlier day: only for the days written.
+            // Extremes are searched for the days written only.
             if day >= start_day {
                 let open = day + 1 == end;
-                self.push(today.as_ref().map(|today| (today, folded.extreme(today))), open);
+                self.push(
+                    today.as_ref().map(|today| (today, folded.extremes(today))),
+                    open,
+                );
             }
             // The last day may have more blocks to come: published, not folded.
             if day + 1 < end
@@ -236,47 +279,65 @@ impl CompassSeries {
     }
 
     /// Pushes the next day, `open` for the tip's.
-    fn push(&mut self, day: Option<(&Day, bool)>, open: bool) {
-        let Some((day, extreme)) = day else {
+    fn push(&mut self, day: Option<(&Day, Option<Extremes>)>, open: bool) {
+        let Some((day, extremes)) = day else {
             self.index.push_day(Float::from(f64::NAN), open);
             self.short_term_cloud_position
                 .push_day(Float::from(f64::NAN), open);
             self.long_term_cloud_position
                 .push_day(Float::from(f64::NAN), open);
             self.mood.push_day(Mood::NAN, open);
-            self.extreme.push_day(Flag::NAN, open);
+            self.push_extremes(None, open);
             self.mood_days.push_day(Days::from(f64::NAN), open);
             return;
         };
         let [x, y] = day.places.map(|place| place.value);
-        let index = if day.indexed {
-            25.0 * (f64::from(x) + f64::from(y) + 2.0)
-        } else {
-            f64::NAN
-        };
+        let index = if day.indexed { index([x, y]) } else { f64::NAN };
         self.index.push_day(Float::from(index), open);
         self.short_term_cloud_position
             .push_day(Float::from(f64::from(x)), open);
         self.long_term_cloud_position
             .push_day(Float::from(f64::from(y)), open);
         self.mood.push_day(Mood::new(day.mood), open);
-        let extreme = if day.indexed {
-            Flag::new(i8::from(extreme))
-        } else {
-            Flag::NAN
-        };
-        self.extreme.push_day(extreme, open);
+        self.push_extremes(extremes, open);
         self.mood_days
             .push_day(Days::from((day.day + 1 - day.run_start) as f64), open);
     }
 
-    fn outputs(&mut self) -> [&mut dyn AnyStoredVec; 6] {
+    fn push_extremes(&mut self, extremes: Option<Extremes>, open: bool) {
+        let Some(Extremes { extreme, low, high }) = extremes else {
+            self.extreme.push_day(Flag::NAN, open);
+            for prices in [&mut self.extreme_low_price, &mut self.extreme_high_price] {
+                prices.push_day(Dollars::NAN, open);
+            }
+            for index in [
+                &mut self.index_at_extreme_low,
+                &mut self.index_at_extreme_high,
+            ] {
+                index.push_day(Float::from(f64::NAN), open);
+            }
+            return;
+        };
+        self.extreme.push_day(Flag::new(i8::from(extreme)), open);
+        self.extreme_low_price.push_day(Dollars::from(low.0), open);
+        self.extreme_high_price
+            .push_day(Dollars::from(high.0), open);
+        self.index_at_extreme_low.push_day(Float::from(low.1), open);
+        self.index_at_extreme_high
+            .push_day(Float::from(high.1), open);
+    }
+
+    fn outputs(&mut self) -> [&mut dyn AnyStoredVec; 10] {
         [
             &mut self.index,
             &mut self.short_term_cloud_position,
             &mut self.long_term_cloud_position,
             &mut self.mood,
             &mut self.extreme,
+            &mut self.extreme_low_price,
+            &mut self.extreme_high_price,
+            &mut self.index_at_extreme_low,
+            &mut self.index_at_extreme_high,
             &mut self.mood_days,
         ]
     }
@@ -336,6 +397,83 @@ struct Day {
     run_start: usize,
 }
 
+/// Where a day turns extreme: whether its close does, and each side's price with the index read
+/// there (NaN where no price would).
+struct Extremes {
+    extreme: bool,
+    low: (f64, f64),
+    high: (f64, f64),
+}
+
+/// The index from the two cloud places.
+fn index(places: [f32; 2]) -> f64 {
+    25.0 * (f64::from(places[0]) + f64::from(places[1]) + 2.0)
+}
+
+/// The first bucket at which `holds` does, it holding from there on; `BUCKETS` if none.
+fn first_bucket(holds: impl Fn(usize) -> bool) -> usize {
+    let (mut low, mut high) = (0, BUCKETS);
+    while low < high {
+        let mid = (low + high) / 2;
+        if holds(mid) {
+            high = mid;
+        } else {
+            low = mid + 1;
+        }
+    }
+    low
+}
+
+/// The highest price at which `holds` does, `holds` holding at every price under it and not at
+/// infinity. Positive floats order as their bits do, so the guess is widened to a bracket by
+/// doubling steps in bits, then bisected: about twice the log of its distance in ulps, however
+/// wide the plateau `place`'s f32 rounding leaves.
+fn settle(guess: f64, holds: impl Fn(f64) -> bool) -> f64 {
+    let at = |bits: u64| holds(f64::from_bits(bits));
+    let infinity = f64::INFINITY.to_bits();
+    let guess = guess.to_bits();
+    let (mut under, mut over) = (guess, guess);
+    let mut reach = 1;
+    if at(guess) {
+        while over < infinity && at(over) {
+            under = over;
+            over = over.saturating_add(reach).min(infinity);
+            reach *= 2;
+        }
+    } else {
+        while under > 0 && !at(under) {
+            over = under;
+            under = under.saturating_sub(reach);
+            reach *= 2;
+        }
+    }
+    while over - under > 1 {
+        let mid = under + (over - under) / 2;
+        if at(mid) {
+            under = mid;
+        } else {
+            over = mid;
+        }
+    }
+    f64::from_bits(under)
+}
+
+/// The extreme edge of places walked from one end: the last place, in walking order, with under
+/// the extreme share of `mass` beyond it. A place at or past it, either way, is extreme.
+fn edge<'a>(places: impl Iterator<Item = &'a (f32, f64)>, mass: f64) -> f32 {
+    let (mut edge, mut beyond) = (f32::NAN, 0.0);
+    for &(value, weight) in places {
+        if value != edge {
+            if beyond / mass >= EXTREME {
+                break;
+            }
+            edge = value;
+        }
+        beyond += weight;
+    }
+    edge
+}
+
 /// What the Compass keeps of the closed days before the next one it reads.
 #[derive(Clone)]
 struct Folded {
@@ -345,7 +483,7 @@ struct Folded {
     /// Each cloud's outside distances by bucket, above and below, and their total weights.
     ranks: [[FenwickTree<f64>; 2]; 2],
     totals: [[f64; 2]; 2],
-    /// Each cloud's earlier places and their weights, for the extremes.
+    /// Each cloud's earlier places and their weights, sorted by place, for the extremes.
     places: [Vec<(f32, f64)>; 2],
     mass: f64,
     /// The last mood and the first day of its run.
@@ -370,7 +508,7 @@ impl Folded {
         let inputs = inputs.or(self.last)?;
         let first = self.first.unwrap_or(day);
         let mood = (1 - inputs.side(1)) * 3 + (1 - inputs.side(0));
-        let places = [0, 1].map(|cloud| self.place(&inputs, cloud));
+        let places = [0, 1].map(|cloud| self.place(inputs.close, &inputs, cloud));
         let indexed = day >= first + INDEXED_AFTER;
         let run_start = if self.first.is_some() && self.run.0 == mood {
             self.run.1
@@ -387,32 +525,80 @@ impl Folded {
         })
     }
 
-    /// Whether either of `today`'s places is in the outer share of the earlier days' places.
-    fn extreme(&self, today: &Day) -> bool {
-        today.indexed
-            && today
-                .places
-                .iter()
-                .zip(&self.places)
-                .any(|(place, earlier)| {
-                    let (below, above) =
-                        earlier.iter().fold((0.0, 0.0), |(below, above), &(v, w)| {
-                            (
-                                below + if v < place.value { w } else { 0.0 },
-                                above + if v > place.value { w } else { 0.0 },
-                            )
-                        });
-                    below / self.mass < EXTREME || above / self.mass < EXTREME
-                })
+    /// Where `today` turns extreme, once indexed. A place is extreme when the earlier places
+    /// below it, or above it, hold under the extreme share of their weight: at or past its
+    /// cloud's edge on that side. Each edge is then a price, searched on the cloud's ranks; the
+    /// low price is the higher of the clouds' (a falling price meets it first), the high price
+    /// the lower.
+    fn extremes(&self, today: &Day) -> Option<Extremes> {
+        if !today.indexed {
+            return None;
+        }
+        let inputs = &today.inputs;
+        let (mut extreme, mut low, mut high) = (false, 0.0f64, f64::INFINITY);
+        for (cloud, (place, earlier)) in today.places.iter().zip(&self.places).enumerate() {
+            let [low_edge, high_edge] = [
+                edge(earlier.iter(), self.mass),
+                edge(earlier.iter().rev(), self.mass),
+            ];
+            extreme |= place.value <= low_edge || place.value >= high_edge;
+            low = low.max(self.highest(inputs, cloud, low_edge));
+            // The lowest price at or over the high edge is the next one up from the highest under
+            // it; none under it (0) leaves every price there, read as none like the other ends.
+            let under = self.highest(inputs, cloud, high_edge.next_down());
+            high = high.min(if under > 0.0 { under.next_up() } else { 0.0 });
+        }
+        let at = |price: f64| {
+            if price > 0.0 && price.is_finite() {
+                (
+                    price,
+                    index([0, 1].map(|cloud| self.place(price, inputs, cloud).value)),
+                )
+            } else {
+                (f64::NAN, f64::NAN)
+            }
+        };
+        Some(Extremes {
+            extreme,
+            low: at(low),
+            high: at(high),
+        })
+    }
+
+    /// The highest price at which `cloud`'s place is at or under `target`, the day's clouds and
+    /// ranks held: 0 if none is, infinity if every one is. Places rise with the price, so each
+    /// side of the cloud is one search over buckets and inside it the log place inverted, then
+    /// settled on `place` itself to the exact price.
+    fn highest(&self, inputs: &Inputs, cloud: usize, target: f32) -> f64 {
+        let [low, high] = inputs.clouds[cloud];
+        let at_or_under = |price: f64| self.place(price, inputs, cloud).value <= target;
+        let guess = if !at_or_under(low) {
+            // Below the cloud, each bucket further down ranks lower.
+            let bucket = first_bucket(|bucket| self.outside(cloud, 1, bucket) <= target);
+            if bucket == BUCKETS {
+                return 0.0;
+            }
+            low * (-(bucket as f64) * WIDTH).exp()
+        } else if at_or_under(high) {
+            // Above it, from the first bucket that ranks over the target, the next price down.
+            let bucket = first_bucket(|bucket| self.outside(cloud, 0, bucket) > target);
+            if bucket == BUCKETS {
+                return f64::INFINITY;
+            }
+            high * (bucket as f64 * WIDTH).exp()
+        } else {
+            low * ((f64::from(target) + 1.0 / 3.0) * 1.5 * (high / low).ln()).exp()
+        };
+        settle(guess, at_or_under)
     }
 
     /// Inside a cloud the middle third by log place between its edges; outside, the outer third
     /// by weighted rank among the earlier days on that side.
-    fn place(&self, inputs: &Inputs, cloud: usize) -> Place {
-        let (p, [low, high]) = (inputs.close, inputs.clouds[cloud]);
-        if p >= low && p <= high {
+    fn place(&self, price: f64, inputs: &Inputs, cloud: usize) -> Place {
+        let [low, high] = inputs.clouds[cloud];
+        if price >= low && price <= high {
             let value = if high > low {
-                -1.0 / 3.0 + ((2.0 / 3.0) * (p / low).ln()) / (high / low).ln()
+                -1.0 / 3.0 + ((2.0 / 3.0) * (price / low).ln()) / (high / low).ln()
             } else {
                 0.0
             };
@@ -421,9 +607,17 @@ impl Folded {
                 outside: None,
             };
         }
-        let side = usize::from(p < low);
-        let distance = if side == 1 { low / p } else { p / high };
+        let side = usize::from(price < low);
+        let distance = if side == 1 { low / price } else { price / high };
         let bucket = ((distance.ln() / WIDTH).floor() as usize).min(BUCKETS - 1);
+        Place {
+            value: self.outside(cloud, side, bucket),
+            outside: Some((side, bucket)),
+        }
+    }
+
+    /// The place of a distance in `bucket` on `side` of `cloud` (0 above, 1 below).
+    fn outside(&self, cloud: usize, side: usize, bucket: usize) -> f32 {
         let total = self.totals[cloud][side];
         let rank = if total > 0.0 {
             self.ranks[cloud][side].prefix_sum(bucket) / total
@@ -431,10 +625,7 @@ impl Folded {
             0.5
         };
         let sign = if side == 1 { -1.0 } else { 1.0 };
-        Place {
-            value: (sign * (1.0 / 3.0 + (2.0 / 3.0) * rank)) as f32,
-            outside: Some((side, bucket)),
-        }
+        (sign * (1.0 / 3.0 + (2.0 / 3.0) * rank)) as f32
     }
 
     fn fold(&mut self, today: &Day) {
@@ -446,7 +637,9 @@ impl Folded {
                 self.ranks[cloud][side].add(bucket, &w);
                 self.totals[cloud][side] += w;
             }
-            self.places[cloud].push((place.value, w));
+            let places = &mut self.places[cloud];
+            let at = places.partition_point(|&(value, _)| value <= place.value);
+            places.insert(at, (place.value, w));
         }
         self.mass += w;
         self.run = (today.mood, today.run_start);

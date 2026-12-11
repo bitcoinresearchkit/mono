@@ -3188,6 +3188,10 @@ class CompassSeries(_Node):
     long_term_cloud_position: SeriesPattern9[Optional[Float]] = _at(SeriesPattern9, '*_long_term_cloud_position')
     mood: SeriesPattern9[Optional[Mood]] = _at(SeriesPattern9, '*_mood')
     extreme: SeriesPattern9[Optional[Flag]] = _at(SeriesPattern9, '*_extreme')
+    extreme_low_price: SeriesPattern9[Optional[Dollars]] = _at(SeriesPattern9, '*_extreme_low_price')
+    extreme_high_price: SeriesPattern9[Optional[Dollars]] = _at(SeriesPattern9, '*_extreme_high_price')
+    index_at_extreme_low: SeriesPattern9[Optional[Float]] = _at(SeriesPattern9, '*_index_at_extreme_low')
+    index_at_extreme_high: SeriesPattern9[Optional[Float]] = _at(SeriesPattern9, '*_index_at_extreme_high')
     mood_days: SeriesPattern9[Optional[Days]] = _at(SeriesPattern9, '*_mood_days')
 
 
