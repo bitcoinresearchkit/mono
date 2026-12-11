@@ -1610,7 +1610,6 @@
           months.append(card);
         }
         if (!blocks) return showYear({ day: now, months, notes: [], pairs: [], leaders: [] });
-        // (The share card's month: the last whole one.)
         const notes = yearNotes(blocks, byDay, leaderOf, leads);
         const noted = new Set(notes.map((note) => note.date));
         for (const tile of months.querySelectorAll(".day")) {

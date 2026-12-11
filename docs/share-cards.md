@@ -1,6 +1,6 @@
 # Share cards: one definition per card, shot at release now and live later (plan, 11 Dec 2026)
 
-Status: a plan. Nothing here is built except the release path. The live generator waits.
+Status: the release path and `studio.card()` are built. The live generator waits.
 
 ## One definition per card
 
@@ -9,10 +9,10 @@ A page's card mode is that card's only definition.
 - **Pages.** The definition is the page's `[data-card]` block, which says `--card: own`, plus any one-line `data-card` read in
   its script. `scripts/home.mjs` sets `data-card` before the page's first script runs. It checks the card against
   `website/assets/card.js`: words at 32 px or more, a headline at 64 or more, nothing within 60×32 of a side. Then it puts
-  Bitview's mark on with `drawMark()` and shoots it. A page whose card shows numbers that change says
+  Bitview's mark on with `drawMark()` and shoots it. A page whose card shows numbers that change from day to day says
   `--card-dated: yes` there: the mark then carries the day they were read ("Bitview | 11 Dec 2026"), as a dateline, since
-  a picture a feed keeps isn't live. No word may sit under the mark, nor in X's title band (`BAND`, the bottom left).
-- **Studio.** The definition is `studio.card(url, { width, height, type, quality })`. It routes the address through
+  a picture a feed keeps isn't live (numbers that change only with a release or a new sponsor, as on API and Sponsors, carry none). No word may sit under the mark, nor in X's title band (`BAND`, the bottom left).
+- **Studio.** The definition is `studio.card(url, { width, height, type, quality, date })`. It routes the address through
   Studio's own router, waits for the chart to draw and for the live price, and returns the picture. It leaves no
   thumbnail, preview or history behind. It draws the same mark from `card.js`. `home.mjs` makes `studio.jpg` by calling it,
   so the release card and the live card are the same code. The minimal card page (the bake-off's G) is deferred: it needs

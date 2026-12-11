@@ -519,7 +519,7 @@ const CARD = (/** @type {number} */ width, /** @type {string} */ page) => `(asyn
   const mark = await drawMark(canvas.getContext("2d"), 2, dated ? ${JSON.stringify(DATE)} : undefined);
   const name = (e) => e.id ? "#" + e.id : e.tagName.toLowerCase() + (e.classList.length ? "." + [...e.classList].join(".") : "") + (e.parentElement && !e.id ? " in " + name(e.parentElement) : "");
   // (Its name, as its head's title gives it before " · Bitview" (a page may retitle itself as it runs), at least HEADLINE.)
-  const page = ${JSON.stringify(page)}, named = new RegExp("\\\\b" + page + "\\\\b", "i"), broken = [];
+  const page = ${JSON.stringify(page)}, named = new RegExp("\\\\b" + RegExp.escape(page) + "\\\\b", "i"), broken = [];
   let titled = false;
   // (Seen: its box cut by every box above it that clips; clipped to nothing, as our visually hidden words are, unseen.)
   const seen = (e, rect) => {
