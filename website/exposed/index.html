@@ -609,7 +609,9 @@
       #balread { margin-top: 2px; }
       .when { display: grid; > * { grid-area: 1 / 1; min-width: 0; } }
       .when > [inert] { visibility: hidden; }
-      #sizeplot { height: 100%; min-height: 280px; margin-top: 12px; }
+      /* (The gap is the sea's, not the plot's: a grid item keeps its child's margin inside it, and the horizon is placed from the sea's top.) */
+      #sizesea { margin-top: 12px; }
+      #sizeplot { height: 100%; min-height: 280px; margin-top: 0; }
       /* Who'd be first: the curve, its line moved by hand (a tap, a sideways drag, arrows); a vertical swipe stays the page's. */
       #atkread { min-height: 3lh; max-width: 36em; }
       #atkplot { margin-top: 8px; }
