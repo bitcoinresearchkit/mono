@@ -2117,6 +2117,7 @@
         sizeChart?.destroy(), $("sizeplot").replaceChildren();
         const whole = Float64Array.from(date, (_, i) => bands.reduce((t, b) => t + b[i], 0));
         const share = (/** @type {(typeof SIZES)[number]} */ g) => Float64Array.from(date, (_, i) => (bands.slice(g.from, g.to).reduce((t, b) => t + b[i], 0) / (whole[i] || 1)) * 100);
+        // (The sizes are the exposed coins, so their ramp is orange: orange means exposed on this page.)
         sizeChart = stacked("size", look, date, SIZES.map((g, j) => ({ values: share(g), color: `var(--size-${j})`, label: g.name })), sizeRead, "All years", at, { top: 0, bottom: 0 }, (v) => `${Math.round(v)}%`);
       }
       // The weeks come once the chart is a screen away. A failure says so in its title's place and the next approach asks again.
