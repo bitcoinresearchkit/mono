@@ -1,5 +1,5 @@
 /// A released series id and tree place that a series answers to now: the same series (the same
-/// values, unit and type) under the id and at the path it was released with. Kept for good: only a
+/// meaning and unit) under the id and at the path it was released with. Kept for good: only a
 /// change of meaning or unit removes one, with notice.
 ///
 /// The id resolves to `target` unless the two are equal (an id that only moved in the tree), and

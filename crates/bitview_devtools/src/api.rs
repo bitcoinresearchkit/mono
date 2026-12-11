@@ -75,7 +75,7 @@ pub fn render_api(imported: &Imported) -> Result<Vec<Snapshot>> {
     openapi.push('\n');
 
     let mut paths = String::from("# series\trust\tjavascript\tpython\tindexes\n");
-    for path in client_paths(registry.catalog()) {
+    for path in client_paths(registry.catalog(), registry.alias_places()) {
         let indexes = path
             .indexes
             .iter()

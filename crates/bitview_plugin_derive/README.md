@@ -1,6 +1,7 @@
 # bitview_plugin_derive
 
-Derives `bitview_plugin::Plugin` for a plugin from `#[plugin(storage = STORAGE)]`,
+Derives `bitview_plugin::Plugin` for a plugin from `#[plugin(storage = STORAGE)]`
+(plus `aliases = path::to_fn` for a plugin whose released series ids moved),
 and `bitview_plugin::PluginSet` for statically composed Bitview plugins (both
 re-exported by `bitview_plugin` under its `derive` feature).
 
