@@ -2587,9 +2587,21 @@
           read(index === index ? Math.max(d.start, Math.min(d.last, index)) : null);
           if (hovered !== null) chart.setCrosshair(hovered, pane.top + (level = levelAt(hovered, pointer)));
         };
-        chart.onCrosshair((index, _pane, y, input) => { if (input) readAt(index, y); });
+        // (A pressed mouse or pen pans, and the module's crosshair follows it all the drag. Read, it would pick a day again
+        // at each move too small to move the view, cleared at the next that does, and blink: pressed, the crosshair stays
+        // on the read there was, none once the view moved, and a press reads only by its click.)
+        let pressed = false;
+        chart.onCrosshair((index, _pane, y, input) => {
+          if (!input) return;
+          if (pressed) chart.setCrosshair(hovered ?? NaN, pane.top + level);
+          else readAt(index, y);
+        });
         chart.onClick((index) => readAt(index));
-        addEventListener("pointerdown", (event) => { if (!box.contains(/** @type {Node} */ (event.target))) read(null), chart.setCrosshair(NaN); });
+        addEventListener("pointerdown", (event) => {
+          if (!box.contains(/** @type {Node} */ (event.target))) read(null), chart.setCrosshair(NaN);
+          else pressed = event.pointerType !== "touch";
+        });
+        for (const type of ["pointerup", "pointercancel"]) addEventListener(type, () => (pressed = false));
         chart.onRange(() => { if (hovered !== null) (hovered = null), chart.setCrosshair(NaN); tell(); });
         const room = () => { if (pane.height > 0) pane.setScale("right", { top: (top() + ROOM) / pane.height, bottom: FOOT }), chart.invalidate(true); };
         // (And now: the first frame is drawn before the first layout told here, and would run over the name.)
