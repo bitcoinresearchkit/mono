@@ -294,8 +294,9 @@
         --x-p2pkh: light-dark(oklch(86% 0.1 75), oklch(88% 0.1 75)); --x-p2sh: light-dark(oklch(79% 0.13 66), oklch(81% 0.13 66));
         --x-p2wpkh: light-dark(oklch(72% 0.15 58), oklch(74% 0.15 58)); --x-p2wsh: light-dark(oklch(65% 0.17 50), oklch(67% 0.17 50));
         --x-p2pk: light-dark(oklch(56% 0.2 36), oklch(60% 0.2 36)); --x-p2ms: light-dark(oklch(47% 0.18 30), oklch(51% 0.18 30)); --x-p2tr: light-dark(oklch(39% 0.15 26), oklch(43% 0.15 26));
-        --h-p2pkh: light-dark(oklch(89% 0.04 228), oklch(64% 0.08 232)); --h-p2sh: light-dark(oklch(81% 0.07 232), oklch(55% 0.09 236));
-        --h-p2wpkh: light-dark(oklch(73% 0.09 236), oklch(46% 0.09 240)); --h-p2wsh: light-dark(oklch(65% 0.1 240), oklch(38% 0.08 244));
+        --h-p2pkh: light-dark(oklch(72% 0.075 228), oklch(64% 0.08 232)); --h-p2sh: light-dark(oklch(67% 0.085 232), oklch(55% 0.09 236));
+        --h-p2wpkh: light-dark(oklch(62% 0.09 236), oklch(46% 0.09 240)); --h-p2wsh: light-dark(oklch(57% 0.095 240), oklch(38% 0.08 244));
+        /* (Light: the lightest hidden kind holds 2.25:1 on the paper, up from 1.27; 3:1 would need it at 64% lightness or less, and the whole hidden side turns steel.) */
         --h-unknown: color-mix(in oklab, var(--ink) 25%, var(--paper));
         /* (Each side whole, where no kind is told apart.) */
         --exposed: var(--x-p2wpkh); --hidden: var(--h-p2wpkh);
