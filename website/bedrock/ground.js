@@ -49,7 +49,7 @@ const WATER = 5, SAND = 5;
  */
 export const COLORS = [...LANDSCAPE.slice(0, WATER + SAND), "#adb1b4", "#93979a", "#7b7f82", "#63676a", "#4c4f52", "#36393c", LANDSCAPE[14]];
 
-/** @typedef {"grain" | "speckle" | "pebbles" | "cleavage" | "crystals" | "flecks"} TileKind */
+/** @typedef {"grain" | "speckle" | "pebbles" | "cleavage" | "crystals" | "current"} TileKind */
 /** @typedef {{ kind: TileKind, color: string, ink: string, light: string, seed: number, amount: number, size: number }} Texture */
 /** @typedef {{ ink: string, light: string, r: () => number, amount: number, size: number, near: number, band?: Band }} Pen (`near`: how close it's seen, for what stays as fine as the screen; `band`: where a still picture's clip lets it show) */
 /**
@@ -59,7 +59,7 @@ export const COLORS = [...LANDSCAPE.slice(0, WATER + SAND), "#adb1b4", "#93979a"
  */
 
 /** Sides that share no factor, so two layers' tiles never line up; large where a mark could be told from its twin. */
-const SIZE = /** @type {const} */ ({ grain: [97, 89], speckle: [211, 193], pebbles: [331, 283], cleavage: [173, 157], crystals: [239, 223], flecks: [307, 269] });
+const SIZE = /** @type {const} */ ({ grain: [97, 89], speckle: [211, 193], pebbles: [331, 283], cleavage: [173, 157], crystals: [239, 223], current: [409, 101] });
 
 /** Seeded, so the same picture each time. @param {number} seed */
 function random(seed) {
@@ -95,6 +95,11 @@ function shows(band, x0, x1, y0, y1) {
 function wrapped(w, h, x, y, reach, draw, band) {
   for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) if (x + dx + reach >= 0 && x + dx - reach <= w && y + dy + reach >= 0 && y + dy - reach <= h && shows(band, x + dx - reach, x + dx + reach, y + dy - reach, y + dy + reach)) draw(x + dx, y + dy);
 }
+
+/** A glint's strokes, outside in: [width px, part of its strength]. */
+const GLINT = /** @type {const} */ ([[3, 0.18], [0.8, 1]]);
+/** The share of lit streaks the sun catches. */
+const CREST = 0.4;
 
 /** @type {Record<TileKind, (g: CanvasRenderingContext2D, w: number, h: number, p: Pen) => void>} */
 const TILES = {
@@ -233,13 +238,35 @@ const TILES = {
       }, p.band);
     }
   },
-  // Specks of light: what drifts in water.
-  flecks(g, w, h, p) {
-    const r = p.r;
-    for (let k = 0, n = Math.round(((w * h) / 420) * p.amount); k < n; k++) {
-      const x = r() * w, y = r() * h, size = (0.5 + r() * r() * 1.1) * p.size;
-      (g.globalAlpha = 0.12 + r() * r() * 0.5), (g.fillStyle = p.light);
-      wrapped(w, h, x, y, size + 1, (x, y) => (g.beginPath(), g.arc(x, y, size, 0, 6.283), g.fill()), p.band);
+  // Sun on water: faint wavy streaks, lit and shaded, that fade in and out along their length, and a few short glints.
+  current(g, w, h, p) {
+    const r = p.r, fade = 0.5 + p.amount / 2, long = SIZE.current[0] * 0.75;
+    /** Where the sun catches a lit streak's crests: [x, y, length, strength]. @type {number[][]} */
+    const glints = [];
+    // (Butt ends: round ones overlap where the pieces meet and bead a streak into dots.)
+    g.lineCap = "butt";
+    for (let k = 0, n = Math.round(((w * h) / 650) * p.amount); k < n; k++) {
+      const x = r() * w, y = r() * h, length = 40 + r() * r() * long, rise = 0.3 + r() * 0.8, waves = 1 + Math.floor(r() * 3), phase = r() * 6.283;
+      const dark = r() < 0.4, alpha = (0.1 + r() * 0.2) * fade;
+      (g.strokeStyle = dark ? p.ink : p.light), (g.lineWidth = dark ? 0.8 : 0.6);
+      wrapped(w, h, x + length / 2, y, length / 2 + 1, (cx, cy) => {
+        // (Its own stroke a piece, each at its own strength: one path can't fade along its length.)
+        for (let s = 0, x0 = cx - length / 2; s < length; s += 4) {
+          const t0 = s / length, t1 = Math.min(s + 4, length) / length;
+          g.globalAlpha = alpha * Math.sin(Math.PI * (t0 + t1) * 0.5);
+          g.beginPath(), g.moveTo(x0 + s, cy + rise * Math.sin(phase + t0 * waves * 6.283)), g.lineTo(x0 + t1 * length, cy + rise * Math.sin(phase + t1 * waves * 6.283)), g.stroke();
+        }
+      }, p.band);
+      if (dark || r() > CREST * p.amount) continue;
+      // Its crests, where sin is −1, in the bright middle of the streak.
+      for (let t = (((-Math.PI / 2 - phase) % 6.283) + 6.283) % 6.283 / (waves * 6.283); t < 0.8; t += 1 / waves) if (t > 0.2) glints.push([x + t * length, y - rise, 2 + r() * 5, (0.3 + r() * 0.35) * fade]);
+    }
+    // A glint: a bright core in a soft halo, so it reads as light on the water, not as a speck on it.
+    (g.strokeStyle = p.light), (g.lineCap = "round");
+    for (const [x, y, length, alpha] of glints) {
+      wrapped(w, h, x, y, length / 2 + 2, (cx, cy) => {
+        for (const [width, strength] of GLINT) (g.globalAlpha = alpha * strength), (g.lineWidth = width), g.beginPath(), g.moveTo(cx - length / 2, cy), g.lineTo(cx + length / 2, cy), g.stroke();
+      }, p.band);
     }
   },
 };
@@ -357,8 +384,8 @@ const WHOLE = [[0, 1]];
 const SHADE = { at: 5, alpha: 0.03, soft: 12, shade: [1.5, 13] };
 
 /**
- * Each layer the material itself, lit from the upper left. The water has only what drifts in it. Sand from fine to
- * coarse to clay. Seven rocks told apart by tone, then by the kind of mark: blocky limestone, shale in fine leaves,
+ * Each layer the material itself, lit from the upper left. The water has only the sun on it, a little fainter than
+ * on the open water. Sand from fine to coarse to clay. Seven rocks told apart by tone, then by the kind of mark: blocky limestone, shale in fine leaves,
  * sandstone with slanting beds, a conglomerate of stones, slate split on the slant, a dark stone with crystals and
  * short veinlets, and one body of black shale, darker with depth, with loose lenses of small shells.
  * @returns {Layer[]}
@@ -368,8 +395,9 @@ function stone() {
   /** Short strokes strewn from 3 px under the edge on. @param {number} every @param {number} apart @param {[number, number]} stroke @param {number} alpha @param {Partial<Mark>} [more] @returns {Mark} */
   const strokes = (every, apart, stroke, alpha, more) => ({ at: 3, upto: 320, alpha, width: 0.7, soft: 5, strewn: pair(every, apart), stroke, ...more });
   return [
-      // Water: nothing in it but what drifts, as much in each layer: its tone alone tells one layer from the next.
-      ...Array.from({ length: WATER }, () => ({ tile: /** @type {[TileKind, number]} */ (["flecks", 0.8]) })),
+      // Water: the open water's streaks and glints, a little fainter, as much in each layer: its tone alone tells one
+      // layer from the next, and the one surface reads as one material.
+      ...Array.from({ length: WATER }, () => ({ tile: /** @type {[TileKind, number]} */ (["current", 0.8]) })),
       // Sand.
       { tile: ["speckle", 0.9, 0.7], marks: [lit(0.3), ...beds(4, 160, () => 3.5 + r() * 3, (at) => ({ at, alpha: 0.1 + r() * 0.08, width: 0.6, soft: 2, wave: pair(0.8, 26) }))] },
       { tile: ["speckle", 1.1, 1.25], marks: [lit(0.22), ...beds(9, 200, () => 9 + r() * 9, (at) => ({ at, alpha: 0.13, width: 0.7, soft: 3 }))] },
@@ -410,7 +438,7 @@ const TEXTURES = LAYERS.map(({ tile, marks = [] }, k) => {
   return { kind: tile[0], amount: tile[1], size: tile[2] ?? 1, color: shade?.shade ? lifted(COLORS[k], (1 - shade.alpha) ** -shade.shade[1]) : COLORS[k], ...inksOf(k), seed: 7 + k * 13 };
 });
 /** @type {Texture} */
-const OVER_TEXTURE = { kind: "flecks", amount: 0.07, size: 0.8, color: OPEN, ...INKS.water, seed: 3 };
+const OVER_TEXTURE = { kind: "current", amount: 1, size: 1, color: OPEN, ...INKS.water, seed: 3 };
 
 /** A mark `by` times the size, and half as strong. @param {Mark} m @param {number} by @returns {Mark} */
 const finer = (m, by) => ({ ...m, at: m.at * by, upto: m.upto && m.upto * by, alpha: m.lens ? m.alpha : m.alpha * 0.5, width: (m.width ?? 0.8) * by, soft: m.soft && m.soft * by, room: m.room && m.room * by, wave: m.wave && pair(m.wave[0] * by, m.wave[1] * by), strewn: m.strewn && triple(m.strewn[0] * by, m.strewn[1] * by, m.strewn[2] ?? 1), stroke: m.stroke && pair(m.stroke[0] * by, m.stroke[1] * by), lens: m.lens && triple(m.lens[0] * by, m.lens[1] * by, by) });
@@ -780,7 +808,7 @@ export class Ground {
   }
 
   /**
-   * The open water down to `foot`: the water's colour, with what drifts in it.
+   * The open water down to `foot`: the water's colour, with the sun on it.
    * @param {CanvasRenderingContext2D} g @param {Seen} view @param {number} foot
    */
   #open(g, { x0, x1, dpr, near, still }, foot) {
@@ -789,7 +817,7 @@ export class Ground {
       return g.save(), g.beginPath(), g.rect(x0, 0, x1 - x0, foot), g.clip(), g.translate(x0, 0), grained(g, OVER_TEXTURE, x1 - x0, foot, near), g.restore();
     }
     const { pattern, a, d } = patternOf(OVER_TEXTURE, dpr, near);
-    (this.matrix.a = a), (this.matrix.d = d), (this.matrix.e = mod(this.origin, SIZE.flecks[0])), (this.matrix.f = 0);
+    (this.matrix.a = a), (this.matrix.d = d), (this.matrix.e = mod(this.origin, SIZE.current[0])), (this.matrix.f = 0);
     pattern?.setTransform(this.matrix);
     (g.fillStyle = pattern ?? OPEN), g.fillRect(x0, 0, x1 - x0, foot);
   }
