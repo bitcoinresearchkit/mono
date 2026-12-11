@@ -1162,9 +1162,9 @@
         .day { aspect-ratio: auto; height: 25px; border-radius: 4px; font-size: 0; background: rgb(from var(--ink) r g b / 0.1); box-shadow: none !important; }
         .day:disabled { background: rgb(from var(--ink) r g b / 0.035); opacity: 1; }
         .day.noted::after { display: none; }
-        .day[data-rank="1"] { background: var(--one); }
-        .day[data-rank="2"] { background: var(--two); }
-        .day[data-rank="3"] { background: var(--three); }
+        .day[data-rank] { background: var(--led); }
+        /* (A tied day is led by both, as the legend counts it: half each.) */
+        .day.tied[data-rank] { background: linear-gradient(135deg, var(--led) 50%, var(--also, var(--led)) 50%); }
       }
     </style>
   </head>
@@ -1239,6 +1239,8 @@
       const today = () => iso(Date.now());
       /** Whether this is the share card (scripts/home.mjs sets data-card): each day the colour of its leader's rank. */
       const CARD = document.documentElement.dataset.card;
+      /** The share card's colours of the top three pools, by rank. */
+      const RANKS = ["--one", "--two", "--three"];
       const utc = (/** @type {string} */ date) => new Date(`${date}T00:00:00Z`);
       const shift = (/** @type {string} */ date, /** @type {number} */ days) => iso(utc(date).getTime() + days * DAY);
       const longDate = (/** @type {string} */ date) => {
@@ -1713,10 +1715,13 @@
           return item;
         }));
         light(picked);
-        // (The share card: each day the colour of its leader's rank among the top three.)
-        if (CARD !== undefined) for (const tile of $("view").querySelectorAll(".day[data-pool]")) {
-          const rank = leaders.slice(0, 3).findIndex(({ pool }) => /** @type {HTMLElement} */ (tile).dataset.pool?.split(" ").includes(pool));
-          if (rank >= 0) /** @type {HTMLElement} */ (tile).dataset.rank = String(rank + 1);
+        // (The share card: each day the colour of its leaders' ranks among the top three, a tied day both.)
+        if (CARD !== undefined) for (const tile of /** @type {NodeListOf<HTMLElement>} */ ($("view").querySelectorAll(".day[data-pool]"))) {
+          const pools = tile.dataset.pool?.split(" ") ?? [], ranks = leaders.slice(0, 3).flatMap(({ pool }, rank) => (pools.includes(pool) ? [RANKS[rank]] : []));
+          if (!ranks.length) continue;
+          tile.dataset.rank = "";
+          tile.style.setProperty("--led", `var(${ranks[0]})`);
+          if (ranks[1]) tile.style.setProperty("--also", `var(${ranks[1]})`);
         }
       }
 
