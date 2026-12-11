@@ -2031,7 +2031,7 @@
     </main>
 
     <footer class="shell">
-      <p>Read from this server: <a href="/api/series/price/day1">the daily price</a> and the holders’ cost basis, as Bitview computes it from the chain. The same clouds, to explore: <a id="in-studio" href="/studio/presets/valuation/on-chain-prices/compass/mobile">Compass in Studio</a>.</p>
+      <p>Read from this server: <a href="/api/series/price/day1">the daily price</a> and the holders’ cost basis, as Bitview computes it from the chain. The same clouds, to explore: <a id="in-studio" href="/studio/presets/valuation/on-chain-prices/compass/mobile/clouds">Compass in Studio</a>.</p>
     </footer>
 
     <script type="module">
@@ -3029,7 +3029,7 @@
       function pressCoins() {
         for (const button of document.querySelectorAll("[data-coins]")) button.setAttribute("aria-pressed", String(/** @type {HTMLElement} */ (button).dataset.coins === coins));
         $("weighting").textContent = WEIGHTING[coins];
-        /** @type {HTMLAnchorElement} */ ($("in-studio")).href = `/studio/presets/valuation/on-chain-prices/compass/${coins}`;
+        /** @type {HTMLAnchorElement} */ ($("in-studio")).href = `/studio/presets/valuation/on-chain-prices/compass/${coins}/clouds`;
       }
       let switching = false;
       async function choose(/** @type {"mobile" | "awake"} */ nextCoins) {

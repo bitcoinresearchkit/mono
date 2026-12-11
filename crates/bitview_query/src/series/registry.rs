@@ -4,7 +4,7 @@ use std::{
     sync::Arc,
 };
 
-use bitview_catalog::TreeNode;
+use bitview_catalog::{SeriesAlias, TreeNode};
 use bitview_plugin::PluginSet;
 use bitview_primitives::{Accumulation, Index, SeriesName};
 use bitview_traversable::Traversable;
@@ -50,6 +50,10 @@ pub struct SeriesRegistry<'a> {
     sentences: search::SentenceIndex,
     /// Each value type's unit description, by type name.
     units: BTreeMap<String, Arc<str>>,
+    /// Each alias's id, with the id of the series it answers as (see [`SeriesAlias`]).
+    aliases: FxHashMap<Box<str>, &'a str>,
+    /// Every alias, its path from the catalog's root.
+    alias_places: Vec<SeriesAlias>,
 }
 
 impl<'a> SeriesRegistry<'a> {
@@ -62,6 +66,7 @@ impl<'a> SeriesRegistry<'a> {
             ..Builder::default()
         };
         let mut metadata = Vec::new();
+        let mut aliases = Vec::new();
         plugins.for_each_plugin(&mut |plugin| {
             let db = plugin.id().as_str();
             let available = plugin.storage().available();
@@ -69,9 +74,13 @@ impl<'a> SeriesRegistry<'a> {
             let mut plugin_metadata = BTreeMap::new();
             plugin.collect_metadata(&mut plugin_metadata);
             metadata.push((db, plugin_metadata));
+            aliases.extend(plugin.aliases().into_iter().map(|mut alias| {
+                alias.path.insert(0, db.to_owned());
+                alias
+            }));
         });
 
-        Self::finish_build(builder, plugins.to_tree_node(), metadata)
+        Self::finish_build(builder, plugins.to_tree_node(), metadata, aliases)
     }
 
     fn finish_build(
@@ -81,6 +90,7 @@ impl<'a> SeriesRegistry<'a> {
             &'a str,
             BTreeMap<&'a str, Vec<bitview_traversable::MetadataFragment>>,
         )>,
+        alias_places: Vec<SeriesAlias>,
     ) -> Self {
         let Resolution {
             shared,
@@ -191,6 +201,7 @@ impl<'a> SeriesRegistry<'a> {
                 "Catalog description references unknown series: {series}"
             );
         }
+        let aliases = Self::resolve_aliases(&by_series, &alias_places);
         for (name, series) in &mut by_series {
             series.description = catalog_descriptions.get(*name).cloned();
         }
@@ -233,7 +244,31 @@ impl<'a> SeriesRegistry<'a> {
             matcher,
             sentences,
             units,
+            aliases,
+            alias_places,
         }
+    }
+
+    /// Each alias's id with its target's, checked: an alias is one step from a served series. Its
+    /// target is one (an alias isn't, so a chain stops here), and its id is no series' and no
+    /// other alias's, unless it is its target's (an id that only moved).
+    fn resolve_aliases(
+        by_series: &FxHashMap<&'a str, Series<'a>>,
+        places: &[SeriesAlias],
+    ) -> FxHashMap<Box<str>, &'a str> {
+        let mut aliases = FxHashMap::default();
+        for SeriesAlias { path, name, target } in places {
+            let Some((&target, _)) = by_series.get_key_value(target.as_str()) else {
+                panic!("series alias {name} at {}: no series {target}", path.join("."));
+            };
+            if name == target {
+                continue;
+            }
+            assert!(!by_series.contains_key(name.as_str()), "series alias {name} is also a series' id");
+            let earlier = aliases.insert(Box::from(name.as_str()), target);
+            assert!(earlier.is_none(), "series alias {name} is declared twice");
+        }
+        aliases
     }
 
     /// Ids two plugins publish at the same index.
@@ -249,6 +284,33 @@ impl<'a> SeriesRegistry<'a> {
 
     pub fn series_names(&self) -> &[&'a str] {
         &self.series_names
+    }
+
+    /// The series an id or one of its aliases names.
+    fn series(&self, name: &str) -> Option<&Series<'a>> {
+        self.by_series
+            .get(name)
+            .or_else(|| self.by_series.get(self.aliases.get(name)?))
+    }
+
+    /// The id of the series an alias answers as; `None` for any other name.
+    pub(crate) fn canonical(&self, alias: &str) -> Option<&'a str> {
+        self.aliases.get(alias).copied()
+    }
+
+    /// The aliases answering as `series`, sorted (a scan of every alias: info only).
+    fn aliases_of(&self, series: &str) -> Vec<&str> {
+        let mut aliases: Vec<&str> = (self.aliases.iter())
+            .filter(|&(_, &target)| target == series)
+            .map(|(alias, _)| &**alias)
+            .collect();
+        aliases.sort_unstable();
+        aliases
+    }
+
+    /// Every alias with its released place, for the clients (see [`SeriesAlias`]).
+    pub fn alias_places(&self) -> &[SeriesAlias] {
+        &self.alias_places
     }
 
     /// A page of the names, or of those that contain `query.q` (one scan of the names: they are
@@ -300,7 +362,7 @@ impl<'a> SeriesRegistry<'a> {
 
     /// How a series' values combine over time, if it exists.
     pub fn accumulation(&self, series: &str) -> Option<Accumulation> {
-        self.by_series.get(series).map(|series| series.accumulation)
+        self.series(series).map(|series| series.accumulation)
     }
 
     pub fn catalog(&self) -> &TreeNode {
@@ -318,7 +380,7 @@ impl<'a> SeriesRegistry<'a> {
     }
 
     pub(crate) fn lookup_entry(&self, series: &SeriesName, index: Index) -> SeriesEntryLookup<'a> {
-        let Some(series) = self.by_series.get(series.as_str()) else {
+        let Some(series) = self.series(series.as_str()) else {
             return SeriesEntryLookup::Missing;
         };
 

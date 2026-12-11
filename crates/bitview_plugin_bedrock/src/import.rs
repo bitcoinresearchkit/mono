@@ -8,7 +8,7 @@ use brk_types::{Cents, Height, Version};
 use vecdb::{Database, Ident, ReadableBoxedVec, ReadableCloneableVec};
 
 use crate::{
-    EarlierIds, EntryVecs, MeasureId, MeasureVecs, Measures, ModeVecs, Modes, Percentiles,
+    EntryVecs, MeasureId, MeasureVecs, Measures, ModeVecs, Modes, Percentiles,
     PriceBands, ProfitPercentiles, STORAGE, Vecs,
 };
 
@@ -26,8 +26,7 @@ impl ModeVecs {
         let measures = Measures::try_from_fn(|measure| {
             MeasureVecs::import(db, name, measure, version, mappings, spot_price, open_days)
         })?;
-        let earlier = EarlierIds::new(name, version, &measures.supply, mappings, spot_price);
-        Ok(Self { measures, earlier })
+        Ok(Self { measures })
     }
 }
 

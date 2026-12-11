@@ -59,7 +59,8 @@ fn boxed_inner(ty: &Type) -> Option<&Type> {
     }
 }
 
-/// Implements `bitview_plugin::Plugin` with the storage named by `#[plugin(storage = ..)]`.
+/// Implements `bitview_plugin::Plugin` with the storage named by `#[plugin(storage = ..)]`, and the
+/// series aliases a function returns by `#[plugin(aliases = ..)]`.
 #[proc_macro_derive(Plugin, attributes(plugin))]
 pub fn derive_plugin(input: TokenStream) -> TokenStream {
     derive_plugin_inner(parse_macro_input!(input as DeriveInput))
@@ -69,12 +70,17 @@ pub fn derive_plugin(input: TokenStream) -> TokenStream {
 
 fn derive_plugin_inner(mut input: DeriveInput) -> Result<ProcMacro2TokenStream> {
     let mut storage = None::<Expr>;
+    let mut aliases = None::<Expr>;
     for attribute in input.attrs.iter().filter(|a| a.path().is_ident("plugin")) {
         attribute.parse_nested_meta(|meta| {
-            if !meta.path.is_ident("storage") {
-                return Err(meta.error("expected `storage = ..`"));
-            }
-            storage = Some(meta.value()?.parse()?);
+            let slot = if meta.path.is_ident("storage") {
+                &mut storage
+            } else if meta.path.is_ident("aliases") {
+                &mut aliases
+            } else {
+                return Err(meta.error("expected `storage = ..` or `aliases = ..`"));
+            };
+            *slot = Some(meta.value()?.parse()?);
             Ok(())
         })?;
     }
@@ -85,6 +91,13 @@ fn derive_plugin_inner(mut input: DeriveInput) -> Result<ProcMacro2TokenStream> 
         ));
     };
 
+    let aliases = aliases.map(|aliases| {
+        quote! {
+            fn aliases(&self) -> ::std::vec::Vec<::bitview_plugin::SeriesAlias> {
+                #aliases()
+            }
+        }
+    });
     let name = &input.ident;
     input
         .generics
@@ -98,6 +111,7 @@ fn derive_plugin_inner(mut input: DeriveInput) -> Result<ProcMacro2TokenStream> 
             fn storage(&self) -> ::bitview_plugin::PluginStorage {
                 #storage
             }
+            #aliases
         }
     })
 }

@@ -31,15 +31,14 @@ use vecdb::{Database, ReadableBoxedVec, Rw, StorageMode};
 use block_result::{BlockResult, Evaluated};
 use calibration::{Calibration, DayRank, LossShares, VERSION as CALIBRATION_VERSION};
 use cumulative_bucket::CumulativeBucket;
-use earlier::EarlierIds;
 use entry_layers::{EntryLayerId, EntryLayers};
 use entry_supply::{EntrySupply, Holding};
-use entry_vecs::{ENTRY_VERSION, EntryVecs, capital_view, supply_view};
+use entry_vecs::EntryVecs;
 use levels::{LevelId, Levels};
 use measures::{MeasureId, Measures};
 use mode_vecs::{MeasureVecs, ModeVecs};
 use modes::{Calibrated, Calibrations, MODE_COUNT, ModeId, Modes};
-use percentiles::{LossPercentileId, Percentiles, ProfitPercentiles};
+use percentiles::{LossPercentileId, Percentiles, ProfitPercentileId, ProfitPercentiles};
 use price_band_id::PriceBandId;
 use price_bands::PriceBands;
 
@@ -47,7 +46,7 @@ const STORAGE: PluginStorage = PluginStorage::new(PluginId::new("bedrock"), Vers
 pub const ID: PluginId = STORAGE.id();
 
 #[derive(Traversable, Plugin)]
-#[plugin(storage = STORAGE)]
+#[plugin(storage = STORAGE, aliases = earlier::aliases)]
 pub struct Vecs<M: StorageMode = Rw> {
     #[traversable(skip)]
     db: Database,

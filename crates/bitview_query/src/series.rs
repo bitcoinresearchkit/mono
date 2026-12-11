@@ -5,7 +5,7 @@ use bitview_primitives::{
     BlockHashPrefix, Date, DifficultyEpoch, HalvingEpoch, Index, SeriesName, TxInIndex, TxOutIndex,
 };
 use bitview_types::{
-    DetailedSeriesCount, Format, PaginatedSeries, RangeIndex, SearchQuery, SeriesInfo,
+    DetailedSeriesCount, Format, PaginatedSeries, RangeIndex, SearchQuery, SeriesInfo, SeriesList,
     SeriesListQuery, SeriesSelection,
 };
 use brk_types::{Height, Timestamp, TxIndex, Version};
@@ -76,14 +76,21 @@ impl Query {
         ))
     }
 
-    fn columns_to_csv(columns: &[BoundedVec<'_>], start: usize, end: usize) -> Result<Vec<u8>> {
+    /// The columns under the names they were asked by (an alias names its column, as the id it
+    /// stands for did).
+    fn columns_to_csv(
+        columns: &[BoundedVec<'_>],
+        names: &[SeriesName],
+        start: usize,
+        end: usize,
+    ) -> Result<Vec<u8>> {
         let num_cols = columns.len();
         let mut csv = Vec::with_capacity(num_cols * CSV_HEADER_BYTES_PER_COL);
-        for (i, col) in columns.iter().enumerate() {
+        for (i, name) in names.iter().enumerate() {
             if i > 0 {
                 csv.push(b',');
             }
-            csv.extend_from_slice(col.name().as_bytes());
+            csv.extend_from_slice(name.as_bytes());
         }
         csv.push(b'\n');
 
@@ -270,6 +277,7 @@ impl Query {
 
         Ok(ResolvedQuery {
             read,
+            series: params.series,
             format: params.format,
             index,
             version,
@@ -411,6 +419,7 @@ impl Query {
     fn format_as(resolved: ResolvedQuery, shape: JsonShape) -> Result<Output> {
         let ResolvedQuery {
             read,
+            series,
             format,
             index,
             start,
@@ -420,7 +429,7 @@ impl Query {
         let vecs = read.columns().collect::<Vec<_>>();
 
         let output = match format {
-            Format::CSV => Output::CSV(Self::columns_to_csv(&vecs, start, end)?),
+            Format::CSV => Output::CSV(Self::columns_to_csv(&vecs, &series, start, end)?),
             Format::JSON => {
                 let count = end - start;
                 let overhead = if matches!(shape, JsonShape::Raw) {
@@ -487,6 +496,11 @@ impl Query {
 
     pub fn series_catalog(&self) -> &'static TreeNode {
         self.registry().catalog()
+    }
+
+    /// The id of the series an alias answers as; `None` for any other name.
+    pub fn canonical_series(&self, alias: &str) -> Option<&'static str> {
+        self.registry().canonical(alias)
     }
 
     pub fn series_info(&self, series: &SeriesName) -> Option<SeriesInfo> {
@@ -617,6 +631,8 @@ pub enum SeriesAnchor {
 /// column cannot outlive the query that owns its pin.
 pub struct ResolvedQuery {
     read: SeriesRead,
+    /// The names asked, one per column.
+    series: SeriesList,
     format: Format,
     index: Index,
     version: Version,
@@ -645,17 +661,17 @@ impl ResolvedQuery {
     }
 
     pub fn csv_filename(&self) -> String {
-        let capacity = self.read.columns().map(|v| v.name().len()).sum::<usize>()
-            + self.read.columns().len()
+        let capacity = self.series.iter().map(|name| name.len()).sum::<usize>()
+            + self.series.len()
             - 1
             + self.index.name().len()
             + 5;
         let mut filename = String::with_capacity(capacity);
-        for (position, vec) in self.read.columns().enumerate() {
+        for (position, name) in self.series.iter().enumerate() {
             if position != 0 {
                 filename.push('_');
             }
-            filename.push_str(vec.name());
+            filename.push_str(name);
         }
         write!(filename, "-{}.csv", self.index).unwrap();
         filename

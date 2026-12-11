@@ -47,12 +47,14 @@ const daysOf = (/** @type {string} */ n, /** @type {string} */ unit) => {
   if (!(unit in SPAN)) throw new Error(`a window or age in a unit the lines' rule doesn't know: ${n}${unit}`);
   return +n * SPAN[unit];
 };
-/** The models among the prices the server ranks the price against, and Puell's transferred price, the Rainbow chart and the rarity meters, by name (the power laws and Bedrock's floors by their names' shape). */
-const MODELS = new Set(["true_market_mean", "active_price", "vaulted_price", "cointime_price", "balanced_price", "delta_price", "cvdd", "transferred_price", "rainbow_lowest_band", "rarity_meter", "local_rarity_meter", "cycle_rarity_meter"]);
+/** The models among the prices the server ranks the price against, and Puell's transferred price, the terminal price, PlanB's stock-to-flow price, the Rainbow chart and the rarity meters, by name (the power laws and Bedrock's floors by their names' shape). */
+const MODELS = new Set(["terminal_price", "stock_to_flow_price", "true_market_mean", "active_price", "vaulted_price", "cointime_price", "balanced_price", "delta_price", "cvdd", "transferred_price", "rainbow_lowest_band", "rarity_meter", "local_rarity_meter", "cycle_rarity_meter"]);
 /** A base's role, by its id: a model, else a cost basis, of all holders or of a class of them (of coins or dollars, whole or a percentile). One no clause covers throws, never left out. @returns {Role} */
 function roleOf(/** @type {string} */ id) {
   if (MODELS.has(id) || /_power_law_floor$|^bedrock_[a-z]+_(?:supply|capital)_floor$/.test(id)) return "model";
   if (id.endsWith("_power_law")) return "centre";
+  // (The cost basis of the coins above a Bedrock floor: a class of holders.)
+  if (/^bedrock_[a-z]+_cost_basis_above_p95_/.test(id)) return "holders";
   const m = /^(lth_|sth_)?(?:awake_|mobile_)?(?:(?:median_)?(?:realized|capitalized)_price|cost_basis_by_(?:coin|dollar)_p\d+)$/.exec(id);
   if (!m) throw new Error(`a line the lines' rule has no role for: ${id}`);
   return m[1] === "sth_" ? "young" : "holders";
@@ -86,16 +88,24 @@ const RULES = [
   { parts: ["cost_basis_by_"], pattern: /^(?:lth_)?(?:awake_|mobile_)?cost_basis_by_(?:coin|dollar)_p(\d+)$/, take: ([id, tag], _, into) => (into.percentiles.push({ ...alone(id, "percentile"), level: levelOf(tag) }), true) },
   // The realized prices of coins by age (`age_1y_to_18m`, by its youngest): each band's average.
   { parts: ["_realized_price"], pattern: /^age_(\d+)([a-z])_to_\d+[a-z]_realized_price$/, take: ([id, n, unit], _, into) => (into.bands.push(spanned(id, "age", n, unit)), true) },
-  // Puell's transferred price.
-  { parts: ["transferred_price"], pattern: /^transferred_price$/, take: ([id], _, into) => (into.bases.set(id, alone(id)), true) },
+  // Puell's transferred price, the terminal price (21 times it) and PlanB's stock-to-flow price.
+  { parts: ["transferred_price", "terminal_price", "stock_to_flow_price"], pattern: /^(?:transferred|terminal|stock_to_flow)_price$/, take: ([id], _, into) => (into.bases.set(id, alone(id)), true) },
   // The published power laws' floors, which the server serves each from its author's own parameters (`burger_power_law_floor`,
   // Sminston With's refit each day on the closes before it), and their centres (`burger_power_law`).
   { parts: ["_power_law"], pattern: /^\w+_power_law(?:_floor)?$/, take: ([id], _, into) => (into.bases.set(id, alone(id)), true) },
   // The Rainbow chart's lowest band (a rung of its ladder).
   { parts: ["rainbow_lowest_band"], pattern: /^rainbow_lowest_band$/, take: ([id], _, into) => (into.bases.set(id, alone(id, "band")), true) },
   // Every Bedrock floor (`bedrock_W_M_floor_…`, W its weighting, M its measure, supply or capital; the cost-basis lines
-  // above a floor are not floors, nor are the supply floors' earlier ids, `bedrock_W_floor_…`, the same lines).
+  // above a floor are not floors).
   { parts: ["_floor_p"], pattern: /^(bedrock_[a-z]+_(?:supply|capital)_floor)_p(\d+(?:_\d+)?)$/, take: ([id, base, tag], _, into) => (into.floors.push(leveled(id, base, "floor", tag)), true) },
+  // The cost basis above Bedrock's 95th-percentile floor (`bedrock_W_cost_basis_above_p95_M_floor_L`: of the coins that
+  // last moved above the floor, the price under which L% of them did): its median a line, as the median realized price
+  // is, its other levels percentiles.
+  { parts: ["cost_basis_above_p95_"], pattern: /^bedrock_[a-z]+_cost_basis_above_p95_(?:supply|capital)_floor_(?:median|p(\d+))$/, take: ([id, tag], _, into) => {
+    if (tag) into.percentiles.push({ ...alone(id, "percentile"), level: levelOf(tag) });
+    else into.bases.set(id, alone(id));
+    return true;
+  } },
   // The price's moving averages.
   { parts: ["price_sma_", "price_ema_"], pattern: /^price_(?:sma|ema)_(\d+)([a-z])$/, take: ([id, n, unit], _, into) => (into.averages.push(spanned(id, "average", n, unit)), true) },
   // The price's trailing lows.
@@ -130,7 +140,7 @@ export function linesOf(/** @type {Set<string>} */ served) {
 const NAMES = /** @type {Record<string, string>} */ ({
   cvdd: "CVDD", balanced_price: "the balanced price", delta_price: "the delta price", burger_power_law_floor: "Burger's power-law floor",
   mooij_power_law_floor: "Mooij's power-law floor", burger_power_law: "Burger's power law", sminston_power_law_floor: "Sminston With's power-law floor", rainbow_lowest_band: "the Rainbow chart's lowest band",
-  transferred_price: "the transferred price", active_price: "the active price", vaulted_price: "the vaulted price", cointime_price: "the Cointime price", true_market_mean: "True Market Mean",
+  transferred_price: "the transferred price", terminal_price: "the terminal price", stock_to_flow_price: "the stock-to-flow price", active_price: "the active price", vaulted_price: "the vaulted price", cointime_price: "the Cointime price", true_market_mean: "True Market Mean",
   rarity_meter: "the rarity meter", local_rarity_meter: "the local rarity meter", cycle_rarity_meter: "the cycle rarity meter",
 });
 const UNIT = /** @type {Record<string, string>} */ ({ h: "hour", d: "day", w: "week", m: "month", y: "year" });
@@ -141,6 +151,9 @@ function baseName(/** @type {string} */ id, /** @type {number | undefined} */ le
   if (m) return `the ${m[2]}-${UNIT[m[3]]} ${{ sma: "average", ema: "exponential average", min: "low" }[m[1]]}`;
   if ((m = /^age_(\d+)([a-z])_to_(\d+)([a-z])_realized_price$/.exec(id))) return `the ${m[1]}-${UNIT[m[2]]} to ${m[3]}-${UNIT[m[4]]} coins' realized price`;
   if ((m = /^bedrock_([a-z]+)_(supply|capital)_floor$/.exec(id))) return `the Bedrock ${m[1]} ${m[2]} ${level}% floor`;
+  if ((m = /^bedrock_([a-z]+)_cost_basis_above_p95_(supply|capital)_floor_(?:median|p(\d+))$/.exec(id))) {
+    return `the ${m[3] ? `${m[3]}th percentile` : "median"} cost basis above the Bedrock ${m[1]} ${m[2]} 95% floor`;
+  }
   // (A cost basis by coin is a realized price, by dollar a capitalized one: the median by coin is the median realized price.)
   if ((m = /^(lth_|sth_)?(awake_|mobile_)?(?:(median_)?(realized|capitalized)_price|cost_basis_by_(coin|dollar)_p(\d+))$/.exec(id))) {
     return `the ${m[1] ? `${m[1] === "lth_" ? "long" : "short"}-term holders' ` : ""}${m[2]?.replace("_", " ") ?? ""}${m[3] ? "median " : m[6] ? `${m[6]}th percentile ` : ""}${m[4] ?? (m[5] === "coin" ? "realized" : "capitalized")} price`;

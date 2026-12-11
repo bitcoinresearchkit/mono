@@ -11,7 +11,7 @@
 - Privacy policy: https://bitview.space/privacy/
 - Support: https://bitview.space/support/
 - Data and charts: CC BY 4.0; republishing charts or substantial data needs credit to "Bitview (bitview.space)", quoting a few numbers doesn't; third-party parts are excluded. Code: MIT.
-- Metrics: 33726
+- Metrics: 33527
 - Operations: 120
 
 For machine-readable tool construction, use [https://bitview.space/openapi.json](https://bitview.space/openapi.json). For the complete source-derived series tree, use [https://bitview.space/api/series](https://bitview.space/api/series).
@@ -2154,6 +2154,7 @@ Returns: JSON `BlindbitUtxo[]`
 - `type`: `string` (required) — Value type (e.g. "Ratio", "Sats", "Cents")
 - `unit`: `string | null` — What the values measure, when documented: the series' own unit, else its value type's (e.g. "A duration in days.")
 - `accumulation`: `Accumulation` (required) — How values combine over time: a `flow` sums over a window, a `level` is read at a point, and a `cumulative` series is already a running total, its flow the difference.
+- `aliases`: `SeriesName[]` — Earlier ids of this series, each answering as it does, with the same meaning and unit, for good
 
 ### `SeriesLeafWithSchema`
 

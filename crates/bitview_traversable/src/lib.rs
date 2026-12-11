@@ -31,7 +31,7 @@ use vecdb::ZstdVec;
 
 mod compact;
 
-pub use bitview_catalog::{SeriesLeaf, SeriesLeafWithSchema, TreeBranch, TreeNode};
+pub use bitview_catalog::{SeriesAlias, SeriesLeaf, SeriesLeafWithSchema, TreeBranch, TreeNode};
 pub use bitview_primitives::{Accumulation, Index};
 pub use compact::Compact;
 pub use indexmap::IndexMap;
@@ -381,6 +381,37 @@ impl<T: Traversable + ?Sized> Traversable for Box<T> {
         metadata: &mut BTreeMap<&'a str, Vec<MetadataFragment>>,
     ) {
         (**self).collect_series_metadata(path_fragments, metadata);
+    }
+}
+
+/// A series that may be absent: nothing, or an empty branch a flattened field merges away.
+impl<T: Traversable> Traversable for Option<T> {
+    fn to_tree_node(&self) -> TreeNode {
+        self.as_ref()
+            .map_or_else(|| ().to_tree_node(), Traversable::to_tree_node)
+    }
+
+    fn iter_any_exportable(&self) -> impl Iterator<Item = &dyn AnyExportableVec> {
+        self.iter().flat_map(|value| value.iter_any_exportable())
+    }
+
+    fn iter_any_visible(&self) -> impl Iterator<Item = &dyn AnyExportableVec> {
+        self.iter().flat_map(|value| value.iter_any_visible())
+    }
+
+    fn iter_any_stored_mut(&mut self) -> impl Iterator<Item = &mut dyn AnyStoredVec> {
+        self.iter_mut()
+            .flat_map(|value| value.iter_any_stored_mut())
+    }
+
+    fn collect_series_metadata<'a>(
+        &'a self,
+        path_fragments: &mut Vec<MetadataFragment>,
+        metadata: &mut BTreeMap<&'a str, Vec<MetadataFragment>>,
+    ) {
+        if let Some(value) = self {
+            value.collect_series_metadata(path_fragments, metadata);
+        }
     }
 }
 

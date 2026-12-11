@@ -6,6 +6,7 @@ use super::{api::generate_api_methods, client::generate_constants};
 use crate::{
     Endpoint, IndexSetPattern, TypeSchemas, accessor_of, client_value_type, js_field_name,
     model::{ChildKind, Model, TyExpr, param_name},
+    released_type_note, released_types,
 };
 
 const RUNTIME: &str = r#"/**
@@ -69,6 +70,21 @@ pub(crate) fn generate_tree(
         tree.typedef(output, shape);
         tree.builder(output, shape);
     }
+    // Deprecated in words only: TypeScript doesn't mark a deprecated typedef, and moves a
+    // `@deprecated` tag in its comment onto the next declaration.
+    for (released, shape) in released_types(names) {
+        let name = &names[shape];
+        writeln!(output, "/**\n * Deprecated. {}", released_type_note(name)).unwrap();
+        let params = model.params[shape];
+        let generic = if params == 0 {
+            String::new()
+        } else {
+            let letters: Vec<String> = (0..params).map(param_name).collect();
+            writeln!(output, " * @template {}", letters.join(", ")).unwrap();
+            format!("<{}>", letters.join(", "))
+        };
+        writeln!(output, " * @typedef {{{name}{generic}}} {released}\n */\n").unwrap();
+    }
 }
 
 struct Tree<'a> {
@@ -79,29 +95,73 @@ struct Tree<'a> {
 }
 
 impl Tree<'_> {
+    /// The shape's typedef. Children kept at their released places sit in a class beside it, the
+    /// one JSDoc form that marks a single property `@deprecated`; the class is never built.
     fn typedef(&self, output: &mut String, shape: usize) {
-        writeln!(output, "/**").unwrap();
+        let name = &self.names[shape];
         let params = self.model.params[shape];
-        if params > 0 {
+        let template = if params > 0 {
             let letters: Vec<String> = (0..params).map(param_name).collect();
-            writeln!(output, " * @template {}", letters.join(", ")).unwrap();
-        }
-        writeln!(output, " * @typedef {{{{").unwrap();
-        let signature = &self.model.shapes[shape].signature.0;
-        for ((key, kind), expr) in signature.iter().zip(&self.model.child_types[shape]) {
-            let ty = match kind {
-                ChildKind::Leaf(access) => {
-                    format!(
+            Some(letters.join(", "))
+        } else {
+            None
+        };
+        let template_tag = |output: &mut String| {
+            if let Some(letters) = &template {
+                writeln!(output, " * @template {letters}").unwrap();
+            }
+        };
+        let children: Vec<_> = self.model.shapes[shape]
+            .signature
+            .0
+            .iter()
+            .zip(&self.model.child_types[shape])
+            .map(|(field, expr)| {
+                let ty = match &field.kind {
+                    ChildKind::Leaf(access) => format!(
                         "{}<{}>",
                         self.accessors[accessor_of(self.accessors, access)].name,
                         self.ty(expr)
-                    )
+                    ),
+                    ChildKind::Branch => self.ty(expr),
+                };
+                (
+                    js_field_name(&field.key),
+                    ty,
+                    field.deprecation(js_field_name),
+                )
+            })
+            .collect();
+        let released = children.iter().any(|(.., note)| note.is_some());
+        if released {
+            writeln!(output, "/**").unwrap();
+            template_tag(output);
+            writeln!(output, " */\nclass _{name}Released {{").unwrap();
+            for (key, ty, note) in &children {
+                if let Some(note) = note {
+                    writeln!(output, "  /** @deprecated {note} @type {{{ty}}} */").unwrap();
+                    writeln!(output, "  {key} = /** @type {{any}} */ (undefined);").unwrap();
                 }
-                ChildKind::Branch => self.ty(expr),
-            };
-            writeln!(output, " *   {}: {ty},", js_field_name(key)).unwrap();
+            }
+            writeln!(output, "}}").unwrap();
         }
-        writeln!(output, " * }}}} {}\n */", self.names[shape]).unwrap();
+        writeln!(output, "/**").unwrap();
+        template_tag(output);
+        writeln!(output, " * @typedef {{{{").unwrap();
+        for (key, ty, note) in &children {
+            if note.is_none() {
+                writeln!(output, " *   {key}: {ty},").unwrap();
+            }
+        }
+        let and = if released {
+            let args = template
+                .map(|letters| format!("<{letters}>"))
+                .unwrap_or_default();
+            format!(" & _{name}Released{args}")
+        } else {
+            String::new()
+        };
+        writeln!(output, " * }}{and}}} {name}\n */").unwrap();
     }
 
     fn builder(&self, output: &mut String, shape: usize) {
@@ -120,21 +180,21 @@ impl Tree<'_> {
             .unwrap();
         }
         let shape_def = &self.model.shapes[shape];
-        for (((key, kind), rule), expr) in shape_def
+        for ((field, rule), expr) in shape_def
             .signature
             .0
             .iter()
             .zip(&shape_def.rules)
             .zip(&self.model.child_types[shape])
         {
-            let make = match kind {
+            let make = match &field.kind {
                 ChildKind::Leaf(access) => format!("_i{}", accessor_of(self.accessors, access) + 1),
                 ChildKind::Branch => self.make(shape, expr),
             };
             writeln!(
                 output,
                 "  {}: [{make}, '{}'],",
-                js_field_name(key),
+                js_field_name(&field.key),
                 rule.template()
             )
             .unwrap();

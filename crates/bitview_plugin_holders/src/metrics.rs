@@ -92,7 +92,7 @@ where
             id,
             v,
             c,
-            &supply.borrow().total.market_cap.height,
+            &supply.borrow().total.usd.height,
             mappings,
             cost_basis,
         )?;

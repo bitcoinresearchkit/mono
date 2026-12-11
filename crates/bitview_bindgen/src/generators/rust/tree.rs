@@ -5,7 +5,7 @@ use std::fmt::Write;
 use crate::{
     IndexSetPattern, ValueTypes, accessor_of,
     model::{ChildKind, Model, TyExpr, param_name},
-    rust_field_name,
+    released_type_note, released_types, rust_field_name,
 };
 
 pub(crate) fn generate_tree(
@@ -60,14 +60,14 @@ use super::*;
             .join(".");
         writeln!(output, "shape! {{ {}{generic} at {at:?} {{", names[shape]).unwrap();
         let shape_def = &model.shapes[shape];
-        for (((key, kind), rule), expr) in shape_def
+        for ((field, rule), expr) in shape_def
             .signature
             .0
             .iter()
             .zip(&shape_def.rules)
             .zip(&model.child_types[shape])
         {
-            let child = match kind {
+            let child = match &field.kind {
                 ChildKind::Leaf(access) => {
                     format!(
                         "{}<{}>",
@@ -77,15 +77,34 @@ use super::*;
                 }
                 ChildKind::Branch => ty(expr),
             };
+            if let Some(note) = field.deprecation(rust_field_name) {
+                writeln!(output, "    #[deprecated(note = {note:?})]").unwrap();
+            }
             writeln!(
                 output,
                 "    {}: {child} = {:?},",
-                rust_field_name(key),
+                rust_field_name(&field.key),
                 rule.template()
             )
             .unwrap();
         }
         writeln!(output, "}} }}").unwrap();
+    }
+    for (released, shape) in released_types(names) {
+        let generic = if model.params[shape] == 0 {
+            String::new()
+        } else {
+            let letters: Vec<String> = (0..model.params[shape]).map(param_name).collect();
+            format!("<{}>", letters.join(", "))
+        };
+        let note = released_type_note(&names[shape]);
+        writeln!(output, "#[deprecated(note = {note:?})]").unwrap();
+        writeln!(
+            output,
+            "pub type {released}{generic} = {}{generic};",
+            names[shape]
+        )
+        .unwrap();
     }
     writeln!(output, "}}\npub use tree::SeriesTree;").unwrap();
 }

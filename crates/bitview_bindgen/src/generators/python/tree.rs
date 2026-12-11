@@ -5,7 +5,7 @@ use std::{collections::BTreeSet, fmt::Write};
 use crate::{
     IndexSetPattern, accessor_of, client_value_type,
     model::{ChildKind, Model, TyExpr, param_name},
-    python_field_name,
+    python_field_name, released_type_note, released_types,
 };
 
 const RUNTIME: &str = r#"class _Child:
@@ -14,8 +14,8 @@ const RUNTIME: &str = r#"class _Child:
     is empty. It is made from (client, name) by an accessor or node class, by the index of one of
     the parent's builders, or by a tuple applying a node class to builders."""
 
-    def __init__(self, make: Any, template: str):
-        self._make, self._template = make, template
+    def __init__(self, make: Any, template: str, deprecated: Optional[str]):
+        self._make, self._template, self._deprecated = make, template, deprecated
 
     def __set_name__(self, owner: type, key: str) -> None:
         self._key = key
@@ -23,6 +23,9 @@ const RUNTIME: &str = r#"class _Child:
     def __get__(self, node: Any, owner: Any = None) -> Any:
         if node is None:
             return self
+        if self._deprecated:
+            warnings.warn(f'{type(node).__name__}.{self._key} is deprecated. {self._deprecated}',
+                          DeprecationWarning, stacklevel=2)
         base = node._b
         if base:
             name = self._template.replace('*', base)
@@ -43,9 +46,10 @@ def _builder(node: _Node, make: Any) -> Callable[[BitviewClient, str], Any]:
     return make
 
 
-def _at(make: Any, template: str) -> Any:
-    """A `_Child`, typed `Any` so that each child's annotation can name its type."""
-    return _Child(make, template)
+def _at(make: Any, template: str, deprecated: Optional[str] = None) -> Any:
+    """A `_Child`, typed `Any` so that each child's annotation can name its type. A deprecated one,
+    kept at its released place, warns on access with where its series are now."""
+    return _Child(make, template, deprecated)
 
 
 class _Node:
@@ -98,24 +102,28 @@ pub(crate) fn generate_tree(
             .unwrap();
         }
         let shape_def = &model.shapes[shape];
-        for (((key, kind), rule), expr) in shape_def
+        for ((field, rule), expr) in shape_def
             .signature
             .0
             .iter()
             .zip(&shape_def.rules)
             .zip(&model.child_types[shape])
         {
-            let (annotation, make) = match kind {
+            let (annotation, make) = match &field.kind {
                 ChildKind::Leaf(access) => {
                     let accessor = &accessors[accessor_of(accessors, access)].name;
                     (format!("{accessor}[{}]", ty(expr)), accessor.clone())
                 }
                 ChildKind::Branch => (ty(expr), builder(model, names, shape, expr)),
             };
+            let deprecated = field
+                .deprecation(python_field_name)
+                .map(|note| format!(", {note:?}"))
+                .unwrap_or_default();
             writeln!(
                 output,
-                "    {}: {annotation} = _at({make}, '{}')",
-                python_field_name(key),
+                "    {}: {annotation} = _at({make}, '{}'{deprecated})",
+                python_field_name(&field.key),
                 rule.template()
             )
             .unwrap();
@@ -125,6 +133,41 @@ pub(crate) fn generate_tree(
         }
         writeln!(output, "\n").unwrap();
     }
+    let released_types = released_types(names);
+    if released_types.is_empty() {
+        return;
+    }
+    // A released name answers as its current type: an alias for type checkers, and at run time a
+    // module attribute that warns where it is imported or read.
+    writeln!(output, "if TYPE_CHECKING:").unwrap();
+    for &(released, shape) in &released_types {
+        writeln!(output, "    {released} = {}", names[shape]).unwrap();
+    }
+    writeln!(output, "\n_RELEASED_TYPES = {{").unwrap();
+    for &(released, shape) in &released_types {
+        let name = &names[shape];
+        writeln!(
+            output,
+            "    '{released}': ('{name}', {:?}),",
+            released_type_note(name)
+        )
+        .unwrap();
+    }
+    writeln!(
+        output,
+        r#"}}
+
+
+def __getattr__(name: str) -> Any:
+    if name in _RELEASED_TYPES:
+        current, note = _RELEASED_TYPES[name]
+        warnings.warn(f'{{name}} is deprecated. {{note}}', DeprecationWarning, stacklevel=2)
+        return globals()[current]
+    raise AttributeError(f'module {{__name__!r}} has no attribute {{name!r}}')
+
+"#
+    )
+    .unwrap();
 }
 
 /// How a node builds its branch child typed `expr`: a class, the index of one of its own builders,

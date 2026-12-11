@@ -17,7 +17,7 @@ let paths = ClientOutputPaths::new()
     .plugin("plugins/bitview")
     .llm_manifest("crates/bitview_server/mcp/manifest.json");
 
-generate_clients(&catalog, &openapi_json, &paths)?;
+generate_clients(&catalog, &aliases, &openapi_json, &paths)?;
 ```
 
 Only outputs with a configured location are generated.
@@ -43,10 +43,11 @@ name (a leaf) or base (a branch) from the parent's base, as a template such as
 `*_sum` or a literal name. Each shape is emitted once, as a generic type with
 one builder, and clients compose names when a child is first accessed. Child
 types come from anti-unification over all instances. A section (a root child) is
-named after its key, any other shape after the type most of its instances define
+named after its key, any other shape after the type its instances define
 (`Pool`; `UtxoSetSeries` where the API already has `UtxoSet`; a section prefix
-for shapes sharing a name), and what no type names after the PascalCase tail of
-its shallowest path. Debug builds of the generator (as
+for shapes sharing a name; an instance naming none takes the one name its
+structure has), and what no type names after the PascalCase tail of its
+shallowest path, current places before released ones. Debug builds of the generator (as
 `cargo bindgen` runs it) assert that composing every name from the root, exactly
 as the clients do, reproduces the catalog.
 
@@ -55,7 +56,8 @@ a local `shape!` macro; its type parameters stand for whole child types where
 needed, so the types alone select each child's builder (the `Node` trait).
 
 The Rust, JavaScript and Python clients expose the same typed paths
-(`series.a.b.c`): `client_paths` lists them, and `cargo api` snapshots the list
+(`series.a.b.c`), and keep each series alias at its released path, deprecated
+with a note naming the current place: `client_paths` lists them all, and `cargo api` snapshots the list
 with each path's Rust, JavaScript and Python spelling and its indexes.
 
 ## Regenerating

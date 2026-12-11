@@ -8,6 +8,28 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 
 ## Unreleased
 
+- A renamed series answers by its earlier id for good, as an alias: the same series, with the same meaning and unit.
+  An alias answers with its series' current values, corrections included. Responses name the series as asked (a CSV's
+  header and file name, which named the current id), carry a `Link: </api/series/…>; rel="canonical"` header to the
+  same request by the current id, and `GET /api/series/{series}/info` lists a series' earlier ids under `aliases`. The
+  MCP tools answer by an alias too and say the current id. The clients keep each alias at its released path,
+  deprecated (JSDoc `@deprecated`, Rust `#[deprecated]`, a Python `DeprecationWarning`), the note naming where the
+  series are now. Aliases are not listed, searched or counted. Only a change of meaning or unit retires an id,
+  announced here. The 90 aliases so far are Bedrock's (below).
+- Clients: a series-tree type name v0.14.0 published that was renamed stays, as a deprecated alias of the type that
+  has every field it had: `Exposed` of `Reuse` and `AddressesReuseEvents` of `ReusedEvents` (Rust `#[deprecated] pub
+  type`; Python a module attribute that warns where it is imported, a plain alias to type checkers; JavaScript a
+  typedef saying so, as TypeScript marks no typedef deprecated). Where a field v0.14.0 published was removed or
+  narrowed, code naming its old type breaks:
+  - `Bedrock.awake`, `.mobile` and `.unweighted`: `Mode<AwakeEntrySupplyBelowP99_9Floor>` (and Mobile's, Unweighted's)
+    is gone with the band below the 99.9th-percentile floor; `EntrySupply` has no `belowP99_9Floor`.
+  - `Mode.floor` and `Mode.supplyInLossShareThreshold` are `Floor`, not `Percentiles`;
+    `Mode.supplyInProfitShareThreshold` is `SupplyInProfitShareThreshold`, not `ProfitPercentiles`;
+    `Mode.entryCapital` is `AwakeEntryCapital`, not `EntryCapital`. These deprecated paths keep v0.14.0's series only,
+    while `Percentiles`, `ProfitPercentiles` and `EntryCapital` gained series at their current places under `.supply`
+    and `.capital`.
+  - Each address type's `exposed` is `AddressesReuse`, not `Exposed` (now `Reuse`, `addresses.exposed`'s type, which
+    has more fields); `Respent.events` is `RespentEvents`, not `ReuseEvents` (now `addresses.exposed.events`' type).
 - Sponsors, at `/sponsors/`: how Bitview is paid for month by month against its $10,000 goal, where a sponsorship
   goes, what sponsors get and how to become one, with who uses it (the used-by list) and its first sponsor (the
   sponsors list). The site's footer, the support page, the API docs and the README link to it.
@@ -42,17 +64,20 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
   the rock is in one of ten slices, by how much of the measure above the rock cost that block's price or less, cut at
   10% to 90% (`bedrock_{mode}_entry_supply_cost_basis_above_p95_{version}_floor_above_p90`, `…_between_p80_and_p90` …
   `…_between_median_and_p60`, `…_between_p40_and_median` … `…_below_p10`). The remainder,
-  `bedrock_{mode}_entry_supply_before_{version}_floors` (with its `_usd`, `…_entry_market_cap_…` and
+  `bedrock_{mode}_entry_supply_before_{version}_floors` (with its `_usd` and
   `…_entry_capital_…`), holds the coins created before the floors existed (up to the first halving, block 210,000). A layer reads null, not 0,
   until a coin can be placed in it. Each age range is weighted as the mode weighs it at each block (Cointime's
   wakefulness, Coinflow's mobility, all of it unweighted; a range with no weight yet weighs 0), so the layers and the
   remainder add up to `awake_supply`, `mobile_supply` or `circulating_supply` (and `awake_capital`, `mobile_capital` or
   `realized_cap`): exactly unweighted, within a few sats or cents of rounding weighted. Three bands are new, between the
   99.9th and 99.99th floors, between the 99.99th and 99.999th, and below the 99.999th; they replace the band below the
-  99.9th floor, whose 36 ids are removed (`bedrock_{mode}_entry_{supply,market_cap,capital}_below_p99_9_{version}_floor`,
-  the supply's `_usd`, and the same four under the earlier `bedrock_{mode}_entry_*_below_p99_9_floor` ids). 336 ids are
-  new, each new layer's and the remainder's entry supply (in BTC and dollars), market cap and capital. The four bands
-  between the 95th and 99.9th floors keep their ids and change values.
+  99.9th floor, whose 12 ids from v0.14.0 are removed (`bedrock_{mode}_entry_{supply,market_cap,capital}_below_p99_9_floor`
+  and the supply's `_usd`). 252 ids are
+  new, each new layer's and the remainder's entry supply (in BTC and dollars) and capital. The four bands
+  between the 95th and 99.9th floors change values. The entry supply has no market-cap ids, as each repeated its `_usd`
+  id: the 12 that v0.14.0 published,
+  `bedrock_{mode}_entry_market_cap_between_{p95_and_p98,p98_and_p99,p99_and_p99_5,p99_5_and_p99_9}_floors`, are no longer
+  listed and answer for good as aliases of `bedrock_{mode}_entry_supply_between_…_supply_floors_usd`.
 - Bedrock publishes each block's depth, how many of its version's thresholds the share in loss is at or beyond (0 to 7,
   in the rock from 1), as `bedrock_{mode}_{version}_in_loss_share_depth`, and, for each threshold, the earlier blocks
   since the first halving at or beyond it, as `bedrock_{mode}_{version}_in_loss_share_threshold_{p95…p99_999}_block_count`:
@@ -134,7 +159,7 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
   beside each unknown script, so the flag and the cohort below count the same outputs.
 - A new cohort over those outputs: `post_quantum_script_supply`, `post_quantum_script_utxo_count` (outputs a script
   over 10,000 bytes locks hold no spendable coins and aren't counted) and `post_quantum_script_output_count` with its
-  running total. Indexer version 54 and UTXOs version 52: both index again from the first block.
+  running total. Its dollar value is `post_quantum_script_supply_usd`, with no market-cap id. Indexer version 54 and UTXOs version 52: both index again from the first block.
 - Exposed lists the latest pay-to-key transactions and, under "Locked against quantum", the post-quantum outputs'
   count and the latest transactions that locked or unlocked coins, each through the feature's running total, its flag
   and the transactions it marks.
@@ -146,12 +171,19 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
   on, not from the genesis block, and serve floors from the block after it (2012-11-28, block 210,001), not from
   2010-08-16, so every supply floor and threshold moves (Bottoms' Bedrock rows with them). Each version has
   two deeper floors and thresholds, the 99.99th and 99.999th percentiles; the entry bands stay between the five floors
-  from the 95th to the 99.9th. 306 ids in all, 273 of them new: the supply version's thresholds and rank keep their
-  ids, and the 102 floor, cost-basis and entry-band ids from before stay served as the supply version's under their
-  old names (`bedrock_awake_floor_p95` is `bedrock_awake_supply_floor_p95`). In the clients each version is a node of
-  its mode, the thresholds and rank too (`bedrock.awake.supplyInLossShareThreshold` is now
-  `bedrock.awake.supply.inLossShareThreshold`). Studio's Bedrock presets show both versions, and their old addresses
-  open the supply one. +21 MB on disk (Bedrock's 22 MB doubles).
+  from the 95th to the 99.9th. The supply version's thresholds and rank keep their ids. The 78 floor, cost-basis and
+  entry-band ids v0.14.0 served are no longer listed (series list, search, count and catalog) and answer for good as
+  aliases of the supply version's (`bedrock_awake_floor_p95` of `bedrock_awake_supply_floor_p95`). In the clients each
+  version is a node of its mode, the thresholds and rank too (`bedrock.awake.supplyInLossShareThreshold` is now
+  `bedrock.awake.supply.inLossShareThreshold`), and so are `.floor`, `.costBasisAboveP95Floor`, `.entrySupply` and
+  `.entryCapital` (with no `marketCap` in an entry band). v0.14.0's paths stay, deprecated, each pointing to its
+  place under `.supply`. A Bedrock mode's client type is still `Mode` and a profitability band's `Band`. Studio's
+  Bedrock presets show both versions, and their old addresses open the supply one. +21 MB on disk (Bedrock's 22 MB doubles).
+- Studio draws series it served without charting: Bedrock's share in profit beside its thresholds (in place of the
+  thresholds alone), its profit rank and depth, and the blocks as deep as each threshold; Compass's index, position and
+  mood (Mobile and Awake are folders now); the published power-law floors (Power law is a folder, its first chart
+  Burger); exposed bitcoin's flows, years and balances; post-quantum script outputs; and block version numbers before
+  BIP-9. Pi cycle reads the served `pi_cycle_top`. Old addresses open the new places.
 - Studio: a pane that a link or sketch names no scale for now opens as adding its first series would: logarithmic in
   dollars, linear otherwise (before, the first pane was logarithmic and the others linear). A shared Studio link that
   named no scale, as Studio wrote them for charts on those old scales, now opens on this rule. A link to a series that

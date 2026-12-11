@@ -13,6 +13,7 @@ mod update_context;
 pub use bitview_plugin_derive::{Plugin, PluginSet};
 pub use compute_plugin::ComputePlugin;
 pub use import_context::ImportContext;
+pub use bitview_traversable::SeriesAlias;
 pub use plugin::Plugin;
 pub use plugin_data::PluginData;
 pub use plugin_id::PluginId;

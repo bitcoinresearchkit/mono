@@ -4,7 +4,7 @@ use std::{
     path::PathBuf,
 };
 
-use bitview_catalog::TreeNode;
+use bitview_catalog::{SeriesAlias, TreeNode};
 use serde_json::Value;
 
 /// Where each output goes. Rust, CLI, JavaScript, Python and the MCP tool manifest
@@ -76,9 +76,9 @@ mod types;
 
 pub use client_paths::*;
 pub use generators::write_if_changed;
-pub use site_pages::fill_site_pages;
 pub(crate) use generators::*;
 pub(crate) use openapi::*;
+pub use site_pages::fill_site_pages;
 pub use types::*;
 
 use constants::*;
@@ -180,17 +180,18 @@ const RUNTIME_TYPE_NAMES: &[&str] = &[
     "Vec",
 ];
 
-/// Generate every output that `output_paths` gives a location, from a series catalog and the
-/// OpenAPI JSON.
+/// Generate every output that `output_paths` gives a location, from a series catalog, its series
+/// aliases (the clients keep them at their released places, deprecated) and the OpenAPI JSON.
 ///
 /// ```ignore
 /// let paths = ClientOutputPaths::new()
 ///     .rust("crates/bitview_client/src/generated.rs")
 ///     .llm("website");
-/// generate_clients(&catalog, &openapi_json, &paths)?;
+/// generate_clients(&catalog, &aliases, &openapi_json, &paths)?;
 /// ```
 pub fn generate_clients(
     catalog: &TreeNode,
+    aliases: &[SeriesAlias],
     openapi_json: &str,
     output_paths: &ClientOutputPaths,
 ) -> io::Result<()> {
@@ -206,7 +207,7 @@ pub fn generate_clients(
 
     // Every client renders the series tree from one model, with the same shape names.
     let accessors = detect_index_patterns(catalog);
-    let model = model::Model::build(catalog);
+    let model = model::Model::build(catalog, aliases);
     let reserved = schemas
         .keys()
         .cloned()
@@ -258,6 +259,38 @@ pub fn generate_clients(
     generate_llm_clients(catalog, &model, &spec, &endpoints, &schemas, output_paths)?;
 
     Ok(())
+}
+
+/// Client type names a release published that now name no type, each with the current type that
+/// has every field it had (and maybe more). The clients keep each as a deprecated alias of it, as
+/// the series aliases keep released ids, so code naming it still compiles. Renaming the current
+/// type re-points its released names here; a released name whose fields went away or changed type
+/// isn't kept (that break goes in the changelog).
+const RELEASED_TYPES: &[(&str, &str)] = &[
+    ("Exposed", "Reuse"),
+    ("AddressesReuseEvents", "ReusedEvents"),
+];
+
+/// Each released type name with its current shape, checked: the current one is a shape's name and
+/// the released one is none.
+pub(crate) fn released_types(shape_names: &[String]) -> Vec<(&'static str, usize)> {
+    let shape = |name: &str| shape_names.iter().position(|shape| shape == name);
+    (RELEASED_TYPES.iter())
+        .map(|&(released, current)| {
+            assert!(
+                shape(released).is_none(),
+                "released type {released} names a type again"
+            );
+            let shape = shape(current)
+                .unwrap_or_else(|| panic!("released type {released}: no type {current}"));
+            (released, shape)
+        })
+        .collect()
+}
+
+/// The deprecation note on a released type name.
+fn released_type_note(current: &str) -> String {
+    format!("Use `{current}`: the same type under its current name, with every field it had.")
 }
 
 /// Add each leaf's value-type schema and the definitions it references (such as `Bitcoin` in

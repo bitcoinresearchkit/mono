@@ -6,7 +6,7 @@ use aide::axum::{ApiRouter, routing::get_with};
 use axum::{
     body::Bytes,
     extract::{Path, Query},
-    http::{HeaderMap, HeaderValue, header},
+    http::{HeaderMap, HeaderValue, Uri, header},
     response::{IntoResponse, Response},
 };
 use bitview_catalog::TreeNode;
@@ -70,6 +70,7 @@ const MAX_INPUT_BYTES: usize = 1024;
 pub async fn serve_series_info(
     state: AppState,
     headers: &HeaderMap,
+    uri: &Uri,
     series: SeriesName,
 ) -> Result<Response> {
     validate_name(&series)?;
@@ -78,7 +79,61 @@ pub async fn serve_series_info(
     };
     // Registry facts only, so only a release changes them.
     let tag = state.series_bodies.info.clone();
-    Ok(state.respond_now(headers, Answer::json(tag, move |_| Ok(info.into_info())).settled(true)))
+    let response =
+        state.respond_now(headers, Answer::json(tag, move |_| Ok(info.into_info())).settled(true));
+    Ok(linked(response, canonical_link(&state, uri, slice::from_ref(&series))))
+}
+
+/// For a request naming an alias, the same request by the ids the aliases answer as, each alias
+/// replaced where it is a whole name in the URL, decoded or percent-encoded around it:
+/// `Link: <…>; rel="canonical"`. Only the header tells: the body is the alias's own.
+fn canonical_link(state: &AppState, uri: &Uri, names: &[SeriesName]) -> Option<HeaderValue> {
+    let renames: Vec<(&str, &str)> = state.query.sync(|q| {
+        (names.iter())
+            .filter_map(|name| Some((name.as_str(), q.canonical_series(name)?)))
+            .collect()
+    });
+    if renames.is_empty() {
+        return None;
+    }
+    let url = uri.path_and_query().map_or(uri.path(), |url| url.as_str());
+    let bytes = url.as_bytes();
+    let is_word = |byte: u8| byte.is_ascii_alphanumeric() || byte == b'_';
+    let mut link = String::with_capacity(url.len() + 32);
+    link.push('<');
+    let mut at = 0;
+    while at < url.len() {
+        let start = at;
+        if is_word(bytes[at]) {
+            while at < url.len() && is_word(bytes[at]) {
+                at += 1;
+            }
+            let word = &url[start..at];
+            let id = renames.iter().find(|(alias, _)| *alias == word);
+            link.push_str(id.map_or(word, |(_, id)| id));
+        } else {
+            // A percent-escape (`%2C` between bulk names) separates like the character it encodes.
+            let escape = bytes[at] == b'%'
+                && bytes
+                    .get(at + 1..at + 3)
+                    .is_some_and(|hex| hex.iter().all(u8::is_ascii_hexdigit));
+            at += if escape {
+                3
+            } else {
+                url[at..].chars().next().map_or(1, char::len_utf8)
+            };
+            link.push_str(&url[start..at]);
+        }
+    }
+    link.push_str(">; rel=\"canonical\"");
+    Some(HeaderValue::try_from(link).expect("a URL that parsed is a header value"))
+}
+
+fn linked(mut response: Response, link: Option<HeaderValue>) -> Response {
+    if let Some(link) = link {
+        response.headers_mut().insert(header::LINK, link);
+    }
+    response
 }
 
 fn validate_name(series: &SeriesName) -> Result<()> {
@@ -106,36 +161,43 @@ fn check_series(state: &AppState, names: &[SeriesName], index: Index) -> Result<
 pub async fn serve_latest(
     state: AppState,
     headers: &HeaderMap,
+    uri: &Uri,
     series: SeriesName,
     index: Index,
 ) -> Result<Response> {
     check_series(&state, slice::from_ref(&series), index)?;
-    Ok(state
+    let link = canonical_link(&state, uri, slice::from_ref(&series));
+    let response = state
         .respond(headers, state.series_data(), move |q| {
             Ok(Answer::built(Content::new(JSON, q.latest_json(&series, index)?)))
         })
-        .await)
+        .await;
+    Ok(linked(response, link))
 }
 
 pub async fn serve_len(
     state: AppState,
     headers: &HeaderMap,
+    uri: &Uri,
     series: SeriesName,
     index: Index,
 ) -> Result<Response> {
     check_series(&state, slice::from_ref(&series), index)?;
-    Ok(state
+    let link = canonical_link(&state, uri, slice::from_ref(&series));
+    let response = state
         .respond(headers, state.series_data(), move |q| {
             let length = q.len(&series, index)?;
             // The JSON number depends only on the length, not on the chain tip.
             Ok(Answer::ready(format!("len-{length}"), Content::json(&length)?))
         })
-        .await)
+        .await;
+    Ok(linked(response, link))
 }
 
 pub async fn serve_version(
     state: AppState,
     headers: &HeaderMap,
+    uri: &Uri,
     series: SeriesName,
     index: Index,
 ) -> Result<Response> {
@@ -144,7 +206,8 @@ pub async fn serve_version(
         return Err(missing_series(&state, &series));
     };
     let answer = Answer::ready(format!("sv-{version}"), Content::json(&version)?);
-    Ok(state.respond_now(headers, answer))
+    let response = state.respond_now(headers, answer);
+    Ok(linked(response, canonical_link(&state, uri, slice::from_ref(&series))))
 }
 
 /// What names resolved rows, and whether they are settled:
@@ -186,6 +249,7 @@ fn attachment(filename: &str) -> HeaderValue {
 pub async fn serve(
     state: AppState,
     headers: &HeaderMap,
+    uri: &Uri,
     params: SeriesSelection,
     to_bytes: impl FnOnce(&BrkQuery, ResolvedQuery) -> StdResult<Bytes, QueryError>
     + Clone
@@ -194,7 +258,8 @@ pub async fn serve(
 ) -> Result<Response> {
     check_series(&state, &params.series, params.index)?;
     let max_weight = state.max_weight;
-    Ok(state
+    let link = canonical_link(&state, uri, &params.series);
+    let response = state
         .respond(headers, state.series_data(), move |q| {
             let resolved = q.resolve(params, max_weight)?;
             let (tag, settled) = series_tag(&resolved);
@@ -210,7 +275,8 @@ pub async fn serve(
             });
             Ok(answer.settled(settled))
         })
-        .await)
+        .await;
+    Ok(linked(response, link))
 }
 
 fn output_to_bytes(out: Output) -> Bytes {
@@ -257,17 +323,17 @@ pub(super) fn add_routes(router: ApiRouter<AppState>) -> ApiRouter<AppState> {
             .description(&format!("Find on-chain metrics by plain words: MVRV, realized price, SOPR, NUPL, supply held by long-term or short-term holders, coin age, addresses by balance, hashrate, fees, volume, and thousands more. Start here for any metric question: it returns the series ids to pass to `get_series_latest` or `get_series`. Results prioritize whole query words in names, then names matching every word by its start, joined words or a plural, then descriptions holding every word whole, singular or plural (never a part of a word or a typo), then names with a typo. Word order does not matter. Descriptions provide cohort terminology and formulas. The decoded q parameter is limited to {MAX_INPUT_BYTES} UTF-8 bytes."))
             .json_response::<Vec<SeriesName>>().not_modified(),
     )).api_route("/api/series/{series}", get_with(
-        async |headers: HeaderMap, _: Empty, RequestState(state): RequestState, Path(path): Path<SeriesParam>| -> Result<Response> {
-            serve_series_info(state, &headers, path.series).await
+        async |headers: HeaderMap, uri: Uri, _: Empty, RequestState(state): RequestState, Path(path): Path<SeriesParam>| -> Result<Response> {
+            serve_series_info(state, &headers, &uri, path.series).await
         },
         |op| op.id("get_series_info").tag(tags::SERIES).summary("Get series info")
             .description(&format!("Returns the optional description, supported indexes, the indexes whose values can be null, the value type, the optional unit (what the values measure), and the accumulation (how its values combine over time) of the specified series. The decoded series name is limited to {MAX_INPUT_BYTES} UTF-8 bytes."))
             .json_response::<SeriesInfo>().not_modified().not_found(),
     )).api_route("/api/series/{series}/{index}", get_with(
-        async |headers: HeaderMap, RequestState(state): RequestState, Path(path): Path<SeriesNameWithIndex>,
+        async |headers: HeaderMap, uri: Uri, RequestState(state): RequestState, Path(path): Path<SeriesNameWithIndex>,
                Query(range): Query<DataRangeFormat>| -> Response {
             let params = SeriesSelection::from((path.index, path.series, range));
-            serve(state, &headers, params, |q, r| q.format(r).map(output_to_bytes))
+            serve(state, &headers, &uri, params, |q, r| q.format(r).map(output_to_bytes))
                 .await
                 .into_response()
         },
@@ -275,10 +341,10 @@ pub(super) fn add_routes(router: ApiRouter<AppState>) -> ApiRouter<AppState> {
             .description("History of an on-chain metric, by the series id from `search_series`: rows selected by a range of positions, dates or timestamps, as JSON or CSV.")
             .json_response::<SeriesData>().csv_response().not_modified().not_found(),
     )).api_route("/api/series/{series}/{index}/data", get_with(
-        async |headers: HeaderMap, RequestState(state): RequestState, Path(path): Path<SeriesNameWithIndex>,
+        async |headers: HeaderMap, uri: Uri, RequestState(state): RequestState, Path(path): Path<SeriesNameWithIndex>,
                Query(range): Query<DataRangeFormat>| -> Response {
             let params = SeriesSelection::from((path.index, path.series, range));
-            serve(state, &headers, params, |q, r| q.format_raw(r).map(output_to_bytes))
+            serve(state, &headers, &uri, params, |q, r| q.format_raw(r).map(output_to_bytes))
                 .await
                 .into_response()
         },
@@ -288,28 +354,28 @@ pub(super) fn add_routes(router: ApiRouter<AppState>) -> ApiRouter<AppState> {
                 `GET /api/series/{series}/{index}`.")
             .json_response::<Vec<Value>>().csv_response().not_modified().not_found(),
     )).api_route("/api/series/{series}/{index}/latest", get_with(
-        async |headers: HeaderMap, _: Empty, RequestState(state): RequestState, Path(path): Path<SeriesNameWithIndex>| {
-            serve_latest(state, &headers, path.series, path.index).await
+        async |headers: HeaderMap, uri: Uri, _: Empty, RequestState(state): RequestState, Path(path): Path<SeriesNameWithIndex>| {
+            serve_latest(state, &headers, &uri, path.series, path.index).await
         },
         |op| op.id("get_series_latest").tag(tags::SERIES).summary("Get latest series value")
             .description("Current value of an on-chain metric, by the series id from `search_series`. Returns the value alone, not inside a SeriesData object.")
             .json_response::<Value>().not_modified().not_found(),
     )).api_route("/api/series/{series}/{index}/len", get_with(
-        async |headers: HeaderMap, _: Empty, RequestState(state): RequestState, Path(path): Path<SeriesNameWithIndex>| {
-            serve_len(state, &headers, path.series, path.index).await
+        async |headers: HeaderMap, uri: Uri, _: Empty, RequestState(state): RequestState, Path(path): Path<SeriesNameWithIndex>| {
+            serve_len(state, &headers, &uri, path.series, path.index).await
         },
         |op| op.id("get_series_len").tag(tags::SERIES).summary("Get series data length")
             .json_response::<usize>().not_modified().not_found(),
     )).api_route("/api/series/{series}/{index}/version", get_with(
-        async |headers: HeaderMap, _: Empty, RequestState(state): RequestState, Path(path): Path<SeriesNameWithIndex>| -> Result<Response> {
-            serve_version(state, &headers, path.series, path.index).await
+        async |headers: HeaderMap, uri: Uri, _: Empty, RequestState(state): RequestState, Path(path): Path<SeriesNameWithIndex>| -> Result<Response> {
+            serve_version(state, &headers, &uri, path.series, path.index).await
         },
         |op| op.id("get_series_version").tag(tags::SERIES).summary("Get series version")
             .description("Returns the vector's schema/computation version, not its length or latest update. Appends and reorgs do not by themselves change this version.")
             .json_response::<Version>().not_modified().not_found(),
     )).api_route("/api/series/bulk", get_with(
-        async |headers: HeaderMap, Query(params): Query<SeriesSelection>, RequestState(state): RequestState| -> Response {
-            serve(state, &headers, params, |q, r| q.format_bulk(r).map(output_to_bytes))
+        async |headers: HeaderMap, uri: Uri, Query(params): Query<SeriesSelection>, RequestState(state): RequestState| -> Response {
+            serve(state, &headers, &uri, params, |q, r| q.format_bulk(r).map(output_to_bytes))
                 .await
                 .into_response()
         },

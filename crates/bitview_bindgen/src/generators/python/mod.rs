@@ -47,7 +47,8 @@ pub(crate) fn generate_python_client(
     .unwrap();
     writeln!(output, "import gzip").unwrap();
     writeln!(output, "import json").unwrap();
-    writeln!(output, "import re\n").unwrap();
+    writeln!(output, "import re").unwrap();
+    writeln!(output, "import warnings\n").unwrap();
     writeln!(output, "if TYPE_CHECKING:").unwrap();
     writeln!(
         output,

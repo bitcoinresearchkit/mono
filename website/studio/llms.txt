@@ -110,12 +110,13 @@ Each section's page lists its charts; each chart's own address is in https://bit
   - Moving averages, SMA (4): https://bitview.space/studio/presets/price/moving-averages-sma/index.html.md
   - Moving averages, EMA (3): https://bitview.space/studio/presets/price/moving-averages-ema/index.html.md
   - Technical (11): https://bitview.space/studio/presets/price/technical/index.html.md
-- Valuation (297): https://bitview.space/studio/presets/valuation/index.html.md
-  - On-chain prices (15): https://bitview.space/studio/presets/valuation/on-chain-prices/index.html.md
+- Valuation (319): https://bitview.space/studio/presets/valuation/index.html.md
+  - Power law (2): https://bitview.space/studio/presets/valuation/power-law/index.html.md
+  - On-chain prices (22): https://bitview.space/studio/presets/valuation/on-chain-prices/index.html.md
   - Rarity meter (197): https://bitview.space/studio/presets/valuation/rarity-meter/index.html.md
   - Realized cap (4): https://bitview.space/studio/presets/valuation/realized-cap/index.html.md
   - Cost basis (15): https://bitview.space/studio/presets/valuation/cost-basis/index.html.md
-  - Bedrock (50): https://bitview.space/studio/presets/valuation/bedrock/index.html.md
+  - Bedrock (64): https://bitview.space/studio/presets/valuation/bedrock/index.html.md
 - Profit and loss (16): https://bitview.space/studio/presets/profit-and-loss/index.html.md
 - Supply (10): https://bitview.space/studio/presets/supply/index.html.md
 - Activity (18): https://bitview.space/studio/presets/activity/index.html.md
@@ -142,26 +143,27 @@ Each section's page lists its charts; each chart's own address is in https://bit
 - Fees (43): https://bitview.space/studio/presets/fees/index.html.md
   - By fee rate (20): https://bitview.space/studio/presets/fees/by-fee-rate/index.html.md
   - Block space by effective fee rate (16): https://bitview.space/studio/presets/fees/block-space-by-effective-fee-rate/index.html.md
-- Network (563): https://bitview.space/studio/presets/network/index.html.md
-  - Blocks (29): https://bitview.space/studio/presets/network/blocks/index.html.md
+- Network (567): https://bitview.space/studio/presets/network/index.html.md
+  - Blocks (33): https://bitview.space/studio/presets/network/blocks/index.html.md
   - Transactions (162): https://bitview.space/studio/presets/network/transactions/index.html.md
   - Inputs (96): https://bitview.space/studio/presets/network/inputs/index.html.md
   - Outputs (59): https://bitview.space/studio/presets/network/outputs/index.html.md
   - OP_RETURN (206): https://bitview.space/studio/presets/network/op-return/index.html.md
   - Inputs and outputs (11): https://bitview.space/studio/presets/network/inputs-and-outputs/index.html.md
-- UTXOs (1063): https://bitview.space/studio/presets/utxos/index.html.md
+- UTXOs (1070): https://bitview.space/studio/presets/utxos/index.html.md
   - By amount (285): https://bitview.space/studio/presets/utxos/by-amount/index.html.md
   - At or above each UTXO amount (285): https://bitview.space/studio/presets/utxos/over-an-amount/index.html.md
   - Under each UTXO amount (285): https://bitview.space/studio/presets/utxos/under-an-amount/index.html.md
   - By type (206): https://bitview.space/studio/presets/utxos/by-type/index.html.md
-- Addresses (1091): https://bitview.space/studio/presets/addresses/index.html.md
+  - Post-quantum scripts (7): https://bitview.space/studio/presets/utxos/post-quantum-scripts/index.html.md
+- Addresses (1111): https://bitview.space/studio/presets/addresses/index.html.md
   - Count (4): https://bitview.space/studio/presets/addresses/count/index.html.md
   - Reused addresses (11): https://bitview.space/studio/presets/addresses/reused/index.html.md
   - Addresses with more than one spent output (9): https://bitview.space/studio/presets/addresses/respent/index.html.md
-  - Addresses with exposed keys or scripts (9): https://bitview.space/studio/presets/addresses/exposed/index.html.md
+  - Addresses with exposed keys or scripts (16): https://bitview.space/studio/presets/addresses/exposed/index.html.md
   - Supply (3): https://bitview.space/studio/presets/addresses/supply/index.html.md
   - Capital (3): https://bitview.space/studio/presets/addresses/capital/index.html.md
-  - By type (196): https://bitview.space/studio/presets/addresses/by-type/index.html.md
+  - By type (209): https://bitview.space/studio/presets/addresses/by-type/index.html.md
   - By balance (287): https://bitview.space/studio/presets/addresses/by-balance/index.html.md
   - At or above each address balance (284): https://bitview.space/studio/presets/addresses/over-a-balance/index.html.md
   - Under each address balance (284): https://bitview.space/studio/presets/addresses/under-a-balance/index.html.md
