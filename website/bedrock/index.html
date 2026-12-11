@@ -1492,8 +1492,8 @@
           <div class="spans" role="group" aria-label="Time shown">
             <button type="button" data-span="365" aria-pressed="false">1Y</button>
             <button type="button" data-span="1461" aria-pressed="false">4Y</button>
-            <button type="button" data-span="2922" aria-pressed="false">8Y</button>
-            <button type="button" data-span="0" aria-pressed="true" aria-label="All">All</button>
+            <button type="button" data-span="2922" aria-pressed="true">8Y</button>
+            <button type="button" data-span="0" aria-pressed="false" aria-label="All">All</button>
           </div>
         </header>
         <div class="title" id="title"><h1 id="name">Bedrock</h1></div>
@@ -2578,8 +2578,9 @@
         chart.onLayout(room), room();
 
         const { time, controller } = chart, buttons = all("[data-span]"), whole = /** @type {HTMLElement} */ (buttons.find((b) => b.dataset.span === "0"));
-        /** The span shown, in days: 0 every day of the ground, −1 the reader's own view. */
-        let span = 0;
+        /** The span shown, in days: 0 every day of the ground, −1 the reader's own view. It opens on the button the page marks pressed. */
+        const first = Number(buttons.find((b) => b.getAttribute("aria-pressed") === "true").dataset.span);
+        let span = first;
         const press = () => { for (const b of buttons) b.setAttribute("aria-pressed", String(Number(b.dataset.span) === span)); };
         const lengthOf = (/** @type {number} */ s) => (s ? Math.min(s, d.last - d.start + 1) : d.last - d.first + 1);
         let goal = /** @type {{ from: number, to: number } | null} */ (null);
@@ -2591,7 +2592,7 @@
           const g = time.shown(lengthOf(span));
           if (Math.abs(g.from - from) * time.spacing >= 1 || Math.abs(g.to - to) * time.spacing >= 1) (span = -1), press();
         });
-        chart.onTimeReset(() => glide(span === -1 ? 0 : span));
+        chart.onTimeReset(() => glide(span === -1 ? first : span));
         const sayAll = () => whole.setAttribute("aria-label", `All, since ${monthOf(d.first)}`);
         sayAll(), press(), chart.show(lengthOf(span)), tell();
         // Another weight or version: the same price over another ground, and the answer said again.
