@@ -6,7 +6,6 @@ use brk_mempool::{RbfForTx, RbfNode};
 use brk_types::{CheckedSub, FeeRate, Timestamp, Txid, VSize};
 use vecdb::ReadableVec;
 
-use super::serialize_json;
 use crate::{Error, OptionData, Query, RepresentationId, Result, api::tx::confirmed::IndexerRead};
 
 /// An exact owned RBF tree resolved before an async response handoff.
@@ -46,9 +45,9 @@ impl Query {
     }
 
     /// Serialize an already resolved tree with its exact content identity.
-    pub fn tx_rbf_json_resolved(&self, rbf: ResolvedRbf) -> Result<(Vec<u8>, RepresentationId)> {
+    pub fn tx_rbf_json_resolved(&self, rbf: ResolvedRbf) -> Result<(Arc<[u8]>, RepresentationId)> {
         let response = self.tx_rbf_resolved(rbf)?;
-        Ok(serialize_json(&response))
+        Ok(RepresentationId::json(&response))
     }
 
     /// Recent RBF replacements, encoded with their content identity. Matches mempool.space's

@@ -119,6 +119,19 @@ impl Answer {
         Self::ready(Etag::content(tag_hash(&content.bytes)), content)
     }
 
+    /// JSON the query hands over with what names it. A body shared with the pool (built once per
+    /// publication) isn't copied.
+    #[cfg(feature = "full-api")]
+    pub fn identified(
+        bytes: impl AsRef<[u8]> + Send + 'static,
+        identity: RepresentationId,
+    ) -> Self {
+        Self::ready(
+            Etag::representation(identity),
+            Content::new(JSON, Bytes::from_owner(bytes)),
+        )
+    }
+
     /// For an answer the server shapes: whether what its URL pins lies below the reorg window,
     /// so that only a release or a deeper reorg changes the bytes at it.
     pub fn settled(mut self, settled: bool) -> Self {
@@ -370,9 +383,7 @@ impl AppState {
     ) -> Response {
         self.respond(headers, gate, move |q| {
             let (bytes, identity) = built(q)?;
-            // A body shared with the pool (built once per publication) isn't copied.
-            let content = Content::new(JSON, Bytes::from_owner(bytes));
-            Ok(Answer::ready(Etag::representation(identity), content))
+            Ok(Answer::identified(bytes, identity))
         })
         .await
     }

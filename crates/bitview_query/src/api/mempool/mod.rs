@@ -3,8 +3,6 @@ use std::sync::Arc;
 use brk_mempool::{DatedTemplate, JsonBody, Mined, PendingView, Pooled, ReadOnlyState, TipFacts};
 pub use brk_mempool::{MempoolBlockSource, ResolvedMempoolBlockDiff};
 use brk_types::{BlockHash, Height, MempoolBlockHash, MempoolBlockIndex, OutPoint, Txid};
-use serde::Serialize;
-use serde_json::to_vec;
 use vecdb::{ReadableVec, VecIndex};
 
 use crate::{Error, OptionData, Query, ReadPin, RepresentationId, Result, first_at, read_sorted};
@@ -21,12 +19,6 @@ const MAX_POOL_LAG: usize = 6;
 /// A body the pool built once, shared, and its content hash as its identity.
 fn published_json((bytes, hash): JsonBody) -> Result<(Arc<[u8]>, RepresentationId)> {
     Ok((bytes, RepresentationId::Content(hash)))
-}
-
-fn serialize_json<T: Serialize>(value: &T) -> (Vec<u8>, RepresentationId) {
-    let bytes = to_vec(value).unwrap();
-    let identity = RepresentationId::content(&bytes);
-    (bytes, identity)
 }
 
 /// One publication's txid array, serialized only once a response needs it.

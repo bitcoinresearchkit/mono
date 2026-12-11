@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use aide::axum::{ApiRouter, routing::get_with};
 use axum::{
     body::Bytes,
@@ -5,7 +7,9 @@ use axum::{
     http::{HeaderMap, Method, header},
     response::Response,
 };
-use bitview_query::{Error as QueryError, Query, ResolvedBlocks, Result as QueryResult};
+use bitview_query::{
+    Error as QueryError, Query, RepresentationId, ResolvedBlocks, Result as QueryResult,
+};
 use bitview_types::{BlockInfo, BlockInfoV1, BlockStatus, BlockTimestamp, BlockTxIndex, ChainTip};
 use brk_types::{BlockHash, Height, Hex, Timestamp, Transaction, Txid};
 use schemars::JsonSchema;
@@ -211,14 +215,15 @@ impl AppState {
         .await
     }
 
-    /// Tips from memory, as the node's last read left them: named by their own bytes.
+    /// Tips from memory, as the node's last read left them: serialized and named by their own
+    /// bytes then, not per request.
     fn respond_chain_tips(
         &self,
         headers: &HeaderMap,
-        tips: impl FnOnce(&Query) -> QueryResult<Vec<ChainTip>>,
+        tips: impl FnOnce(&Query) -> QueryResult<(Arc<[u8]>, RepresentationId)>,
     ) -> crate::error::Result<Response> {
-        let tips = self.query.sync(tips)?;
-        Ok(self.respond_now(headers, Answer::built(Content::json(&tips)?)))
+        let (bytes, identity) = self.query.sync(tips)?;
+        Ok(self.respond_now(headers, Answer::identified(bytes, identity)))
     }
 
     async fn respond_blocks(&self, headers: &HeaderMap, start_height: Option<Height>) -> Response {
@@ -389,21 +394,21 @@ pub(super) fn add_routes(router: ApiRouter<AppState>) -> ApiRouter<AppState> {
             .json_response::<Vec<BlockInfoV1>>().not_modified(),
     )).api_route("/api/v1/chain-tips", get_with(
         async |headers: HeaderMap, _: Empty, RequestState(state): RequestState| {
-            state.respond_chain_tips(&headers, Query::chain_tips)
+            state.respond_chain_tips(&headers, Query::chain_tips_json)
         },
         |op| op.id("get_chain_tips").tag(tags::BLOCKS).summary("Chain tips")
             .description("Every chain tip the server's node knows (bitcoind's `getchaintips`, read at each new block): the best chain's tip and the last block of each fork, as the node lists them. Only what this node saw: a resynced one knows few forks. 503 until the node's first answer is read.")
             .json_response::<Vec<ChainTip>>().not_modified(),
     )).api_route("/api/v1/stale-tips", get_with(
         async |headers: HeaderMap, _: Empty, RequestState(state): RequestState| {
-            state.respond_chain_tips(&headers, |q| q.stale_tips(None))
+            state.respond_chain_tips(&headers, |q| q.stale_tips_json(None))
         },
         |op| op.id("get_stale_tips").tag(tags::BLOCKS).summary("Stale tips")
             .description("The last blocks of the 25 highest forks the server's node holds as valid (`valid-fork` or `valid-headers` in `getchaintips`), highest first; every fork at the last height listed comes along, so a page ends between heights. Each fork's other blocks are listed in `extras.orphans` of the block rows at their heights. mempool.space's `stale`, `canonical`, `resolvedBy` and `txOverlap` are left out: the stale block's own details aren't indexed, and the canonical blocks at the tip's height and the next are rows of `/api/v1/blocks/{height}`. 503 until the node's first answer is read.")
             .json_response::<Vec<ChainTip>>().not_modified(),
     )).api_route("/api/v1/stale-tips/{height}", get_with(
         async |headers: HeaderMap, Path(path): Path<HeightParam>, _: Empty, RequestState(state): RequestState| {
-            state.respond_chain_tips(&headers, |q| q.stale_tips(Some(path.height)))
+            state.respond_chain_tips(&headers, |q| q.stale_tips_json(Some(path.height)))
         },
         |op| op.id("get_stale_tips_below").tag(tags::BLOCKS).summary("Stale tips below a height")
             .description("The next page of `/api/v1/stale-tips`: the stale tips below `height`, highest first, 25 forks and every other at the last height listed; empty past the last.")
