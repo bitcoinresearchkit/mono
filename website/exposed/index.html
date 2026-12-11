@@ -301,7 +301,7 @@
         --exposed: var(--x-p2wpkh); --hidden: var(--h-p2wpkh);
         /* (The balance sizes, a step of one orange each, lighter the smaller: unlike the kinds' ramp, whose hue turns as it deepens.) */
         --size-0: light-dark(oklch(95% 0.05 62), oklch(28% 0.07 62)); --size-1: light-dark(oklch(89% 0.08 62), oklch(35% 0.09 62)); --size-2: light-dark(oklch(83% 0.1 62), oklch(43% 0.11 62)); --size-3: light-dark(oklch(76% 0.12 62), oklch(51% 0.12 62));
-        --size-4: light-dark(oklch(68% 0.13 62), oklch(60% 0.13 62)); --size-5: light-dark(oklch(59% 0.13 62), oklch(69% 0.13 62)); --size-6: light-dark(oklch(49% 0.12 62), oklch(79% 0.11 62)); --size-7: light-dark(oklch(38% 0.1 62), oklch(89% 0.08 62));;
+        --size-4: light-dark(oklch(68% 0.13 62), oklch(60% 0.13 62)); --size-5: light-dark(oklch(59% 0.13 62), oklch(69% 0.13 62)); --size-6: light-dark(oklch(49% 0.12 62), oklch(79% 0.11 62)); --size-7: light-dark(oklch(38% 0.1 62), oklch(89% 0.08 62));
         /* (A fall: hidden's blue, a step lighter on black, its bars being a pixel wide.) */
         --fell: light-dark(var(--h-p2wpkh), var(--h-p2pkh));
         /* (The exposed that has spent, beside the never spent in full.) */
@@ -2130,7 +2130,12 @@
         sizeRead(null);
         if (balPast && !sized) {
           sized = await orError(sizes());
-          if (sized instanceof Error) return void ($("balread").textContent = `The sizes since 2009 didn't load (${sized.message}).`);
+          if (sized instanceof Error) {
+            const { message } = sized;
+            sized = undefined; // (the next press tries again)
+            if (balPast) $("balread").textContent = `The sizes since 2009 didn't load (${message}).`;
+            return;
+          }
         }
         balPast ? sizeDraw(looks()) : (sizeChart?.destroy(), (sizeChart = undefined), $("sizeplot").replaceChildren());
       });

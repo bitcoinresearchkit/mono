@@ -270,16 +270,17 @@ export function exposure(bal) {
   }).filter((b) => b.count > 0);
   const total = bands.reduce((t, b) => t + b.sum, 0), addresses = bands.reduce((t, b) => t + b.count, 0);
   /** At or above `x` BTC. In the band holding x, the ones under it hold under x each, so the rest hold at least
-   * sum − count·x; at most, k of them reach the top while the others sit at the bottom. @param {number} x */
+   * sum − count·x; at most, as many as can reach x do while the others sit at the bottom. @param {number} x */
   const at = (x) => {
     let lo = 0, hi = 0, nLo = 0, nHi = 0;
     for (const b of bands) {
       if (b.lo >= x) { lo += b.sum; hi += b.sum; nLo += b.count; nHi += b.count; continue; }
       if (b.hi <= x) continue;
+      const most = Math.min(b.count, Math.floor((b.sum - b.count * b.lo) / (x - b.lo)));
       lo += Math.max(0, b.sum - b.count * x);
-      hi += Math.min(b.sum, (b.hi * (b.sum - b.count * b.lo)) / (b.hi - b.lo));
+      hi += Math.min(b.sum - (b.count - most) * b.lo, most * b.hi);
       nLo += Math.max(0, Math.ceil((b.sum - b.count * x) / (b.hi - x)));
-      nHi += Math.min(b.count, Math.floor((b.sum - b.count * b.lo) / (x - b.lo)));
+      nHi += most;
     }
     return { share: [lo / total, hi / total], keys: [nLo, nHi] };
   };
