@@ -3,7 +3,7 @@ use std::{cmp::Reverse, collections::BTreeMap, sync::Arc};
 use bitview_types::{BlockOrphan, BlockOrphanStatus, ChainTip, ChainTipStatus};
 use brk_types::Height;
 
-use crate::{Error, Query, Result};
+use crate::{Error, Query, RepresentationId, Result};
 
 /// Stale tips a page lists, as mempool.space pages them.
 const STALE_TIPS_PAGE: usize = 25;
@@ -14,12 +14,16 @@ const STALE_TIPS_PAGE: usize = 25;
 #[derive(Default)]
 pub(crate) struct StaleBlocks(Option<Read>);
 
+type Body = (Arc<[u8]>, RepresentationId);
+
 /// One read of the node.
 struct Read {
-    /// As the node listed them.
-    tips: Vec<ChainTip>,
+    /// Every tip as the node listed them, as JSON.
+    tips: Body,
     /// The tips of the forks the node holds as valid, highest first.
     stale_tips: Vec<ChainTip>,
+    /// The first page of `stale_tips`, as JSON.
+    first_page: Body,
     by_height: BTreeMap<Height, Vec<BlockOrphan>>,
 }
 
@@ -46,41 +50,37 @@ impl Query {
         self.0.stale_blocks.load_full()
     }
 
-    /// Every chain tip the node knows, as it listed them at its last read.
-    pub fn chain_tips(&self) -> Result<Vec<ChainTip>> {
+    /// Every chain tip the node knows, as it listed them at its last read, as JSON.
+    pub fn chain_tips_json(&self) -> Result<(Arc<[u8]>, RepresentationId)> {
         Ok(self.stale_blocks().read()?.tips.clone())
     }
 
-    /// A page of the tips of the forks the node holds as valid, highest first: those below
-    /// `below` (all when none), stretched to the last listed height's every tip so a page ends
-    /// between heights.
-    pub fn stale_tips(&self, below: Option<Height>) -> Result<Vec<ChainTip>> {
+    /// A page of the tips of the forks the node holds as valid, highest first, as JSON: those
+    /// below `below` (all when none, serialized at the read), stretched to the last listed
+    /// height's every tip so a page ends between heights.
+    pub fn stale_tips_json(&self, below: Option<Height>) -> Result<(Arc<[u8]>, RepresentationId)> {
         let stale_blocks = self.stale_blocks();
-        let tips = &stale_blocks.read()?.stale_tips;
-        let start = below.map_or(0, |below| tips.partition_point(|tip| tip.height >= below));
-        let mut end = tips.len().min(start + STALE_TIPS_PAGE);
-        while end < tips.len() && tips[end].height == tips[end - 1].height {
-            end += 1;
-        }
-        Ok(tips[start..end].to_vec())
+        let read = stale_blocks.read()?;
+        Ok(match below {
+            None => read.first_page.clone(),
+            Some(_) => RepresentationId::json(&stale_page(&read.stale_tips, below)),
+        })
     }
 
     /// Reads the list anew from the node: its tips, and every block of each fork it holds as
     /// valid.
     pub fn refresh_stale_blocks(&self) -> Result<()> {
         let client = self.client();
-        let tips = client
+        let tips: Vec<_> = client
             .get_chain_tips()?
             .into_iter()
-            .map(|tip| {
-                Ok(ChainTip {
-                    height: Height::from(tip.height),
-                    hash: tip.hash.into(),
-                    branchlen: tip.branchlen,
-                    status: chain_tip_status(&tip.status)?,
-                })
+            .map(|tip| ChainTip {
+                height: Height::from(tip.height),
+                hash: tip.hash.into(),
+                branchlen: tip.branchlen,
+                status: chain_tip_status(&tip.status),
             })
-            .collect::<Result<Vec<_>>>()?;
+            .collect();
         let mut stale_tips: Vec<_> = tips
             .iter()
             .filter(|tip| orphan_status(tip.status).is_some())
@@ -120,7 +120,8 @@ impl Query {
             }
         }
         self.0.stale_blocks.store(Arc::new(StaleBlocks(Some(Read {
-            tips,
+            tips: RepresentationId::json(&tips),
+            first_page: RepresentationId::json(&stale_page(&stale_tips, None)),
             stale_tips,
             by_height,
         }))));
@@ -128,16 +129,26 @@ impl Query {
     }
 }
 
-fn chain_tip_status(status: &str) -> Result<ChainTipStatus> {
-    Ok(match status {
+/// The page of `tips` (highest first) below `below` (all when none).
+fn stale_page(tips: &[ChainTip], below: Option<Height>) -> &[ChainTip] {
+    let start = below.map_or(0, |below| tips.partition_point(|tip| tip.height >= below));
+    let mut end = tips.len().min(start + STALE_TIPS_PAGE);
+    while end < tips.len() && tips[end].height == tips[end - 1].height {
+        end += 1;
+    }
+    &tips[start..end]
+}
+
+/// A status bitcoind may add one day shows as `unknown`, not an error that takes the list down.
+fn chain_tip_status(status: &str) -> ChainTipStatus {
+    match status {
         "invalid" => ChainTipStatus::Invalid,
         "headers-only" => ChainTipStatus::HeadersOnly,
         "valid-headers" => ChainTipStatus::ValidHeaders,
         "valid-fork" => ChainTipStatus::ValidFork,
         "active" => ChainTipStatus::Active,
-        "unknown" => ChainTipStatus::Unknown,
-        _ => return Err(Error::Internal("A chain tip status bitcoind never gives")),
-    })
+        _ => ChainTipStatus::Unknown,
+    }
 }
 
 /// The tip's status when the node holds its fork as valid: its blocks are stale blocks.
