@@ -103,16 +103,21 @@ if (written !== html) {
   else (writeFileSync(PAGE, written), (html = written), console.log(`FROM_APPS and the footer's apps written: ${apps.length + dev.length} pages read`));
 }
 
-// ── The sitemap: the front page, every page in its rows, and the pool pages Miners keeps a profile for
-// (miners/pools.json: its keys that are pool slugs, as the page reads them); Studio's places in its own, studio/sitemap.xml ──
+// ── The sitemap: every public page (the front page, its rows and every page its footer links to), and the pool pages
+// Miners keeps a profile for (miners/pools.json: its keys that are pool slugs, as the page reads them); Studio's places in
+// its own, studio/sitemap.xml ──
 
 const ORIGIN = "https://bitview.space";
 const SITEMAP = join(SITE, "sitemap.xml");
 const poolPages = Object.keys(JSON.parse(readFileSync(join(SITE, "miners", "pools.json"), "utf8"))).filter((slug) => /^[a-z0-9]+$/.test(slug) && slug !== "unknown").map((slug) => `/miners/${slug}/`);
-const sitemapPages = ["/", ...apps, ...dev, ...poolPages];
+// (On it: in its rows, APPS or DEV, or linked from its footer; or unlisted, in UNLISTED: served at its address,
+// with its icon, but off the front page and the sitemap, until it's ready to be listed.)
+const footer = tags(/<footer\b[^>]*>([\s\S]*?)<\/footer>/i.exec(html)?.[1] ?? "", "a").map((tag) => tag.href);
+const footerPages = footer.filter((href) => /^\/[\w-]+\/$/.test(href) && existsSync(join(SITE, href, "index.html")));
+const sitemapPages = [...new Set(["/", ...apps, ...dev, ...footerPages]), ...poolPages];
 const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapPages.map((href) => `<url><loc>${ORIGIN}${href}</loc></url>\n`).join("")}</urlset>\n`;
 if ((existsSync(SITEMAP) ? readFileSync(SITEMAP, "utf8") : "") !== sitemapXml) {
-  if (check) problems.push("sitemap.xml isn't the front page's rows and Miners' pool pages now: run bun scripts/home.mjs");
+  if (check) problems.push("sitemap.xml isn't the public pages and Miners' pool pages now: run bun scripts/home.mjs");
   else (writeFileSync(SITEMAP, sitemapXml), console.log(`sitemap.xml written: ${sitemapPages.length} pages`));
 }
 
@@ -452,9 +457,6 @@ for (const [at, was] of sources) {
 }
 
 const folders = pages.map((file) => file.split("/")[0]).filter((name) => !name.startsWith("_"));
-// (On it: in its rows, APPS or DEV, or linked from its footer; or unlisted, in UNLISTED: served at its address,
-// with its icon, but off the front page and the sitemap, until it's ready to be listed.)
-const footer = tags(/<footer\b[^>]*>([\s\S]*?)<\/footer>/i.exec(html)?.[1] ?? "", "a").map((tag) => tag.href);
 const UNLISTED = ["/ledger/"];
 for (const href of UNLISTED) if ([...apps, ...dev, ...footer].includes(href)) problems.push(`${href}: on the front page and in UNLISTED (take it out of UNLISTED)`);
 for (const name of folders)
