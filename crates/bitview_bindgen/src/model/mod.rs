@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
-use bitview_catalog::TreeNode;
+use bitview_catalog::{SeriesAlias, SeriesLeafWithSchema, TreeBranch, TreeNode};
 
 use crate::{Access, to_pascal_case, topological::topological};
 
@@ -46,7 +46,33 @@ impl Rule {
 /// A branch's structure without names: its ordered children, each a leaf with its index set or a
 /// branch (whose shape is a type parameter, not part of this one).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub(crate) struct Signature(pub(crate) Vec<(String, ChildKind)>);
+pub(crate) struct Signature(pub(crate) Vec<Child>);
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub(crate) struct Child {
+    pub(crate) key: String,
+    pub(crate) kind: ChildKind,
+    /// For a child holding only series aliases, kept at its released place: the keys from its
+    /// parent to where those series are now. Clients mark it deprecated, pointing there.
+    pub(crate) moved_to: Option<Vec<String>>,
+}
+
+impl Child {
+    /// A child kept at its released place: the clients' deprecation note, with the keys to its
+    /// series' place in the client's own case.
+    pub(crate) fn deprecation(&self, case: impl Fn(&str) -> String) -> Option<String> {
+        let keys: Vec<String> = self
+            .moved_to
+            .as_ref()?
+            .iter()
+            .map(|key| case(key))
+            .collect();
+        Some(format!(
+            "Use `{}`: the same series, by their current ids.",
+            keys.join(".")
+        ))
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub(crate) enum ChildKind {
@@ -66,11 +92,13 @@ fn compose(template: &str, base: &str) -> String {
     }
 }
 
-/// A reusable branch structure: its signature and the naming rule of each child.
+/// A reusable branch structure: its signature, the naming rule of each child, and the client name
+/// its defining type gives it. Two types alike by chance stay two shapes, each named for what it is.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub(crate) struct Shape {
     pub(crate) signature: Signature,
     pub(crate) rules: Vec<Rule>,
+    client_name: Option<&'static str>,
 }
 
 enum Body {
@@ -81,8 +109,6 @@ enum Body {
 struct Node {
     /// A leaf's series name, or a branch's base.
     name: String,
-    /// A branch's client name, from its defining type.
-    client_name: Option<&'static str>,
     body: Body,
     /// A leaf's value type, or a branch's shape with its type arguments.
     ty: Ty,
@@ -182,13 +208,15 @@ struct Flat {
 }
 
 impl Model {
-    /// Builds the model; debug builds check that composing every leaf's name from the root
-    /// reproduces the catalog exactly.
-    pub(crate) fn build(tree: &TreeNode) -> Self {
+    /// Builds the model of the catalog with each series alias at its released place; debug builds
+    /// check that composing every leaf's name from the root reproduces the catalog exactly.
+    pub(crate) fn build(catalog: &TreeNode, aliases: &[SeriesAlias]) -> Self {
+        let (tree, moved) = with_aliases(catalog, aliases);
         let mut names: Vec<String> = Vec::new();
         let mut kinds: Vec<Option<String>> = Vec::new();
         let mut flats: Vec<Option<Flat>> = Vec::new();
-        let root = flatten(tree, &mut names, &mut kinds, &mut flats);
+        let mut path = Vec::new();
+        let (root, _) = flatten(&tree, &mut path, &moved, &mut names, &mut kinds, &mut flats);
 
         let max_height = flats.iter().flatten().map(|f| f.height).max().unwrap_or(0);
         let mut rules: Vec<Vec<Rule>> = vec![Vec::new(); flats.len()];
@@ -233,17 +261,48 @@ impl Model {
         // Shapes keyed by structure alone can contain themselves (an identical wrapper nested in
         // another): the shapes on such a cycle are keyed by height too, so every shape's children
         // come before it.
-        let keys: Vec<Option<(Shape, usize)>> = flats
+        let mut keys: Vec<Option<(Shape, usize)>> = flats
             .iter_mut()
             .zip(&mut rules)
             .map(|(flat, rules)| {
                 flat.as_mut().map(|flat| {
                     let signature = std::mem::take(&mut flat.signature);
                     let rules = std::mem::take(rules);
-                    (Shape { signature, rules }, flat.height)
+                    let client_name = flat.client_name;
+                    (
+                        Shape {
+                            signature,
+                            rules,
+                            client_name,
+                        },
+                        flat.height,
+                    )
                 })
             })
             .collect();
+        // An instance no type names (a map, a wrapper) takes the one name its structure has.
+        let mut given: HashMap<(&Signature, &[Rule]), BTreeSet<&'static str>> = HashMap::new();
+        for (shape, _) in keys.iter().flatten() {
+            if let Some(name) = shape.client_name {
+                let structure = (&shape.signature, &shape.rules[..]);
+                given.entry(structure).or_default().insert(name);
+            }
+        }
+        let filled: Vec<Option<&'static str>> = keys
+            .iter()
+            .map(|key| {
+                let (shape, _) = key.as_ref()?;
+                shape.client_name.or_else(|| {
+                    let names = given.get(&(&shape.signature, &shape.rules[..]))?;
+                    names.first().copied().filter(|_| names.len() == 1)
+                })
+            })
+            .collect();
+        for (key, name) in keys.iter_mut().zip(filled) {
+            if let Some((shape, _)) = key {
+                shape.client_name = name;
+            }
+        }
         let mut split: HashSet<&Shape> = HashSet::new();
         let (shape_of, shapes) = loop {
             let mut ids: HashMap<(&Shape, usize), usize> = HashMap::new();
@@ -289,7 +348,6 @@ impl Model {
             .map(|id| match (flats[id].take(), shape_of[id]) {
                 (Some(flat), Some(shape)) => Node {
                     name: names[id].clone(),
-                    client_name: flat.client_name,
                     body: Body::Branch {
                         shape,
                         children: flat.children,
@@ -298,7 +356,6 @@ impl Model {
                 },
                 _ => Node {
                     name: names[id].clone(),
-                    client_name: None,
                     ty: Ty::Value(kinds[id].take().unwrap()),
                     body: Body::Leaf,
                 },
@@ -395,26 +452,36 @@ impl Model {
 
     /// Each shape's canonical path: the keys to its shallowest (then smallest) instance.
     pub(crate) fn shape_paths(&self) -> Vec<Vec<String>> {
-        let mut paths: Vec<Option<Vec<String>>> = vec![None; self.shapes.len()];
-        let mut stack = vec![(self.root, Vec::new())];
-        while let Some((id, path)) = stack.pop() {
+        self.shape_places()
+            .into_iter()
+            .map(|(_, path)| path)
+            .collect()
+    }
+
+    /// Each shape's canonical place: whether it is only found at the released places of series
+    /// aliases, and the keys to its shallowest (then smallest) instance, a current one if any.
+    fn shape_places(&self) -> Vec<(bool, Vec<String>)> {
+        let mut places: Vec<Option<(bool, Vec<String>)>> = vec![None; self.shapes.len()];
+        let mut stack = vec![(self.root, false, Vec::new())];
+        while let Some((id, released, path)) = stack.pop() {
             let Body::Branch { shape, children } = &self.nodes[id].body else {
                 continue;
             };
-            let known = &mut paths[*shape];
+            let rank = |released: bool, path: &Vec<String>| (released, path.len(), path.clone());
+            let known = &mut places[*shape];
             if known
                 .as_ref()
-                .is_none_or(|known| (path.len(), &path) < (known.len(), known))
+                .is_none_or(|(r, known)| rank(released, &path) < rank(*r, known))
             {
-                *known = Some(path.clone());
+                *known = Some((released, path.clone()));
             }
-            for ((key, _), &child) in self.shapes[*shape].signature.0.iter().zip(children) {
+            for (field, &child) in self.shapes[*shape].signature.0.iter().zip(children) {
                 let mut path = path.clone();
-                path.push(key.clone());
-                stack.push((child, path));
+                path.push(field.key.clone());
+                stack.push((child, released || field.moved_to.is_some(), path));
             }
         }
-        paths.into_iter().map(Option::unwrap).collect()
+        places.into_iter().map(Option::unwrap).collect()
     }
 
     /// Each shape's field: the key all its instances sit under, when they share one.
@@ -432,8 +499,8 @@ impl Model {
                 Some(known) if known.as_ref() != key => *known = None,
                 Some(_) => {}
             }
-            for ((key, _), &child) in self.shapes[*shape].signature.0.iter().zip(children) {
-                stack.push((child, Some(key)));
+            for (field, &child) in self.shapes[*shape].signature.0.iter().zip(children) {
+                stack.push((child, Some(&field.key)));
             }
         }
         fields.into_iter().map(Option::flatten).collect()
@@ -442,7 +509,8 @@ impl Model {
     /// Each shape's type name: `SeriesTree` for the root; else its [`Self::type_names`] name;
     /// otherwise the PascalCase tail of the shape's shallowest (then smallest) path, with as many
     /// trailing keys as it takes to be unique, stay clear of `reserved` and the type-parameter
-    /// letters, and start with a letter.
+    /// letters, and start with a letter. Shapes only found at released places are named last, so
+    /// they never rename a current one.
     pub(crate) fn shape_names(&self, reserved: &BTreeSet<String>) -> Vec<String> {
         let max_params = self.params.iter().copied().max().unwrap_or(0);
         let mut reserved: BTreeSet<String> = reserved
@@ -450,82 +518,88 @@ impl Model {
             .cloned()
             .chain((0..max_params).map(param_name))
             .collect();
-        let paths = self.shape_paths();
+        let places = self.shape_places();
+        let paths: Vec<Vec<String>> = places.iter().map(|(_, path)| path.clone()).collect();
         let root = match &self.nodes[self.root].body {
             Body::Branch { shape, .. } => *shape,
             Body::Leaf => unreachable!("the catalog root is a branch"),
         };
         let typed = self.type_names(&reserved, &paths, &self.shape_fields(), root);
         reserved.extend(typed.iter().flatten().cloned());
+        debug_assert!(!reserved.contains("SeriesTree"), "`SeriesTree` is reserved");
+        reserved.insert("SeriesTree".to_owned());
         let tail = |shape: usize, depth: usize| {
             let path = &paths[shape];
             to_pascal_case(&path[path.len() - depth.min(path.len())..].join("_"))
         };
 
-        let mut depths = vec![1; self.shapes.len()];
-        let owners = loop {
-            let mut owners: BTreeMap<String, Vec<usize>> = BTreeMap::new();
-            for shape in (0..self.shapes.len()).filter(|&s| s != root && typed[s].is_none()) {
-                owners
-                    .entry(tail(shape, depths[shape]))
-                    .or_default()
-                    .push(shape);
-            }
-            let mut deepened = false;
-            for (name, shapes) in &owners {
-                let clashes = shapes.len() > 1
-                    || reserved.contains(name)
-                    || name == "SeriesTree"
-                    || !name.starts_with(|c: char| c.is_ascii_alphabetic());
-                for &shape in shapes.iter().filter(|_| clashes) {
-                    if depths[shape] < paths[shape].len() {
-                        depths[shape] += 1;
-                        deepened = true;
+        let mut names: Vec<String> = typed
+            .iter()
+            .cloned()
+            .map(Option::unwrap_or_default)
+            .collect();
+        names[root] = "SeriesTree".to_owned();
+        for released in [false, true] {
+            let mut depths = vec![1; self.shapes.len()];
+            let owners = loop {
+                let mut owners: BTreeMap<String, Vec<usize>> = BTreeMap::new();
+                for shape in (0..self.shapes.len())
+                    .filter(|&s| s != root && typed[s].is_none() && places[s].0 == released)
+                {
+                    owners
+                        .entry(tail(shape, depths[shape]))
+                        .or_default()
+                        .push(shape);
+                }
+                let mut deepened = false;
+                for (name, shapes) in &owners {
+                    let clashes = shapes.len() > 1
+                        || reserved.contains(name)
+                        || !name.starts_with(|c: char| c.is_ascii_alphabetic());
+                    for &shape in shapes.iter().filter(|_| clashes) {
+                        if depths[shape] < paths[shape].len() {
+                            depths[shape] += 1;
+                            deepened = true;
+                        }
+                    }
+                }
+                if !deepened {
+                    break owners;
+                }
+            };
+
+            // A name still shared after all keys (`a_b.c` and `a.b_c`) goes to the first path;
+            // the others, and any name still unusable, take the first free numeric suffix.
+            let mut suffixed = Vec::new();
+            for (name, mut shapes) in owners {
+                shapes.sort_by(|&a, &b| paths[a].cmp(&paths[b]));
+                let name = if name.starts_with(|c: char| c.is_ascii_alphabetic()) {
+                    name
+                } else {
+                    format!("Node{name}")
+                };
+                for (rank, shape) in shapes.into_iter().enumerate() {
+                    if rank == 0 && reserved.insert(name.clone()) {
+                        names[shape] = name.clone();
+                    } else {
+                        suffixed.push((name.clone(), shape));
                     }
                 }
             }
-            if !deepened {
-                break owners;
+            for (name, shape) in suffixed {
+                let name = (2..)
+                    .map(|n| format!("{name}{n}"))
+                    .find(|candidate| !reserved.contains(candidate))
+                    .unwrap();
+                reserved.insert(name.clone());
+                names[shape] = name;
             }
-        };
-
-        // A name still shared after all keys (`a_b.c` and `a.b_c`) goes to the first path; the
-        // others, and any name still unusable, take the first free numeric suffix.
-        let mut names: Vec<String> = typed.into_iter().map(Option::unwrap_or_default).collect();
-        names[root] = "SeriesTree".to_owned();
-        debug_assert!(!reserved.contains(&names[root]), "`SeriesTree` is reserved");
-        let mut taken: HashSet<String> = reserved.iter().cloned().collect();
-        taken.insert(names[root].clone());
-        let mut suffixed = Vec::new();
-        for (name, mut shapes) in owners {
-            shapes.sort_by(|&a, &b| paths[a].cmp(&paths[b]));
-            let name = if name.starts_with(|c: char| c.is_ascii_alphabetic()) {
-                name
-            } else {
-                format!("Node{name}")
-            };
-            for (rank, shape) in shapes.into_iter().enumerate() {
-                if rank == 0 && taken.insert(name.clone()) {
-                    names[shape] = name.clone();
-                } else {
-                    suffixed.push((name.clone(), shape));
-                }
-            }
-        }
-        for (name, shape) in suffixed {
-            let name = (2..)
-                .map(|n| format!("{name}{n}"))
-                .find(|candidate| !taken.contains(candidate))
-                .unwrap();
-            taken.insert(name.clone());
-            names[shape] = name;
         }
         names
     }
 
     /// Each shape's name, by three rules: a section (a root child) is named after its key, any
-    /// other shape after the client name its instances' type gives it (`Pool`: two types alike in
-    /// structure under two names stop the build, as a count of instances would pick); a name the
+    /// other shape after its client name (`Pool`); a name the
     /// API or a language already uses gets `Series` (`UtxoSetSeries`, beside the API's `UtxoSet`);
     /// and of shapes sharing a name, one keeps it (a section, else the shallowest, then the first by
     /// path: never by how many instances there are, so adding some renames nothing) while the
@@ -541,14 +615,6 @@ impl Model {
         fields: &[Option<String>],
         root: usize,
     ) -> Vec<Option<String>> {
-        let mut given: Vec<BTreeSet<&str>> = vec![BTreeSet::new(); self.shapes.len()];
-        for node in &self.nodes {
-            if let Body::Branch { shape, .. } = node.body
-                && let Some(name) = node.client_name
-            {
-                given[shape].insert(name);
-            }
-        }
         let section = |shape: usize| to_pascal_case(&paths[shape][0]);
         let is_section = |shape: usize| paths[shape].len() == 1;
         let unreserved = |name: String| {
@@ -558,29 +624,14 @@ impl Model {
                 name
             }
         };
-        let named = |shape: usize| shape != root && !is_section(shape);
-        let twice: Vec<String> = (0..given.len())
-            .filter(|&shape| named(shape) && given[shape].len() > 1)
+        let wanted: Vec<Option<String>> = (0..self.shapes.len())
             .map(|shape| {
-                let names: Vec<&str> = given[shape].iter().copied().collect();
-                format!("{} ({})", paths[shape].join("."), names.join(" and "))
-            })
-            .collect();
-        assert!(
-            twice.is_empty(),
-            "client shapes named twice, give their types one name or tell them apart: {}",
-            twice.join("; "),
-        );
-        let wanted: Vec<Option<String>> = given
-            .into_iter()
-            .enumerate()
-            .map(|(shape, given)| {
                 let name = if shape == root {
                     None
                 } else if is_section(shape) {
                     Some(section(shape))
                 } else {
-                    given.first().map(|name| (*name).to_owned())
+                    self.shapes[shape].client_name.map(str::to_owned)
                 };
                 name.map(unreserved)
             })
@@ -694,28 +745,31 @@ impl Model {
                 continue;
             };
             let keys = &self.shapes[*shape].signature.0;
+            // Released places of aliases are skipped: their series are listed where they are now.
+            let mut skipped: Vec<bool> = keys.iter().map(|f| f.moved_to.is_some()).collect();
             let mut by_shape = BTreeMap::<usize, Vec<usize>>::new();
             for (position, &child) in children.iter().enumerate() {
-                if let Body::Branch { shape, .. } = self.nodes[child].body {
+                if let Body::Branch { shape, .. } = self.nodes[child].body
+                    && !skipped[position]
+                {
                     by_shape.entry(shape).or_default().push(position);
                 }
             }
-            let mut members = vec![false; children.len()];
             for positions in by_shape.into_values().filter(|group| group.len() >= 3) {
                 families.push(Family {
                     path: path.clone(),
                     members: positions
                         .iter()
-                        .map(|&p| (keys[p].0.clone(), self.nodes[children[p]].name.clone()))
+                        .map(|&p| (keys[p].key.clone(), self.nodes[children[p]].name.clone()))
                         .collect(),
                     series: self.leaf_count(children[positions[0]]),
                 });
-                positions.into_iter().for_each(|p| members[p] = true);
+                positions.into_iter().for_each(|p| skipped[p] = true);
             }
             for (position, &child) in children.iter().enumerate().rev() {
-                if !members[position] {
+                if !skipped[position] {
                     let mut path = path.clone();
-                    path.push(keys[position].0.clone());
+                    path.push(keys[position].key.clone());
                     stack.push((child, path));
                 }
             }
@@ -724,10 +778,18 @@ impl Model {
         families
     }
 
+    /// The series under `id`, aliases at their released places left out.
     fn leaf_count(&self, id: usize) -> usize {
         match &self.nodes[id].body {
             Body::Leaf => 1,
-            Body::Branch { children, .. } => children.iter().map(|&c| self.leaf_count(c)).sum(),
+            Body::Branch { shape, children } => self.shapes[*shape]
+                .signature
+                .0
+                .iter()
+                .zip(children)
+                .filter(|(field, _)| field.moved_to.is_none())
+                .map(|(_, &c)| self.leaf_count(c))
+                .sum(),
         }
     }
 
@@ -746,13 +808,78 @@ impl Model {
     }
 }
 
+/// The catalog with a copy of each alias's target leaf, named as the alias, at the alias's place;
+/// and each such place with its target's.
+fn with_aliases(
+    catalog: &TreeNode,
+    aliases: &[SeriesAlias],
+) -> (TreeNode, HashMap<Vec<String>, Vec<String>>) {
+    fn places<'a>(
+        node: &'a TreeNode,
+        path: &mut Vec<String>,
+        out: &mut HashMap<&'a str, (Vec<String>, &'a SeriesLeafWithSchema)>,
+    ) {
+        match node {
+            TreeNode::Leaf(leaf) => {
+                out.insert(&leaf.leaf.name, (path.clone(), leaf));
+            }
+            TreeNode::Branch(branch) => {
+                for (key, child) in &branch.children {
+                    path.push(key.clone());
+                    places(child, path, out);
+                    path.pop();
+                }
+            }
+        }
+    }
+    let mut targets = HashMap::new();
+    places(catalog, &mut Vec::new(), &mut targets);
+    let mut tree = catalog.clone();
+    let mut moved = HashMap::new();
+    for alias in aliases {
+        let place = alias.path.join(".");
+        let (target_path, target) = targets
+            .get(alias.target.as_str())
+            .unwrap_or_else(|| panic!("series alias at {place}: no series {}", alias.target));
+        let (last, keys) = alias.path.split_last().expect("an alias has a place");
+        let mut node = &mut tree;
+        for key in keys {
+            let TreeNode::Branch(branch) = node else {
+                panic!("series alias at {place}: a series sits on its way");
+            };
+            node = branch
+                .children
+                .entry(key.clone())
+                .or_insert_with(|| TreeNode::Branch(TreeBranch::default()));
+        }
+        let TreeNode::Branch(branch) = node else {
+            panic!("series alias at {place}: a series sits on its way");
+        };
+        let mut leaf = (*target).clone();
+        leaf.leaf.name = alias.name.clone();
+        assert!(
+            branch
+                .children
+                .insert(last.clone(), TreeNode::Leaf(leaf))
+                .is_none(),
+            "series alias at {place}: the place is taken"
+        );
+        moved.insert(alias.path.clone(), target_path.clone());
+    }
+    (tree, moved)
+}
+
+/// Flattens `node` at `path`; returns its id and, when every series under it is an alias, the
+/// longest common prefix of their targets' places.
 fn flatten(
     node: &TreeNode,
+    path: &mut Vec<String>,
+    moved: &HashMap<Vec<String>, Vec<String>>,
     names: &mut Vec<String>,
     kinds: &mut Vec<Option<String>>,
     flats: &mut Vec<Option<Flat>>,
-) -> usize {
-    match node {
+) -> (usize, Option<Vec<String>>) {
+    let moved_to = match node {
         TreeNode::Leaf(leaf) => {
             let name = &leaf.leaf.name;
             assert!(
@@ -764,10 +891,12 @@ fn flatten(
             names.push(name.clone());
             kinds.push(Some(leaf.leaf.kind.clone()));
             flats.push(None);
+            moved.get(path.as_slice()).cloned()
         }
         TreeNode::Branch(branch) => {
             let mut signature = Vec::new();
             let mut children = Vec::new();
+            let mut targets = Vec::new();
             let mut height = 0;
             for (key, child) in &branch.children {
                 assert!(
@@ -777,7 +906,9 @@ fn flatten(
                             .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-'),
                     "catalog keys are ASCII letters, digits, `_` and `-`: {key:?}"
                 );
-                let id = flatten(child, names, kinds, flats);
+                path.push(key.clone());
+                let (id, target) = flatten(child, path, moved, names, kinds, flats);
+                path.pop();
                 let kind = match child {
                     TreeNode::Leaf(leaf) => ChildKind::Leaf(Access::of(leaf)),
                     TreeNode::Branch(_) => {
@@ -785,9 +916,45 @@ fn flatten(
                         ChildKind::Branch
                     }
                 };
-                signature.push((key.clone(), kind));
+                signature.push(Child {
+                    key: key.clone(),
+                    kind,
+                    moved_to: None,
+                });
                 children.push(id);
+                targets.push(target);
             }
+            // All aliases: the parent marks this node. Else each child made of aliases is marked,
+            // pointing to its series' place from here.
+            let all_moved = targets.iter().all(Option::is_some);
+            let common = if all_moved {
+                targets.into_iter().flatten().reduce(|common, target| {
+                    let shared = common
+                        .iter()
+                        .zip(&target)
+                        .take_while(|(a, b)| a == b)
+                        .count();
+                    target[..shared].to_vec()
+                })
+            } else {
+                for (child, target) in signature.iter_mut().zip(targets) {
+                    child.moved_to = target.map(|target| {
+                        let rest = target
+                            .strip_prefix(path.as_slice())
+                            .filter(|rest| !rest.is_empty());
+                        rest.unwrap_or_else(|| {
+                            panic!(
+                                "series aliases at {}.{}: their series are not below {}",
+                                path.join("."),
+                                child.key,
+                                path.join(".")
+                            )
+                        })
+                        .to_vec()
+                    });
+                }
+                None
+            };
             names.push(String::new());
             kinds.push(None);
             flats.push(Some(Flat {
@@ -796,9 +963,10 @@ fn flatten(
                 height: height + 1,
                 client_name: branch.client_name,
             }));
+            common
         }
-    }
-    names.len() - 1
+    };
+    (names.len() - 1, moved_to)
 }
 
 fn tokens(name: &str) -> Vec<String> {

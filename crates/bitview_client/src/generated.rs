@@ -685,6 +685,47 @@ pub mod tree {
         cycle: Meter = "cycle_*",
         compass: Compass = "compass",
     } }
+    shape! { UnweightedEntrySupplyBetweenP95AndP98Floors at "series().bedrock.unweighted.entry_supply.between_p95_and_p98_floors" {
+        btc: SeriesPattern1<Option<Bitcoin>> = "bedrock_unweighted_entry_supply_*",
+        usd: SeriesPattern1<Option<Dollars>> = "bedrock_unweighted_entry_supply_*_usd",
+        market_cap: SeriesPattern1<Option<Dollars>> = "bedrock_unweighted_entry_market_cap_*",
+    } }
+    shape! { MobileEntrySupplyBetweenP95AndP98Floors at "series().bedrock.mobile.entry_supply.between_p95_and_p98_floors" {
+        btc: SeriesPattern1<Option<Bitcoin>> = "bedrock_mobile_entry_supply_*",
+        usd: SeriesPattern1<Option<Dollars>> = "bedrock_mobile_entry_supply_*_usd",
+        market_cap: SeriesPattern1<Option<Dollars>> = "bedrock_mobile_entry_market_cap_*",
+    } }
+    shape! { AwakeEntryCapital at "series().bedrock.awake.entry_capital" {
+        between_p95_and_p98_floors: SeriesPattern1<Option<Dollars>> = "*_p95_and_p98_floors",
+        between_p98_and_p99_floors: SeriesPattern1<Option<Dollars>> = "*_p98_and_p99_floors",
+        between_p99_and_p99_5_floors: SeriesPattern1<Option<Dollars>> = "*_p99_and_p99_5_floors",
+        between_p99_5_and_p99_9_floors: SeriesPattern1<Option<Dollars>> = "*_p99_5_and_p99_9_floors",
+    } }
+    shape! { AwakeEntrySupplyBetweenP95AndP98Floors at "series().bedrock.awake.entry_supply.between_p95_and_p98_floors" {
+        btc: SeriesPattern1<Option<Bitcoin>> = "bedrock_awake_entry_supply_*",
+        usd: SeriesPattern1<Option<Dollars>> = "bedrock_awake_entry_supply_*_usd",
+        market_cap: SeriesPattern1<Option<Dollars>> = "bedrock_awake_entry_market_cap_*",
+    } }
+    shape! { EntrySupply<A> at "series().bedrock.awake.entry_supply" {
+        between_p95_and_p98_floors: A = "*_p95_and_p98_floors",
+        between_p98_and_p99_floors: A = "*_p98_and_p99_floors",
+        between_p99_and_p99_5_floors: A = "*_p99_and_p99_5_floors",
+        between_p99_5_and_p99_9_floors: A = "*_p99_5_and_p99_9_floors",
+    } }
+    shape! { Floor<A> at "series().bedrock.awake.floor" {
+        p95: SeriesPattern1<A> = "*_p95",
+        p98: SeriesPattern1<A> = "*_p98",
+        p99: SeriesPattern1<A> = "*_p99",
+        p99_5: SeriesPattern1<A> = "*_p99_5",
+        p99_9: SeriesPattern1<A> = "*_p99_9",
+    } }
+    shape! { SupplyInProfitShareThreshold at "series().bedrock.awake.supply_in_profit_share_threshold" {
+        p5: SeriesPattern1<Option<Percent>> = "*_p5",
+        p2: SeriesPattern1<Option<Percent>> = "*_p2",
+        p1: SeriesPattern1<Option<Percent>> = "*_p1",
+        p0_5: SeriesPattern1<Option<Percent>> = "*_p0_5",
+        p0_1: SeriesPattern1<Option<Percent>> = "*_p0_1",
+    } }
     shape! { EntryLayers at "series().bedrock.awake.capital.entry_capital" {
         cost_basis_above_p95_floor_above_p90: SeriesPattern1<Option<Dollars>> = "*_cost_basis_above_p95_capital_floor_above_p90",
         cost_basis_above_p95_floor_between_p80_and_p90: SeriesPattern1<Option<Dollars>> = "*_cost_basis_above_p95_capital_floor_between_p80_and_p90",
@@ -968,6 +1009,42 @@ pub mod tree {
         total: SpotValue = "*",
         share: SeriesPattern1<Option<Percent>> = "*_supply_share",
     } }
+    shape! { Band at "series().profitability.all.loss_0_to_10_percent" {
+        supply: BandSupply = "*",
+        capital: BandCapital = "*",
+    } }
+    shape! { ProfitabilityRange at "series().profitability.all" {
+        profit_over_1000_percent: Band = "*_profit_over_1000_percent",
+        profit_500_to_1000_percent: Band = "*_profit_500_to_1000_percent",
+        profit_300_to_500_percent: Band = "*_profit_300_to_500_percent",
+        profit_200_to_300_percent: Band = "*_profit_200_to_300_percent",
+        profit_100_to_200_percent: Band = "*_profit_100_to_200_percent",
+        profit_90_to_100_percent: Band = "*_profit_90_to_100_percent",
+        profit_80_to_90_percent: Band = "*_profit_80_to_90_percent",
+        profit_70_to_80_percent: Band = "*_profit_70_to_80_percent",
+        profit_60_to_70_percent: Band = "*_profit_60_to_70_percent",
+        profit_50_to_60_percent: Band = "*_profit_50_to_60_percent",
+        profit_40_to_50_percent: Band = "*_profit_40_to_50_percent",
+        profit_30_to_40_percent: Band = "*_profit_30_to_40_percent",
+        profit_20_to_30_percent: Band = "*_profit_20_to_30_percent",
+        profit_10_to_20_percent: Band = "*_profit_10_to_20_percent",
+        profit_0_to_10_percent: Band = "*_profit_0_to_10_percent",
+        loss_0_to_10_percent: Band = "*_loss_0_to_10_percent",
+        loss_10_to_20_percent: Band = "*_loss_10_to_20_percent",
+        loss_20_to_30_percent: Band = "*_loss_20_to_30_percent",
+        loss_30_to_40_percent: Band = "*_loss_30_to_40_percent",
+        loss_40_to_50_percent: Band = "*_loss_40_to_50_percent",
+        loss_50_to_60_percent: Band = "*_loss_50_to_60_percent",
+        loss_60_to_70_percent: Band = "*_loss_60_to_70_percent",
+        loss_70_to_80_percent: Band = "*_loss_70_to_80_percent",
+        loss_80_to_90_percent: Band = "*_loss_80_to_90_percent",
+        loss_90_to_100_percent: Band = "*_loss_90_to_100_percent",
+    } }
+    shape! { Profitability at "series().profitability" {
+        all: ProfitabilityRange = "",
+        sth: ProfitabilityRange = "*",
+        lth: ProfitabilityRange = "lth",
+    } }
     shape! { NeverSpent at "series().addresses.exposed.never_spent" {
         _2009: SpotValue = "first_funded_2009_*",
         _2010: SpotValue = "first_funded_2010_*",
@@ -1226,46 +1303,28 @@ pub mod tree {
         entry_supply: SupplyEntrySupply = "*_entry_supply",
         entry_capital: EntryCapital = "*_entry_capital",
     } }
-    shape! { SupplyAndCapital<A, B> at "series().bedrock.awake" {
-        supply: A = "*",
-        capital: B = "*",
+    shape! { Mode<A> at "series().bedrock.awake" {
+        supply: BedrockSupply = "*",
+        capital: BedrockCapital = "*",
+        #[deprecated(note = "Use `supply.in_profit_share_threshold`: the same series, by their current ids.")]
+        supply_in_profit_share_threshold: SupplyInProfitShareThreshold = "*_supply_in_profit_share_threshold",
+        #[deprecated(note = "Use `supply.in_loss_share_threshold`: the same series, by their current ids.")]
+        supply_in_loss_share_threshold: Floor<Option<Percent>> = "*_supply_in_loss_share_threshold",
+        #[deprecated(note = "Use `supply.in_profit_share_rank`: the same series, by their current ids.")]
+        supply_in_profit_share_rank: SeriesPattern9<Option<Ratio>> = "*_supply_in_profit_share_rank",
+        #[deprecated(note = "Use `supply.floor`: the same series, by their current ids.")]
+        floor: Floor<Option<Dollars>> = "*_floor",
+        #[deprecated(note = "Use `supply.cost_basis_above_p95_floor`: the same series, by their current ids.")]
+        cost_basis_above_p95_floor: Levels = "*_cost_basis_above_p95_floor",
+        #[deprecated(note = "Use `supply.entry_supply`: the same series, by their current ids.")]
+        entry_supply: EntrySupply<A> = "between",
+        #[deprecated(note = "Use `supply.entry_capital`: the same series, by their current ids.")]
+        entry_capital: AwakeEntryCapital = "*_entry_capital_between",
     } }
     shape! { Bedrock at "series().bedrock" {
-        awake: SupplyAndCapital<BedrockSupply, BedrockCapital> = "*_awake",
-        mobile: SupplyAndCapital<BedrockSupply, BedrockCapital> = "*_mobile",
-        unweighted: SupplyAndCapital<BedrockSupply, BedrockCapital> = "*_unweighted",
-    } }
-    shape! { ProfitabilityRange at "series().profitability.all" {
-        profit_over_1000_percent: SupplyAndCapital<BandSupply, BandCapital> = "*_profit_over_1000_percent",
-        profit_500_to_1000_percent: SupplyAndCapital<BandSupply, BandCapital> = "*_profit_500_to_1000_percent",
-        profit_300_to_500_percent: SupplyAndCapital<BandSupply, BandCapital> = "*_profit_300_to_500_percent",
-        profit_200_to_300_percent: SupplyAndCapital<BandSupply, BandCapital> = "*_profit_200_to_300_percent",
-        profit_100_to_200_percent: SupplyAndCapital<BandSupply, BandCapital> = "*_profit_100_to_200_percent",
-        profit_90_to_100_percent: SupplyAndCapital<BandSupply, BandCapital> = "*_profit_90_to_100_percent",
-        profit_80_to_90_percent: SupplyAndCapital<BandSupply, BandCapital> = "*_profit_80_to_90_percent",
-        profit_70_to_80_percent: SupplyAndCapital<BandSupply, BandCapital> = "*_profit_70_to_80_percent",
-        profit_60_to_70_percent: SupplyAndCapital<BandSupply, BandCapital> = "*_profit_60_to_70_percent",
-        profit_50_to_60_percent: SupplyAndCapital<BandSupply, BandCapital> = "*_profit_50_to_60_percent",
-        profit_40_to_50_percent: SupplyAndCapital<BandSupply, BandCapital> = "*_profit_40_to_50_percent",
-        profit_30_to_40_percent: SupplyAndCapital<BandSupply, BandCapital> = "*_profit_30_to_40_percent",
-        profit_20_to_30_percent: SupplyAndCapital<BandSupply, BandCapital> = "*_profit_20_to_30_percent",
-        profit_10_to_20_percent: SupplyAndCapital<BandSupply, BandCapital> = "*_profit_10_to_20_percent",
-        profit_0_to_10_percent: SupplyAndCapital<BandSupply, BandCapital> = "*_profit_0_to_10_percent",
-        loss_0_to_10_percent: SupplyAndCapital<BandSupply, BandCapital> = "*_loss_0_to_10_percent",
-        loss_10_to_20_percent: SupplyAndCapital<BandSupply, BandCapital> = "*_loss_10_to_20_percent",
-        loss_20_to_30_percent: SupplyAndCapital<BandSupply, BandCapital> = "*_loss_20_to_30_percent",
-        loss_30_to_40_percent: SupplyAndCapital<BandSupply, BandCapital> = "*_loss_30_to_40_percent",
-        loss_40_to_50_percent: SupplyAndCapital<BandSupply, BandCapital> = "*_loss_40_to_50_percent",
-        loss_50_to_60_percent: SupplyAndCapital<BandSupply, BandCapital> = "*_loss_50_to_60_percent",
-        loss_60_to_70_percent: SupplyAndCapital<BandSupply, BandCapital> = "*_loss_60_to_70_percent",
-        loss_70_to_80_percent: SupplyAndCapital<BandSupply, BandCapital> = "*_loss_70_to_80_percent",
-        loss_80_to_90_percent: SupplyAndCapital<BandSupply, BandCapital> = "*_loss_80_to_90_percent",
-        loss_90_to_100_percent: SupplyAndCapital<BandSupply, BandCapital> = "*_loss_90_to_100_percent",
-    } }
-    shape! { Profitability at "series().profitability" {
-        all: ProfitabilityRange = "",
-        sth: ProfitabilityRange = "*",
-        lth: ProfitabilityRange = "lth",
+        awake: Mode<AwakeEntrySupplyBetweenP95AndP98Floors> = "*_awake",
+        mobile: Mode<MobileEntrySupplyBetweenP95AndP98Floors> = "*_mobile",
+        unweighted: Mode<UnweightedEntrySupplyBetweenP95AndP98Floors> = "*_unweighted",
     } }
     shape! { OpReturnWindows at "series().op_return.fees.sum" {
         _24h: Value = "*_24h",

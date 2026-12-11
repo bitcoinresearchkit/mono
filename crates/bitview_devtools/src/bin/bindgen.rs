@@ -134,7 +134,12 @@ fn generate(check: bool, scope: OutputScope) -> Result<()> {
     };
     let output_paths = output_paths(&output_root, scope);
 
-    generate_clients(registry.catalog(), &to_string(&openapi)?, &output_paths)?;
+    generate_clients(
+        registry.catalog(),
+        registry.alias_places(),
+        &to_string(&openapi)?,
+        &output_paths,
+    )?;
     if matches!(scope, OutputScope::All) {
         fill_site_pages(&SITE_PAGES.iter().map(|path| output_root.join(path)).collect::<Vec<_>>())?;
         generate_registry_manifest(&output_root)?;

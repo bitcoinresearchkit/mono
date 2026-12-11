@@ -8,6 +8,14 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 
 ## Unreleased
 
+- A renamed series answers by its earlier id for good, as an alias: the same series, with the same meaning and unit
+  (values can still be corrected). Responses name the series as asked (a CSV's header and file name, which named the
+  current id), carry a `Link: </api/series/…>; rel="canonical"` header to the same request by the current id, and
+  `GET /api/series/{series}/info` lists a series' earlier ids under `aliases`. The MCP tools answer by an alias too and
+  say the current id. The clients keep each alias at its released path, deprecated (JSDoc `@deprecated`, Rust
+  `#[deprecated]`, a Python `DeprecationWarning`), the note naming where the series are now. Aliases are not listed,
+  searched or counted. Only a change of meaning or unit retires an id, announced here. The 90 aliases so far are
+  Bedrock's (below).
 - Sponsors, at `/sponsors/`: how Bitview is paid for month by month against its $10,000 goal, where a sponsorship
   goes, what sponsors get and how to become one, with who uses it (the used-by list) and its first sponsor (the
   sponsors list). The site's footer, the support page, the API docs and the README link to it.
@@ -55,7 +63,7 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
   between the 95th and 99.9th floors change values. The entry supply has no market-cap ids, as each repeated its `_usd`
   id: the 12 that v0.14.0 published,
   `bedrock_{mode}_entry_market_cap_between_{p95_and_p98,p98_and_p99,p99_and_p99_5,p99_5_and_p99_9}_floors`, are no longer
-  listed and keep answering, as `bedrock_{mode}_entry_supply_between_…_supply_floors_usd`.
+  listed and answer for good as aliases of `bedrock_{mode}_entry_supply_between_…_supply_floors_usd`.
 - Bedrock publishes each block's depth, how many of its version's thresholds the share in loss is at or beyond (0 to 7,
   in the rock from 1), as `bedrock_{mode}_{version}_in_loss_share_depth`, and, for each threshold, the earlier blocks
   since the first halving at or beyond it, as `bedrock_{mode}_{version}_in_loss_share_threshold_{p95…p99_999}_block_count`:
@@ -150,13 +158,13 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
   2010-08-16, so every supply floor and threshold moves (Bottoms' Bedrock rows with them). Each version has
   two deeper floors and thresholds, the 99.99th and 99.999th percentiles; the entry bands stay between the five floors
   from the 95th to the 99.9th. The supply version's thresholds and rank keep their ids. The 78 floor, cost-basis and
-  entry-band ids v0.14.0 served are no longer listed (series list, search, count and catalog) and keep answering, as the
-  supply version's (`bedrock_awake_floor_p95` answers as `bedrock_awake_supply_floor_p95`). In the clients each version
-  is a node of its mode, the thresholds and rank too (`bedrock.awake.supplyInLossShareThreshold` is now
-  `bedrock.awake.supply.inLossShareThreshold`), and `bedrock.{mode}.floor`, `.costBasisAboveP95Floor`, `.entrySupply`
-  and `.entryCapital` are gone (under `.supply`, with no `marketCap` in an entry band). A Bedrock mode's client type
-  (`Mode`) and a profitability band's (`Band`) are now one, `SupplyAndCapital`. Studio's Bedrock presets show both
-  versions, and their old addresses open the supply one. +21 MB on disk (Bedrock's 22 MB doubles).
+  entry-band ids v0.14.0 served are no longer listed (series list, search, count and catalog) and answer for good as
+  aliases of the supply version's (`bedrock_awake_floor_p95` of `bedrock_awake_supply_floor_p95`). In the clients each
+  version is a node of its mode, the thresholds and rank too (`bedrock.awake.supplyInLossShareThreshold` is now
+  `bedrock.awake.supply.inLossShareThreshold`), and so are `.floor`, `.costBasisAboveP95Floor`, `.entrySupply` and
+  `.entryCapital` (with no `marketCap` in an entry band). v0.14.0's paths stay, deprecated, each pointing to its
+  place under `.supply`. A Bedrock mode's client type is still `Mode` and a profitability band's `Band`. Studio's
+  Bedrock presets show both versions, and their old addresses open the supply one. +21 MB on disk (Bedrock's 22 MB doubles).
 - Studio draws series it served without charting: Bedrock's share in profit beside its thresholds (in place of the
   thresholds alone), its profit rank and depth, and the blocks as deep as each threshold; Compass's index, position and
   mood (Mobile and Awake are folders now); the published power-law floors (Power law is a folder, its first chart

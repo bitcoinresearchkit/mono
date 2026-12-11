@@ -14,8 +14,8 @@ const RUNTIME: &str = r#"class _Child:
     is empty. It is made from (client, name) by an accessor or node class, by the index of one of
     the parent's builders, or by a tuple applying a node class to builders."""
 
-    def __init__(self, make: Any, template: str):
-        self._make, self._template = make, template
+    def __init__(self, make: Any, template: str, deprecated: Optional[str]):
+        self._make, self._template, self._deprecated = make, template, deprecated
 
     def __set_name__(self, owner: type, key: str) -> None:
         self._key = key
@@ -23,6 +23,9 @@ const RUNTIME: &str = r#"class _Child:
     def __get__(self, node: Any, owner: Any = None) -> Any:
         if node is None:
             return self
+        if self._deprecated:
+            warnings.warn(f'{type(node).__name__}.{self._key} is deprecated. {self._deprecated}',
+                          DeprecationWarning, stacklevel=2)
         base = node._b
         if base:
             name = self._template.replace('*', base)
@@ -43,9 +46,10 @@ def _builder(node: _Node, make: Any) -> Callable[[BitviewClient, str], Any]:
     return make
 
 
-def _at(make: Any, template: str) -> Any:
-    """A `_Child`, typed `Any` so that each child's annotation can name its type."""
-    return _Child(make, template)
+def _at(make: Any, template: str, deprecated: Optional[str] = None) -> Any:
+    """A `_Child`, typed `Any` so that each child's annotation can name its type. A deprecated one,
+    kept at its released place, warns on access with where its series are now."""
+    return _Child(make, template, deprecated)
 
 
 class _Node:
@@ -98,24 +102,28 @@ pub(crate) fn generate_tree(
             .unwrap();
         }
         let shape_def = &model.shapes[shape];
-        for (((key, kind), rule), expr) in shape_def
+        for ((field, rule), expr) in shape_def
             .signature
             .0
             .iter()
             .zip(&shape_def.rules)
             .zip(&model.child_types[shape])
         {
-            let (annotation, make) = match kind {
+            let (annotation, make) = match &field.kind {
                 ChildKind::Leaf(access) => {
                     let accessor = &accessors[accessor_of(accessors, access)].name;
                     (format!("{accessor}[{}]", ty(expr)), accessor.clone())
                 }
                 ChildKind::Branch => (ty(expr), builder(model, names, shape, expr)),
             };
+            let deprecated = field
+                .deprecation(python_field_name)
+                .map(|note| format!(", {note:?}"))
+                .unwrap_or_default();
             writeln!(
                 output,
-                "    {}: {annotation} = _at({make}, '{}')",
-                python_field_name(key),
+                "    {}: {annotation} = _at({make}, '{}'{deprecated})",
+                python_field_name(&field.key),
                 rule.template()
             )
             .unwrap();

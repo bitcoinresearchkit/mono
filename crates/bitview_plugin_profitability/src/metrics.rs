@@ -36,9 +36,7 @@ pub struct Metrics<M: StorageMode = Rw> {
     supply_total: Totals<Sats, M>,
 }
 
-// (One client type with Bedrock's `Measures`: the clients name a shape by its structure.)
 #[derive(Clone, Traversable)]
-#[traversable(client = "SupplyAndCapital")]
 struct Band {
     /// Outputs are placed by their creation price rounded to four significant digits of cents
     /// (exact under $100, then steps of at most 0.1%); a band's edge rounds up to that grid, and

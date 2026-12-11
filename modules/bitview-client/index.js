@@ -1507,6 +1507,7 @@
  * @property {?string=} unit - What the values measure, when documented: the series' own unit, else its value type's
  *   (e.g. "A duration in days.")
  * @property {Accumulation} accumulation - How values combine over time: a `flow` sums over a window, a `level` is read at a point, and a `cumulative` series is already a running total, its flow the difference.
+ * @property {SeriesName[]=} aliases - Earlier ids of this series, each answering as it does, with the same meaning and unit, for good
  */
 /**
  * Series leaf with JSON Schema for client generation.
@@ -2699,6 +2700,112 @@ const _RarityMeter = _s({
 
 /**
  * @typedef {{
+ *   btc: SeriesPattern1<?Bitcoin>,
+ *   usd: SeriesPattern1<?Dollars>,
+ *   marketCap: SeriesPattern1<?Dollars>,
+ * }} UnweightedEntrySupplyBetweenP95AndP98Floors
+ */
+const _UnweightedEntrySupplyBetweenP95AndP98Floors = _s({
+  btc: [_i1, 'bedrock_unweighted_entry_supply_*'],
+  usd: [_i1, 'bedrock_unweighted_entry_supply_*_usd'],
+  marketCap: [_i1, 'bedrock_unweighted_entry_market_cap_*'],
+});
+
+/**
+ * @typedef {{
+ *   btc: SeriesPattern1<?Bitcoin>,
+ *   usd: SeriesPattern1<?Dollars>,
+ *   marketCap: SeriesPattern1<?Dollars>,
+ * }} MobileEntrySupplyBetweenP95AndP98Floors
+ */
+const _MobileEntrySupplyBetweenP95AndP98Floors = _s({
+  btc: [_i1, 'bedrock_mobile_entry_supply_*'],
+  usd: [_i1, 'bedrock_mobile_entry_supply_*_usd'],
+  marketCap: [_i1, 'bedrock_mobile_entry_market_cap_*'],
+});
+
+/**
+ * @typedef {{
+ *   betweenP95AndP98Floors: SeriesPattern1<?Dollars>,
+ *   betweenP98AndP99Floors: SeriesPattern1<?Dollars>,
+ *   betweenP99AndP99_5Floors: SeriesPattern1<?Dollars>,
+ *   betweenP99_5AndP99_9Floors: SeriesPattern1<?Dollars>,
+ * }} AwakeEntryCapital
+ */
+const _AwakeEntryCapital = _s({
+  betweenP95AndP98Floors: [_i1, '*_p95_and_p98_floors'],
+  betweenP98AndP99Floors: [_i1, '*_p98_and_p99_floors'],
+  betweenP99AndP99_5Floors: [_i1, '*_p99_and_p99_5_floors'],
+  betweenP99_5AndP99_9Floors: [_i1, '*_p99_5_and_p99_9_floors'],
+});
+
+/**
+ * @typedef {{
+ *   btc: SeriesPattern1<?Bitcoin>,
+ *   usd: SeriesPattern1<?Dollars>,
+ *   marketCap: SeriesPattern1<?Dollars>,
+ * }} AwakeEntrySupplyBetweenP95AndP98Floors
+ */
+const _AwakeEntrySupplyBetweenP95AndP98Floors = _s({
+  btc: [_i1, 'bedrock_awake_entry_supply_*'],
+  usd: [_i1, 'bedrock_awake_entry_supply_*_usd'],
+  marketCap: [_i1, 'bedrock_awake_entry_market_cap_*'],
+});
+
+/**
+ * @template A
+ * @typedef {{
+ *   betweenP95AndP98Floors: A,
+ *   betweenP98AndP99Floors: A,
+ *   betweenP99AndP99_5Floors: A,
+ *   betweenP99_5AndP99_9Floors: A,
+ * }} EntrySupply
+ */
+/** @type {_Make} */
+const _EntrySupply = (c, b, f0) => _n(c, b, {
+  betweenP95AndP98Floors: [f0, '*_p95_and_p98_floors'],
+  betweenP98AndP99Floors: [f0, '*_p98_and_p99_floors'],
+  betweenP99AndP99_5Floors: [f0, '*_p99_and_p99_5_floors'],
+  betweenP99_5AndP99_9Floors: [f0, '*_p99_5_and_p99_9_floors'],
+});
+
+/**
+ * @template A
+ * @typedef {{
+ *   p95: SeriesPattern1<A>,
+ *   p98: SeriesPattern1<A>,
+ *   p99: SeriesPattern1<A>,
+ *   p99_5: SeriesPattern1<A>,
+ *   p99_9: SeriesPattern1<A>,
+ * }} Floor
+ */
+const _Floor = _s({
+  p95: [_i1, '*_p95'],
+  p98: [_i1, '*_p98'],
+  p99: [_i1, '*_p99'],
+  p99_5: [_i1, '*_p99_5'],
+  p99_9: [_i1, '*_p99_9'],
+});
+
+/**
+ * @typedef {{
+ *   p5: SeriesPattern1<?Percent>,
+ *   p2: SeriesPattern1<?Percent>,
+ *   p1: SeriesPattern1<?Percent>,
+ *   p0_5: SeriesPattern1<?Percent>,
+ *   p0_1: SeriesPattern1<?Percent>,
+ * }} SupplyInProfitShareThreshold
+ */
+const _SupplyInProfitShareThreshold = _s({
+  p5: [_i1, '*_p5'],
+  p2: [_i1, '*_p2'],
+  p1: [_i1, '*_p1'],
+  p0_5: [_i1, '*_p0_5'],
+  p0_1: [_i1, '*_p0_1'],
+});
+
+/**
+ * @typedef {{
  *   costBasisAboveP95FloorAboveP90: SeriesPattern1<?Dollars>,
  *   costBasisAboveP95FloorBetweenP80AndP90: SeriesPattern1<?Dollars>,
  *   costBasisAboveP95FloorBetweenP70AndP80: SeriesPattern1<?Dollars>,
@@ -3383,6 +3490,87 @@ const _BandSupply = _s({
 
 /**
  * @typedef {{
+ *   supply: BandSupply,
+ *   capital: BandCapital,
+ * }} Band
+ */
+const _Band = _s({
+  supply: [_BandSupply, '*'],
+  capital: [_BandCapital, '*'],
+});
+
+/**
+ * @typedef {{
+ *   profitOver1000Percent: Band,
+ *   profit500To1000Percent: Band,
+ *   profit300To500Percent: Band,
+ *   profit200To300Percent: Band,
+ *   profit100To200Percent: Band,
+ *   profit90To100Percent: Band,
+ *   profit80To90Percent: Band,
+ *   profit70To80Percent: Band,
+ *   profit60To70Percent: Band,
+ *   profit50To60Percent: Band,
+ *   profit40To50Percent: Band,
+ *   profit30To40Percent: Band,
+ *   profit20To30Percent: Band,
+ *   profit10To20Percent: Band,
+ *   profit0To10Percent: Band,
+ *   loss0To10Percent: Band,
+ *   loss10To20Percent: Band,
+ *   loss20To30Percent: Band,
+ *   loss30To40Percent: Band,
+ *   loss40To50Percent: Band,
+ *   loss50To60Percent: Band,
+ *   loss60To70Percent: Band,
+ *   loss70To80Percent: Band,
+ *   loss80To90Percent: Band,
+ *   loss90To100Percent: Band,
+ * }} ProfitabilityRange
+ */
+const _ProfitabilityRange = _s({
+  profitOver1000Percent: [_Band, '*_profit_over_1000_percent'],
+  profit500To1000Percent: [_Band, '*_profit_500_to_1000_percent'],
+  profit300To500Percent: [_Band, '*_profit_300_to_500_percent'],
+  profit200To300Percent: [_Band, '*_profit_200_to_300_percent'],
+  profit100To200Percent: [_Band, '*_profit_100_to_200_percent'],
+  profit90To100Percent: [_Band, '*_profit_90_to_100_percent'],
+  profit80To90Percent: [_Band, '*_profit_80_to_90_percent'],
+  profit70To80Percent: [_Band, '*_profit_70_to_80_percent'],
+  profit60To70Percent: [_Band, '*_profit_60_to_70_percent'],
+  profit50To60Percent: [_Band, '*_profit_50_to_60_percent'],
+  profit40To50Percent: [_Band, '*_profit_40_to_50_percent'],
+  profit30To40Percent: [_Band, '*_profit_30_to_40_percent'],
+  profit20To30Percent: [_Band, '*_profit_20_to_30_percent'],
+  profit10To20Percent: [_Band, '*_profit_10_to_20_percent'],
+  profit0To10Percent: [_Band, '*_profit_0_to_10_percent'],
+  loss0To10Percent: [_Band, '*_loss_0_to_10_percent'],
+  loss10To20Percent: [_Band, '*_loss_10_to_20_percent'],
+  loss20To30Percent: [_Band, '*_loss_20_to_30_percent'],
+  loss30To40Percent: [_Band, '*_loss_30_to_40_percent'],
+  loss40To50Percent: [_Band, '*_loss_40_to_50_percent'],
+  loss50To60Percent: [_Band, '*_loss_50_to_60_percent'],
+  loss60To70Percent: [_Band, '*_loss_60_to_70_percent'],
+  loss70To80Percent: [_Band, '*_loss_70_to_80_percent'],
+  loss80To90Percent: [_Band, '*_loss_80_to_90_percent'],
+  loss90To100Percent: [_Band, '*_loss_90_to_100_percent'],
+});
+
+/**
+ * @typedef {{
+ *   all: ProfitabilityRange,
+ *   sth: ProfitabilityRange,
+ *   lth: ProfitabilityRange,
+ * }} Profitability
+ */
+const _Profitability = _s({
+  all: [_ProfitabilityRange, ''],
+  sth: [_ProfitabilityRange, '*'],
+  lth: [_ProfitabilityRange, 'lth'],
+});
+
+/**
+ * @typedef {{
  *   _2009: SpotValue,
  *   _2010: SpotValue,
  *   _2011: SpotValue,
@@ -3979,99 +4167,55 @@ const _BedrockSupply = _s({
 });
 
 /**
- * @template A, B
+ * @template A
+ */
+class _ModeReleased {
+  /** @deprecated Use `supply.inProfitShareThreshold`: the same series, by their current ids. @type {SupplyInProfitShareThreshold} */
+  supplyInProfitShareThreshold = /** @type {any} */ (undefined);
+  /** @deprecated Use `supply.inLossShareThreshold`: the same series, by their current ids. @type {Floor<?Percent>} */
+  supplyInLossShareThreshold = /** @type {any} */ (undefined);
+  /** @deprecated Use `supply.inProfitShareRank`: the same series, by their current ids. @type {SeriesPattern9<?Ratio>} */
+  supplyInProfitShareRank = /** @type {any} */ (undefined);
+  /** @deprecated Use `supply.floor`: the same series, by their current ids. @type {Floor<?Dollars>} */
+  floor = /** @type {any} */ (undefined);
+  /** @deprecated Use `supply.costBasisAboveP95Floor`: the same series, by their current ids. @type {Levels} */
+  costBasisAboveP95Floor = /** @type {any} */ (undefined);
+  /** @deprecated Use `supply.entrySupply`: the same series, by their current ids. @type {EntrySupply<A>} */
+  entrySupply = /** @type {any} */ (undefined);
+  /** @deprecated Use `supply.entryCapital`: the same series, by their current ids. @type {AwakeEntryCapital} */
+  entryCapital = /** @type {any} */ (undefined);
+}
+/**
+ * @template A
  * @typedef {{
- *   supply: A,
- *   capital: B,
- * }} SupplyAndCapital
+ *   supply: BedrockSupply,
+ *   capital: BedrockCapital,
+ * } & _ModeReleased<A>} Mode
  */
 /** @type {_Make} */
-const _SupplyAndCapital = (c, b, f0, f1) => _n(c, b, {
-  supply: [f0, '*'],
-  capital: [f1, '*'],
+const _Mode = (c, b, f0) => _n(c, b, {
+  supply: [_BedrockSupply, '*'],
+  capital: [_BedrockCapital, '*'],
+  supplyInProfitShareThreshold: [_SupplyInProfitShareThreshold, '*_supply_in_profit_share_threshold'],
+  supplyInLossShareThreshold: [_Floor, '*_supply_in_loss_share_threshold'],
+  supplyInProfitShareRank: [_i9, '*_supply_in_profit_share_rank'],
+  floor: [_Floor, '*_floor'],
+  costBasisAboveP95Floor: [_Levels, '*_cost_basis_above_p95_floor'],
+  entrySupply: [(c, b) => _EntrySupply(c, b, f0), 'between'],
+  entryCapital: [_AwakeEntryCapital, '*_entry_capital_between'],
 });
 
 /**
  * @typedef {{
- *   awake: SupplyAndCapital<BedrockSupply, BedrockCapital>,
- *   mobile: SupplyAndCapital<BedrockSupply, BedrockCapital>,
- *   unweighted: SupplyAndCapital<BedrockSupply, BedrockCapital>,
+ *   awake: Mode<AwakeEntrySupplyBetweenP95AndP98Floors>,
+ *   mobile: Mode<MobileEntrySupplyBetweenP95AndP98Floors>,
+ *   unweighted: Mode<UnweightedEntrySupplyBetweenP95AndP98Floors>,
  * }} Bedrock
  */
 const _Bedrock = _s({
-  awake: [(c, b) => _SupplyAndCapital(c, b, _BedrockSupply, _BedrockCapital), '*_awake'],
-  mobile: [(c, b) => _SupplyAndCapital(c, b, _BedrockSupply, _BedrockCapital), '*_mobile'],
-  unweighted: [(c, b) => _SupplyAndCapital(c, b, _BedrockSupply, _BedrockCapital), '*_unweighted'],
-});
-
-/**
- * @typedef {{
- *   profitOver1000Percent: SupplyAndCapital<BandSupply, BandCapital>,
- *   profit500To1000Percent: SupplyAndCapital<BandSupply, BandCapital>,
- *   profit300To500Percent: SupplyAndCapital<BandSupply, BandCapital>,
- *   profit200To300Percent: SupplyAndCapital<BandSupply, BandCapital>,
- *   profit100To200Percent: SupplyAndCapital<BandSupply, BandCapital>,
- *   profit90To100Percent: SupplyAndCapital<BandSupply, BandCapital>,
- *   profit80To90Percent: SupplyAndCapital<BandSupply, BandCapital>,
- *   profit70To80Percent: SupplyAndCapital<BandSupply, BandCapital>,
- *   profit60To70Percent: SupplyAndCapital<BandSupply, BandCapital>,
- *   profit50To60Percent: SupplyAndCapital<BandSupply, BandCapital>,
- *   profit40To50Percent: SupplyAndCapital<BandSupply, BandCapital>,
- *   profit30To40Percent: SupplyAndCapital<BandSupply, BandCapital>,
- *   profit20To30Percent: SupplyAndCapital<BandSupply, BandCapital>,
- *   profit10To20Percent: SupplyAndCapital<BandSupply, BandCapital>,
- *   profit0To10Percent: SupplyAndCapital<BandSupply, BandCapital>,
- *   loss0To10Percent: SupplyAndCapital<BandSupply, BandCapital>,
- *   loss10To20Percent: SupplyAndCapital<BandSupply, BandCapital>,
- *   loss20To30Percent: SupplyAndCapital<BandSupply, BandCapital>,
- *   loss30To40Percent: SupplyAndCapital<BandSupply, BandCapital>,
- *   loss40To50Percent: SupplyAndCapital<BandSupply, BandCapital>,
- *   loss50To60Percent: SupplyAndCapital<BandSupply, BandCapital>,
- *   loss60To70Percent: SupplyAndCapital<BandSupply, BandCapital>,
- *   loss70To80Percent: SupplyAndCapital<BandSupply, BandCapital>,
- *   loss80To90Percent: SupplyAndCapital<BandSupply, BandCapital>,
- *   loss90To100Percent: SupplyAndCapital<BandSupply, BandCapital>,
- * }} ProfitabilityRange
- */
-const _ProfitabilityRange = _s({
-  profitOver1000Percent: [(c, b) => _SupplyAndCapital(c, b, _BandSupply, _BandCapital), '*_profit_over_1000_percent'],
-  profit500To1000Percent: [(c, b) => _SupplyAndCapital(c, b, _BandSupply, _BandCapital), '*_profit_500_to_1000_percent'],
-  profit300To500Percent: [(c, b) => _SupplyAndCapital(c, b, _BandSupply, _BandCapital), '*_profit_300_to_500_percent'],
-  profit200To300Percent: [(c, b) => _SupplyAndCapital(c, b, _BandSupply, _BandCapital), '*_profit_200_to_300_percent'],
-  profit100To200Percent: [(c, b) => _SupplyAndCapital(c, b, _BandSupply, _BandCapital), '*_profit_100_to_200_percent'],
-  profit90To100Percent: [(c, b) => _SupplyAndCapital(c, b, _BandSupply, _BandCapital), '*_profit_90_to_100_percent'],
-  profit80To90Percent: [(c, b) => _SupplyAndCapital(c, b, _BandSupply, _BandCapital), '*_profit_80_to_90_percent'],
-  profit70To80Percent: [(c, b) => _SupplyAndCapital(c, b, _BandSupply, _BandCapital), '*_profit_70_to_80_percent'],
-  profit60To70Percent: [(c, b) => _SupplyAndCapital(c, b, _BandSupply, _BandCapital), '*_profit_60_to_70_percent'],
-  profit50To60Percent: [(c, b) => _SupplyAndCapital(c, b, _BandSupply, _BandCapital), '*_profit_50_to_60_percent'],
-  profit40To50Percent: [(c, b) => _SupplyAndCapital(c, b, _BandSupply, _BandCapital), '*_profit_40_to_50_percent'],
-  profit30To40Percent: [(c, b) => _SupplyAndCapital(c, b, _BandSupply, _BandCapital), '*_profit_30_to_40_percent'],
-  profit20To30Percent: [(c, b) => _SupplyAndCapital(c, b, _BandSupply, _BandCapital), '*_profit_20_to_30_percent'],
-  profit10To20Percent: [(c, b) => _SupplyAndCapital(c, b, _BandSupply, _BandCapital), '*_profit_10_to_20_percent'],
-  profit0To10Percent: [(c, b) => _SupplyAndCapital(c, b, _BandSupply, _BandCapital), '*_profit_0_to_10_percent'],
-  loss0To10Percent: [(c, b) => _SupplyAndCapital(c, b, _BandSupply, _BandCapital), '*_loss_0_to_10_percent'],
-  loss10To20Percent: [(c, b) => _SupplyAndCapital(c, b, _BandSupply, _BandCapital), '*_loss_10_to_20_percent'],
-  loss20To30Percent: [(c, b) => _SupplyAndCapital(c, b, _BandSupply, _BandCapital), '*_loss_20_to_30_percent'],
-  loss30To40Percent: [(c, b) => _SupplyAndCapital(c, b, _BandSupply, _BandCapital), '*_loss_30_to_40_percent'],
-  loss40To50Percent: [(c, b) => _SupplyAndCapital(c, b, _BandSupply, _BandCapital), '*_loss_40_to_50_percent'],
-  loss50To60Percent: [(c, b) => _SupplyAndCapital(c, b, _BandSupply, _BandCapital), '*_loss_50_to_60_percent'],
-  loss60To70Percent: [(c, b) => _SupplyAndCapital(c, b, _BandSupply, _BandCapital), '*_loss_60_to_70_percent'],
-  loss70To80Percent: [(c, b) => _SupplyAndCapital(c, b, _BandSupply, _BandCapital), '*_loss_70_to_80_percent'],
-  loss80To90Percent: [(c, b) => _SupplyAndCapital(c, b, _BandSupply, _BandCapital), '*_loss_80_to_90_percent'],
-  loss90To100Percent: [(c, b) => _SupplyAndCapital(c, b, _BandSupply, _BandCapital), '*_loss_90_to_100_percent'],
-});
-
-/**
- * @typedef {{
- *   all: ProfitabilityRange,
- *   sth: ProfitabilityRange,
- *   lth: ProfitabilityRange,
- * }} Profitability
- */
-const _Profitability = _s({
-  all: [_ProfitabilityRange, ''],
-  sth: [_ProfitabilityRange, '*'],
-  lth: [_ProfitabilityRange, 'lth'],
+  awake: [(c, b) => _Mode(c, b, _AwakeEntrySupplyBetweenP95AndP98Floors), '*_awake'],
+  mobile: [(c, b) => _Mode(c, b, _MobileEntrySupplyBetweenP95AndP98Floors), '*_mobile'],
+  unweighted: [(c, b) => _Mode(c, b, _UnweightedEntrySupplyBetweenP95AndP98Floors), '*_unweighted'],
 });
 
 /**
@@ -7831,7 +7975,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.14.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "87cc9701d2ba16cea5110c46103e946fb93f4ed26723d00d2bfd1e1a33af2f60";
+  static HASH = "14fd68141f54132b667421094d8f5b376e3602adbc16560b5a19ea19769e2d6a";
 
   INDEXES = /** @type {const} */ ([
     "minute10",

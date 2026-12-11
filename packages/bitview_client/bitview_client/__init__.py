@@ -12,6 +12,7 @@ from datetime import date, datetime, timedelta, timezone
 import gzip
 import json
 import re
+import warnings
 
 if TYPE_CHECKING:
     import pandas as pd  # type: ignore[import-not-found]
@@ -1970,9 +1971,11 @@ class SeriesInfo(_SeriesInfoRequired, total=False):
         type: Value type (e.g. "Ratio", "Sats", "Cents")
         unit: What the values measure, when documented: the series' own unit, else its value type's (e.g. "A duration in days.")
         accumulation: How values combine over time: a `flow` sums over a window, a `level` is read at a point, and a `cumulative` series is already a running total, its flow the difference.
+        aliases: Earlier ids of this series, each answering as it does, with the same meaning and unit, for good
     """
     description: Optional[str]
     unit: Optional[str]
+    aliases: List[SeriesName]
 
 
 # Each date-based index's buckets as (unit, size, phase): bucket i starts i * size - phase units
@@ -3133,8 +3136,8 @@ class _Child:
     is empty. It is made from (client, name) by an accessor or node class, by the index of one of
     the parent's builders, or by a tuple applying a node class to builders."""
 
-    def __init__(self, make: Any, template: str):
-        self._make, self._template = make, template
+    def __init__(self, make: Any, template: str, deprecated: Optional[str]):
+        self._make, self._template, self._deprecated = make, template, deprecated
 
     def __set_name__(self, owner: type, key: str) -> None:
         self._key = key
@@ -3142,6 +3145,9 @@ class _Child:
     def __get__(self, node: Any, owner: Any = None) -> Any:
         if node is None:
             return self
+        if self._deprecated:
+            warnings.warn(f'{type(node).__name__}.{self._key} is deprecated. {self._deprecated}',
+                          DeprecationWarning, stacklevel=2)
         base = node._b
         if base:
             name = self._template.replace('*', base)
@@ -3162,9 +3168,10 @@ def _builder(node: _Node, make: Any) -> Callable[[BitviewClient, str], Any]:
     return make
 
 
-def _at(make: Any, template: str) -> Any:
-    """A `_Child`, typed `Any` so that each child's annotation can name its type."""
-    return _Child(make, template)
+def _at(make: Any, template: str, deprecated: Optional[str] = None) -> Any:
+    """A `_Child`, typed `Any` so that each child's annotation can name its type. A deprecated one,
+    kept at its released place, warns on access with where its series are now."""
+    return _Child(make, template, deprecated)
 
 
 class _Node:
@@ -3445,6 +3452,54 @@ class RarityMeter(_Node):
     local: Meter = _at(Meter, 'local_*')
     cycle: Meter = _at(Meter, 'cycle_*')
     compass: Compass = _at(Compass, 'compass')
+
+
+class UnweightedEntrySupplyBetweenP95AndP98Floors(_Node):
+    btc: SeriesPattern1[Optional[Bitcoin]] = _at(SeriesPattern1, 'bedrock_unweighted_entry_supply_*')
+    usd: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, 'bedrock_unweighted_entry_supply_*_usd')
+    market_cap: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, 'bedrock_unweighted_entry_market_cap_*')
+
+
+class MobileEntrySupplyBetweenP95AndP98Floors(_Node):
+    btc: SeriesPattern1[Optional[Bitcoin]] = _at(SeriesPattern1, 'bedrock_mobile_entry_supply_*')
+    usd: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, 'bedrock_mobile_entry_supply_*_usd')
+    market_cap: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, 'bedrock_mobile_entry_market_cap_*')
+
+
+class AwakeEntryCapital(_Node):
+    between_p95_and_p98_floors: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_p95_and_p98_floors')
+    between_p98_and_p99_floors: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_p98_and_p99_floors')
+    between_p99_and_p99_5_floors: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_p99_and_p99_5_floors')
+    between_p99_5_and_p99_9_floors: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_p99_5_and_p99_9_floors')
+
+
+class AwakeEntrySupplyBetweenP95AndP98Floors(_Node):
+    btc: SeriesPattern1[Optional[Bitcoin]] = _at(SeriesPattern1, 'bedrock_awake_entry_supply_*')
+    usd: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, 'bedrock_awake_entry_supply_*_usd')
+    market_cap: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, 'bedrock_awake_entry_market_cap_*')
+
+
+class EntrySupply(_Node, Generic[A]):
+    between_p95_and_p98_floors: A = _at(0, '*_p95_and_p98_floors')
+    between_p98_and_p99_floors: A = _at(0, '*_p98_and_p99_floors')
+    between_p99_and_p99_5_floors: A = _at(0, '*_p99_and_p99_5_floors')
+    between_p99_5_and_p99_9_floors: A = _at(0, '*_p99_5_and_p99_9_floors')
+
+
+class Floor(_Node, Generic[A]):
+    p95: SeriesPattern1[A] = _at(SeriesPattern1, '*_p95')
+    p98: SeriesPattern1[A] = _at(SeriesPattern1, '*_p98')
+    p99: SeriesPattern1[A] = _at(SeriesPattern1, '*_p99')
+    p99_5: SeriesPattern1[A] = _at(SeriesPattern1, '*_p99_5')
+    p99_9: SeriesPattern1[A] = _at(SeriesPattern1, '*_p99_9')
+
+
+class SupplyInProfitShareThreshold(_Node):
+    p5: SeriesPattern1[Optional[Percent]] = _at(SeriesPattern1, '*_p5')
+    p2: SeriesPattern1[Optional[Percent]] = _at(SeriesPattern1, '*_p2')
+    p1: SeriesPattern1[Optional[Percent]] = _at(SeriesPattern1, '*_p1')
+    p0_5: SeriesPattern1[Optional[Percent]] = _at(SeriesPattern1, '*_p0_5')
+    p0_1: SeriesPattern1[Optional[Percent]] = _at(SeriesPattern1, '*_p0_1')
 
 
 class EntryLayers(_Node):
@@ -3769,6 +3824,45 @@ class BandSupply(_Node):
     share: SeriesPattern1[Optional[Percent]] = _at(SeriesPattern1, '*_supply_share')
 
 
+class Band(_Node):
+    supply: BandSupply = _at(BandSupply, '*')
+    capital: BandCapital = _at(BandCapital, '*')
+
+
+class ProfitabilityRange(_Node):
+    profit_over_1000_percent: Band = _at(Band, '*_profit_over_1000_percent')
+    profit_500_to_1000_percent: Band = _at(Band, '*_profit_500_to_1000_percent')
+    profit_300_to_500_percent: Band = _at(Band, '*_profit_300_to_500_percent')
+    profit_200_to_300_percent: Band = _at(Band, '*_profit_200_to_300_percent')
+    profit_100_to_200_percent: Band = _at(Band, '*_profit_100_to_200_percent')
+    profit_90_to_100_percent: Band = _at(Band, '*_profit_90_to_100_percent')
+    profit_80_to_90_percent: Band = _at(Band, '*_profit_80_to_90_percent')
+    profit_70_to_80_percent: Band = _at(Band, '*_profit_70_to_80_percent')
+    profit_60_to_70_percent: Band = _at(Band, '*_profit_60_to_70_percent')
+    profit_50_to_60_percent: Band = _at(Band, '*_profit_50_to_60_percent')
+    profit_40_to_50_percent: Band = _at(Band, '*_profit_40_to_50_percent')
+    profit_30_to_40_percent: Band = _at(Band, '*_profit_30_to_40_percent')
+    profit_20_to_30_percent: Band = _at(Band, '*_profit_20_to_30_percent')
+    profit_10_to_20_percent: Band = _at(Band, '*_profit_10_to_20_percent')
+    profit_0_to_10_percent: Band = _at(Band, '*_profit_0_to_10_percent')
+    loss_0_to_10_percent: Band = _at(Band, '*_loss_0_to_10_percent')
+    loss_10_to_20_percent: Band = _at(Band, '*_loss_10_to_20_percent')
+    loss_20_to_30_percent: Band = _at(Band, '*_loss_20_to_30_percent')
+    loss_30_to_40_percent: Band = _at(Band, '*_loss_30_to_40_percent')
+    loss_40_to_50_percent: Band = _at(Band, '*_loss_40_to_50_percent')
+    loss_50_to_60_percent: Band = _at(Band, '*_loss_50_to_60_percent')
+    loss_60_to_70_percent: Band = _at(Band, '*_loss_60_to_70_percent')
+    loss_70_to_80_percent: Band = _at(Band, '*_loss_70_to_80_percent')
+    loss_80_to_90_percent: Band = _at(Band, '*_loss_80_to_90_percent')
+    loss_90_to_100_percent: Band = _at(Band, '*_loss_90_to_100_percent')
+
+
+class Profitability(_Node):
+    all: ProfitabilityRange = _at(ProfitabilityRange, '')
+    sth: ProfitabilityRange = _at(ProfitabilityRange, '*')
+    lth: ProfitabilityRange = _at(ProfitabilityRange, 'lth')
+
+
 class NeverSpent(_Node):
     _2009: SpotValue = _at(SpotValue, 'first_funded_2009_*')
     _2010: SpotValue = _at(SpotValue, 'first_funded_2010_*')
@@ -4053,49 +4147,22 @@ class BedrockSupply(_Node):
     entry_capital: EntryCapital = _at(EntryCapital, '*_entry_capital')
 
 
-class SupplyAndCapital(_Node, Generic[A, B]):
-    supply: A = _at(0, '*')
-    capital: B = _at(1, '*')
+class Mode(_Node, Generic[A]):
+    supply: BedrockSupply = _at(BedrockSupply, '*')
+    capital: BedrockCapital = _at(BedrockCapital, '*')
+    supply_in_profit_share_threshold: SupplyInProfitShareThreshold = _at(SupplyInProfitShareThreshold, '*_supply_in_profit_share_threshold', "Use `supply.in_profit_share_threshold`: the same series, by their current ids.")
+    supply_in_loss_share_threshold: Floor[Optional[Percent]] = _at(Floor, '*_supply_in_loss_share_threshold', "Use `supply.in_loss_share_threshold`: the same series, by their current ids.")
+    supply_in_profit_share_rank: SeriesPattern9[Optional[Ratio]] = _at(SeriesPattern9, '*_supply_in_profit_share_rank', "Use `supply.in_profit_share_rank`: the same series, by their current ids.")
+    floor: Floor[Optional[Dollars]] = _at(Floor, '*_floor', "Use `supply.floor`: the same series, by their current ids.")
+    cost_basis_above_p95_floor: Levels = _at(Levels, '*_cost_basis_above_p95_floor', "Use `supply.cost_basis_above_p95_floor`: the same series, by their current ids.")
+    entry_supply: EntrySupply[A] = _at((EntrySupply, 0), 'between', "Use `supply.entry_supply`: the same series, by their current ids.")
+    entry_capital: AwakeEntryCapital = _at(AwakeEntryCapital, '*_entry_capital_between', "Use `supply.entry_capital`: the same series, by their current ids.")
 
 
 class Bedrock(_Node):
-    awake: SupplyAndCapital[BedrockSupply, BedrockCapital] = _at((SupplyAndCapital, BedrockSupply, BedrockCapital), '*_awake')
-    mobile: SupplyAndCapital[BedrockSupply, BedrockCapital] = _at((SupplyAndCapital, BedrockSupply, BedrockCapital), '*_mobile')
-    unweighted: SupplyAndCapital[BedrockSupply, BedrockCapital] = _at((SupplyAndCapital, BedrockSupply, BedrockCapital), '*_unweighted')
-
-
-class ProfitabilityRange(_Node):
-    profit_over_1000_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_profit_over_1000_percent')
-    profit_500_to_1000_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_profit_500_to_1000_percent')
-    profit_300_to_500_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_profit_300_to_500_percent')
-    profit_200_to_300_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_profit_200_to_300_percent')
-    profit_100_to_200_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_profit_100_to_200_percent')
-    profit_90_to_100_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_profit_90_to_100_percent')
-    profit_80_to_90_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_profit_80_to_90_percent')
-    profit_70_to_80_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_profit_70_to_80_percent')
-    profit_60_to_70_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_profit_60_to_70_percent')
-    profit_50_to_60_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_profit_50_to_60_percent')
-    profit_40_to_50_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_profit_40_to_50_percent')
-    profit_30_to_40_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_profit_30_to_40_percent')
-    profit_20_to_30_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_profit_20_to_30_percent')
-    profit_10_to_20_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_profit_10_to_20_percent')
-    profit_0_to_10_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_profit_0_to_10_percent')
-    loss_0_to_10_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_loss_0_to_10_percent')
-    loss_10_to_20_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_loss_10_to_20_percent')
-    loss_20_to_30_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_loss_20_to_30_percent')
-    loss_30_to_40_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_loss_30_to_40_percent')
-    loss_40_to_50_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_loss_40_to_50_percent')
-    loss_50_to_60_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_loss_50_to_60_percent')
-    loss_60_to_70_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_loss_60_to_70_percent')
-    loss_70_to_80_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_loss_70_to_80_percent')
-    loss_80_to_90_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_loss_80_to_90_percent')
-    loss_90_to_100_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_loss_90_to_100_percent')
-
-
-class Profitability(_Node):
-    all: ProfitabilityRange = _at(ProfitabilityRange, '')
-    sth: ProfitabilityRange = _at(ProfitabilityRange, '*')
-    lth: ProfitabilityRange = _at(ProfitabilityRange, 'lth')
+    awake: Mode[AwakeEntrySupplyBetweenP95AndP98Floors] = _at((Mode, AwakeEntrySupplyBetweenP95AndP98Floors), '*_awake')
+    mobile: Mode[MobileEntrySupplyBetweenP95AndP98Floors] = _at((Mode, MobileEntrySupplyBetweenP95AndP98Floors), '*_mobile')
+    unweighted: Mode[UnweightedEntrySupplyBetweenP95AndP98Floors] = _at((Mode, UnweightedEntrySupplyBetweenP95AndP98Floors), '*_unweighted')
 
 
 class OpReturnWindows(_Node):

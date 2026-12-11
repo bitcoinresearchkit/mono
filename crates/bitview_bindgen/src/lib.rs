@@ -4,7 +4,7 @@ use std::{
     path::PathBuf,
 };
 
-use bitview_catalog::TreeNode;
+use bitview_catalog::{SeriesAlias, TreeNode};
 use serde_json::Value;
 
 /// Where each output goes. Rust, CLI, JavaScript, Python and the MCP tool manifest
@@ -180,17 +180,18 @@ const RUNTIME_TYPE_NAMES: &[&str] = &[
     "Vec",
 ];
 
-/// Generate every output that `output_paths` gives a location, from a series catalog and the
-/// OpenAPI JSON.
+/// Generate every output that `output_paths` gives a location, from a series catalog, its series
+/// aliases (the clients keep them at their released places, deprecated) and the OpenAPI JSON.
 ///
 /// ```ignore
 /// let paths = ClientOutputPaths::new()
 ///     .rust("crates/bitview_client/src/generated.rs")
 ///     .llm("website");
-/// generate_clients(&catalog, &openapi_json, &paths)?;
+/// generate_clients(&catalog, &aliases, &openapi_json, &paths)?;
 /// ```
 pub fn generate_clients(
     catalog: &TreeNode,
+    aliases: &[SeriesAlias],
     openapi_json: &str,
     output_paths: &ClientOutputPaths,
 ) -> io::Result<()> {
@@ -206,7 +207,7 @@ pub fn generate_clients(
 
     // Every client renders the series tree from one model, with the same shape names.
     let accessors = detect_index_patterns(catalog);
-    let model = model::Model::build(catalog);
+    let model = model::Model::build(catalog, aliases);
     let reserved = schemas
         .keys()
         .cloned()

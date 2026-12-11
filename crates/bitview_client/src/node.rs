@@ -95,10 +95,12 @@ impl<T, P: SeriesPattern<T> + Node> SeriesPattern<T> for LazyNode<P> {
 
 /// A series-tree shape: a struct with one lazy field per child, documented with its canonical path.
 macro_rules! shape {
-    ($name:ident $(<$($p:ident),+>)? at $at:literal { $($field:ident: $ty:ty = $template:literal,)* }) => {
+    ($name:ident $(<$($p:ident),+>)? at $at:literal { $($(#[$meta:meta])* $field:ident: $ty:ty = $template:literal,)* }) => {
         #[doc = concat!("Series-tree node, e.g. at `", $at, "`.")]
-        pub struct $name $(<$($p),+>)? { $(pub $field: $crate::LazyNode<$ty>,)* }
+        pub struct $name $(<$($p),+>)? { $($(#[$meta])* pub $field: $crate::LazyNode<$ty>,)* }
         impl $(<$($p: Send + Sync + 'static),+>)? $crate::Node for $name $(<$($p),+>)? where $($ty: $crate::Node,)* {
+            // A field kept at its released place is deprecated; building it is not a use.
+            #[allow(deprecated)]
             fn build(client: ::std::sync::Arc<$crate::BitviewClientBase>, base: String) -> Self {
                 let base: ::std::sync::Arc<str> = base.into();
                 Self { $($field: $crate::LazyNode::new(&client, &base, $template),)* }
