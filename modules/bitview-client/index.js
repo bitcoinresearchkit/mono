@@ -2142,6 +2142,10 @@ const _s = (children) => (c, b) => _n(c, b, children);
  *   longTermCloudPosition: SeriesPattern9<?Float>,
  *   mood: SeriesPattern9<?Mood>,
  *   extreme: SeriesPattern9<?Flag>,
+ *   extremeLowPrice: SeriesPattern9<?Dollars>,
+ *   extremeHighPrice: SeriesPattern9<?Dollars>,
+ *   indexAtExtremeLow: SeriesPattern9<?Float>,
+ *   indexAtExtremeHigh: SeriesPattern9<?Float>,
  *   moodDays: SeriesPattern9<?Days>,
  * }} CompassSeries
  */
@@ -2151,6 +2155,10 @@ const _CompassSeries = _s({
   longTermCloudPosition: [_i9, '*_long_term_cloud_position'],
   mood: [_i9, '*_mood'],
   extreme: [_i9, '*_extreme'],
+  extremeLowPrice: [_i9, '*_extreme_low_price'],
+  extremeHighPrice: [_i9, '*_extreme_high_price'],
+  indexAtExtremeLow: [_i9, '*_index_at_extreme_low'],
+  indexAtExtremeHigh: [_i9, '*_index_at_extreme_high'],
   moodDays: [_i9, '*_mood_days'],
 });
 
@@ -7880,7 +7888,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.14.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "2c0ba97ad800478f7e84a7f865800ee91e8068b57d29a461fe22e491d50330a7";
+  static HASH = "3b9e8c1a65d39ccd8abe6e3fe112d7a6c2ce8a58f05573f92a8829de3ea61184";
 
   INDEXES = /** @type {const} */ ([
     "minute10",

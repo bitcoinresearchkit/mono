@@ -457,6 +457,10 @@ pub mod tree {
         long_term_cloud_position: SeriesPattern9<Option<Float>> = "*_long_term_cloud_position",
         mood: SeriesPattern9<Option<Mood>> = "*_mood",
         extreme: SeriesPattern9<Option<Flag>> = "*_extreme",
+        extreme_low_price: SeriesPattern9<Option<Dollars>> = "*_extreme_low_price",
+        extreme_high_price: SeriesPattern9<Option<Dollars>> = "*_extreme_high_price",
+        index_at_extreme_low: SeriesPattern9<Option<Float>> = "*_index_at_extreme_low",
+        index_at_extreme_high: SeriesPattern9<Option<Float>> = "*_index_at_extreme_high",
         mood_days: SeriesPattern9<Option<Days>> = "*_mood_days",
     } }
     shape! { Compass at "series().rarity_meter.compass" {
