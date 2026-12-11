@@ -346,7 +346,7 @@
       @media (min-width: 620px) { .way-of { font-size: 13px; } }
       .plot { height: 330px; margin-top: 16px; }
       /* (The hero's chart takes about what the headline and its key leave of the first screen; on a short phone its years fall just under it, for its bands to keep their names and its axis its steps.) */
-      .top #env { height: clamp(248px, 100svh - 284px - env(safe-area-inset-top), 380px); }
+      .top #env { height: clamp(248px, 100svh - 200px - env(safe-area-inset-top), 380px); }
       .share b { color: var(--ink); font-weight: 600; }
       /* (One line at every width: it lands after the first draw.) */
       .trend { min-height: 1lh; margin: 6px 0 0; color: var(--soft); font-size: min(13px, 3.4vw); white-space: nowrap; }
@@ -433,7 +433,9 @@
       .room > span { grid-area: 1 / 1; }
       .room > span + span { visibility: hidden; }
       .live + .sub { margin-top: 8px; color: var(--text); }
-      .top { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "lede" "keyx" "sea" "keyh" "pace" "lead"; }
+      .top { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "lede" "sea" "keyx" "keyh" "pace" "lead"; }
+      /* (Under a wide screen the key follows the chart, both halves together: the chart comes right after the headline.) */
+      @media (max-width: 1099px) { #keyx { margin-top: 10px; } #keyh { margin-top: 6px; } }
       #keyx { grid-area: keyx; }
       #keyh { grid-area: keyh; }
       .lede { grid-area: lede; }
