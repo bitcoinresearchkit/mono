@@ -54,7 +54,7 @@ pub(crate) struct Child {
     pub(crate) kind: ChildKind,
     /// For a child holding only series aliases, kept at its released place: the keys from its
     /// parent to where those series are now. Clients mark it deprecated, pointing there.
-    pub(crate) moved_to: Option<Vec<String>>,
+    moved_to: Option<Vec<String>>,
 }
 
 impl Child {

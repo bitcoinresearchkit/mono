@@ -29,9 +29,9 @@ pub struct EntryVecs<M: StorageMode = Rw> {
     #[traversable(lead = "Entry capital: what that bitcoin cost.")]
     pub entry_capital: EntryLayers<LazyFiatPerBlock<Cents>>,
     #[traversable(hidden)]
-    pub(crate) supply_stored: EntryLayers<CachedSeries<Sats, M>>,
+    supply_stored: EntryLayers<CachedSeries<Sats, M>>,
     #[traversable(hidden)]
-    pub(crate) capital_stored: EntryLayers<CachedSeries<Cents, M>>,
+    capital_stored: EntryLayers<CachedSeries<Cents, M>>,
 }
 
 /// The supply stored before a coin can be placed in a layer, where nothing is counted yet; its

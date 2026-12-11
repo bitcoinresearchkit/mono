@@ -294,7 +294,7 @@ impl<'a> SeriesRegistry<'a> {
     }
 
     /// The id of the series an alias answers as; `None` for any other name.
-    pub fn canonical(&self, alias: &str) -> Option<&'a str> {
+    pub(crate) fn canonical(&self, alias: &str) -> Option<&'a str> {
         self.aliases.get(alias).copied()
     }
 
