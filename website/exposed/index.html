@@ -617,7 +617,8 @@
       #atkplot .mid { text-anchor: middle; }
       #atkplot .say { paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; } #atkplot .end { text-anchor: end; }
       #atkplot .band { fill: var(--exposed); } #atkplot .edge { fill: var(--ink); }
-      #atkplot .hit { fill: transparent; }
+      #atkplot .hit { fill: transparent; } #atkplot .grip { stroke: transparent; stroke-width: 44px; }
+      #atkplot .mark { fill: none; }
       #atkplot :is(.paper, .bits) { cursor: pointer; outline: none; }
       #atkplot .mark { stroke: var(--soft); stroke-dasharray: 2 3; } #atkplot .paper .say { fill: var(--text); }
       #atkplot .paper.on .mark { stroke: var(--ink); stroke-dasharray: none; } #atkplot .paper.on .say { fill: var(--ink); font-weight: 700; }
@@ -2155,7 +2156,7 @@
       /** The bits of work a cost in BTC stands for, whole: the what-ifs' pricing turned around. @param {number} x */
       const bitsAt = (x) => (atk ? Math.round(Math.log2((x * atk.price) / (STEP * atk.hash))) : NaN);
       /** A size in words: sats under 0.001 BTC, two figures under 100, the page's short amounts above. @param {number} v */
-      const sizeSay = (v) => (v < 1e-5 ? `${btc.format(Math.round(v * 1e8))} sats` : v < 1e-3 ? `${+(v * 1e5).toPrecision(2)}K sats` : v < 100 ? `${+v.toPrecision(v < 1 ? 1 : 2)} BTC` : `${short(+v.toPrecision(2))} BTC`);
+      const sizeSay = (v) => (v < 1e-5 ? `${btc.format(Math.round(v * 1e8))} sats` : v < 1e-3 ? `${+(v * 1e5).toPrecision(2)}K sats` : v < 1e3 ? `${+v.toPrecision(v < 1 ? 1 : 2)} BTC` : v < 1e6 ? `${+(v / 1e3).toPrecision(2)}K BTC` : `${short(+v.toPrecision(2))} BTC`);
       /** A share, whole percents (one figure where its bounds agree). @param {number[]} v */
       const shareSay = (v) => {
         const f = (/** @type {number} */ x) => (x >= 0.995 && x < 1 ? "99%" : x > 0 && x < 0.01 ? "<1%" : `${Math.round(x * 100)}%`), [a, b] = v.map(f);
@@ -2185,7 +2186,7 @@
       function atkDraw() {
         if (!atk) return;
         const { ex } = atk, box = $("atkplot"), W = box.clientWidth, narrow = W < 500;
-        const H = narrow ? 400 : 440, L = 2, R = 40, T = 100, B = 72, NS = "http://www.w3.org/2000/svg";
+        const H = narrow ? 416 : 456, L = 2, R = 40, T = 100, B = 88, NS = "http://www.w3.org/2000/svg";
         const sx = (/** @type {number} */ x) => L + ((Math.log10(x) - E0) / (E1 - E0)) * (W - L - R), sy = (/** @type {number} */ v) => T + (1 - v) * (H - T - B);
         /** @param {string} tag @param {Record<string, string | number>} at @param {Element} into */
         const el = (tag, at, into) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, String(at[k])); into.append(e); return e; };
@@ -2204,14 +2205,21 @@
         for (const x of ex.exact) { const v = ex.at(x).share[0]; if (x >= 10 ** E0 && v < 0.995) el("circle", { cx: sx(x), cy: sy(v), r: 2.5, class: "edge" }, svg); }
         // The papers: a year of one machine, biggest first, reaches every address over its mark. Tap or point at one to read it.
         el("text", { x: L, y: 12, class: "tick" }, svg).textContent = "A year of one machine, at each paper's time per key";
-        const papers = PAPERS.map((p, i) => {
-          const x = sx(reach(yearOf(p)));
-          if (!(x > L)) return null;
-          const y = 30 + (i % 2) * 15, g = el("g", { class: "paper", tabindex: 0, role: "button", "aria-label": `${p.who}, ${p.per} a key`, "data-paper": i }, svg);
-          el("line", { x1: x, x2: x, y1: y + 4, y2: sy(0), class: "mark" }, g);
-          el("rect", { x: x - 22, y: y - 13, width: 44, height: 18, class: "hit" }, g);
-          el("text", { x, y, class: "say mid" }, g).textContent = p.say;
-          return g;
+        // (Close times spread to one row, at least a finger apart, each joined to its mark by a leader; a tap anywhere in its cell reads it.)
+        const at = PAPERS.map((p, i) => ({ i, x: sx(reach(yearOf(p))) })).filter((m) => m.x > L).sort((a, b) => a.x - b.x);
+        const GAP = Math.min(48, (W - L - R) / at.length), lo = L + GAP / 2, hi = W - R - GAP / 2, ly = 36;
+        const lx = at.map((m) => m.x);
+        for (let k = 0; k < lx.length; k++) lx[k] = Math.max(lx[k], k ? lx[k - 1] + GAP : lo);
+        for (let k = lx.length - 1; k >= 0; k--) lx[k] = Math.min(lx[k], k < lx.length - 1 ? lx[k + 1] - GAP : hi);
+        /** @type {(Element | null)[]} */
+        const papers = PAPERS.map(() => null);
+        at.forEach(({ i, x }, k) => {
+          const p = PAPERS[i], g = el("g", { class: "paper", tabindex: 0, role: "button", "aria-label": `${p.who}, ${p.per} a key`, "data-paper": i }, svg);
+          const left = k ? (lx[k - 1] + lx[k]) / 2 : L, right = k < lx.length - 1 ? (lx[k] + lx[k + 1]) / 2 : W - R;
+          el("rect", { x: left, y: ly - 22, width: right - left, height: 44, class: "hit" }, g);
+          el("path", { d: `M${lx[k].toFixed(1)},${ly + 6}L${x.toFixed(1)},${ly + 18}V${sy(0)}`, class: "mark" }, g);
+          el("text", { x: lx[k], y: ly + 4, class: "say mid" }, g).textContent = p.say;
+          papers[i] = g;
         });
         const paperOn = () => papers.forEach((g, i) => g?.classList.toggle("on", i === atkPaper));
         const read = (/** @type {number | null} */ i) => { atkPaper = i, paperOn(), paperSay(); };
@@ -2222,22 +2230,22 @@
         for (const bits of BITS) {
           const c = bitsCost(bits);
           // (A what-if past the biggest address moves nothing: said at the edge, not a mark.)
-          if (c > 10 ** E1) { el("text", { x: W, y: yb + 26, class: "tick end" }, svg).textContent = `${bits} bits: more than any address holds →`; continue; }
+          if (c > 10 ** E1) { el("text", { x: W, y: yb + 42, class: "tick end" }, svg).textContent = `${bits} bits: more than any address holds →`; continue; }
           const x = sx(c), g = el("g", { class: "bits", tabindex: 0, role: "button", "aria-label": `${bits} bits left: ${sizeSay(c)} a key`, "data-bits": bits }, svg);
           el("line", { x1: x, x2: x, y1: yb - 12, y2: yb - 4, class: "tick-mark" }, g);
-          el("rect", { x: x - 26, y: yb - 14, width: 52, height: 36, class: "hit" }, g);
+          el("rect", { x: x - 26, y: yb - 17, width: 52, height: 44, class: "hit" }, g);
           el("text", { x, y: yb + 10, class: "say mid" }, g).textContent = `${bits} bits`;
         }
         // The line the hand moves: its handle over the plot says the cost and the bits it stands for, and a dot where it meets the curve.
         const g = el("g", { class: "cost", tabindex: 0, role: "slider", "aria-label": "Cost to break one key", "aria-valuemin": E0, "aria-valuemax": E1 }, svg);
-        const top = T - 42, rule = el("line", { y1: top + 28, y2: sy(0), class: "rule" }, g), dot = el("circle", { r: 4.5, class: "dot" }, g);
+        const top = T - 42, grip = el("line", { y1: top, y2: sy(0), class: "grip" }, g), rule = el("line", { y1: top + 28, y2: sy(0), class: "rule" }, g), dot = el("circle", { r: 4.5, class: "dot" }, g);
         const knob = el("rect", { y: top, height: 28, rx: 14, class: "knob" }, g), says = el("text", { y: top + 18.5, class: "knob-t mid" }, g);
         // (A move a frame: the words and the line follow the latest place the hand reached.)
         let frame = 0;
         const put = () => {
           frame = 0;
           const x = atkAt, px = sx(x).toFixed(1), now = ex.at(x);
-          rule.setAttribute("x1", px), rule.setAttribute("x2", px), dot.setAttribute("cx", px), dot.setAttribute("cy", sy((now.share[0] + now.share[1]) / 2).toFixed(1));
+          rule.setAttribute("x1", px), rule.setAttribute("x2", px), grip.setAttribute("x1", px), grip.setAttribute("x2", px), dot.setAttribute("cx", px), dot.setAttribute("cy", sy((now.share[0] + now.share[1]) / 2).toFixed(1));
           // (The handle's width from its words' length, its digits tabular: no text measured a frame.)
           const say = shareSay(now.share), bits = `${bitsAt(x)} bits`, label = `${sizeSay(x)} · ${bits}`, w = label.length * 6.9 + 24, cx = Math.min(W - w / 2, Math.max(w / 2, +px));
           knob.setAttribute("x", (cx - w / 2).toFixed(1)), knob.setAttribute("width", w.toFixed(1)), says.setAttribute("x", cx.toFixed(1)), (says.textContent = label);
