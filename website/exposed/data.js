@@ -10,7 +10,9 @@
 // post-quantum transactions; the past 396 days per kind (about 70,000) beside the dollars at the latest block; post-quantum transactions' and locks' running totals since 2009
 // (about 64,000); then, read after the rest is drawn: the latest block's time, the exposed total of every day before those 396 (about 100,000), the years last signed weekly since 2009 (about 160,000 a kind, as
 // much for the never spent) and at the latest block, the three flows' running totals for the past year (about 18,000), the balance bands at the latest block, what left by year (about 1,200); and at the first touch of the
-// change chart, each kind's exposed coins of those earlier days (two reads, about 250,000 each).
+// change chart, each kind's exposed coins of those earlier days (two reads, about 250,000 each). Who'd be first reads the
+// balance bands with the price and hash price at the latest block; on-spend the past year's two running totals (about
+// 6,000); the sizes since 2009, the bands weekly (about 13,000), only when that switch asks.
 import { BitviewClientBase } from "/modules/bitview-client/core.js";
 
 const client = new BitviewClientBase({ baseUrl: location.origin, memCache: false, browserCache: false });
@@ -244,6 +246,86 @@ export async function balances() {
     return v;
   });
   return { exposed: col(0), addresses: col(1), whole: col(2) };
+}
+
+/** The lower edge of each balance band, in BTC: 1 sat, 10 sats, … 100,000 BTC. */
+const EDGES = BANDS.map((_, i) => 10 ** (i - 8));
+
+/** Exposed bitcoin week by week since its first week, in each balance band (smallest first), for the sizes over time. */
+export async function sizes() {
+  const got = await bulk(["date", ...BANDS.map((b) => `balance_${b}_exposed_address_supply`)], "week1", 0);
+  const n = Math.min(...got.map((g) => g.data.length)), first = Math.min(...got.slice(1).map((g) => g.data.findIndex((v) => v > 0)).filter((i) => i >= 0));
+  return { date: /** @type {string[]} */ (got[0].data.slice(first, n)), bands: got.slice(1).map((g) => Float64Array.from(g.data.slice(first, n), (v) => v ?? 0)) };
+}
+
+/** The exposed balance curve at the latest block, the one place it's read: for any size, what the addresses holding at
+ * least that much hold, as a share of all exposed coins, and how many they are; and what the n biggest hold. Each is
+ * [least, most]. From the balance bands until the curve is served: exact at a band's edge, bounds inside it from the
+ * band's sum and count (the last band has no top: one address could hold it all).
+ * @param {Awaited<ReturnType<typeof balances>>} bal */
+export function exposure(bal) {
+  const bands = BANDS.map((_, i) => {
+    const sum = bal.exposed[i], count = bal.addresses[i], lo = EDGES[i];
+    return { lo, hi: i + 1 < BANDS.length ? EDGES[i + 1] : Math.max(lo * 10, sum), sum, count };
+  }).filter((b) => b.count > 0);
+  const total = bands.reduce((t, b) => t + b.sum, 0), addresses = bands.reduce((t, b) => t + b.count, 0);
+  /** At or above `x` BTC. In the band holding x, the ones under it hold under x each, so the rest hold at least
+   * sum − count·x; at most, as many as can reach x do while the others sit at the bottom. @param {number} x */
+  const at = (x) => {
+    let lo = 0, hi = 0, nLo = 0, nHi = 0;
+    for (const b of bands) {
+      if (b.lo >= x) { lo += b.sum; hi += b.sum; nLo += b.count; nHi += b.count; continue; }
+      if (b.hi <= x) continue;
+      const most = Math.min(b.count, Math.floor((b.sum - b.count * b.lo) / (x - b.lo)));
+      lo += Math.max(0, b.sum - b.count * x);
+      hi += Math.min(b.sum - (b.count - most) * b.lo, most * b.hi);
+      nLo += Math.max(0, Math.ceil((b.sum - b.count * x) / (b.hi - x)));
+      nHi += most;
+    }
+    return { share: [lo / total, hi / total], keys: [nLo, nHi] };
+  };
+  /** The `n` biggest addresses. In the band where they stop, its k biggest hold at least their even part and at most
+   * all but what the rest need to sit at its bottom. @param {number} n */
+  const top = (n) => {
+    let lo = 0, hi = 0;
+    for (const b of bands.toReversed()) {
+      if (n <= 0) break;
+      const k = Math.min(n, b.count);
+      lo += (b.sum * k) / b.count, hi += Math.min(b.sum - (b.count - k) * b.lo, k * b.hi), n -= k;
+    }
+    return [lo / total, Math.min(hi, total) / total];
+  };
+  /** The fewest addresses whose share reaches `part` at the most and at the least. @param {number} part */
+  const holding = (part) => [0, 1].map((j) => {
+    let a = 1, z = addresses;
+    while (a < z) { const m = Math.floor((a + z) / 2); top(m)[1 - j] >= part ? (z = m) : (a = m + 1); }
+    return a;
+  });
+  return { at, top, holding, total, addresses, exact: bands.map((b) => b.lo) };
+}
+
+/** The dollars at the latest block, and what one SHA-256d hash costs from mining's latest whole day (hash price: dollars
+ * a petahash a second for a day), what a what-if's key is priced from. */
+export async function prices() {
+  const [[price], [hash]] = await Promise.all([bulk(["price"], "height", -1), bulk(["hash_price"], "day1", -2)]);
+  const usd = price.data[0], perDay = hash.data[0];
+  if (typeof usd !== "number" || typeof perDay !== "number") throw new Error("exposed: price or hash_price has no value");
+  return { usd, hash: perDay / 1e15 / 86400 };
+}
+
+/** Each day of the past year, BTC sent from addresses whose key was hidden till that spend: today so far the last.
+ * (All BTC sent less what left exposed addresses, until the hidden outflow is served.) */
+export async function hiddenSpent() {
+  const ids = ["transfer_volume_cumulative", "exposed_address_outflow_cumulative"], got = await bulk(["date", ...ids], "day1", -(YEAR + 1));
+  const n = Math.min(...got.map((g) => g.data.length)) - 1;
+  return {
+    date: /** @type {string[]} */ (got[0].data.slice(1, n + 1)),
+    hidden: Float64Array.from({ length: n }, (_, i) => {
+      const [s0, s1, x0, x1] = [got[1].data[i], got[1].data[i + 1], got[2].data[i], got[2].data[i + 1]];
+      if ([s0, s1, x0, x1].some((v) => typeof v !== "number")) throw new Error(`exposed: ${ids}/day1 has a gap at ${got[0].data[i + 1]}`);
+      return s1 - s0 - (x1 - x0);
+    }),
+  };
 }
 
 /** Post-quantum locks day by day since the first transaction that made or opened one, from the running totals: the

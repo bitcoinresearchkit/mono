@@ -299,6 +299,9 @@
         --h-unknown: color-mix(in oklab, var(--ink) 25%, var(--paper));
         /* (Each side whole, where no kind is told apart.) */
         --exposed: var(--x-p2wpkh); --hidden: var(--h-p2wpkh);
+        /* (The balance sizes, a step of one orange each, lighter the smaller: unlike the kinds' ramp, whose hue turns as it deepens.) */
+        --size-0: light-dark(oklch(95% 0.05 62), oklch(28% 0.07 62)); --size-1: light-dark(oklch(89% 0.08 62), oklch(35% 0.09 62)); --size-2: light-dark(oklch(83% 0.1 62), oklch(43% 0.11 62)); --size-3: light-dark(oklch(76% 0.12 62), oklch(51% 0.12 62));
+        --size-4: light-dark(oklch(68% 0.13 62), oklch(60% 0.13 62)); --size-5: light-dark(oklch(59% 0.13 62), oklch(69% 0.13 62)); --size-6: light-dark(oklch(49% 0.12 62), oklch(79% 0.11 62)); --size-7: light-dark(oklch(38% 0.1 62), oklch(89% 0.08 62));
         /* (A fall: hidden's blue, a step lighter on black, its bars being a pixel wide.) */
         --fell: light-dark(var(--h-p2wpkh), var(--h-p2pkh));
         /* (The exposed that has spent, beside the never spent in full.) */
@@ -343,7 +346,7 @@
       @media (min-width: 620px) { .way-of { font-size: 13px; } }
       .plot { height: 330px; margin-top: 16px; }
       /* (The hero's chart takes about what the headline and its key leave of the first screen; on a short phone its years fall just under it, for its bands to keep their names and its axis its steps.) */
-      .top #env { height: clamp(248px, 100svh - 284px - env(safe-area-inset-top), 380px); }
+      .top #env { height: clamp(248px, 100svh - 200px - env(safe-area-inset-top), 380px); }
       .share b { color: var(--ink); font-weight: 600; }
       /* (One line at every width: it lands after the first draw.) */
       .trend { min-height: 1lh; margin: 6px 0 0; color: var(--soft); font-size: min(13px, 3.4vw); white-space: nowrap; }
@@ -430,7 +433,9 @@
       .room > span { grid-area: 1 / 1; }
       .room > span + span { visibility: hidden; }
       .live + .sub { margin-top: 8px; color: var(--text); }
-      .top { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "lede" "keyx" "sea" "keyh" "pace" "lead"; }
+      .top { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "lede" "sea" "keyx" "keyh" "pace" "lead"; }
+      /* (Under a wide screen the key follows the chart, both halves together: the chart comes right after the headline.) */
+      @media (max-width: 1099px) { #keyx { margin-top: 10px; } #keyh { margin-top: 6px; } }
       #keyx { grid-area: keyx; }
       #keyh { grid-area: keyh; }
       .lede { grid-area: lede; }
@@ -599,6 +604,33 @@
       @media (width < 375px) { .half .went b { display: block; } #wherepair:empty { height: 751px; } }
       @media (min-width: 640px) { #kindrows:empty { height: 942px; } #years:empty { height: 471px; } }
       .note { margin: 10px 0 0; color: var(--soft); font-size: 13px; max-width: 34em; }
+      /* Who holds it: today's rows and their key, or the sizes since 2009, in one cell; the one not shown keeps its room. */
+      #balwhen { margin: 8px 0 0 -9px; button { padding: 0 9px; } }
+      #balread { margin-top: 2px; }
+      .when { display: grid; > * { grid-area: 1 / 1; min-width: 0; } }
+      .when > [inert] { visibility: hidden; }
+      #sizeplot { height: 100%; min-height: 280px; margin-top: 12px; }
+      /* Who'd be first: the curve, its line moved by hand (a tap, a sideways drag, arrows); a vertical swipe stays the page's. */
+      #atkread { min-height: 3lh; max-width: 36em; }
+      #atkplot { margin-top: 8px; }
+      #atkplot svg { display: block; overflow: visible; touch-action: pan-y; user-select: none; -webkit-user-select: none; font: 500 11px Inter, "Inter Fallback", sans-serif; font-variant-numeric: tabular-nums; }
+      #atkplot .grid { stroke: var(--rule); } #atkplot .base { stroke: var(--ink); }
+      #atkplot .tick { fill: var(--soft); }
+      #atkplot .mid { text-anchor: middle; }
+      #atkplot .say { paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; } #atkplot .end { text-anchor: end; }
+      #atkplot .band { fill: var(--exposed); } #atkplot .edge { fill: var(--ink); }
+      #atkplot .hit { fill: transparent; } #atkplot .grip { stroke: transparent; stroke-width: 44px; }
+      #atkplot .mark { fill: none; }
+      #atkplot :is(.paper, .bits) { cursor: pointer; outline: none; }
+      #atkplot .mark { stroke: var(--soft); stroke-dasharray: 2 3; } #atkplot .paper .say { fill: var(--text); }
+      #atkplot .paper.on .mark { stroke: var(--ink); stroke-dasharray: none; } #atkplot .paper.on .say { fill: var(--ink); font-weight: 700; }
+      #atkplot .bits .say { fill: var(--ink); font-weight: 600; } #atkplot .tick-mark { stroke: var(--ink); stroke-width: 2; }
+      #atkplot :is(.paper, .bits):focus-visible .say { text-decoration: underline 2px; }
+      #atkplot .cost { cursor: ew-resize; outline: none; }
+      #atkplot .rule { stroke: var(--ink); stroke-width: 1.5; } #atkplot .knob { fill: var(--ink); }
+      #atkplot .knob-t { fill: var(--paper); font-size: 12px; font-weight: 600; } #atkplot .dot { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }
+      #atkplot .cost:focus-visible .knob { stroke: var(--exposed); stroke-width: 3; }
+      #atkpaper { min-height: 3lh; } #atkpaper b, #atkbits b { color: var(--ink); font-weight: 600; }
       @media (min-width: 900px) {
         .unit.kinds { justify-content: start; gap: 0 20px; }
         h1 { font-size: 19px; }
@@ -757,7 +789,7 @@
         <div class="lead"><span class="kick" id="leadkick">Most unusual now</span><a id="lead" href="#now"><strong id="leadsay"></strong><span class="to" id="leadto"></span></a><a class="more" id="more-past" href="#now" hidden></a></div>
       </div>
       <!-- The journey's four chapters, to jump to; each opens on its own heading below. -->
-      <nav class="chapters" aria-label="Chapters"><a href="#issue">The issue</a><a href="#sleeping">Sleeping coins</a><a href="#way-out">The way out</a><a href="#moving">How it's moving</a></nav>
+      <nav class="chapters" aria-label="Chapters"><a href="#issue">The issue</a><a href="#first">Who'd be first</a><a href="#sleeping">Sleeping coins</a><a href="#way-out">The way out</a><a href="#moving">How it's moving</a></nav>
 
       <!-- The story, one question a section, one layer deeper each: which kinds and how they got here, who holds it and
            whether they're still around, the oldest coins waking, the way out, then how it's moving; the reference and the
@@ -778,9 +810,21 @@
       <section id="balsec">
         <h2 id="bal">Who holds it?</h2>
         <p class="live" id="ballive">&nbsp;</p>
-        <p class="read">BTC by the balance of its address</p>
-        <div class="key" id="balkey" role="group" aria-label="Shown"><button type="button" data-of="x" style="--c:var(--exposed)">Exposed</button><button type="button" data-of="o" style="--c:var(--hidden)">Hidden</button></div>
-        <div class="held" id="bals"></div>
+        <div class="unit" id="balwhen" role="group" aria-label="When"><button type="button" data-when="now" aria-pressed="true">Today</button><button type="button" data-when="past" aria-pressed="false">Since 2009</button></div>
+        <p class="read" id="balread">&nbsp;</p>
+        <!-- (Today's rows and the sizes since 2009 in one place: the one not shown keeps its room, so nothing under it moves.) -->
+        <div class="when"><div id="balnow"><div class="key" id="balkey" role="group" aria-label="Shown"><button type="button" data-of="x" style="--c:var(--exposed)">Exposed</button><button type="button" data-of="o" style="--c:var(--hidden)">Hidden</button></div><div class="held" id="bals"></div></div><div class="sea" id="sizesea" inert><div class="plot" id="sizeplot" role="img" aria-label="Each size's share of the exposed bitcoin, week by week since 2009"></div></div></div>
+      </section>
+
+      <!-- Who'd be first: the exposed coins by the size of their address, biggest first, and a cost a hand moves. -->
+      <p class="chapter" id="first">Who'd be first</p>
+      <section id="atksec">
+        <h2 id="atk">Which coins would be worth breaking first?</h2>
+        <p class="live" id="atklive">&nbsp;</p>
+        <p class="read" id="atkread">&nbsp;</p>
+        <div class="curve" id="atkplot"></div>
+        <p class="note" id="atkbits">Under the axis: one key's cost if that many bits of work were left. Today's best known attack needs about 128. Pick one to move the line there.</p>
+        <p class="note" id="atkpaper">&nbsp;</p>
       </section>
 
       <!-- Exposed coins by the year their address last spent, or was first paid if it never spent: who's still around to
@@ -856,6 +900,14 @@
         <p class="note">Became hidden: went to an address that hasn't shown its key. Any payment can do that, even the sender's own change: the chain doesn't say why a coin moved.</p>
       </section>
 
+      <!-- A hidden key shows only as it's spent: what's open that way, day by day. -->
+      <section id="spendsec">
+        <h2 id="spend">Is a key safe while it moves?</h2>
+        <p class="live" id="spendlive">&nbsp;</p>
+        <p class="read" id="spendread">&nbsp;</p>
+        <div class="plot low" id="spendplot" role="img" aria-label="Each day of the past year: bitcoin sent from addresses whose key was hidden until that spend"></div>
+      </section>
+
       <div id="pqbody">
         <h2 id="pqh">Is anyone locking coins against quantum?</h2>
         <p class="live" id="pq">&nbsp;</p>
@@ -907,11 +959,13 @@
       <p class="note">Stayed exposed: all that moved but didn't go to a hidden key. Fees and outputs of no known kind are in it, under 0.001% of 2026's.</p>
       <p class="note">Last active: an address emptied and later paid counts from that payment.</p>
       <p class="note">The oldest coins count in the year they last moved.</p>
+      <p class="note" id="firstnote">Who'd be first: counted by address, from the balance bands, so exact at each band's edge (the dots) and a range between. The bits are what-ifs, not forecasts: the best known attack today takes about 2<sup>128</sup> steps. Each is one key's cost if that much work were left, priced like mining's hashes at about 30 hashes a step (a guess, within 3 times either way). A weaker curve lowers every key at once: the line moves, nothing else. A multisig address needs several keys, so costs that many times one (not yet counted). The times per key, one machine, as each paper states them: Roetteler et al. 2017 (our arithmetic), Webber et al. 2022, Gouzien et al. 2023, Google Quantum AI 2026, Babbush and Gidney 2026.</p>
+      <p class="note">Keys on the move: all BTC sent, less what left exposed addresses.</p>
       <p class="note">Days are UTC, today so far. A range: the same change on each day of the year before. Most unusual: past its range, with its last move as large furthest back: since 2009 for all exposed coins, 2012 for the oldest, a year for each kind.</p>
     </main>
     <script type="module">
-      import { createChart, Marks, compact, press, rightBlank } from "/modules/bitview-charts/index.js";
-      import { history, blockTime, days, blocks, year, totals, kindDays, normal, ofYear, running, locks, lastSigned, neverSpent, SIGNED_KINDS, flows, landings, balances, locked, latest, inBlock, moved, lastReached, KINDS, DESIGN, ADDRESSED, YEAR, MONTH, btc, amount, outputs, pct, millions, usd, signed, dated, dayMonth } from "./data.js";
+      import { createChart, Levels, Marks, compact, press, rightBlank } from "/modules/bitview-charts/index.js";
+      import { history, blockTime, days, blocks, year, totals, kindDays, normal, ofYear, running, locks, lastSigned, neverSpent, SIGNED_KINDS, flows, landings, balances, sizes, exposure, prices, hiddenSpent, locked, latest, inBlock, moved, lastReached, KINDS, DESIGN, ADDRESSED, YEAR, MONTH, btc, amount, outputs, pct, millions, usd, signed, dated, dayMonth } from "./data.js";
       const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
       /** A sentence's first letter up. @param {string} text */
       const up = (text) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -1876,12 +1930,13 @@
       }
       /** Bands stacked out from the line over `weeks`, a hairline of the ground between neighbours, the page's horizon on
        * the chart's. @param {string} id @param {Record<string, string>} look @param {string[]} dates @param {{ values: Float64Array, color: string, label?: string, parts?: Float64Array[] }[]} bands `parts`, what a band adds up, each edge a fainter hairline
-       * @param {(i: number | null) => void} read @param {string} says what its whole is @param {{ from: number, to: number } | null} at @param {{ top: number, bottom: number }} room */
-      const stacked = (id, look, dates, bands, read, says, at, room) => {
+       * @param {(i: number | null) => void} read @param {string} says what its whole is @param {{ from: number, to: number } | null} at @param {{ top: number, bottom: number }} room
+       * @param {(v: number) => string} [format] its value axis's words, in BTC unless said */
+      const stacked = (id, look, dates, bands, read, says, at, room, format) => {
         const box = $(`${id}plot`), c = pageChart(box, look, { axis: labelSize(box) * 3 }), N = dates.length, flat = bands.every((b) => b.values.every((v) => Math.abs(v) < 1));
         read(null);
         c.setTimes(Float64Array.from(dates, (iso) => Date.parse(iso) / 1000));
-        const pane = c.addPane({ scale: { mode: "linear", ...room }, format: (v) => (!v || flat ? "" : v < 0 ? `−${compact(-v)}` : compact(v)) });
+        const pane = c.addPane({ scale: { mode: "linear", ...room }, format: (v) => (!v || flat ? "" : format ? format(v) : v < 0 ? `−${compact(-v)}` : compact(v)) });
         // (Nothing to draw, all off or under 1 BTC: the line alone, on the side it's on with something.)
         if (flat) pane.setRange(...(room.bottom ? [-1, 0] : [0, 1]));
         let foot = new Float64Array(N);
@@ -2031,23 +2086,239 @@
         read(told);
       };
 
-      // Who holds it: each balance band (those under 0.1 BTC as one), the largest first, its coins a bar, exposed and
-      // hidden in the page's two colours, on one scale.
+      // Who holds it: each balance band (those under 0.1 BTC as one), the largest first. Today: its coins a bar, exposed
+      // and hidden in the page's two colours, on one scale. Since 2009: each size's share of the exposed coins, week by week.
+      const SIZES = [{ name: "Under 0.1", from: 0, to: 7 }, ...["0.1–1", "1–10", "10–100", "100–1K", "1K–10K", "10K–100K", "Over 100K"].map((name, j) => ({ name, from: 7 + j, to: 8 + j }))];
       const balOff = switches(["balkey"], () => balInit());
+      let balPast = false;
+      /** @type {Awaited<ReturnType<typeof sizes>> | Error | undefined} */
+      let sized;
+      /** @type {ReturnType<typeof createChart> | undefined} */
+      let sizeChart;
       function balInit() {
-        if (!bal) return;
-        const SMALL = 7, rows = [{ name: "Under 0.1", ...sumBands(0, SMALL) }, ...["0.1–1", "1–10", "10–100", "100–1k", "1k–10k", "10k–100k", "Over 100k"].map((name, j) => ({ name, ...sumBands(SMALL + j, SMALL + j + 1) }))].reverse();
-        function sumBands(/** @type {number} */ a, /** @type {number} */ b) {
-          const add = (/** @type {number[]} */ v) => v.slice(a, b).reduce((x, y) => x + y, 0);
-          return { exposed: add(bal.exposed), addresses: add(bal.addresses), whole: add(bal.whole) };
-        }
-        const top = rows[0], part = (/** @type {typeof top} */ r) => Math.round((r.exposed / (r.whole || 1)) * 100);
-        $("ballive").textContent = `${short(top.addresses)} exposed address${top.addresses === 1 ? "" : "es"} over 100,000 BTC hold${top.addresses === 1 ? "s" : ""} ${btc.format(top.exposed)} BTC, ${part(top)}% of all coins at that size`;
+        const b = bal;
+        if (!b) return;
+        const of = (/** @type {number[]} */ v, /** @type {(typeof SIZES)[number]} */ g) => v.slice(g.from, g.to).reduce((x, y) => x + y, 0);
+        const rows = SIZES.map((g) => ({ name: g.name, exposed: of(b.exposed, g), addresses: of(b.addresses, g), whole: of(b.whole, g) })).reverse();
+        const most = rows.reduce((m, r) => (r.exposed > m.exposed ? r : m)), part = (/** @type {typeof most} */ r) => Math.round((r.exposed / (r.whole || 1)) * 100);
+        $("ballive").textContent = `Addresses of ${most.name.toLowerCase()} BTC hold more of it than any other size: ${short(most.exposed)} BTC`;
         $("bals").innerHTML = splitRows(rows.map((r) => ({ ...r, name: `${r.name} BTC <small>${short(r.addresses)} exposed</small>`, after: `${part(r)}%` })), balOff).join("");
+        sizeRead(null);
+      }
+      /** The week read, or what's drawn. @param {number | null} i */
+      function sizeRead(i) {
+        if (!balPast || !sized || sized instanceof Error) return void ($("balread").textContent = balPast ? " " : "BTC by the balance of its address");
+        const { date, bands } = sized;
+        if (i === null) return void ($("balread").textContent = "Each balance's share of exposed BTC, by week");
+        const at = SIZES.map((g) => bands.slice(g.from, g.to).reduce((t, b) => t + b[i], 0)), all = at.reduce((t, v) => t + v, 0) || 1, j = at.indexOf(Math.max(...at));
+        $("balread").innerHTML = `<b>Week of ${dated(date[i])}</b>: most at ${SIZES[j].name.toLowerCase()} BTC, ${Math.round((at[j] / all) * 100)}%`;
+      }
+      function sizeDraw(/** @type {Record<string, string>} */ look) {
+        if (!balPast || !sized || sized instanceof Error) return;
+        const { date, bands } = sized, at = kept(sizeChart);
+        sizeChart?.destroy(), $("sizeplot").replaceChildren();
+        const whole = Float64Array.from(date, (_, i) => bands.reduce((t, b) => t + b[i], 0));
+        const share = (/** @type {(typeof SIZES)[number]} */ g) => Float64Array.from(date, (_, i) => (bands.slice(g.from, g.to).reduce((t, b) => t + b[i], 0) / (whole[i] || 1)) * 100);
+        sizeChart = stacked("size", look, date, SIZES.map((g, j) => ({ values: share(g), color: `var(--size-${j})`, label: g.name })), sizeRead, "All years", at, { top: 0, bottom: 0 }, (v) => `${Math.round(v)}%`);
+      }
+      $("balwhen").addEventListener("click", async (e) => {
+        const b = /** @type {HTMLElement} */ (e.target).closest("button");
+        if (!b || b.getAttribute("aria-pressed") === "true") return;
+        for (const o of $("balwhen").querySelectorAll("button")) o.setAttribute("aria-pressed", String(o === b));
+        balPast = b.dataset.when === "past";
+        ($("balnow").inert = balPast), ($("sizesea").inert = !balPast);
+        sizeRead(null);
+        if (balPast && !sized) {
+          sized = await orError(sizes());
+          if (sized instanceof Error) {
+            const { message } = sized;
+            sized = undefined; // (the next press tries again)
+            if (balPast) $("balread").textContent = `The sizes since 2009 didn't load (${message}).`;
+            return;
+          }
+        }
+        balPast ? sizeDraw(looks()) : (sizeChart?.destroy(), (sizeChart = undefined), $("sizeplot").replaceChildren());
+      });
+
+      // Who'd be first: the exposed coins by the size of their address, as a share at or above each size, and a cost a
+      // hand moves: what breaking one key would cost. Every address holding more would be worth breaking first. The
+      // what-ifs under the axis put the line at a cost; the papers' marks are how far one machine gets in a year.
+      /** Each paper's time per key on one machine, as it states it (a range at its middle), in seconds: never dollars or a date. */
+      const PAPERS = [
+        { who: "Roetteler et al. 2017", s: 23 * 86400, say: "23 d", per: "23 days" }, { who: "Webber et al. 2022", s: 86400, say: "1 d", per: "a day" },
+        { who: "Gouzien et al. 2023", s: 9 * 3600, say: "9 h", per: "9 hours" }, { who: "Google Quantum AI 2026", s: 20 * 60, say: "20 min", per: "20 minutes" },
+        { who: "Babbush and Gidney 2026, one machine", s: 282, say: "5 min", per: "5 minutes" }, { who: "Babbush and Gidney 2026, 13 linked", s: 21, say: "21 s", per: "21 seconds" },
+      ];
+      /** Bits of work left, what-ifs only; an elliptic-curve step priced at about 30 hashes (a guess between 10 and 100). */
+      const BITS = [60, 70, 80, 90, 100], STEP = Math.sqrt(10 * 100);
+      /** The sizes drawn, as powers of ten of a bitcoin: 10,000 sats (under the 60-bit what-if) to a million BTC. */
+      const E0 = -4, E1 = 6;
+      /** @type {{ ex: ReturnType<typeof exposure>, price: number, hash: number } | undefined} */
+      let atk;
+      /** Where the line is, in BTC: a what-if's cost at first, then where a hand left it (kept through a redraw). */
+      let atkAt = NaN;
+      /** The paper read, if any. @type {number | null} */
+      let atkPaper = null;
+      const bitsCost = (/** @type {number} */ bits) => (atk ? (2 ** bits * STEP * atk.hash) / atk.price : NaN);
+      /** The bits of work a cost in BTC stands for, whole: the what-ifs' pricing turned around. @param {number} x */
+      const bitsAt = (x) => (atk ? Math.round(Math.log2((x * atk.price) / (STEP * atk.hash))) : NaN);
+      /** A size in words: sats under 0.001 BTC, two figures under 100, the page's short amounts above. @param {number} v */
+      const sizeSay = (v) => (v < 1e-5 ? `${btc.format(Math.round(v * 1e8))} sats` : v < 1e-3 ? `${+(v * 1e5).toPrecision(2)}K sats` : v < 1e3 ? `${+v.toPrecision(v < 1 ? 1 : 2)} BTC` : v < 1e6 ? `${+(v / 1e3).toPrecision(2)}K BTC` : `${short(+v.toPrecision(2))} BTC`);
+      /** A share, whole percents (one figure where its bounds agree). @param {number[]} v */
+      const shareSay = (v) => {
+        const f = (/** @type {number} */ x) => (x >= 0.995 && x < 1 ? "99%" : x > 0 && x < 0.01 ? "<1%" : `${Math.round(x * 100)}%`), [a, b] = v.map(f);
+        return a === b ? a : `${a.slice(0, -1)}–${b}`;
+      };
+      const many = (/** @type {number[]} */ v) => (v[0] === v[1] ? btc.format(v[0]) : `${btc.format(v[0])} to ${btc.format(v[1])}`);
+      /** How many keys one machine breaks in a year at a paper's time per key. @param {(typeof PAPERS)[number]} p */
+      const yearOf = (p) => Math.floor((365 * 86400) / p.s);
+      /** Where the `n` biggest addresses stop, for a mark: the size whose count, at the middle of its bounds, reaches n. @param {number} n */
+      const reach = (n) => {
+        if (!atk) return NaN;
+        for (let e = E1; e >= E0; e -= 0.01) { const k = atk.ex.at(10 ** e).keys; if ((k[0] + k[1]) / 2 >= n) return 10 ** e; }
+        return NaN;
+      };
+      function atkInit(/** @type {[Awaited<ReturnType<typeof balances>>, Awaited<ReturnType<typeof prices>>]} */ [b, p]) {
+        atk = { ex: exposure(b), price: p.usd, hash: p.hash };
+        $("atklive").textContent = `Half the exposed bitcoin sits on ${many(atk.ex.holding(0.5))} addresses, of ${(atk.ex.addresses / 1e6).toFixed(1)} million`;
+        atkAt = bitsCost(80), paperSay();
+      }
+      /** The caption of the paper read, or what the marks are. */
+      function paperSay() {
+        const p = atkPaper === null ? null : PAPERS[atkPaper];
+        $("atkpaper").innerHTML = !p || !atk ? "Dotted: how far one machine gets in a year, biggest first, at each paper's time per key. Pick a time to read it."
+          : `<b>${p.who}</b>: ${p.per} a key. One machine running a year would break the ${btc.format(yearOf(p))} biggest addresses: <b>${shareSay(atk.ex.top(yearOf(p)))}</b> of the exposed bitcoin.`;
+      }
+      /** (Its colours are the page's tokens, so a theme needs no look of its own.) */
+      function atkDraw() {
+        if (!atk) return;
+        const { ex } = atk, box = $("atkplot"), W = box.clientWidth, narrow = W < 500;
+        const H = narrow ? 416 : 456, L = 2, R = 40, T = 100, B = 88, NS = "http://www.w3.org/2000/svg";
+        const sx = (/** @type {number} */ x) => L + ((Math.log10(x) - E0) / (E1 - E0)) * (W - L - R), sy = (/** @type {number} */ v) => T + (1 - v) * (H - T - B);
+        /** @param {string} tag @param {Record<string, string | number>} at @param {Element} into */
+        const el = (tag, at, into) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, String(at[k])); into.append(e); return e; };
+        const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "group", "aria-label": "Share of the exposed bitcoin at addresses holding at least each size" }, box);
+        box.replaceChildren(svg);
+        for (const v of [0, 0.25, 0.5, 0.75, 1]) {
+          el("line", { x1: L, x2: W - R, y1: sy(v), y2: sy(v), class: v ? "grid" : "base" }, svg);
+          el("text", { x: W, y: sy(v) + 4, class: "tick end" }, svg).textContent = `${v * 100}%`;
+        }
+        // (A label near an edge keeps to the plot's side of it.)
+        for (let e = E0 + 1; e < E1; e++) if (!((e - E1) % (narrow ? 2 : 1))) { const x = sx(10 ** e); el("text", { x, y: H - B + 18, class: `tick ${x < 24 ? "" : "mid"}` }, svg).textContent = sizeSay(10 ** e).replace(" BTC", e === 0 ? " BTC" : ""); }
+        // The curve: a band where the bands give only bounds, a dot at each edge, where they're exact.
+        const xs = []; for (let e = E0; e <= E1 + 1e-9; e += 0.02) xs.push(10 ** e);
+        const got = xs.map((x) => ex.at(x).share);
+        el("polygon", { points: [...xs.map((x, i) => `${sx(x).toFixed(1)},${sy(got[i][1]).toFixed(1)}`), ...xs.map((x, i) => `${sx(x).toFixed(1)},${sy(got[i][0]).toFixed(1)}`).reverse()].join(" "), class: "band" }, svg);
+        for (const x of ex.exact) { const v = ex.at(x).share[0]; if (x >= 10 ** E0 && v < 0.995) el("circle", { cx: sx(x), cy: sy(v), r: 2.5, class: "edge" }, svg); }
+        // The papers: a year of one machine, biggest first, reaches every address over its mark. Tap or point at one to read it.
+        el("text", { x: 0, y: 12, class: "tick" }, svg).textContent = "A year of one machine, at each paper's time per key";
+        // (Close times spread to one row, at least a finger apart, each joined to its mark by a leader; a tap anywhere in its cell reads it.)
+        const at = PAPERS.map((p, i) => ({ i, x: sx(reach(yearOf(p))) })).filter((m) => m.x > L).sort((a, b) => a.x - b.x);
+        const GAP = Math.min(48, (W - L - R) / at.length), lo = L + GAP / 2, hi = W - R - GAP / 2, ly = 36;
+        const lx = at.map((m) => m.x);
+        for (let k = 0; k < lx.length; k++) lx[k] = Math.max(lx[k], k ? lx[k - 1] + GAP : lo);
+        for (let k = lx.length - 1; k >= 0; k--) lx[k] = Math.min(lx[k], k < lx.length - 1 ? lx[k + 1] - GAP : hi);
+        /** @type {(Element | null)[]} */
+        const papers = PAPERS.map(() => null);
+        at.forEach(({ i, x }, k) => {
+          const p = PAPERS[i], g = el("g", { class: "paper", tabindex: 0, role: "button", "aria-label": `${p.who}, ${p.per} a key`, "data-paper": i }, svg);
+          const left = k ? (lx[k - 1] + lx[k]) / 2 : L, right = k < lx.length - 1 ? (lx[k] + lx[k + 1]) / 2 : W - R;
+          el("rect", { x: left, y: ly - 22, width: right - left, height: 44, class: "hit" }, g);
+          el("path", { d: `M${lx[k].toFixed(1)},${ly + 6}L${x.toFixed(1)},${ly + 18}V${sy(0)}`, class: "mark" }, g);
+          el("text", { x: lx[k], y: ly + 4, class: "say mid" }, g).textContent = p.say;
+          papers[i] = g;
+        });
+        const paperOn = () => papers.forEach((g, i) => g?.classList.toggle("on", i === atkPaper));
+        const read = (/** @type {number | null} */ i) => { atkPaper = i, paperOn(), paperSay(); };
+        paperOn();
+        // The what-ifs: a key's cost at each bits left, a tap putting the line there.
+        const yb = H - B + 40;
+        el("line", { x1: L, x2: W - R, y1: yb - 8, y2: yb - 8, class: "grid" }, svg);
+        for (const bits of BITS) {
+          const c = bitsCost(bits);
+          // (A what-if past the biggest address moves nothing: said at the edge, not a mark.)
+          if (c > 10 ** E1) { el("text", { x: W, y: yb + 42, class: "tick end" }, svg).textContent = `${bits} bits: more than any address holds`; continue; }
+          const x = sx(c), g = el("g", { class: "bits", tabindex: 0, role: "button", "aria-label": `${bits} bits left: ${sizeSay(c)} a key`, "data-bits": bits }, svg);
+          el("line", { x1: x, x2: x, y1: yb - 12, y2: yb - 4, class: "tick-mark" }, g);
+          el("rect", { x: x - 26, y: yb - 17, width: 52, height: 44, class: "hit" }, g);
+          el("text", { x, y: yb + 10, class: `say ${x < 28 ? "" : "mid"}` }, g).textContent = `${bits} bits`;
+        }
+        // The line the hand moves: its handle over the plot says the cost and the bits it stands for, and a dot where it meets the curve.
+        const g = el("g", { class: "cost", tabindex: 0, role: "slider", "aria-label": "Cost to break one key", "aria-valuemin": E0, "aria-valuemax": E1 }, svg);
+        const top = T - 42, grip = el("line", { y1: top, y2: sy(0), class: "grip" }, g), rule = el("line", { y1: top + 28, y2: sy(0), class: "rule" }, g), dot = el("circle", { r: 4.5, class: "dot" }, g);
+        const knob = el("rect", { y: top, height: 28, rx: 14, class: "knob" }, g), says = el("text", { y: top + 18.5, class: "knob-t mid" }, g);
+        // (A move a frame: the words and the line follow the latest place the hand reached.)
+        let frame = 0;
+        const put = () => {
+          frame = 0;
+          const x = atkAt, px = sx(x).toFixed(1), now = ex.at(x);
+          rule.setAttribute("x1", px), rule.setAttribute("x2", px), grip.setAttribute("x1", px), grip.setAttribute("x2", px), dot.setAttribute("cx", px), dot.setAttribute("cy", sy((now.share[0] + now.share[1]) / 2).toFixed(1));
+          // (The handle's width from its words' length, its digits tabular: no text measured a frame.)
+          const say = shareSay(now.share), bits = `${bitsAt(x)} bits`, label = `${sizeSay(x)} · ${bits}`, w = label.length * 6.9 + 24, cx = Math.min(W - w / 2, Math.max(w / 2, +px));
+          knob.setAttribute("x", (cx - w / 2).toFixed(1)), knob.setAttribute("width", w.toFixed(1)), says.setAttribute("x", cx.toFixed(1)), (says.textContent = label);
+          g.setAttribute("aria-valuenow", Math.log10(x).toFixed(2)), g.setAttribute("aria-valuetext", `${sizeSay(x)} a key, about ${bits}: ${say} of the exposed bitcoin`);
+          $("atkread").innerHTML = `If breaking one key cost <b>${sizeSay(x)}</b>, about ${bits}, every address holding more would be worth it: <b>${say}</b> of the exposed bitcoin.`;
+        };
+        const set = (/** @type {number} */ x) => { atkAt = Math.min(10 ** E1, Math.max(10 ** E0, x)); frame ||= requestAnimationFrame(put); };
+        put();
+        const toX = (/** @type {PointerEvent} */ e) => 10 ** (E0 + ((e.clientX - svg.getBoundingClientRect().left - L) / (W - L - R)) * (E1 - E0));
+        const target = (/** @type {Event} */ e) => /** @type {Element} */ (e.target).closest("[data-paper], [data-bits]");
+        let drag = false;
+        svg.addEventListener("pointerdown", (e) => {
+          const t = /** @type {HTMLElement | null} */ (target(e));
+          if (t) return t.dataset.bits ? set(bitsCost(+t.dataset.bits)) : read(+(t.dataset.paper ?? 0));
+          (drag = true), svg.setPointerCapture(e.pointerId), set(toX(e));
+        });
+        svg.addEventListener("pointermove", (e) => drag && set(toX(e)));
+        svg.addEventListener("pointerup", () => (drag = false));
+        svg.addEventListener("pointercancel", () => (drag = false));
+        svg.addEventListener("pointerover", (e) => { const t = /** @type {HTMLElement | null} */ (target(e)); if (e.pointerType === "mouse" && t?.dataset.paper) read(+t.dataset.paper); });
+        svg.addEventListener("keydown", (e) => {
+          const t = /** @type {HTMLElement | null} */ (target(e));
+          if (t && (e.key === "Enter" || e.key === " ")) return e.preventDefault(), t.dataset.bits ? set(bitsCost(+t.dataset.bits)) : read(+(t.dataset.paper ?? 0));
+          if (e.target !== g) return;
+          // (A bit a press, ten a page: each one doubles the cost, or halves it.)
+          const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 }[e.key];
+          if (step) e.preventDefault(), set(atkAt * 2 ** step);
+          if (e.key === "Home" || e.key === "End") e.preventDefault(), set(10 ** (e.key === "Home" ? E0 : E1));
+        });
+        svg.addEventListener("focusin", (e) => { const t = /** @type {HTMLElement | null} */ (target(e)); if (t?.dataset.paper) read(+t.dataset.paper); });
       }
 
-      const looks = () => Object.fromEntries(["paper", "sea", "ink", "soft", "rule", "exposed", "fell", "y9", "y10", "out", "thin", ...KINDS.map((k) => `x-${k}`), ...DOWN.map((k) => `h-${k}`)].map((k) => [k, resolved(k)]));
-      drawings.push(kindRows, paceDraw, leadPoints);
+      // Is a key safe while it moves: a hidden key shows as it's spent, till the spend is in a block; each day's BTC sent that way.
+      /** @type {(Awaited<ReturnType<typeof hiddenSpent>> & { typical: number }) | undefined} */
+      let spent;
+      /** @type {ReturnType<typeof createChart> | undefined} */
+      let spendChart;
+      function spendRead(/** @type {number | null} */ i) {
+        if (!spent) return;
+        $("spendread").innerHTML = i === null ? "BTC sent from hidden keys, a day; dashed, a typical day" : `<b>${dayMonth(spent.date[i])}${running(spent.date[i]) ? ", so far" : ""}</b>: ${short(spent.hidden[i])} BTC`;
+      }
+      function spendInit(/** @type {Awaited<ReturnType<typeof hiddenSpent>>} */ got) {
+        // (Typical: the median whole day, today's running one left out.)
+        const typical = Float64Array.from(got.hidden.subarray(0, -1)).sort()[(got.hidden.length - 1) >> 1];
+        spent = { ...got, typical };
+        $("spendlive").textContent = "A hidden key is open only while its spend waits for a block.";
+      }
+      function spendDraw(/** @type {Record<string, string>} */ look) {
+        if (!spent) return;
+        const { date, hidden, typical } = spent, N = date.length, box = $("spendplot"), at = kept(spendChart);
+        spendChart?.destroy(), box.replaceChildren(), spendRead(null);
+        const c = (spendChart = pageChart(box, look, { axis: labelSize(box) * 3 }));
+        c.setTimes(Float64Array.from(date, (iso) => Date.parse(iso) / 1000));
+        const pane = c.addPane({ scale: { mode: "linear", top: 0.24, bottom: 0 }, format: compact });
+        const bars = pane.addBars({ values: hidden, color: look.hidden, radius: 0, partial: running(date[N - 1]) });
+        pane.add(new Levels({ lines: [{ value: typical, color: look.ink, dash: [3, 3], tag: true }], format: short }));
+        // (The year's highest day named on it.)
+        let top = 0;
+        for (let i = 1; i < N; i++) if (hidden[i] > hidden[top]) top = i;
+        pane.add(new Marks({ series: bars, room: false, marks: [{ at: top, position: "above", color: look.ink, text: `${short(hidden[top])} BTC, ${dayMonth(date[top])}` }] }));
+        c.onCrosshair((index, _p, _y, input) => input && spendRead(Number.isNaN(index) ? null : index));
+        settle(c, "Whole year", () => c.time.shown(N), at);
+      }
+
+      const looks = () => Object.fromEntries(["paper", "sea", "ink", "soft", "rule", "exposed", "fell", "y9", "y10", "out", "thin", "hidden", ...KINDS.map((k) => `x-${k}`), ...DOWN.map((k) => `h-${k}`)].map((k) => [k, resolved(k)]));
+      drawings.push(kindRows, paceDraw, leadPoints, sizeDraw);
       const draw = () => { const look = looks(); for (const drawing of drawings) drawing(look); };
       draw();
       // The sections under these once their data lands, a failure said in its section's place. (Read once the rest is drawn:
@@ -2055,12 +2326,15 @@
       /** @template T @param {Promise<T>} pending @param {string} id @param {(got: T) => void} show */
       const land = async (pending, id, show) => section(await orError(pending), id, show);
       const years = lastSigned(2008 + YEARS.length);
+      const bals = balances();
       const landing = [totals(y).then(paceInit, paceFailed), land(years, "signedsec", (got) => ((signed9 = got), signedInit(), signedDraw(looks()), drawings.push(signedDraw), signedViews())),
         years.catch(failed("idlesec", "This section")), // (drawn with the one above, from the same read)
         land(neverSpent(2008 + YEARS.length), "neversec", (got) => ((unspent = got), neverRows(), neverDraw(looks()), drawings.push(neverDraw))),
         land(flows(), "flowsec", (got) => ((flow = got), flowInit(), flowDraw(looks()), drawings.push(flowDraw))),
         land(landings(), "wheresec", whereInit),
-        land(balances(), "balsec", (got) => ((bal = got), balInit())), ...late];
+        land(bals, "balsec", (got) => ((bal = got), balInit())),
+        land(Promise.all([bals, prices()]), "atksec", (got) => (atkInit(got), atkDraw(looks()), drawings.push(() => atkDraw()))),
+        land(hiddenSpent(), "spendsec", (got) => (spendInit(got), spendDraw(looks()), drawings.push(spendDraw))), ...late];
       matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
       // Drawn again at a new width (a rotation, a window resized): every drawing is laid out in px for the width it had.
       let width = $("env").clientWidth;
