@@ -31,7 +31,7 @@ use vecdb::ZstdVec;
 
 mod compact;
 
-pub use bitview_catalog::{SeriesLeaf, SeriesLeafWithSchema, TreeBranch, TreeNode};
+pub use bitview_catalog::{SeriesAlias, SeriesLeaf, SeriesLeafWithSchema, TreeBranch, TreeNode};
 pub use bitview_primitives::{Accumulation, Index};
 pub use compact::Compact;
 pub use indexmap::IndexMap;

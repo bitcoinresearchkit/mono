@@ -6,6 +6,7 @@ mod calibration;
 mod compute;
 mod cumulative_bucket;
 mod dependencies;
+mod earlier;
 mod entry_layers;
 mod entry_supply;
 mod entry_vecs;
@@ -37,7 +38,7 @@ use levels::{LevelId, Levels};
 use measures::{MeasureId, Measures};
 use mode_vecs::{MeasureVecs, ModeVecs};
 use modes::{Calibrated, Calibrations, MODE_COUNT, ModeId, Modes};
-use percentiles::{LossPercentileId, Percentiles, ProfitPercentiles};
+use percentiles::{LossPercentileId, Percentiles, ProfitPercentileId, ProfitPercentiles};
 use price_band_id::PriceBandId;
 use price_bands::PriceBands;
 
@@ -45,7 +46,7 @@ const STORAGE: PluginStorage = PluginStorage::new(PluginId::new("bedrock"), Vers
 pub const ID: PluginId = STORAGE.id();
 
 #[derive(Traversable, Plugin)]
-#[plugin(storage = STORAGE)]
+#[plugin(storage = STORAGE, aliases = earlier::aliases)]
 pub struct Vecs<M: StorageMode = Rw> {
     #[traversable(skip)]
     db: Database,

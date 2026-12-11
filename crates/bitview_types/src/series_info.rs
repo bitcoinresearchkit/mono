@@ -1,6 +1,6 @@
 use std::{borrow::Cow, sync::Arc};
 
-use bitview_primitives::{Accumulation, Index};
+use bitview_primitives::{Accumulation, Index, SeriesName};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -22,4 +22,7 @@ pub struct SeriesInfo {
     pub unit: Option<Arc<str>>,
     /// How values combine over time: a `flow` sums over a window, a `level` is read at a point, and a `cumulative` series is already a running total, its flow the difference.
     pub accumulation: Accumulation,
+    /// Earlier ids of this series, each answering as it does, with the same meaning and unit, for good
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub aliases: Vec<SeriesName>,
 }

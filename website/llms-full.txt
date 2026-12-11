@@ -2154,6 +2154,7 @@ Returns: JSON `BlindbitUtxo[]`
 - `type`: `string` (required) — Value type (e.g. "Ratio", "Sats", "Cents")
 - `unit`: `string | null` — What the values measure, when documented: the series' own unit, else its value type's (e.g. "A duration in days.")
 - `accumulation`: `Accumulation` (required) — How values combine over time: a `flow` sums over a window, a `level` is read at a point, and a `cumulative` series is already a running total, its flow the difference.
+- `aliases`: `SeriesName[]` — Earlier ids of this series, each answering as it does, with the same meaning and unit, for good
 
 ### `SeriesLeafWithSchema`
 

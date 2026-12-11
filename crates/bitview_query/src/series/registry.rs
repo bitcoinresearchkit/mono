@@ -4,7 +4,7 @@ use std::{
     sync::Arc,
 };
 
-use bitview_catalog::TreeNode;
+use bitview_catalog::{SeriesAlias, TreeNode};
 use bitview_plugin::PluginSet;
 use bitview_primitives::{Accumulation, Index, SeriesName};
 use bitview_traversable::Traversable;
@@ -37,108 +37,6 @@ pub struct SharedSeries {
     pub also: Vec<(String, bool)>,
 }
 
-/// Released ids another series answers now, each with that series' current id: the same series under an earlier name
-/// (the same values, unit and type), resolved by name alone, so none is listed, searched or counted, and none stores or
-/// computes anything. Grouped by the plugin serving the targets. A target is never another alias: renaming a target
-/// later re-points its aliases in the same change.
-#[rustfmt::skip]
-const ALIASES: &[(&str, &[(&str, &str)])] = &[
-    // The supply floors, the cost basis above them and the entry bands under the ids v0.14.0 served them by, the
-    // entry supply's market caps included.
-    ("bedrock", &[
-        ("bedrock_awake_floor_p95", "bedrock_awake_supply_floor_p95"),
-        ("bedrock_awake_floor_p98", "bedrock_awake_supply_floor_p98"),
-        ("bedrock_awake_floor_p99", "bedrock_awake_supply_floor_p99"),
-        ("bedrock_awake_floor_p99_5", "bedrock_awake_supply_floor_p99_5"),
-        ("bedrock_awake_floor_p99_9", "bedrock_awake_supply_floor_p99_9"),
-        ("bedrock_awake_cost_basis_above_p95_floor_p10", "bedrock_awake_cost_basis_above_p95_supply_floor_p10"),
-        ("bedrock_awake_cost_basis_above_p95_floor_p20", "bedrock_awake_cost_basis_above_p95_supply_floor_p20"),
-        ("bedrock_awake_cost_basis_above_p95_floor_p30", "bedrock_awake_cost_basis_above_p95_supply_floor_p30"),
-        ("bedrock_awake_cost_basis_above_p95_floor_p40", "bedrock_awake_cost_basis_above_p95_supply_floor_p40"),
-        ("bedrock_awake_cost_basis_above_p95_floor_median", "bedrock_awake_cost_basis_above_p95_supply_floor_median"),
-        ("bedrock_awake_cost_basis_above_p95_floor_p60", "bedrock_awake_cost_basis_above_p95_supply_floor_p60"),
-        ("bedrock_awake_cost_basis_above_p95_floor_p70", "bedrock_awake_cost_basis_above_p95_supply_floor_p70"),
-        ("bedrock_awake_cost_basis_above_p95_floor_p80", "bedrock_awake_cost_basis_above_p95_supply_floor_p80"),
-        ("bedrock_awake_cost_basis_above_p95_floor_p90", "bedrock_awake_cost_basis_above_p95_supply_floor_p90"),
-        ("bedrock_awake_entry_supply_between_p95_and_p98_floors", "bedrock_awake_entry_supply_between_p95_and_p98_supply_floors"),
-        ("bedrock_awake_entry_supply_between_p95_and_p98_floors_usd", "bedrock_awake_entry_supply_between_p95_and_p98_supply_floors_usd"),
-        ("bedrock_awake_entry_market_cap_between_p95_and_p98_floors", "bedrock_awake_entry_supply_between_p95_and_p98_supply_floors_usd"),
-        ("bedrock_awake_entry_supply_between_p98_and_p99_floors", "bedrock_awake_entry_supply_between_p98_and_p99_supply_floors"),
-        ("bedrock_awake_entry_supply_between_p98_and_p99_floors_usd", "bedrock_awake_entry_supply_between_p98_and_p99_supply_floors_usd"),
-        ("bedrock_awake_entry_market_cap_between_p98_and_p99_floors", "bedrock_awake_entry_supply_between_p98_and_p99_supply_floors_usd"),
-        ("bedrock_awake_entry_supply_between_p99_and_p99_5_floors", "bedrock_awake_entry_supply_between_p99_and_p99_5_supply_floors"),
-        ("bedrock_awake_entry_supply_between_p99_and_p99_5_floors_usd", "bedrock_awake_entry_supply_between_p99_and_p99_5_supply_floors_usd"),
-        ("bedrock_awake_entry_market_cap_between_p99_and_p99_5_floors", "bedrock_awake_entry_supply_between_p99_and_p99_5_supply_floors_usd"),
-        ("bedrock_awake_entry_supply_between_p99_5_and_p99_9_floors", "bedrock_awake_entry_supply_between_p99_5_and_p99_9_supply_floors"),
-        ("bedrock_awake_entry_supply_between_p99_5_and_p99_9_floors_usd", "bedrock_awake_entry_supply_between_p99_5_and_p99_9_supply_floors_usd"),
-        ("bedrock_awake_entry_market_cap_between_p99_5_and_p99_9_floors", "bedrock_awake_entry_supply_between_p99_5_and_p99_9_supply_floors_usd"),
-        ("bedrock_awake_entry_capital_between_p95_and_p98_floors", "bedrock_awake_entry_capital_between_p95_and_p98_supply_floors"),
-        ("bedrock_awake_entry_capital_between_p98_and_p99_floors", "bedrock_awake_entry_capital_between_p98_and_p99_supply_floors"),
-        ("bedrock_awake_entry_capital_between_p99_and_p99_5_floors", "bedrock_awake_entry_capital_between_p99_and_p99_5_supply_floors"),
-        ("bedrock_awake_entry_capital_between_p99_5_and_p99_9_floors", "bedrock_awake_entry_capital_between_p99_5_and_p99_9_supply_floors"),
-        ("bedrock_mobile_floor_p95", "bedrock_mobile_supply_floor_p95"),
-        ("bedrock_mobile_floor_p98", "bedrock_mobile_supply_floor_p98"),
-        ("bedrock_mobile_floor_p99", "bedrock_mobile_supply_floor_p99"),
-        ("bedrock_mobile_floor_p99_5", "bedrock_mobile_supply_floor_p99_5"),
-        ("bedrock_mobile_floor_p99_9", "bedrock_mobile_supply_floor_p99_9"),
-        ("bedrock_mobile_cost_basis_above_p95_floor_p10", "bedrock_mobile_cost_basis_above_p95_supply_floor_p10"),
-        ("bedrock_mobile_cost_basis_above_p95_floor_p20", "bedrock_mobile_cost_basis_above_p95_supply_floor_p20"),
-        ("bedrock_mobile_cost_basis_above_p95_floor_p30", "bedrock_mobile_cost_basis_above_p95_supply_floor_p30"),
-        ("bedrock_mobile_cost_basis_above_p95_floor_p40", "bedrock_mobile_cost_basis_above_p95_supply_floor_p40"),
-        ("bedrock_mobile_cost_basis_above_p95_floor_median", "bedrock_mobile_cost_basis_above_p95_supply_floor_median"),
-        ("bedrock_mobile_cost_basis_above_p95_floor_p60", "bedrock_mobile_cost_basis_above_p95_supply_floor_p60"),
-        ("bedrock_mobile_cost_basis_above_p95_floor_p70", "bedrock_mobile_cost_basis_above_p95_supply_floor_p70"),
-        ("bedrock_mobile_cost_basis_above_p95_floor_p80", "bedrock_mobile_cost_basis_above_p95_supply_floor_p80"),
-        ("bedrock_mobile_cost_basis_above_p95_floor_p90", "bedrock_mobile_cost_basis_above_p95_supply_floor_p90"),
-        ("bedrock_mobile_entry_supply_between_p95_and_p98_floors", "bedrock_mobile_entry_supply_between_p95_and_p98_supply_floors"),
-        ("bedrock_mobile_entry_supply_between_p95_and_p98_floors_usd", "bedrock_mobile_entry_supply_between_p95_and_p98_supply_floors_usd"),
-        ("bedrock_mobile_entry_market_cap_between_p95_and_p98_floors", "bedrock_mobile_entry_supply_between_p95_and_p98_supply_floors_usd"),
-        ("bedrock_mobile_entry_supply_between_p98_and_p99_floors", "bedrock_mobile_entry_supply_between_p98_and_p99_supply_floors"),
-        ("bedrock_mobile_entry_supply_between_p98_and_p99_floors_usd", "bedrock_mobile_entry_supply_between_p98_and_p99_supply_floors_usd"),
-        ("bedrock_mobile_entry_market_cap_between_p98_and_p99_floors", "bedrock_mobile_entry_supply_between_p98_and_p99_supply_floors_usd"),
-        ("bedrock_mobile_entry_supply_between_p99_and_p99_5_floors", "bedrock_mobile_entry_supply_between_p99_and_p99_5_supply_floors"),
-        ("bedrock_mobile_entry_supply_between_p99_and_p99_5_floors_usd", "bedrock_mobile_entry_supply_between_p99_and_p99_5_supply_floors_usd"),
-        ("bedrock_mobile_entry_market_cap_between_p99_and_p99_5_floors", "bedrock_mobile_entry_supply_between_p99_and_p99_5_supply_floors_usd"),
-        ("bedrock_mobile_entry_supply_between_p99_5_and_p99_9_floors", "bedrock_mobile_entry_supply_between_p99_5_and_p99_9_supply_floors"),
-        ("bedrock_mobile_entry_supply_between_p99_5_and_p99_9_floors_usd", "bedrock_mobile_entry_supply_between_p99_5_and_p99_9_supply_floors_usd"),
-        ("bedrock_mobile_entry_market_cap_between_p99_5_and_p99_9_floors", "bedrock_mobile_entry_supply_between_p99_5_and_p99_9_supply_floors_usd"),
-        ("bedrock_mobile_entry_capital_between_p95_and_p98_floors", "bedrock_mobile_entry_capital_between_p95_and_p98_supply_floors"),
-        ("bedrock_mobile_entry_capital_between_p98_and_p99_floors", "bedrock_mobile_entry_capital_between_p98_and_p99_supply_floors"),
-        ("bedrock_mobile_entry_capital_between_p99_and_p99_5_floors", "bedrock_mobile_entry_capital_between_p99_and_p99_5_supply_floors"),
-        ("bedrock_mobile_entry_capital_between_p99_5_and_p99_9_floors", "bedrock_mobile_entry_capital_between_p99_5_and_p99_9_supply_floors"),
-        ("bedrock_unweighted_floor_p95", "bedrock_unweighted_supply_floor_p95"),
-        ("bedrock_unweighted_floor_p98", "bedrock_unweighted_supply_floor_p98"),
-        ("bedrock_unweighted_floor_p99", "bedrock_unweighted_supply_floor_p99"),
-        ("bedrock_unweighted_floor_p99_5", "bedrock_unweighted_supply_floor_p99_5"),
-        ("bedrock_unweighted_floor_p99_9", "bedrock_unweighted_supply_floor_p99_9"),
-        ("bedrock_unweighted_cost_basis_above_p95_floor_p10", "bedrock_unweighted_cost_basis_above_p95_supply_floor_p10"),
-        ("bedrock_unweighted_cost_basis_above_p95_floor_p20", "bedrock_unweighted_cost_basis_above_p95_supply_floor_p20"),
-        ("bedrock_unweighted_cost_basis_above_p95_floor_p30", "bedrock_unweighted_cost_basis_above_p95_supply_floor_p30"),
-        ("bedrock_unweighted_cost_basis_above_p95_floor_p40", "bedrock_unweighted_cost_basis_above_p95_supply_floor_p40"),
-        ("bedrock_unweighted_cost_basis_above_p95_floor_median", "bedrock_unweighted_cost_basis_above_p95_supply_floor_median"),
-        ("bedrock_unweighted_cost_basis_above_p95_floor_p60", "bedrock_unweighted_cost_basis_above_p95_supply_floor_p60"),
-        ("bedrock_unweighted_cost_basis_above_p95_floor_p70", "bedrock_unweighted_cost_basis_above_p95_supply_floor_p70"),
-        ("bedrock_unweighted_cost_basis_above_p95_floor_p80", "bedrock_unweighted_cost_basis_above_p95_supply_floor_p80"),
-        ("bedrock_unweighted_cost_basis_above_p95_floor_p90", "bedrock_unweighted_cost_basis_above_p95_supply_floor_p90"),
-        ("bedrock_unweighted_entry_supply_between_p95_and_p98_floors", "bedrock_unweighted_entry_supply_between_p95_and_p98_supply_floors"),
-        ("bedrock_unweighted_entry_supply_between_p95_and_p98_floors_usd", "bedrock_unweighted_entry_supply_between_p95_and_p98_supply_floors_usd"),
-        ("bedrock_unweighted_entry_market_cap_between_p95_and_p98_floors", "bedrock_unweighted_entry_supply_between_p95_and_p98_supply_floors_usd"),
-        ("bedrock_unweighted_entry_supply_between_p98_and_p99_floors", "bedrock_unweighted_entry_supply_between_p98_and_p99_supply_floors"),
-        ("bedrock_unweighted_entry_supply_between_p98_and_p99_floors_usd", "bedrock_unweighted_entry_supply_between_p98_and_p99_supply_floors_usd"),
-        ("bedrock_unweighted_entry_market_cap_between_p98_and_p99_floors", "bedrock_unweighted_entry_supply_between_p98_and_p99_supply_floors_usd"),
-        ("bedrock_unweighted_entry_supply_between_p99_and_p99_5_floors", "bedrock_unweighted_entry_supply_between_p99_and_p99_5_supply_floors"),
-        ("bedrock_unweighted_entry_supply_between_p99_and_p99_5_floors_usd", "bedrock_unweighted_entry_supply_between_p99_and_p99_5_supply_floors_usd"),
-        ("bedrock_unweighted_entry_market_cap_between_p99_and_p99_5_floors", "bedrock_unweighted_entry_supply_between_p99_and_p99_5_supply_floors_usd"),
-        ("bedrock_unweighted_entry_supply_between_p99_5_and_p99_9_floors", "bedrock_unweighted_entry_supply_between_p99_5_and_p99_9_supply_floors"),
-        ("bedrock_unweighted_entry_supply_between_p99_5_and_p99_9_floors_usd", "bedrock_unweighted_entry_supply_between_p99_5_and_p99_9_supply_floors_usd"),
-        ("bedrock_unweighted_entry_market_cap_between_p99_5_and_p99_9_floors", "bedrock_unweighted_entry_supply_between_p99_5_and_p99_9_supply_floors_usd"),
-        ("bedrock_unweighted_entry_capital_between_p95_and_p98_floors", "bedrock_unweighted_entry_capital_between_p95_and_p98_supply_floors"),
-        ("bedrock_unweighted_entry_capital_between_p98_and_p99_floors", "bedrock_unweighted_entry_capital_between_p98_and_p99_supply_floors"),
-        ("bedrock_unweighted_entry_capital_between_p99_and_p99_5_floors", "bedrock_unweighted_entry_capital_between_p99_and_p99_5_supply_floors"),
-        ("bedrock_unweighted_entry_capital_between_p99_5_and_p99_9_floors", "bedrock_unweighted_entry_capital_between_p99_5_and_p99_9_supply_floors"),
-    ]),
-];
-
 pub struct SeriesRegistry<'a> {
     by_series: FxHashMap<&'a str, Series<'a>>,
     shared: Vec<SharedSeries>,
@@ -152,6 +50,10 @@ pub struct SeriesRegistry<'a> {
     sentences: search::SentenceIndex,
     /// Each value type's unit description, by type name.
     units: BTreeMap<String, Arc<str>>,
+    /// Each alias's id, with the id of the series it answers as (see [`SeriesAlias`]).
+    aliases: FxHashMap<Box<str>, &'a str>,
+    /// Every alias, its path from the catalog's root.
+    alias_places: Vec<SeriesAlias>,
 }
 
 impl<'a> SeriesRegistry<'a> {
@@ -164,6 +66,7 @@ impl<'a> SeriesRegistry<'a> {
             ..Builder::default()
         };
         let mut metadata = Vec::new();
+        let mut aliases = Vec::new();
         plugins.for_each_plugin(&mut |plugin| {
             let db = plugin.id().as_str();
             let available = plugin.storage().available();
@@ -171,9 +74,13 @@ impl<'a> SeriesRegistry<'a> {
             let mut plugin_metadata = BTreeMap::new();
             plugin.collect_metadata(&mut plugin_metadata);
             metadata.push((db, plugin_metadata));
+            aliases.extend(plugin.aliases().into_iter().map(|mut alias| {
+                alias.path.insert(0, db.to_owned());
+                alias
+            }));
         });
 
-        Self::finish_build(builder, plugins.to_tree_node(), metadata)
+        Self::finish_build(builder, plugins.to_tree_node(), metadata, aliases)
     }
 
     fn finish_build(
@@ -183,6 +90,7 @@ impl<'a> SeriesRegistry<'a> {
             &'a str,
             BTreeMap<&'a str, Vec<bitview_traversable::MetadataFragment>>,
         )>,
+        alias_places: Vec<SeriesAlias>,
     ) -> Self {
         let Resolution {
             shared,
@@ -293,17 +201,7 @@ impl<'a> SeriesRegistry<'a> {
                 "Catalog description references unknown series: {series}"
             );
         }
-        // Every alias is one step from a served series: no series has its name, and its target is one (an alias isn't,
-        // so a chain fails here), in any composition that holds the target's plugin.
-        for &(plugin, aliases) in ALIASES {
-            for &(alias, id) in aliases {
-                assert!(!by_series.contains_key(alias), "series alias {alias} is also a series' id");
-                assert!(
-                    !counts_by_db.contains_key(plugin) || by_series.contains_key(id),
-                    "series alias {alias}: plugin {plugin} serves no series {id}"
-                );
-            }
-        }
+        let aliases = Self::resolve_aliases(&by_series, &alias_places);
         for (name, series) in &mut by_series {
             series.description = catalog_descriptions.get(*name).cloned();
         }
@@ -346,7 +244,31 @@ impl<'a> SeriesRegistry<'a> {
             matcher,
             sentences,
             units,
+            aliases,
+            alias_places,
         }
+    }
+
+    /// Each alias's id with its target's, checked: an alias is one step from a served series. Its
+    /// target is one (an alias isn't, so a chain stops here), and its id is no series' and no
+    /// other alias's, unless it is its target's (an id that only moved).
+    fn resolve_aliases(
+        by_series: &FxHashMap<&'a str, Series<'a>>,
+        places: &[SeriesAlias],
+    ) -> FxHashMap<Box<str>, &'a str> {
+        let mut aliases = FxHashMap::default();
+        for SeriesAlias { path, name, target } in places {
+            let Some((&target, _)) = by_series.get_key_value(target.as_str()) else {
+                panic!("series alias {name} at {}: no series {target}", path.join("."));
+            };
+            if name == target {
+                continue;
+            }
+            assert!(!by_series.contains_key(name.as_str()), "series alias {name} is also a series' id");
+            let earlier = aliases.insert(Box::from(name.as_str()), target);
+            assert!(earlier.is_none(), "series alias {name} is declared twice");
+        }
+        aliases
     }
 
     /// Ids two plugins publish at the same index.
@@ -366,11 +288,29 @@ impl<'a> SeriesRegistry<'a> {
 
     /// The series an id or one of its aliases names.
     fn series(&self, name: &str) -> Option<&Series<'a>> {
-        self.by_series.get(name).or_else(|| {
-            let mut aliases = ALIASES.iter().flat_map(|(_, aliases)| *aliases);
-            let (_, id) = aliases.find(|(alias, _)| *alias == name)?;
-            self.by_series.get(id)
-        })
+        self.by_series
+            .get(name)
+            .or_else(|| self.by_series.get(self.aliases.get(name)?))
+    }
+
+    /// The id of the series an alias answers as; `None` for any other name.
+    pub fn canonical(&self, alias: &str) -> Option<&'a str> {
+        self.aliases.get(alias).copied()
+    }
+
+    /// The aliases answering as `series`, sorted (a scan of every alias: info only).
+    fn aliases_of(&self, series: &str) -> Vec<&str> {
+        let mut aliases: Vec<&str> = (self.aliases.iter())
+            .filter(|&(_, &target)| target == series)
+            .map(|(alias, _)| &**alias)
+            .collect();
+        aliases.sort_unstable();
+        aliases
+    }
+
+    /// Every alias with its released place, for the clients (see [`SeriesAlias`]).
+    pub fn alias_places(&self) -> &[SeriesAlias] {
+        &self.alias_places
     }
 
     /// A page of the names, or of those that contain `query.q` (one scan of the names: they are

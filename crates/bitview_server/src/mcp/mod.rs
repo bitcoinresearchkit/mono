@@ -8,7 +8,10 @@ use aide::openapi::OpenApi;
 use axum::{
     Router,
     body::Body,
-    http::{Request, StatusCode, header::ACCEPT},
+    http::{
+        HeaderMap, Request, StatusCode,
+        header::{ACCEPT, LINK},
+    },
     middleware,
     response::Redirect,
     routing::{any, get, post},
@@ -123,6 +126,7 @@ impl AppState {
             .unwrap()
             .trim()
             .to_ascii_lowercase();
+        let canonical = canonical_request(response.headers());
         let body = match read_capped(response.into_body(), MAX_ANSWER_BYTES).await {
             Ok(body) => body,
             Err(BodyError::TooLarge) => return Some(self.tool_error(format!(
@@ -165,6 +169,20 @@ impl AppState {
                 },
             }])
         };
+        // A series asked by an earlier id answers as it did; the note names the current one.
+        let content = match (content, canonical) {
+            (Value::Array(mut blocks), Some(canonical)) => {
+                blocks.push(json!({
+                    "type": "text",
+                    "text": format!(
+                        "A series id in this call is an earlier id, answering as the series it names now, \
+                         with the same meaning and unit; by its current id this call is {canonical}"
+                    ),
+                }));
+                Value::Array(blocks)
+            }
+            (content, _) => content,
+        };
         Some(ToolResult {
             content,
             is_error: false,
@@ -179,4 +197,11 @@ impl AppState {
             meta: self.server_meta.clone(),
         }
     }
+}
+
+/// The request a `Link: <…>; rel="canonical"` header names, if the response has one.
+fn canonical_request(headers: &HeaderMap) -> Option<String> {
+    let link = headers.get(LINK)?.to_str().ok()?;
+    let url = link.strip_suffix(r#">; rel="canonical""#)?.strip_prefix('<')?;
+    Some(format!("`GET {url}`"))
 }

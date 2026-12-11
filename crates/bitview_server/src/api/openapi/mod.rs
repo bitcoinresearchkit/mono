@@ -49,7 +49,11 @@ const TAGS: [(&str, &str); 13] = [
     (
         tags::SERIES,
         "Thousands of historical Bitcoin series across calendar, block and entity indexes, as JSON \
-        or CSV. Series are renamed only in releases, each rename listed in the changelog.",
+        or CSV. Series are renamed only in releases, each rename listed in the changelog. A renamed \
+        series keeps answering by its earlier id for good, with the same meaning and unit (values \
+        can still be corrected): its info lists the id under `aliases`, and a response by it links \
+        the current id with `Link: <...>; rel=\"canonical\"`. Only a change of meaning or unit \
+        retires an id, announced in the changelog.",
     ),
     (
         tags::GENERAL,
