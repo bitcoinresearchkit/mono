@@ -160,6 +160,9 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 - Studio: a formula added in a pane of its own takes that rule too, so one in dollars opens logarithmic, as its link
   does (before, linear). The "MACD and signal" starter's own pane stays linear, as its values go below zero.
 - Catalog: for a series whose values are text, "Chart in Studio" is turned off.
+
+## [v0.14.0](https://github.com/bitcoinresearchkit/mono/releases/tag/v0.14.0) - 2026-12-03
+
 - bitviewd allocates through mimalloc 3.7.2 (was 3.7.1), the same vendored layout in `brk_alloc`.
 - bitviewd allocates through mimalloc 3.7.1 (was 3.3.2), built by `brk_alloc` from vendored C source: peak memory
   during a from-zero sync about 0.8 GiB lower and wall time 2.3% lower in the A/B, no read route slower. The `mimalloc`,
