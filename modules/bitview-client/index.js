@@ -7968,6 +7968,16 @@ const _SeriesTree = _s({
 });
 
 /**
+ * Deprecated. Use `Reuse`: the same type under its current name, with every field it had.
+ * @typedef {Reuse} Exposed
+ */
+
+/**
+ * Deprecated. Use `ReusedEvents`: the same type under its current name, with every field it had.
+ * @typedef {ReusedEvents} AddressesReuseEvents
+ */
+
+/**
  * A method per API endpoint, and the typed series tree.
  * @extends BitviewClientBase
  */
@@ -7975,7 +7985,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.14.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "14fd68141f54132b667421094d8f5b376e3602adbc16560b5a19ea19769e2d6a";
+  static HASH = "90d2bbfc86033b32baa5bdf1003146e088c29dc3ca16dbb73b3d1a8f577779e3";
 
   INDEXES = /** @type {const} */ ([
     "minute10",

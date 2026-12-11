@@ -8,14 +8,28 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 
 ## Unreleased
 
-- A renamed series answers by its earlier id for good, as an alias: the same series, with the same meaning and unit
-  (values can still be corrected). Responses name the series as asked (a CSV's header and file name, which named the
-  current id), carry a `Link: </api/series/…>; rel="canonical"` header to the same request by the current id, and
-  `GET /api/series/{series}/info` lists a series' earlier ids under `aliases`. The MCP tools answer by an alias too and
-  say the current id. The clients keep each alias at its released path, deprecated (JSDoc `@deprecated`, Rust
-  `#[deprecated]`, a Python `DeprecationWarning`), the note naming where the series are now. Aliases are not listed,
-  searched or counted. Only a change of meaning or unit retires an id, announced here. The 90 aliases so far are
-  Bedrock's (below).
+- A renamed series answers by its earlier id for good, as an alias: the same series, with the same meaning and unit.
+  An alias answers with its series' current values, corrections included. Responses name the series as asked (a CSV's
+  header and file name, which named the current id), carry a `Link: </api/series/…>; rel="canonical"` header to the
+  same request by the current id, and `GET /api/series/{series}/info` lists a series' earlier ids under `aliases`. The
+  MCP tools answer by an alias too and say the current id. The clients keep each alias at its released path,
+  deprecated (JSDoc `@deprecated`, Rust `#[deprecated]`, a Python `DeprecationWarning`), the note naming where the
+  series are now. Aliases are not listed, searched or counted. Only a change of meaning or unit retires an id,
+  announced here. The 90 aliases so far are Bedrock's (below).
+- Clients: a series-tree type name v0.14.0 published that was renamed stays, as a deprecated alias of the type that
+  has every field it had: `Exposed` of `Reuse` and `AddressesReuseEvents` of `ReusedEvents` (Rust `#[deprecated] pub
+  type`; Python a module attribute that warns where it is imported, a plain alias to type checkers; JavaScript a
+  typedef saying so, as TypeScript marks no typedef deprecated). Where a field v0.14.0 published was removed or
+  narrowed, code naming its old type breaks:
+  - `Bedrock.awake`, `.mobile` and `.unweighted`: `Mode<AwakeEntrySupplyBelowP99_9Floor>` (and Mobile's, Unweighted's)
+    is gone with the band below the 99.9th-percentile floor; `EntrySupply` has no `belowP99_9Floor`.
+  - `Mode.floor` and `Mode.supplyInLossShareThreshold` are `Floor`, not `Percentiles`;
+    `Mode.supplyInProfitShareThreshold` is `SupplyInProfitShareThreshold`, not `ProfitPercentiles`;
+    `Mode.entryCapital` is `AwakeEntryCapital`, not `EntryCapital`. These deprecated paths keep v0.14.0's series only,
+    while `Percentiles`, `ProfitPercentiles` and `EntryCapital` gained series at their current places under `.supply`
+    and `.capital`.
+  - Each address type's `exposed` is `AddressesReuse`, not `Exposed` (now `Reuse`, `addresses.exposed`'s type, which
+    has more fields); `Respent.events` is `RespentEvents`, not `ReuseEvents` (now `addresses.exposed.events`' type).
 - Sponsors, at `/sponsors/`: how Bitview is paid for month by month against its $10,000 goal, where a sponsorship
   goes, what sponsors get and how to become one, with who uses it (the used-by list) and its first sponsor (the
   sponsors list). The site's footer, the support page, the API docs and the README link to it.

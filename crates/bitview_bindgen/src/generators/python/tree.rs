@@ -5,7 +5,7 @@ use std::{collections::BTreeSet, fmt::Write};
 use crate::{
     IndexSetPattern, accessor_of, client_value_type,
     model::{ChildKind, Model, TyExpr, param_name},
-    python_field_name,
+    python_field_name, released_type_note, released_types,
 };
 
 const RUNTIME: &str = r#"class _Child:
@@ -133,6 +133,41 @@ pub(crate) fn generate_tree(
         }
         writeln!(output, "\n").unwrap();
     }
+    let released_types = released_types(names);
+    if released_types.is_empty() {
+        return;
+    }
+    // A released name answers as its current type: an alias for type checkers, and at run time a
+    // module attribute that warns where it is imported or read.
+    writeln!(output, "if TYPE_CHECKING:").unwrap();
+    for &(released, shape) in &released_types {
+        writeln!(output, "    {released} = {}", names[shape]).unwrap();
+    }
+    writeln!(output, "\n_RELEASED_TYPES = {{").unwrap();
+    for &(released, shape) in &released_types {
+        let name = &names[shape];
+        writeln!(
+            output,
+            "    '{released}': ('{name}', {:?}),",
+            released_type_note(name)
+        )
+        .unwrap();
+    }
+    writeln!(
+        output,
+        r#"}}
+
+
+def __getattr__(name: str) -> Any:
+    if name in _RELEASED_TYPES:
+        current, note = _RELEASED_TYPES[name]
+        warnings.warn(f'{{name}} is deprecated. {{note}}', DeprecationWarning, stacklevel=2)
+        return globals()[current]
+    raise AttributeError(f'module {{__name__!r}} has no attribute {{name!r}}')
+
+"#
+    )
+    .unwrap();
 }
 
 /// How a node builds its branch child typed `expr`: a class, the index of one of its own builders,

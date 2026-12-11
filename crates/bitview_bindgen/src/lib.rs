@@ -76,9 +76,9 @@ mod types;
 
 pub use client_paths::*;
 pub use generators::write_if_changed;
-pub use site_pages::fill_site_pages;
 pub(crate) use generators::*;
 pub(crate) use openapi::*;
+pub use site_pages::fill_site_pages;
 pub use types::*;
 
 use constants::*;
@@ -259,6 +259,38 @@ pub fn generate_clients(
     generate_llm_clients(catalog, &model, &spec, &endpoints, &schemas, output_paths)?;
 
     Ok(())
+}
+
+/// Client type names a release published that now name no type, each with the current type that
+/// has every field it had (and maybe more). The clients keep each as a deprecated alias of it, as
+/// the series aliases keep released ids, so code naming it still compiles. Renaming the current
+/// type re-points its released names here; a released name whose fields went away or changed type
+/// isn't kept (that break goes in the changelog).
+const RELEASED_TYPES: &[(&str, &str)] = &[
+    ("Exposed", "Reuse"),
+    ("AddressesReuseEvents", "ReusedEvents"),
+];
+
+/// Each released type name with its current shape, checked: the current one is a shape's name and
+/// the released one is none.
+pub(crate) fn released_types(shape_names: &[String]) -> Vec<(&'static str, usize)> {
+    let shape = |name: &str| shape_names.iter().position(|shape| shape == name);
+    (RELEASED_TYPES.iter())
+        .map(|&(released, current)| {
+            assert!(
+                shape(released).is_none(),
+                "released type {released} names a type again"
+            );
+            let shape = shape(current)
+                .unwrap_or_else(|| panic!("released type {released}: no type {current}"));
+            (released, shape)
+        })
+        .collect()
+}
+
+/// The deprecation note on a released type name.
+fn released_type_note(current: &str) -> String {
+    format!("Use `{current}`: the same type under its current name, with every field it had.")
 }
 
 /// Add each leaf's value-type schema and the definitions it references (such as `Bitcoin` in

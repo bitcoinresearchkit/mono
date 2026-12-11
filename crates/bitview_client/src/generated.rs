@@ -2898,6 +2898,14 @@ pub mod tree {
         bedrock: Bedrock = "bedrock",
         rarity_meter: RarityMeter = "rarity_meter",
     } }
+    #[deprecated(
+        note = "Use `Reuse`: the same type under its current name, with every field it had."
+    )]
+    pub type Exposed = Reuse;
+    #[deprecated(
+        note = "Use `ReusedEvents`: the same type under its current name, with every field it had."
+    )]
+    pub type AddressesReuseEvents = ReusedEvents;
 }
 pub use tree::SeriesTree;
 /// A method per API endpoint, and the typed series tree.

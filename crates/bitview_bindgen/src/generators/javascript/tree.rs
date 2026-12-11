@@ -6,6 +6,7 @@ use super::{api::generate_api_methods, client::generate_constants};
 use crate::{
     Endpoint, IndexSetPattern, TypeSchemas, accessor_of, client_value_type, js_field_name,
     model::{ChildKind, Model, TyExpr, param_name},
+    released_type_note, released_types,
 };
 
 const RUNTIME: &str = r#"/**
@@ -68,6 +69,21 @@ pub(crate) fn generate_tree(
     for shape in model.shape_order() {
         tree.typedef(output, shape);
         tree.builder(output, shape);
+    }
+    // Deprecated in words only: TypeScript doesn't mark a deprecated typedef, and moves a
+    // `@deprecated` tag in its comment onto the next declaration.
+    for (released, shape) in released_types(names) {
+        let name = &names[shape];
+        writeln!(output, "/**\n * Deprecated. {}", released_type_note(name)).unwrap();
+        let params = model.params[shape];
+        let generic = if params == 0 {
+            String::new()
+        } else {
+            let letters: Vec<String> = (0..params).map(param_name).collect();
+            writeln!(output, " * @template {}", letters.join(", ")).unwrap();
+            format!("<{}>", letters.join(", "))
+        };
+        writeln!(output, " * @typedef {{{name}{generic}}} {released}\n */\n").unwrap();
     }
 }
 

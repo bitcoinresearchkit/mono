@@ -5932,6 +5932,24 @@ class SeriesTree(_Node):
     rarity_meter: RarityMeter = _at(RarityMeter, 'rarity_meter')
 
 
+if TYPE_CHECKING:
+    Exposed = Reuse
+    AddressesReuseEvents = ReusedEvents
+
+_RELEASED_TYPES = {
+    'Exposed': ('Reuse', "Use `Reuse`: the same type under its current name, with every field it had."),
+    'AddressesReuseEvents': ('ReusedEvents', "Use `ReusedEvents`: the same type under its current name, with every field it had."),
+}
+
+
+def __getattr__(name: str) -> Any:
+    if name in _RELEASED_TYPES:
+        current, note = _RELEASED_TYPES[name]
+        warnings.warn(f'{name} is deprecated. {note}', DeprecationWarning, stacklevel=2)
+        return globals()[current]
+    raise AttributeError(f'module {__name__!r} has no attribute {name!r}')
+
+
 class BitviewClient(BitviewClientBase):
     """A method per API endpoint, and the typed series tree."""
 
