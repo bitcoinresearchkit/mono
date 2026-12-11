@@ -101,7 +101,7 @@ const RULES = [
   // The cost basis above Bedrock's 95th-percentile floor (`bedrock_W_cost_basis_above_p95_M_floor_L`: of the coins that
   // last moved above the floor, the price under which L% of them did): its median a line, as the median realized price
   // is, its other levels percentiles.
-  { parts: ["cost_basis_above_p95_"], pattern: /^bedrock_(?:awake|mobile)_cost_basis_above_p95_(?:supply|capital)_floor_(?:median|p(\d+))$/, take: ([id, tag], _, into) => {
+  { parts: ["cost_basis_above_p95_"], pattern: /^bedrock_[a-z]+_cost_basis_above_p95_(?:supply|capital)_floor_(?:median|p(\d+))$/, take: ([id, tag], _, into) => {
     if (tag) into.percentiles.push({ ...alone(id, "percentile"), level: levelOf(tag) });
     else into.bases.set(id, alone(id));
     return true;
