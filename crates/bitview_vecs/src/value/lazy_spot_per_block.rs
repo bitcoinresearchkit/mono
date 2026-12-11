@@ -44,7 +44,7 @@ impl LazySpotValuePerBlock {
             btc,
             sats,
             usd: dollars(&format!("{name}_usd")),
-            market_cap: dollars(&market_cap_name(name)),
+            market_cap: Some(dollars(&market_cap_name(name))),
         }
     }
 
@@ -104,7 +104,7 @@ impl LazySpotValuePerBlock {
             btc,
             sats,
             usd: dollars(&format!("{name}_usd")),
-            market_cap: dollars(market_cap),
+            market_cap: Some(dollars(market_cap)),
         }
     }
 }

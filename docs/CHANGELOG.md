@@ -42,7 +42,7 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
   the rock is in one of ten slices, by how much of the measure above the rock cost that block's price or less, cut at
   10% to 90% (`bedrock_{mode}_entry_supply_cost_basis_above_p95_{version}_floor_above_p90`, `…_between_p80_and_p90` …
   `…_between_median_and_p60`, `…_between_p40_and_median` … `…_below_p10`). The remainder,
-  `bedrock_{mode}_entry_supply_before_{version}_floors` (with its `_usd`, `…_entry_market_cap_…` and
+  `bedrock_{mode}_entry_supply_before_{version}_floors` (with its `_usd` and
   `…_entry_capital_…`), holds the coins created before the floors existed (up to the first halving, block 210,000). A layer reads null, not 0,
   until a coin can be placed in it. Each age range is weighted as the mode weighs it at each block (Cointime's
   wakefulness, Coinflow's mobility, all of it unweighted; a range with no weight yet weighs 0), so the layers and the
@@ -50,9 +50,12 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
   `realized_cap`): exactly unweighted, within a few sats or cents of rounding weighted. Three bands are new, between the
   99.9th and 99.99th floors, between the 99.99th and 99.999th, and below the 99.999th; they replace the band below the
   99.9th floor, whose 36 ids are removed (`bedrock_{mode}_entry_{supply,market_cap,capital}_below_p99_9_{version}_floor`,
-  the supply's `_usd`, and the same four under the earlier `bedrock_{mode}_entry_*_below_p99_9_floor` ids). 336 ids are
-  new, each new layer's and the remainder's entry supply (in BTC and dollars), market cap and capital. The four bands
-  between the 95th and 99.9th floors keep their ids and change values.
+  the supply's `_usd`, and the same four under the earlier `bedrock_{mode}_entry_*_below_p99_9_floor` ids). 252 ids are
+  new, each new layer's and the remainder's entry supply (in BTC and dollars) and capital. The four bands
+  between the 95th and 99.9th floors keep their ids and change values. The entry supply has no market-cap ids, as each
+  repeated its `_usd` id: the 12 that v0.14.0 published are removed,
+  `bedrock_{mode}_entry_market_cap_between_{p95_and_p98,p98_and_p99,p99_and_p99_5,p99_5_and_p99_9}_floors` (read
+  `bedrock_{mode}_entry_supply_between_…_floors_usd`).
 - Bedrock publishes each block's depth, how many of its version's thresholds the share in loss is at or beyond (0 to 7,
   in the rock from 1), as `bedrock_{mode}_{version}_in_loss_share_depth`, and, for each threshold, the earlier blocks
   since the first halving at or beyond it, as `bedrock_{mode}_{version}_in_loss_share_threshold_{p95…p99_999}_block_count`:
@@ -134,7 +137,7 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
   beside each unknown script, so the flag and the cohort below count the same outputs.
 - A new cohort over those outputs: `post_quantum_script_supply`, `post_quantum_script_utxo_count` (outputs a script
   over 10,000 bytes locks hold no spendable coins and aren't counted) and `post_quantum_script_output_count` with its
-  running total. Indexer version 54 and UTXOs version 52: both index again from the first block.
+  running total. Its dollar value is `post_quantum_script_supply_usd`, with no market-cap id. Indexer version 54 and UTXOs version 52: both index again from the first block.
 - Exposed lists the latest pay-to-key transactions and, under "Locked against quantum", the post-quantum outputs'
   count and the latest transactions that locked or unlocked coins, each through the feature's running total, its flag
   and the transactions it marks.

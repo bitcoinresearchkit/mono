@@ -359,6 +359,11 @@ fn is_write_only_type(ty: &Type) -> bool {
                     if args.args.len() == 1)))
 }
 
+fn is_option(ty: &Type) -> bool {
+    matches!(ty, Type::Path(path)
+        if path.path.segments.last().is_some_and(|segment| segment.ident == "Option"))
+}
+
 fn extract_box_inner(ty: &Type) -> Option<&Type> {
     let Type::Path(type_path) = ty else {
         return None;
@@ -786,6 +791,19 @@ fn generate_field_traversals(
     let client_name = match client {
         Some(name) => quote! { ::std::option::Option::Some(#name) },
         None => quote! { ::std::option::Option::None },
+    };
+    // An instance without one of its `Option` fields isn't the type's whole shape, so it takes no
+    // client name: another type with those fields may name it.
+    let optional = visible
+        .iter()
+        .filter(|field| is_option(field.ty))
+        .map(|field| &field.member);
+    let client_name = quote! {
+        if false #(|| self.#optional.is_none())* {
+            ::std::option::Option::None
+        } else {
+            #client_name
+        }
     };
     quote! {
         let mut collected = ::bitview_traversable::TreeBranch::default();

@@ -65,16 +65,19 @@ impl PostQuantumVecs {
         all_supply: &ReadableBoxedVec<Height, Sats>,
     ) -> Result<Self> {
         let name = |metric: &str| format!("{NAME}_{metric}");
+        let mut supply = CohortSupply::import(
+            db,
+            &name("supply"),
+            version,
+            mappings,
+            windows,
+            spot,
+            all_supply,
+        )?;
+        // Its dollar value is `post_quantum_script_supply_usd` alone.
+        supply.total.value.market_cap = None;
         Ok(Self {
-            supply: CohortSupply::import(
-                db,
-                &name("supply"),
-                version,
-                mappings,
-                windows,
-                spot,
-                all_supply,
-            )?,
+            supply,
             utxos: StoredUtxos::import(db, name, version, mappings, windows)?,
             outputs: CumulativeQuantity::import(
                 db,

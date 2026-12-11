@@ -109,9 +109,9 @@ impl UnaryTransform<Sats, Bitcoin> for CountedBitcoin {
     }
 }
 
-/// A layer's entry supply (`{name}_entry_supply_{layer}`) in BTC and dollars, and its market cap:
-/// [`LazySpotValuePerBlock::from_sats_source_named`], null where nothing is counted yet. `name`
-/// is the mode's.
+/// A layer's entry supply (`{name}_entry_supply_{layer}`) in BTC and dollars:
+/// [`LazySpotValuePerBlock::from_sats_source_named`] without a market cap, null where nothing is
+/// counted yet. `name` is the mode's.
 pub(crate) fn supply_view(
     name: &str,
     layer: &str,
@@ -139,7 +139,7 @@ pub(crate) fn supply_view(
         btc,
         sats,
         usd: dollars(&format!("{name}_usd")),
-        market_cap: dollars(&name.replacen("_entry_supply_", "_entry_market_cap_", 1)),
+        market_cap: None,
     }
 }
 

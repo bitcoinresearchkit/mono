@@ -3447,18 +3447,6 @@ class RarityMeter(_Node):
     compass: Compass = _at(Compass, 'compass')
 
 
-class UnweightedEntrySupplyBetweenP95AndP98Floors(_Node):
-    btc: SeriesPattern1[Optional[Bitcoin]] = _at(SeriesPattern1, 'bedrock_unweighted_entry_supply_*')
-    usd: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, 'bedrock_unweighted_entry_supply_*_usd')
-    market_cap: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, 'bedrock_unweighted_entry_market_cap_*')
-
-
-class MobileEntrySupplyBetweenP95AndP98Floors(_Node):
-    btc: SeriesPattern1[Optional[Bitcoin]] = _at(SeriesPattern1, 'bedrock_mobile_entry_supply_*')
-    usd: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, 'bedrock_mobile_entry_supply_*_usd')
-    market_cap: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, 'bedrock_mobile_entry_market_cap_*')
-
-
 class EntryCapital(_Node):
     between_p95_and_p98_floors: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_p95_and_p98_floors')
     between_p98_and_p99_floors: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_p98_and_p99_floors')
@@ -3516,40 +3504,6 @@ class SupplyEntryCapital(_Node):
     before_floors: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_before_supply_floors')
 
 
-class AwakeEntrySupplyBetweenP95AndP98Floors(_Node):
-    btc: SeriesPattern1[Optional[Bitcoin]] = _at(SeriesPattern1, 'bedrock_awake_entry_supply_*')
-    usd: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, 'bedrock_awake_entry_supply_*_usd')
-    market_cap: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, 'bedrock_awake_entry_market_cap_*')
-
-
-class EntrySupply(_Node, Generic[A]):
-    between_p95_and_p98_floors: A = _at(0, '*_p95_and_p98_floors')
-    between_p98_and_p99_floors: A = _at(0, '*_p98_and_p99_floors')
-    between_p99_and_p99_5_floors: A = _at(0, '*_p99_and_p99_5_floors')
-    between_p99_5_and_p99_9_floors: A = _at(0, '*_p99_5_and_p99_9_floors')
-
-
-class CapitalEntrySupply(_Node, Generic[A]):
-    cost_basis_above_p95_floor_above_p90: A = _at(0, 'cost_basis_above_p95_*_floor_above_p90')
-    cost_basis_above_p95_floor_between_p80_and_p90: A = _at(0, 'cost_basis_above_p95_*_floor_between_p80_and_p90')
-    cost_basis_above_p95_floor_between_p70_and_p80: A = _at(0, 'cost_basis_above_p95_*_floor_between_p70_and_p80')
-    cost_basis_above_p95_floor_between_p60_and_p70: A = _at(0, 'cost_basis_above_p95_*_floor_between_p60_and_p70')
-    cost_basis_above_p95_floor_between_median_and_p60: A = _at(0, 'cost_basis_above_p95_*_floor_between_median_and_p60')
-    cost_basis_above_p95_floor_between_p40_and_median: A = _at(0, 'cost_basis_above_p95_*_floor_between_p40_and_median')
-    cost_basis_above_p95_floor_between_p30_and_p40: A = _at(0, 'cost_basis_above_p95_*_floor_between_p30_and_p40')
-    cost_basis_above_p95_floor_between_p20_and_p30: A = _at(0, 'cost_basis_above_p95_*_floor_between_p20_and_p30')
-    cost_basis_above_p95_floor_between_p10_and_p20: A = _at(0, 'cost_basis_above_p95_*_floor_between_p10_and_p20')
-    cost_basis_above_p95_floor_below_p10: A = _at(0, 'cost_basis_above_p95_*_floor_below_p10')
-    between_p95_and_p98_floors: A = _at(0, 'between_p95_and_p98_*_floors')
-    between_p98_and_p99_floors: A = _at(0, 'between_p98_and_p99_*_floors')
-    between_p99_and_p99_5_floors: A = _at(0, 'between_p99_and_p99_5_*_floors')
-    between_p99_5_and_p99_9_floors: A = _at(0, 'between_p99_5_and_p99_9_*_floors')
-    between_p99_9_and_p99_99_floors: A = _at(0, 'between_p99_9_and_p99_99_*_floors')
-    between_p99_99_and_p99_999_floors: A = _at(0, 'between_p99_99_and_p99_999_*_floors')
-    below_p99_999_floor: A = _at(0, 'below_p99_999_*_floor')
-    before_floors: A = _at(0, 'before_*_floors')
-
-
 class Levels(_Node):
     p10: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_p10')
     p20: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_p20')
@@ -3590,49 +3544,6 @@ class ProfitPercentiles(_Node):
     p0_1: SeriesPattern1[Optional[Percent]] = _at(SeriesPattern1, '*_p0_1')
     p0_01: SeriesPattern1[Optional[Percent]] = _at(SeriesPattern1, '*_p0_01')
     p0_001: SeriesPattern1[Optional[Percent]] = _at(SeriesPattern1, '*_p0_001')
-
-
-class BedrockCapital(_Node, Generic[A]):
-    in_profit_share_threshold: ProfitPercentiles = _at(ProfitPercentiles, '*_capital_in_profit_share_threshold')
-    in_loss_share_threshold: Percentiles[Optional[Percent]] = _at(Percentiles, '*_capital_in_loss_share_threshold')
-    in_loss_share_threshold_block_count: BedrockPercentiles = _at(BedrockPercentiles, '*_capital_in_loss_share_threshold')
-    in_loss_share_depth: SeriesPattern1[Optional[NullableCount]] = _at(SeriesPattern1, '*_capital_in_loss_share_depth')
-    in_profit_share_rank: SeriesPattern9[Optional[Ratio]] = _at(SeriesPattern9, '*_capital_in_profit_share_rank')
-    in_profit_share_low: SeriesPattern9[Optional[Percent]] = _at(SeriesPattern9, '*_capital_in_profit_share_low')
-    in_profit_share_low_rank: SeriesPattern9[Optional[Ratio]] = _at(SeriesPattern9, '*_capital_in_profit_share_low_rank')
-    floor: Percentiles[Optional[Dollars]] = _at(Percentiles, '*_capital_floor')
-    cost_basis_above_p95_floor: Levels = _at(Levels, '*_cost_basis_above_p95_capital_floor')
-    entry_supply: CapitalEntrySupply[A] = _at((CapitalEntrySupply, 0), 'capital')
-    entry_capital: EntryLayers = _at(EntryLayers, '*_entry_capital')
-
-
-class BedrockSupply(_Node, Generic[A]):
-    in_profit_share_threshold: ProfitPercentiles = _at(ProfitPercentiles, '*_supply_in_profit_share_threshold')
-    in_loss_share_threshold: Percentiles[Optional[Percent]] = _at(Percentiles, '*_supply_in_loss_share_threshold')
-    in_loss_share_threshold_block_count: BedrockPercentiles = _at(BedrockPercentiles, '*_supply_in_loss_share_threshold')
-    in_loss_share_depth: SeriesPattern1[Optional[NullableCount]] = _at(SeriesPattern1, '*_supply_in_loss_share_depth')
-    in_profit_share_rank: SeriesPattern9[Optional[Ratio]] = _at(SeriesPattern9, '*_supply_in_profit_share_rank')
-    in_profit_share_low: SeriesPattern9[Optional[Percent]] = _at(SeriesPattern9, '*_supply_in_profit_share_low')
-    in_profit_share_low_rank: SeriesPattern9[Optional[Ratio]] = _at(SeriesPattern9, '*_supply_in_profit_share_low_rank')
-    floor: Percentiles[Optional[Dollars]] = _at(Percentiles, '*_supply_floor')
-    cost_basis_above_p95_floor: Levels = _at(Levels, '*_cost_basis_above_p95_supply_floor')
-    entry_supply: CapitalEntrySupply[A] = _at((CapitalEntrySupply, 0), 'supply')
-    entry_capital: SupplyEntryCapital = _at(SupplyEntryCapital, '*_entry_capital')
-
-
-class Mode(_Node, Generic[A]):
-    supply: BedrockSupply[A] = _at((BedrockSupply, 0), '*')
-    capital: BedrockCapital[A] = _at((BedrockCapital, 0), '*')
-    floor: EarlierFloors = _at(EarlierFloors, '*_floor')
-    cost_basis_above_p95_floor: Levels = _at(Levels, '*_cost_basis_above_p95_floor')
-    entry_supply: EntrySupply[A] = _at((EntrySupply, 0), 'between')
-    entry_capital: EntryCapital = _at(EntryCapital, '*_entry_capital_between')
-
-
-class Bedrock(_Node):
-    awake: Mode[AwakeEntrySupplyBetweenP95AndP98Floors] = _at((Mode, AwakeEntrySupplyBetweenP95AndP98Floors), '*_awake')
-    mobile: Mode[MobileEntrySupplyBetweenP95AndP98Floors] = _at((Mode, MobileEntrySupplyBetweenP95AndP98Floors), '*_mobile')
-    unweighted: Mode[UnweightedEntrySupplyBetweenP95AndP98Floors] = _at((Mode, UnweightedEntrySupplyBetweenP95AndP98Floors), '*_unweighted')
 
 
 class CointimePriceWithRatio(_Node):
@@ -4126,6 +4037,98 @@ class Value(_Node):
     usd: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_usd')
 
 
+class EntrySupply(_Node):
+    between_p95_and_p98_floors: Value = _at(Value, '*_p95_and_p98_floors')
+    between_p98_and_p99_floors: Value = _at(Value, '*_p98_and_p99_floors')
+    between_p99_and_p99_5_floors: Value = _at(Value, '*_p99_and_p99_5_floors')
+    between_p99_5_and_p99_9_floors: Value = _at(Value, '*_p99_5_and_p99_9_floors')
+
+
+class CapitalEntrySupply(_Node):
+    cost_basis_above_p95_floor_above_p90: Value = _at(Value, '*_cost_basis_above_p95_capital_floor_above_p90')
+    cost_basis_above_p95_floor_between_p80_and_p90: Value = _at(Value, '*_cost_basis_above_p95_capital_floor_between_p80_and_p90')
+    cost_basis_above_p95_floor_between_p70_and_p80: Value = _at(Value, '*_cost_basis_above_p95_capital_floor_between_p70_and_p80')
+    cost_basis_above_p95_floor_between_p60_and_p70: Value = _at(Value, '*_cost_basis_above_p95_capital_floor_between_p60_and_p70')
+    cost_basis_above_p95_floor_between_median_and_p60: Value = _at(Value, '*_cost_basis_above_p95_capital_floor_between_median_and_p60')
+    cost_basis_above_p95_floor_between_p40_and_median: Value = _at(Value, '*_cost_basis_above_p95_capital_floor_between_p40_and_median')
+    cost_basis_above_p95_floor_between_p30_and_p40: Value = _at(Value, '*_cost_basis_above_p95_capital_floor_between_p30_and_p40')
+    cost_basis_above_p95_floor_between_p20_and_p30: Value = _at(Value, '*_cost_basis_above_p95_capital_floor_between_p20_and_p30')
+    cost_basis_above_p95_floor_between_p10_and_p20: Value = _at(Value, '*_cost_basis_above_p95_capital_floor_between_p10_and_p20')
+    cost_basis_above_p95_floor_below_p10: Value = _at(Value, '*_cost_basis_above_p95_capital_floor_below_p10')
+    between_p95_and_p98_floors: Value = _at(Value, '*_between_p95_and_p98_capital_floors')
+    between_p98_and_p99_floors: Value = _at(Value, '*_between_p98_and_p99_capital_floors')
+    between_p99_and_p99_5_floors: Value = _at(Value, '*_between_p99_and_p99_5_capital_floors')
+    between_p99_5_and_p99_9_floors: Value = _at(Value, '*_between_p99_5_and_p99_9_capital_floors')
+    between_p99_9_and_p99_99_floors: Value = _at(Value, '*_between_p99_9_and_p99_99_capital_floors')
+    between_p99_99_and_p99_999_floors: Value = _at(Value, '*_between_p99_99_and_p99_999_capital_floors')
+    below_p99_999_floor: Value = _at(Value, '*_below_p99_999_capital_floor')
+    before_floors: Value = _at(Value, '*_before_capital_floors')
+
+
+class BedrockCapital(_Node):
+    in_profit_share_threshold: ProfitPercentiles = _at(ProfitPercentiles, '*_capital_in_profit_share_threshold')
+    in_loss_share_threshold: Percentiles[Optional[Percent]] = _at(Percentiles, '*_capital_in_loss_share_threshold')
+    in_loss_share_threshold_block_count: BedrockPercentiles = _at(BedrockPercentiles, '*_capital_in_loss_share_threshold')
+    in_loss_share_depth: SeriesPattern1[Optional[NullableCount]] = _at(SeriesPattern1, '*_capital_in_loss_share_depth')
+    in_profit_share_rank: SeriesPattern9[Optional[Ratio]] = _at(SeriesPattern9, '*_capital_in_profit_share_rank')
+    in_profit_share_low: SeriesPattern9[Optional[Percent]] = _at(SeriesPattern9, '*_capital_in_profit_share_low')
+    in_profit_share_low_rank: SeriesPattern9[Optional[Ratio]] = _at(SeriesPattern9, '*_capital_in_profit_share_low_rank')
+    floor: Percentiles[Optional[Dollars]] = _at(Percentiles, '*_capital_floor')
+    cost_basis_above_p95_floor: Levels = _at(Levels, '*_cost_basis_above_p95_capital_floor')
+    entry_supply: CapitalEntrySupply = _at(CapitalEntrySupply, '*_entry_supply')
+    entry_capital: EntryLayers = _at(EntryLayers, '*_entry_capital')
+
+
+class SupplyEntrySupply(_Node):
+    cost_basis_above_p95_floor_above_p90: Value = _at(Value, '*_cost_basis_above_p95_supply_floor_above_p90')
+    cost_basis_above_p95_floor_between_p80_and_p90: Value = _at(Value, '*_cost_basis_above_p95_supply_floor_between_p80_and_p90')
+    cost_basis_above_p95_floor_between_p70_and_p80: Value = _at(Value, '*_cost_basis_above_p95_supply_floor_between_p70_and_p80')
+    cost_basis_above_p95_floor_between_p60_and_p70: Value = _at(Value, '*_cost_basis_above_p95_supply_floor_between_p60_and_p70')
+    cost_basis_above_p95_floor_between_median_and_p60: Value = _at(Value, '*_cost_basis_above_p95_supply_floor_between_median_and_p60')
+    cost_basis_above_p95_floor_between_p40_and_median: Value = _at(Value, '*_cost_basis_above_p95_supply_floor_between_p40_and_median')
+    cost_basis_above_p95_floor_between_p30_and_p40: Value = _at(Value, '*_cost_basis_above_p95_supply_floor_between_p30_and_p40')
+    cost_basis_above_p95_floor_between_p20_and_p30: Value = _at(Value, '*_cost_basis_above_p95_supply_floor_between_p20_and_p30')
+    cost_basis_above_p95_floor_between_p10_and_p20: Value = _at(Value, '*_cost_basis_above_p95_supply_floor_between_p10_and_p20')
+    cost_basis_above_p95_floor_below_p10: Value = _at(Value, '*_cost_basis_above_p95_supply_floor_below_p10')
+    between_p95_and_p98_floors: Value = _at(Value, '*_between_p95_and_p98_supply_floors')
+    between_p98_and_p99_floors: Value = _at(Value, '*_between_p98_and_p99_supply_floors')
+    between_p99_and_p99_5_floors: Value = _at(Value, '*_between_p99_and_p99_5_supply_floors')
+    between_p99_5_and_p99_9_floors: Value = _at(Value, '*_between_p99_5_and_p99_9_supply_floors')
+    between_p99_9_and_p99_99_floors: Value = _at(Value, '*_between_p99_9_and_p99_99_supply_floors')
+    between_p99_99_and_p99_999_floors: Value = _at(Value, '*_between_p99_99_and_p99_999_supply_floors')
+    below_p99_999_floor: Value = _at(Value, '*_below_p99_999_supply_floor')
+    before_floors: Value = _at(Value, '*_before_supply_floors')
+
+
+class BedrockSupply(_Node):
+    in_profit_share_threshold: ProfitPercentiles = _at(ProfitPercentiles, '*_supply_in_profit_share_threshold')
+    in_loss_share_threshold: Percentiles[Optional[Percent]] = _at(Percentiles, '*_supply_in_loss_share_threshold')
+    in_loss_share_threshold_block_count: BedrockPercentiles = _at(BedrockPercentiles, '*_supply_in_loss_share_threshold')
+    in_loss_share_depth: SeriesPattern1[Optional[NullableCount]] = _at(SeriesPattern1, '*_supply_in_loss_share_depth')
+    in_profit_share_rank: SeriesPattern9[Optional[Ratio]] = _at(SeriesPattern9, '*_supply_in_profit_share_rank')
+    in_profit_share_low: SeriesPattern9[Optional[Percent]] = _at(SeriesPattern9, '*_supply_in_profit_share_low')
+    in_profit_share_low_rank: SeriesPattern9[Optional[Ratio]] = _at(SeriesPattern9, '*_supply_in_profit_share_low_rank')
+    floor: Percentiles[Optional[Dollars]] = _at(Percentiles, '*_supply_floor')
+    cost_basis_above_p95_floor: Levels = _at(Levels, '*_cost_basis_above_p95_supply_floor')
+    entry_supply: SupplyEntrySupply = _at(SupplyEntrySupply, '*_entry_supply')
+    entry_capital: SupplyEntryCapital = _at(SupplyEntryCapital, '*_entry_capital')
+
+
+class Mode(_Node):
+    supply: BedrockSupply = _at(BedrockSupply, '*')
+    capital: BedrockCapital = _at(BedrockCapital, '*')
+    floor: EarlierFloors = _at(EarlierFloors, '*_floor')
+    cost_basis_above_p95_floor: Levels = _at(Levels, '*_cost_basis_above_p95_floor')
+    entry_supply: EntrySupply = _at(EntrySupply, '*_entry_supply_between')
+    entry_capital: EntryCapital = _at(EntryCapital, '*_entry_capital_between')
+
+
+class Bedrock(_Node):
+    awake: Mode = _at(Mode, '*_awake')
+    mobile: Mode = _at(Mode, '*_mobile')
+    unweighted: Mode = _at(Mode, '*_unweighted')
+
+
 class OpReturnWindows(_Node):
     _24h: Value = _at(Value, '*_24h')
     _1w: Value = _at(Value, '*_1w')
@@ -4310,6 +4313,12 @@ class HoldersSupply(_Node):
     in_profit: SupplyInProfit = _at(SupplyInProfit, '')
     in_loss: AllSupplyInLoss = _at(AllSupplyInLoss, '')
     delta: Delta[Optional[Bitcoin]] = _at(Delta, '*_delta')
+
+
+class UtxosCohortSupply(_Node):
+    total: Value = _at(Value, '*')
+    delta: Delta[Optional[Bitcoin]] = _at(Delta, '*_delta')
+    share: SeriesPattern1[Optional[Percent]] = _at(SeriesPattern1, '*_share')
 
 
 class CapitalViews(_Node):
@@ -4601,7 +4610,7 @@ class Metrics(_Node):
 
 
 class PostQuantum(_Node):
-    supply: CohortSupply = _at(CohortSupply, '*')
+    supply: UtxosCohortSupply = _at(UtxosCohortSupply, '*_supply')
     utxos: CohortUtxos = _at(CohortUtxos, '*')
     outputs: Flow[Count] = _at(Flow, '*_output_count')
 
