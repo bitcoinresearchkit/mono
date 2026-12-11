@@ -607,7 +607,7 @@
       #balread { margin-top: 2px; }
       .when { display: grid; > * { grid-area: 1 / 1; min-width: 0; } }
       .when > [inert] { visibility: hidden; }
-      #sizeplot { height: 100%; min-height: 280px; margin-top: 0; }
+      #sizeplot { height: 100%; min-height: 280px; margin-top: 12px; }
       /* Who'd be first: the curve, its line moved by hand (a tap, a sideways drag, arrows); a vertical swipe stays the page's. */
       #atkread { min-height: 3lh; max-width: 36em; }
       #atkplot { margin-top: 8px; }
@@ -821,7 +821,7 @@
         <p class="live" id="atklive">&nbsp;</p>
         <p class="read" id="atkread">&nbsp;</p>
         <div class="curve" id="atkplot"></div>
-        <p class="note" id="atkbits">Under the axis: one key's cost if that many bits of work were left. Today's best known attack needs about 128. Tap one to move the line there.</p>
+        <p class="note" id="atkbits">Under the axis: one key's cost if that many bits of work were left. Today's best known attack needs about 128. Pick one to move the line there.</p>
         <p class="note" id="atkpaper">&nbsp;</p>
       </section>
 
@@ -962,7 +962,7 @@
       <p class="note">Days are UTC, today so far. A range: the same change on each day of the year before. Most unusual: past its range, with its last move as large furthest back: since 2009 for all exposed coins, 2012 for the oldest, a year for each kind.</p>
     </main>
     <script type="module">
-      import { createChart, Marks, compact, press, rightBlank } from "/modules/bitview-charts/index.js";
+      import { createChart, Levels, Marks, compact, press, rightBlank } from "/modules/bitview-charts/index.js";
       import { history, blockTime, days, blocks, year, totals, kindDays, normal, ofYear, running, locks, lastSigned, neverSpent, SIGNED_KINDS, flows, landings, balances, sizes, exposure, prices, hiddenSpent, locked, latest, inBlock, moved, lastReached, KINDS, DESIGN, ADDRESSED, YEAR, MONTH, btc, amount, outputs, pct, millions, usd, signed, dated, dayMonth } from "./data.js";
       const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
       /** A sentence's first letter up. @param {string} text */
@@ -2086,7 +2086,7 @@
 
       // Who holds it: each balance band (those under 0.1 BTC as one), the largest first. Today: its coins a bar, exposed
       // and hidden in the page's two colours, on one scale. Since 2009: each size's share of the exposed coins, week by week.
-      const SIZES = [{ name: "Under 0.1", from: 0, to: 7 }, ...["0.1–1", "1–10", "10–100", "100–1k", "1k–10k", "10k–100k", "Over 100k"].map((name, j) => ({ name, from: 7 + j, to: 8 + j }))];
+      const SIZES = [{ name: "Under 0.1", from: 0, to: 7 }, ...["0.1–1", "1–10", "10–100", "100–1K", "1K–10K", "10K–100K", "Over 100K"].map((name, j) => ({ name, from: 7 + j, to: 8 + j }))];
       const balOff = switches(["balkey"], () => balInit());
       let balPast = false;
       /** @type {Awaited<ReturnType<typeof sizes>> | Error | undefined} */
@@ -2144,8 +2144,8 @@
       ];
       /** Bits of work left, what-ifs only; an elliptic-curve step priced at about 30 hashes (a guess between 10 and 100). */
       const BITS = [60, 70, 80, 90, 100], STEP = Math.sqrt(10 * 100);
-      /** The sizes drawn, as powers of ten of a bitcoin: 1,000 sats to a million BTC. */
-      const E0 = -5, E1 = 6;
+      /** The sizes drawn, as powers of ten of a bitcoin: 10,000 sats (under the 60-bit what-if) to a million BTC. */
+      const E0 = -4, E1 = 6;
       /** @type {{ ex: ReturnType<typeof exposure>, price: number, hash: number } | undefined} */
       let atk;
       /** Where the line is, in BTC: a what-if's cost at first, then where a hand left it (kept through a redraw). */
@@ -2179,7 +2179,7 @@
       /** The caption of the paper read, or what the marks are. */
       function paperSay() {
         const p = atkPaper === null ? null : PAPERS[atkPaper];
-        $("atkpaper").innerHTML = !p || !atk ? "Dotted: how far one machine gets in a year, biggest first, at each paper's time per key. Tap a time to read it."
+        $("atkpaper").innerHTML = !p || !atk ? "Dotted: how far one machine gets in a year, biggest first, at each paper's time per key. Pick a time to read it."
           : `<b>${p.who}</b>: ${p.per} a key. One machine running a year would break the ${btc.format(yearOf(p))} biggest addresses: <b>${shareSay(atk.ex.top(yearOf(p)))}</b> of the exposed bitcoin.`;
       }
       /** (Its colours are the page's tokens, so a theme needs no look of its own.) */
@@ -2204,7 +2204,7 @@
         el("polygon", { points: [...xs.map((x, i) => `${sx(x).toFixed(1)},${sy(got[i][1]).toFixed(1)}`), ...xs.map((x, i) => `${sx(x).toFixed(1)},${sy(got[i][0]).toFixed(1)}`).reverse()].join(" "), class: "band" }, svg);
         for (const x of ex.exact) { const v = ex.at(x).share[0]; if (x >= 10 ** E0 && v < 0.995) el("circle", { cx: sx(x), cy: sy(v), r: 2.5, class: "edge" }, svg); }
         // The papers: a year of one machine, biggest first, reaches every address over its mark. Tap or point at one to read it.
-        el("text", { x: L, y: 12, class: "tick" }, svg).textContent = "A year of one machine, at each paper's time per key";
+        el("text", { x: 0, y: 12, class: "tick" }, svg).textContent = "A year of one machine, at each paper's time per key";
         // (Close times spread to one row, at least a finger apart, each joined to its mark by a leader; a tap anywhere in its cell reads it.)
         const at = PAPERS.map((p, i) => ({ i, x: sx(reach(yearOf(p))) })).filter((m) => m.x > L).sort((a, b) => a.x - b.x);
         const GAP = Math.min(48, (W - L - R) / at.length), lo = L + GAP / 2, hi = W - R - GAP / 2, ly = 36;
@@ -2230,11 +2230,11 @@
         for (const bits of BITS) {
           const c = bitsCost(bits);
           // (A what-if past the biggest address moves nothing: said at the edge, not a mark.)
-          if (c > 10 ** E1) { el("text", { x: W, y: yb + 42, class: "tick end" }, svg).textContent = `${bits} bits: more than any address holds →`; continue; }
+          if (c > 10 ** E1) { el("text", { x: W, y: yb + 42, class: "tick end" }, svg).textContent = `${bits} bits: more than any address holds`; continue; }
           const x = sx(c), g = el("g", { class: "bits", tabindex: 0, role: "button", "aria-label": `${bits} bits left: ${sizeSay(c)} a key`, "data-bits": bits }, svg);
           el("line", { x1: x, x2: x, y1: yb - 12, y2: yb - 4, class: "tick-mark" }, g);
           el("rect", { x: x - 26, y: yb - 17, width: 52, height: 44, class: "hit" }, g);
-          el("text", { x, y: yb + 10, class: "say mid" }, g).textContent = `${bits} bits`;
+          el("text", { x, y: yb + 10, class: `say ${x < 28 ? "" : "mid"}` }, g).textContent = `${bits} bits`;
         }
         // The line the hand moves: its handle over the plot says the cost and the bits it stands for, and a dot where it meets the curve.
         const g = el("g", { class: "cost", tabindex: 0, role: "slider", "aria-label": "Cost to break one key", "aria-valuemin": E0, "aria-valuemax": E1 }, svg);
@@ -2279,7 +2279,7 @@
       }
 
       // Is a key safe while it moves: a hidden key shows as it's spent, till the spend is in a block; each day's BTC sent that way.
-      /** @type {Awaited<ReturnType<typeof hiddenSpent>> | undefined} */
+      /** @type {(Awaited<ReturnType<typeof hiddenSpent>> & { typical: number }) | undefined} */
       let spent;
       /** @type {ReturnType<typeof createChart> | undefined} */
       let spendChart;
@@ -2288,18 +2288,20 @@
         $("spendread").innerHTML = i === null ? "BTC sent from hidden keys, a day" : `<b>${dayMonth(spent.date[i])}${running(spent.date[i]) ? ", so far" : ""}</b>: ${short(spent.hidden[i])} BTC`;
       }
       function spendInit(/** @type {Awaited<ReturnType<typeof hiddenSpent>>} */ got) {
-        spent = got;
+        // (Typical: the median whole day, today's running one left out.)
         const typical = Float64Array.from(got.hidden.subarray(0, -1)).sort()[(got.hidden.length - 1) >> 1];
+        spent = { ...got, typical };
         $("spendlive").textContent = `A hidden key shows only till its spend is in a block: on a typical day, ${short(typical)} BTC`;
       }
       function spendDraw(/** @type {Record<string, string>} */ look) {
         if (!spent) return;
-        const { date, hidden } = spent, N = date.length, box = $("spendplot"), at = kept(spendChart);
+        const { date, hidden, typical } = spent, N = date.length, box = $("spendplot"), at = kept(spendChart);
         spendChart?.destroy(), box.replaceChildren(), spendRead(null);
         const c = (spendChart = pageChart(box, look, { axis: labelSize(box) * 3 }));
         c.setTimes(Float64Array.from(date, (iso) => Date.parse(iso) / 1000));
         const pane = c.addPane({ scale: { mode: "linear", top: 0.24, bottom: 0 }, format: compact });
         const bars = pane.addBars({ values: hidden, color: look.hidden, radius: 0, partial: running(date[N - 1]) });
+        pane.add(new Levels({ lines: [{ value: typical, color: look.ink, dash: [3, 3], tag: true }], format: short }));
         // (The year's highest day named on it.)
         let top = 0;
         for (let i = 1; i < N; i++) if (hidden[i] > hidden[top]) top = i;
