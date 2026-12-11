@@ -2357,20 +2357,41 @@
         }
         return stripes;
       };
-      /** The layers whose stone is pale: lighter than the lightness at which the dark ink starts to read better on it than the cream. */
-      const pale = (/** @type {string} */ hex) => { const [r, g, b] = [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2); return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18; };
-      const PALE = COLORS.map(pale);
+      /** A colour's lightness, as the words' inks are told apart by it (relative luminance). */
+      const lightness = (/** @type {string} */ hex) => { const [r, g, b] = [1, 3, 5].map((i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      const GROUNDS = COLORS.map(lightness), WATER_LIGHT = lightness(OPEN), NIGHT_LIGHT = lightness(NIGHT), CREAM_LIGHT = lightness(CREAM);
+      const contrast = (/** @type {number} */ a, /** @type {number} */ b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
       /** The open water, as the layer words stand on: pale, so they're dark on it. */
       const ON_WATER = -1;
+      /** A quiet word's strength. */
+      const QUIET = 0.78;
+      /** What a word needs from its ground, as WCAG asks of small text. */
+      const READABLE = 4.5;
+      /** A word's ink for the grounds it stands on (layers, as `named` takes them): the one that reads better on the worst of them, and the contrast that gives. */
+      const readOn = (/** @type {number | number[]} */ layers, alpha = 1) => {
+        const lights = [layers].flat().map((layer) => (layer < 0 ? WATER_LIGHT : layer === 0 ? 0 : GROUNDS[layer - 1]));
+        // (A quiet word's ink is mixed into its ground by what it's short of full strength.)
+        const reads = (/** @type {number} */ ink) => Math.min(...lights.map((light) => contrast(light, alpha * ink + (1 - alpha) * light)));
+        const dark = reads(NIGHT_LIGHT), cream = reads(CREAM_LIGHT);
+        return { darkInk: dark >= cream, worst: Math.max(dark, cream) };
+      };
       /**
-       * Words on the ground, set in its own inks with no halo, as a graphics desk sets them: cream on dark stone and on
-       * what's darkened, dark on pale stone and on the open water. Quiet ones let the landscape come first. `layer`: the
-       * layer they stand on (ON_WATER, the open water; 0, darkened or unknown).
+       * Words on the ground, set in its own inks, as a graphics desk sets them: cream on dark stone and on what's darkened,
+       * dark on pale stone and on the open water. Quiet ones let the landscape come first. `layer`: the layer they stand on
+       * (ON_WATER, the open water; 0, darkened or unknown), or all the layers they stand on, when they stand on more than one:
+       * the ink is the one that reads best on the worst of them. `edged`: a chart's ground names and price levels, where neither
+       * ink reads, are edged in the other ink, as the price's line is (cream, edged dark) and the words over the chart are (.top).
        */
-      const named = (/** @type {CanvasRenderingContext2D} */ g, /** @type {string} */ text, /** @type {number} */ x, /** @type {number} */ y, /** @type {CanvasTextAlign} */ align = "left", size = 12, weight = 600, quiet = false, layer = 0) => {
-        const fill = layer < 0 || PALE[layer - 1] ? NIGHT : CREAM;
+      const named = (/** @type {CanvasRenderingContext2D} */ g, /** @type {string} */ text, /** @type {number} */ x, /** @type {number} */ y, /** @type {CanvasTextAlign} */ align = "left", size = 12, weight = 600, quiet = false, layer = /** @type {number | number[]} */ (0), edged = false) => {
+        const { darkInk, worst } = readOn(layer, quiet ? QUIET : 1), fill = darkInk ? NIGHT : CREAM;
         (g.font = `${weight} ${size}px ${FONT}`), (g.textAlign = align), (g.textBaseline = "middle");
-        (g.fillStyle = quiet ? faded(fill, 0.78) : fill), g.fillText(text, x, y);
+        if (edged && worst < READABLE) {
+          // (A shadow is as strong as its ink is once, so the edge is laid three times to hold against stone and water at 2 px.)
+          (g.shadowColor = darkInk ? "rgb(244 241 234 / 0.9)" : "rgb(11 17 21 / 0.9)"), (g.shadowBlur = 3 * g.getTransform().a), (g.fillStyle = fill);
+          for (let pass = 0; pass < 3; pass++) g.fillText(text, x, y);
+          (g.shadowColor = "transparent"), (g.shadowBlur = 0);
+        }
+        (g.fillStyle = quiet ? faded(fill, QUIET) : fill), g.fillText(text, x, y);
       };
 
       /** Where the price is among the layers, in the page's words: [where, how deep]. */
@@ -2509,7 +2530,7 @@
               // (A picked day's price tag stands at the right edge: a name at its height gives way.)
               if (!spot || (hovered !== null && Math.abs(spot[1] - scale.y(d.close[hovered])) < 14)) continue;
               const [x, at, line] = spot;
-              named(g, name, x, at, line ? callout.align : look.align, look.size, look.weight, look.quiet, line ? ON_WATER : d.edges.filter((_, k) => y(k) <= at).length || ON_WATER);
+              named(g, name, x, at, line ? callout.align : look.align, look.size, look.weight, look.quiet, line ? ON_WATER : [-1, 0, 1].map((side) => d.edges.filter((_, k) => y(k) <= at + side * look.size * 0.4).length || ON_WATER), true);
               if (line) {
                 // (In the name's ink.)
                 const lx = Math.round((line[0] + line[2]) / 2) + 0.5;
@@ -2527,11 +2548,21 @@
                 for (let i = Math.max(d.start, Math.floor(time.index(x - 4))); i <= Math.min(d.last, Math.ceil(time.index(x + wide + 4))); i++) if (scale.y(d.high[i]) < at + 9 && scale.y(d.low[i]) > at - 9) return true;
                 return false;
               };
-              let x = left;
-              while (crossed(x) && x < left + 160) x += 6;
-              if (x >= left + 160) return false;
-              const across = Math.round(time.index(x + wide / 2));
-              named(g, text, x, at, "left", 11, 500, true, (across >= d.first && across <= d.last ? paintedAt(d, across, value) : 0) || ON_WATER);
+              // (The word slides along its level to the first place clear of the line where its ground lets it read; where none
+              // does, to the one where it reads best.)
+              const per = scale.y(value) - scale.y(value * 10), grounds = (/** @type {number} */ x) => [0, 0.25, 0.5, 0.75, 1].flatMap((part) => {
+                const day = Math.round(time.index(x + wide * part));
+                return [-5, 0, 5].map((rise) => (day >= d.first && day <= d.last ? paintedAt(d, day, value * 10 ** (-rise / per)) : 0) || ON_WATER);
+              });
+              let best = /** @type {{ x: number, layers: number[], worst: number } | null} */ (null);
+              for (let x = left; x < left + 160; x += 6) {
+                if (crossed(x)) continue;
+                const layers = grounds(x), { worst } = readOn(layers);
+                if (!best || worst > best.worst) best = { x, layers, worst };
+                if (worst >= READABLE) break;
+              }
+              if (!best) return false;
+              named(g, text, best.x, at, "left", 11, 500, true, best.layers, true);
               return true;
             };
             const tens = [100, 1e3, 1e4, 1e5, 1e6];
@@ -3101,7 +3132,7 @@
           for (const [name, upper, lower] of /** @type {[string, number, number][]} */ ([["Water", 0, SAND], ["Sand", SAND, EARTH], ["Rock", EARTH, 16]])) {
             const spots = [from, d.last].map((day) => { const middle = name === "Rock" ? y(d.levels[upper][day]) + 22 : (y(d.levels[upper][day]) + y(d.levels[lower][day])) / 2; return { day, middle, clear: Math.abs(at(day) - middle) }; });
             const spot = spots[0].clear > spots[1].clear + 8 ? spots[0] : spots[1];
-            named(g, name, spot.day === from ? side : w - side, spot.middle, spot.day === from ? "left" : "right", 12, 500, true, d.levels.filter((level) => y(level[spot.day]) <= spot.middle).length);
+            named(g, name, spot.day === from ? side : w - side, spot.middle, spot.day === from ? "left" : "right", 12, 500, true, d.levels.filter((level) => y(level[spot.day]) <= spot.middle).length, true);
           }
           // What happened, where it did.
           named(g, `Highest so far, ${usd(d.edges[0][d.last])}`, w / 2, y(d.levels[0][d.last]) - 18, "center", 13, 700, false, ON_WATER);
