@@ -502,9 +502,11 @@ const TOUCH_ICONS = ["apple-touch-icon.png", "apple-touch-icon-precomposed.png"]
 /** Every page's share card's making (assets/cards/NAME.jpg, 1200×630, made with --pictures; with the brand, not in
  * the page's folder, which a server route can shadow, as /api/ is the API's): its address, its
  * screen's size if not 1200×630 (drawn at twice the density, the card shrunk to fit), and what's done on it
- * first, if anything (Logs: only series answered, no one's addresses in a picture that lasts). */
+ * first, if anything (Logs: only series answered, no one's addresses in a picture that lasts). Shot with data-card on
+ * its root: a page may style its own card under it (its name and its signature, large enough to read at a feed's 506
+ * wide, its controls off). */
 const CARDS = {
-  studio: { url: "/studio/presets/holders/age-bands/compare/realized-cap-share", screen: [1600, 840] },
+  studio: { url: "/studio/presets/holders/age-bands/compare/realized-cap-share", screen: [1100, 578] },
   oracle: { url: "/oracle/" },
   rate: { url: "/rate/" },
   explorer: { url: "/explorer/" },
@@ -904,7 +906,7 @@ async function makePictures() {
     for (const [name, recipe] of Object.entries(pictures ? CARDS : {})) {
       if (ONLY && name !== ONLY) continue;
       const [width, height] = /** @type {any} */ (recipe).screen ?? [1200, 630];
-      const tab = await screen(port, `${origin}${recipe.url}`, [width, height], 2, PAINT).catch((error) => (problems.push(`${name}'s card: ${error.message}`), null));
+      const tab = await screen(port, `${origin}${recipe.url}`, [width, height], 2, PAINT, undefined, undefined, true).catch((error) => (problems.push(`${name}'s card: ${error.message}`), null));
       if (!tab) continue;
       try {
         if ("run" in recipe) await tab.send("Runtime.evaluate", { expression: recipe.run }), await Bun.sleep(1000);
@@ -959,7 +961,7 @@ function ico(/** @type {number[]} */ sizes, /** @type {Buffer[]} */ pngs) {
  * and `settle` ms more to paint: a page that says when it's drawn (`data-drawing` on its <html>, from its markup until
  * then) is taken at its word, as one that polls may never go quiet and the network's quiet doesn't see what a worker
  * reads; any other once its network has gone quiet. One not there after a minute fails, loudly. */
-async function screen(/** @type {string} */ port, /** @type {string} */ url, /** @type {number[]} */ [width, height], /** @type {number} */ density, /** @type {number} */ settle, /** @type {string | undefined} */ hide, /** @type {string | undefined} */ html) {
+async function screen(/** @type {string} */ port, /** @type {string} */ url, /** @type {number[]} */ [width, height], /** @type {number} */ density, /** @type {number} */ settle, /** @type {string | undefined} */ hide, /** @type {string | undefined} */ html, /** @type {boolean} */ card = false) {
   const target = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: "PUT" })).json();
   const ws = new WebSocket(target.webSocketDebuggerUrl);
   const deadline = (/** @type {Promise<any>} */ promise, /** @type {string} */ what, ms = 30_000) => Promise.race([promise, Bun.sleep(ms).then(() => Promise.reject(new Error(`${what}: no answer in ${ms / 1000} s`)))]);
@@ -995,6 +997,9 @@ async function screen(/** @type {string} */ port, /** @type {string} */ url, /**
   });
   // (A canvas's words: not drawn; a scene's tags, its rounded boxes, too.)
   if (hide) await send("Page.addScriptToEvaluateOnNewDocument", { source: `const P = CanvasRenderingContext2D.prototype; P.fillText = P.strokeText = ${hide === "scene" ? "P.roundRect = " : ""}function () {};` });
+  // (A card: data-card on its root as the parser makes it, before the page's first script or paint: the root doesn't
+  // exist yet when this runs.)
+  if (card) await send("Page.addScriptToEvaluateOnNewDocument", { source: `new MutationObserver((_, seen) => document.documentElement && (document.documentElement.dataset.card = "", seen.disconnect())).observe(document, { childList: true });` });
   const went = await send("Page.navigate", { url });
   if (went.errorText) throw new Error(`${url}: ${went.errorText}`);
   const drawing = async () => (await send("Runtime.evaluate", { expression: `document.documentElement.hasAttribute("data-drawing")`, returnByValue: true })).result.value;

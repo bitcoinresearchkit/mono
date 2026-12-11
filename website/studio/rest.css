@@ -4228,3 +4228,13 @@ svg.plot {
     background: Mark;
   }
 }
+
+/* Its share card (scripts/home.mjs sets data-card): the app's name and the chart's, large enough to read in a feed,
+   and the chart; the controls, the keys and the rail's buttons off, the brand kept. Here, off the first chart's
+   path: the card is taken seconds after the chart has drawn and this has loaded. */
+[data-card] {
+  #sidebar > :not(.side-head), .head-actions, #chart-path, #stage-foot, #full, .legend { display: none; }
+  .card-head { height: 76px; }
+  .head-title::before { content: "Studio"; margin-right: 12px; color: var(--accent); font-size: 29px; font-weight: 700; letter-spacing: -0.025em; }
+  #title { width: 100%; height: 46px; font-size: 29px; font-weight: 700; letter-spacing: -0.025em; }
+}

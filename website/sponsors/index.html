@@ -445,6 +445,15 @@
         .after { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; }
         .give { grid-template-columns: 1fr 1fr; gap: 56px; }
       }
+
+      /* Its share card (scripts/home.mjs sets data-card): the page's case alone, how it's funded and that it needs
+         sponsors, with its chart; everything else off. */
+      [data-card] {
+        main > :not(.site, section[aria-labelledby="pay-h"]), .become, #stops, .after, section[aria-labelledby="pay-h"] > .label { display: none; }
+        .site .brand { font-size: 26px; }
+        section[aria-labelledby="pay-h"] { margin: 0; padding-top: 18px; }
+        #pay-h { max-width: 1080px; margin-bottom: 18px; font-size: 56px; line-height: 1.04; }
+      }
     </style>
     <!-- place -->
     <script>
