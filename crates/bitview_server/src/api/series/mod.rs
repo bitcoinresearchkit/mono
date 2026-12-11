@@ -79,20 +79,14 @@ pub async fn serve_series_info(
     };
     // Registry facts only, so only a release changes them.
     let tag = state.series_bodies.info.clone();
-    let response = state.respond_now(
-        headers,
-        Answer::json(tag, move |_| Ok(info.into_info())).settled(true),
-    );
-    Ok(linked(
-        response,
-        canonical_link(&state, uri, slice::from_ref(&series)),
-    ))
+    let response =
+        state.respond_now(headers, Answer::json(tag, move |_| Ok(info.into_info())).settled(true));
+    Ok(linked(response, canonical_link(&state, uri, slice::from_ref(&series))))
 }
 
 /// For a request naming an alias, the same request by the ids the aliases answer as, each alias
 /// replaced where it is a whole name in the URL, decoded or percent-encoded around it:
-/// `Link: <…>; rel="canonical"`. Only the header
-/// tells: the body is the alias's own.
+/// `Link: <…>; rel="canonical"`. Only the header tells: the body is the alias's own.
 fn canonical_link(state: &AppState, uri: &Uri, names: &[SeriesName]) -> Option<HeaderValue> {
     let renames: Vec<(&str, &str)> = state.query.sync(|q| {
         (names.iter())
@@ -160,11 +154,7 @@ fn missing_series(state: &AppState, series: &SeriesName) -> Error {
 /// A malformed name anywhere in a bulk request takes precedence over lookup errors.
 fn check_series(state: &AppState, names: &[SeriesName], index: Index) -> Result<()> {
     names.iter().try_for_each(validate_name)?;
-    state.query.sync(|q| {
-        names
-            .iter()
-            .try_for_each(|name| q.check_series(name, index))
-    })?;
+    state.query.sync(|q| names.iter().try_for_each(|name| q.check_series(name, index)))?;
     Ok(())
 }
 
@@ -179,10 +169,7 @@ pub async fn serve_latest(
     let link = canonical_link(&state, uri, slice::from_ref(&series));
     let response = state
         .respond(headers, state.series_data(), move |q| {
-            Ok(Answer::built(Content::new(
-                JSON,
-                q.latest_json(&series, index)?,
-            )))
+            Ok(Answer::built(Content::new(JSON, q.latest_json(&series, index)?)))
         })
         .await;
     Ok(linked(response, link))
@@ -201,10 +188,7 @@ pub async fn serve_len(
         .respond(headers, state.series_data(), move |q| {
             let length = q.len(&series, index)?;
             // The JSON number depends only on the length, not on the chain tip.
-            Ok(Answer::ready(
-                format!("len-{length}"),
-                Content::json(&length)?,
-            ))
+            Ok(Answer::ready(format!("len-{length}"), Content::json(&length)?))
         })
         .await;
     Ok(linked(response, link))
@@ -223,10 +207,7 @@ pub async fn serve_version(
     };
     let answer = Answer::ready(format!("sv-{version}"), Content::json(&version)?);
     let response = state.respond_now(headers, answer);
-    Ok(linked(
-        response,
-        canonical_link(&state, uri, slice::from_ref(&series)),
-    ))
+    Ok(linked(response, canonical_link(&state, uri, slice::from_ref(&series))))
 }
 
 /// What names resolved rows, and whether they are settled:

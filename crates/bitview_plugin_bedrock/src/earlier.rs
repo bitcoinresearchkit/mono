@@ -63,13 +63,13 @@ pub fn aliases() -> Vec<SeriesAlias> {
     ];
     let supply = MeasureId::Supply;
     let mut aliases = Vec::new();
-    for (key, mode) in MODES {
-        let name = format!("bedrock_{key}");
+    for (mode_key, mode) in MODES {
+        let released = format!("bedrock_{mode_key}");
         let current = format!("bedrock_{}", mode.name());
-        let named = format!("{current}_{}", supply.name());
+        let current_supply = format!("{current}_{}", supply.name());
         let mut alias = |path: &[&str], alias: String, target: String| {
             aliases.push(SeriesAlias {
-                path: [key]
+                path: [mode_key]
                     .iter()
                     .chain(path)
                     .map(|key| (*key).to_owned())
@@ -81,33 +81,33 @@ pub fn aliases() -> Vec<SeriesAlias> {
         for (key, id) in PROFIT_THRESHOLDS {
             alias(
                 &["supply_in_profit_share_threshold", key],
-                format!("{name}_supply_in_profit_share_threshold_{key}"),
-                format!("{named}_in_profit_share_threshold_{}", id.name()),
+                format!("{released}_supply_in_profit_share_threshold_{key}"),
+                format!("{current_supply}_in_profit_share_threshold_{}", id.name()),
             );
         }
         for (key, id) in FLOORS {
             alias(
                 &["supply_in_loss_share_threshold", key],
-                format!("{name}_supply_in_loss_share_threshold_{key}"),
-                format!("{named}_in_loss_share_threshold_{}", id.name()),
+                format!("{released}_supply_in_loss_share_threshold_{key}"),
+                format!("{current_supply}_in_loss_share_threshold_{}", id.name()),
             );
         }
         alias(
             &["supply_in_profit_share_rank"],
-            format!("{name}_supply_in_profit_share_rank"),
-            format!("{named}_in_profit_share_rank"),
+            format!("{released}_supply_in_profit_share_rank"),
+            format!("{current_supply}_in_profit_share_rank"),
         );
         for (key, id) in FLOORS {
             alias(
                 &["floor", key],
-                format!("{name}_floor_{key}"),
+                format!("{released}_floor_{key}"),
                 format!("{current}_{}", PriceBandId::Floor(id).suffix(supply)),
             );
         }
         for (key, id) in LEVELS {
             alias(
                 &["cost_basis_above_p95_floor", key],
-                format!("{name}_cost_basis_above_p95_floor_{key}"),
+                format!("{released}_cost_basis_above_p95_floor_{key}"),
                 format!("{current}_{}", PriceBandId::AboveFloor(id).suffix(supply)),
             );
         }
@@ -117,22 +117,22 @@ pub fn aliases() -> Vec<SeriesAlias> {
             let usd = format!("{btc}_usd");
             alias(
                 &["entry_supply", band, "btc"],
-                format!("{name}_entry_supply_{band}"),
+                format!("{released}_entry_supply_{band}"),
                 btc,
             );
             alias(
                 &["entry_supply", band, "usd"],
-                format!("{name}_entry_supply_{band}_usd"),
+                format!("{released}_entry_supply_{band}_usd"),
                 usd.clone(),
             );
             alias(
                 &["entry_supply", band, "market_cap"],
-                format!("{name}_entry_market_cap_{band}"),
+                format!("{released}_entry_market_cap_{band}"),
                 usd,
             );
             alias(
                 &["entry_capital", band],
-                format!("{name}_entry_capital_{band}"),
+                format!("{released}_entry_capital_{band}"),
                 format!("{current}_entry_capital_{layer}"),
             );
         }
