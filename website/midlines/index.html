@@ -1063,7 +1063,7 @@
       /** The page's own series on each pane. @type {any[]} */
       let own = [], ownGap = [];
       /** Each day's close over the line's value that day, from the first day shown: the pair the chart and the header show. */
-      // (Divided here, not read: the server serves a ratio for only 55 of the 101 lines, under names of their own, and it
+      // (Divided here, not read: the server serves a ratio for only some of the lines, under names of their own, and it
       // would cost 181% more bytes a line drawn, for the same values.)
       let ratio = /** @type {Float64Array | null} */ (null);
       const overLine = (/** @type {Float64Array} */ line) => { const r = new Float64Array(close.length).fill(NaN); for (let d = SHOWN; d < close.length; d++) if (line[d] > 0) r[d] = ratioOn(close, line, d, SAME_DAY); return r; };
