@@ -3768,7 +3768,7 @@
       const ENTERED = [
         ...["above_p90", "between_p80_and_p90", "between_p70_and_p80", "between_p60_and_p70", "between_median_and_p60", "between_p40_and_median", "between_p30_and_p40", "between_p20_and_p30", "between_p10_and_p20", "below_p10"].map((band, k) => /** @type {[string, string, number]} */ ([band, `${k < SAND ? "Water" : "Sand"}, ${NTH[(k % SAND) + 1]} layer`, k + 1])),
         ["between_p95_and_p98", "Floor 1", EARTH + 1], ["between_p98_and_p99", "Floor 2", EARTH + 2], ["between_p99_and_p99_5", "Floor 3", EARTH + 3], ["between_p99_5_and_p99_9", "Floor 4", EARTH + 4], ["between_p99_9_and_p99_99", "Floor 5", EARTH + 5], ["between_p99_99_and_p99_999", "Floor 6", EARTH + 6], ["below_p99_999", "Floor 7", EARTH + 7]];
-      /** The series of one band: `kind` is what's counted of its coins (`supply`: the coins; `capital`: the dollars paid for them; `market_cap`: what they're worth). */
+      /** The series of one band: `kind` is what's counted of its coins (`supply`: the coins; `capital`: the dollars paid for them). What they're worth is the supply's `_usd`. */
       const enteredId = (/** @type {typeof pair} */ { weight, version }, /** @type {string} */ kind, /** @type {[string, string, number]} */ [band, , layer]) =>
         `bedrock_${weight}_entry_${kind}_${layer > EARTH ? `${band}_${version}_floor${band.startsWith("between") ? "s" : ""}` : `cost_basis_above_p95_${version}_floor_${band}`}`;
       /**
@@ -3777,10 +3777,10 @@
        * and as what they're worth.
        */
       const readHands = (/** @type {typeof pair} */ way, /** @type {Frame} */ d) => kept(`hands ${way.weight} ${way.version}`, async () => {
-        const kinds = ["supply", "capital", "market_cap"], n = ENTERED.length;
+        const n = ENTERED.length;
         // (And the coins that last moved before the ground starts, which no layer holds.)
         const before = (/** @type {string} */ kind) => `bedrock_${way.weight}_entry_${kind}_before_${way.version}_floors`;
-        const [weeks, unfiled, now] = await Promise.all([Promise.all(ENTERED.map((row) => series(enteredId(way, way.version, row), "week1"))), series(before(way.version), "week1"), values([...kinds.flatMap((kind) => ENTERED.map((row) => enteredId(way, kind, row))), before(way.version)], d.last)]);
+        const [weeks, unfiled, now] = await Promise.all([Promise.all(ENTERED.map((row) => series(enteredId(way, way.version, row), "week1"))), series(before(way.version), "week1"), values([...["supply", "capital"].flatMap((kind) => ENTERED.map((row) => enteredId(way, kind, row))), ...ENTERED.map((row) => `${enteredId(way, "supply", row)}_usd`), before(way.version)], d.last)]);
         return { weeks, unfiled, coins: now.slice(0, n), paid: now.slice(n, 2 * n), worth: now.slice(2 * n, 3 * n), unfiledNow: now[3 * n] };
       });
       /**
