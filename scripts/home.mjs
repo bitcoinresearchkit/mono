@@ -500,6 +500,9 @@ const TOUCH_ICONS = ["apple-touch-icon.png", "apple-touch-icon-precomposed.png"]
 
 // ── Each page's head: its address, and how a link to it previews ──
 
+/** The day a card's numbers were read, in its mark where they change: today, as "11 Dec 2026". */
+const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date());
+
 /** On a card whose page styles it: whether its style is on, then each word it breaks CARD_RULE with (its element, its
  * size, where; or its name missing; website/assets/card.js says what a card must be), read in the page as a card's 1200 px; then Bitview's
  * mark in its top right corner, as every card has it. Canvas text isn't read here (a canvas keeps no words): it's seen
@@ -507,6 +510,13 @@ const TOUCH_ICONS = ["apple-touch-icon.png", "apple-touch-icon-precomposed.png"]
 const CARD = (/** @type {number} */ width, /** @type {string} */ page) => `(async () => {
   const k = 1200 / ${width}, { TEXT, HEADLINE, EDGE: [ex, ey], BAND: [bw, bh] } = ${JSON.stringify(CARD_RULE)}, H = innerHeight * k;
   if (getComputedStyle(document.documentElement).getPropertyValue("--card").trim() !== "own") return { own: false };
+  // (Bitview's mark, dated where the page says its numbers change (--card-dated: yes), drawn first: no word may sit under
+  // it. Over all of it, on a canvas of its own as large as the card is shot.)
+  const { drawMark } = await import("/assets/card.js"), canvas = document.createElement("canvas");
+  canvas.width = 1200 * 2, canvas.height = H * 2;
+  Object.assign(canvas.style, { position: "fixed", inset: 0, width: "100vw", height: "100vh", zIndex: 2147483647, pointerEvents: "none" });
+  const dated = getComputedStyle(document.documentElement).getPropertyValue("--card-dated").trim() === "yes";
+  const mark = await drawMark(canvas.getContext("2d"), 2, dated ? ${JSON.stringify(DATE)} : undefined);
   const name = (e) => e.id ? "#" + e.id : e.tagName.toLowerCase() + (e.classList.length ? "." + [...e.classList].join(".") : "") + (e.parentElement && !e.id ? " in " + name(e.parentElement) : "");
   // (Its name, as its head's title gives it before " · Bitview" (a page may retitle itself as it runs), at least HEADLINE.)
   const page = ${JSON.stringify(page)}, named = new RegExp("\\\\b" + page + "\\\\b", "i"), broken = [];
@@ -530,6 +540,7 @@ const CARD = (/** @type {number} */ width, /** @type {string} */ page) => `(asyn
     if (px >= HEADLINE && named.test(what)) titled = true;
     if (px < TEXT) broken.push(\`\${name(e)} "\${what.slice(0, 24)}": \${px} px, under \${TEXT}\`);
     if (at[0] < ex || at[1] < ey || at[2] > 1200 - ex || at[3] > H - ey) broken.push(\`\${name(e)} "\${what.slice(0, 24)}": at \${at.join(" ")}, within \${ex}×\${ey} of a side\`);
+    if (at[0] < mark.right && at[2] > mark.left && at[1] < mark.bottom && at[3] > mark.top) broken.push(\`\${name(e)} "\${what.slice(0, 24)}": at \${at.join(" ")}, under Bitview's mark\`);
     if (at[0] < bw && at[3] > H - bh) broken.push(\`\${name(e)} "\${what.slice(0, 24)}": at \${at.join(" ")}, in the bottom left \${bw}×\${bh}, where X lays its title\`);
   };
   for (const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); walk.nextNode(); ) {
@@ -540,19 +551,18 @@ const CARD = (/** @type {number} */ width, /** @type {string} */ page) => `(asyn
     const scale = e instanceof SVGElement ? e.getScreenCTM()?.a ?? 1 : 1;
     look(e, range.getBoundingClientRect(), parseFloat(getComputedStyle(e).fontSize) * scale, what);
   }
+  const measure = new OffscreenCanvas(1, 1).getContext("2d");
   for (const e of document.body.querySelectorAll("*")) for (const side of ["::before", "::after"]) {
     const style = getComputedStyle(e, side), what = style.content.replace(/^"|"$/g, "");
     if (style.content === "none" || style.content === "normal" || !/[\\p{L}\\p{N}]/u.test(what) && !style.content.startsWith("attr(") || !e.checkVisibility({ visibilityProperty: true })) continue;
-    // (A pseudo-element has no box of its own to read: its line, at the top of its element's for ::before, the bottom for ::after.)
+    // (A pseudo-element has no box of its own to read: its line, at the top of its element's for ::before, the bottom for
+    // ::after, from the element's start as wide as its words measure in its font.)
     const box = e.getBoundingClientRect(), line = Math.min(box.height, parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2);
-    look(e, new DOMRect(box.x, side === "::before" ? box.y : box.bottom - line, box.width, line), parseFloat(style.fontSize), what + side);
+    measure.font = style.font;
+    const wide = Math.min(box.width, measure.measureText(what).width + (parseFloat(style.letterSpacing) || 0) * what.length);
+    look(e, new DOMRect(box.x + (parseFloat(style.marginLeft) || 0), side === "::before" ? box.y : box.bottom - line, wide, line), parseFloat(style.fontSize), what + side);
   }
   if (!titled) broken.push(\`its name, "\${page}": not in words of \${HEADLINE} px or more\`);
-  // (Over all of it, on a canvas of its own as large as the card is shot.)
-  const { drawMark } = await import("/assets/card.js"), canvas = document.createElement("canvas");
-  canvas.width = 1200 * 2, canvas.height = H * 2;
-  Object.assign(canvas.style, { position: "fixed", inset: 0, width: "100vw", height: "100vh", zIndex: 2147483647, pointerEvents: "none" });
-  await drawMark(canvas.getContext("2d"), 2);
   document.documentElement.append(canvas);
   await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
   return { own: true, broken };
@@ -566,7 +576,7 @@ const CARD = (/** @type {number} */ width, /** @type {string} */ page) => `(asyn
  * crop. (`own` goes once every card is its page's own.) One that `draws` its card hands it over whole, drawn by the page's
  * own code to card.js's rules: that expression, a JPEG's data URL (Studio's is the one studio.card makes for any chart). */
 const CARDS = {
-  studio: { url: "/studio/presets/holders/age-bands/compare/realized-cap-share", draws: "studio.card(location.href)" },
+  studio: { url: "/studio/presets/holders/age-bands/compare/realized-cap-share", draws: `studio.card(location.href, { date: ${JSON.stringify(DATE)} })` },
   oracle: { url: "/oracle/", own: true },
   rate: { url: "/rate/", own: true },
   explorer: { url: "/explorer/", own: true },

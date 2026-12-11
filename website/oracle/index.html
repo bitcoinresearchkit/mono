@@ -1210,8 +1210,10 @@
          the header, the legend and the link off. */
       [data-card] {
         --card: own;
+        --card-dated: yes;
         --gutter: 64px;
-        .bar, .foot { display: none; }
+        /* (The live dot off: a card is the day its mark says, not live.) */
+        .bar, .foot, .eyebrow > i { display: none; }
         .hero { padding-top: 32px; }
         .eyebrow { flex-wrap: wrap; font-size: 32px; letter-spacing: 0.02em; text-shadow: 0 0 12px var(--paper, #000); }
         .eyebrow::before { content: "Oracle"; flex: 0 0 100%; color: var(--ink); font-size: 72px; line-height: 1; letter-spacing: -0.03em; text-transform: none; }

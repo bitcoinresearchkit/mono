@@ -773,15 +773,16 @@
          top three countries, large enough to read in a feed; its brand, the controls, the history and small print off. */
       [data-card] {
         --card: own;
+        --card-dated: yes;
         .app { height: 100svh; grid-template: "top top" 160px "globe board" minmax(0, 1fr) / minmax(0, 1fr) 480px; gap: 0 40px; padding: 0 60px 32px; }
         .top { height: auto; padding-top: 32px; }
         .top h1 { position: static; width: auto; height: auto; clip-path: none; color: var(--ink); font-size: 32px; font-weight: 600; letter-spacing: 0; }
         .top h1::before { content: "Globe"; display: block; font-size: 72px; line-height: 1; letter-spacing: -0.03em; }
         .brand, .tip-height, .periods, .total, .rate, .count, .note, .ticker, .history, .country:nth-child(n + 4) { display: none; }
-        .board { overflow: visible; justify-content: center; }
+        .board { overflow: visible; justify-content: center; padding-bottom: 48px; }
         .when { color: var(--soft); font-size: 32px; letter-spacing: 0.04em; }
         .countries { height: auto; mask-image: none; }
-        .country > button { height: 96px; }
+        .country > button { height: 84px; }
         .country :is(.name, .share) { font-size: 40px; }
       }
     </style>
@@ -1202,6 +1203,8 @@
       const ink = /** @type {Record<string, string>} */ ({});
       // (Its share card's labels at 32 of the card's 1200 px, read in a feed at 506 wide; scripts/home.mjs sets data-card.)
       const LABEL = document.documentElement.hasAttribute("data-card") ? 32 : 12;
+      // (The card names on the globe only the countries its list shows: a fourth and fifth crowd the few at its size.)
+      const NAMED = document.documentElement.hasAttribute("data-card") ? 3 : 5;
       let font = "";
       function readInks() {
         font = `500 ${LABEL}px ${getComputedStyle(document.body).fontFamily}`;
@@ -1336,7 +1339,7 @@
         ctx.globalAlpha = 1;
         const named = [...byCountry].sort((a, b) => b[1] - a[1]).flatMap(([cc, share], rank) => {
           const v = view(COUNTRIES[cc].at);
-          return v[2] > 0.05 && (rank < 5 || cc === selected) ? [{ cc, share, v, at: toScreen(v) }] : [];
+          return v[2] > 0.05 && (rank < NAMED || cc === selected) ? [{ cc, share, v, at: toScreen(v) }] : [];
         });
         marks = named.map(({ cc, at: [x, y] }) => ({ cc, x, y, r: 8 }));
         placed = named.map(({ at: [x, y] }) => [x - 6, y - 6, x + 6, y + 6]);

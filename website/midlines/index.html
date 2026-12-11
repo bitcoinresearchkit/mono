@@ -885,6 +885,7 @@
          the tags, the price's pane, the rarity line and the small print off. */
       [data-card] {
         --card: own;
+        --card-dated: yes;
         main { max-width: none; }
         .hero { display: grid; grid-template: auto auto 1fr / 1fr; height: 630px; max-height: none; padding: 0; }
         .brand, .spans, .also, p.key { display: none; }
@@ -1004,7 +1005,7 @@
       const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
       /** @type {Event[]} */ const early = [];
       worker.onmessage = worker.onerror = (event) => void early.push(event);
-      const [{ Line, Custom, LINE_WIDTH }, { apart, fullName, inSentence, bareName, ranking, words, Unheld, NUMBERS, dated, ratioOn, further, SAME_DAY, COLUMNS, KNOWN, HOLD, FOLLOW, SHOWN, FROM }, { heroChart, priceSeries, short }, { chooser }, { missedNote }, { term, define, described }] = await Promise.all([import("/modules/bitview-charts/index.js"), import("./study.js"), import("../assets/lines/chart.js"), import("../assets/lines/choice.js"), import("../assets/lines/missed.js"), import("../assets/terms/terms.js")]);
+      const [{ Line, Custom, LINE_WIDTH }, { apart, fullName, inSentence, bareName, plainName, ranking, words, Unheld, NUMBERS, dated, ratioOn, further, SAME_DAY, COLUMNS, KNOWN, HOLD, FOLLOW, SHOWN, FROM }, { heroChart, priceSeries, short }, { chooser }, { missedNote }, { term, define, described }] = await Promise.all([import("/modules/bitview-charts/index.js"), import("./study.js"), import("../assets/lines/chart.js"), import("../assets/lines/choice.js"), import("../assets/lines/missed.js"), import("../assets/terms/terms.js")]);
 
       // (The method's numbers in the page's own words, from the study, none typed twice.)
       for (const e of document.querySelectorAll("[data-n]")) e.textContent = NUMBERS[/** @type {keyof typeof NUMBERS} */ (/** @type {HTMLElement} */ (e).dataset.n)];
@@ -1210,7 +1211,9 @@
         const row = ranked.find((r) => r.row.id === about())?.row;
         if (!row) return;
         // (Written again only when it's another line: a term rewritten would leave its open card nothing to sit beside.)
-        if (/** @type {HTMLElement | null} */ ($("name").querySelector(".term"))?.dataset.term !== row.id) put("name", ...named(row.id, false, true, $("answer")));
+        // (The share card names it in plain words, as its description does: no term to open there.)
+        if (CARD !== undefined) put("name", `the ${plainName(row)}`);
+        else if (/** @type {HTMLElement | null} */ ($("name").querySelector(".term"))?.dataset.term !== row.id) put("name", ...named(row.id, false, true, $("answer")));
         now();
       }
       /**

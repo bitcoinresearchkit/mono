@@ -9,7 +9,9 @@ A page's card mode is that card's only definition.
 - **Pages.** The definition is the page's `[data-card]` block, which says `--card: own`, plus any one-line `data-card` read in
   its script. `scripts/home.mjs` sets `data-card` before the page's first script runs. It checks the card against
   `website/assets/card.js`: words at 32 px or more, a headline at 64 or more, nothing within 60×32 of a side. Then it puts
-  Bitview's mark on with `drawMark()` and shoots it.
+  Bitview's mark on with `drawMark()` and shoots it. A page whose card shows numbers that change says
+  `--card-dated: yes` there: the mark then carries the day they were read ("Bitview | 11 Dec 2026"), as a dateline, since
+  a picture a feed keeps isn't live. No word may sit under the mark, nor in X's title band (`BAND`, the bottom left).
 - **Studio.** The definition is `studio.card(url, { width, height, type, quality })`. It routes the address through
   Studio's own router, waits for the chart to draw and for the live price, and returns the picture. It leaves no
   thumbnail, preview or history behind. It draws the same mark from `card.js`. `home.mjs` makes `studio.jpg` by calling it,
@@ -36,6 +38,7 @@ becomes a route on bitviewd that draws it at the current data:
      pixel-exact to Studio's export. It costs about 1.2 GB footprint while warm (about 1.5 GB RSS over a long run), and
      nothing when idle.
    - Output is JPEG q0.9: about 2 ms to encode, 50–100 KB.
+   - A dated card's mark carries the day of the data it was drawn from, as the release card carries its own.
 3. If the renderer fails or times out, bitviewd serves the release card. A card is never an error page.
 
 ## Where the renderer runs: one beside each bitviewd (chosen)

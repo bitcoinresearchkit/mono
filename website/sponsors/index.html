@@ -451,7 +451,7 @@
       [data-card] {
         --card: own;
         main > :not(section[aria-labelledby="pay-h"]), section[aria-labelledby="pay-h"] > :not(#pay-h, #cols) { display: none; }
-        section[aria-labelledby="pay-h"] { margin: 0; padding-top: 48px; }
+        section[aria-labelledby="pay-h"] { margin: 0; padding-top: 46px; }
         #pay-h { max-width: 870px; margin-bottom: 10px; font-size: 64px; line-height: 1.02; }
       }
     </style>
@@ -724,7 +724,7 @@
       // the grant alone.)
       const card = document.documentElement.hasAttribute("data-card");
       const funding = (/** @type {number} */ W) => {
-        const wide = W > 700, fs = card ? 32 : wide ? 13 : 11, lh = fs + 4, H = card ? 170 : wide ? 300 : 210, T = lh + 10, bigFs = Math.round(fs * 1.5);
+        const wide = W > 700, fs = card ? 32 : wide ? 13 : 11, lh = fs + 4, H = card ? 210 : wide ? 300 : 210, T = lh + 10, bigFs = Math.round(fs * 1.5);
         const x = (/** @type {number} */ i) => (i / N) * W, y = (/** @type {number} */ v) => T + H - (v / GOAL_TOTAL) * H, AX = y(0), G = y(GOAL_TOTAL);
         const f1 = (/** @type {number} */ n) => n.toFixed(1);
         /** @typedef {(m: typeof MONTHS[number]) => number} Of */
@@ -735,7 +735,7 @@
         o += `<path d="M${f1(x(ti))} ${f1(G)}H${W}${rev(ti, N, totalOf)}Z" fill="var(--open)"/>`;
         o += `<path d="M${f1(x(i0))} ${f1(y(sponsOf(MONTHS[i0])))}${fwd(i0, ai, totalOf)}${rev(i0, ai, sponsOf)}Z" fill="var(--grant)"/>`;
         o += `<path d="M${f1(x(si))} ${f1(AX)}${fwd(si, N, sponsOf)}V${f1(AX)}Z" fill="var(--spons)"/>`;
-        o += rule(`M0 ${f1(G)}H${W}`) + rule(`M0 ${f1(AX)}H${W}`) + rule(`M${f1(x(ti))} ${f1(G - lh - 2)}V${f1(AX)}`);
+        o += rule(`M0 ${f1(G)}H${W}`) + rule(`M0 ${f1(AX)}H${W}`) + rule(`M${f1(x(ti))} ${f1(card ? G : G - lh - 2)}V${f1(AX)}`);
 
         // Labels, each on what it names. The goal's hangs under its line over the unfunded years, so it never shares a
         // row with today's above it.
@@ -761,10 +761,11 @@
           for (const [cls, file] of logos)
             o += `<image class="${cls}" href="${sponsorFile(/** @type {string} */ (file))}" x="${f1(ax)}" y="${f1(foot - 2 * lh - logoH)}" width="${f1(logoW)}" height="${f1(logoH)}" preserveAspectRatio="xMinYMax meet"/>`;
         }
+        // (The card's years run along its top: X lays a title over its bottom left.)
         MONTHS.forEach((m, i) => {
-          if (m.month.endsWith("-01")) o += rule(`M${f1(x(i))} ${f1(AX)}v4`) + tx(x(i) + 3, AX + fs + 6, m.month.slice(0, 4), "", fs);
+          if (m.month.endsWith("-01")) o += card ? rule(`M${f1(x(i))} ${f1(G)}v-4`) + tx(x(i) + 3, G - 8, m.month.slice(0, 4), "", fs) : rule(`M${f1(x(i))} ${f1(AX)}v4`) + tx(x(i) + 3, AX + fs + 6, m.month.slice(0, 4), "", fs);
         });
-        $("cols").setAttribute("viewBox", `0 0 ${W} ${f1(AX + fs + 10)}`);
+        $("cols").setAttribute("viewBox", `0 0 ${W} ${f1(card ? AX + 1 : AX + fs + 10)}`);
         $("cols").innerHTML = o;
       };
 

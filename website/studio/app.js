@@ -8888,7 +8888,7 @@ const bounded = (/** @type {unknown} */ value, /** @type {string} */ name, /** @
 };
 /** The cards asked for, one at a time: a second one's address would otherwise drop the first's chart. */
 let cards = Promise.resolve();
-/** @param {string} url @param {{ width?: number, height?: number, type?: string, quality?: number }} options */
+/** @param {string} url @param {{ width?: number, height?: number, type?: string, quality?: number, date?: string }} options */
 async function cardOf(url, options) {
   const width = Math.round(bounded(options.width ?? 1200, "width", 300, 4000)), height = Math.round(bounded(options.height ?? 630, "height", 150, 4000));
   const type = options.type ?? "image/jpeg", quality = bounded(options.quality ?? 0.9, "quality", 0.01, 1);
@@ -8928,7 +8928,7 @@ async function cardOf(url, options) {
       livePrice = price;
       movePrice(price);
     }
-    const canvas = await (await import("/studio/card.js")).cardPicture(width, height);
+    const canvas = await (await import("/studio/card.js")).cardPicture(width, height, options.date);
     if (chart !== shown || navigations !== opened) throw new Error("Another chart was opened meanwhile");
     return canvas.toDataURL(type, quality);
   } finally {
@@ -8948,8 +8948,8 @@ const studio = Object.freeze({
    *   settle and morph, and the card is drawn straight to its canvas).
    * - A page brought back from the back-forward cache shows an old chart that ready() takes at once: a card always
    *   opens its own chart first, and waits for that one.
-   * @param {string} url @param {{ width?: number, height?: number, type?: string, quality?: number }} [options] 1200×630, a
-   * JPEG at 0.9, by default
+   * @param {string} url @param {{ width?: number, height?: number, type?: string, quality?: number, date?: string }} [options]
+   * 1200×630, a JPEG at 0.9, by default; `date`, the day its numbers were read, in Bitview's mark
    * @returns {Promise<string>}
    */
   card(url, options = {}) {

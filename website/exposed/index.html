@@ -685,6 +685,7 @@
          hidden coins, large enough to read in a feed (the chart's words too, labelSize); the rest off. */
       [data-card] {
         --card: own;
+        --card-dated: yes;
         header, #block, #trend, .sides, #pacesec, .lead, main > :not(.top) { display: none; }
         main { max-width: none; padding: 40px 60px 0; }
         .top { display: block; }
@@ -1058,7 +1059,7 @@
       let chart;
       /** A chart in the page's look: its words in the page's face and greys, its ground the paper. @param {HTMLElement} box @param {Record<string, string>} look @param {object} [options] */
       const pageChart = (box, look, options = {}) =>
-        createChart(box, { theme: { background: "var(--paper)", text: look.soft, grid: "transparent", font: `500 ${labelSize(box)}px Inter, sans-serif`, label: `500 ${labelSize(box) - 1}px Inter, sans-serif`, crosshair: look.soft, across: look.soft, cased: true, badge: look.ink, separator: "transparent", active: look.ink }, embedded: true, ahead: false, ...options });
+        createChart(box, { theme: { background: "var(--paper)", text: look.soft, grid: "transparent", font: `500 ${labelSize(box)}px Inter, sans-serif`, label: `500 ${labelSize(box) - 1}px Inter, sans-serif`, crosshair: look.soft, across: look.soft, cased: true, badge: look.ink, separator: "transparent", active: look.ink }, embedded: true, ahead: false, ...(onCard && { timeHeight: 0 }), ...options });
       /** The words beside a zero line give their place to the value's tag near it, as the axis's own labels do. @param {string} sea @param {number} y the pointer's, the tag within 6 px of it */
       const makeWay = (sea, y) => $(sea).classList.toggle("tagged", Math.abs(y - parseFloat($(sea).style.getPropertyValue("--line"))) < 30);
       /** The room of .way-of's widest word and a gap, in the axis's steps of 4 px: the axis of the two charts of every year; and the room of half a dot after the last point. */

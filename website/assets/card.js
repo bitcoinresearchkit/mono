@@ -27,23 +27,37 @@ const load = () => (loaded ??= (async () => {
 
 /**
  * Bitview's mark in the card's top right corner, at its edge: the logo and "Bitview" on a dark pill that reads on any
- * ground. `scale`: the canvas's px per card px. Returns its left edge, in card px.
- * @param {CanvasRenderingContext2D} context @param {number} scale @returns {Promise<number>}
+ * ground. On a card whose numbers change, `date` (the day they were read, "11 Dec 2026") follows the name in the same
+ * pill, as a dateline: a picture a feed keeps isn't live. `scale`: the canvas's px per card px. Returns its box, in card
+ * px, where no word of the card may sit.
+ * @param {CanvasRenderingContext2D} context @param {number} scale @param {string} [date]
+ * @returns {Promise<{ left: number, top: number, right: number, bottom: number }>}
  */
-export async function drawMark(context, scale) {
-  const { logo, ratio } = await load(), [right, top] = CARD.EDGE, LOGO_HEIGHT = 30, GAP = 10, PAD = [14, 18], HEIGHT = 50;
+export async function drawMark(context, scale, date) {
+  const { logo, ratio } = await load(), [right, top] = CARD.EDGE, LOGO_HEIGHT = 30, GAP = 10, PAD = [14, 18], HEIGHT = 50, RULE = 32;
+  const NAME = `650 ${CARD.TEXT}px "${FACE}"`, DATE = `500 ${CARD.TEXT}px "${FACE}"`;
   context.save();
   context.scale(scale, scale);
-  context.font = `650 ${CARD.TEXT}px "${FACE}"`;
-  const width = PAD[0] + LOGO_HEIGHT * ratio + GAP + context.measureText("Bitview").width + PAD[1], x = CARD.WIDTH - right - width;
+  context.font = NAME;
+  const name = context.measureText("Bitview").width;
+  context.font = DATE;
+  const dated = date ? RULE + context.measureText(date).width : 0;
+  const width = PAD[0] + LOGO_HEIGHT * ratio + GAP + name + dated + PAD[1], x = CARD.WIDTH - right - width, nameX = x + PAD[0] + LOGO_HEIGHT * ratio + GAP, middle = top + HEIGHT / 2 + 1;
   context.fillStyle = "rgb(16 16 18 / 0.86)";
   context.beginPath();
   context.roundRect(x, top, width, HEIGHT, HEIGHT / 2);
   context.fill();
   context.drawImage(logo, x + PAD[0], top + (HEIGHT - LOGO_HEIGHT) / 2, LOGO_HEIGHT * ratio, LOGO_HEIGHT);
-  context.fillStyle = "#fff";
   context.textBaseline = "middle";
-  context.fillText("Bitview", x + PAD[0] + LOGO_HEIGHT * ratio + GAP, top + HEIGHT / 2 + 1);
+  context.fillStyle = "#fff";
+  context.font = NAME;
+  context.fillText("Bitview", nameX, middle);
+  if (date) {
+    context.fillStyle = "rgb(255 255 255 / 0.62)";
+    context.fillRect(nameX + name + RULE / 2 - 1, top + 13, 2, HEIGHT - 26);
+    context.font = DATE;
+    context.fillText(date, nameX + name + RULE, middle);
+  }
   context.restore();
-  return x;
+  return { left: x, top, right: CARD.WIDTH - right, bottom: top + HEIGHT };
 }

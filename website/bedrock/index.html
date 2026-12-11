@@ -1484,10 +1484,11 @@
         font-size: 14px;
       }
 
-      /* Its share card (scripts/home.mjs sets data-card): the ground full bleed, the name and today's reading set in its
-         sky; its brand, controls, axes and small print off; the rock under X's title. */
+      /* Its share card (scripts/home.mjs sets data-card): the ground full bleed, the name and the page's first line set in
+         its sky, the ground under however many lines it takes; its brand, controls, axes and small print off; the rock under X's title. */
       [data-card] {
         --card: own;
+        --card-dated: yes;
         --side: 60px;
         --name: 128px;
         --say: 60px;
@@ -1498,7 +1499,7 @@
         .title { top: 48px; letter-spacing: -0.03em; }
         .top, #choices, #answer :is(.lead, .small), main > :not(#hero, #answer) { display: none; }
         #answer { position: absolute; inset: 186px auto auto 60px; z-index: 1; height: auto; padding: 0; color: var(--over-water); text-shadow: 0 0 2px rgb(244 241 234 / 0.7); }
-        #answer .big { font-family: var(--display); font-weight: 700; letter-spacing: -0.02em; }
+        #answer .big { max-width: 820px; height: auto; font-family: var(--display); font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; }
         #answer .lead { max-width: 560px; min-height: 0; font-weight: 600; }
       }
     </style>
@@ -2623,9 +2624,15 @@
         });
         for (const type of ["pointerup", "pointercancel"]) addEventListener(type, () => (pressed = false));
         chart.onRange(() => { if (hovered !== null) (hovered = null), chart.setCrosshair(NaN); tell(); });
-        const room = () => { if (pane.height > 0) pane.setScale("right", { top: CARD !== undefined ? 0.42 : (top() + ROOM) / pane.height, bottom: FOOT }), chart.invalidate(true); };
+        // (On the share card the ground starts under its words, however many lines they take: the answer's box keeps its
+        // height, so its words are measured, again as they change.)
+        const words = document.createRange();
+        words.selectNodeContents($("answer"));
+        const wordsEnd = () => (CARD !== undefined ? words.getBoundingClientRect().bottom - box.getBoundingClientRect().top : top());
+        const room = () => { if (pane.height > 0) pane.setScale("right", { top: (wordsEnd() + ROOM) / pane.height, bottom: FOOT }), chart.invalidate(true); };
         // (And now: the first frame is drawn before the first layout told here, and would run over the name.)
         chart.onLayout(room), room();
+        if (CARD !== undefined) new MutationObserver(room).observe($("answer"), { subtree: true, childList: true, characterData: true });
 
         const { time, controller } = chart, buttons = all("[data-span]"), whole = /** @type {HTMLElement} */ (buttons.find((b) => b.dataset.span === "0"));
         /** The span shown, in days: 0 every day of the ground, −1 the reader's own view. It opens on the button the page marks pressed;
