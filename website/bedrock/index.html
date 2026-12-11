@@ -2379,7 +2379,7 @@
        * Words on the ground, set in its own inks, as a graphics desk sets them: cream on dark stone and on what's darkened,
        * dark on pale stone and on the open water. Quiet ones let the landscape come first. `layer`: the layer they stand on
        * (ON_WATER, the open water; 0, darkened or unknown), or all the layers they stand on, when they stand on more than one:
-       * the ink is the one that reads best on the worst of them. `edged`: the words of the top chart's ground, where neither
+       * the ink is the one that reads best on the worst of them. `edged`: a chart's ground names and price levels, where neither
        * ink reads, are edged in the other ink, as the price's line is (cream, edged dark) and the words over the chart are (.top).
        */
       const named = (/** @type {CanvasRenderingContext2D} */ g, /** @type {string} */ text, /** @type {number} */ x, /** @type {number} */ y, /** @type {CanvasTextAlign} */ align = "left", size = 12, weight = 600, quiet = false, layer = /** @type {number | number[]} */ (0), edged = false) => {
@@ -3132,7 +3132,7 @@
           for (const [name, upper, lower] of /** @type {[string, number, number][]} */ ([["Water", 0, SAND], ["Sand", SAND, EARTH], ["Rock", EARTH, 16]])) {
             const spots = [from, d.last].map((day) => { const middle = name === "Rock" ? y(d.levels[upper][day]) + 22 : (y(d.levels[upper][day]) + y(d.levels[lower][day])) / 2; return { day, middle, clear: Math.abs(at(day) - middle) }; });
             const spot = spots[0].clear > spots[1].clear + 8 ? spots[0] : spots[1];
-            named(g, name, spot.day === from ? side : w - side, spot.middle, spot.day === from ? "left" : "right", 12, 500, true, d.levels.filter((level) => y(level[spot.day]) <= spot.middle).length);
+            named(g, name, spot.day === from ? side : w - side, spot.middle, spot.day === from ? "left" : "right", 12, 500, true, d.levels.filter((level) => y(level[spot.day]) <= spot.middle).length, true);
           }
           // What happened, where it did.
           named(g, `Highest so far, ${usd(d.edges[0][d.last])}`, w / 2, y(d.levels[0][d.last]) - 18, "center", 13, 700, false, ON_WATER);
