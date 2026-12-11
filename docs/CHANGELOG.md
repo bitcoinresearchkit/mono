@@ -155,6 +155,11 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
   its mode, the thresholds and rank too (`bedrock.awake.supplyInLossShareThreshold` is now
   `bedrock.awake.supply.inLossShareThreshold`). Studio's Bedrock presets show both versions, and their old addresses
   open the supply one. +21 MB on disk (Bedrock's 22 MB doubles).
+- Studio draws series it served without charting: Bedrock's share in profit beside its thresholds (in place of the
+  thresholds alone), its profit rank and depth, and the blocks as deep as each threshold; Compass's index, position and
+  mood (Mobile and Awake are folders now); the published power-law floors (Power law is a folder, its first chart
+  Burger); exposed bitcoin's flows, years and balances; post-quantum script outputs; and block version numbers before
+  BIP-9. Pi cycle reads the served `pi_cycle_top`. Old addresses open the new places.
 - Studio: a pane that a link or sketch names no scale for now opens as adding its first series would: logarithmic in
   dollars, linear otherwise (before, the first pane was logarithmic and the others linear). A shared Studio link that
   named no scale, as Studio wrote them for charts on those old scales, now opens on this rule. A link to a series that

@@ -79,7 +79,7 @@ function keyWords(/** @type {string} */ key) {
 const words = (key) => capitalized(keyWords(key));
 
 const FEATURES = {
-  fakePubkey: "Fake public keys", fakeScripthash: "Fake script hashes", segwit: "SegWit", annex: "Taproot annex", sighashAll: "SIGHASH_ALL",
+  postQuantumScript: "Post-quantum script", fakePubkey: "Fake public keys", fakeScripthash: "Fake script hashes", segwit: "SegWit", annex: "Taproot annex", sighashAll: "SIGHASH_ALL",
   sighashNone: "SIGHASH_NONE", sighashSingle: "SIGHASH_SINGLE", sighashDefault: "SIGHASH_DEFAULT", sighashAnyoneCanPay: "SIGHASH_ANYONECANPAY",
   rbfSignaling: "RBF signaling", dustOutput: "Dust outputs", epobc: "EPOBC", oneInput: "One input", oneOutput: "One output", emptyScript: "Empty scripts", unknownScript: "Unknown scripts",
   oneInputOneOutput: "One input, one output", oneInputTwoOutput: "One input, two outputs", bip69: "BIP-69", bip69ExpectedByChance: "BIP-69, expected by chance",
@@ -87,7 +87,7 @@ const FEATURES = {
   onlySegwit: "Only SegWit", onlyLegacy: "Only legacy", segwitAndLegacy: "SegWit and legacy",
 };
 const FEATURE_PHRASES = {
-  emptyScript: "empty scripts", unknownScript: "unknown scripts", fakePubkey: "fake public keys", fakeScripthash: "fake script hashes", annex: "a Taproot annex", rbfSignaling: "RBF signaling", dustOutput: "dust outputs", epobc: "EPOBC colored-coin tags", oneInput: "one input", oneOutput: "one output",
+  postQuantumScript: "a post-quantum script", emptyScript: "empty scripts", unknownScript: "unknown scripts", fakePubkey: "fake public keys", fakeScripthash: "fake script hashes", annex: "a Taproot annex", rbfSignaling: "RBF signaling", dustOutput: "dust outputs", epobc: "EPOBC colored-coin tags", oneInput: "one input", oneOutput: "one output",
   oneInputOneOutput: "one input and one output", oneInputTwoOutput: "one input and two outputs", bip69: "BIP-69 ordering", bip69ExpectedByChance: "BIP-69 ordering expected by chance",
   height: "a height-based absolute locktime", time: "a time-based absolute locktime", unenforced: "an unenforced locktime", relativeHeight: "a height-based relative locktime", relativeTime: "a time-based relative locktime",
   onlySegwit: "only SegWit inputs", onlyLegacy: "only legacy inputs", segwitAndLegacy: "SegWit and legacy inputs",
@@ -979,8 +979,8 @@ export function studioPresets(client, facts, report = (problem) => console.error
         chart("Stochastic RSI", "Stochastic RSI of the price (14, 14, 3, 3)", [price(), { formula: "stochrsi_k(A)", label: "%K", pane: 2, color: "sky", levels: [{ value: 20, color: "green", dash: 3 }, { value: 80, color: "red", dash: 3 }] }, { formula: "stochrsi_d(A)", label: "%D", pane: 2, color: "orange" }]),
         chart("MACD", "MACD of the price", [price(), { formula: "macd(A)", label: "MACD", pane: 2, color: "sky" }, { formula: "macd_signal(A)", label: "Signal", pane: 2, color: "orange" }, { formula: "macd_hist(A)", label: "Histogram", pane: 2, type: "histogram", colors: 4, color: "green", colorBelow: "red" }], { range: "1y" }),
         chart("Volatility", "Annualized price volatility", [price(), { formula: "volatility(A, 30d)", label: "30 days", pane: 2, color: "sky" }, { formula: "volatility(A, 1y)", label: "1 year", pane: 2, color: "violet" }]),
-        // Marked where the 111-day crosses over twice the 350-day.
-        chart("Pi cycle", "Pi cycle top", [price(), series(m.piCycle.sma111d, "111-day SMA", { color: "green" }), series(m.piCycle.line, "350-day SMA × 2", { color: "red" }), { formula: "B > C", type: "signal", ref: "A", label: "Top signal", color: "red" }]),
+        // Marked where the served ratio (the 111-day over twice the 350-day) is at 1 or more.
+        chart("Pi cycle", "Pi cycle top", [price(), series(m.piCycle.sma111d, "111-day SMA", { color: "green" }), series(m.piCycle.line, "350-day SMA × 2", { color: "red" }), series(m.piCycle.top, "111-day over twice the 350-day", { pane: 2, color: "orange", levels: [{ value: 1, color: "red", dash: 3 }] }), { formula: `${m.piCycle.top.name} >= 1`, type: "signal", ref: "A", label: "Top signal", color: "red" }]),
         chart("Golden and death crosses", "Golden and death crosses", [price(), { formula: "sma(A, 50d)", label: "50-day SMA", color: "amber" }, { formula: "sma(A, 200d)", label: "200-day SMA", color: "sky" }, { formula: "(B > C) - (B < C)", type: "signal", ref: "A", place: "below", results: true, label: "Cross", color: "green" }]),
         chart("Trailing stop", "A 20-day trailing stop", [price(), { formula: "shift(highest(A, 20d), 1d)", label: "20-day high", color: "gray", dash: 2 }, { formula: "shift(lowest(A, 20d), 1d)", label: "20-day low", color: "gray", dash: 2 }, { trend: ["B", "C"], ref: "A", label: "Trailing stop", color: "red", colorBelow: "green", width: 2 }], { range: "1y" }),
         ((cycles) => chart("Halving cycles", "The price's halving cycles, each from its start", [price(), ...Array.from({ length: cycles }, (_, n) => ({ formula: `halving(A, ${n})`, label: `${n ? 2008 + 4 * n : 2009}–${n + 1 < cycles ? 2012 + 4 * n : "now"}`, pane: 2, color: recencyColor(n, cycles) }))], { log: [2], halvings: true, range: "max" }))(epoch + 1),
@@ -1003,7 +1003,10 @@ export function studioPresets(client, facts, report = (problem) => console.error
       chart("NVT", "Network value to transactions (NVT)", [price(), series(sup.nvt, "NVT", { pane: 2, color: "orange", width: 1, opacity: 0.4 }), series(sup.nvtSignal, "NVT signal", { pane: 2, color: "orange", width: 2 })], { log: [2] }),
       ((cap, thermo) => chart("Thermocap multiple", "Thermocap multiple", [price(), { formula: `${cap} / ${thermo}`, label: "Thermocap multiple", format: "ratio", pane: 2 }], { log: [2] }))(sup.marketCap.value.name, ct.caps.thermo.name),
       chart("Stock-to-flow", "Stock-to-flow", [price(), series(mining.rewards.stockToFlowPrice, "Model price", { color: "violet", dash: 3 }), series(mining.rewards.stockToFlow, "Stock-to-flow", { pane: 2, color: "orange" })], { log: [2] }),
-      chart("Power law", "Power-law fit and support line", [price(), series(m.powerLaw.burger, "Power-law fit", { color: "violet", dash: 3 }), series(m.powerLaw.burgerFloor, "Power-law floor", { color: "green" })]),
+      section("Power law", [
+        chart("Burger", "Power-law fit and support line", [price(), series(m.powerLaw.burger, "Power-law fit", { color: "violet", dash: 3 }), series(m.powerLaw.burgerFloor, "Power-law floor", { color: "green" })]),
+        chart("Published floors", "Published power-law floors and the Rainbow's lowest band, a rough guide", [price(), ...[[m.powerLaw.burgerFloor, "Burger floor"], [m.powerLaw.mooijFloor, "Mooij floor"], [m.powerLaw.sminstonFloor, "Sminston floor"], [m.powerLaw.rainbowLowestBand, "Rainbow lowest band"]].map(([node, label], i, all) => series(node, label, { color: ramp(all.length)[i] }))]),
+      ]),
       chart("RHODL", "RHODL ratio", [price(), series(t.age.rhodlRatio, "RHODL ratio", { pane: 2 })], { log: [2] }),
       section("On-chain prices", [
         chart("Compare", "Realized, true market mean, Cointime and capitalized prices", [price(), series(t.holders.all.costBasis.byCoin.realizedPrice, "Realized price", { color: PRICE_COLORS.realizedPrice }), series(ct.prices.trueMarketMean.value, "True market mean", { color: PRICE_COLORS.trueMarketMean }), series(ct.prices.cointime.value, "Cointime price", { color: PRICE_COLORS.cointime }), series(t.holders.all.costBasis.byDollar.capitalizedPrice, "Capitalized price", { color: PRICE_COLORS.capitalizedPrice })]),
@@ -1045,7 +1048,10 @@ export function studioPresets(client, facts, report = (problem) => console.error
       section("Realized cap", [...market("Capital", { Total: null }), chart("Change, percent", "Realized cap change, in percent", windows(t.holders.all.capital.delta.percent, "", { around: 0 }))]),
       section("Cost basis", market("Cost basis")),
       section("Bedrock", [
-        section("Compare", BEDROCK_MEASURES.map((measure) => section(capitalized(measure), entries(entries(t.bedrock)[0][1][measure].floor).map(([key]) => chart(`${percentileLabel(percentile(key))} floor`, `Bedrock ${measure} ${percentileLabel(percentile(key))} floor by mode`, [price(), ...entries(t.bedrock).map(([mode, node], i, all) => series(node[measure].floor[key], modeName(mode), { color: ramp(all.length)[i] }))]))))),
+        section("Compare", BEDROCK_MEASURES.map((measure) => section(capitalized(measure), [
+          ...entries(entries(t.bedrock)[0][1][measure].floor).map(([key]) => chart(`${percentileLabel(percentile(key))} floor`, `Bedrock ${measure} ${percentileLabel(percentile(key))} floor by mode`, [price(), ...entries(t.bedrock).map(([mode, node], i, all) => series(node[measure].floor[key], modeName(mode), { color: ramp(all.length)[i] }))])),
+          chart("Profit rank by mode", `Bedrock ${measure} profit rank by mode`, [price(), ...entries(t.bedrock).map(([mode, node], i, all) => series(node[measure].inProfitShareRank, modeName(mode), { pane: 2, color: ramp(all.length)[i] }))]),
+        ]))),
         ...entries(t.bedrock).map(([mode, node]) => section(modeName(mode), BEDROCK_MEASURES.map((measure) => {
           const version = node[measure], named = `${measure}, ${mode}`;
           // The landscape stops at the 99.9th-percentile floor, as the Bedrock page's; the deeper two are on "Floors".
@@ -1055,6 +1061,9 @@ export function studioPresets(client, facts, report = (problem) => console.error
             ...entries(version.floor).filter(([key]) => percentile(key) <= 99.9).map(([key, value]) => [value, `${percentileLabel(percentile(key))} floor`]),
           ];
           const bands = entries(version.entrySupply), colors = ramp(bands.length, 140, 200);
+          // The coins each mode ranks: its share in profit is what the thresholds bound.
+          const coins = /** @type {Record<string, any>} */ ({ awake: ct.cohorts.all.awake, mobile: cf.cohorts.all.mobile, unweighted: t.holders.all })[mode];
+          const thresholds = entries(version.inProfitShareThreshold), counts = entries(version.inLossShareThresholdBlockCount);
           return section(capitalized(measure), [
             chart("Floors", `Bedrock floors, ${named}`, [price(), ...entries(version.floor).map(([key, value], i, all) => series(value, percentileLabel(percentile(key)), { color: ramp(all.length, 140, 200)[i] }))]),
             chart("Floors, colored", `Bedrock landscape, ${named}`, [
@@ -1068,7 +1077,20 @@ export function studioPresets(client, facts, report = (problem) => console.error
             ], { stack: { 1: "stack" } }),
             chart("Capital between floors", `Capital of the supply created between Bedrock floors, ${named}`, entries(version.entryCapital).map(([key, value], i) => series(value, floorBandLabel(key), { color: colors[i], type: "area" })), { stack: { 1: "stack" } }),
             chart("Cost basis above the floor", `Cost basis above the Bedrock floor, ${named}`, [price(), ...entries(version.costBasisAboveP95Floor).map(([key, value], i, all) => series(value, percentileLabel(percentile(key)), { color: ramp(all.length, 25, 160)[i], width: key === "median" ? 2 : 1 }))]),
-            chart(`${capitalized(measure)}-in-loss thresholds`, `Bedrock's ${measure}-in-loss thresholds, ${mode}`, entries(version.inLossShareThreshold).map(([key, value], i, all) => series(value, percentileLabel(percentile(key)), { color: ramp(all.length, 25, 100)[i] }))),
+            chart("Share in profit and its thresholds", `Bedrock's ${measure} share in profit and its thresholds, ${mode}`, [
+              price(),
+              series(coins[measure].inProfit.share, "Share in profit", { pane: 2, color: "ink", width: 2 }),
+              series(version.inProfitShareLow, "Day's lowest share", { pane: 2, color: "soft", width: 1 }),
+              ...thresholds.map(([key, value], i) => series(value, `${percentileLabel(percentile(key))} threshold`, { pane: 2, color: ramp(thresholds.length, 25, 100)[i], width: 1 })),
+            ]),
+            chart("Profit rank and depth", `Bedrock's ${measure} profit rank and depth, ${mode}`, [
+              price(),
+              series(version.inProfitShareRank, "Profit rank", { pane: 2, color: "ink", width: 2 }),
+              series(version.inProfitShareLowRank, "Day's lowest rank", { pane: 2, color: "soft", width: 1 }),
+              series(version.inLossShareDepth, "Depth", { pane: 2, side: "left", color: "orange", shape: "steps" }),
+            ]),
+            // Counted by the marks the thresholds in profit are named by: the 95th percentile in loss is the 5th in profit.
+            chart("Blocks as deep as each threshold", `Bedrock's earlier blocks as deep as each ${measure} threshold, ${mode}`, counts.map(([key, value], i) => series(value, `${percentileLabel(Number((100 - percentile(key)).toFixed(3)))} threshold`, { color: ramp(counts.length, 25, 100)[i] })), { log: [1], unpriced: true }),
           ]);
         }))),
       ]),
@@ -1199,6 +1221,11 @@ export function studioPresets(client, facts, report = (problem) => console.error
         ...flow(blocks.sigopCost, "Signature operations", "Signature operation cost"),
         ...flow(blocks.emptyCount, "Empty", numberOf("empty blocks")),
         ...entries(blocks.versionBits).flatMap(([key, node]) => flow(node, `Version ${keyWords(key)}`, numberOf(`blocks signaling version ${keyWords(key)}`))),
+        // (Opened on the whole history: every block since BIP-9 passes all three.)
+        ((versions) => section("Version numbers before BIP-9", [
+          chart("Compare", numberOf("blocks by version number, before BIP-9"), versions.map(([name, node], i) => series(node.sum._1m, name, { color: ramp(versions.length)[i] })), { window: "_1m" }),
+          ...versions.flatMap(([name, node]) => flow(node, name, numberOf(`blocks of ${inSentence(name)}`))),
+        ].map((item) => ({ ...item, c: { ...item.c, range: "max" } }))))(entries(blocks.versionNumbers).map(([key, node]) => /** @type {[string, any]} */ ([`Version ${key.slice(1)} or higher`, node]))),
         section("Coinbase locktime", [
           ...flow(blocks.coinbaseLocktime.nonzero, "Nonzero", numberOf("blocks with a nonzero coinbase locktime")),
           ...flow(blocks.coinbaseLocktime.bip54, "BIP-54", numberOf("blocks whose coinbase locktime matches BIP-54's rule")),
@@ -1290,6 +1317,12 @@ export function studioPresets(client, facts, report = (problem) => console.error
       ...cutoffs(entries(t.utxos.amounts), AMOUNT_EDGES, UTXO_AMOUNTS),
       chart("Gini coefficient", "Gini coefficient of UTXO amounts", [price(), series(t.utxos.amountGini, "Gini coefficient", { pane: 2, color: "violet" })]),
       section("By type", family(entries(t.utxos.types), (key) => ({ name: client.SPENDABLE_TYPE_NAMES[key]?.short ?? key, who: `${client.SPENDABLE_TYPE_NAMES[key]?.short ?? key} outputs` }), { each: "by output type", disjoint: true })),
+      // Among By type's unknown scripts, so never stacked beside them.
+      section("Post-quantum scripts", [
+        // (No share of all coins: it's under the series' millionth, a flat zero.)
+        ...cohort({ ...t.utxos.postQuantumScript, supply: { ...t.utxos.postQuantumScript.supply, share: undefined } }, "post-quantum script outputs", { color: "violet" }),
+        ...flow(t.utxos.postQuantumScript.outputs, "Outputs created", numberOf("post-quantum script outputs created"), { color: "violet" }),
+      ]),
     ], { icon: "cube" }),
     section("Addresses", [
       ...addressCharts(t.addresses),
@@ -1443,6 +1476,7 @@ export function studioPresets(client, facts, report = (problem) => console.error
   }
   /** Compass's clouds (/compass/): each group's 40th and 60th percentiles and its average cost basis by dollar, of its mobile coins or its awake ones. */
   function compassCharts() {
+    const modes = /** @type {[string, "mobile" | "awake", any][]} */ ([["Mobile", "mobile", t.rarityMeter.compass.mobile], ["Awake", "awake", t.rarityMeter.compass.awake]]);
     /** @param {(keyof typeof HOLDER_COLORS)[]} keys @returns {[string, string, string][]} */
     const groups = (keys) => keys.map((key) => [key, holderName(key).shown, HOLDER_COLORS[key]]);
     const short = groups(["under4m", "sth", "under6m"]), long = groups(["over4m", "lth", "over6m"]);
@@ -1458,11 +1492,11 @@ export function studioPresets(client, facts, report = (problem) => console.error
          * overlap of listing by group.
          */
     const cloud = (/** @type {number} */ from) => [0, 2, 1].flatMap((stat, k) => (k % 2 ? [0, 1, 2] : [2, 1, 0]).map((g) => letter(from + 3 * g + stat)));
-    const of = (/** @type {string} */ name, /** @type {"mobile" | "awake"} */ coins) => {
+    const of = (/** @type {"mobile" | "awake"} */ coins) => {
       const cohorts = { mobile: cf.cohorts, awake: ct.cohorts }[coins];
       const stat = (/** @type {string} */ key, /** @type {string} */ which) => ((by) => (which === "avg" ? by.avg.value : by[which]))(cohorts[key][coins].costBasis.byDollar);
       const lines = (/** @type {[string, string, string][]} */ groups) => groups.flatMap(([key, label, color]) => STATS.map(([which, said]) => series(stat(key, which), `${label}, ${said}`, { color, opacity: 0.5 })));
-      return chart(name, capitalized(`40th–60th percentiles and average cost basis by dollar of each holder group's ${coins} coins, with the trends of the three youngest groups`), [
+      return chart("Clouds", capitalized(`40th–60th percentiles and average cost basis by dollar of each holder group's ${coins} coins, with the trends of the three youngest groups`), [
         price(),
         ...lines(short),
         ...lines(long),
@@ -1473,7 +1507,32 @@ export function studioPresets(client, facts, report = (problem) => console.error
         ...trends,
       ]);
     };
-    return [of("Mobile", "mobile"), of("Awake", "awake")];
+    return [
+      section("Compare", [
+        chart("Index", "Compass index, mobile and awake coins", [price(), ...modes.map(([name, , node], i) => series(node.index, name, { pane: 2, color: ramp(modes.length)[i] }))]),
+      ]),
+      ...modes.map(([name, coins, node]) => {
+        const { index, shortTermCloudPosition, longTermCloudPosition, mood, moodDays, extreme } = node;
+        return section(name, [
+          of(coins),
+          chart("Index", `Compass index, ${coins} coins`, [
+            price(),
+            series(index, "Index, 0 Fear to 100 Optimism", { pane: 2, color: "violet" }),
+            { formula: `${extreme.name} > 0`, type: "signal", ref: "A", label: "Extreme", color: "red" },
+          ]),
+          chart("Position", `Compass position against the short-term and long-term clouds, ${coins} coins`, [
+            price(),
+            series(shortTermCloudPosition, "Short-term cloud, −1 to 1", { pane: 2, color: "red", levels: [{ value: -1 / 3, color: "gray", dash: 3 }, { value: 1 / 3, color: "gray", dash: 3 }] }),
+            series(longTermCloudPosition, "Long-term cloud, −1 to 1", { pane: 2, color: "blue" }),
+          ]),
+          chart("Mood", `Compass mood and days in it, ${coins} coins`, [
+            price(),
+            series(mood, "Mood, 0 Optimism to 8 Fear", { pane: 2, color: "orange", shape: "steps" }),
+            series(moodDays, "Days in the mood", { pane: 2, side: "left", color: "soft", width: 1 }),
+          ]),
+        ]);
+      }),
+    ];
   }
   function eventsChart() {
     return chart("Events", "Rarity meter extreme events", [
@@ -1510,6 +1569,48 @@ export function studioPresets(client, facts, report = (problem) => console.error
       ...(node.fees?.chainShare ? [chart("Fee share", capitalized(titled("transactions' share of all fees")), sharesOf(node.fees.chainShare, "Share"))] : []),
     ];
   }
+  /**
+   * The exposed addresses' own measures: the whole market's moves in and out and, by calendar year (those still to
+   * come left out), when their address last signed or was first funded; a type's have only the first of the years.
+   * @param {any} k @param {string | undefined} type @param {string} these @returns {ChartNode[]}
+   */
+  function exposedCharts(k, type, these) {
+    const who = `exposed ${these}`, label = (/** @type {string} */ key) => key.slice(1);
+    const years = (/** @type {any} */ node) => entries(node).filter(([key]) => Number(label(key)) <= year);
+    const stacked = (/** @type {[string, any][]} */ list, /** @type {(node: any) => any} */ pick) => list.map(([key, node], i) => series(pick(node), label(key), { color: recencyColor(i, list.length), type: "area" }));
+    const signed = years(k.lastSigned);
+    // The P2PK outflow to hidden addresses is kept with the market's.
+    const hidden = type === "P2PK" ? t.addresses.exposed.p2pkOutflowToHiddenAddress : k.outflowToHiddenAddress;
+    const moves = /** @type {[string, any, string][]} */ ([["Inflow", k.inflow, "green"], ["Revealed", k.revealed, "amber"], ["Outflow", k.outflow, "red"]]).filter(([, node]) => node);
+    return [
+      // Their dollars in a pane of their own, as a workings chart's (see priced).
+      ...(moves.length ? [chart("Flows", `Exposed bitcoin's flows: ${who}`, [
+        ...moves.flatMap(([name, node, color]) => windows(node.sum, name, { pick: btc, color })),
+        ...moves.flatMap(([name, node, color]) => windows(node.sum, `${name} in dollars`, { pick: usd, pane: 2, color })),
+      ], { log: [1, 2], unpriced: true })] : []),
+      ...(hidden ? flow(hidden, "Outflow to hidden addresses", `Bitcoin moved to hidden addresses: ${who}`) : []),
+      ...(signed.length ? [
+        chart("By year last signed", `Exposed bitcoin by the year its address last signed: ${who}`, stacked(signed, (node) => node.btc), { stack: { 1: "stack" } }),
+        chart("By year last signed, share", `Share of exposed supply by the year its address last signed: ${who}`, stacked(signed, (node) => node.share), { stack: { 1: "stack" } }),
+      ] : []),
+      ...(k.neverSpent ? [chart("Never spent, by first-funding year", `Exposed bitcoin never spent, by its first funding year: ${who}`, stacked(years(k.neverSpent), (node) => node.btc), { stack: { 1: "stack" } })] : []),
+      ...(type ? [] : balanceCharts(who)),
+    ];
+  }
+  /** @param {string} who @returns {ChartNode[]} */
+  function balanceCharts(who) {
+    const naming = bandMember(client.AMOUNT_RANGE_NAMES, BALANCES);
+    // Every band but the empty one, whose supply is nothing.
+    const bands = entries(t.addresses.balances).flatMap(([key, node]) => {
+      const named = node.supply && naming(key);
+      return named ? [/** @type {[string, any]} */ ([shownOf(named.name), node.exposed])] : [];
+    });
+    const stacked = (/** @type {(node: any) => any} */ pick) => bands.map(([name, node], i) => series(pick(node), name, { color: ramp(bands.length)[i], type: "area" }));
+    return [
+      chart("Supply by balance", `Exposed bitcoin by its address's balance: ${who}`, stacked((node) => node.supply.btc), { stack: { 1: "stack" } }),
+      chart("Count by balance", numberOf(`${who} by balance`), stacked((node) => node.count), { stack: { 1: "stack" } }),
+    ];
+  }
   /** @param {any} a @param {string} [type] */
   function addressCharts(a, type) {
     const these = type ? `${type} addresses` : "addresses";
@@ -1544,6 +1645,7 @@ export function studioPresets(client, facts, report = (problem) => console.error
             measure(shownAs("Active per block", `Average number of active ${these} per block`), who, windows(k.events.active.count.avg, "")),
             measure(shownAs("Active share", `Share of active ${these}, counted per block`), who, sharesOf(k.events.active.share, "Share")),
           ] : []),
+          ...(kind.key === "exposed" ? exposedCharts(k, type, these) : []),
         ]);
       }),
       ...(a.supply ? cohort({ supply: a.supply, capital: a.capital }, `Coins in ${these}`) : []),
