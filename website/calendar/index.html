@@ -1130,21 +1130,40 @@
         }
       }
 
-      /* Its share card (scripts/home.mjs sets data-card): "Calendar" and the year in the page's serif, over the year's
-         twelve months of tiles, large enough to read in a feed; the controls, totals, leaders, notes and small print off. */
+      /* Its share card (scripts/home.mjs sets data-card): "Calendar" and the year in the page's serif over the year's days,
+         a row a month, each the colour of the pool that led it by its rank, the top three named; the controls, totals,
+         notes and small print off. */
       [data-card] {
         --card: own;
-        .page { padding: 48px 60px 0; }
-        .top { gap: 24px; min-height: 0; margin-bottom: 20px; }
+        --one: var(--answer);
+        --two: light-dark(#8a6d3b, #d9b778);
+        --three: light-dark(#4f6b80, #7fa3bd);
+        .page { padding: 50px 60px 0; }
+        .top { gap: 24px; min-height: 0; margin-bottom: 0; }
         .top .sr { position: static; width: auto; height: auto; clip-path: none; }
-        .top h1, .stepper .current { margin: 0; border: 0; padding: 0; height: auto; color: var(--ink); font: italic 400 84px / 1 var(--serif); }
+        .top h1, .stepper .current { margin: 0; border: 0; padding: 0; height: auto; color: var(--ink); font: italic 400 96px / 1 var(--serif); letter-spacing: -0.01em; }
         .stepper { margin: 0; border: 0; }
-        .brand, #up, #back, #forward, .totals, #lede, .pools, .notes, .week, .future p { display: none; }
-        .sheet { display: block; padding: 0; }
-        .sheet > .year:has(> #view > .months) { max-width: none; }
-        .months { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 24px 28px; }
-        .month h2 { margin-bottom: 8px; font-size: 34px; }
-        .day { font-size: 0; }
+        .brand, #up, #back, #forward, .totals, #lede, #leaders-title, .notes, .week, .month h2, .future p, .gap, .day .logo { display: none; }
+        .sheet { display: flex; flex-direction: column-reverse; gap: 30px; padding: 18px 0 0; }
+        .sheet > .year:has(> #view > .months) { max-width: none; margin: 0; }
+        .leaders { display: flex; gap: 40px; }
+        .leaders li:nth-child(n + 4) { display: none; }
+        .leaders button { display: flex; align-items: center; gap: 14px; width: auto; border: 0; padding: 0; }
+        .leaders button i { order: -1; width: 26px; height: 26px; border-radius: 6px; background: var(--rank); }
+        .leaders li:nth-child(1) { --rank: var(--one); }
+        .leaders li:nth-child(2) { --rank: var(--two); }
+        .leaders li:nth-child(3) { --rank: var(--three); }
+        .leaders button .logo { display: none; }
+        .leaders button b, .leaders button small { font-size: 32px; font-weight: 500; color: var(--ink); }
+        .leaders button small { color: var(--soft); font-weight: 400; }
+        .months { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+        .days { grid-template-columns: repeat(31, minmax(0, 1fr)); gap: 5px; }
+        .day { aspect-ratio: auto; height: 25px; border-radius: 4px; font-size: 0; background: rgb(from var(--ink) r g b / 0.1); box-shadow: none !important; }
+        .day:disabled { background: rgb(from var(--ink) r g b / 0.035); opacity: 1; }
+        .day.noted::after { display: none; }
+        .day[data-rank="1"] { background: var(--one); }
+        .day[data-rank="2"] { background: var(--two); }
+        .day[data-rank="3"] { background: var(--three); }
       }
     </style>
   </head>
@@ -1217,6 +1236,8 @@
         return day;
       };
       const today = () => iso(Date.now());
+      /** Whether this is the share card (scripts/home.mjs sets data-card): each day the colour of its leader's rank. */
+      const CARD = document.documentElement.dataset.card;
       const utc = (/** @type {string} */ date) => new Date(`${date}T00:00:00Z`);
       const shift = (/** @type {string} */ date, /** @type {number} */ days) => iso(utc(date).getTime() + days * DAY);
       const longDate = (/** @type {string} */ date) => {
@@ -1586,6 +1607,7 @@
           months.append(card);
         }
         if (!blocks) return showYear({ day: now, months, notes: [], pairs: [], leaders: [] });
+        // (The share card's month: the last whole one.)
         const notes = yearNotes(blocks, byDay, leaderOf, leads);
         const noted = new Set(notes.map((note) => note.date));
         for (const tile of months.querySelectorAll(".day")) {
@@ -1678,7 +1700,7 @@
           button.dataset.leader = pool;
           button.style.setProperty("--share", `${(share * 100).toFixed(2)}%`);
           button.setAttribute("aria-pressed", String(pool === picked));
-          button.append(logo(pool), Object.assign(document.createElement("b"), { textContent: name(pool) }), document.createElement("i"), Object.assign(document.createElement("small"), { textContent: label }));
+          button.append(logo(pool), Object.assign(document.createElement("b"), { textContent: name(pool) }), document.createElement("i"), Object.assign(document.createElement("small"), { textContent: CARD === undefined ? label : label.split(" · ")[0] }));
           button.addEventListener("pointerenter", (event) => event.pointerType === "mouse" && light(pool));
           button.addEventListener("pointerleave", (event) => event.pointerType === "mouse" && light(picked));
           button.addEventListener("click", () => {
@@ -1690,6 +1712,11 @@
           return item;
         }));
         light(picked);
+        // (The share card: each day the colour of its leader's rank among the top three.)
+        if (CARD !== undefined) for (const tile of $("view").querySelectorAll(".day[data-pool]")) {
+          const rank = leaders.slice(0, 3).findIndex(({ pool }) => /** @type {HTMLElement} */ (tile).dataset.pool?.split(" ").includes(pool));
+          if (rank >= 0) /** @type {HTMLElement} */ (tile).dataset.rank = String(rank + 1);
+        }
       }
 
       const escape = (/** @type {string} */ text) => text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[/** @type {"&"} */ (c)]);

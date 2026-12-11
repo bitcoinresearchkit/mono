@@ -939,14 +939,20 @@
         color: var(--faint);
         font-size: 12.5px;
       }
-      /* Its share card (scripts/home.mjs sets data-card): its name and its row of releases, the newest picked. */
+      /* Its share card (scripts/home.mjs sets data-card): the newest release, large, and what it did to the API. */
       [data-card] {
         --card: own;
-        .bar, .lead, .figures, .answer, .body { display: none; }
-        .page { max-width: none; padding: 120px 72px 0; }
-        h1 { font-size: 176px; line-height: 1; letter-spacing: -0.05em; }
-        .releases { flex-wrap: wrap; gap: 12px; margin: 48px 0 0; padding: 0; overflow: visible; }
-        .releases button { padding: 8px 18px; border-width: 2px; font-size: 32px; }
+        .bar, .lead, .answer, .body { display: none; }
+        .page { position: relative; max-width: none; height: 630px; padding: 0; }
+        h1 { position: absolute; top: 48px; left: 60px; margin: 0; font-size: 72px; line-height: 1; letter-spacing: -0.04em; }
+        .releases { position: absolute; top: 120px; left: 60px; margin: 0; padding: 0; overflow: visible; }
+        .releases button:not([aria-selected="true"]) { display: none; }
+        .releases button[aria-selected="true"] { padding: 0; border: 0; background: none; color: var(--accent); font-size: 320px; font-weight: 700; line-height: 1; letter-spacing: -0.06em; }
+        .figures { position: absolute; top: 150px; right: 60px; width: 380px; display: block; margin: 0; border: 0; }
+        .figures div, .figures div + div { padding: 0 0 22px; border: 0; }
+        .figures div:nth-child(n + 4) { display: none; }
+        .figures strong { font-size: 72px; line-height: 1; }
+        .figures span { font-size: 32px; }
       }
     </style>
   </head>
@@ -1480,7 +1486,9 @@
       if (asked0) /** @type {HTMLInputElement} */ ($("q")).value = asked0;
       const changelog = await answered("./CHANGELOG.md").then((response) => (response.ok ? response.text() : null)).catch(() => null);
       tabs = tabsOf(releases(changelog ?? ""));
-      if (tabs.length) open(tabs.find((tab) => tab.name === wanted) ?? tabs[0]);
+      // A share card shows the newest release, not what's coming.
+      const newest = document.documentElement.dataset.card === undefined ? tabs[0] : tabs.find((tab) => tab.notes.some((release) => release.version));
+      if (tabs.length) open(tabs.find((tab) => tab.name === wanted) ?? newest ?? tabs[0]);
       else $("lead").textContent = "No release yet.";
     </script>
   </body>

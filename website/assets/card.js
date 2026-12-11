@@ -5,10 +5,10 @@
 /**
  * In a card's px: every word at least TEXT (a card is shown 506 wide in a feed, ×0.42, and 300 in a list, ×0.25), its
  * name (its title's, before " · Bitview") at least HEADLINE; none within EDGE of a side (5%: a 16:9 crop or rounded corners lose nothing). Words
- * smaller are taken off a card, not shrunk. X lays the page's title over the bottom left (about 680×120): nothing a
- * card needs sits there.
+ * smaller are taken off a card, not shrunk. X lays the page's title over the bottom left (BAND, its width and height):
+ * no word sits there.
  */
-export const CARD = { WIDTH: 1200, HEIGHT: 630, TEXT: 32, HEADLINE: 64, EDGE: [60, 32] };
+export const CARD = { WIDTH: 1200, HEIGHT: 630, TEXT: 32, HEADLINE: 64, EDGE: [60, 32], BAND: [680, 120] };
 
 const FACE = "Bitview Mark", LOGO = "/assets/logo/logo.svg";
 /** @type {Promise<{ logo: HTMLImageElement, ratio: number }> | undefined} */

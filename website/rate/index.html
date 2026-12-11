@@ -768,18 +768,22 @@
           transition: none;
         }
       }
-      /* Its share card (scripts/home.mjs sets data-card): its name over the converter at a large size; the corners and
-         the swap off. */
+      /* Its share card (scripts/home.mjs sets data-card): its name, then what $100 buys, the bitcoin the one large figure,
+         its bright digits the sats, with no card round it; the corners and the swap off. */
       [data-card] {
         --card: own;
-        --column: 1000px;
-        --inset: 40px;
-        .bar, .foot, .swap { display: none; }
-        body { grid-template-rows: 1fr; }
-        main { align-self: start; margin-top: 32px; padding: 0; }
-        .amount { --size: 96px; }
-        .label { font-size: 32px; padding-top: 22px; }
-        main::before { content: "Rate"; display: block; margin-bottom: 12px; font-size: 72px; line-height: 1.1; letter-spacing: -0.02em; color: var(--ink); }
+        --column: 1080px;
+        .bar, .foot, .swap, .label.bottom, .card::before { display: none; }
+        body { grid-template-rows: auto 1fr; }
+        main { align-self: start; justify-self: start; width: 1060px; margin: 50px 0 0 76px; padding: 0; }
+        main::before { content: "Rate"; display: block; margin-bottom: 30px; font-size: 76px; font-weight: 500; line-height: 1; letter-spacing: -0.04em; color: var(--ink); }
+        .card { grid-template-columns: auto 1fr; align-items: center; column-gap: 16px; padding: 0; border: 0; border-radius: 0; background: none; backdrop-filter: none; box-shadow: none; }
+        .label.top { grid-row: 1; grid-column: 1; padding: 0 0 2px; font-size: 44px; line-height: 1.2; color: var(--on-ground); }
+        .line { padding: 0; }
+        .line[data-side="usd"] { grid-row: 1; grid-column: 2; }
+        .line[data-side="btc"] { grid-row: 2; grid-column: 1 / -1; margin-top: 18px; }
+        .amount { --size: 164px; letter-spacing: -0.045em; }
+        .line[data-side="usd"] .amount { --size: 44px; color: var(--ink); }
       }
     </style>
   </head>

@@ -1484,21 +1484,22 @@
         font-size: 14px;
       }
 
-      /* Its share card (scripts/home.mjs sets data-card): the name, today's layer and how rare it is, large enough to
-         read in a feed, under the signature chart; its brand, the controls and the small print off; the foot left to X's title. */
+      /* Its share card (scripts/home.mjs sets data-card): the ground full bleed, the name and today's reading set in its
+         sky; its brand, controls, axes and small print off; the rock under X's title. */
       [data-card] {
         --card: own;
         --side: 60px;
-        --name: 124px;
-        --over: 22px;
-        --say: 64px;
-        --lead: 32px;
-        --leads: 2;
-        --lines: 0;
-        --bar: 128px;
-        background: var(--ground);
-        .top .brand, .top .spans, #choices, #answer .small, main > :not(#hero, #answer) { display: none; }
-        #answer .lead { max-width: 1120px; }
+        --name: 128px;
+        --say: 60px;
+        --lead: 34px;
+        --gap: 16px;
+        main { position: relative; }
+        .hero { height: 630px; }
+        .title { top: 48px; letter-spacing: -0.03em; }
+        .top, #choices, #answer :is(.lead, .small), main > :not(#hero, #answer) { display: none; }
+        #answer { position: absolute; inset: 186px auto auto 60px; z-index: 1; height: auto; padding: 0; color: var(--over-water); text-shadow: 0 0 2px rgb(244 241 234 / 0.7); }
+        #answer .big { font-family: var(--display); font-weight: 700; letter-spacing: -0.02em; }
+        #answer .lead { max-width: 560px; min-height: 0; font-weight: 600; }
       }
     </style>
   </head>
@@ -2323,6 +2324,8 @@
       /** Studio's landscape, its rock in seven: the fifth and sixth floors are steps between its fourth grey and its last. */
       const ROCK = COLORS.slice(EARTH);
       const FONT = "Inter, -apple-system, system-ui, sans-serif";
+      /** Whether this is the share card (scripts/home.mjs sets data-card): four years of the whole ground, no axes, its parts named large. */
+      const CARD = document.documentElement.dataset.card;
       const dark = matchMedia("(prefers-color-scheme: dark)");
       /** A reader who asked for less motion: a glide is a jump. */
       const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -2407,7 +2410,7 @@
       function hero(/** @type {Days} */ d) {
         const box = $("chart"), phone = () => box.clientWidth < 720;
         // (Nothing is read ahead of today: the room after it is for the ground's names, and its years would read as data.)
-        const chart = createChart(box, { theme: themed(), axis: 0, leftAxis: 0, timeHeight: YEARS, embedded: true, ahead: false });
+        const chart = createChart(box, { theme: themed(), axis: 0, leftAxis: 0, timeHeight: CARD === undefined ? YEARS : 0, embedded: true, ahead: false });
         dark.addEventListener("change", () => (chart.theme = themed()));
         // (The price's words are the module's crosshair tag alone: with no axis, it draws no other.)
         const pane = chart.addPane({ scale: { mode: "log", top: 0, bottom: 0 }, format: (v) => usd(v) });
@@ -2415,7 +2418,7 @@
         // Years alone once the view spans years: half-years beside them read as clutter.
         chart.timeAxis.format = (/** @type {number} */ _t, /** @type {string} */ kind) => (kind === "month" && chart.time.to - chart.time.from > 3 * 365 ? "" : null);
         // Room after today: today's ground again, set apart, with its parts named on it.
-        chart.time.reserve = (/** @type {number} */ width) => (width < 720 ? 52 : 64);
+        chart.time.reserve = (/** @type {number} */ width) => (CARD !== undefined ? 190 : width < 720 ? 52 : 64);
         const top = () => $("title").getBoundingClientRect().bottom - box.getBoundingClientRect().top;
         // The water, the sand and the rock, none of them fitted: the scale is the price's. So land can rise up under the name.
         // Past today the ground goes on as it is today, level, and the line ends at the last day: a key to today's ground,
@@ -2454,7 +2457,7 @@
               for (let i = from; i <= to; i++) for (let at = scale.y(d.high[i]), x = time.x(i); at <= scale.y(d.low[i]); at += 3) strip.push([x, at]);
               for (let x = right - 60; x <= right; x += 4) for (const edge of d.edges) strip.push([x, scale.y(edge[Math.max(d.first, Math.min(d.last, Math.round(time.index(x))))])]);
             }
-            const look = today ? { x: (cut + time.width) / 2, align: /** @type {const} */ ("center"), size: 11, weight: 600, quiet: false } : { x: right, align: /** @type {const} */ ("right"), size: 12, weight: 500, quiet: true };
+            const look = today ? { x: (cut + time.width) / 2, align: /** @type {const} */ ("center"), size: CARD !== undefined ? 34 : 11, weight: CARD !== undefined ? 650 : 600, quiet: false } : { x: right, align: /** @type {const} */ ("right"), size: 12, weight: 500, quiet: true };
             const place = clearing(g, strip, today ? 0 : 3, words);
             // A part too thin for its name there, or crowded, is named beside it instead: on the open water over the ground
             // and the price, with a line down from the name into the part's middle where the names stand (today's ground,
@@ -2517,7 +2520,7 @@
             // own height, to the first place clear of the line, or isn't said.
             const left = phone() ? 8 : side, level = (/** @type {number} */ value) => {
               const at = scale.y(value), text = `$${value >= 1e6 ? `${value / 1e6}M` : value >= 1e3 ? `${value / 1e3}k` : value}`;
-              if (at <= top() + 8 || at >= pane.height - 8) return false;
+              if (CARD !== undefined || at <= top() + 8 || at >= pane.height - 8) return false;
               (g.font = `500 11px ${FONT}`);
               const wide = g.measureText(text).width, crossed = (/** @type {number} */ x) => {
                 for (let i = Math.max(d.start, Math.floor(time.index(x - 4))); i <= Math.min(d.last, Math.ceil(time.index(x + wide + 4))); i++) if (scale.y(d.high[i]) < at + 9 && scale.y(d.low[i]) > at - 9) return true;
@@ -2620,13 +2623,14 @@
         });
         for (const type of ["pointerup", "pointercancel"]) addEventListener(type, () => (pressed = false));
         chart.onRange(() => { if (hovered !== null) (hovered = null), chart.setCrosshair(NaN); tell(); });
-        const room = () => { if (pane.height > 0) pane.setScale("right", { top: (top() + ROOM) / pane.height, bottom: FOOT }), chart.invalidate(true); };
+        const room = () => { if (pane.height > 0) pane.setScale("right", { top: CARD !== undefined ? 0.42 : (top() + ROOM) / pane.height, bottom: FOOT }), chart.invalidate(true); };
         // (And now: the first frame is drawn before the first layout told here, and would run over the name.)
         chart.onLayout(room), room();
 
         const { time, controller } = chart, buttons = all("[data-span]"), whole = /** @type {HTMLElement} */ (buttons.find((b) => b.dataset.span === "0"));
-        /** The span shown, in days: 0 every day of the ground, −1 the reader's own view. It opens on the button the page marks pressed. */
-        const first = Number(buttons.find((b) => b.getAttribute("aria-pressed") === "true").dataset.span);
+        /** The span shown, in days: 0 every day of the ground, −1 the reader's own view. It opens on the button the page marks pressed;
+         * a share card on four years, where the ground's layers are thick and the price runs through them. */
+        const first = CARD !== undefined ? 1461 : Number(buttons.find((b) => b.getAttribute("aria-pressed") === "true").dataset.span);
         let span = first;
         const press = () => { for (const b of buttons) b.setAttribute("aria-pressed", String(Number(b.dataset.span) === span)); };
         const lengthOf = (/** @type {number} */ s) => (s ? Math.min(s, d.last - d.start + 1) : d.last - d.first + 1);

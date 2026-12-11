@@ -505,7 +505,7 @@ const TOUCH_ICONS = ["apple-touch-icon.png", "apple-touch-icon-precomposed.png"]
  * mark in its top right corner, as every card has it. Canvas text isn't read here (a canvas keeps no words): it's seen
  * on the sheet. */
 const CARD = (/** @type {number} */ width, /** @type {string} */ page) => `(async () => {
-  const k = 1200 / ${width}, { TEXT, HEADLINE, EDGE: [ex, ey] } = ${JSON.stringify(CARD_RULE)}, H = innerHeight * k;
+  const k = 1200 / ${width}, { TEXT, HEADLINE, EDGE: [ex, ey], BAND: [bw, bh] } = ${JSON.stringify(CARD_RULE)}, H = innerHeight * k;
   if (getComputedStyle(document.documentElement).getPropertyValue("--card").trim() !== "own") return { own: false };
   const name = (e) => e.id ? "#" + e.id : e.tagName.toLowerCase() + (e.classList.length ? "." + [...e.classList].join(".") : "") + (e.parentElement && !e.id ? " in " + name(e.parentElement) : "");
   // (Its name, as its head's title gives it before " · Bitview" (a page may retitle itself as it runs), at least HEADLINE.)
@@ -530,6 +530,7 @@ const CARD = (/** @type {number} */ width, /** @type {string} */ page) => `(asyn
     if (px >= HEADLINE && named.test(what)) titled = true;
     if (px < TEXT) broken.push(\`\${name(e)} "\${what.slice(0, 24)}": \${px} px, under \${TEXT}\`);
     if (at[0] < ex || at[1] < ey || at[2] > 1200 - ex || at[3] > H - ey) broken.push(\`\${name(e)} "\${what.slice(0, 24)}": at \${at.join(" ")}, within \${ex}×\${ey} of a side\`);
+    if (at[0] < bw && at[3] > H - bh) broken.push(\`\${name(e)} "\${what.slice(0, 24)}": at \${at.join(" ")}, in the bottom left \${bw}×\${bh}, where X lays its title\`);
   };
   for (const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); walk.nextNode(); ) {
     const text = walk.currentNode, e = text.parentElement, what = text.data.trim();
@@ -542,7 +543,9 @@ const CARD = (/** @type {number} */ width, /** @type {string} */ page) => `(asyn
   for (const e of document.body.querySelectorAll("*")) for (const side of ["::before", "::after"]) {
     const style = getComputedStyle(e, side), what = style.content.replace(/^"|"$/g, "");
     if (style.content === "none" || style.content === "normal" || !/[\\p{L}\\p{N}]/u.test(what) && !style.content.startsWith("attr(") || !e.checkVisibility({ visibilityProperty: true })) continue;
-    look(e, e.getBoundingClientRect(), parseFloat(style.fontSize), what + side);
+    // (A pseudo-element has no box of its own to read: its line, at the top of its element's for ::before, the bottom for ::after.)
+    const box = e.getBoundingClientRect(), line = Math.min(box.height, parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2);
+    look(e, new DOMRect(box.x, side === "::before" ? box.y : box.bottom - line, box.width, line), parseFloat(style.fontSize), what + side);
   }
   if (!titled) broken.push(\`its name, "\${page}": not in words of \${HEADLINE} px or more\`);
   // (Over all of it, on a canvas of its own as large as the card is shot.)
@@ -557,9 +560,7 @@ const CARD = (/** @type {number} */ width, /** @type {string} */ page) => `(asyn
 
 /** Every page's share card's making (assets/cards/NAME.jpg, 1200×630, made with --pictures; with the brand, not in
  * the page's folder, which a server route can shadow, as /api/ is the API's): its address, its
- * screen's size if not 1200×630 (drawn at twice the density, the card shrunk to fit), and what's done on it
- * first, if anything (Logs: only series answered, no one's addresses in a picture that lasts). Shot with data-card on
- * its root. One that's `own` styles its own card under it (its name and its signature, large enough to read at a feed's
+ * screen's size if not 1200×630 (drawn at twice the density, the card shrunk to fit). Shot with data-card on its root. One that's `own` styles its own card under it (its name and its signature, large enough to read at a feed's
  * 506 wide, its controls and its own brand off, the top right corner clear) and says so with `--card: own` there: Bitview's
  * mark goes in that corner, the same on every card, and a card whose page didn't say so fails rather than be the plain
  * crop. (`own` goes once every card is its page's own.) One that `draws` its card hands it over whole, drawn by the page's
@@ -582,7 +583,7 @@ const CARDS = {
   miners: { url: "/miners/" },
   exposed: { url: "/exposed/", own: true },
   catalog: { url: "/catalog/?series=hashrate", own: true },
-  logs: { url: "/logs/", run: `document.querySelector('button[data-group="statuses"][data-key$=":2"]').click(); document.getElementById("search").value = "/api/series/"; document.getElementById("search").dispatchEvent(new Event("input"))`, own: true },
+  logs: { url: "/logs/", own: true },
   api: { url: "/api/", own: true },
   changes: { url: "/changes/", own: true },
   dev: { url: "/dev/" },
@@ -977,7 +978,6 @@ async function makePictures() {
           else writeFileSync(join(SITE, "assets", "cards", `${name}.jpg`), Buffer.from(url.slice(url.indexOf(",") + 1), "base64")), console.log(`made cards/${name}.jpg`);
           continue;
         }
-        if ("run" in recipe) await tab.send("Runtime.evaluate", { expression: recipe.run }), await Bun.sleep(1000);
         if ("own" in recipe) {
           // (Its name: its folder's head's title, before " · Bitview".)
           const head = readFileSync(join(SITE, /^\/[^/?#]*/.exec(recipe.url)?.[0] ?? "", "index.html"), "utf8");

@@ -127,15 +127,14 @@
         color: var(--soft);
         font-size: 14px;
       }
-      /* Its share card (scripts/home.mjs sets data-card): its name, its date and its sections, read as a contents. */
+      /* Its share card (scripts/home.mjs sets data-card): its name and the promise it makes, alone. */
       [data-card] {
         --card: own;
-        main { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 12px 48px; align-content: start; max-width: none; padding: 44px 72px 0; }
-        main > :not(h1, .updated, h2) { display: none; }
-        h1, .updated { grid-column: 1 / -1; }
-        h1 { margin: 0; font-size: 112px; line-height: 1; letter-spacing: -0.045em; }
-        .updated { margin: 0 0 20px; font-size: 32px; }
-        h2 { margin: 0; padding: 12px 0 0; font-size: 32px; font-weight: 500; line-height: 1.15; }
+        main { max-width: none; padding: 124px 72px 0; }
+        main > :not(h1, :has(#free)) { display: none; }
+        h1 { margin: 0; font-size: 176px; line-height: 1; letter-spacing: -0.05em; }
+        p:has(#free) { margin: 40px 0 0; font-size: 0; }
+        #free { display: block; max-width: 900px; color: var(--text); font-size: 64px; font-weight: 600; line-height: 1.08; letter-spacing: -0.02em; }
       }
     </style>
   </head>
@@ -172,7 +171,7 @@
       <h2 id="offer">What's offered</h2>
       <p>
         Bitcoin data, free and public: on-chain metrics, blocks, transactions, addresses, the mempool, mining and the
-        price, as pages, charts, an API and MCP tools. There is no account and no API key, and nothing to pay.
+        price, as pages, charts, an API and MCP tools. <span id="free">There is no account and no API key, and nothing to pay.</span>
       </p>
       <p>
         Bitview holds no keys and no funds and cannot sign a transaction or move bitcoin for anyone. The API relays a

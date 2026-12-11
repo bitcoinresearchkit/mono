@@ -880,18 +880,25 @@
         font-size: 13px;
         color: var(--soft);
       }
-      /* Its share card (scripts/home.mjs sets data-card): its name, the price's gap to the line in large type, and the
-         chart; the zoom, the brand, the rarity line and the small print off. */
+      /* Its share card (scripts/home.mjs sets data-card): its name and the price's gap to the line in large type, keyed
+         to the line, over the gap itself since 2017 across the card, its zero the line; the zoom, the brand, the years,
+         the tags, the price's pane, the rarity line and the small print off. */
       [data-card] {
         --card: own;
-        --gutter: 64px;
-        .hero { padding-top: 0; }
-        .brand, .spans, .also, .key { display: none; }
-        .app { margin: 0; padding: 0; border: 0; font-size: 64px; line-height: 1; }
-        .bar { height: auto; padding-top: 40px; }
-        .reading .lead, .reading .ref { font-size: 32px; }
-        .reading .num { font-size: 96px; }
-        .reading .side { font-size: 40px; }
+        main { max-width: none; }
+        .hero { display: grid; grid-template: auto auto 1fr / 1fr; height: 630px; max-height: none; padding: 0; }
+        .brand, .spans, .also, p.key { display: none; }
+        .bar { grid-area: 1 / 1; height: auto; padding: 48px 0 0 60px; }
+        .app { margin: 0; padding: 0; border: 0; font-size: 72px; line-height: 1; letter-spacing: -0.02em; }
+        .answer { grid-area: 2 / 1; padding: 20px 0 0 60px; }
+        .reading > span { display: inline; }
+        .reading .lead, .reading .ref { display: block; font-size: 34px; line-height: 1.25; }
+        .reading .big { margin: 6px 0 10px; }
+        .reading .num { font-size: 112px; line-height: 1; }
+        .reading .side { font-size: 44px; }
+        .reading .ref { margin-top: 6px; }
+        .reading .key { width: 34px; height: 6px; margin-right: 14px; }
+        .chart { grid-area: 3 / 1; min-height: 0; margin: 16px 52px 24px 0; }
       }
     </style>
     <!-- place -->
@@ -1045,7 +1052,9 @@
 
       // ── The hero: the line over the price, every other candidate in grey; under it the price's gap to the line ──
 
-      const FONT = "500 12px Inter, -apple-system, system-ui, sans-serif";
+      /** Whether this is the share card (scripts/home.mjs sets data-card): its axis's words read at a feed's size. */
+      const CARD = document.documentElement.dataset.card;
+      const FONT = `500 ${CARD === undefined ? 12 : 32}px Inter, -apple-system, system-ui, sans-serif`;
       /** The chart, once the price is in (assets/lines/chart.js: the crowd, the views, the colours). @type {ReturnType<typeof heroChart> | null} */
       let hero = null;
       /** The gap's pane, under the price's. @type {any} */
@@ -1324,6 +1333,8 @@
           // distance from the line.)
           gaps = hero.chart.addPane({ share: 0.6, scale: { mode: "log", inside: true, top: 0.1, bottom: 0.1 }, format: () => "" });
           gaps.setFormat(() => "", (/** @type {number[]} */ values) => values.map((v) => (Math.abs(v - 1) < 1e-9 ? "0%" : signed(v).replace(".0", ""))));
+          // (The share card: no years, and the gap's pane alone.)
+          if (CARD !== undefined) (hero.chart.timeHeight = 0), (hero.pane.share = 0);
           hero.drawn(), top(), requestAnimationFrame(() => setTimeout(paint));
           /** @type {any} */ (window).bitviewLaunch?.ready();
         } else if (data.type === "ranked") (board = data), (ranked = ranking(data.rows)), described(ranked[0].row.id).catch(() => {}), marked(), checked(), painted.then(tables);
