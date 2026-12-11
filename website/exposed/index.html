@@ -2287,7 +2287,7 @@
       let spendChart;
       function spendRead(/** @type {number | null} */ i) {
         if (!spent) return;
-        $("spendread").innerHTML = i === null ? "BTC sent from hidden keys, a day" : `<b>${dayMonth(spent.date[i])}${running(spent.date[i]) ? ", so far" : ""}</b>: ${short(spent.hidden[i])} BTC`;
+        $("spendread").innerHTML = i === null ? "BTC sent from hidden keys, a day; dashed, a typical day" : `<b>${dayMonth(spent.date[i])}${running(spent.date[i]) ? ", so far" : ""}</b>: ${short(spent.hidden[i])} BTC`;
       }
       function spendInit(/** @type {Awaited<ReturnType<typeof hiddenSpent>>} */ got) {
         // (Typical: the median whole day, today's running one left out.)
@@ -2303,7 +2303,7 @@
         c.setTimes(Float64Array.from(date, (iso) => Date.parse(iso) / 1000));
         const pane = c.addPane({ scale: { mode: "linear", top: 0.24, bottom: 0 }, format: compact });
         const bars = pane.addBars({ values: hidden, color: look.hidden, radius: 0, partial: running(date[N - 1]) });
-        pane.add(new Levels({ lines: [{ value: typical, color: look.ink, dash: [3, 3], tag: true }], format: (v) => `${short(v)} BTC a typical day` }));
+        pane.add(new Levels({ lines: [{ value: typical, color: look.ink, dash: [3, 3], tag: true }], format: short }));
         // (The year's highest day named on it.)
         let top = 0;
         for (let i = 1; i < N; i++) if (hidden[i] > hidden[top]) top = i;
