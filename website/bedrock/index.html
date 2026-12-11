@@ -2379,13 +2379,13 @@
        * Words on the ground, set in its own inks, as a graphics desk sets them: cream on dark stone and on what's darkened,
        * dark on pale stone and on the open water. Quiet ones let the landscape come first. `layer`: the layer they stand on
        * (ON_WATER, the open water; 0, darkened or unknown), or all the layers they stand on, when they stand on more than one:
-       * the ink is the one that reads best on the worst of them. Where neither reads, the word is edged in the other ink, as
-       * the price's line is (cream, edged dark) and the words over the chart are (.top).
+       * the ink is the one that reads best on the worst of them. `edged`: the words of the top chart's ground, where neither
+       * ink reads, are edged in the other ink, as the price's line is (cream, edged dark) and the words over the chart are (.top).
        */
-      const named = (/** @type {CanvasRenderingContext2D} */ g, /** @type {string} */ text, /** @type {number} */ x, /** @type {number} */ y, /** @type {CanvasTextAlign} */ align = "left", size = 12, weight = 600, quiet = false, layer = /** @type {number | number[]} */ (0)) => {
+      const named = (/** @type {CanvasRenderingContext2D} */ g, /** @type {string} */ text, /** @type {number} */ x, /** @type {number} */ y, /** @type {CanvasTextAlign} */ align = "left", size = 12, weight = 600, quiet = false, layer = /** @type {number | number[]} */ (0), edged = false) => {
         const { darkInk, worst } = readOn(layer, quiet ? QUIET : 1), fill = darkInk ? NIGHT : CREAM;
         (g.font = `${weight} ${size}px ${FONT}`), (g.textAlign = align), (g.textBaseline = "middle");
-        if (worst < READABLE) {
+        if (edged && worst < READABLE) {
           // (A shadow is as strong as its ink is once, so the edge is laid three times to hold against stone and water at 2 px.)
           (g.shadowColor = darkInk ? "rgb(244 241 234 / 0.9)" : "rgb(11 17 21 / 0.9)"), (g.shadowBlur = 3 * g.getTransform().a), (g.fillStyle = fill);
           for (let pass = 0; pass < 3; pass++) g.fillText(text, x, y);
@@ -2530,7 +2530,7 @@
               // (A picked day's price tag stands at the right edge: a name at its height gives way.)
               if (!spot || (hovered !== null && Math.abs(spot[1] - scale.y(d.close[hovered])) < 14)) continue;
               const [x, at, line] = spot;
-              named(g, name, x, at, line ? callout.align : look.align, look.size, look.weight, look.quiet, line ? ON_WATER : [-1, 0, 1].map((side) => d.edges.filter((_, k) => y(k) <= at + side * look.size * 0.4).length || ON_WATER));
+              named(g, name, x, at, line ? callout.align : look.align, look.size, look.weight, look.quiet, line ? ON_WATER : [-1, 0, 1].map((side) => d.edges.filter((_, k) => y(k) <= at + side * look.size * 0.4).length || ON_WATER), true);
               if (line) {
                 // (In the name's ink.)
                 const lx = Math.round((line[0] + line[2]) / 2) + 0.5;
@@ -2562,7 +2562,7 @@
                 if (worst >= READABLE) break;
               }
               if (!best) return false;
-              named(g, text, best.x, at, "left", 11, 500, true, best.layers);
+              named(g, text, best.x, at, "left", 11, 500, true, best.layers, true);
               return true;
             };
             const tens = [100, 1e3, 1e4, 1e5, 1e6];
