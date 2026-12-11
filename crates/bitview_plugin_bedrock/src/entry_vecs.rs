@@ -1,3 +1,4 @@
+use bitview_plugin::SeriesAlias;
 use bitview_traversable::Traversable;
 use bitview_vecs::{
     CachedSeries, IndexSources, LazyFiatPerBlock, LazyIndexedVec, LazyPerBlock,
@@ -10,7 +11,7 @@ use vecdb::{
     WritableVec,
 };
 
-use super::{EntryLayers, Holding, MeasureId};
+use super::{EntryLayerId, EntryLayers, Holding, MeasureId};
 
 /// A version's holdings by the layer it placed their creation block in.
 #[derive(Traversable)]
@@ -120,7 +121,7 @@ fn supply_view(
     mappings: &IndexSources,
     spot_price: &ReadableBoxedVec<Height, Cents>,
 ) -> LazySpotValuePerBlock {
-    let name = format!("{name}_entry_supply_{layer}");
+    let name = supply_id(name, layer);
     let sats =
         LazyPerBlock::from_height_source::<Ident>(&format!("{name}_sats"), version, source, mappings);
     let btc = LazyPerBlock::from_lazy::<CountedBitcoin, Sats>(&name, version, &sats);
@@ -141,6 +142,27 @@ fn supply_view(
         usd: dollars(&format!("{name}_usd")),
         market_cap: None,
     }
+}
+
+/// Each layer's market-cap id (`{name}_entry_market_cap_{layer}`), served before the entry
+/// supply's dollars were listed once as `_usd`: it answers as that id, outside the clients, as no
+/// released client had it. `name` is the mode's.
+pub(crate) fn market_cap_aliases(
+    name: &str,
+    measure: MeasureId,
+) -> impl Iterator<Item = SeriesAlias> {
+    EntryLayerId::ALL.iter().map(move |id| {
+        let layer = id.name_in(measure);
+        SeriesAlias::server_only(
+            format!("{name}_entry_market_cap_{layer}"),
+            format!("{}_usd", supply_id(name, &layer)),
+        )
+    })
+}
+
+/// A layer's entry supply id, in BTC; `name` is the mode's.
+fn supply_id(name: &str, layer: &str) -> String {
+    format!("{name}_entry_supply_{layer}")
 }
 
 /// A layer's entry capital (`{name}_entry_capital_{layer}`), null where nothing is counted yet.

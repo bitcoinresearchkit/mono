@@ -65,7 +65,7 @@ pub fn aliases() -> Vec<SeriesAlias> {
     let mut aliases = Vec::new();
     for (mode_key, mode) in MODES {
         let released = format!("bedrock_{mode_key}");
-        let current = format!("bedrock_{}", mode.name());
+        let current = mode.id();
         let current_supply = format!("{current}_{}", supply.name());
         let mut alias = |path: &[&str], alias: String, target: String| {
             aliases.push(SeriesAlias {

@@ -34,6 +34,13 @@ collection!(
 
 pub const MODE_COUNT: usize = ModeId::ALL.len();
 
+impl ModeId {
+    /// The mode's name in its ids: `bedrock_awake`.
+    pub fn id(self) -> String {
+        format!("bedrock_{}", self.name())
+    }
+}
+
 /// A version's calibration at a block, by its loss share against the earlier blocks' since the
 /// first halving, "at or beyond" counting ties.
 #[derive(Clone, Copy)]

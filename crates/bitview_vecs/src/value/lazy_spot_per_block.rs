@@ -111,7 +111,7 @@ impl LazySpotValuePerBlock {
 
 /// A supply stock's market-cap id: its id with `supply` read as `market_cap`
 /// (`age_1y_supply_in_loss` is `age_1y_market_cap_in_loss`).
-fn market_cap_name(name: &str) -> String {
+pub fn market_cap_name(name: &str) -> String {
     let words = name.split('_').collect::<Vec<_>>();
     assert_eq!(
         words.iter().filter(|&&word| word == "supply").count(),
