@@ -499,14 +499,74 @@ const TOUCH_ICONS = ["apple-touch-icon.png", "apple-touch-icon-precomposed.png"]
 
 // ── Each page's head: its address, and how a link to it previews ──
 
+/** What a card must be, in a card's 1200 px: every word on it at least TEXT px (it's shown at 506 wide in a feed, ×0.42,
+ * and 300 in a list, ×0.25) and its headline at least HEADLINE; none within EDGE of a side (5%: a 16:9 crop or rounded
+ * corners lose nothing; X lays its domain over the bottom left). Smaller words are taken off a card, not shrunk. */
+const CARD_RULE = { TEXT: 32, HEADLINE: 64, EDGE: [60, 32] };
+/** On a card whose page styles it: whether its style is on, then each word it breaks CARD_RULE with (its element, its
+ * size, where), read in the page as a card's 1200 px; then Bitview's mark in its top right corner, the same on every
+ * card. Canvas text isn't read here (a canvas keeps no words): it's seen on the sheet. */
+const CARD = (/** @type {number} */ width) => `(async () => {
+  const k = 1200 / ${width}, { TEXT, HEADLINE, EDGE: [ex, ey] } = ${JSON.stringify(CARD_RULE)}, H = innerHeight * k;
+  if (getComputedStyle(document.documentElement).getPropertyValue("--card").trim() !== "own") return { own: false };
+  const name = (e) => e.id ? "#" + e.id : e.tagName.toLowerCase() + (e.classList.length ? "." + [...e.classList].join(".") : "") + (e.parentElement && !e.id ? " in " + name(e.parentElement) : "");
+  const broken = [], sizes = [];
+  // (Seen: its box cut by every box above it that clips; clipped to nothing, as our visually hidden words are, unseen.)
+  const seen = (e, rect) => {
+    let [l, t, r, b] = [rect.left, rect.top, rect.right, rect.bottom];
+    for (let at = e; at && at !== document.documentElement; at = at.parentElement) {
+      const style = getComputedStyle(at);
+      if (style.clipPath.startsWith("inset(50%")) return null;
+      if (at === e || style.overflowX === "visible" && style.overflowY === "visible") continue;
+      const box = at.getBoundingClientRect();
+      [l, t, r, b] = [Math.max(l, box.left), Math.max(t, box.top), Math.min(r, box.right), Math.min(b, box.bottom)];
+    }
+    return r - l >= 2 && b - t >= 2 ? { left: l, top: t, right: r, bottom: b, width: r - l, height: b - t } : null;
+  };
+  const look = (e, box, size, what) => {
+    const rect = seen(e, box);
+    if (!rect || !rect.width || !rect.height || rect.right <= 0 || rect.bottom <= 0 || rect.left * k >= 1200 || rect.top * k >= H) return;
+    const at = [rect.left * k, rect.top * k, rect.right * k, rect.bottom * k].map(Math.round), px = Math.round(size * k * 10) / 10;
+    sizes.push(px);
+    if (px < TEXT) broken.push(\`\${name(e)} "\${what.slice(0, 24)}": \${px} px, under \${TEXT}\`);
+    if (at[0] < ex || at[1] < ey || at[2] > 1200 - ex || at[3] > H - ey) broken.push(\`\${name(e)} "\${what.slice(0, 24)}": at \${at.join(" ")}, within \${ex}×\${ey} of a side\`);
+  };
+  for (const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); walk.nextNode(); ) {
+    const text = walk.currentNode, e = text.parentElement, what = text.data.trim();
+    if (!what || !e?.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || e.closest("svg title, svg desc, script, style")) continue;
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    const scale = e instanceof SVGElement ? e.getScreenCTM()?.a ?? 1 : 1;
+    look(e, range.getBoundingClientRect(), parseFloat(getComputedStyle(e).fontSize) * scale, what);
+  }
+  for (const e of document.body.querySelectorAll("*")) for (const side of ["::before", "::after"]) {
+    const style = getComputedStyle(e, side), what = style.content.replace(/^"|"$/g, "");
+    if (style.content === "none" || style.content === "normal" || !/[\\p{L}\\p{N}]/u.test(what) && !style.content.startsWith("attr(") || !e.checkVisibility({ visibilityProperty: true })) continue;
+    look(e, e.getBoundingClientRect(), parseFloat(style.fontSize), what + side);
+  }
+  if (!sizes.length || Math.max(...sizes) < HEADLINE) broken.push(\`its headline: \${sizes.length ? Math.max(...sizes) : 0} px at most, under \${HEADLINE}\`);
+  const px = (n) => \`\${n / k}px\`, mark = document.createElement("div"), logo = new Image();
+  document.fonts.add(new FontFace("Bitview Mark", "url(/assets/fonts/InterVariable.core.woff2)", { weight: "100 900" }));
+  logo.src = "/assets/logo/logo.svg";
+  Object.assign(logo.style, { height: px(30), width: "auto" });
+  Object.assign(mark.style, { position: "fixed", zIndex: 2147483647, top: px(ey), right: px(ex), display: "flex", alignItems: "center", gap: px(10), padding: \`\${px(9)} \${px(18)} \${px(9)} \${px(14)}\`, borderRadius: px(999), background: "rgb(16 16 18 / 0.86)", color: "#fff", font: \`650 \${px(TEXT)}/1 "Bitview Mark"\`, letterSpacing: "-0.01em" });
+  mark.append(logo, "Bitview");
+  document.documentElement.append(mark);
+  await Promise.all([logo.decode(), document.fonts.load(\`650 \${px(TEXT)} "Bitview Mark"\`)]);
+  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  return { own: true, broken };
+})()`;
+
 /** Every page's share card's making (assets/cards/NAME.jpg, 1200×630, made with --pictures; with the brand, not in
  * the page's folder, which a server route can shadow, as /api/ is the API's): its address, its
  * screen's size if not 1200×630 (drawn at twice the density, the card shrunk to fit), and what's done on it
  * first, if anything (Logs: only series answered, no one's addresses in a picture that lasts). Shot with data-card on
- * its root: a page may style its own card under it (its name and its signature, large enough to read at a feed's 506
- * wide, its controls off). */
+ * its root. One that's `own` styles its own card under it (its name and its signature, large enough to read at a feed's
+ * 506 wide, its controls and its own brand off, the top right corner clear) and says so with `--card: own` there: Bitview's
+ * mark goes in that corner, the same on every card, and a card whose page didn't say so fails rather than be the plain
+ * crop. (`own` goes once every card is its page's own.) */
 const CARDS = {
-  studio: { url: "/studio/presets/holders/age-bands/compare/realized-cap-share", screen: [1100, 578] },
+  studio: { url: "/studio/presets/holders/age-bands/compare/realized-cap-share", screen: [1100, 578], own: true },
   oracle: { url: "/oracle/" },
   rate: { url: "/rate/" },
   explorer: { url: "/explorer/" },
@@ -514,7 +574,7 @@ const CARDS = {
   trail: { url: "/trail/" },
   stack: { url: "/stack/" },
   compass: { url: "/compass/" },
-  bedrock: { url: "/bedrock/" },
+  bedrock: { url: "/bedrock/", own: true },
   bottoms: { url: "/bottoms/" },
   midlines: { url: "/midlines/" },
   growth: { url: "/growth/" },
@@ -530,7 +590,7 @@ const CARDS = {
   brk: { url: "/brk/" },
   benchmarks: { url: "/benchmarks/" },
   ledger: { url: "/ledger/" },
-  sponsors: { url: "/sponsors/" },
+  sponsors: { url: "/sponsors/", own: true },
   support: { url: "/support/" },
   terms: { url: "/terms/" },
   privacy: { url: "/privacy/" },
@@ -555,6 +615,8 @@ for (const href of folders.map((name) => `/${name}/`)) {
   const image = meta["og:image"]?.startsWith(`${ORIGIN}/`) ? join(SITE, meta["og:image"].slice(ORIGIN.length)) : null;
   const name = href.slice(1, -1);
   if (!(name in CARDS)) wrong("no card's making in CARDS");
+  else if ("own" in CARDS[name] && !readdirSync(join(SITE, name)).some((file) => /\.(?:html|css)$/.test(file) && readFileSync(join(SITE, name, file), "utf8").includes("--card: own;")))
+    wrong("its card is its own in CARDS, but no file of its says --card: own; under [data-card]");
   else if (image !== join(SITE, "assets", "cards", `${name}.jpg`)) wrong(`its og:image isn't its card, ${ORIGIN}/assets/cards/${name}.jpg`);
 }
 
@@ -910,6 +972,17 @@ async function makePictures() {
       if (!tab) continue;
       try {
         if ("run" in recipe) await tab.send("Runtime.evaluate", { expression: recipe.run }), await Bun.sleep(1000);
+        if ("own" in recipe) {
+          const read = await tab.send("Runtime.evaluate", { expression: CARD(width), awaitPromise: true, returnByValue: true });
+          if (read.exceptionDetails) throw new Error(`its check failed: ${read.exceptionDetails.exception?.description ?? read.exceptionDetails.text}`);
+          const { own, broken } = read.result.value;
+          if (!own) {
+            problems.push(`${name}'s card: its page's card style isn't on (no --card: own under [data-card]), so it would be the plain crop: not made`);
+            continue;
+          }
+          // (Made all the same, to be seen: the run fails.)
+          for (const word of broken) problems.push(`${name}'s card: ${word}`);
+        }
         const shot = await tab.send("Page.captureScreenshot", { format: "jpeg", quality: QUALITY.jpeg, clip: { x: 0, y: 0, width, height, scale: 1200 / width / 2 } });
         writeFileSync(join(SITE, "assets", "cards", `${name}.jpg`), Buffer.from(shot.data, "base64"));
         console.log(`made cards/${name}.jpg`);

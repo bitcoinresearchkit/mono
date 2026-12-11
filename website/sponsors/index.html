@@ -449,10 +449,10 @@
       /* Its share card (scripts/home.mjs sets data-card): the page's case alone, how it's funded and that it needs
          sponsors, with its chart; everything else off. */
       [data-card] {
-        main > :not(.site, section[aria-labelledby="pay-h"]), .become, #stops, .after, section[aria-labelledby="pay-h"] > .label { display: none; }
-        .site .brand { font-size: 26px; }
-        section[aria-labelledby="pay-h"] { margin: 0; padding-top: 18px; }
-        #pay-h { max-width: 1080px; margin-bottom: 18px; font-size: 56px; line-height: 1.04; }
+        --card: own;
+        main > :not(section[aria-labelledby="pay-h"]), section[aria-labelledby="pay-h"] > :not(#pay-h, #cols) { display: none; }
+        section[aria-labelledby="pay-h"] { margin: 0; padding-top: 48px; }
+        #pay-h { max-width: 870px; margin-bottom: 10px; font-size: 64px; line-height: 1.02; }
       }
     </style>
     <!-- place -->
@@ -720,8 +720,11 @@
           grants.map((s) => `${s.who} ${fmt(s.usd)} a month ${label(s.from)} to ${label(/** @type {string} */ (s.to))}`).join("; ") +
           `; ${listed.name} ${fmt(FIRST.usd)} a month from ${label(FIRST.from)}; ${fmt(OPEN_NOW)} a month open today, ${fmt(OPEN_AFTER)} a month from ${label(AFTER)}.`,
       );
+      // (Its share card's, read in a feed at 506 wide: its words at 32 of the card's 1200 px, the goal and what's open after
+      // the grant alone.)
+      const card = document.documentElement.hasAttribute("data-card");
       const funding = (/** @type {number} */ W) => {
-        const wide = W > 700, fs = wide ? 13 : 11, lh = fs + 4, H = wide ? 300 : 210, T = lh + 10, bigFs = Math.round(fs * 1.5);
+        const wide = W > 700, fs = card ? 32 : wide ? 13 : 11, lh = fs + 4, H = card ? 170 : wide ? 300 : 210, T = lh + 10, bigFs = Math.round(fs * 1.5);
         const x = (/** @type {number} */ i) => (i / N) * W, y = (/** @type {number} */ v) => T + H - (v / GOAL_TOTAL) * H, AX = y(0), G = y(GOAL_TOTAL);
         const f1 = (/** @type {number} */ n) => n.toFixed(1);
         /** @typedef {(m: typeof MONTHS[number]) => number} Of */
@@ -738,10 +741,12 @@
         // row with today's above it.
         o += tx(0, G + fs + 4, `${fmt(GOAL_TOTAL)} goal`, "ink", fs);
         const now = `${fmt(OPEN_NOW)} a month open today`, nowW = measure(now, 650, fs);
-        o += x(ti) + 5 + nowW <= W ? tx(x(ti) + 5, G - 6, now, "ink", fs) : tx(x(ti) - 5, G - 6, now, "ink", fs, 'text-anchor="end"');
-        const none = [`${label(MONTHS[0].month)} –`, `${label(MONTHS[i0 - 1].month)}:`, "built with no funding"];
-        wrap(none, 500, fs, x(i0) - 8).reverse().forEach((line, k) => (o += tx(0, AX - 7 - k * lh, line, "", fs)));
-        o += tx(x(i0) + 5, AX - 7, GRANT.who, "on", fs);
+        if (!card) {
+          o += x(ti) + 5 + nowW <= W ? tx(x(ti) + 5, G - 6, now, "ink", fs) : tx(x(ti) - 5, G - 6, now, "ink", fs, 'text-anchor="end"');
+          const none = [`${label(MONTHS[0].month)} –`, `${label(MONTHS[i0 - 1].month)}:`, "built with no funding"];
+          wrap(none, 500, fs, x(i0) - 8).reverse().forEach((line, k) => (o += tx(0, AX - 7 - k * lh, line, "", fs)));
+          o += tx(x(i0) + 5, AX - 7, GRANT.who, "on", fs);
+        }
         // What's open after the grant, at the top of its own stretch; the first sponsor at its foot, over its band.
         const ax = x(ai) + 6, aw = W - ax - 6, one = `${fmt(OPEN_AFTER)} open`;
         const fig = (/** @type {string} */ s) => tx(ax, G + bigFs + 8, s, "ink big", bigFs);
@@ -750,10 +755,12 @@
         else o += fig(fmt(OPEN_AFTER)) + under(wrap(["a month open", "from", label(AFTER)], 500, fs, aw));
         // The logo fits a box as wide as the stretch allows, sitting on the labels under it, whatever its shape.
         const foot = y(totalOf(MONTHS[N - 1])) - 6, logoW = Math.min(aw, wide ? 112 : 76), logoH = logoW / 3;
-        o += tx(ax, foot, `${fmt(FIRST.usd)} a month`, "", fs) + tx(ax, foot - lh, "first sponsor", "", fs);
-        const logos = listed.dark ? [["on-light", listed.logo], ["on-dark", listed.dark]] : [["", listed.logo]];
-        for (const [cls, file] of logos)
-          o += `<image class="${cls}" href="${sponsorFile(/** @type {string} */ (file))}" x="${f1(ax)}" y="${f1(foot - 2 * lh - logoH)}" width="${f1(logoW)}" height="${f1(logoH)}" preserveAspectRatio="xMinYMax meet"/>`;
+        if (!card) {
+          o += tx(ax, foot, `${fmt(FIRST.usd)} a month`, "", fs) + tx(ax, foot - lh, "first sponsor", "", fs);
+          const logos = listed.dark ? [["on-light", listed.logo], ["on-dark", listed.dark]] : [["", listed.logo]];
+          for (const [cls, file] of logos)
+            o += `<image class="${cls}" href="${sponsorFile(/** @type {string} */ (file))}" x="${f1(ax)}" y="${f1(foot - 2 * lh - logoH)}" width="${f1(logoW)}" height="${f1(logoH)}" preserveAspectRatio="xMinYMax meet"/>`;
+        }
         MONTHS.forEach((m, i) => {
           if (m.month.endsWith("-01")) o += rule(`M${f1(x(i))} ${f1(AX)}v4`) + tx(x(i) + 3, AX + fs + 6, m.month.slice(0, 4), "", fs);
         });

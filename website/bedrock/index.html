@@ -1485,15 +1485,18 @@
       }
 
       /* Its share card (scripts/home.mjs sets data-card): the name, today's layer and how rare it is, large enough to
-         read in a feed, under the signature chart; the controls and the small print off. */
+         read in a feed, under the signature chart; its brand, the controls and the small print off. */
       [data-card] {
+        --card: own;
+        --side: 60px;
         --name: 124px;
         --over: 22px;
         --say: 64px;
-        --lead: 28px;
+        --lead: 32px;
+        --leads: 2;
         --lines: 0;
-        --bar: 0px;
-        .top .spans, #choices, #answer .small { display: none; }
+        --bar: 32px;
+        .top .brand, .top .spans, #choices, #answer .small { display: none; }
         #answer .lead { max-width: 1120px; }
       }
     </style>

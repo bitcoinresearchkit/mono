@@ -2445,7 +2445,9 @@ animateMark();
 const chartFaces = [...document.fonts].filter((face) => face.family.replace(/"/g, "") === "Inter Chart");
 const chartFont = (chartFaces.at(-1)?.load() ?? Promise.reject()).then(() => true, () => false);
 let chartSans = css("--sans");
-const CHART_TEXT = 12;
+// (Its share card, read in a feed at 506 wide (scripts/home.mjs sets data-card before this runs): the axes' words at 32
+// of the card's 1200 px, and no line's tag, a stack of them too tall for its pane at that size.)
+const CARD = document.documentElement.hasAttribute("data-card"), CHART_TEXT = CARD ? 30 : 12;
 // Register the page's resize work before the chart's observer, so it joins the chart's next draw.
 const resized = new ResizeObserver((entries) => {
   for (const entry of entries) if (entry.target === $("overview")) overviewBox = entry.contentRect;
@@ -2801,7 +2803,7 @@ function buildChart(doc, data, refit) {
     layerFormats.set(layer.id, format.value);
     const lineWidth = /** @type {any} */ (layer.width ?? (stack ? STACK_WIDTH : undefined));
     const shown = paints(layer) && !signal;
-    const tags = { hidden: !shown, tag: shown && !foldedLayers.has(layer.id), priceLine: Boolean(layer.priceLine) && shown && !stack, format: format.value, outline: Boolean(layer.outline) && shown && OUTLINED.has(layer.type) ? css("--card") : null };
+    const tags = { hidden: !shown, tag: shown && !CARD && !foldedLayers.has(layer.id), priceLine: Boolean(layer.priceLine) && shown && !stack, format: format.value, outline: Boolean(layer.outline) && shown && OUTLINED.has(layer.type) ? css("--card") : null };
     const partial = periodAmount(layer);
     const stroke = { width: lineWidth ?? LINE_WIDTH, dash: dashFor(lineWidth, layer.dash), steps: lineTypeOf(layer) === LINE_TYPE.WithSteps, curve: lineTypeOf(layer) === LINE_TYPE.Curved, marker: MARKER.radius, stroke: true, dots: 0, partial };
     const pane = paneIndex.get(layer.pane) ?? 0;

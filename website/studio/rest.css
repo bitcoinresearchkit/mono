@@ -4229,12 +4229,17 @@ svg.plot {
   }
 }
 
-/* Its share card (scripts/home.mjs sets data-card): the app's name and the chart's, large enough to read in a feed,
-   and the chart; the controls, the keys and the rail's buttons off, the brand kept. Here, off the first chart's
-   path: the card is taken seconds after the chart has drawn and this has loaded. */
+/* Its share card (scripts/home.mjs sets data-card): the app's name and the preset's short one (toolbar.js), large
+   enough to read in a feed, and the chart; the sidebar, the controls and the keys off, the top right clear for the
+   card's mark. Here, off the first chart's path: the card is taken seconds after the chart has drawn and this has
+   loaded, which --card says. */
 [data-card] {
-  #sidebar > :not(.side-head), .head-actions, #chart-path, #stage-foot, #full, .legend { display: none; }
-  .card-head { height: 76px; }
-  .head-title::before { content: "Studio"; margin-right: 12px; color: var(--accent); font-size: 29px; font-weight: 700; letter-spacing: -0.025em; }
-  #title { width: 100%; height: 46px; font-size: 29px; font-weight: 700; letter-spacing: -0.025em; }
+  --card: own;
+  #sidebar, #side-grip, .head-actions, #chart-path, #title, #stage-foot, #full, .legend { display: none; }
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .card-head { height: 116px; padding: 0 260px 0 55px; }
+  .head-title { height: 64px; }
+  .head-title::before { content: "Studio"; margin-right: 18px; color: var(--accent); }
+  .head-title::after { content: attr(data-name); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .head-title::before, .head-title::after { font-size: 60px; font-weight: 700; letter-spacing: -0.03em; }
 }

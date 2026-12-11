@@ -2,12 +2,13 @@
 // The chart's toolbar as it shows: its title field, and its interval, window and ranges.
 import { ICONS, CHEVRON } from "/studio/icons.js";
 import { focusKey, $, restoreFocus, escapeHtml } from "/studio/dom.js";
-import { chart, chartWindow, measure, phone } from "/studio/app.js";
+import { chart, chartWindow, measure, phone, presets } from "/studio/app.js";
 import { capitalized, windowShort, windowSaid } from "/studio/words.js";
 import { presetFits, periodOf, presetShown, shownRange } from "/studio/chart.js";
 import { RANGES, INTERVAL_LABEL, CADENCE } from "/studio/intervals.js";
 /** @import { Chart } from "/studio/vocabulary.js" */
-import { chartPlace, stepsTo } from "/studio/preset-charts.js";
+/** @import { Preset } from "/studio/presets-edit.js" */
+import { chartPlace, presetIndex, presetName, stepsTo } from "/studio/preset-charts.js";
 
 function renderRanges() {
   const html = RANGES.map(([id, text], i) => {
@@ -55,6 +56,9 @@ function renderChartPath() {
   chartPathOf = chart;
   path.hidden = !html;
   if (html !== chartPathDrawn) path.innerHTML = chartPathDrawn = html;
+  // (A preset's own short name, as the sidebar says it, on the title's row: its share card's title (rest.css, [data-card]).)
+  const i = presetIndex(chart), name = i >= 0 ? presetName(/** @type {Preset[]} */ (presets)[i]) : "", row = /** @type {HTMLElement} */ (path.parentElement);
+  if (row.dataset.name !== name) row.dataset.name = name;
 }
 export { renderInterval, renderRanges, rangesShown, renderWindow, titleReads, fitTitle, typedFrom, renderChartPath, chartPathOf, chartPathDrawn
 };
