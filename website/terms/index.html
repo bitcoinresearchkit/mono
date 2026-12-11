@@ -127,6 +127,16 @@
         color: var(--soft);
         font-size: 14px;
       }
+      /* Its share card (scripts/home.mjs sets data-card): its name, its date and its sections, read as a contents. */
+      [data-card] {
+        --card: own;
+        main { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 12px 48px; align-content: start; max-width: none; padding: 44px 72px 0; }
+        main > :not(h1, .updated, h2) { display: none; }
+        h1, .updated { grid-column: 1 / -1; }
+        h1 { margin: 0; font-size: 112px; line-height: 1; letter-spacing: -0.045em; }
+        .updated { margin: 0 0 20px; font-size: 32px; }
+        h2 { margin: 0; padding: 12px 0 0; font-size: 32px; font-weight: 500; line-height: 1.15; }
+      }
     </style>
   </head>
   <body>

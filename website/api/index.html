@@ -1304,6 +1304,19 @@
           color: var(--brand-text);
         }
       }
+      /* Its share card (scripts/home.mjs sets data-card): its name and what it holds, its groups of endpoints with how
+         many each. */
+      [data-card] {
+        --card: own;
+        .bar, .rail, .foot, .lede, .about, .sponsors, .used-by, .intro, #endpoints, .index span { display: none; }
+        .frame { grid-template-columns: minmax(0, 1fr); }
+        main { max-width: none; padding: 64px 72px 0; }
+        h1 { font-size: 160px; line-height: 1; letter-spacing: -0.05em; }
+        .section { margin-top: 40px; }
+        .index { display: flex; flex-wrap: wrap; gap: 16px 40px; margin: 0; border: 0; }
+        .index a { display: flex; gap: 12px; border: 0; padding: 0; font-size: 32px; }
+        .index small { font-size: 32px; }
+      }
     </style>
   </head>
 

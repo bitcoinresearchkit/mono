@@ -1206,6 +1206,18 @@
           }
         }
       }
+      /* Its share card (scripts/home.mjs sets data-card): the price and its name over the week's block-by-block picture;
+         the header, the legend and the link off. */
+      [data-card] {
+        --card: own;
+        --gutter: 64px;
+        .bar, .foot { display: none; }
+        .hero { padding-top: 32px; }
+        .eyebrow { flex-wrap: wrap; font-size: 32px; letter-spacing: 0.02em; text-shadow: 0 0 12px var(--paper, #000); }
+        .eyebrow::before { content: "Oracle"; flex: 0 0 100%; color: var(--ink); font-size: 72px; line-height: 1; letter-spacing: -0.03em; text-transform: none; }
+        h1 { font-size: 112px; }
+        .change { width: fit-content; margin-left: -14px; padding: 4px 14px; border-radius: 8px; background: var(--paper, #0b0b0b); font-size: 32px; }
+      }
     </style>
   </head>
   <body>

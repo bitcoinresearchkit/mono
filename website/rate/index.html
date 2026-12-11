@@ -768,6 +768,19 @@
           transition: none;
         }
       }
+      /* Its share card (scripts/home.mjs sets data-card): its name over the converter at a large size; the corners and
+         the swap off. */
+      [data-card] {
+        --card: own;
+        --column: 1000px;
+        --inset: 40px;
+        .bar, .foot, .swap { display: none; }
+        body { grid-template-rows: 1fr; }
+        main { align-self: start; margin-top: 32px; padding: 0; }
+        .amount { --size: 96px; }
+        .label { font-size: 32px; padding-top: 22px; }
+        main::before { content: "Rate"; display: block; margin-bottom: 12px; font-size: 72px; line-height: 1.1; letter-spacing: -0.02em; color: var(--ink); }
+      }
     </style>
   </head>
   <body>

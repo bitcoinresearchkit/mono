@@ -1335,6 +1335,19 @@
           inset: min(0px, calc((100% - 44px) / 2)) 0;
         }
       }
+      /* Its share card (scripts/home.mjs sets data-card): its name, live, over its newest lines, each a status, a path and
+         how long it took. */
+      [data-card] {
+        --card: own;
+        .brand, .window, .tiles, .filters, .search, .head, .scrim, .detail, .line .t, footer { display: none; }
+        body { padding: 56px 72px 0; }
+        .bar { gap: 32px; height: auto; padding: 0; border: 0; }
+        .bar h1 { position: static; width: auto; height: auto; margin: 0; clip-path: none; color: var(--ink); font-size: 128px; line-height: 1; letter-spacing: -0.05em; }
+        .state { height: auto; padding: 10px 22px; gap: 14px; font-size: 32px; }
+        .state::before { width: 16px; height: 16px; }
+        .console { display: block; flex: none; height: 260px; margin-top: 40px; overflow: hidden; }
+        .line { grid-template-columns: 72px minmax(0, 1fr) 160px; gap: 28px; min-height: 64px; padding: 0; font-size: 32px; }
+      }
     </style>
   </head>
   <body>

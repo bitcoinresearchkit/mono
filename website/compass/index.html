@@ -1860,6 +1860,20 @@
           inset: -18px 0 -8px;
         }
       }
+
+      /* Its share card (scripts/home.mjs sets data-card): "Compass", today's mood and price over the chart, large enough
+         to read in a feed (its dates too, in the script); its brand, the controls and the page under it off. */
+      [data-card] {
+        --card: own;
+        .bar, .foot { display: none; }
+        .shell { width: calc(100% - 120px); }
+        .hero { padding-top: 32px; }
+        .hero h1 { --named: 100px; height: auto; }
+        .stage { padding-bottom: 24px; }
+        .hero h1::before { content: "Compass"; display: block; margin-bottom: 4px; color: var(--ink); font: 650 68px / 1 var(--sans); letter-spacing: -0.03em; -webkit-text-stroke: 0; }
+        .named > .tag { margin-left: 20px; font-size: 32px; }
+        .hero .day { height: auto; font-size: 32px; line-height: 1.3; }
+      }
     </style>
   </head>
   <body>
@@ -2159,10 +2173,12 @@
       }
 
       const chartBox = $("chart");
-      const YEARS = 30;
+      // (Its share card's dates at 32 of the card's 1200 px, read in a feed at 506 wide; scripts/home.mjs sets data-card.)
+      const CARD = document.documentElement.hasAttribute("data-card");
+      const YEARS = CARD ? 56 : 30;
       /** The room a price's marks take past it: the crosshair's dot with its glow. */
       const MARK = 12;
-      const themeOf = (/** @type {Paint} */ p) => ({ background: p.app, text: p.faint, grid: "transparent", font: FONTS.dates, crosshair: "transparent", across: "transparent", badge: "transparent", separator: "transparent", active: "transparent" });
+      const themeOf = (/** @type {Paint} */ p) => ({ background: p.app, text: p.faint, grid: "transparent", font: CARD ? FONTS.card : FONTS.dates, crosshair: "transparent", across: "transparent", badge: "transparent", separator: "transparent", active: "transparent" });
       /** Crosshair and date tag drawn as nothing: the page's own marks show the day, a tag under a finger being hidden. */
       const engine = createChart(chartBox, { axis: 0, leftAxis: 0, timeHeight: YEARS, embedded: true, dateFormat: () => "" });
       engine.theme = themeOf(paletteOf(matchMedia("(prefers-color-scheme: dark)").matches));

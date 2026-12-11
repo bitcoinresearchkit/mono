@@ -7,7 +7,7 @@
 /** @import { Folder } from "/studio/vocabulary.js" */
 import { ICONS } from "/studio/icons.js";
 import { shownStep } from "/studio/words.js";
-import { presets, presetLabels, homeAt, isPreview, chart, emptyYours, library, normalize, previews, home, started, ROUTED, tree, pendingRoute, chartWindow, windowFamilies, atWindow, viewed, save, isDeleted, readOnly, rekey, chartAgain, histories, edits, refresh, toast, GROUP_OF, drafts, readPresetList } from "/studio/app.js";
+import { presets, presetLabels, homeAt, isPreview, carded, chart, emptyYours, library, normalize, previews, home, started, ROUTED, tree, pendingRoute, chartWindow, windowFamilies, atWindow, viewed, save, isDeleted, readOnly, rekey, chartAgain, histories, edits, refresh, toast, GROUP_OF, drafts, readPresetList } from "/studio/app.js";
 import { plural } from "/studio/format.js";
 import { hashOf, uid } from "/studio/math.js";
 import { titleOf } from "/studio/looks.js";
@@ -173,7 +173,7 @@ function showAddress() {
 }
 let addressDue = false, structuredFor = "";
 function placeAddress() {
-  if (document.body.hasAttribute("data-picture") || !started) return;
+  if (document.body.hasAttribute("data-picture") || !started || (!home && carded.has(chart))) return;
   const address = addressNow(), i = home ? -1 : presetIndex(chart), path = home && "path" in homeAt ? homeAt.path : null;
   const inside = path && presets ? ((items) => [...items.flatMap((item) => (typeof item === "number" ? [] : [item.name])), ...items.flatMap((item) => (typeof item === "number" ? [/** @type {Preset[]} */ (presets)[item].t] : []))])(presetNodeAt(path)?.items ?? []) : [];
   const info = i >= 0 && presets ? presetInfo({ ...presets[i], t: chart.title || presets[i].t }, presetLabels)

@@ -1129,6 +1129,23 @@
           right: 0;
         }
       }
+
+      /* Its share card (scripts/home.mjs sets data-card): "Calendar" and the year in the page's serif, over the year's
+         twelve months of tiles, large enough to read in a feed; the controls, totals, leaders, notes and small print off. */
+      [data-card] {
+        --card: own;
+        .page { padding: 48px 60px 0; }
+        .top { gap: 24px; min-height: 0; margin-bottom: 20px; }
+        .top .sr { position: static; width: auto; height: auto; clip-path: none; }
+        .top h1, .stepper .current { margin: 0; border: 0; padding: 0; height: auto; color: var(--ink); font: italic 400 84px / 1 var(--serif); }
+        .stepper { margin: 0; border: 0; }
+        .brand, #up, #back, #forward, .totals, #lede, .pools, .notes, .week, .future p { display: none; }
+        .sheet { display: block; padding: 0; }
+        .sheet > .year:has(> #view > .months) { max-width: none; }
+        .months { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 24px 28px; }
+        .month h2 { margin-bottom: 8px; font-size: 34px; }
+        .day { font-size: 0; }
+      }
     </style>
   </head>
   <body>

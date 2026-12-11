@@ -939,6 +939,15 @@
         color: var(--faint);
         font-size: 12.5px;
       }
+      /* Its share card (scripts/home.mjs sets data-card): its name and its row of releases, the newest picked. */
+      [data-card] {
+        --card: own;
+        .bar, .lead, .figures, .answer, .body { display: none; }
+        .page { max-width: none; padding: 120px 72px 0; }
+        h1 { font-size: 176px; line-height: 1; letter-spacing: -0.05em; }
+        .releases { flex-wrap: wrap; gap: 12px; margin: 48px 0 0; padding: 0; overflow: visible; }
+        .releases button { padding: 8px 18px; border-width: 2px; font-size: 32px; }
+      }
     </style>
   </head>
   <body>

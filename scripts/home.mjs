@@ -26,6 +26,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, w
 import { tmpdir } from "node:os";
 import { dirname, join, posix, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { CARD as CARD_RULE } from "../website/assets/card.js";
 import { told as bottomsTold, weekOf } from "../website/bottoms/study.js";
 import { told as midlinesTold, described } from "../website/midlines/study.js";
 
@@ -499,18 +500,17 @@ const TOUCH_ICONS = ["apple-touch-icon.png", "apple-touch-icon-precomposed.png"]
 
 // ── Each page's head: its address, and how a link to it previews ──
 
-/** What a card must be, in a card's 1200 px: every word on it at least TEXT px (it's shown at 506 wide in a feed, ×0.42,
- * and 300 in a list, ×0.25) and its headline at least HEADLINE; none within EDGE of a side (5%: a 16:9 crop or rounded
- * corners lose nothing; X lays its domain over the bottom left). Smaller words are taken off a card, not shrunk. */
-const CARD_RULE = { TEXT: 32, HEADLINE: 64, EDGE: [60, 32] };
 /** On a card whose page styles it: whether its style is on, then each word it breaks CARD_RULE with (its element, its
- * size, where), read in the page as a card's 1200 px; then Bitview's mark in its top right corner, the same on every
- * card. Canvas text isn't read here (a canvas keeps no words): it's seen on the sheet. */
-const CARD = (/** @type {number} */ width) => `(async () => {
+ * size, where; or its name missing; website/assets/card.js says what a card must be), read in the page as a card's 1200 px; then Bitview's
+ * mark in its top right corner, as every card has it. Canvas text isn't read here (a canvas keeps no words): it's seen
+ * on the sheet. */
+const CARD = (/** @type {number} */ width, /** @type {string} */ page) => `(async () => {
   const k = 1200 / ${width}, { TEXT, HEADLINE, EDGE: [ex, ey] } = ${JSON.stringify(CARD_RULE)}, H = innerHeight * k;
   if (getComputedStyle(document.documentElement).getPropertyValue("--card").trim() !== "own") return { own: false };
   const name = (e) => e.id ? "#" + e.id : e.tagName.toLowerCase() + (e.classList.length ? "." + [...e.classList].join(".") : "") + (e.parentElement && !e.id ? " in " + name(e.parentElement) : "");
-  const broken = [], sizes = [];
+  // (Its name, as its head's title gives it before " · Bitview" (a page may retitle itself as it runs), at least HEADLINE.)
+  const page = ${JSON.stringify(page)}, named = new RegExp("\\\\b" + page + "\\\\b", "i"), broken = [];
+  let titled = false;
   // (Seen: its box cut by every box above it that clips; clipped to nothing, as our visually hidden words are, unseen.)
   const seen = (e, rect) => {
     let [l, t, r, b] = [rect.left, rect.top, rect.right, rect.bottom];
@@ -527,7 +527,7 @@ const CARD = (/** @type {number} */ width) => `(async () => {
     const rect = seen(e, box);
     if (!rect || !rect.width || !rect.height || rect.right <= 0 || rect.bottom <= 0 || rect.left * k >= 1200 || rect.top * k >= H) return;
     const at = [rect.left * k, rect.top * k, rect.right * k, rect.bottom * k].map(Math.round), px = Math.round(size * k * 10) / 10;
-    sizes.push(px);
+    if (px >= HEADLINE && named.test(what)) titled = true;
     if (px < TEXT) broken.push(\`\${name(e)} "\${what.slice(0, 24)}": \${px} px, under \${TEXT}\`);
     if (at[0] < ex || at[1] < ey || at[2] > 1200 - ex || at[3] > H - ey) broken.push(\`\${name(e)} "\${what.slice(0, 24)}": at \${at.join(" ")}, within \${ex}×\${ey} of a side\`);
   };
@@ -544,15 +544,13 @@ const CARD = (/** @type {number} */ width) => `(async () => {
     if (style.content === "none" || style.content === "normal" || !/[\\p{L}\\p{N}]/u.test(what) && !style.content.startsWith("attr(") || !e.checkVisibility({ visibilityProperty: true })) continue;
     look(e, e.getBoundingClientRect(), parseFloat(style.fontSize), what + side);
   }
-  if (!sizes.length || Math.max(...sizes) < HEADLINE) broken.push(\`its headline: \${sizes.length ? Math.max(...sizes) : 0} px at most, under \${HEADLINE}\`);
-  const px = (n) => \`\${n / k}px\`, mark = document.createElement("div"), logo = new Image();
-  document.fonts.add(new FontFace("Bitview Mark", "url(/assets/fonts/InterVariable.core.woff2)", { weight: "100 900" }));
-  logo.src = "/assets/logo/logo.svg";
-  Object.assign(logo.style, { height: px(30), width: "auto" });
-  Object.assign(mark.style, { position: "fixed", zIndex: 2147483647, top: px(ey), right: px(ex), display: "flex", alignItems: "center", gap: px(10), padding: \`\${px(9)} \${px(18)} \${px(9)} \${px(14)}\`, borderRadius: px(999), background: "rgb(16 16 18 / 0.86)", color: "#fff", font: \`650 \${px(TEXT)}/1 "Bitview Mark"\`, letterSpacing: "-0.01em" });
-  mark.append(logo, "Bitview");
-  document.documentElement.append(mark);
-  await Promise.all([logo.decode(), document.fonts.load(\`650 \${px(TEXT)} "Bitview Mark"\`)]);
+  if (!titled) broken.push(\`its name, "\${page}": not in words of \${HEADLINE} px or more\`);
+  // (Over all of it, on a canvas of its own as large as the card is shot.)
+  const { drawMark } = await import("/assets/card.js"), canvas = document.createElement("canvas");
+  canvas.width = 1200 * 2, canvas.height = H * 2;
+  Object.assign(canvas.style, { position: "fixed", inset: 0, width: "100vw", height: "100vh", zIndex: 2147483647, pointerEvents: "none" });
+  await drawMark(canvas.getContext("2d"), 2);
+  document.documentElement.append(canvas);
   await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
   return { own: true, broken };
 })()`;
@@ -564,36 +562,37 @@ const CARD = (/** @type {number} */ width) => `(async () => {
  * its root. One that's `own` styles its own card under it (its name and its signature, large enough to read at a feed's
  * 506 wide, its controls and its own brand off, the top right corner clear) and says so with `--card: own` there: Bitview's
  * mark goes in that corner, the same on every card, and a card whose page didn't say so fails rather than be the plain
- * crop. (`own` goes once every card is its page's own.) */
+ * crop. (`own` goes once every card is its page's own.) One that `draws` its card hands it over whole, drawn by the page's
+ * own code to card.js's rules: that expression, a JPEG's data URL (Studio's is the one studio.card makes for any chart). */
 const CARDS = {
-  studio: { url: "/studio/presets/holders/age-bands/compare/realized-cap-share", screen: [1100, 578], own: true },
-  oracle: { url: "/oracle/" },
-  rate: { url: "/rate/" },
-  explorer: { url: "/explorer/" },
-  globe: { url: "/globe/" },
+  studio: { url: "/studio/presets/holders/age-bands/compare/realized-cap-share", draws: "studio.card(location.href)" },
+  oracle: { url: "/oracle/", own: true },
+  rate: { url: "/rate/", own: true },
+  explorer: { url: "/explorer/", own: true },
+  globe: { url: "/globe/", own: true },
   trail: { url: "/trail/" },
-  stack: { url: "/stack/" },
-  compass: { url: "/compass/" },
+  stack: { url: "/stack/", own: true },
+  compass: { url: "/compass/", own: true },
   bedrock: { url: "/bedrock/", own: true },
   bottoms: { url: "/bottoms/" },
-  midlines: { url: "/midlines/" },
+  midlines: { url: "/midlines/", own: true },
   growth: { url: "/growth/" },
   never: { url: "/never/" },
-  calendar: { url: "/calendar/" },
+  calendar: { url: "/calendar/", own: true },
   miners: { url: "/miners/" },
-  exposed: { url: "/exposed/" },
-  catalog: { url: "/catalog/?series=hashrate" },
-  logs: { url: "/logs/", run: `document.querySelector('button[data-group="statuses"][data-key$=":2"]').click(); document.getElementById("search").value = "/api/series/"; document.getElementById("search").dispatchEvent(new Event("input"))` },
-  api: { url: "/api/" },
-  changes: { url: "/changes/" },
+  exposed: { url: "/exposed/", own: true },
+  catalog: { url: "/catalog/?series=hashrate", own: true },
+  logs: { url: "/logs/", run: `document.querySelector('button[data-group="statuses"][data-key$=":2"]').click(); document.getElementById("search").value = "/api/series/"; document.getElementById("search").dispatchEvent(new Event("input"))`, own: true },
+  api: { url: "/api/", own: true },
+  changes: { url: "/changes/", own: true },
   dev: { url: "/dev/" },
   brk: { url: "/brk/" },
   benchmarks: { url: "/benchmarks/" },
-  ledger: { url: "/ledger/" },
+  ledger: { url: "/ledger/", own: true },
   sponsors: { url: "/sponsors/", own: true },
-  support: { url: "/support/" },
-  terms: { url: "/terms/" },
-  privacy: { url: "/privacy/" },
+  support: { url: "/support/", own: true },
+  terms: { url: "/terms/", own: true },
+  privacy: { url: "/privacy/", own: true },
 };
 // (Every page served, not just the rows' (an unlisted draft's folder starts with "_"): its canonical address and its
 // preview's its own on bitview.space, wherever it's served from (a mini's own host, someone's own server: one page, not
@@ -971,9 +970,19 @@ async function makePictures() {
       const tab = await screen(port, `${origin}${recipe.url}`, [width, height], 2, PAINT, undefined, undefined, true).catch((error) => (problems.push(`${name}'s card: ${error.message}`), null));
       if (!tab) continue;
       try {
+        if ("draws" in recipe) {
+          const drawn = await tab.send("Runtime.evaluate", { expression: recipe.draws, awaitPromise: true, returnByValue: true });
+          const url = String(drawn.result?.value ?? ""), why = drawn.exceptionDetails ? drawn.exceptionDetails.exception?.description ?? drawn.exceptionDetails.text : url.startsWith("data:image/jpeg;base64,") ? "" : `it isn't a JPEG (${url.slice(0, 32)})`;
+          if (why) problems.push(`${name}'s card wasn't drawn: ${why}`);
+          else writeFileSync(join(SITE, "assets", "cards", `${name}.jpg`), Buffer.from(url.slice(url.indexOf(",") + 1), "base64")), console.log(`made cards/${name}.jpg`);
+          continue;
+        }
         if ("run" in recipe) await tab.send("Runtime.evaluate", { expression: recipe.run }), await Bun.sleep(1000);
         if ("own" in recipe) {
-          const read = await tab.send("Runtime.evaluate", { expression: CARD(width), awaitPromise: true, returnByValue: true });
+          // (Its name: its folder's head's title, before " · Bitview".)
+          const head = readFileSync(join(SITE, /^\/[^/?#]*/.exec(recipe.url)?.[0] ?? "", "index.html"), "utf8");
+          const title = plain(/<title>([^<]*?)(?: · Bitview)?<\/title>/.exec(head)?.[1] ?? "", `${name}'s title`);
+          const read = await tab.send("Runtime.evaluate", { expression: CARD(width, title), awaitPromise: true, returnByValue: true });
           if (read.exceptionDetails) throw new Error(`its check failed: ${read.exceptionDetails.exception?.description ?? read.exceptionDetails.text}`);
           const { own, broken } = read.result.value;
           if (!own) {

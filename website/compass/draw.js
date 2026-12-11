@@ -7,7 +7,7 @@ import { STATES, TRENDS } from "./market.js";
 /** @typedef {import("./market.js").Days} Days @typedef {import("/modules/bitview-charts/timeline.js").Timeline} Timeline */
 
 const SANS = "Inter, system-ui, sans-serif";
-export const FONTS = { tag: `600 11.5px ${SANS}`, dates: `500 11.5px ${SANS}`, small: `500 11px ${SANS}`, strong: `600 11px ${SANS}` };
+export const FONTS = { tag: `600 11.5px ${SANS}`, dates: `500 11.5px ${SANS}`, card: `500 32px ${SANS}`, small: `500 11px ${SANS}`, strong: `600 11px ${SANS}` };
 
 /** @typedef {{ states: string[], trends: string[], ink: string, faint: string, long: string, short: string, app: string, dark: boolean }} Paint */
 const probe = document.createElement("i");

@@ -2634,7 +2634,9 @@ function marginsOf(doc, pane, i) {
   // A pane new to this build has no legend yet, placed a frame later: the room one took, every legend being one row, so
     // its lines don't start under it and move down.
   if (legend) legendRoom = legend.offsetTop + legend.offsetHeight + 10;
-  const room = doc.legend === "off" ? 14 : legendRoom;
+  // (A picture with no legends keeps no room for one, nor reads it from one placed for the screen, or not yet in a tab
+  // drawing no frames.)
+  const room = doc.legend === "off" || exporting === "bare" ? 14 : legendRoom;
   return { top: clamp(room / height, 0.03, exporting ? 0.6 : 0.35), bottom: drawnInto(doc, pane) ? 0 : clamp(14 / height, 0.02, 0.08) };
 }
 let legendRoom = 40;

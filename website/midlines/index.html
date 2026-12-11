@@ -880,6 +880,19 @@
         font-size: 13px;
         color: var(--soft);
       }
+      /* Its share card (scripts/home.mjs sets data-card): its name, the price's gap to the line in large type, and the
+         chart; the zoom, the brand, the rarity line and the small print off. */
+      [data-card] {
+        --card: own;
+        --gutter: 64px;
+        .hero { padding-top: 0; }
+        .brand, .spans, .also, .key { display: none; }
+        .app { margin: 0; padding: 0; border: 0; font-size: 64px; line-height: 1; }
+        .bar { height: auto; padding-top: 40px; }
+        .reading .lead, .reading .ref { font-size: 32px; }
+        .reading .num { font-size: 96px; }
+        .reading .side { font-size: 40px; }
+      }
     </style>
     <!-- place -->
     <script>

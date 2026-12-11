@@ -523,6 +523,10 @@ const acrossUnfit = (doc, layer) => ((pane) => (drawnInto(doc, pane) ? `Not draw
  */
 const paneShowing = (doc, unit) => doc.panes.find((candidate) => !candidate.stack && doc.layers.some((layer) => layer.pane === candidate.id && unitFor(layer, resolved?.results.get(layer.id)) === unit));
 const drafts = new WeakSet();
+/** A card being made (studio.card): what it opens is shown, not kept: no history, no write, no word to the reader. */
+let carding = false;
+/** The charts a card opened, till the page opens them: no thumbnail, not kept aside, not saved with the presets. */
+const carded = new WeakSet();
 /** @param {Chart} doc */
 const emptyYours = (doc) => isYours(doc) && doc.blank === true && !doc.layers.length && !doc.title && !doc.drawings?.length;
 /** @type {WeakMap<Chart, number>} */
@@ -1228,7 +1232,7 @@ function persist() {
   for (const doc of [...library.charts, ...library.presets]) if (isDeleted(doc)) pruned[doc.id] = library.deleted[doc.id];
   library.deleted = pruned;
   // The open chart, deleted in another tab, stays here unsaved: saved again once edited.
-  const written = JSON.stringify({ ...library, charts: library.charts.filter((doc) => !isDeleted(doc)), presets: library.presets.filter((doc) => !isDeleted(doc)), schema: SCHEMA });
+  const written = JSON.stringify({ ...library, charts: library.charts.filter((doc) => !isDeleted(doc)), presets: library.presets.filter((doc) => !isDeleted(doc) && !carded.has(doc)), schema: SCHEMA });
   // Only previews changed here are written, each over its copy there if that's older: another tab's are kept as they
     // are.
   const mine = previewCharts.filter((doc) => asideDirty.has(doc) && !drafts.has(doc));
@@ -1285,6 +1289,7 @@ function flushEdits(open = false) {
  * failure stays on screen.
  */
 function save(announce = false) {
+  if (carding) return;
   saves++;
   announcing ||= announce;
   if (saveDue) return;
@@ -1642,6 +1647,7 @@ let viewsLeft = /** @type {Record<string, any> | null} */ (null), viewsBase = /*
 const viewsNow = () => viewsLeft ?? ((viewsBase = storage.get(VIEWS, {})), (viewsLeft = { ...viewsBase }));
 /** @param {Record<string, any>} all */
 const putViews = (all) => {
+  if (carding) return;
   // (Another tab's writes since this one read them, taken in a chart's view at a time: changed there alone, theirs
   // (gone there, gone); here alone, this one's; in both, the later (a view left over one let go of).)
   const stored = storage.get(VIEWS, {}), at = (/** @type {any} */ view) => (view === undefined ? -Infinity : view?.at ?? 0);
@@ -1830,6 +1836,7 @@ document.addEventListener("visibilitychange", () => (seen ||= document.visibilit
  */
 function storeView(asDrawn, leaving = false) {
   keepView.cancel();
+  if (carding || carded.has(chart)) return;
   // (Kept only from a page in sight, or as one that was is left: one out of sight isn't moved by anyone, what it shows
   // there is another's (the linked view followed), or as it was; said, it would take another tab's view back to it.
   // A page made ahead, unseen (a prerender), keeps nothing.)
@@ -1865,7 +1872,9 @@ function openChart(doc) {
   gestures?.stopCarrying();
   leaveField();
   saveView();
-  if (history.state?.chart && history.state.chart !== doc.id) history.pushState({ chart: doc.id }, "");
+  if (carding) carded.add(doc);
+  else carded.delete(doc);
+  if (!carding && history.state?.chart && history.state.chart !== doc.id) history.pushState({ chart: doc.id }, "");
   for (const item of previewCharts) if (item !== doc && !item.layers.length) (dropPreview(item), forgetPreview(item));
   brokenLink = "";
   const previous = chart;
@@ -1876,8 +1885,7 @@ function openChart(doc) {
   linkedAt = null;
   if (previous?.preset !== undefined && previous !== doc) prunePresets(doc);
   if (previous && previous !== doc && emptyYours(previous) && library.charts.includes(previous)) dropEmpty(previous);
-  library.active = doc.id;
-  rememberViewed(doc.id);
+  if (!carding) (library.active = doc.id), rememberViewed(doc.id);
   selected = "";
   chosen = new Set();
   layerPicks.clear();
@@ -1932,7 +1940,7 @@ function showPreview(doc, push = true) {
   if (closedToast === shown) hideToast();
   leaveHome(() => {
     addPreview(shown);
-    keepAsideOpened(shown);
+    if (!carding) keepAsideOpened(shown);
     if (shown === chart) (displayed = null), refresh(true);
     else openChart(shown);
   }, null, push);
@@ -2445,9 +2453,7 @@ animateMark();
 const chartFaces = [...document.fonts].filter((face) => face.family.replace(/"/g, "") === "Inter Chart");
 const chartFont = (chartFaces.at(-1)?.load() ?? Promise.reject()).then(() => true, () => false);
 let chartSans = css("--sans");
-// (Its share card, read in a feed at 506 wide (scripts/home.mjs sets data-card before this runs): the axes' words at 32
-// of the card's 1200 px, and no line's tag, a stack of them too tall for its pane at that size.)
-const CARD = document.documentElement.hasAttribute("data-card"), CHART_TEXT = CARD ? 30 : 12;
+const CHART_TEXT = 12;
 // Register the page's resize work before the chart's observer, so it joins the chart's next draw.
 const resized = new ResizeObserver((entries) => {
   for (const entry of entries) if (entry.target === $("overview")) overviewBox = entry.contentRect;
@@ -2803,7 +2809,7 @@ function buildChart(doc, data, refit) {
     layerFormats.set(layer.id, format.value);
     const lineWidth = /** @type {any} */ (layer.width ?? (stack ? STACK_WIDTH : undefined));
     const shown = paints(layer) && !signal;
-    const tags = { hidden: !shown, tag: shown && !CARD && !foldedLayers.has(layer.id), priceLine: Boolean(layer.priceLine) && shown && !stack, format: format.value, outline: Boolean(layer.outline) && shown && OUTLINED.has(layer.type) ? css("--card") : null };
+    const tags = { hidden: !shown, tag: shown && !foldedLayers.has(layer.id), priceLine: Boolean(layer.priceLine) && shown && !stack, format: format.value, outline: Boolean(layer.outline) && shown && OUTLINED.has(layer.type) ? css("--card") : null };
     const partial = periodAmount(layer);
     const stroke = { width: lineWidth ?? LINE_WIDTH, dash: dashFor(lineWidth, layer.dash), steps: lineTypeOf(layer) === LINE_TYPE.WithSteps, curve: lineTypeOf(layer) === LINE_TYPE.Curved, marker: MARKER.radius, stroke: true, dots: 0, partial };
     const pane = paneIndex.get(layer.pane) ?? 0;
@@ -3542,6 +3548,7 @@ new ResizeObserver(relayout).observe(engine.element);
 /** @type {{ box: number, at: NonNullable<ReturnType<typeof heldNow>> } | null} */
 let heldView = null, madeView = /** @type {{ from: number, to: number } | null} */ (null);
 let lastBox = 0;
+/** A picture being laid out; "bare": one with no legends. @type {boolean | "bare"} */
 let exporting = false;
 // (Put back as the chart lays out, before it draws: drawn first, the view it clamps at the new width would be held
 // instead, and each turn or window resize would drift it. A box is known by its own width: the plot's and the axes'
@@ -4565,7 +4572,7 @@ const drawThumbs = serial(async () => {
   if (!grid) return void withRest(drawThumbs);
   for (const id of [...thumbs.keys()]) if (grid.orphan(id)) thumbs.delete(id);
   let drew = false;
-  for (const doc of [...library.charts, ...previewCharts, ...(chart?.preset !== undefined ? [chart] : [])]) drew = (await grid.freshThumb(doc)) || drew;
+  for (const doc of [...library.charts, ...previewCharts, ...(chart?.preset !== undefined ? [chart] : [])]) if (!carded.has(doc)) drew = (await grid.freshThumb(doc)) || drew;
   if (drew) saveThumbsSoon();
 });
 addEventListener("storage", (event) => {
@@ -4860,7 +4867,7 @@ function leaveHome(show = () => {}, /** @type {HTMLElement | null} */ before = n
   navigations++;
   home = false;
   prefs.home = false;
-  savePrefs();
+  if (!carding) savePrefs();
   grid.picked.clear();
   // Where the page was, kept in its step for Back; read before anything changes, or it'd be laid out anew just to read
     // it.
@@ -5491,9 +5498,9 @@ for (const type of ["keydown", "pointerdown", "click"]) window.addEventListener(
 let pendingRoute = "";
 
 /** @param {number} i @param {string} [window] */
-function presetByAddress(i, window = undefined) {
+function presetByAddress(i, window = undefined, hash = location.hash) {
   const doc = presetChart(i);
-  takeLinkLook(doc, linkLookOf(new URLSearchParams(location.hash.slice(1)), window), presetEdited(doc) ? undefined : presetLook(i));
+  takeLinkLook(doc, linkLookOf(new URLSearchParams(hash.slice(1)), window), presetEdited(doc) ? undefined : presetLook(i));
   linkWindow = doc.id;
   return doc;
 }
@@ -7232,101 +7239,96 @@ function fromWritten(/** @type {string} */ raw) {
   return doc;
 }
 withRest(() => addEventListener("pagehide", () => menus.openedImages.splice(0).forEach((url) => URL.revokeObjectURL(url))));
-/** @param {{ width?: number, height?: number, scale?: number }} [size] @returns {Promise<HTMLCanvasElement>} */
-async function chartImage(size = {}, wait = false, grown = false) {
-  if (!menus.canvasReadable()) throw new Error(menus.UNREADABLE);
-  const PAD = 28, FOOT = 40, title = titleOf(chart);
-  const element = $("chart"), wrapper = /** @type {HTMLElement} */ (element.firstElementChild), sized = Boolean(size.width && size.height);
-  const owner = menus.shownAs();
-  const width = sized ? /** @type {number} */ (size.width) - PAD * 2 : element.clientWidth;
-  const titled = pictureTitle(title, width), HEAD = titled.length > 1 ? 86 : 60;
-  const height = sized ? /** @type {number} */ (size.height) - HEAD - FOOT : element.clientHeight;
-  if (!width || !height) throw new Error("The chart has no room: the window is of no size");
-  /** @template T @param {(layout: ReturnType<typeof menus.apartLayout>) => T} read @returns {T} */
-  const asPicture = (read) => {
-    const style = element.getAttribute("style"), wrapped = [wrapper.style.width, wrapper.style.height], logical = heldNow(), heightWas = chartHeight, shown = presetShown;
-    let restoreLegends = () => {};
-    // (Its resizes aren't the chart's: the view held as it is, see holdView. Its tags at rest, as its legends read:
-    // a crosshair on it, a pinned one's too, read nowhere (put back after).)
-    exporting = true;
-    const crossIndex = engine.crosshair.index, hovered = hoverTime;
-    engine.crosshair.index = NaN;
-    hoverTime = null;
-    try {
-      if (sized) Object.assign(element.style, { right: "auto", bottom: "auto", width: `${width}px`, height: `${height}px` });
-      // (A tab drawing no frames: its legends still to place, the chart's, not the one before.)
-      layOutLegends();
-      const presented = presentLegends();
-      restoreLegends = presented;
-      sizeChart(width, height);
-      const view = () => {
-        if (!sized || !resolved || !chartShown()) return;
-        fitSpacing(chart, resolved.times.length);
-        if (presetShown) applyRange(chart, resolved);
-        else if (logical) showSpan(putBack(logical), EXACT_RANGE);
-      };
-      view();
-      engine.render(true);
-      updateReadout();
-      const together = menus.setApart();
-      restoreLegends = () => (together(), presented());
-      const layout = menus.apartLayout(width);
-      const plot = sized ? height - layout.height : height;
-      if (sized) element.style.height = `${plot}px`;
-      sizeChart(width, plot);
-      chartHeight = plot;
-      sizePanes();
-      marginsSet = "";
-      fitMargins();
-      sizeChart(width, plot);
-      view();
-      return read(layout);
-    } finally {
-      engine.crosshair.index = crossIndex;
-      restoreLegends();
-      if (style === null) element.removeAttribute("style");
-      else element.setAttribute("style", style);
-      chartHeight = heightWas;
-      sizeChart(element.clientWidth, element.clientHeight);
-      [wrapper.style.width, wrapper.style.height] = wrapped;
-      sizePanes(undefined, false, false);
-      if (sized && resolved && chartShown()) fitSpacing(chart, resolved.times.length);
-      if (sized) engine.invalidate(true);
-      if (sized && logical) showSpan(logical, EXACT_RANGE);
-      if (sized && shown && resolved && chartShown()) {
-        applyRange(chart, resolved);
-        if (!presetShown) setPresetShown(true);
-      }
-      marginsSet = "";
-      fitMargins();
-      // (Its view put back now, not as the library's next frame would: another picture right after reads it.)
-      engine.render(true);
-      exporting = false;
-      hoverTime = hovered;
-      updateReadout();
-      if (profileLit) drawn.get(profileLit.layer)?.redraw();
-      lastBox = engine.width;
-      if (crossSet) holdCross();
+/**
+ * The chart laid out for a picture at `box` (CSS px; unsized: as it shows), its legends set apart under it unless `bare`,
+ * drawn at `ratio` px a CSS px (0: the screen's), read by `read`, and put back as it was.
+ * @template T
+ * @param {{ width: number, height: number, sized: boolean, bare?: boolean, ratio?: number }} box
+ * @param {(layout: ReturnType<typeof menus.apartLayout> | null) => T} read @returns {T}
+ */
+function laidOut({ width, height, sized, bare = false, ratio = 0 }, read) {
+  const element = $("chart"), wrapper = /** @type {HTMLElement} */ (element.firstElementChild);
+  const style = element.getAttribute("style"), wrapped = [wrapper.style.width, wrapper.style.height], logical = heldNow(), heightWas = chartHeight, shown = presetShown;
+  let restoreLegends = () => {};
+  // (Its resizes aren't the chart's: the view held as it is, see holdView. Its tags at rest, as its legends read:
+  // a crosshair on it, a pinned one's too, read nowhere (put back after).)
+  exporting = bare ? "bare" : true;
+  const crossIndex = engine.crosshair.index, hovered = hoverTime;
+  engine.crosshair.index = NaN;
+  hoverTime = null;
+  engine.pixelRatio = ratio;
+  try {
+    if (sized) Object.assign(element.style, { right: "auto", bottom: "auto", width: `${width}px`, height: `${height}px` });
+    // (A tab drawing no frames: its legends still to place, the chart's, not the one before.)
+    if (!bare) layOutLegends(), (restoreLegends = presentLegends());
+    sizeChart(width, height);
+    const view = () => {
+      if (!sized || !resolved || !chartShown()) return;
+      fitSpacing(chart, resolved.times.length);
+      if (presetShown) applyRange(chart, resolved);
+      else if (logical) showSpan(putBack(logical), EXACT_RANGE);
+    };
+    view();
+    engine.render(true);
+    updateReadout();
+    const presented = restoreLegends, together = bare ? () => {} : menus.setApart();
+    restoreLegends = () => (together(), presented());
+    const layout = bare ? null : menus.apartLayout(width);
+    const plot = sized && layout ? height - layout.height : height;
+    if (sized) element.style.height = `${plot}px`;
+    sizeChart(width, plot);
+    chartHeight = plot;
+    sizePanes();
+    marginsSet = "";
+    fitMargins();
+    sizeChart(width, plot);
+    view();
+    return read(layout);
+  } finally {
+    engine.crosshair.index = crossIndex;
+    engine.pixelRatio = 0;
+    restoreLegends();
+    if (style === null) element.removeAttribute("style");
+    else element.setAttribute("style", style);
+    chartHeight = heightWas;
+    sizeChart(element.clientWidth, element.clientHeight);
+    [wrapper.style.width, wrapper.style.height] = wrapped;
+    sizePanes(undefined, false, false);
+    if (sized && resolved && chartShown()) fitSpacing(chart, resolved.times.length);
+    if (sized) engine.invalidate(true);
+    if (sized && logical) showSpan(logical, EXACT_RANGE);
+    if (sized && shown && resolved && chartShown()) {
+      applyRange(chart, resolved);
+      if (!presetShown) setPresetShown(true);
     }
-  };
-  /** @type {{ shot: HTMLCanvasElement, scale: number, pieces: ReturnType<typeof menus.measureLegends>, layout: ReturnType<typeof menus.apartLayout>, dates: ReturnType<typeof menus.viewDates>, axisHeight: number, leftWidth: number }} */
-  let taken;
+    marginsSet = "";
+    fitMargins();
+    // (Its view put back now, not as the library's next frame would: another picture right after reads it.)
+    engine.render(true);
+    exporting = false;
+    hoverTime = hovered;
+    updateReadout();
+    if (profileLit) drawn.get(profileLit.layer)?.redraw();
+    lastBox = engine.width;
+    if (crossSet) holdCross();
+  }
+}
+/**
+ * `take` read from the chart laid out by `lay`; with `wait`, a heatmap's days at a size not the screen's asked for by a
+ * draw at it first, a few rounds while draws ask for more; still missing, no picture: why. (Not on a tap: a share then
+ * would lose the tap's user gesture.)
+ * @template T
+ * @param {(read: (layout: ReturnType<typeof menus.apartLayout> | null) => any) => any} lay @param {boolean} wait
+ * @param {(layout: ReturnType<typeof menus.apartLayout> | null) => T} take @returns {Promise<T>}
+ */
+async function takenAt(lay, wait, take) {
+  const owner = menus.shownAs();
   /** @type {{ wants: NonNullable<ReturnType<typeof heatmaps.heatWants.get>>, keys: Set<string> }} */
   const extra = { wants: [], keys: new Set() };
   heatmaps.heatExtras.add(extra);
   try {
-    const grow = !sized ? 1 : asPicture((layout) => {
-      const holds = (/** @type {number} */ k) => height * k + (k - 1) * (HEAD + FOOT) - (k === 1 ? layout : menus.apartLayout(width * k + (k - 1) * PAD * 2)).height >= 160;
-      let k = 1;
-      while (!grown && !holds(k) && k * 1.25 <= 2) k *= 1.25;
-      if (!holds(k)) throw new Error(menus.TOO_SMALL);
-      return k;
-    });
-    if (grow > 1) return chartImage({ width: /** @type {number} */ (size.width) * grow, height: /** @type {number} */ (size.height) * grow, scale: (size.scale ?? devicePixelRatio) / grow }, wait, true);
-    // `wait`: a heatmap's days at a size not the screen's are asked for by a draw at it, a few rounds while draws ask
-        // for more; still missing, no picture: why. Not on a tap: a share then would lose the tap's user gesture.
-    if (sized && wait) for (let round = 0; heatmaps.shownHeats().length; round++) {
-      const asked = asPicture(() => {
+    if (wait) for (let round = 0; heatmaps.shownHeats().length; round++) {
+      const asked = lay(() => {
         chartPicture(engine);
         Object.assign(extra, { wants: [...heatmaps.heatWants.values()].flat(), keys: new Set(heatmaps.shownHeats().flatMap((look) => [...(look.keep ?? [])])) });
         // (Those not in, nor failed: a failed one won't come.)
@@ -7339,24 +7341,47 @@ async function chartImage(size = {}, wait = false, grown = false) {
       // (The chart changed meanwhile (another opened, edited, another interval): none of it taken.)
       if (menus.shownAs() !== owner) throw new Error("The chart changed meanwhile");
     }
-    // All of it read now: while the marks load, another chart can open. (The drawings as they are, none selected.)
-    taken = asPicture((layout) => {
-      capturing = true;
-      repaintDrawings();
-      let shot;
-      try {
-        shot = chartPicture(engine);
-      } finally {
-        capturing = false;
-        repaintDrawings();
-      }
-      const scale = shot.width / width;
-      const pieces = menus.measureLegends(scale);
-      return { shot, scale, pieces, layout, dates: menus.viewDates(), axisHeight: engine.timeHeight, leftWidth: engine.left };
-    });
+    return lay(take);
   } finally {
     heatmaps.heatExtras.delete(extra);
   }
+}
+/** The chart's canvases as one, its drawings as they are, none selected. */
+function chartShot() {
+  capturing = true;
+  repaintDrawings();
+  try {
+    return chartPicture(engine);
+  } finally {
+    capturing = false;
+    repaintDrawings();
+  }
+}
+/** @param {{ width?: number, height?: number, scale?: number }} [size] @returns {Promise<HTMLCanvasElement>} */
+async function chartImage(size = {}, wait = false, grown = false) {
+  if (!menus.canvasReadable()) throw new Error(menus.UNREADABLE);
+  const PAD = 28, FOOT = 40, title = titleOf(chart);
+  const element = $("chart"), sized = Boolean(size.width && size.height);
+  const width = sized ? /** @type {number} */ (size.width) - PAD * 2 : element.clientWidth;
+  const titled = pictureTitle(title, width), HEAD = titled.length > 1 ? 86 : 60;
+  const height = sized ? /** @type {number} */ (size.height) - HEAD - FOOT : element.clientHeight;
+  if (!width || !height) throw new Error("The chart has no room: the window is of no size");
+  /** @template T @param {(layout: ReturnType<typeof menus.apartLayout>) => T} read @returns {T} */
+  const asPicture = (read) => laidOut({ width, height, sized }, /** @type {any} */ (read));
+  const grow = !sized ? 1 : asPicture((layout) => {
+    const holds = (/** @type {number} */ k) => height * k + (k - 1) * (HEAD + FOOT) - (k === 1 ? layout : menus.apartLayout(width * k + (k - 1) * PAD * 2)).height >= 160;
+    let k = 1;
+    while (!grown && !holds(k) && k * 1.25 <= 2) k *= 1.25;
+    if (!holds(k)) throw new Error(menus.TOO_SMALL);
+    return k;
+  });
+  if (grow > 1) return chartImage({ width: /** @type {number} */ (size.width) * grow, height: /** @type {number} */ (size.height) * grow, scale: (size.scale ?? devicePixelRatio) / grow }, wait, true);
+  // All of it read now: while the marks load, another chart can open.
+  const taken = await takenAt(asPicture, sized && wait, (layout) => {
+    const shot = chartShot(), scale = shot.width / width;
+    const pieces = menus.measureLegends(scale);
+    return { shot, scale, pieces, layout: /** @type {ReturnType<typeof menus.apartLayout>} */ (layout), dates: menus.viewDates(), axisHeight: engine.timeHeight, leftWidth: engine.left };
+  });
   const { shot, scale, pieces, layout, dates, axisHeight, leftWidth } = taken;
   // (The theme's colors too, as the shot has them: all read before the marks load, while another chart, theme or
   // size may come.)
@@ -8629,17 +8654,25 @@ withRest(() => {
 });
 
 let lostDrawings = 0;
-async function fromHash(run = linkRun, at = 0) {
-  const hash = location.hash.slice(1), params = new URLSearchParams(hash), key = /^(?:chart|image|c)(?==)/.exec(hash)?.[0] ?? (params.has("chart") ? "chart" : params.has("image") ? "image" : params.has("c") ? "c" : "");
+/**
+ * The chart a link's hash carries: its key, its value as a parameter, and as written (to the end, read as it is: a "+"
+ * in a formula a plus, an "&" in a name, part of it); null where there's none.
+ * @param {string} hash
+ */
+function linkIn(hash) {
+  const text = hash.slice(1), params = new URLSearchParams(text), key = /^(?:chart|image|c)(?==)/.exec(text)?.[0] ?? (params.has("chart") ? "chart" : params.has("image") ? "image" : params.has("c") ? "c" : "");
   const shared = key ? params.get(key) : null;
-  if (!shared) return null;
-  picturing = key === "image";
+  return shared ? { key, shared, written: new RegExp(`(?:^|&)${key}=(.*)$`, "s").exec(text)?.[1] ?? "" } : null;
+}
+async function fromHash(run = linkRun, at = 0) {
+  const link = linkIn(location.hash);
+  if (!link) return null;
+  picturing = link.key === "image";
   if (picturing) pictureDrawing();
   Object.assign(reading, { hash: location.hash, run, at });
   // (Read, the link goes from the address bar (see clearLink); one that can't be read stays as it is, to be put
   // right there.)
-  // (Written, it runs to the end, read as it is: a "+" in a formula a plus, an "&" in a name, part of it.)
-  return linked(new RegExp(`(?:^|&)${key}=(.*)$`, "s").exec(hash)?.[1] ?? "", shared, run, at, key === "c");
+  return linked(link.written, link.shared, run, at, link.key === "c");
 }
 function clearLink() {
   if (picturing || linkUnheard() || !isLinkHash(location.hash) || location.hash === brokenLink || (location.hash === reading.hash && currentRead(reading.run, reading.at))) return;
@@ -8666,8 +8699,8 @@ function takeLinkLook(doc, look, made) {
 }
 let linkError = "";
 /** @param {string} written @param {string | null} shared @param {number} run @param {number} [at] */
-async function linked(written, shared, run, at = 0, base32 = false) {
-  const plain = /^(?:%20|%0a|%0d|%09|\s)*(?:\{|%7b|%257b)/i.test(written), hash = location.hash.slice(1);
+async function linked(written, shared, run, at = 0, base32 = false, hash = location.hash.slice(1)) {
+  const plain = /^(?:%20|%0a|%0d|%09|\s)*(?:\{|%7b|%257b)/i.test(written);
   let parsing = false;
   try {
     lostDrawings = 0;
@@ -8692,26 +8725,27 @@ async function linked(written, shared, run, at = 0, base32 = false) {
     if (!currentRead(run, at)) return pending() || ($("progress").hidden = true), null;
     const twin = twinOf(doc);
     const lost = lostDrawings ? `; ${plural(lostDrawings, "drawing")} couldn't be read` : "";
-    if (shared !== null && !picturing && !linkUnheard()) history.replaceState(home ? { ...(history.state?.home ? history.state : {}), ...homeState() } : { chart: (twin ?? doc).id }, "", `${location.pathname}${location.search}`);
+    if (shared !== null && !picturing && !carding && !linkUnheard()) history.replaceState(home ? { ...(history.state?.home ? history.state : {}), ...homeState() } : { chart: (twin ?? doc).id }, "", `${location.pathname}${location.search}`);
     if (shared !== null) reading.hash = "";
-    if (!picturing) twin || lost ? toast(`Opened a shared chart${twin ? " you already have" : ""}${lost}`) : say("Opened a shared chart as a preview. Save it to keep it in your Library");
+    if (!picturing && !carding) twin || lost ? toast(`Opened a shared chart${twin ? " you already have" : ""}${lost}`) : say("Opened a shared chart as a preview. Save it to keep it in your Library");
     return twin ?? doc;
   } catch (error) {
     reportError(error);
     if (!currentRead(run, at)) return null;
     const why = /** @type {Error} */ (error).message;
     linkError = !parsing ? `That link's chart couldn't be opened: ${why}` : plain ? `That link's chart couldn't be read: ${error instanceof SyntaxError ? `its JSON is broken (${why})` : why}` : "That link doesn't contain a chart";
+    if (carding) return null;
     if (shared !== null) (brokenLink = reading.hash || location.hash), (reading.hash = "");
     notice(linkError);
     return null;
   }
 }
 /** @returns {Chart} */
-function showLinked(/** @type {Chart} */ doc) {
+function showLinked(/** @type {Chart} */ doc, push = true) {
   linkWindow = (doc === chart || library.charts.includes(doc) ? doc : previewLike(doc) ?? doc).id;
-  if (doc === chart) leaveHome(() => ((displayed = null), refresh(true)));
-  else if (library.charts.includes(doc)) leaveHome(() => openChart(doc));
-  else return showPreview(doc);
+  if (doc === chart) leaveHome(() => ((displayed = null), refresh(true)), null, push);
+  else if (library.charts.includes(doc)) leaveHome(() => openChart(doc), null, push);
+  else return showPreview(doc, push);
   return doc;
 }
 let linkRun = 0;
@@ -8852,7 +8886,77 @@ const bounded = (/** @type {unknown} */ value, /** @type {string} */ name, /** @
   if (typeof value !== "number" || !(value >= low && value <= high)) throw new Error(`${name}: ${low} to ${high}`);
   return value;
 };
+/** The cards asked for, one at a time: a second one's address would otherwise drop the first's chart. */
+let cards = Promise.resolve();
+/** @param {string} url @param {{ width?: number, height?: number, type?: string, quality?: number }} options */
+async function cardOf(url, options) {
+  const width = Math.round(bounded(options.width ?? 1200, "width", 300, 4000)), height = Math.round(bounded(options.height ?? 630, "height", 150, 4000));
+  const type = options.type ?? "image/jpeg", quality = bounded(options.quality ?? 0.9, "quality", 0.01, 1);
+  if (!["image/png", "image/webp", "image/jpeg"].includes(type)) throw new Error('type: "image/png", "image/webp" or "image/jpeg"');
+  const address = new URL(String(url), location.href), link = linkIn(address.hash);
+  if (link ? link.key === "image" : !address.pathname.startsWith(`${BASE}/presets/`)) throw new Error(`${url}: not a chart's address (a ${BASE}/presets/ one, or a #chart= or #c= link)`);
+  // (A start still under way would put its own chart over this one.)
+  await Promise.all([starting, loadRest(), link || loadPresets()]);
+  carding = true;
+  try {
+    const run = ++linkRun, at = navigations + 1;
+    grid.closeDialogs();
+    if (document.body.hasAttribute("data-picture")) leavePicture();
+    /** @type {Chart | undefined} */
+    let shown;
+    await navigate((async () => {
+      let doc;
+      if (link) doc = (await linked(link.written, link.shared, run, at, link.key === "c", address.hash.slice(1))) ?? undefined;
+      else {
+        const route = routeOf(address.pathname);
+        if (!route || !("preset" in route)) throw new Error(`${url}: ${route ? "a folder of charts, not a chart" : "no chart has that address"}`);
+        doc = presetByAddress(route.preset, route.window, address.hash);
+        forgetSpans(doc.id);
+      }
+      if (!doc) throw new Error(linkError);
+      if (run !== linkRun || navigations > at) throw new Error("Another chart was opened meanwhile");
+      const opened = /** @type {Chart} */ (doc);
+      shown = link ? showLinked(opened, false) : (leaveHome(() => (opened === chart ? ((displayed = null), refresh(true)) : openChart(opened)), null, false), opened);
+      await until(() => chart === shown && !home, 5000);
+    })());
+    const opened = navigations;
+    await studio.ready();
+    // (The live price moved in now, not at the next poll's second: the card says what the page says.)
+    if (liveLayers().length) {
+      const price = await client.getLivePrice();
+      if (!(typeof price === "number" && price > 0)) throw new Error(`The live price came back as ${price}`);
+      livePrice = price;
+      movePrice(price);
+    }
+    const canvas = await (await import("/studio/card.js")).cardPicture(width, height);
+    if (chart !== shown || navigations !== opened) throw new Error("Another chart was opened meanwhile");
+    return canvas.toDataURL(type, quality);
+  } finally {
+    carding = false;
+  }
+}
 const studio = Object.freeze({
+  /**
+   * Studio's share card of the chart at `url` (a /studio/presets/ address, or one carrying #chart= or #c=), as a data
+   * URL: the chart opened through Studio's own routing, drawn, the live price moved in where it shows one, then drawn
+   * again at the card's size by card.js. Resolves only with that chart drawn; rejects with why for an address that
+   * isn't a chart's or a link that can't be read. It leaves no trace: no history step, address, toast, write to
+   * storage, thumbnail or preview kept aside; the page goes on showing that chart. Cards asked for at once are made in
+   * turn. The traps, each closed:
+   * - Asked during the first load: it waits for Studio's own start, which would otherwise put its chart over this one.
+   * - A tab out of sight draws no frames: nothing here waits on one (the chart is built at once there, see buildSoon,
+   *   settle and morph, and the card is drawn straight to its canvas).
+   * - A page brought back from the back-forward cache shows an old chart that ready() takes at once: a card always
+   *   opens its own chart first, and waits for that one.
+   * @param {string} url @param {{ width?: number, height?: number, type?: string, quality?: number }} [options] 1200×630, a
+   * JPEG at 0.9, by default
+   * @returns {Promise<string>}
+   */
+  card(url, options = {}) {
+    const made = cards.then(() => cardOf(url, options));
+    cards = made.catch(() => {});
+    return made;
+  },
   async open(/** @type {object | string} */ sketch) {
     // (A start still under way would put its own chart over this one.)
     await Promise.all([starting, loadRest()]);
@@ -9128,9 +9232,9 @@ const starting = navigate(start().catch((error) => {
 }).finally(() => ((started = true), (document.documentElement.dataset.ready = ""), /** @type {any} */ (window).bitviewLaunch?.ready())));
 export {
   acrossUnfit, afterHands, answers, applyPanel, applyTheme, asThen, atWindow, averageFor, bandLit, beltStop, BOLD, boxing,
-  bubbleRing, buildAsked, buildChart, byBlock, byKeys, byTouch, canLook, canTravel, capturing,
+  bubbleRing, buildAsked, carded, buildChart, byBlock, byKeys, byTouch, canLook, canTravel, capturing,
   cardsSeen, catalogIndex, catalogIntervals, changesOf, chart, chartAgain, chartById, chartHeight, chartImage, chartNow, chartSans,
-  chartShown, chartSize, CHART_TEXT, chartWindow, windowFamilies, chooseDrawings, chosen, clearLayerPicks, clearLook, client, closePreview, CLOUD,
+  chartShot, chartShown, chartSize, CHART_TEXT, chartWindow, windowFamilies, chooseDrawings, chosen, clearLayerPicks, clearLook, client, closePreview, CLOUD,
   cohortColor, cohortName, cohortShort, cohortWho, colorName, colorPane, commit, comparePeriods, crossMoved, css,
   dataRevision, dateGoes, DEFAULTS, deleteChart, deleteFolder, dialogsShown, discard, dismissPalette, displayed, draft,
   drafts, drawCards, drawGallery, drawingsHidden, drawPresetMarks, drawTrail, drawVersion, drawYours, editChart, edits,
@@ -9150,7 +9254,7 @@ export {
   onRail, railed, paletteMarksSeen, paletteOnField, paletteOpenings, panelShown, paneShowing, pathResume, pending, pendingRoute, phone,
   pickPreset, picks, placeGallery, placing, pointedLayer, pointerOnChart, prefs, presetLabels, presetMarks, presets,
   presetsFailed, presetsMatching, pressedTile, previewCharts, previews, previousChart, profileColor, profileLit,
-  putViews, quick, quickHide, quickShow, quickWorks, railMenu, railMenuKept, reaching, readOnly, readPresetList, recent,
+  laidOut, putViews, quick, quickHide, quickShow, quickWorks, railMenu, railMenuKept, reaching, readOnly, readPresetList, recent,
   recentCharts, redoing, redoLast, reduced, refFor, refresh, refsFor, rekey, relayout, relist, remember, removedNames,
   renderBelt, renderCharts, renderLayers, renderPalette, reshape, reshaped, resolved, retryPresets, revision, ROUTED,
   rowSizes, SANS, save, savePrefs, savePreviewsSoon, saveView, say, secondColor, sectionMark, select, selected,
@@ -9158,7 +9262,7 @@ export {
   showGuide, showList, showLook, shownDrawings, shownOklch, shownView, showPalette, showRange, showShortcuts, sideLight,
   sidePresets, signalShown, signedSignal, sizeChart, sizeHeld, SLIDERS, SPAN, spanKey, spanParts, spotlight,
   STACKED_ONLY, started, startLabel, startTyping, storage, studioVersion, supportedIntervals, submenus, subSetups, syncUndo, tabletHead,
-  tagLit, takeUp, takeView, THEMES, thumbs, timeAt, timesAt, toast, togglePanel, toggleSidebar, tokensMedia, tokensNow,
+  tagLit, takenAt, takeUp, takeView, THEMES, thumbs, timeAt, timesAt, toast, togglePanel, toggleSidebar, tokensMedia, tokensNow,
   tool, toolKept, touched, track, tree, trendShort, typingIn, undoLast, undoLibrary, undoToast, UNREAD,
   updatePaletteKeys, updateRowChanges, used, viewed, VIEWED, viewMoving, viewOn, viewsNow, viewTimes, widest,
   windowTooLong, within, writeSideList, writing, yourTilesSeen, zeroFit, THUMBS, PRESET_MARKS, validDrawingKey, validChartMark, validThumb, PREVIEWS, validPreview, SHELF, GALLERY_PAGE, SIDE_PRESETS, MARK_VERSION, validLevel, validLines, validMark, validYs, MARK_KINDS, PLOT_NEEDS, THUMB_POINTS, isPath, USED, keepFocus, nodeAt, aheadOf, bezierOf, logRows, placingPath, fullOn,

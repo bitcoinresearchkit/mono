@@ -127,6 +127,14 @@
         color: var(--soft);
         font-size: 14px;
       }
+      /* Its share card (scripts/home.mjs sets data-card): its name and the promise it opens with, alone. */
+      [data-card] {
+        --card: own;
+        main { max-width: none; padding: 124px 72px 0; }
+        main > :not(h1, #nothing-asked) { display: none; }
+        h1 { margin: 0; font-size: 176px; line-height: 1; letter-spacing: -0.05em; }
+        #nothing-asked { max-width: 820px; margin: 40px 0 0; padding: 0; border: 0; color: var(--text); font-size: 64px; line-height: 1.08; letter-spacing: -0.03em; }
+      }
     </style>
   </head>
   <body>
