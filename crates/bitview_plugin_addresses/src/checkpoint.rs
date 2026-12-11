@@ -8,7 +8,7 @@ use vecdb::{AnyStoredVec, Stamp};
 
 use crate::{
     Vecs,
-    state::{AddrStates, MinimalRealizedState, RealizedOps},
+    state::{AddrStates, ExposedBalances, MinimalRealizedState, RealizedOps},
 };
 
 impl Replay for Vecs {
@@ -21,7 +21,7 @@ impl Replay for Vecs {
 
     /// Address state resumes by stamp; the other outputs by length.
     fn validate(&mut self, version: Version) -> Result<Option<usize>> {
-        let caps_changed = self.caps.validate(version)?;
+        let caps_changed = self.caps.validate(version)? | self.exposed_bins.validate(version)?;
         let stable = self.state.stable();
         let mut stable = stable.write();
         let state_changed = self
@@ -39,7 +39,9 @@ impl Replay for Vecs {
     }
 
     fn checkpoint_len(&self) -> usize {
-        usize::from(self.state.min_stamped_len()).min(self.caps.end())
+        usize::from(self.state.min_stamped_len())
+            .min(self.caps.end())
+            .min(self.exposed_bins.end())
     }
 
     /// Also truncates the outputs where the state lands: the block loop appends from there.
@@ -53,6 +55,7 @@ impl Replay for Vecs {
 
     fn restore(&self, addrs: &mut AddrStates, height: Height) -> Option<()> {
         addrs.restore(&self.balances, &self.types, height)?;
+        addrs.exposed_balances = ExposedBalances::from_values(&self.exposed_bins.load()?);
         let caps = self.caps.load()?;
         for (state, cap) in addrs
             .amount_range
@@ -68,6 +71,7 @@ impl Replay for Vecs {
     fn reset(&mut self) -> Result<()> {
         self.state.reset()?;
         self.caps.reset()?;
+        self.exposed_bins.reset()?;
         self.truncate_outputs(0)
     }
 }
@@ -124,7 +128,9 @@ impl Vecs {
     /// the caller's reset rebuilds the plugin.
     pub fn roll_back_to(&mut self, start: usize, indexer: &Indexer) -> Result<usize> {
         self.discard_unpublished_state();
-        let current = usize::from(self.state.max_stamped_len()).max(self.caps.end());
+        let current = usize::from(self.state.max_stamped_len())
+            .max(self.caps.end())
+            .max(self.exposed_bins.end());
         if start == 0 || start >= current {
             return Ok(start);
         }
@@ -132,8 +138,13 @@ impl Vecs {
         let landing = match (
             self.state.rollback_landing(stamp)?,
             self.caps.rollback_landing(stamp)?,
+            self.exposed_bins.rollback_landing(stamp)?,
         ) {
-            (Some(state), Some(caps)) if usize::from(state) == caps && caps <= start => state,
+            (Some(state), Some(caps), Some(bins))
+                if usize::from(state) == caps && bins == caps && caps <= start =>
+            {
+                state
+            }
             _ => return Ok(0),
         };
         indexer.rewrite_from(landing, || {
@@ -145,6 +156,7 @@ impl Vecs {
             let landing_stamp = Stamp::from(landing.decremented().unwrap());
             let mut stamps = self.state.rollback_before(stamp)?;
             stamps.push(self.caps.rollback_before(stamp)?);
+            stamps.push(self.exposed_bins.rollback_before(stamp)?);
             debug_assert!(
                 stamps.iter().all(|s| *s == landing_stamp),
                 "rollback lands where its preflight did"
@@ -168,6 +180,8 @@ impl Vecs {
             stamp,
             with_changes,
         )?;
+        self.exposed_bins
+            .save(addrs.exposed_balances.values(), stamp, with_changes)?;
         Ok(())
     }
 }

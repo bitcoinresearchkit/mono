@@ -1,13 +1,15 @@
 use bitview_cohort::Vintage;
 use bitview_distribution::families::{CumulativeValue, Supply};
 use bitview_traversable::Traversable;
+use bitview_vecs::CachedSeries;
 use brk_error::Result;
 use brk_types::{Cents, Sats, Version};
 use vecdb::{ReadableVec, Rw, StorageMode};
 
 use crate::{
-    addr::{ImportContext, MemberState},
+    addr::{ImportContext, MemberState, PredicateSupply, StoredCount},
     block::Outflow,
+    state::{ExposedRanking, RANKS},
 };
 
 /// The exposed supply's flows and its part at addresses that never spent, for every address type
@@ -40,6 +42,34 @@ pub struct Exposure<M: StorageMode = Rw> {
         lead = "Exposed outflow: bitcoin spent from exposed addresses."
     )]
     pub outflow: CumulativeValue<M>,
+    /// Bitcoin spent in each block from hashed addresses (P2PKH, P2SH, P2WPKH, P2WSH) whose public
+    /// key or script was hidden before the block: spends that show it. With the exposed outflow,
+    /// everything addresses spent. Spends of outputs that are no address, such as bare multisig,
+    /// are in neither.
+    #[traversable(
+        wrap = "hidden",
+        rename = "outflow",
+        lead = "Hidden address outflow: bitcoin spent from addresses whose public key was hidden until that spend."
+    )]
+    pub hidden_outflow: CumulativeValue<M>,
+    /// The bitcoin the largest exposed addresses hold, ranked by balance at the end of each block;
+    /// the share is of the exposed supply. Within the 3.7% balance bin a rank falls in, the
+    /// addresses count at the bin's average.
+    #[traversable(
+        wrap = "exposed",
+        rename = "top",
+        lead = "Top exposed address supply: the bitcoin the largest exposed addresses hold."
+    )]
+    pub top: TopExposed<M>,
+    /// The fewest exposed addresses that together hold at least half the exposed supply: the
+    /// largest first. Within the 3.7% balance bin the half falls in, the addresses count at the
+    /// bin's average.
+    #[traversable(
+        wrap = "exposed",
+        rename = "half_address_count",
+        lead = "Exposed addresses holding half: how few of the largest exposed addresses hold half the exposed bitcoin."
+    )]
+    pub half_address_count: StoredCount<M>,
     /// The part of the exposed outflow paid to addresses whose public key isn't shown yet, which a
     /// quantum computer can't attack from the chain alone: hashed addresses (P2PKH, P2SH, P2WPKH,
     /// P2WSH) that had not spent, in the paying transaction included. Change sent to a new address
@@ -77,16 +107,69 @@ pub struct Exposure<M: StorageMode = Rw> {
     pub never_spent: Box<Vintage<Supply<M>>>,
 }
 
-impl Exposure {
-    pub fn import(ctx: &ImportContext<'_>) -> Result<Self> {
-        let version = ctx.version + Version::ONE;
-        let flow = |name: &str| {
-            CumulativeValue::import(ctx.db, name, version, ctx.mappings, ctx.windows)
+/// The bitcoin the largest 1, 10, … 1M exposed addresses hold, ids `top_<n>_exposed_address_supply`.
+#[derive(Traversable)]
+pub struct TopExposed<M: StorageMode = Rw> {
+    pub _1: PredicateSupply<M>,
+    pub _10: PredicateSupply<M>,
+    pub _100: PredicateSupply<M>,
+    pub _1k: PredicateSupply<M>,
+    pub _10k: PredicateSupply<M>,
+    pub _100k: PredicateSupply<M>,
+    pub _1m: PredicateSupply<M>,
+}
+
+impl TopExposed {
+    fn import(ctx: &ImportContext<'_>, exposed_supply: &CachedSeries<Sats>) -> Result<Self> {
+        let top = |rank: &str| {
+            PredicateSupply::import(
+                ctx,
+                &format!("top_{rank}_exposed_address_supply"),
+                exposed_supply,
+            )
         };
+        Ok(Self {
+            _1: top("1")?,
+            _10: top("10")?,
+            _100: top("100")?,
+            _1k: top("1k")?,
+            _10k: top("10k")?,
+            _100k: top("100k")?,
+            _1m: top("1m")?,
+        })
+    }
+
+    /// In [`RANKS`] order.
+    fn iter_mut(&mut self) -> [&mut PredicateSupply; RANKS.len()] {
+        [
+            &mut self._1,
+            &mut self._10,
+            &mut self._100,
+            &mut self._1k,
+            &mut self._10k,
+            &mut self._100k,
+            &mut self._1m,
+        ]
+    }
+}
+
+impl Exposure {
+    /// `exposed_supply` is the root's, the top addresses' share denominator.
+    pub fn import(ctx: &ImportContext<'_>, exposed_supply: &CachedSeries<Sats>) -> Result<Self> {
+        let version = ctx.version + Version::ONE;
+        let flow =
+            |name: &str| CumulativeValue::import(ctx.db, name, version, ctx.mappings, ctx.windows);
         Ok(Self {
             inflow: flow("exposed_address_inflow")?,
             revealed: flow("exposed_address_revealed")?,
             outflow: flow("exposed_address_outflow")?,
+            hidden_outflow: flow("hidden_address_outflow")?,
+            top: TopExposed::import(ctx, exposed_supply)?,
+            half_address_count: StoredCount::import(
+                ctx,
+                "exposed_supply_half_address_count",
+                version,
+            )?,
             outflow_to_hidden: flow("exposed_address_outflow_to_hidden_address")?,
             p2pk_outflow_to_hidden: flow("p2pk_exposed_address_outflow_to_hidden_address")?,
             never_spent: Box::new(Vintage::try_from_fn(|id| {
@@ -108,18 +191,30 @@ impl Exposure {
     /// exposed supply before the block. What the paid-in and spent coins leave unexplained of its
     /// change is what the block's first spends revealed.
     #[inline(always)]
-    pub fn push(&mut self, root: &MemberState, supply_before: Sats, outflow: Outflow, price: Cents) {
+    pub fn push(
+        &mut self,
+        root: &MemberState,
+        supply_before: Sats,
+        outflow: Outflow,
+        ranking: ExposedRanking,
+        price: Cents,
+    ) {
         let flows = &root.flows;
         let revealed = root.exposed.supply + outflow.total - supply_before - flows.inflow;
         for (vecs, value) in [
             (&mut self.inflow, flows.inflow),
             (&mut self.revealed, revealed),
             (&mut self.outflow, outflow.total),
+            (&mut self.hidden_outflow, outflow.from_hidden),
             (&mut self.outflow_to_hidden, outflow.to_hidden),
             (&mut self.p2pk_outflow_to_hidden, outflow.p2pk_to_hidden),
         ] {
             vecs.push_block(value, value.value_at(price));
         }
+        for (top, value) in self.top.iter_mut().into_iter().zip(ranking.top) {
+            top.value.push(value);
+        }
+        self.half_address_count.push(ranking.half_count);
         for (year, &change) in self.never_spent.iter_mut().zip(&flows.never_spent.0) {
             let before = year.stored.collect_last().map_or(0, u64::from);
             year.push(Sats::from(before.strict_add_signed(change)));

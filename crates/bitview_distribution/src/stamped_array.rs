@@ -1,21 +1,35 @@
 use brk_error::Result;
 use brk_types::{CentsSats, Height, Version};
 use vecdb::{
-    AnyStoredVec, AnyVec, BytesVec, Database, ImportOptions, ImportableVec, MutableVec,
-    ReadableVec, Stamp, WritableVec,
+    AnyStoredVec, AnyVec, BytesVec, BytesVecValue, Database, ImportOptions, ImportableVec,
+    MutableVec, ReadableVec, Stamp, WritableVec,
 };
 
-/// Exact cost basis for one plugin's cohorts, with the same rollback stamps as its state.
-pub struct RealizedCaps<const N: usize> {
-    values: MutableVec<BytesVec<usize, CentsSats>>,
+/// `N` values of a plugin's running state saved at each write, with the same rollback stamps as
+/// its other state.
+pub struct StampedArray<T: BytesVecValue, const N: usize> {
+    values: MutableVec<BytesVec<usize, T>>,
 }
 
+/// Exact cost basis for one plugin's cohorts.
+pub type RealizedCaps<const N: usize> = StampedArray<CentsSats, N>;
+
 impl<const N: usize> RealizedCaps<N> {
-    pub fn import(db: &Database, saved_checkpoints: u16) -> Result<Self> {
+    pub fn import_caps(db: &Database, saved_checkpoints: u16) -> Result<Self> {
+        Self::import(db, "cohort_caps", Version::TWO, saved_checkpoints)
+    }
+}
+
+impl<T: BytesVecValue, const N: usize> StampedArray<T, N> {
+    pub fn import(
+        db: &Database,
+        name: &str,
+        version: Version,
+        saved_checkpoints: u16,
+    ) -> Result<Self> {
         Ok(Self {
             values: MutableVec::import_with(
-                ImportOptions::new(db, "cohort_caps", Version::TWO)
-                    .with_saved_stamped_changes(saved_checkpoints),
+                ImportOptions::new(db, name, version).with_saved_stamped_changes(saved_checkpoints),
             )?,
         })
     }
@@ -52,22 +66,22 @@ impl<const N: usize> RealizedCaps<N> {
         Ok(())
     }
 
-    pub fn load(&self) -> Option<[CentsSats; N]> {
+    pub fn load(&self) -> Option<[T; N]> {
         self.values.collect().try_into().ok()
     }
 
     pub fn save(
         &mut self,
-        caps: impl Iterator<Item = CentsSats>,
+        values: impl Iterator<Item = T>,
         stamp: Stamp,
         with_changes: bool,
     ) -> Result<()> {
         if self.values.is_empty() {
-            self.values.extend(caps);
+            self.values.extend(values);
         } else {
-            self.values.update_many(caps.enumerate())?;
+            self.values.update_many(values.enumerate())?;
         }
-        debug_assert_eq!(self.values.len(), N, "incomplete realized-cap checkpoint");
+        debug_assert_eq!(self.values.len(), N, "incomplete checkpoint");
         self.values
             .stamped_write_maybe_with_changes(stamp, with_changes)?;
         Ok(())

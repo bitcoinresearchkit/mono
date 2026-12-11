@@ -67,6 +67,10 @@ pub fn process_received(
                 calendar,
             );
         }
+        cohorts.exposed_moved(
+            pre.exposed_contribution,
+            addr_data.exposed_supply_contribution(output_type),
+        );
         if !exposed {
             lookup.still_hidden(type_index);
         }

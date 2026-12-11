@@ -163,7 +163,8 @@ pub struct FundedTotal<M: StorageMode = Rw> {
 pub struct PredicateSupply<M: StorageMode = Rw> {
     #[traversable(flatten)]
     pub value: Supply<M>,
-    /// The predicate's supply divided by all the supply the addresses hold.
+    /// The predicate's supply as a share of the supply it is part of: all the addresses hold,
+    /// unless the series says another.
     pub share: LazyPercentPerBlock<PartsPerMillion32>,
 }
 

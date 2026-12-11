@@ -55,6 +55,10 @@ pub fn process_sent(
                     calendar,
                 );
             }
+            cohorts.exposed_moved(
+                pre.exposed_contribution,
+                addr_data.exposed_supply_contribution(output_type),
+            );
             is_first_encounter = false;
             // A spend exposes its address: the band counts what it keeps, unless it leaves.
             if !pre.was_pubkey_exposed && !will_be_empty {
@@ -107,6 +111,10 @@ pub fn process_lost(
         AmountRangeId::from(addr_data.balance()),
         addr_data,
         pre.was_pubkey_exposed,
+    );
+    cohorts.exposed_moved(
+        pre.exposed_contribution,
+        addr_data.exposed_supply_contribution(output_type),
     );
     if let Some(metrics) = metrics {
         metrics.supply -= value;

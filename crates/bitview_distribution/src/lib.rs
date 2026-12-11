@@ -3,10 +3,10 @@ pub mod metrics;
 pub mod state;
 
 pub mod readers;
-mod realized_caps;
 pub mod replay;
+mod stamped_array;
 pub mod walk;
-pub use realized_caps::RealizedCaps;
+pub use stamped_array::{RealizedCaps, StampedArray};
 
 mod all_chain_sources;
 pub use all_chain_sources::AllChainSources;

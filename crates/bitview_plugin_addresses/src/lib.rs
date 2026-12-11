@@ -19,7 +19,7 @@ use std::hint::black_box;
 
 use bitview_cohort::{AddressType, AmountRangeId};
 use bitview_distribution::metrics::{CapitalViews, SupplyViews};
-use bitview_distribution::{RealizedCaps, replay::LiveState};
+use bitview_distribution::{RealizedCaps, StampedArray, replay::LiveState};
 use bitview_plugin::{Plugin, PluginId, PluginStorage};
 use bitview_primitives::{Count, TypeIndex};
 use bitview_traversable::Traversable;
@@ -38,6 +38,7 @@ const STORAGE: PluginStorage = PluginStorage::new(PluginId::new("addresses"), Ve
 pub const ID: PluginId = STORAGE.id();
 const SAVED_CHECKPOINTS: u16 = 10;
 const CAP_COUNT: usize = AmountRangeId::ALL.len();
+const EXPOSED_BIN_VALUES: usize = 2 * state::BINS;
 
 /// P2A has address-state lookups through [`Self::read_state`] but no metrics cohort.
 #[derive(Traversable, Plugin)]
@@ -48,6 +49,8 @@ pub struct Vecs<M: StorageMode = Rw> {
     live: M::WriteOnly<Option<LiveState<AddrStates>>>,
     unpublished_state: M::WriteOnly<Option<UnpublishedState>>,
     caps: M::WriteOnly<RealizedCaps<CAP_COUNT>>,
+    /// The exposed addresses' balance bins, saved with the caps.
+    exposed_bins: M::WriteOnly<StampedArray<u64, EXPOSED_BIN_VALUES>>,
     #[traversable(flatten)]
     all: Box<AddressVecs<M>>,
     /// All addresses together, the genesis output included, which Bitcoin Core leaves out of
