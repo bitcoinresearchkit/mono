@@ -1954,6 +1954,13 @@
       const RANKED = dayOf(Date.UTC(2012, 10, 28)), FROM = RANKED + 1;
       /** How the page says where its counts of days start. */
       const SINCE = "since November 2012";
+      /** A count that starts within a year of the first block ranked (the year the server once waited before drawing any
+       * floor) is judged against a short history: said with it, so it isn't read as rare as a later one. One rule for a
+       * day read (in days) and a visit (in blocks), "of days" left out where the time is told in days. */
+      const youngAt = (/** @type {number} */ day, /** @type {string} */ of) => {
+        const time = lasting(day - RANKED);
+        return day - RANKED < 365 ? `judged against only ${time}${time.endsWith(of) ? "" : ` of ${of}`}` : "";
+      };
       /** Rule 4, in one place: a share is at or beyond a floor's mark when at most it, with 1e-9 of a percent of slack, or
        * float sums put a day that ties its mark on the wrong side (Awake Capital, floor 4, block 322,943). */
       const within = (/** @type {number} */ share, /** @type {number} */ mark) => share <= mark + 1e-9;
@@ -2547,11 +2554,12 @@
           const within = !layer ? "" : deep ? `${NTH[layer - EARTH]} of the rock's 7 floors. ` : `${NTH[layer > SAND ? layer - SAND : layer]} of the 5 ${layer > SAND ? "sand" : "water"} layers. `;
           // The large line: where, then how rare, in days (people count days, and the chart is days): of the counted days
           // up to this one, those that ended as low, the day among them; or, when that's most of them, those that ended
-          // higher. (An edge is said in the small line: the large one keeps two lines on a phone.)
-          const [c, n] = r && r.share[day] === r.share[day] ? r.lowOn(day) : [NaN, NaN], N = WHOLE.format(Math.round(2 * c <= n ? n / c : n / (n - c)));
-          const rare = c !== c ? "" : c <= 1 ? "the\u00a0fewest since 2012" : 2 * c <= n ? `1 day in ${N} since 2012 ended this low` : c === n ? "no day since 2012 ended higher" : `1 day in ${N} since 2012 ended higher`;
+          // higher. Within the first year, too few days for that: how few, in its place (a count and how few don't fit two
+          // lines on a phone). (An edge is said in the small line: the large one keeps two lines on a phone.)
+          const [c, n] = r && r.share[day] === r.share[day] ? r.lowOn(day) : [NaN, NaN], N = WHOLE.format(Math.round(2 * c <= n ? n / c : n / (n - c))), young = youngAt(day, "days");
+          const rare = c !== c || young ? "" : c <= 1 ? "the\u00a0fewest since 2012" : 2 * c <= n ? `1 day in ${N} since 2012 ended this low` : c === n ? "no day since 2012 ended higher" : `1 day in ${N} since 2012 ended higher`;
           say(answered, {
-            big: rare ? `${where}:` : today ? `${where} today.` : `${where}.`,
+            big: young ? `${where}, ${young}.` : rare ? `${where}:` : today ? `${where} today.` : `${where}.`,
             rare: rare && `${rare}.`,
             lead: !r ? "\u00a0" : today ? `${within}${tenth(r.today)} of the ${things} in play are in profit.` : `${within}${tenth(r.share[day])} of the ${things} in play were in profit.`,
             one: `${usd(price)}${edge ? `, right at the rock's edge. Under the rock, so few ${things} ${are} in profit that it ${has} rarely happened.` : `. The rock ${today ? "starts" : "started"} at ${usd(rock)}${deep ? "" : `, ${usd(price - rock)} lower`}: ${what}.`}`,
@@ -3602,9 +3610,6 @@
         });
       }
 
-      /** A visit that began within a year of the first block ranked (the year the server once waited before drawing any
-       * floor) was judged against a short history: said with it, so its depth isn't read as rare as a later visit's. */
-      const youngAt = (/** @type {Visit} */ v) => (v.from - RANKED < 365 ? `judged against only ${lasting(v.from - RANKED)} of blocks` : "");
       const spanned = (/** @type {Visit} */ v) => (yearOf(v.from) === yearOf(v.to) ? `${yearOf(v.from)}` : `${yearOf(v.from)}–${yearOf(v.to) % 100}`);
       /** The day of a visit's lowest close. */
       const lowestOf = (/** @type {Visit} */ v, /** @type {Days} */ d) => { let low = v.from; for (let day = v.from; day <= v.to; day++) if (d.close[day] < d.close[low]) low = day; return low; };
@@ -3629,11 +3634,10 @@
         const now = panels.find((p) => p.on), most = now && panels.every((p) => p.v.days <= now.v.days && p.v.deepest <= now.v.deepest);
         say(document, { visited: `${capital(COUNTED[panels.length])} visits since the floors began in ${yearOf(d.first)}${most ? ", and this one is the longest and the deepest" : ""}.`, prove: `${capital(COUNTED[panels.length])} visits prove nothing.` });
         $("visits").replaceChildren(...panels.map(({ v, from, to, low, on, roof, floor }) => {
-          const item = made("li"), box = made("figure"), name = `${spanned(v)}${on ? ", under way" : ""}`, told = [`${v.days} days in the rock`, `down to the ${ORDINAL[v.deepest]} floor`];
-          item.style.setProperty("--days", String(to - from + 1)), box.setAttribute("role", "img"), box.setAttribute("aria-label", `${name}: the price through the ground, ${[...told, youngAt(v)].filter(Boolean).join(", ")}, its lowest close ${usd(d.close[low])}`);
+          const item = made("li"), box = made("figure"), name = `${spanned(v)}${on ? ", under way" : ""}`, told = [`${v.days} days in the rock`, `down to the ${ORDINAL[v.deepest]} floor`], young = youngAt(v.from, "blocks");
+          item.style.setProperty("--days", String(to - from + 1)), box.setAttribute("role", "img"), box.setAttribute("aria-label", `${name}: the price through the ground, ${[...told, young].filter(Boolean).join(", ")}, its lowest close ${usd(d.close[low])}`);
           // (Its count in two parts, which a wide screen sets on a line each: the narrowest picture's would wrap alone.)
           const count = made("p");
-          const young = youngAt(v);
           count.append(made("span", `${told[0]},`), " ", made("span", young ? `${told[1]},` : `${told[1]}.`), ...(young ? [" ", made("span", `${young}.`)] : []));
           item.append(made("h3", name), count, box);
           drawn(box, (g, w, h, dpr) => {
@@ -3678,7 +3682,7 @@
           const { v, on, upto, times, low } = one, item = made("li"), box = made("figure"), name = `${spanned(v)}${on ? ", under way" : ""}`;
           /** The numbers the picture marks, each with what it is: how far in, in days, and its name. */
           const marks = /** @type {[number, string][]} */ ([[low, `${on ? "lowest so far" : "lowest"}, ${low} days in`], ...(upto > 365 ? [[365, "a year on"]] : []), [upto, upto === AFTER ? "two years on" : "today"]]);
-          const young = youngAt(v), told = `${marks.map(([t, what]) => `${capital(what)}: ${changed(times(t))}.`).join(" ")}${young ? ` Its days in the rock were ${young}.` : ""}`;
+          const young = youngAt(v.from, "blocks"), told = `${marks.map(([t, what]) => `${capital(what)}: ${changed(times(t))}.`).join(" ")}${young ? ` Its days in the rock were ${young}.` : ""}`;
           box.setAttribute("role", "img"), box.setAttribute("aria-label", `${name}: the price for two years from the first day in the rock. ${told}`);
           item.append(made("h3", name), made("p", told), box);
           drawn(box, (g, w, h) => {
