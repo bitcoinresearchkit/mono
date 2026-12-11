@@ -604,14 +604,6 @@
       @media (width < 375px) { .half .went b { display: block; } #wherepair:empty { height: 751px; } }
       @media (min-width: 640px) { #kindrows:empty { height: 942px; } #years:empty { height: 471px; } }
       .note { margin: 10px 0 0; color: var(--soft); font-size: 13px; max-width: 34em; }
-      /* Who holds it: today's rows and their key, or the sizes since 2009, in one cell; the one not shown keeps its room. */
-      #balwhen { margin: 8px 0 0 -9px; button { padding: 0 9px; } }
-      #balread { margin-top: 2px; }
-      .when { display: grid; > * { grid-area: 1 / 1; min-width: 0; } }
-      .when > [inert] { visibility: hidden; }
-      /* (The gap is the sea's, not the plot's: a grid item keeps its child's margin inside it, and the horizon is placed from the sea's top.) */
-      #sizesea { margin-top: 12px; }
-      #sizeplot { height: 100%; min-height: 280px; margin-top: 0; }
       /* Who'd be first: the curve, its line moved by hand (a tap, a sideways drag, arrows); a vertical swipe stays the page's. */
       #atkread { min-height: 3lh; max-width: 36em; }
       #atkplot { margin-top: 8px; }
@@ -812,10 +804,12 @@
       <section id="balsec">
         <h2 id="bal">Who holds it?</h2>
         <p class="live" id="ballive">&nbsp;</p>
-        <div class="unit" id="balwhen" role="group" aria-label="When"><button type="button" data-when="now" aria-pressed="true">Today</button><button type="button" data-when="past" aria-pressed="false">Since 2009</button></div>
-        <p class="read" id="balread">&nbsp;</p>
-        <!-- (Today's rows and the sizes since 2009 in one place: the one not shown keeps its room, so nothing under it moves.) -->
-        <div class="when"><div id="balnow"><div class="key" id="balkey" role="group" aria-label="Shown"><button type="button" data-of="x" style="--c:var(--exposed)">Exposed</button><button type="button" data-of="o" style="--c:var(--hidden)">Hidden</button></div><div class="held" id="bals"></div></div><div class="sea" id="sizesea" inert><div class="plot" id="sizeplot" role="img" aria-label="Each size's share of the exposed bitcoin, week by week since 2009"></div></div></div>
+        <p class="read">BTC by the balance of its address</p>
+        <div class="key" id="balkey" role="group" aria-label="Shown"><button type="button" data-of="x" style="--c:var(--exposed)">Exposed</button><button type="button" data-of="o" style="--c:var(--hidden)">Hidden</button></div>
+        <div class="held" id="bals"></div>
+        <!-- (The sizes since 2009 load as this nears the screen, not with the page.) -->
+        <p class="read" id="sizeread">Each balance's share of exposed BTC, by week</p>
+        <div class="sea" id="sizesea"><div class="plot mid" id="sizeplot" role="img" aria-label="Each size's share of the exposed bitcoin, week by week since 2009"></div></div>
       </section>
 
       <!-- Who'd be first: the exposed coins by the size of their address, biggest first, and a cost a hand moves. -->
@@ -2089,11 +2083,11 @@
       };
 
       // Who holds it: each balance band (those under 0.1 BTC as one), the largest first. Today: its coins a bar, exposed
-      // and hidden in the page's two colours, on one scale. Since 2009: each size's share of the exposed coins, week by week.
+      // and hidden in the page's two colours, on one scale. Under them, each size's share of the exposed coins, week by week.
       const SIZES = [{ name: "Under 0.1", from: 0, to: 7 }, ...["0.1–1", "1–10", "10–100", "100–1K", "1K–10K", "10K–100K", "Over 100K"].map((name, j) => ({ name, from: 7 + j, to: 8 + j }))];
       const balOff = switches(["balkey"], () => balInit());
-      let balPast = false;
-      /** @type {Awaited<ReturnType<typeof sizes>> | Error | undefined} */
+      const sizeTitle = $("sizeread").textContent;
+      /** @type {Awaited<ReturnType<typeof sizes>> | undefined} */
       let sized;
       /** @type {ReturnType<typeof createChart> | undefined} */
       let sizeChart;
@@ -2105,42 +2099,34 @@
         const most = rows.reduce((m, r) => (r.exposed > m.exposed ? r : m)), part = (/** @type {typeof most} */ r) => Math.round((r.exposed / (r.whole || 1)) * 100);
         $("ballive").textContent = `Addresses of ${most.name.toLowerCase()} BTC hold more of it than any other size: ${short(most.exposed)} BTC`;
         $("bals").innerHTML = splitRows(rows.map((r) => ({ ...r, name: `${r.name} BTC <small>${short(r.addresses)} exposed</small>`, after: `${part(r)}%` })), balOff).join("");
-        sizeRead(null);
       }
-      /** The week read, or what's drawn. @param {number | null} i */
+      /** The week read, or the chart's title. @param {number | null} i */
       function sizeRead(i) {
-        if (!balPast || !sized || sized instanceof Error) return void ($("balread").textContent = balPast ? " " : "BTC by the balance of its address");
+        if (!sized) return;
         const { date, bands } = sized;
-        if (i === null) return void ($("balread").textContent = "Each balance's share of exposed BTC, by week");
+        if (i === null) return void ($("sizeread").textContent = sizeTitle);
         const at = SIZES.map((g) => bands.slice(g.from, g.to).reduce((t, b) => t + b[i], 0)), all = at.reduce((t, v) => t + v, 0) || 1, j = at.indexOf(Math.max(...at));
-        $("balread").innerHTML = `<b>Week of ${dated(date[i])}</b>: most at ${SIZES[j].name.toLowerCase()} BTC, ${Math.round((at[j] / all) * 100)}%`;
+        $("sizeread").innerHTML = `<b>Week of ${dated(date[i])}</b>: most at ${SIZES[j].name.toLowerCase()} BTC, ${Math.round((at[j] / all) * 100)}%`;
       }
       function sizeDraw(/** @type {Record<string, string>} */ look) {
-        if (!balPast || !sized || sized instanceof Error) return;
+        if (!sized) return;
         const { date, bands } = sized, at = kept(sizeChart);
         sizeChart?.destroy(), $("sizeplot").replaceChildren();
         const whole = Float64Array.from(date, (_, i) => bands.reduce((t, b) => t + b[i], 0));
         const share = (/** @type {(typeof SIZES)[number]} */ g) => Float64Array.from(date, (_, i) => (bands.slice(g.from, g.to).reduce((t, b) => t + b[i], 0) / (whole[i] || 1)) * 100);
         sizeChart = stacked("size", look, date, SIZES.map((g, j) => ({ values: share(g), color: `var(--size-${j})`, label: g.name })), sizeRead, "All years", at, { top: 0, bottom: 0 }, (v) => `${Math.round(v)}%`);
       }
-      $("balwhen").addEventListener("click", async (e) => {
-        const b = /** @type {HTMLElement} */ (e.target).closest("button");
-        if (!b || b.getAttribute("aria-pressed") === "true") return;
-        for (const o of $("balwhen").querySelectorAll("button")) o.setAttribute("aria-pressed", String(o === b));
-        balPast = b.dataset.when === "past";
-        ($("balnow").inert = balPast), ($("sizesea").inert = !balPast);
-        sizeRead(null);
-        if (balPast && !sized) {
-          sized = await orError(sizes());
-          if (sized instanceof Error) {
-            const { message } = sized;
-            sized = undefined; // (the next press tries again)
-            if (balPast) $("balread").textContent = `The sizes since 2009 didn't load (${message}).`;
-            return;
-          }
-        }
-        balPast ? sizeDraw(looks()) : (sizeChart?.destroy(), (sizeChart = undefined), $("sizeplot").replaceChildren());
-      });
+      // The weeks come once the chart is a screen away. A failure says so in its title's place and the next approach asks again.
+      let sizing = false;
+      const sizeNear = new IntersectionObserver(async ([seen]) => {
+        if (!seen.isIntersecting || sizing || sized) return;
+        sizing = true;
+        const got = await orError(sizes());
+        sizing = false;
+        if (got instanceof Error) return void ($("sizeread").textContent = `The sizes since 2009 didn't load (${got.message}).`);
+        sized = got, sizeNear.disconnect(), sizeDraw(looks());
+      }, { rootMargin: "100% 0px" });
+      sizeNear.observe($("sizesea"));
 
       // Who'd be first: the exposed coins by the size of their address, as a share at or above each size, and a cost a
       // hand moves: what breaking one key would cost. Every address holding more would be worth breaking first. The
