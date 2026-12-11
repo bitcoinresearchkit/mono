@@ -149,10 +149,9 @@ impl Vecs {
         let version = STORAGE.schema_version();
 
         let modes = Modes::try_from_fn(|mode| {
-            let name = mode.name();
             ModeVecs::import(
                 &db,
-                &format!("bedrock_{name}"),
+                &mode.id(),
                 version,
                 mappings,
                 spot_price,

@@ -21,7 +21,7 @@ mod price_bands;
 
 pub use dependencies::Dependencies;
 
-use bitview_plugin::{Plugin, PluginId, PluginStorage};
+use bitview_plugin::{Plugin, PluginId, PluginStorage, SeriesAlias};
 use bitview_traversable::Traversable;
 use bitview_urpd::UrpdWalk;
 use bitview_primitives::Day1;
@@ -45,8 +45,20 @@ use price_bands::PriceBands;
 const STORAGE: PluginStorage = PluginStorage::new(PluginId::new("bedrock"), Version::new(19));
 pub const ID: PluginId = STORAGE.id();
 
+/// The ids Bedrock's series answer to besides their own: v0.14.0's, and the entry layers' market
+/// caps served since.
+fn aliases() -> Vec<SeriesAlias> {
+    let mut aliases = earlier::aliases();
+    for &mode in ModeId::ALL {
+        for &measure in MeasureId::ALL {
+            aliases.extend(entry_vecs::market_cap_aliases(&mode.id(), measure));
+        }
+    }
+    aliases
+}
+
 #[derive(Traversable, Plugin)]
-#[plugin(storage = STORAGE, aliases = earlier::aliases)]
+#[plugin(storage = STORAGE, aliases = aliases)]
 pub struct Vecs<M: StorageMode = Rw> {
     #[traversable(skip)]
     db: Database,

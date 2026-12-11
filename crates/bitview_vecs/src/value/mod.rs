@@ -12,7 +12,7 @@ mod rolling_distribution_per_block;
 pub use lazy_block::LazyValueBlock;
 pub use lazy_cumulative_per_block::LazyCumulativeValuePerBlock;
 pub use lazy_per_block_cumulative_rolling::LazyValuePerBlockCumulativeRolling;
-pub use lazy_spot_per_block::LazySpotValuePerBlock;
+pub use lazy_spot_per_block::{LazySpotValuePerBlock, market_cap_name};
 pub use per_block::{AmountType, ValuePerBlock};
 pub use per_block_cumulative::ValuePerBlockCumulative;
 pub use per_block_cumulative_rolling::ValuePerBlockCumulativeRolling;

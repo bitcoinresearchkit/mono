@@ -75,7 +75,9 @@ impl<'a> SeriesRegistry<'a> {
             plugin.collect_metadata(&mut plugin_metadata);
             metadata.push((db, plugin_metadata));
             aliases.extend(plugin.aliases().into_iter().map(|mut alias| {
-                alias.path.insert(0, db.to_owned());
+                if !alias.path.is_empty() {
+                    alias.path.insert(0, db.to_owned());
+                }
                 alias
             }));
         });
@@ -245,7 +247,9 @@ impl<'a> SeriesRegistry<'a> {
             sentences,
             units,
             aliases,
-            alias_places,
+            alias_places: (alias_places.into_iter())
+                .filter(|alias| !alias.path.is_empty())
+                .collect(),
         }
     }
 
@@ -308,7 +312,7 @@ impl<'a> SeriesRegistry<'a> {
         aliases
     }
 
-    /// Every alias with its released place, for the clients (see [`SeriesAlias`]).
+    /// Every alias with a released place, for the clients (see [`SeriesAlias`]).
     pub fn alias_places(&self) -> &[SeriesAlias] {
         &self.alias_places
     }

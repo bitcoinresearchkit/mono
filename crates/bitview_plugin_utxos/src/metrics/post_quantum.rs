@@ -2,10 +2,11 @@ use bitview_distribution::{
     families::CumulativeQuantity,
     metrics::{CohortSupply, StoredUtxos},
 };
+use bitview_plugin::SeriesAlias;
 use bitview_plugin_mappings::Vecs as MappingsVecs;
 use bitview_primitives::Count;
 use bitview_traversable::Traversable;
-use bitview_vecs::{LazyWindowStartVec, shapes::Windows};
+use bitview_vecs::{LazyWindowStartVec, market_cap_name, shapes::Windows};
 use brk_error::Result;
 use brk_types::{Cents, Height, Sats, Version};
 use vecdb::{Database, ReadableBoxedVec, ReadableVec, Rw, StorageMode};
@@ -21,6 +22,13 @@ pub struct PostQuantumVecs<M: StorageMode = Rw> {
     /// Number of post-quantum script outputs created in each block.
     #[traversable(lead = "Outputs of this kind: how many were made in each block.")]
     pub outputs: CumulativeQuantity<Count, M>,
+}
+
+/// The supply's market-cap id, served before its dollars were listed once as `_usd`: it answers
+/// as that id, outside the clients, as no released client had it.
+pub fn aliases() -> Vec<SeriesAlias> {
+    let supply = format!("{NAME}_supply");
+    vec![SeriesAlias::server_only(market_cap_name(&supply), format!("{supply}_usd"))]
 }
 
 #[derive(Default)]
