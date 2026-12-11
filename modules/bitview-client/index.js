@@ -742,6 +742,29 @@
  * @typedef {number} ExpectedCount
  */
 /**
+ * Columnar balance bins, each 1/64 of a decade wide (3.7%): bin edges are 10^(i/64) satoshis
+ * rounded, so every power of ten starts a bin.
+ *
+ * @typedef {Object} ExposedBalanceBins
+ * @property {Bitcoin[]} min - The bin's lowest balance, in BTC.
+ * @property {Bitcoin[]} max - The next bin's lowest balance, which this bin's balances stay under, in BTC.
+ * @property {number[]} count - Number of exposed addresses in the bin.
+ * @property {Bitcoin[]} supply - BTC they hold.
+ */
+/**
+ * The exposed addresses after a block, by balance: those whose public key the chain shows (a
+ * pay-to-key or Taproot address, or any address once it spent) and that hold more than zero.
+ *
+ * @typedef {Object} ExposedBalances
+ * @property {Height} height
+ * @property {BlockHash} hash
+ * @property {Date} date - UTC date of the represented block's monotonic timestamp (the running maximum of block
+ *   times).
+ * @property {number} count - Number of exposed addresses holding more than zero.
+ * @property {Bitcoin} supply - BTC they hold.
+ * @property {ExposedBalanceBins} bins - The balance bins holding any of them, from the lowest balances.
+ */
+/**
  * Fee rate stored in milli-sat/vB and exposed as sat/vB.
  *
  * @typedef {number} FeeRate
@@ -3295,6 +3318,27 @@ const _BalanceExposed = _s({
 
 /**
  * @typedef {{
+ *   _1: PredicateSupply,
+ *   _10: PredicateSupply,
+ *   _100: PredicateSupply,
+ *   _1k: PredicateSupply,
+ *   _10k: PredicateSupply,
+ *   _100k: PredicateSupply,
+ *   _1m: PredicateSupply,
+ * }} TopExposed
+ */
+const _TopExposed = _s({
+  _1: [_PredicateSupply, 'top_1_*'],
+  _10: [_PredicateSupply, 'top_10_*'],
+  _100: [_PredicateSupply, 'top_100_*'],
+  _1k: [_PredicateSupply, 'top_1k_*'],
+  _10k: [_PredicateSupply, 'top_10k_*'],
+  _100k: [_PredicateSupply, 'top_100k_*'],
+  _1m: [_PredicateSupply, 'top_1m_*'],
+});
+
+/**
+ * @typedef {{
  *   _2009: PredicateSupply,
  *   _2010: PredicateSupply,
  *   _2011: PredicateSupply,
@@ -4279,6 +4323,15 @@ const _ValueFlow = _s({
   block: [_OpReturnValue, '*'],
   cumulative: [_Value, '*_cumulative'],
   sum: [_OpReturnWindows, '*_sum'],
+});
+
+/**
+ * @typedef {{
+ *   outflow: ValueFlow,
+ * }} Hidden
+ */
+const _Hidden = _s({
+  outflow: [_ValueFlow, '*'],
 });
 
 /**
@@ -6329,6 +6382,8 @@ const _AddressesReuse = _s({
  *   inflow: ValueFlow,
  *   revealed: ValueFlow,
  *   outflow: ValueFlow,
+ *   top: TopExposed,
+ *   halfAddressCount: SeriesPattern1<Count>,
  *   outflowToHiddenAddress: ValueFlow,
  *   p2pkOutflowToHiddenAddress: ValueFlow,
  *   neverSpent: NeverSpent,
@@ -6336,15 +6391,17 @@ const _AddressesReuse = _s({
  */
 const _Reuse = _s({
   count: [_FundedTotal, ''],
-  supply: [_PredicateSupply, '*'],
+  supply: [_PredicateSupply, '*_address'],
   events: [_ReuseEvents, ''],
   lastSigned: [_LastSigned, 'last_signed'],
-  inflow: [_ValueFlow, '*_inflow'],
-  revealed: [_ValueFlow, '*_revealed'],
-  outflow: [_ValueFlow, '*_outflow'],
-  outflowToHiddenAddress: [_ValueFlow, '*_outflow_to_hidden_address'],
-  p2pkOutflowToHiddenAddress: [_ValueFlow, 'p2pk_*_outflow_to_hidden_address'],
-  neverSpent: [_NeverSpent, 'never_spent_*'],
+  inflow: [_ValueFlow, '*_address_inflow'],
+  revealed: [_ValueFlow, '*_address_revealed'],
+  outflow: [_ValueFlow, '*_address_outflow'],
+  top: [_TopExposed, '*_address'],
+  halfAddressCount: [_i1, '*_supply_half_address_count'],
+  outflowToHiddenAddress: [_ValueFlow, '*_address_outflow_to_hidden_address'],
+  p2pkOutflowToHiddenAddress: [_ValueFlow, 'p2pk_*_address_outflow_to_hidden_address'],
+  neverSpent: [_NeverSpent, 'never_spent_*_address'],
 });
 
 /**
@@ -6489,6 +6546,7 @@ const _AddressType = _s({
  *   supply: CohortSupply,
  *   capital: CapitalViews,
  *   types: AddressType,
+ *   hidden: Hidden,
  *   balances: AmountRange<ZeroBalance, Balance>,
  * }} Addresses
  */
@@ -6501,10 +6559,11 @@ const _Addresses = _s({
   avgBalance: [_Value, '*_balance_avg'],
   reused: [_Reused, '*'],
   respent: [_Respent, ''],
-  exposed: [_Reuse, 'exposed_*'],
+  exposed: [_Reuse, 'exposed'],
   supply: [_CohortSupply, '*'],
   capital: [_CapitalViews, '*'],
   types: [_AddressType, 'p2pk'],
+  hidden: [_Hidden, 'hidden_*_outflow'],
   balances: [(c, b) => _AmountRange(c, b, _ZeroBalance, _Balance), 'balance'],
 });
 
@@ -7985,7 +8044,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.14.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "becd43c8cb2decb5633bbbaabaf9b68e8c2bee6df6319b45133ec89f61ee0c57";
+  static HASH = "b6f6c91e06d6b19f995419bbff74d84934203cdd13e0ed3b13544c546c0597bf";
 
   INDEXES = /** @type {const} */ ([
     "minute10",
@@ -9337,6 +9396,24 @@ class BitviewClient extends BitviewClientBase {
     const query = params.toString();
     const path = `/api/v1/historical-price${query ? '?' + query : ''}`;
     return this.getJson(path, { signal, onValue, cache, memCache }, { "exchangeRates": true });
+  }
+
+  /**
+   * Exposed addresses by balance
+   *
+   * The addresses whose public key the chain shows (pay-to-key and Taproot addresses, and any address once it spent) holding more than zero after the latest published block, by balance. Returns `{ height, hash, date, count, supply, bins }` where `bins` is columns, `{ min, max, count, supply }`, one entry per balance bin holding any, from the lowest balances: each bin holds balances from `min` up to, not including, `max`, 1/64 of a decade (3.7%) wide, its edges 10^(i/64) satoshis rounded. Amounts are BTC.
+   *
+   * Endpoint: `GET /api/exposed-balances`
+   * @param {object} [options]
+   * @param {AbortSignal} [options.signal]
+   * @param {(value: Frozen<ExposedBalances>) => void} [options.onValue]
+   * @param {boolean} [options.cache]
+   * @param {boolean} [options.memCache]
+   * @returns {Promise<Frozen<ExposedBalances>>}
+   */
+  async getExposedBalances({ signal, onValue, cache, memCache } = {}) {
+    const path = `/api/exposed-balances`;
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**

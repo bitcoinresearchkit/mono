@@ -10,7 +10,7 @@ use vecdb::Stamp;
 use crate::{
     Vecs,
     addr::{Changed, Stable},
-    state::AddrStates,
+    state::{AddrStates, ExposedBalances},
 };
 
 /// Flush metrics and address state before the plugin’s scalar checkpoint.
@@ -53,6 +53,8 @@ pub(crate) struct UnpublishedState {
     pub changed: Option<Changed>,
     /// Its changed addresses are published: only the vectors' write remains.
     pub published: bool,
+    /// The exposed addresses' balance bins at `stamp`, until published.
+    pub exposed_balances: Option<ExposedBalances>,
 }
 
 impl Vecs {
@@ -78,13 +80,16 @@ impl Vecs {
             return Ok(());
         };
         let (stamp, with_changes) = (unpublished.stamp, unpublished.with_changes);
+        let exposed_balances = unpublished.exposed_balances.take();
         if let Some(changed) = unpublished.changed.take() {
             stable.written = Some(Height::from(stamp).incremented());
             stable.changed = Some(changed);
+            stable.exposed_balances = exposed_balances;
             unpublished.published = true;
             return Ok(());
         }
         self.write_state(stamp, with_changes, stable)?;
+        stable.exposed_balances = exposed_balances;
         self.unpublished_state = None;
         Ok(())
     }
@@ -121,8 +126,7 @@ impl Vecs {
         with_changes: bool,
         stable: &mut Stable,
     ) -> Result<()> {
-        stable.written = None;
-        stable.changed = None;
+        stable.unset();
         self.write_state_vecs(stamp, with_changes)?;
         stable.written = Some(Height::from(stamp).incremented());
         Ok(())

@@ -10,8 +10,8 @@ pub const BINS: usize = PER_DECADE * DECADES + 1;
 
 /// Each bin's lowest balance in sats: 10^(i/64) rounded, so every decade starts a bin and the
 /// balance bands' edges are bin edges. Below ~30 sats rounding repeats edges, leaving bins no
-/// balance falls in.
-static EDGES: LazyLock<[u64; BINS]> = LazyLock::new(|| {
+/// balance falls in. The last edge closes the top bin.
+static EDGES: LazyLock<[u64; BINS + 1]> = LazyLock::new(|| {
     std::array::from_fn(|i| 10f64.powf(i as f64 / PER_DECADE as f64).round() as u64)
 });
 
@@ -33,6 +33,15 @@ impl Default for ExposedBalances {
             sum: Box::new([0; BINS]),
         }
     }
+}
+
+/// A bin holding exposed addresses: balances from `min` up to, not including, `max`.
+#[derive(Clone, Copy)]
+pub struct ExposedBin {
+    pub min: Sats,
+    pub max: Sats,
+    pub count: u64,
+    pub supply: Sats,
 }
 
 /// One block's reading of [`ExposedBalances`].
@@ -121,6 +130,17 @@ impl ExposedBalances {
         }
         ranking.half_count = half_count.unwrap_or(0);
         ranking
+    }
+
+    /// The bins holding any address, from the lowest balances.
+    pub fn bins(&self) -> impl Iterator<Item = ExposedBin> + '_ {
+        let edges = &*EDGES;
+        (0..BINS).filter(|&i| self.count[i] != 0).map(|i| ExposedBin {
+            min: Sats::from(edges[i]),
+            max: Sats::from(edges[i + 1]),
+            count: self.count[i],
+            supply: Sats::from(self.sum[i]),
+        })
     }
 
     /// The bins' total address count and bitcoin.

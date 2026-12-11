@@ -1,6 +1,6 @@
 # Bitview series by topic
 
-33527 series. Find one with `GET https://bitview.space/api/series/search?q=<plain words>`; this map is for browsing. Each branch lists its series count and first ids; a family's later members are left out of the branches, as they repeat the first one's series.
+33568 series. Find one with `GET https://bitview.space/api/series/search?q=<plain words>`; this map is for browsing. Each branch lists its series count and first ids; a family's later members are left out of the branches, as they repeat the first one's series.
 
 ## Branches
 
@@ -176,10 +176,11 @@
 - `addresses.avg_balance` (2): `address_balance_avg`, `address_balance_avg_usd`
 - `addresses.reused` (49): `funded_reused_address_count`, `total_reused_address_count`, `reused_address_supply`, `reused_address_supply_usd`, `reused_address_market_cap`
 - `addresses.respent` (43): `funded_respent_address_count`, `total_respent_address_count`, `respent_address_supply`, `respent_address_supply_usd`, `respent_address_market_cap`
-- `addresses.exposed` (243): `funded_exposed_address_count`, `total_exposed_address_count`, `exposed_address_supply`, `exposed_address_supply_usd`, `exposed_address_market_cap`
+- `addresses.exposed` (272): `funded_exposed_address_count`, `total_exposed_address_count`, `exposed_address_supply`, `exposed_address_supply_usd`, `exposed_address_market_cap`
 - `addresses.supply` (12): `address_supply`, `address_supply_usd`, `address_market_cap`, `address_supply_delta_24h`, `address_supply_delta_1w`
 - `addresses.capital` (11): `address_capital`, `address_realized_cap`, `address_capital_delta_24h`, `address_capital_delta_1w`, `address_capital_delta_1m`
 - `addresses.types` (1662): `p2pk_funded_address_count`, `p2pk_funded_address_count_delta_24h`, `p2pk_funded_address_count_delta_1w`, `p2pk_funded_address_count_delta_1m`, `p2pk_funded_address_count_delta_1y`
+- `addresses.hidden` (12): `hidden_address_outflow`, `hidden_address_outflow_usd`, `hidden_address_outflow_cumulative`, `hidden_address_outflow_cumulative_usd`, `hidden_address_outflow_sum_24h`
 - `addresses.balances` (999): `balance_0_sats_address_count`, `balance_0_sats_address_count_delta_24h`, `balance_0_sats_address_count_delta_1w`, `balance_0_sats_address_count_delta_1m`, `balance_0_sats_address_count_delta_1y`
 
 ### holders
@@ -246,6 +247,8 @@ Each member holds the family's series, its ids built on the member's base (`key 
 - `addresses.exposed.events` (11 series each): `outputs` → `output_to_exposed_address`, `inputs` → `input_from_exposed_address`, `active` → `active_exposed_address`
 - `addresses.exposed.last_signed` (4 series each): `2009` → `last_signed_2009_exposed_address`, `2010` → `last_signed_2010_exposed_address`, `2011` → `last_signed_2011_exposed_address`, `2012` → `last_signed_2012_exposed_address`, `2013` → `last_signed_2013_exposed_address`, `2014` → `last_signed_2014_exposed_address`, `2015` → `last_signed_2015_exposed_address`, `2016` → `last_signed_2016_exposed_address`, `2017` → `last_signed_2017_exposed_address`, `2018` → `last_signed_2018_exposed_address`, `2019` → `last_signed_2019_exposed_address`, `2020` → `last_signed_2020_exposed_address`, `2021` → `last_signed_2021_exposed_address`, `2022` → `last_signed_2022_exposed_address`, `2023` → `last_signed_2023_exposed_address`, `2024` → `last_signed_2024_exposed_address`, `2025` → `last_signed_2025_exposed_address`, `2026` → `last_signed_2026_exposed_address`, `2027` → `last_signed_2027_exposed_address`, `2028` → `last_signed_2028_exposed_address`
 - `addresses.exposed.never_spent` (3 series each): `2009` → `first_funded_2009_never_spent_exposed_address`, `2010` → `first_funded_2010_never_spent_exposed_address`, `2011` → `first_funded_2011_never_spent_exposed_address`, `2012` → `first_funded_2012_never_spent_exposed_address`, `2013` → `first_funded_2013_never_spent_exposed_address`, `2014` → `first_funded_2014_never_spent_exposed_address`, `2015` → `first_funded_2015_never_spent_exposed_address`, `2016` → `first_funded_2016_never_spent_exposed_address`, `2017` → `first_funded_2017_never_spent_exposed_address`, `2018` → `first_funded_2018_never_spent_exposed_address`, `2019` → `first_funded_2019_never_spent_exposed_address`, `2020` → `first_funded_2020_never_spent_exposed_address`, `2021` → `first_funded_2021_never_spent_exposed_address`, `2022` → `first_funded_2022_never_spent_exposed_address`, `2023` → `first_funded_2023_never_spent_exposed_address`, `2024` → `first_funded_2024_never_spent_exposed_address`, `2025` → `first_funded_2025_never_spent_exposed_address`, `2026` → `first_funded_2026_never_spent_exposed_address`, `2027` → `first_funded_2027_never_spent_exposed_address`, `2028` → `first_funded_2028_never_spent_exposed_address`
+- `addresses.exposed.top` (4 series each): `1` → `top_1_exposed_address`, `10` → `top_10_exposed_address`, `100` → `top_100_exposed_address`, `1k` → `top_1k_exposed_address`, `10k` → `top_10k_exposed_address`, `100k` → `top_100k_exposed_address`, `1m` → `top_1m_exposed_address`
+- `addresses.hidden.outflow.sum` (2 series each): `24h` → `hidden_address_outflow_sum_24h`, `1w` → `hidden_address_outflow_sum_1w`, `1m` → `hidden_address_outflow_sum_1m`, `1y` → `hidden_address_outflow_sum_1y`
 - `addresses.respent.events` (11 series each): `outputs` → `output_to_respent_address`, `inputs` → `input_from_respent_address`, `active` → `active_respent_address`
 - `addresses.reused.events` (11 series each): `outputs` → `output_to_reused_address`, `inputs` → `input_from_reused_address`, `active` → `active_reused_address`
 - `addresses.types` (277 series each): `p2pk` → `p2pk`, `p2pkh` → `p2pkh`, `p2sh` → `p2sh`, `p2wpkh` → `p2wpkh`, `p2wsh` → `p2wsh`, `p2tr` → `p2tr`

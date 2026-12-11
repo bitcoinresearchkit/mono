@@ -433,6 +433,7 @@ pub fn process_chunk(
         with_changes: tail,
         changed: finished.then(Changed::new),
         published: false,
+        exposed_balances: Some(addr_states.exposed_balances.clone()),
     });
     cache.flush_into(&mut vecs.state, unpublished.changed.as_mut())?;
     // Every write of the tail keeps its changes, so a reorg can roll back across early flushes.

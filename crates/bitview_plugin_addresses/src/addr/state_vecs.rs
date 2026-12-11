@@ -139,7 +139,7 @@ macro_rules! addr_state_vecs {
                 let mut stable = stable.write();
                 *stable = Stable {
                     written: Some(Height::ZERO),
-                    changed: None,
+                    ..Stable::default()
                 };
                 $(self.$field.reset()?;)+
                 self.funded.reset()?;
@@ -335,6 +335,12 @@ impl<M: StorageMode> AddrStateRead<'_, M> {
     /// write are not written.
     pub fn written(&self) -> Option<Height> {
         self.stable.written
+    }
+
+    /// The exposed addresses' balance bins at [`Self::written`], from the lowest balances: none
+    /// after a rollback until the next update publishes them.
+    pub fn exposed_bins(&self) -> Option<impl Iterator<Item = crate::state::ExposedBin> + '_> {
+        self.stable.exposed_balances.as_ref().map(|bins| bins.bins())
     }
 
     /// An address's data and whether it is funded, in the publication this read belongs to.

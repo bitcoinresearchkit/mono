@@ -1663,6 +1663,40 @@ class Urpd(TypedDict):
     supply: Bitcoin
     buckets: UrpdBuckets
 
+class ExposedBalanceBins(TypedDict):
+    """
+    Columnar balance bins, each 1/64 of a decade wide (3.7%): bin edges are 10^(i/64) satoshis
+    rounded, so every power of ten starts a bin.
+
+    Attributes:
+        min: The bin's lowest balance, in BTC.
+        max: The next bin's lowest balance, which this bin's balances stay under, in BTC.
+        count: Number of exposed addresses in the bin.
+        supply: BTC they hold.
+    """
+    min: List[Bitcoin]
+    max: List[Bitcoin]
+    count: List[int]
+    supply: List[Bitcoin]
+
+class ExposedBalances(TypedDict):
+    """
+    The exposed addresses after a block, by balance: those whose public key the chain shows (a
+    pay-to-key or Taproot address, or any address once it spent) and that hold more than zero.
+
+    Attributes:
+        date: UTC date of the represented block's monotonic timestamp (the running maximum of block times).
+        count: Number of exposed addresses holding more than zero.
+        supply: BTC they hold.
+        bins: The balance bins holding any of them, from the lowest balances.
+    """
+    height: Height
+    hash: BlockHash
+    date: Date
+    count: int
+    supply: Bitcoin
+    bins: ExposedBalanceBins
+
 class _TxOutRequired(TypedDict):
     scriptpubkey: Hex
     scriptpubkey_asm: str
@@ -3733,6 +3767,16 @@ class BalanceExposed(_Node):
     supply: PredicateSupply = _at(PredicateSupply, '*')
 
 
+class TopExposed(_Node):
+    _1: PredicateSupply = _at(PredicateSupply, 'top_1_*')
+    _10: PredicateSupply = _at(PredicateSupply, 'top_10_*')
+    _100: PredicateSupply = _at(PredicateSupply, 'top_100_*')
+    _1k: PredicateSupply = _at(PredicateSupply, 'top_1k_*')
+    _10k: PredicateSupply = _at(PredicateSupply, 'top_10k_*')
+    _100k: PredicateSupply = _at(PredicateSupply, 'top_100k_*')
+    _1m: PredicateSupply = _at(PredicateSupply, 'top_1m_*')
+
+
 class LastSigned(_Node):
     _2009: PredicateSupply = _at(PredicateSupply, '*_2009_exposed_address')
     _2010: PredicateSupply = _at(PredicateSupply, '*_2010_exposed_address')
@@ -4192,6 +4236,10 @@ class ValueFlow(_Node):
     block: OpReturnValue = _at(OpReturnValue, '*')
     cumulative: Value = _at(Value, '*_cumulative')
     sum: OpReturnWindows = _at(OpReturnWindows, '*_sum')
+
+
+class Hidden(_Node):
+    outflow: ValueFlow = _at(ValueFlow, '*')
 
 
 class Activity(_Node):
@@ -5153,15 +5201,17 @@ class AddressesReuse(_Node):
 
 class Reuse(_Node):
     count: FundedTotal = _at(FundedTotal, '')
-    supply: PredicateSupply = _at(PredicateSupply, '*')
+    supply: PredicateSupply = _at(PredicateSupply, '*_address')
     events: ReuseEvents = _at(ReuseEvents, '')
     last_signed: LastSigned = _at(LastSigned, 'last_signed')
-    inflow: ValueFlow = _at(ValueFlow, '*_inflow')
-    revealed: ValueFlow = _at(ValueFlow, '*_revealed')
-    outflow: ValueFlow = _at(ValueFlow, '*_outflow')
-    outflow_to_hidden_address: ValueFlow = _at(ValueFlow, '*_outflow_to_hidden_address')
-    p2pk_outflow_to_hidden_address: ValueFlow = _at(ValueFlow, 'p2pk_*_outflow_to_hidden_address')
-    never_spent: NeverSpent = _at(NeverSpent, 'never_spent_*')
+    inflow: ValueFlow = _at(ValueFlow, '*_address_inflow')
+    revealed: ValueFlow = _at(ValueFlow, '*_address_revealed')
+    outflow: ValueFlow = _at(ValueFlow, '*_address_outflow')
+    top: TopExposed = _at(TopExposed, '*_address')
+    half_address_count: SeriesPattern1[Count] = _at(SeriesPattern1, '*_supply_half_address_count')
+    outflow_to_hidden_address: ValueFlow = _at(ValueFlow, '*_address_outflow_to_hidden_address')
+    p2pk_outflow_to_hidden_address: ValueFlow = _at(ValueFlow, 'p2pk_*_address_outflow_to_hidden_address')
+    never_spent: NeverSpent = _at(NeverSpent, 'never_spent_*_address')
 
 
 class RespentEvents(_Node):
@@ -5233,10 +5283,11 @@ class Addresses(_Node):
     avg_balance: Value = _at(Value, '*_balance_avg')
     reused: Reused = _at(Reused, '*')
     respent: Respent = _at(Respent, '')
-    exposed: Reuse = _at(Reuse, 'exposed_*')
+    exposed: Reuse = _at(Reuse, 'exposed')
     supply: CohortSupply = _at(CohortSupply, '*')
     capital: CapitalViews = _at(CapitalViews, '*')
     types: AddressType = _at(AddressType, 'p2pk')
+    hidden: Hidden = _at(Hidden, 'hidden_*_outflow')
     balances: AmountRange[ZeroBalance, Balance] = _at((AmountRange, ZeroBalance, Balance), 'balance')
 
 
@@ -7003,6 +7054,14 @@ class BitviewClient(BitviewClientBase):
         query = urlencode(params)
         path = f'/api/v1/historical-price{"?" + query if query else ""}'
         return self.get_json(path)
+
+    def get_exposed_balances(self) -> ExposedBalances:
+        """Exposed addresses by balance.
+
+        The addresses whose public key the chain shows (pay-to-key and Taproot addresses, and any address once it spent) holding more than zero after the latest published block, by balance. Returns `{ height, hash, date, count, supply, bins }` where `bins` is columns, `{ min, max, count, supply }`, one entry per balance bin holding any, from the lowest balances: each bin holds balances from `min` up to, not including, `max`, 1/64 of a decade (3.7%) wide, its edges 10^(i/64) satoshis rounded. Amounts are BTC.
+
+        Endpoint: `GET /api/exposed-balances`"""
+        return self.get_json('/api/exposed-balances')
 
     def get_address_hash_prefix_matches(self, address_type: AddressOutputType, prefix: str) -> AddressHashPrefixMatches:
         """Address hash-prefix matches.

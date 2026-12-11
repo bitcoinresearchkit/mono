@@ -11,8 +11,8 @@
 - Privacy policy: https://bitview.space/privacy/
 - Support: https://bitview.space/support/
 - Data and charts: CC BY 4.0; republishing charts or substantial data needs credit to "Bitview (bitview.space)", quoting a few numbers doesn't; third-party parts are excluded. Code: MIT.
-- Metrics: 33527
-- Operations: 120
+- Metrics: 33568
+- Operations: 121
 
 For machine-readable tool construction, use [https://bitview.space/openapi.json](https://bitview.space/openapi.json). For the complete source-derived series tree, use [https://bitview.space/api/series](https://bitview.space/api/series).
 
@@ -355,6 +355,14 @@ Parameters:
 - `address` (path, Address, required)
 
 Returns: JSON `Utxo[]`
+
+#### GET `/api/exposed-balances`
+
+Exposed addresses by balance
+
+The addresses whose public key the chain shows (pay-to-key and Taproot addresses, and any address once it spent) holding more than zero after the latest published block, by balance. Returns `{ height, hash, date, count, supply, bins }` where `bins` is columns, `{ min, max, count, supply }`, one entry per balance bin holding any, from the lowest balances: each bin holds balances from `min` up to, not including, `max`, 1/64 of a decade (3.7%) wide, its edges 10^(i/64) satoshis rounded. Amounts are BTC.
+
+Returns: JSON `ExposedBalances`
 
 #### GET `/api/v1/validate-address/{address}`
 
@@ -1769,6 +1777,22 @@ Returns: JSON `BlindbitUtxo[]`
 ### `ExchangeRates`
 
 `object`
+
+### `ExposedBalanceBins`
+
+- `min`: `Bitcoin[]` (required) — The bin's lowest balance, in BTC.
+- `max`: `Bitcoin[]` (required) — The next bin's lowest balance, which this bin's balances stay under, in BTC.
+- `count`: `integer[]` (required) — Number of exposed addresses in the bin.
+- `supply`: `Bitcoin[]` (required) — BTC they hold.
+
+### `ExposedBalances`
+
+- `height`: `Height` (required)
+- `hash`: `BlockHash` (required)
+- `date`: `Date` (required) — UTC date of the represented block's monotonic timestamp (the running maximum of block times).
+- `count`: `integer` (required) — Number of exposed addresses holding more than zero.
+- `supply`: `Bitcoin` (required) — BTC they hold.
+- `bins`: `ExposedBalanceBins` (required) — The balance bins holding any of them, from the lowest balances.
 
 ### `FeeRate`
 

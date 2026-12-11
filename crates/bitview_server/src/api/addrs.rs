@@ -6,7 +6,7 @@ use axum::{
 };
 use bitview_primitives::BlockHashPrefix;
 use bitview_types::{
-    AddressHashPrefixMatches, AddressStats, AddressValidation, ErrorCode, Utxo,
+    AddressHashPrefixMatches, AddressStats, AddressValidation, ErrorCode, ExposedBalances, Utxo,
 };
 use brk_types::{Address, AddressOutputType, Transaction, Txid, txs_json};
 use schemars::JsonSchema;
@@ -143,7 +143,19 @@ impl AppState {
 }
 
 pub(super) fn add_routes(router: ApiRouter<AppState>) -> ApiRouter<AppState> {
-    router.api_route("/api/address/hash-prefix/{address_type}/{prefix}", get_with(
+    router.api_route("/api/exposed-balances", get_with(
+        async |headers: HeaderMap, _: Empty, RequestState(state): RequestState| {
+            state.respond_built(&headers, state.chain(), |q| q.exposed_balances()).await
+        },
+        |op| op.id("get_exposed_balances").tag(tags::ADDRESSES).summary("Exposed addresses by balance")
+            .description("The addresses whose public key the chain shows (pay-to-key and Taproot addresses, and any \
+                address once it spent) holding more than zero after the latest published block, by balance. \
+                Returns `{ height, hash, date, count, supply, bins }` where `bins` is columns, \
+                `{ min, max, count, supply }`, one entry per balance bin holding any, from the lowest \
+                balances: each bin holds balances from `min` up to, not including, `max`, 1/64 of a \
+                decade (3.7%) wide, its edges 10^(i/64) satoshis rounded. Amounts are BTC.")
+            .json_response::<ExposedBalances>().not_modified(),
+    )).api_route("/api/address/hash-prefix/{address_type}/{prefix}", get_with(
         async |headers: HeaderMap, Path(path): Path<AddressHashPrefixParam>, _: Empty, RequestState(state): RequestState| {
             state.respond(&headers, state.chain(), move |q| {
                 let matches = q.addr_hash_prefix_matches(path.address_type, &path.prefix)?;

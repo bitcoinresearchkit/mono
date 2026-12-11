@@ -931,6 +931,15 @@ pub mod tree {
         count: SeriesPattern1<Count> = "*_count",
         supply: PredicateSupply = "*",
     } }
+    shape! { TopExposed at "series().addresses.exposed.top" {
+        _1: PredicateSupply = "top_1_*",
+        _10: PredicateSupply = "top_10_*",
+        _100: PredicateSupply = "top_100_*",
+        _1k: PredicateSupply = "top_1k_*",
+        _10k: PredicateSupply = "top_10k_*",
+        _100k: PredicateSupply = "top_100k_*",
+        _1m: PredicateSupply = "top_1m_*",
+    } }
     shape! { LastSigned at "series().addresses.exposed.last_signed" {
         _2009: PredicateSupply = "*_2009_exposed_address",
         _2010: PredicateSupply = "*_2010_exposed_address",
@@ -1349,6 +1358,9 @@ pub mod tree {
         block: OpReturnValue = "*",
         cumulative: Value = "*_cumulative",
         sum: OpReturnWindows = "*_sum",
+    } }
+    shape! { Hidden at "series().addresses.hidden" {
+        outflow: ValueFlow = "*",
     } }
     shape! { Activity at "series().addresses.balances._100_to_1k_btc.activity" {
         transfer_volume: ValueFlow = "*",
@@ -2200,15 +2212,17 @@ pub mod tree {
     } }
     shape! { Reuse at "series().addresses.exposed" {
         count: FundedTotal = "",
-        supply: PredicateSupply = "*",
+        supply: PredicateSupply = "*_address",
         events: ReuseEvents = "",
         last_signed: LastSigned = "last_signed",
-        inflow: ValueFlow = "*_inflow",
-        revealed: ValueFlow = "*_revealed",
-        outflow: ValueFlow = "*_outflow",
-        outflow_to_hidden_address: ValueFlow = "*_outflow_to_hidden_address",
-        p2pk_outflow_to_hidden_address: ValueFlow = "p2pk_*_outflow_to_hidden_address",
-        never_spent: NeverSpent = "never_spent_*",
+        inflow: ValueFlow = "*_address_inflow",
+        revealed: ValueFlow = "*_address_revealed",
+        outflow: ValueFlow = "*_address_outflow",
+        top: TopExposed = "*_address",
+        half_address_count: SeriesPattern1<Count> = "*_supply_half_address_count",
+        outflow_to_hidden_address: ValueFlow = "*_address_outflow_to_hidden_address",
+        p2pk_outflow_to_hidden_address: ValueFlow = "p2pk_*_address_outflow_to_hidden_address",
+        never_spent: NeverSpent = "never_spent_*_address",
     } }
     shape! { RespentEvents at "series().addresses.respent.events" {
         outputs: EventCount<Flow<Count>> = "*_output_to_respent_address",
@@ -2271,10 +2285,11 @@ pub mod tree {
         avg_balance: Value = "*_balance_avg",
         reused: Reused = "*",
         respent: Respent = "",
-        exposed: Reuse = "exposed_*",
+        exposed: Reuse = "exposed",
         supply: CohortSupply = "*",
         capital: CapitalViews = "*",
         types: AddressType = "p2pk",
+        hidden: Hidden = "hidden_*_outflow",
         balances: AmountRange<ZeroBalance, Balance> = "balance",
     } }
     shape! { CumulativeFlow at "series().blocks.count" {
@@ -3417,6 +3432,15 @@ impl BitviewClient {
         };
         let path = format!("/api/v1/historical-price{}", query_str);
         self.base.get_json(&path)
+    }
+
+    /// Exposed addresses by balance
+    ///
+    /// The addresses whose public key the chain shows (pay-to-key and Taproot addresses, and any address once it spent) holding more than zero after the latest published block, by balance. Returns `{ height, hash, date, count, supply, bins }` where `bins` is columns, `{ min, max, count, supply }`, one entry per balance bin holding any, from the lowest balances: each bin holds balances from `min` up to, not including, `max`, 1/64 of a decade (3.7%) wide, its edges 10^(i/64) satoshis rounded. Amounts are BTC.
+    ///
+    /// Endpoint: `GET /api/exposed-balances`
+    pub fn get_exposed_balances(&self) -> Result<ExposedBalances> {
+        self.base.get_json(&format!("/api/exposed-balances"))
     }
 
     /// Address hash-prefix matches

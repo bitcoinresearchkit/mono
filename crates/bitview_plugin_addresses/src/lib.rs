@@ -14,6 +14,7 @@ mod state;
 pub use addr::{AddrStateRead, FundedAddressData};
 pub use dependencies::Dependencies;
 pub use has::HasAddresses;
+pub use state::ExposedBin;
 
 use std::hint::black_box;
 

@@ -8,6 +8,7 @@ use vecdb::{AnyStoredVec, Stamp};
 
 use crate::{
     Vecs,
+    addr::Stable,
     state::{AddrStates, ExposedBalances, MinimalRealizedState, RealizedOps},
 };
 
@@ -30,8 +31,9 @@ impl Replay for Vecs {
             .map(|v| v.any_validate_computed_version_or_reset(version))
             .try_reduce(|| false, |a, b| Ok(a || b))?;
         if state_changed {
-            stable.written = None;
-            stable.changed = None;
+            stable.unset();
+        } else if !caps_changed {
+            self.publish_saved_bins(&mut stable);
         }
         drop(stable);
         let outputs = validate_outputs(self.loop_vecs_mut(), version)?;
@@ -151,8 +153,7 @@ impl Vecs {
             let stable = self.state.stable();
             let mut stable = stable.write();
             // The restored values sit in the write buffers until written.
-            stable.written = None;
-            stable.changed = None;
+            stable.unset();
             let landing_stamp = Stamp::from(landing.decremented().unwrap());
             let mut stamps = self.state.rollback_before(stamp)?;
             stamps.push(self.caps.rollback_before(stamp)?);
@@ -161,9 +162,22 @@ impl Vecs {
                 stamps.iter().all(|s| *s == landing_stamp),
                 "rollback lands where its preflight did"
             );
-            self.write_state(landing_stamp, false, &mut stable)
+            self.write_state(landing_stamp, false, &mut stable)?;
+            self.publish_saved_bins(&mut stable);
+            Ok(())
         })?;
         Ok(usize::from(landing))
+    }
+
+    /// Readers get the saved bins when they are of the state's length (at start, after a
+    /// rollback) until an update publishes its own.
+    fn publish_saved_bins(&self, stable: &mut Stable) {
+        if stable.written == Some(Height::from(self.exposed_bins.end())) {
+            stable.exposed_balances = self
+                .exposed_bins
+                .load()
+                .map(|values| ExposedBalances::from_values(&values));
+        }
     }
 
     pub(crate) fn save_caps(
