@@ -3447,21 +3447,6 @@ class RarityMeter(_Node):
     compass: Compass = _at(Compass, 'compass')
 
 
-class EntryCapital(_Node):
-    between_p95_and_p98_floors: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_p95_and_p98_floors')
-    between_p98_and_p99_floors: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_p98_and_p99_floors')
-    between_p99_and_p99_5_floors: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_p99_and_p99_5_floors')
-    between_p99_5_and_p99_9_floors: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_p99_5_and_p99_9_floors')
-
-
-class EarlierFloors(_Node):
-    p95: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_p95')
-    p98: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_p98')
-    p99: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_p99')
-    p99_5: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_p99_5')
-    p99_9: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_p99_9')
-
-
 class EntryLayers(_Node):
     cost_basis_above_p95_floor_above_p90: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_cost_basis_above_p95_capital_floor_above_p90')
     cost_basis_above_p95_floor_between_p80_and_p90: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_cost_basis_above_p95_capital_floor_between_p80_and_p90')
@@ -3483,7 +3468,7 @@ class EntryLayers(_Node):
     before_floors: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_before_capital_floors')
 
 
-class SupplyEntryCapital(_Node):
+class EntryCapital(_Node):
     cost_basis_above_p95_floor_above_p90: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_cost_basis_above_p95_supply_floor_above_p90')
     cost_basis_above_p95_floor_between_p80_and_p90: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_cost_basis_above_p95_supply_floor_between_p80_and_p90')
     cost_basis_above_p95_floor_between_p70_and_p80: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_cost_basis_above_p95_supply_floor_between_p70_and_p80')
@@ -3784,45 +3769,6 @@ class BandSupply(_Node):
     share: SeriesPattern1[Optional[Percent]] = _at(SeriesPattern1, '*_supply_share')
 
 
-class Band(_Node):
-    supply: BandSupply = _at(BandSupply, '*')
-    capital: BandCapital = _at(BandCapital, '*')
-
-
-class ProfitabilityRange(_Node):
-    profit_over_1000_percent: Band = _at(Band, '*_profit_over_1000_percent')
-    profit_500_to_1000_percent: Band = _at(Band, '*_profit_500_to_1000_percent')
-    profit_300_to_500_percent: Band = _at(Band, '*_profit_300_to_500_percent')
-    profit_200_to_300_percent: Band = _at(Band, '*_profit_200_to_300_percent')
-    profit_100_to_200_percent: Band = _at(Band, '*_profit_100_to_200_percent')
-    profit_90_to_100_percent: Band = _at(Band, '*_profit_90_to_100_percent')
-    profit_80_to_90_percent: Band = _at(Band, '*_profit_80_to_90_percent')
-    profit_70_to_80_percent: Band = _at(Band, '*_profit_70_to_80_percent')
-    profit_60_to_70_percent: Band = _at(Band, '*_profit_60_to_70_percent')
-    profit_50_to_60_percent: Band = _at(Band, '*_profit_50_to_60_percent')
-    profit_40_to_50_percent: Band = _at(Band, '*_profit_40_to_50_percent')
-    profit_30_to_40_percent: Band = _at(Band, '*_profit_30_to_40_percent')
-    profit_20_to_30_percent: Band = _at(Band, '*_profit_20_to_30_percent')
-    profit_10_to_20_percent: Band = _at(Band, '*_profit_10_to_20_percent')
-    profit_0_to_10_percent: Band = _at(Band, '*_profit_0_to_10_percent')
-    loss_0_to_10_percent: Band = _at(Band, '*_loss_0_to_10_percent')
-    loss_10_to_20_percent: Band = _at(Band, '*_loss_10_to_20_percent')
-    loss_20_to_30_percent: Band = _at(Band, '*_loss_20_to_30_percent')
-    loss_30_to_40_percent: Band = _at(Band, '*_loss_30_to_40_percent')
-    loss_40_to_50_percent: Band = _at(Band, '*_loss_40_to_50_percent')
-    loss_50_to_60_percent: Band = _at(Band, '*_loss_50_to_60_percent')
-    loss_60_to_70_percent: Band = _at(Band, '*_loss_60_to_70_percent')
-    loss_70_to_80_percent: Band = _at(Band, '*_loss_70_to_80_percent')
-    loss_80_to_90_percent: Band = _at(Band, '*_loss_80_to_90_percent')
-    loss_90_to_100_percent: Band = _at(Band, '*_loss_90_to_100_percent')
-
-
-class Profitability(_Node):
-    all: ProfitabilityRange = _at(ProfitabilityRange, '')
-    sth: ProfitabilityRange = _at(ProfitabilityRange, '*')
-    lth: ProfitabilityRange = _at(ProfitabilityRange, 'lth')
-
-
 class NeverSpent(_Node):
     _2009: SpotValue = _at(SpotValue, 'first_funded_2009_*')
     _2010: SpotValue = _at(SpotValue, 'first_funded_2010_*')
@@ -4037,13 +3983,6 @@ class Value(_Node):
     usd: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_usd')
 
 
-class EntrySupply(_Node):
-    between_p95_and_p98_floors: Value = _at(Value, '*_p95_and_p98_floors')
-    between_p98_and_p99_floors: Value = _at(Value, '*_p98_and_p99_floors')
-    between_p99_and_p99_5_floors: Value = _at(Value, '*_p99_and_p99_5_floors')
-    between_p99_5_and_p99_9_floors: Value = _at(Value, '*_p99_5_and_p99_9_floors')
-
-
 class CapitalEntrySupply(_Node):
     cost_basis_above_p95_floor_above_p90: Value = _at(Value, '*_cost_basis_above_p95_capital_floor_above_p90')
     cost_basis_above_p95_floor_between_p80_and_p90: Value = _at(Value, '*_cost_basis_above_p95_capital_floor_between_p80_and_p90')
@@ -4111,22 +4050,52 @@ class BedrockSupply(_Node):
     floor: Percentiles[Optional[Dollars]] = _at(Percentiles, '*_supply_floor')
     cost_basis_above_p95_floor: Levels = _at(Levels, '*_cost_basis_above_p95_supply_floor')
     entry_supply: SupplyEntrySupply = _at(SupplyEntrySupply, '*_entry_supply')
-    entry_capital: SupplyEntryCapital = _at(SupplyEntryCapital, '*_entry_capital')
+    entry_capital: EntryCapital = _at(EntryCapital, '*_entry_capital')
 
 
-class Mode(_Node):
-    supply: BedrockSupply = _at(BedrockSupply, '*')
-    capital: BedrockCapital = _at(BedrockCapital, '*')
-    floor: EarlierFloors = _at(EarlierFloors, '*_floor')
-    cost_basis_above_p95_floor: Levels = _at(Levels, '*_cost_basis_above_p95_floor')
-    entry_supply: EntrySupply = _at(EntrySupply, '*_entry_supply_between')
-    entry_capital: EntryCapital = _at(EntryCapital, '*_entry_capital_between')
+class SupplyAndCapital(_Node, Generic[A, B]):
+    supply: A = _at(0, '*')
+    capital: B = _at(1, '*')
 
 
 class Bedrock(_Node):
-    awake: Mode = _at(Mode, '*_awake')
-    mobile: Mode = _at(Mode, '*_mobile')
-    unweighted: Mode = _at(Mode, '*_unweighted')
+    awake: SupplyAndCapital[BedrockSupply, BedrockCapital] = _at((SupplyAndCapital, BedrockSupply, BedrockCapital), '*_awake')
+    mobile: SupplyAndCapital[BedrockSupply, BedrockCapital] = _at((SupplyAndCapital, BedrockSupply, BedrockCapital), '*_mobile')
+    unweighted: SupplyAndCapital[BedrockSupply, BedrockCapital] = _at((SupplyAndCapital, BedrockSupply, BedrockCapital), '*_unweighted')
+
+
+class ProfitabilityRange(_Node):
+    profit_over_1000_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_profit_over_1000_percent')
+    profit_500_to_1000_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_profit_500_to_1000_percent')
+    profit_300_to_500_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_profit_300_to_500_percent')
+    profit_200_to_300_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_profit_200_to_300_percent')
+    profit_100_to_200_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_profit_100_to_200_percent')
+    profit_90_to_100_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_profit_90_to_100_percent')
+    profit_80_to_90_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_profit_80_to_90_percent')
+    profit_70_to_80_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_profit_70_to_80_percent')
+    profit_60_to_70_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_profit_60_to_70_percent')
+    profit_50_to_60_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_profit_50_to_60_percent')
+    profit_40_to_50_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_profit_40_to_50_percent')
+    profit_30_to_40_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_profit_30_to_40_percent')
+    profit_20_to_30_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_profit_20_to_30_percent')
+    profit_10_to_20_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_profit_10_to_20_percent')
+    profit_0_to_10_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_profit_0_to_10_percent')
+    loss_0_to_10_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_loss_0_to_10_percent')
+    loss_10_to_20_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_loss_10_to_20_percent')
+    loss_20_to_30_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_loss_20_to_30_percent')
+    loss_30_to_40_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_loss_30_to_40_percent')
+    loss_40_to_50_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_loss_40_to_50_percent')
+    loss_50_to_60_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_loss_50_to_60_percent')
+    loss_60_to_70_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_loss_60_to_70_percent')
+    loss_70_to_80_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_loss_70_to_80_percent')
+    loss_80_to_90_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_loss_80_to_90_percent')
+    loss_90_to_100_percent: SupplyAndCapital[BandSupply, BandCapital] = _at((SupplyAndCapital, BandSupply, BandCapital), '*_loss_90_to_100_percent')
+
+
+class Profitability(_Node):
+    all: ProfitabilityRange = _at(ProfitabilityRange, '')
+    sth: ProfitabilityRange = _at(ProfitabilityRange, '*')
+    lth: ProfitabilityRange = _at(ProfitabilityRange, 'lth')
 
 
 class OpReturnWindows(_Node):

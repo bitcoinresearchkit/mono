@@ -4,7 +4,9 @@ use super::{ModeId, Modes};
 
 /// A mode's two versions of the model, by the measure each ranks and splits: the mode's weighted
 /// supply, or its weighted realized capital (each coin at the price it last moved at).
+// (One client type with the profitability bands: the clients name a shape by its structure.)
 #[derive(Clone, Copy, Default, Traversable)]
+#[traversable(client = "SupplyAndCapital")]
 pub struct Measures<T> {
     /// The supply version ranks the share of the mode's weighted supply in loss and splits that
     /// supply: its cost-basis levels are by coin.

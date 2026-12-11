@@ -41,7 +41,7 @@ const UNCOUNTED: Sats = Sats::MAX;
 /// Added to the entry series' version: each coin is placed by its creation block's depth and
 /// marks at spot, a layer reads null until a coin can be placed in it, and each age range weighs
 /// as the mode weighs it.
-pub(crate) const ENTRY_VERSION: Version = Version::new(7);
+const ENTRY_VERSION: Version = Version::new(7);
 
 impl EntryVecs {
     /// `name` is the mode's (`bedrock_awake`); each id names the version's measure before its
@@ -112,7 +112,7 @@ impl UnaryTransform<Sats, Bitcoin> for CountedBitcoin {
 /// A layer's entry supply (`{name}_entry_supply_{layer}`) in BTC and dollars:
 /// [`LazySpotValuePerBlock::from_sats_source_named`] without a market cap, null where nothing is
 /// counted yet. `name` is the mode's.
-pub(crate) fn supply_view(
+fn supply_view(
     name: &str,
     layer: &str,
     version: Version,
@@ -145,7 +145,7 @@ pub(crate) fn supply_view(
 
 /// A layer's entry capital (`{name}_entry_capital_{layer}`), null where nothing is counted yet.
 /// `name` is the mode's.
-pub(crate) fn capital_view(
+fn capital_view(
     name: &str,
     layer: &str,
     version: Version,

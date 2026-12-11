@@ -96,7 +96,7 @@ const RULES = [
   // The Rainbow chart's lowest band (a rung of its ladder).
   { parts: ["rainbow_lowest_band"], pattern: /^rainbow_lowest_band$/, take: ([id], _, into) => (into.bases.set(id, alone(id, "band")), true) },
   // Every Bedrock floor (`bedrock_W_M_floor_…`, W its weighting, M its measure, supply or capital; the cost-basis lines
-  // above a floor are not floors, nor are the supply floors' earlier ids, `bedrock_W_floor_…`, the same lines).
+  // above a floor are not floors).
   { parts: ["_floor_p"], pattern: /^(bedrock_[a-z]+_(?:supply|capital)_floor)_p(\d+(?:_\d+)?)$/, take: ([id, base, tag], _, into) => (into.floors.push(leveled(id, base, "floor", tag)), true) },
   // The cost basis above Bedrock's 95th-percentile floor (`bedrock_W_cost_basis_above_p95_M_floor_L`: of the coins that
   // last moved above the floor, the price under which L% of them did): its median a line, as the median realized price

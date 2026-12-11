@@ -49,14 +49,13 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
   remainder add up to `awake_supply`, `mobile_supply` or `circulating_supply` (and `awake_capital`, `mobile_capital` or
   `realized_cap`): exactly unweighted, within a few sats or cents of rounding weighted. Three bands are new, between the
   99.9th and 99.99th floors, between the 99.99th and 99.999th, and below the 99.999th; they replace the band below the
-  99.9th floor, whose 36 ids are removed (`bedrock_{mode}_entry_{supply,market_cap,capital}_below_p99_9_{version}_floor`,
-  the supply's `_usd`, and the same four under the earlier `bedrock_{mode}_entry_*_below_p99_9_floor` ids). 252 ids are
+  99.9th floor, whose 12 ids from v0.14.0 are removed (`bedrock_{mode}_entry_{supply,market_cap,capital}_below_p99_9_floor`
+  and the supply's `_usd`). 252 ids are
   new, each new layer's and the remainder's entry supply (in BTC and dollars) and capital. The four bands
-  between the 95th and 99.9th floors keep their ids and change values. The entry supply has no market-cap ids, as each
-  repeated its `_usd` id. The 12 that v0.14.0 published,
-  `bedrock_{mode}_entry_market_cap_between_{p95_and_p98,p98_and_p99,p99_and_p99_5,p99_5_and_p99_9}_floors`, are now
-  aliases of `bedrock_{mode}_entry_supply_between_…_floors_usd`: asked for by name they answer with its values, the
-  catalog, search and series list name it alone, and a CSV's column does too. **They're removed in v0.16.0.**
+  between the 95th and 99.9th floors change values. The entry supply has no market-cap ids, as each repeated its `_usd`
+  id: the 12 that v0.14.0 published,
+  `bedrock_{mode}_entry_market_cap_between_{p95_and_p98,p98_and_p99,p99_and_p99_5,p99_5_and_p99_9}_floors`, are no longer
+  listed and keep answering, as `bedrock_{mode}_entry_supply_between_…_supply_floors_usd`.
 - Bedrock publishes each block's depth, how many of its version's thresholds the share in loss is at or beyond (0 to 7,
   in the rock from 1), as `bedrock_{mode}_{version}_in_loss_share_depth`, and, for each threshold, the earlier blocks
   since the first halving at or beyond it, as `bedrock_{mode}_{version}_in_loss_share_threshold_{p95…p99_999}_block_count`:
@@ -150,12 +149,14 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
   on, not from the genesis block, and serve floors from the block after it (2012-11-28, block 210,001), not from
   2010-08-16, so every supply floor and threshold moves (Bottoms' Bedrock rows with them). Each version has
   two deeper floors and thresholds, the 99.99th and 99.999th percentiles; the entry bands stay between the five floors
-  from the 95th to the 99.9th. 306 ids in all, 273 of them new: the supply version's thresholds and rank keep their
-  ids, and the 102 floor, cost-basis and entry-band ids from before stay served as the supply version's under their
-  old names (`bedrock_awake_floor_p95` is `bedrock_awake_supply_floor_p95`). In the clients each version is a node of
-  its mode, the thresholds and rank too (`bedrock.awake.supplyInLossShareThreshold` is now
-  `bedrock.awake.supply.inLossShareThreshold`). Studio's Bedrock presets show both versions, and their old addresses
-  open the supply one. +21 MB on disk (Bedrock's 22 MB doubles).
+  from the 95th to the 99.9th. The supply version's thresholds and rank keep their ids. The 78 floor, cost-basis and
+  entry-band ids v0.14.0 served are no longer listed (series list, search, count and catalog) and keep answering, as the
+  supply version's (`bedrock_awake_floor_p95` answers as `bedrock_awake_supply_floor_p95`). In the clients each version
+  is a node of its mode, the thresholds and rank too (`bedrock.awake.supplyInLossShareThreshold` is now
+  `bedrock.awake.supply.inLossShareThreshold`), and `bedrock.{mode}.floor`, `.costBasisAboveP95Floor`, `.entrySupply`
+  and `.entryCapital` are gone (under `.supply`, with no `marketCap` in an entry band). A Bedrock mode's client type
+  (`Mode`) and a profitability band's (`Band`) are now one, `SupplyAndCapital`. Studio's Bedrock presets show both
+  versions, and their old addresses open the supply one. +21 MB on disk (Bedrock's 22 MB doubles).
 - Studio draws series it served without charting: Bedrock's share in profit beside its thresholds (in place of the
   thresholds alone), its profit rank and depth, and the blocks as deep as each threshold; Compass's index, position and
   mood (Mobile and Awake are folders now); the published power-law floors (Power law is a folder, its first chart
