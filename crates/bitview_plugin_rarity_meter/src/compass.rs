@@ -424,16 +424,38 @@ fn first_bucket(holds: impl Fn(usize) -> bool) -> usize {
     low
 }
 
-/// The highest price at which `holds` does, from a guess a few ulps off it, `holds` holding at
-/// every price under it.
-fn settle(mut price: f64, holds: impl Fn(f64) -> bool) -> f64 {
-    while !holds(price) {
-        price = price.next_down();
+/// The highest price at which `holds` does, `holds` holding at every price under it and not at
+/// infinity. Positive floats order as their bits do, so the guess is widened to a bracket by
+/// doubling steps in bits, then bisected: about twice the log of its distance in ulps, however
+/// wide the plateau `place`'s f32 rounding leaves.
+fn settle(guess: f64, holds: impl Fn(f64) -> bool) -> f64 {
+    let at = |bits: u64| holds(f64::from_bits(bits));
+    let infinity = f64::INFINITY.to_bits();
+    let guess = guess.to_bits();
+    let (mut under, mut over) = (guess, guess);
+    let mut reach = 1;
+    if at(guess) {
+        while over < infinity && at(over) {
+            under = over;
+            over = over.saturating_add(reach).min(infinity);
+            reach *= 2;
+        }
+    } else {
+        while under > 0 && !at(under) {
+            over = under;
+            under = under.saturating_sub(reach);
+            reach *= 2;
+        }
     }
-    while holds(price.next_up()) {
-        price = price.next_up();
+    while over - under > 1 {
+        let mid = under + (over - under) / 2;
+        if at(mid) {
+            under = mid;
+        } else {
+            over = mid;
+        }
     }
-    price
+    f64::from_bits(under)
 }
 
 /// The extreme edge of places walked from one end: the last place, in walking order, with under
@@ -521,8 +543,10 @@ impl Folded {
             ];
             extreme |= place.value <= low_edge || place.value >= high_edge;
             low = low.max(self.highest(inputs, cloud, low_edge));
-            // The lowest price at or over the high edge is the next one up from the highest under it.
-            high = high.min(self.highest(inputs, cloud, high_edge.next_down()).next_up());
+            // The lowest price at or over the high edge is the next one up from the highest under
+            // it; none under it (0) leaves every price there, read as none like the other ends.
+            let under = self.highest(inputs, cloud, high_edge.next_down());
+            high = high.min(if under > 0.0 { under.next_up() } else { 0.0 });
         }
         let at = |price: f64| {
             if price > 0.0 && price.is_finite() {
