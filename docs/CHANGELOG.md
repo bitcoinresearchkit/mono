@@ -53,9 +53,10 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
   the supply's `_usd`, and the same four under the earlier `bedrock_{mode}_entry_*_below_p99_9_floor` ids). 252 ids are
   new, each new layer's and the remainder's entry supply (in BTC and dollars) and capital. The four bands
   between the 95th and 99.9th floors keep their ids and change values. The entry supply has no market-cap ids, as each
-  repeated its `_usd` id: the 12 that v0.14.0 published are removed,
-  `bedrock_{mode}_entry_market_cap_between_{p95_and_p98,p98_and_p99,p99_and_p99_5,p99_5_and_p99_9}_floors` (read
-  `bedrock_{mode}_entry_supply_between_…_floors_usd`).
+  repeated its `_usd` id. The 12 that v0.14.0 published,
+  `bedrock_{mode}_entry_market_cap_between_{p95_and_p98,p98_and_p99,p99_and_p99_5,p99_5_and_p99_9}_floors`, are now
+  aliases of `bedrock_{mode}_entry_supply_between_…_floors_usd`: asked for by name they answer with its values, the
+  catalog, search and series list name it alone, and a CSV's column does too. **They're removed in v0.16.0.**
 - Bedrock publishes each block's depth, how many of its version's thresholds the share in loss is at or beyond (0 to 7,
   in the rock from 1), as `bedrock_{mode}_{version}_in_loss_share_depth`, and, for each threshold, the earlier blocks
   since the first halving at or beyond it, as `bedrock_{mode}_{version}_in_loss_share_threshold_{p95…p99_999}_block_count`:

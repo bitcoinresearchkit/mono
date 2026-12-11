@@ -37,6 +37,25 @@ pub struct SharedSeries {
     pub also: Vec<(String, bool)>,
 }
 
+/// Released ids another series answers now, each with that series' id: resolved by name alone,
+/// so none is listed, searched or counted, and none stores or computes anything.
+#[rustfmt::skip]
+const ALIASES: &[(&str, &str)] = &[
+    // Bedrock's entry supply in dollars, as v0.14.0 also served it; gone in v0.16.0.
+    ("bedrock_awake_entry_market_cap_between_p95_and_p98_floors", "bedrock_awake_entry_supply_between_p95_and_p98_floors_usd"),
+    ("bedrock_awake_entry_market_cap_between_p98_and_p99_floors", "bedrock_awake_entry_supply_between_p98_and_p99_floors_usd"),
+    ("bedrock_awake_entry_market_cap_between_p99_and_p99_5_floors", "bedrock_awake_entry_supply_between_p99_and_p99_5_floors_usd"),
+    ("bedrock_awake_entry_market_cap_between_p99_5_and_p99_9_floors", "bedrock_awake_entry_supply_between_p99_5_and_p99_9_floors_usd"),
+    ("bedrock_mobile_entry_market_cap_between_p95_and_p98_floors", "bedrock_mobile_entry_supply_between_p95_and_p98_floors_usd"),
+    ("bedrock_mobile_entry_market_cap_between_p98_and_p99_floors", "bedrock_mobile_entry_supply_between_p98_and_p99_floors_usd"),
+    ("bedrock_mobile_entry_market_cap_between_p99_and_p99_5_floors", "bedrock_mobile_entry_supply_between_p99_and_p99_5_floors_usd"),
+    ("bedrock_mobile_entry_market_cap_between_p99_5_and_p99_9_floors", "bedrock_mobile_entry_supply_between_p99_5_and_p99_9_floors_usd"),
+    ("bedrock_unweighted_entry_market_cap_between_p95_and_p98_floors", "bedrock_unweighted_entry_supply_between_p95_and_p98_floors_usd"),
+    ("bedrock_unweighted_entry_market_cap_between_p98_and_p99_floors", "bedrock_unweighted_entry_supply_between_p98_and_p99_floors_usd"),
+    ("bedrock_unweighted_entry_market_cap_between_p99_and_p99_5_floors", "bedrock_unweighted_entry_supply_between_p99_and_p99_5_floors_usd"),
+    ("bedrock_unweighted_entry_market_cap_between_p99_5_and_p99_9_floors", "bedrock_unweighted_entry_supply_between_p99_5_and_p99_9_floors_usd"),
+];
+
 pub struct SeriesRegistry<'a> {
     by_series: FxHashMap<&'a str, Series<'a>>,
     shared: Vec<SharedSeries>,
@@ -251,6 +270,14 @@ impl<'a> SeriesRegistry<'a> {
         &self.series_names
     }
 
+    /// The series an id or one of its aliases names.
+    fn series(&self, name: &str) -> Option<&Series<'a>> {
+        self.by_series.get(name).or_else(|| {
+            let (_, id) = ALIASES.iter().find(|(alias, _)| *alias == name)?;
+            self.by_series.get(id)
+        })
+    }
+
     /// A page of the names, or of those that contain `query.q` (one scan of the names: they are
     /// held in memory, and the route is far from hot).
     pub(crate) fn series_page(&'static self, query: &SeriesListQuery) -> PaginatedSeries {
@@ -300,7 +327,7 @@ impl<'a> SeriesRegistry<'a> {
 
     /// How a series' values combine over time, if it exists.
     pub fn accumulation(&self, series: &str) -> Option<Accumulation> {
-        self.by_series.get(series).map(|series| series.accumulation)
+        self.series(series).map(|series| series.accumulation)
     }
 
     pub fn catalog(&self) -> &TreeNode {
@@ -318,7 +345,7 @@ impl<'a> SeriesRegistry<'a> {
     }
 
     pub(crate) fn lookup_entry(&self, series: &SeriesName, index: Index) -> SeriesEntryLookup<'a> {
-        let Some(series) = self.by_series.get(series.as_str()) else {
+        let Some(series) = self.series(series.as_str()) else {
             return SeriesEntryLookup::Missing;
         };
 

@@ -17,7 +17,7 @@ impl SeriesRegistry<'_> {
         &self,
         series: &SeriesName,
     ) -> Option<ResolvedSeriesInfo<'_>> {
-        let series = self.by_series.get(series.as_str())?;
+        let series = self.series(series.as_str())?;
         let value_type = series.first()?.vec.value_type_name();
         let unit = series.unit.as_ref().or_else(|| self.units.get(value_type));
         Some(ResolvedSeriesInfo {
