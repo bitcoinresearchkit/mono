@@ -156,6 +156,17 @@ export function inSentence(/** @type {Pick<Made, "base" | "kind" | "level">} */ 
 export function bareName(/** @type {Pick<Made, "base" | "kind" | "level">} */ m) {
   return inSentence(m).replace(/^the /, "");
 }
+/**
+ * A cost basis's name in plain words, as its description says it, for a share card read in passing: what the coins cost,
+ * their median or average, and "by dollar" for a capitalized price (each coin weighed by what it cost); any other line's
+ * as `bareName`.
+ */
+export function plainName(/** @type {Pick<Made, "base" | "kind" | "level">} */ m) {
+  const x = m.kind === "rarity" ? null : /^(lth_|sth_)?(awake_|mobile_)?(median_)?(realized|capitalized)_price$/.exec(m.base);
+  if (!x) return bareName(m);
+  const coins = `${x[1] ? `${x[1] === "lth_" ? "long" : "short"}-term holders' ` : ""}${x[2] ? x[2].replace("_", " ") : x[1] ? "" : "all "}coins`;
+  return `${x[3] ? "median" : "average"} cost of ${coins}${x[4] === "capitalized" ? ", by dollar" : ""}`;
+}
 /** A line's name on its own, as a label writes it: the bare name, its first letter a capital. */
 export function fullName(/** @type {Pick<Made, "base" | "kind" | "level">} */ m) {
   const bare = bareName(m);

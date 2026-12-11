@@ -939,6 +939,23 @@
         color: var(--faint);
         font-size: 12.5px;
       }
+      /* Its share card (scripts/home.mjs sets data-card): the newest release, large, with its day, and what it did to the
+         API (its notes by kind where no API comparison covers it). */
+      [data-card] {
+        --card: own;
+        .bar, .lead, .answer, .body { display: none; }
+        .page { position: relative; max-width: none; height: 630px; padding: 0; }
+        h1 { position: absolute; top: 48px; left: 60px; margin: 0; font-size: 72px; line-height: 1; letter-spacing: -0.04em; }
+        .releases { position: absolute; top: 120px; left: 60px; margin: 0; padding: 0; overflow: visible; }
+        .releases button:not([aria-selected="true"]) { display: none; }
+        .releases button[aria-selected="true"] { padding: 0; border: 0; background: none; color: var(--accent); font-size: 240px; font-weight: 700; line-height: 1; letter-spacing: -0.06em; text-align: left; }
+        .releases button[aria-selected="true"]::after { content: attr(data-date); display: block; margin-top: 8px; color: var(--ink); font-size: 44px; font-weight: 500; letter-spacing: -0.01em; }
+        .figures { position: absolute; top: 150px; right: 60px; width: 380px; display: block; margin: 0; border: 0; }
+        .figures div, .figures div + div { padding: 0 0 22px; border: 0; }
+        .figures div:nth-child(n + 4) { display: none; }
+        .figures strong { font-size: 72px; line-height: 1; }
+        .figures span { font-size: 32px; }
+      }
     </style>
   </head>
   <body>
@@ -1013,6 +1030,12 @@
       const code = (/** @type {string} */ text) => `<code>${escape(text)}</code>`;
       const marked = (/** @type {string} */ text) => escape(text).replace(/`([^`]+)`/g, "<code>$1</code>");
       const grouped = new Intl.NumberFormat("en-US");
+      /** Whether this is the share card (scripts/home.mjs sets data-card). */
+      const CARD = document.documentElement.dataset.card !== undefined;
+      /** A release's day as the card says it, "3 Dec 2026". */
+      const released = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+      /** @param {number} count @param {string} said */
+      const figure = (count, said) => `<div><strong>${grouped.format(count)}</strong><span>${said}</span></div>`;
       const factor = (/** @type {number} */ f) =>
         Math.abs(f - 1) < 1e-12 ? "" : f < 1 ? `÷ ${grouped.format(Math.round(1 / f))}` : `× ${grouped.format(Math.round(f))}`;
 
@@ -1151,7 +1174,10 @@
             button.type = "button";
             button.role = "tab";
             button.ariaSelected = String(tab === current);
-            button.textContent = tab.label;
+            // (The share card names a release as "v0.14", with the day of the newest release in it.)
+            const day = tab.notes.find((release) => release.date)?.date;
+            button.textContent = CARD && day ? `v${tab.label}` : tab.label;
+            if (CARD && day) button.dataset.date = released.format(new Date(day));
             button.addEventListener("click", () => tab !== current && open(tab));
             return button;
           }),
@@ -1241,11 +1267,15 @@
           different = new Set(changes.different);
         }
         $("lead").innerHTML = leadOf(tab);
+        // (The share card of a release no API comparison covers says its notes, counted by kind.)
+        if (CARD && !tab.api) {
+          const count = (/** @type {string} */ kind) => tab.notes.flatMap((release) => release.groups).filter((group) => group.kind === kind).reduce((sum, group) => sum + group.notes.length, 0);
+          $("figures").innerHTML = figure(count("Breaking Changes"), "breaking changes") + figure(count("New Features"), "new features") + figure(count("Bug Fixes"), "fixes");
+        }
         if (!tab.api || !changes) return void (render(), lookUp());
         const { series, endpoints, indexes } = changes;
         const [, to] = versions(changes.from, changes.to);
 
-        const figure = (/** @type {number} */ count, /** @type {string} */ said) => `<div><strong>${grouped.format(count)}</strong><span>${said}</span></div>`;
         $("figures").innerHTML = [
           figure(series.renamed, "series ids renamed"),
           figure(series.removed, "series ids removed"),
@@ -1471,7 +1501,9 @@
       if (asked0) /** @type {HTMLInputElement} */ ($("q")).value = asked0;
       const changelog = await answered("./CHANGELOG.md").then((response) => (response.ok ? response.text() : null)).catch(() => null);
       tabs = tabsOf(releases(changelog ?? ""));
-      if (tabs.length) open(tabs.find((tab) => tab.name === wanted) ?? tabs[0]);
+      // A share card shows the newest release, not what's coming.
+      const newest = !CARD ? tabs[0] : tabs.find((tab) => tab.notes.some((release) => release.version));
+      if (tabs.length) open(tabs.find((tab) => tab.name === wanted) ?? newest ?? tabs[0]);
       else $("lead").textContent = "No release yet.";
     </script>
   </body>

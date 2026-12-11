@@ -310,18 +310,20 @@
         /* The sizes, few, and none over the name's: the name, the answer, a part's heading, a large sentence or figure. */
         --name: clamp(44px, 5.4vw, 80px);
         /* The answer's line well under the name, so the screen has one focal word and the figures under it lead the eye. */
-        --say: clamp(28px, min(3.4vw, 6svh), 50px);
+        --say: clamp(22px, max(min(3.4vw, 6svh), min(6.9vw, 28px)), 50px);
+        /* The answer's large line, two lines tall: where the price is, and how rare that is. */
+        --big: calc(2 * var(--say));
         --head: clamp(26px, 3vw, 40px);
         --large: clamp(22px, 2.3vw, 30px);
         --figure: clamp(34px, 3.4vw, 48px);
         --display: "Bricolage Grotesque", "Bricolage Grotesque Fallback", var(--sans);
         --lines: 3;
-        --leads: 3;
+        --leads: 2;
         --lead: clamp(17px, 1.6vw, 22px);
         --small: clamp(15px, 1.3vw, 17px);
         /* The two choices, always in sight at the screen's foot: the first screen and the tallest pictures leave it its room. */
         --bar: calc(54px + env(safe-area-inset-bottom));
-        --said: calc(var(--over) + var(--say) + 2 * var(--gap) + var(--leads) * var(--lead) * 1.35 + var(--lines) * var(--small) * 1.4 + 16px);
+        --said: calc(var(--over) + var(--big) + 2 * var(--gap) + var(--leads) * var(--lead) * 1.35 + var(--lines) * var(--small) * 1.4 + 16px);
         /* (Over the answer, and between its two parts: no more than it needs, so the chart has the rest of the first screen.) */
         --over: clamp(14px, 1.6vw, 24px);
         --gap: clamp(8px, 1vw, 14px);
@@ -406,7 +408,7 @@
          (the small line, the prices, starts whole under the bar, never cut by it). */
       .hero {
         position: relative;
-        height: clamp(300px, calc(100svh - var(--over) - var(--say) - var(--gap) - var(--leads) * var(--lead) * 1.35 - var(--gap) - var(--bar)), 980px);
+        height: clamp(300px, calc(100svh - var(--over) - var(--big) - var(--gap) - var(--leads) * var(--lead) * 1.35 - var(--gap) - var(--bar)), 980px);
         background: var(--water);
       }
 
@@ -507,14 +509,16 @@
         color: var(--ink);
 
         .big {
+          /* (Two lines at every width, set as one headline: the longest, "In the water: 1 day in 1,234 since 2012 ended
+             higher.", still fits them, down to a 320 px phone.) */
+          max-width: 16em;
+          height: var(--big);
           font-size: var(--say);
           line-height: 1;
-          white-space: nowrap;
-          /* One line, whatever font it is drawn in while the page's own loads. */
-          height: 1lh;
+          text-wrap: balance;
         }
 
-        /* The figures the visitor came for: how many coins are in profit, and how rare that is. */
+        /* The figures under it: where in the ground, and how many coins are in profit. */
         /* (As tall as its most lines, so the line under it stays put as the lead changes.) */
         .lead {
           min-height: calc(var(--leads) * 1lh);
@@ -540,7 +544,6 @@
       @media (min-width: 700px) {
         :root {
           --lines: 2;
-          --leads: 2;
         }
       }
 
@@ -1480,6 +1483,25 @@
         color: var(--soft);
         font-size: 14px;
       }
+
+      /* Its share card (scripts/home.mjs sets data-card): the ground full bleed, the name and the page's first line set in
+         its sky, the ground under however many lines it takes; its brand, controls, axes and small print off; the rock under X's title. */
+      [data-card] {
+        --card: own;
+        --card-dated: yes;
+        --side: 60px;
+        --name: 128px;
+        --say: 60px;
+        --lead: 34px;
+        --gap: 16px;
+        main { position: relative; }
+        .hero { height: 630px; }
+        .title { top: 48px; letter-spacing: -0.03em; }
+        .top, #choices, #answer :is(.lead, .small), main > :not(#hero, #answer) { display: none; }
+        #answer { position: absolute; inset: 186px auto auto 60px; z-index: 1; height: auto; padding: 0; color: var(--over-water); text-shadow: 0 0 2px rgb(244 241 234 / 0.7); }
+        #answer .big { max-width: 820px; height: auto; font-family: var(--display); font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; }
+        #answer .lead { max-width: 560px; min-height: 0; font-weight: 600; }
+      }
     </style>
   </head>
 
@@ -1500,7 +1522,7 @@
         <figure class="chart" id="chart" tabindex="0" style="max-width: none; height: auto; margin: 0"></figure>
       </section>
       <div class="verdict" id="answer" aria-live="polite">
-        <p class="big" data-say="big">&nbsp;</p>
+        <p class="big"><span data-say="big">&nbsp;</span> <span data-say="rare"></span></p>
         <p class="lead" data-say="lead">&nbsp;</p>
         <p class="small"><span data-say="one">&nbsp;</span> <span data-say="three"></span></p>
       </div>
@@ -1951,6 +1973,13 @@
       const RANKED = dayOf(Date.UTC(2012, 10, 28)), FROM = RANKED + 1;
       /** How the page says where its counts of days start. */
       const SINCE = "since November 2012";
+      /** A count that starts within a year of the first block ranked (the year the server once waited before drawing any
+       * floor) is judged against a short history: said with it, so it isn't read as rare as a later one. One rule for a
+       * day read (in days) and a visit (in blocks), "of days" left out where the time is told in days. */
+      const youngAt = (/** @type {number} */ day, /** @type {string} */ of) => {
+        const time = lasting(day - RANKED);
+        return day - RANKED < 365 ? `judged against only ${time}${time.endsWith(of) ? "" : ` of ${of}`}` : "";
+      };
       /** Rule 4, in one place: a share is at or beyond a floor's mark when at most it, with 1e-9 of a percent of slack, or
        * float sums put a day that ties its mark on the wrong side (Awake Capital, floor 4, block 322,943). */
       const within = (/** @type {number} */ share, /** @type {number} */ mark) => share <= mark + 1e-9;
@@ -2232,20 +2261,22 @@
       const edgeIds = (/** @type {typeof pair} */ { weight, version }) => ["price_ath", ...LEVELS.map((k) => `bedrock_${weight}_cost_basis_above_p95_${version}_floor_${k}`), ...FLOORS.map((k) => `bedrock_${weight}_${version}_floor_${k}`)];
       /**
        * A way's share in profit on each day, and its ranks on the last: the share at each floor (`marks`, the server's),
-       * the part of the blocks before with less in profit (`rank`; on every day, `ranked`), the share at each of the ground's edges (`shares`:
-       * every coin at the highest price so far, the coins above the rock in ten equal slices, then the seven the floors
-       * mark), and on how many counted days the share ended as low as a given one (`low`).
+       * the share at each of the ground's edges (`shares`: every coin at the highest price so far, the coins above the rock
+       * in ten equal slices, then the seven the floors mark), and on how many counted days the share ended as low as a
+       * given one (`low`; as it stood on a given day, `lowOn`).
        */
       const readRank = (/** @type {typeof pair} */ { weight, version }, /** @type {{ from: number, last: number }} */ { from, last }) => kept(`rank ${weight} ${version}`, async () => {
-        const [loss, ranked, marks] = await Promise.all([series(`${weight}_${version}_in_loss_share`), series(`bedrock_${weight}_${version}_in_profit_share_rank`), values([...THRESHOLDS.map((k) => `bedrock_${weight}_${version}_in_profit_share_threshold_${k}`), `bedrock_${weight}_${version}_in_profit_share_rank`], last)]);
-        const rank = 100 * /** @type {number} */ (marks.pop()), share = Float64Array.from(loss, (v) => 100 - v);
+        const [loss, marks] = await Promise.all([series(`${weight}_${version}_in_loss_share`), values(THRESHOLDS.map((k) => `bedrock_${weight}_${version}_in_profit_share_threshold_${k}`), last)]);
+        const share = Float64Array.from(loss, (v) => 100 - v);
         // Every counted day's share, least first: on how many of them it ended as low as a given share.
         const sorted = share.subarray(from, last + 1).filter((v) => v === v).sort();
         // (A share read off the pinned pile at one of the server's own prices comes back a rounding under the server's
         // share there: rule 4's slack, or today's own day and the days at 100% fall out of their own count.)
         const low = (/** @type {number} */ at) => { let lo = 0, hi = sorted.length; while (lo < hi) { const mid = (lo + hi) >> 1; within(sorted[mid], at) ? (lo = mid + 1) : (hi = mid); } return lo; };
         const shares = Array.from({ length: EARTH + FLOORS.length }, (_, k) => (k < EARTH ? marks[0] + (100 - marks[0]) * (1 - k / EARTH) : marks[k - EARTH]));
-        return { share, ranked, rank, marks, shares, low, days: sorted.length, today: share[last] };
+        /** As `low`, as it stood on `day`: on how many counted days up to it the share ended as low as that day's, and of how many. */
+        const lowOn = (/** @type {number} */ day) => { let c = 0, n = 0; for (let i = from; i <= day; i++) { const v = share[i]; if (v === v) n++, within(v, share[day]) && c++; } return [c, n]; };
+        return { share, marks, shares, low, lowOn, days: sorted.length, today: share[last] };
       });
       /** @typedef {Awaited<ReturnType<typeof readRank>>} Rank */
       /** @typedef {{ ranked: number, under: number[] }} Counted (the blocks since the first halving, before the latest, and how many of them each floor's share is above today) */
@@ -2294,6 +2325,8 @@
       /** Studio's landscape, its rock in seven: the fifth and sixth floors are steps between its fourth grey and its last. */
       const ROCK = COLORS.slice(EARTH);
       const FONT = "Inter, -apple-system, system-ui, sans-serif";
+      /** Whether this is the share card (scripts/home.mjs sets data-card): four years of the whole ground, no axes, its parts named large. */
+      const CARD = document.documentElement.dataset.card;
       const dark = matchMedia("(prefers-color-scheme: dark)");
       /** A reader who asked for less motion: a glide is a jump. */
       const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -2378,7 +2411,7 @@
       function hero(/** @type {Days} */ d) {
         const box = $("chart"), phone = () => box.clientWidth < 720;
         // (Nothing is read ahead of today: the room after it is for the ground's names, and its years would read as data.)
-        const chart = createChart(box, { theme: themed(), axis: 0, leftAxis: 0, timeHeight: YEARS, embedded: true, ahead: false });
+        const chart = createChart(box, { theme: themed(), axis: 0, leftAxis: 0, timeHeight: CARD === undefined ? YEARS : 0, embedded: true, ahead: false });
         dark.addEventListener("change", () => (chart.theme = themed()));
         // (The price's words are the module's crosshair tag alone: with no axis, it draws no other.)
         const pane = chart.addPane({ scale: { mode: "log", top: 0, bottom: 0 }, format: (v) => usd(v) });
@@ -2386,7 +2419,7 @@
         // Years alone once the view spans years: half-years beside them read as clutter.
         chart.timeAxis.format = (/** @type {number} */ _t, /** @type {string} */ kind) => (kind === "month" && chart.time.to - chart.time.from > 3 * 365 ? "" : null);
         // Room after today: today's ground again, set apart, with its parts named on it.
-        chart.time.reserve = (/** @type {number} */ width) => (width < 720 ? 52 : 64);
+        chart.time.reserve = (/** @type {number} */ width) => (CARD !== undefined ? 190 : width < 720 ? 52 : 64);
         const top = () => $("title").getBoundingClientRect().bottom - box.getBoundingClientRect().top;
         // The water, the sand and the rock, none of them fitted: the scale is the price's. So land can rise up under the name.
         // Past today the ground goes on as it is today, level, and the line ends at the last day: a key to today's ground,
@@ -2425,7 +2458,7 @@
               for (let i = from; i <= to; i++) for (let at = scale.y(d.high[i]), x = time.x(i); at <= scale.y(d.low[i]); at += 3) strip.push([x, at]);
               for (let x = right - 60; x <= right; x += 4) for (const edge of d.edges) strip.push([x, scale.y(edge[Math.max(d.first, Math.min(d.last, Math.round(time.index(x))))])]);
             }
-            const look = today ? { x: (cut + time.width) / 2, align: /** @type {const} */ ("center"), size: 11, weight: 600, quiet: false } : { x: right, align: /** @type {const} */ ("right"), size: 12, weight: 500, quiet: true };
+            const look = today ? { x: (cut + time.width) / 2, align: /** @type {const} */ ("center"), size: CARD !== undefined ? 34 : 11, weight: CARD !== undefined ? 650 : 600, quiet: false } : { x: right, align: /** @type {const} */ ("right"), size: 12, weight: 500, quiet: true };
             const place = clearing(g, strip, today ? 0 : 3, words);
             // A part too thin for its name there, or crowded, is named beside it instead: on the open water over the ground
             // and the price, with a line down from the name into the part's middle where the names stand (today's ground,
@@ -2488,7 +2521,7 @@
             // own height, to the first place clear of the line, or isn't said.
             const left = phone() ? 8 : side, level = (/** @type {number} */ value) => {
               const at = scale.y(value), text = `$${value >= 1e6 ? `${value / 1e6}M` : value >= 1e3 ? `${value / 1e3}k` : value}`;
-              if (at <= top() + 8 || at >= pane.height - 8) return false;
+              if (CARD !== undefined || at <= top() + 8 || at >= pane.height - 8) return false;
               (g.font = `500 11px ${FONT}`);
               const wide = g.measureText(text).width, crossed = (/** @type {number} */ x) => {
                 for (let i = Math.max(d.start, Math.floor(time.index(x - 4))); i <= Math.min(d.last, Math.ceil(time.index(x + wide + 4))); i++) if (scale.y(d.high[i]) < at + 9 && scale.y(d.low[i]) > at - 9) return true;
@@ -2527,6 +2560,7 @@
           if (!r) { const key = picked(); readRank({ ...pair }, d).then((got) => { if (!ranks.has(key)) ranks.set(key, got), (was = ""), tell(); }, (error) => failed(error)); }
           if (day < d.first) return say(answered, {
             big: "No ground yet.",
+            rare: "",
             lead: `The ground starts on ${dated(d.first)}.`,
             one: `${dated(day)} · ${usd(price)}.`,
             three: "",
@@ -2537,13 +2571,18 @@
           // share decides, and the rock's price is only its picture: within that picture's reach of it, the price is at
           // its edge, just in or just out by the share, and the two prices aren't set side by side.
           const [are, has] = today ? ["are", "has"] : ["were", "had"], what = `under it, so few ${things} ${are} in profit that it ${has} rarely happened`;
-          // The layer within its part, counted from the top; and how rare the day's share was, the server's rank of it
-          // among the blocks before (rule 2), said as "1 in X" when it's rare.
+          // The layer within its part, counted from the top.
           const within = !layer ? "" : deep ? `${NTH[layer - EARTH]} of the rock's 7 floors. ` : `${NTH[layer > SAND ? layer - SAND : layer]} of the 5 ${layer > SAND ? "sand" : "water"} layers. `;
-          const part = r?.ranked[day], odds = part !== part || part === undefined ? "." : !part ? "; no earlier block had as few." : part < 0.1 ? `; 1 earlier block in ${WHOLE.format(Math.round(1 / part))} had as few.` : `; ${Math.round(100 * part)}% of earlier blocks had as few.`;
+          // The large line: where, then how rare, in days (people count days, and the chart is days): of the counted days
+          // up to this one, those that ended as low, the day among them; or, when that's most of them, those that ended
+          // higher. Within the first year, too few days for that: how few, in its place (a count and how few don't fit two
+          // lines on a phone). (An edge is said in the small line: the large one keeps two lines on a phone.)
+          const [c, n] = r && r.share[day] === r.share[day] ? r.lowOn(day) : [NaN, NaN], N = WHOLE.format(Math.round(2 * c <= n ? n / c : n / (n - c))), young = youngAt(day, "days");
+          const rare = c !== c || young ? "" : c <= 1 ? "the\u00a0fewest since 2012" : 2 * c <= n ? `1 day in ${N} since 2012 ended this low` : c === n ? "no day since 2012 ended higher" : `1 day in ${N} since 2012 ended higher`;
           say(answered, {
-            big: edge ? `Just ${deep ? "in" : "out of"} the rock${today ? " today" : ""}.` : today ? `${where} today.` : `${where}.`,
-            lead: !r ? "\u00a0" : today ? `${within}${tenth(r.today)} of the ${things} in play are in profit${odds}` : `${within}On ${dated(day)}, ${tenth(r.share[day])} of the ${things} in play were in profit${odds}`,
+            big: young ? `${where}, ${young}.` : rare ? `${where}:` : today ? `${where} today.` : `${where}.`,
+            rare: rare && `${rare}.`,
+            lead: !r ? "\u00a0" : today ? `${within}${tenth(r.today)} of the ${things} in play are in profit.` : `${within}${tenth(r.share[day])} of the ${things} in play were in profit.`,
             one: `${usd(price)}${edge ? `, right at the rock's edge. Under the rock, so few ${things} ${are} in profit that it ${has} rarely happened.` : `. The rock ${today ? "starts" : "started"} at ${usd(rock)}${deep ? "" : `, ${usd(price - rock)} lower`}: ${what}.`}`,
             three: today && fourWays ? otherSide(fourWays, deep) : "",
           });
@@ -2569,17 +2608,36 @@
           read(index === index ? Math.max(d.start, Math.min(d.last, index)) : null);
           if (hovered !== null) chart.setCrosshair(hovered, pane.top + (level = levelAt(hovered, pointer)));
         };
-        chart.onCrosshair((index, _pane, y, input) => { if (input) readAt(index, y); });
+        // (A pressed mouse or pen pans, and the module's crosshair follows it all the drag. Read, it would pick a day again
+        // at each move too small to move the view, cleared at the next that does, and blink: pressed, the crosshair stays
+        // on the read there was, none once the view moved, and a press reads only by its click.)
+        let pressed = false;
+        chart.onCrosshair((index, _pane, y, input) => {
+          if (!input) return;
+          if (pressed) chart.setCrosshair(hovered ?? NaN, pane.top + level);
+          else readAt(index, y);
+        });
         chart.onClick((index) => readAt(index));
-        addEventListener("pointerdown", (event) => { if (!box.contains(/** @type {Node} */ (event.target))) read(null), chart.setCrosshair(NaN); });
+        addEventListener("pointerdown", (event) => {
+          if (!box.contains(/** @type {Node} */ (event.target))) read(null), chart.setCrosshair(NaN);
+          else pressed = event.pointerType !== "touch";
+        });
+        for (const type of ["pointerup", "pointercancel"]) addEventListener(type, () => (pressed = false));
         chart.onRange(() => { if (hovered !== null) (hovered = null), chart.setCrosshair(NaN); tell(); });
-        const room = () => { if (pane.height > 0) pane.setScale("right", { top: (top() + ROOM) / pane.height, bottom: FOOT }), chart.invalidate(true); };
+        // (On the share card the ground starts under its words, however many lines they take: the answer's box keeps its
+        // height, so its words are measured, again as they change.)
+        const words = document.createRange();
+        words.selectNodeContents($("answer"));
+        const wordsEnd = () => (CARD !== undefined ? words.getBoundingClientRect().bottom - box.getBoundingClientRect().top : top());
+        const room = () => { if (pane.height > 0) pane.setScale("right", { top: (wordsEnd() + ROOM) / pane.height, bottom: FOOT }), chart.invalidate(true); };
         // (And now: the first frame is drawn before the first layout told here, and would run over the name.)
         chart.onLayout(room), room();
+        if (CARD !== undefined) new MutationObserver(room).observe($("answer"), { subtree: true, childList: true, characterData: true });
 
         const { time, controller } = chart, buttons = all("[data-span]"), whole = /** @type {HTMLElement} */ (buttons.find((b) => b.dataset.span === "0"));
-        /** The span shown, in days: 0 every day of the ground, −1 the reader's own view. It opens on the button the page marks pressed. */
-        const first = Number(buttons.find((b) => b.getAttribute("aria-pressed") === "true").dataset.span);
+        /** The span shown, in days: 0 every day of the ground, −1 the reader's own view. It opens on the button the page marks pressed;
+         * a share card on four years, where the ground's layers are thick and the price runs through them. */
+        const first = CARD !== undefined ? 1461 : Number(buttons.find((b) => b.getAttribute("aria-pressed") === "true").dataset.span);
         let span = first;
         const press = () => { for (const b of buttons) b.setAttribute("aria-pressed", String(Number(b.dataset.span) === span)); };
         const lengthOf = (/** @type {number} */ s) => (s ? Math.min(s, d.last - d.start + 1) : d.last - d.first + 1);
@@ -3592,9 +3650,6 @@
         });
       }
 
-      /** A visit that began within a year of the first block ranked (the year the server once waited before drawing any
-       * floor) was judged against a short history: said with it, so its depth isn't read as rare as a later visit's. */
-      const youngAt = (/** @type {Visit} */ v) => (v.from - RANKED < 365 ? `judged against only ${lasting(v.from - RANKED)} of blocks` : "");
       const spanned = (/** @type {Visit} */ v) => (yearOf(v.from) === yearOf(v.to) ? `${yearOf(v.from)}` : `${yearOf(v.from)}–${yearOf(v.to) % 100}`);
       /** The day of a visit's lowest close. */
       const lowestOf = (/** @type {Visit} */ v, /** @type {Days} */ d) => { let low = v.from; for (let day = v.from; day <= v.to; day++) if (d.close[day] < d.close[low]) low = day; return low; };
@@ -3619,11 +3674,10 @@
         const now = panels.find((p) => p.on), most = now && panels.every((p) => p.v.days <= now.v.days && p.v.deepest <= now.v.deepest);
         say(document, { visited: `${capital(COUNTED[panels.length])} visits since the floors began in ${yearOf(d.first)}${most ? ", and this one is the longest and the deepest" : ""}.`, prove: `${capital(COUNTED[panels.length])} visits prove nothing.` });
         $("visits").replaceChildren(...panels.map(({ v, from, to, low, on, roof, floor }) => {
-          const item = made("li"), box = made("figure"), name = `${spanned(v)}${on ? ", under way" : ""}`, told = [`${v.days} days in the rock`, `down to the ${ORDINAL[v.deepest]} floor`];
-          item.style.setProperty("--days", String(to - from + 1)), box.setAttribute("role", "img"), box.setAttribute("aria-label", `${name}: the price through the ground, ${[...told, youngAt(v)].filter(Boolean).join(", ")}, its lowest close ${usd(d.close[low])}`);
+          const item = made("li"), box = made("figure"), name = `${spanned(v)}${on ? ", under way" : ""}`, told = [`${v.days} days in the rock`, `down to the ${ORDINAL[v.deepest]} floor`], young = youngAt(v.from, "blocks");
+          item.style.setProperty("--days", String(to - from + 1)), box.setAttribute("role", "img"), box.setAttribute("aria-label", `${name}: the price through the ground, ${[...told, young].filter(Boolean).join(", ")}, its lowest close ${usd(d.close[low])}`);
           // (Its count in two parts, which a wide screen sets on a line each: the narrowest picture's would wrap alone.)
           const count = made("p");
-          const young = youngAt(v);
           count.append(made("span", `${told[0]},`), " ", made("span", young ? `${told[1]},` : `${told[1]}.`), ...(young ? [" ", made("span", `${young}.`)] : []));
           item.append(made("h3", name), count, box);
           drawn(box, (g, w, h, dpr) => {
@@ -3668,7 +3722,7 @@
           const { v, on, upto, times, low } = one, item = made("li"), box = made("figure"), name = `${spanned(v)}${on ? ", under way" : ""}`;
           /** The numbers the picture marks, each with what it is: how far in, in days, and its name. */
           const marks = /** @type {[number, string][]} */ ([[low, `${on ? "lowest so far" : "lowest"}, ${low} days in`], ...(upto > 365 ? [[365, "a year on"]] : []), [upto, upto === AFTER ? "two years on" : "today"]]);
-          const young = youngAt(v), told = `${marks.map(([t, what]) => `${capital(what)}: ${changed(times(t))}.`).join(" ")}${young ? ` Its days in the rock were ${young}.` : ""}`;
+          const young = youngAt(v.from, "blocks"), told = `${marks.map(([t, what]) => `${capital(what)}: ${changed(times(t))}.`).join(" ")}${young ? ` Its days in the rock were ${young}.` : ""}`;
           box.setAttribute("role", "img"), box.setAttribute("aria-label", `${name}: the price for two years from the first day in the rock. ${told}`);
           item.append(made("h3", name), made("p", told), box);
           drawn(box, (g, w, h) => {

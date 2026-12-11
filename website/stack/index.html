@@ -1615,6 +1615,23 @@
           }
         }
       }
+      /* Its share card (scripts/home.mjs sets data-card): the plan's sentence, what it is worth and its change over the
+         value chart, left-aligned under the corner; the plan, the breakdown and every control off. */
+      [data-card] {
+        --card: own;
+        --card-dated: yes;
+        .top, .side, .corners, .coins, .versus, .keys, .spans, .card.smart, .card.today, #failed { display: none; }
+        .page { padding: 32px 64px 0; }
+        .board { grid-template-columns: minmax(0, 1fr); height: 566px; margin: 0; }
+        .value { padding: 0; background: none; text-align: left; }
+        .value .sentence { justify-content: flex-start; margin: 0; font-size: 32px; }
+        .value::before { content: "Stack"; display: block; font-size: 72px; font-weight: 650; line-height: 1; letter-spacing: -0.03em; color: var(--ink, #fff); }
+        .value .worth { font-size: 96px; }
+        .value .change { font-size: 32px; }
+        /* (Alone, a gain doesn't say against what: the page's cards beside it are off.) */
+        .value .change::after { content: " on what went in"; color: var(--soft); font-weight: 400; }
+        .value .plot { margin-inline: -64px; }
+      }
     </style>
   </head>
   <body>

@@ -331,6 +331,8 @@
         --mono: Lilex, "Lilex Fallback", ui-monospace, SFMono-Regular, Menlo, monospace;
         --radius: 10px;
         --plot-height: 300px;
+        /* The chart's words, which the canvas reads (a share card's are larger). */
+        --tick: 11px;
       }
 
       /* Increase Contrast: written out here as plain colours, so the canvases read them too. */
@@ -1537,6 +1539,23 @@
           }
         }
       }
+      /* Its share card (scripts/home.mjs sets data-card): "Catalog", one series by its name and id, and its chart, its
+         words large; the tree, the controls and the words under it off. */
+      [data-card] {
+        --card: own;
+        --card-dated: yes;
+        --plot-height: 290px;
+        --tick: 32px;
+        .bar, main > :not(.series), .back, .crumbs li, .copyable svg, .card-head, .readout, .under, .actions, .about, .facts { display: none; }
+        body { background: var(--app); }
+        .series { min-width: 0; overflow: visible; padding: 32px 72px 0; }
+        .crumbs { margin: 0 0 4px; }
+        .crumbs::before { content: "Catalog"; color: var(--accent-ink); font: 650 64px/1 var(--sans); letter-spacing: -0.02em; }
+        .series h1 { display: inline; margin-right: 28px; font-size: 72px; }
+        .series > .copyable { display: none; }
+        .copyable code { font-size: 32px; }
+        .card { margin-top: 24px; border: 0; background: none; }
+      }
     </style>
   </head>
   <body>
@@ -2091,13 +2110,14 @@
         const pad = (high - low) * 0.06, floor = !log && ys.every((y) => y >= 0) ? 0 : -Infinity;
         low = Math.max(floor, low - pad);
         high += pad;
-        ctx.font = `11px ${getComputedStyle(canvas).getPropertyValue("--mono")}`;
+        const style = getComputedStyle(canvas), fs = parseFloat(style.getPropertyValue("--tick"));
+        ctx.font = `${fs}px ${style.getPropertyValue("--mono")}`;
         const values = ticks(low, high, log), apart = (/** @type {string[]} */ texts) => new Set(texts).size === texts.length;
         let labels = values.map((v) => format(v, type, true));
         for (let digits = 5; !apart(labels) && digits <= 12; digits++) labels = values.map((v) => format(v, type, true, digits));
         const latestText = ys.length - 1 >= from ? format(ys[ys.length - 1], type, true, 4) : "";
         const widest = Math.max(0, ...[...labels, latestText].map((label) => ctx.measureText(label).width));
-        const left = 14, right = box.width - Math.max(64, Math.ceil(widest) + 16), top = 10, bottom = box.height - 26;
+        const left = 14, right = box.width - Math.max(64, Math.ceil(widest) + 16), top = 10, bottom = box.height - fs - 15;
         // (By index, not count: a missing stretch keeps its width.)
         const first = xs[from], span = /** @type {number} */ (xs.at(-1)) - first;
         const X = (/** @type {number} */ x) => left + (span > 0 ? ((x - first) / span) * (right - left) : (right - left) / 2);
@@ -2113,11 +2133,11 @@
           ctx.moveTo(left, Math.round(y) + 0.5);
           ctx.lineTo(right, Math.round(y) + 0.5);
           ctx.stroke();
-          if (latestY === null || Math.abs(y - latestY) > 14) ctx.fillText(labels[k], right + 8, y);
+          if (latestY === null || Math.abs(y - latestY) > fs + 3) ctx.fillText(labels[k], right + 8, y);
         }
         ctx.textBaseline = "alphabetic";
         ctx.textAlign = "center";
-        for (const { x, label } of timeMarks(xs, from, index, X, 72)) ctx.fillText(label, Math.min(Math.max(x, left + 20), right - 20), box.height - 8);
+        for (const { x, label } of timeMarks(xs, from, index, X, Math.round(fs * 6.5))) ctx.fillText(label, Math.min(Math.max(x, left + 20), right - 20), box.height - 8);
         ctx.textAlign = "left";
         const plotColor = color("--plot"), runs = /** @type {[number, number][][]} */ ([]);
         for (let i = from; i < ys.length; i++) {
@@ -2161,14 +2181,14 @@
           ctx.beginPath();
           ctx.arc(x, y, 3.5, 0, Math.PI * 2);
           ctx.fill();
-          const w = Math.ceil(ctx.measureText(text).width) + 10, tagTop = Math.min(Math.max(y - 9, top - 4), bottom - 14);
+          const w = Math.ceil(ctx.measureText(text).width) + 10, tagTop = Math.min(Math.max(y - (fs + 7) / 2, top - 4), bottom - fs - 3);
           ctx.fillStyle = color("--solid");
           ctx.beginPath();
-          ctx.roundRect(right + 3, tagTop, w, 18, 4);
+          ctx.roundRect(right + 3, tagTop, w, fs + 7, 4);
           ctx.fill();
           ctx.fillStyle = "#fff";
           ctx.textBaseline = "middle";
-          ctx.fillText(text, right + 8, tagTop + 9.5);
+          ctx.fillText(text, right + 8, tagTop + (fs + 8) / 2);
           ctx.textBaseline = "alphabetic";
         }
         if (hovered !== null && hovered >= from && drawn(ys[hovered])) {

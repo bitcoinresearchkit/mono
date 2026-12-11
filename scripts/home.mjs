@@ -26,6 +26,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, w
 import { tmpdir } from "node:os";
 import { dirname, join, posix, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { CARD as CARD_RULE } from "../website/assets/card.js";
 import { told as bottomsTold, weekOf } from "../website/bottoms/study.js";
 import { told as midlinesTold, described } from "../website/midlines/study.js";
 
@@ -499,39 +500,110 @@ const TOUCH_ICONS = ["apple-touch-icon.png", "apple-touch-icon-precomposed.png"]
 
 // ── Each page's head: its address, and how a link to it previews ──
 
+/** The day a card's numbers were read, in its mark where they change: today, as "11 Dec 2026". */
+const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date());
+
+/** On a card whose page styles it: whether its style is on, then each word it breaks CARD_RULE with (its element, its
+ * size, where; or its name missing; website/assets/card.js says what a card must be), read in the page as a card's 1200 px; then Bitview's
+ * mark in its top right corner, as every card has it. Canvas text isn't read here (a canvas keeps no words): it's seen
+ * on the sheet. */
+const CARD = (/** @type {number} */ width, /** @type {string} */ page) => `(async () => {
+  const k = 1200 / ${width}, { TEXT, HEADLINE, EDGE: [ex, ey], BAND: [bw, bh] } = ${JSON.stringify(CARD_RULE)}, H = innerHeight * k;
+  if (getComputedStyle(document.documentElement).getPropertyValue("--card").trim() !== "own") return { own: false };
+  // (Bitview's mark, dated where the page says its numbers change (--card-dated: yes), drawn first: no word may sit under
+  // it. Over all of it, on a canvas of its own as large as the card is shot.)
+  const { drawMark } = await import("/assets/card.js"), canvas = document.createElement("canvas");
+  canvas.width = 1200 * 2, canvas.height = H * 2;
+  Object.assign(canvas.style, { position: "fixed", inset: 0, width: "100vw", height: "100vh", zIndex: 2147483647, pointerEvents: "none" });
+  const dated = getComputedStyle(document.documentElement).getPropertyValue("--card-dated").trim() === "yes";
+  const mark = await drawMark(canvas.getContext("2d"), 2, dated ? ${JSON.stringify(DATE)} : undefined);
+  const name = (e) => e.id ? "#" + e.id : e.tagName.toLowerCase() + (e.classList.length ? "." + [...e.classList].join(".") : "") + (e.parentElement && !e.id ? " in " + name(e.parentElement) : "");
+  // (Its name, as its head's title gives it before " · Bitview" (a page may retitle itself as it runs), at least HEADLINE.)
+  const page = ${JSON.stringify(page)}, named = new RegExp("\\\\b" + RegExp.escape(page) + "\\\\b", "i"), broken = [];
+  let titled = false;
+  // (Seen: its box cut by every box above it that clips; clipped to nothing, as our visually hidden words are, unseen.)
+  const seen = (e, rect) => {
+    let [l, t, r, b] = [rect.left, rect.top, rect.right, rect.bottom];
+    for (let at = e; at && at !== document.documentElement; at = at.parentElement) {
+      const style = getComputedStyle(at);
+      if (style.clipPath.startsWith("inset(50%")) return null;
+      if (at === e || style.overflowX === "visible" && style.overflowY === "visible") continue;
+      const box = at.getBoundingClientRect();
+      [l, t, r, b] = [Math.max(l, box.left), Math.max(t, box.top), Math.min(r, box.right), Math.min(b, box.bottom)];
+    }
+    return r - l >= 2 && b - t >= 2 ? { left: l, top: t, right: r, bottom: b, width: r - l, height: b - t } : null;
+  };
+  const look = (e, box, size, what) => {
+    const rect = seen(e, box);
+    if (!rect || !rect.width || !rect.height || rect.right <= 0 || rect.bottom <= 0 || rect.left * k >= 1200 || rect.top * k >= H) return;
+    const at = [rect.left * k, rect.top * k, rect.right * k, rect.bottom * k].map(Math.round), px = Math.round(size * k * 10) / 10;
+    if (px >= HEADLINE && named.test(what)) titled = true;
+    if (px < TEXT) broken.push(\`\${name(e)} "\${what.slice(0, 24)}": \${px} px, under \${TEXT}\`);
+    if (at[0] < ex || at[1] < ey || at[2] > 1200 - ex || at[3] > H - ey) broken.push(\`\${name(e)} "\${what.slice(0, 24)}": at \${at.join(" ")}, within \${ex}×\${ey} of a side\`);
+    if (at[0] < mark.right && at[2] > mark.left && at[1] < mark.bottom && at[3] > mark.top) broken.push(\`\${name(e)} "\${what.slice(0, 24)}": at \${at.join(" ")}, under Bitview's mark\`);
+    if (at[0] < bw && at[3] > H - bh) broken.push(\`\${name(e)} "\${what.slice(0, 24)}": at \${at.join(" ")}, in the bottom left \${bw}×\${bh}, where X lays its title\`);
+  };
+  for (const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); walk.nextNode(); ) {
+    const text = walk.currentNode, e = text.parentElement, what = text.data.trim();
+    if (!what || !e?.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || e.closest("svg title, svg desc, script, style")) continue;
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    const scale = e instanceof SVGElement ? e.getScreenCTM()?.a ?? 1 : 1;
+    look(e, range.getBoundingClientRect(), parseFloat(getComputedStyle(e).fontSize) * scale, what);
+  }
+  const measure = new OffscreenCanvas(1, 1).getContext("2d");
+  for (const e of document.body.querySelectorAll("*")) for (const side of ["::before", "::after"]) {
+    const style = getComputedStyle(e, side), what = style.content.replace(/^"|"$/g, "");
+    if (style.content === "none" || style.content === "normal" || !/[\\p{L}\\p{N}]/u.test(what) && !style.content.startsWith("attr(") || !e.checkVisibility({ visibilityProperty: true })) continue;
+    // (A pseudo-element has no box of its own to read: its line, at the top of its element's for ::before, the bottom for
+    // ::after, from the element's start as wide as its words measure in its font.)
+    const box = e.getBoundingClientRect(), line = Math.min(box.height, parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2);
+    measure.font = style.font;
+    const wide = Math.min(box.width, measure.measureText(what).width + (parseFloat(style.letterSpacing) || 0) * what.length);
+    look(e, new DOMRect(box.x + (parseFloat(style.marginLeft) || 0), side === "::before" ? box.y : box.bottom - line, wide, line), parseFloat(style.fontSize), what + side);
+  }
+  if (!titled) broken.push(\`its name, "\${page}": not in words of \${HEADLINE} px or more\`);
+  document.documentElement.append(canvas);
+  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  return { own: true, broken };
+})()`;
+
 /** Every page's share card's making (assets/cards/NAME.jpg, 1200×630, made with --pictures; with the brand, not in
  * the page's folder, which a server route can shadow, as /api/ is the API's): its address, its
- * screen's size if not 1200×630 (drawn at twice the density, the card shrunk to fit), and what's done on it
- * first, if anything (Logs: only series answered, no one's addresses in a picture that lasts). */
+ * screen's size if not 1200×630 (drawn at twice the density, the card shrunk to fit). Shot with data-card on its root. One that's `own` styles its own card under it (its name and its signature, large enough to read at a feed's
+ * 506 wide, its controls and its own brand off, the top right corner clear) and says so with `--card: own` there: Bitview's
+ * mark goes in that corner, the same on every card, and a card whose page didn't say so fails rather than be the plain
+ * crop. (`own` goes once every card is its page's own.) One that `draws` its card hands it over whole, drawn by the page's
+ * own code to card.js's rules: that expression, a JPEG's data URL (Studio's is the one studio.card makes for any chart). */
 const CARDS = {
-  studio: { url: "/studio/presets/holders/age-bands/compare/realized-cap-share", screen: [1600, 840] },
-  oracle: { url: "/oracle/" },
-  rate: { url: "/rate/" },
-  explorer: { url: "/explorer/" },
-  globe: { url: "/globe/" },
+  studio: { url: "/studio/presets/holders/age-bands/compare/realized-cap-share", draws: `studio.card(location.href, { date: ${JSON.stringify(DATE)} })` },
+  oracle: { url: "/oracle/", own: true },
+  rate: { url: "/rate/", own: true },
+  explorer: { url: "/explorer/", own: true },
+  globe: { url: "/globe/", own: true },
   trail: { url: "/trail/" },
-  stack: { url: "/stack/" },
-  compass: { url: "/compass/" },
-  bedrock: { url: "/bedrock/" },
+  stack: { url: "/stack/", own: true },
+  compass: { url: "/compass/", own: true },
+  bedrock: { url: "/bedrock/", own: true },
   bottoms: { url: "/bottoms/" },
-  midlines: { url: "/midlines/" },
+  midlines: { url: "/midlines/", own: true },
   growth: { url: "/growth/" },
   never: { url: "/never/" },
-  calendar: { url: "/calendar/" },
+  calendar: { url: "/calendar/", own: true },
   miners: { url: "/miners/" },
-  exposed: { url: "/exposed/" },
-  catalog: { url: "/catalog/?series=hashrate" },
-  logs: { url: "/logs/", run: `document.querySelector('button[data-group="statuses"][data-key$=":2"]').click(); document.getElementById("search").value = "/api/series/"; document.getElementById("search").dispatchEvent(new Event("input"))` },
-  api: { url: "/api/" },
-  changes: { url: "/changes/" },
+  exposed: { url: "/exposed/", own: true },
+  catalog: { url: "/catalog/?series=hashrate", own: true },
+  logs: { url: "/logs/", own: true },
+  api: { url: "/api/", own: true },
+  changes: { url: "/changes/", own: true },
   dev: { url: "/dev/" },
   brk: { url: "/brk/" },
   benchmarks: { url: "/benchmarks/" },
-  ledger: { url: "/ledger/" },
-  sponsors: { url: "/sponsors/" },
-  support: { url: "/support/" },
-  terms: { url: "/terms/" },
-  privacy: { url: "/privacy/" },
+  ledger: { url: "/ledger/", own: true },
+  sponsors: { url: "/sponsors/", own: true },
+  support: { url: "/support/", own: true },
+  terms: { url: "/terms/", own: true },
+  privacy: { url: "/privacy/", own: true },
 };
 // (Every page served, not just the rows' (an unlisted draft's folder starts with "_"): its canonical address and its
 // preview's its own on bitview.space, wherever it's served from (a mini's own host, someone's own server: one page, not
@@ -553,6 +625,8 @@ for (const href of folders.map((name) => `/${name}/`)) {
   const image = meta["og:image"]?.startsWith(`${ORIGIN}/`) ? join(SITE, meta["og:image"].slice(ORIGIN.length)) : null;
   const name = href.slice(1, -1);
   if (!(name in CARDS)) wrong("no card's making in CARDS");
+  else if ("own" in CARDS[name] && !readdirSync(join(SITE, name)).some((file) => /\.(?:html|css)$/.test(file) && readFileSync(join(SITE, name, file), "utf8").includes("--card: own;")))
+    wrong("its card is its own in CARDS, but no file of its says --card: own; under [data-card]");
   else if (image !== join(SITE, "assets", "cards", `${name}.jpg`)) wrong(`its og:image isn't its card, ${ORIGIN}/assets/cards/${name}.jpg`);
 }
 
@@ -904,10 +978,30 @@ async function makePictures() {
     for (const [name, recipe] of Object.entries(pictures ? CARDS : {})) {
       if (ONLY && name !== ONLY) continue;
       const [width, height] = /** @type {any} */ (recipe).screen ?? [1200, 630];
-      const tab = await screen(port, `${origin}${recipe.url}`, [width, height], 2, PAINT).catch((error) => (problems.push(`${name}'s card: ${error.message}`), null));
+      const tab = await screen(port, `${origin}${recipe.url}`, [width, height], 2, PAINT, undefined, undefined, true).catch((error) => (problems.push(`${name}'s card: ${error.message}`), null));
       if (!tab) continue;
       try {
-        if ("run" in recipe) await tab.send("Runtime.evaluate", { expression: recipe.run }), await Bun.sleep(1000);
+        if ("draws" in recipe) {
+          const drawn = await tab.send("Runtime.evaluate", { expression: recipe.draws, awaitPromise: true, returnByValue: true });
+          const url = String(drawn.result?.value ?? ""), why = drawn.exceptionDetails ? drawn.exceptionDetails.exception?.description ?? drawn.exceptionDetails.text : url.startsWith("data:image/jpeg;base64,") ? "" : `it isn't a JPEG (${url.slice(0, 32)})`;
+          if (why) problems.push(`${name}'s card wasn't drawn: ${why}`);
+          else writeFileSync(join(SITE, "assets", "cards", `${name}.jpg`), Buffer.from(url.slice(url.indexOf(",") + 1), "base64")), console.log(`made cards/${name}.jpg`);
+          continue;
+        }
+        if ("own" in recipe) {
+          // (Its name: its folder's head's title, before " · Bitview".)
+          const head = readFileSync(join(SITE, /^\/[^/?#]*/.exec(recipe.url)?.[0] ?? "", "index.html"), "utf8");
+          const title = plain(/<title>([^<]*?)(?: · Bitview)?<\/title>/.exec(head)?.[1] ?? "", `${name}'s title`);
+          const read = await tab.send("Runtime.evaluate", { expression: CARD(width, title), awaitPromise: true, returnByValue: true });
+          if (read.exceptionDetails) throw new Error(`its check failed: ${read.exceptionDetails.exception?.description ?? read.exceptionDetails.text}`);
+          const { own, broken } = read.result.value;
+          if (!own) {
+            problems.push(`${name}'s card: its page's card style isn't on (no --card: own under [data-card]), so it would be the plain crop: not made`);
+            continue;
+          }
+          // (Made all the same, to be seen: the run fails.)
+          for (const word of broken) problems.push(`${name}'s card: ${word}`);
+        }
         const shot = await tab.send("Page.captureScreenshot", { format: "jpeg", quality: QUALITY.jpeg, clip: { x: 0, y: 0, width, height, scale: 1200 / width / 2 } });
         writeFileSync(join(SITE, "assets", "cards", `${name}.jpg`), Buffer.from(shot.data, "base64"));
         console.log(`made cards/${name}.jpg`);
@@ -959,7 +1053,7 @@ function ico(/** @type {number[]} */ sizes, /** @type {Buffer[]} */ pngs) {
  * and `settle` ms more to paint: a page that says when it's drawn (`data-drawing` on its <html>, from its markup until
  * then) is taken at its word, as one that polls may never go quiet and the network's quiet doesn't see what a worker
  * reads; any other once its network has gone quiet. One not there after a minute fails, loudly. */
-async function screen(/** @type {string} */ port, /** @type {string} */ url, /** @type {number[]} */ [width, height], /** @type {number} */ density, /** @type {number} */ settle, /** @type {string | undefined} */ hide, /** @type {string | undefined} */ html) {
+async function screen(/** @type {string} */ port, /** @type {string} */ url, /** @type {number[]} */ [width, height], /** @type {number} */ density, /** @type {number} */ settle, /** @type {string | undefined} */ hide, /** @type {string | undefined} */ html, /** @type {boolean} */ card = false) {
   const target = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: "PUT" })).json();
   const ws = new WebSocket(target.webSocketDebuggerUrl);
   const deadline = (/** @type {Promise<any>} */ promise, /** @type {string} */ what, ms = 30_000) => Promise.race([promise, Bun.sleep(ms).then(() => Promise.reject(new Error(`${what}: no answer in ${ms / 1000} s`)))]);
@@ -995,6 +1089,9 @@ async function screen(/** @type {string} */ port, /** @type {string} */ url, /**
   });
   // (A canvas's words: not drawn; a scene's tags, its rounded boxes, too.)
   if (hide) await send("Page.addScriptToEvaluateOnNewDocument", { source: `const P = CanvasRenderingContext2D.prototype; P.fillText = P.strokeText = ${hide === "scene" ? "P.roundRect = " : ""}function () {};` });
+  // (A card: data-card on its root as the parser makes it, before the page's first script or paint: the root doesn't
+  // exist yet when this runs.)
+  if (card) await send("Page.addScriptToEvaluateOnNewDocument", { source: `new MutationObserver((_, seen) => document.documentElement && (document.documentElement.dataset.card = "", seen.disconnect())).observe(document, { childList: true });` });
   const went = await send("Page.navigate", { url });
   if (went.errorText) throw new Error(`${url}: ${went.errorText}`);
   const drawing = async () => (await send("Runtime.evaluate", { expression: `document.documentElement.hasAttribute("data-drawing")`, returnByValue: true })).result.value;

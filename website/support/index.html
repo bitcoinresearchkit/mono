@@ -127,6 +127,16 @@
         color: var(--soft);
         font-size: 14px;
       }
+      /* Its share card (scripts/home.mjs sets data-card): its name, where to write, and the questions it answers. */
+      [data-card] {
+        --card: own;
+        main { max-width: none; padding: 52px 72px 0; }
+        main > :not(h1, #email + p, #limits, #meaning, #wrong) { display: none; }
+        h1 { margin: 0; font-size: 136px; line-height: 1; letter-spacing: -0.045em; }
+        #email + p { margin: 20px 0 40px; font-size: 0; }
+        #email + p a[href^="mailto"] { font: 500 56px/1.2 var(--mono); letter-spacing: -0.03em; text-decoration-color: currentColor; text-decoration-thickness: 3px; }
+        :is(#limits, #meaning, #wrong) { margin: 0; padding: 0; border: 0; color: var(--soft); font-size: 40px; font-weight: 500; line-height: 1.4; }
+      }
     </style>
   </head>
   <body>

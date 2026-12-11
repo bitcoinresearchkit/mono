@@ -768,6 +768,23 @@
           }
         }
       }
+
+      /* Its share card (scripts/home.mjs sets data-card): the question, the globe lit by the past week's shares and the
+         top three countries, large enough to read in a feed; its brand, the controls, the history and small print off. */
+      [data-card] {
+        --card: own;
+        --card-dated: yes;
+        .app { height: 100svh; grid-template: "top top" 160px "globe board" minmax(0, 1fr) / minmax(0, 1fr) 480px; gap: 0 40px; padding: 0 60px 32px; }
+        .top { height: auto; padding-top: 32px; }
+        .top h1 { position: static; width: auto; height: auto; clip-path: none; color: var(--ink); font-size: 32px; font-weight: 600; letter-spacing: 0; }
+        .top h1::before { content: "Globe"; display: block; font-size: 72px; line-height: 1; letter-spacing: -0.03em; }
+        .brand, .tip-height, .periods, .total, .rate, .count, .note, .ticker, .history, .country:nth-child(n + 4) { display: none; }
+        .board { overflow: visible; justify-content: center; padding-bottom: 48px; }
+        .when { color: var(--soft); font-size: 32px; letter-spacing: 0.04em; }
+        .countries { height: auto; mask-image: none; }
+        .country > button { height: 84px; }
+        .country :is(.name, .share) { font-size: 40px; }
+      }
     </style>
   </head>
   <body>
@@ -1184,9 +1201,13 @@
 
       // Custom properties come back unresolved: read through a probe.
       const ink = /** @type {Record<string, string>} */ ({});
+      // (Its share card's labels at 32 of the card's 1200 px, read in a feed at 506 wide; scripts/home.mjs sets data-card.)
+      const LABEL = document.documentElement.hasAttribute("data-card") ? 32 : 12;
+      // (The card names on the globe only the countries its list shows: a fourth and fifth crowd the few at its size.)
+      const NAMED = document.documentElement.hasAttribute("data-card") ? 3 : 5;
       let font = "";
       function readInks() {
-        font = `500 12px ${getComputedStyle(document.body).fontFamily}`;
+        font = `500 ${LABEL}px ${getComputedStyle(document.body).fontFamily}`;
         const probe = document.createElement("span");
         document.body.append(probe);
         for (const name of ["ink", "faint", "app", "answer", "line"]) {
@@ -1235,20 +1256,20 @@
       function label(/** @type {string} */ text, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ radius) {
         const width = ctx.measureText(text).width;
         if (W > H * 1.3 && (y < H * 0.12 || y > H * 0.86)) return;
-        const free = (/** @type {number} */ left, /** @type {number} */ at) => !placed.some(([l, t, r, b]) => left < r && left + width > l && at - 10 < b && at + 6 > t);
-        const spots = [0, -16, 16].flatMap((dy) => [x + radius + 8, x - radius - 8 - width].map((left) => [left, y + dy]));
+        const em = LABEL / 12, free = (/** @type {number} */ left, /** @type {number} */ at) => !placed.some(([l, t, r, b]) => left < r && left + width > l && at - 10 * em < b && at + 6 * em > t);
+        const spots = [0, -16 * em, 16 * em].flatMap((dy) => [x + radius + 8, x - radius - 8 - width].map((left) => [left, y + dy]));
         const spot = spots.find(([left, at]) => left >= 4 && left + width <= W - 4 && free(left, at));
         if (!spot) return;
         const [left, at] = spot;
-        placed.push([left - 4, at - 12, left + width + 4, at + 8]);
+        placed.push([left - 4, at - 12 * em, left + width + 4, at + 8 * em]);
         const right = left > x, tx = right ? left : left + width;
         ctx.textAlign = right ? "left" : "right";
         ctx.lineWidth = 4;
         ctx.lineJoin = "round";
         ctx.strokeStyle = ink.app;
         ctx.fillStyle = ink.ink;
-        ctx.strokeText(text, tx, at + 4);
-        ctx.fillText(text, tx, at + 4);
+        ctx.strokeText(text, tx, at + 4 * em);
+        ctx.fillText(text, tx, at + 4 * em);
         ctx.textAlign = "left";
       }
 
@@ -1318,7 +1339,7 @@
         ctx.globalAlpha = 1;
         const named = [...byCountry].sort((a, b) => b[1] - a[1]).flatMap(([cc, share], rank) => {
           const v = view(COUNTRIES[cc].at);
-          return v[2] > 0.05 && (rank < 5 || cc === selected) ? [{ cc, share, v, at: toScreen(v) }] : [];
+          return v[2] > 0.05 && (rank < NAMED || cc === selected) ? [{ cc, share, v, at: toScreen(v) }] : [];
         });
         marks = named.map(({ cc, at: [x, y] }) => ({ cc, x, y, r: 8 }));
         placed = named.map(({ at: [x, y] }) => [x - 6, y - 6, x + 6, y + 6]);

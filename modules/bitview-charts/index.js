@@ -175,6 +175,9 @@ export class Chart {
      * @type {Pane[]} */
     this.shownPanes = [];
     this.dpr = 1;
+    /** Its own pixels per CSS pixel, drawn at that whatever the screen's (a picture's); 0: the screen's. Laid out again
+     * to take a change. */
+    this.pixelRatio = 0;
     this.left = 0;
     this.width = 0;
     this.height = 0;
@@ -413,7 +416,7 @@ export class Chart {
   /** Watched; call it only for a change the ResizeObserver can't see. */
   layout() {
     const box = this.element.getBoundingClientRect(), wasLeft = this.left;
-    this.dpr = devicePixelRatio || 1;
+    this.dpr = this.pixelRatio || devicePixelRatio || 1;
     this.width = box.width;
     this.height = box.height;
     // (Every edge on a whole device pixel, as the canvases' own are, so no pixel of the box is left unpainted between them:

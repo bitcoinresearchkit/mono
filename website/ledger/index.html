@@ -938,6 +938,16 @@
           margin: -13px 0;
         }
       }
+
+      /* Its share card (scripts/home.mjs sets data-card): "Ledger" beside one page of today's, large enough to read in a
+         feed (measure() lays the page out); the bar, the ribbon, the folio and the day's notes off. */
+      [data-card] {
+        --card: own;
+        .bar, .foot, .folio, .notes { display: none; }
+        .desk { place-items: start end; padding: 96px 60px 0; }
+        h1.vh { top: 52px; left: 60px; width: auto; height: auto; clip-path: none; margin: 0; color: var(--desk-ink); font: italic 400 88px / 1 var(--serif); }
+        :is(th, td, td.who, tr.carry td, tr.carry td:first-child, tr.now td, tr.total td:first-child, .price, .price b) { font-size: 32px; }
+      }
     </style>
   </head>
   <body>
@@ -1113,23 +1123,29 @@
         { key: "loss", name: "Loss", w: 62 },
       ];
       const NEED = ["height", "time", "txs", "profit", "loss", "pool", "fees", "moved"];
+      // (Its share card, read in a feed at 506 wide (scripts/home.mjs sets data-card): one page, its words at 32 of the
+      // card's 1200 px (the CSS's [data-card]), its columns as much wider, as many as fit.)
+      const CARD = document.documentElement.hasAttribute("data-card") ? { W: 840, H: 470, wide: 2.5 } : null;
       function measure() {
         const desk = $("desk").getBoundingClientRect();
-        const single = desk.width < 900 || desk.width < desk.height * 0.95;
-        const W = Math.floor(single ? Math.min(580, desk.width - 16) : Math.min(660, (desk.width - 56) / 2));
-        const H = Math.floor(Math.max(200, desk.height - 18));
-        const s = single
-          ? { top: 26, left: 44, right: 18, bottom: 20, row: 21, head1: 34, head2: 30, date: 22 }
-          : { top: 36, left: 64, right: 32, bottom: 28, row: 22, head1: 44, head2: 36, date: 30 };
+        const single = Boolean(CARD) || desk.width < 900 || desk.width < desk.height * 0.95;
+        const W = CARD?.W ?? Math.floor(single ? Math.min(580, desk.width - 16) : Math.min(660, (desk.width - 56) / 2));
+        const H = CARD?.H ?? Math.floor(Math.max(200, desk.height - 18));
+        const s = CARD
+          ? { top: 30, left: 56, right: 28, bottom: 16, row: 44, head1: 70, head2: 48, date: 52 }
+          : single
+            ? { top: 26, left: 44, right: 18, bottom: 20, row: 21, head1: 34, head2: 30, date: 22 }
+            : { top: 36, left: 64, right: 32, bottom: 28, row: 22, head1: 44, head2: 36, date: 30 };
         const content = W - s.left - s.right;
         let used = 0;
         const keep = new Set();
+        const columns = CARD ? COLUMNS.map((c) => ({ ...c, w: Math.round(c.w * CARD.wide) })) : COLUMNS;
         for (const key of NEED) {
-          const c = COLUMNS.find((x) => x.key === key);
+          const c = columns.find((x) => x.key === key);
           if (used + c.w <= content) (used += c.w), keep.add(key);
         }
         const rows = Math.max(3, Math.floor((H - s.top - s.head1 - s.head2 - s.row - s.bottom) / s.row));
-        Object.assign(mode, { single, W, H, rows, content, columns: COLUMNS.filter((c) => keep.has(c.key)), style: s });
+        Object.assign(mode, { single, W, H, rows, content, columns: columns.filter((c) => keep.has(c.key)), style: s });
         const root = document.documentElement.style;
         for (const [k, v] of Object.entries({ "--pad-top": s.top, "--pad-left": s.left, "--pad-right": s.right, "--row": s.row, "--head-1": s.head1, "--head-2": s.head2, "--date-size": s.date }))
           root.setProperty(k, `${v}px`);
