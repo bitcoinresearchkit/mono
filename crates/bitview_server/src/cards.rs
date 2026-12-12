@@ -196,25 +196,24 @@ impl Cards {
         }
         .await;
         let mut kept = self.made.lock().unwrap();
+        // (A block that has come since dropped this card's entry with the rest; an entry at this address now is the new
+        // block's own, which a late card never touches.)
         let current = kept.height == height;
-        let card = match made {
+        let (card, forget) = match made {
             Ok(jpeg) if current && kept.bytes + jpeg.len() <= KEPT => {
                 kept.bytes += jpeg.len();
-                Card::Made(jpeg)
+                (Card::Made(jpeg), false)
             }
-            Ok(jpeg) => {
-                kept.cards.remove(&address).filter(|_| current);
-                Card::Made(jpeg)
-            }
+            Ok(jpeg) => (Card::Made(jpeg), true),
             Err(Some(error)) => {
                 warn!("Card of {address}: {error}");
-                Card::Failed
+                (Card::Failed, false)
             }
-            Err(None) => {
-                kept.cards.remove(&address).filter(|_| current);
-                Card::Failed
-            }
+            Err(None) => (Card::Failed, true),
         };
+        if forget && current {
+            kept.cards.remove(&address);
+        }
         sender.send_replace(card);
     }
 }
