@@ -93,21 +93,52 @@ publish_release_selection "brk_logger" --package brk_logger
 publish_release_selection "bitview_http" --package bitview_http
 
 PUBLISH_LOG=$(mktemp -t brk-rust-publish)
-trap 'rm -f "$PUBLISH_LOG"' EXIT
-
-while true; do
-    if CARGO_TERM_COLOR=always cargo publish --package bitview_website --allow-dirty 2>&1 | tee "$PUBLISH_LOG"; then
-        break
-    elif grep -q "already exists on" "$PUBLISH_LOG"; then
-        echo "bitview_website is already published; skipping"
-        break
-    elif wait_for_crates_io_rate_limit "$PUBLISH_LOG"; then
-        :
-    else
-        exit 1
+MANIFEST_BACKUP=
+BITVIEWD_MANIFEST=crates/bitviewd/Cargo.toml
+# Leaves the tree as it was, also when a publish fails or the script is interrupted.
+restore() {
+    rm -f "$PUBLISH_LOG"
+    if [ -n "$MANIFEST_BACKUP" ]; then
+        cp "$MANIFEST_BACKUP" "$BITVIEWD_MANIFEST"
+        rm -f "$MANIFEST_BACKUP"
     fi
-done
+}
+trap restore EXIT
 
-publish_release_selection "Rust workspace" --workspace
+publish_allow_dirty() {
+    local package="$1"
+    while true; do
+        if CARGO_TERM_COLOR=always cargo publish --package "$package" --allow-dirty 2>&1 | tee "$PUBLISH_LOG"; then
+            return 0
+        elif grep -q "already exists on" "$PUBLISH_LOG"; then
+            echo "$package is already published; skipping"
+            return 0
+        elif wait_for_crates_io_rate_limit "$PUBLISH_LOG"; then
+            :
+        else
+            exit 1
+        fi
+    done
+}
+
+publish_allow_dirty bitview_website
+
+publish_release_selection "Rust workspace" --workspace --exclude bitviewd
+
+# Cargo drops the workspace's [profile] tables from a package, and `cargo install bitviewd` builds with
+# the package's own: a self-hoster would get no LTO, 16 codegen units and unwinding panics, where prod
+# is fat, one unit and panic=abort. The root's release profile is the only copy in the tree; it is
+# appended to bitviewd's manifest for packaging only (published outside cargo-release, which
+# refuses a dirty tree), and restore() puts the manifest back.
+if grep -q '^\[profile' "$BITVIEWD_MANIFEST"; then
+    echo "$BITVIEWD_MANIFEST has a [profile] table: the root's release profile is the only copy" >&2
+    exit 1
+fi
+MANIFEST_BACKUP=$(mktemp -t brk-bitviewd-manifest)
+cp "$BITVIEWD_MANIFEST" "$MANIFEST_BACKUP"
+release_profile=$(awk '/^\[profile\.release\]$/ { on = 1 } on && /^\[/ && !/^\[profile\.release\]$/ { exit } on' Cargo.toml)
+[ -n "$release_profile" ] || { echo "Cargo.toml has no [profile.release]" >&2; exit 1; }
+printf '\n%s\n' "$release_profile" >>"$BITVIEWD_MANIFEST"
+publish_allow_dirty bitviewd
 
 echo "Rust packages published"
