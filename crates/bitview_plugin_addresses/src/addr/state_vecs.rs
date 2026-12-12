@@ -337,10 +337,10 @@ impl<M: StorageMode> AddrStateRead<'_, M> {
         self.stable.written
     }
 
-    /// The exposed addresses' balance bins at [`Self::written`], from the lowest balances: none
-    /// after a rollback until the next update publishes them.
-    pub fn exposed_bins(&self) -> Option<impl Iterator<Item = crate::state::ExposedBin> + '_> {
-        self.stable.exposed_balances.as_ref().map(|bins| bins.bins())
+    /// The balance tables at [`Self::written`]: none while a write under the lock leaves them
+    /// unset. Readable after this read is let go.
+    pub fn tables(&self) -> Option<Arc<crate::state::BalanceTables>> {
+        self.stable.tables.clone()
     }
 
     /// An address's data and whether it is funded, in the publication this read belongs to.

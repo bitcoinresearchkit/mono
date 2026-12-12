@@ -114,7 +114,8 @@ impl<T> Vintage<T> {
 impl VintageId {
     /// The last year listed. The list runs a year ahead: a block in this year means the next
     /// year's cohort must be added before it begins (see [`creation_cohorts_ahead`]).
-    pub const LAST_YEAR: u16 = 2009 + Self::ALL.len() as u16 - 1;
+    pub const LAST_YEAR: u16 = Self::FIRST_YEAR + Self::ALL.len() as u16 - 1;
+    pub const FIRST_YEAR: u16 = 2009;
 
     pub const fn cohort(self) -> CohortId {
         CohortId::Vintage(self)

@@ -2,6 +2,8 @@ use std::sync::LazyLock;
 
 use brk_types::Sats;
 
+use super::{AddrMove, AddrPlace};
+
 /// Bins per decade of balance: edges 1/64 of a decade (3.7%) apart.
 const PER_DECADE: usize = 64;
 /// From 1 sat to 10^16 sats, past the 21M BTC cap.
@@ -53,44 +55,29 @@ pub struct ExposedRanking {
     pub half_count: u64,
 }
 
-/// An address's exposed balance leaving one bin and entering another, each side with its bin,
-/// found where the shards run apart: applying it is two indexed adds. A zero balance is no side.
-#[derive(Clone, Copy)]
-pub struct ExposedMove {
-    from: (u16, u64),
-    to: (u16, u64),
+/// The bin of a balance over zero.
+#[inline]
+pub(super) fn bin_of(balance: u64) -> u16 {
+    (EDGES.partition_point(|&edge| edge <= balance) - 1) as u16
 }
 
-impl ExposedMove {
-    /// `from` and `to` are the address's exposed balances, zero when not exposed or empty.
-    #[inline]
-    pub fn new(from: Sats, to: Sats) -> Self {
-        let side = |balance: Sats| {
-            let balance = u64::from(balance);
-            let bin = if balance == 0 {
-                0
-            } else {
-                EDGES.partition_point(|&edge| edge <= balance) - 1
-            };
-            (bin as u16, balance)
-        };
-        Self {
-            from: side(from),
-            to: side(to),
-        }
-    }
+/// The lowest balance of each bin, then the edge closing the top one, in sats.
+pub(super) fn edges() -> &'static [u64; BINS + 1] {
+    &EDGES
 }
 
 impl ExposedBalances {
+    /// Counts the sides of a move that are exposed and hold more than zero.
     #[inline]
-    pub fn moved(&mut self, ExposedMove { from, to }: ExposedMove) {
-        if from.1 != 0 {
-            self.count[usize::from(from.0)] -= 1;
-            self.sum[usize::from(from.0)] -= from.1;
+    pub fn moved(&mut self, AddrMove { from, to }: AddrMove) {
+        let held = |place: Option<AddrPlace>| place.filter(|p| p.exposed && p.balance != 0);
+        if let Some(from) = held(from) {
+            self.count[usize::from(from.bin)] -= 1;
+            self.sum[usize::from(from.bin)] -= from.balance;
         }
-        if to.1 != 0 {
-            self.count[usize::from(to.0)] += 1;
-            self.sum[usize::from(to.0)] += to.1;
+        if let Some(to) = held(to) {
+            self.count[usize::from(to.bin)] += 1;
+            self.sum[usize::from(to.bin)] += to.balance;
         }
     }
 
@@ -153,7 +140,7 @@ impl ExposedBalances {
         self.count.iter().chain(self.sum.iter()).copied()
     }
 
-    pub fn from_values(values: &[u64; 2 * BINS]) -> Self {
+    pub fn from_values(values: &[u64]) -> Self {
         let (count, sum) = values.split_at(BINS);
         Self {
             count: Box::new(count.try_into().unwrap()),

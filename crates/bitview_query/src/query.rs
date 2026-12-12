@@ -54,6 +54,8 @@ pub(crate) struct QueryInner<'a> {
     #[cfg(feature = "full-api")]
     pub(crate) exposed_balances: PublicationCache<(Arc<[u8]>, RepresentationId)>,
     #[cfg(feature = "full-api")]
+    pub(crate) address_breakdown: PublicationCache<(Arc<[u8]>, RepresentationId)>,
+    #[cfg(feature = "full-api")]
     pub(crate) payment_chunks: parking_lot::Mutex<OracleChunks<OraclePayments>>,
     #[cfg(feature = "full-api")]
     pub(crate) stale_blocks: ArcSwap<StaleBlocks>,
@@ -111,6 +113,8 @@ impl Query {
                 live_oracle: Default::default(),
                 #[cfg(feature = "full-api")]
                 exposed_balances: Default::default(),
+                #[cfg(feature = "full-api")]
+                address_breakdown: Default::default(),
                 #[cfg(feature = "full-api")]
                 payment_chunks: Default::default(),
                 #[cfg(feature = "full-api")]

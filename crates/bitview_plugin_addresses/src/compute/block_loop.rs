@@ -30,7 +30,7 @@ use crate::{
         process_inputs, process_lost, process_outputs, process_received, process_sent,
     },
     compute::write::{UnpublishedState, write},
-    state::{AddrCohortState, AddrStates, CohortLog, ExposedBalances},
+    state::{AddrCohortState, AddrStates, BalanceTables, CohortLog},
 };
 
 /// A batch's per-block series values and band updates, deferred to run beside the next batch's
@@ -57,7 +57,7 @@ impl PendingApply {
         balances: &mut Balances,
         reuse_total: &mut PerBlockCumulativeRolling<Count>,
         amount_range: &mut AmountRange<AddrCohortState>,
-        exposed_balances: &mut ExposedBalances,
+        tables: &mut BalanceTables,
         prices: &[Cents],
     ) {
         let Self {
@@ -79,7 +79,7 @@ impl PendingApply {
             metrics.clone_from(&base);
             for (id, blocks) in ids.iter().zip(processed.chunks(block_count)) {
                 if let (Some(id), (cohorts, Some(member))) = (*id, &blocks[offset]) {
-                    cohorts.apply_to(amount_range, exposed_balances);
+                    cohorts.apply_to(amount_range, tables, id);
                     metrics.add_member_delta(id, *member, &base);
                 }
             }
@@ -89,11 +89,16 @@ impl PendingApply {
                 member.push(member_state);
             }
             debug_assert_eq!(
-                exposed_balances.totals().1,
+                tables.exposed.totals().1,
                 u64::from(root.exposed.supply),
                 "the exposed balances hold the exposed supply at {height}"
             );
-            let ranking = exposed_balances.ranking(root.exposed.supply);
+            debug_assert_eq!(
+                tables.breakdown.totals(),
+                (root.funded, u64::from(root.supply)),
+                "the breakdown holds every funded address and the address supply at {height}"
+            );
+            let ranking = tables.exposed.ranking(root.exposed.supply);
             exposure.push(&root, exposed_supply, outflow, ranking, prices[height]);
             exposed_supply = root.exposed.supply;
             balances.push(amount_range, prices[height]);
@@ -244,7 +249,7 @@ pub fn process_chunk(
             &mut vecs.direct_reuse,
         );
         let amount_range = &mut addr_states.amount_range;
-        let exposed_balances = &mut addr_states.exposed_balances;
+        let tables = &mut addr_states.tables;
         let state = &vecs.state;
         let (_, (lanes, direct_reuse, txs)) = rayon::join(
             || {
@@ -256,7 +261,7 @@ pub fn process_chunk(
                         balances,
                         reuse_total,
                         amount_range,
-                        exposed_balances,
+                        tables,
                         prices,
                     );
                 }
@@ -419,7 +424,7 @@ pub fn process_chunk(
             &mut vecs.balances,
             &mut vecs.direct_reuse,
             &mut addr_states.amount_range,
-            &mut addr_states.exposed_balances,
+            &mut addr_states.tables,
             prices,
         );
     }
@@ -433,7 +438,7 @@ pub fn process_chunk(
         with_changes: tail,
         changed: finished.then(Changed::new),
         published: false,
-        exposed_balances: Some(addr_states.exposed_balances.clone()),
+        tables: Some(addr_states.tables.clone()),
     });
     cache.flush_into(&mut vecs.state, unpublished.changed.as_mut())?;
     // Every write of the tail keeps its changes, so a reorg can roll back across early flushes.

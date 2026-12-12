@@ -1,8 +1,9 @@
 use bitview_primitives::{ByAddrType, TypeIndex};
 use crate::{
     addr::{EmptyAddressData, FundedAddressData},
-    state::ExposedBalances,
+    state::BalanceTables,
 };
+use std::sync::Arc;
 use brk_types::{Height, OutputType};
 use rustc_hash::FxHashMap;
 
@@ -15,9 +16,9 @@ pub struct Stable {
     /// The addresses the publication changed, read before the vectors: an update publishes them
     /// and writes the vectors after. Every other write under the lock clears it.
     pub changed: Option<Changed>,
-    /// The exposed addresses' balance bins at `written`: each update publishes them, and every
-    /// other write under the lock clears them.
-    pub exposed_balances: Option<ExposedBalances>,
+    /// The balance tables at `written`: each update publishes them, and every other write under
+    /// the lock clears them.
+    pub tables: Option<Arc<BalanceTables>>,
 }
 
 impl Stable {

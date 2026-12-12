@@ -3,7 +3,9 @@ use bitview_primitives::SupplyState;
 use crate::addr::FundedAddressData;
 use brk_types::{Cents, CentsSats, Sats};
 
-use super::super::{CohortState, ExposedBalances, ExposedMove, MinimalRealizedState};
+use bitview_cohort::AddressTypeId;
+
+use super::super::{AddrMove, AddrPlace, BalanceTables, CohortState, MinimalRealizedState};
 
 /// Mutable state for one address balance cohort.
 #[derive(Default)]
@@ -116,28 +118,29 @@ enum Change {
     Expose { value: Sats },
 }
 
-/// One shard's cohort changes in one block, in order, and its exposed addresses' balance moves.
+/// One shard's cohort changes in one block, in order, and its funded addresses' moves in the
+/// balance tables.
 /// Shards are processed apart and their logs applied to the shared cohorts afterwards: cohort
 /// state only sums, and each address's own changes keep their order.
 #[derive(Default)]
 pub struct CohortLog {
     changes: Vec<(AmountRangeId, Change)>,
-    exposed: Vec<ExposedMove>,
+    moves: Vec<AddrMove>,
 }
 
 impl CohortLog {
     pub fn with_capacity(changes: usize) -> Self {
         Self {
             changes: Vec::with_capacity(changes),
-            exposed: Vec::new(),
+            moves: Vec::new(),
         }
     }
 
-    /// An address's exposed balance before and after a change, zero when not exposed or empty.
+    /// A funded address's place before and after a change, none on a side where it isn't funded.
     #[inline]
-    pub fn exposed_moved(&mut self, from: Sats, to: Sats) {
+    pub fn moved(&mut self, from: Option<AddrPlace>, to: Option<AddrPlace>) {
         if from != to {
-            self.exposed.push(ExposedMove::new(from, to));
+            self.moves.push(AddrMove { from, to });
         }
     }
 
@@ -219,13 +222,14 @@ impl CohortLog {
     pub fn apply_to(
         &self,
         cohorts: &mut AmountRange<AddrCohortState>,
-        exposed: &mut ExposedBalances,
+        tables: &mut BalanceTables,
+        address_type: AddressTypeId,
     ) {
         for &(bucket, change) in &self.changes {
             bucket.select_mut(cohorts).apply(change);
         }
-        for &exposed_move in &self.exposed {
-            exposed.moved(exposed_move);
+        for &address_move in &self.moves {
+            tables.moved(address_type, address_move);
         }
     }
 }

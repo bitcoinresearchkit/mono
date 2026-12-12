@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use bitview_distribution::replay::{LiveState, Replay, validate_outputs};
 use bitview_plugin_indexer::Indexer;
 use bitview_traversable::Traversable;
@@ -9,7 +11,7 @@ use vecdb::{AnyStoredVec, Stamp};
 use crate::{
     Vecs,
     addr::Stable,
-    state::{AddrStates, ExposedBalances, MinimalRealizedState, RealizedOps},
+    state::{AddrStates, BalanceTables, MinimalRealizedState, RealizedOps},
 };
 
 impl Replay for Vecs {
@@ -22,7 +24,7 @@ impl Replay for Vecs {
 
     /// Address state resumes by stamp; the other outputs by length.
     fn validate(&mut self, version: Version) -> Result<Option<usize>> {
-        let caps_changed = self.caps.validate(version)? | self.exposed_bins.validate(version)?;
+        let caps_changed = self.caps.validate(version)? | self.tables.validate(version)?;
         let stable = self.state.stable();
         let mut stable = stable.write();
         let state_changed = self
@@ -33,7 +35,7 @@ impl Replay for Vecs {
         if state_changed {
             stable.unset();
         } else if !caps_changed {
-            self.publish_saved_bins(&mut stable);
+            self.publish_saved_tables(&mut stable);
         }
         drop(stable);
         let outputs = validate_outputs(self.loop_vecs_mut(), version)?;
@@ -43,7 +45,7 @@ impl Replay for Vecs {
     fn checkpoint_len(&self) -> usize {
         usize::from(self.state.min_stamped_len())
             .min(self.caps.end())
-            .min(self.exposed_bins.end())
+            .min(self.tables.end())
     }
 
     /// Also truncates the outputs where the state lands: the block loop appends from there.
@@ -57,8 +59,8 @@ impl Replay for Vecs {
 
     fn restore(&self, addrs: &mut AddrStates, height: Height) -> Option<()> {
         addrs.restore(&self.balances, &self.types, height)?;
-        addrs.exposed_balances = ExposedBalances::from_values(&self.exposed_bins.load()?);
-        let caps = self.caps.load()?;
+        addrs.tables = BalanceTables::from_values(&*self.tables.load()?);
+        let caps = *self.caps.load()?;
         for (state, cap) in addrs
             .amount_range
             .iter_mut()
@@ -73,7 +75,7 @@ impl Replay for Vecs {
     fn reset(&mut self) -> Result<()> {
         self.state.reset()?;
         self.caps.reset()?;
-        self.exposed_bins.reset()?;
+        self.tables.reset()?;
         self.truncate_outputs(0)
     }
 }
@@ -132,7 +134,7 @@ impl Vecs {
         self.discard_unpublished_state();
         let current = usize::from(self.state.max_stamped_len())
             .max(self.caps.end())
-            .max(self.exposed_bins.end());
+            .max(self.tables.end());
         if start == 0 || start >= current {
             return Ok(start);
         }
@@ -140,10 +142,10 @@ impl Vecs {
         let landing = match (
             self.state.rollback_landing(stamp)?,
             self.caps.rollback_landing(stamp)?,
-            self.exposed_bins.rollback_landing(stamp)?,
+            self.tables.rollback_landing(stamp)?,
         ) {
-            (Some(state), Some(caps), Some(bins))
-                if usize::from(state) == caps && bins == caps && caps <= start =>
+            (Some(state), Some(caps), Some(tables))
+                if usize::from(state) == caps && tables == caps && caps <= start =>
             {
                 state
             }
@@ -157,26 +159,26 @@ impl Vecs {
             let landing_stamp = Stamp::from(landing.decremented().unwrap());
             let mut stamps = self.state.rollback_before(stamp)?;
             stamps.push(self.caps.rollback_before(stamp)?);
-            stamps.push(self.exposed_bins.rollback_before(stamp)?);
+            stamps.push(self.tables.rollback_before(stamp)?);
             debug_assert!(
                 stamps.iter().all(|s| *s == landing_stamp),
                 "rollback lands where its preflight did"
             );
             self.write_state(landing_stamp, false, &mut stable)?;
-            self.publish_saved_bins(&mut stable);
+            self.publish_saved_tables(&mut stable);
             Ok(())
         })?;
         Ok(usize::from(landing))
     }
 
-    /// Readers get the saved bins when they are of the state's length (at start, after a
+    /// Readers get the saved tables when they are of the state's length (at start, after a
     /// rollback) until an update publishes its own.
-    fn publish_saved_bins(&self, stable: &mut Stable) {
-        if stable.written == Some(Height::from(self.exposed_bins.end())) {
-            stable.exposed_balances = self
-                .exposed_bins
+    fn publish_saved_tables(&self, stable: &mut Stable) {
+        if stable.written == Some(Height::from(self.tables.end())) {
+            stable.tables = self
+                .tables
                 .load()
-                .map(|values| ExposedBalances::from_values(&values));
+                .map(|values| Arc::new(BalanceTables::from_values(&values)));
         }
     }
 
@@ -194,8 +196,7 @@ impl Vecs {
             stamp,
             with_changes,
         )?;
-        self.exposed_bins
-            .save(addrs.exposed_balances.values(), stamp, with_changes)?;
+        self.tables.save(addrs.tables.values(), stamp, with_changes)?;
         Ok(())
     }
 }

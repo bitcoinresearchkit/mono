@@ -2268,7 +2268,7 @@ pub mod tree {
         respent: Respent = "*",
         exposed: AddressesReuse = "*",
     } }
-    shape! { AddressType at "series().addresses.types" {
+    shape! { AddressTypeSeries at "series().addresses.types" {
         p2pk: AddressSeries = "*",
         p2pkh: AddressSeries = "p2pkh",
         p2sh: AddressSeries = "p2sh",
@@ -2288,7 +2288,7 @@ pub mod tree {
         exposed: Reuse = "exposed",
         supply: CohortSupply = "*",
         capital: CapitalViews = "*",
-        types: AddressType = "p2pk",
+        types: AddressTypeSeries = "p2pk",
         hidden: Hidden = "hidden_*_outflow",
         balances: AmountRange<ZeroBalance, Balance> = "balance",
     } }
@@ -3434,13 +3434,23 @@ impl BitviewClient {
         self.base.get_json(&path)
     }
 
+    /// Funded addresses by type, exposure, last signed year and balance
+    ///
+    /// Every address holding unspent outputs after the latest published block, by address type, exposure, the calendar year it last signed and balance: each cell's address count and the BTC they hold. Summed, the cells give the funded address count and the bitcoin addresses hold (the genesis output included, which Bitcoin Core leaves out of the UTXO set), overall or along any of these. Returns `{ height, hash, date, count, supply, edges, groups }`. `edges` are the balance bins' edges: bin `i` holds balances from `edges[i]` up to, not including, `edges[i + 1]`; bin 0 is a zero balance (only zero-value outputs held), the others are 1/16 of a decade (15.5%) wide, bin `i` starting at 10^((i-1)/16) satoshis rounded (the lowest bins' equal edges hold nothing). `groups` has one entry per type, exposure and year holding any address, `{ type, exposed, last_signed_year, count, supply, bins }`, its `bins` columns `{ bin, count, supply }` from the lowest balances. Types are p2pk (33- and 65-byte keys together), p2pkh, p2sh, p2wpkh, p2wsh and p2tr. An address is exposed once the chain shows its public key: a pay-to-key or Taproot address from its funding, any other once it spent. Counted per address: a key made public by another address of the same key isn't counted; that was 2,832 BTC (0.04% more exposed) at block 979,786. The last-signed year is the UTC calendar year of the address's last spend, or of its first funding if it never spent: funding it more keeps the year, and an address emptied and funded again counts from that funding. Amounts are BTC.
+    ///
+    /// Endpoint: `GET /api/address/breakdown`
+    pub fn get_address_breakdown(&self) -> Result<AddressBreakdown> {
+        self.base.get_json(&format!("/api/address/breakdown"))
+    }
+
     /// Exposed addresses by balance
     ///
-    /// The addresses whose public key the chain shows (pay-to-key and Taproot addresses, and any address once it spent) holding more than zero after the latest published block, by balance. Returns `{ height, hash, date, count, supply, bins }` where `bins` is columns, `{ min, max, count, supply }`, one entry per balance bin holding any, from the lowest balances: each bin holds balances from `min` up to, not including, `max`, 1/64 of a decade (3.7%) wide, its edges 10^(i/64) satoshis rounded. Amounts are BTC.
+    /// The addresses whose public key the chain shows (pay-to-key and Taproot addresses, and any address once it spent) holding more than zero after the latest published block, by balance. Returns `{ height, hash, date, count, supply, bins }` where `bins` is columns, `{ min, max, count, supply }`, one entry per balance bin holding any, from the lowest balances: each bin holds balances from `min` up to, not including, `max`, 1/64 of a decade (3.7%) wide, its edges 10^(i/64) satoshis rounded. Amounts are BTC. Counted per address: a key made public by another address of the same key isn't counted; that was 2,832 BTC (0.04% more exposed) at block 979,786.
     ///
-    /// Endpoint: `GET /api/exposed-balances`
+    /// Endpoint: `GET /api/address/exposed-balances`
     pub fn get_exposed_balances(&self) -> Result<ExposedBalances> {
-        self.base.get_json(&format!("/api/exposed-balances"))
+        self.base
+            .get_json(&format!("/api/address/exposed-balances"))
     }
 
     /// Address hash-prefix matches

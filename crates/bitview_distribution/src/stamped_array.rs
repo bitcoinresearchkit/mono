@@ -66,22 +66,36 @@ impl<T: BytesVecValue, const N: usize> StampedArray<T, N> {
         Ok(())
     }
 
-    pub fn load(&self) -> Option<[T; N]> {
-        self.values.collect().try_into().ok()
+    pub fn load(&self) -> Option<Box<[T; N]>> {
+        self.values.collect().into_boxed_slice().try_into().ok()
     }
+}
 
+impl<T: BytesVecValue + PartialEq, const N: usize> StampedArray<T, N> {
+    /// Rewrites only the values that differ from the stored ones: a large array whose writes
+    /// change a few costs those few, in time and in its undo record.
     pub fn save(
         &mut self,
         values: impl Iterator<Item = T>,
         stamp: Stamp,
         with_changes: bool,
     ) -> Result<()> {
+        let values: Vec<T> = values.collect();
+        assert_eq!(values.len(), N, "incomplete checkpoint");
         if self.values.is_empty() {
             self.values.extend(values);
         } else {
-            self.values.update_many(values.enumerate())?;
+            let stored = self.values.collect();
+            debug_assert_eq!(stored.len(), N, "a stored checkpoint of another length");
+            self.values.update_many(
+                values
+                    .into_iter()
+                    .zip(stored)
+                    .enumerate()
+                    .filter(|(_, (value, stored))| value != stored)
+                    .map(|(i, (value, _))| (i, value)),
+            )?;
         }
-        debug_assert_eq!(self.values.len(), N, "incomplete checkpoint");
         self.values
             .stamped_write_maybe_with_changes(stamp, with_changes)?;
         Ok(())

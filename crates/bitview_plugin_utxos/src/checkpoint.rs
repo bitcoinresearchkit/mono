@@ -59,7 +59,7 @@ impl Replay for Vecs {
             .amount_range
             .iter_mut()
             .chain(states.type_.iter_mut())
-            .zip(self.caps.load()?)
+            .zip(*self.caps.load()?)
         {
             state.realized = MinimalRealizedState::from_cap(cap);
         }

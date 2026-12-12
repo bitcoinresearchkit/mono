@@ -6,7 +6,7 @@ use rustc_hash::FxHashMap;
 use crate::{
     addr::{AddrReceivePreState, AddrReceiveStatus, Calendar, MemberState},
     block::Received,
-    state::CohortLog,
+    state::{AddrPlace, CohortLog},
 };
 
 use super::super::cache::AddrTypeLookup;
@@ -67,9 +67,9 @@ pub fn process_received(
                 calendar,
             );
         }
-        cohorts.exposed_moved(
-            pre.exposed_contribution,
-            addr_data.exposed_supply_contribution(output_type),
+        cohorts.moved(
+            pre.was_funded.then(|| pre.place(calendar)),
+            Some(AddrPlace::of(addr_data, output_type, calendar)),
         );
         if !exposed {
             lookup.still_hidden(type_index);

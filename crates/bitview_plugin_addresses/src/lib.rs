@@ -14,7 +14,7 @@ mod state;
 pub use addr::{AddrStateRead, FundedAddressData};
 pub use dependencies::Dependencies;
 pub use has::HasAddresses;
-pub use state::ExposedBin;
+pub use state::{BalanceTables, Breakdown};
 
 use std::hint::black_box;
 
@@ -39,7 +39,6 @@ const STORAGE: PluginStorage = PluginStorage::new(PluginId::new("addresses"), Ve
 pub const ID: PluginId = STORAGE.id();
 const SAVED_CHECKPOINTS: u16 = 10;
 const CAP_COUNT: usize = AmountRangeId::ALL.len();
-const EXPOSED_BIN_VALUES: usize = 2 * state::BINS;
 
 /// P2A has address-state lookups through [`Self::read_state`] but no metrics cohort.
 #[derive(Traversable, Plugin)]
@@ -50,8 +49,8 @@ pub struct Vecs<M: StorageMode = Rw> {
     live: M::WriteOnly<Option<LiveState<AddrStates>>>,
     unpublished_state: M::WriteOnly<Option<UnpublishedState>>,
     caps: M::WriteOnly<RealizedCaps<CAP_COUNT>>,
-    /// The exposed addresses' balance bins, saved with the caps.
-    exposed_bins: M::WriteOnly<StampedArray<u64, EXPOSED_BIN_VALUES>>,
+    /// The balance tables, saved with the caps.
+    tables: M::WriteOnly<StampedArray<u64, { state::TABLE_VALUES }>>,
     #[traversable(flatten)]
     all: Box<AddressVecs<M>>,
     /// All addresses together, the genesis output included, which Bitcoin Core leaves out of

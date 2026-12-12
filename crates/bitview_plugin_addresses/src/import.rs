@@ -40,8 +40,8 @@ impl Vecs {
     ) -> Result<Self> {
         let db = STORAGE.open_database(context, 20_000_000)?;
         let caps = RealizedCaps::import_caps(&db, SAVED_CHECKPOINTS)?;
-        let exposed_bins =
-            StampedArray::import(&db, "exposed_balance_bins", Version::ONE, SAVED_CHECKPOINTS)?;
+        let tables =
+            StampedArray::import(&db, "balance_tables", Version::ONE, SAVED_CHECKPOINTS)?;
         let version = STORAGE.schema_version();
         let spot = prices.spot.cents.height.read_only_boxed_clone();
         let ctx = ImportContext {
@@ -89,7 +89,7 @@ impl Vecs {
             live: None,
             unpublished_state: None,
             caps,
-            exposed_bins,
+            tables,
             all,
             supply,
             capital,
