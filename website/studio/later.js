@@ -23,8 +23,15 @@ export let xkcd;
 const restIn = /** @type {PromiseWithResolvers<void>} */ (Promise.withResolvers());
 /** @type {Promise<void> | undefined} */
 let loading;
-/** @param {() => void} run */
+/**
+ * One rule for what runs before the rest is in (its modules are set together, so `command` says all are): what needs
+ * its answer waits (`withRest(run)`, or `if (waitsForRest(f)) return;` in a function called again then); what only
+ * undoes its own (a dialog, a menu, a pen) or draws what the rest draws as it comes in is skipped: `menus?.hideMenu()`.
+ * @param {() => void} run
+ */
 export const withRest = (run) => (command ? run() : void restIn.promise.then(run));
+/** @param {() => void} again @returns {boolean} whether it waits: `again` is called once the rest is in. */
+export const waitsForRest = (again) => !command && (withRest(again), true);
 // Failed (the server lost): asked again by the next press or the live check.
 export const loadRest = () => (loading ??= Promise.all([import("/studio/rest.js"), restSheet()]).then(([rest]) => {
   ({ command, pen, grid, heatmaps, inspector, menus, presetsEdit, gestures, xkcd } = rest);
