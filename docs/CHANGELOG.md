@@ -17,10 +17,10 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
   rows of the large cumulative volumes past block 150,000 (`transfer_volume_cumulative` at block 900,003 read
   8897541862.371605, 61 sats short of 8897541862.37160561). Amounts under 0.00001 BTC now read as decimals (`0.0000061`)
   instead of exponents (`6.1e-6`), the same numbers. Series computed from these amounts are unchanged.
-- A CSV of one series writes an empty value as `""` instead of an empty line. Python's `csv.DictReader` and pandas skip
-  empty lines, so they dropped those rows and moved every later value earlier, without an error: a moving average read
-  from its first day began on the wrong date, and a series empty over the whole range read as no rows. CSVs of several
-  series were not affected.
+- The `start` and `end` docs say how a date or timestamp picks a row: the time bucket that holds it, or on `height` the
+  first block at or after it by the running maximum of block times (a date is midnight UTC; a block in range can be
+  stamped a little before `start`), and on the epochs the epoch holding that block. The `end` row is left out: on
+  `month1`, `start=2025-02-01&end=2025-02-28` returns nothing, `end=2025-03-01` returns February.
 - A renamed series answers by its earlier id for good, as an alias: the same series, with the same meaning and unit.
   An alias answers with its series' current values, corrections included. Responses name the series as asked (a CSV's
   header and file name, which named the current id), carry a `Link: </api/series/…>; rel="canonical"` header to the
