@@ -526,7 +526,7 @@
         inset: 0;
         z-index: 60;
         overflow: auto;
-        padding: 24px;
+        padding: calc(24px + env(safe-area-inset-top)) 24px 24px;
         background: var(--app);
         user-select: text;
         overflow-wrap: anywhere;
@@ -632,6 +632,22 @@
 
         p {
           margin: 0;
+        }
+
+        /* (The page info, up till the app is in, would cover it: a line over it then, in the room above its heading.) */
+        #page-info:not(:empty) ~ & {
+          inset: 0 0 auto;
+          z-index: 60;
+          grid-auto-flow: column;
+          justify-content: start;
+          align-items: center;
+          padding: max(6px, env(safe-area-inset-top)) 24px 6px;
+          background: var(--app);
+
+          /* (The top edge cuts 2px off the pill's 44px reach: it has them below.) */
+          a::before {
+            bottom: -10px;
+          }
         }
 
         /* (Still not in after a while, the script itself held back maybe (a browser's add-ons just starting): a reload,
@@ -3235,10 +3251,6 @@
             text-wrap: balance;
           }
         }
-      }
-
-      :root {
-        --edited-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m10.5 2.5 3 3-8 8H2.5v-3z'/%3E%3Cpath d='m8.5 4.5 3 3'/%3E%3C/svg%3E");
       }
 
       /* (Judged whole by its legend, else not shown; a picture's wrapped legend shows every one.) */
