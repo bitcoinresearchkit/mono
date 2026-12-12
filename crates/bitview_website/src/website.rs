@@ -271,7 +271,7 @@ fn kept<T>(errors: &mut Vec<String>, path: &Path, result: Result<T, String>) -> 
 
 /// The site's own address, as a page names its files absolutely where only a whole address will do (a link preview's
 /// image, structured data's).
-pub(crate) const ORIGIN: &str = "https://bitview.space";
+const ORIGIN: &str = "https://bitview.space";
 
 /// A page's import map: each module it reaches (`roots`, the ones it names, then each one those name, `named`) at its
 /// own version's address, so the page's and its modules' imports (static, dynamic, relative or absolute) load what the
