@@ -204,11 +204,13 @@ impl<'a> SeriesRegistry<'a> {
             );
         }
         let aliases = Self::resolve_aliases(&by_series, &alias_places);
-        let mut by_alias = aliases.iter().collect::<Vec<_>>();
-        by_alias.sort_unstable();
-        for (alias, target) in by_alias {
-            let series = by_series.get_mut(target).expect("an alias's target is a series");
-            series.aliases.push(alias.as_ref().into());
+        let mut by_target = (aliases.iter())
+            .map(|(alias, &target)| (target, &**alias))
+            .collect::<Vec<_>>();
+        by_target.sort_unstable();
+        for run in by_target.chunk_by(|a, b| a.0 == b.0) {
+            let series = by_series.get_mut(run[0].0).expect("an alias's target is a series");
+            series.aliases = run.iter().map(|&(_, alias)| alias.into()).collect();
         }
         for (name, series) in &mut by_series {
             series.description = catalog_descriptions.get(*name).cloned();

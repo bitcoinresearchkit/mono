@@ -14,7 +14,7 @@ pub(super) struct Series<'a> {
     /// Whether its metadata says its values depend on the price, whatever their type.
     pub(super) priced: bool,
     /// The aliases answering as this id, sorted, set at the registry's build.
-    pub(super) aliases: Vec<SeriesName>,
+    pub(super) aliases: Box<[SeriesName]>,
 }
 
 impl Default for Series<'_> {
@@ -26,7 +26,7 @@ impl Default for Series<'_> {
             accumulation: Accumulation::UNDECLARED,
             unit: None,
             priced: false,
-            aliases: Vec::new(),
+            aliases: Box::default(),
         }
     }
 }

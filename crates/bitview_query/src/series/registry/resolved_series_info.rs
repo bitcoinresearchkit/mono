@@ -37,7 +37,7 @@ impl ResolvedSeriesInfo<'_> {
             value_type: self.value_type.into(),
             unit: self.unit.cloned(),
             accumulation: self.series.accumulation,
-            aliases: self.series.aliases.clone(),
+            aliases: self.series.aliases.to_vec(),
         }
     }
 }
