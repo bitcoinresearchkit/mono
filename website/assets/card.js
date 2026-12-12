@@ -70,11 +70,14 @@ export async function drawMark(context, scale, date) {
 const today = () => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date());
 
 /** Resolves once the page is drawn as it will be shot: its root without `data-drawing` (which a page that builds after
- * it loads has from its markup until all it shows is final, as the network's quiet doesn't see what a worker reads or a
- * page computes), its fonts in, two frames on. Called once the page has loaded. */
+ * it loads has, empty, from its markup until all it shows is final, as the network's quiet doesn't see what a worker
+ * reads or a page computes), its fonts in, two frames on; throws at once if the page sets it to why it can't finish.
+ * Called once the page has loaded. */
 export async function drawn() {
-  const root = document.documentElement;
-  if (root.hasAttribute("data-drawing")) await new Promise((done) => new MutationObserver((_, seen) => root.hasAttribute("data-drawing") || (seen.disconnect(), done(undefined))).observe(root, { attributeFilter: ["data-drawing"] }));
+  const root = document.documentElement, drawing = () => root.getAttribute("data-drawing");
+  if (drawing() === "") await new Promise((done) => new MutationObserver((_, seen) => drawing() === "" || (seen.disconnect(), done(undefined))).observe(root, { attributeFilter: ["data-drawing"] }));
+  const failed = drawing();
+  if (failed) throw new Error(`its page can't be drawn: ${failed}`);
   await document.fonts.ready;
   await frames();
 }

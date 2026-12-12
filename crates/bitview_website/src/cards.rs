@@ -3,14 +3,18 @@
 //! addresses a card is made for.
 use std::{
     collections::{BTreeMap, HashMap},
+    path::Path,
     sync::OnceLock,
 };
 
 use serde::{Deserialize, Serialize};
 
+use axum::body::Bytes;
+use include_dir::Dir;
+
 use crate::{
     page_info::Pages,
-    website::{self, ORIGIN},
+    website::{self, File},
 };
 
 /// Where a page's card is made on demand: `/card` and the page's address.
@@ -38,7 +42,7 @@ pub struct Recipe {
 }
 
 /// One app's card: its page's address (the release card's), and how it's finished (`finish` in card.js).
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Default, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct PageRecipe {
     url: String,
@@ -46,6 +50,10 @@ struct PageRecipe {
     own: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     draws: Option<String>,
+    /// Every address beneath its folder, each a place of the app (the explorer's blocks, transactions and
+    /// addresses), has a card of its own, made by its page drawn there.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    places: bool,
 }
 
 /// The card to make for one address.
@@ -56,15 +64,16 @@ pub struct Card {
     pub stock: String,
 }
 
-/// The recipe, and each app's `finish` (its recipe and its title), by its name.
+/// The recipe, every page's card (`pages`), and each one's `finish` (its recipe and its title), by its name.
 struct Cards {
     recipe: Recipe,
+    pages: BTreeMap<String, PageRecipe>,
     finishes: HashMap<String, String>,
 }
 
 static CARDS: OnceLock<Cards> = OnceLock::new();
 
-/// Once the site is served with cards made on demand (`router(_, true)`), the address each card is made for, with its
+/// Once the site is served with cards made on demand (`router(_, Some(site))`), the address each card is made for, with its
 /// app's name: each app's own (its recipe's `url`), and every address of an app whose folder lists its addresses
 /// (Studio's charts), each page's `og:image` naming its own. No other address makes a card: a bounded set, each made
 /// once a block.
@@ -82,8 +91,8 @@ fn cards() -> &'static Cards {
             .unwrap_or_else(|| panic!("{RECIPE}: not in the site"));
         let recipe: Recipe = serde_json::from_slice(file.contents())
             .unwrap_or_else(|error| panic!("{RECIPE}: {error}"));
-        let finishes = recipe
-            .pages
+        let pages = pages(&recipe);
+        let finishes = pages
             .iter()
             .map(|(name, page)| {
                 let title = title(name).unwrap_or_else(|error| panic!("{RECIPE}: {name}: {error}"));
@@ -95,8 +104,33 @@ fn cards() -> &'static Cards {
                 (name.clone(), finish)
             })
             .collect();
-        Cards { recipe, finishes }
+        Cards { recipe, pages, finishes }
     })
+}
+
+/// Every page's card, by its folder: each app's in the recipe, and every other page whose `og:image` names its
+/// folder's card (`assets/cards/<folder>.jpg`: a blog post's), a plain crop of it as it opens. `scripts/home.mjs`
+/// derives the same.
+fn pages(recipe: &Recipe) -> BTreeMap<String, PageRecipe> {
+    fn naming(dir: &'static Dir<'static>, pages: &mut BTreeMap<String, PageRecipe>) {
+        for dir in dir.dirs() {
+            if let Some(folder) = dir.path().to_str()
+                && let Some(page) = dir.get_file(dir.path().join("index.html"))
+                && page
+                    .contents_utf8()
+                    .is_some_and(|html| html.contains(&format!("{STOCK}{folder}.jpg\"")))
+            {
+                pages.entry(folder.to_owned()).or_insert_with(|| PageRecipe {
+                    url: format!("/{folder}/"),
+                    ..PageRecipe::default()
+                });
+            }
+            naming(dir, pages);
+        }
+    }
+    let mut pages = recipe.pages.clone();
+    naming(&website::EMBEDDED, &mut pages);
+    pages
 }
 
 /// An app's name, as its card's headline must show it: its page's head's title, before " · Bitview".
@@ -116,9 +150,18 @@ fn title(name: &str) -> Result<String, String> {
     Ok(title.strip_suffix(" · Bitview").unwrap_or(title).to_owned())
 }
 
+/// The site's public URL, where its cards made on demand are named (`name_at`): the server that makes them.
+static SITE: OnceLock<String> = OnceLock::new();
+
+/// Cards made on demand named at `site`, the site's public URL (`--siteurl`), once, before the site is made.
+pub(crate) fn name_at(site: &str) {
+    SITE.get_or_init(|| site.trim_end_matches('/').to_owned());
+}
+
 /// The address `og:image` names for the card of the page at `address`.
 pub(crate) fn image(address: &str) -> String {
-    format!("{ORIGIN}{ROUTE}{address}")
+    let site = SITE.get().expect("Cards are named at the site (name_at) before its pages are made");
+    format!("{site}{ROUTE}{address}")
 }
 
 /// A page as served while cards are made on demand: its `og:image`, an app's release card, names its app's card made
@@ -131,7 +174,7 @@ pub(crate) fn pointed(html: String) -> String {
     let Some(name) = rest.split_once(".jpg\"").map(|(name, _)| name) else {
         return html;
     };
-    let Some(page) = recipe().pages.get(name) else {
+    let Some(page) = cards().pages.get(name) else {
         return html;
     };
     let end = start + STOCK.len() + name.len() + ".jpg\"".len();
@@ -139,11 +182,11 @@ pub(crate) fn pointed(html: String) -> String {
     [&html[..start], &tag, &html[end..]].concat()
 }
 
-/// The addresses cards are made for (`ADDRESSES`), from the site's page info: by `router(_, true)`.
+/// The addresses cards are made for (`ADDRESSES`), from the site's page info: by `router(_, Some(site))`.
 pub(crate) fn admit(pages: &Pages) {
     ADDRESSES.get_or_init(|| {
         let mut addresses = HashMap::new();
-        for (name, page) in &recipe().pages {
+        for (name, page) in &cards().pages {
             addresses.insert(page.url.clone(), name.clone());
             for address in pages.carded(&format!("{name}/index.html")) {
                 addresses.insert(address.to_owned(), name.clone());
@@ -153,9 +196,51 @@ pub(crate) fn admit(pages: &Pages) {
     });
 }
 
+/// The app whose page at `address` is one of its places (`places`), by its name: an address beneath its folder,
+/// written in the few characters a place's address has, so it goes into a page's markup as it is.
+fn place(address: &str) -> Option<&'static str> {
+    let plain = address.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"/-_.".contains(&byte));
+    cards().pages.iter().filter(|_| plain).find_map(|(name, page)| {
+        let folder = format!("/{name}/");
+        (page.places && address.len() > folder.len() && address.starts_with(&folder)).then_some(name.as_str())
+    })
+}
+
+/// A page as served while cards are made on demand that is one of its app's places (`place`): its app's page, the
+/// file found, its `og:image` naming the card of `address`.
+pub(crate) struct Placed<'a> {
+    pub(crate) file: &'a File,
+    address: &'a str,
+    /// Its validator: the file's and the address's.
+    pub(crate) tag: String,
+}
+
+/// The page at `address`, `file` found for it, if it's one of its app's places (`place`) and cards are made.
+pub(crate) fn placed<'a>(file: &'a File, address: &'a str) -> Option<Placed<'a>> {
+    SITE.get()?;
+    let name = place(address)?;
+    (file.path == Path::new(name).join("index.html")).then(|| Placed {
+        file,
+        address,
+        tag: website::hash(format!("{}\0{address}", file.hash).as_bytes()),
+    })
+}
+
+impl Placed<'_> {
+    pub(crate) fn page(&self) -> Bytes {
+        let name = place(self.address).expect("A place's app");
+        let html = std::str::from_utf8(&self.file.contents).expect("A served page is UTF-8");
+        let app = format!("content=\"{}\"", image(&cards().pages[name].url));
+        let start = html.find(&app).expect("A place's page names its app's card (pointed)");
+        let own = format!("content=\"{}\"", image(self.address));
+        [&html[..start], &own, &html[start + app.len()..]].concat().into()
+    }
+}
+
 /// The card made for the page at `address` (its path and query), if a page's `og:image` names one there.
 pub fn card(address: &str) -> Option<Card> {
-    let name = ADDRESSES.get()?.get(address)?;
+    let addresses = ADDRESSES.get()?;
+    let name = addresses.get(address).map(String::as_str).or_else(|| place(address))?;
     Some(Card {
         finish: cards().finishes[name].clone(),
         stock: format!("/assets/cards/{name}.jpg"),

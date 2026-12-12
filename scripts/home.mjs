@@ -22,7 +22,7 @@
 //   ... --page FILE                              another page than website/index.html (a draft of it)
 //   ... --pictures --only ID                     that app's pictures and card alone (a new app's), the front
 //                                                page's share card too if it's its picture
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, posix, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -503,9 +503,18 @@ const TOUCH_ICONS = ["apple-touch-icon.png", "apple-touch-icon-precomposed.png"]
 // ── Each page's head: its address, and how a link to it previews ──
 
 /** Every page's share card's making (assets/cards/NAME.jpg, made with --pictures; with the brand, not in the page's
- * folder, which a server route can shadow, as /api/ is the API's): website/assets/cards.json's, which bitviewd makes
- * its cards on demand by too; card.js's `finish` says what `own` and `draws` mean. */
-const CARDS = RECIPE.pages;
+ * folder, which a server route can shadow, as /api/ is the API's), by its folder: each app's in website/assets/cards.json,
+ * and every other page whose og:image names its folder's card (a blog post's, assets/cards/blog/SLUG.jpg), a plain crop
+ * of it as it opens. bitviewd makes its cards on demand by the same (`pages` in bitview_website's cards.rs); card.js's
+ * `finish` says what `own` and `draws` mean. */
+const CARDS = {
+  ...Object.fromEntries(readdirSync(SITE, { recursive: true, encoding: "utf8" })
+    .filter((file) => file.endsWith(`${posix.sep}index.html`))
+    .map((file) => file.slice(0, -`${posix.sep}index.html`.length))
+    .filter((name) => readFileSync(join(SITE, name, "index.html"), "utf8").includes(`<meta property="og:image" content="${ORIGIN}/assets/cards/${name}.jpg"`))
+    .map((name) => [name, { url: `/${name}/` }])),
+  ...RECIPE.pages,
+};
 // (Every page served, not just the rows' (an unlisted draft's folder starts with "_"): its canonical address and its
 // preview's its own on bitview.space, wherever it's served from (a mini's own host, someone's own server: one page, not
 // copies); its preview named, described and pictured, the picture its card, shown large. Studio's and the Explorer's
@@ -522,7 +531,7 @@ for (const href of folders.map((name) => `/${name}/`)) {
   for (const key of ["og:type", "og:site_name", "og:title", "og:description", "og:image:alt"]) if (!meta[key]) wrong(`no ${key}`);
   if (meta["twitter:card"] !== "summary_large_image") wrong("its twitter:card isn't summary_large_image");
   if (meta.robots?.includes("noindex")) wrong("a noindex robots meta on a listed page (a preview's: take it out)");
-  if (meta["og:image:width"] !== "1200" || meta["og:image:height"] !== "630") wrong("its og:image isn't said 1200×630");
+  if (meta["og:image:width"] !== `${RECIPE.width}` || meta["og:image:height"] !== `${RECIPE.height}` || meta["og:image:type"] !== "image/jpeg") wrong(`its og:image isn't said a ${RECIPE.width}×${RECIPE.height} JPEG`);
   const image = meta["og:image"]?.startsWith(`${ORIGIN}/`) ? join(SITE, meta["og:image"].slice(ORIGIN.length)) : null;
   const name = href.slice(1, -1);
   if (!(name in CARDS)) wrong("no card's making in CARDS");
@@ -888,7 +897,7 @@ async function makePictures() {
       if (!tab) continue;
       try {
         // (Its name: its folder's head's title, before " · Bitview".)
-        const head = readFileSync(join(SITE, /^\/[^/?#]*/.exec(recipe.url)?.[0] ?? "", "index.html"), "utf8");
+        const head = readFileSync(join(SITE, name, "index.html"), "utf8");
         const title = plain(/<title>([^<]*?)(?: · Bitview)?<\/title>/.exec(head)?.[1] ?? "", `${name}'s title`);
         const read = await tab.send("Runtime.evaluate", { expression: `import("/assets/card.js").then((card) => card.finish(${JSON.stringify(recipe)}, ${JSON.stringify(title)}))`, awaitPromise: true, returnByValue: true });
         if (read.exceptionDetails) throw new Error(`its finish failed: ${read.exceptionDetails.exception?.description ?? read.exceptionDetails.text}`);
@@ -904,6 +913,7 @@ async function makePictures() {
         // (Made all the same, to be seen: the run fails.)
         for (const word of broken) problems.push(`${name}'s card: ${word}`);
         const data = jpeg ? jpeg.slice(jpeg.indexOf(",") + 1) : (await tab.send("Page.captureScreenshot", { format: "jpeg", quality: RECIPE.quality, clip: { x: 0, y: 0, width: RECIPE.width, height: RECIPE.height, scale: 1 / RECIPE.density } })).data;
+        mkdirSync(dirname(join(SITE, "assets", "cards", `${name}.jpg`)), { recursive: true });
         writeFileSync(join(SITE, "assets", "cards", `${name}.jpg`), Buffer.from(data, "base64"));
         console.log(`made cards/${name}.jpg`);
       } finally {
@@ -984,8 +994,7 @@ async function screen(/** @type {string} */ port, /** @type {string} */ url, /**
   await send("Page.enable");
   // (A canvas's words: not drawn; a scene's tags, its rounded boxes, too.)
   if (hide) await send("Page.addScriptToEvaluateOnNewDocument", { source: `const P = CanvasRenderingContext2D.prototype; P.fillText = P.strokeText = ${hide === "scene" ? "P.roundRect = " : ""}function () {};` });
-  // (A card: data-card on its root as the parser makes it, before the page's first script or paint: the root doesn't
-  // exist yet when this runs.)
+  // (A card: data-card on its root as the parser makes it, before the page's first script or paint.)
   if (card) await send("Page.addScriptToEvaluateOnNewDocument", { source: RECIPE.mark });
   const went = await send("Page.navigate", { url });
   if (went.errorText) throw new Error(`${url}: ${went.errorText}`);

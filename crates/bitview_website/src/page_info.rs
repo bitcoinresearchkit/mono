@@ -216,8 +216,13 @@ impl Pages {
                         // A page that names its own image (Studio's folders, which show no chart to shoot) keeps it.
                         let own = source.json_ld.get("image").and_then(|image| image.as_str());
                         let card = cards && own.is_none();
-                        let image = cards
-                            .then(|| own.map_or_else(|| cards::image(&address), str::to_owned));
+                        let image = match (cards, own) {
+                            (false, _) => None,
+                            (true, None) => Some(cards::image(&address)),
+                            (true, Some(own)) => Some(website::with_version(own).ok_or_else(|| {
+                                format!("{address}: its JSON-LD image is no file of the site: {own}")
+                            })?),
+                        };
                         let page = Page {
                             card,
                             ..Page::new(source, template.hash, image.as_deref())

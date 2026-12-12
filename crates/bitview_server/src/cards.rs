@@ -79,13 +79,21 @@ struct Running {
     failing: bool,
 }
 
-/// The tip's block's cards, made or being made, by address: each read by every request for it, a card being made
-/// once.
+/// The tip's block's cards, made, being made or failed, by address: each read by every request for it, a card tried
+/// once a block.
 #[derive(Default)]
 struct Made {
     height: String,
     bytes: usize,
-    cards: HashMap<String, watch::Receiver<Option<Bytes>>>,
+    cards: HashMap<String, watch::Receiver<Card>>,
+}
+
+/// A card of the tip's block.
+enum Card {
+    Making,
+    Made(Bytes),
+    /// Its page failed to make one: it isn't tried again until the next block.
+    Failed,
 }
 
 impl Cards {
@@ -131,7 +139,6 @@ impl Cards {
         running.started = Instant::now();
         match Browser::start(&self.binary, &self.profile) {
             Ok(browser) => {
-                info!("Card browser started again");
                 running.browser = browser.clone();
                 running.failing = false;
                 Some(browser)
@@ -157,19 +164,24 @@ impl Cards {
             match made.cards.get(address) {
                 Some(card) => card.clone(),
                 None => {
-                    let (sender, card) = watch::channel(None);
+                    let (sender, card) = watch::channel(Card::Making);
                     made.cards.insert(address.to_owned(), card.clone());
                     tokio::spawn(self.clone().make(address.to_owned(), finish, height, sender));
                     card
                 }
             }
         };
-        timeout(ANSWER, card.wait_for(Option::is_some)).await.ok()?.ok()?.clone()
+        let card = timeout(ANSWER, card.wait_for(|card| !matches!(card, Card::Making))).await.ok()?.ok()?;
+        match &*card {
+            Card::Made(jpeg) => Some(jpeg.clone()),
+            Card::Making | Card::Failed => None,
+        }
     }
 
-    /// Makes a card (`Cards::card`), for its waiting requests, and keeps it while `KEPT` allows; one not made is
-    /// dropped, to be asked again.
-    async fn make(self: Arc<Self>, address: String, finish: String, height: String, sender: watch::Sender<Option<Bytes>>) {
+    /// Makes a card (`Cards::card`), for its waiting requests, and keeps it while `KEPT` allows. A page that failed
+    /// to make one is kept as `Failed`, said once; one not made for want of a turn or a browser is dropped, to be
+    /// asked again.
+    async fn make(self: Arc<Self>, address: String, finish: String, height: String, sender: watch::Sender<Card>) {
         let made: Result<Bytes, Option<String>> = async {
             let _drawing = timeout(QUEUE, self.drawing.acquire()).await.map_err(|_| None)?.map_err(|_| None)?;
             let browser = self.browser().ok_or(None)?;
@@ -185,22 +197,25 @@ impl Cards {
         .await;
         let mut kept = self.made.lock().unwrap();
         let current = kept.height == height;
-        match made {
+        let card = match made {
             Ok(jpeg) if current && kept.bytes + jpeg.len() <= KEPT => {
                 kept.bytes += jpeg.len();
-                sender.send_replace(Some(jpeg));
+                Card::Made(jpeg)
             }
-            made => {
-                if current {
-                    kept.cards.remove(&address);
-                }
-                match made {
-                    Ok(jpeg) => _ = sender.send_replace(Some(jpeg)),
-                    Err(Some(error)) => warn!("Card of {address}: {error}"),
-                    Err(None) => {}
-                }
+            Ok(jpeg) => {
+                kept.cards.remove(&address).filter(|_| current);
+                Card::Made(jpeg)
             }
-        }
+            Err(Some(error)) => {
+                warn!("Card of {address}: {error}");
+                Card::Failed
+            }
+            Err(None) => {
+                kept.cards.remove(&address).filter(|_| current);
+                Card::Failed
+            }
+        };
+        sender.send_replace(card);
     }
 }
 
@@ -268,7 +283,12 @@ struct Browser {
 unsafe extern "C" {
     /// POSIX `dup2`, from the C library std links: the one call that places a pipe at the fd the browser reads.
     fn dup2(from: i32, to: i32) -> i32;
+    /// POSIX `setpriority`: the browser, and every process it starts, runs at the lowest priority.
+    fn setpriority(which: i32, who: u32, priority: i32) -> i32;
 }
+
+/// `setpriority`'s `PRIO_PROCESS`, the same on macOS and Linux.
+const PRIO_PROCESS: i32 = 0;
 
 impl Browser {
     fn start(binary: &Path, profile: &Path) -> io::Result<Arc<Self>> {
@@ -300,17 +320,21 @@ impl Browser {
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null());
-        // SAFETY: only dup2 runs between fork and exec, which is async-signal-safe; the fds it reads are open until
-        // the spawn returns.
+        // SAFETY: only dup2 and setpriority run between fork and exec, both async-signal-safe; the fds dup2 reads are
+        // open until the spawn returns.
         unsafe {
             command.pre_exec(move || {
-                if dup2(fds[0], 3) < 0 || dup2(fds[1], 4) < 0 {
+                // (Lowest priority: what a card costs, at most two at once from any address asked, never slows the
+                // server's own work.)
+                if dup2(fds[0], 3) < 0 || dup2(fds[1], 4) < 0 || setpriority(PRIO_PROCESS, 0, 19) < 0 {
                     return Err(io::Error::last_os_error());
                 }
                 Ok(())
             })
         };
         let child = command.spawn()?;
+        // (Its pid, for whoever stops it by hand: it and its helpers, never one found by name.)
+        info!("Card browser started: pid {}", child.id());
         drop((commands, events));
         let browser = Arc::new(Self {
             to: Mutex::new(File::from(OwnedFd::from(to))),
@@ -414,6 +438,10 @@ impl Browser {
         let finished = self.eval(session, finish).await?;
         if finished["own"] == false {
             return Err("its page's card style isn't on (no --card: own under [data-card])".into());
+        }
+        // (What home.mjs fails a release card for: a word cut, covered or too small.)
+        if let Some(broken) = finished["broken"].as_array().filter(|broken| !broken.is_empty()) {
+            return Err(format!("broken: {}", Value::Array(broken.clone())));
         }
         let jpeg = match finished["jpeg"].as_str() {
             Some(drawn) => drawn.strip_prefix("data:image/jpeg;base64,").ok_or("its own card isn't a JPEG")?.to_owned(),

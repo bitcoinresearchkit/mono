@@ -71,10 +71,12 @@ Open `http://localhost:3110` (or port 3111 if 3110 is occupied) for Bitview's fr
 
 ## Share cards made on demand
 
-`router(_, true)` serves each page with its `og:image` naming its card made on demand, `/card/<address>`, instead of
+`router(_, Some(site))` serves each page with its `og:image` naming its card made on demand, `<site>/card/<address>`
+(`site` the site's public URL, where the server that makes it answers), instead of
 its app's release card (`assets/cards/<app>.jpg`): an app's own page, its card's address in `assets/cards.json` (the
 recipe `scripts/home.mjs` makes the release cards by); and each page a folder's page info lists (Studio's charts), its
-own address, written into its head in place of its index's. `card(address)` says whether one of those names a card
+own address, written into its head in place of its index's, unless its JSON-LD names an image of its own (Studio's
+folders, which show no chart), which it keeps. `card(address)` says whether one of those names a card
 there, and how its page is finished (`assets/card.js`'s `finish`); `card_recipe()` is the recipe. The server that
 makes the cards serves the route (`bitview_server`).
 

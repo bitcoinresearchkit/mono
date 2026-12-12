@@ -199,7 +199,8 @@ pub async fn app(query: &AsyncQuery, config: ServerConfig) -> Result<Router> {
     let state = AppState::new(query.clone(), shared);
 
     let cdn_purged = state.cdn_cache_mode == CdnCacheMode::Aggressive;
-    // (Its pages' og:image name cards made on demand only once their browser answers.)
+    // (Its pages' og:image name cards made on demand, at the site's public URL, only once their browser answers.)
+    let card_site = config.site_url();
     let cards = match config.card_browser {
         Some(binary) => cards::Cards::start(binary, &config.data_path, config.bind, *config.port)
             .await
@@ -211,7 +212,7 @@ pub async fn app(query: &AsyncQuery, config: ServerConfig) -> Result<Router> {
         .add_api_routes()
         .route_layer(from_fn(canonical_url::refuse_respelled))
         .with_state(state)
-        .merge(bitview_website::router(cdn_purged, cards.is_some()))
+        .merge(bitview_website::router(cdn_purged, cards.as_ref().map(|_| card_site.as_str())))
         .merge(cards.map_or_else(Router::new, |cards| cards.router(query.clone())))
         .layer(from_fn(request_deadline::apply))
         .layer(from_fn(json_error::respond))

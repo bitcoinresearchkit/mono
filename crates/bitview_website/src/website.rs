@@ -98,6 +98,13 @@ fn content_type(path: &Path) -> &'static str {
     }
 }
 
+/// A file of the site named at `ORIGIN`, written with its version (`?v=`) as `versioned` writes it in a page.
+pub(crate) fn with_version(url: &str) -> Option<String> {
+    let path = url.strip_prefix(ORIGIN)?.strip_prefix('/')?;
+    let file = File::embedded(Path::new(path))?;
+    Some(format!("{url}?v={}", version(file.hash)))
+}
+
 /// The release the site's files are served under (`RELEASES`).
 pub(crate) fn release() -> &'static str {
     &served().release
