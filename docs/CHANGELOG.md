@@ -21,6 +21,7 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
   first block at or after it by the running maximum of block times (a date is midnight UTC; a block in range can be
   stamped a little before `start`), and on the epochs the epoch holding that block. The `end` row is left out: on
   `month1`, `start=2025-02-01&end=2025-02-28` returns nothing, `end=2025-03-01` returns February.
+- `cargo install --locked bitviewd` now builds with the release profile prod uses (fat LTO, one codegen unit, `panic = "abort"`, stripped): crates.io packages carried no profile, so self-hosted builds had thin-local LTO, 16 codegen units and unwinding panics. The publish script adds the root `[profile.release]` to bitviewd's manifest for packaging only.
 - A renamed series answers by its earlier id for good, as an alias: the same series, with the same meaning and unit.
   An alias answers with its series' current values, corrections included. Responses name the series as asked (a CSV's
   header and file name, which named the current id), carry a `Link: </api/series/…>; rel="canonical"` header to the
