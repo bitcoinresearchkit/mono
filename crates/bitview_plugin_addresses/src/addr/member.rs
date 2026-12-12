@@ -64,6 +64,8 @@ pub struct AddressVecs<M: StorageMode = Rw> {
     /// Addresses whose public key or spending script has appeared on-chain. P2PK
     /// and P2TR are exposed when funded; hashed script types become exposed when
     /// spent.
+    /// Counted per address: a key made public by another address of the same key isn't counted;
+    /// that was 2,832 BTC (0.04% more exposed) at block 979,786.
     #[traversable(lead = "Exposed addresses: ones whose public key or spending script is visible on the chain.")]
     pub exposed: ReuseVecs<M>,
     /// The exposed supply by the calendar year its address last signed: the year of the
@@ -72,6 +74,8 @@ pub struct AddressVecs<M: StorageMode = Rw> {
     /// keeps its year, so a year's supply falls only when its holders sign again or rises by
     /// payments to them. Years are UTC calendar years of the block's monotonic time; the share is
     /// of the exposed supply.
+    /// Counted per address: a key made public by another address of the same key isn't counted;
+    /// that was 2,832 BTC (0.04% more exposed) at block 979,786.
     #[traversable(wrap = "exposed", lead = "Exposed bitcoin whose address last signed in")]
     pub last_signed: Box<Vintage<PredicateSupply<M>>>,
     /// The supply the addresses hold, and the outputs they received and inputs they spent:
