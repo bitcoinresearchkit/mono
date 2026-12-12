@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="en">
+<!-- (data-drawing until it's drawn: home.mjs waits on it before shooting the page.) -->
+<html lang="en" data-drawing>
   <head>
     <meta charset="utf-8" />
     <script src="/assets/launch/launch.js" data-app="Oracle"></script>
@@ -1224,6 +1225,30 @@
         .week { top: 300px; }
       }
     </style>
+    <!-- place -->
+    <script>
+      // Written into the page by home.mjs. While the page builds it stays on its place: where the reader was, on a reload
+      // or a Back, else the section its address names. What lands above would push that down the page: the page goes with
+      // it before the frame is painted, until the reader moves.
+      {
+        const root = document.documentElement, building = () => root.hasAttribute("data-drawing");
+        let place = history.state?.place, moved = false;
+        const stay = new ResizeObserver(() => (place === undefined ? document.querySelector(":target")?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: place, behavior: "instant" })));
+        stay.observe(root);
+        for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => ((moved = true), stay.disconnect()), { passive: true });
+        // (A link of the page's own, followed while it builds.)
+        addEventListener("hashchange", () => building() && ((place = undefined), stay.observe(root)));
+        // (A frame after it's built: the last to land is laid out in the frame that says so.)
+        new MutationObserver(() => building() || requestAnimationFrame(() => stay.disconnect())).observe(root, { attributeFilter: ["data-drawing"] });
+        const keep = () => history.state?.place !== scrollY && history.replaceState({ ...history.state, place: scrollY }, "");
+        // (Kept as each scroll ends: a reload drops what pagehide writes in Chromium and Firefox; pagehide for a scroll
+        // still moving. While it builds, only the reader's own scrolls: not the browser's restore, cut short by the short
+        // page, nor where the page is at pagehide, which WebKit fires after failing its cancelled reads.)
+        addEventListener("scrollend", () => (!building() || moved) && keep());
+        addEventListener("pagehide", () => !building() && keep());
+      }
+    </script>
+    <!-- /place -->
   </head>
   <body>
     <div class="stage">
@@ -1389,7 +1414,7 @@
       }
 
       const WEEK = 7 * 86400, FETCH = 1300;
-      let tip = 0, live = 0;
+      let tip = 0, live = 0, weekRead = false;
       const KICKER = "BTC/USD · from the chain, no exchange";
       let liveAt = 0, offline = "";
       /** @type {Map<number, number>} */
@@ -1465,6 +1490,7 @@
           for (const block of r.value.blocks) next.set(block.height, block);
         });
         payments = next;
+        weekRead = true;
         draw();
         drawHeat();
       }
@@ -1996,6 +2022,10 @@
       await readLive(await read("/api/oracle/live").catch(() => null));
       await Promise.race([week, new Promise((r) => setTimeout(r, 4000))]);
       instrument();
+      // (Drawn once the week, its payments and the price have landed; a failed week isn't drawn, so a page shot fails,
+      // until a look that reads it.)
+      const drawn = () => weekRead && live && requestAnimationFrame(() => document.documentElement.removeAttribute("data-drawing"));
+      week.then(drawn);
       new IntersectionObserver((entries, observer) => {
         if (entries.some((entry) => entry.isIntersecting)) {
           observer.disconnect();
@@ -2022,6 +2052,7 @@
           const hash = s?.hash ?? (await read("/api/blocks/tip/hash", "text").catch(() => null));
           if (hash && (hash !== weekAt || incomplete)) await readTip(hash);
           await readLive(s);
+          drawn();
         } finally {
           setTimeout(look, 10_000);
         }

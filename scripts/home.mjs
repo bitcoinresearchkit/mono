@@ -424,13 +424,15 @@ const launchApp = (/** @type {string} */ page) => {
 // page holds exactly one opening marker and one closing marker after it, or the run stops at it rather than cut what
 // lies between.)
 const atFirstStyle = (/** @type {string} */ page, /** @type {string} */ block) => (/<style>/.test(page) ? page.replace(/<style>\n?/, (tag) => `${tag}      ${block}\n`) : null);
+// (A page that builds after it loads, unless it keeps its own place: Studio's gallery's, in the same history.state.place.)
+const keepsPlace = (/** @type {string} */ page) => /<html[^>]*\sdata-drawing[\s>]/.test(page) && !/<html[^>]*\sdata-own-place[\s>]/.test(page);
 const BLOCKS = [
   { name: "fallback fonts", text: fallbackFonts, wanted: (/** @type {string} */ page) => fallbackFonts(page) !== null, place: atFirstStyle },
   { name: "craft rules", text: () => craftRules, wanted: () => true, place: atFirstStyle },
   { name: "motion curves", text: motionCurves, wanted: (/** @type {string} */ page) => motionCurves(page) !== null, place: atFirstStyle },
   { name: "answered", text: () => answeredFetch, wanted: () => false, place: atFirstStyle },
   {
-    name: "place", marks: ["<!-- place -->", "<!-- /place -->"], text: () => placeKept, wanted: (/** @type {string} */ page) => /<html[^>]*\sdata-drawing[\s>]/.test(page),
+    name: "place", marks: ["<!-- place -->", "<!-- /place -->"], text: (/** @type {string} */ page) => (keepsPlace(page) ? placeKept : null), wanted: keepsPlace,
     place: (/** @type {string} */ page, /** @type {string} */ block) => (/\n {2}<\/head>/.test(page) ? page.replace(/\n {2}<\/head>/, `\n    ${block}\n  </head>`) : null),
   },
   {
@@ -794,9 +796,6 @@ else for (const [id, status] of answers) if (status !== 200) problems.push(`seri
 
 // ── Its pictures, made again from the apps ──
 
-/** How long a page is let paint once its data is in. */
-const PAINT = 2000;
-
 /** Each format's quality, Chromium's own encoders: the lowest that shows no loss at twice the density of a phone, in the
  * hardest pictures (Studio's gradients mottle at 30, Oracle's dark cells go muddy at 50 in a JPEG and 60 in a WebP). The
  * share cards stay JPEG (links to them are read by X, which takes no WebP); the pictures our own pages show are WebP. */
@@ -880,12 +879,15 @@ console.log(`In step: ${apps.length} apps and ${dev.length} developers' pages, $
  * file, as /studio/presets/…, its nearest folder's page), and every other path (the API, /version) from DATA, prod unless
  * --data says. Pictures are this checkout's pages with the data readers see; SERVER's own node may be behind or at another
  * tip, and its numbers would be in every card. A worker's fetches are relative, so only an origin of its own can send them
- * there. An API answer that fails is said, the first of each page asking (it would be pictured failing). */
-function serveSite() {
+ * there. An API answer that fails is said, the first of each page asking (it would be pictured failing). `own`: pages made
+ * here (an icon, the share card), each at its path, on the site's origin for its files. */
+function serveSite(/** @type {Map<string, string>} */ own) {
   /** The pages already said to be asking what fails. @type {Set<string>} */
   const failing = new Set();
   return Bun.serve({ port: 0, idleTimeout: 120, async fetch(req) {
     const { pathname, search } = new URL(req.url), path = decodeURIComponent(pathname);
+    const made = own.get(path);
+    if (made !== undefined) return new Response(made, { headers: { "content-type": "text/html; charset=utf-8" } });
     let file = resolve(SITE, "." + path);
     if (file.startsWith(SITE) && !existsSync(file) && !path.startsWith("/api/") && !/\.[a-z0-9]+$/i.test(path))
       for (let dir = dirname(file); dir.startsWith(SITE + "/"); dir = dirname(dir)) if (existsSync(join(dir, "index.html"))) { file = dir; break; }
@@ -909,7 +911,15 @@ function serveSite() {
 async function makePictures() {
   const binary = process.env.CHROMIUM ?? ["/Applications/Chromium.app/Contents/MacOS/Chromium", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/chromium", "/usr/bin/google-chrome"].find(existsSync);
   if (!binary) return void problems.push("No Chromium for --pictures or --icons: set CHROMIUM to one");
-  const site = serveSite(), origin = String(site.url).replace(/\/$/, "");
+  // (Bitview's icon at 512 px, the favicon at 16, 32 and 48, clear around it, and the share card: pages of their own.)
+  const icon = readFileSync(join(SITE, "assets", "favicon", "app-icon.svg"), "utf8").replace("<svg", '<svg width="512" height="512"');
+  const favicon = readFileSync(join(SITE, "assets", "favicon", "favicon.svg"), "utf8"), sizes = [16, 32, 48];
+  const own = new Map([
+    ["/_pictures/icon.html", `<!doctype html><style>body { margin: 0 } svg { display: block }</style>${icon}`],
+    ...sizes.map((size) => [`/_pictures/favicon-${size}.html`, `<!doctype html><style>html, body { margin: 0; background: transparent } svg { display: block }</style>${favicon.replace("<svg", `<svg width="${size}" height="${size}"`)}`]),
+    ["/_pictures/share-card.html", SHARE_CARD(featured[0])],
+  ]);
+  const site = serveSite(/** @type {Map<string, string>} */ (own)), origin = String(site.url).replace(/\/$/, "");
   const profile = mkdtempSync(join(tmpdir(), "home-pictures-"));
   /** @type {ReturnType<typeof Bun.spawn> | null} */
   let browser = null;
@@ -932,7 +942,7 @@ async function makePictures() {
       // (One screen at the density the largest cut needs.)
       const density = Math.max(...wanted.map(([, box, width]) => Math.ceil((width / box[2]) * 10) / 10), 1);
       // (An app that fails: said, its pictures kept as they were, the others made.)
-      const tab = await screen(port, `${origin}${recipe.url}`, recipe.screen ?? [1440, 900], density, PAINT, /** @type {any} */ (recipe).hide).catch((error) => (problems.push(`${id}'s pictures: ${error.message}`), null));
+      const tab = await screen(port, `${origin}${recipe.url}`, recipe.screen ?? [1440, 900], density, /** @type {any} */ (recipe).hide).catch((error) => (problems.push(`${id}'s pictures: ${error.message}`), null));
       if (!tab) continue;
       try {
         for (const [file, [x, y, w, h], width] of wanted) {
@@ -948,8 +958,7 @@ async function makePictures() {
     }
     // (Bitview's icon, at 512 px: a home screen's 180, a manifest's 512.)
     if (!ONLY || ONLY === "bitview") {
-      const icon = readFileSync(join(SITE, "assets", "favicon", "app-icon.svg"), "utf8").replace("<svg", '<svg width="512" height="512"');
-      const tab = await screen(port, `${origin}/llms.txt`, [512, 512], 1, 300, undefined, `<style>body { margin: 0 } svg { display: block }</style>${icon}`);
+      const tab = await screen(port, `${origin}/_pictures/icon.html`, [512, 512], 1);
       try {
         const shot = await tab.send("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width: 512, height: 512, scale: 1 } });
         for (const file of [MCP_ICON, ...TOUCH_ICONS.map((icon) => join(SITE, icon))]) writeFileSync(file, Buffer.from(shot.data, "base64"));
@@ -958,12 +967,11 @@ async function makePictures() {
         await tab.close();
       }
     }
-    // (The favicon at /favicon.ico, for what asks there rather than reading a page's: favicon.svg at 16, 32 and 48 px,
-    // clear around it, each a PNG in one ICO.)
+    // (The favicon at /favicon.ico, for what asks there rather than reading a page's: each size a PNG in one ICO.)
     if (!ONLY || ONLY === "bitview") {
-      const svg = readFileSync(join(SITE, "assets", "favicon", "favicon.svg"), "utf8"), sizes = [16, 32, 48], pngs = [];
+      const pngs = [];
       for (const size of sizes) {
-        const tab = await screen(port, `${origin}/llms.txt`, [64, 64], 1, 300, undefined, `<style>html, body { margin: 0; background: transparent } svg { display: block }</style>${svg.replace("<svg", `<svg width="${size}" height="${size}"`)}`);
+        const tab = await screen(port, `${origin}/_pictures/favicon-${size}.html`, [64, 64], 1);
         try {
           await tab.send("Emulation.setDefaultBackgroundColorOverride", { color: { r: 0, g: 0, b: 0, a: 0 } });
           pngs.push(Buffer.from((await tab.send("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width: size, height: size, scale: 1 } })).data, "base64"));
@@ -978,7 +986,7 @@ async function makePictures() {
     for (const [name, recipe] of Object.entries(pictures ? CARDS : {})) {
       if (ONLY && name !== ONLY) continue;
       const [width, height] = /** @type {any} */ (recipe).screen ?? [1200, 630];
-      const tab = await screen(port, `${origin}${recipe.url}`, [width, height], 2, PAINT, undefined, undefined, true).catch((error) => (problems.push(`${name}'s card: ${error.message}`), null));
+      const tab = await screen(port, `${origin}${recipe.url}`, [width, height], 2, undefined, true).catch((error) => (problems.push(`${name}'s card: ${error.message}`), null));
       if (!tab) continue;
       try {
         if ("draws" in recipe) {
@@ -1011,7 +1019,7 @@ async function makePictures() {
     }
     // (The share card: the billboard's first picture, Bitview's mark and name over it, set as the page is.)
     if (!pictures || (ONLY && ONLY !== featured[0])) return;
-    const card = await screen(port, `${origin}/llms.txt`, [1200, 630], 2, 1500, undefined, SHARE_CARD(featured[0]));
+    const card = await screen(port, `${origin}/_pictures/share-card.html`, [1200, 630], 2);
     try {
       const shot = await card.send("Page.captureScreenshot", { format: "jpeg", quality: QUALITY.jpeg, clip: { x: 0, y: 0, width: 1200, height: 630, scale: 0.5 } });
       writeFileSync(join(out, "og.jpg"), Buffer.from(shot.data, "base64"));
@@ -1048,12 +1056,11 @@ function ico(/** @type {number[]} */ sizes, /** @type {Buffer[]} */ pngs) {
   return Buffer.concat([head, ...pngs]);
 }
 
-/** A page in a new tab, as a phone-free desk sees it, dark, less motion; its words or all but its scene hidden; or,
- * given its HTML, that page in its place (its address's origin kept, for its files). Handed over once its data is in
- * and `settle` ms more to paint: a page that says when it's drawn (`data-drawing` on its <html>, from its markup until
- * then) is taken at its word, as one that polls may never go quiet and the network's quiet doesn't see what a worker
- * reads; any other once its network has gone quiet. One not there after a minute fails, loudly. */
-async function screen(/** @type {string} */ port, /** @type {string} */ url, /** @type {number[]} */ [width, height], /** @type {number} */ density, /** @type {number} */ settle, /** @type {string | undefined} */ hide, /** @type {string | undefined} */ html, /** @type {boolean} */ card = false) {
+/** A page in a new tab, as a phone-free desk sees it, dark, less motion; its words or all but its scene hidden. Handed
+ * over as it's drawn, a frame later: loaded, then its root without `data-drawing` (which a page that builds after it
+ * loads has from its markup until all it shows is final, as the network's quiet doesn't see what a worker reads or a
+ * page computes; one without it is drawn as it loads), then its fonts in. One not there after a minute fails, loudly. */
+async function screen(/** @type {string} */ port, /** @type {string} */ url, /** @type {number[]} */ [width, height], /** @type {number} */ density, /** @type {string | undefined} */ hide = undefined, /** @type {boolean} */ card = false) {
   const target = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: "PUT" })).json();
   const ws = new WebSocket(target.webSocketDebuggerUrl);
   const deadline = (/** @type {Promise<any>} */ promise, /** @type {string} */ what, ms = 30_000) => Promise.race([promise, Bun.sleep(ms).then(() => Promise.reject(new Error(`${what}: no answer in ${ms / 1000} s`)))]);
@@ -1061,8 +1068,10 @@ async function screen(/** @type {string} */ port, /** @type {string} */ url, /**
   let id = 0;
   /** Each command waiting: its answer's and its failure's. @type {Map<number, [(value: any) => void, (error: Error) => void]>} */
   const waiting = new Map();
+  const loaded = Promise.withResolvers();
   ws.addEventListener("message", (event) => {
     const message = JSON.parse(String(event.data)), pending = message.id && waiting.get(message.id);
+    if (message.method === "Page.loadEventFired") loaded.resolve(undefined);
     if (!pending) return;
     waiting.delete(message.id);
     if (message.error) pending[1](new Error(message.error.message));
@@ -1072,21 +1081,14 @@ async function screen(/** @type {string} */ port, /** @type {string} */ url, /**
     for (const [, [, no]] of waiting) no(new Error("its inspector closed"));
     waiting.clear();
   });
-  const send = (/** @type {string} */ method, params = {}) => deadline(new Promise((ok, no) => {
+  const send = (/** @type {string} */ method, params = {}, ms = 30_000) => deadline(new Promise((ok, no) => {
     waiting.set(++id, [ok, no]);
     ws.send(JSON.stringify({ id, method, params }));
-  }), method);
+  }), method, ms);
   await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: density, mobile: false });
   await send("Emulation.setTimezoneOverride", { timezoneId: "UTC" });
   await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "dark" }, { name: "prefers-reduced-motion", value: "reduce" }] });
   await send("Page.enable");
-  await send("Page.setLifecycleEventsEnabled", { enabled: true });
-  /** The page loads whose network has gone quiet: no request for half a second. @type {Set<string>} */
-  const quiet = new Set();
-  ws.addEventListener("message", (event) => {
-    const message = JSON.parse(String(event.data));
-    if (message.method === "Page.lifecycleEvent" && message.params.name === "networkIdle") quiet.add(message.params.loaderId);
-  });
   // (A canvas's words: not drawn; a scene's tags, its rounded boxes, too.)
   if (hide) await send("Page.addScriptToEvaluateOnNewDocument", { source: `const P = CanvasRenderingContext2D.prototype; P.fillText = P.strokeText = ${hide === "scene" ? "P.roundRect = " : ""}function () {};` });
   // (A card: data-card on its root as the parser makes it, before the page's first script or paint: the root doesn't
@@ -1094,22 +1096,13 @@ async function screen(/** @type {string} */ port, /** @type {string} */ url, /**
   if (card) await send("Page.addScriptToEvaluateOnNewDocument", { source: `new MutationObserver((_, seen) => document.documentElement && (document.documentElement.dataset.card = "", seen.disconnect())).observe(document, { childList: true });` });
   const went = await send("Page.navigate", { url });
   if (went.errorText) throw new Error(`${url}: ${went.errorText}`);
-  const drawing = async () => (await send("Runtime.evaluate", { expression: `document.documentElement.hasAttribute("data-drawing")`, returnByValue: true })).result.value;
-  let says = false;
-  for (let waited = 0; ; waited += 100) {
-    const busy = await drawing();
-    says ||= busy;
-    if (!busy && (says || quiet.has(went.loaderId))) break;
-    if (waited >= 60_000) throw new Error(`${url}: ${says ? "it wasn't drawn" : "its network wasn't quiet"} in 60 s (still loading?)`);
-    await Bun.sleep(100);
-  }
-  if (html) {
-    await Bun.sleep(300);
-    const tree = await send("Page.getFrameTree");
-    await send("Page.setDocumentContent", { frameId: tree.frameTree.frame.id, html });
-  }
-  await Bun.sleep(settle);
-  if (hide === "scene") await send("Runtime.evaluate", { expression: `for (const e of document.querySelectorAll("body *")) e.style.visibility = "hidden"; for (const c of document.querySelectorAll("canvas")) c.style.visibility = "visible";` });
-  await Bun.sleep(500);
+  const drawn = await deadline(loaded.promise.then(() => send("Runtime.evaluate", { awaitPromise: true, expression: `(async () => {
+    const root = document.documentElement;
+    if (root.hasAttribute("data-drawing")) await new Promise((done) => new MutationObserver((_, seen) => root.hasAttribute("data-drawing") || (seen.disconnect(), done())).observe(root, { attributeFilter: ["data-drawing"] }));
+    await document.fonts.ready;
+    ${hide === "scene" ? `for (const e of document.querySelectorAll("body *")) e.style.visibility = "hidden"; for (const c of document.querySelectorAll("canvas")) c.style.visibility = "visible";` : ""}
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  })()` }, 61_000)), `${url}: not drawn (still loading?)`, 60_000);
+  if (drawn.exceptionDetails) throw new Error(`${url}: its drawn check failed: ${drawn.exceptionDetails.exception?.description ?? drawn.exceptionDetails.text}`);
   return { send, close: () => (ws.close(), fetch(`http://127.0.0.1:${port}/json/close/${target.id}`)) };
 }

@@ -365,10 +365,12 @@ new IntersectionObserver(([entry], observer) => {
   near = true;
   if (selected) view();
 }).observe($("run-title"));
+/** The page is drawn once the shown run is: its charts if they're near, else their empty frames. A failed read never gets here, so data-drawing stays and a page shot fails. */
+const drawn = () => document.documentElement.removeAttribute("data-drawing");
 async function view() {
   const ticket = ++viewing, wanted = [selected, compared].filter((run) => run && !run.samples);
   titles();
-  if (!near) return void ($("charts").innerHTML = frames());
+  if (!near) return void (($("charts").innerHTML = frames()), drawn());
   if (wanted.length) {
     const total = wanted.reduce((n, run) => n + run.files.length, 0), said = "Reading the run's recordings from GitHub";
     let done = 0, failed = false;
@@ -391,6 +393,7 @@ async function view() {
   }
   detail();
   bars();
+  drawn();
 }
 function detail() {
   const tips = [selected, compared].map((run) => run?.tip ?? NaN);

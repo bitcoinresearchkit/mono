@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="en">
+<!-- (data-drawing until it's drawn: home.mjs waits on it before shooting the page.) -->
+<html lang="en" data-drawing>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -787,6 +788,30 @@
         .line[data-side="usd"] .amount { --size: 44px; color: var(--ink); }
       }
     </style>
+    <!-- place -->
+    <script>
+      // Written into the page by home.mjs. While the page builds it stays on its place: where the reader was, on a reload
+      // or a Back, else the section its address names. What lands above would push that down the page: the page goes with
+      // it before the frame is painted, until the reader moves.
+      {
+        const root = document.documentElement, building = () => root.hasAttribute("data-drawing");
+        let place = history.state?.place, moved = false;
+        const stay = new ResizeObserver(() => (place === undefined ? document.querySelector(":target")?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: place, behavior: "instant" })));
+        stay.observe(root);
+        for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => ((moved = true), stay.disconnect()), { passive: true });
+        // (A link of the page's own, followed while it builds.)
+        addEventListener("hashchange", () => building() && ((place = undefined), stay.observe(root)));
+        // (A frame after it's built: the last to land is laid out in the frame that says so.)
+        new MutationObserver(() => building() || requestAnimationFrame(() => stay.disconnect())).observe(root, { attributeFilter: ["data-drawing"] });
+        const keep = () => history.state?.place !== scrollY && history.replaceState({ ...history.state, place: scrollY }, "");
+        // (Kept as each scroll ends: a reload drops what pagehide writes in Chromium and Firefox; pagehide for a scroll
+        // still moving. While it builds, only the reader's own scrolls: not the browser's restore, cut short by the short
+        // page, nor where the page is at pagehide, which WebKit fires after failing its cancelled reads.)
+        addEventListener("scrollend", () => (!building() || moved) && keep());
+        addEventListener("pagehide", () => !building() && keep());
+      }
+    </script>
+    <!-- /place -->
   </head>
   <body>
     <canvas class="field" aria-hidden="true"></canvas>
@@ -1014,12 +1039,10 @@
         said.textContent = phrase();
       });
       const ground = field(/** @type {HTMLCanvasElement} */ ($(".field")));
-      client
-        .getJson("/api/series/realized_cap/week1?start=0")
-        .then((cap) => ground.series(/** @type {{ data: number[] }} */ (cap).data))
-        .catch((error) => console.warn(error));
+      const grounded = client.getJson("/api/series/realized_cap/week1?start=0").then((cap) => ground.series(/** @type {{ data: number[] }} */ (cap).data));
       // (Read again on each new block: the moves are per-block series, the block is the chain's tip.)
       let tip = -1;
+      const [corner, priced] = [Promise.withResolvers(), Promise.withResolvers()];
       const corners = async () => {
         try {
           // (Not while the page is hidden: it's read again within 10 s of showing.)
@@ -1038,6 +1061,7 @@
             block.setAttribute("href", `/explorer/block/${height}`);
             drawMove(roll);
             block.hidden = moveCorner.hidden = false;
+            corner.resolve(undefined);
           }
         } catch (error) {
           console.warn(error);
@@ -1055,6 +1079,7 @@
           if (first) {
             $(".live").hidden = false;
             $("[data-status]").hidden = true;
+            priced.resolve(undefined);
           }
           document.title = `₿1 = ${dollars(amounts.price)} · Rate · Bitview`;
           draw(null, tick);
@@ -1063,6 +1088,9 @@
         drawLive();
       });
       setInterval(() => missedSince && drawLive(), 15_000);
+      // (Drawn once the ground has faded in and the first price and block have landed; a read that fails leaves it
+      // undrawn, so a page shot fails.)
+      Promise.all([grounded, corner.promise, priced.promise]).then(() => requestAnimationFrame(() => document.documentElement.removeAttribute("data-drawing"))).catch(console.warn);
     </script>
   </body>
 </html>

@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="en">
+<!-- (data-drawing until it's drawn: home.mjs waits on it before shooting the page.) -->
+<html lang="en" data-drawing>
   <head>
     <meta charset="utf-8" />
     <script src="/assets/launch/launch.js" data-app="Calendar"></script>
@@ -1167,6 +1168,30 @@
         .day.tied[data-rank] { background: linear-gradient(135deg, var(--led) 50%, var(--also, var(--led)) 50%); }
       }
     </style>
+    <!-- place -->
+    <script>
+      // Written into the page by home.mjs. While the page builds it stays on its place: where the reader was, on a reload
+      // or a Back, else the section its address names. What lands above would push that down the page: the page goes with
+      // it before the frame is painted, until the reader moves.
+      {
+        const root = document.documentElement, building = () => root.hasAttribute("data-drawing");
+        let place = history.state?.place, moved = false;
+        const stay = new ResizeObserver(() => (place === undefined ? document.querySelector(":target")?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: place, behavior: "instant" })));
+        stay.observe(root);
+        for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => ((moved = true), stay.disconnect()), { passive: true });
+        // (A link of the page's own, followed while it builds.)
+        addEventListener("hashchange", () => building() && ((place = undefined), stay.observe(root)));
+        // (A frame after it's built: the last to land is laid out in the frame that says so.)
+        new MutationObserver(() => building() || requestAnimationFrame(() => stay.disconnect())).observe(root, { attributeFilter: ["data-drawing"] });
+        const keep = () => history.state?.place !== scrollY && history.replaceState({ ...history.state, place: scrollY }, "");
+        // (Kept as each scroll ends: a reload drops what pagehide writes in Chromium and Firefox; pagehide for a scroll
+        // still moving. While it builds, only the reader's own scrolls: not the browser's restore, cut short by the short
+        // page, nor where the page is at pagehide, which WebKit fires after failing its cancelled reads.)
+        addEventListener("scrollend", () => (!building() || moved) && keep());
+        addEventListener("pagehide", () => !building() && keep());
+      }
+    </script>
+    <!-- /place -->
   </head>
   <body>
     <div class="page">
@@ -1446,6 +1471,8 @@
           else drawDay(blocks);
           loaded = key;
           readAt = asked;
+          // (Drawn with the first view's blocks in; a read that fails leaves it undrawn, so a page shot fails.)
+          requestAnimationFrame(() => document.documentElement.removeAttribute("data-drawing"));
           if (backTo && at.view === "year") /** @type {HTMLElement | null} */ (document.querySelector(`.day[data-date="${backTo}"]`))?.focus({ preventScroll: true });
           backTo = "";
           if (focused && !focused.isConnected) {

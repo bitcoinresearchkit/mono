@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="en">
+<!-- (data-drawing until it's drawn: home.mjs waits on it before shooting the page.) -->
+<html lang="en" data-drawing>
   <head>
     <meta charset="utf-8" />
     <script src="/assets/launch/launch.js" data-app="Globe"></script>
@@ -786,6 +787,30 @@
         .country :is(.name, .share) { font-size: 40px; }
       }
     </style>
+    <!-- place -->
+    <script>
+      // Written into the page by home.mjs. While the page builds it stays on its place: where the reader was, on a reload
+      // or a Back, else the section its address names. What lands above would push that down the page: the page goes with
+      // it before the frame is painted, until the reader moves.
+      {
+        const root = document.documentElement, building = () => root.hasAttribute("data-drawing");
+        let place = history.state?.place, moved = false;
+        const stay = new ResizeObserver(() => (place === undefined ? document.querySelector(":target")?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: place, behavior: "instant" })));
+        stay.observe(root);
+        for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => ((moved = true), stay.disconnect()), { passive: true });
+        // (A link of the page's own, followed while it builds.)
+        addEventListener("hashchange", () => building() && ((place = undefined), stay.observe(root)));
+        // (A frame after it's built: the last to land is laid out in the frame that says so.)
+        new MutationObserver(() => building() || requestAnimationFrame(() => stay.disconnect())).observe(root, { attributeFilter: ["data-drawing"] });
+        const keep = () => history.state?.place !== scrollY && history.replaceState({ ...history.state, place: scrollY }, "");
+        // (Kept as each scroll ends: a reload drops what pagehide writes in Chromium and Firefox; pagehide for a scroll
+        // still moving. While it builds, only the reader's own scrolls: not the browser's restore, cut short by the short
+        // page, nor where the page is at pagehide, which WebKit fires after failing its cancelled reads.)
+        addEventListener("scrollend", () => (!building() || moved) && keep());
+        addEventListener("pagehide", () => !building() && keep());
+      }
+    </script>
+    <!-- /place -->
   </head>
   <body>
     <main>
@@ -1001,6 +1026,9 @@
       /** @typedef {{ label: string, total: number, rows: Row[], hashrate?: number }} Snapshot */
       /** @type {Snapshot | null} */
       let snapshot = null;
+      // Drawn once the first screen's parts are read: the shares, the latest blocks, the months. A part that couldn't be
+      // read keeps data-drawing, so a page shot fails, until the retry or the next poll that reads it: each landing asks.
+      const drawn = () => snapshot && latest.length && byMonth && document.documentElement.removeAttribute("data-drawing");
       let period = "1w";
       /** @type {number | null} */
       let month = null;
@@ -1009,7 +1037,7 @@
       let selected = null;
       const keyOf = (/** @type {Row} */ row) => row.cc ?? UNKNOWN;
       /** @type {{ months: string[], total: number[], pools: Map<string, number[]> } | null} */
-      let history = null;
+      let byMonth = null;
       /** @type {{ at: number[], t0: number }[]} */
       const pulses = [];
 
@@ -1090,11 +1118,11 @@
         return { months: dates.data.slice(from), total: monthly(total.data).slice(from), pools: new Map([...pools].map(([slug, values]) => [slug, values.slice(from)])) };
       }
       function monthLabel(/** @type {number} */ k) {
-        const [year, m] = /** @type {NonNullable<typeof history>} */ (history).months[k].split("-").map(Number);
+        const [year, m] = /** @type {NonNullable<typeof byMonth>} */ (byMonth).months[k].split("-").map(Number);
         return `${MONTHS[m - 1]} ${year}`;
       }
       function monthSnapshot(/** @type {number} */ k) {
-        const h = /** @type {NonNullable<typeof history>} */ (history);
+        const h = /** @type {NonNullable<typeof byMonth>} */ (byMonth);
         return { label: monthLabel(k), total: h.total[k], rows: tally([...h.pools].map(([slug, values]) => ({ slug, count: values[k] })), h.total[k]) };
       }
 
@@ -1167,6 +1195,7 @@
           snapshot = shown;
           drawBoard();
           greet();
+          drawn();
         } catch (error) {
           // Only if still the period shown and not asked again since: a failed ask is forgotten, a stopped one replaced.
           if (period === p && month === null && /** @type {Error} */ (error).name !== "AbortError" && (periods.get(p)?.asked ?? asked) === asked) {
@@ -1491,8 +1520,8 @@
       /** @type {{ name: string, shares: number[] }[]} */
       let historyRows = [];
       function drawHistory() {
-        if (!history) return;
-        const h = history, n = h.months.length;
+        if (!byMonth) return;
+        const h = byMonth, n = h.months.length;
         const counts = leading.map((cc) => ({ name: COUNTRIES[cc].name, cc, values: new Array(n).fill(0) }));
         const others = { name: "Others", cc: "", values: new Array(n).fill(0) }, unknown = { name: "No known home", cc: "", values: new Array(n).fill(0) };
         for (const [slug, values] of h.pools) {
@@ -1554,8 +1583,8 @@
       document.fonts.ready.then(placeEvents);
       function drawCursor() {
         const cursor = document.getElementById("month-cursor");
-        if (!cursor || !history) return;
-        const end = history.months.length - 1;
+        if (!cursor || !byMonth) return;
+        const end = byMonth.months.length - 1;
         cursor.hidden = month === null;
         if (month !== null) cursor.style.setProperty("--at", String(month / end));
         $("area").querySelectorAll(".row > b").forEach((value, i) => {
@@ -1564,24 +1593,24 @@
         });
         $("history-when").textContent = monthLabel(month ?? end);
         $("area").setAttribute("aria-valuenow", String(month ?? end));
-        const event = month === null ? undefined : EVENTS.find(([date]) => date === history?.months[month]);
+        const event = month === null ? undefined : EVENTS.find(([date]) => date === byMonth?.months[month]);
         const k = month ?? end, read = historyRows.map(({ name, shares }) => `${name} ${shares[k] ? percent(shares[k]) : "none"}`).join(", ");
         $("area").setAttribute("aria-valuetext", `${monthLabel(k)}${event ? `, ${event[1]}` : ""}: ${read}`);
       }
       const monthAt = (/** @type {PointerEvent} */ event) => {
-        const box = /** @type {Element} */ ($("area").querySelector("svg")).getBoundingClientRect(), n = /** @type {NonNullable<typeof history>} */ (history).months.length;
+        const box = /** @type {Element} */ ($("area").querySelector("svg")).getBoundingClientRect(), n = /** @type {NonNullable<typeof byMonth>} */ (byMonth).months.length;
         return Math.round(Math.min(1, Math.max(0, (event.clientX - box.left) / box.width)) * (n - 1));
       };
       let pinned = /** @type {number | null} */ (null);
       // A touch picks as it lifts, so a scroll started on the chart leaves the month alone.
-      $("area").addEventListener("pointermove", (event) => history && !playing && (event.pointerType === "mouse" || event.buttons) && setMonth(monthAt(event)));
-      $("area").addEventListener("pointerdown", (event) => history && event.pointerType !== "touch" && (stopPlaying(), setMonth((pinned = monthAt(event)))));
-      $("area").addEventListener("pointerup", (event) => history && (stopPlaying(), setMonth((pinned = monthAt(event)))));
-      $("area").addEventListener("pointercancel", () => history && !playing && setMonth(pinned));
-      $("area").addEventListener("pointerleave", (event) => event.pointerType === "mouse" && history && !playing && setMonth(pinned));
+      $("area").addEventListener("pointermove", (event) => byMonth && !playing && (event.pointerType === "mouse" || event.buttons) && setMonth(monthAt(event)));
+      $("area").addEventListener("pointerdown", (event) => byMonth && event.pointerType !== "touch" && (stopPlaying(), setMonth((pinned = monthAt(event)))));
+      $("area").addEventListener("pointerup", (event) => byMonth && (stopPlaying(), setMonth((pinned = monthAt(event)))));
+      $("area").addEventListener("pointercancel", () => byMonth && !playing && setMonth(pinned));
+      $("area").addEventListener("pointerleave", (event) => event.pointerType === "mouse" && byMonth && !playing && setMonth(pinned));
       $("area").addEventListener("keydown", (event) => {
-        if (!history) return;
-        const end = history.months.length - 1, at = month ?? end;
+        if (!byMonth) return;
+        const end = byMonth.months.length - 1, at = month ?? end;
         const to = { ArrowLeft: at - 1, ArrowDown: at - 1, ArrowRight: at + 1, ArrowUp: at + 1, PageDown: at - 12, PageUp: at + 12, Home: 0, End: end }[event.key];
         if (to === undefined) return;
         event.preventDefault();
@@ -1596,9 +1625,9 @@
         $("play").textContent = "Play";
       }
       $("play").addEventListener("click", () => {
-        if (!history) return;
+        if (!byMonth) return;
         if (playing) return stopPlaying();
-        const n = history.months.length, t0 = performance.now(), from = month !== null && month < n - 1 ? month : 0;
+        const n = byMonth.months.length, t0 = performance.now(), from = month !== null && month < n - 1 ? month : 0;
         $("play").textContent = "Pause";
         const step = (/** @type {number} */ now) => {
           // A frame's time can precede the click's: never before where it starts.
@@ -1612,8 +1641,9 @@
       async function showHistory(/** @type {{ slug: string, blockCount: number }[]} */ allTime) {
         $("history-message").textContent = "Loading…";
         try {
-          history = await loadHistory(allTime);
+          byMonth = await loadHistory(allTime);
           drawHistory();
+          drawn();
         } catch (error) {
           const retry = Object.assign(document.createElement("button"), { type: "button", className: "play", textContent: "Try again" });
           retry.addEventListener("click", () => showHistory(allTime));
@@ -1653,6 +1683,7 @@
           );
           return item;
         }));
+        drawn();
       }
       let polling = false;
       async function poll() {

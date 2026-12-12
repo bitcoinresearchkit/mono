@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="en">
+<!-- (data-drawing until it's drawn: home.mjs waits on it before shooting the page.) -->
+<html lang="en" data-drawing>
   <head>
     <meta charset="utf-8" />
     <script src="/assets/launch/launch.js" data-app="Bedrock" data-wait></script>
@@ -1505,6 +1506,30 @@
         #answer .lead { max-width: 560px; min-height: 0; font-weight: 600; }
       }
     </style>
+    <!-- place -->
+    <script>
+      // Written into the page by home.mjs. While the page builds it stays on its place: where the reader was, on a reload
+      // or a Back, else the section its address names. What lands above would push that down the page: the page goes with
+      // it before the frame is painted, until the reader moves.
+      {
+        const root = document.documentElement, building = () => root.hasAttribute("data-drawing");
+        let place = history.state?.place, moved = false;
+        const stay = new ResizeObserver(() => (place === undefined ? document.querySelector(":target")?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: place, behavior: "instant" })));
+        stay.observe(root);
+        for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => ((moved = true), stay.disconnect()), { passive: true });
+        // (A link of the page's own, followed while it builds.)
+        addEventListener("hashchange", () => building() && ((place = undefined), stay.observe(root)));
+        // (A frame after it's built: the last to land is laid out in the frame that says so.)
+        new MutationObserver(() => building() || requestAnimationFrame(() => stay.disconnect())).observe(root, { attributeFilter: ["data-drawing"] });
+        const keep = () => history.state?.place !== scrollY && history.replaceState({ ...history.state, place: scrollY }, "");
+        // (Kept as each scroll ends: a reload drops what pagehide writes in Chromium and Firefox; pagehide for a scroll
+        // still moving. While it builds, only the reader's own scrolls: not the browser's restore, cut short by the short
+        // page, nor where the page is at pagehide, which WebKit fires after failing its cancelled reads.)
+        addEventListener("scrollend", () => (!building() || moved) && keep());
+        addEventListener("pagehide", () => !building() && keep());
+      }
+    </script>
+    <!-- /place -->
   </head>
 
   <body data-top>
@@ -4683,6 +4708,10 @@
         const model = got.model.then((m) => { if (inHand.price.get() !== inHand.price.get()) inHand.price.set(m.price); return m; });
         // (Not waited for: they're read only once the reader nears them.)
         const counted = readCounted(pair);
+        // (The first screen's answer is said again once the four are read, not once their part is made, maybe a task
+        // later: it says how many of them put the price elsewhere.)
+        const { signal } = building;
+        got.four.then((rows) => { if (!signal.aborted) (fourWays = rows), retold?.(); }, () => {});
         piece("rock", [model, counted], (m, c) => floorsPlate(d, m, c)), piece("granted", [counted], (c) => footed(d, c));
         return Promise.all([
           piece("one", [], () => monthsPlate(d)),
@@ -4709,8 +4738,7 @@
           piece("years", [ages, got.since], (a, weeks) => sincePlate(d, a, weeks)),
           piece("model", [model, ages], (m, a) => modelPlate(d, m, a)),
           piece("versions", [got.versions], versionsPlate),
-          // (The first screen's answer is said again once the four are read: it says how many of them put the price elsewhere.)
-          piece("four", [got.four], (rows) => { (fourWays = rows), retold?.(), fourPlate(rows); }),
+          piece("four", [got.four], fourPlate),
           piece("else", [got.papers], papersPlate),
           // (The height is the one the coins by price were read at.)
           piece("granted", [model], (m) => say(document, { asOf: `Numbers as of block ${WHOLE.format(m.height)}, ${dated(d.last)}.` })),
@@ -4791,8 +4819,13 @@
           times = Float64Array.from({ length: d.last + 1 }, (_, i) => EPOCH / 1000 + i * 86400);
           $("chart").setAttribute("aria-label", `Bitcoin's price day by day over the ground Bedrock draws from ${monthOf(d.first)} on: water, sand, and the seven floors of the rock under them`);
           retold = hero(d);
-          rest(d, gather(d));
-          document.body.dataset.ready = "";
+          const got = gather(d);
+          rest(d, got);
+          // The answer is said again as the pair's rank is read, and drawn whole once the four ways are too (each told
+          // first, asked first). (Failed isn't drawn: data-drawing stays, so a page shot fails; the four failing is said
+          // in their own part.)
+          await readRank({ ...pair }, d);
+          got.four.then(() => document.documentElement.removeAttribute("data-drawing"), () => {});
         } catch (error) {
           failed(error);
         } finally {
