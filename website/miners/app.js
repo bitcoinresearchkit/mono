@@ -15,4 +15,5 @@ try {
   // (An app launched from the home screen holds its launch screen until the page is drawn, or has said why not.)
   /** @type {any} */ (window).bitviewLaunch?.ready();
 }
-document.documentElement.dataset.ready = "";
+// (Failed isn't drawn: a throw above never reaches here, so data-drawing stays and a page shot fails.)
+document.documentElement.removeAttribute("data-drawing");

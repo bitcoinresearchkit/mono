@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="en">
+<!-- (data-drawing until it's drawn: home.mjs waits on it before shooting the page.) -->
+<html lang="en" data-drawing>
   <head>
     <meta charset="utf-8" />
     <script src="/assets/launch/launch.js" data-app="Catalog"></script>
@@ -1557,6 +1558,30 @@
         .card { margin-top: 24px; border: 0; background: none; }
       }
     </style>
+    <!-- place -->
+    <script>
+      // Written into the page by home.mjs. While the page builds it stays on its place: where the reader was, on a reload
+      // or a Back, else the section its address names. What lands above would push that down the page: the page goes with
+      // it before the frame is painted, until the reader moves.
+      {
+        const root = document.documentElement, building = () => root.hasAttribute("data-drawing");
+        let place = history.state?.place, moved = false;
+        const stay = new ResizeObserver(() => (place === undefined ? document.querySelector(":target")?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: place, behavior: "instant" })));
+        stay.observe(root);
+        for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => ((moved = true), stay.disconnect()), { passive: true });
+        // (A link of the page's own, followed while it builds.)
+        addEventListener("hashchange", () => building() && ((place = undefined), stay.observe(root)));
+        // (A frame after it's built: the last to land is laid out in the frame that says so.)
+        new MutationObserver(() => building() || requestAnimationFrame(() => stay.disconnect())).observe(root, { attributeFilter: ["data-drawing"] });
+        const keep = () => history.state?.place !== scrollY && history.replaceState({ ...history.state, place: scrollY }, "");
+        // (Kept as each scroll ends: a reload drops what pagehide writes in Chromium and Firefox; pagehide for a scroll
+        // still moving. While it builds, only the reader's own scrolls: not the browser's restore, cut short by the short
+        // page, nor where the page is at pagehide, which WebKit fires after failing its cancelled reads.)
+        addEventListener("scrollend", () => (!building() || moved) && keep());
+        addEventListener("pagehide", () => !building() && keep());
+      }
+    </script>
+    <!-- /place -->
   </head>
   <body>
     <header class="bar">
@@ -1606,6 +1631,10 @@
       };
       const poolNames = /** @type {Map<string, string>} */ (new Map());
       let drawn = false, drawnNamed = false;
+      // The page drawn (data-drawing off its root) once what the view shows is final: a series with its chart and
+      // description in, a search with its results, a folder with its pool names where it lists pools. A read that
+      // fails keeps it, so a page shot fails, until a retry that succeeds.
+      const finished = () => requestAnimationFrame(() => document.documentElement.removeAttribute("data-drawing"));
       const humanize = (/** @type {string} */ name) => {
         const parts = name.replace(/(^|_)p(\d+)_(\d+)(?=_|$)/g, "$1p$2.$3").replace(/(^|_)op_return(?=_|$)/g, "$1opreturn").split("_").filter(Boolean);
         const pool = parts[0] === "pool" ? poolNames.get(parts[1] ?? "") : undefined;
@@ -1770,6 +1799,7 @@
           stripSized.observe(intervals);
         }
         if (leaf) showSeries(leaf);
+        else if (drawnNamed || !inPools()) finished();
         lastKey = shownKey();
         restore = null;
         const [scroller, want] = narrow.matches ? [page, scrolled.get(lastKey) ?? 0] : sameSeries && drawnAgain ? [drawnAgain, seriesScrolled] : [null, 0];
@@ -1979,6 +2009,7 @@
           drawSeries(answer, index);
           if (restore && restore.scroller.isConnected && restore.scroller.scrollTop === restore.at) restore.scroller.scrollTop = restore.want;
           restore = null;
+          /** @type {Promise<any>} */ (infos.get(name)).then(finished, () => {});
         } catch (error) {
           if (signal.aborted) return;
           $("view").innerHTML = `<div class="message"><p>${escape(said(error))}</p><button type="button" class="chip" data-retry>Try again</button></div>`;
@@ -2269,6 +2300,7 @@
           $("found-none").hidden = names.length > 0;
           document.title = `“${query}” · Catalog · Bitview`;
           sayPicked();
+          finished();
         } catch (error) {
           if (signal.aborted || !document.getElementById("found")) return;
           $("found").textContent = said(error);

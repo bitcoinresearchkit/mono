@@ -8848,10 +8848,11 @@ $("picture-open").addEventListener("click", (event) => {
 // is: its link's and button's own (↵, Tab) as ever, the browser's.
 window.addEventListener("keydown", (event) => document.body.hasAttribute("data-picture") && event.stopImmediatePropagation(), true);
 
-async function settle(ms = 60_000) {
+/** Waits until the open chart is drawn, the rest in (asked once a chart draws: the side's lists, a heatmap's drawing),
+ * its heatmaps too; throws why not by `ms`. */
+async function drawnChart(ms = 60_000) {
   const end = performance.now() + ms, left = () => Math.max(0, end - performance.now()), LATE = Symbol(), late = () => new Promise((done) => setTimeout(() => done(LATE), left()));
-  // (The rest too: a heatmap's drawing is told there, and a chart not yet drawn reaches it before it's read.)
-  if ((await Promise.race([navigating, late()])) === LATE || (await Promise.race([document.fonts.ready, late()])) === LATE || (await Promise.race([loadRest(), late()])) === LATE) throw new Error("The chart is still loading");
+  if ((await Promise.race([navigating, late()])) === LATE || (await Promise.race([document.fonts.ready, late()])) === LATE || (await Promise.race([new Promise((done) => withRest(() => done(undefined))), late()])) === LATE) throw new Error("The chart is still loading");
   while (home || !chart.layers.length || !settled() || !heatmaps.heatIn()) {
     if (home) throw new Error("No chart is open (Studio shows Home)");
     if (!chart.layers.length) throw new Error("The chart has no layers");
@@ -8868,6 +8869,13 @@ async function settle(ms = 60_000) {
       if (undrawn.length) requestAnimationFrame(() => requestAnimationFrame(() => (undrawn.forEach((look) => (look.undrawable = !look.drawn)), wake())));
     });
   }
+}
+async function settle(ms = 60_000) {
+  const end = performance.now() + ms, left = () => Math.max(0, end - performance.now());
+  // (The rest first: a chart not yet drawn reaches it before it's read.)
+  const LATE = Symbol();
+  if ((await Promise.race([loadRest(), new Promise((done) => setTimeout(done, ms, LATE))])) === LATE) throw new Error("The chart is still loading");
+  await drawnChart(left());
   // Its reveal, crossfade, legend fades and wipe each at its end now: a tab drawing no frames (out of sight, a pane not
     // shown) would never move them. Those that don't end (a live dot's) go on.
   const ended = () => {
@@ -9230,6 +9238,14 @@ const starting = navigate(start().catch((error) => {
   if (!document.body.hasAttribute("data-offline")) notice(`Studio couldn't finish loading: ${error.message}`);
   throw error;
 }).finally(() => ((started = true), (document.documentElement.dataset.ready = ""), /** @type {any} */ (window).bitviewLaunch?.ready())));
+// The page drawn (data-drawing off its root) once all it shows is final: Home shows nothing read (its cards' marks are
+// kept aside), a chart is drawn with every series read. A series that couldn't be read keeps it, so a page shot fails,
+// until a later draw (a retry) has read it.
+(async () => {
+  await Promise.all([navigating, document.fonts.ready]).catch(() => {});
+  while (!(home ? !document.body.hasAttribute("data-offline") : await drawnChart().then(() => resolved?.times.length && !resolved.failed.length, () => false))) await new Promise((done) => drawnWaiters.add(function wake() { drawnWaiters.delete(wake), done(undefined); }));
+  document.documentElement.removeAttribute("data-drawing");
+})();
 export {
   acrossUnfit, afterHands, answers, applyPanel, applyTheme, asThen, atWindow, averageFor, bandLit, beltStop, BOLD, boxing,
   bubbleRing, buildAsked, carded, buildChart, byBlock, byKeys, byTouch, canLook, canTravel, capturing,

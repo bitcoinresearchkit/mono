@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="en">
+<!-- (data-drawing until it's drawn: home.mjs waits on it before shooting the page.) -->
+<html lang="en" data-drawing>
   <head>
     <meta charset="utf-8" />
     <script src="/assets/launch/launch.js" data-app="Explorer"></script>
@@ -1740,6 +1741,30 @@
         .lead-lede { margin-top: 22px; font-size: 32px; line-height: 1.25; }
       }
     </style>
+    <!-- place -->
+    <script>
+      // Written into the page by home.mjs. While the page builds it stays on its place: where the reader was, on a reload
+      // or a Back, else the section its address names. What lands above would push that down the page: the page goes with
+      // it before the frame is painted, until the reader moves.
+      {
+        const root = document.documentElement, building = () => root.hasAttribute("data-drawing");
+        let place = history.state?.place, moved = false;
+        const stay = new ResizeObserver(() => (place === undefined ? document.querySelector(":target")?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: place, behavior: "instant" })));
+        stay.observe(root);
+        for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => ((moved = true), stay.disconnect()), { passive: true });
+        // (A link of the page's own, followed while it builds.)
+        addEventListener("hashchange", () => building() && ((place = undefined), stay.observe(root)));
+        // (A frame after it's built: the last to land is laid out in the frame that says so.)
+        new MutationObserver(() => building() || requestAnimationFrame(() => stay.disconnect())).observe(root, { attributeFilter: ["data-drawing"] });
+        const keep = () => history.state?.place !== scrollY && history.replaceState({ ...history.state, place: scrollY }, "");
+        // (Kept as each scroll ends: a reload drops what pagehide writes in Chromium and Firefox; pagehide for a scroll
+        // still moving. While it builds, only the reader's own scrolls: not the browser's restore, cut short by the short
+        // page, nor where the page is at pagehide, which WebKit fires after failing its cancelled reads.)
+        addEventListener("scrollend", () => (!building() || moved) && keep());
+        addEventListener("pagehide", () => !building() && keep());
+      }
+    </script>
+    <!-- /place -->
   </head>
   <body>
     <header class="bar">
@@ -2203,9 +2228,10 @@
         paintChain(chain);
         map.mount($("map"), (i, t) => go(url.tx(t.txid)));
         if (state.next) map.set(state.next.txs);
-        next.then(() => state.view === v && (map.set(state.next.txs), drawHome())).catch(() => {});
         drawForming();
-        readWeek().catch(() => {});
+        // (What the first screen waits on to be drawn: the forming block's map and the week's line.)
+        v.landing = Promise.all([next.then(() => state.view === v && (map.set(state.next.txs), drawHome())), readWeek()]);
+        v.landing.catch(() => {});
       }
       async function drawHome() {
         if (state.view?.kind !== "home" || !$("answer")) return;
@@ -3539,7 +3565,7 @@
           else if (/^next-\d+$/.test(v.ref)) await viewQueued(Number(v.ref.slice(5)));
           else await viewBlock(v.ref);
         } catch (e) {
-          if (state.view === v) fail(e);
+          if (state.view === v) (v.failed = true), fail(e);
         } finally {
           v.done = true;
           v.painted();
@@ -3657,8 +3683,9 @@
 
       const tipKnown = readTip().catch(() => {});
       const ready = Promise.allSettled([tipKnown, readProjected(), readPrice()]);
-      readDifficulty().catch(() => {});
-      render();
+      const difficulty = readDifficulty();
+      difficulty.catch(() => {});
+      const shown = render();
       if (state.view.kind === "home") {
         askAhead("tx_effective_fee_rate_low_estimate", "height", 1200);
         askAhead("timestamp", "height", 1200);
@@ -3666,6 +3693,17 @@
         askAhead("tx_effective_fee_rate", "tx_index", SPAN);
         askAhead("tx_vsize", "tx_index", SPAN);
       }
+      // Drawn once the first view is built and everything it asked for has landed: the price, tip and mempool, the
+      // difficulty, the forming block, the week and the blocks' squares. A read that fails leaves it undrawn, so a page
+      // shot fails.
+      (async () => {
+        await shown;
+        const v = state.view;
+        if (v.failed) throw new Error("The first view failed");
+        for (const { status, reason } of await ready) if (status === "rejected") throw reason;
+        await Promise.all([difficulty, v.landing, ...thumbs.values()]);
+        requestAnimationFrame(() => document.documentElement.removeAttribute("data-drawing"));
+      })().catch(console.warn);
       await ready;
       state.booted = true;
       setInterval(() => showsNext() && readNext().catch(() => {}), 4000);

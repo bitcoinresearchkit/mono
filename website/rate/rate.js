@@ -72,7 +72,7 @@ export function field(canvas) {
       logs = realizedCap.filter((v) => v > 0).map(Math.log10);
       draw();
       // (It lands after the page has painted: a whole ground of colour arriving at once would flash.)
-      canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: EASE_OUT });
+      return canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: EASE_OUT }).finished;
     },
   };
 }
