@@ -7,7 +7,7 @@ use brk_error::{Error, Result};
 use brk_types::{BlockHash, FeeRate, MempoolInfo, Timestamp, Txid};
 
 use crate::{
-    JsonBody, PendingView, RbfNode, Snapshot, json,
+    JsonBody, PendingView, Snapshot, api::rbf::RecentReplacements, json,
     stores::{AddrTracker, OutpointSpends, ReadOnlyTxStore, TxGraveyard, tx_store::TxRecord},
 };
 
@@ -35,11 +35,8 @@ pub(crate) struct Pool {
     /// The recently added transactions as JSON and its hash, built by the first request (a
     /// publication with the same contents shares it too).
     pub recent_json: OnceLock<JsonBody>,
-    /// The recent replacement trees (all, then full-RBF only), shared by graveyard revision.
-    pub recent_trees: Arc<[OnceLock<Vec<RbfNode>>; 2]>,
-    /// The recent listings as served, with the reader tip whose chain enriched them: the last
-    /// one built, shared by every read of that moment.
-    pub replacements_json: [Mutex<Option<(BlockHash, JsonBody)>>; 2],
+    /// The recent replacement listings (all, then full-RBF only), shared by graveyard revision.
+    pub recent_replacements: Arc<[RecentReplacements; 2]>,
     /// When it was published: of two saves of the graveyard, the later publication's wins.
     pub published_at: Instant,
     /// The same moment on the wall clock: the time of whatever is read off this publication.
@@ -81,11 +78,11 @@ impl Pool {
                 || Arc::new(state.outpoint_spends.clone()),
                 |pool| pool.outpoint_spends.clone(),
             );
-        let (graveyard, recent_trees) = previous
+        let (graveyard, recent_replacements) = previous
             .filter(|pool| pool.graveyard.revision() == state.graveyard.revision())
             .map_or_else(
                 || (Arc::new(state.graveyard.clone()), Arc::default()),
-                |pool| (pool.graveyard.clone(), pool.recent_trees.clone()),
+                |pool| (pool.graveyard.clone(), pool.recent_replacements.clone()),
             );
         // The writer's ancestry when it has applied this tip's blocks, else just the tip.
         let ancestry = if state.ancestry.tip() == Some(&tip) {
@@ -105,8 +102,7 @@ impl Pool {
             info_json,
             txids_json,
             recent_json,
-            recent_trees,
-            replacements_json: Default::default(),
+            recent_replacements,
             published_at: Instant::now(),
             published_time: Timestamp::now(),
             behind: Mutex::default(),
