@@ -44,9 +44,10 @@ figure.chart figcaption { margin-top: 4px; font-size: 15px; line-height: 1.4; co
 
 .part h2 { margin: 48px 0 0; font-size: calc(28px * var(--head-size)); line-height: 1.2; font-weight: var(--head-weight-small); letter-spacing: calc(var(--head-track) * 0.6); }
 .words p { margin: 18px 0 0; }
-.n { color: var(--ink); font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; text-decoration: underline 2px var(--c); text-underline-offset: 4px; cursor: pointer; border-radius: 3px; }
+.n { color: var(--ink); text-decoration: underline 2px var(--c); text-underline-offset: 4px; cursor: pointer; border-radius: 3px; }
 .n:focus-visible, .n.on { background: var(--mark); outline: none; }
-data:not(.n) { white-space: nowrap; font-variant-numeric: lining-nums; }
+/* (One set of digits, bound or not: a number tied to its chart keeps the width it was written in.) */
+data { white-space: nowrap; font-variant-numeric: tabular-nums lining-nums; }
 .ids { margin-top: 44px; font-size: 15px; color: var(--soft); }
 
 /* The index: a dated stream, each post with its line since a while before and what changed since it was written. */

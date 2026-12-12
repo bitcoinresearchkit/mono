@@ -271,9 +271,10 @@ const figure = (attrs, claim, { bare = false, from = true, note = null } = {}) =
 /** A chart's close-up: the same line from its `closeup` day, beside it on a wide screen, under it on a phone. @param {Record<string, string>} attrs */
 const closeup = (attrs) => attrs.closeup ? `<figure class="chart closeup" data-series="${escape(attrs.series)}" data-from="${attrs.closeup}" data-format="${escape(attrs.format)}"><div class="plot" role="img" aria-label="${escape(attrs.label ?? "")}, since ${day1(attrs.closeup, false)}"></div><figcaption>The same, closer: since ${day1(attrs.closeup, false)}</figcaption></figure>` : "";
 const footer = `<footer><p><a href="/blog/feed.xml">Feed</a> · <a href="/">Bitview</a>, open source: code MIT, data CC&nbsp;BY&nbsp;4.0</p></footer>`;
-/** The value a post's lead chart claims on its day, as written, a number tied to its chart. @param {Post} p */
-/** The room a "since written" line's live words take once read, held hidden till then so nothing under them moves. @param {string} words */
+/** The room a "since written" line's live words take once read, held hidden till then so nothing under them moves
+ * (so written as blog.js writes them, its non-breaking spaces too, to break where they will). @param {string} words */
 const later = (words) => `<span class="now">${words}</span>`;
+/** The value a post's lead chart claims on its day, as written, a number tied to its chart. @param {Post} p */
 const thenValue = (p) => `<data value-of="${p.lead.id}@${p.published}" format="${p.lead.format}">${p.lead.thenText}</data>`;
 const kindName = (/** @type {string} */ kind) => kind[0].toUpperCase() + kind.slice(1);
 const updateLine = (/** @type {{ date: string, note: string }} */ u, /** @type {number} */ i) => `<p class="update"${i ? "" : ' id="update"'}><time datetime="${u.date}">Updated ${day1(u.date, false)}</time>: ${escape(u.note)}</p>`;
@@ -288,7 +289,7 @@ for (const p of posts) {
     if (b.tag === "h2") parts.push({ heading: b.whole, chart: "", words: [] });
     else if (b.tag === "bitview-chart" && !parts.at(-1)?.chart) {
       /** @type {any} */ (parts.at(-1)).chart = i ? figure(b.attrs, b.inner) : `<div class="pair">${figure(b.attrs, "", { note: p.lead.note })}${closeup(b.attrs)}</div>`
-        + `<p class="since" data-id="${p.lead.id}" data-format="${p.lead.format}" data-then="${p.lead.then}">When this was written, at block ${p.block.toLocaleString("en-US")} on ${day1(p.published, false)}, ${escape(p.lead.called)} stood at ${thenValue(p)}.${later(` It is <b>${p.lead.thenText}</b> now, at the line's end (${day1(p.published, false)} so far), down by 0.0 points.`)}</p>`;
+        + `<p class="since" data-id="${p.lead.id}" data-format="${p.lead.format}" data-then="${p.lead.then}">When this was written, at block ${p.block.toLocaleString("en-US")} on ${day1(p.published, false)}, ${escape(p.lead.called)} stood at ${thenValue(p)}.${later(` It is <b>${p.lead.thenText}</b> now, at the line's end (${day1(p.published, false).replace(" ", "&nbsp;")} so far), down by 0.0 points.`)}</p>`;
     } else if (b.tag === "bitview-chart") throw new Error(`${p.path}: two charts in one part (an <h2> between them makes two)`);
     else parts.at(-1)?.words.push(b.whole);
   }
@@ -351,7 +352,7 @@ put(indexPath, `<!doctype html>
       <main>
         <h1>What the chain did, and what it did since</h1>
         <ul class="stream">
-${posts.map((p, i) => `          <li${i ? "" : ' class="lead"'} data-from="${p.lead.from ?? ""}"><p class="meta"><time datetime="${p.published}">${day1(p.published)}</time> · ${kindName(p.kind)}</p><h2><a class="t" href="/blog/${p.slug}/">${escape(p.title)}</a></h2>${p.updates.slice(0, 1).map(updateLine).join("").replace(' id="update"', "")}${i ? '<span class="spark"></span>' : figure(p.lead, "", { bare: true, note: p.lead.note })}<p class="then" data-id="${p.lead.id}" data-format="${p.lead.format}" data-then="${p.lead.then}">Written ${day1(p.published, false)} at ${i ? `<b>${p.lead.thenText}</b>` : thenValue(p)}${later(`; now <b>${p.lead.thenText}</b> (${day1(p.published, false)} so far), −0.0 pt.`)}</p></li>\n`).join("")}        </ul>
+${posts.map((p, i) => `          <li${i ? "" : ' class="lead"'} data-from="${p.lead.from ?? ""}"><p class="meta"><time datetime="${p.published}">${day1(p.published)}</time> · ${kindName(p.kind)}</p><h2><a class="t" href="/blog/${p.slug}/">${escape(p.title)}</a></h2>${p.updates.slice(0, 1).map(updateLine).join("").replace(' id="update"', "")}${i ? '<span class="spark"></span>' : figure(p.lead, "", { bare: true, note: p.lead.note })}<p class="then" data-id="${p.lead.id}" data-format="${p.lead.format}" data-then="${p.lead.then}">Written ${day1(p.published, false)} at ${i ? `<b>${p.lead.thenText}</b>` : thenValue(p)}${later(`; now <b>${p.lead.thenText}</b> (${day1(p.published, false).replace(" ", "&nbsp;")} so far), −0.0 pt.`)}</p></li>\n`).join("")}        </ul>
       </main>
       ${footer}
     </div>
