@@ -2010,6 +2010,17 @@
       /** The two choices: how old coins are weighed, and whether coins or dollars are counted. */
       const pair = /** @type {{ weight: "awake" | "mobile", version: "supply" | "capital" }} */ ({ weight: opening("weight"), version: opening("version") });
       const picked = () => `${pair.weight} ${pair.version}`;
+      /** Puts the pair in the address, with no new page in the history: both choices, or neither where both are the
+       * defaults, so that a shared link keeps its meaning if a default changes. */
+      const address = () => {
+        const url = new URL(location.href), choices = /** @type {(keyof typeof VALUES)[]} */ (["weight", "version"]);
+        // (Always weight before version, whichever was pressed first: one address for one page.)
+        for (const choice of choices) url.searchParams.delete(choice);
+        if (choices.some((choice) => pair[choice] !== VALUES[choice][0])) for (const choice of choices) url.searchParams.set(choice, pair[choice]);
+        history.replaceState(history.state, "", url);
+      };
+      // (A kept choice goes into a bare address too, so the link copied shows what's on the screen.)
+      if (picked() !== `${VALUES.weight[0]} ${VALUES.version[0]}`) address();
 
       const amount = (/** @type {number} */ v) => (v >= 999500 ? millions(v) : WHOLE.format(v >= 1000 ? Math.round(v / 1000) * 1000 : Math.round(v))), coins = (/** @type {number} */ v) => `${amount(v)} coins`;
       const dollars = (/** @type {number} */ v) => (v >= 1e11 ? `$${WHOLE.format(Math.round(v / 1e9))}B` : v >= 1e9 ? `$${(v / 1e9).toFixed(1)}B` : v >= 1e6 ? `$${Math.round(v / 1e6)}M` : usd(v));
@@ -4750,11 +4761,7 @@
       const choose = async (/** @type {"weight" | "version"} */ key, /** @type {string} */ value) => {
         if (pair[key] === value) return;
         /** @type {Record<string, string>} */ (pair)[key] = value;
-        const url = new URL(location.href);
-        // (Always weight before version, whichever was pressed first: one address for one page.)
-        url.searchParams.delete("weight"), url.searchParams.delete("version");
-        for (const choice of /** @type {(keyof typeof VALUES)[]} */ (["weight", "version"])) if (pair[choice] !== VALUES[choice][0]) url.searchParams.set(choice, pair[choice]);
-        history.replaceState(null, "", url), mark();
+        address(), mark();
         // (Both, as the screen shows them, though one was pressed: a link may have set the other. Storage can be refused.)
         try {
           localStorage.setItem("bedrock-weight", pair.weight), localStorage.setItem("bedrock-version", pair.version);
