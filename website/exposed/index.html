@@ -1295,13 +1295,15 @@
           svg.setAttribute("viewBox", `0 0 ${W} ${H}`), (svg.innerHTML = out);
           horizon("daysea", line, foot), dayRead(null);
           const hover = /** @type {SVGRectElement} */ (svg.querySelector("#hover"));
+          let shown = null;
           const pick = (/** @type {PointerEvent} */ e) => {
             const i = from + Math.max(0, Math.min(R - 1, Math.floor((e.clientX - svg.getBoundingClientRect().left) / bw)));
-            hover.setAttribute("x", x(i).toFixed(1)), hover.setAttribute("visibility", "visible"), dayRead(i);
+            if (i === shown) return;
+            hover.setAttribute("x", x(i).toFixed(1)), hover.setAttribute("visibility", "visible"), dayRead((shown = i));
           };
           svg.onpointermove = svg.onpointerdown = pick;
           // (A tap's reading stays when the finger lifts: touch fires a leave right after each.)
-          svg.onpointerleave = (e) => e.pointerType === "mouse" && (hover.setAttribute("visibility", "hidden"), dayRead(null));
+          svg.onpointerleave = (e) => e.pointerType === "mouse" && (hover.setAttribute("visibility", "hidden"), dayRead((shown = null)));
         }
 
         function everyYear(/** @type {Record<string, string>} */ look) {

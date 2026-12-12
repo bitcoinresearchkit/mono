@@ -12,9 +12,9 @@ if [ "$1" = "--check" ]; then
     shift
 fi
 
-VERSION="$1"
-if [ -z "$VERSION" ]; then
-    echo "Usage: $0 [--check] <version>"
+VERSION="${1:-}"
+if [ -z "$VERSION" ] && [ "$CHECK_ONLY" = false ]; then
+    echo "Usage: $0 --check [<version>] | <version>"
     exit 1
 fi
 
@@ -24,6 +24,17 @@ for COMMAND in curl jq mcp-publisher; do
         exit 1
     fi
 done
+
+# A GitHub token with read:org access: gh's, unless MCP_GITHUB_TOKEN is set. Checked first (a release's --check, run
+# before its version is set, stops here), and before anything is validated.
+MCP_GITHUB_TOKEN="${MCP_GITHUB_TOKEN:-$(gh auth token)}" || true
+if [ -z "$MCP_GITHUB_TOKEN" ]; then
+    echo "No GitHub token: set MCP_GITHUB_TOKEN or sign in with gh"
+    exit 1
+fi
+if [ -z "$VERSION" ]; then
+    exit 0
+fi
 
 if [ ! -f "$MANIFEST" ]; then
     echo "Missing $MANIFEST"
@@ -75,13 +86,6 @@ esac
 if [ "$CHECK_ONLY" = true ]; then
     echo "$SERVER_NAME v$VERSION is valid and not yet published"
     exit 0
-fi
-
-# A GitHub token with read:org access: gh's, unless MCP_GITHUB_TOKEN is set.
-MCP_GITHUB_TOKEN="${MCP_GITHUB_TOKEN:-$(gh auth token)}" || true
-if [ -z "$MCP_GITHUB_TOKEN" ]; then
-    echo "No GitHub token: set MCP_GITHUB_TOKEN or sign in with gh"
-    exit 1
 fi
 
 cleanup() {
