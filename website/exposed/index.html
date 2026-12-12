@@ -607,7 +607,8 @@
       @media (min-width: 640px) { #kindrows:empty { height: 942px; } #years:empty { height: 471px; } }
       .note { margin: 10px 0 0; color: var(--soft); font-size: 13px; max-width: 34em; }
       /* Who'd be first: the curve, its line moved by hand (a tap, a sideways drag, arrows); a vertical swipe stays the page's. */
-      #atkread { min-height: 3lh; max-width: 36em; }
+      /* (Room for its longest read at every place of the line, so a drag never moves the chart: 3 lines from 540 wide, 4 to 375, 5 under.) */
+      #atkread { min-height: 3lh; max-width: 36em; @media (width < 540px) { min-height: 4lh; } @media (width < 375px) { min-height: 5lh; } }
       #atkplot { margin-top: 8px; }
       #atkplot svg { display: block; overflow: visible; touch-action: pan-y; user-select: none; -webkit-user-select: none; font: 500 11px Inter, "Inter Fallback", sans-serif; font-variant-numeric: tabular-nums; }
       #atkplot .grid { stroke: var(--rule); } #atkplot .base { stroke: var(--ink); }
@@ -963,7 +964,8 @@
     </main>
     <script type="module">
       import { createChart, Levels, Marks, compact, press, rightBlank } from "/modules/bitview-charts/index.js";
-      import { history, blockTime, days, blocks, year, totals, kindDays, normal, ofYear, running, locks, lastSigned, neverSpent, SIGNED_KINDS, flows, landings, balances, sizes, exposure, prices, hiddenSpent, locked, latest, inBlock, moved, lastReached, KINDS, DESIGN, ADDRESSED, YEAR, MONTH, btc, amount, outputs, pct, millions, usd, signed, dated, dayMonth } from "./data.js";
+      import { history, blockTime, days, blocks, year, totals, kindDays, normal, ofYear, running, locks, lastSigned, neverSpent, SIGNED_KINDS, flows, landings, balances, sizes, exposure, hashCost, hiddenSpent, locked, latest, inBlock, moved, lastReached, KINDS, DESIGN, ADDRESSED, YEAR, MONTH, btc, amount, outputs, millions, signed, dated, dayMonth } from "./data.js";
+      import { usd, coins, share } from "/modules/bitcoin-amount/index.js";
       const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
       /** A sentence's first letter up. @param {string} text */
       const up = (text) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -1023,6 +1025,10 @@
       const count = (n, noun) => `${btc.format(n)} ${noun}${n === 1 ? "" : "s"}`;
       /** Amounts one way down a column: 465, 9.8K, 181K, 2.21M. */
       const short = (/** @type {number} */ v) => (v < 1e3 ? btc.format(v) : v < 1e6 ? `${(v / 1e3).toFixed(v < 1e4 ? 1 : 0)}K` : millions(v));
+      /** Bitcoin said in full, never as a bare share: its coins, their dollars at the latest block's price, then with `all`
+       * (the whole supply) their share of all bitcoin. 3.2–3.9M BTC ($290–350B), 16–20% of all bitcoin.
+       * @param {number} lo @param {number} [hi] @param {number} [all] */
+      const worth = (lo, hi = lo, all = 0) => `${coins(lo, hi)} (${usd(lo * y.price, hi * y.price, 2)})${all ? `, ${share(lo / all, hi / all)} of all bitcoin` : ""}`;
 
       /** A hand on an area reads the nearest of its columns, which a tap keeps; a mouse that leaves, or a scroll that takes the
        * touch, puts the one at rest back. @param {HTMLElement} area @param {HTMLElement} columns @param {(at: number) => void} read @param {number} rest */
@@ -1082,21 +1088,21 @@
       // (so a kind sits level with itself across it), the kinds whose output shows the key stacked on them.
       const n = h.date.length, last = n - 1;
       const exposed = Float64Array.from(h.bands.output, (v, i) => v + h.bands.spent[i]);
-      const share = Float64Array.from(exposed, (v, i) => v / h.circulating[i]);
+      const shares = Float64Array.from(exposed, (v, i) => v / h.circulating[i]), supply = h.circulating[last];
       let low = 0;
-      for (let i = 1; i < last; i++) if (share[i] < share[low]) low = i; // (the week in progress is never the low)
+      for (let i = 1; i < last; i++) if (shares[i] < shares[low]) low = i; // (the week in progress is never the low)
       const lowWhen = monthYear.format(Date.parse(h.date[low])).replace(/^(\w{3})\w*/, "$1");
       const dollars = usd(KINDS.reduce((s, k) => s + y.usd[k], 0));
       $("big").innerHTML = `${btc.format(exposed[last])}<small> BTC</small>`;
       $("block").textContent = `Block ${btc.format(h.height)}`;
-      $("share").innerHTML = `<b>${pct.format(share[last] * 100)}%</b> of all bitcoin, ${dollars}, has shown its public key: first in line for a quantum computer.`;
+      $("share").innerHTML = `<b>${share(shares[last], shares[last], 1)}</b> of all bitcoin, ${dollars}, has shown its public key: first in line for a quantum computer.`;
       /** A kind's coins under the line: its hashed rest, or the coins of scripts of no known kind. @param {string} k */
       const under = (k) => (k === "unknown" ? h.bands.unknown : Float64Array.from(h.whole[/** @type {import("./data.js").Kind} */ (k)], (v, i) => v - h.exposed[/** @type {import("./data.js").Kind} */ (k)][i]));
       const belowOf = Object.fromEntries(DOWN.map((k) => [k, under(k)]));
       /** @type {"btc" | "pct"} */
       let unit = "btc";
       const inUnit = (/** @type {number} */ v, /** @type {number} */ i) => (unit === "pct" ? v / h.circulating[i] : v);
-      const percent = (/** @type {number} */ v) => (!v ? "0%" : v > 0.9995 ? "100%" : v < 0.001 ? "<0.1%" : `${pct.format(v * 100)}%`);
+      const percent = (/** @type {number} */ v) => share(v, v, 1);
       const told = (/** @type {number} */ v, /** @type {number} */ i) => (unit === "pct" ? percent(v / h.circulating[i]) : v >= 1e5 ? millions(v) : short(v));
       const seriesOf = (/** @type {string} */ id) => (id[0] === "x" ? h.exposed[/** @type {import("./data.js").Kind} */ (id.slice(1))] : belowOf[id.slice(1)]);
       const cells = /** @type {HTMLElement[]} */ ([...document.querySelectorAll(".sides button[data-of]")]).map((b) => ({ headline: b.matches("#keyx > .side"), el: /** @type {Element} */ (b.querySelector("b")), of: (b.dataset.of ?? "").split(" ").map(seriesOf) }));
@@ -1164,7 +1170,7 @@
         };
         // As a share, its low marked on the top edge: the turn the share has risen from since. (In BTC that week is one dip
         // among others: no mark.)
-        if (marked) pane.add(new Marks({ series: hairlines[UP.length - 1], room: false, marks: [{ at: low, position: "above", color: look.ink, text: `${percent(share[low])}, the low, ${lowWhen}` }] }));
+        if (marked) pane.add(new Marks({ series: hairlines[UP.length - 1], room: false, marks: [{ at: low, position: "above", color: look.ink, text: `${percent(shares[low])}, the low, ${lowWhen}` }] }));
         // (The page's horizon and the sides' names on the chart's zero, in the frame that draws it: it moves with the years on
         // screen. On the device pixel zero lies in, so the line covers where the two colours blend.)
         const waterline = () => { const z = Math.floor(pane.scale.y(0) * devicePixelRatio) / devicePixelRatio; if (z !== drawn) horizon("sea", (drawn = z), 0); };
@@ -1569,18 +1575,15 @@
       const HASHED_KINDS = KINDS.filter((k) => !DESIGN.includes(/** @type {any} */ (k))), byNow = [...KINDS].sort((a, b) => h.exposed[b][last] - h.exposed[a][last]);
       const heldOff = switches(["heldkey"], () => held());
       function held() {
-        const part = (/** @type {any} */ k) => {
-          const v = (h.exposed[k][last] / h.whole[k][last]) * 100;
-          return !h.whole[k][last] ? "none" : v >= 100 ? "100%" : v < 1 ? "<1%" : `${Math.min(99, Math.round(v))}%`;
-        };
+        const part = (/** @type {any} */ k) => (!h.whole[k][last] ? "none" : share(h.exposed[k][last] / h.whole[k][last]));
         const drawn = splitRows(byNow.map((k) => ({ name: named(k), exposed: h.exposed[k][last], whole: h.whole[k][last], after: `${part(k)} · ${usd(y.usd[k])}` })), heldOff);
         // (In the hero key's two groups, so why each is exposed reads once, as a heading.)
         const rows = (/** @type {readonly string[]} */ kinds) => drawn.filter((_, j) => kinds.includes(byNow[j])).join("");
         $("held").innerHTML = `<h3>Key shown by a past spend</h3>${rows(HASHED_KINDS)}<h3>Key in the output</h3>${rows(DESIGN)}`;
       }
       {
-        const reused = h.bands.spent[last] / exposed[last];
-        $("kindslive").textContent = `${Math.round(reused * 100)}% is exposed by a past spend, ${Math.round((1 - reused) * 100)}% by a key in the output`;
+        const spent = h.bands.spent[last], output = exposed[last] - spent;
+        $("kindslive").textContent = `${share(spent / exposed[last])} is exposed by a past spend: ${worth(spent, spent, supply)}; ${share(output / exposed[last])} by a key in the output: ${worth(output, output, supply)}`;
         held();
       }
 
@@ -1862,21 +1865,21 @@
         ...SIGNED_KINDS.map((k) => ({ tab: kindName(k), says: `${kindName(k)}: `, kinds: [k] })),
       ];
       let view = VIEWS[0];
-      const percentOf = (/** @type {number} */ v, /** @type {number} */ all) => `${Math.round((v / (all || 1)) * 100)}%`;
-      /** A view's finding: the part active of late, and the oldest group's. @param {typeof view} of @param {string} active @param {number} oldest @param {string} part @param {number} coins */
-      const signedSays = (of, active, oldest, part, coins) => `${of.says}${active} has been active since ${YEARS[lastYear - 1]}`
-        + (oldest > 0 ? `; ${part}, ${short(coins)} BTC, idle since ${oldest === 3 ? "2009 or 2010" : GROUPS[oldest].name.replace(/^Last active /, "")}` : "");
+      /** A view's finding: the coins active of late, and the oldest group's, each as its share of the view's coins and in full.
+       * @param {typeof view} of @param {number} active @param {number} oldest @param {number} old @param {number} all */
+      const signedSays = (of, active, oldest, old, all) => `${of.says}${share(active / all)} has been active since ${YEARS[lastYear - 1]}: ${worth(active, active, supply)}`
+        + (oldest > 0 ? `; ${share(old / all)} idle since ${oldest === 3 ? "2009 or 2010" : GROUPS[oldest].name.replace(/^Last active /, "")}: ${worth(old, old, supply)}` : "");
       /** A view's idle coins, and their change in a year. @param {typeof view} of @param {number} left @param {number} change */
       const idleSays = (of, left, change) => `${of.says}${short(left)} BTC idle since ${YEARS[lastYear - 6]} or before, ${change <= 0 ? "down" : "up"} ${short(Math.abs(change))} in a year`;
       // (No view holds more than all the exposed coins; its years are read when it's asked for.)
-      keepRoom("signedlive", VIEWS.map((v) => signedSays(v, "99%", 3, "99%", exposed[last]))), keepRoom("idlelive", VIEWS.map((v) => idleSays(v, exposed[last], -exposed[last])));
+      keepRoom("signedlive", VIEWS.map((v) => signedSays(v, 0.45 * exposed[last], 3, 0.45 * exposed[last], exposed[last]))), keepRoom("idlelive", VIEWS.map((v) => idleSays(v, exposed[last], -exposed[last])));
       const weekSpan = () => Math.max(0, (signed9?.date.length ?? 0) - 1 - 52);
       /** The groups' key in the week read, or now. @param {number | null} i */
       function wavesRead(i) {
         if (!signed9) return;
         const { weekly, now, date } = signed9, at = (/** @type {number} */ k) => (i === null ? now[k] : weekly[k][i]), all = GROUPS.reduce((s, _, j) => s + inGroup(j, at), 0) || 1;
         $("wavesread").innerHTML = i === null ? "Exposed BTC over time, split by the year last active" : `<b>Week of ${dated(date[i])}</b>`;
-        keyValues("signedkey", (j) => `${short(inGroup(+j, at))} · ${Math.round((inGroup(+j, at) / all) * 100)}%`);
+        keyValues("signedkey", (j) => `${short(inGroup(+j, at))} · ${share(inGroup(+j, at) / all)}`);
       }
       /** What each idle group lost since a year ago, to now or to the week read. @param {number | null} i */
       function idleRead(i) {
@@ -1890,7 +1893,7 @@
         const { now, weekly } = signed9, coins = now.reduce((a, b) => a + b, 0), all = coins || 1, of = (/** @type {number} */ j) => inGroup(j, (k) => now[k]);
         // (The oldest group the view has coins in: most kinds are younger than 2010.)
         const oldest = GROUPS.findLastIndex((_, j) => of(j) / all >= 0.005);
-        $("signedlive").textContent = !coins ? `${view.says}no coins now` : signedSays(view, percentOf(of(0), coins), oldest, percentOf(of(oldest), coins), of(oldest));
+        $("signedlive").textContent = !coins ? `${view.says}no coins now` : signedSays(view, of(0), oldest, of(oldest), coins);
         // The idle part over time: what's idle five years or more, now against a year ago (old years only shrink, so the
         // difference is coins woken, less dust paid in). A view younger than that has none: said, its chart flat at zero, so nothing moves.
         const part = (/** @type {(k: number) => number} */ at) => IDLE.reduce((s, j) => s + inGroup(j, at), 0), ago = part((k) => weekly[k][weekSpan()]), left = part((k) => now[k]), none = left < 1 && ago < 1;
@@ -1988,13 +1991,13 @@
         if (!unspent) return;
         const { date, never, spent, now } = unspent, all = i === null ? sum(now.all) : never[i] + spent[i], x = i === null ? sum(now.never) : never[i];
         $("neverread").innerHTML = i === null ? "Exposed BTC over time, never spent or not" : `<b>Week of ${dated(date[i])}</b>`;
-        keyValues("neverkey", (k) => { const v = k === "x" ? x : all - x; return `${short(v)} · ${percentOf(v, all)}`; });
+        keyValues("neverkey", (k) => { const v = k === "x" ? x : all - x; return `${short(v)} · ${share(v / (all || 1))}`; });
       }
       function neverRows() {
         if (!unspent) return;
         const { never, all } = unspent.now, total = sum(never), rows = GROUPS.map((g, j) => ({ name: `<i style="background:${g.color}"></i>${g.name}`, exposed: inGroup(j, (k) => never[k]), whole: inGroup(j, (k) => all[k]) })).reverse();
-        $("neverrows").innerHTML = splitRows(rows.map((r, i) => ({ ...r, after: `${percentOf(r.exposed, r.whole)}${i ? "" : " never spent"}` })), neverOff).join("");
-        $("neverlive").textContent = `${percentOf(total, sum(all))} never spent: ${short(total)} BTC, ${percentOf(rows[0].exposed, total)} of it from 2009 and 2010`;
+        $("neverrows").innerHTML = splitRows(rows.map((r, i) => ({ ...r, after: `${share(r.exposed / (r.whole || 1))}${i ? "" : " never spent"}` })), neverOff).join("");
+        $("neverlive").textContent = `${share(total / (sum(all) || 1))} never spent: ${worth(total, total, supply)}; ${share(rows[0].exposed / (total || 1))} of it from 2009 and 2010: ${worth(rows[0].exposed, rows[0].exposed, supply)}`;
       }
       function neverDraw(/** @type {Record<string, string>} */ look) {
         if (!unspent) return;
@@ -2029,7 +2032,7 @@
         $("turnread").innerHTML = day || "BTC to and from exposed addresses, a day";
         keyValues("turnkey", (k) => (i === null ? "" : short(f[/** @type {"inflow" | "outflow"} */ (k)][i])));
         $("newlyread").innerHTML = i === null ? "Newly exposed BTC a day" : `${day}: ${short(f.revealed[i])} BTC newly exposed`;
-        $("reuseread").innerHTML = i === null ? "Share of a week's outputs" : `<b>Week to ${dayMonth(f.date[i])}</b>: ${pct.format(f.reused[i])}% of outputs`;
+        $("reuseread").innerHTML = i === null ? "Share of a week's outputs" : `<b>Week to ${dayMonth(f.date[i])}</b>: ${share(f.reused[i] / 100, f.reused[i] / 100, 1)} of outputs`;
       }
       const turnOff = switches(["turnkey"], () => turnDraw(looks()));
       /** A day chart of the flows: one pane, `fill` adds its series. @param {string} id @param {Record<string, string>} look @param {object} scale @param {(v: number) => string} format @param {(pane: any, f: NonNullable<typeof flow>) => void} fill */
@@ -2100,17 +2103,17 @@
         if (!b) return;
         const of = (/** @type {number[]} */ v, /** @type {(typeof SIZES)[number]} */ g) => v.slice(g.from, g.to).reduce((x, y) => x + y, 0);
         const rows = SIZES.map((g) => ({ name: g.name, exposed: of(b.exposed, g), addresses: of(b.addresses, g), whole: of(b.whole, g) })).reverse();
-        const most = rows.reduce((m, r) => (r.exposed > m.exposed ? r : m)), part = (/** @type {typeof most} */ r) => Math.round((r.exposed / (r.whole || 1)) * 100);
+        const most = rows.reduce((m, r) => (r.exposed > m.exposed ? r : m)), part = (/** @type {typeof most} */ r) => share(r.exposed / (r.whole || 1));
         $("ballive").textContent = `Addresses of ${most.name.toLowerCase()} BTC hold more of it than any other size: ${short(most.exposed)} BTC`;
-        $("bals").innerHTML = splitRows(rows.map((r) => ({ ...r, name: `${r.name} BTC <small>${short(r.addresses)} exposed</small>`, after: `${part(r)}%` })), balOff).join("");
+        $("bals").innerHTML = splitRows(rows.map((r) => ({ ...r, name: `${r.name} BTC <small>${short(r.addresses)} exposed</small>`, after: part(r) })), balOff).join("");
       }
       /** The week read, or the chart's title. @param {number | null} i */
       function sizeRead(i) {
         if (!sized) return;
-        const { date, bands } = sized;
+        const { date, price, bands } = sized;
         if (i === null) return void ($("sizeread").textContent = sizeTitle);
         const at = SIZES.map((g) => bands.slice(g.from, g.to).reduce((t, b) => t + b[i], 0)), all = at.reduce((t, v) => t + v, 0) || 1, j = at.indexOf(Math.max(...at));
-        $("sizeread").innerHTML = `<b>Week of ${dated(date[i])}</b>: most at ${SIZES[j].name.toLowerCase()} BTC, ${Math.round((at[j] / all) * 100)}%`;
+        $("sizeread").innerHTML = `<b>Week of ${dated(date[i])}</b>: most at ${SIZES[j].name.toLowerCase()} BTC, ${share(at[j] / all)}: ${coins(at[j])}${price[i] ? ` (${usd(at[j] * price[i], at[j] * price[i], 2)})` : ""}`;
       }
       function sizeDraw(/** @type {Record<string, string>} */ look) {
         if (!sized) return;
@@ -2146,22 +2149,15 @@
       const BITS = [60, 70, 80, 90, 100], STEP = Math.sqrt(10 * 100);
       /** The sizes drawn, as powers of ten of a bitcoin: 10,000 sats (under the 60-bit what-if) to a million BTC. */
       const E0 = -4, E1 = 6;
-      /** @type {{ ex: ReturnType<typeof exposure>, price: number, hash: number } | undefined} */
+      /** @type {{ ex: ReturnType<typeof exposure>, hash: number } | undefined} */
       let atk;
       /** Where the line is, in BTC: a what-if's cost at first, then where a hand left it (kept through a redraw). */
       let atkAt = NaN;
       /** The paper read, if any. @type {number | null} */
       let atkPaper = null;
-      const bitsCost = (/** @type {number} */ bits) => (atk ? (2 ** bits * STEP * atk.hash) / atk.price : NaN);
+      const bitsCost = (/** @type {number} */ bits) => (atk ? (2 ** bits * STEP * atk.hash) / y.price : NaN);
       /** The bits of work a cost in BTC stands for, whole: the what-ifs' pricing turned around. @param {number} x */
-      const bitsAt = (x) => (atk ? Math.round(Math.log2((x * atk.price) / (STEP * atk.hash))) : NaN);
-      /** A size in words: sats under 0.001 BTC, two figures under 100, the page's short amounts above. @param {number} v */
-      const sizeSay = (v) => (v < 1e-5 ? `${btc.format(Math.round(v * 1e8))} sats` : v < 1e-3 ? `${+(v * 1e5).toPrecision(2)}K sats` : v < 1e3 ? `${+v.toPrecision(v < 1 ? 1 : 2)} BTC` : v < 1e6 ? `${+(v / 1e3).toPrecision(2)}K BTC` : `${short(+v.toPrecision(2))} BTC`);
-      /** A share, whole percents (one figure where its bounds agree). @param {number[]} v */
-      const shareSay = (v) => {
-        const f = (/** @type {number} */ x) => (x >= 0.995 && x < 1 ? "99%" : x > 0 && x < 0.01 ? "<1%" : `${Math.round(x * 100)}%`), [a, b] = v.map(f);
-        return a === b ? a : `${a.slice(0, -1)}–${b}`;
-      };
+      const bitsAt = (x) => (atk ? Math.round(Math.log2((x * y.price) / (STEP * atk.hash))) : NaN);
       const many = (/** @type {number[]} */ v) => (v[0] === v[1] ? btc.format(v[0]) : `${btc.format(v[0])} to ${btc.format(v[1])}`);
       /** How many keys one machine breaks in a year at a paper's time per key. @param {(typeof PAPERS)[number]} p */
       const yearOf = (p) => Math.floor((365 * 86400) / p.s);
@@ -2171,16 +2167,19 @@
         for (let e = E1; e >= E0; e -= 0.01) { const k = atk.ex.at(10 ** e).keys; if ((k[0] + k[1]) / 2 >= n) return 10 ** e; }
         return NaN;
       };
-      function atkInit(/** @type {[Awaited<ReturnType<typeof balances>>, Awaited<ReturnType<typeof prices>>]} */ [b, p]) {
-        atk = { ex: exposure(b), price: p.usd, hash: p.hash };
-        $("atklive").textContent = `Half the exposed bitcoin sits on ${many(atk.ex.holding(0.5))} addresses, of ${(atk.ex.addresses / 1e6).toFixed(1)} million`;
+      /** The exposed bitcoin at a share of it, [least, most], said in full. @param {number[]} share */
+      const exposedSay = ([lo, hi]) => (!hi || !atk ? "<b>none</b> of the exposed bitcoin" : `<b>${share(lo, hi)}</b> of the exposed bitcoin: ${worth(lo * atk.ex.total, hi * atk.ex.total, supply)}`);
+      function atkInit(/** @type {[Awaited<ReturnType<typeof balances>>, number]} */ [b, hash]) {
+        atk = { ex: exposure(b), hash };
+        const half = atk.ex.total / 2;
+        $("atklive").textContent = `${coins(half)} (${usd(half * y.price, half * y.price, 2)}), half the exposed bitcoin and ${share(half / supply)} of all, sits on ${many(atk.ex.holding(0.5))} of ${(atk.ex.addresses / 1e6).toFixed(1)} million addresses`;
         atkAt = bitsCost(80), paperSay();
       }
       /** The caption of the paper read, or what the marks are. */
       function paperSay() {
         const p = atkPaper === null ? null : PAPERS[atkPaper];
         $("atkpaper").innerHTML = !p || !atk ? "Dotted: how far one machine gets in a year, biggest first, at each paper's time per key. Pick a time to read it."
-          : `<b>${p.who}</b>: ${p.per} a key. One machine running a year would break the ${btc.format(yearOf(p))} biggest addresses: <b>${shareSay(atk.ex.top(yearOf(p)))}</b> of the exposed bitcoin.`;
+          : `<b>${p.who}</b>: ${p.per} a key. One machine running a year would break the ${btc.format(yearOf(p))} biggest addresses. They hold ${exposedSay(atk.ex.top(yearOf(p)))}.`;
       }
       /** (Its colours are the page's tokens, so a theme needs no look of its own.) */
       function atkDraw() {
@@ -2197,7 +2196,7 @@
           el("text", { x: W, y: sy(v) + 4, class: "tick end" }, svg).textContent = `${v * 100}%`;
         }
         // (A label near an edge keeps to the plot's side of it.)
-        for (let e = E0 + 1; e < E1; e++) if (!((e - E1) % (narrow ? 2 : 1))) { const x = sx(10 ** e); el("text", { x, y: H - B + 18, class: `tick ${x < 24 ? "" : "mid"}` }, svg).textContent = sizeSay(10 ** e).replace(" BTC", e === 0 ? " BTC" : ""); }
+        for (let e = E0 + 1; e < E1; e++) if (!((e - E1) % (narrow ? 2 : 1))) { const x = sx(10 ** e); el("text", { x, y: H - B + 18, class: `tick ${x < 24 ? "" : "mid"}` }, svg).textContent = coins(10 ** e).replace(" BTC", e === 0 ? " BTC" : ""); }
         // The curve: a band where the bands give only bounds, a dot at each edge, where they're exact.
         const xs = []; for (let e = E0; e <= E1 + 1e-9; e += 0.02) xs.push(10 ** e);
         const got = xs.map((x) => ex.at(x).share);
@@ -2231,7 +2230,7 @@
           const c = bitsCost(bits);
           // (A what-if past the biggest address moves nothing: said at the edge, not a mark.)
           if (c > 10 ** E1) { el("text", { x: W, y: yb + 42, class: "tick end" }, svg).textContent = `${bits} bits: more than any address holds`; continue; }
-          const x = sx(c), g = el("g", { class: "bits", tabindex: 0, role: "button", "aria-label": `${bits} bits left: ${sizeSay(c)} a key`, "data-bits": bits }, svg);
+          const x = sx(c), g = el("g", { class: "bits", tabindex: 0, role: "button", "aria-label": `${bits} bits left: ${worth(c)} a key`, "data-bits": bits }, svg);
           el("line", { x1: x, x2: x, y1: yb - 12, y2: yb - 4, class: "tick-mark" }, g);
           el("rect", { x: x - 26, y: yb - 17, width: 52, height: 44, class: "hit" }, g);
           el("text", { x, y: yb + 10, class: `say ${x < 28 ? "" : "mid"}` }, g).textContent = `${bits} bits`;
@@ -2247,10 +2246,12 @@
           const x = atkAt, px = sx(x).toFixed(1), now = ex.at(x);
           rule.setAttribute("x1", px), rule.setAttribute("x2", px), grip.setAttribute("x1", px), grip.setAttribute("x2", px), dot.setAttribute("cx", px), dot.setAttribute("cy", sy((now.share[0] + now.share[1]) / 2).toFixed(1));
           // (The handle's width from its words' length, its digits tabular: no text measured a frame.)
-          const say = shareSay(now.share), bits = `${bitsAt(x)} bits`, label = `${sizeSay(x)} · ${bits}`, w = label.length * 6.9 + 24, cx = Math.min(W - w / 2, Math.max(w / 2, +px));
+          // (Its share of all bitcoin only where there's room: on a phone the handle grew to the chart's width and stopped following the hand.)
+          const bits = `${bitsAt(x)} bits`, all = narrow ? "" : ` · ${share(...now.share.map((v) => (v * ex.total) / supply))} of all BTC`;
+          const label = `${coins(x)} · ${usd(x * y.price, x * y.price, 2)} · ${bits}${all}`, w = label.length * 6.9 + 24, cx = Math.min(W - w / 2, Math.max(w / 2, +px));
           knob.setAttribute("x", (cx - w / 2).toFixed(1)), knob.setAttribute("width", w.toFixed(1)), says.setAttribute("x", cx.toFixed(1)), (says.textContent = label);
-          g.setAttribute("aria-valuenow", Math.log10(x).toFixed(2)), g.setAttribute("aria-valuetext", `${sizeSay(x)} a key, about ${bits}: ${say} of the exposed bitcoin`);
-          $("atkread").innerHTML = `If breaking one key cost <b>${sizeSay(x)}</b>, about ${bits}, every address holding more would be worth it: <b>${say}</b> of the exposed bitcoin.`;
+          g.setAttribute("aria-valuenow", Math.log10(x).toFixed(2)), g.setAttribute("aria-valuetext", `${worth(x)} a key, about ${bits}: addresses holding more hold ${exposedSay(now.share).replace(/<\/?b>/g, "")}`);
+          $("atkread").innerHTML = `If breaking one key cost <b>${worth(x)}</b>, about ${bits}, every address holding more would be worth breaking. They hold ${exposedSay(now.share)}.`;
         };
         const set = (/** @type {number} */ x) => { atkAt = Math.min(10 ** E1, Math.max(10 ** E0, x)); frame ||= requestAnimationFrame(put); };
         put();
@@ -2326,7 +2327,7 @@
         land(flows(), "flowsec", (got) => ((flow = got), flowInit(), flowDraw(looks()), drawings.push(flowDraw))),
         land(landings(), "wheresec", whereInit),
         land(bals, "balsec", (got) => ((bal = got), balInit())),
-        land(Promise.all([bals, prices()]), "atksec", (got) => (atkInit(got), atkDraw(looks()), drawings.push(() => atkDraw()))),
+        land(Promise.all([bals, hashCost()]), "atksec", (got) => (atkInit(got), atkDraw(looks()), drawings.push(() => atkDraw()))),
         land(hiddenSpent(), "spendsec", (got) => (spendInit(got), spendDraw(looks()), drawings.push(spendDraw))), ...late];
       matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
       // Drawn again at a new width (a rotation, a window resized): every drawing is laid out in px for the width it had.
