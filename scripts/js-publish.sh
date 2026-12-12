@@ -118,13 +118,20 @@ set_auth() {
     mv "$NPMRC.tmp" "$NPMRC"
 }
 
+# Ends the sign-in's session: its token has full power. `npm logout` has the registry revoke it and clears the config's
+# line; if the registry can't be reached the line is still removed, and the token is left to revoke by hand.
+end_session() {
+    bunx npm logout >/dev/null 2>&1 || echo "npm: the sign-in's session token was not revoked: revoke it under Access Tokens on npmjs.com" >&2
+    set_auth ""
+}
+
 OUT=""
 MINTING=false
 cleanup() {
     # A stop between the sign-in and the minted token would leave the sign-in's full-power session token as the
     # release's token.
     if [ "$MINTING" = true ]; then
-        set_auth ""
+        end_session
     fi
     if [ -n "$OUT" ]; then
         rm -f "$OUT"
@@ -180,8 +187,8 @@ ensure_token() {
     esac
 
     OUT=$(mktemp -t js-publish)
-    MINTING=true
     with_link "sign-in" "" bunx npm login --auth-type=web
+    MINTING=true
     # Not --json: npm holds a JSON answer's 2FA link back until the command ends. Token names are unique per account.
     local scope=("${NAMES[@]/#/--packages=}")
     if [ "$needs_all" = true ]; then
@@ -196,8 +203,9 @@ ensure_token() {
         echo "npm token approval: no token in npm's answer" >&2
         exit 1
     fi
-    set_auth "$token" "$([ "$needs_all" = true ] && echo all)"
+    end_session
     MINTING=false
+    set_auth "$token" "$([ "$needs_all" = true ] && echo all)"
 
     token_works || { echo "npm: the minted token can't list staged versions" >&2; exit 1; }
     echo "npm: minted a stage-only token for $([ "$needs_all" = true ] && echo "all packages" || echo "${NAMES[*]}"), valid 90 days"

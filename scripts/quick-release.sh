@@ -74,7 +74,7 @@ echo "OK"
 echo ""
 
 echo "--- MCP Registry ---"
-[ -n "${MCP_GITHUB_TOKEN:-$(gh auth token)}" ] || { echo "No GitHub token: set MCP_GITHUB_TOKEN or sign in with gh"; exit 1; }
+"$SCRIPT_DIR/mcp-publish.sh" --check
 echo "OK"
 echo ""
 

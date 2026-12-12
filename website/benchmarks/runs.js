@@ -5,6 +5,10 @@
 const RAW = "https://raw.githubusercontent.com/bitcoinresearchkit/mono/next/benches/";
 /** A run's files, all but memory.csv optional: older runs lack them. */
 export const RUN_FILES = ["metadata.txt", "run.csv", "memory.csv", "io.csv", "cpu.csv", "disk.csv", "progress.csv", "timings.csv", "disk_breakdown.csv", "serial_compute.csv"];
+/** The files the samples, curves and breakdown come from: all `open` reads, the index holding the rest. */
+const SAMPLE_FILES = ["memory.csv", "io.csv", "cpu.csv", "disk.csv", "progress.csv", "disk_breakdown.csv"];
+/** The files of a run `open` reads. @param {{files: string[]}} run */
+export const sampleFiles = (run) => run.files.filter((name) => SAMPLE_FILES.includes(name));
 /** Runs without this plugin aren't like for like in what adds the plugins' work up. */
 const SILENT_PAYMENTS = "silent_payments";
 const POINTS = 400;
@@ -43,8 +47,8 @@ export async function index() {
 }
 /** Reads a run's own files into it: its samples, curves and disk breakdown. `told` hears of each file read. */
 export async function open(run, told = () => {}) {
-  const contents = Object.fromEntries(await Promise.all(run.files.map(async (name) => [name, await text(`${run.folder}/${name}`).then((t) => (told(), t))])));
-  const { samples, curves, breakdown } = read(run.folder, contents);
+  const contents = Object.fromEntries(await Promise.all(sampleFiles(run).map(async (name) => [name, await text(`${run.folder}/${name}`).then((t) => (told(), t))])));
+  const { samples, curves, breakdown } = sampled(run.folder, contents);
   return Object.assign(run, { samples, curves, breakdown });
 }
 
@@ -185,26 +189,38 @@ const indexingCount = (height, indexingEnd_s) => lowerBound(height.times, indexi
 const reached = (heights, indexingEnd_s, height) => boundary(heights.values, heights.times, height, indexingCount(heights, indexingEnd_s));
 export const indexedAt = (run, height) => reached(run.samples.height, run.indexingEnd_s, height);
 /** The first block of each year from 2010 (UTC), from the chain: where a run's years split. */
-export const YEARS = [[2010, 32490], [2011, 100410], [2012, 160037], [2013, 214563], [2014, 277996], [2015, 336861], [2016, 391182], [2017, 446033], [2018, 501961], [2019, 556459], [2020, 610691], [2021, 663913], [2022, 716599], [2023, 769787], [2024, 823786], [2025, 877259], [2026, 930341]];
+const YEARS = [[2010, 32490], [2011, 100410], [2012, 160037], [2013, 214563], [2014, 277996], [2015, 336861], [2016, 391182], [2017, 446033], [2018, 501961], [2019, 556459], [2020, 610691], [2021, 663913], [2022, 716599], [2023, 769787], [2024, 823786], [2025, 877259], [2026, 930341]];
 
-/** A run read from its files (`contents`: name to text, null when absent). Its samples, curves and breakdown are what
- * the index leaves out. */
-export function read(folder, contents) {
+/** What a run's samples files hold, the parts of a run the index leaves out: the series, their thinned curves and the
+ * disk breakdown, with the tables the figures read. */
+function sampled(folder, contents) {
   const at = (name) => `${folder}/${name}`;
   const [memory, io, cpu, disk] = ["memory.csv", "io.csv", "cpu.csv", "disk.csv"].map((name) => timeSeries(contents[name], at(name)));
   if (!memory.times.length) throw new Error("no memory samples");
-  const info = metadata(contents["metadata.txt"]), run = csv(contents["run.csv"], at("run.csv"));
-  const timed = timings(contents["timings.csv"], at("timings.csv")), heights = progress(contents["progress.csv"], at("progress.csv"));
-  const ms = runPhase(run, "bootstrap")?.ms;
-  const end = ms != null ? ms / 1000 : memory.times.at(-1);
-  const peak = [["peak_physical_bytes", "peak footprint"], ["peak_resident_bytes", "peak resident"]].map(([column, name]) => [name, memory.max(column)]).find(([, bytes]) => bytes != null);
-  const growth = (counters, column, scale = 1) => (counters.growth(column) == null ? null : round(counters.growth(column) / scale, 1));
   const samples = {
-    height: heights, memory: memory.column("physical_bytes"),
+    height: progress(contents["progress.csv"], at("progress.csv")), memory: memory.column("physical_bytes"),
     cpu_user_ms: cpu.column("user_ms"), cpu_system_ms: cpu.column("system_ms"),
     read_bytes: io.column("read_bytes"), written_bytes: io.column("written_bytes"),
     disk_bytes: disk.column("physical_bytes"),
   };
+  return {
+    memory, io, cpu, disk, samples,
+    curves: Object.fromEntries(Object.entries(samples).map(([key, points]) => [key, thin(points)])),
+    breakdown: breakdown(contents["disk_breakdown.csv"], at("disk_breakdown.csv")),
+  };
+}
+
+/** A run read from its files (`contents`: name to text, null when absent): its figures, which the index holds, and
+ * what `sampled` reads. */
+export function read(folder, contents) {
+  const at = (name) => `${folder}/${name}`;
+  const { memory, io, cpu, disk, samples, curves, breakdown } = sampled(folder, contents), heights = samples.height;
+  const info = metadata(contents["metadata.txt"]), run = csv(contents["run.csv"], at("run.csv"));
+  const timed = timings(contents["timings.csv"], at("timings.csv"));
+  const ms = runPhase(run, "bootstrap")?.ms;
+  const end = ms != null ? ms / 1000 : memory.times.at(-1);
+  const peak = [["peak_physical_bytes", "peak footprint"], ["peak_resident_bytes", "peak resident"]].map(([column, name]) => [name, memory.max(column)]).find(([, bytes]) => bytes != null);
+  const growth = (counters, column, scale = 1) => (counters.growth(column) == null ? null : round(counters.growth(column) / scale, 1));
   const bootstrap = cycles(timed, end);
   const firstCompute = bootstrap.find((c) => c.name !== "indexing")?.start ?? end;
   const indexingEnd_s = bootstrap[0]?.name === "indexing" ? firstCompute : 0;
@@ -235,9 +251,7 @@ export function read(folder, contents) {
     from_zero: serialCompute(contents["serial_compute.csv"], at("serial_compute.csv")),
     recompute: runPhase(run, "serial_compute"),
     silent_payments: timed.some((t) => t.plugin === SILENT_PAYMENTS),
-    samples,
-    curves: Object.fromEntries(Object.entries(samples).map(([key, points]) => [key, thin(points)])),
-    breakdown: breakdown(contents["disk_breakdown.csv"], at("disk_breakdown.csv")),
+    samples, curves, breakdown,
   };
 }
 function factsOf(info, folder) {

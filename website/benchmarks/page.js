@@ -1,4 +1,4 @@
-import { Failure, index, indexedAt, isFull, open, order, poolOf, thin } from "./runs.js";
+import { Failure, index, indexedAt, isFull, open, order, poolOf, sampleFiles, thin } from "./runs.js";
 const REPO = "https://github.com/bitcoinresearchkit/mono/commit/";
 const bytes = (v) => {
   if (v == null) return "–";
@@ -372,7 +372,7 @@ async function view() {
   titles();
   if (!near) return void (($("charts").innerHTML = frames()), drawn());
   if (wanted.length) {
-    const total = wanted.reduce((n, run) => n + run.files.length, 0), said = "Reading the run's recordings from GitHub";
+    const total = wanted.reduce((n, run) => n + sampleFiles(run).length, 0), said = "Reading the run's recordings from GitHub";
     let done = 0, failed = false;
     const reading = () => {
       if (ticket !== viewing || failed) return;
