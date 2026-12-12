@@ -2,7 +2,6 @@ use std::{marker::PhantomData, sync::Arc};
 
 use brk_types::Height;
 use schemars::JsonSchema;
-use serde::Serialize;
 use vecdb::{
     AnyVec, BinaryTransform, CheckedSub, Formattable, ReadableBoxedVec, ReadableCloneableVec,
     ReadableVec, SparseRead, TypedVec, VecIndex, VecValue, Version, WindowBatch, WindowBuffers,
@@ -274,6 +273,6 @@ where
 bitview_traversable::leaf!([S, C, T, F] LazyRollingRatioVec<S, C, T, F> where
     S: VecValue + CheckedSub + Default,
     C: VecValue + CheckedSub + Default,
-    T: VecValue + Formattable + Serialize + JsonSchema,
+    T: VecValue + Formattable + JsonSchema,
     F: BinaryTransform<S, C, T> + Send + Sync + 'static,
 );

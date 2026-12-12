@@ -3,7 +3,6 @@ use std::iter;
 use bitview_traversable::{Traversable, TreeNode, make_leaf};
 use rangeindex::SharedRangeMap;
 use schemars::JsonSchema;
-use serde::Serialize;
 use vecdb::{
     AnyExportableVec, AnyVec, Formattable, ReadableBoxedVec, ReadableCloneableVec, ReadableVec,
     TypedVec, VecIndex, VecValue, Version,
@@ -128,7 +127,7 @@ impl<I: VecIndex, T: VecIndex + VecValue> ReadableVec<I, T> for RangeMapLookupVe
 
 impl<I: VecIndex, T> Traversable for RangeMapLookupVec<I, T>
 where
-    T: VecIndex + VecValue + Formattable + Serialize + JsonSchema,
+    T: VecIndex + VecValue + Formattable + JsonSchema,
 {
     fn iter_any_exportable(&self) -> impl Iterator<Item = &dyn AnyExportableVec> {
         iter::once(self as &dyn AnyExportableVec)

@@ -1,7 +1,6 @@
 use std::{marker::PhantomData, sync::Arc};
 
 use schemars::JsonSchema;
-use serde::Serialize;
 use vecdb::{
     AnyVec, Formattable, READ_CHUNK_SIZE, ReadableBoxedVec, ReadableCloneableVec, ReadableVec,
     TypedVec, VecIndex, VecValue, Version, read_batches,
@@ -236,6 +235,6 @@ bitview_traversable::leaf!([I, S, M, T, F] LazyIndexedVec<I, S, M, T, F> where
     I: VecIndex,
     S: VecValue,
     M: VecValue,
-    T: VecValue + Formattable + Serialize + JsonSchema,
+    T: VecValue + Formattable + JsonSchema,
     F: Fn(I, S, M) -> T + Clone + Send + Sync + 'static,
 );

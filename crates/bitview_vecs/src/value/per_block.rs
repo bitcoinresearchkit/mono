@@ -1,6 +1,6 @@
 use bitview_compute::NumericValue;
 use brk_error::Result;
-use brk_types::{Bitcoin, Cents, Dollars, Sats, SatsSigned, Version};
+use brk_types::{Bitcoin, Cents, Dollars, ExactBitcoin, Sats, SatsSigned, Version};
 use schemars::JsonSchema;
 use vecdb::{Convert, Database, Rw};
 
@@ -17,7 +17,7 @@ impl AmountType for SatsSigned {}
 pub type ValuePerBlock<M = Rw> = Value<
     PerBlock<Sats, M>,
     PerBlock<Cents, M>,
-    LazyPerBlock<Bitcoin, Sats>,
+    LazyPerBlock<ExactBitcoin, Sats>,
     LazyPerBlock<Dollars, Cents>,
 >;
 

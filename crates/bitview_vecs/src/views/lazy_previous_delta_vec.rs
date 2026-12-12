@@ -1,7 +1,6 @@
 use std::{mem, sync::Arc};
 
 use schemars::JsonSchema;
-use serde::Serialize;
 use vecdb::{
     AnyVec, CheckedSub, Cursor, Formattable, READ_CHUNK_SIZE, ReadableBoxedVec,
     ReadableCloneableVec, ReadableVec, SparseRead, TypedVec, VecIndex, VecValue, Version,
@@ -232,5 +231,5 @@ where
 
 bitview_traversable::leaf!([I, S] LazyPreviousDeltaVec<I, S> where
     I: VecIndex,
-    S: VecValue + CheckedSub + Default + Formattable + Serialize + JsonSchema,
+    S: VecValue + CheckedSub + Default + Formattable + JsonSchema,
 );

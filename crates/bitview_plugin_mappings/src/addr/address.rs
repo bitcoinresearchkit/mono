@@ -1,7 +1,6 @@
 use bitview_traversable::Traversable;
 use brk_types::{Address, AddressBytes, Version};
 use schemars::JsonSchema;
-use serde::Serialize;
 use vecdb::{
     Formattable, IndexVec, LazyVec, ReadableBoxedVec, ReadableCloneableVec, VecIndex, VecValue,
 };
@@ -9,7 +8,7 @@ use vecdb::{
 #[derive(Clone, Traversable)]
 pub struct AddressVecs<I, B>
 where
-    I: VecIndex + Formattable + Serialize + JsonSchema,
+    I: VecIndex + Formattable + JsonSchema,
     B: VecValue,
 {
     /// Zero-based type-specific address index assigned in first-seen canonical
@@ -22,7 +21,7 @@ where
 
 impl<I, B> AddressVecs<I, B>
 where
-    I: VecIndex + Formattable + Serialize + JsonSchema,
+    I: VecIndex + Formattable + JsonSchema,
     B: VecValue,
     AddressBytes: From<B>,
 {

@@ -20,5 +20,4 @@ brk_oracle = { workspace = true }
 derive_more = { workspace = true }
 rayon = { workspace = true }
 schemars = { workspace = true }
-serde = { workspace = true }
 vecdb = { workspace = true, features = ["pco", "zstd"] }

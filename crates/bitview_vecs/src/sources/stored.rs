@@ -5,7 +5,6 @@ use brk_error::Result;
 use brk_types::{Height, Version};
 use rangeindex::RangeMap;
 use schemars::JsonSchema;
-use serde::Serialize;
 use vecdb::{
     AnyStoredVec, AnyVec, Budgeted, Database, Formattable, Header, ImportableVec, PcoVec,
     PcoVecValue, ReadableBoxedVec, ReadableCloneableVec, ReadableVec, Region, Rw, Stamp,
@@ -420,9 +419,9 @@ impl<T: PcoVecValue> ReadableVec<Height, T> for SeriesReader<T> {
 }
 
 bitview_traversable::leaf!(stored [T] StoredSeries<T> where
-    T: PcoVecValue + Formattable + Serialize + JsonSchema,
+    T: PcoVecValue + Formattable + JsonSchema,
 );
 
 bitview_traversable::leaf!([T] SeriesReader<T> where
-    T: PcoVecValue + Formattable + Serialize + JsonSchema,
+    T: PcoVecValue + Formattable + JsonSchema,
 );

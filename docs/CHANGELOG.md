@@ -12,6 +12,15 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
   empty lines, so they dropped those rows and moved every later value earlier, without an error: a moving average read
   from its first day began on the wrong date, and a series empty over the whole range read as no rows. CSVs of several
   series were not affected.
+- BTC amounts summed over blocks (cumulatives and window sums) and per-block amounts are written from their satoshis.
+  Past 67,108,864 BTC (2^26) the decimal was rounded through a float and lost satoshis, by up to a few hundred, on most
+  rows of the large cumulative volumes past block 150,000 (`transfer_volume_cumulative` at block 900,003 read
+  8897541862.371605, 61 sats short of 8897541862.37160561). Amounts under 0.00001 BTC now read as decimals (`0.0000061`)
+  instead of exponents (`6.1e-6`), the same numbers. Series computed from these amounts are unchanged.
+- A CSV of one series writes an empty value as `""` instead of an empty line. Python's `csv.DictReader` and pandas skip
+  empty lines, so they dropped those rows and moved every later value earlier, without an error: a moving average read
+  from its first day began on the wrong date, and a series empty over the whole range read as no rows. CSVs of several
+  series were not affected.
 - A renamed series answers by its earlier id for good, as an alias: the same series, with the same meaning and unit.
   An alias answers with its series' current values, corrections included. Responses name the series as asked (a CSV's
   header and file name, which named the current id), carry a `Link: </api/series/…>; rel="canonical"` header to the

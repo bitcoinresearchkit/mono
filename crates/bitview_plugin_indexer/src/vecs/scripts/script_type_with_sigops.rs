@@ -1,12 +1,11 @@
 use bitview_traversable::{Compact, Traversable};
 use brk_types::{Height, SigOps, SigOps32, TxIndex};
 use schemars::JsonSchema;
-use serde::Serialize;
 use vecdb::{BytesVec, Formattable, PcoVec, PcoVecValue, Rw, StorageMode, VecIndex};
 
 #[derive(Traversable)]
 pub struct ScriptTypeWithSigOpsVecs<
-    I: VecIndex + PcoVecValue + Formattable + Serialize + JsonSchema,
+    I: VecIndex + PcoVecValue + Formattable + JsonSchema,
     M: StorageMode = Rw,
 > {
     /// Zero-based type-specific output index at which the indexed block begins,

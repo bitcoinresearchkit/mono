@@ -1,4 +1,4 @@
-use brk_types::{Bitcoin, Cents, Dollars, Height, Sats, Version};
+use brk_types::{Cents, Dollars, ExactBitcoin, Height, Sats, Version};
 use vecdb::{Convert, LazyVec, ReadableCloneableVec};
 
 use crate::{LazyPreviousDeltaVec, Value};
@@ -7,7 +7,7 @@ use crate::{LazyPreviousDeltaVec, Value};
 pub type LazyValueBlock = Value<
     LazyPreviousDeltaVec<Height, Sats>,
     LazyPreviousDeltaVec<Height, Cents>,
-    LazyVec<Height, Bitcoin, Sats>,
+    LazyVec<Height, ExactBitcoin, Sats>,
     LazyVec<Height, Dollars, Cents>,
 >;
 
