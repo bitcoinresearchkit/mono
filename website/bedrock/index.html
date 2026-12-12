@@ -2639,36 +2639,22 @@
           read(index === index ? Math.max(d.start, Math.min(d.last, index)) : null);
           if (hovered !== null) chart.setCrosshair(hovered, pane.top + (level = levelAt(hovered, pointer)));
         };
-        // (A pan carries the chart along under the pointer, so the day pressed stays under it all the drag, and that day is
-        // the read: drawn at each frame the view moves, never picked again at each move. Picked again, it blinked: the
-        // module's crosshair follows a pressed mouse as input, and a move too small to move the view picked the day anew,
-        // cleared at the next that did. So a pressed mouse's crosshair stays on the read there is, and a finger, whose pan
-        // the module never reads, gets the same read from here. Let go, a finger's goes; a mouse's stays, for it hovers there.
-        // A held finger's is the module's own, as is any pick of a day.)
-        let pressed = false, grab = /** @type {{ day: number, y: number, shown: boolean } | null} */ (null);
+        // (A pressed mouse or pen pans, and the module's crosshair follows it all the drag. Read, it would pick a day again
+        // at each move too small to move the view, cleared at the next that does, and blink: pressed, the crosshair stays
+        // on the read there was, none once the view moved, and a press reads only by its click.)
+        let pressed = false;
         chart.onCrosshair((index, _pane, y, input) => {
           if (!input) return;
           if (pressed) chart.setCrosshair(hovered ?? NaN, pane.top + level);
-          else (grab = null), readAt(index, y);
+          else readAt(index, y);
         });
         chart.onClick((index) => readAt(index));
-        const fingers = /** @type {Set<number>} */ (new Set());
         addEventListener("pointerdown", (event) => {
-          if (!box.contains(/** @type {Node} */ (event.target))) return void (read(null), chart.setCrosshair(NaN));
-          const at = box.getBoundingClientRect();
-          fingers.add(event.pointerId), (pressed = event.pointerType !== "touch");
-          grab = fingers.size === 1 ? { day: Math.max(d.start, Math.min(d.last, Math.round(chart.time.index(event.clientX - at.left - chart.left)))), y: event.clientY - at.top - pane.top, shown: false } : null;
+          if (!box.contains(/** @type {Node} */ (event.target))) read(null), chart.setCrosshair(NaN);
+          else pressed = event.pointerType !== "touch";
         });
-        for (const type of ["pointerup", "pointercancel"]) addEventListener(type, (event) => {
-          fingers.delete(/** @type {PointerEvent} */ (event).pointerId);
-          if (grab?.shown && /** @type {PointerEvent} */ (event).pointerType === "touch") read(null), chart.setCrosshair(NaN);
-          (pressed = false), (grab = null);
-        });
-        chart.onRange(() => {
-          if (grab && fingers.size === 1) (grab.shown = true), readAt(grab.day, grab.y);
-          else if (hovered !== null) (hovered = null), chart.setCrosshair(NaN);
-          tell();
-        });
+        for (const type of ["pointerup", "pointercancel"]) addEventListener(type, () => (pressed = false));
+        chart.onRange(() => { if (hovered !== null) (hovered = null), chart.setCrosshair(NaN); tell(); });
         // (On the share card the ground starts under its words, however many lines they take: the answer's box keeps its
         // height, so its words are measured, again as they change.)
         const words = document.createRange();
