@@ -345,6 +345,8 @@
       html {
         background: var(--water);
         -webkit-text-size-adjust: 100%;
+        /* (What the browser scrolls to, a link's target, a focused control or a found word, stops above the choices' bar.) */
+        scroll-padding-bottom: var(--bar);
       }
 
       body {
@@ -915,7 +917,7 @@
           margin-top: 8px;
         }
 
-        /* (Two lines whatever is said, and two under them, so nothing moves when the price does.) */
+        /* (Three lines whatever is said, and two under them, so nothing moves when the price does.) */
         .of {
           font-size: 15px;
           font-weight: 500;
@@ -1580,7 +1582,7 @@
         <div class="core">
           <figure class="stack" id="stack">
             <div class="read">
-              <div class="lead"><p class="num" data-say="share">&nbsp;</p><p class="of">of the dollars in play<br /><span data-say="of">&nbsp;</span></p></div>
+              <div class="lead"><p class="num" data-say="share">&nbsp;</p><p class="of">of the dollars in play,<br /><span data-say="amount">&nbsp;</span>,<br /><span data-say="of">&nbsp;</span></p></div>
               <p class="where"><b data-say="where">&nbsp;</b><br /><span data-say="days">&nbsp;</span></p>
             </div>
             <div class="taps" role="group" aria-label="Prices to try"></div>
@@ -1599,7 +1601,7 @@
         <h2 data-say="above">&nbsp;</h2>
         <p class="text">Lay the stack on its side, the cheapest coins at the left, and let each dollar go to the price it was paid at: the pile is tall where many did. The band under the pile is the same ground, lying down. From here on, prices run to the right.</p>
         <div class="read">
-          <div class="lead"><p class="num" data-say="share">&nbsp;</p><p class="of">of the dollars in play<br /><span data-say="of">&nbsp;</span></p></div>
+          <div class="lead"><p class="num" data-say="share">&nbsp;</p><p class="of">of the dollars in play,<br /><span data-say="amount">&nbsp;</span>,<br /><span data-say="of">&nbsp;</span></p></div>
           <p class="where"><b data-say="where">&nbsp;</b><br /><span data-say="days">&nbsp;</span></p>
         </div>
         <figure id="pile" style="--tall: clamp(300px, 64svh, 600px)"><p class="waiting">Reading the coins…</p></figure>
@@ -1945,6 +1947,7 @@
     <script type="module">
       import { Ground, COLORS, OPEN, prepare } from "./ground.js";
       import { OKLCH } from "/studio/palette.js";
+      import { coins as btcOf, usd as dollarsOf, share as percentOf } from "/modules/bitcoin-amount/index.js";
       // The top chart's grain made while the first reads are on their way, at the chart's own pixel density.
       prepare(devicePixelRatio || 1);
       // The chart module is an import graph three files deep: a static import would hold the first screen's data reads
@@ -1986,7 +1989,7 @@
         return `${Number.isInteger(round) ? round : `${Math.floor(round) || ""}½`} ${unit}${round === 1 ? "" : "s"}`;
       };
       const usd = (/** @type {number} */ v) => (v >= 100 ? `$${WHOLE.format(v)}` : v >= 1 ? `$${v.toFixed(2)}` : `$${v.toPrecision(2)}`);
-      const tenth = (/** @type {number} */ p) => `${p.toFixed(1)}%`;
+      const tenth = (/** @type {number} */ p) => percentOf(p / 100, p / 100, 1);
       const millions = (/** @type {number} */ v) => `${(v / 1e6).toFixed(2)}M`;
       const clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {number} */ hi) => Math.max(lo, Math.min(hi, v));
       const yearOf = (/** @type {number} */ day) => dateOf(day).getUTCFullYear();
@@ -2056,10 +2059,14 @@
        * beside it; `unit`: the word after a figure that has no unit of its own; `scale`: a step of a scale.
        */
       const COUNTING = {
-        supply: { things: "coins", unit: "coins ", amount: coins, figure: millions, scale: (/** @type {number} */ v) => `${v / 1e6}M`, more: (/** @type {number} */ v) => `${amount(v)} more coins` },
-        capital: { things: "dollars", unit: "", amount: dollars, figure: dollars, scale: (/** @type {number} */ v) => (v >= 1e9 ? `$${v / 1e9}B` : `$${v / 1e6}M`), more: (/** @type {number} */ v) => `${dollars(v)} more` },
+        supply: { things: "coins", unit: "coins ", amount: coins, figure: millions, scale: (/** @type {number} */ v) => `${v / 1e6}M` },
+        capital: { things: "dollars", unit: "", amount: dollars, figure: dollars, scale: (/** @type {number} */ v) => (v >= 1e9 ? `$${v / 1e9}B` : `$${v / 1e6}M`) },
       };
       const counting = () => COUNTING[pair.version];
+      /** Coins said in full: BTC and their dollars at `price`. 1.2M BTC ($57B). */
+      const inCoins = (/** @type {number} */ v, /** @type {number} */ price) => `${btcOf(v)} (${dollarsOf(v * price, v * price, 2)})`;
+      /** So much of what's in play, said in full as the version counts it: Supply its coins and their dollars at `price`, Capital its dollars. */
+      const inFull = (/** @type {number} */ v, /** @type {number} */ price) => (pair.version === "supply" ? inCoins(v, price) : dollarsOf(v, v, 2));
       /**
        * The words in the markup that differ between the versions, each with its part: as written, for the default version
        * (`VALUES.version`'s first, Capital), so that a reader that runs no script reads what the page opens on; and for
@@ -2294,8 +2301,8 @@
           });
           (this.prices = prices), (this.under = under);
         }
-        /** In percent. */
-        share(/** @type {number} */ price) { return (100 * this.below(price)) / this.sum; }
+        /** In percent. (The part first, then the percent: all of it is exactly 100, where 100 times it over it can come out a hair under.) */
+        share(/** @type {number} */ price) { return 100 * (this.below(price) / this.sum); }
         /** The price under which `share` percent lies. */
         price(/** @type {number} */ share) {
           const { prices, under } = this, at = (share / 100) * this.sum;
@@ -2322,7 +2329,7 @@
        * given one (`low`; as it stood on a given day, `lowOn`).
        */
       const readRank = (/** @type {typeof pair} */ { weight, version }, /** @type {{ from: number, last: number }} */ { from, last }) => kept(`rank ${weight} ${version}`, async () => {
-        const [loss, marks] = await Promise.all([series(`${weight}_${version}_in_loss_share`), values(THRESHOLDS.map((k) => `bedrock_${weight}_${version}_in_profit_share_threshold_${k}`), last)]);
+        const [loss, held, marks] = await Promise.all([series(`${weight}_${version}_in_loss_share`), series(`${weight}_${version}`), values(THRESHOLDS.map((k) => `bedrock_${weight}_${version}_in_profit_share_threshold_${k}`), last)]);
         const share = Float64Array.from(loss, (v) => 100 - v);
         // Every counted day's share, least first: on how many of them it ended as low as a given share.
         const sorted = share.subarray(from, last + 1).filter((v) => v === v).sort();
@@ -2332,7 +2339,7 @@
         const shares = Array.from({ length: EARTH + FLOORS.length }, (_, k) => (k < EARTH ? marks[0] + (100 - marks[0]) * (1 - k / EARTH) : marks[k - EARTH]));
         /** As `low`, as it stood on `day`: on how many counted days up to it the share ended as low as that day's, and of how many. */
         const lowOn = (/** @type {number} */ day) => { let c = 0, n = 0; for (let i = from; i <= day; i++) { const v = share[i]; if (v === v) n++, within(v, share[day]) && c++; } return [c, n]; };
-        return { share, marks, shares, low, lowOn, days: sorted.length, today: share[last] };
+        return { share, held, marks, shares, low, lowOn, days: sorted.length, today: share[last] };
       });
       /** @typedef {Awaited<ReturnType<typeof readRank>>} Rank */
       /** @typedef {{ ranked: number, under: number[] }} Counted (the blocks since the first halving, before the latest, and how many of them each floor's share is above today) */
@@ -2649,8 +2656,9 @@
           // share decides, and the rock's price is only its picture: within that picture's reach of it, the price is at
           // its edge, just in or just out by the share, and the two prices aren't set side by side.
           const [are, has] = today ? ["are", "has"] : ["were", "had"], what = `under it, so few ${things} ${are} in profit that it ${has} rarely happened`;
-          // The layer within its part, counted from the top.
-          const within = !layer ? "" : deep ? `${NTH[layer - EARTH]} of the rock's 7 floors. ` : `${NTH[layer > SAND ? layer - SAND : layer]} of the 5 ${layer > SAND ? "sand" : "water"} layers. `;
+          // The layer within its part, counted from the top. The part is named in the large line just over it, so not
+          // again: the lead keeps two lines on a phone with the coins and dollars in profit.
+          const within = !layer ? "" : deep ? `${NTH[layer - EARTH]} of 7 floors. ` : `${NTH[layer > SAND ? layer - SAND : layer]} of 5 layers. `;
           // The large line: where, then how rare, in days (people count days, and the chart is days): of the counted days
           // up to this one, those that ended as low, the day among them; or, when that's most of them, those that ended
           // higher. Within the first year, too few days for that: how few, in its place (a count and how few don't fit two
@@ -2660,7 +2668,7 @@
           say(answered, {
             big: young ? `${where}, ${young}.` : rare ? `${where}:` : today ? `${where} today.` : `${where}.`,
             rare: rare && `${rare}.`,
-            lead: !r ? "\u00a0" : today ? `${within}${tenth(r.today)} of the ${things} in play are in profit.` : `${within}${tenth(r.share[day])} of the ${things} in play were in profit.`,
+            lead: !r ? "\u00a0" : `${within}${tenth(r.share[day])} of the ${things} in play${r.held[day] > 0 ? `, ${inFull((r.share[day] / 100) * r.held[day], price)},` : ""} ${today ? "are" : "were"} in profit.`,
             one: `${usd(price)}${edge ? `, right at the rock's edge. Under the rock, so few ${things} ${are} in profit that it ${has} rarely happened.` : `. The rock ${today ? "starts" : "started"} at ${usd(rock)}${deep ? "" : `, ${usd(price - rock)} lower`}: ${what}.`}`,
             three: today && fourWays ? otherSide(fourWays, deep) : "",
           });
@@ -3109,7 +3117,8 @@
       const answer = (/** @type {Model} */ m, /** @type {number} */ price) => {
         const share = m.pile.share(price), layer = layerOf(m, price), [where, deep] = placed(layer), days = m.low(share), all = WHOLE.format(m.days);
         return {
-          share: share >= 99.95 ? "100%" : tenth(share),
+          share: tenth(share),
+          amount: inFull((share / 100) * m.held, price),
           of: price === m.price ? "are in profit today" : `would be in profit at ${usd(price)}`,
           where: !layer ? "If bitcoin were at its highest price." : price === m.floors[0] ? "Where the rock starts, on its first floor." : `${where}${deep ? `, ${deep}` : ""}.`,
           days: days === m.days ? `No day ${SINCE} ended with more.` : !days ? `No day ${SINCE} ended with as few.` : days > m.days / 2 ? `${WHOLE.format(m.days - days)} of ${all} days ended with more.` : `${WHOLE.format(days)} of ${all} days ended with as few.`,
@@ -3296,7 +3305,7 @@
         /** Says the stack's answer for the line where it is, and marks its steps and its part. */
         const tell = () => {
           const at = shown(), share = m.pile.share(at), told = answer(m, at);
-          say(box, told), pressed(), marked(at >= high ? 0 : layerOf(m, at)), place(1 - share / 100, Math.round(share), `${told.share} of the ${counting().things} in play ${told.of}. ${told.where} ${told.days}`);
+          say(box, told), pressed(), marked(at >= high ? 0 : layerOf(m, at)), place(1 - share / 100, Math.round(share), `${told.share} of the ${counting().things} in play, ${told.amount}, ${told.of}. ${told.where} ${told.days}`);
         };
         inHand.price.on(tell), tell();
       }
@@ -3489,10 +3498,10 @@
         }, [inHand.price]);
         const tell = () => {
           const at = inHand.price.get(), told = answer(m, at);
-          say(scope, told), pressed(), place(at / top, Math.round(at), `${usd(at)}: ${told.share} of the ${things} in play ${told.of}. ${told.where} ${told.days}`);
+          say(scope, told), pressed(), place(at / top, Math.round(at), `${usd(at)}: ${told.share} of the ${things} in play, ${told.amount}, ${told.of}. ${told.where} ${told.days}`);
         };
         inHand.price.on(tell), tell();
-        say(scope, { above: `${Math.round(100 - m.today)}% of the ${things} in play ${pair.version === "supply" ? "last moved" : "were paid"} above today's price.` });
+        say(scope, { above: `${percentOf(1 - m.today / 100)} of the ${things} in play, ${inFull((1 - m.today / 100) * m.held, m.price)}, ${pair.version === "supply" ? "last moved" : "were paid"} above today's price.` });
       }
 
       /** The dollars down that the walls' heading counts over, and where their line starts. */
@@ -3508,7 +3517,7 @@
         if (aim.get() !== aim.get()) aim.set(m.price - REACH);
         const held = m.pile.below(m.price), between = (/** @type {number} */ price) => Math.abs(m.pile.below(price) - held), most = Math.max(held, m.pile.sum - held), TOP = 34;
         const slopes = columnsFrom((n, to) => Array.from({ length: n }, (_, k) => between(((k + 0.5) / n) * to)), topOf(m), (base) => base - TOP, most, fine);
-        const box = $("walls"), scope = $("moves"), { things, unit, figure, scale, more } = counting(), { top, frame, back, place, over } = pileFrame(box, m, aim, "A price to move to", slopes);
+        const box = $("walls"), scope = $("moves"), { things, unit, figure, scale } = counting(), { top, frame, back, place, over } = pileFrame(box, m, aim, "A price to move to", slopes);
         const pressed = stepper(/** @type {HTMLElement} */ (scope.querySelector(".taps")), m, aim.get, aim.set), Things = capital(things);
         /** A slope's height as points of the share in profit: what it moves, of all the coins in play. */
         const points = (/** @type {number} */ coins) => (100 * coins) / m.pile.sum;
@@ -3547,7 +3556,7 @@
         };
         aim.on(tell), tell();
         const down = between(m.price - REACH);
-        say(scope, { next: `A ${usd(REACH)} fall would put ${more(down)} at a loss: ${Math.round((100 * down) / held)}% of the ${figure(held)} in profit today.` });
+        say(scope, { next: `A ${usd(REACH)} fall would put ${inFull(down, m.price)} more at a loss: ${percentOf(down / held)} of the ${inFull(held, m.price)} in profit today.` });
       }
 
       /** The least a floor is thick in its picture from near, in px: enough for its two lines of words. */
@@ -4089,7 +4098,7 @@
         const low = every.share(LOWEST), cheap = every.below(LOWEST), today = (100 * ages.reduce((sum, a) => sum + a.profit, 0)) / every.sum, fall = `${Math.round(100 * (1 - LOWEST / m.price))}%, to ${usd(LOWEST)},`;
         // (By dollars the ground is drawn from dollars: here, where coins are counted, it's the coins in play that say a share, under either version.)
         say($("every"), {
-          even: `If bitcoin fell to ${usd(LOWEST)}, ${tenth(low)} of all coins would still be in profit.`, cheap: coins(cheap), low: tenth(low), fall,
+          even: `If bitcoin fell to ${usd(LOWEST)}, ${tenth(low)} of all coins would still be in profit.`, cheap: inCoins(cheap, m.price), low: tenth(low), fall,
           twice: `Count every coin, and ${tenth(today)} are in profit today, where the coins in play say ${tenth(m.coinsToday)}. The ${coins(cheap)} under ${usd(LOWEST)} are ${Math.round((100 * low) / today)}% of all the coins in profit today.${pair.version === "capital" ? ` Counted by dollars, as the ground here is, they weigh little: ${dollars(cheapCapital)} of the ${dollars(paid)} paid for every coin.` : ""}`,
         });
         const TOP = 34, ground = pileGround("all", m, columnsFrom((n, to) => Array.from({ length: n }, (_, k) => m.coins.share(((k + 0.5) / n) * to)), topOf(m), (base) => base - TOP, 100, fine)), { top, frame } = ground;
@@ -4170,7 +4179,7 @@
         drawn($("heap"), (g, w, h, dpr) => pile(g, w, h, dpr, ages[inHand.age.get()].pile, ink()), [inHand.age]);
         const tell = () => {
           const a = ages[inHand.age.get()], part = a.profit / a.supply;
-          say(scope, { count: amount(a.supply), age: a.name, profit: part > 0.9995 ? "All of them are in profit today." : part < 0.0005 ? "None of them is in profit today." : `${tenth(100 * part)} of them are in profit today.` }), pressed();
+          say(scope, { count: amount(a.supply), age: a.name, profit: part >= 1 ? "All of them are in profit today." : part <= 0 ? "None of them is in profit today." : `${tenth(100 * part)} of them, ${inCoins(a.profit, m.price)}, are in profit today.` }), pressed();
         };
         inHand.age.on(tell), tell();
       }
@@ -4283,7 +4292,7 @@
       /** Both piles on one ground: every coin in grey and, inside it, the coins in play in the ground's colours. */
       function bothPlate(/** @type {Model} */ m, /** @type {Aged} */ { every, play }) {
         const pile = everyPile("play", m, every, play);
-        say($("solved"), { solved: `By weight, the coins under ${usd(LOWEST)} are ${tenth(play.share(LOWEST))} of the coins in play. They were ${tenth(every.share(LOWEST))} of every coin.`, few: amount(play.below(LOWEST)), cheap: amount(every.below(LOWEST)) });
+        say($("solved"), { solved: `By weight, the coins under ${usd(LOWEST)} are ${tenth(play.share(LOWEST))} of the coins in play, ${inCoins(play.below(LOWEST), m.price)}. They were ${tenth(every.share(LOWEST))} of every coin, ${inCoins(every.below(LOWEST), m.price)}.`, few: amount(play.below(LOWEST)), cheap: amount(every.below(LOWEST)) });
         drawn($("both"), (g, w, h, dpr) => {
           pile(g, w, h, dpr, play);
           boxed(g, "Every coin", w - 12, 30, { align: "right", weight: 600, color: ink(0.64) }), boxed(g, "The coins in play, inside", w - 12, 48, { align: "right", weight: 600, color: ink() });
@@ -4658,7 +4667,7 @@
             if (row.layer) (g.fillStyle = COLORS[row.layer - 1]), g.fillRect(0, y - 8, 16, 16), (g.strokeStyle = ink(0.3)), (g.lineWidth = 1), g.strokeRect(0.5, y - 7.5, 15, 15);
             else (g.fillStyle = ink(0.08)), g.fillRect(0, y - step / 2 + 2, w, step - 4), lined(g, () => (g.moveTo(2, y), g.lineTo(16, y)));
             words(g, row.name, 26, y, { size: 13, weight, color: ink(row.layer ? 0.7 : 1) }), words(g, usd(row.price), 88, y, { size: 15, weight: 700, color: ink() });
-            words(g, row.share >= 99.95 ? "100%" : tenth(row.share), w - 116, y, { align: "right", size: 13, weight, color: ink() }), words(g, days(row.share), w - 6, y, { align: "right", size: 13, weight, color: ink() });
+            words(g, tenth(row.share), w - 116, y, { align: "right", size: 13, weight, color: ink() }), words(g, days(row.share), w - 6, y, { align: "right", size: 13, weight, color: ink() });
           });
         });
         $("next").replaceChildren(
@@ -4716,7 +4725,7 @@
           piece("stays", [model], (m) => visitsPlate(d, m)),
           piece("later", [], () => afterPlate(d)),
           piece("hands", [model, got.hands], (m, hands) => handsPlate(d, m, hands)),
-          piece("means", [model], (m) => say($("means"), { lost: `${counting().amount((1 - m.today / 100) * m.held)}, ${Math.round(100 - m.today)}%` })),
+          piece("means", [model], (m) => say($("means"), { lost: `${percentOf(1 - m.today / 100)}, ${inFull((1 - m.today / 100) * m.held, m.price)},` })),
           piece("half", [model], doorPlate),
           piece("every", [model, ages], everyPlate),
           piece("old", [model, ages], (m, a) => { heapPlate(m, a), agesPlate($("heap-ages"), a.ages); }),
