@@ -10,13 +10,14 @@
  */
 export const CARD = { WIDTH: 1200, HEIGHT: 630, TEXT: 32, HEADLINE: 64, EDGE: [60, 32], BAND: [680, 120] };
 
-const FACE = "Bitview Mark", LOGO = "/assets/logo/logo.svg";
+const FACE = "Inter", LOGO = "/assets/logo/logo.svg";
 /** @type {Promise<{ logo: HTMLImageElement, ratio: number }> | undefined} */
 let loaded;
-/** Its face and logo, once: the logo's width over its height from its own viewBox. */
+/** Its face and logo, once: the page's own Inter, added here where the page declares none, so a page never loads two
+ * faces of one font; the logo's width over its height from its own viewBox. */
 const load = () => (loaded ??= (async () => {
-  const [face, svg] = await Promise.all([new FontFace(FACE, "url(/assets/fonts/InterVariable.core.woff2)", { weight: "100 900" }).load(), fetch(LOGO).then((r) => r.text())]);
-  document.fonts.add(face);
+  const [faces, svg] = await Promise.all([document.fonts.load(`${CARD.TEXT}px ${FACE}`, "Bitview"), fetch(LOGO).then((r) => r.text())]);
+  if (!faces.length) document.fonts.add(await new FontFace(FACE, "url(/assets/fonts/InterVariable.core.woff2)", { weight: "100 900" }).load());
   const [, , w, h] = /viewBox="([^"]+)"/.exec(svg)?.[1].split(/\s+/).map(Number) ?? [];
   if (!(w > 0 && h > 0)) throw new Error(`${LOGO}: no viewBox to size the mark by`);
   const logo = new Image();
