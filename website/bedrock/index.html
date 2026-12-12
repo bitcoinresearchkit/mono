@@ -1537,7 +1537,7 @@
         <p class="text">Under the price lies the ground: <b class="water">water</b>, then <b class="sand">sand</b>, then <b class="rock">rock</b>. The rock is where so few coins are in profit that it has rarely happened. A day is in the rock when the price ended it under the rock's start that day.</p>
         <p class="text">The rock has seven floors, each rarer than the one above. And the ground is drawn again every day, so a floor isn't at the same price from one day to the next.</p>
         <p class="note" data-say="asOf">&nbsp;</p>
-        <p class="note">The two switches at the foot of the screen choose how coins are counted: how much old coins count (Awake or Mobile), and whether coins or the dollars paid for them are counted (Supply or Capital). Every picture follows them. The page explains both further down, and reads whole without touching them.</p>
+        <p class="note">The two switches at the foot of the screen choose how coins are counted: how much old coins count (Awake or Mobile), and whether the dollars paid for coins or the coins themselves are counted (Capital or Supply). Every picture follows them. The page explains both further down, and reads whole without touching them.</p>
       </section>
 
       <section id="two">
@@ -1841,7 +1841,7 @@
       <section id="four">
         <p class="ask">Do the four ways agree?</p>
         <h2 data-say="agree">&nbsp;</h2>
-        <p class="text">The two switches make four ways to count: Awake or Mobile for old coins' weight, Supply or Capital for coins or dollars. Here is each way's ground today, lying down, on one scale of prices, with today's price through all four.</p>
+        <p class="text">The two switches make four ways to count: Awake or Mobile for old coins' weight, Capital or Supply for dollars or coins. Here is each way's ground today, lying down, on one scale of prices, with today's price through all four.</p>
         <figure id="strips" class="in" style="--tall: 404px" role="img" aria-label="The ground today four times, once for each way to count, on one scale of prices: where each rock starts, and today's price through all four"><p class="waiting">Reading the four…</p></figure>
         <p class="text" data-say="apart">&nbsp;</p>
         <p class="text">All four are made from the same coins and the same prices, so their agreeing proves little.</p>
@@ -1903,15 +1903,15 @@
       <div class="choice" role="group" aria-label="How old coins are weighed">
         <span class="caption">Old coins' weight</span>
         <div class="switch">
-          <button type="button" data-pick="weight" data-value="awake" aria-pressed="true">Awake</button>
-          <button type="button" data-pick="weight" data-value="mobile" aria-pressed="false">Mobile</button>
+          <button type="button" data-pick="weight" data-value="awake">Awake</button>
+          <button type="button" data-pick="weight" data-value="mobile">Mobile</button>
         </div>
       </div>
-      <div class="choice" role="group" aria-label="What is counted: coins or dollars">
-        <span class="caption">Coins or dollars</span>
+      <div class="choice" role="group" aria-label="What is counted: dollars or coins">
+        <span class="caption">Dollars or coins</span>
         <div class="switch">
-          <button type="button" data-pick="version" data-value="supply" aria-pressed="true">Supply</button>
-          <button type="button" data-pick="version" data-value="capital" aria-pressed="false">Capital</button>
+          <button type="button" data-pick="version" data-value="capital">Capital</button>
+          <button type="button" data-pick="version" data-value="supply">Supply</button>
         </div>
       </div>
     </nav>
@@ -1991,8 +1991,24 @@
       const ONE_IN = THRESHOLDS.map((name) => Math.round(100 / Number(name.slice(1).replace("_", ".")))), RANKED_BLOCK = 210000;
       /** The series' word for each weight. */
       const WEIGHTS = { awake: "wakefulness", mobile: "mobility" };
-      /** The two choices, as the address has them: how old coins are weighed, and whether coins or dollars are counted. */
-      const pair = /** @type {{ weight: "awake" | "mobile", version: "supply" | "capital" }} */ ({ weight: asked.get("weight") === "mobile" ? "mobile" : "awake", version: asked.get("version") === "capital" ? "capital" : "supply" });
+      /** Each choice's values, the default first. */
+      const VALUES = { weight: ["mobile", "awake"], version: ["capital", "supply"] };
+      /** A choice as the page opens: an address that names either choice is taken as it is (what it leaves out is the default),
+       * so a link shows what it says; a bare one takes what was last pressed on this device. */
+      const opening = (/** @type {keyof typeof VALUES} */ key) => {
+        const [standard] = VALUES[key];
+        try {
+          const said = asked.has("weight") || asked.has("version") ? asked.get(key) : localStorage.getItem(`bedrock-${key}`);
+          if (said === null) return standard;
+          if (VALUES[key].includes(said)) return said;
+          console.warn(`bedrock: ${key} ${JSON.stringify(said)} isn't one of ${VALUES[key].join(", ")}, so ${standard} is used`);
+        } catch (error) {
+          console.warn(`bedrock: the kept ${key} can't be read, so ${standard} is used`, error);
+        }
+        return standard;
+      };
+      /** The two choices: how old coins are weighed, and whether coins or dollars are counted. */
+      const pair = /** @type {{ weight: "awake" | "mobile", version: "supply" | "capital" }} */ ({ weight: opening("weight"), version: opening("version") });
       const picked = () => `${pair.weight} ${pair.version}`;
 
       const amount = (/** @type {number} */ v) => (v >= 999500 ? millions(v) : WHOLE.format(v >= 1000 ? Math.round(v / 1000) * 1000 : Math.round(v))), coins = (/** @type {number} */ v) => `${amount(v)} coins`;
@@ -4418,7 +4434,7 @@
       }
 
       const NAMED = { awake: "Awake", mobile: "Mobile", supply: "Supply", capital: "Capital" };
-      const WAYS = /** @type {(typeof pair)[]} */ ([{ weight: "awake", version: "supply" }, { weight: "awake", version: "capital" }, { weight: "mobile", version: "supply" }, { weight: "mobile", version: "capital" }]);
+      const WAYS = /** @type {(typeof pair)[]} */ ([{ weight: "awake", version: "capital" }, { weight: "awake", version: "supply" }, { weight: "mobile", version: "capital" }, { weight: "mobile", version: "supply" }]);
       /** How deep a model's price is, in words: `whose` floor. */
       const whereIn = (/** @type {Model} */ m, /** @type {string} */ whose) => { const deep = deepAt(m, m.price); return deep ? `on ${whose} ${ORDINAL[deep]} floor` : "above the rock"; };
       /** A lying strip's two parts either side of where its rock starts, at `edge` px: each named where it has the room, clear of today's line at `x`. */
@@ -4730,16 +4746,19 @@
         // (How long a press takes, read and made again, shows in the browser's performance timeline.)
         performance.measure("made again", { start: started });
       };
-      /** A press on the bar: kept in the address with no new page in the history, and the page made again once all it reads for the pair is read. */
+      /** A press on the bar: kept in the address with no new page in the history and on this device for the next visit, and the page made again once all it reads for the pair is read. */
       const choose = async (/** @type {"weight" | "version"} */ key, /** @type {string} */ value) => {
         if (pair[key] === value) return;
         /** @type {Record<string, string>} */ (pair)[key] = value;
         const url = new URL(location.href);
         // (Always weight before version, whichever was pressed first: one address for one page.)
         url.searchParams.delete("weight"), url.searchParams.delete("version");
-        if (pair.weight !== "awake") url.searchParams.set("weight", pair.weight);
-        if (pair.version !== "supply") url.searchParams.set("version", pair.version);
+        for (const choice of /** @type {(keyof typeof VALUES)[]} */ (["weight", "version"])) if (pair[choice] !== VALUES[choice][0]) url.searchParams.set(choice, pair[choice]);
         history.replaceState(null, "", url), mark();
+        // (Both, as the screen shows them, though one was pressed: a link may have set the other. Storage can be refused.)
+        try {
+          localStorage.setItem("bedrock-weight", pair.weight), localStorage.setItem("bedrock-version", pair.version);
+        } catch {}
         const pressed = performance.now();
         // (Before the first screen is drawn, it will be drawn for the pair picked last.)
         if (!retold) return;
