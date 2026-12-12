@@ -70,7 +70,7 @@ export const YEAR = 365;
 export async function year() {
   const ids = ["date", "circulating_supply", ...DESIGN.map((k) => `${k}_supply`), ...HASHED.map((k) => `${k}_exposed_address_supply`), ...ADDRESSED.map((k) => `${k}_funded_exposed_address_count`)];
   const usd = [...DESIGN.map((k) => `${k}_supply_usd`), ...HASHED.map((k) => `${k}_exposed_address_supply_usd`)];
-  const [days, tip] = await Promise.all([bulk(ids, "day1", -(YEAR + MONTH + 1)), bulk(usd, "height", -1)]);
+  const [days, tip] = await Promise.all([bulk(ids, "day1", -(YEAR + MONTH + 1)), bulk([...usd, "price"], "height", -1)]);
   if (days.some((g) => g.start !== days[0].start)) throw new Error(`exposed: the year's series start on different days (${days.map((g) => g.start)})`);
   const got = Object.fromEntries(days.map((g, j) => [ids[j], g.data]));
   const n = Math.min(...ids.map((id) => got[id].length));
@@ -90,6 +90,12 @@ export async function year() {
       if (typeof v !== "number") throw new Error(`exposed: ${usd[j]} has no value at the latest block`);
       return [k, v];
     }))),
+    /** Dollars a bitcoin at the latest block. */
+    price: (() => {
+      const v = tip[usd.length].data[0];
+      if (typeof v !== "number") throw new Error("exposed: price has no value at the latest block");
+      return v;
+    })(),
   };
 }
 
@@ -251,11 +257,12 @@ export async function balances() {
 /** The lower edge of each balance band, in BTC: 1 sat, 10 sats, … 100,000 BTC. */
 const EDGES = BANDS.map((_, i) => 10 ** (i - 8));
 
-/** Exposed bitcoin week by week since its first week, in each balance band (smallest first), for the sizes over time. */
+/** Exposed bitcoin week by week since its first week, in each balance band (smallest first), for the sizes over time,
+ * with the week's price in the same request (0 before bitcoin had one). */
 export async function sizes() {
-  const got = await bulk(["date", ...BANDS.map((b) => `balance_${b}_exposed_address_supply`)], "week1", 0);
-  const n = Math.min(...got.map((g) => g.data.length)), first = Math.min(...got.slice(1).map((g) => g.data.findIndex((v) => v > 0)).filter((i) => i >= 0));
-  return { date: /** @type {string[]} */ (got[0].data.slice(first, n)), bands: got.slice(1).map((g) => Float64Array.from(g.data.slice(first, n), (v) => v ?? 0)) };
+  const got = await bulk(["date", "price", ...BANDS.map((b) => `balance_${b}_exposed_address_supply`)], "week1", 0), held = got.slice(2);
+  const n = Math.min(...got.map((g) => g.data.length)), first = Math.min(...held.map((g) => g.data.findIndex((v) => v > 0)).filter((i) => i >= 0));
+  return { date: /** @type {string[]} */ (got[0].data.slice(first, n)), price: /** @type {number[]} */ (got[1].data.slice(first, n)), bands: held.map((g) => Float64Array.from(g.data.slice(first, n), (v) => v ?? 0)) };
 }
 
 /** The exposed balance curve at the latest block, the one place it's read: for any size, what the addresses holding at
@@ -304,13 +311,12 @@ export function exposure(bal) {
   return { at, top, holding, total, addresses, exact: bands.map((b) => b.lo) };
 }
 
-/** The dollars at the latest block, and what one SHA-256d hash costs from mining's latest whole day (hash price: dollars
- * a petahash a second for a day), what a what-if's key is priced from. */
-export async function prices() {
-  const [[price], [hash]] = await Promise.all([bulk(["price"], "height", -1), bulk(["hash_price"], "day1", -2)]);
-  const usd = price.data[0], perDay = hash.data[0];
-  if (typeof usd !== "number" || typeof perDay !== "number") throw new Error("exposed: price or hash_price has no value");
-  return { usd, hash: perDay / 1e15 / 86400 };
+/** What one SHA-256d hash costs in dollars, from mining's latest whole day (hash price: dollars a petahash a second for
+ * a day), what a what-if's key is priced from. */
+export async function hashCost() {
+  const [hash] = await bulk(["hash_price"], "day1", -2), perDay = hash.data[0];
+  if (typeof perDay !== "number") throw new Error("exposed: hash_price has no value");
+  return perDay / 1e15 / 86400;
 }
 
 /** Each day of the past year, BTC sent from addresses whose key was hidden till that spend: today so far the last.
@@ -459,11 +465,7 @@ const dust = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 2 });
 /** Bitcoin whole from 1 up, two significant digits below it, so dust never reads "0". */
 export const amount = (/** @type {number} */ v) => (v >= 1 ? btc : dust).format(v);
 export const outputs = (/** @type {number} */ n) => `${btc.format(n)} output${n === 1 ? "" : "s"}`;
-export const pct = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 export const millions = (/** @type {number} */ v) => `${(v / 1e6).toFixed(2)}M`;
-const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumSignificantDigits: 3 });
-/** Dollars to three figures: $321B, $96B, $3.02M. */
-export const usd = (/** @type {number} */ v) => `$${compact.format(v)}`;
 /** A change with its sign, a true minus: +9,380, −13,200. @param {number} v @param {(v: number) => string} [f] */
 export const signed = (v, f = btc.format) => {
   const size = f(Math.abs(v));
