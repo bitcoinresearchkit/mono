@@ -15,7 +15,7 @@ use std::{
     process::{Child, Command, Stdio},
     sync::{
         Arc, Mutex,
-        atomic::{AtomicBool, AtomicU64, Ordering},
+        atomic::{AtomicU64, Ordering},
     },
     thread,
     time::{Duration, Instant},
@@ -52,6 +52,8 @@ const QUEUE: Duration = Duration::from_secs(1);
 const ANSWER: Duration = Duration::from_millis(4_000);
 /// How long a page may take to draw, past which its card isn't made.
 const DRAWN: Duration = Duration::from_secs(20);
+/// How long a browser has to answer a command once a card isn't drawn in time, past which it's wedged and stopped.
+const ALIVE: Duration = Duration::from_secs(5);
 /// How long after starting a browser that has since exited the server starts another.
 const RESTART: Duration = Duration::from_secs(10);
 /// The bytes of cards kept for the tip's block (about 600 cards at ~100 KB): past it, a card made is served and not
@@ -87,7 +89,8 @@ struct Running {
 /// once a block.
 #[derive(Default)]
 struct Made {
-    height: String,
+    /// The tip block's hash.
+    tip: String,
     bytes: usize,
     /// How many of `cards` are places (`PLACES`).
     places: usize,
@@ -108,9 +111,13 @@ impl Cards {
     pub(crate) async fn start(binary: PathBuf, data_path: &Path, bind: IpAddr, port: u16) -> Result<Arc<Self>, String> {
         let profile = data_path.join("card-browser");
         let browser = Browser::start(&binary, &profile).map_err(|error| format!("{}: {error}", binary.display()))?;
-        let version = timeout(Duration::from_secs(10), browser.send(None, "Browser.getVersion", json!({})))
-            .await
-            .map_err(|_| format!("{}: no answer on its DevTools pipe in 10 s", binary.display()))??;
+        let version = match timeout(Duration::from_secs(10), browser.send(None, "Browser.getVersion", json!({}))).await {
+            Ok(version) => version?,
+            Err(_) => {
+                browser.kill();
+                return Err(format!("{}: no answer on its DevTools pipe in 10 s", binary.display()));
+            }
+        };
         info!("Cards made on demand by {}", version["product"].as_str().unwrap_or("the card browser"));
         // (The server's own pages: the address it's bound to, or this machine's if it's bound to all.)
         let host = match bind {
@@ -159,13 +166,13 @@ impl Cards {
         }
     }
 
-    /// The card of the page at `address` at the block at `height`, the tip's: made once, then kept (`Made`); none if
-    /// it isn't made in `ANSWER`.
-    async fn card(self: &Arc<Self>, address: &str, finish: String, place: bool, height: String) -> Option<Bytes> {
+    /// The card of the page at `address` at the block `tip`, the tip's: made once, then kept (`Made`); none if it isn't
+    /// made in `ANSWER`.
+    async fn card(self: &Arc<Self>, address: &str, finish: String, place: bool, tip: String) -> Option<Bytes> {
         let mut card = {
             let mut made = self.made.lock().unwrap();
-            if made.height != height {
-                *made = Made { height: height.clone(), ..Made::default() };
+            if made.tip != tip {
+                *made = Made { tip: tip.clone(), ..Made::default() };
             }
             match made.cards.get(address) {
                 Some(card) => card.clone(),
@@ -174,7 +181,7 @@ impl Cards {
                     let (sender, card) = watch::channel(Card::Making);
                     made.cards.insert(address.to_owned(), card.clone());
                     made.places += usize::from(place);
-                    tokio::spawn(self.clone().make(address.to_owned(), finish, place, height, sender));
+                    tokio::spawn(self.clone().make(address.to_owned(), finish, place, tip, sender));
                     card
                 }
             }
@@ -189,7 +196,7 @@ impl Cards {
     /// Makes a card (`Cards::card`), for its waiting requests, and keeps it while `KEPT` allows. A page that failed
     /// to make one is kept as `Failed`, said once; one not made for want of a turn or a browser is dropped, to be
     /// asked again.
-    async fn make(self: Arc<Self>, address: String, finish: String, place: bool, height: String, sender: watch::Sender<Card>) {
+    async fn make(self: Arc<Self>, address: String, finish: String, place: bool, tip: String, sender: watch::Sender<Card>) {
         let made: Result<Bytes, Option<String>> = async {
             let _drawing = timeout(QUEUE, self.drawing.acquire()).await.map_err(|_| None)?.map_err(|_| None)?;
             let browser = self.browser().ok_or(None)?;
@@ -199,14 +206,18 @@ impl Cards {
                 // (A browser that exited has said so once.)
                 Ok(Err(_)) if !browser.is_open() => Err(None),
                 Ok(Err(error)) => Err(Some(error)),
-                Err(_) => Err(Some(format!("not drawn in {} s", DRAWN.as_secs()))),
+                Err(_) => {
+                    // (A page that never ends is its tab's, closed; a browser that answers nothing is stopped.)
+                    browser.answers().await;
+                    Err(Some(format!("not drawn in {} s", DRAWN.as_secs())))
+                }
             }
         }
         .await;
         let mut kept = self.made.lock().unwrap();
         // (A block that has come since dropped this card's entry with the rest; an entry at this address now is the new
         // block's own, which a late card never touches.)
-        let current = kept.height == height;
+        let current = kept.tip == tip;
         let (card, forget) = match made {
             Ok(jpeg) if current && kept.bytes + jpeg.len() <= KEPT => {
                 kept.bytes += jpeg.len();
@@ -227,20 +238,21 @@ impl Cards {
 }
 
 /// `/card/<address>`: the card of the page at that address (its path, then its own query if any), which its
-/// `og:image` names, if it has one (`bitview_website::card`). Without the tip's height (`h=`, last in the query) it's
-/// a redirect there, asked again each second, as the tip moves; at the tip's, the card, held for good (a page's next
-/// block names another); at any other, a redirect to the tip's. While no card can be made, its app's release card.
+/// `og:image` names, if it has one (`bitview_website::card`). Without the tip block's hash (`h=`, last in the query)
+/// it's a redirect there, asked again each second, as the tip moves; at the tip's, the card, held for good (a page's
+/// next block names another, and a block that replaces one at its height another still); at any other, a redirect to
+/// the tip's. While no card can be made, its app's release card.
 async fn answer(State((query, cards)): State<(AsyncQuery, Arc<Cards>)>, uri: Uri) -> Response<Body> {
     let path = uri.path().strip_prefix(CARD_ROUTE).unwrap_or_default();
-    let (own, height) = match uri.query() {
+    let (own, tip_asked) = match uri.query() {
         None => (None, None),
         Some(asked) => match asked.rsplit_once('&') {
             Some((own, last)) => match last.strip_prefix("h=") {
-                Some(height) => (Some(own), Some(height)),
+                Some(tip) => (Some(own), Some(tip)),
                 None => (Some(asked), None),
             },
             None => match asked.strip_prefix("h=") {
-                Some(height) => (None, Some(height)),
+                Some(tip) => (None, Some(tip)),
                 None => (Some(asked), None),
             },
         },
@@ -252,10 +264,10 @@ async fn answer(State((query, cards)): State<(AsyncQuery, Arc<Cards>)>, uri: Uri
     let Some(card) = bitview_website::card(&address) else {
         return Error::not_found("No page here has a card").into_response();
     };
-    let Some(tip) = query.sync(|query| query.tip_block()).map(|(height, _)| height.to_string()) else {
+    let Some(tip) = query.sync(|query| query.tip_block()).map(|(_, hash)| hash.to_string()) else {
         return redirect(&card.stock, CachePolicy::NoStore);
     };
-    if height != Some(tip.as_str()) {
+    if tip_asked != Some(tip.as_str()) {
         let then = if own.is_some() { '&' } else { '?' };
         return redirect(&format!("{CARD_ROUTE}{address}{then}h={tip}"), CachePolicy::Revalidate);
     }
@@ -284,7 +296,9 @@ struct Browser {
     to: Mutex<File>,
     waiting: Mutex<HashMap<u64, oneshot::Sender<Value>>>,
     next: AtomicU64,
-    open: AtomicBool,
+    /// Its pid while it runs: taken by the reading thread when the pipe closes, before the child is waited for, so a
+    /// pid held here isn't yet another process's (`kill`).
+    pid: Mutex<Option<u32>>,
 }
 
 unsafe extern "C" {
@@ -292,10 +306,14 @@ unsafe extern "C" {
     fn dup2(from: i32, to: i32) -> i32;
     /// POSIX `setpriority`: the browser, and every process it starts, runs at the lowest priority.
     fn setpriority(which: i32, who: u32, priority: i32) -> i32;
+    /// POSIX `kill`.
+    fn kill(pid: i32, signal: i32) -> i32;
 }
 
 /// `setpriority`'s `PRIO_PROCESS`, the same on macOS and Linux.
 const PRIO_PROCESS: i32 = 0;
+/// `kill`'s `SIGKILL`, the same on macOS and Linux.
+const SIGKILL: i32 = 9;
 
 impl Browser {
     fn start(binary: &Path, profile: &Path) -> io::Result<Arc<Self>> {
@@ -347,7 +365,7 @@ impl Browser {
             to: Mutex::new(File::from(OwnedFd::from(to))),
             waiting: Mutex::default(),
             next: AtomicU64::new(1),
-            open: AtomicBool::new(true),
+            pid: Mutex::new(Some(child.id())),
         });
         let reader = browser.clone();
         thread::Builder::new()
@@ -357,7 +375,26 @@ impl Browser {
     }
 
     fn is_open(&self) -> bool {
-        self.open.load(Ordering::Relaxed)
+        self.pid.lock().unwrap().is_some()
+    }
+
+    /// Stops it, if it still runs: its pipe closes, and the reading thread says it gone.
+    fn kill(&self) {
+        if let Some(pid) = *self.pid.lock().unwrap() {
+            // SAFETY: a plain syscall; the pid is this browser's own, not yet waited for (see `pid`).
+            unsafe { kill(pid as i32, SIGKILL) };
+        }
+    }
+
+    /// Whether it answers a command in `ALIVE`; if not, it's stopped, to be started again at the next card.
+    async fn answers(&self) -> bool {
+        let answered = timeout(ALIVE, self.send(None, "Browser.getVersion", json!({}))).await.is_ok();
+        if !answered {
+            let pid = self.pid.lock().unwrap().unwrap_or_default();
+            warn!("Card browser (pid {pid}) doesn't answer in {} s: stopped, to be started again", ALIVE.as_secs());
+            self.kill();
+        }
+        answered
     }
 
     /// Each answer to its command, until the browser closes the pipe; then it's waited for and said gone.
@@ -374,7 +411,7 @@ impl Browser {
             }
             message.clear();
         }
-        self.open.store(false, Ordering::Relaxed);
+        self.pid.lock().unwrap().take();
         self.waiting.lock().unwrap().clear();
         let status = child.wait().map_or_else(|error| error.to_string(), |status| status.to_string());
         warn!("Card browser exited ({status}): pages get their release cards until it's started again");
@@ -395,6 +432,7 @@ impl Browser {
         let id = self.next.fetch_add(1, Ordering::Relaxed);
         let (answer, answered) = oneshot::channel();
         self.waiting.lock().unwrap().insert(id, answer);
+        let _waiting = Waiting(self, id);
         if !self.is_open() {
             return Err("the browser exited".into());
         }
@@ -463,6 +501,16 @@ impl Browser {
             .decode(jpeg)
             .map(Bytes::from)
             .map_err(|error| format!("its picture: {error}"))
+    }
+}
+
+/// A command's place in `waiting`, taken out however its wait ends: answered (the reading thread has), not written, or
+/// given up on.
+struct Waiting<'a>(&'a Browser, u64);
+
+impl Drop for Waiting<'_> {
+    fn drop(&mut self) {
+        self.0.waiting.lock().unwrap().remove(&self.1);
     }
 }
 

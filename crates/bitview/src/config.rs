@@ -112,7 +112,7 @@ settings! {
             "http://localhost:<serverport>";
         cachebudget: usize, "<BYTES>", "Shared vector cache size in bytes", DEFAULT_CACHE_BUDGET;
         cardbrowser: String, "<PATH>",
-            "A Chromium-family browser that speaks the DevTools pipe (chrome-headless-shell, Chrome, Chromium, Edge, Brave) to make each page's share card on demand; without it, or while it fails, pages get the release cards";
+            "A Chromium-family browser, version 136 or newer, that speaks the DevTools pipe (chrome-headless-shell, Chrome, Chromium, Edge, Brave) to make each page's share card on demand; without it, or while it fails, pages get the release cards";
     ]
     [
         bitcoindir: String, "<PATH>", "Bitcoin directory", "OS default";
