@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+<title>Bitview blog</title>
+<link>https://bitview.space/blog/</link>
+<atom:link href="https://bitview.space/blog/feed.xml" rel="self" type="application/rss+xml" />
+<description>What's new or unusual on the Bitcoin chain, every number a live series.</description>
+<language>en</language>
+<lastBuildDate>Sat, 12 Dec 2026 00:00:00 +0000</lastBuildDate>
+<item>
+<title>A third of all bitcoin sits behind a key already on show</title>
+<link>https://bitview.space/blog/exposed-third/</link>
+<guid isPermaLink="true">https://bitview.space/blog/exposed-third/</guid>
+<pubDate>Sat, 12 Dec 2026 00:00:00 +0000</pubDate>
+<description>About a third of all bitcoin sits where its public key is already on the chain. The share fell for a decade, climbed back from 2021 to a record on Dec 3, and has dropped since.</description>
+</item>
+</channel>
+</rss>
