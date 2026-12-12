@@ -252,7 +252,8 @@ ${post ? `    <meta property="article:published_time" content="${post.published}
     <link rel="modulepreload" href="/modules/bitview-charts/index.js" />
     <link rel="preload" href="/assets/fonts/Literata.blog.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/assets/fonts/Fraunces.blog.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/blog/style.css" />
+${post ? `    <link rel="preload" href="/assets/fonts/Literata-Italic.blog.woff2" as="font" type="font/woff2" crossorigin />
+` : ""}    <link rel="stylesheet" href="/blog/style.css" />
     <style>${homeBlocks(path).style}</style>${homeBlocks(path).place}
   </head>`;
 

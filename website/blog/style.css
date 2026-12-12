@@ -81,7 +81,7 @@ main > h1 { margin: 6px 0 14px; font: 400 17px/1.4 var(--serif); color: var(--so
   .part > figure.chart { margin-inline: auto; }
   .plot { height: 360px; }
   .part:not(:first-child) .plot { height: 300px; }
-  .pair { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); gap: 32px; max-width: 1020px; margin: 24px auto 0; }
+  .pair { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 32px; max-width: 1020px; margin: 24px auto 0; }
   .pair figure.chart { margin: 0; }
   .pair .closeup .plot { height: 360px; }
   .stream li.lead .plot { height: 300px; }
