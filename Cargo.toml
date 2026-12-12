@@ -27,6 +27,12 @@ panic = "abort"
 strip = true
 overflow-checks = false
 
+# Servers' builds that recompute no stored data (dots' pc/recomputes decides): links ~2.5x faster than release's fat LTO.
+[profile.iterate]
+inherits = "release"
+lto = "thin"
+codegen-units = 16
+
 [profile.bloaty]
 debug = true
 lto = false
