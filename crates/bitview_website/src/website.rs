@@ -11,13 +11,13 @@ use include_dir::{Dir, File as EmbeddedFile, include_dir};
 use rapidhash::v3::rapidhash_v3;
 use sha2::{Digest, Sha256};
 
-use crate::{Error, minify};
+use crate::{Error, cards, minify};
 
 pub(crate) static EMBEDDED: Dir = include_dir!("$CARGO_MANIFEST_DIR/website");
 
-/// The embedded site as served, made once on first use: each file's bytes (its scripts, styles and pages minified),
-/// their hash and a page's `policy`, its pages with each file's version written in (`versioned`), and the release
-/// itself, one hash of every file's path and hash.
+/// The embedded site as served, made once before it's read (`serve`): each file's bytes (its scripts, styles and pages
+/// minified), their hash and a page's `policy`, its pages with each file's version written in (`versioned`), and the
+/// release itself, one hash of every file's path and hash.
 struct Served {
     release: String,
     files: HashMap<&'static Path, (Bytes, String, Option<HeaderValue>)>,
@@ -98,9 +98,22 @@ fn content_type(path: &Path) -> &'static str {
     }
 }
 
+/// A file of the site named at `ORIGIN`, written with its version (`?v=`) as `versioned` writes it in a page.
+pub(crate) fn with_version(url: &str) -> Option<String> {
+    let path = url.strip_prefix(ORIGIN)?.strip_prefix('/')?;
+    let file = File::embedded(Path::new(path))?;
+    Some(format!("{url}?v={}", version(file.hash)))
+}
+
 /// The release the site's files are served under (`RELEASES`).
 pub(crate) fn release() -> &'static str {
     &served().release
+}
+
+/// Makes the site as served, once, before anything reads it: with `cards`, each page's `og:image` names its card
+/// made on demand (`cards::pointed`).
+pub(crate) fn serve(cards: bool) {
+    SERVED.get_or_init(|| Served::new(cards));
 }
 
 /// The file `path` names, else the `index.html` of the folder it names (`""` is the root's). A path
@@ -123,7 +136,11 @@ pub(crate) fn get_file(path: &str) -> Result<File, Error> {
 }
 
 fn served() -> &'static Served {
-    SERVED.get_or_init(|| {
+    SERVED.get().expect("The site is made by router() before it's read")
+}
+
+impl Served {
+    fn new(cards: bool) -> Self {
         fn collect(dir: &'static Dir<'static>, files: &mut Vec<&'static EmbeddedFile<'static>>) {
             files.extend(dir.files());
             for dir in dir.dirs() {
@@ -188,7 +205,11 @@ fn served() -> &'static Served {
                                 &versions,
                                 &release,
                             );
-                            let page = versioned(html, version_at, &map)?;
+                            let page = if cards {
+                                versioned(&cards::pointed(html.to_owned()), version_at, &map)?
+                            } else {
+                                versioned(html, version_at, &map)?
+                            };
                             let policy = policy(&page)?;
                             // (The policy too: a fix to it alone reaches a page a browser has, by its validator.)
                             let page_hash = hash(&[page.as_bytes(), policy.as_bytes()].concat());
@@ -206,7 +227,7 @@ fn served() -> &'static Served {
             errors.join("\n")
         );
         Served { release, files }
-    })
+    }
 }
 
 /// A page's content security policy: no page may frame it, and scripts are the site's files and the page's own inline

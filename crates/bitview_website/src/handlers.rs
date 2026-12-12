@@ -10,6 +10,7 @@ use bitview_http::{CDN_CACHE_CONTROL, CachePolicy, IMMUTABLE, REVALIDATE};
 
 use crate::{
     Error,
+    cards,
     page_info::{self, Form, Listed, Listing},
     router::Site,
     website::{self, File, RELEASES, WORKERS},
@@ -202,7 +203,10 @@ fn respond(site: &Site, uri: &Uri, request_headers: &HeaderMap) -> Result<Respon
         Listing::Listed(listed) => {
             listed_answer(site, &listed, Form::Html, uri.path(), request_headers)
         }
-        Listing::Unlisted => Ok(answer(found, site.kept(kept), request_headers)),
+        Listing::Unlisted => Ok(match cards::placed(&found, uri.path()) {
+            Some(placed) => placed_answer(&placed, site.kept(kept), request_headers),
+            None => answer(found, site.kept(kept), request_headers),
+        }),
         // Not one of an app's addresses. One it once had: where it opens now. One of them written the slash the other
         // way, or under a folder that moved, or both: there. Else a 404 for search engines; a browser still gets the
         // app, to say what's missing there (a renamed address).
@@ -331,6 +335,22 @@ fn answer(
         file_response(found.contents, found.content_type, found.policy)
     };
     tagged(response, found.hash, kept)
+}
+
+/// One of an app's places while cards are made on demand (`cards::placed`): its page, made only for a request that
+/// hasn't it.
+fn placed_answer(
+    placed: &cards::Placed<'_>,
+    kept: (&'static str, Option<&'static str>),
+    request_headers: &HeaderMap,
+) -> Response<Body> {
+    let response = if bitview_http::if_none_match(request_headers, Some(placed.tag.as_bytes())) {
+        bitview_http::not_modified()
+    } else {
+        // (Only its og:image differs from the file's page: its inline scripts, and so its policy, are the same.)
+        file_response(placed.page(), placed.file.content_type, placed.file.policy.clone())
+    };
+    tagged(response, &placed.tag, kept)
 }
 
 /// A 200 or 304 with the validator and cache policy the two share.

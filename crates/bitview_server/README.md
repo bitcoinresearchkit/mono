@@ -155,3 +155,24 @@ unindexable date, an updating state) and a transaction the node rejects (400).
 
 Binds exactly to `127.0.0.1:3110` by default: this machine only, since the server has no authentication. Set
 `ServerConfig::bind` (`0.0.0.0` to serve the network) and `ServerConfig::port` to use another listener.
+
+## Share cards made on demand
+
+`ServerConfig::card_browser` (bitviewd's `--cardbrowser`) names a Chromium-family browser, version 136 or newer (the
+cards' script uses `RegExp.escape`), that speaks the DevTools pipe (`--remote-debugging-pipe`): chrome-headless-shell,
+Chrome, Chromium, Edge or Brave. The server starts that one
+binary and no other, never looking for one; without it, every page keeps its release card. Once the browser answers,
+each page's `og:image` names `<--siteurl>/card/<its address>` (`bitview_website`), and the server makes that card itself, as
+`scripts/home.mjs` makes the release cards, by the one recipe in `website/assets/cards.json`: the page loaded from the
+server in a tab of its own, drawn, finished by `website/assets/card.js`, shot as a JPEG.
+
+`/card/<address>` answers a temporary redirect to the same address with the tip block's hash, `?h=<hash>` (or
+`&h=` after the page's own query), revalidated each second; at the tip's hash, the card, immutable, so a CDN keeps
+one per block, and a block that replaces another at its height gets its own, with no purge; at any other, a redirect to
+the tip's. A card is made once a block per address (one whose page fails isn't tried again until the next) and kept
+in memory up to 64 MB (all dropped at the next block); a page that is one of an app's places (the Explorer's blocks,
+transactions and addresses, which any address of the kind asks for) has at most 256 a block, made or failed, then its
+app's release card; two are drawn at once, and a card that waits over a second for
+one, or isn't made within four, is answered with the page's release card (`no-store`), as is every card while the
+browser is down. A browser that exits is said once in the log and started again at the next card, at most every 10 s; one that
+draws nothing in 20 s and then answers nothing in 5 more is stopped by its pid and started again the same way.

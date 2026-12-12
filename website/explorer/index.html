@@ -22,6 +22,7 @@
     <meta property="og:image" content="https://bitview.space/assets/cards/explorer.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:alt" content="Explorer: the block forming now, each of its transactions a square, beside what it takes to get in, under the chain's latest blocks" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg" />
@@ -1739,6 +1740,38 @@
         .answer b { font-size: 160px; line-height: 0.9; letter-spacing: -0.05em; }
         .answer span { font-size: 40px; color: var(--ink); }
         .lead-lede { margin-top: 22px; font-size: 32px; line-height: 1.25; }
+        /* A transaction's picture is where its coins went, in the map's square; an address's, what each of its
+           transactions moved; a block to come's, its transactions (viewQueued). Their timelines and lists off. */
+        .tt-rows, .tt-coins ~ section, .lead-act, .lead > .alike { display: none; }
+        .tt-coins { position: absolute; top: 0; right: 0; width: 630px; height: 630px; margin: 0; padding: 120px 48px 60px; background: var(--tank); }
+        .tt-coins .sechead { display: none; }
+        .tt-coins figure, .flow { height: 100%; }
+        .held { display: block; width: 100%; aspect-ratio: 1; background: var(--tank); }
+        /* A transaction's and a block to come's first figure (what it moved, what gets in) under its answer; a transaction's
+           id, short, and an address, whole, as one checks it, last. */
+        .focus:is(.waiting, .confirmed, .settled, .replaced, .address, .ahead) {
+          .lead { display: flex; flex-direction: column; }
+          .lead-title { margin-top: 26px; }
+        }
+        .focus:is(.waiting, .confirmed, .settled, .replaced, .ahead) {
+          /* (Closer than the home's: a three-line lede, its figure and its id clear X's title band.) */
+          .lead-lede { margin-top: 14px; }
+          .lead-figs { display: block; margin-top: 18px; padding: 0; border: 0; }
+          .lead-figs > div:first-child { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 14px; }
+          .lead-figs > div:not(:first-child), .lead-figs small { display: none; }
+          .lead-figs dt { font-size: 32px; }
+          .lead-figs dd { font-size: 48px; }
+          .lead-figs dd .unit { font-size: 32px; }
+        }
+        .focus:is(.waiting, .confirmed, .settled, .replaced) .lead-kicker {
+          display: block; order: 1; margin-top: 10px;
+          .chip { display: none; }
+          .pill { height: auto; padding: 0; background: none; font-size: 32px; }
+          .pill svg { display: none; }
+        }
+        .lead-addr { order: 1; margin: 18px 0 0; font-size: 32px; line-height: 1.25; }
+        /* (What it took in and gave out is the picture's, once it says what it's worth.) */
+        .worth + .flows { display: none; }
       }
     </style>
     <!-- place -->
@@ -1795,6 +1828,8 @@
       import { BitviewClientBase } from "/modules/bitview-client/core.js";
       // Reads stay on the server that answered: a forming block's diffs follow its copy.
       const client = new BitviewClientBase({ baseUrl: location.origin, memCache: false, browserCache: false });
+      // Shot as its share card (data-card, set before any script): each place draws its picture for it, bare of words.
+      const CARD = document.documentElement.hasAttribute("data-card");
       const get = async (path) => {
         const r = await client.get(`/api${path}`);
         return r.headers.get("content-type")?.includes("json") ? r.json() : r.text();
@@ -2650,7 +2685,17 @@
           </div>`;
         paintChain(chain, was?.scroll ?? null);
         was?.refocus();
-        $("bands").append(bandsOf(b, 640));
+        // Its card draws each of its transactions, as the home's does the forming block's: its bands are one colour when
+        // the fees in it are within a few hundredths, as they are past the first block whenever the queue is cheap. (The
+        // last, holding more than a block, has no transactions served: its bands.)
+        if (!CARD || b.blockVSize > 1e6) {
+          $("bands").append(bandsOf(b, 640));
+          return;
+        }
+        const canvas = Object.assign(document.createElement("canvas"), { width: 1260, height: 1260 });
+        $("bands").append(canvas);
+        v.landing = get(`/mempool-blocks/${n}`).then((q) => paintTxs(canvas, q.transactions.map(slim)));
+        v.landing.catch(() => {});
       }
 
       async function viewBlock(ref) {
@@ -3229,12 +3274,13 @@
           ...fold(t.outputs, (rest) => ({ value: rest.reduce((s, o) => s + o.value, 0), rest: rest.length })),
           ...(t.tx.fee ? [{ value: t.tx.fee, fee: true }] : []),
         ];
-        $("flow").style.height = `${Math.min(460, Math.max(180, Math.max(ins.length, outs.length) * LABEL + 24))}px`;
+        // (On a card, the square it's given, edge to edge, without labels.)
+        if (!CARD) $("flow").style.height = `${Math.min(460, Math.max(180, Math.max(ins.length, outs.length) * LABEL + 24))}px`;
         const { width: W, height: H } = svg.getBoundingClientRect();
         const narrow = W < 560;
         const alikeShort = (a) => `<tspan class="alike-t"><tspan${narrow ? ' display="none"' : ""}>look-alike </tspan>${esc(short(a, 5))}</tspan>`;
-        const L = narrow ? 92 : 168;
-        const R = W - (narrow ? 96 : 176);
+        const L = CARD ? 3 : narrow ? 92 : 168;
+        const R = W - (CARD ? 3 : narrow ? 96 : 176);
         const mid = (L + R) / 2;
         const top = 6;
         const usable = H - 12;
@@ -3244,11 +3290,11 @@
           return `<path d="M${x0},${a0} C${c},${a0} ${c},${b0} ${x1},${b0} L${x1},${b1} C${c},${b1} ${c},${a1} ${x0},${a1} Z" style="fill:${fill}" opacity="${op}"/>`;
         };
         if (!(total > 0)) {
-          svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" class="sub-text">Nothing of value moved.</text>`;
+          svg.innerHTML = CARD ? "" : `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" class="sub-text">Nothing of value moved.</text>`;
           return;
         }
         // A sliver each first, so dust never pushes past the drawing.
-        const MIN = 1.5;
+        const MIN = CARD ? 5 : 1.5; // (a card is read 506 wide: none of its coins under a hairline there)
         const side = (n, gapMax) => {
           const gap = Math.min(gapMax, (usable * 0.3) / n);
           return { gap, k: (usable - gap * (n - 1) - MIN * n) / total };
@@ -3299,7 +3345,7 @@
           const at = spread(keep.map((i) => mids[i]), LABEL, top + 10, H - 18);
           return keep.map((i, k) => [i, at[k], k ? Math.min(22, (at[k] - at[k - 1]) / 2) : 22, k < keep.length - 1 ? Math.min(22, (at[k + 1] - at[k]) / 2) : 22]);
         };
-        for (const [i, y, up, down] of labelled(inMid, 1)) {
+        for (const [i, y, up, down] of CARD ? [] : labelled(inMid, 1)) {
           const c = ins[i];
           const second = c.coinbase
             ? "block reward"
@@ -3312,7 +3358,7 @@
                 : esc(short(c.address ?? c.type, 5));
           parts.push(label(L - 12, y, "end", btc(c.value), second, c.from && !c.rest ? url.tx(c.from) : null, `${up},${down}`));
         }
-        for (const [i, y, up, down] of labelled(outMid, t.tx.fee ? 2 : 1)) {
+        for (const [i, y, up, down] of CARD ? [] : labelled(outMid, t.tx.fee ? 2 : 1)) {
           const o = outs[i];
           const second = o.fee ? (narrow ? "fee" : "fee, to the miner") : o.rest ? `and ${int(o.rest)} more` : isAlike(o.address) ? alikeShort(o.address) : esc(short(o.address ?? (o.type === "op_return" ? "OP_RETURN" : o.type), 5));
           parts.push(label(R + 14, y, "start", btc(o.value), second, o.address && !o.rest ? url.address(o.address) : null, `${up},${down}`));
@@ -3454,13 +3500,30 @@
         ];
         const coins = utxos.map((u) => ({ ...u, age: u.status.confirmed ? nowS() - u.status.block_time : null })).sort((x, y) => (y.age ?? -1) - (x.age ?? -1));
         const amount = balance ? `${btc(balance)}\u00a0BTC` : "";
+        // Its card's picture: each of its listed transactions, oldest first, a bar as long as what it moved, received up
+        // in green and sent down in red from one line, as its timeline's dots are coloured. (What it moved, not what it
+        // held: a large balance that grows by small payments would be a flat line.)
+        const movedBars = () => {
+          const moved = mined.map(net);
+          // (In the square the transaction's flow is given: clear of Bitview's mark above, a margin each side and below.)
+          // (The line sits where the most received and the most sent share the height: all of it, for one only received.)
+          const [left, right, top, bottom] = [48, 582, 120, 570], most = { in: Math.max(0, ...moved), out: -Math.min(0, ...moved) };
+          const k = (bottom - top) / (most.in + most.out || 1), middle = top + most.in * k;
+          const w = Math.min(64, (right - left) / moved.length), gap = Math.min(8, w * 0.25), from = (left + right - w * moved.length) / 2;
+          return `<figure class="mapbox"><svg class="held" viewBox="0 0 630 630" role="img" aria-label="What each of its transactions received or sent">${moved
+            .map((n, i) => {
+              const h = Math.max(3, Math.abs(n) * k);
+              return `<rect x="${from + i * w + gap / 2}" y="${n > 0 ? middle - h : middle}" width="${w - gap}" height="${h}" rx="2" style="fill:var(--${n > 0 ? "profit" : n < 0 ? "loss" : "faint"})"/>`;
+            })
+            .join("")}<rect x="${left}" y="${middle - 1}" width="${right - left}" height="2" style="fill:var(--faint)"/></svg></figure>`;
+        };
         $("view").innerHTML = `
           <div class="focus address">
             <div class="lead">
               <p class="lead-kicker"><span class="chip">${SCRIPTS[a.address_type] ?? a.address_type}</span>${keyChip(a)}${copyPill(address, "Copy")}</p>
               <p class="lead-addr">${esc(address)}</p>
               <h2 class="lead-title" style="--chars: ${amount.length || 1}">${amount ? `Holds ${amount}` : "Holds nothing"}</h2>
-              <p class="lead-lede">${balance ? `Worth ${usd((balance / 1e8) * price)}. ` : ""}Received ${btc(c.funded_txo_sum)}\u00a0BTC and sent ${btc(c.spent_txo_sum)}\u00a0BTC over ${plural(c.tx_count, "transaction")}.</p>
+              <p class="lead-lede">${balance ? `<span class="worth">Worth ${usd((balance / 1e8) * price)}.</span> ` : ""}<span class="flows">Received ${btc(c.funded_txo_sum)}\u00a0BTC and sent ${btc(c.spent_txo_sum)}\u00a0BTC over ${plural(c.tx_count, "transaction")}.</span></p>
               ${pending ? `<p class="lead-note"><b>${pending > 0 ? "+" : "−"}${btc(Math.abs(pending))}\u00a0BTC</b> waiting to confirm.</p>` : ""}
               ${warn}
               <dl class="lead-figs">
@@ -3471,6 +3534,7 @@
               </dl>
             </div>
             <ol class="tt-rows" aria-label="Its transactions, oldest first">${addressRows(rows)}</ol>
+            ${CARD && mined.length ? movedBars() : ""}
           </div>
           ${
             coins.length || !listed
@@ -3703,7 +3767,11 @@
         for (const { status, reason } of await ready) if (status === "rejected") throw reason;
         await Promise.all([difficulty, v.landing, ...thumbs.values()]);
         requestAnimationFrame(() => document.documentElement.removeAttribute("data-drawing"));
-      })().catch(console.warn);
+      })().catch((error) => {
+        console.warn(error);
+        // (Said at once, so a shot page fails now: a place that isn't there, or a read that failed, never draws.)
+        document.documentElement.dataset.drawing = String(error?.message || error || "its first view failed");
+      });
       await ready;
       state.booted = true;
       setInterval(() => showsNext() && readNext().catch(() => {}), 4000);

@@ -24,7 +24,7 @@ use tokio::{
     sync::Semaphore,
 };
 use tower_http::{catch_panic::CatchPanicLayer, cors::CorsLayer};
-use tracing::info;
+use tracing::{info, warn};
 
 use api::*;
 use state::*;
@@ -32,6 +32,7 @@ use state::*;
 mod answer;
 mod api;
 mod canonical_url;
+mod cards;
 mod config;
 mod connection;
 mod error;
@@ -198,11 +199,21 @@ pub async fn app(query: &AsyncQuery, config: ServerConfig) -> Result<Router> {
     let state = AppState::new(query.clone(), shared);
 
     let cdn_purged = state.cdn_cache_mode == CdnCacheMode::Aggressive;
+    // (Its pages' og:image name cards made on demand, at the site's public URL, only once their browser answers.)
+    let card_site = config.site_url();
+    let cards = match config.card_browser {
+        Some(binary) => cards::Cards::start(binary, &config.data_path, config.bind, *config.port)
+            .await
+            .inspect_err(|error| warn!("No cards made on demand ({error}): pages keep their release cards"))
+            .ok(),
+        None => None,
+    };
     let router = ApiRouter::new()
         .add_api_routes()
         .route_layer(from_fn(canonical_url::refuse_respelled))
         .with_state(state)
-        .merge(bitview_website::router(cdn_purged))
+        .merge(bitview_website::router(cdn_purged, cards.as_ref().map(|_| card_site.as_str())))
+        .merge(cards.map_or_else(Router::new, |cards| cards.router(query.clone())))
         .layer(from_fn(request_deadline::apply))
         .layer(from_fn(json_error::respond))
         .layer(CatchPanicLayer::custom(|panic: Box<dyn Any + Send>| {

@@ -12,7 +12,10 @@ use include_dir::{Dir, File};
 use serde::Deserialize;
 use tracing::info;
 
-use crate::website::{self, EMBEDDED, hash};
+use crate::{
+    cards,
+    website::{self, EMBEDDED, hash},
+};
 
 const NAME: &str = "page-info.json.gz";
 /// Beside a folder's page info, where its addresses once were: a line each, the old address and where it opens now,
@@ -61,6 +64,8 @@ struct Page {
     markdown: Bytes,
     /// The page's validator and its twin's, made as the site loads.
     tags: [String; 2],
+    /// Whether its `og:image` names its card made on demand.
+    card: bool,
 }
 
 /// A folder's index with its slots found: a page is three slices of it around the page's two strings, and nothing is
@@ -175,8 +180,9 @@ pub(crate) fn decode() -> std::result::Result<Decoded, String> {
 }
 
 impl Pages {
-    /// The pages of every folder's page info, `decoded`, written into the folder's index as served.
-    pub(crate) fn load(Decoded(decoded): Decoded) -> Result<Self> {
+    /// The pages of every folder's page info, `decoded`, written into the folder's index as served. With `cards`,
+    /// each page's `og:image` names its own card made on demand, or the image its JSON-LD names, in place of its index's.
+    pub(crate) fn load(Decoded(decoded): Decoded, cards: bool) -> Result<Self> {
         let start = Instant::now();
         // The embedded site's files are what they are for good: its templates and tags are made here, once.
         let mut pages = Self::default();
@@ -185,7 +191,11 @@ impl Pages {
                 let index = path.with_file_name(INDEX);
                 let template = website::get_file(index.to_str().ok_or("Non-UTF-8 index path")?)
                     .map_err(|_| "Cannot read page-info index.html")?;
-                let slots = slots(std::str::from_utf8(&template.contents)?)?;
+                let mut html = String::from_utf8(template.contents.to_vec())?;
+                if cards {
+                    html = without_image(&html)?;
+                }
+                let slots = slots(&html)?;
                 // Kept by the address as requested: the folder's own path, then the key.
                 let folder = path
                     .parent()
@@ -202,7 +212,22 @@ impl Pages {
                         if !address.starts_with('/') || address.contains(['?', '#']) {
                             return Err("Page-info keys must be folder-relative addresses starting with /, without query or fragment".into());
                         }
-                        Ok((format!("{prefix}{address}"), Page::new(source, template.hash)))
+                        let address = format!("{prefix}{address}");
+                        // A page that names its own image (Studio's folders, which show no chart to shoot) keeps it.
+                        let own = source.json_ld.get("image").and_then(|image| image.as_str());
+                        let card = cards && own.is_none();
+                        let image = match (cards, own) {
+                            (false, _) => None,
+                            (true, None) => Some(cards::image(&address)),
+                            (true, Some(own)) => Some(website::with_version(own).ok_or_else(|| {
+                                format!("{address}: its JSON-LD image is no file of the site: {own}")
+                            })?),
+                        };
+                        let page = Page {
+                            card,
+                            ..Page::new(source, template.hash, image.as_deref())
+                        };
+                        Ok((address, page))
                     })
                     .collect::<Result<HashMap<_, _>>>()?;
                 let moved = match website::get_file(
@@ -231,7 +256,7 @@ impl Pages {
                 };
                 Ok(Folder {
                     template: Template {
-                        html: template.contents,
+                        html: html.into(),
                         slots,
                         policy: template.policy,
                     },
@@ -245,6 +270,17 @@ impl Pages {
         }
         info!(elapsed = ?start.elapsed(), "Website page info ready");
         Ok(pages)
+    }
+
+    /// Every address the folder of `index` lists whose `og:image` names its card made on demand.
+    pub(crate) fn carded(&self, index: &str) -> impl Iterator<Item = &str> {
+        self.0.get(Path::new(index)).into_iter().flat_map(|folder| {
+            folder
+                .pages
+                .iter()
+                .filter(|(_, page)| page.card)
+                .map(|(address, _)| address.as_str())
+        })
     }
 
     /// Whether the folder of `index` lists `address`.
@@ -275,6 +311,14 @@ impl Pages {
     }
 }
 
+/// A folder's index without its `og:image`, which each of its pages names in its own head instead.
+fn without_image(html: &str) -> Result<String> {
+    const TAG: &str = "<meta property=\"og:image\" ";
+    let start = html.find(TAG).ok_or("No og:image to give each page its own card")?;
+    let end = start + html[start..].find('>').ok_or("An og:image tag left open")? + 1;
+    Ok([&html[..start], &html[end..]].concat())
+}
+
 /// The two explicit replacement slots, each exactly once, in document order.
 fn slots(html: &str) -> Result<Slots> {
     let slot = |(open, close): (&str, &str)| -> Result<(usize, usize)> {
@@ -299,15 +343,18 @@ fn slots(html: &str) -> Result<Slots> {
 impl Page {
     /// A page's content as written into its folder's index, and its validators: the page's from the index's hash and
     /// what is written in, so no page is rendered to name it.
-    fn new(source: Source, template_hash: &str) -> Self {
+    fn new(source: Source, template_hash: &str, image: Option<&str>) -> Self {
         let title = escape(&source.title);
         let description = escape(&source.description);
         let canonical = escape(&source.canonical);
         let twin = escape(&twin(&source.canonical));
         // JSON inside a script is raw text: escaping '<' prevents any case of </script> ending it.
         let json = source.json_ld.to_string().replace('<', "\\u003c");
+        let image = image.map_or_else(String::new, |image| {
+            format!("<meta property=\"og:image\" content=\"{}\">\n", escape(image))
+        });
         let head = format!(
-            "\n<title>{title}</title>\n<meta name=\"description\" content=\"{description}\">\n<link rel=\"canonical\" href=\"{canonical}\">\n<link rel=\"alternate\" type=\"text/markdown\" href=\"{twin}\">\n<meta property=\"og:title\" content=\"{title}\">\n<meta property=\"og:description\" content=\"{description}\">\n<meta property=\"og:url\" content=\"{canonical}\">\n<script type=\"application/ld+json\">{json}</script>\n"
+            "\n<title>{title}</title>\n<meta name=\"description\" content=\"{description}\">\n<link rel=\"canonical\" href=\"{canonical}\">\n<link rel=\"alternate\" type=\"text/markdown\" href=\"{twin}\">\n<meta property=\"og:title\" content=\"{title}\">\n<meta property=\"og:description\" content=\"{description}\">\n<meta property=\"og:url\" content=\"{canonical}\">\n{image}<script type=\"application/ld+json\">{json}</script>\n"
         );
         let body = markdown(&source.markdown);
         let written = [template_hash, "\0", &head, "\0", &body].concat();
@@ -317,6 +364,7 @@ impl Page {
             body,
             markdown: source.markdown.into(),
             tags,
+            card: false,
         }
     }
 

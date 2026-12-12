@@ -34,6 +34,9 @@ pub struct ServerConfig {
     pub public_url: Option<PublicUrl>,
     /// The site's public URL; `None` is `http://localhost:<port>`.
     pub site_url: Option<SiteUrl>,
+    /// A Chromium-family browser that makes each page's share card on demand (`cards`), driven over its DevTools
+    /// pipe; `None` keeps the release cards. Never looked for: only this one is started.
+    pub card_browser: Option<PathBuf>,
 }
 
 impl ServerConfig {
@@ -62,6 +65,7 @@ impl Default for ServerConfig {
             max_utxos: DEFAULT_MAX_UTXOS,
             public_url: None,
             site_url: None,
+            card_browser: None,
         }
     }
 }

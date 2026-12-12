@@ -1,0 +1,30 @@
+{
+  "width": 1200,
+  "height": 630,
+  "density": 2,
+  "theme": "dark",
+  "quality": 60,
+  "mark": "{ const mark = () => Boolean(document.documentElement) && ((document.documentElement.dataset.card = \"\"), true); mark() || new MutationObserver((_, seen) => mark() && seen.disconnect()).observe(document, { childList: true }); }",
+  "pages": {
+    "studio": { "url": "/studio/presets/holders/age-bands/compare/realized-cap-share", "draws": "studio" },
+    "oracle": { "url": "/oracle/", "own": true },
+    "rate": { "url": "/rate/", "own": true },
+    "explorer": { "url": "/explorer/", "own": true, "places": true },
+    "globe": { "url": "/globe/", "own": true },
+    "stack": { "url": "/stack/", "own": true },
+    "compass": { "url": "/compass/", "own": true },
+    "bedrock": { "url": "/bedrock/", "own": true },
+    "midlines": { "url": "/midlines/", "own": true },
+    "calendar": { "url": "/calendar/", "own": true },
+    "exposed": { "url": "/exposed/", "own": true },
+    "catalog": { "url": "/catalog/?series=hashrate", "own": true },
+    "logs": { "url": "/logs/", "own": true },
+    "api": { "url": "/api/", "own": true },
+    "changes": { "url": "/changes/", "own": true },
+    "ledger": { "url": "/ledger/", "own": true },
+    "sponsors": { "url": "/sponsors/", "own": true },
+    "support": { "url": "/support/", "own": true },
+    "terms": { "url": "/terms/", "own": true },
+    "privacy": { "url": "/privacy/", "own": true }
+  }
+}

@@ -52,6 +52,7 @@ pub(crate) fn render_errors(plugins: &DefaultPlugins, store: &Path) -> Result<Sn
                 max_utxos: DEFAULT_MAX_UTXOS,
                 public_url: None,
                 site_url: None,
+                card_browser: None,
             },
         )
         .await

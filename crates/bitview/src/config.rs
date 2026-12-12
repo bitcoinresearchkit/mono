@@ -111,6 +111,8 @@ settings! {
         siteurl: SiteUrl, "<URL>", "The site's public URL, which the MCP server at <URL>/mcp names itself by",
             "http://localhost:<serverport>";
         cachebudget: usize, "<BYTES>", "Shared vector cache size in bytes", DEFAULT_CACHE_BUDGET;
+        cardbrowser: String, "<PATH>",
+            "A Chromium-family browser, version 136 or newer, that speaks the DevTools pipe (chrome-headless-shell, Chrome, Chromium, Edge, Brave) to make each page's share card on demand; without it, or while it fails, pages get the release cards";
     ]
     [
         bitcoindir: String, "<PATH>", "Bitcoin directory", "OS default";
@@ -417,6 +419,7 @@ impl Config {
                 max_utxos: self.maxutxos.unwrap_or(DEFAULT_MAX_UTXOS),
                 public_url: self.publicurl.clone(),
                 site_url: self.siteurl.clone(),
+                card_browser: self.cardbrowser.as_deref().map(expand_home),
             },
             cache_budget: self.cachebudget.unwrap_or(DEFAULT_CACHE_BUDGET),
         })
