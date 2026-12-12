@@ -690,6 +690,21 @@ for (const path of studioPaths) if (!sitemap.has(path)) problems.push(`/studio/p
   }
 }
 
+// ── The sponsors page's data (website/sponsors/data.js) against the two lists, which its script takes on trust ──
+
+{
+  const { SPONSORS } = /** @type {typeof import("../website/assets/sponsors/list.js")} */ (await import(join(SITE, "assets", "sponsors", "list.js")));
+  const { USERS } = /** @type {typeof import("../website/assets/used-by/list.js")} */ (await import(join(SITE, "assets", "used-by", "list.js")));
+  const { END, GOAL, SUPPORT, TODAY, VOICES } = /** @type {typeof import("../website/sponsors/data.js")} */ (await import(join(SITE, "sponsors", "data.js")));
+  const at = "website/sponsors/data.js", first = SUPPORT.find((s) => s.kind === "sponsor"), grantEnd = SUPPORT.findLast((s) => s.kind === "grant")?.to;
+  if (!SPONSORS.find((s) => s.name === first?.who)?.logo) problems.push(`${at}: the first sponsor, ${first?.who}, isn't in assets/sponsors/list.js with a logo`);
+  for (const s of SUPPORT) if (s.part && !GOAL.some((p) => p.name === s.part)) problems.push(`${at}: ${s.who} gives to ${s.part}, not a part of GOAL`);
+  // (A voice's mark is its user's on the page's wall, which draws one for a user with a logo.)
+  for (const v of VOICES) if (v.user && !USERS.find((u) => u.name === v.user)?.logo) problems.push(`${at}: the voice of ${v.who} names ${v.user}, not in assets/used-by/list.js with a logo`);
+  // (The page sets this month before the month after the last grant, and the funding chart runs to END past both.)
+  if (!grantEnd || TODAY > grantEnd || grantEnd >= END) problems.push(`${at}: this month, ${TODAY}, must be at most the last grant's end, ${grantEnd}, and that before END, ${END}`);
+}
+
 // ── Every series it draws, on the server ──
 
 const ids = new Set([
