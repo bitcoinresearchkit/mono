@@ -119,8 +119,7 @@ impl Answer {
         Self::ready(Etag::content(tag_hash(&content.bytes)), content)
     }
 
-    /// JSON the query hands over with what names it. A body shared with the pool (built once per
-    /// publication) isn't copied.
+    /// JSON the query hands over with what names it. A body the pool keeps isn't copied.
     #[cfg(feature = "full-api")]
     pub fn identified(
         bytes: impl AsRef<[u8]> + Send + 'static,

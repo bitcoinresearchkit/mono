@@ -106,7 +106,7 @@ impl AppState {
     }
 
     /// The mempool's small answers (fees, statistics, recent transactions, replacements, the
-    /// block template): each is built once per publication and read from memory, so a request
+    /// block template): each is built at most once a publication and read from memory, so a request
     /// waits behind no chain read. One grown large shares the chain's body budget.
     #[cfg(feature = "full-api")]
     pub fn mempool(&self) -> Gate<'_> {

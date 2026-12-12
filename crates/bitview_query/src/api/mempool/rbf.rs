@@ -53,7 +53,8 @@ impl Query {
     /// Recent RBF replacements, encoded with their content identity. Matches mempool.space's
     /// `GET /api/v1/replacements` and `GET /api/v1/fullrbf/replacements`: most-recent first,
     /// capped at 25, `full_rbf_only` keeping only trees with at least one non-signaling
-    /// predecessor. Enriched and encoded once per publication and indexed tip, shared.
+    /// predecessor. Enriched and encoded once, then shared until the graveyard, the indexed tip
+    /// or a listed root's pending facts change.
     pub fn recent_replacements_json(
         &self,
         full_rbf_only: bool,

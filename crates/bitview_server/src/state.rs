@@ -45,6 +45,8 @@ pub struct SharedState {
     /// The full-history representation, shared by requests for the same publication.
     pub historical_price_cache: Arc<PublicationCache<(Bytes, RepresentationId)>>,
     #[cfg(feature = "full-api")]
+    pub all_history_bodies: Arc<crate::api::mining::AllHistoryBodies>,
+    #[cfg(feature = "full-api")]
     pub mempool_txid_bodies: Arc<Semaphore>,
     /// Projected blocks, under 1 MB each.
     #[cfg(feature = "full-api")]

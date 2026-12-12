@@ -4,8 +4,10 @@ use crate::{
     state::{Pool, signals_rbf},
     stores::tx_store::TxRecord,
 };
+use std::sync::{Mutex, OnceLock};
+
 use brk_error::Result;
-use brk_types::{BlockHash, FeeRate, Sats, Txid, VSize};
+use brk_types::{BlockHash, FeeRate, Sats, Timestamp, Txid, VSize};
 use rapidhash::{RapidHashMap, RapidHashSet};
 use serde::Serialize;
 
@@ -28,6 +30,20 @@ const RECENT_WALKED: usize = 2 * RECENT_TREES;
 /// The transactions a listed tree holds at most, its share of one tree's budget: the whole
 /// listing holds about what one tree may.
 const LISTED_TREE_WORK: usize = MAX_RBF_WORK / RECENT_TREES;
+
+/// A recent replacements listing, shared by the publications of one graveyard revision.
+#[derive(Default)]
+pub(crate) struct RecentReplacements {
+    /// The trees, read from the graveyard alone.
+    trees: OnceLock<Vec<RbfNode>>,
+    /// The listing as served, with what it read besides the graveyard: kept across publications
+    /// until a new block or a pending root's facts change it.
+    json: Mutex<Option<(ListingKey, JsonBody)>>,
+}
+
+/// The reader tip whose chain enriched a listing, and each tree root's pending facts as filled
+/// (a txid fixes the rest of what is read of a pending root: its outputs and its signals).
+type ListingKey = (BlockHash, Vec<Option<(Sats, VSize, Timestamp, FeeRate)>>);
 
 impl ReadOnlyState {
     /// The newest replacement and its predecessors. Bounded to 4,096 nodes and 63 levels;
@@ -75,8 +91,9 @@ impl ReadOnlyState {
         })
     }
 
-    /// The first 25 recent trees the chain can enrich, encoded once per publication and reader
-    /// tip. Extra candidates let an unseen root awaiting indexing give up its listing place.
+    /// The first 25 recent trees the chain can enrich, encoded once per graveyard revision,
+    /// reader tip and pending roots' facts. Extra candidates let an unseen root awaiting indexing
+    /// give up its listing place.
     pub fn recent_replacements_json<T: Serialize, E: From<brk_error::Error>>(
         &self,
         full_rbf_only: bool,
@@ -85,16 +102,29 @@ impl ReadOnlyState {
         mut enrich: impl FnMut(RbfNode) -> std::result::Result<Option<T>, E>,
     ) -> std::result::Result<JsonBody, E> {
         let state = self.pool()?.at(tip)?;
-        let mut built = state.replacements_json[usize::from(full_rbf_only)]
+        let recent = &state.recent_replacements[usize::from(full_rbf_only)];
+        let trees = recent
+            .trees
+            .get_or_init(|| recent_trees(state, full_rbf_only));
+        let roots = trees
+            .iter()
+            .map(|tree| {
+                state.pending_head(&tree.txid).map(|(record, rate)| {
+                    let entry = &record.entry;
+                    (entry.fee, entry.vsize, entry.first_seen, rate)
+                })
+            })
+            .collect();
+        let key = (reader, roots);
+        let mut built = recent
+            .json
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         if let Some((at, body)) = built.as_ref()
-            && *at == reader
+            && *at == key
         {
             return Ok(body.clone());
         }
-        let trees = state.recent_trees[usize::from(full_rbf_only)]
-            .get_or_init(|| recent_trees(state, full_rbf_only));
         let mut served = Vec::with_capacity(RECENT_TREES);
         for tree in trees {
             if served.len() == RECENT_TREES {
@@ -105,7 +135,7 @@ impl ReadOnlyState {
             served.extend(enrich(tree)?);
         }
         let body = json::body(&served);
-        *built = Some((reader, body.clone()));
+        *built = Some((key, body.clone()));
         Ok(body)
     }
 }
