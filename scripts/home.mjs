@@ -898,7 +898,7 @@ async function makePictures() {
       try {
         // (Its name: its folder's head's title, before " · Bitview".)
         const head = readFileSync(join(SITE, name, "index.html"), "utf8");
-        const title = plain(/<title>([^<]*?)(?: · Bitview)?<\/title>/.exec(head)?.[1] ?? "", `${name}'s title`);
+        const title = /<title>([^<]*?)(?: · Bitview)?<\/title>/.exec(head)?.[1] ?? "";
         const read = await tab.send("Runtime.evaluate", { expression: `import("/assets/card.js").then((card) => card.finish(${JSON.stringify(recipe)}, ${JSON.stringify(title)}))`, awaitPromise: true, returnByValue: true });
         if (read.exceptionDetails) throw new Error(`its finish failed: ${read.exceptionDetails.exception?.description ?? read.exceptionDetails.text}`);
         const { jpeg, own, broken = [] } = read.result.value;

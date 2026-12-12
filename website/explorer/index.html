@@ -3767,7 +3767,11 @@
         for (const { status, reason } of await ready) if (status === "rejected") throw reason;
         await Promise.all([difficulty, v.landing, ...thumbs.values()]);
         requestAnimationFrame(() => document.documentElement.removeAttribute("data-drawing"));
-      })().catch(console.warn);
+      })().catch((error) => {
+        console.warn(error);
+        // (Said at once, so a shot page fails now: a place that isn't there, or a read that failed, never draws.)
+        document.documentElement.dataset.drawing = String(error?.message || error || "its first view failed");
+      });
       await ready;
       state.booted = true;
       setInterval(() => showsNext() && readNext().catch(() => {}), 4000);

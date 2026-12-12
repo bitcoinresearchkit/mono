@@ -133,7 +133,8 @@ fn pages(recipe: &Recipe) -> BTreeMap<String, PageRecipe> {
     pages
 }
 
-/// An app's name, as its card's headline must show it: its page's head's title, before " · Bitview".
+/// An app's name, as its card's headline must show it: its page's head's title, before " · Bitview", as marked up (card.js
+/// reads its character references).
 fn title(name: &str) -> Result<String, String> {
     let page = website::EMBEDDED
         .get_file(format!("{name}/index.html"))
@@ -144,9 +145,6 @@ fn title(name: &str) -> Result<String, String> {
         .and_then(|(_, rest)| rest.split_once("</title>"))
         .ok_or("no <title>")?
         .0;
-    if title.contains('&') {
-        return Err(format!("its title {title:?} has a character reference, which isn't read here"));
-    }
     Ok(title.strip_suffix(" · Bitview").unwrap_or(title).to_owned())
 }
 

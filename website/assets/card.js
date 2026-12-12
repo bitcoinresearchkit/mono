@@ -91,10 +91,12 @@ const frames = () => new Promise((done) => requestAnimationFrame(() => requestAn
  * corner, dated where the page says its numbers change (`--card-dated: yes`), and each word that breaks CARD is named
  * in `broken` (its element, its size, where; or its name, `title`, missing as a headline); a canvas's words aren't
  * read (a canvas keeps none). Any other is shot as it is: `{}`.
- * @param {{ draws?: string, own?: boolean }} recipe @param {string} title its name, its page's head's title before " · Bitview"
+ * @param {{ draws?: string, own?: boolean }} recipe @param {string} markup its name, its page's head's title before " · Bitview",
+ * as marked up (its character references are read here, as a browser reads a title)
  * @returns {Promise<{ jpeg?: string, own?: boolean, broken?: string[] }>}
  */
-export async function finish(recipe, title) {
+export async function finish(recipe, markup) {
+  const title = new DOMParser().parseFromString(`<title>${markup}</title>`, "text/html").title;
   if (recipe.draws) return { jpeg: await /** @type {any} */ (globalThis)[recipe.draws].card(location.href, { date: today() }) };
   if (!recipe.own) return {};
   if (getComputedStyle(document.documentElement).getPropertyValue("--card").trim() !== "own") return { own: false };
