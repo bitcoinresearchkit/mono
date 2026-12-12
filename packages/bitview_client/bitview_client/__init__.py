@@ -333,6 +333,8 @@ AuditScoreResponse = Union["AuditScore", str]
 BlindbitFilterKind = Union[Literal["new-utxos"], Literal["spent"]]
 # An amount in bitcoin, as a decimal number (1 BTC = 100,000,000 satoshis).
 Bitcoin = float
+# An address type: P2PK counts its 33- and 65-byte keys together.
+AddressType = Literal["p2pk", "p2pkh", "p2sh", "p2wpkh", "p2wsh", "p2tr"]
 # The output type of an address: any output type but `p2ms`, `op_return`, `empty_script` and `unknown_script`.
 AddressOutputType = Literal["p2pk65", "p2pk33", "p2pkh", "p2sh", "p2wpkh", "p2wsh", "p2tr", "p2a"]
 # Bitcoin address, or the hex public key of a P2PK output.
@@ -1662,6 +1664,91 @@ class Urpd(TypedDict):
     close: Dollars
     supply: Bitcoin
     buckets: UrpdBuckets
+
+class ExposedBalanceBins(TypedDict):
+    """
+    Columnar balance bins, each 1/64 of a decade wide (3.7%): bin edges are 10^(i/64) satoshis
+    rounded, so every power of ten starts a bin.
+
+    Attributes:
+        min: The bin's lowest balance, in BTC.
+        max: The next bin's lowest balance, which this bin's balances stay under, in BTC.
+        count: Number of exposed addresses in the bin.
+        supply: BTC they hold.
+    """
+    min: List[Bitcoin]
+    max: List[Bitcoin]
+    count: List[int]
+    supply: List[Bitcoin]
+
+class ExposedBalances(TypedDict):
+    """
+    The exposed addresses after a block, by balance: those whose public key the chain shows (a
+    pay-to-key or Taproot address, or any address once it spent) and that hold more than zero.
+
+    Attributes:
+        date: UTC date of the represented block's monotonic timestamp (the running maximum of block times).
+        count: Number of exposed addresses holding more than zero.
+        supply: BTC they hold.
+        bins: The balance bins holding any of them, from the lowest balances.
+    """
+    height: Height
+    hash: BlockHash
+    date: Date
+    count: int
+    supply: Bitcoin
+    bins: ExposedBalanceBins
+
+class AddressBreakdownBins(TypedDict):
+    """
+    Columnar balance bins of a group.
+
+    Attributes:
+        bin: The bin's index into `edges`.
+        count: Number of addresses in the bin.
+        supply: BTC they hold.
+    """
+    bin: List[int]
+    count: List[int]
+    supply: List[Bitcoin]
+
+class AddressBreakdownGroup(TypedDict):
+    """
+    The funded addresses of one type, exposure and last-signed year, by balance bin.
+
+    Attributes:
+        exposed: Whether their public key is exposed: shown on the chain, as a pay-to-key or Taproot address's always is and any other's is once it spent.
+        last_signed_year: UTC calendar year, of the block's monotonic time, the address last signed: its last spend, or its first funding if it never spent. Funding an address more keeps its year; one emptied and funded again counts from that funding.
+        count: Number of addresses in the group.
+        supply: BTC they hold.
+        bins: The bins holding any of them, as columns from the lowest balances.
+    """
+    type: AddressType
+    exposed: bool
+    last_signed_year: int
+    count: int
+    supply: Bitcoin
+    bins: AddressBreakdownBins
+
+class AddressBreakdown(TypedDict):
+    """
+    Every funded address after a block, by address type, exposure, the calendar year it last
+    signed and balance.
+
+    Attributes:
+        date: UTC date of the represented block's monotonic timestamp (the running maximum of block times).
+        count: Number of funded addresses.
+        supply: BTC they hold.
+        edges: The balance bins' edges in BTC: bin `i` holds balances from `edges[i]` up to, not including, `edges[i + 1]`. Bin 0 is the zero balance (addresses holding only zero-value outputs); the others are 1/16 of a decade (15.5%) wide, bin `i` starting at 10^((i-1)/16) satoshis rounded, so every power of ten starts a bin. Rounding gives the lowest bins equal edges: those hold nothing.
+        groups: The groups holding any address, by type, hidden before exposed, then by year.
+    """
+    height: Height
+    hash: BlockHash
+    date: Date
+    count: int
+    supply: Bitcoin
+    edges: List[Bitcoin]
+    groups: List[AddressBreakdownGroup]
 
 class _TxOutRequired(TypedDict):
     scriptpubkey: Hex
@@ -3733,6 +3820,16 @@ class BalanceExposed(_Node):
     supply: PredicateSupply = _at(PredicateSupply, '*')
 
 
+class TopExposed(_Node):
+    _1: PredicateSupply = _at(PredicateSupply, 'top_1_*')
+    _10: PredicateSupply = _at(PredicateSupply, 'top_10_*')
+    _100: PredicateSupply = _at(PredicateSupply, 'top_100_*')
+    _1k: PredicateSupply = _at(PredicateSupply, 'top_1k_*')
+    _10k: PredicateSupply = _at(PredicateSupply, 'top_10k_*')
+    _100k: PredicateSupply = _at(PredicateSupply, 'top_100k_*')
+    _1m: PredicateSupply = _at(PredicateSupply, 'top_1m_*')
+
+
 class LastSigned(_Node):
     _2009: PredicateSupply = _at(PredicateSupply, '*_2009_exposed_address')
     _2010: PredicateSupply = _at(PredicateSupply, '*_2010_exposed_address')
@@ -4192,6 +4289,10 @@ class ValueFlow(_Node):
     block: OpReturnValue = _at(OpReturnValue, '*')
     cumulative: Value = _at(Value, '*_cumulative')
     sum: OpReturnWindows = _at(OpReturnWindows, '*_sum')
+
+
+class Hidden(_Node):
+    outflow: ValueFlow = _at(ValueFlow, '*')
 
 
 class Activity(_Node):
@@ -5153,15 +5254,17 @@ class AddressesReuse(_Node):
 
 class Reuse(_Node):
     count: FundedTotal = _at(FundedTotal, '')
-    supply: PredicateSupply = _at(PredicateSupply, '*')
+    supply: PredicateSupply = _at(PredicateSupply, '*_address')
     events: ReuseEvents = _at(ReuseEvents, '')
     last_signed: LastSigned = _at(LastSigned, 'last_signed')
-    inflow: ValueFlow = _at(ValueFlow, '*_inflow')
-    revealed: ValueFlow = _at(ValueFlow, '*_revealed')
-    outflow: ValueFlow = _at(ValueFlow, '*_outflow')
-    outflow_to_hidden_address: ValueFlow = _at(ValueFlow, '*_outflow_to_hidden_address')
-    p2pk_outflow_to_hidden_address: ValueFlow = _at(ValueFlow, 'p2pk_*_outflow_to_hidden_address')
-    never_spent: NeverSpent = _at(NeverSpent, 'never_spent_*')
+    inflow: ValueFlow = _at(ValueFlow, '*_address_inflow')
+    revealed: ValueFlow = _at(ValueFlow, '*_address_revealed')
+    outflow: ValueFlow = _at(ValueFlow, '*_address_outflow')
+    top: TopExposed = _at(TopExposed, '*_address')
+    half_address_count: SeriesPattern1[Count] = _at(SeriesPattern1, '*_supply_half_address_count')
+    outflow_to_hidden_address: ValueFlow = _at(ValueFlow, '*_address_outflow_to_hidden_address')
+    p2pk_outflow_to_hidden_address: ValueFlow = _at(ValueFlow, 'p2pk_*_address_outflow_to_hidden_address')
+    never_spent: NeverSpent = _at(NeverSpent, 'never_spent_*_address')
 
 
 class RespentEvents(_Node):
@@ -5215,7 +5318,7 @@ class AddressSeries(_Node):
     exposed: AddressesReuse = _at(AddressesReuse, '*')
 
 
-class AddressType(_Node):
+class AddressTypeSeries(_Node):
     p2pk: AddressSeries = _at(AddressSeries, '*')
     p2pkh: AddressSeries = _at(AddressSeries, 'p2pkh')
     p2sh: AddressSeries = _at(AddressSeries, 'p2sh')
@@ -5233,10 +5336,11 @@ class Addresses(_Node):
     avg_balance: Value = _at(Value, '*_balance_avg')
     reused: Reused = _at(Reused, '*')
     respent: Respent = _at(Respent, '')
-    exposed: Reuse = _at(Reuse, 'exposed_*')
+    exposed: Reuse = _at(Reuse, 'exposed')
     supply: CohortSupply = _at(CohortSupply, '*')
     capital: CapitalViews = _at(CapitalViews, '*')
-    types: AddressType = _at(AddressType, 'p2pk')
+    types: AddressTypeSeries = _at(AddressTypeSeries, 'p2pk')
+    hidden: Hidden = _at(Hidden, 'hidden_*_outflow')
     balances: AmountRange[ZeroBalance, Balance] = _at((AmountRange, ZeroBalance, Balance), 'balance')
 
 
@@ -7003,6 +7107,22 @@ class BitviewClient(BitviewClientBase):
         query = urlencode(params)
         path = f'/api/v1/historical-price{"?" + query if query else ""}'
         return self.get_json(path)
+
+    def get_address_breakdown(self) -> AddressBreakdown:
+        """Funded addresses by type, exposure, last signed year and balance.
+
+        Every address holding unspent outputs after the latest published block, by address type, exposure, the calendar year it last signed and balance: each cell's address count and the BTC they hold. Summed, the cells give the funded address count and the bitcoin addresses hold (the genesis output included, which Bitcoin Core leaves out of the UTXO set), overall or along any of these. Returns `{ height, hash, date, count, supply, edges, groups }`. `edges` are the balance bins' edges: bin `i` holds balances from `edges[i]` up to, not including, `edges[i + 1]`; bin 0 is a zero balance (only zero-value outputs held), the others are 1/16 of a decade (15.5%) wide, bin `i` starting at 10^((i-1)/16) satoshis rounded (the lowest bins' equal edges hold nothing). `groups` has one entry per type, exposure and year holding any address, `{ type, exposed, last_signed_year, count, supply, bins }`, its `bins` columns `{ bin, count, supply }` from the lowest balances. Types are p2pk (33- and 65-byte keys together), p2pkh, p2sh, p2wpkh, p2wsh and p2tr. An address is exposed once the chain shows its public key: a pay-to-key or Taproot address from its funding, any other once it spent. Counted per address: a key made public by another address of the same key isn't counted; that was 2,832 BTC (0.04% more exposed) at block 979,786. The last-signed year is the UTC calendar year of the address's last spend, or of its first funding if it never spent: funding it more keeps the year, and an address emptied and funded again counts from that funding. Amounts are BTC.
+
+        Endpoint: `GET /api/address/breakdown`"""
+        return self.get_json('/api/address/breakdown')
+
+    def get_exposed_balances(self) -> ExposedBalances:
+        """Exposed addresses by balance.
+
+        The addresses whose public key the chain shows (pay-to-key and Taproot addresses, and any address once it spent) holding more than zero after the latest published block, by balance. Returns `{ height, hash, date, count, supply, bins }` where `bins` is columns, `{ min, max, count, supply }`, one entry per balance bin holding any, from the lowest balances: each bin holds balances from `min` up to, not including, `max`, 1/64 of a decade (3.7%) wide, its edges 10^(i/64) satoshis rounded. Amounts are BTC. Counted per address: a key made public by another address of the same key isn't counted; that was 2,832 BTC (0.04% more exposed) at block 979,786.
+
+        Endpoint: `GET /api/address/exposed-balances`"""
+        return self.get_json('/api/address/exposed-balances')
 
     def get_address_hash_prefix_matches(self, address_type: AddressOutputType, prefix: str) -> AddressHashPrefixMatches:
         """Address hash-prefix matches.

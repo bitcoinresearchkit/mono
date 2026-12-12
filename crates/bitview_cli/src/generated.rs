@@ -18,6 +18,18 @@ pub static COMMANDS: &[Command] = &[
         request_body: None,
     },
     Command {
+        name: "get-address-breakdown",
+        method: "GET",
+        path: "/api/address/breakdown",
+        summary: "Funded addresses by type, exposure, last signed year and balance",
+        description: "Every address holding unspent outputs after the latest published block, by address type, exposure, the calendar year it last signed and balance: each cell's address count and the BTC they hold. Summed, the cells give the funded address count and the bitcoin addresses hold (the genesis output included, which Bitcoin Core leaves out of the UTXO set), overall or along any of these. Returns `{ height, hash, date, count, supply, edges, groups }`. `edges` are the balance bins' edges: bin `i` holds balances from `edges[i]` up to, not including, `edges[i + 1]`; bin 0 is a zero balance (only zero-value outputs held), the others are 1/16 of a decade (15.5%) wide, bin `i` starting at 10^((i-1)/16) satoshis rounded (the lowest bins' equal edges hold nothing). `groups` has one entry per type, exposure and year holding any address, `{ type, exposed, last_signed_year, count, supply, bins }`, its `bins` columns `{ bin, count, supply }` from the lowest balances. Types are p2pk (33- and 65-byte keys together), p2pkh, p2sh, p2wpkh, p2wsh and p2tr. An address is exposed once the chain shows its public key: a pay-to-key or Taproot address from its funding, any other once it spent. Counted per address: a key made public by another address of the same key isn't counted; that was 2,832 BTC (0.04% more exposed) at block 979,786. The last-signed year is the UTC calendar year of the address's last spend, or of its first funding if it never spent: funding it more keeps the year, and an address emptied and funded again counts from that funding. Amounts are BTC.",
+        path_parameters: &[
+        ],
+        query_parameters: &[
+        ],
+        request_body: None,
+    },
+    Command {
         name: "get-address-confirmed-txs",
         method: "GET",
         path: "/api/address/{address}/txs/chain",
@@ -685,6 +697,18 @@ pub static COMMANDS: &[Command] = &[
         path: "/api/server/disk",
         summary: "Disk usage",
         description: "Returns the bytes Bitview's data takes on disk and the bytes of the node's block files. Bitview's total is its indexer stores' table files as the stores track them, plus the allocated bytes (file lengths on non-Unix platforms) of every other file in its data directory, the server's own logs left out, measured when the server starts and after each indexed block. The node's total is its own estimate (`getblockchaininfo`'s `size_on_disk`: block and undo files, without its block index), as of the node's last new tip. No request reads the filesystem or asks the node. The ETag is made from both totals.",
+        path_parameters: &[
+        ],
+        query_parameters: &[
+        ],
+        request_body: None,
+    },
+    Command {
+        name: "get-exposed-balances",
+        method: "GET",
+        path: "/api/address/exposed-balances",
+        summary: "Exposed addresses by balance",
+        description: "The addresses whose public key the chain shows (pay-to-key and Taproot addresses, and any address once it spent) holding more than zero after the latest published block, by balance. Returns `{ height, hash, date, count, supply, bins }` where `bins` is columns, `{ min, max, count, supply }`, one entry per balance bin holding any, from the lowest balances: each bin holds balances from `min` up to, not including, `max`, 1/64 of a decade (3.7%) wide, its edges 10^(i/64) satoshis rounded. Amounts are BTC. Counted per address: a key made public by another address of the same key isn't counted; that was 2,832 BTC (0.04% more exposed) at block 979,786.",
         path_parameters: &[
         ],
         query_parameters: &[

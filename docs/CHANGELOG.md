@@ -26,6 +26,15 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
   newer) that speaks the DevTools pipe (chrome-headless-shell, Chrome, Chromium, Edge, Brave), never looked for. With
   it, pages' `og:image` name `/card/<address>`, which redirects to the card at the tip block's hash (`?h=`), made once a block, held
   for good; Studio's charts each get their own. Without it, or while the browser is down or busy, the release cards.
+- `GET /api/address/breakdown`: every funded address after the latest block, by type, exposed or hidden, the year it
+  last signed (its last spend, or its first funding if it never spent) and balance in bins 1/16 of a decade wide
+  (15.5%): each group's address count and BTC, and each nonzero bin's. Built once a block.
+- `GET /api/address/exposed-balances`: the exposed addresses holding more than zero after the latest block, by balance,
+  in bins 1/64 of a decade wide (3.7%): each bin's lowest and next balance, address count and BTC, built once a block.
+  New series rank them: `top_{1,10,100,1k,10k,100k,1m}_exposed_address_supply` (with `_share`, `_usd` and
+  `_market_cap`) is what the largest exposed addresses hold, `exposed_supply_half_address_count` how few hold half
+  the exposed supply; `hidden_address_outflow` (with `_usd`, `_cumulative` and `_sum_{24h,1w,1m,1y}`) is what hashed
+  addresses still hidden spent, which with `exposed_address_outflow` is all that addresses spent.
 - A renamed series answers by its earlier id for good, as an alias: the same series, with the same meaning and unit.
   An alias answers with its series' current values, corrections included. Responses name the series as asked (a CSV's
   header and file name, which named the current id), carry a `Link: </api/series/…>; rel="canonical"` header to the

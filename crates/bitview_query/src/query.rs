@@ -27,7 +27,7 @@ use vecdb::{ReadOnlyClone, ReadableVec, Ro};
 use crate::{Error, OptionData, QueryPluginSet, Result, disk, plugins::QueryPlugins};
 #[cfg(feature = "full-api")]
 use crate::{
-    PublicationCache, ReadPin,
+    PublicationCache, ReadPin, RepresentationId,
     api::{StaleBlocks, oracle::OracleChunks},
 };
 #[cfg(feature = "series")]
@@ -51,6 +51,10 @@ pub(crate) struct QueryInner<'a> {
     mempool: Option<ReadOnlyMempool>,
     #[cfg(feature = "full-api")]
     pub(crate) live_oracle: PublicationCache<brk_oracle::Oracle>,
+    #[cfg(feature = "full-api")]
+    pub(crate) exposed_balances: PublicationCache<(Arc<[u8]>, RepresentationId)>,
+    #[cfg(feature = "full-api")]
+    pub(crate) address_breakdown: PublicationCache<(Arc<[u8]>, RepresentationId)>,
     #[cfg(feature = "full-api")]
     pub(crate) payment_chunks: parking_lot::Mutex<OracleChunks<OraclePayments>>,
     #[cfg(feature = "full-api")]
@@ -107,6 +111,10 @@ impl Query {
                 mempool: _mempool,
                 #[cfg(feature = "full-api")]
                 live_oracle: Default::default(),
+                #[cfg(feature = "full-api")]
+                exposed_balances: Default::default(),
+                #[cfg(feature = "full-api")]
+                address_breakdown: Default::default(),
                 #[cfg(feature = "full-api")]
                 payment_chunks: Default::default(),
                 #[cfg(feature = "full-api")]

@@ -1,4 +1,7 @@
-use crate::addr::FundedAddressData;
+use crate::{
+    addr::{Calendar, FundedAddressData},
+    state::AddrPlace,
+};
 use brk_types::{Height, OutputType, Sats};
 use derive_more::Deref;
 
@@ -13,9 +16,20 @@ pub struct AddrPreState {
     pub reused_contribution: Sats,
     pub respent_contribution: Sats,
     pub last_signed: Height,
+    pub balance: Sats,
 }
 
 impl AddrPreState {
+    /// The address's place in the balance tables before the event, when it was funded.
+    #[inline]
+    pub fn place(&self, calendar: &Calendar) -> AddrPlace {
+        AddrPlace::new(
+            self.balance,
+            self.was_pubkey_exposed,
+            calendar.year_of(self.last_signed),
+        )
+    }
+
     #[inline]
     pub fn capture(addr_data: &FundedAddressData, output_type: OutputType) -> Self {
         Self {
@@ -27,6 +41,7 @@ impl AddrPreState {
             reused_contribution: addr_data.reused_supply_contribution(),
             respent_contribution: addr_data.respent_supply_contribution(),
             last_signed: addr_data.last_signed,
+            balance: addr_data.balance(),
         }
     }
 }

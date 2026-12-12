@@ -1,5 +1,9 @@
 use bitview_primitives::{ByAddrType, TypeIndex};
-use crate::addr::{EmptyAddressData, FundedAddressData};
+use crate::{
+    addr::{EmptyAddressData, FundedAddressData},
+    state::BalanceTables,
+};
+use std::sync::Arc;
 use brk_types::{Height, OutputType};
 use rustc_hash::FxHashMap;
 
@@ -12,6 +16,16 @@ pub struct Stable {
     /// The addresses the publication changed, read before the vectors: an update publishes them
     /// and writes the vectors after. Every other write under the lock clears it.
     pub changed: Option<Changed>,
+    /// The balance tables at `written`: each update publishes them, and every other write under
+    /// the lock clears them.
+    pub tables: Option<Arc<BalanceTables>>,
+}
+
+impl Stable {
+    /// Nothing readable: while a rollback's restored values or a reset's are not written.
+    pub fn unset(&mut self) {
+        *self = Self::default();
+    }
 }
 
 /// Addresses an update changed, with their data and whether they are funded, as readers decode

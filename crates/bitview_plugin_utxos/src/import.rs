@@ -17,7 +17,7 @@ impl Vecs {
         open_days: &OpenDayBook,
     ) -> Result<Self> {
         let db = STORAGE.open_database(context, 20_000_000)?;
-        let caps = RealizedCaps::import(&db, SAVED_CHECKPOINTS)?;
+        let caps = RealizedCaps::import_caps(&db, SAVED_CHECKPOINTS)?;
         let cohorts = CohortMetrics::import(
             &db,
             STORAGE.schema_version(),

@@ -139,7 +139,7 @@ macro_rules! addr_state_vecs {
                 let mut stable = stable.write();
                 *stable = Stable {
                     written: Some(Height::ZERO),
-                    changed: None,
+                    ..Stable::default()
                 };
                 $(self.$field.reset()?;)+
                 self.funded.reset()?;
@@ -335,6 +335,12 @@ impl<M: StorageMode> AddrStateRead<'_, M> {
     /// write are not written.
     pub fn written(&self) -> Option<Height> {
         self.stable.written
+    }
+
+    /// The balance tables at [`Self::written`]: none while a write under the lock leaves them
+    /// unset. Readable after this read is let go.
+    pub fn tables(&self) -> Option<Arc<crate::state::BalanceTables>> {
+        self.stable.tables.clone()
     }
 
     /// An address's data and whether it is funded, in the publication this read belongs to.

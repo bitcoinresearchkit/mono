@@ -36,9 +36,13 @@ pub struct BalanceVecs<M: StorageMode = Rw> {
 #[derive(Traversable)]
 pub struct BalanceExposed<M: StorageMode = Rw> {
     /// Funded exposed addresses whose balance falls in the band.
+    /// Counted per address: a key made public by another address of the same key isn't counted;
+    /// across all bands that was 2,832 BTC (0.04% more exposed) at block 979,786.
     #[traversable(lead = "Exposed addresses: how many hold a balance in the band.")]
     pub count: StoredCount<M>,
     /// Balance the band's exposed addresses hold; the share is of the band's supply.
+    /// Counted per address: a key made public by another address of the same key isn't counted;
+    /// across all bands that was 2,832 BTC (0.04% more exposed) at block 979,786.
     #[traversable(lead = "The bitcoin exposed addresses hold.")]
     pub supply: PredicateSupply<M>,
 }
@@ -48,6 +52,8 @@ pub struct BalanceExposed<M: StorageMode = Rw> {
 #[traversable(client = "ExposedCount")]
 pub struct ZeroBalanceExposed<M: StorageMode = Rw> {
     /// Funded exposed addresses holding only zero-value outputs.
+    /// Counted per address: an address whose key another address of the same key made public
+    /// isn't counted.
     #[traversable(lead = "Exposed addresses: how many hold a balance in the band.")]
     pub count: StoredCount<M>,
 }

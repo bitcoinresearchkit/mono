@@ -8,7 +8,11 @@ its outputs, inputs and active addresses; a band holds its address count, supply
 outputs, transfer volume, realized cap and profit/loss, and its exposed addresses and supply.
 A member also splits its exposed supply by the calendar year its addresses last signed, from a
 height each funded record keeps. The root alone holds the exposed supply's flows, where they land
-included, and by first funding year its part at addresses that never spent.
+included, and by first funding year its part at addresses that never spent. It also ranks the
+exposed addresses by balance, in bins 1/64 of a decade wide saved with the bands' caps: what the
+largest 1 to 1M hold and how few hold half, the addresses in the bin a rank falls in counting at
+its average; and it splits what addresses spent between exposed ones and hidden ones, which the
+spend exposes.
 Each member also tracks the supply its addresses hold and the outputs and inputs they move,
 its shares' and average balance's denominators. Computation reads the indexer, mappings,
 input values and prices; the root's lazy shares also read UTXO Set's supply and Age's capital.

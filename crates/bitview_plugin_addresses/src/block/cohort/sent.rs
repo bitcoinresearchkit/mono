@@ -5,7 +5,7 @@ use brk_types::{Cents, CentsSats, OutputType, Sats, TxIndex};
 use super::{super::cache::AddrTypeLookup, transfer_address_cache::TransferAddressCache};
 use crate::{
     addr::{AddrPreState, Calendar, MemberState},
-    state::CohortLog,
+    state::{AddrPlace, CohortLog},
 };
 
 /// Apply one shard's spends for a block, in input order.
@@ -55,6 +55,10 @@ pub fn process_sent(
                     calendar,
                 );
             }
+            cohorts.moved(
+                Some(pre.place(calendar)),
+                addr_data.is_funded().then(|| AddrPlace::of(addr_data, output_type, calendar)),
+            );
             is_first_encounter = false;
             // A spend exposes its address: the band counts what it keeps, unless it leaves.
             if !pre.was_pubkey_exposed && !will_be_empty {
@@ -107,6 +111,10 @@ pub fn process_lost(
         AmountRangeId::from(addr_data.balance()),
         addr_data,
         pre.was_pubkey_exposed,
+    );
+    cohorts.moved(
+        Some(pre.place(calendar)),
+        Some(AddrPlace::of(addr_data, output_type, calendar)),
     );
     if let Some(metrics) = metrics {
         metrics.supply -= value;

@@ -1,7 +1,7 @@
 use bitview_cohort::{AddressType, AmountRange};
 use brk_types::Height;
 
-use super::AddrCohortState;
+use super::{super::BalanceTables, AddrCohortState};
 use crate::{
     addr::{AddrMetricsState, AddressVecs},
     balance::Balances,
@@ -12,6 +12,7 @@ pub struct AddrStates {
     pub amount_range: AmountRange<AddrCohortState>,
     /// The address types' running counters, retained between updates like the bands.
     pub metrics: AddrMetricsState,
+    pub tables: BalanceTables,
 }
 
 impl AddrStates {

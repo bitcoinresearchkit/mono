@@ -3,7 +3,9 @@ use bitview_primitives::SupplyState;
 use crate::addr::FundedAddressData;
 use brk_types::{Cents, CentsSats, Sats};
 
-use super::{super::CohortState, super::MinimalRealizedState};
+use bitview_cohort::AddressTypeId;
+
+use super::super::{AddrMove, AddrPlace, BalanceTables, CohortState, MinimalRealizedState};
 
 /// Mutable state for one address balance cohort.
 #[derive(Default)]
@@ -116,19 +118,34 @@ enum Change {
     Expose { value: Sats },
 }
 
-/// One shard's cohort changes in one block, in order. Shards are processed apart and their logs
-/// applied to the shared cohorts afterwards: cohort state only sums, and each address's own
-/// changes keep their order.
+/// One shard's cohort changes in one block, in order, and its funded addresses' moves in the
+/// balance tables.
+/// Shards are processed apart and their logs applied to the shared cohorts afterwards: cohort
+/// state only sums, and each address's own changes keep their order.
 #[derive(Default)]
-pub struct CohortLog(Vec<(AmountRangeId, Change)>);
+pub struct CohortLog {
+    changes: Vec<(AmountRangeId, Change)>,
+    moves: Vec<AddrMove>,
+}
 
 impl CohortLog {
     pub fn with_capacity(changes: usize) -> Self {
-        Self(Vec::with_capacity(changes))
+        Self {
+            changes: Vec::with_capacity(changes),
+            moves: Vec::new(),
+        }
+    }
+
+    /// A funded address's place before and after a change, none on a side where it isn't funded.
+    #[inline]
+    pub fn moved(&mut self, from: Option<AddrPlace>, to: Option<AddrPlace>) {
+        if from != to {
+            self.moves.push(AddrMove { from, to });
+        }
     }
 
     pub fn add(&mut self, bucket: AmountRangeId, addr_data: &FundedAddressData, exposed: bool) {
-        self.0.push((
+        self.changes.push((
             bucket,
             Change::Add {
                 supply: SupplyState::from(addr_data),
@@ -138,8 +155,13 @@ impl CohortLog {
         ));
     }
 
-    pub fn subtract(&mut self, bucket: AmountRangeId, addr_data: &FundedAddressData, exposed: bool) {
-        self.0.push((
+    pub fn subtract(
+        &mut self,
+        bucket: AmountRangeId,
+        addr_data: &FundedAddressData,
+        exposed: bool,
+    ) {
+        self.changes.push((
             bucket,
             Change::Subtract {
                 supply: SupplyState::from(addr_data),
@@ -159,7 +181,7 @@ impl CohortLog {
         exposed: bool,
     ) {
         let cap = addr_data.receive_outputs(value, price, output_count);
-        self.0.push((
+        self.changes.push((
             bucket,
             Change::Receive {
                 supply: SupplyState {
@@ -182,7 +204,7 @@ impl CohortLog {
         exposed: bool,
     ) {
         let prev_ps = addr_data.send(value, prev_price);
-        self.0.push((
+        self.changes.push((
             bucket,
             Change::Send {
                 value,
@@ -194,12 +216,20 @@ impl CohortLog {
     }
 
     pub fn expose(&mut self, bucket: AmountRangeId, value: Sats) {
-        self.0.push((bucket, Change::Expose { value }));
+        self.changes.push((bucket, Change::Expose { value }));
     }
 
-    pub fn apply_to(&self, cohorts: &mut AmountRange<AddrCohortState>) {
-        for &(bucket, change) in &self.0 {
+    pub fn apply_to(
+        &self,
+        cohorts: &mut AmountRange<AddrCohortState>,
+        tables: &mut BalanceTables,
+        address_type: AddressTypeId,
+    ) {
+        for &(bucket, change) in &self.changes {
             bucket.select_mut(cohorts).apply(change);
+        }
+        for &address_move in &self.moves {
+            tables.moved(address_type, address_move);
         }
     }
 }

@@ -931,6 +931,15 @@ pub mod tree {
         count: SeriesPattern1<Count> = "*_count",
         supply: PredicateSupply = "*",
     } }
+    shape! { TopExposed at "series().addresses.exposed.top" {
+        _1: PredicateSupply = "top_1_*",
+        _10: PredicateSupply = "top_10_*",
+        _100: PredicateSupply = "top_100_*",
+        _1k: PredicateSupply = "top_1k_*",
+        _10k: PredicateSupply = "top_10k_*",
+        _100k: PredicateSupply = "top_100k_*",
+        _1m: PredicateSupply = "top_1m_*",
+    } }
     shape! { LastSigned at "series().addresses.exposed.last_signed" {
         _2009: PredicateSupply = "*_2009_exposed_address",
         _2010: PredicateSupply = "*_2010_exposed_address",
@@ -1349,6 +1358,9 @@ pub mod tree {
         block: OpReturnValue = "*",
         cumulative: Value = "*_cumulative",
         sum: OpReturnWindows = "*_sum",
+    } }
+    shape! { Hidden at "series().addresses.hidden" {
+        outflow: ValueFlow = "*",
     } }
     shape! { Activity at "series().addresses.balances._100_to_1k_btc.activity" {
         transfer_volume: ValueFlow = "*",
@@ -2200,15 +2212,17 @@ pub mod tree {
     } }
     shape! { Reuse at "series().addresses.exposed" {
         count: FundedTotal = "",
-        supply: PredicateSupply = "*",
+        supply: PredicateSupply = "*_address",
         events: ReuseEvents = "",
         last_signed: LastSigned = "last_signed",
-        inflow: ValueFlow = "*_inflow",
-        revealed: ValueFlow = "*_revealed",
-        outflow: ValueFlow = "*_outflow",
-        outflow_to_hidden_address: ValueFlow = "*_outflow_to_hidden_address",
-        p2pk_outflow_to_hidden_address: ValueFlow = "p2pk_*_outflow_to_hidden_address",
-        never_spent: NeverSpent = "never_spent_*",
+        inflow: ValueFlow = "*_address_inflow",
+        revealed: ValueFlow = "*_address_revealed",
+        outflow: ValueFlow = "*_address_outflow",
+        top: TopExposed = "*_address",
+        half_address_count: SeriesPattern1<Count> = "*_supply_half_address_count",
+        outflow_to_hidden_address: ValueFlow = "*_address_outflow_to_hidden_address",
+        p2pk_outflow_to_hidden_address: ValueFlow = "p2pk_*_address_outflow_to_hidden_address",
+        never_spent: NeverSpent = "never_spent_*_address",
     } }
     shape! { RespentEvents at "series().addresses.respent.events" {
         outputs: EventCount<Flow<Count>> = "*_output_to_respent_address",
@@ -2254,7 +2268,7 @@ pub mod tree {
         respent: Respent = "*",
         exposed: AddressesReuse = "*",
     } }
-    shape! { AddressType at "series().addresses.types" {
+    shape! { AddressTypeSeries at "series().addresses.types" {
         p2pk: AddressSeries = "*",
         p2pkh: AddressSeries = "p2pkh",
         p2sh: AddressSeries = "p2sh",
@@ -2271,10 +2285,11 @@ pub mod tree {
         avg_balance: Value = "*_balance_avg",
         reused: Reused = "*",
         respent: Respent = "",
-        exposed: Reuse = "exposed_*",
+        exposed: Reuse = "exposed",
         supply: CohortSupply = "*",
         capital: CapitalViews = "*",
-        types: AddressType = "p2pk",
+        types: AddressTypeSeries = "p2pk",
+        hidden: Hidden = "hidden_*_outflow",
         balances: AmountRange<ZeroBalance, Balance> = "balance",
     } }
     shape! { CumulativeFlow at "series().blocks.count" {
@@ -2996,14 +3011,14 @@ impl BitviewClient {
     ///
     /// Endpoint: `GET /health`
     pub fn get_health(&self) -> Result<Health> {
-        self.base.get_json(&format!("/health"))
+        self.base.get_json("/health")
     }
 
     /// API version
     ///
     /// Endpoint: `GET /version`
     pub fn get_version(&self) -> Result<ServerVersion> {
-        self.base.get_json(&format!("/version"))
+        self.base.get_json("/version")
     }
 
     /// Sync status
@@ -3012,7 +3027,7 @@ impl BitviewClient {
     ///
     /// Endpoint: `GET /api/server/sync`
     pub fn get_sync_status(&self) -> Result<SyncStatus> {
-        self.base.get_json(&format!("/api/server/sync"))
+        self.base.get_json("/api/server/sync")
     }
 
     /// Logs
@@ -3040,7 +3055,7 @@ impl BitviewClient {
     ///
     /// Endpoint: `GET /api/server/disk`
     pub fn get_disk_usage(&self) -> Result<DiskUsage> {
-        self.base.get_json(&format!("/api/server/disk"))
+        self.base.get_json("/api/server/disk")
     }
 
     /// Series catalog
@@ -3049,7 +3064,7 @@ impl BitviewClient {
     ///
     /// Endpoint: `GET /api/series`
     pub fn get_series_tree(&self) -> Result<TreeNode> {
-        self.base.get_json(&format!("/api/series"))
+        self.base.get_json("/api/series")
     }
 
     /// Series count
@@ -3058,7 +3073,7 @@ impl BitviewClient {
     ///
     /// Endpoint: `GET /api/series/count`
     pub fn get_series_count(&self) -> Result<DetailedSeriesCount> {
-        self.base.get_json(&format!("/api/series/count"))
+        self.base.get_json("/api/series/count")
     }
 
     /// List available indexes
@@ -3067,7 +3082,7 @@ impl BitviewClient {
     ///
     /// Endpoint: `GET /api/series/indexes`
     pub fn list_indexes(&self) -> Result<Vec<Index>> {
-        self.base.get_json(&format!("/api/series/indexes"))
+        self.base.get_json("/api/series/indexes")
     }
 
     /// Series list
@@ -3305,7 +3320,7 @@ impl BitviewClient {
     ///
     /// Endpoint: `GET /api/urpd`
     pub fn list_urpd_cohorts(&self) -> Result<Vec<UrpdCohort>> {
-        self.base.get_json(&format!("/api/urpd"))
+        self.base.get_json("/api/urpd")
     }
 
     /// Latest URPD
@@ -3376,8 +3391,7 @@ impl BitviewClient {
     ///
     /// Endpoint: `GET /api/v1/difficulty-adjustment`
     pub fn get_difficulty_adjustment(&self) -> Result<DifficultyAdjustment> {
-        self.base
-            .get_json(&format!("/api/v1/difficulty-adjustment"))
+        self.base.get_json("/api/v1/difficulty-adjustment")
     }
 
     /// Current BTC price
@@ -3388,7 +3402,7 @@ impl BitviewClient {
     ///
     /// Endpoint: `GET /api/v1/prices`
     pub fn get_prices(&self) -> Result<PricePoint> {
-        self.base.get_json(&format!("/api/v1/prices"))
+        self.base.get_json("/api/v1/prices")
     }
 
     /// Historical price
@@ -3417,6 +3431,24 @@ impl BitviewClient {
         };
         let path = format!("/api/v1/historical-price{}", query_str);
         self.base.get_json(&path)
+    }
+
+    /// Funded addresses by type, exposure, last signed year and balance
+    ///
+    /// Every address holding unspent outputs after the latest published block, by address type, exposure, the calendar year it last signed and balance: each cell's address count and the BTC they hold. Summed, the cells give the funded address count and the bitcoin addresses hold (the genesis output included, which Bitcoin Core leaves out of the UTXO set), overall or along any of these. Returns `{ height, hash, date, count, supply, edges, groups }`. `edges` are the balance bins' edges: bin `i` holds balances from `edges[i]` up to, not including, `edges[i + 1]`; bin 0 is a zero balance (only zero-value outputs held), the others are 1/16 of a decade (15.5%) wide, bin `i` starting at 10^((i-1)/16) satoshis rounded (the lowest bins' equal edges hold nothing). `groups` has one entry per type, exposure and year holding any address, `{ type, exposed, last_signed_year, count, supply, bins }`, its `bins` columns `{ bin, count, supply }` from the lowest balances. Types are p2pk (33- and 65-byte keys together), p2pkh, p2sh, p2wpkh, p2wsh and p2tr. An address is exposed once the chain shows its public key: a pay-to-key or Taproot address from its funding, any other once it spent. Counted per address: a key made public by another address of the same key isn't counted; that was 2,832 BTC (0.04% more exposed) at block 979,786. The last-signed year is the UTC calendar year of the address's last spend, or of its first funding if it never spent: funding it more keeps the year, and an address emptied and funded again counts from that funding. Amounts are BTC.
+    ///
+    /// Endpoint: `GET /api/address/breakdown`
+    pub fn get_address_breakdown(&self) -> Result<AddressBreakdown> {
+        self.base.get_json("/api/address/breakdown")
+    }
+
+    /// Exposed addresses by balance
+    ///
+    /// The addresses whose public key the chain shows (pay-to-key and Taproot addresses, and any address once it spent) holding more than zero after the latest published block, by balance. Returns `{ height, hash, date, count, supply, bins }` where `bins` is columns, `{ min, max, count, supply }`, one entry per balance bin holding any, from the lowest balances: each bin holds balances from `min` up to, not including, `max`, 1/64 of a decade (3.7%) wide, its edges 10^(i/64) satoshis rounded. Amounts are BTC. Counted per address: a key made public by another address of the same key isn't counted; that was 2,832 BTC (0.04% more exposed) at block 979,786.
+    ///
+    /// Endpoint: `GET /api/address/exposed-balances`
+    pub fn get_exposed_balances(&self) -> Result<ExposedBalances> {
+        self.base.get_json("/api/address/exposed-balances")
     }
 
     /// Address hash-prefix matches
@@ -3688,7 +3720,7 @@ impl BitviewClient {
     ///
     /// Endpoint: `GET /api/blocks/tip/height`
     pub fn get_block_tip_height(&self) -> Result<Height> {
-        self.base.get_json(&format!("/api/blocks/tip/height"))
+        self.base.get_json("/api/blocks/tip/height")
     }
 
     /// Block tip hash
@@ -3700,7 +3732,7 @@ impl BitviewClient {
     /// Endpoint: `GET /api/blocks/tip/hash`
     pub fn get_block_tip_hash(&self) -> Result<BlockHash> {
         self.base
-            .get_text(&format!("/api/blocks/tip/hash"))
+            .get_text("/api/blocks/tip/hash")
             .and_then(parse_text)
     }
 
@@ -3772,7 +3804,7 @@ impl BitviewClient {
     ///
     /// Endpoint: `GET /api/blocks`
     pub fn get_blocks(&self) -> Result<Vec<BlockInfo>> {
-        self.base.get_json(&format!("/api/blocks"))
+        self.base.get_json("/api/blocks")
     }
 
     /// Blocks from height
@@ -3795,7 +3827,7 @@ impl BitviewClient {
     ///
     /// Endpoint: `GET /api/v1/blocks`
     pub fn get_blocks_v1(&self) -> Result<Vec<BlockInfoV1>> {
-        self.base.get_json(&format!("/api/v1/blocks"))
+        self.base.get_json("/api/v1/blocks")
     }
 
     /// Blocks from height with extras
@@ -3816,7 +3848,7 @@ impl BitviewClient {
     ///
     /// Endpoint: `GET /api/v1/chain-tips`
     pub fn get_chain_tips(&self) -> Result<Vec<ChainTip>> {
-        self.base.get_json(&format!("/api/v1/chain-tips"))
+        self.base.get_json("/api/v1/chain-tips")
     }
 
     /// Stale tips
@@ -3825,7 +3857,7 @@ impl BitviewClient {
     ///
     /// Endpoint: `GET /api/v1/stale-tips`
     pub fn get_stale_tips(&self) -> Result<Vec<ChainTip>> {
-        self.base.get_json(&format!("/api/v1/stale-tips"))
+        self.base.get_json("/api/v1/stale-tips")
     }
 
     /// Stale tips below a height
@@ -3854,7 +3886,7 @@ impl BitviewClient {
     ///
     /// Endpoint: `GET /api/server/audits`
     pub fn get_audited_heights(&self) -> Result<Vec<(Height, Height)>> {
-        self.base.get_json(&format!("/api/server/audits"))
+        self.base.get_json("/api/server/audits")
     }
 
     /// Block health of a block
@@ -3899,8 +3931,7 @@ impl BitviewClient {
     ///
     /// Endpoint: `GET /api/v1/mining/blocks/audit/scores`
     pub fn get_recent_audit_scores(&self) -> Result<Vec<AuditScore>> {
-        self.base
-            .get_json(&format!("/api/v1/mining/blocks/audit/scores"))
+        self.base.get_json("/api/v1/mining/blocks/audit/scores")
     }
 
     /// Block health of the 16 blocks through a height
@@ -3949,7 +3980,7 @@ impl BitviewClient {
     ///
     /// Endpoint: `GET /api/deployments`
     pub fn get_deployments(&self) -> Result<Vec<Deployment>> {
-        self.base.get_json(&format!("/api/deployments"))
+        self.base.get_json("/api/deployments")
     }
 
     /// List all mining pools
@@ -3960,7 +3991,7 @@ impl BitviewClient {
     ///
     /// Endpoint: `GET /api/v1/mining/pools`
     pub fn get_pools(&self) -> Result<Vec<PoolInfo>> {
-        self.base.get_json(&format!("/api/v1/mining/pools"))
+        self.base.get_json("/api/v1/mining/pools")
     }
 
     /// Mining pool statistics
@@ -3997,8 +4028,7 @@ impl BitviewClient {
     ///
     /// Endpoint: `GET /api/v1/mining/hashrate/pools`
     pub fn get_pools_hashrate(&self) -> Result<Vec<PoolHashrateEntry>> {
-        self.base
-            .get_json(&format!("/api/v1/mining/hashrate/pools"))
+        self.base.get_json("/api/v1/mining/hashrate/pools")
     }
 
     /// All pools hashrate
@@ -4073,7 +4103,7 @@ impl BitviewClient {
     ///
     /// Endpoint: `GET /api/v1/mining/hashrate`
     pub fn get_hashrate(&self) -> Result<HashrateSummary> {
-        self.base.get_json(&format!("/api/v1/mining/hashrate"))
+        self.base.get_json("/api/v1/mining/hashrate")
     }
 
     /// Network hashrate
@@ -4098,8 +4128,7 @@ impl BitviewClient {
     ///
     /// Endpoint: `GET /api/v1/mining/difficulty-adjustments`
     pub fn get_difficulty_adjustments(&self) -> Result<Vec<DifficultyAdjustmentEntry>> {
-        self.base
-            .get_json(&format!("/api/v1/mining/difficulty-adjustments"))
+        self.base.get_json("/api/v1/mining/difficulty-adjustments")
     }
 
     /// Difficulty adjustments
@@ -4214,7 +4243,7 @@ impl BitviewClient {
     ///
     /// Endpoint: `GET /api/v1/fees/mempool-blocks`
     pub fn get_mempool_blocks(&self) -> Result<Vec<MempoolBlock>> {
-        self.base.get_json(&format!("/api/v1/fees/mempool-blocks"))
+        self.base.get_json("/api/v1/fees/mempool-blocks")
     }
 
     /// Recommended fees
@@ -4225,7 +4254,7 @@ impl BitviewClient {
     ///
     /// Endpoint: `GET /api/v1/fees/recommended`
     pub fn get_recommended_fees(&self) -> Result<RecommendedFees> {
-        self.base.get_json(&format!("/api/v1/fees/recommended"))
+        self.base.get_json("/api/v1/fees/recommended")
     }
 
     /// Recommended fee rates (precise)
@@ -4236,7 +4265,7 @@ impl BitviewClient {
     ///
     /// Endpoint: `GET /api/v1/fees/precise`
     pub fn get_precise_fees(&self) -> Result<PreciseRecommendedFees> {
-        self.base.get_json(&format!("/api/v1/fees/precise"))
+        self.base.get_json("/api/v1/fees/precise")
     }
 
     /// Mempool statistics
@@ -4247,7 +4276,7 @@ impl BitviewClient {
     ///
     /// Endpoint: `GET /api/mempool`
     pub fn get_mempool(&self) -> Result<MempoolInfo> {
-        self.base.get_json(&format!("/api/mempool"))
+        self.base.get_json("/api/mempool")
     }
 
     /// Mempool transaction IDs
@@ -4258,7 +4287,7 @@ impl BitviewClient {
     ///
     /// Endpoint: `GET /api/mempool/txids`
     pub fn get_mempool_txids(&self) -> Result<Vec<Txid>> {
-        self.base.get_json(&format!("/api/mempool/txids"))
+        self.base.get_json("/api/mempool/txids")
     }
 
     /// Recent mempool transactions
@@ -4269,7 +4298,7 @@ impl BitviewClient {
     ///
     /// Endpoint: `GET /api/mempool/recent`
     pub fn get_mempool_recent(&self) -> Result<Vec<MempoolTxSummary>> {
-        self.base.get_json(&format!("/api/mempool/recent"))
+        self.base.get_json("/api/mempool/recent")
     }
 
     /// Recent RBF replacements
@@ -4280,7 +4309,7 @@ impl BitviewClient {
     ///
     /// Endpoint: `GET /api/v1/replacements`
     pub fn get_replacements(&self) -> Result<Vec<ReplacementNode>> {
-        self.base.get_json(&format!("/api/v1/replacements"))
+        self.base.get_json("/api/v1/replacements")
     }
 
     /// Recent full-RBF replacements
@@ -4291,7 +4320,7 @@ impl BitviewClient {
     ///
     /// Endpoint: `GET /api/v1/fullrbf/replacements`
     pub fn get_fullrbf_replacements(&self) -> Result<Vec<ReplacementNode>> {
-        self.base.get_json(&format!("/api/v1/fullrbf/replacements"))
+        self.base.get_json("/api/v1/fullrbf/replacements")
     }
 
     /// Projected mempool block
@@ -4329,7 +4358,7 @@ impl BitviewClient {
     ///
     /// Endpoint: `GET /api/block-template`
     pub fn get_block_template(&self) -> Result<BlockTemplate> {
-        self.base.get_json(&format!("/api/block-template"))
+        self.base.get_json("/api/block-template")
     }
 
     /// Txid by index
@@ -4525,7 +4554,7 @@ impl BitviewClient {
     /// Endpoint: `POST /api/tx`
     pub fn post_tx(&self, body: &str) -> Result<Txid> {
         self.base
-            .post_text(&format!("/api/tx"), body, "text/plain; charset=utf-8")
+            .post_text("/api/tx", body, "text/plain; charset=utf-8")
             .and_then(parse_text)
     }
 
@@ -4535,7 +4564,7 @@ impl BitviewClient {
     ///
     /// Endpoint: `GET /api/utxo-set`
     pub fn get_utxo_set_latest(&self) -> Result<UtxoSet> {
-        self.base.get_json(&format!("/api/utxo-set"))
+        self.base.get_json("/api/utxo-set")
     }
 
     /// UTXO set at block height or date
@@ -4564,7 +4593,7 @@ impl BitviewClient {
     ///
     /// Endpoint: `GET /blindbit/mainnet/info`
     pub fn get_blindbit_info(&self) -> Result<BlindbitInfo> {
-        self.base.get_json(&format!("/blindbit/mainnet/info"))
+        self.base.get_json("/blindbit/mainnet/info")
     }
 
     /// Last indexed block
@@ -4573,8 +4602,7 @@ impl BitviewClient {
     ///
     /// Endpoint: `GET /blindbit/mainnet/block-height`
     pub fn get_blindbit_block_height(&self) -> Result<BlindbitBlockHeight> {
-        self.base
-            .get_json(&format!("/blindbit/mainnet/block-height"))
+        self.base.get_json("/blindbit/mainnet/block-height")
     }
 
     /// Block hash
@@ -4688,11 +4716,8 @@ impl BitviewClient {
     ///
     /// Endpoint: `POST /blindbit/mainnet/forward-tx`
     pub fn post_blindbit_forward_tx(&self, body: &str) -> Result<Txid> {
-        self.base.post_json(
-            &format!("/blindbit/mainnet/forward-tx"),
-            body,
-            "application/json",
-        )
+        self.base
+            .post_json("/blindbit/mainnet/forward-tx", body, "application/json")
     }
 
     /// Live BTC/USD price
@@ -4701,7 +4726,7 @@ impl BitviewClient {
     ///
     /// Endpoint: `GET /api/oracle/price`
     pub fn get_live_price(&self) -> Result<Option<Dollars>> {
-        self.base.get_json(&format!("/api/oracle/price"))
+        self.base.get_json("/api/oracle/price")
     }
 
     /// The oracle now
@@ -4710,7 +4735,7 @@ impl BitviewClient {
     ///
     /// Endpoint: `GET /api/oracle/live`
     pub fn get_oracle_live(&self) -> Result<OracleBlock> {
-        self.base.get_json(&format!("/api/oracle/live"))
+        self.base.get_json("/api/oracle/live")
     }
 
     /// The oracle at a block
@@ -4739,7 +4764,7 @@ impl BitviewClient {
     ///
     /// Endpoint: `GET /openapi.json`
     pub fn get_openapi(&self) -> Result<serde_json::Value> {
-        self.base.get_json(&format!("/openapi.json"))
+        self.base.get_json("/openapi.json")
     }
 
     /// Compact API summary
@@ -4748,6 +4773,6 @@ impl BitviewClient {
     ///
     /// Endpoint: `GET /api.json`
     pub fn get_api(&self) -> Result<serde_json::Value> {
-        self.base.get_json(&format!("/api.json"))
+        self.base.get_json("/api.json")
     }
 }

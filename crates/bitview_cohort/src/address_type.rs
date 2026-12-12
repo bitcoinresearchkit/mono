@@ -1,6 +1,8 @@
 #[cfg(feature = "storage")]
 use bitview_traversable::Traversable;
 use brk_types::OutputType;
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
 
 use super::SpendableTypeId;
 
@@ -77,5 +79,36 @@ impl<T> AddressType<T> {
     /// The member holding `output_type`, if it has an address type.
     pub fn get_mut(&mut self, output_type: OutputType) -> Option<&mut T> {
         AddressTypeId::from_output_type(output_type).map(|id| id.select_mut(self))
+    }
+}
+
+impl Serialize for AddressTypeId {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.key())
+    }
+}
+
+impl<'de> Deserialize<'de> for AddressTypeId {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let key = String::deserialize(deserializer)?;
+        Self::ALL
+            .iter()
+            .find(|id| id.key() == key)
+            .copied()
+            .ok_or_else(|| serde::de::Error::custom(format!("unknown address type `{key}`")))
+    }
+}
+
+impl JsonSchema for AddressTypeId {
+    fn schema_name() -> std::borrow::Cow<'static, str> {
+        "AddressType".into()
+    }
+
+    fn json_schema(_: &mut schemars::SchemaGenerator) -> schemars::Schema {
+        schemars::json_schema!({
+            "description": "An address type: P2PK counts its 33- and 65-byte keys together.",
+            "type": "string",
+            "enum": Self::ALL.iter().map(|id| id.key()).collect::<Vec<_>>(),
+        })
     }
 }

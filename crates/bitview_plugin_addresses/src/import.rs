@@ -1,6 +1,6 @@
 use bitview_cohort::AddressType;
 use bitview_distribution::{
-    RealizedCaps,
+    RealizedCaps, StampedArray,
     metrics::{CapitalViews, ShareTotals, SupplyViews},
 };
 use bitview_plugin::ImportContext as PluginImportContext;
@@ -8,6 +8,7 @@ use bitview_plugin_mappings::Vecs as MappingsVecs;
 use bitview_plugin_price::Vecs as PriceVecs;
 use bitview_vecs::{LazyWindowStartVec, PerBlockCumulativeRolling, shapes::Windows};
 use brk_error::Result;
+use brk_types::Version;
 use vecdb::ReadableCloneableVec;
 
 use crate::{
@@ -38,7 +39,9 @@ impl Vecs {
         totals: ShareTotals<'_>,
     ) -> Result<Self> {
         let db = STORAGE.open_database(context, 20_000_000)?;
-        let caps = RealizedCaps::import(&db, SAVED_CHECKPOINTS)?;
+        let caps = RealizedCaps::import_caps(&db, SAVED_CHECKPOINTS)?;
+        let tables =
+            StampedArray::import(&db, "balance_tables", Version::ONE, SAVED_CHECKPOINTS)?;
         let version = STORAGE.schema_version();
         let spot = prices.spot.cents.height.read_only_boxed_clone();
         let ctx = ImportContext {
@@ -52,7 +55,7 @@ impl Vecs {
         let types = Box::new(AddressType::try_from_fn(|id| {
             AddressVecs::import(&ctx, &format!("{}_", id.key()))
         })?);
-        let exposure = Box::new(Exposure::import(&ctx)?);
+        let exposure = Box::new(Exposure::import(&ctx, &all.exposed.supply.value.stored)?);
         let address_supply = all.supply.read_only_boxed_clone();
         let balances = Box::new(Balances::import(&ctx, &address_supply)?);
         let supply = SupplyViews::new(
@@ -86,6 +89,7 @@ impl Vecs {
             live: None,
             unpublished_state: None,
             caps,
+            tables,
             all,
             supply,
             capital,

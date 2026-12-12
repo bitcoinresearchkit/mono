@@ -112,9 +112,14 @@ fn generate_method(output: &mut String, endpoint: &Endpoint) {
 
     let (path, path_args) = build_path_template(endpoint);
     if endpoint.query_params.is_empty() {
+        let path = if path_args.is_empty() {
+            format!("\"{path}\"")
+        } else {
+            format!("&format!(\"{path}\"{path_args})")
+        };
         writeln!(
             output,
-            "        self.base.{fetch_method}(&format!(\"{path}\"{path_args}){body_arg}){decode}"
+            "        self.base.{fetch_method}({path}{body_arg}){decode}"
         )
         .unwrap();
     } else {

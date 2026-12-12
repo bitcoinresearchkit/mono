@@ -14,12 +14,13 @@ mod state;
 pub use addr::{AddrStateRead, FundedAddressData};
 pub use dependencies::Dependencies;
 pub use has::HasAddresses;
+pub use state::{BalanceTables, Breakdown};
 
 use std::hint::black_box;
 
 use bitview_cohort::{AddressType, AmountRangeId};
 use bitview_distribution::metrics::{CapitalViews, SupplyViews};
-use bitview_distribution::{RealizedCaps, replay::LiveState};
+use bitview_distribution::{RealizedCaps, StampedArray, replay::LiveState};
 use bitview_plugin::{Plugin, PluginId, PluginStorage};
 use bitview_primitives::{Count, TypeIndex};
 use bitview_traversable::Traversable;
@@ -48,6 +49,8 @@ pub struct Vecs<M: StorageMode = Rw> {
     live: M::WriteOnly<Option<LiveState<AddrStates>>>,
     unpublished_state: M::WriteOnly<Option<UnpublishedState>>,
     caps: M::WriteOnly<RealizedCaps<CAP_COUNT>>,
+    /// The balance tables, saved with the caps.
+    tables: M::WriteOnly<StampedArray<u64, { state::TABLE_VALUES }>>,
     #[traversable(flatten)]
     all: Box<AddressVecs<M>>,
     /// All addresses together, the genesis output included, which Bitcoin Core leaves out of

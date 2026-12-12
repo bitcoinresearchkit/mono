@@ -12,6 +12,46 @@
  * @typedef {string} Address
  */
 /**
+ * Every funded address after a block, by address type, exposure, the calendar year it last
+ * signed and balance.
+ *
+ * @typedef {Object} AddressBreakdown
+ * @property {Height} height
+ * @property {BlockHash} hash
+ * @property {Date} date - UTC date of the represented block's monotonic timestamp (the running maximum of block
+ *   times).
+ * @property {number} count - Number of funded addresses.
+ * @property {Bitcoin} supply - BTC they hold.
+ * @property {Bitcoin[]} edges - The balance bins' edges in BTC: bin `i` holds balances from `edges[i]` up to, not
+ *   including, `edges[i + 1]`. Bin 0 is the zero balance (addresses holding only zero-value
+ *   outputs); the others are 1/16 of a decade (15.5%) wide, bin `i` starting at 10^((i-1)/16)
+ *   satoshis rounded, so every power of ten starts a bin. Rounding gives the lowest bins equal
+ *   edges: those hold nothing.
+ * @property {AddressBreakdownGroup[]} groups - The groups holding any address, by type, hidden before exposed, then by year.
+ */
+/**
+ * Columnar balance bins of a group.
+ *
+ * @typedef {Object} AddressBreakdownBins
+ * @property {number[]} bin - The bin's index into `edges`.
+ * @property {number[]} count - Number of addresses in the bin.
+ * @property {Bitcoin[]} supply - BTC they hold.
+ */
+/**
+ * The funded addresses of one type, exposure and last-signed year, by balance bin.
+ *
+ * @typedef {Object} AddressBreakdownGroup
+ * @property {AddressType} type
+ * @property {boolean} exposed - Whether their public key is exposed: shown on the chain, as a pay-to-key or Taproot
+ *   address's always is and any other's is once it spent.
+ * @property {number} lastSignedYear - UTC calendar year, of the block's monotonic time, the address last signed: its last spend,
+ *   or its first funding if it never spent. Funding an address more keeps its year; one
+ *   emptied and funded again counts from that funding.
+ * @property {number} count - Number of addresses in the group.
+ * @property {Bitcoin} supply - BTC they hold.
+ * @property {AddressBreakdownBins} bins - The bins holding any of them, as columns from the lowest balances.
+ */
+/**
  * Address statistics on the blockchain (confirmed transactions only)
  *
  * Based on mempool.space's format with type_index extension.
@@ -59,6 +99,11 @@
  * @property {AddressChainStats} chainStats - Statistics for confirmed transactions on the blockchain
  * @property {AddressMempoolStats} mempoolStats - Statistics for unconfirmed transactions in the mempool
  * @property {Sats} balance - Total current balance in satoshis, including pending (unconfirmed) mempool changes
+ */
+/**
+ * An address type: P2PK counts its 33- and 65-byte keys together.
+ *
+ * @typedef {("p2pk"|"p2pkh"|"p2sh"|"p2wpkh"|"p2wsh"|"p2tr")} AddressType
  */
 /**
  * @typedef {Object} AddressValidation
@@ -740,6 +785,29 @@
  * A number of things expected from chance: a sum of probabilities.
  *
  * @typedef {number} ExpectedCount
+ */
+/**
+ * Columnar balance bins, each 1/64 of a decade wide (3.7%): bin edges are 10^(i/64) satoshis
+ * rounded, so every power of ten starts a bin.
+ *
+ * @typedef {Object} ExposedBalanceBins
+ * @property {Bitcoin[]} min - The bin's lowest balance, in BTC.
+ * @property {Bitcoin[]} max - The next bin's lowest balance, which this bin's balances stay under, in BTC.
+ * @property {number[]} count - Number of exposed addresses in the bin.
+ * @property {Bitcoin[]} supply - BTC they hold.
+ */
+/**
+ * The exposed addresses after a block, by balance: those whose public key the chain shows (a
+ * pay-to-key or Taproot address, or any address once it spent) and that hold more than zero.
+ *
+ * @typedef {Object} ExposedBalances
+ * @property {Height} height
+ * @property {BlockHash} hash
+ * @property {Date} date - UTC date of the represented block's monotonic timestamp (the running maximum of block
+ *   times).
+ * @property {number} count - Number of exposed addresses holding more than zero.
+ * @property {Bitcoin} supply - BTC they hold.
+ * @property {ExposedBalanceBins} bins - The balance bins holding any of them, from the lowest balances.
  */
 /**
  * Fee rate stored in milli-sat/vB and exposed as sat/vB.
@@ -3295,6 +3363,27 @@ const _BalanceExposed = _s({
 
 /**
  * @typedef {{
+ *   _1: PredicateSupply,
+ *   _10: PredicateSupply,
+ *   _100: PredicateSupply,
+ *   _1k: PredicateSupply,
+ *   _10k: PredicateSupply,
+ *   _100k: PredicateSupply,
+ *   _1m: PredicateSupply,
+ * }} TopExposed
+ */
+const _TopExposed = _s({
+  _1: [_PredicateSupply, 'top_1_*'],
+  _10: [_PredicateSupply, 'top_10_*'],
+  _100: [_PredicateSupply, 'top_100_*'],
+  _1k: [_PredicateSupply, 'top_1k_*'],
+  _10k: [_PredicateSupply, 'top_10k_*'],
+  _100k: [_PredicateSupply, 'top_100k_*'],
+  _1m: [_PredicateSupply, 'top_1m_*'],
+});
+
+/**
+ * @typedef {{
  *   _2009: PredicateSupply,
  *   _2010: PredicateSupply,
  *   _2011: PredicateSupply,
@@ -4279,6 +4368,15 @@ const _ValueFlow = _s({
   block: [_OpReturnValue, '*'],
   cumulative: [_Value, '*_cumulative'],
   sum: [_OpReturnWindows, '*_sum'],
+});
+
+/**
+ * @typedef {{
+ *   outflow: ValueFlow,
+ * }} Hidden
+ */
+const _Hidden = _s({
+  outflow: [_ValueFlow, '*'],
 });
 
 /**
@@ -6329,6 +6427,8 @@ const _AddressesReuse = _s({
  *   inflow: ValueFlow,
  *   revealed: ValueFlow,
  *   outflow: ValueFlow,
+ *   top: TopExposed,
+ *   halfAddressCount: SeriesPattern1<Count>,
  *   outflowToHiddenAddress: ValueFlow,
  *   p2pkOutflowToHiddenAddress: ValueFlow,
  *   neverSpent: NeverSpent,
@@ -6336,15 +6436,17 @@ const _AddressesReuse = _s({
  */
 const _Reuse = _s({
   count: [_FundedTotal, ''],
-  supply: [_PredicateSupply, '*'],
+  supply: [_PredicateSupply, '*_address'],
   events: [_ReuseEvents, ''],
   lastSigned: [_LastSigned, 'last_signed'],
-  inflow: [_ValueFlow, '*_inflow'],
-  revealed: [_ValueFlow, '*_revealed'],
-  outflow: [_ValueFlow, '*_outflow'],
-  outflowToHiddenAddress: [_ValueFlow, '*_outflow_to_hidden_address'],
-  p2pkOutflowToHiddenAddress: [_ValueFlow, 'p2pk_*_outflow_to_hidden_address'],
-  neverSpent: [_NeverSpent, 'never_spent_*'],
+  inflow: [_ValueFlow, '*_address_inflow'],
+  revealed: [_ValueFlow, '*_address_revealed'],
+  outflow: [_ValueFlow, '*_address_outflow'],
+  top: [_TopExposed, '*_address'],
+  halfAddressCount: [_i1, '*_supply_half_address_count'],
+  outflowToHiddenAddress: [_ValueFlow, '*_address_outflow_to_hidden_address'],
+  p2pkOutflowToHiddenAddress: [_ValueFlow, 'p2pk_*_address_outflow_to_hidden_address'],
+  neverSpent: [_NeverSpent, 'never_spent_*_address'],
 });
 
 /**
@@ -6464,9 +6566,9 @@ const _AddressSeries = _s({
  *   p2wpkh: AddressSeries,
  *   p2wsh: AddressSeries,
  *   p2tr: AddressSeries,
- * }} AddressType
+ * }} AddressTypeSeries
  */
-const _AddressType = _s({
+const _AddressTypeSeries = _s({
   p2pk: [_AddressSeries, '*'],
   p2pkh: [_AddressSeries, 'p2pkh'],
   p2sh: [_AddressSeries, 'p2sh'],
@@ -6488,7 +6590,8 @@ const _AddressType = _s({
  *   exposed: Reuse,
  *   supply: CohortSupply,
  *   capital: CapitalViews,
- *   types: AddressType,
+ *   types: AddressTypeSeries,
+ *   hidden: Hidden,
  *   balances: AmountRange<ZeroBalance, Balance>,
  * }} Addresses
  */
@@ -6501,10 +6604,11 @@ const _Addresses = _s({
   avgBalance: [_Value, '*_balance_avg'],
   reused: [_Reused, '*'],
   respent: [_Respent, ''],
-  exposed: [_Reuse, 'exposed_*'],
+  exposed: [_Reuse, 'exposed'],
   supply: [_CohortSupply, '*'],
   capital: [_CapitalViews, '*'],
-  types: [_AddressType, 'p2pk'],
+  types: [_AddressTypeSeries, 'p2pk'],
+  hidden: [_Hidden, 'hidden_*_outflow'],
   balances: [(c, b) => _AmountRange(c, b, _ZeroBalance, _Balance), 'balance'],
 });
 
@@ -7985,7 +8089,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.14.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "becd43c8cb2decb5633bbbaabaf9b68e8c2bee6df6319b45133ec89f61ee0c57";
+  static HASH = "50e08ec730d136ed7584e9b92ba7e519fec7e75dc61b4590baaf10a98eccfe88";
 
   INDEXES = /** @type {const} */ ([
     "minute10",
@@ -9337,6 +9441,42 @@ class BitviewClient extends BitviewClientBase {
     const query = params.toString();
     const path = `/api/v1/historical-price${query ? '?' + query : ''}`;
     return this.getJson(path, { signal, onValue, cache, memCache }, { "exchangeRates": true });
+  }
+
+  /**
+   * Funded addresses by type, exposure, last signed year and balance
+   *
+   * Every address holding unspent outputs after the latest published block, by address type, exposure, the calendar year it last signed and balance: each cell's address count and the BTC they hold. Summed, the cells give the funded address count and the bitcoin addresses hold (the genesis output included, which Bitcoin Core leaves out of the UTXO set), overall or along any of these. Returns `{ height, hash, date, count, supply, edges, groups }`. `edges` are the balance bins' edges: bin `i` holds balances from `edges[i]` up to, not including, `edges[i + 1]`; bin 0 is a zero balance (only zero-value outputs held), the others are 1/16 of a decade (15.5%) wide, bin `i` starting at 10^((i-1)/16) satoshis rounded (the lowest bins' equal edges hold nothing). `groups` has one entry per type, exposure and year holding any address, `{ type, exposed, last_signed_year, count, supply, bins }`, its `bins` columns `{ bin, count, supply }` from the lowest balances. Types are p2pk (33- and 65-byte keys together), p2pkh, p2sh, p2wpkh, p2wsh and p2tr. An address is exposed once the chain shows its public key: a pay-to-key or Taproot address from its funding, any other once it spent. Counted per address: a key made public by another address of the same key isn't counted; that was 2,832 BTC (0.04% more exposed) at block 979,786. The last-signed year is the UTC calendar year of the address's last spend, or of its first funding if it never spent: funding it more keeps the year, and an address emptied and funded again counts from that funding. Amounts are BTC.
+   *
+   * Endpoint: `GET /api/address/breakdown`
+   * @param {object} [options]
+   * @param {AbortSignal} [options.signal]
+   * @param {(value: Frozen<AddressBreakdown>) => void} [options.onValue]
+   * @param {boolean} [options.cache]
+   * @param {boolean} [options.memCache]
+   * @returns {Promise<Frozen<AddressBreakdown>>}
+   */
+  async getAddressBreakdown({ signal, onValue, cache, memCache } = {}) {
+    const path = `/api/address/breakdown`;
+    return this.getJson(path, { signal, onValue, cache, memCache });
+  }
+
+  /**
+   * Exposed addresses by balance
+   *
+   * The addresses whose public key the chain shows (pay-to-key and Taproot addresses, and any address once it spent) holding more than zero after the latest published block, by balance. Returns `{ height, hash, date, count, supply, bins }` where `bins` is columns, `{ min, max, count, supply }`, one entry per balance bin holding any, from the lowest balances: each bin holds balances from `min` up to, not including, `max`, 1/64 of a decade (3.7%) wide, its edges 10^(i/64) satoshis rounded. Amounts are BTC. Counted per address: a key made public by another address of the same key isn't counted; that was 2,832 BTC (0.04% more exposed) at block 979,786.
+   *
+   * Endpoint: `GET /api/address/exposed-balances`
+   * @param {object} [options]
+   * @param {AbortSignal} [options.signal]
+   * @param {(value: Frozen<ExposedBalances>) => void} [options.onValue]
+   * @param {boolean} [options.cache]
+   * @param {boolean} [options.memCache]
+   * @returns {Promise<Frozen<ExposedBalances>>}
+   */
+  async getExposedBalances({ signal, onValue, cache, memCache } = {}) {
+    const path = `/api/address/exposed-balances`;
+    return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
   /**

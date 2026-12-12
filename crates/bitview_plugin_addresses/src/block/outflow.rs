@@ -7,10 +7,12 @@ use super::{AddrCache, TxCounts};
 
 /// What a block spent from addresses exposed before it, and the parts of it that landed on
 /// addresses whose key was still hidden. A transaction's outputs belong to all its inputs alike, so
-/// the part is its exposed inputs' share, by value, of what it pays to hidden addresses.
+/// the part is its exposed inputs' share, by value, of what it pays to hidden addresses. Also what
+/// it spent from addresses still hidden before it, the rest of what addresses spent.
 #[derive(Default, Clone, Copy)]
 pub struct Outflow {
     pub total: Sats,
+    pub from_hidden: Sats,
     pub to_hidden: Sats,
     pub p2pk_to_hidden: Sats,
 }
@@ -38,7 +40,8 @@ impl Outflow {
             let outputs = output..output + len(output_count);
             output = outputs.end;
 
-            let (mut spent, mut exposed, mut p2pk) = (Sats::ZERO, Sats::ZERO, Sats::ZERO);
+            let (mut spent, mut exposed, mut from_hidden, mut p2pk) =
+                (Sats::ZERO, Sats::ZERO, Sats::ZERO, Sats::ZERO);
             let types = &columns.input_types[inputs.clone()];
             let indexes = &columns.input_indexes[inputs.clone()];
             let values = &columns.input_values[inputs];
@@ -46,11 +49,14 @@ impl Outflow {
                 spent += value;
                 if addresses.was_exposed_before(output_type, type_index, txs.first) {
                     exposed += value;
+                } else if output_type.pubkey_exposed_by_spending() {
+                    from_hidden += value;
                 }
                 if matches!(output_type, OutputType::P2PK65 | OutputType::P2PK33) {
                     p2pk += value;
                 }
             }
+            outflow.from_hidden += from_hidden;
             if exposed == Sats::ZERO {
                 continue;
             }
@@ -67,7 +73,8 @@ impl Outflow {
                 })
                 .map(|(_, &value)| value)
                 .sum::<Sats>();
-            let share = |part: Sats| Sats::from(part.as_u128() * hidden.as_u128() / spent.as_u128());
+            let share =
+                |part: Sats| Sats::from(part.as_u128() * hidden.as_u128() / spent.as_u128());
             outflow.total += exposed;
             outflow.to_hidden += share(exposed);
             outflow.p2pk_to_hidden += share(p2pk);
