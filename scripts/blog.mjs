@@ -18,7 +18,7 @@
 //
 //   <article data-kind="article">                 article or daily
 //   <h1>Title</h1>
-//   <time datetime="2026-12-12" class="published">Dec 12, 2026</time>
+//   <time datetime="2026-12-12" class="published" data-block="979805">Dec 12, 2026</time>   the day and the block it was written at
 //   <p class="summary">One or two sentences.</p>
 //   <ul class="updates"><li><time datetime="2026-12-14">Dec 14</time> What changed.</li></ul>   newest first
 //   <bitview-chart …>…</bitview-chart>            the lead chart, first
@@ -27,7 +27,7 @@
 //
 // "Since written" reads from the published date and the lead chart's claim; an update never moves it. In the post,
 // <data value-of="id@YYYY-MM-DD" format="pct"> is a served series' value at a day, and "id@YYYY-MM-DD..YYYY-MM-DD" its
-// change between two days; its text must be the value as that format writes it (website/blog/format.js), or the run
+// change between two days; at the published day it's the value at the post's block, as written (that day was still running); its text must be the value as that format writes it (website/blog/format.js), or the run
 // fails saying what it should read. <bitview-chart series="id id…" from="YYYY-MM-DD" format="pct" label="…"> is a chart
 // of served series; its text is the claim the chart makes. The lead chart's claim writes its first series' value on the
 // published day (the panel's headline and end tag, and where "since written" starts); its `called` is what that line
@@ -66,9 +66,9 @@ const attributes = (tag) => Object.fromEntries([...tag.matchAll(/([\w-]+)="([^"]
 function read(file) {
   const path = `blog/posts/${file}`, html = readFileSync(join(REPO, path), "utf8"), slug = file.slice(0, -".html".length);
   const wrong = (/** @type {string} */ what) => problems.push(`${path}: ${what}`);
-  const m = /^<article data-kind="([^"]*)">\s*<h1>([\s\S]*?)<\/h1>\s*<time datetime="([^"]*)" class="published">([^<]*)<\/time>\s*<p class="summary">([\s\S]*?)<\/p>\s*<ul class="updates">([\s\S]*?)<\/ul>([\s\S]*)<\/article>\s*$/.exec(html);
-  if (!m) throw new Error(`${path}: not <article data-kind>, <h1>, <time class="published">, <p class="summary">, <ul class="updates">, the post, </article>`);
-  const [, kind, h1, published, publishedText, summary, list, body] = m;
+  const m = /^<article data-kind="([^"]*)">\s*<h1>([\s\S]*?)<\/h1>\s*<time datetime="([^"]*)" class="published" data-block="(\d+)">([^<]*)<\/time>\s*<p class="summary">([\s\S]*?)<\/p>\s*<ul class="updates">([\s\S]*?)<\/ul>([\s\S]*)<\/article>\s*$/.exec(html);
+  if (!m) throw new Error(`${path}: not <article data-kind>, <h1>, <time class="published" data-block>, <p class="summary">, <ul class="updates">, the post, </article>`);
+  const [, kind, h1, published, blockText, publishedText, summary, list, body] = m, block = Number(blockText);
   const updates = [...list.matchAll(/<li>\s*<time datetime="([^"]*)">([^<]*)<\/time>([\s\S]*?)<\/li>/g)].map(([, date, text, note]) => ({ date, text, note: plain(note) }));
   if (!/^[a-z0-9-]+$/.test(slug)) wrong(`its name "${slug}" isn't an address (a-z, 0-9, -)`);
   if (!KINDS.includes(kind)) wrong(`kind "${kind}" isn't one of ${KINDS.join(", ")}`);
@@ -80,6 +80,7 @@ function read(file) {
     if (i && u.date > updates[i - 1].date) wrong(`updates aren't newest first (${u.date} after ${updates[i - 1].date})`);
     if (!u.note) wrong(`update ${u.date} says nothing`);
   }
+  for (const [, said] of body.matchAll(/\bblock ([\d,]+)/g)) if (said !== block.toLocaleString("en-US")) wrong(`the post says block ${said}, but it was written at block ${block.toLocaleString("en-US")}`);
   // (Its blocks, each a top-level element; nothing else but space and comments between them.)
   const blocks = [...body.matchAll(/<([a-z][\w-]*)\b([^>]*)>([\s\S]*?)<\/\1>/g)].map(([whole, tag, attrs, inner]) => ({ whole, tag, attrs: attributes(attrs), inner }));
   const left = blocks.reduce((rest, b) => rest.replace(b.whole, ""), body).replace(/<!--[\s\S]*?-->/g, "").trim();
@@ -103,7 +104,7 @@ function read(file) {
     }
   }
   return {
-    slug, path, html, kind, title: plain(h1), published, summary: plain(summary), updates, updated: updates[0]?.date ?? published, blocks,
+    slug, path, html, kind, title: plain(h1), published, block, summary: plain(summary), updates, updated: updates[0]?.date ?? published, blocks,
     lead: { ...lead.attrs, id, then: claim ? written(claim[3]) : NaN, thenText: claim?.[3] ?? "", claim: lead.inner, note },
     minutes: Math.ceil(plain(body).split(" ").length / PACE),
   };
@@ -127,9 +128,9 @@ const homeStyle = (path) => /<style>([\s\S]*?)<\/style>/.exec(existsSync(join(RE
 
 // ── Every number a post quotes, against the server ──
 
-/** A served series' answer at day1 from `start`. @param {string} id @param {number} [start] @param {number} [end] */
-async function get(id, start = 0, end) {
-  const url = `${SERVER}/api/series/${id}/day1?start=${start}${end === undefined ? "" : `&end=${end}`}`;
+/** A served series' answer by `index` (day1 or height) from `start`. @param {string} id @param {number} [start] @param {number} [end] @param {string} [index] */
+async function get(id, start = 0, end, index = "day1") {
+  const url = `${SERVER}/api/series/${id}/${index}?start=${start}${end === undefined ? "" : `&end=${end}`}`;
   const r = await fetch(url);
   if (!r.ok) throw new Error(`${url}: ${r.status} ${(await r.text()).slice(0, 200)}`);
   return r.json();
@@ -138,13 +139,16 @@ async function get(id, start = 0, end) {
 const days = new Map(/** @type {string[]} */ ((await get("date")).data).map((date, i) => [date, i]));
 /** @type {Map<string, Promise<number>>} */
 const values = new Map();
-/** A series' value at a day, once per series and day. @param {string} id @param {string} date */
-const at = (id, date) => {
-  const key = `${id}@${date}`;
+/**
+ * A series' value at a day's close, or at a block when given (a post's own day, still running when it was written), once each.
+ * @param {string} id @param {string} date @param {number} [block]
+ */
+const at = (id, date, block) => {
+  const key = `${id}@${date}${block === undefined ? "" : `#${block}`}`;
   if (!values.has(key)) {
     const i = days.get(date);
     if (i === undefined) throw new Error(`${key}: no such day on ${SERVER}`);
-    values.set(key, get(id, i, i + 1).then(({ data: [v] }) => {
+    values.set(key, (block === undefined ? get(id, i, i + 1) : get(id, block, block + 1, "height")).then(({ data: [v] }) => {
       if (typeof v !== "number") throw new Error(`${key}: no value on ${SERVER}`);
       return v;
     }));
@@ -153,11 +157,16 @@ const at = (id, date) => {
 };
 
 for (const post of posts) {
+  // (The block is in its published day, as the server bins blocks into days: from that day's first block to the next's.)
+  const i = days.get(post.published), first = i === undefined ? [] : (await get("first_height", i, i + 2)).data;
+  if (!(first[0] <= post.block && !(first[1] <= post.block))) problems.push(`${post.path}: block ${post.block} isn't in ${post.published} (its blocks: ${first[0]} to ${first[1] === undefined ? "now" : first[1] - 1})`);
+  /** @param {string} id @param {string} date */
+  const asWritten = (id, date) => at(id, date, date === post.published ? post.block : undefined);
   for (const [, todo] of post.html.matchAll(/<!-- TODO-FACT: ([\s\S]*?) -->/g)) console.log(`${post.path}: TODO-FACT ${todo}`);
   for (const [whole, spec, fmt, text] of post.html.matchAll(/<data value-of="([^"]*)" format="([^"]*)">([^<]*)<\/data>/g)) {
     try {
       const { id, from, to } = parseValueOf(spec);
-      const v = to ? (await at(id, to)) - (await at(id, from)) : await at(id, from);
+      const v = to ? (await asWritten(id, to)) - (await asWritten(id, from)) : await asWritten(id, from);
       const should = format(fmt)(v);
       if (text !== should) problems.push(`${post.path}: ${whole} should read "${should}"`);
     } catch (error) {
