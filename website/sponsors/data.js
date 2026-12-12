@@ -2,8 +2,9 @@
 // its date and source. Who sponsors (name, site, logo) is assets/sponsors/list.js and who uses Bitview is
 // assets/used-by/list.js; neither is copied here. Every amount is rounded as the page shows it.
 
-/** The month the page calls "this month", the first and last months the funding chart shows. */
-export const TODAY = "2026-12", START = "2022-11", END = "2028-12";
+/** The month the page calls "this month", the reader's own; the first and last months the funding chart shows. */
+const now = new Date();
+export const TODAY = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`, START = "2022-11", END = "2028-12";
 
 /** Where every "Become a sponsor" mail goes. */
 export const EMAIL = "sponsors@bitview.space";

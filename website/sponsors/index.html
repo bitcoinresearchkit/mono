@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- (data-drawing until its charts are drawn: home.mjs shoots its card then, as the page is hidden until it's ready.) -->
+<!-- (data-drawing until its charts are drawn with both faces: home.mjs shoots its card then.) -->
 <html lang="en" data-drawing>
   <head>
     <meta charset="utf-8" />
@@ -28,6 +28,8 @@
     <link rel="preload" href="/assets/fonts/InterVariable.core.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/assets/fonts/YoungSerif.sponsors.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="modulepreload" href="./data.js" />
+    <link rel="modulepreload" href="/assets/sponsors/list.js" />
+    <link rel="modulepreload" href="/assets/used-by/list.js" />
     <style>
       /* craft rules */
       /* Written into every page by home.mjs: headings balance their lines and text pretties its last, so no one-word last
@@ -315,9 +317,10 @@
       }
       html, body { overflow-x: clip; }
       body { margin: 0; background: var(--app); color: var(--text); font: 400 16px/1.55 var(--sans); -webkit-text-size-adjust: 100%; }
-      /* (Shown once the script has written the words and drawn both charts: the used-by wall, written into the page,
-         would otherwise move down as they land.) */
-      body:not(.ready) main { visibility: hidden; }
+      /* (Shown once the script has written the words, which waits on no font: the used-by wall, written into the page,
+         would otherwise move down as they land. The charts hold their drawn height and show once both faces their
+         labels are measured in have loaded.) */
+      body:not(.ready) main, [data-drawing] svg.chart { visibility: hidden; }
       main { max-width: 1080px; margin: 0 auto; padding: 0 16px 56px; }
       p { margin: 0; text-wrap: pretty; }
       ul { margin: 0; padding: 0; list-style: none; }
@@ -584,15 +587,12 @@
 
       const grants = SUPPORT.filter((s) => s.kind === "grant"), GRANT = /** @type {typeof SUPPORT[number]} */ (grants.at(-1));
       const GRANT_END = /** @type {string} */ (GRANT.to), AFTER = addMonths(GRANT_END, 1);
-      const FIRST = SUPPORT.find((s) => s.kind === "sponsor");
-      // The first sponsor's name, site and logo are the sponsors list's.
-      const listed = SPONSORS.find((s) => s.name === FIRST?.who);
-      if (!FIRST || !listed?.logo) throw new Error(`sponsors/data.js: the first sponsor, ${FIRST?.who}, isn't in assets/sponsors/list.js with a logo`);
+      // The first sponsor's name, site and logo are the sponsors list's. (What this script takes on trust from data.js
+      // and the two lists, home.mjs --check checks.)
+      const FIRST = /** @type {typeof SUPPORT[number]} */ (SUPPORT.find((s) => s.kind === "sponsor"));
+      const listed = /** @type {typeof SPONSORS[number]} */ (SPONSORS.find((s) => s.name === FIRST.who));
       const sponsorFile = (/** @type {string} */ file) => new URL(file, location.origin + "/assets/sponsors/").pathname;
-      const towards = (/** @type {NonNullable<typeof FIRST>} */ s) => `${fmt(s.usd)} a month towards ${s.part}`;
-
-      // A sponsor's part is a row of the goal, where its line sits.
-      for (const s of SUPPORT) if (s.part && !GOAL.some((p) => p.name === s.part)) throw new Error(`sponsors/data.js: ${s.who} gives to ${s.part}, not a part of GOAL`);
+      const towards = (/** @type {typeof FIRST} */ s) => `${fmt(s.usd)} a month towards ${s.part}`;
 
       /** Every month, oldest first: who gave, sponsors first (the base of the stack), and what came in all told. */
       const MONTHS = [];
@@ -633,9 +633,7 @@
       // assets/used-by/list.js by home.mjs, each mark sized there).
       $("voices").innerHTML = VOICES.map((v) => {
         const user = v.user && USERS.find((u) => u.name === v.user);
-        if (v.user && !user) throw new Error(`sponsors/data.js: the voice of ${v.who} names ${v.user}, not in assets/used-by/list.js`);
         const mark = user ? document.querySelector(`.users a[href="${user.url}"] .mark`)?.outerHTML : "";
-        if (mark === undefined) throw new Error(`sponsors: the used-by wall has no mark for ${v.user}`);
         return `<figure class="voice${v.fact ? " fact" : ""}"><q>${v.text}</q>
           <figcaption class="by">${mark}<span><b>${v.who}</b>${v.of ? `, ${v.of}` : ""}</span><a href="${v.url}">${v.fact ? "Release post" : "On X"}, ${dayLong(v.at)}</a></figcaption></figure>`;
       }).join("");
@@ -770,7 +768,8 @@
         $("cols").innerHTML = o;
       };
 
-      // Each drawing is redrawn when its own width changes, once both faces it measures have loaded.
+      // Each drawing is redrawn when its own width changes, and once more when both faces it measures have loaded: the
+      // first, measured in whatever faces are in, gives it its height (hidden until then), so nothing moves under it.
       const onWidth = (/** @type {HTMLElement} */ el, /** @type {(W: number) => void} */ paint) => {
         let drawn = 0;
         const go = () => {
@@ -779,14 +778,15 @@
         };
         go();
         new ResizeObserver(go).observe(el);
+        return () => ((drawn = 0), go());
       };
+      const redraws = [onWidth($("up"), usage), onWidth($("cols"), funding)];
+      document.body.classList.add("ready");
       Promise.all([document.fonts.load('650 12px "Inter"'), document.fonts.load(`${DISPLAY_W} 20px ${DISPLAY}`)])
         // (A face that failed to load is said in the console; the charts measure the fallback instead.)
         .catch((e) => console.error("sponsors: a chart font failed to load", e))
         .then(() => {
-          onWidth($("up"), usage);
-          onWidth($("cols"), funding);
-          document.body.classList.add("ready");
+          for (const redraw of redraws) redraw();
           document.documentElement.removeAttribute("data-drawing");
         });
     </script>
