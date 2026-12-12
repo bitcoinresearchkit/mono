@@ -4,7 +4,6 @@ use arc_swap::Guard;
 use brk_types::{Height, Version};
 use rangeindex::{RangeMap, SharedRangeMap};
 use schemars::JsonSchema;
-use serde::Serialize;
 use vecdb::{AnyVec, Formattable, ReadableBoxedVec, ReadableVec, TypedVec, VecIndex, VecValue};
 
 /// Read-only vector view of a shared range map derived from the height mapping `source`, whose
@@ -109,5 +108,5 @@ impl<I: VecIndex, T: VecValue + Copy> ReadableVec<I, T> for RangeMapVec<I, T> {
 }
 
 bitview_traversable::leaf!([I: VecIndex, T] RangeMapVec<I, T> where
-    T: VecValue + Copy + Formattable + Serialize + JsonSchema,
+    T: VecValue + Copy + Formattable + JsonSchema,
 );

@@ -1,4 +1,7 @@
-use crate::{AnyExportableVec, Error, Result, ValueWriter, Version, i64_to_usize};
+use crate::{
+    AnyExportableVec, Error, Result, ValueWriter, Version, i64_to_usize,
+    traits::formattable::EMPTY_CSV_CELL,
+};
 
 use super::{BoundedWriter, ReadBounds};
 
@@ -127,7 +130,10 @@ impl<'a> BoundedVec<'a> {
     ) -> Result<()> {
         let (from, to) = self.range(from, to);
         if self.null_values {
-            buf.resize(buf.len() + to - from, b'\n');
+            for _ in from..to {
+                buf.extend_from_slice(EMPTY_CSV_CELL);
+                buf.push(b'\n');
+            }
             return Ok(());
         }
         self.bounds

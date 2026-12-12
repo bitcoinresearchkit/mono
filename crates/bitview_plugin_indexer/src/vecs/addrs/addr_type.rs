@@ -3,7 +3,6 @@ use bitview_traversable::Traversable;
 use brk_error::Result;
 use brk_types::{AddressBytes, Height, Version};
 use schemars::JsonSchema;
-use serde::Serialize;
 use vecdb::{
     AnyStoredVec, AnyVec, BytesVec, BytesVecValue, Database, Formattable, ImportableVec, PcoVec,
     PcoVecValue, ReadableVec, Rw, StorageMode, VecIndex,
@@ -11,8 +10,8 @@ use vecdb::{
 
 #[derive(Traversable)]
 pub struct AddrTypeVecs<
-    I: VecIndex + PcoVecValue + Formattable + Serialize + JsonSchema,
-    B: BytesVecValue + Formattable + Serialize + JsonSchema,
+    I: VecIndex + PcoVecValue + Formattable + JsonSchema,
+    B: BytesVecValue + Formattable + JsonSchema,
     M: StorageMode = Rw,
 > {
     /// Zero-based type-specific address index at the start of the indexed block,
@@ -26,8 +25,8 @@ pub struct AddrTypeVecs<
 
 impl<I, B> AddrTypeVecs<I, B>
 where
-    I: VecIndex + PcoVecValue + Formattable + Serialize + JsonSchema,
-    B: BytesVecValue + Formattable + Serialize + JsonSchema,
+    I: VecIndex + PcoVecValue + Formattable + JsonSchema,
+    B: BytesVecValue + Formattable + JsonSchema,
     AddressBytes: From<B>,
 {
     pub fn import(db: &Database, name: &str, version: Version) -> Result<Self> {

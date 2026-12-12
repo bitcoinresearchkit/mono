@@ -40,6 +40,10 @@ pub trait Formattable {
     }
 }
 
+/// An empty cell standing alone on its line: a blank line is no record to most readers (Python's
+/// `DictReader`, pandas), which would drop the row.
+pub(crate) const EMPTY_CSV_CELL: &[u8] = b"\"\"";
+
 /// Makes the bytes written from `start` one CSV cell: when they hold a comma, quote or line
 /// break, they are quoted and their quotes doubled, in place.
 pub fn escape_csv_cell(buf: &mut Vec<u8>, start: usize) {

@@ -10,6 +10,11 @@ use crate::CheckedSub;
 #[cfg(feature = "storage")]
 use vecdb::Pco;
 
+#[cfg(feature = "storage")]
+mod exact;
+#[cfg(feature = "storage")]
+pub use exact::Bitcoin as ExactBitcoin;
+
 /// An amount in bitcoin, as a decimal number (1 BTC = 100,000,000 satoshis).
 #[derive(Debug, Default, Clone, Copy, Serialize, Deserialize, Add, AddAssign, From, Into)]
 #[cfg_attr(feature = "schemars", derive(JsonSchema))]

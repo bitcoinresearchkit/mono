@@ -683,7 +683,6 @@ dependencies = [
  "derive_more",
  "rangeindex",
  "schemars",
- "serde",
  "vecdb",
 ]
 
@@ -1079,7 +1078,6 @@ dependencies = [
  "bitview_traversable_derive",
  "indexmap",
  "schemars",
- "serde",
  "serde_json",
  "vecdb",
 ]
@@ -1144,7 +1142,6 @@ dependencies = [
  "rangeindex",
  "rayon",
  "schemars",
- "serde",
  "vecdb",
 ]
 

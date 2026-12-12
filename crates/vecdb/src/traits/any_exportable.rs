@@ -1,6 +1,9 @@
 use std::any::Any;
 
-use crate::{AnyVec, Error, Formattable, ReadableVec, Result, TypedVec, ValueWriter, nullable};
+use crate::{
+    AnyVec, Error, Formattable, ReadableVec, Result, TypedVec, ValueWriter, nullable,
+    traits::formattable::EMPTY_CSV_CELL,
+};
 
 use super::chunk_folds::chunk_end;
 
@@ -16,7 +19,7 @@ pub trait AnyExportableVec: AnyVec + Any {
     /// Write one value as raw JSON, if the index is in bounds.
     fn write_json_value_at(&self, index: usize, buf: &mut Vec<u8>) -> Result<()>;
 
-    /// Write the range as CSV cells, one per line.
+    /// Write the range as CSV cells, one per line, an empty one as [`EMPTY_CSV_CELL`].
     fn write_csv_column(
         &self,
         from: Option<usize>,
@@ -84,7 +87,11 @@ where
         buf.reserve(count * 20);
 
         self.for_each_range_at(from_idx, to_idx, |value: V::T| {
+            let start = buf.len();
             value.fmt_csv(buf);
+            if buf.len() == start {
+                buf.extend_from_slice(EMPTY_CSV_CELL);
+            }
             buf.push(b'\n');
         });
         Ok(())

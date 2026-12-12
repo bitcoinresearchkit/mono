@@ -7,7 +7,6 @@ use std::{
 };
 
 use schemars::{JsonSchema, generate::SchemaSettings};
-use serde::Serialize;
 use serde_json::{Value, to_value};
 use vecdb::{
     BytesVec, BytesVecValue, CachePolicy, CompressionStrategy, DeltaOp, Formattable, IndexVec,
@@ -270,63 +269,63 @@ macro_rules! leaf {
 
 leaf!(stored [I, T, C] BytesVec<I, T, C> where
     I: VecIndex,
-    T: BytesVecValue + Formattable + Serialize + JsonSchema,
+    T: BytesVecValue + Formattable + JsonSchema,
     C: CachePolicy,
 );
 
 #[cfg(feature = "zerocopy")]
 leaf!(stored [I, T, C] ZeroCopyVec<I, T, C> where
     I: VecIndex,
-    T: ZeroCopyVecValue + Formattable + Serialize + JsonSchema,
+    T: ZeroCopyVecValue + Formattable + JsonSchema,
     C: CachePolicy,
 );
 
 #[cfg(feature = "pco")]
 leaf!(stored [I, T, C] PcoVec<I, T, C> where
     I: VecIndex,
-    T: PcoVecValue + Formattable + Serialize + JsonSchema,
+    T: PcoVecValue + Formattable + JsonSchema,
     C: CachePolicy,
 );
 
 #[cfg(feature = "lz4")]
 leaf!(stored [I, T, C] LZ4Vec<I, T, C> where
     I: VecIndex,
-    T: BytesVecValue + Formattable + Serialize + JsonSchema,
+    T: BytesVecValue + Formattable + JsonSchema,
     C: CachePolicy,
 );
 
 #[cfg(feature = "zstd")]
 leaf!(stored [I, T, C] ZstdVec<I, T, C> where
     I: VecIndex,
-    T: BytesVecValue + Formattable + Serialize + JsonSchema,
+    T: BytesVecValue + Formattable + JsonSchema,
     C: CachePolicy,
 );
 
 leaf!(stored [V] MutableVec<V> where
     V: TypedVec,
     MutableVec<V>: ReadableVec<V::I, V::T> + AnyStoredVec,
-    V::T: Formattable + Serialize + JsonSchema,
+    V::T: Formattable + JsonSchema,
 );
 
 leaf!(stored [I, T] OverflowVec<I, T> where
     I: VecIndex,
-    T: OverflowVecValue + Formattable + Serialize + JsonSchema,
+    T: OverflowVecValue + Formattable + JsonSchema,
 );
 
 leaf!([V] ReadOnlyMutableVec<V> where
     V: TypedVec + ReadableVec<V::I, V::T> + Clone,
-    V::T: Formattable + Serialize + JsonSchema,
+    V::T: Formattable + JsonSchema,
 );
 
 leaf!([I, T] ReadOnlyOverflowVec<I, T> where
     I: VecIndex,
-    T: OverflowVecValue + Formattable + Serialize + JsonSchema,
+    T: OverflowVecValue + Formattable + JsonSchema,
 );
 
 // PcoVec::ReadOnly, LZ4Vec::ReadOnly, ZstdVec::ReadOnly
 leaf!([I, T, S, C] ReadOnlyCompressedVec<I, T, S, C> where
     I: VecIndex,
-    T: VecValue + Formattable + Serialize + JsonSchema,
+    T: VecValue + Formattable + JsonSchema,
     S: CompressionStrategy<T>,
     C: CachePolicy,
 );
@@ -334,27 +333,27 @@ leaf!([I, T, S, C] ReadOnlyCompressedVec<I, T, S, C> where
 // BytesVec::ReadOnly, ZeroCopyVec::ReadOnly
 leaf!([I, T, S, C] ReadOnlyRawVec<I, T, S, C> where
     I: VecIndex,
-    T: VecValue + Formattable + Serialize + JsonSchema,
+    T: VecValue + Formattable + JsonSchema,
     S: RawStrategy<T>,
     C: CachePolicy,
 );
 
 leaf!([I, T, S] IndexVec<I, T, S> where
     I: VecIndex,
-    T: VecValue + Formattable + Serialize + JsonSchema,
+    T: VecValue + Formattable + JsonSchema,
     S: TypedVec<I = I>,
 );
 
 leaf!([I, T, S] LazyVec<I, T, S> where
     I: VecIndex,
-    T: VecValue + Formattable + Serialize + JsonSchema,
+    T: VecValue + Formattable + JsonSchema,
     S: VecValue,
 );
 
 leaf!([I, S, T, Op] LazyDeltaVec<I, S, T, Op> where
     I: VecIndex,
     S: VecValue + Default,
-    T: VecValue + Formattable + Serialize + JsonSchema,
+    T: VecValue + Formattable + JsonSchema,
     Op: DeltaOp<S, T>,
 );
 

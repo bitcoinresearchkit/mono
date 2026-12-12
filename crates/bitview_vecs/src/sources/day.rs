@@ -9,7 +9,6 @@ use bitview_primitives::Day1;
 use brk_error::Result;
 use brk_types::Version;
 use schemars::JsonSchema;
-use serde::Serialize;
 use vecdb::{
     AnyStoredVec, AnyVec, Database, Formattable, Header, ImportableVec, PcoVec, PcoVecValue,
     ReadSnapshot, ReadableBoxedVec, ReadableCloneableVec, ReadableVec, Region,
@@ -459,9 +458,9 @@ impl<T: PcoVecValue> ReadableVec<Day1, T> for DayVecReader<T> {
 }
 
 bitview_traversable::leaf!(stored [T] DayVec<T> where
-    T: PcoVecValue + Formattable + Serialize + JsonSchema,
+    T: PcoVecValue + Formattable + JsonSchema,
 );
 
 bitview_traversable::leaf!([T] DayVecReader<T> where
-    T: PcoVecValue + Formattable + Serialize + JsonSchema,
+    T: PcoVecValue + Formattable + JsonSchema,
 );

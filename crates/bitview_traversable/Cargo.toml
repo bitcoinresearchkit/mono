@@ -20,6 +20,5 @@ bitview_traversable_derive = { workspace = true, optional = true }
 bitview_catalog = { workspace = true }
 indexmap = { workspace = true }
 schemars = { workspace = true }
-serde = { workspace = true }
 serde_json = { workspace = true }
 vecdb = { workspace = true, features = ["pco"] }

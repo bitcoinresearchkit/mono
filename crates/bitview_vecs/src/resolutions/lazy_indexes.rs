@@ -2,7 +2,6 @@ use bitview_traversable::Traversable;
 use brk_types::Version;
 use derive_more::{Deref, DerefMut};
 use schemars::JsonSchema;
-use serde::Serialize;
 use vecdb::{BytesVecValue, Formattable, LazyVec, ReadableCloneableVec, UnaryTransform};
 
 use bitview_primitives::with_resolution_fields;
@@ -24,12 +23,12 @@ macro_rules! define_lazy_indexes {
             >,
         )
         where
-            T: BytesVecValue + Formattable + Serialize + JsonSchema,
+            T: BytesVecValue + Formattable + JsonSchema,
             S: BytesVecValue;
 
         impl<T, S> LazyIndexes<T, S>
         where
-            T: BytesVecValue + Formattable + Serialize + JsonSchema,
+            T: BytesVecValue + Formattable + JsonSchema,
             S: BytesVecValue,
         {
             pub fn from_resolutions<Transform: UnaryTransform<S, T>>(

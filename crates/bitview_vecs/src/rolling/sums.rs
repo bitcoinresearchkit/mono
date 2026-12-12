@@ -1,6 +1,6 @@
 use bitview_compute::NumericValue;
 use bitview_traversable::Traversable;
-use brk_types::{Bitcoin, Cents, Dollars, Height, Sats, Version};
+use brk_types::{Cents, Dollars, ExactBitcoin, Height, Sats, Version};
 use derive_more::{Deref, DerefMut};
 use schemars::JsonSchema;
 use vecdb::{Convert, DeltaOp, DeltaSub, ReadableCloneableVec};
@@ -26,7 +26,7 @@ pub type LazyRollingSumFromHeight<T> = LazyDeltaFromHeight<T, T, DeltaSub>;
 pub type LazyRollingSumAmountFromHeight = Value<
     LazyRollingSumFromHeight<Sats>,
     PricedRollingSumFromHeight<Cents>,
-    LazyPerBlock<Bitcoin, Sats>,
+    LazyPerBlock<ExactBitcoin, Sats>,
     PricedSumUsd<LazyPerBlock<Dollars, Cents>>,
 >;
 /// A dollar value's sum over a window, in USD and cents.
