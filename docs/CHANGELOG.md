@@ -8,6 +8,10 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 
 ## Unreleased
 
+- A CSV of one series writes an empty value as `""` instead of an empty line. Python's `csv.DictReader` and pandas skip
+  empty lines, so they dropped those rows and moved every later value earlier, without an error: a moving average read
+  from its first day began on the wrong date, and a series empty over the whole range read as no rows. CSVs of several
+  series were not affected.
 - A renamed series answers by its earlier id for good, as an alias: the same series, with the same meaning and unit.
   An alias answers with its series' current values, corrections included. Responses name the series as asked (a CSV's
   header and file name, which named the current id), carry a `Link: </api/series/…>; rel="canonical"` header to the
