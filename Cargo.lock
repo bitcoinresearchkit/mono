@@ -1153,6 +1153,7 @@ name = "bitview_website"
 version = "0.14.0"
 dependencies = [
  "axum",
+ "base64",
  "bitview_http",
  "brk_logger",
  "flate2",
@@ -1160,6 +1161,7 @@ dependencies = [
  "rapidhash",
  "serde",
  "serde_json",
+ "sha2",
  "tokio",
  "tower-http",
  "tracing",

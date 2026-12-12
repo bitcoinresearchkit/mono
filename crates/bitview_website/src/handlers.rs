@@ -45,13 +45,14 @@ enum To {
 const NOT_FOUND_PAGE: &str = "404.html";
 
 /// Any address on the site, `/` included: the file it names, else where it moved, else the not-found answer. A file
-/// there always wins.
+/// there always wins. Every answer is read as the type it declares, and another site it links to learns at most that
+/// the visit came from this one (not which address: an explorer's names what was looked up).
 pub async fn file_handler(
     State(site): State<Arc<Site>>,
     headers: HeaderMap,
     uri: Uri,
 ) -> Response<Body> {
-    match respond(&site, &uri, &headers) {
+    let mut response = match respond(&site, &uri, &headers) {
         Err(error) if error.is_not_found() => match moved(uri.path(), uri.query()) {
             Some(to) => permanent(&to),
             None => not_found(
@@ -61,7 +62,14 @@ pub async fn file_handler(
             ),
         },
         answer => answer.into_response(),
-    }
+    };
+    let headers = response.headers_mut();
+    headers.insert(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
+    headers.insert(
+        header::REFERRER_POLICY,
+        HeaderValue::from_static("strict-origin-when-cross-origin"),
+    );
+    response
 }
 
 /// Where a request under a moved page's old folder goes now: the new page whatever follows the folder, or the same
@@ -102,7 +110,7 @@ const VERSION: HeaderName = HeaderName::from_static("bitview-version");
 fn not_found(page: Option<File>) -> Response<Body> {
     let mut response = match page {
         Some(page) => {
-            let mut response = file_response(page.contents, page.content_type);
+            let mut response = file_response(page.contents, page.content_type, page.policy);
             *response.status_mut() = StatusCode::NOT_FOUND;
             response
         }
@@ -112,11 +120,18 @@ fn not_found(page: Option<File>) -> Response<Body> {
     response
 }
 
-fn file_response(contents: Bytes, content_type: &'static str) -> Response<Body> {
+/// A file's 200, with its page's `policy` (`website::policy`).
+fn file_response(
+    contents: Bytes,
+    content_type: &'static str,
+    policy: Option<HeaderValue>,
+) -> Response<Body> {
     let mut response = Response::new(Body::from(contents));
-    response
-        .headers_mut()
-        .insert(header::CONTENT_TYPE, HeaderValue::from_static(content_type));
+    let headers = response.headers_mut();
+    headers.insert(header::CONTENT_TYPE, HeaderValue::from_static(content_type));
+    if let Some(policy) = policy {
+        headers.insert(header::CONTENT_SECURITY_POLICY, policy);
+    }
     response
 }
 
@@ -244,7 +259,7 @@ fn listed_answer(
     let response = if bitview_http::if_none_match(request_headers, Some(tag.as_bytes())) {
         bitview_http::not_modified()
     } else {
-        file_response(listed.contents(form), form.content_type())
+        file_response(listed.contents(form), form.content_type(), listed.policy(form))
     };
     let mut response = tagged(response, tag, kept);
     let link = match form {
@@ -313,7 +328,7 @@ fn answer(
     let response = if bitview_http::if_none_match(request_headers, Some(found.hash.as_bytes())) {
         bitview_http::not_modified()
     } else {
-        file_response(found.contents, found.content_type)
+        file_response(found.contents, found.content_type, found.policy)
     };
     tagged(response, found.hash, kept)
 }

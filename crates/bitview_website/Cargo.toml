@@ -10,12 +10,14 @@ include = ["src/**/*", "website/**/*", "Cargo.toml", "README.md"]
 
 [dependencies]
 axum = { workspace = true }
+base64 = "0.23.1"
 bitview_http = { workspace = true }
 include_dir = { workspace = true }
 flate2 = { workspace = true }
 rapidhash = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
+sha2 = { workspace = true }
 tracing = { workspace = true }
 
 [dev-dependencies]

@@ -10,6 +10,8 @@
 //! writes; a regular expression it reads where there is none is copied as written, or stops at its line's end: an
 //! error. Pages keep their markup as written, comments included (`page_info`'s slots are comments).
 
+use std::ops::Range;
+
 /// A minifier of one language: its source minified, or why it can't be read.
 type Minify = fn(&str) -> Result<String, String>;
 
@@ -172,12 +174,39 @@ pub(crate) fn css(src: &str) -> Result<String, String> {
     Ok(out)
 }
 
-/// A page with its inline scripts (classic or module) and styles minified, the rest as written: a tag's attribute
-/// values, comments and a raw-text element's text (`<textarea>`, `<title>`, `<iframe>`...) are never read as tags.
+/// A page with its inline scripts (classic or module) and styles minified, the rest as written.
 pub(crate) fn html(src: &str) -> Result<String, String> {
     let mut out = String::with_capacity(src.len());
-    // `out` holds `src` up to `copied`; tags are looked for from `from`.
-    let (mut copied, mut from) = (0, 0);
+    // `out` holds `src` up to `copied`.
+    let mut copied = 0;
+    raw_texts(src, |name, kind, text| {
+        let minify: Minify = match name {
+            "script" if is_code(kind) => js,
+            "style" => css,
+            _ => return Ok(()),
+        };
+        out.push_str(&src[copied..text.start]);
+        out.push_str(
+            &minify(&src[text.clone()])
+                .map_err(|e| format!("<{name}> at line {}: {e}", line(src, text.start)))?,
+        );
+        copied = text.end;
+        Ok(())
+    })?;
+    out.push_str(&src[copied..]);
+    Ok(out)
+}
+
+/// Each element of a page whose text is no markup (a script, a style, a `<textarea>`, `<title>`, `<iframe>`...), in
+/// order: `visit` gets its name in lower case, its `type` and where its text is. A tag's attribute values, comments and
+/// such an element's text are never read as tags. An event handler in an attribute (`onclick`) is an error: the
+/// site's policy runs a page's own scripts only (`website::policy`).
+pub(crate) fn raw_texts(
+    src: &str,
+    mut visit: impl FnMut(&str, Option<&str>, Range<usize>) -> Result<(), String>,
+) -> Result<(), String> {
+    // Tags are looked for from `from`.
+    let mut from = 0;
     while let Some(open) = src[from..].find('<').map(|found| from + found) {
         let rest = &src[open..];
         if rest.starts_with("<!--") {
@@ -199,33 +228,23 @@ pub(crate) fn html(src: &str) -> Result<String, String> {
             .count();
         let name = rest[1..1 + name_len].to_ascii_lowercase();
         let (body, kind) = start_tag(src, open + 1 + name_len)?;
-        let minify: Option<Minify> = match name.as_str() {
-            "script" if is_code(kind) => Some(js),
-            "style" => Some(css),
-            "script" | "textarea" | "title" | "xmp" | "iframe" | "noembed" | "noframes" => None,
-            _ => {
-                from = body;
-                continue;
-            }
-        };
+        if !matches!(
+            name.as_str(),
+            "script" | "style" | "textarea" | "title" | "xmp" | "iframe" | "noembed" | "noframes"
+        ) {
+            from = body;
+            continue;
+        }
         let end_tag = format!("</{name}");
         let close = body
             + src.as_bytes()[body..]
                 .windows(end_tag.len())
                 .position(|window| window.eq_ignore_ascii_case(end_tag.as_bytes()))
                 .ok_or_else(|| unclosed(&name, src, open))?;
-        if let Some(minify) = minify {
-            out.push_str(&src[copied..body]);
-            out.push_str(
-                &minify(&src[body..close])
-                    .map_err(|e| format!("<{name}> at line {}: {e}", line(src, open)))?,
-            );
-            copied = close;
-        }
+        visit(&name, kind, body..close)?;
         from = close;
     }
-    out.push_str(&src[copied..]);
-    Ok(out)
+    Ok(())
 }
 
 /// Where the start tag whose attributes begin at `at` ends, past its `>`, and its `type` attribute's value.
@@ -247,6 +266,12 @@ fn start_tag(src: &str, mut at: usize) -> Result<(usize, Option<&str>), String> 
             !byte.is_ascii_whitespace() && !b"=>/".contains(byte)
         });
         let name = &src[at..name_end];
+        if name.len() > 2 && name.get(..2).is_some_and(|on| on.eq_ignore_ascii_case("on")) {
+            return Err(format!(
+                "An event handler in an attribute ({name}) at line {}: the site's policy runs only a page's own scripts, so add a listener in one",
+                line(src, at)
+            ));
+        }
         at = skip(name_end, u8::is_ascii_whitespace);
         if bytes.get(at) != Some(&b'=') {
             continue;
