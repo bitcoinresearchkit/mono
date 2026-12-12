@@ -39,6 +39,7 @@ figure.chart figcaption { margin-top: 4px; font-size: 15px; line-height: 1.4; co
 
 /* Since written, as a sentence. */
 .since { margin: 14px 0 0; padding-left: 14px; border-left: 2px solid var(--c1); font-size: 18px; line-height: 1.5; font-style: italic; }
+.now:not(.shown) { visibility: hidden; }
 .since b { font-style: normal; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
 
 .part h2 { margin: 48px 0 0; font-size: calc(28px * var(--head-size)); line-height: 1.2; font-weight: var(--head-weight-small); letter-spacing: calc(var(--head-track) * 0.6); }
@@ -52,7 +53,7 @@ data:not(.n) { white-space: nowrap; font-variant-numeric: lining-nums; }
 /* (One column, centred; the blog's name a quiet line over it, so the newest post's title is the page's headline.) */
 .page.index { max-width: calc(720px + 2 * var(--gutter)); }
 .stream { margin: 0; padding: 0; list-style: none; }
-main > h1 { margin: 10px 0 14px; font-size: calc(22px * var(--head-size)); line-height: 1.25; font-weight: var(--head-weight); letter-spacing: var(--head-track); color: var(--soft); }
+main > h1 { margin: 6px 0 14px; font: 400 17px/1.4 var(--serif); color: var(--soft); }
 .stream h2 { margin: 0; font: inherit; }
 .stream li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 18px 0; border-top: 1px solid var(--rule); }
 .stream li .meta { grid-column: 1 / -1; }
@@ -65,6 +66,7 @@ main > h1 { margin: 10px 0 14px; font-size: calc(22px * var(--head-size)); line-
 .stream li.lead a.t { font-size: calc(clamp(32px, 8.6vw, 50px) * var(--head-size)); line-height: 1.06; letter-spacing: var(--head-track); }
 .stream li.lead figure.chart { grid-column: 1 / -1; margin-top: 8px; }
 .stream li.lead .plot { height: 200px; }
+.page.index main { padding-bottom: 40px; }
 
 /* The lead chart and its close-up: side by side on a wide screen, one under the other on a phone. */
 .pair .closeup { margin-top: 22px; }
@@ -76,12 +78,13 @@ main > h1 { margin: 10px 0 14px; font-size: calc(22px * var(--head-size)); line-
   .top, .part h2, .words, .since, .ids { margin-inline: auto; }
   .part h2 { max-width: var(--measure); }
   figure.chart { max-width: 1020px; }
-  #post figure.chart { margin-inline: auto; }
+  .part > figure.chart { margin-inline: auto; }
   .plot { height: 360px; }
   .part:not(:first-child) .plot { height: 300px; }
   .pair { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); gap: 32px; max-width: 1020px; margin: 24px auto 0; }
   .pair figure.chart { margin: 0; }
   .pair .closeup .plot { height: 360px; }
+  .stream li.lead .plot { height: 300px; }
 }
 /* A phone's chart runs to the right edge: the value axis sits there, and the data keeps the gutter's width. */
 @media (width < 900px) {
@@ -114,7 +117,7 @@ figure { margin: 0; }
 #post > .update, .words .update, .part:last-child .update { margin-top: 28px; }
 
 /* The lead chart's note: the drop at the right edge, said above the line and ending at its last day. */
-.plot .note { position: absolute; z-index: 1; margin: 0; translate: -100% 0; padding-right: 2px; font-size: 15px; line-height: 1.2; font-style: italic; font-weight: 500; color: var(--ink); white-space: nowrap; pointer-events: none; }
+.plot .note { position: absolute; z-index: 1; margin: 0; translate: -100% 0; padding-right: 12px; font-size: 15px; line-height: 1.2; font-style: italic; font-weight: 500; color: var(--ink); white-space: nowrap; pointer-events: none; }
 /* (Its leader: from under its last word down to the line where the change starts.) */
 .plot .note::after { content: ""; position: absolute; top: calc(100% + 2px); right: var(--leader-x, 0px); width: 1px; height: var(--leader, 0px); background: currentColor; }
 

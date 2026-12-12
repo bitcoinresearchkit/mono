@@ -31,8 +31,8 @@ function color(name, el = document.body) {
   return c;
 }
 
-/** "Dec 12" from "2026-12-12". @param {string} date */
-const day1 = (date) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+/** "Dec 12" from "2026-12-12", kept on one line. @param {string} date */
+const day1 = (date) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).replace(" ", "\u00a0");
 
 /** An axis label: 3M, 2.5M, 400k, 35%. @param {number} v @param {string} fmt */
 const axis = (v, fmt) => fmt === "pct" ? `${+v.toFixed(1)}%` : Math.abs(v) >= 1e6 ? `${+(v / 1e6).toFixed(2)}M` : Math.abs(v) >= 1e3 ? `${+(v / 1e3).toFixed(0)}k` : `${v}`;
@@ -202,13 +202,19 @@ async function spark(id, from) {
   return `<svg class="spark" viewBox="-2 0 ${w + 4} ${h}" width="${w + 4}" height="${h}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="${lx}" cy="${ly}" r="2.2" fill="currentColor"/></svg>`;
 }
 
+/** A "since written" line's live words, in the room its markup holds for them (span.now). @param {HTMLElement} line @param {string} html */
+function shown(line, html) {
+  const now = /** @type {HTMLElement} */ (line.querySelector(".now"));
+  (now.innerHTML = html), now.classList.add("shown");
+}
+
 /** An article: its charts, and its "since written" line (p.since, its sentence as written) told to today. */
 export async function article() {
   const line = /** @type {HTMLElement} */ (document.querySelector("p.since"));
   await drawing(Promise.all([
     charts(/** @type {Element} */ (document.getElementById("post")), {}),
     // (The line's last day is still running: its end is now, the number its tag shows.)
-    since(line).then((s) => line.insertAdjacentHTML("beforeend", ` It is <b>${s.now}</b> now, at the line's end (${s.today} so far), ${s.word}${s.same ? "" : ` by ${by(s.d, s.fmt)}`}.`)),
+    since(line).then((s) => shown(line, ` It is <b>${s.now}</b> now, at the line's end (${s.today} so far), ${s.word}${s.same ? "" : ` by ${by(s.d, s.fmt)}`}.`)),
   ]));
 }
 
@@ -221,7 +227,7 @@ export async function index() {
       const then = /** @type {HTMLElement} */ (li.querySelector("p.then")), slot = li.querySelector(".spark");
       const [s, svg] = await Promise.all([since(then), slot && spark(then.dataset.id ?? "", li.dataset.from ?? "")]);
       if (slot && svg) slot.outerHTML = svg;
-      then.lastChild?.remove(), then.insertAdjacentHTML("beforeend", `; now <b>${s.now}</b> (${s.today} so far), ${s.same ? "no change" : format(s.fmt === "pct" ? "dpct" : "dbtc")(s.d)}.`);
+      shown(then, `; now <b>${s.now}</b> (${s.today} so far), ${s.same ? "no change" : format(s.fmt === "pct" ? "dpct" : "dbtc")(s.d)}.`);
     }),
   ]));
 }
