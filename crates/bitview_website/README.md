@@ -69,6 +69,15 @@ cargo run -p bitview_website --example website
 
 Open `http://localhost:3110` (or port 3111 if 3110 is occupied) for Bitview's front page and its apps.
 
+## Share cards made on demand
+
+`router(_, true)` serves each page with its `og:image` naming its card made on demand, `/card/<address>`, instead of
+its app's release card (`assets/cards/<app>.jpg`): an app's own page, its card's address in `assets/cards.json` (the
+recipe `scripts/home.mjs` makes the release cards by); and each page a folder's page info lists (Studio's charts), its
+own address, written into its head in place of its index's. `card(address)` says whether one of those names a card
+there, and how its page is finished (`assets/card.js`'s `finish`); `card_recipe()` is the recipe. The server that
+makes the cards serves the route (`bitview_server`).
+
 ## Address-specific page info
 
 A folder can publish `page-info.json.gz`: a gzip-compressed UTF-8 JSON object keyed by addresses relative to that

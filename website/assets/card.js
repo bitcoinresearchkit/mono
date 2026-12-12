@@ -1,14 +1,17 @@
 // @ts-check
-// Bitview's share cards (1200×630): what every card must be, and Bitview's mark on it, drawn the same on every card:
-// on a page's own card by scripts/home.mjs, on a chart's by Studio's card().
+// Bitview's share cards: what every card must be, and Bitview's mark on it, drawn the same on every card. How a card is
+// made (its size, density, theme, quality, each page's recipe) is cards.json, read by scripts/home.mjs for the release
+// cards and by bitviewd for cards made on demand: both shoot a page the same way, through this module's `drawn` and
+// `finish`; a chart's card is Studio's card(), by these rules.
+import RECIPE from "./cards.json" with { type: "json" };
 
 /**
- * In a card's px: every word at least TEXT (a card is shown 506 wide in a feed, ×0.42, and 300 in a list, ×0.25), its
- * name (its title's, before " · Bitview") at least HEADLINE; none within EDGE of a side (5%: a 16:9 crop or rounded corners lose nothing). Words
- * smaller are taken off a card, not shrunk. X lays the page's title over the bottom left (BAND, its width and height):
- * no word sits there.
+ * In a card's px (WIDTH×HEIGHT): every word at least TEXT (a card is shown 506 wide in a feed, ×0.42, and 300 in a
+ * list, ×0.25), its name (its title's, before " · Bitview") at least HEADLINE; none within EDGE of a side (5%: a 16:9
+ * crop or rounded corners lose nothing). Words smaller are taken off a card, not shrunk. X lays the page's title over
+ * the bottom left (BAND, its width and height): no word sits there.
  */
-export const CARD = { WIDTH: 1200, HEIGHT: 630, TEXT: 32, HEADLINE: 64, EDGE: [60, 32], BAND: [680, 120] };
+export const CARD = { WIDTH: RECIPE.width, HEIGHT: RECIPE.height, TEXT: 32, HEADLINE: 64, EDGE: [60, 32], BAND: [680, 120] };
 
 const FACE = "Inter", LOGO = "/assets/logo/logo.svg";
 /** @type {Promise<{ logo: HTMLImageElement, ratio: number }> | undefined} */
@@ -61,4 +64,94 @@ export async function drawMark(context, scale, date) {
   }
   context.restore();
   return { left: x, top, right: CARD.WIDTH - right, bottom: top + HEIGHT };
+}
+
+/** The day a card's numbers were read, in its mark where they change: today, as "11 Dec 2026". */
+const today = () => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date());
+
+/** Resolves once the page is drawn as it will be shot: its root without `data-drawing` (which a page that builds after
+ * it loads has from its markup until all it shows is final, as the network's quiet doesn't see what a worker reads or a
+ * page computes), its fonts in, two frames on. Called once the page has loaded. */
+export async function drawn() {
+  const root = document.documentElement;
+  if (root.hasAttribute("data-drawing")) await new Promise((done) => new MutationObserver((_, seen) => root.hasAttribute("data-drawing") || (seen.disconnect(), done(undefined))).observe(root, { attributeFilter: ["data-drawing"] }));
+  await document.fonts.ready;
+  await frames();
+}
+
+const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+
+/**
+ * A drawn page (`drawn`) finished as its card, by its recipe in cards.json. One that `draws` its card hands it over
+ * whole, drawn by its own code to these rules: that global's card(), a JPEG's data URL, as `{ jpeg }`. One that's `own`
+ * styles its own card under `[data-card]` and says so with `--card: own` there: Bitview's mark goes in its top right
+ * corner, dated where the page says its numbers change (`--card-dated: yes`), and each word that breaks CARD is named
+ * in `broken` (its element, its size, where; or its name, `title`, missing as a headline); a canvas's words aren't
+ * read (a canvas keeps none). Any other is shot as it is: `{}`.
+ * @param {{ draws?: string, own?: boolean }} recipe @param {string} title its name, its page's head's title before " · Bitview"
+ * @returns {Promise<{ jpeg?: string, own?: boolean, broken?: string[] }>}
+ */
+export async function finish(recipe, title) {
+  if (recipe.draws) return { jpeg: await /** @type {any} */ (globalThis)[recipe.draws].card(location.href, { date: today() }) };
+  if (!recipe.own) return {};
+  if (getComputedStyle(document.documentElement).getPropertyValue("--card").trim() !== "own") return { own: false };
+  const { TEXT, HEADLINE, EDGE: [ex, ey], BAND: [bw, bh] } = CARD, k = CARD.WIDTH / innerWidth, H = innerHeight * k;
+  // (Bitview's mark drawn first: no word may sit under it. Over all of it, on a canvas of its own as large as the card
+  // is shot.)
+  const canvas = document.createElement("canvas");
+  canvas.width = CARD.WIDTH * RECIPE.density, canvas.height = H * RECIPE.density;
+  Object.assign(canvas.style, { position: "fixed", inset: 0, width: "100vw", height: "100vh", zIndex: 2147483647, pointerEvents: "none" });
+  const dated = getComputedStyle(document.documentElement).getPropertyValue("--card-dated").trim() === "yes";
+  const mark = await drawMark(/** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d")), RECIPE.density, dated ? today() : undefined);
+  /** @type {(e: Element) => string} */
+  const name = (e) => e.id ? "#" + e.id : e.tagName.toLowerCase() + (e.classList.length ? "." + [...e.classList].join(".") : "") + (e.parentElement && !e.id ? " in " + name(e.parentElement) : "");
+  const named = new RegExp("\\b" + /** @type {any} */ (RegExp).escape(title) + "\\b", "i"), /** @type {string[]} */ broken = [];
+  let titled = false;
+  // (Seen: its box cut by every box above it that clips; clipped to nothing, as our visually hidden words are, unseen.)
+  /** @type {(e: Element, rect: DOMRect) => { left: number, top: number, right: number, bottom: number, width: number, height: number } | null} */
+  const seen = (e, rect) => {
+    let [l, t, r, b] = [rect.left, rect.top, rect.right, rect.bottom];
+    for (let at = /** @type {Element | null} */ (e); at && at !== document.documentElement; at = at.parentElement) {
+      const style = getComputedStyle(at);
+      if (style.clipPath.startsWith("inset(50%")) return null;
+      if (at === e || style.overflowX === "visible" && style.overflowY === "visible") continue;
+      const box = at.getBoundingClientRect();
+      [l, t, r, b] = [Math.max(l, box.left), Math.max(t, box.top), Math.min(r, box.right), Math.min(b, box.bottom)];
+    }
+    return r - l >= 2 && b - t >= 2 ? { left: l, top: t, right: r, bottom: b, width: r - l, height: b - t } : null;
+  };
+  /** @type {(e: Element, box: DOMRect, size: number, what: string) => void} */
+  const look = (e, box, size, what) => {
+    const rect = seen(e, box);
+    if (!rect || !rect.width || !rect.height || rect.right <= 0 || rect.bottom <= 0 || rect.left * k >= CARD.WIDTH || rect.top * k >= H) return;
+    const at = [rect.left * k, rect.top * k, rect.right * k, rect.bottom * k].map(Math.round), px = Math.round(size * k * 10) / 10;
+    if (px >= HEADLINE && named.test(what)) titled = true;
+    if (px < TEXT) broken.push(`${name(e)} "${what.slice(0, 24)}": ${px} px, under ${TEXT}`);
+    if (at[0] < ex || at[1] < ey || at[2] > CARD.WIDTH - ex || at[3] > H - ey) broken.push(`${name(e)} "${what.slice(0, 24)}": at ${at.join(" ")}, within ${ex}×${ey} of a side`);
+    if (at[0] < mark.right && at[2] > mark.left && at[1] < mark.bottom && at[3] > mark.top) broken.push(`${name(e)} "${what.slice(0, 24)}": at ${at.join(" ")}, under Bitview's mark`);
+    if (at[0] < bw && at[3] > H - bh) broken.push(`${name(e)} "${what.slice(0, 24)}": at ${at.join(" ")}, in the bottom left ${bw}×${bh}, where X lays its title`);
+  };
+  for (const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); walk.nextNode(); ) {
+    const text = /** @type {Text} */ (walk.currentNode), e = text.parentElement, what = text.data.trim();
+    if (!what || !e?.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || e.closest("svg title, svg desc, script, style")) continue;
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    const scale = e instanceof SVGGraphicsElement ? e.getScreenCTM()?.a ?? 1 : 1;
+    look(e, range.getBoundingClientRect(), parseFloat(getComputedStyle(e).fontSize) * scale, what);
+  }
+  const measure = /** @type {OffscreenCanvasRenderingContext2D} */ (new OffscreenCanvas(1, 1).getContext("2d"));
+  for (const e of document.body.querySelectorAll("*")) for (const side of ["::before", "::after"]) {
+    const style = getComputedStyle(e, side), what = style.content.replace(/^"|"$/g, "");
+    if (style.content === "none" || style.content === "normal" || !/[\p{L}\p{N}]/u.test(what) && !style.content.startsWith("attr(") || !e.checkVisibility({ visibilityProperty: true })) continue;
+    // (A pseudo-element has no box of its own to read: its line, at the top of its element's for ::before, the bottom for
+    // ::after, from the element's start as wide as its words measure in its font.)
+    const box = e.getBoundingClientRect(), line = Math.min(box.height, parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2);
+    measure.font = style.font;
+    const wide = Math.min(box.width, measure.measureText(what).width + (parseFloat(style.letterSpacing) || 0) * what.length);
+    look(e, new DOMRect(box.x + (parseFloat(style.marginLeft) || 0), side === "::before" ? box.y : box.bottom - line, wide, line), parseFloat(style.fontSize), what + side);
+  }
+  if (!titled) broken.push(`its name, "${title}": not in words of ${HEADLINE} px or more`);
+  document.documentElement.append(canvas);
+  await frames();
+  return { own: true, broken };
 }

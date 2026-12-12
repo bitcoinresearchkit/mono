@@ -50,7 +50,7 @@ async fn main() -> Result<()> {
         )
         .on_eos(());
 
-    let app = router(false)
+    let app = router(false, false)
         .layer(CatchPanicLayer::new())
         .layer(response_uri_layer)
         .layer(trace_layer)
