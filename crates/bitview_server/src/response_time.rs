@@ -18,13 +18,15 @@ pub(crate) async fn respond(request: Request<Body>, next: Next) -> Response<Body
     let status_code = response.status();
     let status = status_code.as_u16();
 
-    if status_code.is_informational() || status_code.is_success() || status_code.is_redirection() {
-        info!(%method, status, %uri, ?latency);
-    } else if let Some(at) = response.extensions().get::<Updating>() {
+    // A client's mistake (4xx) is no fault of ours: at error, a client sending bad requests would use up the error
+    // lines' per-second cap in the log file and drop the server's own faults.
+    if let Some(at) = response.extensions().get::<Updating>() {
         let at = at.location();
         error!(%method, status, %uri, ?latency, %at);
-    } else {
+    } else if status_code.is_server_error() {
         error!(%method, status, %uri, ?latency);
+    } else {
+        info!(%method, status, %uri, ?latency);
     }
 
     response.headers_mut().insert(
