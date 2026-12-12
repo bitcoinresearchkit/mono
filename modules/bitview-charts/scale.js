@@ -3,8 +3,9 @@
 /** @typedef {"linear" | "log" | "percent" | "indexed"} ScaleMode */
 /**
  * A scale's look. `top`, `bottom`: the shares of the height kept over and under its series. `inside`: ticks only in the
- * room its series are fitted to, none in that kept room, which is the page's own (a title over the plot).
- * @typedef {{ mode?: ScaleMode, top?: number, bottom?: number, inside?: boolean }} Look
+ * room its series are fitted to, none in that kept room, which is the page's own (a title over the plot). `every`: the
+ * least pixels between ticks (a share card with three or four gridlines asks for more than the default).
+ * @typedef {{ mode?: ScaleMode, top?: number, bottom?: number, inside?: boolean, every?: number }} Look
  */
 
 /** From 100 whatever the base's sign. @param {number} percent */
@@ -36,10 +37,11 @@ export class Scale {
   #room = 1;
   #foot = 1;
   #inside = false;
+  #every = EVERY;
 
   /** @param {Look} [look] */
-  constructor({ mode = "linear", top = 0.1, bottom = 0.08, inside = false } = {}) {
-    (this.#mode = mode), (this.#top = top), (this.#bottom = bottom), (this.#inside = inside);
+  constructor({ mode = "linear", top = 0.1, bottom = 0.08, inside = false, every = EVERY } = {}) {
+    (this.#mode = mode), (this.#top = top), (this.#bottom = bottom), (this.#inside = inside), (this.#every = every);
     this.askedAbove = 0;
     this.askedBelow = 0;
     this.empty = false;
@@ -181,20 +183,21 @@ export class Scale {
    */
   ticks(out) {
     if (this.empty) return 0;
+    const every = this.#every;
     if (this.#stale) this.#remap();
     // (Inside, the room's ends are the fitted ends themselves, taken as they are: read back through pixels, a log scale's
     // 2 comes out a hair under 2, and a tick on the end was dropped.)
     const [from, to, lo, hi] = this.#inside ? [this.#foot, this.#foot - this.#room, this.#lo, this.#hi] : [this.height, 0, this.value(this.height), this.value(0)], tall = from - to;
     // (No room, no ticks: the margins can fill a short pane, and a decade's step would then never advance.)
     if (!(tall > 0)) return 0;
-    const want = Math.max(2, tall / EVERY);
+    const want = Math.max(2, tall / every);
     let count = 0;
     const decades = this.mode === "log" ? Math.log10(hi) - Math.log10(lo) : 0;
     if (decades > 0) {
       const perDecade = tall / decades;
       let set = 0;
-      while (set + 1 < DECADE.length && DECADE_GAP[set + 1] * perDecade >= EVERY) set++;
-      const steps = DECADE[set], every10 = perDecade >= EVERY_POWER ? 1 : Math.ceil(EVERY_POWER / perDecade);
+      while (set + 1 < DECADE.length && DECADE_GAP[set + 1] * perDecade >= every) set++;
+      const steps = DECADE[set], every10 = perDecade >= every / 2 ? 1 : Math.ceil(every / 2 / perDecade);
       for (let p = Math.ceil(Math.floor(Math.log10(lo)) / every10) * every10; p <= Math.ceil(Math.log10(hi)) && count < out.length; p += every10)
         for (let k = 0; k < steps.length; k++) {
           const v = steps[k] * 10 ** p;
@@ -202,8 +205,8 @@ export class Scale {
         }
       let filled = 0;
       {
-        const a = count ? out[count - 1] : lo, b = hi, fromA = count ? EVERY : EVERY / 2, fromB = EVERY / 2;
-        const raw = (EVERY * b * Math.LN10) / perDecade, power = 10 ** Math.floor(Math.log10(raw)), unit = raw / power;
+        const a = count ? out[count - 1] : lo, b = hi, fromA = count ? every : every / 2, fromB = every / 2;
+        const raw = (every * b * Math.LN10) / perDecade, power = 10 ** Math.floor(Math.log10(raw)), unit = raw / power;
         const step = (unit <= 1 ? 1 : unit <= 2 ? 2 : unit <= 2.5 ? 2.5 : unit <= 5 ? 5 : 10) * power;
         // Bounded by tries: a range too narrow for a step to move would never end.
         for (let k = 0, v = Math.ceil(a / step) * step; k < out.length && v < b && count + filled < out.length; k++, v += step)
@@ -212,7 +215,7 @@ export class Scale {
       count += filled;
       if (decades >= 1) return count;
     }
-    const raw = this.mode === "log" ? (EVERY * hi * Math.LN10 * decades) / tall : (hi - lo) / want, power = 10 ** Math.floor(Math.log10(raw)), unit = raw / power;
+    const raw = this.mode === "log" ? (every * hi * Math.LN10 * decades) / tall : (hi - lo) / want, power = 10 ** Math.floor(Math.log10(raw)), unit = raw / power;
     const step = (unit <= 1 ? 1 : unit <= 2 ? 2 : unit <= 2.5 ? 2.5 : unit <= 5 ? 5 : 10) * power, round = ROUND.length < out.length ? (ROUND = new Float64Array(out.length)) : ROUND;
     let rounds = 0;
     for (let v = Math.ceil(lo / step) * step; v <= hi && rounds < out.length; v += step) round[rounds++] = Math.abs(v) < step * 1e-9 ? 0 : v;

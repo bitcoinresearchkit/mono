@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+<title>Bitview blog</title>
+<subtitle>What's new or unusual on the Bitcoin chain, every number a live series.</subtitle>
+<id>https://bitview.space/blog/</id>
+<link rel="alternate" type="text/html" href="https://bitview.space/blog/" />
+<link rel="self" type="application/atom+xml" href="https://bitview.space/blog/feed.xml" />
+<updated>2026-12-12T00:00:00Z</updated>
+<author><name>Bitview</name></author>
+<entry>
+<title>Nearly a third of all bitcoin sits behind a key already on show</title>
+<id>https://bitview.space/blog/exposed-third/</id>
+<link rel="alternate" type="text/html" href="https://bitview.space/blog/exposed-third/" />
+<published>2026-12-12T00:00:00Z</published>
+<updated>2026-12-12T00:00:00Z</updated>
+<category term="article" />
+<summary>32.0% of all bitcoin, 6.44M BTC ($306B), sits where its public key is already on the chain, down from 7.27M BTC at the end of Dec 3.</summary>
+</entry>
+</feed>

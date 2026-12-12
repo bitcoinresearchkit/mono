@@ -28,7 +28,7 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
 listed() {
-    for sitemap in website/sitemap.xml website/studio/sitemap.xml; do
+    for sitemap in website/sitemap.xml website/studio/sitemap.xml website/blog/sitemap.xml; do
         git -C "$ROOT" show "$1:$sitemap" 2>/dev/null || true
     done | sed -n 's|.*<loc>\(.*\)</loc>.*|\1|p' | sed 's/&amp;/\&/g' | LC_ALL=C sort -u
 }

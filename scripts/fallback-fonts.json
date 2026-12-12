@@ -91,6 +91,27 @@
     800
    ]
   },
+  "assets/fonts/Fraunces.blog.woff2": {
+   "sha256": "3e3d7c302ca22fd6a6a1e11906f88c4f4323aefe7a816e77ce5b3e6622c403ce",
+   "weights": [
+    600,
+    600
+   ]
+  },
+  "assets/fonts/Literata.blog.woff2": {
+   "sha256": "815672f1f1e7a189b2d8f5c49a6d2301efa27169ca684642ec7158ff466f8bf9",
+   "weights": [
+    340.0,
+    650.0
+   ]
+  },
+  "assets/fonts/Literata-Italic.blog.woff2": {
+   "sha256": "0e6d9300477d5532e6b7a72c8daa9fc6a3250ef486487f55ed02c3e4daa95cfd",
+   "weights": [
+    340.0,
+    650.0
+   ]
+  },
   "assets/fonts/Archivo.core.woff2": {
    "sha256": "b32ab13945832dfc126c6d397d7f74d0ee2d8e3262bbf3ddd123228768d1df85",
    "weights": [
@@ -522,6 +543,213 @@
      ],
      "size": 0.65689,
      "digits": 0.62741
+    }
+   ]
+  },
+  "assets/fonts/Fraunces.blog.woff2 600 600 100 100 normal": {
+   "vertical": [
+    0.978,
+    0.255,
+    0.0
+   ],
+   "bands": [
+    {
+     "weight": [
+      600.0,
+      600.0
+     ],
+     "local": [
+      "Georgia-Bold",
+      "Georgia Bold"
+     ],
+     "size": 0.76625,
+     "digits": 0.85711
+    }
+   ]
+  },
+  "assets/fonts/Literata.blog.woff2 340 650 100 100 normal": {
+   "vertical": [
+    1.177,
+    0.308,
+    0.0
+   ],
+   "bands": [
+    {
+     "weight": [
+      340.0,
+      375
+     ],
+     "local": [
+      "TimesNewRomanPSMT",
+      "Times New Roman"
+     ],
+     "size": 1.16233,
+     "digits": 1.164
+    },
+    {
+     "weight": [
+      376,
+      425
+     ],
+     "local": [
+      "TimesNewRomanPSMT",
+      "Times New Roman"
+     ],
+     "size": 1.18581,
+     "digits": 1.164
+    },
+    {
+     "weight": [
+      426,
+      475
+     ],
+     "local": [
+      "TimesNewRomanPSMT",
+      "Times New Roman"
+     ],
+     "size": 1.19842,
+     "digits": 1.164
+    },
+    {
+     "weight": [
+      476,
+      525
+     ],
+     "local": [
+      "TimesNewRomanPSMT",
+      "Times New Roman"
+     ],
+     "size": 1.21103,
+     "digits": 1.164
+    },
+    {
+     "weight": [
+      526,
+      575
+     ],
+     "local": [
+      "TimesNewRomanPSMT",
+      "Times New Roman"
+     ],
+     "size": 1.22207,
+     "digits": 1.164
+    },
+    {
+     "weight": [
+      576,
+      625
+     ],
+     "local": [
+      "TimesNewRomanPS-BoldMT",
+      "Times New Roman Bold"
+     ],
+     "size": 1.157,
+     "digits": 1.164
+    },
+    {
+     "weight": [
+      626,
+      650.0
+     ],
+     "local": [
+      "TimesNewRomanPS-BoldMT",
+      "Times New Roman Bold"
+     ],
+     "size": 1.1718,
+     "digits": 1.164
+    }
+   ]
+  },
+  "assets/fonts/Literata-Italic.blog.woff2 340 650 100 100 italic": {
+   "vertical": [
+    1.177,
+    0.308,
+    0.0
+   ],
+   "bands": [
+    {
+     "weight": [
+      340.0,
+      375
+     ],
+     "local": [
+      "TimesNewRomanPS-ItalicMT",
+      "Times New Roman Italic"
+     ],
+     "size": 1.09763,
+     "digits": 1.164
+    },
+    {
+     "weight": [
+      376,
+      425
+     ],
+     "local": [
+      "TimesNewRomanPS-ItalicMT",
+      "Times New Roman Italic"
+     ],
+     "size": 1.11113,
+     "digits": 1.164
+    },
+    {
+     "weight": [
+      426,
+      475
+     ],
+     "local": [
+      "TimesNewRomanPS-ItalicMT",
+      "Times New Roman Italic"
+     ],
+     "size": 1.12694,
+     "digits": 1.164
+    },
+    {
+     "weight": [
+      476,
+      525
+     ],
+     "local": [
+      "TimesNewRomanPS-ItalicMT",
+      "Times New Roman Italic"
+     ],
+     "size": 1.14275,
+     "digits": 1.164
+    },
+    {
+     "weight": [
+      526,
+      575
+     ],
+     "local": [
+      "TimesNewRomanPS-ItalicMT",
+      "Times New Roman Italic"
+     ],
+     "size": 1.15659,
+     "digits": 1.164
+    },
+    {
+     "weight": [
+      576,
+      625
+     ],
+     "local": [
+      "TimesNewRomanPS-BoldItalicMT",
+      "Times New Roman Bold Italic"
+     ],
+     "size": 1.14129,
+     "digits": 1.164
+    },
+    {
+     "weight": [
+      626,
+      650.0
+     ],
+     "local": [
+      "TimesNewRomanPS-BoldItalicMT",
+      "Times New Roman Bold Italic"
+     ],
+     "size": 1.16058,
+     "digits": 1.164
     }
    ]
   },
@@ -1155,6 +1383,9 @@
   "assets/fonts/InterVariable.core.woff2 in assets/fonts/InterVariable.core.woff2": "U+20-AC, U+AE-148, U+14A-17F, U+192, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+394, U+3A3, U+3C3, U+2000-200B, U+2012-2026, U+2030-2044, U+20AC, U+2122, U+2190-2195, U+2202-2212, U+221A-221E, U+222B-2260, U+2264-2265, U+25A0-25AA, U+25B2-25CB, U+25CF, U+25E6",
   "miners/fonts/BricolageGrotesque-ExtraBold.miners.woff2 in miners/fonts/BricolageGrotesque-ExtraBold.miners.woff2": "U+20-A0, U+B7, U+D7, U+2013-2014, U+2018-2019, U+201C-201D, U+2026, U+2212",
   "assets/fonts/BigShouldersDisplay-800.benchmarks.woff2 in assets/fonts/BigShouldersDisplay-800.benchmarks.woff2": "U+20-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+300-323, U+2013-2014, U+2018-201A, U+201C-201E, U+2022-2026, U+2032-2033, U+2039-203A, U+2044-2074, U+20AC, U+2122, U+2212-2215",
+  "assets/fonts/Fraunces.blog.woff2 in assets/fonts/Fraunces.blog.woff2": "U+20-7E, U+A0-FF, U+2013-2014, U+2018-201A, U+201C-201E, U+2022-2026, U+2212",
+  "assets/fonts/Literata-Italic.blog.woff2 in assets/fonts/Literata-Italic.blog.woff2 assets/fonts/Literata.blog.woff2": "U+20-FF, U+2009, U+2012-2015, U+2018-201A, U+201C-201E, U+2022-2026, U+2212",
+  "assets/fonts/Literata.blog.woff2 in assets/fonts/Literata-Italic.blog.woff2 assets/fonts/Literata.blog.woff2": "U+20-FF, U+2009, U+2012-2015, U+2018-201A, U+201C-201E, U+2022-2026, U+2212",
   "assets/fonts/Archivo.core.woff2 in assets/fonts/Archivo.core.woff2": "U+20-A0, U+B7, U+D7, U+2013-2014, U+2018-2019, U+201C-201D, U+2026, U+2192, U+2212",
   "assets/fonts/InstrumentSerif-Italic.woff2 in assets/fonts/InstrumentSerif-Italic.woff2": "U+20-7E, U+A0-A3, U+A5, U+A7-AB, U+AE-B0, U+B4, U+B6-B8, U+BA-BB, U+BF-107, U+10A-113, U+116-11B, U+11E-123, U+126-127, U+12A-12B, U+12E-133, U+136-137, U+139-13E, U+141-148, U+14A-14D, U+150-15B, U+15E-161, U+164-165, U+16A-17E, U+1CD-1CE, U+218-21B, U+237, U+2C6-2C7, U+2D8-2DD, U+300-308, U+30A-30C, U+326-328, U+1E80-1E85, U+1EF2-1EF3, U+2013-2014, U+2018-201A, U+201C-201E, U+2022-2030, U+2039-203A, U+20AC, U+2122, U+2212",
   "assets/fonts/Unbounded-600.exposed.woff2 in assets/fonts/Unbounded-600.exposed.woff2": "U+20-B4, U+B6-FF, U+102, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+300-323, U+2013-2014, U+2018-201A, U+201C-201E, U+2022-2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2212-2215",
