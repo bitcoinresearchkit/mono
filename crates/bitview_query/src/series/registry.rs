@@ -204,6 +204,14 @@ impl<'a> SeriesRegistry<'a> {
             );
         }
         let aliases = Self::resolve_aliases(&by_series, &alias_places);
+        let mut by_target = (aliases.iter())
+            .map(|(alias, &target)| (target, &**alias))
+            .collect::<Vec<_>>();
+        by_target.sort_unstable();
+        for run in by_target.chunk_by(|a, b| a.0 == b.0) {
+            let series = by_series.get_mut(run[0].0).expect("an alias's target is a series");
+            series.aliases = run.iter().map(|&(_, alias)| alias.into()).collect();
+        }
         for (name, series) in &mut by_series {
             series.description = catalog_descriptions.get(*name).cloned();
         }
@@ -300,16 +308,6 @@ impl<'a> SeriesRegistry<'a> {
     /// The id of the series an alias answers as; `None` for any other name.
     pub(crate) fn canonical(&self, alias: &str) -> Option<&'a str> {
         self.aliases.get(alias).copied()
-    }
-
-    /// The aliases answering as `series`, sorted (a scan of every alias: info only).
-    fn aliases_of(&self, series: &str) -> Vec<&str> {
-        let mut aliases: Vec<&str> = (self.aliases.iter())
-            .filter(|&(_, &target)| target == series)
-            .map(|(alias, _)| &**alias)
-            .collect();
-        aliases.sort_unstable();
-        aliases
     }
 
     /// Every alias with a released place, for the clients (see [`SeriesAlias`]).

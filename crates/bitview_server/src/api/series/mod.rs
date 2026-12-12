@@ -129,8 +129,13 @@ fn canonical_link(state: &AppState, uri: &Uri, names: &[SeriesName]) -> Option<H
     Some(HeaderValue::try_from(link).expect("a URL that parsed is a header value"))
 }
 
+/// An error names no canonical URL: only an answer about the series does, its 304 included.
 fn linked(mut response: Response, link: Option<HeaderValue>) -> Response {
-    if let Some(link) = link {
+    let status = response.status();
+    if let Some(link) = link
+        && !status.is_client_error()
+        && !status.is_server_error()
+    {
         response.headers_mut().insert(header::LINK, link);
     }
     response
