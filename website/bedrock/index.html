@@ -493,9 +493,11 @@
         }
       }
 
+      /* Water until the chart draws, in both themes: the page's colour would leave the name and the buttons dark on dark. */
       .chart {
         position: absolute;
         inset: 0;
+        background: var(--water);
       }
 
       .chart:focus-visible {
