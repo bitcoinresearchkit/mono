@@ -27,7 +27,8 @@
 //
 // "Since written" reads from the published date and the lead chart's claim; an update never moves it. In the post,
 // <data value-of="id@YYYY-MM-DD" format="pct"> is a served series' value at a day, and "id@YYYY-MM-DD..YYYY-MM-DD" its
-// change between two days; at the published day it's the value at the post's block, as written (that day was still running); its text must be the value as that format writes it (website/blog/format.js), or the run
+// change between two days, "id@YYYY-MM-DD..YYYY-MM-DD~9" the median of its 9-day changes ending on each day of that span
+// (days closed before the post's); at the published day it's the value at the post's block, as written (that day was still running); its text must be the value as that format writes it (website/blog/format.js), or the run
 // fails saying what it should read. <bitview-chart series="id id…" from="YYYY-MM-DD" format="pct" label="…"> is a chart
 // of served series; its text is the claim the chart makes. The lead chart's claim writes its first series' value on the
 // published day (the panel's headline and end tag, and where "since written" starts); its `called` is what that line
@@ -94,8 +95,8 @@ function read(file) {
   const datas = new Map([...body.matchAll(/<data value-of="([^"]*)" format="([^"]*)">([^<]*)<\/data>/g)].map(([, spec, fmt, text]) => [spec, { fmt, text }]));
   let note = null;
   if (lead.attrs.note) {
-    const said = datas.get(lead.attrs.note), { from, to } = parseValueOf(lead.attrs.note);
-    if (!said || !to) wrong(`the lead chart's note "${lead.attrs.note}" isn't a change the post writes`);
+    const said = datas.get(lead.attrs.note), { from, to, span } = parseValueOf(lead.attrs.note);
+    if (!said || !to || span) wrong(`the lead chart's note "${lead.attrs.note}" isn't a change the post writes`);
     else {
       const v = written(said.text), size = Math.abs(v), days = (Date.parse(to) - Date.parse(from)) / 864e5;
       // (Short as the axis writes it, the unit kept: −834k BTC.)
@@ -156,6 +157,16 @@ const at = (id, date, block) => {
   return /** @type {Promise<number>} */ (values.get(key));
 };
 
+/** The median of a series' `span`-day changes, one ending on each day from `from` to `to`. @param {string} id @param {string} from @param {string} to @param {number} span */
+async function median(id, from, to, span) {
+  const a = days.get(from), b = days.get(to);
+  if (a === undefined || b === undefined || a < span) throw new Error(`${id}@${from}..${to}~${span}: no such days on ${SERVER}`);
+  const { data } = await get(id, a - span, b + 1);
+  const changes = data.slice(span).map((/** @type {number} */ v, /** @type {number} */ i) => v - data[i]).sort((x, y) => x - y), n = changes.length;
+  if (changes.some((v) => typeof v !== "number" || Number.isNaN(v))) throw new Error(`${id}@${from}..${to}~${span}: a day without a value on ${SERVER}`);
+  return n % 2 ? changes[(n - 1) / 2] : (changes[n / 2 - 1] + changes[n / 2]) / 2;
+}
+
 for (const post of posts) {
   // (The block is in its published day, as the server bins blocks into days: from that day's first block to the next's.)
   const i = days.get(post.published), first = i === undefined ? [] : (await get("first_height", i, i + 2)).data;
@@ -165,8 +176,9 @@ for (const post of posts) {
   for (const [, todo] of post.html.matchAll(/<!-- TODO-FACT: ([\s\S]*?) -->/g)) console.log(`${post.path}: TODO-FACT ${todo}`);
   for (const [whole, spec, fmt, text] of post.html.matchAll(/<data value-of="([^"]*)" format="([^"]*)">([^<]*)<\/data>/g)) {
     try {
-      const { id, from, to } = parseValueOf(spec);
-      const v = to ? (await asWritten(id, to)) - (await asWritten(id, from)) : await asWritten(id, from);
+      const { id, from, to, span } = parseValueOf(spec);
+      if (span && /** @type {string} */ (to) >= post.published) throw new Error(`a median's days must have closed before ${post.published}`);
+      const v = span ? await median(id, from, /** @type {string} */ (to), span) : to ? (await asWritten(id, to)) - (await asWritten(id, from)) : await asWritten(id, from);
       const should = format(fmt)(v);
       if (text !== should) problems.push(`${post.path}: ${whole} should read "${should}"`);
     } catch (error) {

@@ -62,7 +62,11 @@ async function charts(root, look) {
   let current = /** @type {HTMLElement | null} */ (null);
   for (const el of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll("figure.chart, data[value-of]"))) {
     if (el.matches("figure.chart")) current = el;
-    else if (current && !current.contains(el) && current.dataset.series?.split(" ").includes(parseValueOf(el.getAttribute("value-of") ?? "").id)) numbers.get(current)?.push(el);
+    else if (current && !current.contains(el)) {
+      // (A median isn't a point on its line.)
+      const { id, span } = parseValueOf(el.getAttribute("value-of") ?? "");
+      if (!span && current.dataset.series?.split(" ").includes(id)) numbers.get(current)?.push(el);
+    }
   }
   await Promise.all(figures.map((f) => draw(f, numbers.get(f) ?? [], look)));
   document.documentElement.dataset.drawn = "";
