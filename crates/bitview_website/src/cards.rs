@@ -62,6 +62,8 @@ pub struct Card {
     pub finish: String,
     /// The release card of its app, served while no card can be made.
     pub stock: String,
+    /// Whether its page is one of its app's places (`place`): any address of a kind, not one the site names.
+    pub place: bool,
 }
 
 /// The recipe, every page's card (`pages`), and each one's `finish` (its recipe and its title), by its name.
@@ -195,19 +197,22 @@ pub(crate) fn admit(pages: &Pages) {
 }
 
 /// The app whose page at `address` is one of its places (`places`), by its name: an address beneath its folder,
-/// written in the few characters a place's address has, so it goes into a page's markup as it is.
+/// written in the few characters a place's address has, so it goes into a page's markup as it is, none of its segments
+/// `.` or `..`.
 fn place(address: &str) -> Option<&'static str> {
-    let plain = address.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"/-_.".contains(&byte));
-    cards().pages.iter().filter(|_| plain).find_map(|(name, page)| {
-        let folder = format!("/{name}/");
-        (page.places && address.len() > folder.len() && address.starts_with(&folder)).then_some(name.as_str())
-    })
+    let (name, place) = address.strip_prefix('/')?.split_once('/')?;
+    let (name, page) = cards().pages.get_key_value(name)?;
+    let plain = place.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"/-_.".contains(&byte));
+    (page.places && !place.is_empty() && plain && place.split('/').all(|segment| !matches!(segment, "." | "..")))
+        .then_some(name.as_str())
 }
 
 /// A page as served while cards are made on demand that is one of its app's places (`place`): its app's page, the
 /// file found, its `og:image` naming the card of `address`.
 pub(crate) struct Placed<'a> {
     pub(crate) file: &'a File,
+    /// Its app's name.
+    name: &'static str,
     address: &'a str,
     /// Its validator: the file's and the address's.
     pub(crate) tag: String,
@@ -219,6 +224,7 @@ pub(crate) fn placed<'a>(file: &'a File, address: &'a str) -> Option<Placed<'a>>
     let name = place(address)?;
     (file.path == Path::new(name).join("index.html")).then(|| Placed {
         file,
+        name,
         address,
         tag: website::hash(format!("{}\0{address}", file.hash).as_bytes()),
     })
@@ -226,9 +232,8 @@ pub(crate) fn placed<'a>(file: &'a File, address: &'a str) -> Option<Placed<'a>>
 
 impl Placed<'_> {
     pub(crate) fn page(&self) -> Bytes {
-        let name = place(self.address).expect("A place's app");
         let html = std::str::from_utf8(&self.file.contents).expect("A served page is UTF-8");
-        let app = format!("content=\"{}\"", image(&cards().pages[name].url));
+        let app = format!("content=\"{}\"", image(&cards().pages[self.name].url));
         let start = html.find(&app).expect("A place's page names its app's card (pointed)");
         let own = format!("content=\"{}\"", image(self.address));
         [&html[..start], &own, &html[start + app.len()..]].concat().into()
@@ -238,9 +243,13 @@ impl Placed<'_> {
 /// The card made for the page at `address` (its path and query), if a page's `og:image` names one there.
 pub fn card(address: &str) -> Option<Card> {
     let addresses = ADDRESSES.get()?;
-    let name = addresses.get(address).map(String::as_str).or_else(|| place(address))?;
+    let (name, place) = match addresses.get(address) {
+        Some(name) => (name.as_str(), false),
+        None => (place(address)?, true),
+    };
     Some(Card {
         finish: cards().finishes[name].clone(),
         stock: format!("/assets/cards/{name}.jpg"),
+        place,
     })
 }

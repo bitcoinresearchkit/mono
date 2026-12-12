@@ -168,6 +168,8 @@ server in a tab of its own, drawn, finished by `website/assets/card.js`, shot as
 `/card/<address>` answers a temporary redirect to the same address with the tip's height, `?h=<height>` (or
 `&h=` after the page's own query), revalidated each second; at the tip's height, the card, immutable, so a CDN keeps
 one per block with no purge; at any other, a redirect to the tip's. A card is made once a block per address (one whose page fails isn't tried again until the next) and kept
-in memory up to 64 MB (all dropped at the next block); two are drawn at once, and a card that waits over a second for
+in memory up to 64 MB (all dropped at the next block); a page that is one of an app's places (the Explorer's blocks,
+transactions and addresses, which any address of the kind asks for) has at most 256 a block, made or failed, then its
+app's release card; two are drawn at once, and a card that waits over a second for
 one, or isn't made within four, is answered with the page's release card (`no-store`), as is every card while the
 browser is down. A browser that exits is said once in the log and started again at the next card, at most every 10 s.

@@ -57,6 +57,10 @@ const RESTART: Duration = Duration::from_secs(10);
 /// The bytes of cards kept for the tip's block (about 600 cards at ~100 KB): past it, a card made is served and not
 /// kept. A new block drops them all, as no page names an older block's card.
 const KEPT: usize = 64 << 20;
+/// The places (an app's blocks, transactions and addresses, which any address of a kind asks for) a block has a card
+/// for, made, being made or failed: some 25 MB of `KEPT`, so a flood of addresses never takes the rest from the cards
+/// the site names, and no more entries than these (a page that fails is kept too). Past it, a place gets its release card.
+const PLACES: usize = 256;
 
 /// Resolves once the page is drawn as it's shot (card.js's `drawn`), after its load.
 const LOADED_AND_DRAWN: &str = r#"new Promise((done) => document.readyState === "complete" ? done() : addEventListener("load", () => done(), { once: true })).then(() => import("/assets/card.js")).then((card) => card.drawn())"#;
@@ -85,6 +89,8 @@ struct Running {
 struct Made {
     height: String,
     bytes: usize,
+    /// How many of `cards` are places (`PLACES`).
+    places: usize,
     cards: HashMap<String, watch::Receiver<Card>>,
 }
 
@@ -155,7 +161,7 @@ impl Cards {
 
     /// The card of the page at `address` at the block at `height`, the tip's: made once, then kept (`Made`); none if
     /// it isn't made in `ANSWER`.
-    async fn card(self: &Arc<Self>, address: &str, finish: String, height: String) -> Option<Bytes> {
+    async fn card(self: &Arc<Self>, address: &str, finish: String, place: bool, height: String) -> Option<Bytes> {
         let mut card = {
             let mut made = self.made.lock().unwrap();
             if made.height != height {
@@ -163,10 +169,12 @@ impl Cards {
             }
             match made.cards.get(address) {
                 Some(card) => card.clone(),
+                None if place && made.places >= PLACES => return None,
                 None => {
                     let (sender, card) = watch::channel(Card::Making);
                     made.cards.insert(address.to_owned(), card.clone());
-                    tokio::spawn(self.clone().make(address.to_owned(), finish, height, sender));
+                    made.places += usize::from(place);
+                    tokio::spawn(self.clone().make(address.to_owned(), finish, place, height, sender));
                     card
                 }
             }
@@ -181,7 +189,7 @@ impl Cards {
     /// Makes a card (`Cards::card`), for its waiting requests, and keeps it while `KEPT` allows. A page that failed
     /// to make one is kept as `Failed`, said once; one not made for want of a turn or a browser is dropped, to be
     /// asked again.
-    async fn make(self: Arc<Self>, address: String, finish: String, height: String, sender: watch::Sender<Card>) {
+    async fn make(self: Arc<Self>, address: String, finish: String, place: bool, height: String, sender: watch::Sender<Card>) {
         let made: Result<Bytes, Option<String>> = async {
             let _drawing = timeout(QUEUE, self.drawing.acquire()).await.map_err(|_| None)?.map_err(|_| None)?;
             let browser = self.browser().ok_or(None)?;
@@ -211,8 +219,8 @@ impl Cards {
             }
             Err(None) => (Card::Failed, true),
         };
-        if forget && current {
-            kept.cards.remove(&address);
+        if forget && current && kept.cards.remove(&address).is_some() {
+            kept.places -= usize::from(place);
         }
         sender.send_replace(card);
     }
@@ -251,7 +259,7 @@ async fn answer(State((query, cards)): State<(AsyncQuery, Arc<Cards>)>, uri: Uri
         let then = if own.is_some() { '&' } else { '?' };
         return redirect(&format!("{CARD_ROUTE}{address}{then}h={tip}"), CachePolicy::Revalidate);
     }
-    match cards.card(&address, card.finish, tip).await {
+    match cards.card(&address, card.finish, card.place, tip).await {
         Some(jpeg) => {
             let mut response = Response::new(Body::from(jpeg));
             let headers = response.headers_mut();
