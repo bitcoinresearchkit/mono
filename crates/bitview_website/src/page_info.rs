@@ -6,7 +6,7 @@ use std::{
     time::Instant,
 };
 
-use axum::body::Bytes;
+use axum::{body::Bytes, http::HeaderValue};
 use flate2::read::GzDecoder;
 use include_dir::{Dir, File};
 use serde::Deserialize;
@@ -68,6 +68,7 @@ struct Page {
 struct Template {
     html: Bytes,
     slots: Slots,
+    policy: Option<HeaderValue>,
 }
 
 struct Folder {
@@ -116,6 +117,14 @@ impl Listed<'_> {
         match form {
             Form::Html => html,
             Form::Markdown => markdown,
+        }
+    }
+
+    /// A form's policy: the folder's index's for the page, none for Markdown.
+    pub(crate) fn policy(&self, form: Form) -> Option<HeaderValue> {
+        match form {
+            Form::Html => self.template.policy.clone(),
+            Form::Markdown => None,
         }
     }
 
@@ -224,6 +233,7 @@ impl Pages {
                     template: Template {
                         html: template.contents,
                         slots,
+                        policy: template.policy,
                     },
                     pages,
                     moved,
