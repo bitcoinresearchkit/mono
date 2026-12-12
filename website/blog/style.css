@@ -24,7 +24,7 @@ header a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px
 header img { width: 22px; height: 22px; }
 header .blog { color: var(--soft); font-weight: 500; }
 header .blog::before { content: "·"; margin: 0 8px; }
-main { padding-bottom: 120px; }
+main { padding-bottom: 72px; }
 h1, h2, .claim { color: var(--ink); text-wrap: balance; font-family: var(--head); font-variation-settings: var(--head-axes); font-synthesis: none; }
 .meta { margin: 0; font-size: 15px; color: var(--soft); font-variant-numeric: tabular-nums; }
 .top, .words, .ids, .since { max-width: var(--measure); }
@@ -49,8 +49,11 @@ data:not(.n) { white-space: nowrap; font-variant-numeric: lining-nums; }
 .ids { margin-top: 44px; font-size: 15px; color: var(--soft); }
 
 /* The index: a dated stream, each post with its line since a while before and what changed since it was written. */
-.stream { max-width: 720px; margin: 0; padding: 0; list-style: none; }
-main > h1 { max-width: 720px; margin: 6px 0 18px; font-size: calc(clamp(34px, 9vw, 52px) * var(--head-size)); line-height: 1.05; font-weight: var(--head-weight); letter-spacing: var(--head-track); }
+/* (One column, centred; the blog's name a quiet line over it, so the newest post's title is the page's headline.) */
+.page.index { max-width: calc(720px + 2 * var(--gutter)); }
+.stream { margin: 0; padding: 0; list-style: none; }
+main > h1 { margin: 10px 0 14px; font-size: calc(22px * var(--head-size)); line-height: 1.25; font-weight: var(--head-weight); letter-spacing: var(--head-track); color: var(--soft); }
+.stream h2 { margin: 0; font: inherit; }
 .stream li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 18px 0; border-top: 1px solid var(--rule); }
 .stream li .meta { grid-column: 1 / -1; }
 .stream a.t { color: var(--ink); font-family: var(--head); font-variation-settings: var(--head-axes); font-synthesis: none; font-size: calc(24px * var(--head-size)); line-height: 1.22; font-weight: var(--head-weight-small); letter-spacing: calc(var(--head-track) * 0.6); text-decoration: none; text-wrap: balance; }
@@ -59,21 +62,34 @@ main > h1 { max-width: 720px; margin: 6px 0 18px; font-size: calc(clamp(34px, 9v
 .stream .spark { align-self: center; display: inline-block; width: 68px; height: 18px; color: var(--c1); }
 .stream p.then { grid-column: 1 / -1; margin: 4px 0 0; font-size: 17px; color: var(--soft); font-variant-numeric: tabular-nums; }
 .stream p.then b { color: var(--ink); font-weight: 600; }
-.stream li.lead a.t { font-size: calc(clamp(28px, 7.4vw, 38px) * var(--head-size)); line-height: 1.1; }
+.stream li.lead a.t { font-size: calc(clamp(32px, 8.6vw, 50px) * var(--head-size)); line-height: 1.06; letter-spacing: var(--head-track); }
 .stream li.lead figure.chart { grid-column: 1 / -1; margin-top: 8px; }
 .stream li.lead .plot { height: 200px; }
 
+/* The lead chart and its close-up: side by side on a wide screen, one under the other on a phone. */
+.pair .closeup { margin-top: 22px; }
+.pair .closeup .plot { height: 150px; }
+
 @media (min-width: 900px) {
   .top { padding-top: 34px; }
+  /* (A wide screen centres the text's measure, the charts wider round it.) */
+  .top, .part h2, .words, .since, .ids { margin-inline: auto; }
+  .part h2 { max-width: var(--measure); }
   figure.chart { max-width: 1020px; }
+  #post figure.chart { margin-inline: auto; }
   .plot { height: 360px; }
   .part:not(:first-child) .plot { height: 300px; }
+  .pair { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); gap: 32px; max-width: 1020px; margin: 24px auto 0; }
+  .pair figure.chart { margin: 0; }
+  .pair .closeup .plot { height: 360px; }
 }
 /* A phone's chart runs to the right edge: the value axis sits there, and the data keeps the gutter's width. */
 @media (width < 900px) {
   .page .plot { margin-right: calc(env(safe-area-inset-right) - var(--gutter)); }
 }
 .claim:empty { display: none; }
+/* A chart that didn't load says so where it would be. */
+.plot.failed { display: grid; place-items: center; padding: 0 var(--gutter); border: 1px dashed var(--rule); font-size: 15px; color: var(--soft); text-align: center; }
 figcaption:empty { display: none; }
 
 /* (Checks: a press reaches 44px round a number and the header's links; hover only where there is one; words wrap
@@ -99,6 +115,14 @@ figure { margin: 0; }
 
 /* The lead chart's note: the drop at the right edge, said above the line and ending at its last day. */
 .plot .note { position: absolute; z-index: 1; margin: 0; translate: -100% 0; padding-right: 2px; font-size: 15px; line-height: 1.2; font-style: italic; font-weight: 500; color: var(--ink); white-space: nowrap; pointer-events: none; }
+/* (Its leader: from under its last word down to the line where the change starts.) */
+.plot .note::after { content: ""; position: absolute; top: calc(100% + 2px); right: var(--leader-x, 0px); width: 1px; height: var(--leader, 0px); background: currentColor; }
+
+/* The foot of every blog page. */
+footer { padding: 24px 0 calc(28px + env(safe-area-inset-bottom)); border-top: 1px solid var(--rule); font-size: 15px; color: var(--soft); }
+footer p { margin: 0; }
+footer a { position: relative; color: var(--ink); text-underline-offset: 3px; }
+footer a::before { content: ""; position: absolute; inset: -12px -6px; }
 
 /* The faces, the owner's picks (12-12): Fraunces for the h1, the h2s and the chart titles (opsz 144, SOFT 50, upright
    with WONK 0, weight 600, tracking normal, cut static to one file); Literata for the text at its text optical sizes,

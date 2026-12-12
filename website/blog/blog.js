@@ -12,7 +12,7 @@ const FONT = `500 12px Literata, Georgia, serif`;
 const client = new BitviewClientBase({ baseUrl: location.origin, memCache: false, browserCache: false });
 const cache = new Map();
 /** A served series by day from its first day. @param {string} id @returns {Promise<{ start: number, data: any[] }>} */
-const day = (id) => cache.get(id) ?? cache.set(id, client.getJson(`/api/series/${id}/day1?start=0`)).get(id);
+const day = (id) => cache.get(id) ?? cache.set(id, client.getJson(`/api/series/${id}/day1?start=0`).catch((/** @type {Error} */ error) => Promise.reject(new Error(`/api/series/${id}/day1: ${error.message}`)))).get(id);
 
 /** Series by day on the date series' timeline, NaN where a series has none. @param {string[]} ids */
 async function days(ids) {
@@ -39,6 +39,8 @@ const axis = (v, fmt) => fmt === "pct" ? `${+v.toFixed(1)}%` : Math.abs(v) >= 1e
 /** A change's size in words: 0.5 points, 12,000 BTC. @param {number} d @param {string} fmt */
 const by = (d, fmt) => fmt === "pct" ? `${Math.abs(d).toFixed(1)} points` : format(fmt)(Math.abs(d));
 const SERIES_COLORS = ["--c1", "--c2"];
+/** How far a chart's note sits above the line, its leader's length at least. */
+const LEAD = 16;
 const redraws = /** @type {(() => void)[]} */ ([]);
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => redraws.forEach((d) => d()));
 let wide = innerWidth;
@@ -57,11 +59,13 @@ addEventListener("resize", () => innerWidth !== wide && ((wide = innerWidth), re
 async function charts(root, look) {
   await document.fonts.load(FONT);
   const figures = /** @type {HTMLElement[]} */ ([...root.querySelectorAll("figure.chart")]);
-  // (A number belongs to the chart before it in the text, when that chart draws its series.)
-  const numbers = /** @type {Map<HTMLElement, HTMLElement[]>} */ (new Map(figures.map((f) => [f, []])));
+  // (A number belongs to the chart before it in the text, when that chart draws its series, and to that chart's
+  // close-up when its day is in it.)
+  const numbers = /** @type {Map<HTMLElement, HTMLElement[]>} */ (new Map());
   let current = /** @type {HTMLElement | null} */ (null);
   for (const el of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll("figure.chart, data[value-of]"))) {
-    if (el.matches("figure.chart")) current = el;
+    if (el.matches("figure.chart.closeup")) numbers.set(el, numbers.get(/** @type {HTMLElement} */ (current)) ?? []);
+    else if (el.matches("figure.chart")) numbers.set((current = el), []);
     else if (current && !current.contains(el)) {
       // (A median isn't a point on its line.)
       const { id, span } = parseValueOf(el.getAttribute("value-of") ?? "");
@@ -69,8 +73,25 @@ async function charts(root, look) {
     }
   }
   await Promise.all(figures.map((f) => draw(f, numbers.get(f) ?? [], look)));
-  document.documentElement.dataset.drawn = "";
   return figures;
+}
+
+/**
+ * A page's drawing, said on its root (data-drawing, from its markup): cleared once all of it is drawn, else the reason
+ * it failed, which each chart left empty says too, and thrown on.
+ * @param {Promise<unknown>} work
+ */
+async function drawing(work) {
+  const root = document.documentElement;
+  try {
+    await work;
+    delete root.dataset.drawing;
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    root.dataset.drawing = `failed: ${reason}`;
+    for (const plot of document.querySelectorAll(".plot:empty")) (plot.textContent = `This chart didn't load (${reason}).`), plot.classList.add("failed");
+    throw error;
+  }
 }
 
 /** @param {HTMLElement} figure @param {HTMLElement[]} numbers @param {Look} look */
@@ -85,11 +106,11 @@ async function draw(figure, numbers, look) {
     if (as) v[n - 1] = written(as.textContent ?? "");
     return v;
   });
-  // (Each number: its series' line and its day, or both days of a change.)
+  // (Each number: its series' line and its day, or both days of a change, of the days this chart draws.)
   const points = numbers.map((el) => {
     const { id, from, to } = parseValueOf(el.getAttribute("value-of") ?? "");
-    return { el, k: ids.indexOf(id), at: [from, to].filter((d) => d !== null).map((d) => dates.indexOf(/** @type {string} */ (d)) - first) };
-  });
+    return { el, k: ids.indexOf(id), at: [from, to].flatMap((d) => (d === null || !dates.includes(d) ? [] : [dates.indexOf(d) - first])).filter((at) => at >= 0 && at < n) };
+  }).filter((p) => p.at.length);
   let pressed = -1;
   /** @type {ReturnType<typeof createChart> | undefined} */
   let c;
@@ -120,15 +141,18 @@ async function draw(figure, numbers, look) {
     place();
     c.setRange(0, n - 1);
     if (noted >= 0) {
+      const from = dates.indexOf(figure.dataset.noteFrom ?? "") - first;
       const words = box.appendChild(document.createElement("p"));
       words.className = "note", words.textContent = figure.dataset.note ?? "", (words.style.visibility = "hidden");
       // (Placed once drawn, where the scale has fitted, and at each drawn move (hidden till then, so it never jumps from the corner): ending at its day, clear above the line
-      // wherever the line runs under its words.)
+      // wherever the line runs under its words, its leader down to the line where the change starts.)
       const chart = c, values = series[0], at = () => {
         const right = chart.time.x(noted), left = right - words.offsetWidth;
         let top = Infinity;
         for (let i = noted; i >= 0 && chart.time.x(i) >= left; i--) if (Number.isFinite(values[i])) top = Math.min(top, chart.y(lines[0], values[i]));
-        (words.style.left = `${right}px`), (words.style.top = `${top - words.offsetHeight - 6}px`), (words.style.visibility = "");
+        const bottom = top - LEAD, start = from >= 0 && Number.isFinite(values[from]) ? chart.y(lines[0], values[from]) : top;
+        (words.style.left = `${right}px`), (words.style.top = `${bottom - words.offsetHeight}px`), (words.style.visibility = "");
+        words.style.setProperty("--leader", `${Math.max(0, start - bottom - 4)}px`), words.style.setProperty("--leader-x", `${right - (from >= 0 ? chart.time.x(from) : right)}px`);
       };
       chart.onRange(at), chart.onLayout(at);
     }
@@ -158,16 +182,15 @@ async function draw(figure, numbers, look) {
 }
 
 /**
- * Since the post was written, for an element whose data-id, data-format and data-date name its series, format and day,
- * and data-then its value then as the post wrote it (a day still running when written has moved on since): that value,
- * now, the change, and whether it's the day it was written.
+ * Since the post was written, for an element whose data-id and data-format name its series and format, and data-then
+ * its value as the post wrote it: its value now (the running day's), the change, and the day.
  * @param {HTMLElement} el
  */
 async function since(el) {
-  const { id = "", format: fmt = "", date = "", then = "" } = el.dataset;
+  const { id = "", format: fmt = "", then = "" } = el.dataset;
   const { dates, cols } = await days([id]), v = cols[id], now = v[v.length - 1], f = format(fmt), d = now - Number(then);
   const same = f(Number(then)) === f(now);
-  return { then: f(Number(then)), now: f(now), d, same, word: same ? "unchanged" : d > 0 ? "up" : "down", today: day1(dates.at(-1) ?? ""), fresh: date === dates.at(-1), fmt };
+  return { now: f(now), d, same, word: same ? "unchanged" : d > 0 ? "up" : "down", today: day1(dates.at(-1) ?? ""), fmt };
 }
 
 /** A word-sized line of a series from a day to now, in an inline SVG. @param {string} id @param {string} from */
@@ -182,27 +205,29 @@ async function spark(id, from) {
 /** An article: its charts, and its "since written" line (p.since, its sentence as written) told to today. */
 export async function article() {
   const line = /** @type {HTMLElement} */ (document.querySelector("p.since"));
-  const [, s] = await Promise.all([charts(/** @type {Element} */ (document.getElementById("post")), {}), since(line)]);
-  if (s.fresh) line.innerHTML = `Published today, with ${line.dataset.called} at <b>${s.then}</b>. From tomorrow, this line says how far it has moved.`;
-  else line.insertAdjacentHTML("beforeend", ` On ${s.today} it is <b>${s.now}</b>, ${s.word}${s.same ? "" : ` by ${by(s.d, s.fmt)}`}.`);
+  await drawing(Promise.all([
+    charts(/** @type {Element} */ (document.getElementById("post")), {}),
+    // (The line's last day is still running: its end is now, the number its tag shows.)
+    since(line).then((s) => line.insertAdjacentHTML("beforeend", ` It is <b>${s.now}</b> now, at the line's end (${s.today} so far), ${s.word}${s.same ? "" : ` by ${by(s.d, s.fmt)}`}.`)),
+  ]));
 }
 
 /** The index: its lead chart, each other post's spark, and each post's "since written" line (p.then). */
 export async function index() {
   const rows = /** @type {HTMLElement[]} */ ([...document.querySelectorAll(".stream li")]);
-  await Promise.all([
+  await drawing(Promise.all([
     charts(/** @type {Element} */ (document.querySelector(".stream")), {}),
     ...rows.map(async (li) => {
       const then = /** @type {HTMLElement} */ (li.querySelector("p.then")), slot = li.querySelector(".spark");
       const [s, svg] = await Promise.all([since(then), slot && spark(then.dataset.id ?? "", li.dataset.from ?? "")]);
       if (slot && svg) slot.outerHTML = svg;
-      then.innerHTML = s.fresh ? `Written today, at <b>${s.then}</b>.` : `Written at <b>${s.then}</b>; now <b>${s.now}</b>, ${s.same ? "no change" : format(s.fmt === "pct" ? "dpct" : "dbtc")(s.d)}.`;
+      then.lastChild?.remove(), then.insertAdjacentHTML("beforeend", `; now <b>${s.now}</b> (${s.today} so far), ${s.same ? "no change" : format(s.fmt === "pct" ? "dpct" : "dbtc")(s.d)}.`);
     }),
-  ]);
+  ]));
 }
 
 /** An X panel: the post's lead chart as written on its day, ending there at the written values. */
 export async function panel() {
   const x = /** @type {HTMLElement} */ (document.querySelector(".x"));
-  await charts(x, { scale: { every: 80 }, until: x.dataset.date });
+  await drawing(charts(x, { scale: { every: 80 }, until: x.dataset.date }));
 }

@@ -32,7 +32,9 @@
 // fails saying what it should read. <bitview-chart series="id id…" from="YYYY-MM-DD" format="pct" label="…"> is a chart
 // of served series; its text is the claim the chart makes. The lead chart's claim writes its first series' value on the
 // published day (the panel's headline and end tag, and where "since written" starts); its `called` is what that line
-// calls the series ("the share"); its `note`, a change the post writes, is said at the right edge where it ends.
+// calls the series ("the share"); its `note`, a change the post writes, is said at the right edge where it ends, a
+// leader down to where it starts; its `closeup`, a day, adds a second panel of the same line from that day. The summary
+// is the page's description: 155 characters at most.
 // A <!-- TODO-FACT: … --> is listed on each run.
 import { existsSync, readdirSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -54,7 +56,9 @@ const PACE = 230;
 const problems = [];
 
 const escape = (/** @type {string} */ text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const plain = (/** @type {string} */ html) => html.replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+/** HTML's text, its entities read once (escape writes them again). @param {string} html */
+const plain = (html) => html.replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim()
+  .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
 /** "Dec 12, 2026", or "Dec 12" without its year. @param {string} date @param {boolean} [year] */
 const day1 = (date, year = true) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", ...(year && { year: "numeric" }), timeZone: "UTC" });
 /** A tag's attributes. @param {string} tag */
@@ -71,6 +75,8 @@ function read(file) {
   if (!m) throw new Error(`${path}: not <article data-kind>, <h1>, <time class="published" data-block>, <p class="summary">, <ul class="updates">, the post, </article>`);
   const [, kind, h1, published, blockText, publishedText, summary, list, body] = m, block = Number(blockText);
   const updates = [...list.matchAll(/<li>\s*<time datetime="([^"]*)">([^<]*)<\/time>([\s\S]*?)<\/li>/g)].map(([, date, text, note]) => ({ date, text, note: plain(note) }));
+  // (The summary is the page's description, which search shows cut past about 155 characters.)
+  if (plain(summary).length > 155) wrong(`the summary is ${plain(summary).length} characters; a description is cut past 155`);
   if (!/^[a-z0-9-]+$/.test(slug)) wrong(`its name "${slug}" isn't an address (a-z, 0-9, -)`);
   if (!KINDS.includes(kind)) wrong(`kind "${kind}" isn't one of ${KINDS.join(", ")}`);
   if (!DAY.test(published)) wrong(`published "${published}" isn't YYYY-MM-DD`);
@@ -101,7 +107,7 @@ function read(file) {
       const v = written(said.text), size = Math.abs(v), days = (Date.parse(to) - Date.parse(from)) / 864e5;
       // (Short as the axis writes it, the unit kept: −834k BTC.)
       const short = said.fmt.endsWith("btc") ? `${v < 0 ? "−" : "+"}${size >= 1e6 ? `${+(size / 1e6).toFixed(2)}M` : `${Math.round(size / 1e3)}k`} BTC` : said.text;
-      note = { day: to, text: `${short} in ${days} days` };
+      note = { from, day: to, text: `${short} in ${days} days` };
     }
   }
   return {
@@ -124,8 +130,16 @@ function put(path, text) {
   if (check) problems.push(`${path} isn't the posts now: run bun scripts/blog.mjs`);
   else (mkdirSync(dirname(file), { recursive: true }), writeFileSync(file, text), console.log(`${path} written`));
 }
-/** A page's inline <style> as home.mjs left it (its fallback faces and craft rules), or empty for a new page. @param {string} path */
-const homeStyle = (path) => /<style>([\s\S]*?)<\/style>/.exec(existsSync(join(REPO, path)) ? readFileSync(join(REPO, path), "utf8") : "")?.[1] ?? "\n    ";
+/**
+ * What home.mjs writes into a page, as it left it: its inline <style> (fallback faces, craft rules; empty for a new
+ * page) and its place-keeping script (it writes one into a page that builds, data-drawing on its root), or nothing.
+ * @param {string} path
+ */
+const homeBlocks = (path) => {
+  const page = existsSync(join(REPO, path)) ? readFileSync(join(REPO, path), "utf8") : "";
+  const place = /\n {4}<!-- place -->[\s\S]*?<!-- \/place -->/.exec(page)?.[0] ?? "";
+  return { style: /<style>([\s\S]*?)<\/style>/.exec(page)?.[1] ?? "\n    ", place };
+};
 
 // ── Every number a post quotes, against the server ──
 
@@ -136,8 +150,8 @@ async function get(id, start = 0, end, index = "day1") {
   if (!r.ok) throw new Error(`${url}: ${r.status} ${(await r.text()).slice(0, 200)}`);
   return r.json();
 }
-/** The day1 position of each date, from the server's date series. */
-const days = new Map(/** @type {string[]} */ ((await get("date")).data).map((date, i) => [date, i]));
+/** The day1 position of each date, from the server's date series; its last day is still running. */
+const dates = /** @type {string[]} */ ((await get("date")).data), days = new Map(dates.map((date, i) => [date, i])), running = dates.at(-1);
 /** @type {Map<string, Promise<number>>} */
 const values = new Map();
 /**
@@ -149,6 +163,7 @@ const at = (id, date, block) => {
   if (!values.has(key)) {
     const i = days.get(date);
     if (i === undefined) throw new Error(`${key}: no such day on ${SERVER}`);
+    if (block === undefined && date === running) throw new Error(`${key}: ${date} is still running on ${SERVER}; a post quotes closed days, or its own block`);
     values.set(key, (block === undefined ? get(id, i, i + 1) : get(id, block, block + 1, "height")).then(({ data: [v] }) => {
       if (typeof v !== "number") throw new Error(`${key}: no value on ${SERVER}`);
       return v;
@@ -157,14 +172,24 @@ const at = (id, date, block) => {
   return /** @type {Promise<number>} */ (values.get(key));
 };
 
-/** The median of a series' `span`-day changes, one ending on each day from `from` to `to`. @param {string} id @param {string} from @param {string} to @param {number} span */
-async function median(id, from, to, span) {
-  const a = days.get(from), b = days.get(to);
-  if (a === undefined || b === undefined || a < span) throw new Error(`${id}@${from}..${to}~${span}: no such days on ${SERVER}`);
+/**
+ * A series' `span`-day changes, one ending on each day from `from` to `to`: their median, or with `least` the least of
+ * them, said with the day its window ends.
+ * @param {string} id @param {string} from @param {string} to @param {number} span @param {boolean} least
+ */
+async function windows(id, from, to, span, least) {
+  const a = days.get(from), b = days.get(to), spec = `${id}@${from}..${to}~${span}${least ? "min" : ""}`;
+  if (a === undefined || b === undefined || a < span) throw new Error(`${spec}: no such days on ${SERVER}`);
   const { data } = await get(id, a - span, b + 1);
-  const changes = data.slice(span).map((/** @type {number} */ v, /** @type {number} */ i) => v - data[i]).sort((x, y) => x - y), n = changes.length;
-  if (changes.some((v) => typeof v !== "number" || Number.isNaN(v))) throw new Error(`${id}@${from}..${to}~${span}: a day without a value on ${SERVER}`);
-  return n % 2 ? changes[(n - 1) / 2] : (changes[n / 2 - 1] + changes[n / 2]) / 2;
+  if (data.length !== b + 1 - (a - span) || data.some((/** @type {unknown} */ v) => typeof v !== "number")) throw new Error(`${spec}: a day without a value on ${SERVER}`);
+  const changes = data.slice(span).map((/** @type {number} */ v, /** @type {number} */ i) => ({ v: v - data[i], end: dates[a + i] }));
+  if (least) {
+    const low = changes.reduce((x, y) => (y.v < x.v ? y : x));
+    console.log(`${spec}: the largest fall is ${Math.round(low.v).toLocaleString("en-US")}, in the window ending ${low.end}`);
+    return low.v;
+  }
+  const sorted = changes.map((c) => c.v).sort((x, y) => x - y), n = sorted.length;
+  return n % 2 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
 }
 
 for (const post of posts) {
@@ -176,15 +201,17 @@ for (const post of posts) {
   for (const [, todo] of post.html.matchAll(/<!-- TODO-FACT: ([\s\S]*?) -->/g)) console.log(`${post.path}: TODO-FACT ${todo}`);
   for (const [whole, spec, fmt, text] of post.html.matchAll(/<data value-of="([^"]*)" format="([^"]*)">([^<]*)<\/data>/g)) {
     try {
-      const { id, from, to, span } = parseValueOf(spec);
-      if (span && /** @type {string} */ (to) >= post.published) throw new Error(`a median's days must have closed before ${post.published}`);
-      const v = span ? await median(id, from, /** @type {string} */ (to), span) : to ? (await asWritten(id, to)) - (await asWritten(id, from)) : await asWritten(id, from);
+      const { id, from, to, span, least } = parseValueOf(spec);
+      if (span && /** @type {string} */ (to) >= post.published) throw new Error(`its windows' days must have closed before ${post.published}`);
+      const v = span ? await windows(id, from, /** @type {string} */ (to), span, least) : to ? (await asWritten(id, to)) - (await asWritten(id, from)) : await asWritten(id, from);
       const should = format(fmt)(v);
       if (text !== should) problems.push(`${post.path}: ${whole} should read "${should}"`);
     } catch (error) {
       problems.push(`${post.path}: ${whole}: ${/** @type {Error} */ (error).message}`);
     }
   }
+  // (Since written counts from the value at the post's block, not as rounded in its text.)
+  post.lead.then = await at(post.lead.id, post.published, post.block);
   const malformed = post.html.match(/<data\b(?![^>]*value-of="[^"]*" format="[^"]*">)[^>]*>/g);
   if (malformed) problems.push(`${post.path}: ${malformed.join(", ")}: a <data> is written <data value-of="…" format="…">`);
 }
@@ -226,20 +253,25 @@ ${post ? `    <meta property="article:published_time" content="${post.published}
     <link rel="preload" href="/assets/fonts/Literata.blog.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/assets/fonts/Fraunces.blog.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/blog/style.css" />
-    <style>${homeStyle(path)}</style>
+    <style>${homeBlocks(path).style}</style>${homeBlocks(path).place}
   </head>`;
 
 const masthead = (/** @type {boolean} */ onIndex) => `<header><a href="/"><img src="/assets/logo/logo.svg" alt="" />Bitview</a><a class="blog" href="/blog/"${onIndex ? ' aria-current="page"' : ""}>Blog</a></header>`;
 
 /**
  * A chart's figure, as blog.js draws it: its claim (unless `bare`), its plot, its label; its lead-chart note when it has one.
- * @param {Record<string, string>} attrs @param {string} claim @param {{ bare?: boolean, from?: boolean, note?: { day: string, text: string } | null }} [how]
+ * @param {Record<string, string>} attrs @param {string} claim @param {{ bare?: boolean, from?: boolean, note?: { from: string, day: string, text: string } | null }} [how]
  */
 const figure = (attrs, claim, { bare = false, from = true, note = null } = {}) => {
-  const data = { series: attrs.series, ...(from && attrs.from && { from: attrs.from }), format: attrs.format, ...(note && { note: note.text, "note-day": note.day }) };
+  const data = { series: attrs.series, ...(from && attrs.from && { from: attrs.from }), format: attrs.format, ...(note && { note: note.text, "note-from": note.from, "note-day": note.day }) };
   const label = escape(attrs.label ?? "");
   return `<figure class="chart" ${Object.entries(data).map(([key, value]) => `data-${key}="${escape(value ?? "")}"`).join(" ")}>${bare || !claim ? "" : `<p class="claim">${claim}</p>`}<div class="plot" role="img" aria-label="${label}"></div>${bare ? "" : `<figcaption>${label}</figcaption>`}</figure>`;
 };
+/** A chart's close-up: the same line from its `closeup` day, beside it on a wide screen, under it on a phone. @param {Record<string, string>} attrs */
+const closeup = (attrs) => attrs.closeup ? `<figure class="chart closeup" data-series="${escape(attrs.series)}" data-from="${attrs.closeup}" data-format="${escape(attrs.format)}"><div class="plot" role="img" aria-label="${escape(attrs.label ?? "")}, since ${day1(attrs.closeup, false)}"></div><figcaption>Closer: since ${day1(attrs.closeup, false)}</figcaption></figure>` : "";
+const footer = `<footer><p><a href="/blog/feed.xml">Feed</a> · <a href="/">Bitview</a>, open source: code MIT, data CC BY 4.0</p></footer>`;
+/** The value a post's lead chart claims on its day, as written, a number tied to its chart. @param {Post} p */
+const thenValue = (p) => `<data value-of="${p.lead.id}@${p.published}" format="${p.lead.format}">${p.lead.thenText}</data>`;
 const kindName = (/** @type {string} */ kind) => kind[0].toUpperCase() + kind.slice(1);
 const updateLine = (/** @type {{ date: string, note: string }} */ u, /** @type {number} */ i) => `<p class="update"${i ? "" : ' id="update"'}><time datetime="${u.date}">Updated ${day1(u.date, false)}</time>: ${escape(u.note)}</p>`;
 const cardOf = (/** @type {Post} */ p) => `${ORIGIN}/assets/cards/blog/${p.slug}.jpg`;
@@ -252,15 +284,15 @@ for (const p of posts) {
   for (const [i, b] of p.blocks.entries()) {
     if (b.tag === "h2") parts.push({ heading: b.whole, chart: "", words: [] });
     else if (b.tag === "bitview-chart" && !parts.at(-1)?.chart) {
-      /** @type {any} */ (parts.at(-1)).chart = i ? figure(b.attrs, b.inner) : figure(b.attrs, "", { note: p.lead.note })
-        + `<p class="since" data-id="${p.lead.id}" data-format="${p.lead.format}" data-date="${p.published}" data-then="${p.lead.then}" data-called="${escape(p.lead.called)}">When this was written on ${day1(p.published, false)}, ${escape(p.lead.called)} stood at <b>${p.lead.thenText}</b>.</p>`;
+      /** @type {any} */ (parts.at(-1)).chart = i ? figure(b.attrs, b.inner) : `<div class="pair">${figure(b.attrs, "", { note: p.lead.note })}${closeup(b.attrs)}</div>`
+        + `<p class="since" data-id="${p.lead.id}" data-format="${p.lead.format}" data-then="${p.lead.then}">When this was written, at block ${p.block.toLocaleString("en-US")} on ${day1(p.published, false)}, ${escape(p.lead.called)} stood at ${thenValue(p)}.</p>`;
     } else if (b.tag === "bitview-chart") throw new Error(`${p.path}: two charts in one part (an <h2> between them makes two)`);
     else parts.at(-1)?.words.push(b.whole);
   }
   parts.at(-1)?.words.push(...p.updates.map(updateLine));
   const meta = [`<time datetime="${p.published}">${day1(p.published)}</time>`, kindName(p.kind), `${p.minutes} min`, ...(p.updates.length ? [`<a class="to-update" href="#update">Updated ${day1(p.updated, false)}</a>`] : [])].join(" · ");
   put(path, `<!doctype html>
-<html lang="en">
+<html lang="en" data-drawing>
   ${head({ path, title: p.title, description: p.summary, url, type: "article", image: cardOf(p), alt: p.lead.label, post: p })}
   <body>
     <div class="page">
@@ -271,6 +303,7 @@ for (const p of posts) {
 ${parts.map((part) => `          <section class="part">${part.heading}${part.chart}<div class="words">${part.words.join("")}</div></section>\n`).join("")}        </article>
         <p class="ids">Every chart above is drawn live from served series; underlined numbers point the chart above them at their day.</p>
       </main>
+      ${footer}
     </div>
     <script type="module">
       import { article } from "/blog/blog.js";
@@ -282,7 +315,7 @@ ${parts.map((part) => `          <section class="part">${part.heading}${part.cha
 
   // (The X panel: the post as written on its day, from the chain's start, ending there at the written values.)
   put(`website/blog/${p.slug}/panel.html`, `<!doctype html>
-<html lang="en">
+<html lang="en" data-drawing>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=480" />
@@ -290,7 +323,7 @@ ${parts.map((part) => `          <section class="part">${part.heading}${part.cha
     <title>Panel: ${escape(p.title)} · Bitview</title>
     <link rel="preload" href="/assets/fonts/Literata.blog.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/assets/fonts/Fraunces.blog.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/blog/style.css" />
+    <link rel="stylesheet" href="/blog/style.css" />${homeBlocks(`website/blog/${p.slug}/panel.html`).place}
   </head>
   <body>
     <div class="x" data-date="${p.published}">${figure(p.lead, p.lead.claim, { from: false, note: p.lead.note }).replace("</figure>", `<p class="foot"><span>${day1(p.published)}</span><span class="brand"><img src="/assets/logo/logo.svg" alt="" />bitview.space</span></p></figure>`)}</div>
@@ -307,16 +340,17 @@ ${parts.map((part) => `          <section class="part">${part.heading}${part.cha
 
 const indexPath = "website/blog/index.html";
 put(indexPath, `<!doctype html>
-<html lang="en">
+<html lang="en" data-drawing>
   ${head({ path: indexPath, title: "Blog", description: ABOUT, url: `${ORIGIN}/blog/`, type: "website", image: `${ORIGIN}/assets/cards/blog.jpg`, alt: "Bitview's blog: what the chain did, and what it did since" })}
   <body>
-    <div class="page">
+    <div class="page index">
       ${masthead(true)}
       <main>
         <h1>What the chain did, and what it did since</h1>
         <ul class="stream">
-${posts.map((p, i) => `          <li${i ? "" : ' class="lead"'} data-from="${p.lead.from ?? ""}"><p class="meta"><time datetime="${p.published}">${day1(p.published)}</time> · ${kindName(p.kind)}</p><a class="t" href="/blog/${p.slug}/">${escape(p.title)}</a>${p.updates.slice(0, 1).map(updateLine).join("").replace(' id="update"', "")}${i ? '<span class="spark"></span>' : figure(p.lead, "", { bare: true })}<p class="then" data-id="${p.lead.id}" data-format="${p.lead.format}" data-date="${p.published}" data-then="${p.lead.then}">Written at <b>${p.lead.thenText}</b>.</p></li>\n`).join("")}        </ul>
+${posts.map((p, i) => `          <li${i ? "" : ' class="lead"'} data-from="${p.lead.from ?? ""}"><p class="meta"><time datetime="${p.published}">${day1(p.published)}</time> · ${kindName(p.kind)}</p><h2><a class="t" href="/blog/${p.slug}/">${escape(p.title)}</a></h2>${p.updates.slice(0, 1).map(updateLine).join("").replace(' id="update"', "")}${i ? '<span class="spark"></span>' : figure(p.lead, "", { bare: true, note: p.lead.note })}<p class="then" data-id="${p.lead.id}" data-format="${p.lead.format}" data-then="${p.lead.then}">Written ${day1(p.published, false)} at ${i ? `<b>${p.lead.thenText}</b>` : thenValue(p)}.</p></li>\n`).join("")}        </ul>
       </main>
+      ${footer}
     </div>
     <script type="module">
       import { index } from "/blog/blog.js";

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-drawing>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -351,16 +351,41 @@
       }
       /* /fallback fonts */
     </style>
+    <!-- place -->
+    <script>
+      // Written into the page by home.mjs. While the page builds it stays on its place: where the reader was, on a reload
+      // or a Back, else the section its address names. What lands above would push that down the page: the page goes with
+      // it before the frame is painted, until the reader moves.
+      {
+        const root = document.documentElement, building = () => root.hasAttribute("data-drawing");
+        let place = history.state?.place, moved = false;
+        const stay = new ResizeObserver(() => (place === undefined ? document.querySelector(":target")?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: place, behavior: "instant" })));
+        stay.observe(root);
+        for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => ((moved = true), stay.disconnect()), { passive: true });
+        // (A link of the page's own, followed while it builds.)
+        addEventListener("hashchange", () => building() && ((place = undefined), stay.observe(root)));
+        // (A frame after it's built: the last to land is laid out in the frame that says so.)
+        new MutationObserver(() => building() || requestAnimationFrame(() => stay.disconnect())).observe(root, { attributeFilter: ["data-drawing"] });
+        const keep = () => history.state?.place !== scrollY && history.replaceState({ ...history.state, place: scrollY }, "");
+        // (Kept as each scroll ends: a reload drops what pagehide writes in Chromium and Firefox; pagehide for a scroll
+        // still moving. While it builds, only the reader's own scrolls: not the browser's restore, cut short by the short
+        // page, nor where the page is at pagehide, which WebKit fires after failing its cancelled reads.)
+        addEventListener("scrollend", () => (!building() || moved) && keep());
+        addEventListener("pagehide", () => !building() && keep());
+      }
+    </script>
+    <!-- /place -->
   </head>
   <body>
-    <div class="page">
+    <div class="page index">
       <header><a href="/"><img src="/assets/logo/logo.svg" alt="" />Bitview</a><a class="blog" href="/blog/" aria-current="page">Blog</a></header>
       <main>
         <h1>What the chain did, and what it did since</h1>
         <ul class="stream">
-          <li class="lead" data-from="2012-01-01"><p class="meta"><time datetime="2026-12-12">Dec 12, 2026</time> · Article</p><a class="t" href="/blog/exposed-third/">Nearly a third of all bitcoin sits behind a key already on show</a><figure class="chart" data-series="exposed_address_supply_share" data-from="2012-01-01" data-format="pct"><div class="plot" role="img" aria-label="Share of all bitcoin whose public key is on the chain, by day"></div></figure><p class="then" data-id="exposed_address_supply_share" data-format="pct" data-date="2026-12-12" data-then="32">Written at <b>32.0%</b>.</p></li>
+          <li class="lead" data-from="2012-01-01"><p class="meta"><time datetime="2026-12-12">Dec 12, 2026</time> · Article</p><h2><a class="t" href="/blog/exposed-third/">Nearly a third of all bitcoin sits behind a key already on show</a></h2><figure class="chart" data-series="exposed_address_supply_share" data-from="2012-01-01" data-format="pct" data-note="−834k BTC in 9 days" data-note-from="2026-12-03" data-note-day="2026-12-12"><div class="plot" role="img" aria-label="Share of all bitcoin whose public key is on the chain, by day"></div></figure><p class="then" data-id="exposed_address_supply_share" data-format="pct" data-then="31.9861">Written Dec 12 at <data value-of="exposed_address_supply_share@2026-12-12" format="pct">32.0%</data>.</p></li>
         </ul>
       </main>
+      <footer><p><a href="/blog/feed.xml">Feed</a> · <a href="/">Bitview</a>, open source: code MIT, data CC BY 4.0</p></footer>
     </div>
     <script type="module">
       import { index } from "/blog/blog.js";

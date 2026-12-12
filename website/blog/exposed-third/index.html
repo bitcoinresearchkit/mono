@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-drawing>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -7,14 +7,14 @@
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#101114" media="(prefers-color-scheme: dark)" />
     <title>Nearly a third of all bitcoin sits behind a key already on show · Bitview</title>
-    <meta name="description" content="Nearly a third of all bitcoin sits at addresses whose public key is already on the chain. The share fell for a decade, climbed back from 2021 to 36.1% (7.27M BTC, $389B) at the end of Dec 3, and has dropped since." />
+    <meta name="description" content="32.0% of all bitcoin, 6.44M BTC ($306B), sits where its public key is already on the chain, down from 7.27M BTC at the end of Dec 3." />
     <link rel="canonical" href="https://bitview.space/blog/exposed-third/" />
     <link rel="alternate" type="application/atom+xml" title="Bitview blog" href="/blog/feed.xml" />
     <meta property="og:type" content="article" />
     <meta property="og:url" content="https://bitview.space/blog/exposed-third/" />
     <meta property="og:site_name" content="Bitview" />
     <meta property="og:title" content="Nearly a third of all bitcoin sits behind a key already on show" />
-    <meta property="og:description" content="Nearly a third of all bitcoin sits at addresses whose public key is already on the chain. The share fell for a decade, climbed back from 2021 to 36.1% (7.27M BTC, $389B) at the end of Dec 3, and has dropped since." />
+    <meta property="og:description" content="32.0% of all bitcoin, 6.44M BTC ($306B), sits where its public key is already on the chain, down from 7.27M BTC at the end of Dec 3." />
     <meta property="og:image" content="https://bitview.space/assets/cards/blog/exposed-third.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -353,6 +353,30 @@
       }
       /* /fallback fonts */
     </style>
+    <!-- place -->
+    <script>
+      // Written into the page by home.mjs. While the page builds it stays on its place: where the reader was, on a reload
+      // or a Back, else the section its address names. What lands above would push that down the page: the page goes with
+      // it before the frame is painted, until the reader moves.
+      {
+        const root = document.documentElement, building = () => root.hasAttribute("data-drawing");
+        let place = history.state?.place, moved = false;
+        const stay = new ResizeObserver(() => (place === undefined ? document.querySelector(":target")?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: place, behavior: "instant" })));
+        stay.observe(root);
+        for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => ((moved = true), stay.disconnect()), { passive: true });
+        // (A link of the page's own, followed while it builds.)
+        addEventListener("hashchange", () => building() && ((place = undefined), stay.observe(root)));
+        // (A frame after it's built: the last to land is laid out in the frame that says so.)
+        new MutationObserver(() => building() || requestAnimationFrame(() => stay.disconnect())).observe(root, { attributeFilter: ["data-drawing"] });
+        const keep = () => history.state?.place !== scrollY && history.replaceState({ ...history.state, place: scrollY }, "");
+        // (Kept as each scroll ends: a reload drops what pagehide writes in Chromium and Firefox; pagehide for a scroll
+        // still moving. While it builds, only the reader's own scrolls: not the browser's restore, cut short by the short
+        // page, nor where the page is at pagehide, which WebKit fires after failing its cancelled reads.)
+        addEventListener("scrollend", () => (!building() || moved) && keep());
+        addEventListener("pagehide", () => !building() && keep());
+      }
+    </script>
+    <!-- /place -->
   </head>
   <body>
     <div class="page">
@@ -360,13 +384,14 @@
       <main>
         <div class="top"><p class="meta"><time datetime="2026-12-12">Dec 12, 2026</time> · Article · 2 min</p><h1>Nearly a third of all bitcoin sits behind a key already on show</h1></div>
         <article id="post">
-          <section class="part"><figure class="chart" data-series="exposed_address_supply_share" data-from="2012-01-01" data-format="pct" data-note="−834k BTC in 9 days" data-note-day="2026-12-12"><div class="plot" role="img" aria-label="Share of all bitcoin whose public key is on the chain, by day"></div><figcaption>Share of all bitcoin whose public key is on the chain, by day</figcaption></figure><p class="since" data-id="exposed_address_supply_share" data-format="pct" data-date="2026-12-12" data-then="32" data-called="the share">When this was written on Dec 12, the share stood at <b>32.0%</b>.</p><div class="words"><p>Every bitcoin is locked to a key. Most outputs lock it to a hash of the key, so the key stays off the chain until the coins are spent. Some kinds put the key in the output itself, and once an address has spent, its key is public for whatever is still sent to it. Those coins are exposed: anyone can read the key they need. Exposure here is counted per address.</p></div></section>
+          <section class="part"><div class="pair"><figure class="chart" data-series="exposed_address_supply_share" data-from="2012-01-01" data-format="pct" data-note="−834k BTC in 9 days" data-note-from="2026-12-03" data-note-day="2026-12-12"><div class="plot" role="img" aria-label="Share of all bitcoin whose public key is on the chain, by day"></div><figcaption>Share of all bitcoin whose public key is on the chain, by day</figcaption></figure><figure class="chart closeup" data-series="exposed_address_supply_share" data-from="2026-11-12" data-format="pct"><div class="plot" role="img" aria-label="Share of all bitcoin whose public key is on the chain, by day, since Nov 12"></div><figcaption>Closer: since Nov 12</figcaption></figure></div><p class="since" data-id="exposed_address_supply_share" data-format="pct" data-then="31.9861">When this was written, at block 979,805 on Dec 12, the share stood at <data value-of="exposed_address_supply_share@2026-12-12" format="pct">32.0%</data>.</p><div class="words"><p>Every bitcoin is locked to a key. Most outputs lock it to a hash of the key, so the key stays off the chain until the coins are spent. Some kinds put the key in the output itself, and once an address has spent, its key is public for whatever is still sent to it. Those coins are exposed: anyone can read the key they need. Exposure here is counted per address.</p></div></section>
           <section class="part"><h2>A decade down, then back up</h2><div class="words"><p>In 2009 every coin was paid straight to a key. By late 2014 the share was <data value-of="exposed_address_supply_share@2014-11-10" format="pct">37.7%</data>, <data value-of="exposed_address_supply@2014-11-10" format="btc">5.09M BTC</data> (<data value-of="exposed_address_supply_usd@2014-11-10" format="usd">$1.87B</data>). Hashed addresses kept pushing it down, to <data value-of="exposed_address_supply_share@2021-02-07" format="pct">28.9%</data>, <data value-of="exposed_address_supply@2021-02-07" format="btc">5.38M BTC</data> (<data value-of="exposed_address_supply_usd@2021-02-07" format="usd">$209B</data>), on Feb 7, 2021. It has climbed since, to <data value-of="exposed_address_supply_share@2026-12-03" format="pct">36.1%</data>, <data value-of="exposed_address_supply@2026-12-03" format="btc">7.27M BTC</data> (<data value-of="exposed_address_supply_usd@2026-12-03" format="usd">$389B</data>), at the end of Dec 3.</p><p>As of block 979,805 on Dec 12 it was <data value-of="exposed_address_supply_share@2026-12-12" format="pct">32.0%</data>, or <data value-of="exposed_address_supply@2026-12-12" format="btc">6.44M BTC</data> (<data value-of="exposed_address_supply_usd@2026-12-12" format="usd">$306B</data>): a change of <data value-of="exposed_address_supply@2026-12-03..2026-12-12" format="dbtc">−834,000 BTC</data> in nine days.</p></div></section>
-          <section class="part"><h2>Kind by kind</h2><figure class="chart" data-series="p2wpkh_exposed_address_supply p2pk_exposed_address_supply" data-format="btc"><p class="claim">SegWit addresses that spent once now hold more than the old pay-to-key coins</p><div class="plot" role="img" aria-label="Exposed bitcoin in SegWit key-hash addresses and in pay-to-key outputs, by day"></div><figcaption>Exposed bitcoin in SegWit key-hash addresses and in pay-to-key outputs, by day</figcaption></figure><div class="words"><p>SegWit key-hash addresses that have spent once now hold <data value-of="p2wpkh_exposed_address_supply@2026-12-12" format="btc">2.16M BTC</data>, the most of any kind. Pay-to-key outputs, which show the key by design, hold <data value-of="p2pk_exposed_address_supply@2026-12-12" format="btc">1.69M BTC</data>, against <data value-of="p2pk_exposed_address_supply@2011-01-01" format="btc">2.65M BTC</data> at the start of 2011.</p></div></section>
-          <section class="part"><h2>The last two weeks</h2><figure class="chart" data-series="exposed_address_supply" data-from="2026-09-01" data-format="btc"><p class="claim">Then the biggest seven-day drop on record: <data value-of="exposed_address_supply@2026-12-05..2026-12-12" format="dbtc">−751,000 BTC</data></p><div class="plot" role="img" aria-label="Exposed bitcoin by day, since September"></div><figcaption>Exposed bitcoin by day, since September</figcaption></figure><div class="words"><p>Exposed coins ended Dec 3 at <data value-of="exposed_address_supply@2026-12-03" format="btc">7.27M BTC</data>. The seven days to Dec 12 brought <data value-of="exposed_address_supply@2026-12-05..2026-12-12" format="dbtc">−751,000 BTC</data>, the largest seven-day fall since the chain began; the largest before was <data value-of="exposed_address_supply@2011-06-07..2011-06-14" format="dbtc">−574,000 BTC</data>, in June 2011.</p><p>From Dec 4 to 12, about <data value-of="exposed_address_outflow_to_hidden_address_cumulative@2026-12-03..2026-12-12" format="btc">1.41M BTC</data> moved from exposed addresses to addresses whose key is still hidden, change included. A typical nine days in the year before saw about <data value-of="exposed_address_outflow_to_hidden_address_cumulative@2025-12-03..2026-12-02~9" format="btc">230,000 BTC</data>.</p></div></section>
+          <section class="part"><h2>Kind by kind</h2><figure class="chart" data-series="p2wpkh_exposed_address_supply p2pk_exposed_address_supply" data-format="btc"><p class="claim">SegWit addresses that spent once now hold more than the old pay-to-key coins</p><div class="plot" role="img" aria-label="Exposed bitcoin in SegWit key-hash addresses and in pay-to-key outputs, by day"></div><figcaption>Exposed bitcoin in SegWit key-hash addresses and in pay-to-key outputs, by day</figcaption></figure><div class="words"><p>SegWit key-hash addresses that have spent once now hold <data value-of="p2wpkh_exposed_address_supply@2026-12-12" format="btc">2.16M BTC</data>, the most of any kind. Pay-to-key outputs, which show the key by design, hold <data value-of="p2pk_exposed_address_supply@2026-12-12" format="btc">1.69M BTC</data>, against <data value-of="p2pk_exposed_address_supply@2011-01-01" format="btc">2.65M BTC</data> at the end of Jan 1, 2011.</p></div></section>
+          <section class="part"><h2>The last two weeks</h2><figure class="chart" data-series="exposed_address_supply" data-from="2026-09-01" data-format="btc"><p class="claim">Then the biggest seven-day drop on record: <data value-of="exposed_address_supply@2026-12-05..2026-12-12" format="dbtc">−751,000 BTC</data></p><div class="plot" role="img" aria-label="Exposed bitcoin by day, since September"></div><figcaption>Exposed bitcoin by day, since September</figcaption></figure><div class="words"><p>Exposed coins ended Dec 3 at <data value-of="exposed_address_supply@2026-12-03" format="btc">7.27M BTC</data>. The seven days to Dec 12 brought <data value-of="exposed_address_supply@2026-12-05..2026-12-12" format="dbtc">−751,000 BTC</data>, the largest seven-day fall since the chain began; the largest before this fall began was <data value-of="exposed_address_supply@2009-01-10..2026-12-02~7min" format="dbtc">−574,000 BTC</data>, in June 2011.</p><p>From Dec 4 to 12, about <data value-of="exposed_address_outflow_to_hidden_address_cumulative@2026-12-03..2026-12-12" format="btc">1.41M BTC</data> moved from exposed addresses to addresses whose key is still hidden, change included. A typical nine days in the year before saw about <data value-of="exposed_address_outflow_to_hidden_address_cumulative@2025-12-03..2026-12-02~9" format="btc">230,000 BTC</data>.</p></div></section>
         </article>
         <p class="ids">Every chart above is drawn live from served series; underlined numbers point the chart above them at their day.</p>
       </main>
+      <footer><p><a href="/blog/feed.xml">Feed</a> · <a href="/">Bitview</a>, open source: code MIT, data CC BY 4.0</p></footer>
     </div>
     <script type="module">
       import { article } from "/blog/blog.js";
