@@ -1,25 +1,32 @@
-use std::{num::NonZero, sync::LazyLock};
+use std::{
+    num::NonZero,
+    sync::{Arc, LazyLock},
+};
 
 use aide::axum::{ApiRouter, routing::get_with};
 use axum::{
+    body::Bytes,
     extract::Path,
     http::HeaderMap,
     response::{IntoResponse, Response},
 };
 use bitview_primitives::PoolSlug;
-use bitview_query::{Error as QueryError, Query, Result as QueryResult, TipPin, pools};
+use bitview_query::{
+    Error as QueryError, PublicationCache, Query, Result as QueryResult, TipPin, pools,
+};
 use bitview_types::{
     BlockFeeRatesEntry, BlockFeeRatesPreciseEntry, BlockFeesEntry, BlockInfoV1, BlockRewardsEntry,
     BlockSizesWeights, DEPLOYMENTS, Deployment, DifficultyAdjustmentEntry, HashrateSummary,
-    PoolDetail, PoolHashrateEntry, PoolInfo, PoolsSummary, RewardStats,
+    PoolDetail, PoolHashrateEntry, PoolInfo, PoolsSummary, RewardStats, TimePeriod,
 };
 use brk_types::Height;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+use serde_json::to_vec;
 
 use crate::{
     AppState, Error,
-    answer::Answer,
+    answer::{Answer, Content, JSON},
     api::tags,
     extended::TransformResponseExtended,
     gates::Gate,
@@ -29,6 +36,20 @@ use crate::{
 };
 
 const POOL_BLOCKS_LIMIT: usize = 100;
+
+/// The block statistics whose whole history (`all`) is kept built: tens of milliseconds each to
+/// build, the same for every read of a publication.
+#[derive(Clone, Copy)]
+enum BlockStat {
+    Fees,
+    Rewards,
+    FeeRates,
+    FeeRatesPrecise,
+    SizesWeights,
+}
+
+/// Each [`BlockStat`]'s whole-history body, of the publication last read.
+pub type AllHistoryBodies = [PublicationCache<Bytes>; BlockStat::SizesWeights as usize + 1];
 
 #[derive(Deserialize, JsonSchema)]
 struct BlockCountParam {
@@ -113,6 +134,28 @@ impl AppState {
         .await
     }
 
+    /// A block statistic over `time_period`, its whole history built once a publication and
+    /// shared by every read of it.
+    async fn respond_block_stat<T: Serialize>(
+        &self,
+        headers: &HeaderMap,
+        time_period: TimePeriod,
+        stat: BlockStat,
+        value: impl FnOnce(&Query, &TipPin, TimePeriod) -> QueryResult<T> + Clone + Send + 'static,
+    ) -> Response {
+        if time_period != TimePeriod::All {
+            return self.respond_history(headers, move |q, at| value(q, at, time_period)).await;
+        }
+        let bodies = Arc::clone(&self.all_history_bodies);
+        self.respond_tip_content(headers, self.history(), move |q, at| {
+            let bytes = bodies[stat as usize].get_or_try_init(at.revision(), || {
+                Ok(Bytes::from(to_vec(&value(q, at, TimePeriod::All)?)?))
+            })?;
+            Ok(Content::new(JSON, bytes))
+        })
+        .await
+    }
+
     /// An answer that is a function of the published chain and the build, so the tip names it
     /// (`h{tip}`), and the pin that reads the tip is the one `value` reads under: a request
     /// holding the tag is answered before any of it is built. Inputs `value` would reject are
@@ -123,11 +166,20 @@ impl AppState {
         gate: Gate<'_>,
         value: impl FnOnce(&Query, &TipPin) -> QueryResult<T> + Clone + Send + 'static,
     ) -> Response {
+        self.respond_tip_content(headers, gate, move |q, at| Content::json(&value(q, at)?))
+            .await
+    }
+
+    /// [`Self::respond_tip`] for a body `build` makes.
+    async fn respond_tip_content(
+        &self,
+        headers: &HeaderMap,
+        gate: Gate<'_>,
+        build: impl FnOnce(&Query, &TipPin) -> QueryResult<Content> + Clone + Send + 'static,
+    ) -> Response {
         self.respond(headers, gate, move |q| {
             let at = q.pin_tip()?;
-            Ok(Answer::json(format!("h{}", at.hash()), move |q| {
-                value(q, &at)
-            }))
+            Ok(Answer::new(format!("h{}", at.hash()), move |q| build(q, &at)))
         })
         .await
     }
@@ -252,40 +304,35 @@ pub(super) fn add_routes(router: ApiRouter<AppState>) -> ApiRouter<AppState> {
             .json_response::<RewardStats>().not_modified(),
     )).api_route("/api/v1/mining/blocks/fees/{time_period}", get_with(
         async |headers: HeaderMap, Path(path): Path<TimePeriodParam>, _: Empty, RequestState(state): RequestState| {
-            let time_period = path.time_period;
-            state.respond_history(&headers, move |q, at| q.block_fees(at, time_period)).await
+            state.respond_block_stat(&headers, path.time_period, BlockStat::Fees, Query::block_fees).await
         },
         |op| op.id("get_block_fees").tag(tags::MINING).summary("Block fees")
             .description("Get average total fees per block for a time period.\n\n*[Mempool.space docs](https://mempool.space/docs/api/rest#get-block-fees)*")
             .json_response::<Vec<BlockFeesEntry>>().not_modified(),
     )).api_route("/api/v1/mining/blocks/rewards/{time_period}", get_with(
         async |headers: HeaderMap, Path(path): Path<TimePeriodParam>, _: Empty, RequestState(state): RequestState| {
-            let time_period = path.time_period;
-            state.respond_history(&headers, move |q, at| q.block_rewards(at, time_period)).await
+            state.respond_block_stat(&headers, path.time_period, BlockStat::Rewards, Query::block_rewards).await
         },
         |op| op.id("get_block_rewards").tag(tags::MINING).summary("Block rewards")
             .description("Get average coinbase reward (subsidy + fees) per block for a time period.\n\n*[Mempool.space docs](https://mempool.space/docs/api/rest#get-block-rewards)*")
             .json_response::<Vec<BlockRewardsEntry>>().not_modified(),
     )).api_route("/api/v1/mining/blocks/fee-rates/{time_period}", get_with(
         async |headers: HeaderMap, Path(path): Path<TimePeriodParam>, _: Empty, RequestState(state): RequestState| {
-            let time_period = path.time_period;
-            state.respond_history(&headers, move |q, at| q.block_fee_rates(at, time_period)).await
+            state.respond_block_stat(&headers, path.time_period, BlockStat::FeeRates, Query::block_fee_rates).await
         },
         |op| op.id("get_block_fee_rates").mcp_ignore().tag(tags::MINING).summary("Block fee rates")
             .description("Get block fee rate percentiles (min, 10th, 25th, median, 75th, 90th, max) for a time period, each a whole sat/vB (`/precise` for 3 decimals).\n\n*[Mempool.space docs](https://mempool.space/docs/api/rest#get-block-feerates)*")
             .json_response::<Vec<BlockFeeRatesEntry>>().not_modified(),
     )).api_route("/api/v1/mining/blocks/fee-rates/{time_period}/precise", get_with(
         async |headers: HeaderMap, Path(path): Path<TimePeriodParam>, _: Empty, RequestState(state): RequestState| {
-            let time_period = path.time_period;
-            state.respond_history(&headers, move |q, at| q.block_fee_rates_precise(at, time_period)).await
+            state.respond_block_stat(&headers, path.time_period, BlockStat::FeeRatesPrecise, Query::block_fee_rates_precise).await
         },
         |op| op.id("get_block_fee_rates_precise").tag(tags::MINING).summary("Block fee rates (precise)")
             .description("Get block fee rate percentiles (min, 10th, 25th, median, 75th, 90th, max) for a time period, each in sat/vB to 3 decimals.\n\n*[Mempool.space docs](https://mempool.space/docs/api/rest#get-block-feerates)*")
             .json_response::<Vec<BlockFeeRatesPreciseEntry>>().not_modified(),
     )).api_route("/api/v1/mining/blocks/sizes-weights/{time_period}", get_with(
         async |headers: HeaderMap, Path(path): Path<TimePeriodParam>, _: Empty, RequestState(state): RequestState| {
-            let time_period = path.time_period;
-            state.respond_history(&headers, move |q, at| q.block_sizes_weights(at, time_period)).await
+            state.respond_block_stat(&headers, path.time_period, BlockStat::SizesWeights, Query::block_sizes_weights).await
         },
         |op| op.id("get_block_sizes_weights").tag(tags::MINING).summary("Block sizes and weights")
             .description("Get average block sizes and weights for a time period.\n\n*[Mempool.space docs](https://mempool.space/docs/api/rest#get-sizes-weights)*")

@@ -42,7 +42,7 @@ mod mempool_block;
 #[cfg(feature = "full-api")]
 mod mempool_txids;
 #[cfg(feature = "full-api")]
-mod mining;
+pub(crate) mod mining;
 mod openapi;
 #[cfg(feature = "full-api")]
 mod oracle;

@@ -70,6 +70,11 @@ impl TipPin {
     pub fn hash(&self) -> BlockHash {
         self.pin.tip()
     }
+
+    /// The publication pinned: a new block's or a reorg's is always a later one.
+    pub fn revision(&self) -> u64 {
+        self.pin.revision()
+    }
 }
 
 /// `StateUpdating` for a read targeting `index` at or past `bound` (its kind's exclusive bound in
