@@ -5,20 +5,22 @@ use std::{
     sync::OnceLock,
 };
 
-use axum::body::Bytes;
+use axum::{body::Bytes, http::HeaderValue};
+use base64::{Engine as _, prelude::BASE64_STANDARD};
 use include_dir::{Dir, File as EmbeddedFile, include_dir};
 use rapidhash::v3::rapidhash_v3;
+use sha2::{Digest, Sha256};
 
 use crate::{Error, minify};
 
 pub(crate) static EMBEDDED: Dir = include_dir!("$CARGO_MANIFEST_DIR/website");
 
-/// The embedded site as served, made once on first use: each file's bytes (its scripts, styles and pages minified) and
-/// their hash, its pages with each file's version written in (`versioned`), and the release itself, one hash of every
-/// file's path and hash.
+/// The embedded site as served, made once on first use: each file's bytes (its scripts, styles and pages minified),
+/// their hash and a page's `policy`, its pages with each file's version written in (`versioned`), and the release
+/// itself, one hash of every file's path and hash.
 struct Served {
     release: String,
-    files: HashMap<&'static Path, (Bytes, String)>,
+    files: HashMap<&'static Path, (Bytes, String, Option<HeaderValue>)>,
 }
 
 static SERVED: OnceLock<Served> = OnceLock::new();
@@ -39,18 +41,21 @@ pub(crate) struct File {
     pub(crate) contents: Bytes,
     pub(crate) hash: &'static str,
     pub(crate) content_type: &'static str,
+    /// A page's `policy`.
+    pub(crate) policy: Option<HeaderValue>,
 }
 
 impl File {
     /// The embedded site's file at `path`, read from the map of what is served: `EMBEDDED.get_file` walks every
     /// embedded file, three times over for an address that names none.
     fn embedded(path: &Path) -> Option<Self> {
-        let (&path, (contents, hash)) = served().files.get_key_value(path)?;
+        let (&path, (contents, hash, policy)) = served().files.get_key_value(path)?;
         Some(Self {
             path: path.to_owned(),
             contents: contents.clone(),
             hash,
             content_type: content_type(path),
+            policy: policy.clone(),
         })
     }
 }
@@ -183,14 +188,14 @@ fn served() -> &'static Served {
                                 &versions,
                                 &release,
                             );
-                            versioned(html, version_at, &map)
-                        })
-                        .map(|page| {
-                            let page_hash = hash(page.as_bytes());
-                            (Bytes::from(page), page_hash)
+                            let page = versioned(html, version_at, &map)?;
+                            let policy = policy(&page)?;
+                            // (The policy too: a fix to it alone reaches a page a browser has, by its validator.)
+                            let page_hash = hash(&[page.as_bytes(), policy.as_bytes()].concat());
+                            Ok((Bytes::from(page), page_hash, Some(policy)))
                         })
                 } else {
-                    Ok((contents, file_hash.clone()))
+                    Ok((contents, file_hash.clone(), None))
                 };
                 kept(&mut errors, path, result).map(|served| (path, served))
             })
@@ -202,6 +207,26 @@ fn served() -> &'static Served {
         );
         Served { release, files }
     })
+}
+
+/// A page's content security policy: no page may frame it, and scripts are the site's files and the page's own inline
+/// ones, by hash (every inline script: its import map's, and data's too, one rule rather than a list of the types that
+/// run), so an injected one never runs. Styles may be inline, images are the site's and those the page draws (`data:`,
+/// `blob:`), and fetches go anywhere: pages read GitHub (Benchmarks) and a reader's own node at any address (Wallets'
+/// `?server=`), which no source list can name.
+fn policy(page: &str) -> Result<HeaderValue, String> {
+    let mut scripts = String::new();
+    minify::raw_texts(page, |name, _, text| {
+        if name == "script" && !text.is_empty() {
+            let hash = BASE64_STANDARD.encode(Sha256::digest(&page[text]));
+            write!(scripts, " 'sha256-{hash}'").unwrap();
+        }
+        Ok(())
+    })?;
+    HeaderValue::try_from(format!(
+        "default-src 'self'; script-src 'self'{scripts}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src *; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+    ))
+    .map_err(|e| e.to_string())
 }
 
 /// A file's contents as served: the site's scripts, styles and pages minified (`minify`), the rest as embedded.

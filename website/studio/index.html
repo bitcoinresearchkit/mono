@@ -49,7 +49,7 @@
     <link rel="modulepreload" href="/modules/bitview-client/core.js" />
     <!-- The presets, read (made in a worker on a first visit) while the app downloads: run before it, which imports it. -->
     <script type="module" src="/studio/presets-kept.js"></script>
-    <script type="module" src="/studio/app.js" onerror="document.body.toggleAttribute('data-offline', true)"></script>
+    <script type="module" src="/studio/app.js" id="app-module"></script>
     <style>
       /* motion curves */
       :root {
@@ -650,7 +650,8 @@
       }
 
       body[data-offline] {
-        .app {
+        /* (Page info too: only the app removes it, and above everything it would cover the alert and its button.) */
+        :is(.app, #page-info) {
           display: none;
         }
 
@@ -6193,14 +6194,23 @@
   </head>
   <body class="boot">
     <article id="page-info"><!-- page-info-body --><!-- /page-info-body --></article>
-    <a class="skip" href="#main" onclick="event.preventDefault(); const keys = document.getElementById('plot-keys'); (document.body.hasAttribute('data-home') ? [document.getElementById('home-filter'), document.querySelector('.home-search')].find((field) => field.checkVisibility()) : keys && !keys.hidden ? keys : document.getElementById('title'))?.focus()">Skip to the content</a>
-    <div class="booting" role="status"><p>Connecting…</p><a class="btn" href="" onclick="location.reload(); return false">Reload</a></div>
+    <a class="skip" href="#main">Skip to the content</a>
+    <div class="booting" role="status"><p>Connecting…</p><a class="btn" href="">Reload</a></div>
     <div id="offline" class="offline" role="alert">
       <h1>Bitview can't be reached</h1>
       <p>Studio draws its charts from its server, and couldn't load from it just now. Your Library is kept in this browser.</p>
-      <button type="button" class="btn" onclick="location.reload()">Try again</button>
+      <button type="button" class="btn">Try again</button>
     </div>
     <script>
+      // The page's own controls, working before the app loads or when it can't (the site's policy runs no handler
+      // written in an attribute).
+      document.getElementById("app-module").addEventListener("error", () => document.body.toggleAttribute("data-offline", true));
+      document.querySelector(".skip").addEventListener("click", (event) => {
+        event.preventDefault();
+        const keys = document.getElementById("plot-keys");
+        (document.body.hasAttribute("data-home") ? [document.getElementById("home-filter"), document.querySelector(".home-search")].find((field) => field.checkVisibility()) : keys && !keys.hidden ? keys : document.getElementById("title"))?.focus();
+      });
+      for (const reload of document.querySelectorAll(".booting .btn, #offline .btn")) reload.addEventListener("click", (event) => (event.preventDefault(), location.reload()));
       // The chart's Inter (see chartFont) begun with the page's own: a face loaded after it lays the whole page out again
       // (WebKit: 20-100 ms on a phone). By address, so a browser may parse a file once for both faces.
       try {

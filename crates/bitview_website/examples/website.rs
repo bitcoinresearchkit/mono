@@ -35,12 +35,11 @@ async fn main() -> Result<()> {
             let Some(uri) = response.extensions().get::<Uri>() else {
                 return;
             };
-            match response.status() {
-                StatusCode::OK
-                | StatusCode::NOT_MODIFIED
-                | StatusCode::TEMPORARY_REDIRECT
-                | StatusCode::PERMANENT_REDIRECT => info!(status, %uri, ?latency),
-                _ => error!(status, %uri, ?latency),
+            // (A client's mistake at info, as the server logs it.)
+            if response.status().is_server_error() {
+                error!(status, %uri, ?latency);
+            } else {
+                info!(status, %uri, ?latency);
             }
         })
         .on_body_chunk(())
