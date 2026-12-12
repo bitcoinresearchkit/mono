@@ -1487,7 +1487,7 @@
       }
 
       /* Its share card (scripts/home.mjs sets data-card): the ground full bleed, the name and the page's first line set in
-         its sky, the ground under however many lines it takes; its brand, controls, axes and small print off; the rock under X's title. */
+         its water, the ground under however many lines it takes; its brand, controls, axes and small print off; the rock under X's title. */
       [data-card] {
         --card: own;
         --card-dated: yes;
@@ -2489,8 +2489,8 @@
             // then the name centred over it, then the leftmost (so names read in the parts' order).
             const near = Math.max(0, Math.floor(right - 120)), lead = Math.ceil(today ? cut : right - 60) + 3, callout = { ...look, align: /** @type {const} */ ("center"), pad: 3 };
             /** Per column from `near` to `right`: the highest the ground or the price reaches there, and the price alone, each 3 px either way (the line's width). */
-            let sky = /** @type {{ tops: number[], price: number[] } | null} */ (null);
-            const skyline = () => {
+            let highest = /** @type {{ tops: number[], price: number[] } | null} */ (null);
+            const highestPerColumn = () => {
               const over = [], high = [];
               for (let c = near - 3; c <= right + 4; c++) {
                 let ground = Infinity, price = Infinity;
@@ -2504,7 +2504,7 @@
               return { tops: widened(over), price: widened(high) };
             };
             const beside = function* (/** @type {number} */ wide, /** @type {number} */ upperEdge, /** @type {number | null} */ lowerEdge) {
-              const { tops, price } = (sky ??= skyline()), half = wide / 2, size = callout.size, lowest = /** @type {[number, number, number, number, number, number][]} */ ([]);
+              const { tops, price } = (highest ??= highestPerColumn()), half = wide / 2, size = callout.size, lowest = /** @type {[number, number, number, number, number, number][]} */ ([]);
               for (let lx = Math.max(near, lead); lx <= right - 3; lx += 2) {
                 const day = Math.max(d.first, Math.min(d.last, Math.round(time.index(lx)))), upper = Math.max(scale.y(d.edges[upperEdge][day]), 4), lower = Math.min(lowerEdge === null ? pane.height : scale.y(d.edges[lowerEdge][day]), pane.height - 4), end = (upper + lower) / 2;
                 if (lower - upper < 4 || price[lx - near] < end + 3) continue;
