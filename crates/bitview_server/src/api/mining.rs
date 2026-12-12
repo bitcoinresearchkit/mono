@@ -125,12 +125,12 @@ impl AppState {
         headers: &HeaderMap,
         value: impl FnOnce(&Query, &TipPin) -> QueryResult<T> + Clone + Send + 'static,
     ) -> Response {
-        self.respond(headers, self.history(), move |q| {
-            let at = q.pin_tip()?;
-            Ok(Answer::json(format!("h{}-a{}", at.hash(), q.audit_count()), move |q| {
-                value(q, &at)
-            }))
-        })
+        self.respond_pinned(
+            headers,
+            self.history(),
+            |q, at| format!("h{}-a{}", at.hash(), q.audit_count()),
+            move |q, at| Content::json(&value(q, at)?),
+        )
         .await
     }
 
@@ -147,7 +147,7 @@ impl AppState {
             return self.respond_history(headers, move |q, at| value(q, at, time_period)).await;
         }
         let bodies = Arc::clone(&self.all_history_bodies);
-        self.respond_tip_content(headers, self.history(), move |q, at| {
+        self.respond_pinned(headers, self.history(), tip_tag, move |q, at| {
             let bytes = bodies[stat as usize].get_or_try_init(at.revision(), || {
                 Ok(Bytes::from(to_vec(&value(q, at, TimePeriod::All)?)?))
             })?;
@@ -166,23 +166,30 @@ impl AppState {
         gate: Gate<'_>,
         value: impl FnOnce(&Query, &TipPin) -> QueryResult<T> + Clone + Send + 'static,
     ) -> Response {
-        self.respond_tip_content(headers, gate, move |q, at| Content::json(&value(q, at)?))
+        self.respond_pinned(headers, gate, tip_tag, move |q, at| Content::json(&value(q, at)?))
             .await
     }
 
-    /// [`Self::respond_tip`] for a body `build` makes.
-    async fn respond_tip_content(
+    /// An answer under the pinned tip: `tag` names it from the pin, and `build` makes its body
+    /// under that same pin.
+    async fn respond_pinned(
         &self,
         headers: &HeaderMap,
         gate: Gate<'_>,
+        tag: impl FnOnce(&Query, &TipPin) -> String + Clone + Send + 'static,
         build: impl FnOnce(&Query, &TipPin) -> QueryResult<Content> + Clone + Send + 'static,
     ) -> Response {
         self.respond(headers, gate, move |q| {
             let at = q.pin_tip()?;
-            Ok(Answer::new(format!("h{}", at.hash()), move |q| build(q, &at)))
+            Ok(Answer::new(tag(q, &at), move |q| build(q, &at)))
         })
         .await
     }
+}
+
+/// The tag of an answer that is a function of the published chain and the build.
+fn tip_tag(_: &Query, at: &TipPin) -> String {
+    format!("h{}", at.hash())
 }
 
 /// Fixed for a build, so prepared once.
