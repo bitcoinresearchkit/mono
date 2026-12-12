@@ -4,3 +4,4 @@ Disallow: /_
 
 Sitemap: https://bitview.space/sitemap.xml
 Sitemap: https://bitview.space/studio/sitemap.xml
+Sitemap: https://bitview.space/blog/sitemap.xml

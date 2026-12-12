@@ -1,42 +1,375 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Nearly a third of all bitcoin sits behind a key already on show · Bitview</title>
-<meta name="description" content="Nearly a third of all bitcoin sits at addresses whose public key is already on the chain. The share fell for a decade, climbed back from 2021 to 36.1% at the end of Dec 3, and has dropped since." />
-<link rel="canonical" href="https://bitview.space/blog/exposed-third/" />
-<link rel="alternate" type="application/atom+xml" title="Bitview blog" href="/blog/feed.xml" />
-<meta property="og:type" content="article" />
-<meta property="og:title" content="Nearly a third of all bitcoin sits behind a key already on show" />
-<meta property="og:description" content="Nearly a third of all bitcoin sits at addresses whose public key is already on the chain. The share fell for a decade, climbed back from 2021 to 36.1% at the end of Dec 3, and has dropped since." />
-<meta property="og:url" content="https://bitview.space/blog/exposed-third/" />
-<meta property="article:published_time" content="2026-12-12" />
-<meta property="article:modified_time" content="2026-12-12" />
-</head>
-<body>
-<article data-kind="article">
-<h1>Nearly a third of all bitcoin sits behind a key already on show</h1>
-<time datetime="2026-12-12" class="published">Dec 12, 2026</time>
-<p class="summary">Nearly a third of all bitcoin sits at addresses whose public key is already on the chain. The share fell for a decade, climbed back from 2021 to 36.1% at the end of Dec 3, and has dropped since.</p>
-<ul class="updates"></ul>
-
-<bitview-chart series="exposed_address_supply_share" from="2012-01-01" format="pct" mark="2026-12-12" label="Share of all bitcoin whose public key is on the chain, by day"><data value-of="exposed_address_supply_share@2026-12-12" format="pct">32.0%</data> of all bitcoin sits where its public key is already on the chain</bitview-chart>
-
-<p>Every bitcoin is locked to a key. Most outputs lock it to a hash of the key, so the key stays off the chain until the coins are spent. Some kinds put the key in the output itself, and once an address has spent, its key is public for whatever is still sent to it. Those coins are exposed: anyone can read the key they need. Exposure here is counted per address.</p>
-
-<h2>A decade down, then back up</h2>
-<p>In 2009 every coin was paid straight to a key. By late 2014 the share was <data value-of="exposed_address_supply_share@2014-11-10" format="pct">37.7%</data>. Hashed addresses kept pushing it down, to <data value-of="exposed_address_supply_share@2021-02-07" format="pct">28.9%</data> on Feb 7, 2021. It has climbed since, to <data value-of="exposed_address_supply_share@2026-12-03" format="pct">36.1%</data> at the end of Dec 3.</p>
-<p>As of block 979,805 on Dec 12 it was <data value-of="exposed_address_supply_share@2026-12-12" format="pct">32.0%</data>, or <data value-of="exposed_address_supply@2026-12-12" format="btc">6.44M BTC</data>: a change of <data value-of="exposed_address_supply@2026-12-03..2026-12-12" format="dbtc">−834,000 BTC</data> in nine days.</p>
-
-<h2>Kind by kind</h2>
-<bitview-chart series="p2wpkh_exposed_address_supply p2pk_exposed_address_supply" from="2012-01-01" format="btc" mark="2026-12-12" label="Exposed bitcoin in SegWit key-hash addresses and in pay-to-key outputs, by day">SegWit addresses that spent once now hold more than the old pay-to-key coins</bitview-chart>
-<p>SegWit key-hash addresses that have spent once now hold <data value-of="p2wpkh_exposed_address_supply@2026-12-12" format="btc">2.16M BTC</data>, the most of any kind. Pay-to-key outputs, which show the key by design, hold <data value-of="p2pk_exposed_address_supply@2026-12-12" format="btc">1.69M BTC</data>, against <data value-of="p2pk_exposed_address_supply@2011-01-01" format="btc">2.65M BTC</data> at the start of 2011.</p>
-
-<h2>The last two weeks</h2>
-<bitview-chart series="exposed_address_supply" from="2026-09-01" format="btc" mark="2026-12-03" label="Exposed bitcoin by day, since September">Then the biggest seven-day drop on record: <data value-of="exposed_address_supply@2026-12-05..2026-12-12" format="dbtc">−751,000 BTC</data></bitview-chart>
-<p>Exposed coins ended Dec 3 at <data value-of="exposed_address_supply@2026-12-03" format="btc">7.27M BTC</data>. The seven days to Dec 12 brought <data value-of="exposed_address_supply@2026-12-05..2026-12-12" format="dbtc">−751,000 BTC</data>, the largest seven-day fall since the chain began; the largest before was <data value-of="exposed_address_supply@2011-06-07..2011-06-14" format="dbtc">−574,000 BTC</data>, in June 2011.</p>
-<p>From Dec 4 to 12, about <data value-of="exposed_address_outflow_to_hidden_address_cumulative@2026-12-03..2026-12-12" format="btc">1.41M BTC</data> moved from exposed addresses to addresses whose key is still hidden, change included. A typical nine days in the year before saw about 230,000 BTC.</p>
-</article>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#101114" media="(prefers-color-scheme: dark)" />
+    <title>Nearly a third of all bitcoin sits behind a key already on show · Bitview</title>
+    <meta name="description" content="Nearly a third of all bitcoin sits at addresses whose public key is already on the chain. The share fell for a decade, climbed back from 2021 to 36.1% at the end of Dec 3, and has dropped since." />
+    <link rel="canonical" href="https://bitview.space/blog/exposed-third/" />
+    <link rel="alternate" type="application/atom+xml" title="Bitview blog" href="/blog/feed.xml" />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://bitview.space/blog/exposed-third/" />
+    <meta property="og:site_name" content="Bitview" />
+    <meta property="og:title" content="Nearly a third of all bitcoin sits behind a key already on show" />
+    <meta property="og:description" content="Nearly a third of all bitcoin sits at addresses whose public key is already on the chain. The share fell for a decade, climbed back from 2021 to 36.1% at the end of Dec 3, and has dropped since." />
+    <meta property="og:image" content="https://bitview.space/assets/cards/blog/exposed-third.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Share of all bitcoin whose public key is on the chain, by day" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="article:published_time" content="2026-12-12" />
+    <meta property="article:modified_time" content="2026-12-14" />
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg" />
+    <link rel="modulepreload" href="/modules/bitview-client/core.js" />
+    <link rel="modulepreload" href="/modules/bitview-charts/index.js" />
+    <link rel="preload" href="/assets/fonts/Literata.blog.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/Fraunces.blog.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/blog/style.css" />
+    <style>
+      /* craft rules */
+      /* Written into every page by home.mjs: headings balance their lines and text pretties its last, so no one-word last
+         lines (zero specificity, a page's own text-wrap wins); digits are equal width, so a number that changes never
+         shifts what sits beside it (a face without equal-width digits, like Instrument Serif, can't: its box is fixed). */
+      :where(h1, h2, h3, h4, h5, h6) {
+        text-wrap: balance;
+      }
+      :where(p, li, dd, blockquote, figcaption) {
+        text-wrap: pretty;
+      }
+      html body {
+        font-variant-numeric: tabular-nums;
+      }
+      /* While a page builds (data-drawing on its root, until what it reads is drawn), the place the browser put back on
+         a reload or a Back holds by the pixel: what lands above it a moment later would carry it down the page through
+         scroll anchoring, and the built page is laid out as the one the reader left, so the same pixel is the same place. */
+      html[data-drawing] {
+        overflow-anchor: none;
+      }
+      /* /craft rules */
+      /* fallback fonts */
+      /* Written by home.mjs from scripts/fallback-fonts.json: local faces given each web face's room while it loads, digits their own. */
+      @font-face {
+        font-family: "Fraunces Fallback";
+        src: local("Georgia-Bold"), local("Georgia Bold");
+        font-weight: 600;
+        size-adjust: 76.63%;
+        ascent-override: 127.63%;
+        descent-override: 33.28%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Fraunces Fallback";
+        src: local("Georgia-Bold"), local("Georgia Bold");
+        font-weight: 600;
+        unicode-range: U+30-39;
+        size-adjust: 85.71%;
+        ascent-override: 114.10%;
+        descent-override: 29.75%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 340 375;
+        size-adjust: 116.23%;
+        ascent-override: 101.26%;
+        descent-override: 26.50%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 340 375;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 376 425;
+        size-adjust: 118.58%;
+        ascent-override: 99.26%;
+        descent-override: 25.97%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 376 425;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 426 475;
+        size-adjust: 119.84%;
+        ascent-override: 98.21%;
+        descent-override: 25.70%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 426 475;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 476 525;
+        size-adjust: 121.10%;
+        ascent-override: 97.19%;
+        descent-override: 25.43%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 476 525;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 526 575;
+        size-adjust: 122.21%;
+        ascent-override: 96.31%;
+        descent-override: 25.20%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 526 575;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-BoldMT"), local("Times New Roman Bold");
+        font-weight: 576 625;
+        size-adjust: 115.70%;
+        ascent-override: 101.73%;
+        descent-override: 26.62%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-BoldMT"), local("Times New Roman Bold");
+        font-weight: 576 625;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-BoldMT"), local("Times New Roman Bold");
+        font-weight: 626 650;
+        size-adjust: 117.18%;
+        ascent-override: 100.44%;
+        descent-override: 26.28%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-BoldMT"), local("Times New Roman Bold");
+        font-weight: 626 650;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 340 375;
+        font-style: italic;
+        size-adjust: 109.76%;
+        ascent-override: 107.23%;
+        descent-override: 28.06%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 340 375;
+        font-style: italic;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 376 425;
+        font-style: italic;
+        size-adjust: 111.11%;
+        ascent-override: 105.93%;
+        descent-override: 27.72%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 376 425;
+        font-style: italic;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 426 475;
+        font-style: italic;
+        size-adjust: 112.69%;
+        ascent-override: 104.44%;
+        descent-override: 27.33%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 426 475;
+        font-style: italic;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 476 525;
+        font-style: italic;
+        size-adjust: 114.27%;
+        ascent-override: 103.00%;
+        descent-override: 26.95%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 476 525;
+        font-style: italic;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 526 575;
+        font-style: italic;
+        size-adjust: 115.66%;
+        ascent-override: 101.76%;
+        descent-override: 26.63%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 526 575;
+        font-style: italic;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-BoldItalicMT"), local("Times New Roman Bold Italic");
+        font-weight: 576 625;
+        font-style: italic;
+        size-adjust: 114.13%;
+        ascent-override: 103.13%;
+        descent-override: 26.99%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-BoldItalicMT"), local("Times New Roman Bold Italic");
+        font-weight: 576 625;
+        font-style: italic;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-BoldItalicMT"), local("Times New Roman Bold Italic");
+        font-weight: 626 650;
+        font-style: italic;
+        size-adjust: 116.06%;
+        ascent-override: 101.41%;
+        descent-override: 26.54%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-BoldItalicMT"), local("Times New Roman Bold Italic");
+        font-weight: 626 650;
+        font-style: italic;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      /* /fallback fonts */
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header><a href="/"><img src="/assets/logo/logo.svg" alt="" />Bitview</a><a class="blog" href="/blog/">Blog</a></header>
+      <main>
+        <div class="top"><p class="meta"><time datetime="2026-12-12">Dec 12, 2026</time> · Article · 2 min · <a class="to-update" href="#update">Updated Dec 14</a></p><h1>Nearly a third of all bitcoin sits behind a key already on show</h1></div>
+        <article id="post">
+          <section class="part"><figure class="chart" data-series="exposed_address_supply_share" data-from="2012-01-01" data-format="pct" data-note="−834k BTC in 9 days" data-note-day="2026-12-12"><div class="plot" role="img" aria-label="Share of all bitcoin whose public key is on the chain, by day"></div><figcaption>Share of all bitcoin whose public key is on the chain, by day</figcaption></figure><p class="since" data-id="exposed_address_supply_share" data-format="pct" data-date="2026-12-12" data-then="32" data-called="the share">When this was written on Dec 12, the share stood at <b>32.0%</b>.</p><div class="words"><p>Every bitcoin is locked to a key. Most outputs lock it to a hash of the key, so the key stays off the chain until the coins are spent. Some kinds put the key in the output itself, and once an address has spent, its key is public for whatever is still sent to it. Those coins are exposed: anyone can read the key they need. Exposure here is counted per address.</p></div></section>
+          <section class="part"><h2>A decade down, then back up</h2><div class="words"><p>In 2009 every coin was paid straight to a key. By late 2014 the share was <data value-of="exposed_address_supply_share@2014-11-10" format="pct">37.7%</data>. Hashed addresses kept pushing it down, to <data value-of="exposed_address_supply_share@2021-02-07" format="pct">28.9%</data> on Feb 7, 2021. It has climbed since, to <data value-of="exposed_address_supply_share@2026-12-03" format="pct">36.1%</data> at the end of Dec 3.</p><p>As of block 979,805 on Dec 12 it was <data value-of="exposed_address_supply_share@2026-12-12" format="pct">32.0%</data>, or <data value-of="exposed_address_supply@2026-12-12" format="btc">6.44M BTC</data>: a change of <data value-of="exposed_address_supply@2026-12-03..2026-12-12" format="dbtc">−834,000 BTC</data> in nine days.</p></div></section>
+          <section class="part"><h2>Kind by kind</h2><figure class="chart" data-series="p2wpkh_exposed_address_supply p2pk_exposed_address_supply" data-format="btc"><p class="claim">SegWit addresses that spent once now hold more than the old pay-to-key coins</p><div class="plot" role="img" aria-label="Exposed bitcoin in SegWit key-hash addresses and in pay-to-key outputs, by day"></div><figcaption>Exposed bitcoin in SegWit key-hash addresses and in pay-to-key outputs, by day</figcaption></figure><div class="words"><p>SegWit key-hash addresses that have spent once now hold <data value-of="p2wpkh_exposed_address_supply@2026-12-12" format="btc">2.16M BTC</data>, the most of any kind. Pay-to-key outputs, which show the key by design, hold <data value-of="p2pk_exposed_address_supply@2026-12-12" format="btc">1.69M BTC</data>, against <data value-of="p2pk_exposed_address_supply@2011-01-01" format="btc">2.65M BTC</data> at the start of 2011.</p></div></section>
+          <section class="part"><h2>The last two weeks</h2><figure class="chart" data-series="exposed_address_supply" data-from="2026-09-01" data-format="btc"><p class="claim">Then the biggest seven-day drop on record: <data value-of="exposed_address_supply@2026-12-05..2026-12-12" format="dbtc">−751,000 BTC</data></p><div class="plot" role="img" aria-label="Exposed bitcoin by day, since September"></div><figcaption>Exposed bitcoin by day, since September</figcaption></figure><div class="words"><p>Exposed coins ended Dec 3 at <data value-of="exposed_address_supply@2026-12-03" format="btc">7.27M BTC</data>. The seven days to Dec 12 brought <data value-of="exposed_address_supply@2026-12-05..2026-12-12" format="dbtc">−751,000 BTC</data>, the largest seven-day fall since the chain began; the largest before was <data value-of="exposed_address_supply@2011-06-07..2011-06-14" format="dbtc">−574,000 BTC</data>, in June 2011.</p><p>From Dec 4 to 12, about <data value-of="exposed_address_outflow_to_hidden_address_cumulative@2026-12-03..2026-12-12" format="btc">1.41M BTC</data> moved from exposed addresses to addresses whose key is still hidden, change included. A typical nine days in the year before saw about 230,000 BTC.</p><p class="update" id="update"><time datetime="2026-12-14">Updated Dec 14</time>: 1.41M BTC moved to hidden keys from Dec 4 to 12, not 1.51M as first written.</p></div></section>
+        </article>
+        <p class="ids">Every chart above is drawn live from served series; underlined numbers point the chart above them at their day.</p>
+      </main>
+    </div>
+    <script type="module">
+      import { article } from "/blog/blog.js";
+      await article();
+    </script>
+  </body>
 </html>

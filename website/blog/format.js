@@ -1,5 +1,5 @@
 // @ts-check
-// How a post writes a served value, by the name its `format` attribute gives: one table, read by scripts/blog.mjs when
+// How a post writes a served value, by the name its `format` attribute gives, and back: one table, read by scripts/blog.mjs when
 // it checks a post's numbers against the server and by the page when it writes one in.
 
 const thousands = (/** @type {number} */ v) => Math.round(v).toLocaleString("en-US");
@@ -33,4 +33,11 @@ export function parseValueOf(spec) {
   const m = /^([a-z0-9_]+)@(\d{4}-\d\d-\d\d)(?:\.\.(\d{4}-\d\d-\d\d))?$/.exec(spec);
   if (!m) throw new Error(`value-of="${spec}": not "id@YYYY-MM-DD" or "id@YYYY-MM-DD..YYYY-MM-DD"`);
   return { id: m[1], from: m[2], to: m[3] ?? null };
+}
+
+/** A number as a post writes it, read back: 32.0% is 32, 6.44M BTC is 6,440,000, −834,000 BTC is −834,000. @param {string} text */
+export function written(text) {
+  const m = /^([+−-]?)([\d,.]+)(M?)/.exec(text.trim());
+  if (!m) throw new Error(`"${text}": not a number as a post writes one`);
+  return (m[1] === "+" || !m[1] ? 1 : -1) * Number(m[2].replaceAll(",", "")) * (m[3] ? 1e6 : 1);
 }

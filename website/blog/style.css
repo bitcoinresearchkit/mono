@@ -1,0 +1,120 @@
+/* The blog (the owner's direction F, 12-12): Fraunces over Literata. Each underlined number has its dot on the chart at
+   rest and shows its value there when pressed; one left edge on a wide screen; since written told as a sentence that
+   keeps itself true. Pages written by scripts/blog.mjs, drawn by blog.js. */
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#ffffff, #101114);
+  --ink: light-dark(#16171a, #eceae6);
+  --text: light-dark(rgb(22 23 26 / 0.86), rgb(236 234 230 / 0.85));
+  --soft: light-dark(rgb(22 23 26 / 0.62), rgb(236 234 230 / 0.62));
+  --rule: light-dark(rgb(22 23 26 / 0.1), rgb(236 234 230 / 0.12));
+  --c1: light-dark(#e07a0c, #f7931a);
+  --c2: light-dark(#2f6fe0, #6a9cff);
+  --mark: light-dark(rgb(224 122 12 / 0.18), rgb(247 147 26 / 0.24));
+  --gutter: max(20px, env(safe-area-inset-left));
+  --ground: var(--paper);
+}
+* { box-sizing: border-box; }
+html { background: var(--paper); }
+body { margin: 0; background: var(--paper); color: var(--text); font: calc(var(--body-weight) - var(--thin)) var(--body-size)/var(--body-lead) var(--serif); font-optical-sizing: auto; -webkit-text-size-adjust: none; }
+a { color: inherit; }
+.page { max-width: 1060px; margin: 0 auto; padding: 0 var(--gutter); }
+header { display: flex; align-items: center; padding: 10px 0; font: 600 16px/1 var(--serif); }
+header a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--ink); text-decoration: none; }
+header img { width: 22px; height: 22px; }
+header .blog { color: var(--soft); font-weight: 500; }
+header .blog::before { content: "·"; margin: 0 8px; }
+main { padding-bottom: 120px; }
+h1, h2, .claim { color: var(--ink); text-wrap: balance; font-family: var(--head); font-variation-settings: var(--head-axes); font-synthesis: none; }
+.meta { margin: 0; font-size: 15px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.top, .words, .ids, .since { max-width: var(--measure); }
+.top { padding: 10px 0 0; }
+.top h1 { margin: 6px 0 0; font-size: calc(clamp(34px, 9vw, 58px) * var(--head-size)); line-height: 1.04; font-weight: var(--head-weight); letter-spacing: var(--head-track); }
+
+/* A chart in the flow, as wide as the page allows. */
+figure.chart { margin: 24px 0 0; }
+.claim { margin: 0 0 4px; font-size: calc(21px * var(--head-size)); line-height: 1.25; font-weight: var(--head-weight-small); }
+.plot { position: relative; height: 230px; }
+figure.chart figcaption { margin-top: 4px; font-size: 15px; line-height: 1.4; color: var(--soft); }
+
+/* Since written, as a sentence. */
+.since { margin: 14px 0 0; padding-left: 14px; border-left: 2px solid var(--c1); font-size: 18px; line-height: 1.5; font-style: italic; }
+.since b { font-style: normal; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+.part h2 { margin: 48px 0 0; font-size: calc(28px * var(--head-size)); line-height: 1.2; font-weight: var(--head-weight-small); letter-spacing: calc(var(--head-track) * 0.6); }
+.words p { margin: 18px 0 0; }
+.n { color: var(--ink); font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; text-decoration: underline 2px var(--c); text-underline-offset: 4px; cursor: pointer; border-radius: 3px; }
+.n:focus-visible, .n.on { background: var(--mark); outline: none; }
+data:not(.n) { white-space: nowrap; font-variant-numeric: lining-nums; }
+.ids { margin-top: 44px; font-size: 15px; color: var(--soft); }
+
+/* The index: a dated stream, each post with its line since a while before and what changed since it was written. */
+.stream { max-width: 720px; margin: 0; padding: 0; list-style: none; }
+main > h1 { max-width: 720px; margin: 6px 0 18px; font-size: calc(clamp(34px, 9vw, 52px) * var(--head-size)); line-height: 1.05; font-weight: var(--head-weight); letter-spacing: var(--head-track); }
+.stream li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 18px 0; border-top: 1px solid var(--rule); }
+.stream li .meta { grid-column: 1 / -1; }
+.stream a.t { color: var(--ink); font-family: var(--head); font-variation-settings: var(--head-axes); font-synthesis: none; font-size: calc(24px * var(--head-size)); line-height: 1.22; font-weight: var(--head-weight-small); letter-spacing: calc(var(--head-track) * 0.6); text-decoration: none; text-wrap: balance; }
+.stream a.t::after { content: ""; position: absolute; inset: 0; }
+.stream li { position: relative; }
+.stream .spark { align-self: center; display: inline-block; width: 68px; height: 18px; color: var(--c1); }
+.stream p.then { grid-column: 1 / -1; margin: 4px 0 0; font-size: 17px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.stream p.then b { color: var(--ink); font-weight: 600; }
+.stream li.lead a.t { font-size: calc(clamp(28px, 7.4vw, 38px) * var(--head-size)); line-height: 1.1; }
+.stream li.lead figure.chart { grid-column: 1 / -1; margin-top: 8px; }
+.stream li.lead .plot { height: 200px; }
+
+@media (min-width: 900px) {
+  .top { padding-top: 34px; }
+  figure.chart { max-width: 1020px; }
+  .plot { height: 360px; }
+  .part:not(:first-child) .plot { height: 300px; }
+}
+.claim:empty { display: none; }
+figcaption:empty { display: none; }
+
+/* (Checks: a press reaches 44px round a number and the header's links; hover only where there is one; words wrap
+   pretty.) */
+.n { position: relative; }
+/* (The reach fills its own line box, so numbers on lines above each other never share a tap.) */
+.n::before { content: ""; position: absolute; inset: calc((1.3em - 1lh) / 2) -4px; }
+@media (hover: hover) { .n:hover { background: var(--mark); } }
+header .blog { padding: 0 6px; margin-right: -6px; }
+p, li { text-wrap: pretty; }
+.claim { line-height: 1.3; }
+
+/* An update: a sentence, in the voice of "since written", ruled grey not orange. */
+figure { margin: 0; }
+.update { max-width: var(--measure); margin: 14px 0 0; padding-left: 14px; border-left: 2px solid var(--rule); font-size: 17px; line-height: 1.5; font-style: italic; color: var(--soft); }
+.update time { font-style: normal; font-weight: 600; color: var(--ink); }
+.stream li .update { grid-column: 1 / -1; margin-top: 6px; font-size: 15px; }
+
+/* The meta line's pointer to the update note at the foot. */
+.to-update { position: relative; color: inherit; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
+.to-update::before { content: ""; position: absolute; inset: -12px -6px; }
+#post > .update, .words .update, .part:last-child .update { margin-top: 28px; }
+
+/* The lead chart's note: the drop at the right edge, said above the line and ending at its last day. */
+.plot .note { position: absolute; z-index: 1; margin: 0; translate: -100% 0; padding-right: 2px; font-size: 15px; line-height: 1.2; font-style: italic; font-weight: 500; color: var(--ink); white-space: nowrap; pointer-events: none; }
+
+/* The faces, the owner's picks (12-12): Fraunces for the h1, the h2s and the chart titles (opsz 144, SOFT 50, upright
+   with WONK 0, weight 600, tracking normal, cut static to one file); Literata for the text at its text optical sizes,
+   18px on 1.62 and a 35-character-heights measure (~66 characters), a little lighter in dark mode so it doesn't bloom. */
+@font-face { font-family: Fraunces; src: url("/assets/fonts/Fraunces.blog.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: Literata; src: url("/assets/fonts/Literata.blog.woff2") format("woff2"); font-weight: 340 650; font-display: swap; }
+@font-face { font-family: Literata; src: url("/assets/fonts/Literata-Italic.blog.woff2") format("woff2"); font-weight: 340 650; font-style: italic; font-display: swap; }
+:root { --head: Fraunces, "Fraunces Fallback", Georgia, serif; --head-axes: normal; --head-size: 1; --head-weight: 600; --head-weight-small: 600; --head-track: 0em; }
+:root { --serif: Literata, "Literata Fallback", Georgia, serif; --body-size: 18px; --body-lead: 1.62; --body-weight: 380; --measure: calc(35 * var(--body-size)); --thin: 0; }
+@media (prefers-color-scheme: dark) { :root { --thin: 30; } }
+/* Figures that sit by a chart or stand for one line up and keep their width. */
+figure.chart figcaption, .plot .note, .since, .meta, .n { font-variant-numeric: lining-nums tabular-nums; }
+
+/* An X panel (website/blog/<slug>/panel.html, 480×600): the lead chart as written on its day, its claim the headline. */
+.x { position: relative; display: flex; flex-direction: column; width: 480px; height: 600px; padding: 26px 22px 16px; overflow: hidden; background: var(--ground); }
+.x figure.chart { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.x .plot { flex: 1; min-height: 0; height: auto; }
+.x .claim { font-size: 34px; line-height: 1.1; letter-spacing: -0.02em; margin-bottom: 8px; }
+.x .claim data { text-decoration: underline 3px var(--c1); text-underline-offset: 7px; }
+.x figcaption { margin-top: 6px; }
+.x .foot { display: flex; justify-content: space-between; gap: 10px; margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--soft); }
+.x .brand { display: inline-flex; align-items: center; gap: 7px; color: var(--ink); font-weight: 600; }
+.x .brand img { width: 18px; height: 18px; }
