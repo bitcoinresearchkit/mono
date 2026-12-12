@@ -650,7 +650,8 @@
       }
 
       body[data-offline] {
-        .app {
+        /* (Page info too: only the app removes it, and above everything it would cover the alert and its button.) */
+        :is(.app, #page-info) {
           display: none;
         }
 
