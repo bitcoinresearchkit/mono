@@ -203,6 +203,7 @@ const head = ({ path, title, description, url, type, image, alt, post }) => `<he
     <meta property="og:image" content="${image}" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:alt" content="${escape(alt)}" />
     <meta name="twitter:card" content="summary_large_image" />
 ${post ? `    <meta property="article:published_time" content="${post.published}" />
