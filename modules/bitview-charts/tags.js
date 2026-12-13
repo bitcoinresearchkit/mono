@@ -53,9 +53,9 @@ export class Tags {
     };
   }
 
-  /** @param {number} at @param {number} near */
-  covers(at, near) {
-    for (let k = 0; k < this.count; k++) if (Math.abs(this.at[k] - at) < near) return true;
+  /** Whether a tag stands from `up` above `at` to `down` under it (both open). @param {number} at @param {number} up @param {number} down */
+  covers(at, up, down) {
+    for (let k = 0; k < this.count; k++) if (this.at[k] > at - up && this.at[k] < at + down) return true;
     return false;
   }
 }
