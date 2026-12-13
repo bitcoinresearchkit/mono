@@ -93,6 +93,7 @@ chart.show(365);                                 // the last 365 points in view
   `onRange(listener)` (told `(from, to)` at each move drawn; a pull past a bound isn't in them, see below),
   `onLayout(listener)` (its size, its panes' places: a page's own things kept on them; a separator's drag, at each move),
   `setCrosshair(index, y)` (its date written by `crosshair.setFormat`: written as nothing, no badge, as a value's),
+  `holdCrosshair(index)` (a held point: the crosshair on it now and back on it whenever a pointer leaves; NaN, none),
   `onCrosshair(listener)` (its point, its pane, the series a pointer's on there), `reads` (a page's `(x, y) => index`, the point a
   pointer reads: zoomed out, bars' `farthestIn(time, scale, x)`, the one its pixel column draws, -1 once each point has its own bar; -1, the nearest, as with none), `onClick(listener)` (a click or a
   tap: its point, its pane, the series hit there; not a tap that caught a glide, which only stops it), `tagAt(x, y)` (the line whose tag is at a point on an axis),

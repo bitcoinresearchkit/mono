@@ -159,7 +159,7 @@ async function draw(figure, numbers, look) {
   const place = () => marks.forEach((m, k) => m.set([...postedDot(k), ...(shown < 0 || points[shown].k !== k ? [] : points[shown].at.map((at) => ({ at, position: /** @type {const} */ ("on"), color: color(LINES[k].line, box), size: 1.3, text: points[shown].el.textContent ?? "", priority: 2 })))]));
   const show = () => {
     shown = aimed >= 0 ? aimed : held;
-    place(), c?.setCrosshair(shown >= 0 ? points[shown].at.at(-1) ?? 0 : NaN), figure.classList.toggle("pointed", shown >= 0);
+    place(), c?.holdCrosshair(shown >= 0 ? points[shown].at.at(-1) ?? 0 : NaN), figure.classList.toggle("pointed", shown >= 0);
     points.forEach((p, j) => (p.el.classList.toggle("on", j === shown), (p.el.ariaPressed = String(j === held))));
   };
   /** A click, tap, Enter or Space on a number: holds it, or lets it go when it is the one held. The
@@ -193,9 +193,6 @@ async function draw(figure, numbers, look) {
     const notes = noted < 0 ? [] : [{ series: lines[0], text: figure.dataset.note ?? "", color: "var(--ink)", at: noted, ...(from >= 0 && { from }), className: "note" }];
     const words = [...notes, ...names.map((text, k) => ({ series: lines[k], text, color: `var(${LINES[k].name})` }))];
     if (words.length) new Annotations(pane).set(words);
-    // (A pointer over the chart moves its crosshair and clears it on leaving, as its own input: the crosshair goes back to
-    // the number shown, else a zoom or a pass over the chart loses it.)
-    c.onCrosshair((index, _pane, _y, input) => input && index !== index && shown >= 0 && c?.setCrosshair(points[shown].at.at(-1) ?? 0));
     // (A press on the chart lets go of the number held.)
     c.onClick(release);
   };
