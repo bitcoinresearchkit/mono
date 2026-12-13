@@ -1,7 +1,7 @@
 // @ts-check
 // How a post writes a served value, by the name its `format` attribute gives, and back: one table, read by scripts/blog.mjs when
 // it checks a post's numbers against the server and by the page when it writes one in. Shares and dollars are said by
-// bitcoin-amount, as on every page.
+// bitcoin-amount, as on every page. Also the colours a chart's lines take, which bound how many lines it draws.
 
 import { share, usd } from "../modules/bitcoin-amount/index.js";
 
@@ -22,12 +22,43 @@ export const FORMATS = {
   dpct: (v) => minus(`${v > 0 ? "+" : ""}${v.toFixed(1)} pt`),
 };
 
+/** Each line of a chart in order: its colour (style.css's), and its name's, the same as words on the ground (the orange's own is 3.0:1 on white). */
+export const LINES = [{ line: "--c1", name: "--live" }, { line: "--c2", name: "--c2" }];
+
+const DAY = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+const DATE = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+
+/** A day as the blog writes one, in its prose and on its charts' axes: "Dec 13", "Dec 13, 2026" with its year. @param {number} ms @param {boolean} [year] */
+export const dated = (ms, year = false) => (year ? DATE : DAY).format(ms);
+
 /** A format by name, or an error naming it. @param {string} name */
 export function format(name) {
-  const f = FORMATS[name];
-  if (!f) throw new Error(`no format "${name}" (the formats: ${Object.keys(FORMATS).join(", ")})`);
-  return f;
+  if (!Object.hasOwn(FORMATS, name)) throw new Error(`no format "${name}" (the formats: ${Object.keys(FORMATS).join(", ")})`);
+  return FORMATS[name];
 }
+
+/** Each format a lead chart can take, with the format its since line says a change in: one with a change format. */
+export const CHANGES = /** @type {Record<string, (v: number) => string>} */ (Object.fromEntries(Object.keys(FORMATS).flatMap((name) => (FORMATS[`d${name}`] ? [[name, FORMATS[`d${name}`]]] : []))));
+
+/**
+ * A "since written" line's live words, after the value as written: "Unchanged on Dec 13 so far" while the day's value
+ * reads as written or its change rounds to none (6.36M BTC to 6.37M by 400 BTC isn't "+0 BTC"), else "Now 31.4%,
+ * Dec 13 so far, −0.2 pt", the change since written; "so far" only while the day is still running. As HTML: its first
+ * word in <em>, a value in <b>. blog.js writes them; blog.mjs holds their room.
+ * @param {string} fmt the line's format, one of CHANGES @param {number} then @param {number} now
+ * @param {string} day the day of `now`, "Dec 13" @param {boolean} [running] whether that day is still running
+ */
+export function sinceNow(fmt, then, now, day, running = true) {
+  const f = format(fmt), change = CHANGES[fmt], when = running ? `${day} so far` : day;
+  if (!Object.hasOwn(CHANGES, fmt)) throw new Error(`format "${fmt}" has no change format (a lead is one of ${Object.keys(CHANGES).join(", ")})`);
+  return f(then) === f(now) || !written(change(now - then)) ? `<em>Unchanged</em> on ${when}` : `<em>Now</em> <b>${f(now).replace("<", "&lt;")}</b>, ${when}, ${change(now - then)}`;
+}
+
+/** A served series' id, as a pattern. */
+export const ID = "[a-z0-9_]+";
+/** A day, YYYY-MM-DD, as a pattern. */
+export const ISO_DAY = String.raw`\d{4}-\d\d-\d\d`;
+const VALUE_OF = new RegExp(String.raw`^(${ID})@(${ISO_DAY})(?:\.\.(${ISO_DAY})(?:~(\d+)(min)?)?)?$`);
 
 /**
  * What a `value-of` names: a series at a day ("id@2026-12-03"), its change from one day to another
@@ -37,14 +68,18 @@ export function format(name) {
  * @param {string} spec
  */
 export function parseValueOf(spec) {
-  const m = /^([a-z0-9_]+)@(\d{4}-\d\d-\d\d)(?:\.\.(\d{4}-\d\d-\d\d)(?:~(\d+)(min)?)?)?$/.exec(spec);
+  const m = VALUE_OF.exec(spec);
   if (!m) throw new Error(`value-of="${spec}": not "id@YYYY-MM-DD", "id@YYYY-MM-DD..YYYY-MM-DD" or "id@YYYY-MM-DD..YYYY-MM-DD~DAYS[min]"`);
   return { id: m[1], from: m[2], to: m[3] ?? null, span: m[4] ? Number(m[4]) : null, least: !!m[5] };
 }
 
-/** A number as a post writes it, read back: 32.0% is 32, 6.44M BTC is 6,440,000, −834,000 BTC is −834,000. @param {string} text */
+/**
+ * A number as a post writes it, read back: 32.0% is 32, 6.44M BTC is 6,440,000, −834,000 BTC is −834,000; a share
+ * never rounded to all or none at its bound, >99.9% is 99.9.
+ * @param {string} text
+ */
 export function written(text) {
-  const m = /^([+−-]?)([\d,.]+)(M?)/.exec(text.trim());
+  const m = /^[<>]?([+−-]?)([\d,.]+)(M?)/.exec(text.trim());
   if (!m) throw new Error(`"${text}": not a number as a post writes one`);
   return (m[1] === "+" || !m[1] ? 1 : -1) * Number(m[2].replaceAll(",", "")) * (m[3] ? 1e6 : 1);
 }

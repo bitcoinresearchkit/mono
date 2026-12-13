@@ -62,9 +62,11 @@ const TAG = PILL;
 /** By original pane indices. @typedef {{ scale: Scale, side: number, indices: number[] }} ScaleGroup */
 
 export class Pane {
-  /** Nearer a tag than this, an axis label is dropped: where the two would touch, two pixels apart, by the digits of
-   * the font the axis writes in (a 12px label's stand 4.5px either side of its line). */
-  #cover = TAG / 2 + 6.5;
+  /** How far an axis label's digits stand above and under its line, in the font the axis writes in (a 12px label's
+   * about 4.5px): a tag whose pill reaches into them hides the label, and only then. On a linear scale labels stand
+   * EVERY (28px) apart at least, more than a pill and a label together, so a tag hides one at most, the nearest. */
+  #above = 4.5;
+  #below = 4.5;
   #coverFont = "";
 
   /**
@@ -755,24 +757,25 @@ export class Pane {
     g.textAlign = side ? "right" : "left";
     if (theme.font !== this.#coverFont) {
       const digits = g.measureText("0123456789");
-      (this.#cover = TAG / 2 + Math.max(digits.actualBoundingBoxAscent, digits.actualBoundingBoxDescent) + 2), (this.#coverFont = theme.font);
+      (this.#above = digits.actualBoundingBoxAscent), (this.#below = digits.actualBoundingBoxDescent), (this.#coverFont = theme.font);
     }
-    const clear = this.#cover;
+    // (A tag at a label's line hides it from `up` above the line to `down` under it.)
+    const up = TAG / 2 + this.#above, down = TAG / 2 + this.#below;
     let need = 0;
     const count = scale.ticks(this.axisTicks), at = side ? x + width - 8 : x + 8, slot = this.#slot(scale), texts = this.tickWriters[slot] ? this.#tickTexts(slot, count) : null;
     if (this.drawnTicks[slot].length < count) this.drawnTicks[slot] = new Float64Array(this.axisTicks.length);
     this.drawnTicks[slot].set(this.axisTicks.subarray(0, count));
     this.drawnTickCounts[slot] = count;
     const stepAt = (/** @type {number} */ v) => this.stepAt(v, scale);
-    // (Tags placed first: a label nearer one than `clear` is dropped.)
+    // (Tags placed first: a label a tag reaches into is dropped.)
     const page = this.pageTags[side], labels = this.drawnLabels[side];
     (page.count = 0), (page.length = this.height);
     for (let k = 0; k < this.series.length; k++) if (!this.series[k].hidden && !this.series[k].faint) this.series[k].axisTags?.(side, page.add, scale, stepAt);
     for (let k = 0; k < page.count; k++) page.at[k] = Math.min(Math.max(page.at[k], TAG / 2), this.height - TAG / 2);
-    const fits = (/** @type {number} */ y, near = clear) => y > 6 && y < this.height - 6 && !page.covers(y, near);
-    const tagged = (/** @type {number} */ y, /** @type {number} */ n, near = clear) => {
+    const fits = (/** @type {number} */ y) => y > 6 && y < this.height - 6 && !page.covers(y, up, down);
+    const tagged = (/** @type {number} */ y, /** @type {number} */ n) => {
       // (Read after placing: #placeTags may have grown it.)
-      for (let t = 0, place = this.tagPlace; t < n; t++) if (Math.abs(place[t] - y) < near) return true;
+      for (let t = 0, place = this.tagPlace; t < n; t++) if (place[t] > y - up && place[t] < y + down) return true;
       return false;
     };
     const tags = this.#placeTags(scale, time, side);
@@ -805,11 +808,12 @@ export class Pane {
      * @param {CanvasRenderingContext2D} g @param {number} side @param {number} y @param {number} top @param {number} x @param {number} width @param {Theme} theme
      */
   cover(g, side, y, top, x, width, theme) {
-    const labels = this.drawnLabels[side], clear = this.#cover;
+    const labels = this.drawnLabels[side], above = this.#above + 1, below = this.#below + 1;
     g.fillStyle = theme.background;
     for (let k = 0; k < labels.count; k++) {
-      if (Math.abs(labels.at[k] - y) >= clear) continue;
-      const from = Math.max(0, labels.at[k] - clear / 2), to = Math.min(this.height, labels.at[k] + clear / 2);
+      // (Its digits, a pixel round for their edges' blend, where the tag reaches into them.)
+      if (!(y > labels.at[k] - TAG / 2 - above && y < labels.at[k] + TAG / 2 + below)) continue;
+      const from = Math.max(0, labels.at[k] - above), to = Math.min(this.height, labels.at[k] + below);
       g.fillRect(x, top + from, width, to - from);
     }
   }

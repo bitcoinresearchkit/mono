@@ -74,8 +74,8 @@ chart.show(365);                                 // the last 365 points in view
   `axis`, whether there's an axis at the right (0, none) and its width till drawn:
   then as wide as its labels and tags need (`axisShown`: wider at once, never narrower by itself: `fitAxes()`, or a price axis' double-click, fits them again; every point kept where it is on the screen, the axis growing over the plot's edge);
   `leftAxis`, the left one's, where a pane has a left scale (as `axis`; `leftShown`); both fields too, then `layout()`; `axisLeast`, the narrowest either goes (28), a page's own words kept on one or charts under each other lined up; `dateFormat`, how the crosshair writes a point's time (seconds). `timeAxis.format`, a
-  page's own time labels: `(t, kind)` (kind "year", "month", "day" or "time": what the label starts) to words, "" for
-  none there, null for the library's. The axis names time, not the data: with `ahead`, past the last point too, as time goes on by
+  page's own time labels: `(t, kind, unit)` (kind "year", "month", "day" or "time": what the label starts; unit, the step its
+  row counts in: "year", "month", "day", "hour" or "minute") to words, "" for none there, null for the library's. The axis names time, not the data: with `ahead`, past the last point too, as time goes on by
   its last step (in whole months from one month's start to another's: `time.timeAt(i)`). The canvases it lays in `element` are `aria-hidden`: the chart's name and
   words are the page's (a heading, its legends).
   `ahead`, the time after the last point is the chart's too (false by default): the crosshair reads on into it and the
