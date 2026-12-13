@@ -549,22 +549,13 @@ else for (const [id, status] of answers) if (status !== 200) problems.push(`seri
  * share cards stay JPEG (links to them are read by X, which takes no WebP); the pictures our own pages show are WebP. */
 const QUALITY = { jpeg: RECIPE.quality, webp: 70 };
 
-/** Each picture's making: its app's address (its screen's size, if not 1440×900), what's hidden
- * ("text": a canvas's words, "scene": everything but its canvas, and its tags), its screen's safe area left and right
- * (inset, in points: a page that runs edge to edge then lays itself out clear of the sides its tile crops), what's
- * blanked ("blank": selectors for the page's own words, hidden with their room kept, as a tile's name sits over where they were; the blog's
- * chart draws its time axis's years in the plot's second canvas, which a tile's name sits beside; its dateline is hidden too, so its cover is cut from above its figure, which the
- * about sheet's 16:9 crop, 5% off the top and bottom, then leaves whole), and
- * where its cover and its banner are cut, in its screen's points: [x, y, width, height]. A cover 960×600 and 720 wide
- * (@720, the apps' grid's, from phones to a 1440 desk at 2×); a banner 1,900 wide and 2,880 (@2x).
- *
- * An inset is the most a tile crops from a cover's side, phones' and tablets' alike. A tile shows its cover at the
- * tile's height, so as wide as its aspect a (width ÷ height) times the cover's height, and loses (cover width − a ×
- * cover height) / 2 at each side. Tiles (website/index.html, main's --tile-h) are 4:3 (a 66.7 pt loss for an 800×500
- * cover), but narrower where the 124 px height floor applies: under 375 px on phones, under 784 px on tablets.
- * The worst a from 360 px up is the tablets' at 720 px, a tile of 149.5×124 (1.206): (800 − 500 × 1.206) / 2 = 98.6 pt
- * (81.5 at 360 px), so 100. Desks' tiles (from 1100 px) are 16:10 and crop nothing; under 360 px the floor crops more
- * (122 pt at 320 px), which no inset here covers. */
+/** Each picture's making: its app's address (its screen's size, if not 1440×900), what's hidden ("text": a canvas's
+ * words, "scene": everything but its canvas, and its tags), what's kept (`keep`: selectors for the page's own parts a
+ * picture shows, every other element out of the layout, so a post's words, nav and rule never sit under a tile's
+ * name; each must match; `headroom`: points left above them; the run fails when what's kept leaves the middle 90% of a cut), its
+ * screen's safe area left and right (`inset`, in points: a page that runs edge to edge then lays itself out clear of the sides its
+ * tile crops), and where its cover and its banner are cut, in its screen's points: [x, y, width, height]. A cover 960×600
+ * and 720 wide (@720, the apps' grid's, from phones to a 1440 desk at 2×); a banner 1,900 wide and 2,880 (@2x). */
 const PICTURES = {
   studio: { url: "/studio/presets/holders/age-bands/compare/realized-cap-share", screen: [2600, 1150], cover: [682, 70, 1488, 930], banner: [270, 70, 1900, 930] },
   oracle: { url: "/oracle/", cover: [0, 228, 928, 580], banner: [0, 244, 1440, 628] },
@@ -582,7 +573,14 @@ const PICTURES = {
   calendar: { url: "/calendar/", cover: [105, 100, 384, 240], banner: [105, 100, 863, 400] },
   miners: { url: "/miners/", cover: [68, 44, 960, 600] },
   exposed: { url: "/exposed/", cover: [142, 0, 1070, 669] },
-  blog: { url: "/blog/", screen: [800, 900], inset: 100, blank: [".stream .lead .meta", ".stream .lead h2", ".stream .lead figcaption", ".stream .lead .then", ".stream .lead .plot > canvas:nth-child(2)"], cover: [0, 124, 800, 500] },
+  // The blog's lead figure and its chart's line layer, on the page's own desk layout (900 px and up: its chart 320 pt tall), cut 960×600 at 1×.
+  // Its page runs edge to edge, so its safe area (`inset`) is what a tile crops from a cover's sides: a tile shows its cover at the tile's
+  // height, so as wide as its aspect a (width ÷ height) times the cover's, and loses (960 − 600 a) / 2 at each side. Tiles (website/index.html,
+  // main's --tile-h) are 4:3, but narrower where the 124 px height floor applies (under 375 px on phones, under 784 px on tablets); the worst a
+  // from 360 px up is the tablets' at 720 px, a tile of 149.5×124 (1.206): 118.2 pt (97.8 at 360 px), so 136: the figure's margin is 3 pt out
+  // of its column, and a number a pt or two from a crop reads as cut. Desks' tiles (from 1100 px) are 16:10 and crop nothing; under 360 px
+  // the floor crops more (146 pt at 320 px), which no inset here covers.
+  blog: { url: "/blog/", screen: [960, 900], inset: 136, keep: [".stream .lead .figure", ".stream .lead .plot > canvas[data-layer=pane]"], headroom: 78, cover: [0, 0, 960, 600] },
 };
 if (onlyAt >= 0 && !(ONLY && (ONLY === "bitview" || Object.hasOwn(PICTURES, ONLY) || Object.hasOwn(CARDS, ONLY)))) throw new Error(`--only ${ONLY ?? ""}: not an app (${[...new Set(["bitview", ...Object.keys(PICTURES), ...Object.keys(CARDS)])].join(", ")})`);
 const featured = [...(/const FEATURED = \[([^\]]*)\]/.exec(html)?.[1] ?? "").matchAll(/"([a-z]+)"/g)].map(([, id]) => id);
@@ -707,6 +705,9 @@ async function makePictures() {
       if (!tab) continue;
       try {
         for (const [file, [x, y, w, h], width] of wanted) {
+          // (What's kept lies inside its cut, and in the middle 90% of its height, as the about sheet's 16:9 crop takes 5% off each end.)
+          const { kept } = tab;
+          if (kept && (kept.left < x || kept.right > x + w || kept.top < y + 0.05 * h || kept.bottom > y + 0.95 * h)) throw new Error(`${file}: what's kept (x ${Math.round(kept.left)}–${Math.round(kept.right)}, y ${Math.round(kept.top)}–${Math.round(kept.bottom)}) leaves its cut's middle (x ${x}–${x + w}, y ${Math.round(y + 0.05 * h)}–${Math.round(y + 0.95 * h)}): the page changed?`);
           const shot = await tab.send("Page.captureScreenshot", { format: "webp", quality: QUALITY.webp, clip: { x, y, width: w, height: h, scale: width / (w * density) } });
           writeFileSync(join(out, file), Buffer.from(shot.data, "base64"));
           console.log(`made ${file}`);
@@ -812,13 +813,37 @@ function ico(/** @type {number[]} */ sizes, /** @type {Buffer[]} */ pngs) {
   return Buffer.concat([head, ...pngs]);
 }
 
+/** In a page: every element out of its layout (`display: none`) but those `selectors` name, what's in them and what they sit in (the
+ * pseudo-elements of those: the page's own rules and rails, gone too), so what a cover shows is only what it keeps, and a page whose parts
+ * change (a longer headline, a new note) can't put words where the cover's tile lays its name. `headroom` points are left above
+ * them (what's kept starts at the page's top, and a cover's cut can't start above it). Runs in the page. */
+function keepOnly(/** @type {string[]} */ selectors, /** @type {number} */ headroom) {
+  const kept = selectors.flatMap((selector) => {
+    const found = [...document.querySelectorAll(selector)];
+    if (!found.length) throw new Error(`keep ${selector} matches nothing`);
+    return found;
+  });
+  const around = new Set(kept.flatMap((element) => { const up = []; for (let a = element.parentElement; a; a = a.parentElement) up.push(a); return up; }));
+  for (const element of document.body.querySelectorAll("*")) if (!around.has(element) && !kept.some((k) => k.contains(element))) /** @type {HTMLElement} */ (element).style.display = "none";
+  for (const element of around) /** @type {HTMLElement} */ (element).dataset.coverFrame = "";
+  document.documentElement.style.paddingTop = `${headroom}px`;
+  document.head.append(Object.assign(document.createElement("style"), { textContent: "[data-cover-frame]::before, [data-cover-frame]::after { content: none !important }" }));
+}
+
+/** In a page: the box round what `selectors` name, as the page is scrolled (its page's points). Runs in the page. */
+function rectOf(/** @type {string[]} */ selectors) {
+  const boxes = selectors.flatMap((selector) => [...document.querySelectorAll(selector)].map((element) => element.getBoundingClientRect()));
+  return { left: Math.min(...boxes.map((b) => b.left)) + scrollX, top: Math.min(...boxes.map((b) => b.top)) + scrollY, right: Math.max(...boxes.map((b) => b.right)) + scrollX, bottom: Math.max(...boxes.map((b) => b.bottom)) + scrollY };
+}
+
 /** A page in a new tab, as a phone-free desk sees it, dark, less motion; its words or all but its scene hidden (a
- * canvas's, `hide`; a page's own text, `blank`: the elements those selectors name, hidden and their room kept; a selector that names nothing fails), and
+ * canvas's, `hide`; a page's own parts, `keep`: the elements those selectors name, and what's in them, kept, every other
+ * one out of the layout, and `kept`, where they ended up, handed back; a selector that names nothing fails), and
  * `inset` points of safe area (what a phone's notch or a tile's crop leaves, left and right: a Chromium from 136 on). Handed
  * over as it's drawn, a frame later: loaded, then its root without `data-drawing` (which a page that builds after it
  * loads has from its markup until all it shows is final, as the network's quiet doesn't see what a worker reads or a
  * page computes; one without it is drawn as it loads), then its fonts in. One not there after a minute fails, loudly. */
-async function screen(/** @type {string} */ port, /** @type {string} */ url, /** @type {number[]} */ [width, height], /** @type {number} */ density, /** @type {{ hide?: string, blank?: string[], inset?: number, card?: boolean }} */ { hide, blank, inset, card = false } = {}) {
+async function screen(/** @type {string} */ port, /** @type {string} */ url, /** @type {number[]} */ [width, height], /** @type {number} */ density, /** @type {{ hide?: string, keep?: string[], headroom?: number, inset?: number, card?: boolean }} */ { hide, keep, headroom = 0, inset, card = false } = {}) {
   const target = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: "PUT" })).json();
   const ws = new WebSocket(target.webSocketDebuggerUrl);
   const close = () => (ws.close(), fetch(`http://127.0.0.1:${port}/json/close/${target.id}`));
@@ -848,7 +873,7 @@ async function screen(/** @type {string} */ port, /** @type {string} */ url, /**
     }), method, ms);
     await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: density, mobile: false });
     await send("Emulation.setTimezoneOverride", { timezoneId: "UTC" });
-    if (inset) await send("Emulation.setSafeAreaInsetsOverride", { insets: { left: inset, right: inset } });
+    if (inset) await send("Emulation.setSafeAreaInsetsOverride", { insets: { left: inset, right: inset } }).catch((error) => { throw new Error(`${error.message} (a safe-area inset needs a Chromium 136 or newer)`); });
     await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: card ? RECIPE.theme : "dark" }, { name: "prefers-reduced-motion", value: "reduce" }] });
     await send("Page.enable");
     // (A canvas's words: not drawn; a scene's tags, its rounded boxes, too.)
@@ -857,14 +882,13 @@ async function screen(/** @type {string} */ port, /** @type {string} */ url, /**
     if (card) await send("Page.addScriptToEvaluateOnNewDocument", { source: RECIPE.mark });
     const went = await send("Page.navigate", { url });
     if (went.errorText) throw new Error(`${url}: ${went.errorText}`);
-    const drawn = await deadline(loaded.promise.then(() => send("Runtime.evaluate", { awaitPromise: true, expression: `import("/assets/card.js").then(async (card) => {
+    const drawn = await deadline(loaded.promise.then(() => send("Runtime.evaluate", { awaitPromise: true, returnByValue: true, expression: `import("/assets/card.js").then(async (card) => {
       ${hide === "scene" ? `await card.drawn(); for (const e of document.querySelectorAll("body *")) e.style.visibility = "hidden"; for (const c of document.querySelectorAll("canvas")) c.style.visibility = "visible";` : ""}
       await card.drawn();
-      ${blank ? `for (const selector of ${JSON.stringify(blank)}) if (!document.querySelector(selector)) throw new Error("blank " + selector + " matches nothing");
-      document.head.append(Object.assign(document.createElement("style"), { textContent: ${JSON.stringify(`:is(${blank.join(", ")}), :is(${blank.join(", ")}) * { visibility: hidden !important }`)} }));` : ""}
+      ${keep ? `(${keepOnly})(${JSON.stringify(keep)}, ${headroom}); await card.drawn(); return (${rectOf})(${JSON.stringify(keep)});` : ""}
     })` }, 61_000)), `${url}: not drawn (still loading?)`, 60_000);
     if (drawn.exceptionDetails) throw new Error(`${url}: its drawn check failed: ${drawn.exceptionDetails.exception?.description ?? drawn.exceptionDetails.text}`);
-    return { send, close };
+    return { send, close, kept: /** @type {{ left: number, top: number, right: number, bottom: number } | undefined} */ (drawn.result.value) };
   } catch (error) {
     await close().catch(() => {});
     throw error;

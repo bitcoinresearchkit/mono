@@ -2920,6 +2920,7 @@
       function cover(/** @type {Title} */ t) {
         const name = el("span", { className: "name" }, t.name);
         if (t.face) name.dataset.face = t.face;
+        // (Sized by the width the cover is drawn at: past its tile where that's narrower than 16:10.)
         const picture = el("img", { alt: "", loading: "lazy", srcset: `${poster(t.id).replace(".webp", "@720.webp")} 720w, ${poster(t.id)} 960w`, sizes: "(min-width: 1100px) calc(25vw - 40px), (min-width: 720px) calc(30vw - 36px), calc(60vw - 26px)", src: poster(t.id) });
         const a = el("a", { className: "tile named", href: t.href }, picture, name);
         a.dataset.open = t.id;
