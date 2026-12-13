@@ -30,6 +30,7 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import RECIPE from "../website/assets/cards.json" with { type: "json" };
 import { told as bottomsTold, weekOf } from "../website/bottoms/study.js";
 import { told as midlinesTold, described } from "../website/midlines/study.js";
+import { WEBP_QUALITY } from "./note-pictures.mjs";
 import { BLOCK_NAMES, FALLBACKS, REMAKE, launchOf, pageFaces, tags, withBlocks, withoutFallbacks } from "./page-blocks.mjs";
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -547,7 +548,7 @@ else for (const [id, status] of answers) if (status !== 200) problems.push(`seri
 /** Each format's quality, Chromium's own encoders: the lowest that shows no loss at twice the density of a phone, in the
  * hardest pictures (Studio's gradients mottle at 30, Oracle's dark cells go muddy at 50 in a JPEG and 60 in a WebP). The
  * share cards stay JPEG (links to them are read by X, which takes no WebP); the pictures our own pages show are WebP. */
-const QUALITY = { jpeg: RECIPE.quality, webp: 70 };
+const QUALITY = { jpeg: RECIPE.quality, webp: WEBP_QUALITY };
 
 /** Each picture's making: its app's address (its screen's size, if not 1440×900), what's hidden
  * ("text": a canvas's words, "scene": everything but its canvas, and its tags), and where its cover and its banner are

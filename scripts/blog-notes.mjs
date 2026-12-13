@@ -6,6 +6,8 @@
 // Run over the timeline, so a post's text as posted is its note's one source; a note written from its article before
 // its post (--draft) is that article's.
 //
+// Needs ffmpeg and cwebp on PATH (note-pictures.mjs), which encode a note's pictures.
+//
 //   bun scripts/blog-notes.mjs <tweets.json> <plan.json> [--report <out.json>]
 //   bun scripts/blog-notes.mjs --draft <dir> <id> (--slug <slug> | --taken [<slug>...])
 //                         a note written before its post, from its article: the draft is the one source
@@ -35,13 +37,12 @@
 //               "corrects": "<id>",              a thread of the account's own correcting a note: written under it, as posted
 //               "leave": "why" } }               left out
 // Every post the run sees is said: written, already a note, or left out and why (--report writes it as JSON).
-import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { dated } from "../website/blog/format.js";
 import { TITLE_MOST, figureOf } from "./note-format.mjs";
-import { PICTURE, encode } from "./note-pictures.mjs";
+import { picture, pictureName } from "./note-pictures.mjs";
 
 const ACCOUNT = "_bitview_";
 /** The owner's own account: a note never points to it. */
@@ -226,8 +227,8 @@ if (draft) {
     if (b.text) return paragraphs(i || !t.short ? b.text : rest);
     const bytes = readFileSync(join(draft, b.file));
     if (bytes.readUInt32BE(0) !== 0x89504e47) throw new Error(`${draft}/${b.file} is not a PNG`);
-    const src = `/blog/${slug}/${createHash("sha256").update(bytes).digest("hex").slice(0, 10)}.avif`;
-    encode(join(draft, b.file), PICTURE, join(REPO, "website", src));
+    const src = `/blog/${slug}/${pictureName(bytes)}`;
+    picture(join(draft, b.file), join(REPO, "website", src));
     return `<img src="${src}" alt="${escape(b.alt)}" />`;
   }).filter(Boolean);
   writeFileSync(join(REPO, "blog/posts", `${slug}.html`), noteFile(t, sentence, at, p, [`<section>\n${inner.join("\n")}\n</section>`]).replace('<article data-kind="note">', `<article data-kind="note" data-draft="${draftId}"${head?.[2] ?? ""}>`));
