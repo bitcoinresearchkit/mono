@@ -59,8 +59,8 @@ function axisDay(t, kind, unit) {
   return words;
 }
 
-/** An axis label: 3M, 2.5M, 400k, 35%. @param {number} v @param {string} fmt */
-const axis = (v, fmt) => fmt === "pct" ? `${+v.toFixed(1)}%` : Math.abs(v) >= 1e6 ? `${+(v / 1e6).toFixed(2)}M` : Math.abs(v) >= 1e3 ? `${+(v / 1e3).toFixed(0)}k` : `${v}`;
+/** An axis label: 3M, 2.5M, 400k, 35%, 1.25. @param {number} v @param {string} fmt */
+const axis = (v, fmt) => fmt === "pct" ? `${+v.toFixed(1)}%` : fmt === "ratio" ? `${+v.toFixed(2)}` : Math.abs(v) >= 1e6 ? `${+(v / 1e6).toFixed(2)}M` : Math.abs(v) >= 1e3 ? `${+(v / 1e3).toFixed(0)}k` : `${v}`;
 /** How far a chart's note sits above the line, its leader's length at least. */
 const LEAD = 16;
 const redraws = /** @type {(() => void)[]} */ ([]);
@@ -140,8 +140,11 @@ async function draw(figure, numbers, look) {
   /** @type {any[]} */
   let lines = [];
   const noted = figure.dataset.note ? dates.indexOf(figure.dataset.noteDay ?? "") - first : -1;
+  // (A note's day, a dot on its first line: where the post stood when it was posted.)
+  const posted = figure.dataset.posted ? dates.indexOf(figure.dataset.posted) - first : -1;
+  const postedDot = (/** @type {number} */ k) => (k || posted < 0 || posted >= n ? [] : [{ at: posted, position: /** @type {const} */ ("on"), color: color(LINES[0].line, box), size: 0.85, priority: 0 }]);
   // (Each line's last value is its tag on the axis, off the line, unit dropped as the axis drops it; a pressed number gets a bigger dot with its value.)
-  const place = () => marks.forEach((m, k) => m.set(points.flatMap((p, j) => p.k !== k ? [] : p.at.map((at) => ({ at, position: /** @type {const} */ ("on"), color: color(LINES[k].line, box), size: j === pressed ? 1.3 : 0.85, text: j === pressed ? p.el.textContent ?? "" : undefined, priority: j === pressed ? 2 : 0 })))));
+  const place = () => marks.forEach((m, k) => m.set([...postedDot(k), ...points.flatMap((p, j) => p.k !== k ? [] : p.at.map((at) => ({ at, position: /** @type {const} */ ("on"), color: color(LINES[k].line, box), size: j === pressed ? 1.3 : 0.85, text: j === pressed ? p.el.textContent ?? "" : undefined, priority: j === pressed ? 2 : 0 })))]));
   const redraw = () => {
     c?.destroy(), box.replaceChildren();
     const text = color("--soft", box), ink = color("--ink", box);
@@ -384,9 +387,15 @@ export async function article() {
   ]));
 }
 
-/** The index: its lead chart, each other post's spark, and each post's "since written" line (p.then). */
+/** A note: its chart, if its numbers are a served series. */
+export async function note() {
+  await drawing(charts(/** @type {Element} */ (document.getElementById("post")), {}));
+}
+
+/** The index: its lead chart, each other article's spark, and each article's "since written" line (p.then). */
 export async function index() {
-  const rows = /** @type {HTMLElement[]} */ ([...document.querySelectorAll(".stream li")]);
+  // (A note's row is as posted: nothing live in it.)
+  const rows = /** @type {HTMLElement[]} */ ([...document.querySelectorAll(".stream li:has(p.then)")]);
   await drawing(Promise.all([
     charts(/** @type {Element} */ (document.querySelector(".stream")), {}),
     ...rows.map(async (li) => {
