@@ -218,15 +218,18 @@ clears); avoid reflecting programmatic calls. A programmatic
   else the one the crosshair's pointer is on. Hidden ones left out. Its look the page's
   stylesheet's, over a few rules of its own (`.bc-legend`, `.bc-legend-item`, `-key`, `-name`, `-value`, `-summary`), in
   the theme's `font`.
-- `new Annotations(pane)` (`bitview-charts/annotations.js`, not in the index: a page without it loads none of it): its
-  lines named in words, over its plot (one a pane): `set(annotations)`, each
-  `{ series, text, color }` (a line of the pane, its name, any CSS color, a page's `var(--…)` too), so no colour needs a
-  key (as the Economist's chart style guide labels lines). Each at the right end of its line in view, above or under it (a
-  step or three further out first), moved left till it crosses no series the pane shows, named or not, no gridline and no
-  name placed before it (in the order given); a name still clear keeps its place, riding with its line. With no clear spot, in a pan it keeps its
-  place (a drag never blinks it); laid out anew, it takes the first spot that crosses only gridlines, else sits over its
-  line's last point in view, held inside the plot and clear of the other names. A name away from its line has a leader
-  to its line's last point in view; one whose line is hidden or out of view is hidden. Placed again at each drawn
+- `new Annotations(pane)` (`bitview-charts/annotations.js`, not in the index: a page without it loads none of it): words
+  on its lines over its plot (one a pane), so no colour needs a key (as the Economist's chart style guide labels lines):
+  `set(annotations)`, each `{ series, text, color, at, from, className }` (a line of the pane; its words; any CSS color,
+  a page's `var(--…)` too; `at`, the point they're for, its index, else the line's end in view: a line's name; `from`,
+  with `at`, a span's first point, a change's start; `className`, the page's for its look). Placed in the order given,
+  each ending at its point (a name, at its line's end in view), above or under its line (a name 5 px off it, a note,
+  one with `at`, 16, so its leader always shows; a step or three further out first), moved left till it crosses no series the pane shows, named or not, no gridline and none placed before it; one still clear keeps its place,
+  riding with its line. With no clear spot, in a pan it keeps its place (a drag never blinks it); laid out anew, it
+  takes the first spot that crosses only gridlines, else sits over its point, held inside the plot and clear of the
+  others. A note's leader runs straight down or up at its point (a span's first) always, its words beside the rule's
+  top; a name's runs from the words' nearest edge to its point, only from words not beside their line; none shorter
+  than 5 px; a straight one on whole device pixels. Hidden while its line is hidden or its point is out of view. Placed again at each drawn
   frame whose view, plot size or anything the pane draws changed; after `set`, the chart's `invalidate()`, as for its
   other parts. Its look the page's stylesheet's, over a few rules of its own (`.bc-annotation`, `.bc-leaders`, the
   colour as `--bc-color`), in the theme's `font`, over the crosshair's lines.

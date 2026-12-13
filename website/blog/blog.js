@@ -5,7 +5,7 @@
 // that chart when it draws its series: its dot and its value there only while it is pointed at or held (a chart at rest
 // shows no dot but its headline's).
 import { BitviewClientBase } from "/modules/bitview-client/core.js";
-import { createChart, Marks, Note } from "/modules/bitview-charts/index.js";
+import { createChart, Marks } from "/modules/bitview-charts/index.js";
 import { Annotations } from "/modules/bitview-charts/annotations.js";
 import { LINES, dated, format, parseValueOf, sinceNow, written } from "/blog/format.js";
 
@@ -68,8 +68,6 @@ function axisDay(t, kind, unit) {
 
 /** An axis label: 3B, 3M, 2.5M, 400k, 35%, 1.25. @param {number} v @param {string} fmt */
 const axis = (v, fmt) => fmt === "pct" ? `${+v.toFixed(1)}%` : fmt === "ratio" ? `${+v.toFixed(2)}` : Math.abs(v) >= 1e9 ? `${+(v / 1e9).toFixed(2)}B` : Math.abs(v) >= 1e6 ? `${+(v / 1e6).toFixed(2)}M` : Math.abs(v) >= 1e3 ? `${+(v / 1e3).toFixed(0)}k` : `${v}`;
-/** How far a chart's note sits above the line, its leader's length at least. */
-const LEAD = 16;
 /** The air over a chart's highest point, so its caption sits on its plot. */
 const HEAD = 12;
 const redraws = /** @type {(() => void)[]} */ ([]);
@@ -189,22 +187,12 @@ async function draw(figure, numbers, look) {
     });
     c.setRange(0, n - 1);
     show();
-    if (noted >= 0) {
-      const words = box.appendChild(document.createElement("p"));
-      words.className = "note", words.textContent = figure.dataset.note ?? "", (words.style.visibility = "hidden");
-      // (Ending at its day, clear above the line wherever the line runs under its words, its leader down to the line where
-      // the change starts; hidden while it can't be placed.)
-      pane.add(new Note({
-        series: lines[0], element: words, at: noted, from: dates.indexOf(figure.dataset.noteFrom ?? "") - first, gap: LEAD,
-        place: (spot) => {
-          if (!spot) return void (words.style.visibility = "hidden");
-          (words.style.left = `${spot.right}px`), (words.style.top = `${spot.bottom - words.offsetHeight}px`), (words.style.visibility = "");
-          words.style.setProperty("--leader", `${Math.max(0, spot.fromY - spot.bottom - 4)}px`), words.style.setProperty("--leader-x", `${spot.right - spot.fromX}px`);
-        },
-      }));
-    }
-    // (Each line named at its end in its colour, so no colour needs a key.)
-    if (names.length) new Annotations(pane).set(names.map((text, k) => ({ series: lines[k], text, color: `var(${LINES[k].name})` })));
+    // (Its note ends at its day, its leader marking where the change starts; each line named at its end in its colour,
+    // so no colour needs a key.)
+    const from = dates.indexOf(figure.dataset.noteFrom ?? "") - first;
+    const notes = noted < 0 ? [] : [{ series: lines[0], text: figure.dataset.note ?? "", color: "var(--ink)", at: noted, ...(from >= 0 && { from }), className: "note" }];
+    const words = [...notes, ...names.map((text, k) => ({ series: lines[k], text, color: `var(${LINES[k].name})` }))];
+    if (words.length) new Annotations(pane).set(words);
     // (A pointer over the chart moves its crosshair and clears it on leaving, as its own input: the crosshair goes back to
     // the number shown, else a zoom or a pass over the chart loses it.)
     c.onCrosshair((index, _pane, _y, input) => input && index !== index && shown >= 0 && c?.setCrosshair(points[shown].at.at(-1) ?? 0));

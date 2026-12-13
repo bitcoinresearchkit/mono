@@ -61,13 +61,9 @@ footer .follow .row { display: flex; flex-wrap: wrap; align-items: center; gap: 
 footer .follow code { font: inherit; color: var(--ink); overflow-wrap: anywhere; }
 footer .follow button { min-height: 44px; padding: 0 16px; border: 1px solid var(--rule); border-radius: 22px; background: none; color: var(--ink); font: 600 15px/1 var(--serif); cursor: pointer; }
 
-/* A chart's box, and its note at the right edge (blog.js places it and sets its leader). */
+/* A chart's box. */
 .plot { position: relative; height: 230px; }
 .plot.failed { display: grid; place-items: center; padding: 0 var(--gutter); border: 1px dashed var(--rule); font-size: 15px; color: var(--soft); text-align: center; }
-.plot .note { position: absolute; z-index: 1; margin: 0; translate: -100% 0; padding-right: 12px; font-size: 15px; line-height: 1.2; font-style: italic; font-weight: 500; color: var(--ink); white-space: nowrap; pointer-events: none; }
-/* (The note knocks the gridlines out behind its words, as chart desks set a label on a rule; not its padding, which runs to the line.) */
-.plot .note { background: linear-gradient(var(--ground), var(--ground)) left / calc(100% - 12px) 100% no-repeat; }
-.plot .note::after { content: ""; position: absolute; top: calc(100% + 2px); right: var(--leader-x, 0px); width: 1px; height: var(--leader, 0px); background: currentColor; }
 /* A phone's chart runs to the right edge, where its value axis sits. */
 @media (width < 900px) { .page .plot { margin-right: calc(env(safe-area-inset-right) - var(--gutter)); } }
 
@@ -123,6 +119,8 @@ figure.chart { display: flex; flex-direction: column; }
 figure.chart .claim { order: -2; }
 figure.chart figcaption { order: -1; margin: 0 0 2px; font-size: 15px; line-height: 1.4; color: var(--soft); }
 .plot .bc-annotation { font: 600 14px/1.2 var(--serif); }
+/* Its note (the library places it), knocking the gridlines out behind its words, as chart desks set a label on a rule. */
+.plot .bc-annotation.note { font-size: 15px; line-height: 1.2; font-style: italic; font-weight: 500; background: var(--ground); }
 .claim { margin-bottom: 8px; font-size: var(--h2); line-height: 1.16; }
 /* A part after the first opens on a rule, so the parts read as the article's steps, and has one headline: where its
    chart makes a claim, the claim is the headline and the part's heading the small line over it (the Economist's fly
