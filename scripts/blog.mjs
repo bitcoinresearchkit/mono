@@ -748,7 +748,7 @@ ${p.chart ? `    <script type="module">
 `);
 }
 
-// ── The index: newest first on one rule, the newest article first with its lead chart and figure, the other articles with a word-sized line of it, the notes as their first sentence ──
+// ── The index: newest first on one rule, the newest article first with its lead chart and figure, the other articles and the notes with a figure by theirs, a size down; other notes as their first sentence ──
 
 /** The newest post's dot on the rule, filled: its number still changes. */
 const STILL = `<span class="dot" role="img" aria-label="Still changing: the number updates each day" title="Still changing: the number updates each day"></span>`;
@@ -763,7 +763,7 @@ put(indexPath, `<!doctype html>
       <main>
         <h1>What the chain did, and what it did since</h1>
         <ul class="stream">
-${[...articles.slice(0, 1), ...posts.filter((p) => p !== articles[0])].map((p, i) => p.kind === "note" ? `          <li class="note"><p class="meta"><time datetime="${p.at}">${day1(p.published)}</time><span class="kind">Note</span></p><h2><a class="t" href="/blog/${p.slug}/">${escape(p.title)}</a></h2>${p.titled ? `<p class="dek">${escape(p.summary)}</p>` : ""}</li>\n` : `          <li${i ? "" : ' class="lead"'} data-from="${p.lead.from ?? ""}"><p class="meta">${i ? "" : STILL}<time datetime="${p.published}">${day1(p.published)}</time><span class="kind">${kindName(p.kind)}</span></p><h2><a class="t" href="/blog/${p.slug}/">${escape(p.title)}</a></h2>${p.updates.slice(0, 1).map(updateLine).join("").replace(' id="update"', "")}${i ? `<span class="spark"></span>${sinceLine(p, 'class="then"', `${closeOf(p)} at <b>${escape(p.lead.thenText)}</b>`)}` : `${figure(p.lead, "", { note: p.lead.note })}${bigFigure(p)}${sinceLine(p, 'class="then"', closeOf(p))}`}</li>\n`).join("")}        </ul>
+${[...articles.slice(0, 1), ...posts.filter((p) => p !== articles[0])].map((p, i) => p.kind === "note" ? `          <li class="note"><p class="meta"><time datetime="${p.at}">${day1(p.published)}</time><span class="kind">Note</span></p><h2${p.figure ? ` class="figure" style="--n: ${p.figure.length}"` : ""}><a class="t" href="/blog/${p.slug}/">${escape(p.title)}</a></h2>${p.titled ? `<p class="dek">${escape(p.summary)}</p>` : ""}</li>\n` : `          <li${i ? "" : ' class="lead"'} data-from="${p.lead.from ?? ""}"><p class="meta">${i ? "" : STILL}<time datetime="${p.published}">${day1(p.published)}</time><span class="kind">${kindName(p.kind)}</span></p><h2><a class="t" href="/blog/${p.slug}/">${escape(p.title)}</a></h2>${p.updates.slice(0, 1).map(updateLine).join("").replace(' id="update"', "")}${i ? `<p class="figure" style="--n: ${p.lead.thenText.length}">${escape(p.lead.thenText)}</p>${sinceLine(p, 'class="then"', closeOf(p))}<span class="spark"></span>` : `${figure(p.lead, "", { note: p.lead.note })}${bigFigure(p)}${sinceLine(p, 'class="then"', closeOf(p))}`}</li>\n`).join("")}        </ul>
       </main>
       ${footer}
     </div>

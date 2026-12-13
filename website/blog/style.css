@@ -96,12 +96,12 @@ data { white-space: nowrap; font-variant-numeric: tabular-nums lining-nums; }
 a.t { color: var(--ink); text-decoration: none; }
 a.t::after { content: ""; position: absolute; inset: 0; }
 
-/* The figure: two and a half times its title at every width, as the chart desks size a big number against its
-   headline, so it leads without pushing the sentence and the chart down; smaller only where its longest writing (its
-   --n characters, 5 at least, 0.62em each at most) wouldn't fit its room (--room: the text's width, --text, less the
-   title's beside it where it has one). Its line box is the face's own (Fraunces: 0.978 up, 0.255 down), so its glyphs'
-   box never reaches the lines around it. */
-.figure { --text: min(100vw - 2 * var(--gutter), var(--wide)); --room: var(--text); --fit: calc(var(--room) / (max(var(--n), 5) * 0.62)); --figure-size: min(2.5 * var(--h1), var(--fit)); margin: 0 0 0 -0.03em; color: var(--ink); font: 600 var(--figure-size) / normal var(--head); letter-spacing: -0.025em; font-variant-numeric: lining-nums; }
+/* The figure: a multiple of its title at every width (--times × --title: the lead's two and a half times its title), as
+   the chart desks size a big number against its headline, so it leads without pushing the sentence and the chart down;
+   smaller only where its longest writing (its --n characters, 5 at least, 0.62em each at most) wouldn't fit its room
+   (--room: the text's width, --text, less the title's beside it where it has one). Its line box is the face's own
+   (Fraunces: 0.978 up, 0.255 down), so its glyphs' box never reaches the lines around it. */
+.figure { --title: var(--h1); --times: 2.5; --text: min(100vw - 2 * var(--gutter), var(--wide)); --room: var(--text); --fit: calc(var(--room) / (max(var(--n), 5) * 0.62)); --figure-size: min(var(--times) * var(--title), var(--fit)); margin: 0 0 0 -0.03em; color: var(--ink); font: 600 var(--figure-size) / normal var(--head); letter-spacing: -0.025em; font-variant-numeric: lining-nums; }
 .figure .n { text-decoration-thickness: 0.055em; text-underline-offset: 0.09em; border-radius: 0.06em; }
 .part.lead, .stream li.lead { display: flex; flex-direction: column; }
 .part.lead .top { display: contents; }
@@ -193,8 +193,17 @@ figure.chart figcaption { order: -1; margin: 0 0 2px; font-size: 15px; line-heig
   .index main > ul > li:not(.lead) > .meta::before, .index .meta > .dot { left: auto; right: calc(-14px - 0.5 * var(--dot)); }
 }
 
-/* An older post on the index: its title a part's headline, its line since a while before, word-sized, and its value as written. */
+/* An older post on the index: its title a part's headline, and its figure (an article's value as written, a note's
+   title where it's a number) the figure's second tier, by the same rule a size down: one and a half times a part's
+   headline, so the list still reads number first but the lead stays the one big number. An article's line since is
+   under its title, as the lead's. */
 .stream li:not(.lead) h2 { font-size: var(--h2); line-height: 1.2; }
+.stream li:not(.lead) .figure { --title: var(--h2); --times: 1.5; margin-top: 2px; font: 600 var(--figure-size) / normal var(--head); color: var(--ink); }
+.stream li:not(.lead):not(.note) { display: flex; flex-direction: column; }
+.stream li:not(.lead) .figure { order: 1; }
+.stream li:not(.lead) :is(h2:not(.figure), .update) { order: 2; }
+.stream li:not(.lead) .then { order: 3; }
+.stream li:not(.lead) .spark { order: 4; }
 .stream .spark { display: block; width: 68px; height: 18px; margin-top: 6px; color: var(--c1); }
 
 /* An update: a sentence, in the voice of the since line, ruled grey not orange; the meta line points to it. */
