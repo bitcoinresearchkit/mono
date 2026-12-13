@@ -95,9 +95,10 @@ export class Annotations {
   /**
    * Each one's words ending at its point (a name: its line's end in view), above or under its line (a step or three
    * further out first), moved left till they cross no shown series, no gridline and no words placed before. (Below, a
-   * "name" is any of them, and a note's leader is drawn always.) A name keeps its place while that's still clear. With
+   * "name" is any of them, and a note's leader is drawn always.) A name keeps its place while that's still clear, and
+   * when it must move takes the clear spot nearest it (so a spot lost for a frame never flips it across its line). With
    * no clear spot, in a move it keeps its place riding with its line (so a drag never blinks it); on a new layout, or
-   * with no room left there, it takes the first spot that crosses only gridlines, else goes over its line's last point
+   * with no room left there, it takes the nearest spot that crosses only gridlines, else goes over its line's last point
    * in view. A place that's no clear spot is held inside the plot and moved up or down the least it takes to keep APART
    * pixels from every other name. A name not beside its line has a leader from it to its line's last point in view. A
    * name is hidden while its line is hidden or has no point in view, or while no height in the plot keeps it APART
@@ -187,29 +188,41 @@ export class Annotations {
       && (!gridded || gridlines.every((y) => y < t - m || y > t + h + m))
       && apart(l, t, w, h);
     /**
-     * A clear spot for `k`'s words from `l`, above or under its line from `l0` to `r0`; null, none.
-     * @param {number} k @param {number} l @param {number} w @param {number} h @param {boolean} gridded @param {number} [l0] @param {number} [r0]
+     * Gives `take` each clear spot for `k`'s words from `l`, above or under its line from `l0` to `r0`, nearest the line
+     * first, till it returns true; true, it did.
+     * @param {number} k @param {number} l @param {number} w @param {number} h @param {boolean} gridded
+     * @param {(spot: number[]) => boolean} take @param {number} [l0] @param {number} [r0]
      */
-    const beside = (k, l, w, h, gridded, l0 = l, r0 = l + w) => {
+    const beside = (k, l, w, h, gridded, take, l0 = l, r0 = l + w) => {
       along(k, l0, r0);
       const top = span[0], bottom = span[1], gap = gapOf(labels[k]);
-      if (!Number.isFinite(top)) return null;
+      if (!Number.isFinite(top)) return false;
       for (let out = 0; out <= OUT; out++)
-        for (const spot of [[l, top - gap - out * STEP - h], [l, bottom + gap + out * STEP]]) if (clear(spot, w, h, CLEAR, gridded)) return spot;
-      return null;
+        for (const spot of [[l, top - gap - out * STEP - h], [l, bottom + gap + out * STEP]]) if (clear(spot, w, h, CLEAR, gridded) && take(spot)) return true;
+      return false;
     };
     /**
-     * The first clear spot for `k`'s words, ending at its point (its line's end in view: the plot's or the line's) first,
-     * then further left; a note's, ending a gap short of its point, so they never touch the rule to it, else, with no
-     * room there, starting a gap past it, then further right. Null, none.
-     * @param {number} k @param {number} w @param {number} h @param {boolean} gridded
+     * A clear spot for `k`'s words: the nearest to `near`, its place before, so a name that must move moves the least;
+     * with none before, the first ending at its point (its line's end in view: the plot's or the line's), then further
+     * left; a note's, ending a gap short of its point, so they never touch the rule to it, else, with no room there,
+     * starting a gap past it, then further right. Null, none.
+     * @param {number} k @param {number} w @param {number} h @param {boolean} gridded @param {number[] | null} near
      */
-    const first = (k, w, h, gridded) => {
+    const first = (k, w, h, gridded, near) => {
       const note = labels[k].at !== undefined, x = time.x(last[k]);
-      for (let right = note ? x - GAP : width - 1; right - w >= 0; right -= STEP) { const spot = beside(k, right - w, w, h, gridded); if (spot) return spot; }
+      /** @type {number[] | null} */
+      let best = null, d = Infinity;
+      const take = (/** @type {number[]} */ spot) => {
+        if (!near) return !!(best = spot);
+        const e = Math.hypot(spot[0] - near[0], spot[1] - near[1]);
+        if (e < d) (best = spot), (d = e);
+        return false;
+      };
+      // (Each way, till a spot can't be nearer than the best found.)
+      for (let right = note ? x - GAP : width - 1; right - w >= 0 && !(near && right - w < near[0] - d); right -= STEP) if (beside(k, right - w, w, h, gridded, take)) return best;
       // (Past its point, beside the line from its point on: past the line's end, that's its point alone.)
-      if (note) for (let left = x + GAP; left + w < time.width; left += STEP) { const spot = beside(k, left, w, h, gridded, x, left + w); if (spot) return spot; }
-      return null;
+      if (note && (near || !best)) for (let left = x + GAP; left + w < time.width && !(near && left > near[0] + d); left += STEP) if (beside(k, left, w, h, gridded, take, x, left + w)) return best;
+      return best;
     };
     /**
      * A place held inside the plot, then moved up or down the least it takes to be apart from every placed box: the
@@ -227,8 +240,8 @@ export class Annotations {
       if (end < 0) return (anchors[k] = null), (p.style.visibility = "hidden");
       const here = a && [time.x(a.i) + a.dx, y(label, v[a.i]) + a.dy];
       const spot = here && clear(here, w, h, 0, true) ? here
-        : first(k, w, h, true) ?? (here && !laid ? held(here, w, h) : null)
-          ?? first(k, w, h, false) ?? held([time.x(end) - w, y(label, v[end]) - gapOf(label) - h], w, h);
+        : first(k, w, h, true, here) ?? (here && !laid ? held(here, w, h) : null)
+          ?? first(k, w, h, false, here) ?? held([time.x(end) - w, y(label, v[end]) - gapOf(label) - h], w, h);
       if (!spot) return (anchors[k] = null), (p.style.visibility = "hidden");
       placed.push([spot[0], spot[1], spot[0] + w, spot[1] + h]);
       Object.assign(p.style, { left: `${spot[0]}px`, top: `${spot[1]}px`, visibility: "" });
