@@ -22,6 +22,8 @@ import { alike, NOISE } from "./timeline.js";
 const SLOW = 8;
 const DOTS = [2, 3], SOLID = /** @type {number[]} */ ([]);
 const ROOM = new Float64Array(2);
+/** A series' farthest from its base, where, and its next farthest (see Bars' peaks). */
+const PEAKS = new Float64Array(3);
 /**
  * @param {Series} series @param {number} a @param {number} b @param {boolean} positive @param {Float64Array} out @param {import("./timeline.js").Timeline} time
  */
@@ -52,6 +54,8 @@ const TAG = PILL;
  *   distance(i: number, y: number, scale: Scale, x: number, time: import("./timeline.js").Timeline): number,
  *   reading?(i: number, y: number, scale: Scale, time: import("./timeline.js").Timeline): number,
  *   extent(a: number, b: number, positive: boolean, out: Float64Array, time?: import("./timeline.js").Timeline): void,
+ *   peaks?(a: number, b: number, out: Float64Array): void,
+ *   cut?: number,
  *   viewed?(time: import("./timeline.js").Timeline): void,
  *   draw(g: CanvasRenderingContext2D, time: import("./timeline.js").Timeline, scale: Scale, x0: number, x1: number, dpr: number, theme: Theme): void,
  *   drawDots?(g: CanvasRenderingContext2D, time: import("./timeline.js").Timeline, scale: Scale, x0: number, x1: number, dpr: number, theme: Theme): void,
@@ -582,6 +586,7 @@ export class Pane {
     out[0] = Infinity;
     out[1] = -Infinity;
     let same = true, above = 0, below = 0, versions = 0;
+    if (scale.cap) this.#cap(group, a, b, auto && !relative);
     for (let at = 0; at < n; at++) {
       const k = indices[at], series = this.series[k];
       versions += series.version;
@@ -609,6 +614,11 @@ export class Pane {
       if (hi > out[1]) out[1] = hi;
     }
     if (!same) this.basesSame = false;
+    if (scale.mirror) {
+      const far = Math.max(Math.abs(out[0]), Math.abs(out[1]));
+      if (out[0] <= out[1]) (out[0] = -far), (out[1] = far);
+      above = below = Math.max(above, below);
+    }
     scale.reached = auto ? versions : -1;
     if (auto) (scale.askedAbove = above), (scale.askedBelow = below);
     const asked = scale.askedAbove + scale.askedBelow;
@@ -618,6 +628,25 @@ export class Pane {
     } else if (scale.above || scale.below) (scale.above = 0), (scale.below = 0);
     if (auto) scale.fit(out[0], out[1]);
     scale.empty = auto && !(log ? out[0] > 0 && out[0] <= out[1] : out[0] <= out[1]);
+  }
+
+  /**
+   * The one bar more than `cap` times the next farthest from its base, of all the group's bars in view, cut: left out of
+   * its series' fit and drawn broken. None on a scale set by hand: there the bars past its ends are the hand's.
+   * @param {ScaleGroup} group @param {number} a @param {number} b @param {boolean} fitted
+   */
+  #cap(group, a, b, fitted) {
+    let top = 0, next = 0, at = -1, owner = /** @type {Series | null} */ (null);
+    for (const k of group.indices) {
+      const series = this.series[k];
+      if (!series.peaks) continue;
+      series.cut = -1;
+      if (series.hidden || !fitted) continue;
+      series.peaks(a, b, PEAKS);
+      if (PEAKS[0] > top) (next = Math.max(top, PEAKS[2])), (top = PEAKS[0]), (at = PEAKS[1]), (owner = series);
+      else if (PEAKS[0] > next) next = PEAKS[0];
+    }
+    if (owner && next > 0 && top > group.scale.cap * next) owner.cut = at;
   }
 
   /**

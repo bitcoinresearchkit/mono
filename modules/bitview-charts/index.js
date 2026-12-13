@@ -149,7 +149,9 @@ export class Chart {
     this.timeHeight = timeHeight;
     this.time = new Timeline({ maxSpacing });
     this.listening = new AbortController();
-    this.controller = new Controller(element, this.time, { move: () => this.invalidate(), left: () => this.left, signal: this.listening.signal, embedded });
+    /** A page's control that takes every press, hover and wheel on the chart (its `Ends`): the view then never moves by hand. @type {{ down: (event: PointerEvent) => void } | null} */
+    this.hand = null;
+    this.controller = new Controller(element, this.time, { move: () => this.invalidate(), left: () => this.left, held: () => this.hand !== null, signal: this.listening.signal, embedded });
     this.timeAxis = new TimeAxis();
     this.crosshair = new Crosshair();
     if (dateFormat) this.crosshair.setFormat(dateFormat);
@@ -631,6 +633,7 @@ export class Chart {
     let banded = /** @type {{ id: number, x: number, y: number, on: number } | null} */ (null);
     /** @param {PointerEvent} event @param {{ x: number, y: number } | null} [from] a held press it continues, from where it went down */
     const take = (event, from = null) => {
+      if (this.hand) return void this.hand.down(event);
       banded = null;
       if ((!from && event.button) || sizer !== -1) return;
       const x0 = from?.x ?? event.clientX, y0 = from?.y ?? event.clientY;
@@ -663,6 +666,7 @@ export class Chart {
     };
     element.addEventListener("pointerdown", take, { signal });
     element.addEventListener("pointermove", (event) => {
+      if (this.hand) return void (fine(event) && (element.style.cursor = "ew-resize"));
       if (banded?.id === event.pointerId) {
         // (A mouse let go elsewhere: no press.)
         const dx = Math.abs(event.clientX - banded.x), dy = Math.abs(event.clientY - banded.y), pressed = !fine(event) || event.buttons;

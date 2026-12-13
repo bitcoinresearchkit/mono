@@ -76,13 +76,13 @@ export class Controller {
 
   /**
    * @param {HTMLElement} element @param {Timeline} time
-   * @param {{ move: () => void, left: () => number, signal?: AbortSignal, embedded?: boolean }} options `embedded`: a chart in a scrolling page
+   * @param {{ move: () => void, left: () => number, held?: () => boolean, signal?: AbortSignal, embedded?: boolean }} options `embedded`: a chart in a scrolling page; `held`: its view the page's alone, the wheel left to the page
    */
-  constructor(element, time, { move, left, signal, embedded = false }) {
+  constructor(element, time, { move, left, held = () => false, signal, embedded = false }) {
     this.#time = time;
     this.#move = move;
     element.addEventListener("wheel", (event) => {
-      if (embedded && !event.ctrlKey && Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
+      if (held() || (embedded && !event.ctrlKey && Math.abs(event.deltaX) <= Math.abs(event.deltaY))) return;
       event.preventDefault();
       const box = element.getBoundingClientRect(), scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? box.height : 1;
       if (event.deltaY && (event.ctrlKey || !embedded)) time.zoom(event.clientX - box.left - left(), Math.exp(event.deltaY * scale * (event.ctrlKey ? 0.01 : 0.001)));

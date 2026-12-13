@@ -190,7 +190,9 @@ clears); avoid reflecting programmatic calls. A programmatic
 
 ## Panes
 
-- `addPane({ share, scale: { mode, top, bottom }, left, format })`: `share`, its part of the height (0: no height, no
+- `addPane({ share, scale: { mode, top, bottom, mirror, cap }, left, format })` (`mirror`: zero at mid height, as far down as
+  up; `cap`: a bar more than `cap` times the next farthest of the scale's bars left out of the fit, drawn broken: a
+  zigzag tear of the ground across its head, its value in a pill beside the head, clear of it): `share`, its part of the height (0: no height, no
   separator, nothing drawn, the panes either side of it one's neighbours; `chart.shownPanes`: those with a height, as last
   laid out); `mode`:
   `"linear"`, `"log"`, `"percent"` (each series as its change from its first value in view) or `"indexed"` (100 at it);
@@ -251,7 +253,7 @@ clears); avoid reflecting programmatic calls. A programmatic
   named on it, as the FT and Our World in Data do): at the right end where it keeps room for the words under their
   whole width, else the nearest such place left of it within a quarter of the plot, centred in that room, in `inkOn` of
   its `color` (a band of one color), in the theme's `label` font (its `font` without one); left out where there's none (a member too thin there: the legend names it).
-- `Bars({ values, base, color, colors, palette, gradient, radius, partial })` (`gradient`: each bar by its value) (`partial`: its last bar at `PARTIAL` of its opacity), `Candles({ open, high, low, close, up, down, upWick,
+- `Bars({ values, base, color, colors, palette, gradient, radius, partial, edge, format })` (`gradient`: each bar by its value) (`partial`: its last bar at `PARTIAL` of its opacity) (`edge`: hollow, a 1px edge in it around `color`, open at the base) (`format`: a broken bar's value, else `compact`), `Candles({ open, high, low, close, up, down, upWick,
   downWick, upBorder, downBorder, color, width, tag, priceLine, format, marker })` (a part's own color, else its body's: a hollow candle, its body the ground's):
   each with an `outline` (a color: each bar, each candle's body and wick, edged in it) and a `radius` (its corners', a
   number or one by its points' spacing). Under `BODIES_FROM` pixels a point (3), no candles: the close drawn as a
@@ -333,6 +335,13 @@ clears); avoid reflecting programmatic calls. A programmatic
   pixels noise.
 - A series' `viewed(time)`: brought up to the view before each draw, its `version` changed where what it draws hangs on
   the view (bubbles' largest): its pane drawn whole then, its picture moved otherwise.
+- `Ends(chart, pane, { stops, every, range, set, name, label, color, focus, at })` (from `ends.js`, not `index.js`: only a page
+  that uses it loads it): a range picked on the chart by its
+  two ends, drawn by the engine (a hairline down the pane, a hollow ring on the value `at`): `range()` the ends as stops
+  (`every` points a stop), `set(from, to)` told each move, at least one stop apart. Every press on the chart moves the
+  nearer end (a mouse at once, a finger after a 6px sideways move; a tap puts it there), the wheel left to the page, the
+  view held with room for the rings past the first and last points. Each end a hidden `role=slider` (arrows, Home, End;
+  `name` its label, `label(stop)` its value's words), its focus ring drawn in `focus`.
 - `Levels({ lines, side, format })`: lines across a pane at values (thresholds, a baseline's base), behind every
   series, each `{ value, color, width, dash, tag, hidden, faint }`, its value tagged on its side's axis where it asks
   (written by `format`, else as a scale writes values: by its axis's ticks); `set({ lines })` or, a line changed in

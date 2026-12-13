@@ -1,0 +1,266 @@
+<!doctype html>
+<!-- Direction B, the sentence: one sentence gives the whole's answer, and a second says what any slice holds, exposed
+     and hidden, once one is asked; a kind and two rulers (the year last active, the balance) narrow it, and the
+     second sentence rewrites as a hand drags. Each ruler draws what's left along its own cut, so a drag on one
+     reshapes the other; a bar towering over the rest is drawn broken, its value written over it. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Exposed · the address breakdown, direction B</title>
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg" />
+    <script>
+      // (A sheet's frame pins its scheme and leaves the preview's switch out, by its address.)
+      for (const scheme of ["light", "dark"]) if (new URLSearchParams(location.search).has(scheme)) document.documentElement.dataset.scheme = scheme;
+      if (new URLSearchParams(location.search).has("shot")) document.documentElement.dataset.shot = "";
+    </script>
+    <link rel="stylesheet" href="../look.css" />
+    <style>
+      main { max-width: 1320px; }
+      header { max-width: 1320px; }
+      /* The whole's answer, always: one sentence, its number the only bold. */
+      .answer { margin: 10px 0 0; color: var(--ink); font: 500 25px/1.18 Inter, system-ui, sans-serif; letter-spacing: -0.02em; text-wrap: balance; font-variant-numeric: tabular-nums; }
+      .answer b { color: var(--exposed-ink); font-weight: 700; }
+      /* (Till the data comes, the sentence holds its place: its words, the number's room kept unseen.) */
+      .answer .unsaid { visibility: hidden; }
+      /* A slice's answer, once one is asked; till then, how to ask. Its room is its longest wording's at each width,
+         so nothing under it moves as it rewrites. */
+      .asked { min-height: 4lh; margin: 10px 0 0; color: var(--ink); font: 450 16px/1.4 Inter, system-ui, sans-serif; letter-spacing: -0.005em; max-width: 34em; text-wrap: pretty; font-variant-numeric: tabular-nums; }
+      .asked b { color: var(--exposed-ink); font-weight: 700; }
+      .asked.ask { color: var(--soft); }
+      /* (Measured over all 125,685 slices: four lines under 700px, at most two from 700 to 899, four again on the
+         desk's narrow column, three at 1440.) */
+      @media (min-width: 700px) { .asked { min-height: 2lh; } }
+      /* What they hold, in bitcoin and in addresses: a bar split in two, its figures over its ends. */
+      .held { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 6px 0 0; container-type: inline-size; }
+      /* (Its longest pair, the addresses' with eight figures a side, takes 25em: set as large as its width fits, 8px
+         apart, up to 13px, 15px on the desk.) */
+      .held p { --most: 13px; display: grid; grid-template-columns: 1fr auto; margin: 0; font-size: clamp(11px, (100cqi - 8px) / 25, var(--most)); white-space: nowrap; }
+      /* (The hidden figure's box is its longest's, its words set to the right in it: the box never moves.) */
+      .held p span { min-width: 9.5em; text-align: end; }
+      .held p b { font-weight: 600; }
+      .held .bar { display: flex; height: 14px; margin-top: 2px; background: var(--rule); }
+      .held .bar i { flex: none; height: 100%; }
+      .held .bar .bx { background: var(--exposed); } .held .bar .bh { background: var(--hidden); }
+      /* The kinds: one gap between every two names, the first and last on the content's edges. (The row runs into the
+         gutters, so the end buttons reach a thumb's width; each button is its name and an equal share of what's left,
+         the end ones half a share, set to the outside.) */
+      .unit.kinds { min-height: 44px; margin: 8px calc(-1 * var(--gutter)) 0; }  /* (its height before the script names them) */
+      .unit.kinds button { flex: 1 1 auto; min-width: 0; padding: 0; font-size: 12px; }
+      .unit.kinds button:first-child { flex-grow: 0.5; padding-left: var(--gutter); text-align: start; }
+      .unit.kinds button:last-child { flex-grow: 0.5; padding-right: var(--gutter); text-align: end; }
+      /* A ruler: what's asked along one cut, exposed up and hidden down, and the two ends of the range to drag. */
+      .ruler { margin: 10px 0 0; }
+      .ruler h3 { display: grid; grid-template-columns: auto 1fr; text-align: end; margin: 0; color: var(--soft); font: 600 12px/1.3 Inter, system-ui, sans-serif; }
+      .ruler h3 span { text-align: start; }
+      .ruler h3 b { color: var(--ink); font-weight: 600; }
+      /* (The years ruler's two sides, in their colours: a hidden address's year is never a spend's.) */
+      .ruler .sides { margin: 0; font-size: 12px; line-height: 1.3; }
+      /* (Tall enough on a phone that, with one bar broken, the rest still rise over half their room under its value.) */
+      .ruler .strip { position: relative; height: 124px; margin-top: 2px; }
+      .ruler .plot { position: absolute; inset: 0; }
+      .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+      #again { min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); font: 600 13px Inter, system-ui, sans-serif; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+      #again[hidden] { display: block; visibility: hidden; }
+      #notes .note { text-wrap: pretty; }
+      /* The desk: the words and their figures on the left, the two rulers on the right, tall; the notes under both. */
+      @media (min-width: 900px) {
+        /* (The words, their figures and both switches down the left; the rulers beside them, as tall: the left's words
+           set the height, the rulers never do (size containment: so nothing on the left moves as they draw), and the
+           two strips share what the rulers' words leave of it, 120px each at least.) */
+        main { display: grid; grid-template-columns: minmax(340px, 5fr) 7fr; column-gap: clamp(40px, 5vw, 80px); align-items: start; }
+        main > * { grid-column: 1; }
+        main > .rulers { grid-column: 2; grid-row: 1 / 3; align-self: stretch; display: flex; flex-direction: column; contain: size; }
+        .ruler { flex: 1 1 auto; display: flex; flex-direction: column; }
+        .ruler .strip { flex: 1 1 0; min-height: 120px; }  /* (each ruler its words and 120px, the rest shared alike: strips as tall) */
+        .foot { margin-top: 12px; }
+        main > #notes { grid-column: 1 / -1; columns: 2; column-gap: clamp(40px, 5vw, 80px); margin-top: 24px; }
+        #notes .note { break-inside: avoid; margin: 0 0 14px; }
+        h2 { margin-top: 18px; font-size: 15px; }
+        .answer { font-size: clamp(30px, 2.9vw, 44px); line-height: 1.1; margin-top: 14px; }
+        .asked { min-height: 4lh; font-size: clamp(17px, 1.45vw, 21px); }
+        .held p { --most: 15px; }
+        .unit button { font-size: 15px; }
+        .unit.kinds button { font-size: 14px; }
+        .rulers { padding-top: 18px; }
+        .rulers .ruler:first-child { margin-top: 0; }
+        .ruler { margin-top: 22px; }
+        .ruler h3 { font-size: 14px; }
+        .ruler .sides { font-size: 14px; }
+        .ruler .strip { height: auto; margin-top: 6px; }
+        .note { font-size: 15px; }
+        #again { font-size: 15px; }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="/"><img src="/assets/logo/logo.svg" alt="" />Bitview</a>
+      <nav class="dirs" aria-label="Directions"><a href="../a/">A</a><a href="../b/" aria-current="page">B</a><a href="../c/">C</a></nav>
+    </header>
+    <main id="main">
+      <div class="say">
+        <h2>Who holds it, exposed and hidden?</h2>
+        <p class="answer" id="answer"><b class="unsaid">00.0%</b> of the bitcoin in addresses is exposed.</p>
+        <p class="asked ask" id="asked" aria-live="polite">&nbsp;</p>
+        <div class="held">
+          <div><p><b class="x" id="xb">&nbsp;</b><span class="h" id="hb"></span></p><div class="bar" id="barb"><i class="bx"></i><i class="bh"></i></div></div>
+          <div><p><b class="x" id="xn">&nbsp;</b><span class="h" id="hn"></span></p><div class="bar" id="barn"><i class="bx"></i><i class="bh"></i></div></div>
+        </div>
+        <div class="unit kinds" id="kinds" role="group" aria-label="Kind of address"></div>
+      </div>
+      <div class="rulers">
+        <section class="ruler" id="years"><h3><span>Last active</span><b></b></h3><p class="sides"><span class="x">Exposed above.</span> <span class="h">Hidden below, never spent: year first paid.</span></p><div class="strip"><div class="plot"></div></div></section>
+        <section class="ruler" id="bins"><h3><span>Holding</span><b></b></h3><div class="strip"><div class="plot"></div></div></section>
+      </div>
+      <div class="foot">
+        <div class="unit" id="unit" role="group" aria-label="The rulers count"><button type="button" data-unit="btc" aria-pressed="true">Bitcoin</button><button type="button" data-unit="count" aria-pressed="false">Addresses</button></div>
+        <button type="button" id="again" hidden>Back to every address</button>
+      </div>
+      <div id="notes"></div>
+    </main>
+    <script type="module">
+      // @ts-check
+      import { createChart, Levels } from "/modules/bitview-charts/index.js";
+      import { Ends } from "/modules/bitview-charts/ends.js";
+      import { read, notes, KINDS, NAMES, PER_DECADE, number, coins, percent, balance, balanceTick, shortly, resolved, theme, yearTime, rowTime, timeDecade } from "../breakdown.js";
+
+      const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
+      $("kinds").innerHTML = `<button type="button" data-kind="-1" aria-pressed="true">All</button>${KINDS.map((k, i) => `<button type="button" data-kind="${i}" aria-pressed="false" title="${NAMES[k][0]}">${NAMES[k][1]}</button>`).join("")}`;
+      /** The desk's layout: larger words on the charts too. */
+      const desk = matchMedia("(min-width: 900px)");
+
+      const b = await read().catch((/** @type {Error} */ error) => error);
+      if (b instanceof Error) {
+        $("main").innerHTML = `<h2>Who holds it, exposed and hidden?</h2><p class="failed">The address breakdown didn't load: ${b.message}.</p>`;
+        throw b;
+      }
+      /** The decades of the balance axis: a range's ends sit on them, the only round balances the rows' floors land on. */
+      const DECADES = b.R / PER_DECADE;
+      /** Every address: one kind or all (-1); last active in years from index `y0` up to, not including, `y1`; decades `d0` to `d1` alike. */
+      const EVERY = { kind: -1, y0: 0, y1: b.Y, d0: 0, d1: DECADES };
+      /** What's asked: it opens on every address, whose answer the first sentence gives. */
+      const asked = { ...EVERY };
+      /** @type {"btc" | "count"} */
+      let unit = "btc";
+      const kinds = () => (asked.kind < 0 ? b.all : KINDS.map((_, k) => k === asked.kind));
+      /** A bar this many times the next tallest is broken, so the rest are drawn on a scale they can be read on. */
+      const TOWER = 3;
+
+      /**
+       * A ruler on the chart engine: a column a point, exposed up and hidden down, those in the range solid and the rest
+       * hollow, and the engine's two ends to drag between stops `every` points apart. Zero stays at mid height whatever
+       * is asked (both sides keep their room, on one scale), and a bar more than TOWER times the next is drawn broken.
+       * @param {string} id @param {{ times: Float64Array, every: number, range: () => [number, number], set: (from: number, to: number) => void, columns: () => { x: Float64Array, h: Float64Array }, label: (stop: number) => string, axis: ((t: number, kind: string) => string) | null }} options
+       */
+      function ruler(id, { times, every, range, set, columns, label, axis }) {
+        const section = $(id), plot = /** @type {HTMLElement} */ (section.querySelector(".plot")), name = section.querySelector("span")?.textContent ?? id;
+        const n = times.length;
+        /** @type {ReturnType<typeof createChart> | undefined} */
+        let chart;
+        /** Exposed and hidden in the range, then exposed and hidden left out of it. @type {import("/modules/bitview-charts/index.js").Bars[]} */
+        let bars = [];
+        return {
+          /** Made again: a new look (the colour scheme or the desk's size). */
+          make() {
+            chart?.destroy(), plot.replaceChildren();
+            chart = createChart(plot, { theme: theme(desk.matches ? 13 : 11), embedded: true, ahead: false, axis: 0, timeHeight: desk.matches ? 26 : 22, maxSpacing: 400 });
+            if (axis) chart.timeAxis.format = axis;
+            chart.setTimes(times);
+            const pane = chart.addPane({ scale: { mode: "linear", top: 0.04, bottom: 0.04, mirror: true, cap: TOWER } });
+            const format = (/** @type {number} */ v) => (unit === "btc" ? `${shortly(Math.abs(v))} BTC` : shortly(Math.abs(v)));
+            bars = [["exposed"], ["hidden"], ["x-out", "x-edge"], ["h-out", "h-edge"]].map(([fill, edge]) => pane.addBars({ color: resolved(`var(--${fill})`), edge: edge ? resolved(`var(--${edge})`) : null, radius: 0, format }));
+            // (Over the bars, which would cover it wherever both sides have one.)
+            pane.add(Object.assign(new Levels({ lines: [{ value: 0, color: resolved("var(--ink)"), width: 1 }] }), { behind: false }));
+            new Ends(chart, pane, { stops: n / every, every, range, set, name, label, color: resolved("var(--ink)"), focus: resolved("var(--exposed)") });
+            this.fill();
+          },
+          /** Its columns as asked now: the range's solid, the rest hollow. */
+          fill() {
+            if (!chart) return;
+            const { x: up, h: down } = columns(), [from, to] = range(), asked = (/** @type {number} */ i) => i >= from * every && i < to * every;
+            [up, down.map((v) => -v)].forEach((values, side) => {
+              bars[side].setValues(values.map((v, i) => (asked(i) ? v : NaN)));
+              bars[side + 2].setValues(values.map((v, i) => (asked(i) ? NaN : v)));
+            });
+            chart.invalidate();
+          },
+        };
+      }
+
+      const years = ruler("years", {
+        times: Float64Array.from(b.years, yearTime), every: 1, axis: null,
+        range: () => [asked.y0, asked.y1], set: (from, to) => ((asked.y0 = from), (asked.y1 = to), tell()),
+        columns: () => b.columns("year", unit, kinds(), 0, b.Y - 1, asked.d0 * PER_DECADE, asked.d1 * PER_DECADE - 1),
+        label: (stop) => String(b.first + stop),
+      });
+      const bins = ruler("bins", {
+        times: Float64Array.from({ length: b.R }, (_, r) => rowTime(r)), every: PER_DECADE,
+        axis: (t, kind) => (kind === "year" ? balanceTick(timeDecade(t)) : ""),
+        range: () => [asked.d0, asked.d1], set: (from, to) => ((asked.d0 = from), (asked.d1 = to), tell()),
+        columns: () => b.columns("bin", unit, kinds(), asked.y0, asked.y1 - 1),
+        label: (stop) => balance(b.floor(stop * PER_DECADE)),
+      });
+
+      /** The whole's answer, said once: it never changes. */
+      const whole = b.sum();
+      $("answer").innerHTML = `<b>${percent(whole.x.btc, whole.x.btc + whole.h.btc)}</b> of the bitcoin in addresses is exposed.`;
+
+      /** The slice's sentence and what it holds, as asked now; the rulers after it. */
+      function tell() {
+        const { kind, y0, y1, d0, d1 } = asked, every = kind < 0 && !y0 && y1 === b.Y && !d0 && d1 === DECADES;
+        const who = kind < 0 ? "" : ` ${NAMES[KINDS[kind]][0].toLowerCase().replace("segwit", "SegWit").replace("taproot", "Taproot")}`;
+        // (A cut is said only when it's narrowed, each the same way: one end open, or both set.)
+        const when = !y0 && y1 === b.Y ? "" : ` last active in ${y1 - y0 === 1 ? `${b.first + y0}` : !y0 ? `${b.first + y1 - 1} or before` : y1 === b.Y ? `${b.first + y0} or later` : `${b.first + y0}–${b.first + y1 - 1}`}`;
+        const low = balance(b.floor(d0 * PER_DECADE)), high = balance(b.floor(d1 * PER_DECADE));
+        const size = !d0 && d1 === DECADES ? "" : `${when ? " and" : ""} holding ${!d0 ? `under ${high}` : d1 === DECADES ? `${low} or more` : `${low} to ${high}`}`;
+        const of = b.sum(kinds(), y0, y1 - 1, d0 * PER_DECADE, d1 * PER_DECADE - 1), all = of.x.btc + of.h.btc;
+        // (Till a slice is asked, the line says how to ask one; a slice with no address at all is said, not counted.)
+        const said = $("asked");
+        said.classList.toggle("ask", every);
+        said.innerHTML = every
+          ? "Pick a kind, or drag a ruler's ends, to ask about a slice: by the year last active or by balance."
+          : of.x.count + of.h.count
+            ? `<b>${percent(of.x.btc, all)}</b> of the bitcoin in${who} addresses${when}${size} is exposed.`
+            : `There is no${who || ""} address${when}${size}.`;
+        for (const [key, name, write] of /** @type {const} */ ([["btc", "b", coins], ["count", "n", (/** @type {number} */ v) => `${number(v)} addresses`]])) {
+          const sum = of.x[key] + of.h[key];
+          $(`x${name}`).textContent = `${write(of.x[key])} exposed`, $(`h${name}`).textContent = `${write(of.h[key]).replace(/ \D+$/, "")} hidden`;
+          const [bx, bh] = /** @type {HTMLElement[]} */ ([...$(`bar${name}`).children]);
+          (bx.style.width = `${sum ? (100 * of.x[key]) / sum : 0}%`), (bh.style.width = `${sum ? (100 * of.h[key]) / sum : 0}%`);
+        }
+        /** @type {HTMLElement} */ (document.querySelector("#years h3 b")).textContent = y1 - y0 === 1 ? String(b.first + y0) : `${b.first + y0} to ${b.first + y1 - 1}`;
+        /** @type {HTMLElement} */ (document.querySelector("#bins h3 b")).textContent = `${low} to ${high}`;
+        $("again").hidden = every;
+        years.fill(), bins.fill();
+      }
+
+      $("kinds").addEventListener("click", (event) => {
+        const button = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (event.target).closest("button"));
+        if (!button) return;
+        asked.kind = Number(button.dataset.kind);
+        for (const each of $("kinds").querySelectorAll("button")) each.setAttribute("aria-pressed", String(each === button));
+        tell();
+      });
+      $("unit").addEventListener("click", (event) => {
+        const button = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (event.target).closest("button"));
+        if (!button) return;
+        unit = /** @type {typeof unit} */ (button.dataset.unit);
+        for (const each of $("unit").querySelectorAll("button")) each.setAttribute("aria-pressed", String(each === button));
+        tell();
+      });
+      $("again").onclick = () => {
+        Object.assign(asked, EVERY);
+        for (const each of $("kinds").querySelectorAll("button")) each.setAttribute("aria-pressed", String(each.dataset.kind === "-1"));
+        tell();
+      };
+      const make = () => (years.make(), bins.make(), tell());
+      make();
+      matchMedia("(prefers-color-scheme: dark)").addEventListener("change", make);
+      desk.addEventListener("change", make);
+      $("notes").innerHTML = `<p class="note">Each ruler draws what the rest of the slice leaves: exposed above its line, hidden below. Drag its ends, or move them with the arrow keys.</p>${await notes(b)}`;
+      document.documentElement.dataset.drawn = "";
+    </script>
+  </body>
+</html>
