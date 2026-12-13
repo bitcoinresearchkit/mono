@@ -534,6 +534,12 @@
         }
       }
 
+      /* Until the script has given the sizers their words, the answer and all under it wait unseen, so they first show
+         where the sizers put them. (A module in the body can't hold the first frame, which often comes before it runs.) */
+      main:has(.sizer:empty) :is(#answer, #first ~ *) {
+        visibility: hidden;
+      }
+
       /* The answer: where the price is, for today or for a day read on the chart. */
       .verdict {
         padding: var(--over) 20px var(--gap) var(--side);
@@ -1613,7 +1619,7 @@
         <figure class="chart" id="chart" tabindex="0" style="max-width: none; height: auto; margin: 0"></figure>
       </section>
       <div class="verdict" id="answer" aria-live="polite">
-        <p class="big sized"><span><span data-say="where">&nbsp;</span><span data-say="part"></span><span data-say="big"></span> <span data-say="rare"></span></span><span class="sizer" aria-hidden="true"></span></p>
+        <p class="big sized"><span><span data-say="where"></span><span data-say="part"></span><span data-say="big"></span><span data-say="rare"></span></span><span class="sizer" aria-hidden="true"></span></p>
         <p class="lead sized"><span data-say="lead">&nbsp;</span><span class="sizer" aria-hidden="true"></span><span class="sizer" aria-hidden="true"></span></p>
       </div>
       </div>
@@ -2677,7 +2683,7 @@
         where: part ? "In the " : where,
         part,
         big: young ? `, ${young}.` : rare ? ":" : today ? " today." : ".",
-        rare: rare && `${rare}.`,
+        rare: rare && ` ${rare}.`,
       });
       /** The layer a reading is in, said over its amount: in the rock its floor, the first the highest. */
       const withinSaid = (/** @type {number} */ layer, /** @type {string} */ part) => (layer > EARTH ? `On the ${ORDINAL[layer - EARTH]} of its seven floors. ` : part ? `${layerNamed(layer > SAND ? layer - SAND : layer, part)} ` : "");
@@ -2708,7 +2714,7 @@
         const longest = (/** @type {string[]} */ texts) => texts.reduce((a, b) => (b.length > a.length ? b : a), "");
         const layers = Array.from({ length: EARTH + FLOORS.length + 1 }, (_, layer) => ({ layer, where: placed(layer)[0], part: placed(layer)[2] }));
         const young = longest(Array.from({ length: 364 }, (_, k) => youngAt(FROM + k))), rare = longest([rarely(1, 9999), rarely(2, 9999), rarely(9998, 9999), rarely(9999, 9999)]);
-        const big = longest(layers.flatMap(({ where, part }) => [bigSaid(where, part, young, "", false), bigSaid(where, part, "", rare, false)]).map((w) => `${w.where}${w.part}${w.big} ${w.rare}`.trim()));
+        const big = longest(layers.flatMap(({ where, part }) => [bigSaid(where, part, young, "", false), bigSaid(where, part, "", rare, false)]).map((w) => `${w.where}${w.part}${w.big}${w.rare}`));
         // (The value of those tried that a formatter says longest: every share to the 50th of a percent, amounts on a log scale from all there could be.)
         const widest = (/** @type {(v: number) => string} */ say, /** @type {number[]} */ values) => values.reduce((a, v) => (say(v).length > say(a).length ? v : a));
         const down = (/** @type {number} */ top) => Array.from({ length: 41 }, (_, k) => top * 10 ** (-k / 10));
@@ -2941,7 +2947,9 @@
           const [c, n] = r && r.share[day] === r.share[day] ? r.lowOn(day) : [NaN, NaN], young = youngAt(day), rare = c !== c || young ? "" : rarely(c, n);
           // The part's name in its ground's ink, as the ground's headings are; the rest of the line in the page's.
           partSaid.className = part;
-          answer({ ...bigSaid(where, part, young, rare, today), one: priceSaid(price, rock, edge, deep, today, pair.version), three: today && fourWays ? otherSide(fourWays, deep) : "" });
+          // (The headline waits for the rank, as its lead does: said first without its rarity, it would grow upward over
+          // its spare line as the rarity came.)
+          answer({ ...(r ? bigSaid(where, part, young, rare, today) : { where: "", part: "", big: "", rare: "" }), one: priceSaid(price, rock, edge, deep, today, pair.version), three: today && fourWays ? otherSide(fourWays, deep) : "" });
           // (The way's word in its switch's ink.)
           const [before, things, after] = r ? leadSaid(withinSaid(layer, part), pair.version, (r.share[day] / 100) * r.held[day], r.share[day], today) : ["\u00a0", "", ""];
           leadBox.replaceChildren(before, ...(things ? [Object.assign(made("span", things), { className: pair.version })] : []), after);
