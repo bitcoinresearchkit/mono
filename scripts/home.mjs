@@ -246,9 +246,9 @@ if (!pictures && !icons) {
 // ── Every app on it ──
 
 // (An app: a folder of the repository's with a page, its name not starting with "_", an unlisted one's.)
-const git = Bun.spawnSync(["git", "ls-files", "*/index.html"], { cwd: SITE });
+const git = Bun.spawnSync(["git", "ls-files", "--cached", "--others", "--exclude-standard", "*/index.html"], { cwd: SITE });
 if (git.exitCode !== 0) problems.push(`git ls-files failed (${new TextDecoder().decode(git.stderr).trim()}): the apps on the front page unchecked`);
-// (Every page git knows, but one deleted and not yet committed as such.)
+// (Every page git knows or would take, new ones not yet committed included, but one deleted and not yet committed as such.)
 const pages = new TextDecoder().decode(git.stdout).split("\n").filter((file) => file && existsSync(join(SITE, file)));
 
 // ── Every page, read once: the front page (or its --page draft), every app's page and the 404 (a write below keeps its text current) ──
