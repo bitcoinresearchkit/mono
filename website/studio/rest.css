@@ -1878,7 +1878,6 @@ body.carrying * {
   border-radius: var(--radius-md);
   cursor: pointer;
   touch-action: pan-y;
-  user-select: none;
 
   /* The slider owns the reach; its track owns the drawing, at the same size on either pointer. */
   .stepper-track {
