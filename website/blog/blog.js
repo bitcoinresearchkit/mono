@@ -190,7 +190,7 @@ async function since(el) {
   const { id = "", format: fmt = "", then = "" } = el.dataset;
   const { dates, cols } = await days([id]), v = cols[id], now = v[v.length - 1], f = format(fmt), d = now - Number(then);
   const same = f(Number(then)) === f(now);
-  return { now: f(now), d, same, word: same ? "unchanged" : d > 0 ? "up" : "down", today: day1(dates.at(-1) ?? ""), fmt };
+  return { now: f(now), d, same, word: d > 0 ? "up" : "down", today: day1(dates.at(-1) ?? ""), fmt };
 }
 
 /** A word-sized line of a series from a day to now, in an inline SVG. @param {string} id @param {string} from */
@@ -205,7 +205,7 @@ async function spark(id, from) {
 /** A "since written" line's live words, in the room its markup holds for them (span.now). @param {HTMLElement} line @param {string} html */
 function shown(line, html) {
   const now = /** @type {HTMLElement} */ (line.querySelector(".now"));
-  (now.innerHTML = html), now.classList.add("shown");
+  now.innerHTML = html;
 }
 
 /** An article: its charts, and its "since written" line (p.since, its sentence as written) told to today. */
@@ -214,7 +214,7 @@ export async function article() {
   await drawing(Promise.all([
     charts(/** @type {Element} */ (document.getElementById("post")), {}),
     // (The line's last day is still running: its end is now, the number its tag shows.)
-    since(line).then((s) => shown(line, ` It is <b>${s.now}</b> now, at the line's end (${s.today} so far), ${s.word}${s.same ? "" : ` by ${by(s.d, s.fmt)}`}.`)),
+    since(line).then((s) => shown(line, s.same ? ` It is still <b>${s.now}</b> (${s.today} so far).` : ` It is <b>${s.now}</b> now, at the line's end (${s.today} so far), ${s.word} by ${by(s.d, s.fmt)}.`)),
   ]));
 }
 
@@ -227,7 +227,7 @@ export async function index() {
       const then = /** @type {HTMLElement} */ (li.querySelector("p.then")), slot = li.querySelector(".spark");
       const [s, svg] = await Promise.all([since(then), slot && spark(then.dataset.id ?? "", li.dataset.from ?? "")]);
       if (slot && svg) slot.outerHTML = svg;
-      shown(then, `; now <b>${s.now}</b> (${s.today} so far), ${s.same ? "no change" : format(s.fmt === "pct" ? "dpct" : "dbtc")(s.d)}.`);
+      shown(then, s.same ? `; still <b>${s.now}</b> (${s.today} so far).` : `; now <b>${s.now}</b> (${s.today} so far), ${format(s.fmt === "pct" ? "dpct" : "dbtc")(s.d)}.`);
     }),
   ]));
 }
