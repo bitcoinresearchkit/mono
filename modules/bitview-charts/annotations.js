@@ -103,8 +103,8 @@ export class Annotations {
    * while that's still clear, and when it must move takes the clear spot nearest it (so a spot lost for a frame never
    * flips it across its line). With
    * no clear spot, in a move it keeps its place riding with its line (so a drag never blinks it); on a new layout, or
-   * with no room left there, it takes the nearest spot that crosses only gridlines, else goes over its line's last point
-   * in view. A place that's no clear spot is held inside the plot and moved up or down the least it takes to keep APART
+   * with no room left there, it takes the nearest spot that crosses only gridlines, else ends over its point (a note's, a gap
+   * short of it). A place that's no clear spot is held inside the plot and moved up or down the least it takes to keep APART
    * pixels from every other name. A name not beside its line has a leader from it to its line's last point in view. A
    * name is hidden while its line is hidden or has no point in view, or while no height in the plot keeps it APART
    * from the names placed before it.
@@ -268,7 +268,7 @@ export class Annotations {
       const ride = a && time.x(a.i) + a.dx, here = a && [label.at === undefined ? Math.max(0, Math.min(ride, width - 1 - w)) : ride, y(label, v[a.i]) + a.dy];
       const spot = here && clear(here, w, h, 0, true) ? here
         : first(k, w, h, true, here) ?? (here && !laid ? held(here, w, h) : null)
-          ?? first(k, w, h, false, here) ?? held([time.x(end) - w, y(label, v[end]) - gapOf(label) - h], w, h);
+          ?? first(k, w, h, false, here) ?? held([time.x(end) - (label.at === undefined ? 0 : GAP) - w, y(label, v[end]) - gapOf(label) - h], w, h);
       if (!spot) return (anchors[k] = null), (p.style.visibility = "hidden");
       placed.push([spot[0], spot[1], spot[0] + w, spot[1] + h]);
       Object.assign(p.style, { left: `${spot[0]}px`, top: `${spot[1]}px`, visibility: "" });

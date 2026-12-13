@@ -228,7 +228,7 @@ clears); avoid reflecting programmatic calls. A programmatic
   each ending at its point (a name, at its line's end in view), above or under its line (a name 5 px off it, a note,
   one with `at`, 16, so its leader always shows; a step or three further out first), moved left till it crosses no series the pane shows, named or not, no gridline, no mark's dot or words and none placed before it; one still clear keeps its place,
   riding with its line. With no clear spot, in a pan it keeps its place (a drag never blinks it); laid out anew, it
-  takes the first spot that crosses only gridlines, else sits over its point, held inside the plot and clear of the
+  takes the first spot that crosses only gridlines, else ends over its point (a note, a gap short of it), held inside the plot and clear of the
   others. A note's leader runs straight down or up at its point (a span's first) always, its words beside the rule's
   top; a name's runs from the words' nearest edge to its point, only from words not beside their line; none shorter
   than 5 px; a straight one on whole device pixels. Hidden while its line is hidden or its point is out of view. Placed again at each drawn
