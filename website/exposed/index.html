@@ -431,7 +431,7 @@
       .live { min-height: 2lh; margin: 10px 0 0; color: var(--ink); font: 600 19px/1.32 Inter, "Inter Fallback", system-ui, sans-serif; letter-spacing: -0.01em; max-width: 32em; text-wrap: balance; }
       /* (A finding a switch rewords lies over all it may say, unseen: its room is the tallest's, so nothing under it moves.) */
       .room { display: grid; }
-      .room:has(#idlelive) { max-width: 36em; }
+      .room:has(#idlelive, #atkread) { max-width: 36em; }
       .room > span { grid-area: 1 / 1; }
       .room > span + span { visibility: hidden; }
       .live + .sub { margin-top: 8px; color: var(--text); }
@@ -607,8 +607,6 @@
       @media (min-width: 640px) { #kindrows:empty { height: 942px; } #years:empty { height: 471px; } }
       .note { margin: 10px 0 0; color: var(--soft); font-size: 13px; max-width: 34em; p { margin: 0; } p + p { margin-top: 8px; } }
       /* Who'd be first: the curve, its line moved by hand (a tap, a sideways drag, arrows); a vertical swipe stays the page's. */
-      /* (Room for its longest read at every place of the line, so a drag never moves the chart; measured, WebKit and Chromium alike: 4 lines from 456 wide, 5 from 381, 6 from 331, 7 under. At 392 alone one place of the line takes a sixth.) */
-      #atkread { min-height: 4lh; max-width: 36em; @media (width < 456px) { min-height: 5lh; } @media (width < 381px) { min-height: 6lh; } @media (width < 331px) { min-height: 7lh; } }
       #atkplot { margin-top: 8px; }
       #atkplot svg { display: block; overflow: visible; touch-action: pan-y; user-select: none; -webkit-user-select: none; font: 500 11px Inter, "Inter Fallback", sans-serif; font-variant-numeric: tabular-nums; }
       #atkplot .grid { stroke: var(--rule); } #atkplot .base { stroke: var(--ink); }
@@ -820,7 +818,7 @@
       <section id="atksec">
         <h2 id="atk">Which coins would be worth breaking first?</h2>
         <p class="live" id="atklive">&nbsp;</p>
-        <p class="read" id="atkread">&nbsp;</p>
+        <p class="read room"><span id="atkread">&nbsp;</span></p>
         <div class="curve" id="atkplot"></div>
         <p class="note" id="atkbits">Under the axis: what each further key would cost if that many bits of work were left, once any one-time cost is paid. Today's best published attack needs about 128. Pick one to move the line there.</p>
         <p class="note" id="atkpaper">&nbsp;</p>
@@ -1055,8 +1053,8 @@
       };
       /** A key's values, an entry's by what it names. @param {string} id @param {(k: string) => string} value */
       const keyValues = (id, value) => { for (const b of $(id).querySelectorAll("button[data-of]")) /** @type {Element} */ (b.querySelector("b")).textContent = value(/** @type {HTMLElement} */ (b).dataset.of ?? ""); };
-      /** Keeps the room of all a finding may say (.room). @param {string} id @param {string[]} says */
-      const keepRoom = (id, says) => $(id).after(...says.map((textContent) => Object.assign(document.createElement("span"), { textContent })));
+      /** Keeps the room of all a finding may say (.room). @param {string} id @param {string[]} says markup, as the finding is set */
+      const keepRoom = (id, says) => $(id).after(...says.map((innerHTML) => Object.assign(document.createElement("span"), { innerHTML })));
       const sum = (/** @type {Float64Array | number[]} */ series) => series.reduce((s, v) => s + v, 0);
       /** A chart set on its whole, and the way back there once a hand moved it: a button in its corner, under its value
        * axis, from when it leaves its whole till it's pressed or the chart rests there (a double click on its dates goes back too). @param {ReturnType<typeof createChart>} c @param {string} says what its whole is
@@ -2175,11 +2173,29 @@
       };
       /** The exposed bitcoin at a share of it, [least, most], said in full. @param {number[]} share */
       const exposedSay = ([lo, hi]) => (!hi || !atk ? "<b>none</b> of the exposed bitcoin" : `<b>${share(lo, hi)}</b> of the exposed bitcoin: ${worth(lo * atk.ex.total, hi * atk.ex.total, supply)}`);
+      /** What the line says at a cost in BTC (`now`: what `ex.at` gives there): the read as markup, and its words plain for the slider. @param {number} x @param {ReturnType<NonNullable<typeof atk>["ex"]["at"]>} now */
+      function atkSays(x, now) {
+        if (!atk) return { read: "", valuetext: "" };
+        const bits = `${bitsAt(x)} bits`, holds = exposedSay(now.share);
+        // What the addresses above the line hold less what their keys cost: the most a one-time cost could be and still
+        // pay. Each of them holds more than x, so it's above zero; a least below zero is only the bands' bounds pairing
+        // the fewest coins with the most keys, so it stops at 0, and then only the most is said. (Keys below the line cost
+        // more than they hold.) With no address above the line there's nothing to pay for, so nothing is said.
+        const least = Math.max(0, (now.share[0] * atk.ex.total - now.keys[1] * x) * y.price), most = (now.share[1] * atk.ex.total - now.keys[0] * x) * y.price;
+        const once = !now.share[1] ? "" : `. A one-time cost up to <b>${usd(least || most, most, 2)}</b> would too`;
+        return {
+          read: `At <b>${worth(x)}</b> a further key (${bits}), larger addresses pay: they hold ${holds}${once}.`,
+          valuetext: `${worth(x)} each further key, about ${bits}: addresses holding more hold ${holds}${once}`.replace(/<\/?b>/g, ""),
+        };
+      }
       function atkInit(/** @type {[Awaited<ReturnType<typeof exposedBalances>>, number]} */ [served, hash]) {
         atk = { ex: exposure(served), hash };
         const half = atk.ex.total / 2;
         $("atklive").textContent = `${coins(half)} (${usd(half * y.price, half * y.price, 2)}), half the exposed bitcoin and ${share(half / supply)} of all, sits on ${many(atk.ex.holding(0.5))} of ${(atk.ex.addresses / 1e6).toFixed(1)} million addresses`;
         $("cost86").textContent = `, or ${worth(bitsCost(86))}`;
+        // (The read lies over its wording at every bin of the curve, unseen, each digit a 0 (the widest): its room is the tallest's, at any width.)
+        const reads = Array.from({ length: 64 * (E1 - E0) }, (_, i) => 10 ** (E0 + (i + 0.5) / 64)).map((x) => atkSays(x, atk.ex.at(x)).read.replace(/\d/g, "0"));
+        keepRoom("atkread", [...new Set(reads)]);
         atkAt = bitsCost(80), paperSay();
       }
       /** The caption of the paper read, or what the marks are. */
@@ -2257,14 +2273,8 @@
           const bits = `${bitsAt(x)} bits`, all = narrow ? "" : ` · ${share(...now.share.map((v) => (v * ex.total) / supply))} of all BTC`;
           const label = `${coins(x)} · ${usd(x * y.price, x * y.price, 2)} · ${bits}${all}`, w = label.length * 6.9 + 24, cx = Math.min(W - w / 2, Math.max(w / 2, +px));
           knob.setAttribute("x", (cx - w / 2).toFixed(1)), knob.setAttribute("width", w.toFixed(1)), says.setAttribute("x", cx.toFixed(1)), (says.textContent = label);
-          // What the addresses above the line hold less what their keys cost: the most a one-time cost could be and still
-          // pay. Each of them holds more than x, so it's above zero; a least below zero is only the bands' bounds pairing
-          // the fewest coins with the most keys, so it stops at 0. (Keys below the line cost more than they hold.) With no
-          // address above the line there's nothing to pay for, so nothing is said.
-          const pays = usd(Math.max(0, (now.share[0] * ex.total - now.keys[1] * x) * y.price), (now.share[1] * ex.total - now.keys[0] * x) * y.price, 2);
-          const onceCost = !now.share[1] ? "" : `, so a one-time cost of up to <b>${pays}</b> would still pay`;
-          g.setAttribute("aria-valuenow", Math.log10(x).toFixed(2)), g.setAttribute("aria-valuetext", `${worth(x)} each further key, about ${bits}: addresses holding more hold ${exposedSay(now.share)}${onceCost}`.replace(/<\/?b>/g, ""));
-          $("atkread").innerHTML = `If each further key cost <b>${worth(x)}</b>, about ${bits}, every address holding more would be worth breaking. They hold ${exposedSay(now.share)}${onceCost}.`;
+          const { read, valuetext } = atkSays(x, now);
+          g.setAttribute("aria-valuenow", Math.log10(x).toFixed(2)), g.setAttribute("aria-valuetext", valuetext), ($("atkread").innerHTML = read);
         };
         const set = (/** @type {number} */ x) => { atkAt = Math.min(10 ** E1, Math.max(10 ** E0, x)); frame ||= requestAnimationFrame(put); };
         put();
