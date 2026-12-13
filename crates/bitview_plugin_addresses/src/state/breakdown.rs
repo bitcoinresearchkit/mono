@@ -1,3 +1,5 @@
+use std::sync::LazyLock;
+
 use bitview_cohort::{AddressTypeId, VintageId};
 use brk_types::{OutputType, Sats};
 
@@ -53,6 +55,22 @@ const YEARS: usize = VintageId::ALL.len();
 /// balances' bins.
 pub const BREAKDOWN_BINS: usize = 1 + BINS.div_ceil(4);
 const CELLS: usize = TYPES * 2 * YEARS * BREAKDOWN_BINS;
+
+/// The breakdown's served edges: zero, then every fourth of the exposed balances' edges, each
+/// once.
+static SERVED_EDGES: LazyLock<Vec<u64>> = LazyLock::new(|| {
+    let mut served: Vec<u64> = std::iter::once(0)
+        .chain(edges().iter().step_by(4).copied())
+        .collect();
+    served.dedup();
+    served
+});
+
+/// The served bin of a stored one: the index of its lowest balance in the served edges.
+fn served_bin(bin: usize) -> u16 {
+    let lowest = bin.checked_sub(1).map_or(0, |i| edges()[4 * i]);
+    SERVED_EDGES.partition_point(|&edge| edge < lowest) as u16
+}
 
 /// Every funded address by type, exposure, the calendar year it last signed and balance bin: each
 /// cell's address count and the bitcoin they hold. Updated per address change, like
@@ -116,19 +134,15 @@ impl Breakdown {
         }
     }
 
-    /// Each bin's lowest balance, then the edge closing the top one, in sats: zero, then every
-    /// fourth of the exposed balances' edges.
     /// The funded addresses and the satoshis they hold, over every cell.
     pub(crate) fn totals(&self) -> (u64, u64) {
         (self.count.iter().sum(), self.sum.iter().sum())
     }
 
+    /// Each bin's lowest balance, then the edge closing the top one, in sats: zero, then from
+    /// 1 sat to the 21M BTC cap, each once.
     pub fn edges() -> impl Iterator<Item = Sats> {
-        let edges = edges();
-        std::iter::once(0)
-            .chain((0..BINS).step_by(4).map(|i| edges[i]))
-            .chain([edges[BINS]])
-            .map(Sats::from)
+        SERVED_EDGES.iter().copied().map(Sats::from)
     }
 
     /// The cells holding any address, by type, then hidden before exposed, then year, then bin.
@@ -140,7 +154,7 @@ impl Breakdown {
                 address_type: AddressTypeId::ALL[rest / 2],
                 exposed: rest % 2 == 1,
                 last_signed_year: VintageId::FIRST_YEAR + year as u16,
-                bin: bin as u16,
+                bin: served_bin(bin),
                 count: self.count[i],
                 supply: Sats::from(self.sum[i]),
             }

@@ -19,9 +19,9 @@ pub struct AddressBreakdown {
     pub supply: Bitcoin,
     /// The balance bins' edges in BTC: bin `i` holds balances from `edges[i]` up to, not
     /// including, `edges[i + 1]`. Bin 0 is the zero balance (addresses holding only zero-value
-    /// outputs); the others are 1/16 of a decade (15.5%) wide, bin `i` starting at 10^((i-1)/16)
-    /// satoshis rounded, so every power of ten starts a bin. Rounding gives the lowest bins equal
-    /// edges: those hold nothing.
+    /// outputs); the others cover 1 satoshi to the 21M BTC cap, 16 a decade: edges at 10^(k/16)
+    /// satoshis rounded, each listed once, so every power of ten is one and the lowest bins are a
+    /// satoshi or two wide. The last edge is the cap.
     pub edges: Vec<Bitcoin>,
     /// The groups holding any address, by type, hidden before exposed, then by year.
     pub groups: Vec<AddressBreakdownGroup>,
