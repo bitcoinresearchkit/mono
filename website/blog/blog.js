@@ -2,7 +2,7 @@
 // The blog's pages, as scripts/blog.mjs writes them: the post is in the HTML; this draws its charts and keeps its
 // "since written" lines true. A figure.chart is a live chart of served series; a <data value-of> after it is a served
 // value as written (checked by blog.mjs), tied to that chart when it draws its series: a dot there at rest, its value
-// there when pressed.
+// there while pointed at or held.
 import { BitviewClientBase } from "/modules/bitview-client/core.js";
 import { createChart, Marks } from "/modules/bitview-charts/index.js";
 import { LINES, dated, format, parseValueOf, sinceNow, written } from "/blog/format.js";
@@ -132,7 +132,8 @@ async function draw(figure, numbers, look) {
     return { el, k: ids.indexOf(id), at: [from, to].flatMap((d) => (d === null || !dates.includes(d) ? [] : [dates.indexOf(d) - first])).filter((at) => at >= 0 && at < n) };
   }).filter((p) => p.at.length);
   const names = (figure.dataset.names ?? "").split("|").filter(Boolean);
-  let pressed = -1;
+  // (The number on the chart: the one a mouse is over or the keyboard is on, else the one a click or tap holds.)
+  let aimed = -1, held = -1, shown = -1;
   /** @type {ReturnType<typeof createChart> | undefined} */
   let c;
   /** @type {Marks[]} */
@@ -140,8 +141,17 @@ async function draw(figure, numbers, look) {
   /** @type {any[]} */
   let lines = [];
   const noted = figure.dataset.note ? dates.indexOf(figure.dataset.noteDay ?? "") - first : -1;
-  // (Each line's last value is its tag on the axis, off the line, unit dropped as the axis drops it; a pressed number gets a bigger dot with its value.)
-  const place = () => marks.forEach((m, k) => m.set(points.flatMap((p, j) => p.k !== k ? [] : p.at.map((at) => ({ at, position: /** @type {const} */ ("on"), color: color(LINES[k].line, box), size: j === pressed ? 1.3 : 0.85, text: j === pressed ? p.el.textContent ?? "" : undefined, priority: j === pressed ? 2 : 0 })))));
+  // (Each line's last value is its tag on the axis, off the line, unit dropped as the axis drops it; the shown number gets a bigger dot with its value.)
+  const place = () => marks.forEach((m, k) => m.set(points.flatMap((p, j) => p.k !== k ? [] : p.at.map((at) => ({ at, position: /** @type {const} */ ("on"), color: color(LINES[k].line, box), size: j === shown ? 1.3 : 0.85, text: j === shown ? p.el.textContent ?? "" : undefined, priority: j === shown ? 2 : 0 })))));
+  const show = () => {
+    shown = aimed >= 0 ? aimed : held;
+    place(), c?.setCrosshair(shown >= 0 ? points[shown].at.at(-1) ?? 0 : NaN), figure.classList.toggle("pointed", shown >= 0);
+    points.forEach((p, j) => (p.el.classList.toggle("on", j === shown), (p.el.ariaPressed = String(j === held))));
+  };
+  /** A click, tap, Enter or Space on a number, or a press on its dot: holds it, or lets it go when it is the one held. The
+   * press ends the aim, so letting go shows at once, not only when the mouse leaves. @param {number} j */
+  const press = (j) => ((aimed = -1), (held = held === j ? -1 : j), show());
+  const release = () => ((held = -1), show());
   const redraw = () => {
     c?.destroy(), box.replaceChildren();
     const text = color("--soft", box), ink = color("--ink", box);
@@ -161,8 +171,8 @@ async function draw(figure, numbers, look) {
       pane.add(m);
       return m;
     });
-    place();
     c.setRange(0, n - 1);
+    show();
     if (noted >= 0) {
       const from = dates.indexOf(figure.dataset.noteFrom ?? "") - first;
       const words = box.appendChild(document.createElement("p"));
@@ -180,28 +190,32 @@ async function draw(figure, numbers, look) {
       chart.onRange(at), chart.onLayout(at);
     }
     if (names.length) named(c, pane, box, lines, series, n, names);
-    // (A press on a dot, within a fingertip of it, shows its number as pressing the number does; elsewhere it lets go.)
+    // (A press on a dot, within a fingertip of it, holds or lets go of its number as pressing the number does; elsewhere it lets go.)
     c.onClick((_i, _pane, _series, y, x) => {
       let near = -1, best = 22;
       points.forEach((p, j) => p.at.forEach((at) => {
         const d = Math.hypot(/** @type {any} */ (c).time.x(at) - x, c?.y(lines[p.k], series[p.k][at]) - y);
         if (d < best) (best = d), (near = j);
       }));
-      if (near >= 0) points[near].el.click();
-      else if (pressed >= 0) points[pressed].el.click();
+      if (near >= 0) press(near);
+      else release();
     });
   };
   redraws.push(redraw), redraw();
   points.forEach((p, j) => {
-    const el = p.el, show = () => { pressed = j; place(); c?.setCrosshair(p.at.at(-1) ?? 0); figure.classList.add("pointed"); el.classList.add("on"); };
-    const hide = () => { if (pressed !== j) return; pressed = -1; place(); c?.setCrosshair(NaN); figure.classList.remove("pointed"); el.classList.remove("on"); };
+    const el = p.el;
     el.classList.add("n"), el.style.setProperty("--c", `var(${LINES[p.k].line})`);
     el.tabIndex = 0, el.setAttribute("role", "button"), el.setAttribute("aria-label", `${el.textContent}: show on the chart`);
-    // (A mouse shows it while over the number; a tap or a click holds it till the next; the keyboard while focused.)
-    el.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && show());
-    el.addEventListener("pointerleave", (e) => e.pointerType === "mouse" && hide());
-    el.addEventListener("focus", () => el.matches(":focus-visible") && show()), el.addEventListener("blur", hide);
-    el.addEventListener("click", (e) => (pressed === j && e.pointerType !== "mouse" ? hide() : show()));
+    // (A mouse shows it while over the number, the keyboard while focused; a click or tap holds it till the same number, another or the chart away from a dot is pressed.)
+    el.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && ((aimed = j), show()));
+    el.addEventListener("pointerleave", (e) => e.pointerType === "mouse" && aimed === j && ((aimed = -1), show()));
+    el.addEventListener("focus", () => el.matches(":focus-visible") && ((aimed = j), show()));
+    el.addEventListener("blur", () => aimed === j && ((aimed = -1), show()));
+    el.addEventListener("click", () => press(j));
+    el.addEventListener("keydown", (e) => {
+      if ((e.key !== "Enter" && e.key !== " ") || e.repeat || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+      e.preventDefault(), press(j);
+    });
   });
 }
 
