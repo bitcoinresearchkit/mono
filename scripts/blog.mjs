@@ -619,8 +619,13 @@ const sinceLine = (p, attrs, written) => {
   const hold = `${plain(written)} · ${widest}`;
   return `<p ${attrs} data-id="${p.lead.id}" data-format="${p.lead.format}" data-then="${p.lead.then}" data-hold="${escape(hold)}"><span>${written}<span class="now"></span></span></p>`;
 };
-/** A post's figure: the value its lead chart claims on its day, set as large as its line takes it (--n, its characters). @param {Post} p */
-const bigFigure = (p) => `<p class="figure" style="--n: ${p.lead.thenText.length}">${thenValue(p)}</p>`;
+/**
+ * A figure, set as large as its line takes it by the length of its writing (--n, its characters).
+ * @param {string} tag @param {string} text its writing @param {string} html what it holds, as HTML
+ */
+const figureOf = (tag, text, html) => `<${tag} class="figure" style="--n: ${text.length}">${html}</${tag}>`;
+/** A post's figure: the value its lead chart claims on its day, tied to its chart. @param {Post} p */
+const bigFigure = (p) => figureOf("p", p.lead.thenText, thenValue(p));
 /** The figure's day, as its since line starts, kept on one line as blog.js keeps the running day. @param {Post} p */
 const closeOf = (p) => `Close of ${day1(p.published, false).replace(" ", "\u00a0")}`;
 /** The way back, last before the footer: the index, the one list. */
@@ -719,7 +724,7 @@ for (const p of notes) {
   const shown = p.chart ? `${figure({ ...p.chart }, "").replace('<figure class="chart"', `<figure class="chart" data-posted="${p.dot.at}" data-posted-line="${p.dot.line}"`)}${posted(images, "", !p.fromArticle)}` : posted(images, " lead", !p.fromArticle);
   // (Its title, then its words at reading size, its first paragraph before what it shows, then its byline.)
   const [lede = "", ...more] = wordsOf(first).match(/<p[ >][\s\S]*?<\/p>/g) ?? [];
-  const h1 = p.figure ? `<h1 class="figure" style="--n: ${p.figure.length}">${escape(p.figure)}</h1>` : `<h1>${p.heading}</h1>`;
+  const h1 = p.figure ? figureOf("h1", p.figure, escape(p.figure)) : `<h1>${p.heading}</h1>`;
   const lead = `<section class="part lead">${h1}${lede ? `<div class="words">${lede}</div>` : ""}${shown}<p class="meta">${meta}</p></section>`;
   const words = [...more, ...p.updates.map(updateLine)].join("");
   put(path, `<!doctype html>
@@ -753,6 +758,19 @@ ${p.chart ? `    <script type="module">
 /** The newest post's dot on the rule, filled: its number still changes. */
 const STILL = `<span class="dot" role="img" aria-label="Still changing: the number updates each day" title="Still changing: the number updates each day"></span>`;
 
+/** An entry's link: its title. @param {Post | Note} p */
+const titleLink = (p) => `<a class="t" href="/blog/${p.slug}/">${escape(p.title)}</a>`;
+/** An entry's label on the rule: its date and kind. @param {Post | Note} p @param {string} at its time @param {string} [still] the lead's dot */
+const entryMeta = (p, at, still = "") => `<p class="meta">${still}<time datetime="${at}">${day1(p.published)}</time><span class="kind">${kindName(p.kind)}</span></p>`;
+/** An article's latest update, under its since line. @param {Post} p */
+const latestUpdate = (p) => p.updates.slice(0, 1).map(updateLine).join("").replace(' id="update"', "");
+/** The newest article: its figure, what it is beside it, its lead chart. @param {Post} p */
+const leadEntry = (p) => `<li class="lead" data-from="${p.lead.from ?? ""}">${entryMeta(p, p.published, STILL)}${bigFigure(p)}<div class="explains"><h2>${titleLink(p)}</h2>${sinceLine(p, 'class="then"', closeOf(p))}${latestUpdate(p)}</div>${figure(p.lead, "", { note: p.lead.note })}</li>`;
+/** An older article: its figure as written, its title, its since line, a spark of its series since. @param {Post} p */
+const articleEntry = (p) => `<li data-from="${p.lead.from ?? ""}">${entryMeta(p, p.published)}${figureOf("p", p.lead.thenText, escape(p.lead.thenText))}<h2>${titleLink(p)}</h2>${sinceLine(p, 'class="then"', closeOf(p))}${latestUpdate(p)}<span class="spark"></span></li>`;
+/** A note: its title, a figure where it's a number, and its first words where its title isn't them. @param {Note} p */
+const noteEntry = (p) => `<li class="note">${entryMeta(p, p.at)}${p.figure ? figureOf("h2", p.figure, titleLink(p)) : `<h2>${titleLink(p)}</h2>`}${p.titled ? `<p class="dek">${escape(p.summary)}</p>` : ""}</li>`;
+
 const indexPath = "website/blog/index.html";
 put(indexPath, `<!doctype html>
 <html lang="en" data-drawing>
@@ -763,7 +781,7 @@ put(indexPath, `<!doctype html>
       <main>
         <h1>What the chain did, and what it did since</h1>
         <ul class="stream">
-${[...articles.slice(0, 1), ...posts.filter((p) => p !== articles[0])].map((p, i) => p.kind === "note" ? `          <li class="note"><p class="meta"><time datetime="${p.at}">${day1(p.published)}</time><span class="kind">Note</span></p><h2${p.figure ? ` class="figure" style="--n: ${p.figure.length}"` : ""}><a class="t" href="/blog/${p.slug}/">${escape(p.title)}</a></h2>${p.titled ? `<p class="dek">${escape(p.summary)}</p>` : ""}</li>\n` : `          <li${i ? "" : ' class="lead"'} data-from="${p.lead.from ?? ""}"><p class="meta">${i ? "" : STILL}<time datetime="${p.published}">${day1(p.published)}</time><span class="kind">${kindName(p.kind)}</span></p>${i ? `<p class="figure" style="--n: ${p.lead.thenText.length}">${escape(p.lead.thenText)}</p><h2><a class="t" href="/blog/${p.slug}/">${escape(p.title)}</a></h2>${sinceLine(p, 'class="then"', closeOf(p))}${p.updates.slice(0, 1).map(updateLine).join("").replace(' id="update"', "")}<span class="spark"></span>` : `${bigFigure(p)}<div class="explains"><h2><a class="t" href="/blog/${p.slug}/">${escape(p.title)}</a></h2>${sinceLine(p, 'class="then"', closeOf(p))}${p.updates.slice(0, 1).map(updateLine).join("").replace(' id="update"', "")}</div>${figure(p.lead, "", { note: p.lead.note })}`}</li>\n`).join("")}        </ul>
+${[...articles.slice(0, 1).map(leadEntry), ...posts.filter((p) => p !== articles[0]).map((p) => (p.kind === "note" ? noteEntry(p) : articleEntry(p)))].map((li) => `          ${li}\n`).join("")}        </ul>
       </main>
       ${footer}
     </div>
