@@ -958,7 +958,7 @@
       <p class="note">Stayed exposed: all that moved but didn't go to a hidden key. Fees and outputs of no known kind are in it, under 0.001% of 2026's.</p>
       <p class="note">Last active: an address emptied and later paid counts from that payment.</p>
       <p class="note">The oldest coins count in the year they last moved.</p>
-      <div class="note" id="firstnote"><p>Who'd be first: counted by address, from the exposed balances in 64 bins a decade, so exact at each bin's edge and a range inside one, under 2 px wide except at 50 BTC, where the early rewards sit. The bits are what-ifs, not forecasts: the best published attack today takes about 2¹²⁸ steps. Each is the cost of each further key if that much work were left, priced like mining's hashes at about 30 hashes a step (a guess, within 3 times either way). A weaker curve lowers every key at once: the line moves, nothing else.</p><p>Not counted: the one-time cost before the first key. For a quantum computer that cost is building it, which no paper prices; the 2026 times are for a machine primed once and reused key after key. Bitcoin's keys all share one curve, so classical work carries over too. Today each key broken makes the next cheaper: after a thousand, the next costs about 1/56 of the first (Kuhn and Struik 2001). A one-time table of about 2¹⁷⁰ steps would bring each key to about 2⁸⁶ steps<span id="cost86"></span>, but costs more than breaking every exposed key one by one (Bernstein and Lange 2013).</p><p>A multisig address needs several keys, so it costs that many times one (not yet counted). Times per key, one machine, as each paper states them: Roetteler et al. 2017 (our arithmetic), Webber et al. 2022, Gouzien et al. 2023, Google Quantum AI 2026, Khattar et al. 2026.</p></div>
+      <div class="note" id="firstnote"><p>Who'd be first: counted by address, from the exposed balances in 64 bins a decade, so exact at each bin's edge and a range inside one, under 2 px wide except at 50 BTC, where the early rewards sit. The bits are what-ifs, not forecasts: the best published attack today takes about 2¹²⁸ steps. Each is the cost of each further key if that much work were left, priced like mining's hashes at about 30 hashes a step (a guess, within 3 times either way). A weaker curve lowers every key at once: the line moves, nothing else.</p><p>Not counted: the one-time cost before the first key. For a quantum computer that cost is building it, which no paper prices; the 2026 times are for a machine primed once and reused key after key. Bitcoin's keys all share one curve, so classical work carries over too. Today each key broken makes the next cheaper: after a thousand, the next costs about 1/56 of the first (Kuhn and Struik 2001). A one-time table of about 2¹⁷⁰ steps would bring each key to about 2⁸⁶ steps<span id="cost86"></span>, but costs more than breaking every exposed key one by one (Bernstein and Lange 2013).</p><p>A multisig address needs several keys, so it costs that many times one (not yet counted). Times per key, one machine unless said, as each paper states them: Roetteler et al. 2017 (our arithmetic), Webber et al. 2022, Gouzien et al. 2023, Google Quantum AI 2026, Khattar et al. 2026 (one machine, and 13 linked).</p></div>
       <p class="note">Keys on the move: all BTC sent, less what left exposed addresses.</p>
       <p class="note">Days are UTC, today so far. A range: the same change on each day of the year before. Most unusual: past its range, with its last move as large furthest back: since 2009 for all exposed coins, 2012 for the oldest, a year for each kind.</p>
     </main>
@@ -2140,13 +2140,16 @@
 
       // Who'd be first: the exposed coins by the size of their address, as a share at or above each size, and a cost a
       // hand moves: what each further key would cost. Once any one-time cost is paid, every address holding more would be
-      // worth breaking first. The what-ifs under the axis put the line at a cost; the papers' marks are how far one machine
-      // gets in a year.
-      /** Each paper's time per key on one machine, as it states it (a range at its middle), in seconds: never dollars or a date. */
+      // worth breaking first. The what-ifs under the axis put the line at a cost; the papers' marks are how far a year gets.
+      /** Each paper's time per key, on one machine unless `by` names more, as it states it (a range at its middle), in seconds: never dollars or a date. */
       const PAPERS = [
         { who: "Roetteler et al. 2017", s: 22 * 86400, say: "22 d", per: "22 days" }, { who: "Webber et al. 2022", s: 86400, say: "1 d", per: "a day" },
         { who: "Gouzien et al. 2023", s: 9 * 3600, say: "9 h", per: "9 hours" }, { who: "Google Quantum AI 2026", s: 9 * 60, say: "9 min", per: "9 minutes" },
-        { who: "Khattar et al. 2026", s: 282, say: "5 min", per: "5 minutes" },
+        // Khattar et al. 2026 (arXiv 2612.13694): one machine, 13 sequential post-key windowed point additions, about 272 s (Fig. 1a);
+        // 13 quantumly networked machines, one such addition, about 21 s (abstract, Section I.2). Both are the time after the key
+        // is known, for a machine primed ahead.
+        { who: "Khattar et al. 2026, one machine", s: 272, say: "4.5 min", per: "4.5 minutes" },
+        { who: "Khattar et al. 2026, 13 linked", s: 21, say: "21 s", per: "21 seconds", by: "The 13 linked machines" },
       ];
       /** Bits of work left, what-ifs only; an elliptic-curve step priced at about 30 hashes (a guess between 10 and 100). */
       const BITS = [60, 70, 80, 90, 100], STEP = Math.sqrt(10 * 100);
@@ -2182,8 +2185,8 @@
       /** The caption of the paper read, or what the marks are. */
       function paperSay() {
         const p = atkPaper === null ? null : PAPERS[atkPaper];
-        $("atkpaper").innerHTML = !p || !atk ? "Dotted: how far one machine gets in a year, biggest first, at each paper's time per key once the machine runs. Pick a time to read it."
-          : `<b>${p.who}</b>: ${p.per} a key. One machine running a year would break the ${btc.format(yearOf(p))} biggest addresses. They hold ${exposedSay(atk.ex.top(yearOf(p)))}.`;
+        $("atkpaper").innerHTML = !p || !atk ? "Dotted: how far a year gets, biggest first, at each paper's time per key once the machine runs. Pick a time to read it."
+          : `<b>${p.who}</b>: ${p.per} a key. ${p.by ?? "One machine"} running a year would break the ${btc.format(yearOf(p))} biggest addresses. They hold ${exposedSay(atk.ex.top(yearOf(p)))}.`;
       }
       /** (Its colours are the page's tokens, so a theme needs no look of its own.) */
       function atkDraw() {
@@ -2206,8 +2209,8 @@
         const xs = []; for (let e = E0; e <= E1 + 1e-9; e += 0.02) xs.push(10 ** e);
         const got = xs.map((x) => ex.at(x).share);
         el("polygon", { points: [...xs.map((x, i) => `${sx(x).toFixed(1)},${sy(got[i][1]).toFixed(1)}`), ...xs.map((x, i) => `${sx(x).toFixed(1)},${sy(got[i][0]).toFixed(1)}`).reverse()].join(" "), class: "curve" }, svg);
-        // The papers: a year of one machine, biggest first, reaches every address over its mark. Tap or point at one to read it.
-        el("text", { x: 0, y: 12, class: "tick" }, svg).textContent = "A year of one machine, at each paper's time per key";
+        // The papers: a year at each time per key, biggest first, reaches every address over its mark. Tap or point at one to read it.
+        el("text", { x: 0, y: 12, class: "tick" }, svg).textContent = "A year at each paper's time per key";
         // (Close times spread to one row, at least a finger apart, each joined to its mark by a leader; a tap anywhere in its cell reads it.)
         const at = PAPERS.map((p, i) => ({ i, x: sx(reach(yearOf(p))) })).filter((m) => m.x > L).sort((a, b) => a.x - b.x);
         const GAP = Math.min(48, (W - L - R) / at.length), lo = L + GAP / 2, hi = W - R - GAP / 2, ly = 36;
@@ -2302,9 +2305,9 @@
         // (Typical: the median whole day, today's running one left out.)
         const typical = Float64Array.from(got.hidden.subarray(0, -1)).sort()[(got.hidden.length - 1) >> 1];
         spent = { ...got, typical };
-        // (The fastest of the papers' times per key: in minutes, as it's set beside the block's 10.)
+        // (The fastest of the papers' times per key, set beside the block's 10 minutes.)
         const fastest = PAPERS.reduce((a, b) => (b.s < a.s ? b : a));
-        $("spendlive").textContent = `A spend shows its key for about 10 minutes, until a block confirms it. The fastest published estimate breaks one in about ${Math.round(fastest.s / 60)} minutes.`;
+        $("spendlive").textContent = `A spend shows its key for about 10 minutes, until a block confirms it. The fastest published estimate breaks one in about ${fastest.per} (${fastest.who}).`;
       }
       function spendDraw(/** @type {Record<string, string>} */ look) {
         if (!spent) return;
