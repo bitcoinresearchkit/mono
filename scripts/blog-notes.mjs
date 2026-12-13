@@ -133,6 +133,8 @@ function firstSentence(text) {
 /** Each post already in a note, by its note's slug. */
 const noteOf = new Map(readdirSync(join(REPO, "blog/posts")).flatMap((f) => [...readFileSync(join(REPO, "blog/posts", f), "utf8").matchAll(/data-x="(\d+)"/g)].map((m) => [m[1], f.replace(/\.html$/, "")])));
 const slugs = new Set(readdirSync(join(REPO, "blog/posts")).map((f) => f.replace(/\.html$/, "")));
+/** Each note written from its article and not yet named posted (--posted): its post, linking it, is that note already. */
+const unposted = new Set([...slugs].filter((s) => /^<article data-kind="note" data-draft="[0-9a-f]{16}">\n/.test(readFileSync(join(REPO, "blog/posts", `${s}.html`), "utf8"))));
 /** An address from its first words: five at most, 48 characters at most, unique. @param {string} sentence @param {string} day */
 function slugOf(sentence, day) {
   const all = sentence.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[’']/g, "").split(/[^a-z0-9]+/).filter(Boolean);
@@ -253,6 +255,8 @@ const notes = [...threads].sort(([a], [b]) => Date.parse(byId.get(a).at) - Date.
 for (const [id, posts] of notes) {
   const root = posts[0], p = plan[id] ?? {}, day = iso(root).slice(0, 10);
   if (p.leave) { for (const t of posts) leave(t, p.leave); continue; }
+  const carried = root.urls.map((/** @type {any} */ u) => /^https:\/\/bitview\.space\/blog\/([a-z0-9-]+)\/?$/.exec(u.to ?? "")?.[1]).find((s) => unposted.has(s));
+  if (carried) { for (const t of posts) leave(t, `it carries blog/posts/${carried}.html, written from its article: bun scripts/blog-notes.mjs --posted ${carried} ${id}`); continue; }
   if (p.corrects) {
     if (!threads.has(p.corrects) || plan[p.corrects]?.leave) throw new Error(`${id}: it corrects ${p.corrects}, not a note`);
     continue;
