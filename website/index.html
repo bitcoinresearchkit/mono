@@ -1574,20 +1574,6 @@
           > li {
             flex: none;
           }
-
-          /* No tile alone on a row: at a width where the count would leave one (the script says which), the first takes
-             two columns. */
-          > li.wide-2 {
-            @media (width < 720px) {
-              grid-column: span 2;
-            }
-          }
-
-          > li.wide-4 {
-            @media (width >= 720px) {
-              grid-column: span 2;
-            }
-          }
         }
       }
 
@@ -2720,26 +2706,26 @@
       };
 
       // FROM_APPS, and the footer's app links, are written by scripts/home.mjs from the apps' own pages: run it after changing one.
-      /** @typedef {{ id: string, name: string, kind?: string, line: string, about: string, href: string, live?: boolean, made?: string, copy?: string, face?: string, coverY?: number }} Title */
+      /** @typedef {{ id: string, name: string, kind?: string, line: string, about: string, href: string, live?: boolean, made?: string, copy?: string, face?: string }} Title */
       /** @type {Title[]} */
       const APPS = /** @type {any[]} */ ([
         { id: "studio", kind: "Charts", line: "Chart any series: overlay, stack, derive, share.", href: "/studio/", made: "Every series Bitview computes from the chain" },
         { id: "oracle", kind: "Price", line: "Bitcoin's price, read from the chain alone.", href: "/oracle/", live: true, made: "Round-dollar payments in each block" },
-        { id: "rate", kind: "Price", line: "Dollars to bitcoin and back, at the live price.", href: "/rate/", live: true, made: "The oracle's live price, from the chain and its mempool", coverY: 25 },
-        { id: "explorer", kind: "Blocks", line: "Every block, transaction and address, and what gets you in.", href: "/explorer/", live: true, made: "Each block, the mempool and every transaction's coins", coverY: 100 },
+        { id: "rate", kind: "Price", line: "Dollars to bitcoin and back, at the live price.", href: "/rate/", live: true, made: "The oracle's live price, from the chain and its mempool" },
+        { id: "explorer", kind: "Blocks", line: "Every block, transaction and address, and what gets you in.", href: "/explorer/", live: true, made: "Each block, the mempool and every transaction's coins" },
         { id: "globe", kind: "Mining", line: "Where blocks are mined, live and since 2011.", href: "/globe/", live: true, made: "Each block's mining pool and its home country" },
         { id: "trail", kind: "Supply", line: "Every coin by the price it last moved at, in 3D.", href: "/trail/", made: "Every unspent coin, by the price it last moved at" },
-        { id: "stack", kind: "Savings", line: "Bitcoin on a schedule, more when it's cheap.", href: "/stack/", made: "The daily price, Bedrock's floors, what young coins cost", coverY: 20 },
-        { id: "compass", kind: "Market", line: "Where the market stands, and which way it's heading.", href: "/compass/", made: "The price, and long- and short-term holders' cost basis", coverY: 25 },
-        { id: "bedrock", kind: "Floors", line: "The ground under the price, and how rarely it's reached.", href: "/bedrock/", made: "Every day's share of the dollars in play that are in profit, ranked against the days before", coverY: 25 },
-        { id: "bottoms", kind: "Market", line: "Which price lines came closest to Bitcoin's bottoms.", href: "/bottoms/", made: "The daily price and the lines drawn with it, each held against Bitcoin's cycle bottoms", coverY: 25 },
-        { id: "midlines", kind: "Market", line: "The price line Bitcoin has stayed closest to, and its gap today.", href: "/midlines/", made: "The daily price and the lines drawn with it, each held against every day since 2017", coverY: 25 },
-        { id: "never", kind: "Floors", line: "The shortest weekly average Bitcoin has never closed a day below.", href: "/never/", made: "The daily price, and every weekly average of it", coverY: 20 },
+        { id: "stack", kind: "Savings", line: "Bitcoin on a schedule, more when it's cheap.", href: "/stack/", made: "The daily price, Bedrock's floors, what young coins cost" },
+        { id: "compass", kind: "Market", line: "Where the market stands, and which way it's heading.", href: "/compass/", made: "The price, and long- and short-term holders' cost basis" },
+        { id: "bedrock", kind: "Floors", line: "The ground under the price, and how rarely it's reached.", href: "/bedrock/", made: "Every day's share of the dollars in play that are in profit, ranked against the days before" },
+        { id: "bottoms", kind: "Market", line: "Which price lines came closest to Bitcoin's bottoms.", href: "/bottoms/", made: "The daily price and the lines drawn with it, each held against Bitcoin's cycle bottoms" },
+        { id: "midlines", kind: "Market", line: "The price line Bitcoin has stayed closest to, and its gap today.", href: "/midlines/", made: "The daily price and the lines drawn with it, each held against every day since 2017" },
+        { id: "never", kind: "Floors", line: "The shortest weekly average Bitcoin has never closed a day below.", href: "/never/", made: "The daily price, and every weekly average of it" },
         { id: "growth", kind: "Floors", line: "How fast Bitcoin's floor has grown a year, and how that has slowed.", href: "/growth/", made: "The daily price, Bottoms' #1 floor line and the published power laws" },
         { id: "calendar", kind: "Mining", line: "Every day's leading pool, every block of any day.", href: "/calendar/", live: true, made: "Each block's mining pool" },
-        { id: "miners", kind: "Mining", line: "Who finds the blocks, and whose templates they carry.", href: "/miners/", made: "Each block's mining pool, the mempool and the jobs pools send their miners", coverY: 100 },
-        { id: "exposed", kind: "Supply", line: "How much bitcoin is first in line if anyone breaks Bitcoin's signatures.", href: "/exposed/", made: "Every unspent coin, by whether its public key is already on the chain, and when the oldest ones move", coverY: 100 },
-        { id: "blog", kind: "Journal", line: "What the chain did, and what it did since.", href: "/blog/", made: "Bitview's served series, every number checked against its day", coverY: 0 },
+        { id: "miners", kind: "Mining", line: "Who finds the blocks, and whose templates they carry.", href: "/miners/", made: "Each block's mining pool, the mempool and the jobs pools send their miners" },
+        { id: "exposed", kind: "Supply", line: "How much bitcoin is first in line if anyone breaks Bitcoin's signatures.", href: "/exposed/", made: "Every unspent coin, by whether its public key is already on the chain, and when the oldest ones move" },
+        { id: "blog", kind: "Journal", line: "What the chain did, and what it did since.", href: "/blog/", made: "Bitview's served series, every number checked against its day" },
       ]);
       /** @type {Title[]} */
       const DEV = /** @type {any[]} */ ([
@@ -2931,29 +2917,17 @@
         return button;
       }
 
-      /** An app's cover as a picture. Where it's shown wider than itself (a wide tile, the about sheet's 16:9) it keeps its middle,
-       * or its top where `coverY` (the cover's vertical object-position, 0 = top) says: the blog's figure. */
-      function coverImage(/** @type {Title} */ t, /** @type {Record<string, string>} */ attributes) {
-        const picture = el("img", { alt: "", src: poster(t.id), ...attributes });
-        if (t.coverY !== undefined) picture.style.objectPosition = `50% ${t.coverY}%`;
-        return picture;
-      }
-
-      /** At the apps grid's 2 columns, and its 4 from 720 px (CSS .apps-grid): whether its last row would hold one tile. */
-      const [alone2, alone4] = [2, 4].map((columns) => APPS.length % columns === 1);
-      function cover(/** @type {Title} */ t, /** @type {boolean} */ first) {
+      function cover(/** @type {Title} */ t) {
         const name = el("span", { className: "name" }, t.name);
         if (t.face) name.dataset.face = t.face;
-        const wide2 = first && alone2, wide4 = first && alone4;
-        // (Sized by the width the cover is drawn at: past its tile where that's narrower than 16:10, as a wide one never is.)
-        const sizes = `${wide4 ? "(min-width: 720px) calc(50vw - 40px)" : "(min-width: 1100px) calc(25vw - 40px), (min-width: 720px) calc(30vw - 36px)"}, ${wide2 ? "calc(100vw - 32px)" : "calc(60vw - 26px)"}`;
-        const a = el("a", { className: "tile named", href: t.href }, coverImage(t, { loading: "lazy", srcset: `${poster(t.id).replace(".webp", "@720.webp")} 720w, ${poster(t.id)} 960w`, sizes }), name);
+        const picture = el("img", { alt: "", loading: "lazy", srcset: `${poster(t.id).replace(".webp", "@720.webp")} 720w, ${poster(t.id)} 960w`, sizes: "(min-width: 1100px) calc(25vw - 40px), (min-width: 720px) calc(30vw - 36px), calc(60vw - 26px)", src: poster(t.id) });
+        const a = el("a", { className: "tile named", href: t.href }, picture, name);
         a.dataset.open = t.id;
-        return el("li", { className: [wide2 && "wide-2", wide4 && "wide-4"].filter(Boolean).join(" ") }, a, info(t));
+        return el("li", {}, a, info(t));
       }
 
       const apps = row("apps-title", "apps-grid");
-      for (const [i, t] of used(APPS).entries()) apps.append(cover(t, !i));
+      for (const t of used(APPS)) apps.append(cover(t));
 
       /** @type {Record<string, () => HTMLElement>} */
       const STATEMENTS = {
@@ -2986,7 +2960,7 @@
         if (t.face) heading.dataset.face = t.face;
         const card = /** @type {HTMLElement | null} */ (document.querySelector(`#shelves a.dev-${t.id}`)?.cloneNode(true) ?? null);
         if (card) card.tabIndex = -1;
-        const picture = card ?? (FEATURED.includes(t) ? el("img", { alt: "", src: banner(t.id) }) : coverImage(t, {}));
+        const picture = card ?? el("img", { alt: "", src: FEATURED.includes(t) ? banner(t.id) : poster(t.id) });
         const now = meta(t), m = el("p", { className: "meta" });
         m.innerHTML = now;
         const lead = t.about.startsWith(t.line.replace(/\.$/, "")) ? [] : [el("p", { className: "lead" }, t.line)];
