@@ -45,6 +45,7 @@ const TAG = PILL;
  *   overlay?: Scale | null,
  *   fit?: ((a: number, b: number, positive: boolean, out: Float64Array) => void) | null,
  *   margins?(spacing: number, out: Float64Array, time: import("./timeline.js").Timeline, positive: boolean): void,
+ *   clear?(time: import("./timeline.js").Timeline, positive: boolean, out: Float64Array): void,
  *   axisTags?(side: number, add: (y: number, text: string, color: string, ink?: string) => void, scale: Scale, stepAt: (v: number) => number): void,
  *   behind?: boolean,
  *   timeTags?(add: (x: number, text: string, color: string, ink?: string) => void): void,
@@ -59,7 +60,7 @@ const TAG = PILL;
  * }} Series
  */
 
-/** By original pane indices. @typedef {{ scale: Scale, side: number, indices: number[] }} ScaleGroup */
+/** By original pane indices; `clears`: one of them keeps room over its values. @typedef {{ scale: Scale, side: number, indices: number[], clears: boolean }} ScaleGroup */
 
 export class Pane {
   /** How far an axis label's digits stand above and under its line, in the font the axis writes in (a 12px label's
@@ -370,6 +371,7 @@ export class Pane {
     if (look.mode !== undefined) scale.mode = look.mode;
     if (look.top !== undefined) scale.top = look.top;
     if (look.bottom !== undefined) scale.bottom = look.bottom;
+    if (look.head !== undefined) scale.head = look.head;
     if (look.inside !== undefined) scale.inside = look.inside;
   }
 
@@ -549,8 +551,8 @@ export class Pane {
     }
     if (!same) {
       const scales = new Map();
-      scales.set(this.scale, { scale: this.scale, side: 0, indices: [] });
-      if (this.left) scales.set(this.left, { scale: this.left, side: 1, indices: [] });
+      scales.set(this.scale, { scale: this.scale, side: 0, indices: [], clears: false });
+      if (this.left) scales.set(this.left, { scale: this.left, side: 1, indices: [], clears: false });
       bindings.length = n;
       for (let k = 0; k < n; k++) {
         const series = this.series[k], overlay = series.overlay, side = this.sides[k], binding = bindings[k];
@@ -558,8 +560,9 @@ export class Pane {
         else bindings[k] = { series, overlay, side };
         const scale = this.scaleOf(k);
         let group = scales.get(scale);
-        if (!group) scales.set(scale, (group = { scale, side: -1, indices: [] }));
+        if (!group) scales.set(scale, (group = { scale, side: -1, indices: [], clears: false }));
         group.indices.push(k);
+        if (series.clear) group.clears = true;
       }
       (state.right = this.scale), (state.left = this.left);
       state.groups = groups = Array.from(scales.values());
@@ -583,7 +586,7 @@ export class Pane {
     if (relative && side < 0) throw new Error("bitview-charts: an overlay reads its values as they are (linear or log)");
     out[0] = Infinity;
     out[1] = -Infinity;
-    let same = true, above = 0, below = 0, versions = 0;
+    let same = true, above = scale.head, below = 0, versions = 0;
     for (let at = 0; at < n; at++) {
       const k = indices[at], series = this.series[k];
       versions += series.version;
@@ -620,6 +623,27 @@ export class Pane {
     } else if (scale.above || scale.below) (scale.above = 0), (scale.below = 0);
     if (auto) scale.fit(out[0], out[1]);
     scale.empty = auto && !(log ? out[0] > 0 && out[0] <= out[1] : out[0] <= out[1]);
+    if (group.clears && auto && !scale.empty) this.#clear(time, group);
+  }
+
+  /**
+   * Raises a fitted scale's head, in one step, by what a series' `clear` lacks: the pixels it asks over a value in view.
+   * The value's place in the room is a share of it, the same whatever the head, so the head that keeps it `need` pixels
+   * down is found outright: `foot - (foot - need) / share`. Half the room at most: past that, its asker goes without.
+   * @param {import("./timeline.js").Timeline} time @param {ScaleGroup} group
+   */
+  #clear(time, group) {
+    const scale = group.scale, height = scale.height, head = scale.top * height + scale.above, foot = height - scale.bottom * height - scale.below;
+    let raised = head;
+    for (let at = 0; at < group.indices.length; at++) {
+      const series = this.series[group.indices[at]];
+      if (series.hidden || !series.clear) continue;
+      if (scale.relative) throw new Error("bitview-charts: a series keeping room over its values reads them as they are (linear or log)");
+      series.clear(time, scale.mode === "log", ROOM);
+      const share = (foot - scale.y(ROOM[0])) / (foot - head), need = ROOM[1];
+      if (share > 0) raised = Math.max(raised, Math.min(foot - (foot - need) / share, (head + foot) / 2));
+    }
+    if (raised > head) scale.above += raised - head;
   }
 
   /**

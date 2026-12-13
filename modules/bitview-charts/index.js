@@ -22,6 +22,7 @@ export { Profile, columnWidth } from "./profile.js";
 export { stack } from "./stack.js";
 export { Custom } from "./custom.js";
 export { Marks } from "./marks.js";
+export { Note } from "./note.js";
 export { Levels } from "./levels.js";
 export { Legend } from "./legend.js";
 export { picture } from "./picture.js";

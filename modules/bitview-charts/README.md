@@ -190,13 +190,13 @@ clears); avoid reflecting programmatic calls. A programmatic
 
 ## Panes
 
-- `addPane({ share, scale: { mode, top, bottom }, left, format })`: `share`, its part of the height (0: no height, no
+- `addPane({ share, scale: { mode, top, bottom, head }, left, format })`: `share`, its part of the height (0: no height, no
   separator, nothing drawn, the panes either side of it one's neighbours; `chart.shownPanes`: those with a height, as last
   laid out); `mode`:
   `"linear"`, `"log"`, `"percent"` (each series as its change from its first value in view) or `"indexed"` (100 at it);
   a view wholly past the last point is fitted and read as the last view holding it was, so a scale keeps what it read
   as the view left the data;
-  `top` and `bottom`, room kept as shares of its height; `left`, its left scale's options; `format`, how its values are
+  `top` and `bottom`, room kept as shares of its height; `head`, pixels kept over its series besides; `left`, its left scale's options; `format`, how its values are
   written: `format(v, step)`, a value on its axis (a tag, a level's, the crosshair's) given `step`, the step between its
   ticks around it (`stepAt(v, scale)`: a decimal past theirs, in the unit it's written in: 89.0 by ticks 20 apart, 1.053
   by 0.02; the default writer's rule), elsewhere none. `setFormat(format, ticks, side)`: a side's own (`ticks`, its
@@ -206,7 +206,7 @@ clears); avoid reflecting programmatic calls. A programmatic
   its axis at the chart's left), `add(series, side)`, `remove(series)`, `order(list)` (its series drawn in that order,
   the last on top), `setRange(lo, hi, side)` (no range: fitted), `fittedRange(time, side)` (the range a real fit gives
   that side's scale, a held one left held at its range: the fit's margins, bases, other side and overlays stay as it
-  left them; nothing to fit, the range as it is), `setScale(side, { mode, top, bottom })` (a side's
+  left them; nothing to fit, the range as it is), `setScale(side, { mode, top, bottom, head })` (a side's
   scale's look, now and a left one made later), `hit(time, index, x, y)` (the series nearest a point, within 6 pixels).
 - `setLegend()`: its legend, over its plot's top left (made once, returned): `set(items, summary?)`, each
   `{ id, series, label, elements, hidden }` (the page's own `elements`, the first its key and name, the rest beside it;
@@ -316,6 +316,12 @@ clears); avoid reflecting programmatic calls. A programmatic
   whose pill's dot is past an edge of the plot shown alone, where the words of the one it holds nearest that edge would
   be, while a mark it holds is in view. Their room kept at the scale's ends while its series has values in view (`room:
   false`, none); `set(marks)` after a change.
+- `Note({ series, element, at, from, gap, place })`: a page's words (`element`, laid out by the page) over a series at
+  its point `at`, added to its pane after it: their box ends at the point and stands `gap` pixels (16) clear above the
+  series wherever it runs under them. While the point is in view, the fit raises the scale's head by what the box lacks
+  there, worked out from the view in the same fit (half the room at most); at each draw `place(spot)` is told where it
+  goes, `{ right, bottom, fromX, fromY }` (its box's right and bottom, and where `from`, the change's start, sits on the
+  series: the point itself without one), or null while it can't be placed (its point out of view, or no room).
 - `inkOn(color)`: white or black words on a CSS color, the chart's one rule for them (its tags', badges' and marks'
   pills'): APCA's pick, unless that falls short of WCAG 2's 4.5:1 there (its floor for small words), then the other
   (pure white's and black's ratios on a color multiply to 21, so one always reaches 4.58).

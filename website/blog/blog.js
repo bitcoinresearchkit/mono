@@ -5,7 +5,7 @@
 // that chart when it draws its series: its dot and its value there only while it is pointed at or held (a chart at rest
 // shows no dot but its headline's).
 import { BitviewClientBase } from "/modules/bitview-client/core.js";
-import { createChart, Marks } from "/modules/bitview-charts/index.js";
+import { createChart, Marks, Note } from "/modules/bitview-charts/index.js";
 import { LINES, dated, format, parseValueOf, sinceNow, written } from "/blog/format.js";
 
 // (Chart text in the body face, Literata at its text size.)
@@ -177,7 +177,7 @@ async function draw(figure, numbers, look) {
     c.timeAxis.format = axisDay;
     c.setTimes(times.subarray(first, end));
     // (About four gridlines whatever the plot's height: the chart desks' light grid.)
-    const height = box.clientHeight - c.timeHeight, pane = c.addPane({ scale: { mode: "linear", top: HEAD / height, bottom: 0.08, inside: true, every: Math.max(28, box.clientHeight / 7), ...look.scale }, format: (v) => axis(v, fmtName) });
+    const pane = c.addPane({ scale: { mode: "linear", top: 0, head: HEAD, bottom: 0.08, inside: true, every: Math.max(28, box.clientHeight / 7), ...look.scale }, format: (v) => axis(v, fmtName) });
     lines = [];
     marks = ids.map((id, k) => {
       const line = pane.addLine({ values: series[k], color: color(LINES[k].line, box), width: 2, tag: true, format: (v) => fmt(v).replace(/\s?BTC$/, "") });
@@ -189,26 +189,18 @@ async function draw(figure, numbers, look) {
     c.setRange(0, n - 1);
     show();
     if (noted >= 0) {
-      const from = dates.indexOf(figure.dataset.noteFrom ?? "") - first;
       const words = box.appendChild(document.createElement("p"));
       words.className = "note", words.textContent = figure.dataset.note ?? "", (words.style.visibility = "hidden");
-      // (Placed once drawn, where the scale has fitted, and at each drawn move (hidden till then, so it never jumps from the corner): ending at its day, clear above the line
-      // wherever the line runs under its words, its leader down to the line where the change starts.)
-      const chart = c, values = series[0], at = () => {
-        const right = chart.time.x(noted), left = right - words.offsetWidth;
-        let top = Infinity;
-        for (let i = noted; i >= 0 && chart.time.x(i) >= left; i--) if (Number.isFinite(values[i])) top = Math.min(top, chart.y(lines[0], values[i]));
-        // (Before the scale has fitted the line is far off the plot: wait for the draw that follows.)
-        if (!(top >= 0 && top <= height)) return;
-        const bottom = top - LEAD;
-        // (A line that runs up under the words raises the plot's head by what the words lack, once drawn again; it settles in a pass or two.)
-        const lack = words.offsetHeight - bottom;
-        if (lack > 0) return void (pane.setScale("right", { top: (pane.scale.top * height + lack + 2) / height }), chart.invalidate(true));
-        const start = from >= 0 && Number.isFinite(values[from]) ? chart.y(lines[0], values[from]) : top;
-        (words.style.left = `${right}px`), (words.style.top = `${bottom - words.offsetHeight}px`), (words.style.visibility = "");
-        words.style.setProperty("--leader", `${Math.max(0, start - bottom - 4)}px`), words.style.setProperty("--leader-x", `${right - (from >= 0 ? chart.time.x(from) : right)}px`);
-      };
-      chart.onRange(at), chart.onLayout(at);
+      // (Ending at its day, clear above the line wherever the line runs under its words, its leader down to the line where
+      // the change starts; hidden while it can't be placed.)
+      pane.add(new Note({
+        series: lines[0], element: words, at: noted, from: dates.indexOf(figure.dataset.noteFrom ?? "") - first, gap: LEAD,
+        place: (spot) => {
+          if (!spot) return void (words.style.visibility = "hidden");
+          (words.style.left = `${spot.right}px`), (words.style.top = `${spot.bottom - words.offsetHeight}px`), (words.style.visibility = "");
+          words.style.setProperty("--leader", `${Math.max(0, spot.fromY - spot.bottom - 4)}px`), words.style.setProperty("--leader-x", `${spot.right - spot.fromX}px`);
+        },
+      }));
     }
     if (names.length) named(c, pane, box, lines, series, n, names);
     // (A press on the chart lets go of the number held.)
