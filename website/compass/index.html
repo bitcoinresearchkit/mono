@@ -2376,9 +2376,7 @@
       }
       const goal = () => controller.target ?? time.bound;
       function fit(/** @type {number} */ from, /** @type {number} */ length) {
-        length = time.within(length);
-        const by = time.held(from, from + length);
-        return { from: from + by, to: from + length + by };
+        return time.onto({ from, to: from + time.within(length) });
       }
       function keepVisible(/** @type {number} */ day, ease = false) {
         const g = goal(), length = g.to - g.from, room = (time.rightOffset / time.width) * length;

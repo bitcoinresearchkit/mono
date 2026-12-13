@@ -92,9 +92,7 @@ export class Navigator {
     let start = range;
     if (mode === "pan" && (x < left || x > right)) {
       const half = (range.to - range.from) / 2, time = this.#chart.time;
-      start = { from: at(x) - half, to: at(x) + half };
-      const by = time.length ? time.held(start.from, start.to) : 0;
-      if (by) start = { from: start.from + by, to: start.to + by };
+      start = time.onto({ from: at(x) - half, to: at(x) + half });
       hooks.glide(start);
     } else controller.stop();
     this.#drag = { mode, x, perPixel: hooks.length() / rect.width, range: start, data: hooks.data(), width: rect.width };

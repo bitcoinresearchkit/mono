@@ -220,7 +220,9 @@ const pages = new TextDecoder().decode(git.stdout).split("\n").filter((file) => 
 const sources = new Map();
 for (const at of new Set([resolve(PAGE), join(SITE, "index.html"), join(SITE, "404.html"), ...pages.map((file) => join(SITE, file))]))
   if (existsSync(at)) sources.set(at, at === resolve(PAGE) ? html : readFileSync(at, "utf8"));
-const label = (/** @type {string} */ at) => (at.startsWith(SITE) ? relative(SITE, at) : at);
+/** Whether a path is in the website folder (not in a sibling that starts with its name). */
+const inSite = (/** @type {string} */ at) => at === SITE || at.startsWith(SITE + "/");
+const label = (/** @type {string} */ at) => (inSite(at) ? relative(SITE, at) : at);
 
 // ── Every file a page preloads, there (a font or module renamed would leave the hint asking for nothing) ──
 
@@ -812,9 +814,9 @@ function serveSite(/** @type {Map<string, string>} */ own) {
     const made = own.get(path);
     if (made !== undefined) return new Response(made, { headers: { "content-type": "text/html; charset=utf-8" } });
     let file = resolve(SITE, "." + path);
-    if (file.startsWith(SITE) && !existsSync(file) && !path.startsWith("/api/") && !/\.[a-z0-9]+$/i.test(path))
+    if (inSite(file) && !existsSync(file) && !path.startsWith("/api/") && !/\.[a-z0-9]+$/i.test(path))
       for (let dir = dirname(file); dir.startsWith(SITE + "/"); dir = dirname(dir)) if (existsSync(join(dir, "index.html"))) { file = dir; break; }
-    if (file.startsWith(SITE) && existsSync(file)) {
+    if (inSite(file) && existsSync(file)) {
       if (statSync(file).isDirectory()) file = join(file, "index.html");
       if (existsSync(file)) return new Response(Bun.file(file));
     }

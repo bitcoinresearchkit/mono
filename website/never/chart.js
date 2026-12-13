@@ -163,8 +163,7 @@ export function build(box, { days, swept, look, lit = null, range = null, read }
       if (!run) return whole();
       if (run.last < 0) return whole();
       // (About two years around it, moved to where the chart holds a view on its data.)
-      const from = run.last - 540, to = run.last + 180, shift = chart.time.held(from, to);
-      chart.controller.viewTo({ from: from + shift, to: to + shift });
+      chart.controller.viewTo(chart.time.onto({ from: run.last - 540, to: run.last + 180 }));
     },
     /** The view now, to open a rebuilt chart on. */
     range: () => ({ from: chart.time.from, to: chart.time.to }),
