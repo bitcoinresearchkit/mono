@@ -55,6 +55,10 @@ const YEARS: usize = VintageId::ALL.len();
 /// balances' bins.
 pub const BREAKDOWN_BINS: usize = 1 + BINS.div_ceil(4);
 const CELLS: usize = TYPES * 2 * YEARS * BREAKDOWN_BINS;
+/// The slot after the cells: the funded addresses in no cell (last signed past Vintage's years),
+/// kept so the cells and it make every funded address, as debug builds check at each block.
+/// Neither saved nor listed; readers' copies loaded from disk hold zero there, never read.
+const OUTSIDE: usize = CELLS;
 
 /// The breakdown's served edges: zero, then every fourth of the exposed balances' edges, each
 /// once.
@@ -84,8 +88,8 @@ pub struct Breakdown {
 impl Default for Breakdown {
     fn default() -> Self {
         Self {
-            count: vec![0; CELLS].into(),
-            sum: vec![0; CELLS].into(),
+            count: vec![0; CELLS + 1].into(),
+            sum: vec![0; CELLS + 1].into(),
         }
     }
 }
@@ -104,39 +108,50 @@ pub struct BreakdownCell {
 
 impl Breakdown {
     #[inline]
-    fn cell(address_type: AddressTypeId, place: AddrPlace) -> Option<usize> {
+    fn cell(address_type: AddressTypeId, place: AddrPlace) -> usize {
         let year = usize::from(place.year);
         let bin = if place.balance == 0 {
             0
         } else {
             1 + usize::from(place.bin) / 4
         };
-        (year < YEARS).then(|| {
+        if year < YEARS {
             ((address_type.index() * 2 + usize::from(place.exposed)) * YEARS + year)
                 * BREAKDOWN_BINS
                 + bin
-        })
+        } else {
+            OUTSIDE
+        }
     }
 
     #[inline]
     fn moved(&mut self, address_type: AddressTypeId, AddrMove { from, to }: AddrMove) {
-        if let Some(from) = from
-            && let Some(cell) = Self::cell(address_type, from)
-        {
+        if let Some(from) = from {
+            let cell = Self::cell(address_type, from);
             self.count[cell] -= 1;
             self.sum[cell] -= from.balance;
         }
-        if let Some(to) = to
-            && let Some(cell) = Self::cell(address_type, to)
-        {
+        if let Some(to) = to {
+            let cell = Self::cell(address_type, to);
             self.count[cell] += 1;
             self.sum[cell] += to.balance;
         }
     }
 
-    /// The funded addresses and the satoshis they hold, over every cell.
+    /// The funded addresses and the satoshis they hold, in the cells and outside them.
     pub(crate) fn totals(&self) -> (u64, u64) {
         (self.count.iter().sum(), self.sum.iter().sum())
+    }
+
+    /// The slot outside the cells isn't saved: it is what the restored counters hold beyond them.
+    fn restore_outside(&mut self, funded: u64, supply: u64) {
+        let cells: (u64, u64) = (self.count[..CELLS].iter().sum(), self.sum[..CELLS].iter().sum());
+        debug_assert!(
+            cells.0 <= funded && cells.1 <= supply,
+            "the restored breakdown holds {cells:?}, more than the {funded} funded addresses and {supply} sats"
+        );
+        self.count[OUTSIDE] = funded.saturating_sub(cells.0);
+        self.sum[OUTSIDE] = supply.saturating_sub(cells.1);
     }
 
     /// Each bin's lowest balance, then the edge closing the top one, in sats: zero, then from
@@ -162,14 +177,14 @@ impl Breakdown {
     }
 
     fn values(&self) -> impl Iterator<Item = u64> + '_ {
-        self.count.iter().chain(self.sum.iter()).copied()
+        self.count[..CELLS].iter().chain(&self.sum[..CELLS]).copied()
     }
 
     fn from_values(values: &[u64]) -> Self {
         let (count, sum) = values.split_at(CELLS);
         Self {
-            count: count.into(),
-            sum: sum.into(),
+            count: count.iter().copied().chain([0]).collect(),
+            sum: sum.iter().copied().chain([0]).collect(),
         }
     }
 }
@@ -195,11 +210,20 @@ impl BalanceTables {
         self.exposed.values().chain(self.breakdown.values())
     }
 
-    pub(crate) fn from_values(values: &[u64; TABLE_VALUES]) -> Self {
+    /// Saved tables for readers, who never see the slot outside the cells: it stays empty.
+    pub(crate) fn for_readers(values: &[u64; TABLE_VALUES]) -> Self {
         let (exposed, breakdown) = values.split_at(2 * BINS);
         Self {
             exposed: ExposedBalances::from_values(exposed),
             breakdown: Breakdown::from_values(breakdown),
         }
+    }
+
+    /// Saved tables to compute on, with the slot outside the cells set from the restored
+    /// counters: their funded addresses and supply.
+    pub(crate) fn restored(values: &[u64; TABLE_VALUES], funded: u64, supply: u64) -> Self {
+        let mut tables = Self::for_readers(values);
+        tables.breakdown.restore_outside(funded, supply);
+        tables
     }
 }
