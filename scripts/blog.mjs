@@ -449,7 +449,6 @@ for (const note of notes.filter(mine)) if (note.chart) {
     for (let i = 0; i + 1 < ts.data.length; i++)
       if (ts.data[i + 1] <= posted && ts.data[i + 1] > posted - WEEK) closed.push({ t: ts.data[i], values: got.map((g) => g.data[i + ts.start - g.start]) });
     const number = note.chart.number ?? note.figure, figure = number === undefined ? null : figureValue(number);
-    if (number !== undefined && !figure) throw new Error(`its number "${number}" doesn't read as one`);
     const reads = (/** @type {unknown} */ v) => figure && typeof v === "number" && Math.abs(v - figure.v) <= figure.step / 2;
     const dot = figure ? closed.findLast((p) => p.values.some(reads)) : closed.at(-1);
     if (!dot) throw new Error(figure ? `it doesn't draw its post's number ${number} in the week before the post (it reads ${closed.map((p) => p.values.map((v) => format(note.chart?.format ?? "")(v)).join("/")).filter((r, i, all) => r !== all[i - 1]).join(", ")}): take it away, or give it the series that does` : `no ${index} point closed in the week before the post`);

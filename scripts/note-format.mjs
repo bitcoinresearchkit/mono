@@ -11,7 +11,8 @@ export const TITLE_MOST = 63;
 // dash is prose ("600 EH/s – 20%"). Never after a word and a dash ("BIP-110"), and never a date ("2024-04-20").)
 const DASH = "[-−–]";
 const DIGITS = String.raw`(?:\d{1,3}(?:[,  ]\d{3}(?!\d))+|\d+)(?:\.\d+)?`;
-const UNIT = String.raw`%|[kMBT]\b|million\b|billion\b|trillion\b|BTC\b|sat\/vB|sats?\b|x\b|pt\b`;
+const UNITS = ["%", "k", "M", "B", "T", "million", "billion", "trillion", "BTC", "sat/vB", "sats", "sat", "x", "pt"];
+const UNIT = UNITS.map((u) => u.replace("/", "\\/") + (/\w$/.test(u) ? String.raw`\b` : "")).join("|");
 export const NUMBER = String.raw`(?<![\w.,]|\w${DASH})(?<sign>[+−-])?(?<currency>[$€])?(?<digits>${DIGITS})(?:\s?(?<unit>${UNIT}))?(?<end>${DASH}[$€]?${DIGITS}(?:\s?(?:${UNIT}))?)?(?!\d|${DASH}\d)`;
 const MONTH = /(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\.?\s$/;
 
@@ -28,13 +29,14 @@ export function figureOf(sentence) {
 const SCALE = /** @type {Record<string, number>} */ ({ k: 1e3, M: 1e6, B: 1e9, T: 1e12, million: 1e6, billion: 1e9, trillion: 1e12 });
 /**
  * A figure read back to a number and the step it's rounded to: "$4 billion" 4e9 by 1e9, "72%" 72 by 1, "$72 300" 72,300
- * by 100 (an integer of three digits or more is rounded to its last digit that isn't 0); null where it isn't one, a
- * range among them (a chart's dot then needs its own number=).
+ * by 100 (an integer of three digits or more is rounded to its last digit that isn't 0). Throws, saying why, where it
+ * isn't one, a range among them (a chart's dot then needs its own number=).
  * @param {string} text
  */
 export function figureValue(text) {
   const m = new RegExp(`^${NUMBER}$`).exec(text.trim());
-  if (!m?.groups || m.groups.end) return null;
+  if (!m?.groups) throw new Error(`"${text}" isn't a number as posts write it: an optional sign, $ or €, digits grouped by commas or spaces, then one unit of ${UNITS.join(" ")} (case counts)`);
+  if (m.groups.end) throw new Error(`"${text}" is a range: give the chart its own number=`);
   const digits = m.groups.digits.replace(/[,  ]/g, ""), places = digits.split(".")[1]?.length ?? 0, scale = SCALE[m.groups.unit ?? ""] ?? 1;
   const zeros = !places && digits.length >= 3 ? (/0*$/.exec(digits)?.[0].length ?? 0) : 0;
   return { v: (m.groups.sign && m.groups.sign !== "+" ? -1 : 1) * Number(digits) * scale, step: 10 ** (zeros - places) * scale };
