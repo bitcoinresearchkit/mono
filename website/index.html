@@ -2720,7 +2720,7 @@
       };
 
       // FROM_APPS, and the footer's app links, are written by scripts/home.mjs from the apps' own pages: run it after changing one.
-      /** @typedef {{ id: string, name: string, kind?: string, line: string, about: string, href: string, live?: boolean, made?: string, copy?: string, face?: string }} Title */
+      /** @typedef {{ id: string, name: string, kind?: string, line: string, about: string, href: string, live?: boolean, made?: string, copy?: string, face?: string, focus?: number }} Title */
       /** @type {Title[]} */
       const APPS = /** @type {any[]} */ ([
         { id: "studio", kind: "Charts", line: "Chart any series: overlay, stack, derive, share.", href: "/studio/", made: "Every series Bitview computes from the chain" },
@@ -2739,7 +2739,7 @@
         { id: "calendar", kind: "Mining", line: "Every day's leading pool, every block of any day.", href: "/calendar/", live: true, made: "Each block's mining pool" },
         { id: "miners", kind: "Mining", line: "Who finds the blocks, and whose templates they carry.", href: "/miners/", made: "Each block's mining pool, the mempool and the jobs pools send their miners" },
         { id: "exposed", kind: "Supply", line: "How much bitcoin is first in line if anyone breaks Bitcoin's signatures.", href: "/exposed/", made: "Every unspent coin, by whether its public key is already on the chain, and when the oldest ones move" },
-        { id: "blog", kind: "Journal", line: "What the chain did, and what it did since.", href: "/blog/", made: "Bitview's served series, every number checked against its day" },
+        { id: "blog", kind: "Journal", line: "What the chain did, and what it did since.", href: "/blog/", made: "Bitview's served series, every number checked against its day", focus: 0 },
       ]);
       /** @type {Title[]} */
       const DEV = /** @type {any[]} */ ([
@@ -2940,6 +2940,9 @@
         // (Sized by the width the cover is drawn at: past its tile where that's narrower than 16:10, as a wide one never is.)
         const sizes = `${wide4 ? "(min-width: 720px) calc(50vw - 40px)" : "(min-width: 1100px) calc(25vw - 40px), (min-width: 720px) calc(30vw - 36px)"}, ${wide2 ? "calc(100vw - 32px)" : "calc(60vw - 26px)"}`;
         const picture = el("img", { alt: "", loading: "lazy", srcset: `${poster(t.id).replace(".webp", "@720.webp")} 720w, ${poster(t.id)} 960w`, sizes, src: poster(t.id) });
+        // (A tile wider than its cover keeps its middle; `focus` is the percent from its top where it keeps it, for a cover whose
+        // subject is above that: the blog's figure.)
+        if (t.focus !== undefined) picture.style.objectPosition = `50% ${t.focus}%`;
         const a = el("a", { className: "tile named", href: t.href }, picture, name);
         a.dataset.open = t.id;
         return el("li", { className: [wide2 && "wide-2", wide4 && "wide-4"].filter(Boolean).join(" ") }, a, info(t));

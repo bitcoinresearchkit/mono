@@ -16,7 +16,7 @@
 //   bun scripts/home.mjs [server]              writes FROM_APPS and Bottoms' stored ranking (by the server's data), then checks
 //   bun scripts/home.mjs --check [server]      fails if FROM_APPS isn't what it'd be now, the stored ranking reads other
 //                                                than the code makes it of that server's data to its day, or a check fails
-//   bun scripts/home.mjs --pictures [server]   also makes its pictures again (a Chromium: CHROMIUM=path, if not found), shot from this checkout's pages with bitview.space's data (server serves only the series check); an API answer that fails, fails the run
+//   bun scripts/home.mjs --pictures [server]   also makes its pictures again (a Chromium 136 or newer, for a safe area's override: CHROMIUM=path, if not found), shot from this checkout's pages with bitview.space's data (server serves only the series check); an API answer that fails, fails the run
 //   ... --pictures --data URL                    shot with that server's data instead (a page reading what bitview.space doesn't serve yet)
 //   bun scripts/home.mjs --icons [server]      also makes Bitview's icon and the favicon again, its pictures left
 //   ... --page FILE                              another page than website/index.html (a draft of it)
@@ -551,9 +551,17 @@ const QUALITY = { jpeg: RECIPE.quality, webp: 70 };
 
 /** Each picture's making: its app's address (its screen's size, if not 1440×900), what's hidden
  * ("text": a canvas's words, "scene": everything but its canvas, and its tags), its screen's safe area left and right
- * (inset, in points: a page that runs edge to edge then lays itself out clear of the sides a phone's tile crops), and
- * where its cover and its banner are cut, in its screen's points: [x, y, width, height]. A cover 960×600 and 720 wide (@720, the apps' grid's, from
- * phones to a 1440 desk at 2×); a banner 1,900 wide and 2,880 (@2x). */
+ * (inset, in points: a page that runs edge to edge then lays itself out clear of the sides its tile crops), and
+ * where its cover and its banner are cut, in its screen's points: [x, y, width, height]. A cover 960×600 and 720 wide
+ * (@720, the apps' grid's, from phones to a 1440 desk at 2×); a banner 1,900 wide and 2,880 (@2x).
+ *
+ * An inset is the most a tile crops from a cover's side, phones' and tablets' alike. A tile shows its cover at the
+ * tile's height, so as wide as its aspect a (width ÷ height) times the cover's height, and loses (cover width − a ×
+ * cover height) / 2 at each side. Tiles (website/index.html, main's --tile-h) are 4:3 (a 66.7 pt loss for an 800×500
+ * cover), but narrower where the 124 px height floor applies: under 375 px on phones, under 784 px on tablets.
+ * The worst a from 360 px up is the tablets' at 720 px, a tile of 149.5×124 (1.206): (800 − 500 × 1.206) / 2 = 98.6 pt
+ * (81.5 at 360 px), so 100. Desks' tiles (from 1100 px) are 16:10 and crop nothing; under 360 px the floor crops more
+ * (122 pt at 320 px), which no inset here covers. */
 const PICTURES = {
   studio: { url: "/studio/presets/holders/age-bands/compare/realized-cap-share", screen: [2600, 1150], cover: [682, 70, 1488, 930], banner: [270, 70, 1900, 930] },
   oracle: { url: "/oracle/", cover: [0, 228, 928, 580], banner: [0, 244, 1440, 628] },
@@ -571,7 +579,7 @@ const PICTURES = {
   calendar: { url: "/calendar/", cover: [105, 100, 384, 240], banner: [105, 100, 863, 400] },
   miners: { url: "/miners/", cover: [68, 44, 960, 600] },
   exposed: { url: "/exposed/", cover: [142, 0, 1070, 669] },
-  blog: { url: "/blog/", screen: [800, 900], inset: 90, cover: [0, 152, 800, 500] },
+  blog: { url: "/blog/", screen: [800, 900], inset: 100, cover: [0, 152, 800, 500] },
 };
 if (onlyAt >= 0 && !(ONLY && (ONLY === "bitview" || Object.hasOwn(PICTURES, ONLY) || Object.hasOwn(CARDS, ONLY)))) throw new Error(`--only ${ONLY ?? ""}: not an app (${[...new Set(["bitview", ...Object.keys(PICTURES), ...Object.keys(CARDS)])].join(", ")})`);
 const featured = [...(/const FEATURED = \[([^\]]*)\]/.exec(html)?.[1] ?? "").matchAll(/"([a-z]+)"/g)].map(([, id]) => id);
@@ -735,7 +743,7 @@ async function makePictures() {
     // (Every page's share card: its own screen, as it opens, finished by card.js as bitviewd's are.)
     for (const [name, recipe] of Object.entries(pictures ? CARDS : {})) {
       if (ONLY && name !== ONLY) continue;
-      const tab = await screen(port, `${origin}${recipe.url}`, [RECIPE.width, RECIPE.height], RECIPE.density, {}, true).catch((error) => (problems.push(`${name}'s card: ${error.message}`), null));
+      const tab = await screen(port, `${origin}${recipe.url}`, [RECIPE.width, RECIPE.height], RECIPE.density, { card: true }).catch((error) => (problems.push(`${name}'s card: ${error.message}`), null));
       if (!tab) continue;
       try {
         // (Its name: its folder's head's title, before " · Bitview".)
@@ -801,50 +809,58 @@ function ico(/** @type {number[]} */ sizes, /** @type {Buffer[]} */ pngs) {
   return Buffer.concat([head, ...pngs]);
 }
 
-/** A page in a new tab, as a phone-free desk sees it, dark, less motion; its words or all but its scene hidden. Handed
+/** A page in a new tab, as a phone-free desk sees it, dark, less motion; its words or all but its scene hidden, and
+ * `inset` points of safe area (what a phone's notch or a tile's crop leaves, left and right: a Chromium from 136 on). Handed
  * over as it's drawn, a frame later: loaded, then its root without `data-drawing` (which a page that builds after it
  * loads has from its markup until all it shows is final, as the network's quiet doesn't see what a worker reads or a
  * page computes; one without it is drawn as it loads), then its fonts in. One not there after a minute fails, loudly. */
-async function screen(/** @type {string} */ port, /** @type {string} */ url, /** @type {number[]} */ [width, height], /** @type {number} */ density, /** @type {{ hide?: string, inset?: number }} */ { hide, inset } = {}, /** @type {boolean} */ card = false) {
+async function screen(/** @type {string} */ port, /** @type {string} */ url, /** @type {number[]} */ [width, height], /** @type {number} */ density, /** @type {{ hide?: string, inset?: number, card?: boolean }} */ { hide, inset, card = false } = {}) {
   const target = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: "PUT" })).json();
   const ws = new WebSocket(target.webSocketDebuggerUrl);
-  const deadline = (/** @type {Promise<any>} */ promise, /** @type {string} */ what, ms = 30_000) => Promise.race([promise, Bun.sleep(ms).then(() => Promise.reject(new Error(`${what}: no answer in ${ms / 1000} s`)))]);
-  await deadline(new Promise((ok, no) => (ws.addEventListener("open", ok, { once: true }), ws.addEventListener("error", () => no(new Error("its inspector refused")), { once: true }))), "its inspector");
-  let id = 0;
-  /** Each command waiting: its answer's and its failure's. @type {Map<number, [(value: any) => void, (error: Error) => void]>} */
-  const waiting = new Map();
-  const loaded = Promise.withResolvers();
-  ws.addEventListener("message", (event) => {
-    const message = JSON.parse(String(event.data)), pending = message.id && waiting.get(message.id);
-    if (message.method === "Page.loadEventFired") loaded.resolve(undefined);
-    if (!pending) return;
-    waiting.delete(message.id);
-    if (message.error) pending[1](new Error(message.error.message));
-    else pending[0](message.result ?? {});
-  });
-  ws.addEventListener("close", () => {
-    for (const [, [, no]] of waiting) no(new Error("its inspector closed"));
-    waiting.clear();
-  });
-  const send = (/** @type {string} */ method, params = {}, ms = 30_000) => deadline(new Promise((ok, no) => {
-    waiting.set(++id, [ok, no]);
-    ws.send(JSON.stringify({ id, method, params }));
-  }), method, ms);
-  await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: density, mobile: false });
-  await send("Emulation.setTimezoneOverride", { timezoneId: "UTC" });
-  if (inset) await send("Emulation.setSafeAreaInsetsOverride", { insets: { left: inset, right: inset } });
-  await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: card ? RECIPE.theme : "dark" }, { name: "prefers-reduced-motion", value: "reduce" }] });
-  await send("Page.enable");
-  // (A canvas's words: not drawn; a scene's tags, its rounded boxes, too.)
-  if (hide) await send("Page.addScriptToEvaluateOnNewDocument", { source: `const P = CanvasRenderingContext2D.prototype; P.fillText = P.strokeText = ${hide === "scene" ? "P.roundRect = " : ""}function () {};` });
-  // (A card: data-card on its root as the parser makes it, before the page's first script or paint.)
-  if (card) await send("Page.addScriptToEvaluateOnNewDocument", { source: RECIPE.mark });
-  const went = await send("Page.navigate", { url });
-  if (went.errorText) throw new Error(`${url}: ${went.errorText}`);
-  const drawn = await deadline(loaded.promise.then(() => send("Runtime.evaluate", { awaitPromise: true, expression: `import("/assets/card.js").then(async (card) => {
-    ${hide === "scene" ? `await card.drawn(); for (const e of document.querySelectorAll("body *")) e.style.visibility = "hidden"; for (const c of document.querySelectorAll("canvas")) c.style.visibility = "visible";` : ""}
-    await card.drawn();
-  })` }, 61_000)), `${url}: not drawn (still loading?)`, 60_000);
-  if (drawn.exceptionDetails) throw new Error(`${url}: its drawn check failed: ${drawn.exceptionDetails.exception?.description ?? drawn.exceptionDetails.text}`);
-  return { send, close: () => (ws.close(), fetch(`http://127.0.0.1:${port}/json/close/${target.id}`)) };
+  const close = () => (ws.close(), fetch(`http://127.0.0.1:${port}/json/close/${target.id}`));
+  // (A target made is closed again if anything after it fails: the browser keeps no tab of a failed run.)
+  try {
+    const deadline = (/** @type {Promise<any>} */ promise, /** @type {string} */ what, ms = 30_000) => Promise.race([promise, Bun.sleep(ms).then(() => Promise.reject(new Error(`${what}: no answer in ${ms / 1000} s`)))]);
+    await deadline(new Promise((ok, no) => (ws.addEventListener("open", ok, { once: true }), ws.addEventListener("error", () => no(new Error("its inspector refused")), { once: true }))), "its inspector");
+    let id = 0;
+    /** Each command waiting: its answer's and its failure's. @type {Map<number, [(value: any) => void, (error: Error) => void]>} */
+    const waiting = new Map();
+    const loaded = Promise.withResolvers();
+    ws.addEventListener("message", (event) => {
+      const message = JSON.parse(String(event.data)), pending = message.id && waiting.get(message.id);
+      if (message.method === "Page.loadEventFired") loaded.resolve(undefined);
+      if (!pending) return;
+      waiting.delete(message.id);
+      if (message.error) pending[1](new Error(message.error.message));
+      else pending[0](message.result ?? {});
+    });
+    ws.addEventListener("close", () => {
+      for (const [, [, no]] of waiting) no(new Error("its inspector closed"));
+      waiting.clear();
+    });
+    const send = (/** @type {string} */ method, params = {}, ms = 30_000) => deadline(new Promise((ok, no) => {
+      waiting.set(++id, [ok, no]);
+      ws.send(JSON.stringify({ id, method, params }));
+    }), method, ms);
+    await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: density, mobile: false });
+    await send("Emulation.setTimezoneOverride", { timezoneId: "UTC" });
+    if (inset) await send("Emulation.setSafeAreaInsetsOverride", { insets: { left: inset, right: inset } });
+    await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: card ? RECIPE.theme : "dark" }, { name: "prefers-reduced-motion", value: "reduce" }] });
+    await send("Page.enable");
+    // (A canvas's words: not drawn; a scene's tags, its rounded boxes, too.)
+    if (hide) await send("Page.addScriptToEvaluateOnNewDocument", { source: `const P = CanvasRenderingContext2D.prototype; P.fillText = P.strokeText = ${hide === "scene" ? "P.roundRect = " : ""}function () {};` });
+    // (A card: data-card on its root as the parser makes it, before the page's first script or paint.)
+    if (card) await send("Page.addScriptToEvaluateOnNewDocument", { source: RECIPE.mark });
+    const went = await send("Page.navigate", { url });
+    if (went.errorText) throw new Error(`${url}: ${went.errorText}`);
+    const drawn = await deadline(loaded.promise.then(() => send("Runtime.evaluate", { awaitPromise: true, expression: `import("/assets/card.js").then(async (card) => {
+      ${hide === "scene" ? `await card.drawn(); for (const e of document.querySelectorAll("body *")) e.style.visibility = "hidden"; for (const c of document.querySelectorAll("canvas")) c.style.visibility = "visible";` : ""}
+      await card.drawn();
+    })` }, 61_000)), `${url}: not drawn (still loading?)`, 60_000);
+    if (drawn.exceptionDetails) throw new Error(`${url}: its drawn check failed: ${drawn.exceptionDetails.exception?.description ?? drawn.exceptionDetails.text}`);
+    return { send, close };
+  } catch (error) {
+    await close().catch(() => {});
+    throw error;
+  }
 }
