@@ -550,8 +550,9 @@ else for (const [id, status] of answers) if (status !== 200) problems.push(`seri
 const QUALITY = { jpeg: RECIPE.quality, webp: 70 };
 
 /** Each picture's making: its app's address (its screen's size, if not 1440×900), what's hidden
- * ("text": a canvas's words, "scene": everything but its canvas, and its tags), and where its cover and its banner are
- * cut, in its screen's points: [x, y, width, height]. A cover 960×600 and 720 wide (@720, the apps' grid's, from
+ * ("text": a canvas's words, "scene": everything but its canvas, and its tags), its screen's safe area left and right
+ * (inset, in points: a page that runs edge to edge then lays itself out clear of the sides a phone's tile crops), and
+ * where its cover and its banner are cut, in its screen's points: [x, y, width, height]. A cover 960×600 and 720 wide (@720, the apps' grid's, from
  * phones to a 1440 desk at 2×); a banner 1,900 wide and 2,880 (@2x). */
 const PICTURES = {
   studio: { url: "/studio/presets/holders/age-bands/compare/realized-cap-share", screen: [2600, 1150], cover: [682, 70, 1488, 930], banner: [270, 70, 1900, 930] },
@@ -570,7 +571,7 @@ const PICTURES = {
   calendar: { url: "/calendar/", cover: [105, 100, 384, 240], banner: [105, 100, 863, 400] },
   miners: { url: "/miners/", cover: [68, 44, 960, 600] },
   exposed: { url: "/exposed/", cover: [142, 0, 1070, 669] },
-  blog: { url: "/blog/", screen: [1200, 900], cover: [0, 150, 500, 312] },
+  blog: { url: "/blog/", screen: [800, 900], inset: 90, cover: [0, 152, 800, 500] },
 };
 if (onlyAt >= 0 && !(ONLY && (ONLY === "bitview" || Object.hasOwn(PICTURES, ONLY) || Object.hasOwn(CARDS, ONLY)))) throw new Error(`--only ${ONLY ?? ""}: not an app (${[...new Set(["bitview", ...Object.keys(PICTURES), ...Object.keys(CARDS)])].join(", ")})`);
 const featured = [...(/const FEATURED = \[([^\]]*)\]/.exec(html)?.[1] ?? "").matchAll(/"([a-z]+)"/g)].map(([, id]) => id);
@@ -691,7 +692,7 @@ async function makePictures() {
       // (One screen at the density the largest cut needs.)
       const density = Math.max(...wanted.map(([, box, width]) => Math.ceil((width / box[2]) * 10) / 10), 1);
       // (An app that fails: said, its pictures kept as they were, the others made.)
-      const tab = await screen(port, `${origin}${recipe.url}`, recipe.screen ?? [1440, 900], density, /** @type {any} */ (recipe).hide).catch((error) => (problems.push(`${id}'s pictures: ${error.message}`), null));
+      const tab = await screen(port, `${origin}${recipe.url}`, recipe.screen ?? [1440, 900], density, recipe).catch((error) => (problems.push(`${id}'s pictures: ${error.message}`), null));
       if (!tab) continue;
       try {
         for (const [file, [x, y, w, h], width] of wanted) {
@@ -734,7 +735,7 @@ async function makePictures() {
     // (Every page's share card: its own screen, as it opens, finished by card.js as bitviewd's are.)
     for (const [name, recipe] of Object.entries(pictures ? CARDS : {})) {
       if (ONLY && name !== ONLY) continue;
-      const tab = await screen(port, `${origin}${recipe.url}`, [RECIPE.width, RECIPE.height], RECIPE.density, undefined, true).catch((error) => (problems.push(`${name}'s card: ${error.message}`), null));
+      const tab = await screen(port, `${origin}${recipe.url}`, [RECIPE.width, RECIPE.height], RECIPE.density, {}, true).catch((error) => (problems.push(`${name}'s card: ${error.message}`), null));
       if (!tab) continue;
       try {
         // (Its name: its folder's head's title, before " · Bitview".)
@@ -804,7 +805,7 @@ function ico(/** @type {number[]} */ sizes, /** @type {Buffer[]} */ pngs) {
  * over as it's drawn, a frame later: loaded, then its root without `data-drawing` (which a page that builds after it
  * loads has from its markup until all it shows is final, as the network's quiet doesn't see what a worker reads or a
  * page computes; one without it is drawn as it loads), then its fonts in. One not there after a minute fails, loudly. */
-async function screen(/** @type {string} */ port, /** @type {string} */ url, /** @type {number[]} */ [width, height], /** @type {number} */ density, /** @type {string | undefined} */ hide = undefined, /** @type {boolean} */ card = false) {
+async function screen(/** @type {string} */ port, /** @type {string} */ url, /** @type {number[]} */ [width, height], /** @type {number} */ density, /** @type {{ hide?: string, inset?: number }} */ { hide, inset } = {}, /** @type {boolean} */ card = false) {
   const target = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: "PUT" })).json();
   const ws = new WebSocket(target.webSocketDebuggerUrl);
   const deadline = (/** @type {Promise<any>} */ promise, /** @type {string} */ what, ms = 30_000) => Promise.race([promise, Bun.sleep(ms).then(() => Promise.reject(new Error(`${what}: no answer in ${ms / 1000} s`)))]);
@@ -831,6 +832,7 @@ async function screen(/** @type {string} */ port, /** @type {string} */ url, /**
   }), method, ms);
   await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: density, mobile: false });
   await send("Emulation.setTimezoneOverride", { timezoneId: "UTC" });
+  if (inset) await send("Emulation.setSafeAreaInsetsOverride", { insets: { left: inset, right: inset } });
   await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: card ? RECIPE.theme : "dark" }, { name: "prefers-reduced-motion", value: "reduce" }] });
   await send("Page.enable");
   // (A canvas's words: not drawn; a scene's tags, its rounded boxes, too.)
