@@ -553,7 +553,8 @@ const QUALITY = { jpeg: RECIPE.quality, webp: 70 };
  * ("text": a canvas's words, "scene": everything but its canvas, and its tags), its screen's safe area left and right
  * (inset, in points: a page that runs edge to edge then lays itself out clear of the sides its tile crops), what's
  * blanked ("blank": selectors for the page's own words, hidden with their room kept, as a tile's name sits over where they were; the blog's
- * chart draws its time axis's years in the plot's second canvas, which a tile's name sits beside), and
+ * chart draws its time axis's years in the plot's second canvas, which a tile's name sits beside; its dateline is hidden too, so its cover is cut from above its figure, which the
+ * about sheet's 16:9 crop, 5% off the top and bottom, then leaves whole), and
  * where its cover and its banner are cut, in its screen's points: [x, y, width, height]. A cover 960×600 and 720 wide
  * (@720, the apps' grid's, from phones to a 1440 desk at 2×); a banner 1,900 wide and 2,880 (@2x).
  *
@@ -581,7 +582,7 @@ const PICTURES = {
   calendar: { url: "/calendar/", cover: [105, 100, 384, 240], banner: [105, 100, 863, 400] },
   miners: { url: "/miners/", cover: [68, 44, 960, 600] },
   exposed: { url: "/exposed/", cover: [142, 0, 1070, 669] },
-  blog: { url: "/blog/", screen: [800, 900], inset: 100, blank: [".stream .lead h2", ".stream .lead figcaption", ".stream .lead .then", ".stream .lead .plot > canvas:nth-child(2)"], cover: [0, 152, 800, 500] },
+  blog: { url: "/blog/", screen: [800, 900], inset: 100, blank: [".stream .lead .meta", ".stream .lead h2", ".stream .lead figcaption", ".stream .lead .then", ".stream .lead .plot > canvas:nth-child(2)"], cover: [0, 124, 800, 500] },
 };
 if (onlyAt >= 0 && !(ONLY && (ONLY === "bitview" || Object.hasOwn(PICTURES, ONLY) || Object.hasOwn(CARDS, ONLY)))) throw new Error(`--only ${ONLY ?? ""}: not an app (${[...new Set(["bitview", ...Object.keys(PICTURES), ...Object.keys(CARDS)])].join(", ")})`);
 const featured = [...(/const FEATURED = \[([^\]]*)\]/.exec(html)?.[1] ?? "").matchAll(/"([a-z]+)"/g)].map(([, id]) => id);
