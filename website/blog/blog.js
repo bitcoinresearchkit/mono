@@ -165,7 +165,7 @@ async function draw(figure, numbers, look) {
   const place = () => marks.forEach((m, k) => m.set([...postedDot(k), ...(shown < 0 || points[shown].k !== k ? [] : points[shown].at.map((at) => ({ at, position: /** @type {const} */ ("on"), color: color(LINES[k].line, box), size: 1.3, text: points[shown].el.textContent ?? "", priority: 2 })))]));
   const show = () => {
     shown = aimed >= 0 ? aimed : held;
-    place(), c?.holdCrosshair(shown >= 0 ? points[shown].at.at(-1) ?? 0 : NaN), figure.classList.toggle("pointed", shown >= 0);
+    place(), c?.holdCrosshair(shown >= 0 ? points[shown].at.at(-1) : NaN), figure.classList.toggle("pointed", shown >= 0);
     points.forEach((p, j) => (p.el.classList.toggle("on", j === shown), (p.el.ariaPressed = String(j === held))));
   };
   /** A click, tap, Enter or Space on a number: holds it, or lets it go when it is the one held. The
@@ -196,7 +196,7 @@ async function draw(figure, numbers, look) {
     // (Its note ends at its day, its leader marking where the change starts; each line named at its end in its colour,
     // so no colour needs a key.)
     const from = figure.dataset.noteFrom ? drawn("data-note-from", figure.dataset.noteFrom) : undefined;
-    const notes = noted < 0 ? [] : [{ series: lines[0], text: figure.dataset.note ?? "", color: "var(--ink)", at: noted, ...(from !== undefined && { from }), className: "note" }];
+    const notes = noted < 0 ? [] : [{ series: lines[0], text: figure.dataset.note ?? "", color: "var(--ink)", at: noted, ...(from !== undefined && { from }), className: "chart-note" }];
     const words = [...notes, ...names.map((text, k) => ({ series: lines[k], text, color: `var(${LINES[k].name})` }))];
     if (words.length) new Annotations(pane).set(words);
     // (A press on the chart lets go of the number held.)
