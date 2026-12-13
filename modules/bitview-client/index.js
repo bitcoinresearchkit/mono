@@ -8089,7 +8089,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.14.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "ba8b1d25e433e3313320f51f2d139f3a0a667c45cc881e2cdb478948c15e90ab";
+  static HASH = "221af8b67bd94e8c738b246ad51dd21ac1d9b2015262c6c42ce3be54eb09f763";
 
   INDEXES = /** @type {const} */ ([
     "minute10",
@@ -9308,7 +9308,7 @@ class BitviewClient extends BitviewClientBase {
   /**
    * Available URPD cohorts
    *
-   * Every URPD cohort once a UTXO set is published (none before): the age aggregates (`all`, `sth`, `lth`, `age_under_4m`, ...), then the age bands from the youngest (`age_under_1h`, `age_1h_to_1d`, ...).
+   * Every URPD cohort once a UTXO set is published (none before, and none on a chain without prices, as off mainnet, where every cohort answers no data): the age aggregates (`all`, `sth`, `lth`, `age_under_4m`, ...), then the age bands from the youngest (`age_under_1h`, `age_1h_to_1d`, ...).
    *
    * Endpoint: `GET /api/urpd`
    * @param {object} [options]

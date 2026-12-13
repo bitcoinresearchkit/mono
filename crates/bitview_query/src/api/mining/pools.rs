@@ -97,6 +97,10 @@ impl Query {
 
     /// Each pool's sums over this chain's audited blocks `start..=tip`.
     fn pool_audits(&self, start: Height, tip: Height) -> Result<FxHashMap<PoolSlug, AuditSums>> {
+        // Off mainnet no block has a pool, so there is nothing to sum, audits or not.
+        if !bitview_plugin_pools::STORAGE.available() {
+            return Ok(FxHashMap::default());
+        }
         let mut audits = Vec::new();
         self.canonical_audits(start, tip, |summary| audits.push(*summary))?;
         let Some(first) = audits.first() else {

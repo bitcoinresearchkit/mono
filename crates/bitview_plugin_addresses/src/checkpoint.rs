@@ -59,7 +59,9 @@ impl Replay for Vecs {
 
     fn restore(&self, addrs: &mut AddrStates, height: Height) -> Option<()> {
         addrs.restore(&self.balances, &self.types, height)?;
-        addrs.tables = BalanceTables::from_values(&*self.tables.load()?);
+        let root = addrs.metrics.all();
+        addrs.tables =
+            BalanceTables::restored(&*self.tables.load()?, root.funded, u64::from(root.supply));
         let caps = *self.caps.load()?;
         for (state, cap) in addrs
             .amount_range
@@ -178,7 +180,7 @@ impl Vecs {
             stable.tables = self
                 .tables
                 .load()
-                .map(|values| Arc::new(BalanceTables::from_values(&values)));
+                .map(|values| Arc::new(BalanceTables::for_readers(&values)));
         }
     }
 
