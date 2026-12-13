@@ -18,6 +18,8 @@ const OWN = new Float64Array(2);
 const PILL_HEIGHT = 14, RISE = PILL_HEIGHT + 3, CLEAR = 3, GAP = 3;
 /** Its pill kept this far inside the first and last bars' outer sides, clear of what a page draws there. */
 const INSET = 6;
+/** The cut bar's head: see #head. */
+const HEAD = new Float64Array(4);
 /** Found once a draw, every color's pass reading it. */
 let FAR = new Int32Array(0), FAR_FROM = 0;
 
@@ -105,7 +107,7 @@ export class Bars extends Line {
       this.#shapes(g, time, scale, x0, x1, dpr, colors, pass, inner, partial);
       g.fill();
     }
-    if (this.cut >= 0 && theme) this.#broken(g, time, scale, x0, x1, dpr, theme);
+    if (this.cut >= 0 && theme) this.#tear(g, time, scale, x0, x1, dpr, theme);
     if (partial < 0 || time.x(partial) < x0 - time.spacing || time.x(partial) > x1 + time.spacing) return;
     const alpha = g.globalAlpha;
     g.globalAlpha = alpha * PARTIAL;
@@ -123,16 +125,25 @@ export class Bars extends Line {
   }
 
   /**
-   * The cut bar's break and its value: a zigzag gap of the background across its head, as a tear, and what it holds in a
-   * pill beside the head (after it where there's room, else before), filled in its colour, or outlined where it's hollow.
+   * The cut bar's head across the plot, into HEAD: [left, right, its end, up (1) or down (0)]; false where it's out of view.
+   * @param {import("./timeline.js").Timeline} time @param {import("./scale.js").Scale} scale @param {number} x0 @param {number} x1 @param {number} dpr
+   */
+  #head(time, scale, x0, x1, dpr) {
+    const i = this.cut, v = this.values[i], x = time.x(i);
+    if (!(v === v) || x < x0 - time.spacing || x > x1 + time.spacing) return false;
+    const half = barStyle(time.spacing, 0).width / 2, left = time.spacing >= OWN_FROM ? time.snap(x - half, dpr) : Math.floor(x);
+    (HEAD[0] = left), (HEAD[1] = time.spacing >= OWN_FROM ? time.snap(x + half, dpr) : left + 1), (HEAD[2] = this.#cutEnd(scale, v)), (HEAD[3] = v > this.base ? 1 : 0);
+    return true;
+  }
+
+  /**
+   * The cut bar's break: a zigzag gap of the background across its head, as a tear.
    * @param {CanvasRenderingContext2D} g @param {import("./timeline.js").Timeline} time @param {import("./scale.js").Scale} scale
    * @param {number} x0 @param {number} x1 @param {number} dpr @param {import("./pane.js").Theme} theme
    */
-  #broken(g, time, scale, x0, x1, dpr, theme) {
-    const i = this.cut, v = this.values[i], x = time.x(i);
-    if (!(v === v) || x < x0 - time.spacing || x > x1 + time.spacing) return;
-    const half = barStyle(time.spacing, 0).width / 2, left = time.spacing >= OWN_FROM ? time.snap(x - half, dpr) : Math.floor(x), right = time.spacing >= OWN_FROM ? time.snap(x + half, dpr) : left + 1;
-    const up = v > this.base, end = this.#cutEnd(scale, v), at = Math.round((end + (up ? 1 : -1) * (RISE - GAP) / 2) * dpr) / dpr;
+  #tear(g, time, scale, x0, x1, dpr, theme) {
+    if (!this.#head(time, scale, x0, x1, dpr)) return;
+    const [left, right, end, up] = HEAD, at = Math.round((end + (up ? 1 : -1) * (RISE - GAP) / 2) * dpr) / dpr;
     // (Teeth about 5px wide, each GAP of the background deep; one on the narrowest bars.)
     const teeth = Math.max(1, Math.round((right - left) / 5)), step = (right - left) / teeth, tooth = Math.min(2.5, step / 2);
     g.fillStyle = theme.background;
@@ -140,11 +151,25 @@ export class Bars extends Line {
     for (let k = 0; k < teeth; k++) g.lineTo(left + (k + 0.5) * step, at - tooth), g.lineTo(left + (k + 1) * step, at);
     for (let k = teeth; k > 0; k--) g.lineTo(left + (k - 0.5) * step, at - tooth + GAP), g.lineTo(left + (k - 1) * step, at + GAP);
     g.closePath(), g.fill();
-    const hollow = Boolean(this.edge), color = hollow ? theme.background : this.colorAt(i), edge = this.edge ?? "", words = this.words(v);
+  }
+
+  /**
+   * The cut bar's value, in a pill beside its head (after it where there's room, else before), filled in its colour, or
+   * outlined where it's hollow. On its pane's layer over the rest, last: it covers what it touches (a page's lines too).
+   * @param {CanvasRenderingContext2D} g @param {import("./timeline.js").Timeline} time @param {import("./scale.js").Scale} scale
+   * @param {number} x0 @param {number} x1 @param {number} dpr @param {import("./pane.js").Theme} theme
+   * @param {(x: number, y: number, width: number, height: number) => void} drew
+   */
+  drawCut(g, time, scale, x0, x1, dpr, theme, drew) {
+    if (this.cut < 0 || !this.#head(time, scale, x0, x1, dpr)) return;
+    const [left, right, end, up] = HEAD, i = this.cut;
+    const hollow = Boolean(this.edge), color = hollow ? theme.background : this.colorAt(i), edge = this.edge ?? "", words = this.words(this.values[i]);
     (g.font = theme.font), (g.textBaseline = "middle");
     const wide = g.measureText(words).width + 12, first = time.x(-0.5) + INSET, last = time.x(this.values.length - 0.5) - INSET, after = right + CLEAR + wide <= last;
     const y = Math.round((up ? end + PILL_HEIGHT / 2 : end - PILL_HEIGHT / 2) * dpr) / dpr;
     pill(g, words, color, hollow ? legible(edge, theme.background) : inkOn(color), after ? right + CLEAR : left - CLEAR, y, after ? "left" : "right", PILL_HEIGHT, edge, [first, last]);
+    // (Its row between the first and last bars: wherever the pill was clamped to.)
+    drew(first, y - PILL_HEIGHT / 2, last - first, PILL_HEIGHT);
   }
 
   /**

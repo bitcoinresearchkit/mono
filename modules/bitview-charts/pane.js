@@ -60,6 +60,7 @@ const TAG = PILL;
  *   draw(g: CanvasRenderingContext2D, time: import("./timeline.js").Timeline, scale: Scale, x0: number, x1: number, dpr: number, theme: Theme): void,
  *   drawDots?(g: CanvasRenderingContext2D, time: import("./timeline.js").Timeline, scale: Scale, x0: number, x1: number, dpr: number, theme: Theme): void,
  *   drawOver?(g: CanvasRenderingContext2D, time: import("./timeline.js").Timeline, scale: Scale, x0: number, x1: number, dpr: number, theme: Theme, drew: (x: number, y: number, width: number, height: number) => void): void,
+ *   drawCut?(g: CanvasRenderingContext2D, time: import("./timeline.js").Timeline, scale: Scale, x0: number, x1: number, dpr: number, theme: Theme, drew: (x: number, y: number, width: number, height: number) => void): void,
  * }} Series
  */
 
@@ -195,7 +196,8 @@ export class Pane {
       if (this.leftRange) this.left.fit(this.leftRange[0], this.leftRange[1]);
       this.onLayout();
     }
-    if ((series.over || series.drawOver) && !this.overCanvas) {
+    // (A bar a capped scale may cut draws its value there.)
+    if ((series.over || series.drawOver || (series.drawCut && (side === "left" ? this.left : this.scale)?.cap)) && !this.overCanvas) {
       // (z-index: over the crosshair's, wherever a page puts them.)
       this.overCanvas = layer("position: absolute; left: 0; z-index: 2; display: block; pointer-events: none");
       this.overG = this.overCanvas.getContext("2d");
@@ -445,6 +447,11 @@ export class Pane {
       if (series.over) (this.overWhole = true), series.draw(g, time, scale, 0, this.plot, dpr, /** @type {Theme} */ (this.drawnTheme));
       else series.drawOver?.(g, time, scale, 0, this.plot, dpr, /** @type {Theme} */ (this.drawnTheme), this.drewOver);
       g.globalAlpha = 1;
+    }
+    // (A cut bar's value last, over all the rest: it covers what it touches.)
+    for (let k = 0; k < this.series.length; k++) {
+      const series = this.series[k];
+      if (!series.hidden && series.drawCut && (series.cut ?? -1) >= 0) series.drawCut(g, time, this.scaleOf(k), 0, this.plot, dpr, /** @type {Theme} */ (this.drawnTheme), this.drewOver);
     }
   }
 
