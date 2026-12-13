@@ -510,6 +510,15 @@
         background: var(--water);
       }
 
+      #dashes .named {
+        white-space: nowrap;
+      }
+
+      #dashes .swatch {
+        margin: 0 0.35em 0 0.1em;
+        vertical-align: 0.2em;
+      }
+
       .chart:focus-visible {
         outline-offset: -4px;
       }
@@ -1615,6 +1624,7 @@
         <figure id="months" style="max-width: none; --tall: clamp(340px, 62svh, 560px)" role="img" aria-label="The last fourteen months of the top chart, closer: the price over the water, the sand and the rock"><p class="waiting">Reading the days…</p></figure>
         <p class="text">Under the price lies the ground: <b class="water">water</b>, then <b class="sand">sand</b>, then <b class="rock">rock</b>. The rock is where so few dollars are in profit that it has rarely happened. A day is in the rock when the price ended it under the rock's start that day.</p>
         <p class="text">The rock has seven floors, each rarer than the one above. And the ground is drawn again every day, so a floor isn't at the same price from one day to the next.</p>
+        <p class="text" id="dashes">&nbsp;</p>
         <p class="note" data-say="asOf">&nbsp;</p>
         <p class="note">The two switches at the foot of the screen choose how coins are counted: whether the dollars paid for coins or the coins themselves are counted (<span class="capital">Capital</span> or <span class="supply">Supply</span>), and how much old coins count (<span class="awake">Awake</span> or <span class="mobile">Mobile</span>). Every picture follows them. The page explains both further down, and reads whole without touching them.</p>
       </section>
@@ -1713,7 +1723,7 @@
         <ol class="visits" id="visits"><li class="waiting">Reading the days…</li></ol>
         <p class="note" data-say="early">&nbsp;</p>
         <p class="note">Each picture is scaled to its own prices.</p>
-        <p class="note">Each visit is also a dashed line on the top chart. It starts the day the price entered the rock and moves with the floors, stepping down each time the price went deeper, so where it ends is where that bottom would be today. A day's lowest price is the lowest of the prices read block by block, not an exchange's trades, so it can sit above an exchange's low.</p>
+        <p class="note">A day's lowest price is the lowest of the prices read block by block, not an exchange's trades, so it can sit above an exchange's low.</p>
         <p class="note" data-say="own">&nbsp;</p>
       </section>
 
@@ -4089,6 +4099,17 @@
 
       const years = (/** @type {number} */ a, /** @type {number} */ b) => (a === b ? `${a}` : `${a}–${b % 100}`);
       const spanned = (/** @type {Visit} */ v) => years(yearOf(v.from), yearOf(v.to));
+      /** The top chart's dashed lines in words, each visit named after a piece of its line. */
+      const dashesSaid = (/** @type {Days} */ d) => {
+        const { compared } = bottomsSplit(d), from = yearOf(BEARS_FROM);
+        const named = compared.flatMap((v, k) => {
+          const name = made("span");
+          name.className = "named";
+          name.append(bearSwatch(k), spanned(v));
+          return [k ? (k === compared.length - 1 ? " and " : ", ") : "", name, v.on ? ", under way" : ""];
+        });
+        $("dashes").replaceChildren(`The dashed lines are the price's ${COUNTED[compared.length]} visits to the rock since ${from}: `, ...named, `. Each steps down as its visit went deeper, to the deepest place its lows reached among the floors, then moves with the floors: as they rise, so does the line. Where it ends is where that bottom would be today. Before ${from} there are none: the floors then rested on few blocks, so a small dip counted as deep.`);
+      };
       const capital = (/** @type {string} */ text) => text[0].toUpperCase() + text.slice(1);
       const made = (/** @type {string} */ tag, /** @type {string} */ text = "") => Object.assign(document.createElement(tag), { textContent: text });
       /** The days a visit's picture shows before its first day in the rock and after its last. */
@@ -5087,7 +5108,7 @@
         got.four.then((rows) => { if (!signal.aborted) (fourWays = rows), retold?.(); }, () => {});
         piece("rock", [model, counted], (m, c) => floorsPlate(d, m, c)), piece("granted", [counted], (c) => footed(d, c));
         return Promise.all([
-          piece("one", [], () => monthsPlate(d)),
+          piece("one", [], () => (dashesSaid(d), monthsPlate(d))),
           piece("ground", [model], (m) => { say(document, { play: millions(m.inPlay), every: millions(m.every) }), stackPlate(d, m), layersPlate(m); }),
           piece("spread", [model], pilePlate),
           piece("moves", [model], wallsPlate),
