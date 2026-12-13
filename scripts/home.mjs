@@ -551,7 +551,8 @@ const QUALITY = { jpeg: RECIPE.quality, webp: 70 };
 
 /** Each picture's making: its app's address (its screen's size, if not 1440×900), what's hidden
  * ("text": a canvas's words, "scene": everything but its canvas, and its tags), its screen's safe area left and right
- * (inset, in points: a page that runs edge to edge then lays itself out clear of the sides its tile crops), and
+ * (inset, in points: a page that runs edge to edge then lays itself out clear of the sides its tile crops), what's
+ * blanked ("blank": a selector for the page's own words, set clear with their room kept, as a tile's name sits over where they were), and
  * where its cover and its banner are cut, in its screen's points: [x, y, width, height]. A cover 960×600 and 720 wide
  * (@720, the apps' grid's, from phones to a 1440 desk at 2×); a banner 1,900 wide and 2,880 (@2x).
  *
@@ -579,7 +580,7 @@ const PICTURES = {
   calendar: { url: "/calendar/", cover: [105, 100, 384, 240], banner: [105, 100, 863, 400] },
   miners: { url: "/miners/", cover: [68, 44, 960, 600] },
   exposed: { url: "/exposed/", cover: [142, 0, 1070, 669] },
-  blog: { url: "/blog/", screen: [800, 900], inset: 100, cover: [0, 152, 800, 500] },
+  blog: { url: "/blog/", screen: [800, 900], inset: 100, blank: ".stream .lead h2, .stream .lead figcaption", cover: [0, 152, 800, 500] },
 };
 if (onlyAt >= 0 && !(ONLY && (ONLY === "bitview" || Object.hasOwn(PICTURES, ONLY) || Object.hasOwn(CARDS, ONLY)))) throw new Error(`--only ${ONLY ?? ""}: not an app (${[...new Set(["bitview", ...Object.keys(PICTURES), ...Object.keys(CARDS)])].join(", ")})`);
 const featured = [...(/const FEATURED = \[([^\]]*)\]/.exec(html)?.[1] ?? "").matchAll(/"([a-z]+)"/g)].map(([, id]) => id);
@@ -809,12 +810,13 @@ function ico(/** @type {number[]} */ sizes, /** @type {Buffer[]} */ pngs) {
   return Buffer.concat([head, ...pngs]);
 }
 
-/** A page in a new tab, as a phone-free desk sees it, dark, less motion; its words or all but its scene hidden, and
+/** A page in a new tab, as a phone-free desk sees it, dark, less motion; its words or all but its scene hidden (a
+ * canvas's, `hide`; a page's own text, `blank`: the elements that selector names, their words clear and their room kept), and
  * `inset` points of safe area (what a phone's notch or a tile's crop leaves, left and right: a Chromium from 136 on). Handed
  * over as it's drawn, a frame later: loaded, then its root without `data-drawing` (which a page that builds after it
  * loads has from its markup until all it shows is final, as the network's quiet doesn't see what a worker reads or a
  * page computes; one without it is drawn as it loads), then its fonts in. One not there after a minute fails, loudly. */
-async function screen(/** @type {string} */ port, /** @type {string} */ url, /** @type {number[]} */ [width, height], /** @type {number} */ density, /** @type {{ hide?: string, inset?: number, card?: boolean }} */ { hide, inset, card = false } = {}) {
+async function screen(/** @type {string} */ port, /** @type {string} */ url, /** @type {number[]} */ [width, height], /** @type {number} */ density, /** @type {{ hide?: string, blank?: string, inset?: number, card?: boolean }} */ { hide, blank, inset, card = false } = {}) {
   const target = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: "PUT" })).json();
   const ws = new WebSocket(target.webSocketDebuggerUrl);
   const close = () => (ws.close(), fetch(`http://127.0.0.1:${port}/json/close/${target.id}`));
@@ -856,6 +858,7 @@ async function screen(/** @type {string} */ port, /** @type {string} */ url, /**
     const drawn = await deadline(loaded.promise.then(() => send("Runtime.evaluate", { awaitPromise: true, expression: `import("/assets/card.js").then(async (card) => {
       ${hide === "scene" ? `await card.drawn(); for (const e of document.querySelectorAll("body *")) e.style.visibility = "hidden"; for (const c of document.querySelectorAll("canvas")) c.style.visibility = "visible";` : ""}
       await card.drawn();
+      ${blank ? `document.head.append(Object.assign(document.createElement("style"), { textContent: ${JSON.stringify(`:is(${blank}), :is(${blank}) * { color: transparent !important; text-decoration-color: transparent !important }`)} }));` : ""}
     })` }, 61_000)), `${url}: not drawn (still loading?)`, 60_000);
     if (drawn.exceptionDetails) throw new Error(`${url}: its drawn check failed: ${drawn.exceptionDetails.exception?.description ?? drawn.exceptionDetails.text}`);
     return { send, close };
