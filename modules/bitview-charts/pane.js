@@ -79,6 +79,8 @@ export class Pane {
     this.canvas = layer("pane", "position: absolute; left: 0; display: block");
     /** @type {Legend | null} */
     this.legend = null;
+    /** Its annotations (annotations.js, imported by a page that names its lines): placed at each frame. @type {import("./annotations.js").Annotations | null} */
+    this.annotations = null;
     this.frame = document.createElement("div");
     this.frame.style.cssText = "position: absolute; left: 0; top: 0; pointer-events: none";
     const g = this.canvas.getContext("2d", { alpha: false });
@@ -842,6 +844,13 @@ export class Pane {
     }
   }
 
+  /** The scale its gridlines are drawn on, at `ticks` (`tickCount` of them, as last drawn): its right one's, unless only left series are shown. */
+  get grid() {
+    let right = !this.left;
+    for (let k = 0; !right && k < this.series.length; k++) right = this.sides[k] === 0 && !this.series[k].hidden && this.series[k].scaled !== false && !this.series[k].overlay;
+    return right ? this.scale : /** @type {Scale} */ (this.left);
+  }
+
   /**
    * @param {import("./timeline.js").Timeline} time @param {Theme} theme @param {number} dpr @param {number} x0 @param {number} x1
    */
@@ -854,9 +863,7 @@ export class Pane {
     g.clip();
     g.fillStyle = theme.background;
     g.fillRect(x0, 0, x1 - x0, this.height);
-    let right = !this.left;
-    for (let k = 0; !right && k < this.series.length; k++) right = this.sides[k] === 0 && !this.series[k].hidden && this.series[k].scaled !== false && !this.series[k].overlay;
-    const grid = right ? this.scale : /** @type {Scale} */ (this.left);
+    const grid = this.grid;
     this.tickCount = grid.ticks(this.ticks);
     g.strokeStyle = theme.grid;
     g.lineWidth = 1;

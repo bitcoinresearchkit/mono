@@ -524,6 +524,7 @@ export class Chart {
     const read = this.#focus();
     for (const pane of this.shownPanes) if (pane.legend) pane.legend.point(pane.legend.itemOf(read)), pane.legend.read(crosshair.index, (series, v) => pane.words(series, v, time), (series) => pane.restOf(series, time));
     for (let k = 0; k < this.shownPanes.length; k++) this.shownPanes[k].drawOver(time, this.dpr);
+    for (let k = 0; k < this.shownPanes.length; k++) this.shownPanes[k].annotations?.follow(time);
     if (time.from !== this.drawnFrom || time.to !== this.drawnTo) {
       (this.drawnFrom = time.from), (this.drawnTo = time.to);
       // (Told at each move drawn, a pull's too, for what a page draws along; what it's told, the view without the pull.)

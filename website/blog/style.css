@@ -118,13 +118,11 @@ a.t::after { content: ""; position: absolute; inset: 0; }
 .part > figure.chart { margin-top: 18px; }
 .part.lead > figure.chart { margin-top: 10px; }
 /* A chart's words as the chart desks set them: its claim, then its caption as its standfirst, so the plot is read
-   knowing what it draws; each line named beside its line in its colour as text (blog.js places it), never a key. */
+   knowing what it draws; each line named beside its line in its colour as text (the chart library places it), never a key. */
 figure.chart { display: flex; flex-direction: column; }
 figure.chart .claim { order: -2; }
 figure.chart figcaption { order: -1; margin: 0 0 2px; font-size: 15px; line-height: 1.4; color: var(--soft); }
-.plot .name { position: absolute; z-index: 1; margin: 0; font: 600 14px/1.2 var(--serif); color: var(--c); white-space: nowrap; pointer-events: none; }
-.plot .leaders { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.plot .leaders line { stroke: var(--c); stroke-width: 1; }
+.plot .bc-annotation { font: 600 14px/1.2 var(--serif); }
 .claim { margin-bottom: 8px; font-size: var(--h2); line-height: 1.16; }
 /* A part after the first opens on a rule, so the parts read as the article's steps, and has one headline: where its
    chart makes a claim, the claim is the headline and the part's heading the small line over it (the Economist's fly
