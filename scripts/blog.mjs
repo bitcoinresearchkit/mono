@@ -42,7 +42,7 @@
 // written as itself. Every element that has an end tag is closed by it (the reader takes no end tag as implied: a <p>
 // left open would take in what follows). A <data>'s text is read as text, so <0.1% may be written as &lt;0.1% or as is.
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { CHANGES, FORMATS, ID, ISO_DAY, LINES, dated, format, parseValueOf, sinceNow, written } from "../website/blog/format.js";
@@ -250,7 +250,7 @@ function readNote(slug, path, todos, html, article, wrong) {
     slug, path, todos, datas: [], kind: "note", fromArticle, title, heading: h1.inner, titled, dot: { at: "", line: 0, number: false }, published, at, updates, updated: updates[0]?.date ?? published, figure, chart: chart?.attrs ?? null, parts,
     summary: text.length > 155 ? `${text.slice(0, 154).replace(/\s+\S*$/, "")}…` : text,
     text,
-    picture: first ? { alt: first.alt } : null,
+    picture: first ? { alt: first.alt, src: first.src } : null,
   };
 }
 
@@ -492,13 +492,17 @@ const sizes = new Map();
 /** A picture's file on the blog, named by its address on X: a post joining its thread never moves another's. @param {string} slug @param {string} src */
 // (One its article's draft gave is there already, by the hash of its own bytes.)
 const pictureAt = (slug, src) => (src.startsWith("/blog/") ? src : `/blog/${slug}/${createHash("sha256").update(src).digest("hex").slice(0, 10)}.avif`);
-// (A card whose post is gone goes with it.)
-for (const f of readdirSync(join(REPO, "website/assets/cards/blog")).filter((f) => !posts.some((p) => `${p.slug}.jpg` === f))) {
-  if (check) problems.push(`website/assets/cards/blog/${f}: no post blog/posts/${f.replace(/\.jpg$/, ".html")}: run bun scripts/blog.mjs`);
+/** A post's share card: an article's its own; a note's its first picture, named by it (a new first picture, a new card
+ * at a new address, which X fetches again), else the blog's. @param {Post | Note} p */
+const cardOf = (p) => `${ORIGIN}/assets/cards/${p.kind !== "note" ? `blog/${p.slug}` : p.picture ? `blog/${p.slug}.${basename(pictureAt(p.slug, p.picture.src), ".avif")}` : "blog"}.jpg`;
+// (A card no post names goes.)
+const cards = new Set(posts.map((p) => cardOf(p).slice(ORIGIN.length)));
+for (const f of readdirSync(join(REPO, "website/assets/cards/blog")).filter((f) => !cards.has(`/assets/cards/blog/${f}`))) {
+  if (check) problems.push(`website/assets/cards/blog/${f}: no post's card: run bun scripts/blog.mjs`);
   else (rmSync(join(REPO, "website/assets/cards/blog", f)), console.log(`website/assets/cards/blog/${f} deleted`));
 }
 for (const note of notes) {
-  const images = note.parts.flatMap((p) => p.images), card = join(REPO, "website/assets/cards/blog", `${note.slug}.jpg`);
+  const images = note.parts.flatMap((p) => p.images), card = join(REPO, "website", cardOf(note).slice(ORIGIN.length));
   for (const image of images) {
     const at = pictureAt(note.slug, image.src), file = join(REPO, "website", at);
     if (!existsSync(file)) {
@@ -508,7 +512,7 @@ for (const note of notes) {
     sizes.set(at, avifSize(file));
   }
   if (images.length && !existsSync(card)) {
-    if (check) problems.push(`website/assets/cards/blog/${note.slug}.jpg isn't there: run bun scripts/blog.mjs`);
+    if (check) problems.push(`website${cardOf(note).slice(ORIGIN.length)} isn't there: run bun scripts/blog.mjs`);
     else encode(await original(images[0]), CARD, card);
   }
   // (Its folder holds its page and its pictures, nothing else: a picture it no longer shows goes.)
@@ -627,8 +631,6 @@ const WIDEST_DAY = "May\u00a000";
 const thenValue = (p) => `<data value-of="${p.lead.id}@${p.published}" format="${p.lead.format}">${escape(p.lead.thenText)}</data>`;
 const kindName = (/** @type {string} */ kind) => kind[0].toUpperCase() + kind.slice(1);
 const updateLine = (/** @type {{ date: string, note: string }} */ u, /** @type {number} */ i) => `<p class="update"${i ? "" : ' id="update"'}><time datetime="${u.date}">Updated ${day1(u.date, false)}</time>: ${escape(u.note)}</p>`;
-/** A post's share card: its own (a note's, its first picture), else the blog's. @param {Post | Note} p */
-const cardOf = (p) => (p.kind === "note" && !p.picture ? `${ORIGIN}/assets/cards/blog.jpg` : `${ORIGIN}/assets/cards/blog/${p.slug}.jpg`);
 
 for (const p of articles) {
   const path = `website/blog/${p.slug}/index.html`, url = `${ORIGIN}/blog/${p.slug}/`;
