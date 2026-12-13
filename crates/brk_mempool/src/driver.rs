@@ -36,7 +36,7 @@ impl Mempool {
     /// pair it with their chain view; when the chain publishes a tip and wakes the driver
     /// ([`Self::chain_waker`]), the last cycle's observation at that tip goes out at once, or a
     /// cycle starts at once for a pool behind it. `tip_facts`: what the chain says of a tip it
-    /// published, for the next block's template, built with each projection.
+    /// published, for the next block's template.
     pub fn start_with<F>(
         &mut self,
         resolver: F,
@@ -300,9 +300,9 @@ impl Mempool {
         });
     }
 
-    /// Publishes membership and projection together, with block 0's template built from
-    /// `tip_facts`; in debug builds Core checks it on a thread of its own, publication never
-    /// waiting on it.
+    /// Publishes membership and projection together, with what block 0's template takes from
+    /// `tip_facts`; the template is built when first asked for. Debug builds ask at once: Core
+    /// checks each on a thread of its own, publication never waiting on it.
     fn publish_observation(
         &mut self,
         tip: BlockHash,
@@ -317,7 +317,9 @@ impl Mempool {
             self.read_only.observations.publish(at);
         }
         #[cfg(debug_assertions)]
-        if let (Some(checker), Some(template)) = (&self.checker, &self.read_only.load().template) {
+        if let Some(checker) = &self.checker
+            && let Some(template) = self.read_only.load().template()
+        {
             checker.check(template.clone());
         }
     }
