@@ -512,10 +512,6 @@
         background: var(--water);
       }
 
-      #dashes .named {
-        white-space: nowrap;
-      }
-
       .chart:focus-visible {
         outline-offset: -4px;
       }
@@ -792,6 +788,11 @@
       .swatch {
         margin-right: 0.45em;
         vertical-align: 0.2em;
+      }
+
+      /* A visit's name with its piece of line, kept on one line. */
+      #dashes .named {
+        white-space: nowrap;
       }
 
       @media (min-width: 900px) {
@@ -4097,6 +4098,7 @@
       const years = (/** @type {number} */ a, /** @type {number} */ b) => (a === b ? `${a}` : `${a}–${b % 100}`);
       const spanned = (/** @type {Visit} */ v) => years(yearOf(v.from), yearOf(v.to));
       const visitName = (/** @type {Visit} */ v) => `${spanned(v)}${v.on ? ", still under way" : ""}`;
+      const visitsCounted = (/** @type {number} */ n) => `${COUNTED[n]} visit${n === 1 ? "" : "s"}`;
       /** Why the visits before BEARS_FROM aren't compared, said wherever they're left out. */
       const CALIBRATING = "rested on few blocks, so a small dip looked deep";
       /** The top chart's dashed lines in words, each visit named after a piece of its line. */
@@ -4108,7 +4110,7 @@
           name.append(bearSwatch(k), visitName(v));
           return [k ? (k === compared.length - 1 ? " and " : ", ") : "", name];
         });
-        const visits = `${COUNTED[compared.length]} visit${compared.length === 1 ? "" : "s"}`;
+        const visits = visitsCounted(compared.length);
         $("dashes").replaceChildren(`On the top chart, the dashed lines mark the price's ${visits} to the rock since ${from}: `, ...named, `. Each starts at its dot, the day the price entered the rock, and keeps the deepest point its visit reached among the floors: it steps down each time the price goes deeper, and otherwise rises and falls with the floors. Where it ends is where that bottom sits today. None are drawn before ${from}: the floors then ${CALIBRATING}.`);
       };
       const capital = (/** @type {string} */ text) => text[0].toUpperCase() + text.slice(1);
@@ -4132,7 +4134,7 @@
           return { v, from, to, on: v.on, roof: roof + span * 0.14, floor: floor - span * 0.1, bear: bearOf(d, v), k };
         });
         const now = panels.find((p) => p.on), most = now && panels.every((p) => p.v.days <= now.v.days && p.v.floor <= now.v.floor);
-        const visits = `${capital(COUNTED[panels.length])} visit${panels.length === 1 ? "" : "s"}`;
+        const visits = capital(visitsCounted(panels.length));
         // (The early ones by their years, a visit within another's years said once: 2012–13 and 2013 are "2012–13".)
         const runs = early.reduce((all, v) => { const last = all.at(-1), [a, b] = [yearOf(v.from), yearOf(v.to)]; if (last && a <= last[1]) last[1] = Math.max(last[1], b); else all.push([a, b]); return all; }, /** @type {[number, number][]} */ ([]));
         const more = early.length === 1 ? "once more" : early.length === 2 ? "twice more" : `${COUNTED[early.length]} more times`, one = early.length === 1;
@@ -4193,7 +4195,7 @@
         });
         const changed = (/** @type {number} */ times) => `${times >= 1 ? "+" : "−"}${by(times)}`;
         $("after").replaceChildren(...visits.map((one) => {
-          const { v, on, upto, times, low } = one, item = made("li"), box = made("figure"), name = `${spanned(v)}${on ? ", under way" : ""}`;
+          const { v, on, upto, times, low } = one, item = made("li"), box = made("figure"), name = visitName(v);
           /** The numbers the picture marks, each with what it is: how far in, in days, and its name. */
           const marks = /** @type {[number, string][]} */ ([[low, `${on ? "lowest so far" : "lowest"}, ${low} days in`], ...(upto > 365 ? [[365, "a year on"]] : []), [upto, upto === AFTER ? "two years on" : "today"]]);
           const told = marks.map(([t, what]) => `${capital(what)}: ${changed(times(t))}.`).join(" ");
