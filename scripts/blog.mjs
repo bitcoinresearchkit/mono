@@ -36,7 +36,7 @@
 // end (a chart of two or more lines has them, so no colour needs a key). The lead chart's claim writes its first series' value on the
 // published day (the panel's headline and end tag, the page's figure, and where "since written" starts); its `note`,
 // a change the post writes, is said at the right edge where it ends, a
-// leader down to where it starts. The summary is the page's description: 155 characters at most.
+// leader down to where it starts. The summary is the page's description: SUMMARY characters at most.
 // A post is read as HTML reads it (Bun's HTMLRewriter): a comment is never published or checked, and a
 // <!-- TODO-FACT: … --> is listed on each run. Its entities are &amp; &lt; &gt; &quot; &#39;; any other character is
 // written as itself. Every element that has an end tag is closed by it (the reader takes no end tag as implied: a <p>
@@ -179,20 +179,33 @@ const POSTED = /^(\d{4}-\d\d-\d\d)T\d\d:\d\d:\d\dZ$/;
 /** The longest a summary is: a page's description. */
 const SUMMARY = 155;
 /**
- * A post's words cut to a summary: whole, else at the last sentence's end in its first SUMMARY characters (unmarked: it
- * is whole sentences), else at the last clause's end, the cut marked by an ellipsis; a cut that keeps under half of
- * them gives way to the other's where that keeps more, and to the last whole word where neither ends in them. Never
- * inside a parenthesis.
+ * A post's words cut to a summary of SUMMARY characters at most: whole where they fit; else to the last sentence's end
+ * that keeps at least half of them (unmarked: it is whole sentences), else to the last clause's end that does, else to
+ * the last whole word, those two marked by an ellipsis. Sentences as Intl.Segmenter finds them (Unicode's rules: "i.e."
+ * and "Jan." end none, a quote's closing mark stays in it); a clause ends at a comma, semicolon or colon, an em dash or a
+ * spaced dash. Never inside a parenthesis.
  * @param {string} text
  */
 function excerpt(text) {
   if (text.length <= SUMMARY) return text;
-  const head = text.slice(0, SUMMARY + 1), count = (/** @type {string} */ s, /** @type {string} */ c) => s.split(c).length - 1;
-  const last = (/** @type {RegExp} */ re, /** @type {number} */ room) => [...head.matchAll(re)].filter((m) => m.index + m[0].length <= room && count(head.slice(0, m.index), "(") === count(head.slice(0, m.index), ")")).at(-1);
-  const sentence = last(/[.!?]["')\]]?(?=\s)/g, SUMMARY), clause = last(/(?:[,;:](?=\s)|[—–])/g, SUMMARY - 1);
-  const cuts = [sentence && [sentence.index + sentence[0].length, ""], clause && [clause.index, "…"]].filter((cut) => cut);
-  const [at, mark] = cuts.find(([at]) => at >= SUMMARY / 2) ?? cuts.sort((a, b) => b[0] - a[0])[0] ?? [head.slice(0, SUMMARY - 1).replace(/\s+\S*$/, "").length, "…"];
-  return head.slice(0, at).trimEnd() + mark;
+  const half = SUMMARY / 2;
+  const outside = (/** @type {number} */ at) => {
+    let depth = 0;
+    for (const c of text.slice(0, at)) depth += c === "(" ? 1 : c === ")" ? -1 : 0;
+    return depth === 0;
+  };
+  let sentence = -1;
+  for (const { index, segment } of new Intl.Segmenter("en", { granularity: "sentence" }).segment(text)) {
+    const end = index + segment.trimEnd().length;
+    if (end > SUMMARY) break;
+    if (end >= half && outside(end)) sentence = end;
+  }
+  if (sentence >= 0) return text.slice(0, sentence);
+  // (Cut before its mark, the ellipsis taking the mark's place: room for it kept.)
+  let clause = -1;
+  for (const { index } of text.slice(0, SUMMARY).matchAll(/[,;:](?=\s)|\s?—|\s[–-]\s/g)) if (index >= half && outside(index)) clause = index;
+  if (clause >= 0) return `${text.slice(0, clause).trimEnd()}…`;
+  return `${text.slice(0, SUMMARY - 1).replace(/\s+\S*$/, "")}…`;
 }
 /** A note's address on X. @param {string} id */
 const onX = (id) => `https://x.com/_bitview_/status/${id}`;
@@ -304,8 +317,8 @@ function read(file) {
   if (h1?.tag !== "h1" || time?.tag !== "time" || time.attrs.class !== "published" || summary?.tag !== "p" || summary.attrs.class !== "summary" || list?.tag !== "ul" || list.attrs.class !== "updates")
     return wrong(`it doesn't start <h1>, <time class="published">, <p class="summary">, <ul class="updates">`), null;
   const kind = article.attrs["data-kind"] ?? "", published = time.attrs.datetime ?? "";
-  // (The summary is the page's description, which search shows cut past about 155 characters.)
-  if (plain(summary.inner).length > 155) wrong(`the summary is ${plain(summary.inner).length} characters; a description is cut past 155`);
+  // (The summary is the page's description, which search shows cut past about SUMMARY characters.)
+  if (plain(summary.inner).length > SUMMARY) wrong(`the summary is ${plain(summary.inner).length} characters; a description is cut past ${SUMMARY}`);
   if (!/^[a-z0-9-]+$/.test(slug)) wrong(`its name "${slug}" isn't an address (a-z, 0-9, -)`);
   if (!KINDS.includes(kind)) wrong(`kind "${kind}" isn't one of ${KINDS.join(", ")}`);
   if (!isDay(published)) wrong(`published "${published}" isn't a day, YYYY-MM-DD`);
