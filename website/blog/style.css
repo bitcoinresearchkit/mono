@@ -38,8 +38,13 @@ figure.chart { margin: 24px 0 0; }
 figure.chart figcaption { margin-top: 4px; font-size: 15px; line-height: 1.4; color: var(--soft); }
 
 /* Since written, as a sentence. */
-.since { margin: 14px 0 0; padding-left: 14px; border-left: 2px solid var(--c1); font-size: 18px; line-height: 1.5; font-style: italic; }
-.now:not(.shown) { visibility: hidden; }
+.since { margin: 14px 0 0; font-size: 18px; line-height: 1.5; font-style: italic; }
+/* (A since line's room: its longest wording, unseen, in the same grid cell as its words, so the live words never move
+   what follows; blog.mjs's sinceLine writes it. The stripe is on the words, so room they don't fill is only space.) */
+.since, .stream p.then { display: grid; }
+.since::before, .stream p.then::before { content: attr(data-hold); grid-area: 1 / 1; visibility: hidden; }
+.since > span, .stream p.then > span { grid-area: 1 / 1; align-self: start; }
+.since::before, .since > span { padding-left: 14px; border-left: 2px solid var(--c1); }
 .since b { font-style: normal; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
 
 .part h2 { margin: 48px 0 0; font-size: calc(28px * var(--head-size)); line-height: 1.2; font-weight: var(--head-weight-small); letter-spacing: calc(var(--head-track) * 0.6); }
