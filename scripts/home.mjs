@@ -591,7 +591,10 @@ const studioPaths = [...new Set([
   ...topics.map(([, slug]) => `${slug}/`),
 ])];
 if (!topics.length) problems.push("No TOPICS rows found: the page changed? (this script reads them)");
-for (const path of studioPaths) if (!sitemap.has(path)) problems.push(`/studio/presets/${path}: not in Studio's sitemap, exactly (a chart or section renamed?)`);
+// (The blog's notes quote their posts as they went out, links too: one Studio has moved since passes while moved.txt still takes it there.)
+const moved = new Set([...readFileSync(join(SITE, "studio", "moved.txt"), "utf8").matchAll(/^\/presets\/(\S+)\t/gm)].map(([, path]) => path));
+const noted = new Set([...sources].filter(([at]) => at.startsWith(join(SITE, "blog", "/"))).flatMap(([, page]) => [...page.matchAll(/\/studio\/presets\/([^"'`\s<>),;#]*)/g)].map(([, path]) => path)));
+for (const path of studioPaths) if (!sitemap.has(path) && !(noted.has(path) && moved.has(path))) problems.push(`/studio/presets/${path}: not in Studio's sitemap, exactly (a chart or section renamed?)`);
 
 // ── The pool logos every page draws from (assets/pools/logos.js, written by crates/bitview_primitives/pools.sh), the folder's ──
 
