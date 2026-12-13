@@ -74,10 +74,6 @@ main > h1 { margin: 6px 0 14px; font: 400 17px/1.4 var(--serif); color: var(--so
 .stream li.lead .plot { height: 200px; }
 .page.index main { padding-bottom: 40px; }
 
-/* The lead chart and its close-up: side by side on a wide screen, one under the other on a phone. */
-.pair .closeup { margin-top: 22px; }
-.pair .closeup .plot { height: 150px; }
-
 @media (min-width: 900px) {
   .top { padding-top: 34px; }
   /* (A wide screen centres the text's measure, the charts wider round it.) */
@@ -87,9 +83,6 @@ main > h1 { margin: 6px 0 14px; font: 400 17px/1.4 var(--serif); color: var(--so
   .part > figure.chart { margin-inline: auto; }
   .plot { height: 360px; }
   .part:not(:first-child) .plot { height: 300px; }
-  .pair { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 32px; max-width: 1020px; margin: 24px auto 0; }
-  .pair figure.chart { margin: 0; }
-  .pair .closeup .plot { height: 360px; }
   .stream li.lead .plot { height: 300px; }
 }
 /* A phone's chart runs to the right edge: the value axis sits there, and the data keeps the gutter's width. */

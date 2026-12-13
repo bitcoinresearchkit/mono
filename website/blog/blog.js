@@ -14,11 +14,19 @@ const cache = new Map();
 /** A served series by day from its first day. @param {string} id @returns {Promise<{ start: number, data: any[] }>} */
 const day = (id) => cache.get(id) ?? cache.set(id, client.getJson(`/api/series/${id}/day1?start=0`).catch((/** @type {Error} */ error) => Promise.reject(new Error(`/api/series/${id}/day1: ${error.message}`)))).get(id);
 
-/** Series by day on the date series' timeline, NaN where a series has none. @param {string[]} ids */
+/**
+ * Series by day on the date series' timeline, NaN where a series has none. A series starts on its first day not
+ * zero: the days before it held nothing because what it counts didn't exist yet (SegWit before activation), and a
+ * line at 0 there would draw a fact that isn't one.
+ * @param {string[]} ids
+ */
 async function days(ids) {
   const [date, ...got] = await Promise.all(["date", ...ids].map(day));
   const n = date.data.length, cols = /** @type {Record<string, Float64Array>} */ ({});
-  ids.forEach((id, k) => (cols[id] = Float64Array.from({ length: n }, (_, i) => got[k].data[i + date.start - got[k].start] ?? NaN)));
+  ids.forEach((id, k) => {
+    const col = (cols[id] = Float64Array.from({ length: n }, (_, i) => got[k].data[i + date.start - got[k].start] ?? NaN));
+    for (let i = 0; i < n && !col[i]; i++) col[i] = NaN;
+  });
   return { dates: /** @type {string[]} */ (date.data), times: Float64Array.from(date.data, (d) => Date.parse(d) / 1000), cols };
 }
 
@@ -59,13 +67,11 @@ addEventListener("resize", () => innerWidth !== wide && ((wide = innerWidth), re
 async function charts(root, look) {
   await document.fonts.load(FONT);
   const figures = /** @type {HTMLElement[]} */ ([...root.querySelectorAll("figure.chart")]);
-  // (A number belongs to the chart before it in the text, when that chart draws its series, and to that chart's
-  // close-up when its day is in it.)
+  // (A number belongs to the chart before it in the text, when that chart draws its series.)
   const numbers = /** @type {Map<HTMLElement, HTMLElement[]>} */ (new Map());
   let current = /** @type {HTMLElement | null} */ (null);
   for (const el of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll("figure.chart, data[value-of]"))) {
-    if (el.matches("figure.chart.closeup")) numbers.set(el, numbers.get(/** @type {HTMLElement} */ (current)) ?? []);
-    else if (el.matches("figure.chart")) numbers.set((current = el), []);
+    if (el.matches("figure.chart")) numbers.set((current = el), []);
     else if (current && !current.contains(el)) {
       // (A median isn't a point on its line.)
       const { id, span } = parseValueOf(el.getAttribute("value-of") ?? "");
