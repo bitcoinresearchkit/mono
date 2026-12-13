@@ -81,12 +81,12 @@ data { white-space: nowrap; font-variant-numeric: tabular-nums lining-nums; }
 @media (hover: hover) { .n:hover { background: var(--mark); } }
 
 /* The since line: the figure's day, then what it is now (blog.js's live part), in the room of its longest wording
-   (data-hold), so its live words move nothing. Its first word ("Unchanged", "Now") in the line's orange, at text contrast. */
+   (data-hold), so its live words move nothing. Status in the line's grey, as plain as its day, so it never reads as a
+   link (orange is the line's and the figure's alone); a value in it in ink. */
 .since, .then { display: grid; margin: 0; font-size: 16px; line-height: 1.45; color: var(--soft); font-variant-numeric: lining-nums tabular-nums; }
 .since::before, .then::before { content: attr(data-hold); grid-area: 1 / 1; visibility: hidden; }
 .since > span, .then > span { grid-area: 1 / 1; align-self: start; }
-.live b { font-weight: 600; color: var(--ink); }
-.live em { font-style: normal; font-weight: 600; color: var(--live); }
+.since b, .then b { font-weight: 600; color: var(--ink); }
 
 .meta { margin: 0; font-size: 15px; color: var(--soft); font-variant-numeric: lining-nums tabular-nums; }
 .meta a { position: relative; text-underline-offset: 3px; }
@@ -203,7 +203,6 @@ figure.chart figcaption { order: -1; margin: 0 0 2px; font-size: 15px; line-heig
 /* An older post on the index: its title a part's headline, its line since a while before, word-sized, and its value as written. */
 .stream li:not(.lead) h2 { font-size: var(--h2); line-height: 1.2; }
 .stream .spark { display: block; width: 68px; height: 18px; margin-top: 6px; color: var(--c1); }
-.stream p.then b { color: var(--ink); font-weight: 600; }
 
 /* An update: a sentence, in the voice of the since line, ruled grey not orange; the meta line points to it. */
 .update { max-width: var(--measure); margin: 14px 0 0; padding-left: 14px; border-left: 2px solid var(--rule); font-size: 17px; line-height: 1.5; font-style: italic; color: var(--soft); }

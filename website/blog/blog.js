@@ -395,7 +395,7 @@ function shown(line, html) {
 }
 
 /** A since line's live part, after its day: " · Unchanged on Dec 13 so far". @param {string} words */
-const now = (words) => ` · <span class="live">${words}</span>`;
+const now = (words) => ` · ${words}`;
 
 /** An article: its charts, and its "since written" line (p.since, the figure's day as written) told to today. */
 export async function article() {
