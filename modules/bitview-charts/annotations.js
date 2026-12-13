@@ -202,27 +202,46 @@ export class Annotations {
       return false;
     };
     /**
-     * A clear spot for `k`'s words: the nearest to `near`, its place before, so a name that must move moves the least;
-     * with none before, the first ending at its point (its line's end in view: the plot's or the line's), then further
-     * left; a note's, ending a gap short of its point, so they never touch the rule to it, else, with no room there,
-     * starting a gap past it, then further right. Null, none.
+     * A clear spot for `k`'s words. Its words start left of `ends`, so they end at its point (its line's end in view: the
+     * plot's or the line's), or a note's a gap short of it, so they never touch the rule to it; a note's may start a gap
+     * past its point instead. With a place before, `near`, the spot nearest it, a move sideways ranked behind one up or
+     * down (each STEP out from `near` along its own row, so a name that must move keeps its column while any spot there
+     * is clear); with none, the first ending at its point, then further left, else, a note's, starting past it, then
+     * further right. Null, none.
      * @param {number} k @param {number} w @param {number} h @param {boolean} gridded @param {number[] | null} near
      */
     const first = (k, w, h, gridded, near) => {
-      const note = labels[k].at !== undefined, x = time.x(last[k]);
+      const note = labels[k].at !== undefined, x = time.x(last[k]), ends = (note ? x - GAP : width - 1) - w, past = note ? x + GAP : Infinity;
       /** @type {number[] | null} */
-      let best = null, d = Infinity;
+      let best = null, dx = Infinity, dy = Infinity, inside = false;
       const take = (/** @type {number[]} */ spot) => {
         if (!near) return !!(best = spot);
-        const e = Math.hypot(spot[0] - near[0], spot[1] - near[1]);
-        if (e < d) (best = spot), (d = e);
+        const ex = Math.abs(spot[0] - near[0]), ey = Math.abs(spot[1] - near[1]);
+        if (ex < dx || (ex === dx && ey < dy)) (best = spot), (dx = ex), (dy = ey);
         return false;
       };
-      // (Each way, till a spot can't be nearer than the best found.)
-      for (let right = note ? x - GAP : width - 1; right - w >= 0 && !(near && right - w < near[0] - d); right -= STEP) if (beside(k, right - w, w, h, gridded, take)) return best;
-      // (Past its point, beside the line from its point on: past the line's end, that's its point alone.)
-      if (note && (near || !best)) for (let left = x + GAP; left + w < time.width && !(near && left > near[0] + d); left += STEP) if (beside(k, left, w, h, gridded, take, x, left + w)) return best;
-      return best;
+      /** Whether `l` is a start its words may take, and a clear spot there was taken. @param {number} l */
+      const at = (l) => {
+        if (l >= 0 && l <= ends) return (inside = true), beside(k, l, w, h, gridded, take);
+        // (Past its point, beside the line from its point on: past the line's end, that's its point alone.)
+        if (l >= past && l + w < time.width) return (inside = true), beside(k, l, w, h, gridded, take, x, l + w);
+        return false;
+      };
+      if (!near) {
+        for (let l = ends; l >= 0; l -= STEP) if (at(l)) return best;
+        for (let l = past; l + w < time.width; l += STEP) if (at(l)) return best;
+        return null;
+      }
+      // (Out both ways from the start nearest `near` before the point, and a note's past it, till no start out further
+      // can be as near as a spot found.)
+      const own = Math.max(0, Math.min(near[0], ends)), beyond = Math.min(Math.max(past, near[0]), time.width - 1 - w);
+      const reach = Math.min(Math.abs(own - near[0]), note ? Math.abs(beyond - near[0]) : Infinity);
+      for (let out = 0; ; out += STEP) {
+        inside = false;
+        at(own - out), out && at(own + out);
+        if (note) at(beyond - out), out && at(beyond + out);
+        if (!inside || reach + out + STEP > dx) return best;
+      }
     };
     /**
      * A place held inside the plot, then moved up or down the least it takes to be apart from every placed box: the
@@ -238,7 +257,9 @@ export class Annotations {
       const label = labels[k], v = label.series.values, [w, h] = this.sizes[k], a = anchors[k], end = last[k], leader = leaders[k];
       leader.style.visibility = "hidden";
       if (end < 0) return (anchors[k] = null), (p.style.visibility = "hidden");
-      const here = a && [time.x(a.i) + a.dx, y(label, v[a.i]) + a.dy];
+      // (Riding with its line, a name held where its words may start: its line running off the plot pins it at the edge,
+      // else each frame of the pull it'd sit past the edge and be searched for again.)
+      const ride = a && time.x(a.i) + a.dx, here = a && [label.at === undefined ? Math.max(0, Math.min(ride, width - 1 - w)) : ride, y(label, v[a.i]) + a.dy];
       const spot = here && clear(here, w, h, 0, true) ? here
         : first(k, w, h, true, here) ?? (here && !laid ? held(here, w, h) : null)
           ?? first(k, w, h, false, here) ?? held([time.x(end) - w, y(label, v[end]) - gapOf(label) - h], w, h);
