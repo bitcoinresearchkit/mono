@@ -176,6 +176,24 @@ for (const b of charts) {
 
 /** A note's time: the minute it was posted, in UTC. */
 const POSTED = /^(\d{4}-\d\d-\d\d)T\d\d:\d\d:\d\dZ$/;
+/** The longest a summary is: a page's description. */
+const SUMMARY = 155;
+/**
+ * A post's words cut to a summary: whole, else at the last sentence's end in its first SUMMARY characters (unmarked: it
+ * is whole sentences), else at the last clause's end, the cut marked by an ellipsis; a cut that keeps under half of
+ * them gives way to the other's where that keeps more, and to the last whole word where neither ends in them. Never
+ * inside a parenthesis.
+ * @param {string} text
+ */
+function excerpt(text) {
+  if (text.length <= SUMMARY) return text;
+  const head = text.slice(0, SUMMARY + 1), count = (/** @type {string} */ s, /** @type {string} */ c) => s.split(c).length - 1;
+  const last = (/** @type {RegExp} */ re, /** @type {number} */ room) => [...head.matchAll(re)].filter((m) => m.index + m[0].length <= room && count(head.slice(0, m.index), "(") === count(head.slice(0, m.index), ")")).at(-1);
+  const sentence = last(/[.!?]["')\]]?(?=\s)/g, SUMMARY), clause = last(/(?:[,;:](?=\s)|[—–])/g, SUMMARY - 1);
+  const cuts = [sentence && [sentence.index + sentence[0].length, ""], clause && [clause.index, "…"]].filter((cut) => cut);
+  const [at, mark] = cuts.find(([at]) => at >= SUMMARY / 2) ?? cuts.sort((a, b) => b[0] - a[0])[0] ?? [head.slice(0, SUMMARY - 1).replace(/\s+\S*$/, "").length, "…"];
+  return head.slice(0, at).trimEnd() + mark;
+}
 /** A note's address on X. @param {string} id */
 const onX = (id) => `https://x.com/_bitview_/status/${id}`;
 /**
@@ -248,7 +266,7 @@ function readNote(slug, path, todos, html, article, wrong) {
   const first = parts.flatMap((p) => p.images)[0];
   return {
     slug, path, todos, datas: [], kind: "note", fromArticle, title, heading: h1.inner, titled, dot: { at: "", line: 0, number: false }, published, at, updates, updated: updates[0]?.date ?? published, figure, chart: chart?.attrs ?? null, parts,
-    summary: text.length > 155 ? `${text.slice(0, 154).replace(/\s+\S*$/, "")}…` : text,
+    summary: excerpt(text),
     text,
     picture: first ? { alt: first.alt, src: first.src } : null,
   };
