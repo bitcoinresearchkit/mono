@@ -86,7 +86,6 @@ export class Ends {
     // (The nearer end; between two on one stop's side, the one the pointer is past.)
     const [from, to] = this.range(), at = stopAt(down), x = down.clientX - left;
     const end = Math.abs(at - from) < Math.abs(at - to) || (Math.abs(at - from) === Math.abs(at - to) && x < (this.x(from) + this.x(to)) / 2) ? 0 : 1;
-    this.sliders[end].focus({ preventScroll: true });
     let taken = down.pointerType === "mouse";
     if (taken) this.move(end, at);
     press(down, {
