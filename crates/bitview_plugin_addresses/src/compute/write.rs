@@ -29,8 +29,9 @@ pub fn write(
 
     let stamp = Stamp::from(height);
 
+    // The series resume and roll back by length: only the state and the caps carry the stamp.
     vecs.loop_vecs_mut()
-        .try_for_each(|v| v.any_stamped_write_maybe_with_changes(stamp, with_changes))?;
+        .try_for_each(|v| v.write().map(drop))?;
     if !publish_state {
         let stable = vecs.state.stable();
         let mut stable = stable.write();
