@@ -634,7 +634,7 @@ const updateLine = (/** @type {{ date: string, note: string }} */ u, /** @type {
 
 for (const p of articles) {
   const path = `website/blog/${p.slug}/index.html`, url = `${ORIGIN}/blog/${p.slug}/`;
-  // (The lead: its title, chart, figure and since line. Then its parts: the lead's words, then one per <h2>; in each its
+  // (The lead, in the order it's read: its figure, its title and since line, its chart, its byline. Then its parts: the lead's words, then one per <h2>; in each its
   // heading, its chart, then its words.)
   /** @type {{ heading: string, chart: string, words: string[] }[]} */
   const parts = [];
@@ -646,7 +646,7 @@ for (const p of articles) {
   }
   parts.at(-1)?.words.push(...p.updates.map(updateLine));
   const meta = [`<time datetime="${p.published}">${day1(p.published)}</time>`, kindName(p.kind), `${p.minutes} min`, ...(p.updates.length ? [`<a class="to-update" href="#update">Updated ${day1(p.updated, false)}</a>`] : [])].join(" · ");
-  const lead = `<section class="part lead"><div class="top"><p class="meta">${meta}</p><h1>${escape(p.title)}</h1></div>${figure(p.lead, "", { note: p.lead.note })}${bigFigure(p)}${sinceLine(p, 'class="since"', closeOf(p))}</section>`;
+  const lead = `<section class="part lead">${bigFigure(p)}<div class="explains"><h1>${escape(p.title)}</h1>${sinceLine(p, 'class="since"', closeOf(p))}</div>${figure(p.lead, "", { note: p.lead.note })}<p class="meta">${meta}</p></section>`;
   put(path, `<!doctype html>
 <html lang="en" data-drawing>
   ${head({ title: p.title, description: p.summary, url, type: "article", image: cardOf(p), alt: p.lead.label, post: p })}
@@ -717,10 +717,10 @@ for (const p of notes) {
   // (One written from its article links its post once it's out.)
   const meta = `<time datetime="${p.at}">${day1(p.published)}</time> · Note${first.x ? ` · <a href="${onX(first.x)}">On X</a>` : ""}`;
   const shown = p.chart ? `${figure({ ...p.chart }, "").replace('<figure class="chart"', `<figure class="chart" data-posted="${p.dot.at}" data-posted-line="${p.dot.line}"`)}${posted(images, "", !p.fromArticle)}` : posted(images, " lead", !p.fromArticle);
-  // (Its title, then its words at reading size, its first paragraph before what it shows.)
+  // (Its title, then its words at reading size, its first paragraph before what it shows, then its byline.)
   const [lede = "", ...more] = wordsOf(first).match(/<p[ >][\s\S]*?<\/p>/g) ?? [];
   const h1 = p.figure ? `<h1 class="figure" style="--n: ${p.figure.length}">${escape(p.figure)}</h1>` : `<h1>${p.heading}</h1>`;
-  const lead = `<section class="part lead"><div class="top"><p class="meta">${meta}</p>${h1}</div>${lede ? `<div class="words">${lede}</div>` : ""}${shown}</section>`;
+  const lead = `<section class="part lead">${h1}${lede ? `<div class="words">${lede}</div>` : ""}${shown}<p class="meta">${meta}</p></section>`;
   const words = [...more, ...p.updates.map(updateLine)].join("");
   put(path, `<!doctype html>
 <html lang="en"${p.chart ? " data-drawing" : ""}>
@@ -763,7 +763,7 @@ put(indexPath, `<!doctype html>
       <main>
         <h1>What the chain did, and what it did since</h1>
         <ul class="stream">
-${[...articles.slice(0, 1), ...posts.filter((p) => p !== articles[0])].map((p, i) => p.kind === "note" ? `          <li class="note"><p class="meta"><time datetime="${p.at}">${day1(p.published)}</time><span class="kind">Note</span></p><h2${p.figure ? ` class="figure" style="--n: ${p.figure.length}"` : ""}><a class="t" href="/blog/${p.slug}/">${escape(p.title)}</a></h2>${p.titled ? `<p class="dek">${escape(p.summary)}</p>` : ""}</li>\n` : `          <li${i ? "" : ' class="lead"'} data-from="${p.lead.from ?? ""}"><p class="meta">${i ? "" : STILL}<time datetime="${p.published}">${day1(p.published)}</time><span class="kind">${kindName(p.kind)}</span></p><h2><a class="t" href="/blog/${p.slug}/">${escape(p.title)}</a></h2>${p.updates.slice(0, 1).map(updateLine).join("").replace(' id="update"', "")}${i ? `<p class="figure" style="--n: ${p.lead.thenText.length}">${escape(p.lead.thenText)}</p>${sinceLine(p, 'class="then"', closeOf(p))}<span class="spark"></span>` : `${figure(p.lead, "", { note: p.lead.note })}${bigFigure(p)}${sinceLine(p, 'class="then"', closeOf(p))}`}</li>\n`).join("")}        </ul>
+${[...articles.slice(0, 1), ...posts.filter((p) => p !== articles[0])].map((p, i) => p.kind === "note" ? `          <li class="note"><p class="meta"><time datetime="${p.at}">${day1(p.published)}</time><span class="kind">Note</span></p><h2${p.figure ? ` class="figure" style="--n: ${p.figure.length}"` : ""}><a class="t" href="/blog/${p.slug}/">${escape(p.title)}</a></h2>${p.titled ? `<p class="dek">${escape(p.summary)}</p>` : ""}</li>\n` : `          <li${i ? "" : ' class="lead"'} data-from="${p.lead.from ?? ""}"><p class="meta">${i ? "" : STILL}<time datetime="${p.published}">${day1(p.published)}</time><span class="kind">${kindName(p.kind)}</span></p>${i ? `<p class="figure" style="--n: ${p.lead.thenText.length}">${escape(p.lead.thenText)}</p><h2><a class="t" href="/blog/${p.slug}/">${escape(p.title)}</a></h2>${sinceLine(p, 'class="then"', closeOf(p))}${p.updates.slice(0, 1).map(updateLine).join("").replace(' id="update"', "")}<span class="spark"></span>` : `${bigFigure(p)}<div class="explains"><h2><a class="t" href="/blog/${p.slug}/">${escape(p.title)}</a></h2>${sinceLine(p, 'class="then"', closeOf(p))}${p.updates.slice(0, 1).map(updateLine).join("").replace(' id="update"', "")}</div>${figure(p.lead, "", { note: p.lead.note })}`}</li>\n`).join("")}        </ul>
       </main>
       ${footer}
     </div>

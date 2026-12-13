@@ -1,8 +1,8 @@
 // @ts-check
 // The blog's pages, as scripts/blog.mjs writes them: the post is in the HTML; this draws its charts and keeps its
-// "since written" lines true. A figure.chart is a live chart of served series; a <data value-of> after it is a served
-// value as written (checked by blog.mjs), tied to that chart when it draws its series: a dot there at rest, its value
-// there while pointed at or held.
+// "since written" lines true. A figure.chart is a live chart of served series; a <data value-of> after it (or before
+// every chart, as a lead's figure over its chart: the first) is a served value as written (checked by blog.mjs), tied to
+// that chart when it draws its series: a dot there at rest, its value there while pointed at or held.
 import { BitviewClientBase } from "/modules/bitview-client/core.js";
 import { createChart, Marks } from "/modules/bitview-charts/index.js";
 import { LINES, dated, format, parseValueOf, sinceNow, written } from "/blog/format.js";
@@ -80,17 +80,19 @@ addEventListener("resize", () => innerWidth !== wide && ((wide = innerWidth), re
  */
 
 /**
- * Every figure.chart in `root` drawn, every <data> after it (up to the next) of its series tied to it.
+ * Every figure.chart in `root` drawn, every <data> after it (up to the next) of its series tied to it; those before
+ * every chart, to the first.
  * @param {Element} root @param {Look} look
  */
 async function charts(root, look) {
   await document.fonts.load(FONT);
   const figures = /** @type {HTMLElement[]} */ ([...root.querySelectorAll("figure.chart")]);
-  // (A number belongs to the chart before it in the text, when that chart draws its series.)
-  const numbers = /** @type {Map<HTMLElement, HTMLElement[]>} */ (new Map());
-  let current = /** @type {HTMLElement | null} */ (null);
+  // (A number belongs to the chart before it in the text, when that chart draws its series; a lead's figure, over its
+  // chart, to the first.)
+  const numbers = new Map(figures.map((f) => [f, /** @type {HTMLElement[]} */ ([])]));
+  let current = figures[0] ?? null;
   for (const el of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll("figure.chart, data[value-of]"))) {
-    if (el.matches("figure.chart")) numbers.set((current = el), []);
+    if (el.matches("figure.chart")) current = el;
     else if (current && !current.contains(el)) {
       // (A median isn't a point on its line.)
       const { id, span } = parseValueOf(el.getAttribute("value-of") ?? "");
