@@ -11,27 +11,32 @@ import { LINES, dated, format, parseValueOf, sinceNow, written } from "/blog/for
 const FONT = `500 12px Literata, Georgia, serif`;
 const client = new BitviewClientBase({ baseUrl: location.origin, memCache: false, browserCache: false });
 const cache = new Map();
-// The foot's Copy button (blog.mjs's footer), here since the site's policy runs no handler in an attribute; where the
-// clipboard refuses or is missing (a page not served over HTTPS), it says to select the address.
-const copy = /** @type {HTMLButtonElement} */ (document.querySelector("footer .follow button"));
-copy.addEventListener("click", () => Promise.try(() => navigator.clipboard.writeText(/** @type {Element} */ (copy.previousElementSibling).textContent)).then(() => (copy.textContent = "Copied"), () => (copy.textContent = "Select the address to copy it")));
-/** A served series by day from its first day. @param {string} id @returns {Promise<{ start: number, data: any[] }>} */
-const day = (id) => cache.get(id) ?? cache.set(id, client.getJson(`/api/series/${id}/day1?start=0`).catch((/** @type {Error} */ error) => Promise.reject(new Error(`/api/series/${id}/day1: ${error.message}`)))).get(id);
+/**
+ * A served series by an index from a start (a position or a day), once each.
+ * @param {string} id @param {string} index @param {number | string} start @returns {Promise<{ start: number, data: any[] }>}
+ */
+const served = (id, index, start) => {
+  const path = `/api/series/${id}/${index}?start=${start}`;
+  return cache.get(path) ?? cache.set(path, client.getJson(path).catch((/** @type {Error} */ error) => Promise.reject(new Error(`${path}: ${error.message}`)))).get(path);
+};
 
 /**
- * Series by day on the date series' timeline, NaN where a series has none. A series starts on its first day not
- * zero: the days before it held nothing because what it counts didn't exist yet (SegWit before activation), and a
- * line at 0 there would draw a fact that isn't one.
- * @param {string[]} ids
+ * Series on the timestamp series' timeline at an index (by day unless said: then from the first day, else from a day),
+ * NaN where a series has none, each point's day beside it. A series starts on its first point not zero: the days before
+ * it held nothing because what it counts didn't exist yet (SegWit before activation), and a line at 0 there would draw
+ * a fact that isn't one.
+ * @param {string[]} ids @param {string} [index] @param {string} [from]
  */
-async function days(ids) {
-  const [date, ...got] = await Promise.all(["date", ...ids].map(day));
-  const n = date.data.length, cols = /** @type {Record<string, Float64Array>} */ ({});
+async function days(ids, index = "day1", from = "") {
+  const start = index === "day1" || !from ? 0 : from;
+  const [time, ...got] = await Promise.all(["timestamp", ...ids].map((id) => served(id, index, start)));
+  const n = time.data.length, cols = /** @type {Record<string, Float64Array>} */ ({});
   ids.forEach((id, k) => {
-    const col = (cols[id] = Float64Array.from({ length: n }, (_, i) => got[k].data[i + date.start - got[k].start] ?? NaN));
+    const col = (cols[id] = Float64Array.from({ length: n }, (_, i) => got[k].data[i + time.start - got[k].start] ?? NaN));
     for (let i = 0; i < n && !col[i]; i++) col[i] = NaN;
   });
-  return { dates: /** @type {string[]} */ (date.data), times: Float64Array.from(date.data, (d) => Date.parse(d) / 1000), cols };
+  const times = Float64Array.from(time.data);
+  return { dates: Array.from(times, (t) => new Date(t * 1000).toISOString().slice(0, 10)), times, cols };
 }
 
 /** A page colour as a canvas needs it. @param {string} name @param {Element} [el] */
@@ -59,8 +64,8 @@ function axisDay(t, kind, unit) {
   return words;
 }
 
-/** An axis label: 3M, 2.5M, 400k, 35%. @param {number} v @param {string} fmt */
-const axis = (v, fmt) => fmt === "pct" ? `${+v.toFixed(1)}%` : Math.abs(v) >= 1e6 ? `${+(v / 1e6).toFixed(2)}M` : Math.abs(v) >= 1e3 ? `${+(v / 1e3).toFixed(0)}k` : `${v}`;
+/** An axis label: 3B, 3M, 2.5M, 400k, 35%, 1.25. @param {number} v @param {string} fmt */
+const axis = (v, fmt) => fmt === "pct" ? `${+v.toFixed(1)}%` : fmt === "ratio" ? `${+v.toFixed(2)}` : Math.abs(v) >= 1e9 ? `${+(v / 1e9).toFixed(2)}B` : Math.abs(v) >= 1e6 ? `${+(v / 1e6).toFixed(2)}M` : Math.abs(v) >= 1e3 ? `${+(v / 1e3).toFixed(0)}k` : `${v}`;
 /** How far a chart's note sits above the line, its leader's length at least. */
 const LEAD = 16;
 const redraws = /** @type {(() => void)[]} */ ([]);
@@ -117,8 +122,8 @@ async function drawing(work) {
 /** @param {HTMLElement} figure @param {HTMLElement[]} numbers @param {Look} look */
 async function draw(figure, numbers, look) {
   const ids = (figure.dataset.series ?? "").split(" "), box = /** @type {HTMLElement} */ (figure.querySelector(".plot"));
-  const { dates, times, cols } = await days(ids);
-  const first = Math.max(0, dates.indexOf(figure.dataset.from ?? "")), fmtName = figure.dataset.format ?? "", fmt = format(fmtName);
+  const { dates, times, cols } = await days(ids, figure.dataset.index, figure.dataset.from);
+  const from = Date.parse(figure.dataset.from ?? "") / 1000, first = Math.max(0, times.findIndex((t) => t >= from)), fmtName = figure.dataset.format ?? "", fmt = format(fmtName);
   const end = look.until ? dates.indexOf(look.until) + 1 : times.length, n = end - first;
   if (!end) throw new Error(`${figure.dataset.series}: no day ${look.until} to end on`);
   const series = ids.map((id) => {
@@ -141,8 +146,12 @@ async function draw(figure, numbers, look) {
   /** @type {any[]} */
   let lines = [];
   const noted = figure.dataset.note ? dates.indexOf(figure.dataset.noteDay ?? "") - first : -1;
+  // (A note's dot, at the post's point on the line blog.mjs found it on: where its figure reads, else its first.)
+  const posted = figure.dataset.posted ? times.indexOf(Date.parse(figure.dataset.posted) / 1000) - first : -1, postedLine = Number(figure.dataset.postedLine);
+  if (figure.dataset.posted && !Number.isInteger(postedLine)) throw new Error(`a note's chart has data-posted but no data-posted-line: run bun scripts/blog.mjs`);
+  const postedDot = (/** @type {number} */ k) => (k !== postedLine || posted < 0 || posted >= n ? [] : [{ at: posted, position: /** @type {const} */ ("on"), color: color(LINES[k].line, box), size: 0.85, priority: 0 }]);
   // (Each line's last value is its tag on the axis, off the line, unit dropped as the axis drops it; the shown number gets a bigger dot with its value.)
-  const place = () => marks.forEach((m, k) => m.set(points.flatMap((p, j) => p.k !== k ? [] : p.at.map((at) => ({ at, position: /** @type {const} */ ("on"), color: color(LINES[k].line, box), size: j === shown ? 1.3 : 0.85, text: j === shown ? p.el.textContent ?? "" : undefined, priority: j === shown ? 2 : 0 })))));
+  const place = () => marks.forEach((m, k) => m.set([...postedDot(k), ...points.flatMap((p, j) => p.k !== k ? [] : p.at.map((at) => ({ at, position: /** @type {const} */ ("on"), color: color(LINES[k].line, box), size: j === shown ? 1.3 : 0.85, text: j === shown ? p.el.textContent ?? "" : undefined, priority: j === shown ? 2 : 0 })))]));
   const show = () => {
     shown = aimed >= 0 ? aimed : held;
     place(), c?.setCrosshair(shown >= 0 ? points[shown].at.at(-1) ?? 0 : NaN), figure.classList.toggle("pointed", shown >= 0);
@@ -398,9 +407,15 @@ export async function article() {
   ]));
 }
 
-/** The index: its lead chart, each other post's spark, and each post's "since written" line (p.then). */
+/** A note: its chart, if its numbers are a served series. */
+export async function note() {
+  await drawing(charts(/** @type {Element} */ (document.getElementById("post")), {}));
+}
+
+/** The index: its lead chart, each other article's spark, and each article's "since written" line (p.then). */
 export async function index() {
-  const rows = /** @type {HTMLElement[]} */ ([...document.querySelectorAll(".stream li")]);
+  // (A note's row is as posted: nothing live in it.)
+  const rows = /** @type {HTMLElement[]} */ ([...document.querySelectorAll(".stream li:has(p.then)")]);
   await drawing(Promise.all([
     charts(/** @type {Element} */ (document.querySelector(".stream")), {}),
     ...rows.map(async (li) => {

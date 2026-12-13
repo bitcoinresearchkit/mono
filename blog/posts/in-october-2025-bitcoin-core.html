@@ -1,0 +1,14 @@
+<article data-kind="note">
+<h1 class="from">Bitcoin Core 30 raised its default limit on OP_RETURN</h1>
+<time datetime="2026-12-03T10:55:01Z" class="published">Dec 3, 2026</time>
+<ul class="updates">
+</ul>
+<bitview-chart series="op_return_oversized_tx_count_sum_1m" from="2025-01-01" format="count" label="Transactions with an OP_RETURN over 80 bytes over the past 30 days, by day"></bitview-chart>
+<section data-x="2128442879617974313">
+<p>In October 2025, Bitcoin Core 30 raised its default limit on OP_RETURN, the output people use to write data into a transaction, from 80 bytes to 100,000 per transaction, after months of argument over whether that would invite more data into blocks.</p><p>Before that, 12,284 transactions had ever carried an OP_RETURN over the old limit. Almost all of them came in a few days of May 2025: about 11,500 that nodes on Core's defaults wouldn't pass along, mined mostly by MARA and the rest by F2Pool.</p><p>After the release it stayed quiet for months: no month reached 250 until May, apart from 4,850 on a single day in February. It picked up over the summer and peaked in the 30 days to October 27, with 27,037 transactions, about one in 800, carrying 0.19% of the bytes added to blocks. November had 10,573. That makes 69,548 since the release, about 35 MB of data, and over the past year their data was 0.04% of the bytes added to the chain.</p><p>One of them, from October 8 this year, is a post with an image for <a href="http://ProofOfWork.Me">ProofOfWork.Me</a>, an app that writes posts, mail and files into OP_RETURN. The whole transaction is 34 kB and it paid 11,895 sats, 0.35 sat/vB.</p>
+<img src="https://pbs.twimg.com/media/HYm_gQ6XkAAzA3n.jpg" alt="Chart of oversized OP_RETURN transactions, 2025 to December 2, 2026. Short bursts, then a climb to a peak near 27K over 30 days, now 10,879." />
+</section>
+<section data-x="2128442906226881001">
+<p>Transactions with an OP_RETURN over the old 80-byte limit, over each past 30 days since January 2025, with their share of all transactions below: <a href="https://bitview.space/studio/presets/network/op-return/policies/oversized/transactions#from=2025-01-01">bitview.space/studio/presets…</a></p>
+</section>
+</article>
