@@ -190,7 +190,7 @@ const onX = (id) => `https://x.com/_bitview_/status/${id}`;
  *   <bitview-chart series="…" from="…" format="…" label="…" index="hour1"></bitview-chart>   when its numbers are a
  *                                   served series (by day unless its index says), drawing its figure near the post
  *   <section data-x="2129197692848943527"><p>Its words, as posted, after its title where that's its first sentence…</p>
- *     <img src="https://pbs.twimg.com/media/….jpg" alt="…" /></section>   each picture by its address on X, kept as <hash of it>.avif
+ *     <img src="https://pbs.twimg.com/media/….jpg" alt="…" /></section>   each picture by its address on X, kept as <hash of it>.webp
  *   <section data-x="…">…</section>                one a post of its thread, in its reply chain
  *   <section data-x="…" data-quoted="<X id>">       a post quoting another: the page links that one
  *   <section data-x="…" data-correction="2026-11-16T20:51:37Z">   last, each post of its own correcting it, as posted
@@ -198,7 +198,7 @@ const onX = (id) => `https://x.com/_bitview_/status/${id}`;
  *
  * Or a note written before its post, from its article (blog-notes.mjs --draft): <article data-kind="note"
  * data-draft="<its draft's identity>">, one <section>, no X id, its words the article's, each picture kept on the blog
- * already (<img src="/blog/<slug>/<hash>.avif">); once posted, the post that carries it is data-x="<X id>" after it.
+ * already (<img src="/blog/<slug>/<hash>.webp">); once posted, the post that carries it is data-x="<X id>" after it.
  *
  * @param {string} slug @param {string} path @param {string[]} todos @param {string} html @param {ElementRead} article @param {(what: string) => void} wrong
  */
@@ -233,8 +233,8 @@ function readNote(slug, path, todos, html, article, wrong) {
     for (const e of inside.filter((e) => e.tag !== "p" && e.tag !== "img")) wrong(`a <${e.tag}> in ${label}: a note's words are <p>s and <img>s`);
     const images = inside.filter((e) => e.tag === "img").map(({ attrs: { src = "", alt = "", ...rest } }) => ({ src, alt, video: "data-video" in rest }));
     for (const { src, alt } of images) {
-      if (fromArticle ? !new RegExp(`^/blog/${slug}/[0-9a-f]{10}\\.avif$`).test(src) : !src.startsWith("https://pbs.twimg.com/"))
-        wrong(`<img src="${src}">: ${fromArticle ? `an article's picture is kept on the blog (/blog/${slug}/<hash>.avif)` : "a note's picture is its address on X (https://pbs.twimg.com/…)"}`);
+      if (fromArticle ? !new RegExp(`^/blog/${slug}/[0-9a-f]{10}\\.webp$`).test(src) : !src.startsWith("https://pbs.twimg.com/"))
+        wrong(`<img src="${src}">: ${fromArticle ? `an article's picture is kept on the blog (/blog/${slug}/<hash>.webp)` : "a note's picture is its address on X (https://pbs.twimg.com/…)"}`);
       if (!alt.trim()) wrong(`<img src="${src}"> needs its alt text`);
     }
     const { "data-quoted": quoted = "", "data-correction": correction = "" } = s.attrs;
@@ -481,20 +481,22 @@ async function original(image) {
   }
   return file;
 }
-/** An AVIF's size, from its image spatial extents ('ispe'). @param {string} file */
-function avifSize(file) {
-  const bytes = readFileSync(file), at = bytes.indexOf("ispe");
-  if (at < 0) throw new Error(`${file}: no 'ispe' box`);
-  return { width: bytes.readUInt32BE(at + 8), height: bytes.readUInt32BE(at + 12) };
+/** A WebP's size, from its first chunk (VP8 lossy, VP8L lossless, VP8X extended). @param {string} file */
+function webpSize(file) {
+  const bytes = readFileSync(file), kind = bytes.toString("latin1", 12, 16);
+  if (kind === "VP8X") return { width: 1 + bytes.readUIntLE(24, 3), height: 1 + bytes.readUIntLE(27, 3) };
+  if (kind === "VP8L") { const v = bytes.readUInt32LE(21); return { width: 1 + (v & 0x3fff), height: 1 + ((v >>> 14) & 0x3fff) }; }
+  if (kind === "VP8 ") return { width: bytes.readUInt16LE(26) & 0x3fff, height: bytes.readUInt16LE(28) & 0x3fff };
+  throw new Error(`${file}: not a WebP (first chunk ${JSON.stringify(kind)})`);
 }
 /** @type {Map<string, { width: number, height: number }>} */
 const sizes = new Map();
 /** A picture's file on the blog, named by its address on X: a post joining its thread never moves another's. @param {string} slug @param {string} src */
 // (One its article's draft gave is there already, by the hash of its own bytes.)
-const pictureAt = (slug, src) => (src.startsWith("/blog/") ? src : `/blog/${slug}/${createHash("sha256").update(src).digest("hex").slice(0, 10)}.avif`);
+const pictureAt = (slug, src) => (src.startsWith("/blog/") ? src : `/blog/${slug}/${createHash("sha256").update(src).digest("hex").slice(0, 10)}.webp`);
 /** A post's share card: an article's its own; a note's its first picture, named by it (a new first picture, a new card
  * at a new address, which X fetches again), else the blog's. @param {Post | Note} p */
-const cardOf = (p) => `${ORIGIN}/assets/cards/${p.kind !== "note" ? `blog/${p.slug}` : p.picture ? `blog/${p.slug}.${basename(pictureAt(p.slug, p.picture.src), ".avif")}` : "blog"}.jpg`;
+const cardOf = (p) => `${ORIGIN}/assets/cards/${p.kind !== "note" ? `blog/${p.slug}` : p.picture ? `blog/${p.slug}.${basename(pictureAt(p.slug, p.picture.src), ".webp")}` : "blog"}.jpg`;
 // (A card no post names goes.)
 const cards = new Set(posts.map((p) => cardOf(p).slice(ORIGIN.length)));
 for (const f of readdirSync(join(REPO, "website/assets/cards/blog")).filter((f) => !cards.has(`/assets/cards/blog/${f}`))) {
@@ -509,7 +511,7 @@ for (const note of notes) {
       if (check) { problems.push(`website${at} isn't there: run bun scripts/blog.mjs`); continue; }
       encode(await original(image), PICTURE, file);
     }
-    sizes.set(at, avifSize(file));
+    sizes.set(at, webpSize(file));
   }
   if (images.length && !existsSync(card)) {
     if (check) problems.push(`website${cardOf(note).slice(ORIGIN.length)} isn't there: run bun scripts/blog.mjs`);

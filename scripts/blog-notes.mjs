@@ -226,7 +226,7 @@ if (draft) {
     if (b.text) return paragraphs(i || !t.short ? b.text : rest);
     const bytes = readFileSync(join(draft, b.file));
     if (bytes.readUInt32BE(0) !== 0x89504e47) throw new Error(`${draft}/${b.file} is not a PNG`);
-    const src = `/blog/${slug}/${createHash("sha256").update(bytes).digest("hex").slice(0, 10)}.avif`;
+    const src = `/blog/${slug}/${createHash("sha256").update(bytes).digest("hex").slice(0, 10)}.webp`;
     encode(join(draft, b.file), PICTURE, join(REPO, "website", src));
     return `<img src="${src}" alt="${escape(b.alt)}" />`;
   }).filter(Boolean);
