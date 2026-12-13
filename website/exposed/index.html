@@ -605,7 +605,7 @@
       /* (Where only some years' amounts would fit beside their words, each has its own line.) */
       @media (width < 375px) { .half .went b { display: block; } #wherepair:empty { height: 751px; } }
       @media (min-width: 640px) { #kindrows:empty { height: 942px; } #years:empty { height: 471px; } }
-      .note { margin: 10px 0 0; color: var(--soft); font-size: 13px; max-width: 34em; }
+      .note { margin: 10px 0 0; color: var(--soft); font-size: 13px; max-width: 34em; p { margin: 0; } p + p { margin-top: 8px; } }
       /* Who'd be first: the curve, its line moved by hand (a tap, a sideways drag, arrows); a vertical swipe stays the page's. */
       /* (Room for its longest read at every place of the line, so a drag never moves the chart: 3 lines from 540 wide, 4 to 375, 5 under.) */
       #atkread { min-height: 4lh; max-width: 36em; @media (width < 540px) { min-height: 6lh; } @media (width < 375px) { min-height: 7lh; } }
@@ -958,7 +958,7 @@
       <p class="note">Stayed exposed: all that moved but didn't go to a hidden key. Fees and outputs of no known kind are in it, under 0.001% of 2026's.</p>
       <p class="note">Last active: an address emptied and later paid counts from that payment.</p>
       <p class="note">The oldest coins count in the year they last moved.</p>
-      <p class="note" id="firstnote">Who'd be first: counted by address, from the exposed balances in 64 bins a decade, so exact at each bin's edge and a range inside one, under 2 px wide except at 50 BTC, where the early rewards sit. The bits are what-ifs, not forecasts: the best published attack today takes about 2¹²⁸ steps. Each is the cost of each further key if that much work were left, priced like mining's hashes at about 30 hashes a step (a guess, within 3 times either way). A weaker curve lowers every key at once: the line moves, nothing else. Not counted: the one-time cost before the first key. For a quantum computer that cost is building it, which no paper prices; the 2026 times are for a machine primed once and reused key after key. Bitcoin's keys all share one curve, so classical work carries over too. Today each key broken makes the next cheaper: after a thousand, the next costs about 1/56 of the first (Kuhn and Struik 2001). A one-time table of about 2¹⁷⁰ steps would bring each key to about 2⁸⁶<span id="cost86"></span>, but costs more than breaking every exposed key one by one (Bernstein and Lange 2013). A multisig address needs several keys, so it costs that many times one (not yet counted). Times per key, one machine, as each paper states them: Roetteler et al. 2017 (our arithmetic), Webber et al. 2022, Gouzien et al. 2023, Google Quantum AI 2026, Khattar et al. 2026.</p>
+      <div class="note" id="firstnote"><p>Who'd be first: counted by address, from the exposed balances in 64 bins a decade, so exact at each bin's edge and a range inside one, under 2 px wide except at 50 BTC, where the early rewards sit. The bits are what-ifs, not forecasts: the best published attack today takes about 2¹²⁸ steps. Each is the cost of each further key if that much work were left, priced like mining's hashes at about 30 hashes a step (a guess, within 3 times either way). A weaker curve lowers every key at once: the line moves, nothing else.</p><p>Not counted: the one-time cost before the first key. For a quantum computer that cost is building it, which no paper prices; the 2026 times are for a machine primed once and reused key after key. Bitcoin's keys all share one curve, so classical work carries over too. Today each key broken makes the next cheaper: after a thousand, the next costs about 1/56 of the first (Kuhn and Struik 2001). A one-time table of about 2¹⁷⁰ steps would bring each key to about 2⁸⁶ steps<span id="cost86"></span>, but costs more than breaking every exposed key one by one (Bernstein and Lange 2013).</p><p>A multisig address needs several keys, so it costs that many times one (not yet counted). Times per key, one machine, as each paper states them: Roetteler et al. 2017 (our arithmetic), Webber et al. 2022, Gouzien et al. 2023, Google Quantum AI 2026, Khattar et al. 2026.</p></div>
       <p class="note">Keys on the move: all BTC sent, less what left exposed addresses.</p>
       <p class="note">Days are UTC, today so far. A range: the same change on each day of the year before. Most unusual: past its range, with its last move as large furthest back: since 2009 for all exposed coins, 2012 for the oldest, a year for each kind.</p>
     </main>
@@ -2176,7 +2176,7 @@
         atk = { ex: exposure(served), hash };
         const half = atk.ex.total / 2;
         $("atklive").textContent = `${coins(half)} (${usd(half * y.price, half * y.price, 2)}), half the exposed bitcoin and ${share(half / supply)} of all, sits on ${many(atk.ex.holding(0.5))} of ${(atk.ex.addresses / 1e6).toFixed(1)} million addresses`;
-        $("cost86").textContent = ` (${worth(bitsCost(86))})`;
+        $("cost86").textContent = `, or ${worth(bitsCost(86))}`;
         atkAt = bitsCost(80), paperSay();
       }
       /** The caption of the paper read, or what the marks are. */
@@ -2259,7 +2259,7 @@
           // the fewest coins with the most keys, so it stops at 0. (Keys below the line cost more than they hold.) With no
           // address above the line there's nothing to pay for, so nothing is said.
           const pays = usd(Math.max(0, (now.share[0] * ex.total - now.keys[1] * x) * y.price), (now.share[1] * ex.total - now.keys[0] * x) * y.price, 2);
-          const onceCost = !now.share[1] ? "" : `, so a one-time cost (building a machine, or a table) of up to <b>${pays}</b> would still pay`;
+          const onceCost = !now.share[1] ? "" : `, so a one-time cost of up to <b>${pays}</b> would still pay`;
           g.setAttribute("aria-valuenow", Math.log10(x).toFixed(2)), g.setAttribute("aria-valuetext", `${worth(x)} each further key, about ${bits}: addresses holding more hold ${exposedSay(now.share)}${onceCost}`.replace(/<\/?b>/g, ""));
           $("atkread").innerHTML = `If each further key cost <b>${worth(x)}</b>, about ${bits}, every address holding more would be worth breaking. They hold ${exposedSay(now.share)}${onceCost}.`;
         };
@@ -2304,7 +2304,7 @@
         spent = { ...got, typical };
         // (The fastest of the papers' times per key: in minutes, as it's set beside the block's 10.)
         const fastest = PAPERS.reduce((a, b) => (b.s < a.s ? b : a));
-        $("spendlive").textContent = `A hidden key is open only while its spend waits for a block, about 10 minutes on average. The fastest published estimate breaks a key in about ${Math.round(fastest.s / 60)}, on one machine set up ahead (${fastest.who}).`;
+        $("spendlive").textContent = `A spend shows its key for about 10 minutes, until a block confirms it. The fastest published estimate breaks one in about ${Math.round(fastest.s / 60)} minutes.`;
       }
       function spendDraw(/** @type {Record<string, string>} */ look) {
         if (!spent) return;
