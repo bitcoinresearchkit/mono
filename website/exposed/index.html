@@ -615,7 +615,7 @@
       #atkplot .tick { fill: var(--soft); }
       #atkplot .mid { text-anchor: middle; }
       #atkplot .say { paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; } #atkplot .end { text-anchor: end; }
-      #atkplot .band { fill: var(--exposed); } #atkplot .edge { fill: var(--ink); }
+      #atkplot .curve { fill: var(--exposed); stroke: var(--exposed); stroke-width: 2.5px; stroke-linejoin: round; }
       #atkplot .hit { fill: transparent; } #atkplot .grip { stroke: transparent; stroke-width: 44px; }
       #atkplot .mark { fill: none; }
       #atkplot :is(.paper, .bits) { cursor: pointer; outline: none; }
@@ -964,7 +964,7 @@
     </main>
     <script type="module">
       import { createChart, Levels, Marks, compact, press, rightBlank } from "/modules/bitview-charts/index.js";
-      import { history, blockTime, days, blocks, year, totals, kindDays, normal, ofYear, running, locks, lastSigned, neverSpent, SIGNED_KINDS, flows, landings, balances, sizes, exposure, hashCost, hiddenSpent, locked, latest, inBlock, moved, lastReached, KINDS, DESIGN, ADDRESSED, YEAR, MONTH, btc, amount, outputs, millions, signed, dated, dayMonth } from "./data.js";
+      import { history, blockTime, days, blocks, year, totals, kindDays, normal, ofYear, running, locks, lastSigned, neverSpent, SIGNED_KINDS, flows, landings, balances, sizes, exposedBalances, exposure, hashCost, hiddenSpent, locked, latest, inBlock, moved, lastReached, KINDS, DESIGN, ADDRESSED, YEAR, MONTH, btc, amount, outputs, millions, signed, dated, dayMonth } from "./data.js";
       import { usd, coins, share } from "/modules/bitcoin-amount/index.js";
       const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
       /** A sentence's first letter up. @param {string} text */
@@ -2171,8 +2171,8 @@
       };
       /** The exposed bitcoin at a share of it, [least, most], said in full. @param {number[]} share */
       const exposedSay = ([lo, hi]) => (!hi || !atk ? "<b>none</b> of the exposed bitcoin" : `<b>${share(lo, hi)}</b> of the exposed bitcoin: ${worth(lo * atk.ex.total, hi * atk.ex.total, supply)}`);
-      function atkInit(/** @type {[Awaited<ReturnType<typeof balances>>, number]} */ [b, hash]) {
-        atk = { ex: exposure(b), hash };
+      function atkInit(/** @type {[Awaited<ReturnType<typeof exposedBalances>>, number]} */ [served, hash]) {
+        atk = { ex: exposure(served), hash };
         const half = atk.ex.total / 2;
         $("atklive").textContent = `${coins(half)} (${usd(half * y.price, half * y.price, 2)}), half the exposed bitcoin and ${share(half / supply)} of all, sits on ${many(atk.ex.holding(0.5))} of ${(atk.ex.addresses / 1e6).toFixed(1)} million addresses`;
         atkAt = bitsCost(80), paperSay();
@@ -2199,11 +2199,11 @@
         }
         // (A label near an edge keeps to the plot's side of it.)
         for (let e = E0 + 1; e < E1; e++) if (!((e - E1) % (narrow ? 2 : 1))) { const x = sx(10 ** e); el("text", { x, y: H - B + 18, class: `tick ${x < 24 ? "" : "mid"}` }, svg).textContent = coins(10 ** e).replace(" BTC", e === 0 ? " BTC" : ""); }
-        // The curve: a band where the bands give only bounds, a dot at each edge, where they're exact.
+        // The curve, its bounds as one shape: a bin is under 2 px across, so it draws as a line, a step where many addresses
+        // hold one amount (the 50 BTC rewards).
         const xs = []; for (let e = E0; e <= E1 + 1e-9; e += 0.02) xs.push(10 ** e);
         const got = xs.map((x) => ex.at(x).share);
-        el("polygon", { points: [...xs.map((x, i) => `${sx(x).toFixed(1)},${sy(got[i][1]).toFixed(1)}`), ...xs.map((x, i) => `${sx(x).toFixed(1)},${sy(got[i][0]).toFixed(1)}`).reverse()].join(" "), class: "band" }, svg);
-        for (const x of ex.exact) { const v = ex.at(x).share[0]; if (x >= 10 ** E0 && v < 0.995) el("circle", { cx: sx(x), cy: sy(v), r: 2.5, class: "edge" }, svg); }
+        el("polygon", { points: [...xs.map((x, i) => `${sx(x).toFixed(1)},${sy(got[i][1]).toFixed(1)}`), ...xs.map((x, i) => `${sx(x).toFixed(1)},${sy(got[i][0]).toFixed(1)}`).reverse()].join(" "), class: "curve" }, svg);
         // The papers: a year of one machine, biggest first, reaches every address over its mark. Tap or point at one to read it.
         el("text", { x: 0, y: 12, class: "tick" }, svg).textContent = "A year of one machine, at each paper's time per key";
         // (Close times spread to one row, at least a finger apart, each joined to its mark by a leader; a tap anywhere in its cell reads it.)
@@ -2329,7 +2329,7 @@
         land(flows(), "flowsec", (got) => ((flow = got), flowInit(), flowDraw(looks()), drawings.push(flowDraw))),
         land(landings(), "wheresec", whereInit),
         land(bals, "balsec", (got) => ((bal = got), balInit())),
-        land(Promise.all([bals, hashCost()]), "atksec", (got) => (atkInit(got), atkDraw(looks()), drawings.push(() => atkDraw()))),
+        land(Promise.all([exposedBalances(), hashCost()]), "atksec", (got) => (atkInit(got), atkDraw(looks()), drawings.push(() => atkDraw()))),
         land(hiddenSpent(), "spendsec", (got) => (spendInit(got), spendDraw(looks()), drawings.push(spendDraw))), ...late];
       matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
       // Drawn again at a new width (a rotation, a window resized): every drawing is laid out in px for the width it had.
