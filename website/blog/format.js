@@ -18,6 +18,10 @@ export const FORMATS = {
   btc: (v) => minus(Math.abs(v) >= 1e6 ? `${(v / 1e6).toFixed(2)}M BTC` : `${thousands(Math.round(v / 1000) * 1000)} BTC`),
   /** A change in bitcoin, signed: +12,000 BTC, −751,000 BTC */
   dbtc: (v) => (v > 0 ? "+" : "") + FORMATS.btc(v),
+  /** A count, whole: 46,953 */
+  count: (v) => minus(thousands(v)),
+  /** A plain ratio, to two places: 1.23 */
+  ratio: (v) => minus(v.toFixed(2)),
   /** A change in a share, in points: +0.3 pt */
   dpct: (v) => minus(`${v > 0 ? "+" : ""}${v.toFixed(1)} pt`),
 };
