@@ -1,6 +1,6 @@
 use std::mem;
 
-use serde_json::{Map, Value, to_vec};
+use serde_json::{Map, Value, json, to_vec};
 
 /// Compacts an OpenAPI spec JSON for LLM consumption: drops paths whose GET is deprecated,
 /// `*Param` schemas, examples, formats and secondary descriptions, reduces schemas and responses
@@ -148,7 +148,14 @@ fn compact_schema(schema: Value) -> Value {
         .shift_remove("anyOf")
         .or_else(|| schema.shift_remove("oneOf"))
     {
-        return union(members.into_iter().map(compact_schema));
+        // Documented enum variants each come as a `const`: together they are an `enum`.
+        let values: Option<Vec<Value>> = members.iter().map(|m| m.get("const").cloned()).collect();
+        return match values {
+            Some(values) if !values.is_empty() => {
+                compact_schema(json!({ "type": members[0]["type"], "enum": values }))
+            }
+            _ => union(members.into_iter().map(compact_schema)),
+        };
     }
 
     let mut compact = Map::new();

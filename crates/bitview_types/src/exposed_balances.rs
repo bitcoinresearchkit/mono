@@ -20,8 +20,8 @@ pub struct ExposedBalances {
     pub bins: ExposedBalanceBins,
 }
 
-/// Columnar balance bins, each 1/64 of a decade wide (3.7%): bin edges are 10^(i/64) satoshis
-/// rounded, so every power of ten starts a bin.
+/// Columnar balance bins from 1 satoshi to the 21M BTC cap, each 1/64 of a decade wide (3.7%):
+/// bin edges are 10^(i/64) satoshis rounded, so every power of ten starts a bin.
 #[derive(Debug, Clone, Default, Deserialize, Serialize, JsonSchema)]
 pub struct ExposedBalanceBins {
     /// The bin's lowest balance, in BTC.

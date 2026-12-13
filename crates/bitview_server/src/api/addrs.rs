@@ -156,8 +156,9 @@ pub(super) fn add_routes(router: ApiRouter<AppState>) -> ApiRouter<AppState> {
                 of these. Returns `{ height, hash, date, count, supply, edges, groups }`. \
                 `edges` are the balance bins' edges: bin `i` holds balances from `edges[i]` up to, not \
                 including, `edges[i + 1]`; bin 0 is a zero balance (only zero-value outputs held), the others \
-                are 1/16 of a decade (15.5%) wide, bin `i` starting at 10^((i-1)/16) satoshis rounded (the \
-                lowest bins' equal edges hold nothing). `groups` has one \
+                cover 1 satoshi to the 21M BTC cap, 16 a decade: edges at 10^(k/16) satoshis rounded, each \
+                listed once, so every power of ten is one and the lowest bins are a satoshi or two wide. \
+                `groups` has one \
                 entry per type, exposure and year holding any address, `{ type, exposed, last_signed_year, \
                 count, supply, bins }`, its `bins` columns `{ bin, count, supply }` from the lowest balances. \
                 Types are p2pk (33- and 65-byte keys together), p2pkh, p2sh, p2wpkh, p2wsh and p2tr. An \
@@ -178,7 +179,8 @@ pub(super) fn add_routes(router: ApiRouter<AppState>) -> ApiRouter<AppState> {
                 Returns `{ height, hash, date, count, supply, bins }` where `bins` is columns, \
                 `{ min, max, count, supply }`, one entry per balance bin holding any, from the lowest \
                 balances: each bin holds balances from `min` up to, not including, `max`, 1/64 of a \
-                decade (3.7%) wide, its edges 10^(i/64) satoshis rounded. Amounts are BTC. Counted per \
+                decade (3.7%) wide, its edges 10^(i/64) satoshis rounded, from 1 satoshi to the 21M BTC \
+                cap. Amounts are BTC. Counted per \
                 address: a key made public by another address of the same key isn't counted; that was \
                 2,832 BTC (0.04% more exposed) at block 979,786.")
             .json_response::<ExposedBalances>().not_modified(),

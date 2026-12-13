@@ -1,4 +1,4 @@
-//! The next block's template, built once per projection.
+//! The next block's template, built for the first request of each projection.
 
 use crate::{DatedTemplate, ReadOnlyState};
 use brk_types::BlockHash;
@@ -11,6 +11,6 @@ impl ReadOnlyState {
         if self.tip() != Some(*tip) {
             return None;
         }
-        self.template.as_ref().map(|template| template.dated())
+        self.template().map(|template| template.dated())
     }
 }
