@@ -203,6 +203,9 @@ async function draw(figure, numbers, look) {
       }));
     }
     if (names.length) named(c, pane, box, lines, series, n, names);
+    // (A pointer over the chart moves its crosshair and clears it on leaving, as its own input: the crosshair goes back to
+    // the number shown, else a zoom or a pass over the chart loses it.)
+    c.onCrosshair((index, _pane, _y, input) => input && index !== index && shown >= 0 && c?.setCrosshair(points[shown].at.at(-1) ?? 0));
     // (A press on the chart lets go of the number held.)
     c.onClick(release);
   };
