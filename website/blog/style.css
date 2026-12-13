@@ -242,7 +242,7 @@ figure.posted figcaption a { text-underline-offset: 3px; }
 .part.reply figure.posted { max-width: var(--measure); }
 .note .meta a { color: inherit; }
 /* On the index a note is its first sentence at reading size, under its date. */
-.stream li.note h2 { max-width: var(--measure); margin-top: 2px; font: calc(400 - var(--thin)) 18px/1.5 var(--serif); color: var(--ink); }
+.stream li.note h2 { max-width: var(--measure); margin-top: 2px; font: calc(400 - var(--thin)) 18px/1.5 var(--serif); color: var(--ink); overflow-wrap: anywhere; }
 @media (min-width: 900px) {
   .note .part.lead:not(:has(> .figure)) { display: flex; }
   .note .part.lead h1 { max-width: 22em; }
