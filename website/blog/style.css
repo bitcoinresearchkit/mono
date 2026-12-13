@@ -235,11 +235,11 @@ figure.posted figcaption a { text-underline-offset: 3px; }
 .part.reply > .meta { margin: 22px 0 0; }
 .part.reply > .meta + .words p:first-child { margin-top: 8px; }
 .note .meta a { color: inherit; }
-/* On the index a note is its title at reading size, under its date; a figure or words from the post over its first words. */
+/* On the index a note is its title under its date: its number as an older article's figure where it has one, else words
+   of the post at reading size over its first words. */
 .stream li.note h2:not(.figure) { max-width: var(--measure); margin-top: 2px; font: calc(400 - var(--thin)) 18px/1.5 var(--serif); color: var(--ink); overflow-wrap: anywhere; }
 .stream li.note .dek { max-width: var(--measure); margin: 2px 0 0; font-size: 16px; line-height: 1.5; color: var(--soft); overflow-wrap: anywhere; }
 @media (min-width: 900px) {
   .note .part.lead h1 { max-width: 22em; margin: 0 0 0.2em; }
-  .part.lead > figure.posted { grid-area: 4 / 1 / 5 / 3; }
-  .part.lead > figure.posted.lead { grid-area: 3 / 1 / 4 / 3; margin-top: 40px; }
+  .part.lead > figure.posted.lead { margin-top: 40px; }
 }
