@@ -608,15 +608,14 @@ const figure = (attrs, claim, { from = true, note = null } = {}) => {
 const footer = `<footer><details class="follow"><summary>Feed</summary><p>Paste this address into a feed reader:</p><p class="row"><code>${ORIGIN}/blog/feed.xml</code><button type="button">Copy</button></p></details><p><a href="/">Bitview</a>, open source: code MIT, data CC&nbsp;BY&nbsp;4.0</p></footer><script type="module" src="/blog/foot.js"></script>`;
 /**
  * A "since written" line, under the figure: the figure's day as written, then the live words blog.js adds (span.now,
- * format.js's sinceNow after " · "). Its room is held by the line at its longest, the live words as they'd read had the
+ * format.js's sinceNow). Its room is held by the line at its longest, the live words as they'd read had the
  * value halved (as many digits, a change as wide), digits as zeros (tabular, as wide as any), the widest month, drawn
  * unseen in the same place (data-hold, style.css): nothing under it moves as the live words come, and no stand-in
  * claim is in the page's text.
  * @param {Post} p @param {string} attrs @param {string} written its words as written, as HTML
  */
 const sinceLine = (p, attrs, written) => {
-  const widest = plain(sinceNow(p.lead.format, p.lead.then, p.lead.then / 2, WIDEST_DAY)).replace(/\d/g, "0");
-  const hold = `${plain(written)} · ${widest}`;
+  const hold = plain(written + sinceNow(p.lead.format, p.lead.then, p.lead.then / 2, WIDEST_DAY).replace(/\d/g, "0"));
   return `<p ${attrs} data-id="${p.lead.id}" data-format="${p.lead.format}" data-then="${p.lead.then}" data-hold="${escape(hold)}"><span>${written}<span class="now"></span></span></p>`;
 };
 /**

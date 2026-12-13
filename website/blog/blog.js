@@ -396,16 +396,13 @@ function shown(line, html) {
   now.innerHTML = html;
 }
 
-/** A since line's live part, after its day: " · Unchanged on Dec 13 so far". @param {string} words */
-const now = (words) => ` · ${words}`;
-
 /** An article: its charts, and its "since written" line (p.since, the figure's day as written) told to today. */
 export async function article() {
   const line = /** @type {HTMLElement} */ (document.querySelector("p.since"));
   await drawing(Promise.all([
     charts(/** @type {Element} */ (document.getElementById("post")), {}),
     // (Its live words from the line's last value, the number its tag shows.)
-    since(line).then((s) => shown(line, now(s))),
+    since(line).then((s) => shown(line, s)),
   ]));
 }
 
@@ -424,7 +421,7 @@ export async function index() {
       const then = /** @type {HTMLElement} */ (li.querySelector("p.then")), slot = li.querySelector(".spark");
       const [s, svg] = await Promise.all([since(then), slot && spark(then.dataset.id ?? "", li.dataset.from ?? "")]);
       if (slot && svg) slot.outerHTML = svg;
-      shown(then, now(s));
+      shown(then, s);
     }),
   ]));
 }
