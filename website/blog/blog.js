@@ -2,7 +2,8 @@
 // The blog's pages, as scripts/blog.mjs writes them: the post is in the HTML; this draws its charts and keeps its
 // "since written" lines true. A figure.chart is a live chart of served series; a <data value-of> after it (or before
 // every chart, as a lead's figure over its chart: the first) is a served value as written (checked by blog.mjs), tied to
-// that chart when it draws its series: a dot there at rest, its value there while pointed at or held.
+// that chart when it draws its series: its dot and its value there only while it is pointed at or held (a chart at rest
+// shows no dot but its headline's).
 import { BitviewClientBase } from "/modules/bitview-client/core.js";
 import { createChart, Marks } from "/modules/bitview-charts/index.js";
 import { LINES, dated, format, parseValueOf, sinceNow, written } from "/blog/format.js";
@@ -154,8 +155,9 @@ async function draw(figure, numbers, look) {
   const posted = figure.dataset.posted ? times.indexOf(Date.parse(figure.dataset.posted) / 1000) - first : -1, postedLine = Number(figure.dataset.postedLine);
   if (figure.dataset.posted && !Number.isInteger(postedLine)) throw new Error(`a note's chart has data-posted but no data-posted-line: run bun scripts/blog.mjs`);
   const postedDot = (/** @type {number} */ k) => (k !== postedLine || posted < 0 || posted >= n ? [] : [{ at: posted, position: /** @type {const} */ ("on"), color: color(LINES[k].line, box), size: 0.85, priority: 0 }]);
-  // (Each line's last value is its tag on the axis, off the line, unit dropped as the axis drops it; the shown number gets a bigger dot with its value.)
-  const place = () => marks.forEach((m, k) => m.set([...postedDot(k), ...points.flatMap((p, j) => p.k !== k ? [] : p.at.map((at) => ({ at, position: /** @type {const} */ ("on"), color: color(LINES[k].line, box), size: j === shown ? 1.3 : 0.85, text: j === shown ? p.el.textContent ?? "" : undefined, priority: j === shown ? 2 : 0 })))]));
+  // (Each line's last value is its tag on the axis, off the line, unit dropped as the axis drops it. The chart rests on
+  // one dot at most, its headline's (a note's); a number in the text lights its dot with its value only while it is shown.)
+  const place = () => marks.forEach((m, k) => m.set([...postedDot(k), ...(shown < 0 || points[shown].k !== k ? [] : points[shown].at.map((at) => ({ at, position: /** @type {const} */ ("on"), color: color(LINES[k].line, box), size: 1.3, text: points[shown].el.textContent ?? "", priority: 2 })))]));
   const show = () => {
     shown = aimed >= 0 ? aimed : held;
     place(), c?.setCrosshair(shown >= 0 ? points[shown].at.at(-1) ?? 0 : NaN), figure.classList.toggle("pointed", shown >= 0);
@@ -209,16 +211,8 @@ async function draw(figure, numbers, look) {
       chart.onRange(at), chart.onLayout(at);
     }
     if (names.length) named(c, pane, box, lines, series, n, names);
-    // (A press on a dot, within a fingertip of it, holds or lets go of its number as pressing the number does; elsewhere it lets go.)
-    c.onClick((_i, _pane, _series, y, x) => {
-      let near = -1, best = 22;
-      points.forEach((p, j) => p.at.forEach((at) => {
-        const d = Math.hypot(/** @type {any} */ (c).time.x(at) - x, c?.y(lines[p.k], series[p.k][at]) - y);
-        if (d < best) (best = d), (near = j);
-      }));
-      if (near >= 0) press(near);
-      else release();
-    });
+    // (A press on the chart lets go of the number held.)
+    c.onClick(release);
   };
   redraws.push(redraw), redraw();
   points.forEach((p, j) => {
