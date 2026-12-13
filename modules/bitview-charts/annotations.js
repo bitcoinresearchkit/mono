@@ -7,6 +7,7 @@ import { Line } from "./line.js";
  * Words on a line: `at`, the point they're for (its index; none: the line's end in view), and `from`, with `at`, a span's
  * first point (a change's start). `className`, the page's for its look.
  * @typedef {{ series: import("./pane.js").Series & { values: Float64Array }, text: string, color: string, at?: number, from?: number, className?: string }} Annotation
+ * @typedef {import("./timeline.js").Timeline} Timeline
  */
 
 // (Over the crosshair's lines, z-index 1 and earlier in the chart, under a pane's dots, 2.)
@@ -29,9 +30,66 @@ const APART = 4;
 /**
  * Words on a pane's lines, over its plot: a line's name at its end in its colour (as the Economist's chart style guide
  * labels lines), so no colour needs a key, or a note on a point or a span. Placed again by the chart's frame whenever
- * the view, the plot's size or anything the pane draws changes.
+ * the view, the plot's size or anything the pane draws changes, allocating nothing but the strings it writes to the page.
  */
 export class Annotations {
+  /** The view they were last placed in (none till the first frame), and the device pixel ratio. @type {Timeline} */
+  #time = /** @type {any} */ (null);
+  #dpr = 1;
+  /** What they were last placed for: the view, the plot's size and the pane's count of changes. */
+  #placedFrom = NaN;
+  #placedTo = NaN;
+  #placedWidth = NaN;
+  #placedHeight = NaN;
+  #placedChanges = NaN;
+  /** Each one's width and height, measured at each layout and when a face loads (a move doesn't change them). */
+  #sizes = new Float64Array(0);
+  #measured = false;
+  /** Each one's place as last found: a point on its line (one with a value; NaN, none) and its offset from it. */
+  #anchors = new Float64Array(0);
+  /** Each one's point this frame: its own while in view, else its line's last in view; -1, none. */
+  #points = new Int32Array(0);
+  /** Refreshed at each change of the pane: the longest of their lines; each one's line's index in it; the series it shows (each in the way, named or not); which are on a log scale. */
+  #longest = 0;
+  #lines = new Int32Array(0);
+  #shown = new Int32Array(0);
+  #shownCount = 0;
+  #log = new Uint8Array(0);
+  /** The gridlines' heights, as last drawn. */
+  #gridlines = new Float64Array(16);
+  #gridCount = 0;
+  /** Boxes words keep APART from (left, top, right, bottom): what the pane drew off its lines (a mark's dot, its words), then each one placed. */
+  #placed = new Float64Array(64);
+  #placedCount = 0;
+  /** Made once. @param {number} l @param {number} t @param {number} r @param {number} b */
+  #addBox = (l, t, r, b) => {
+    if (this.#placedCount * 4 >= this.#placed.length) ((grown) => (grown.set(this.#placed), (this.#placed = grown)))(new Float64Array(this.#placed.length * 2));
+    const k = this.#placedCount++ * 4;
+    (this.#placed[k] = l), (this.#placed[k + 1] = t), (this.#placed[k + 2] = r), (this.#placed[k + 3] = b);
+  };
+  /** Each shown series' highest and lowest heights over a spot's columns (Infinity, -Infinity: none). */
+  #spans = new Float64Array(0);
+  // (A frame's: the plot to its line's end or its own, whichever is nearer; the points in view; the plot's height.)
+  #edge = 0;
+  #firstIn = 0;
+  #lastIn = 0;
+  #foot = 0;
+  // (A span's columns, #col0 to the one before #col1, and its points, #point0 to #point1; its heights, highest first.)
+  #col0 = 0;
+  #col1 = 0;
+  #point0 = 0;
+  #point1 = -1;
+  #range = new Float64Array(2);
+  #span = new Float64Array(2);
+  // (A search's: the place it's nearest to, and the spot found, with its distance across and up or down from it; NaN, none.)
+  #nearLeft = NaN;
+  #nearTop = NaN;
+  #spotLeft = NaN;
+  #spotTop = NaN;
+  #across = Infinity;
+  #upDown = Infinity;
+  #inside = false;
+
   /** @param {import("./pane.js").Pane} pane its lines' */
   constructor(pane) {
     if (pane.annotations) throw new Error("bitview-charts: a pane has one Annotations");
@@ -48,20 +106,12 @@ export class Annotations {
     this.words = [];
     /** @type {SVGLineElement[]} */
     this.leaders = [];
-    /** Each name's place as last found, as a point on its line (one with a value) and its offset from it; null, none. @type {({ i: number, dx: number, dy: number } | null)[]} */
-    this.anchors = [];
-    /** Each name's size, measured at each layout (a move doesn't change it). @type {[number, number][]} */
-    this.sizes = [];
-    /** What they were last placed for: the view, the plot's size and the pane's count of changes. */
-    this.key = new Float64Array(5).fill(NaN);
-    /** The view they were last placed in. @type {import("./timeline.js").Timeline | null} */
-    this.time = null;
     // (Measured and placed again when a face loads: one their words are set in (a page's italic) changes their size, and
     // nothing in the chart moves to place them. Let go with the pane's frame.)
     const loaded = () => {
       if (!this.svg.isConnected) return document.fonts.removeEventListener("loadingdone", loaded);
-      this.sizes = [];
-      if (this.time && this.annotations.length) this.#place(this.time, true);
+      (this.#measured = false), (this.#placedWidth = NaN);
+      if (this.#time) this.follow(this.#time, this.#dpr);
     };
     document.fonts.addEventListener("loadingdone", loaded);
   }
@@ -76,7 +126,7 @@ export class Annotations {
       for (const i of [at, from]) if (i !== undefined && !(Number.isInteger(i) && i >= 0 && i < series.values.length)) throw new Error(`bitview-charts: "${text}" is for point ${i}, not one of its series' (0 to ${series.values.length - 1})`);
       if (from !== undefined && at === undefined) throw new Error(`bitview-charts: "${text}" has a span's first point but no point`);
     }
-    const labels = (this.annotations = annotations);
+    const labels = (this.annotations = annotations), count = labels.length;
     for (const el of [...this.words, ...this.leaders]) el.remove();
     this.leaders = labels.map(({ color }) => {
       const line = this.svg.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "line"));
@@ -89,22 +139,224 @@ export class Annotations {
       p.style.setProperty("--bc-color", color);
       return p;
     });
-    this.anchors = labels.map(() => null);
-    this.sizes = [];
-    this.key.fill(NaN);
+    (this.#sizes = new Float64Array(count * 2)), (this.#measured = false);
+    this.#anchors = new Float64Array(count * 3).fill(NaN);
+    (this.#points = new Int32Array(count)), (this.#lines = new Int32Array(count));
+    (this.#placedWidth = NaN), (this.#placedChanges = NaN);
   }
 
   /**
    * Placed again if the view, the plot's size or anything the pane draws (a series' values, one hidden or shown, a
    * scale) changed since last.
-   * @param {import("./timeline.js").Timeline} time
+   * @param {Timeline} time @param {number} dpr
    */
-  follow(time) {
-    const key = this.key, pane = this.pane, laid = key[2] !== time.width || key[3] !== pane.height;
-    this.time = time;
-    if (!laid && key[0] === time.from && key[1] === time.to && key[4] === pane.changes) return;
-    (key[0] = time.from), (key[1] = time.to), (key[2] = time.width), (key[3] = pane.height), (key[4] = pane.changes);
-    if (this.annotations.length) this.#place(time, laid);
+  follow(time, dpr) {
+    const pane = this.pane, laid = this.#placedWidth !== time.width || this.#placedHeight !== pane.height;
+    (this.#time = time), (this.#dpr = dpr);
+    if (!laid && this.#placedFrom === time.from && this.#placedTo === time.to && this.#placedChanges === pane.changes) return;
+    if (this.#placedChanges !== pane.changes) this.#refresh();
+    (this.#placedFrom = time.from), (this.#placedTo = time.to), (this.#placedWidth = time.width), (this.#placedHeight = pane.height), (this.#placedChanges = pane.changes);
+    if (this.annotations.length) this.#layOut(time, laid);
+  }
+
+  /** What hangs on the pane's series: their lines' lengths and places, which are shown and on a log scale. */
+  #refresh() {
+    const pane = this.pane, series = pane.series;
+    if (this.#shown.length < series.length) (this.#shown = new Int32Array(series.length)), (this.#log = new Uint8Array(series.length)), (this.#spans = new Float64Array(series.length * 2));
+    let shown = 0;
+    for (let k = 0; k < series.length; k++) {
+      if (!series[k].hidden && !series[k].crosshair) this.#shown[shown++] = k;
+      this.#log[k] = pane.scaleOf(k).mode === "log" ? 1 : 0;
+    }
+    this.#shownCount = shown;
+    this.#longest = 0;
+    for (let k = 0; k < this.annotations.length; k++) (this.#lines[k] = series.indexOf(this.annotations[k].series)), (this.#longest = Math.max(this.#longest, this.annotations[k].series.values.length));
+  }
+
+  /** Annotation `k`'s point `i`'s height. @param {number} k @param {number} i */
+  #y(k, i) {
+    const series = this.annotations[k].series;
+    return this.pane.y(series, series.values[i], this.#time);
+  }
+
+  /** Takes columns `l` to `r` inside the plot as the span; false, none there. @param {number} l @param {number} r */
+  #columns(l, r) {
+    const time = this.#time, from = this.#firstIn, to = this.#lastIn, last = Math.min(Math.floor(r), this.#edge - 1);
+    (this.#col0 = Math.max(0, Math.floor(l))), (this.#col1 = last + 1);
+    if (last < this.#col0) return false;
+    const c0 = this.#col0, x1 = this.#col1;
+    // (Its points from the first at or past c0 to the last before x1, found by the timeline then checked against x.)
+    let a = Math.max(from, Math.ceil(time.index(c0)));
+    while (a > from && time.x(a - 1) >= c0) a--;
+    while (a <= to && time.x(a) < c0) a++;
+    let b = Math.min(to, Math.ceil(time.index(x1)));
+    while (b >= a && time.x(b) >= x1) b--;
+    while (b < to && time.x(b + 1) < x1) b++;
+    (this.#point0 = a), (this.#point1 = b);
+    return true;
+  }
+
+  /**
+   * Series `k`'s highest and lowest heights over the span as pixels, in #span (Infinity, -Infinity: none): its points'
+   * in it (a log scale's above zero), and a line's where its segments enter and leave it (zoomed in, one segment
+   * spreads over many columns), a segment joining two points with a height, both in view. Across a gap inside the
+   * span, the heights of both runs together: a little stricter than each column's own, and no series has one today.
+   * @param {number} k
+   */
+  #heights(k) {
+    const pane = this.pane, time = this.#time, series = pane.series[k], range = this.#range, span = this.#span, a = this.#point0, b = this.#point1;
+    (range[0] = Infinity), (range[1] = -Infinity), (span[0] = Infinity), (span[1] = -Infinity);
+    if (a <= b) series.extent(a, b, this.#log[k] === 1, range, time);
+    // (The scale puts a greater value higher.)
+    if (range[0] <= range[1]) (span[0] = pane.y(series, range[1], time)), (span[1] = pane.y(series, range[0], time));
+    if (!(series instanceof Line)) return;
+    const v = series.values, from = this.#firstIn, end = Math.min(this.#lastIn, v.length - 1);
+    for (let side = 0; side < 2; side++) {
+      const i = side ? b + 1 : a, at = side ? this.#col1 : this.#col0;
+      if (i - 1 < from || i > end) continue;
+      const p = time.x(i - 1), q = time.x(i);
+      if (!(p < at && at <= q)) continue;
+      // (Between the two points' heights, as the line is drawn: straight on the plot, a log scale's too.)
+      const y0 = pane.y(series, v[i - 1], time), y1 = pane.y(series, v[i], time);
+      if (!Number.isFinite(y0) || !Number.isFinite(y1)) continue;
+      const cross = y0 + ((y1 - y0) * (at - p)) / (q - p);
+      (span[0] = cross < span[0] ? cross : span[0]), (span[1] = cross > span[1] ? cross : span[1]);
+    }
+  }
+
+  /** Annotation `k`'s line's heights over columns `l` to `r`, in #span. @param {number} k @param {number} l @param {number} r */
+  #along(k, l, r) {
+    if (this.#columns(l, r)) this.#heights(this.#lines[k]);
+    else (this.#span[0] = Infinity), (this.#span[1] = -Infinity);
+  }
+
+  /** Each shown series' heights over columns `l` to `l + w`, in #spans: once for every spot in those columns; false, none there. @param {number} l @param {number} w */
+  #spansOver(l, w) {
+    if (!this.#columns(l, l + w)) return false;
+    for (let s = 0; s < this.#shownCount; s++) this.#heights(this.#shown[s]), (this.#spans[2 * s] = this.#span[0]), (this.#spans[2 * s + 1] = this.#span[1]);
+    return true;
+  }
+
+  /** Whether a box is APART from every placed box. @param {number} l @param {number} t @param {number} w @param {number} h */
+  #apart(l, t, w, h) {
+    const placed = this.#placed;
+    for (let k = 0; k < this.#placedCount * 4; k += 4) if (!(l >= placed[k + 2] + APART || l + w <= placed[k] - APART || t >= placed[k + 3] + APART || t + h <= placed[k + 1] - APART)) return false;
+    return true;
+  }
+
+  /**
+   * Whether a box in the plot (past its line's end too) is clear of every shown series (by `m` pixels; `columns`, whether
+   * #spans holds theirs over its columns, from #spansOver), every placed box and, with `gridded`, every gridline.
+   * @param {number} l @param {number} t @param {number} w @param {number} h @param {number} m @param {boolean} gridded @param {boolean} columns
+   */
+  #clear(l, t, w, h, m, gridded, columns) {
+    if (!(l >= 0 && l + w < this.#time.width && t >= 0 && t + h <= this.#foot)) return false;
+    if (columns) for (let s = 0; s < this.#shownCount; s++) if (this.#spans[2 * s + 1] > t - m && this.#spans[2 * s] < t + h + m) return false;
+    if (gridded) for (let g = 0; g < this.#gridCount; g++) if (!(this.#gridlines[g] < t - m || this.#gridlines[g] > t + h + m)) return false;
+    return this.#apart(l, t, w, h);
+  }
+
+  /**
+   * A spot taken by a search: with no place to be near, the first (true: stop); else kept while nearest, a move across
+   * ranked behind one up or down. @param {number} l @param {number} t
+   */
+  #take(l, t) {
+    if (this.#nearLeft !== this.#nearLeft) return (this.#spotLeft = l), (this.#spotTop = t), true;
+    const across = Math.abs(l - this.#nearLeft), upDown = Math.abs(t - this.#nearTop);
+    if (across < this.#across || (across === this.#across && upDown < this.#upDown)) (this.#spotLeft = l), (this.#spotTop = t), (this.#across = across), (this.#upDown = upDown);
+    return false;
+  }
+
+  /**
+   * Takes each clear spot for `k`'s words from `l`, above or under its line from `l0` to `r0`, nearest the line first,
+   * till #take says stop; true, it did.
+   * @param {number} k @param {number} l @param {number} w @param {number} h @param {boolean} gridded @param {number} l0 @param {number} r0
+   */
+  #beside(k, l, w, h, gridded, l0, r0) {
+    this.#along(k, l0, r0);
+    const top = this.#span[0], bottom = this.#span[1], gap = gapOf(this.annotations[k]);
+    if (!Number.isFinite(top)) return false;
+    const columns = this.#spansOver(l, w);
+    for (let out = 0; out <= OUT; out++) {
+      const above = top - gap - out * STEP - h, under = bottom + gap + out * STEP;
+      if (this.#clear(l, above, w, h, CLEAR, gridded, columns) && this.#take(l, above)) return true;
+      if (this.#clear(l, under, w, h, CLEAR, gridded, columns) && this.#take(l, under)) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Whether `l` is a start `k`'s words may take (before `ends`, or a note's from `past`), and a spot there was taken.
+   * @param {number} k @param {number} l @param {number} w @param {number} h @param {boolean} gridded @param {number} ends @param {number} past @param {number} x its point's
+   */
+  #at(k, l, w, h, gridded, ends, past, x) {
+    if (l >= 0 && l <= ends) return (this.#inside = true), this.#beside(k, l, w, h, gridded, l, l + w);
+    // (Past its point, beside the line from its point on: past the line's end, that's its point alone.)
+    if (l >= past && l + w < this.#time.width) return (this.#inside = true), this.#beside(k, l, w, h, gridded, x, l + w);
+    return false;
+  }
+
+  /**
+   * A clear spot for `k`'s words, in #spotLeft and #spotTop; false, none. Its words start left of `ends`, so they end at
+   * its point (its line's end in view: the plot's or the line's), or a note's a gap short of it, so they never touch the
+   * rule to it; a note's may start a gap past its point instead. Near a place before (#nearLeft, #nearTop; NaN, none),
+   * the spot nearest it, a move sideways ranked behind one up or down (each STEP out from it along its own row, so a
+   * name that must move keeps its column while any spot there is clear); with none, the first ending at its point,
+   * then further left, else, a note's, starting past it, then further right.
+   * @param {number} k @param {number} w @param {number} h @param {boolean} gridded
+   */
+  #search(k, w, h, gridded) {
+    const time = this.#time, note = this.annotations[k].at !== undefined, x = time.x(this.#points[k]);
+    const ends = (note ? x - GAP : this.#edge - 1) - w, past = note ? x + GAP : Infinity, near = this.#nearLeft;
+    (this.#spotLeft = NaN), (this.#across = Infinity), (this.#upDown = Infinity);
+    if (near !== near) {
+      for (let l = ends; l >= 0; l -= STEP) if (this.#at(k, l, w, h, gridded, ends, past, x)) return true;
+      for (let l = past; l + w < time.width; l += STEP) if (this.#at(k, l, w, h, gridded, ends, past, x)) return true;
+      return false;
+    }
+    // (Out both ways from the start nearest `near` before the point, and a note's past it, till no start out further
+    // can be as near as a spot found.)
+    const own = Math.max(0, Math.min(near, ends)), beyond = Math.min(Math.max(past, near), time.width - 1 - w);
+    const reach = Math.min(Math.abs(own - near), note ? Math.abs(beyond - near) : Infinity);
+    for (let out = 0; ; out += STEP) {
+      this.#inside = false;
+      this.#at(k, own - out, w, h, gridded, ends, past, x), out && this.#at(k, own + out, w, h, gridded, ends, past, x);
+      if (note) this.#at(k, beyond - out, w, h, gridded, ends, past, x), out && this.#at(k, beyond + out, w, h, gridded, ends, past, x);
+      if (!this.#inside || reach + out + STEP > this.#across) return this.#spotLeft === this.#spotLeft;
+    }
+  }
+
+  /**
+   * A place held inside the plot, then moved up or down the least it takes to be apart from every placed box, in
+   * #spotLeft and #spotTop: the nearest of its own height and each height just over or under a placed box; false, none.
+   * @param {number} l @param {number} t @param {number} w @param {number} h
+   */
+  #fit(l, t, w, h) {
+    const left = Math.max(0, Math.min(l, this.#time.width - 1 - w)), top = Math.max(0, Math.min(t, this.#foot - h)), placed = this.#placed;
+    let best = NaN;
+    for (let k = -4; k < this.#placedCount * 4; k += 4)
+      for (let side = 0; side < (k < 0 ? 1 : 2); side++) {
+        const y = k < 0 ? top : side ? placed[k + 1] - APART - h : placed[k + 3] + APART;
+        if (y >= 0 && y + h <= this.#foot && (best !== best || Math.abs(y - top) < Math.abs(best - top)) && this.#apart(left, y, w, h)) best = y;
+      }
+    (this.#spotLeft = left), (this.#spotTop = best);
+    return best === best;
+  }
+
+  /**
+   * Annotation `k`'s point: its own while in view, else its line's last in view; -1, none.
+   * @param {number} k
+   */
+  #pointOf(k) {
+    const time = this.#time, { series, at } = this.annotations[k], v = series.values, edge = this.#edge;
+    if (series.hidden) return -1;
+    if (at !== undefined) return Number.isFinite(v[at]) && time.x(at) >= 0 && time.x(at) < edge ? at : -1;
+    for (let i = Math.min(this.#lastIn, v.length - 1, Math.ceil(time.index(edge))); i >= this.#firstIn; i--) {
+      const x = time.x(i);
+      if (x < 0) break;
+      if (x < edge && Number.isFinite(v[i])) return i;
+    }
+    return -1;
   }
 
   /**
@@ -112,198 +364,78 @@ export class Annotations {
    * further out first), moved left till they cross no shown series, no gridline, no mark (its dot or words) and no
    * words placed before. (Below, a "name" is any of them, and a note's leader is drawn always.) A name keeps its place
    * while that's still clear, and when it must move takes the clear spot nearest it (so a spot lost for a frame never
-   * flips it across its line). With
-   * no clear spot, in a move it keeps its place riding with its line (so a drag never blinks it); on a new layout, or
-   * with no room left there, it takes the nearest spot that crosses only gridlines, else ends over its point (a note's, a gap
-   * short of it). A place that's no clear spot is held inside the plot and moved up or down the least it takes to keep APART
-   * pixels from every other name. A name not beside its line has a leader from it to its line's last point in view. A
-   * name is hidden while its line is hidden or has no point in view, or while no height in the plot keeps it APART
-   * from the names placed before it.
-   * @param {import("./timeline.js").Timeline} time @param {boolean} laid whether the plot was laid out anew (a resize), not moved
+   * flips it across its line). With no clear spot, in a move it keeps its place riding with its line (so a drag never
+   * blinks it); on a new layout, or with no room left there, it takes the nearest spot that crosses only gridlines,
+   * else ends over its point (a note's, a gap short of it). A place that's no clear spot is held inside the plot and
+   * moved up or down the least it takes to keep APART pixels from every other name. A name not beside its line has a
+   * leader from it to its line's last point in view. A name is hidden while its line is hidden or has no point in view,
+   * or while no height in the plot keeps it APART from the names placed before it.
+   * @param {Timeline} time @param {boolean} laid whether the plot was laid out anew (a resize), not moved
    */
-  #place(time, laid) {
-    const { pane, annotations: labels, words, leaders, anchors } = this, foot = pane.height, dpr = devicePixelRatio || 1;
-    const y = (/** @type {Annotation} */ { series }, /** @type {number} */ v) => pane.y(series, v, time);
+  #layOut(time, laid) {
+    const { pane, annotations: labels, words, leaders } = this, anchors = this.#anchors, sizes = this.#sizes, dpr = this.#dpr, n = this.#longest;
     // (To the line's end or the plot's, whichever is nearer, from the points in view.)
-    const n = Math.max(...labels.map(({ series }) => series.values.length));
-    const width = Math.max(0, Math.floor(Math.min(time.width, time.x(n - 1) + 1))), from = Math.max(0, Math.floor(time.from)), to = Math.min(n - 1, Math.ceil(time.to));
-    if (laid || !this.sizes.length) this.sizes = words.map((p) => [p.offsetWidth, p.offsetHeight]);
-    /** Each one's point: its own while in view, else its line's last in view; -1, none. */
-    const last = labels.map(({ series, at }) => {
-      const v = series.values;
-      if (series.hidden) return -1;
-      if (at !== undefined) return Number.isFinite(v[at]) && time.x(at) >= 0 && time.x(at) < width ? at : -1;
-      for (let i = Math.min(to, v.length - 1, Math.ceil(time.index(width))); i >= from; i--) {
-        const at = time.x(i);
-        if (at < 0) break;
-        if (at < width && Number.isFinite(v[i])) return i;
-      }
-      return -1;
-    });
-    // (Every series the pane draws is in the way, named or not.)
-    const shown = pane.series.flatMap((series, k) => (series.hidden || series.crosshair ? [] : [k]));
-    const log = pane.series.map((_, k) => pane.scaleOf(k).mode === "log");
-    // (A span's columns, c0 to the one before x1, and its points, a to b.)
-    let c0 = 0, x1 = 0, a = 0, b = -1;
-    /** Takes columns `l` to `r` inside the plot as the span; false, none there. @param {number} l @param {number} r */
-    const columns = (l, r) => {
-      const c1 = Math.min(Math.floor(r), width - 1);
-      (c0 = Math.max(0, Math.floor(l))), (x1 = c1 + 1);
-      if (c1 < c0) return false;
-      // (Its points from the first at or past c0 to the last before x1, found by the timeline then checked against x.)
-      a = Math.max(from, Math.ceil(time.index(c0)));
-      while (a > from && time.x(a - 1) >= c0) a--;
-      while (a <= to && time.x(a) < c0) a++;
-      b = Math.min(to, Math.ceil(time.index(x1)));
-      while (b >= a && time.x(b) >= x1) b--;
-      while (b < to && time.x(b + 1) < x1) b++;
-      return true;
-    };
-    const range = new Float64Array(2), span = new Float64Array(2);
-    /**
-     * Series `k`'s highest and lowest heights over the span as pixels, in `span` (Infinity, -Infinity: none): its points'
-     * in it (a log scale's above zero), and a line's where its segments enter and leave it (zoomed in, one segment
-     * spreads over many columns), a segment joining two points with a height, both in view. Across a gap inside the
-     * span, the heights of both runs together: a little stricter than each column's own, and no series has one today.
-     * @param {number} k
-     */
-    const heights = (k) => {
-      const series = pane.series[k];
-      (range[0] = Infinity), (range[1] = -Infinity), (span[0] = Infinity), (span[1] = -Infinity);
-      if (a <= b) series.extent(a, b, log[k], range, time);
-      // (The scale puts a greater value higher.)
-      if (range[0] <= range[1]) (span[0] = pane.y(series, range[1], time)), (span[1] = pane.y(series, range[0], time));
-      if (!(series instanceof Line)) return;
-      const v = series.values, end = Math.min(to, v.length - 1);
-      for (let side = 0; side < 2; side++) {
-        const i = side ? b + 1 : a, at = side ? x1 : c0;
-        if (i - 1 < from || i > end) continue;
-        const p = time.x(i - 1), q = time.x(i);
-        if (!(p < at && at <= q)) continue;
-        // (Between the two points' heights, as the line is drawn: straight on the plot, a log scale's too.)
-        const y0 = pane.y(series, v[i - 1], time), y1 = pane.y(series, v[i], time);
-        if (!Number.isFinite(y0) || !Number.isFinite(y1)) continue;
-        const cross = y0 + ((y1 - y0) * (at - p)) / (q - p);
-        (span[0] = cross < span[0] ? cross : span[0]), (span[1] = cross > span[1] ? cross : span[1]);
-      }
-    };
-    /** Annotation `k`'s line's heights over columns `l` to `r`, in `span`. @param {number} k @param {number} l @param {number} r */
-    const along = (k, l, r) => (columns(l, r) ? heights(pane.series.indexOf(labels[k].series)) : ((span[0] = Infinity), (span[1] = -Infinity)));
-    const grid = pane.grid, gridlines = Array.from(pane.ticks.subarray(0, pane.tickCount), (v) => grid.own(v));
-    /** Each box words keep APART from: what the pane drew off its lines (a mark's dot, its pill), then each placed. @type {number[][]} */
-    const placed = [];
-    pane.drawn(time, (l, t, r, b) => placed.push([l, t, r, b]));
-    /** Whether a box is APART from every placed box. @param {number} l @param {number} t @param {number} w @param {number} h */
-    const apart = (l, t, w, h) => placed.every(([l2, t2, r2, b2]) => l >= r2 + APART || l + w <= l2 - APART || t >= b2 + APART || t + h <= t2 - APART);
-    /**
-     * Whether a box in the plot (past its line's end too) is clear of every shown series (by `m` pixels), every placed
-     * box and, with `gridded`, every gridline.
-     * @param {number[]} spot @param {number} w @param {number} h @param {number} m @param {boolean} gridded
-     */
-    const clear = ([l, t], w, h, m, gridded) => l >= 0 && l + w < time.width && t >= 0 && t + h <= foot
-      && (!columns(l, l + w) || shown.every((k) => (heights(k), !(span[1] > t - m && span[0] < t + h + m))))
-      && (!gridded || gridlines.every((y) => y < t - m || y > t + h + m))
-      && apart(l, t, w, h);
-    /**
-     * Gives `take` each clear spot for `k`'s words from `l`, above or under its line from `l0` to `r0`, nearest the line
-     * first, till it returns true; true, it did.
-     * @param {number} k @param {number} l @param {number} w @param {number} h @param {boolean} gridded
-     * @param {(spot: number[]) => boolean} take @param {number} [l0] @param {number} [r0]
-     */
-    const beside = (k, l, w, h, gridded, take, l0 = l, r0 = l + w) => {
-      along(k, l0, r0);
-      const top = span[0], bottom = span[1], gap = gapOf(labels[k]);
-      if (!Number.isFinite(top)) return false;
-      for (let out = 0; out <= OUT; out++)
-        for (const spot of [[l, top - gap - out * STEP - h], [l, bottom + gap + out * STEP]]) if (clear(spot, w, h, CLEAR, gridded) && take(spot)) return true;
-      return false;
-    };
-    /**
-     * A clear spot for `k`'s words. Its words start left of `ends`, so they end at its point (its line's end in view: the
-     * plot's or the line's), or a note's a gap short of it, so they never touch the rule to it; a note's may start a gap
-     * past its point instead. With a place before, `near`, the spot nearest it, a move sideways ranked behind one up or
-     * down (each STEP out from `near` along its own row, so a name that must move keeps its column while any spot there
-     * is clear); with none, the first ending at its point, then further left, else, a note's, starting past it, then
-     * further right. Null, none.
-     * @param {number} k @param {number} w @param {number} h @param {boolean} gridded @param {number[] | null} near
-     */
-    const first = (k, w, h, gridded, near) => {
-      const note = labels[k].at !== undefined, x = time.x(last[k]), ends = (note ? x - GAP : width - 1) - w, past = note ? x + GAP : Infinity;
-      /** @type {number[] | null} */
-      let best = null, dx = Infinity, dy = Infinity, inside = false;
-      const take = (/** @type {number[]} */ spot) => {
-        if (!near) return !!(best = spot);
-        const ex = Math.abs(spot[0] - near[0]), ey = Math.abs(spot[1] - near[1]);
-        if (ex < dx || (ex === dx && ey < dy)) (best = spot), (dx = ex), (dy = ey);
-        return false;
-      };
-      /** Whether `l` is a start its words may take, and a clear spot there was taken. @param {number} l */
-      const at = (l) => {
-        if (l >= 0 && l <= ends) return (inside = true), beside(k, l, w, h, gridded, take);
-        // (Past its point, beside the line from its point on: past the line's end, that's its point alone.)
-        if (l >= past && l + w < time.width) return (inside = true), beside(k, l, w, h, gridded, take, x, l + w);
-        return false;
-      };
-      if (!near) {
-        for (let l = ends; l >= 0; l -= STEP) if (at(l)) return best;
-        for (let l = past; l + w < time.width; l += STEP) if (at(l)) return best;
-        return null;
-      }
-      // (Out both ways from the start nearest `near` before the point, and a note's past it, till no start out further
-      // can be as near as a spot found.)
-      const own = Math.max(0, Math.min(near[0], ends)), beyond = Math.min(Math.max(past, near[0]), time.width - 1 - w);
-      const reach = Math.min(Math.abs(own - near[0]), note ? Math.abs(beyond - near[0]) : Infinity);
-      for (let out = 0; ; out += STEP) {
-        inside = false;
-        at(own - out), out && at(own + out);
-        if (note) at(beyond - out), out && at(beyond + out);
-        if (!inside || reach + out + STEP > dx) return best;
-      }
-    };
-    /**
-     * A place held inside the plot, then moved up or down the least it takes to be apart from every placed box: the
-     * nearest of its own height and each height just over or under a placed box; null, none.
-     * @param {number[]} spot @param {number} w @param {number} h
-     */
-    const held = ([l, t], w, h) => {
-      const left = Math.max(0, Math.min(l, time.width - 1 - w)), top = Math.max(0, Math.min(t, foot - h));
-      const tops = [top, ...placed.flatMap(([, t2, , b2]) => [b2 + APART, t2 - APART - h])].filter((y) => y >= 0 && y + h <= foot && apart(left, y, w, h));
-      return tops.length ? [left, tops.reduce((a, b) => (Math.abs(b - top) < Math.abs(a - top) ? b : a))] : null;
-    };
-    words.forEach((p, k) => {
-      const label = labels[k], v = label.series.values, [w, h] = this.sizes[k], a = anchors[k], end = last[k], leader = leaders[k];
+    this.#edge = Math.max(0, Math.floor(Math.min(time.width, time.x(n - 1) + 1)));
+    (this.#firstIn = Math.max(0, Math.floor(time.from))), (this.#lastIn = Math.min(n - 1, Math.ceil(time.to))), (this.#foot = pane.height);
+    if (laid || !this.#measured) {
+      for (let k = 0; k < words.length; k++) (sizes[2 * k] = words[k].offsetWidth), (sizes[2 * k + 1] = words[k].offsetHeight);
+      this.#measured = true;
+    }
+    for (let k = 0; k < labels.length; k++) this.#points[k] = this.#pointOf(k);
+    const grid = pane.grid;
+    if (this.#gridlines.length < pane.tickCount) this.#gridlines = new Float64Array(pane.tickCount * 2);
+    for (let g = 0; g < pane.tickCount; g++) this.#gridlines[g] = grid.own(pane.ticks[g]);
+    this.#gridCount = pane.tickCount;
+    this.#placedCount = 0;
+    pane.drawn(time, this.#addBox);
+    for (let k = 0; k < words.length; k++) {
+      const p = words[k], label = labels[k], v = label.series.values, w = sizes[2 * k], h = sizes[2 * k + 1], end = this.#points[k], leader = leaders[k], anchor = anchors[3 * k];
       leader.style.visibility = "hidden";
-      if (end < 0) return (anchors[k] = null), (p.style.visibility = "hidden");
+      if (end < 0) {
+        (anchors[3 * k] = NaN), (p.style.visibility = "hidden");
+        continue;
+      }
       // (Riding with its line, a name held where its words may start: its line running off the plot pins it at the edge,
       // else each frame of the pull it'd sit past the edge and be searched for again.)
-      const ride = a && time.x(a.i) + a.dx, here = a && [label.at === undefined ? Math.max(0, Math.min(ride, width - 1 - w)) : ride, y(label, v[a.i]) + a.dy];
-      const spot = here && clear(here, w, h, 0, true) ? here
-        : first(k, w, h, true, here) ?? (here && !laid ? held(here, w, h) : null)
-          ?? first(k, w, h, false, here) ?? held([time.x(end) - (label.at === undefined ? 0 : GAP) - w, y(label, v[end]) - gapOf(label) - h], w, h);
-      if (!spot) return (anchors[k] = null), (p.style.visibility = "hidden");
-      placed.push([spot[0], spot[1], spot[0] + w, spot[1] + h]);
-      Object.assign(p.style, { left: `${spot[0]}px`, top: `${spot[1]}px`, visibility: "" });
+      const ride = time.x(anchor) + anchors[3 * k + 1];
+      (this.#nearLeft = anchor === anchor ? (label.at === undefined ? Math.max(0, Math.min(ride, this.#edge - 1 - w)) : ride) : NaN), (this.#nearTop = this.#y(k, anchor) + anchors[3 * k + 2]);
+      const here = this.#nearLeft, hereTop = this.#nearTop;
+      let found = here === here && this.#clear(here, hereTop, w, h, 0, true, this.#spansOver(here, w));
+      if (found) (this.#spotLeft = here), (this.#spotTop = hereTop);
+      else found = this.#search(k, w, h, true) || (here === here && !laid && this.#fit(here, hereTop, w, h)) || this.#search(k, w, h, false)
+        || this.#fit(time.x(end) - (label.at === undefined ? 0 : GAP) - w, this.#y(k, end) - gapOf(label) - h, w, h);
+      if (!found) {
+        (anchors[3 * k] = NaN), (p.style.visibility = "hidden");
+        continue;
+      }
+      const left = this.#spotLeft, top = this.#spotTop;
+      this.#addBox(left, top, left + w, top + h);
+      (p.style.left = `${left}px`), (p.style.top = `${top}px`), (p.style.visibility = "");
       // (Its point: its line's first with a value from under its left end, at most its last in view.)
       let i = v.length - 1;
-      for (let lo = 0, hi = v.length - 1; lo <= hi;) { const mid = (lo + hi) >> 1; time.x(mid) < spot[0] ? (lo = mid + 1) : ((i = mid), (hi = mid - 1)); }
+      for (let lo = 0, hi = v.length - 1; lo <= hi;) {
+        const mid = (lo + hi) >> 1;
+        if (time.x(mid) < left) lo = mid + 1;
+        else (i = mid), (hi = mid - 1);
+      }
       for (i = Math.min(i, end); !Number.isFinite(v[i]); i++);
-      anchors[k] = { i, dx: spot[0] - time.x(i), dy: spot[1] - y(label, v[i]) };
+      (anchors[3 * k] = i), (anchors[3 * k + 1] = left - time.x(i)), (anchors[3 * k + 2] = top - this.#y(k, i));
       // (A note's leader marks its point, a span's start, always; a name's leads to its point only from words not beside
       // their line.)
       const note = label.at !== undefined, start = label.from ?? end;
       if (!note) {
-        along(k, spot[0], spot[0] + w);
-        if (span[0] - (spot[1] + h) <= REACH && spot[1] - span[1] <= REACH) return;
-      } else if (!Number.isFinite(v[start]) || time.x(start) < 0) return;
+        this.#along(k, left, left + w);
+        if (this.#span[0] - (top + h) <= REACH && top - this.#span[1] <= REACH) continue;
+      } else if (!Number.isFinite(v[start]) || time.x(start) < 0) continue;
       // (A name's from the words' edge nearest its point; a note's straight down or up at its point, its words beside the
       // rule's top, as a chart desk hangs a date's note. A straight one on whole device pixels, so it's crisp.)
       let x = time.x(start);
-      const ye = y(label, v[start]), y1 = Math.max(spot[1], Math.min(ye, spot[1] + h));
-      if (note || (x >= spot[0] && x <= spot[0] + w)) x = (Math.round(x * dpr - dpr / 2) + dpr / 2) / dpr;
-      const x1 = note ? x : Math.max(spot[0], Math.min(x, spot[0] + w));
-      if (Math.hypot(x - x1, ye - y1) < GAP) return;
+      const ye = this.#y(k, start), y1 = Math.max(top, Math.min(ye, top + h));
+      if (note || (x >= left && x <= left + w)) x = (Math.round(x * dpr - dpr / 2) + dpr / 2) / dpr;
+      const x1 = note ? x : Math.max(left, Math.min(x, left + w));
+      if (Math.hypot(x - x1, ye - y1) < GAP) continue;
       leader.setAttribute("x1", `${x1}`), leader.setAttribute("y1", `${y1}`), leader.setAttribute("x2", `${x}`), leader.setAttribute("y2", `${ye}`);
       leader.style.visibility = "";
-    });
+    }
   }
 }
