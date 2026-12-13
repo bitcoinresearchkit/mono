@@ -507,7 +507,7 @@ for (const [at, was] of sources) {
 }
 
 const folders = pages.map((file) => file.split("/")[0]).filter((name) => !name.startsWith("_"));
-const UNLISTED = ["/ledger/", "/blog/"];
+const UNLISTED = ["/ledger/"];
 for (const href of UNLISTED) if ([...apps, ...dev, ...footer].includes(href)) problems.push(`${href}: on the front page and in UNLISTED (take it out of UNLISTED)`);
 for (const name of folders)
   if (![...apps, ...dev, ...footer, ...UNLISTED].includes(`/${name}/`))
