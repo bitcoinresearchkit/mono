@@ -11,8 +11,8 @@
 //   bun scripts/blog.mjs [server]          checks every post's numbers, then writes the pages
 //   bun scripts/blog.mjs --check [server]  fails if a number or a page isn't what it'd be now
 //
-// Each page's inline <style> is home.mjs's (its fallback faces and craft rules, written into every page): kept as found,
-// so run bun scripts/home.mjs after a new post.
+// Each page's inline blocks (its fallback faces, the craft rules, the place kept while it builds) are page-blocks.mjs's,
+// the builder home.mjs checks every page by: a page is written as home.mjs would leave it.
 //
 // A post, in HTML's own elements (a new post or an update touches this one file):
 //
@@ -45,6 +45,7 @@ import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { CHANGES, FORMATS, ID, ISO_DAY, LINES, dated, format, parseValueOf, sinceNow, written } from "../website/blog/format.js";
 import { TITLE_MOST, figureValue } from "./note-format.mjs";
+import { withBlocks } from "./page-blocks.mjs";
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..");
 const POSTS = join(REPO, "blog", "posts"), BLOG = join(REPO, "website", "blog");
@@ -343,23 +344,18 @@ const slugs = new Set(posts.map((p) => p.slug));
 for (const entry of readdirSync(BLOG, { withFileTypes: true }))
   if (entry.isDirectory() && !slugs.has(entry.name)) problems.push(`website/blog/${entry.name}/: no post blog/posts/${entry.name}.html (a post taken away? delete its folder)`);
 
-/** A file as it should read now: written, or under --check a problem. @param {string} path @param {string} text */
+/** A file as it should read now: written, or under --check a problem. An index.html (the pages home.mjs keeps blocks in; not a panel) has them written first. @param {string} path @param {string} text */
 function put(path, text) {
+  if (path.endsWith("/index.html")) {
+    const { page, problems: stopped } = withBlocks(text);
+    problems.push(...stopped.map((what) => `${path}: ${what}`));
+    text = page;
+  }
   const file = join(REPO, path);
   if ((existsSync(file) ? readFileSync(file, "utf8") : "") === text) return;
   if (check) problems.push(`${path} isn't the posts now: run bun scripts/blog.mjs`);
   else (mkdirSync(dirname(file), { recursive: true }), writeFileSync(file, text), console.log(`${path} written`));
 }
-/**
- * What home.mjs writes into a page, as it left it: its inline <style> (fallback faces, craft rules; empty for a new
- * page) and its place-keeping script (it writes one into a page that builds, data-drawing on its root), or nothing.
- * @param {string} path
- */
-const homeBlocks = (path) => {
-  const page = existsSync(join(REPO, path)) ? readFileSync(join(REPO, path), "utf8") : "";
-  const place = /\n {4}<!-- place -->[\s\S]*?<!-- \/place -->/.exec(page)?.[0] ?? "";
-  return { style: /<style>([\s\S]*?)<\/style>/.exec(page)?.[1] ?? "\n    ", place };
-};
 
 // ── Every number a post quotes, against the server ──
 
@@ -544,9 +540,9 @@ stopOnProblems();
 
 /**
  * A page's head: what it is, how a link to it previews, its faces and style. `image`: its share card, 1200×630.
- * @param {{ path: string, title: string, description: string, url: string, type: "article" | "website", image: string, alt: string, post?: Post | Note }} page
+ * @param {{ title: string, description: string, url: string, type: "article" | "website", image: string, alt: string, post?: Post | Note }} page
  */
-const head = ({ path, title, description, url, type, image, alt, post }) => `<head>
+const head = ({ title, description, url, type, image, alt, post }) => `<head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
@@ -576,7 +572,8 @@ ${post ? `    <meta property="article:published_time" content="${post.published}
     <link rel="preload" href="/assets/fonts/Fraunces.blog.woff2" as="font" type="font/woff2" crossorigin />
 ${post ? `    <link rel="preload" href="/assets/fonts/Literata-Italic.blog.woff2" as="font" type="font/woff2" crossorigin />
 ` : ""}    <link rel="stylesheet" href="/blog/style.css" />
-    <style>${homeBlocks(path).style}</style>${post?.kind === "note" && !post.chart ? "" : homeBlocks(path).place}
+    <style>
+    </style>
   </head>`;
 
 const masthead = (/** @type {boolean} */ onIndex) => `<header><a href="/"><img src="/assets/logo/logo.svg" alt="" />Bitview</a><a class="blog" href="/blog/"${onIndex ? ' aria-current="page"' : ""}>Blog</a></header>`;
@@ -640,7 +637,7 @@ for (const p of articles) {
   const lead = `<section class="part lead"><div class="top"><p class="meta">${meta}</p><h1>${escape(p.title)}</h1></div>${figure(p.lead, "", { note: p.lead.note })}${bigFigure(p)}${sinceLine(p, 'class="since"', closeOf(p))}</section>`;
   put(path, `<!doctype html>
 <html lang="en" data-drawing>
-  ${head({ path, title: p.title, description: p.summary, url, type: "article", image: cardOf(p), alt: p.lead.label, post: p })}
+  ${head({ title: p.title, description: p.summary, url, type: "article", image: cardOf(p), alt: p.lead.label, post: p })}
   <body>
     <div class="page">
       ${masthead(false)}
@@ -671,7 +668,7 @@ ${parts.map((part) => `          <section class="part">${part.heading}${part.cha
     <title>Panel: ${escape(p.title)} · Bitview</title>
     <link rel="preload" href="/assets/fonts/Literata.blog.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/assets/fonts/Fraunces.blog.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/blog/style.css" />${homeBlocks(`website/blog/${p.slug}/panel.html`).place}
+    <link rel="stylesheet" href="/blog/style.css" />
   </head>
   <body>
     <div class="x" data-date="${p.published}">${figure(p.lead, p.lead.claim, { from: false, note: p.lead.note }).replace("</figure>", `<p class="foot"><span>${day1(p.published)}</span><span class="brand"><img src="/assets/logo/logo.svg" alt="" />bitview.space</span></p></figure>`)}</div>
@@ -713,7 +710,7 @@ for (const p of notes) {
   const words = [...more, ...p.updates.map(updateLine)].join("");
   put(path, `<!doctype html>
 <html lang="en"${p.chart ? " data-drawing" : ""}>
-  ${head({ path, title: p.title, description: p.summary, url, type: "article", image: cardOf(p), alt: p.picture?.alt ?? p.title, post: p })}
+  ${head({ title: p.title, description: p.summary, url, type: "article", image: cardOf(p), alt: p.picture?.alt ?? p.title, post: p })}
   <body>
     <div class="page">
       ${masthead(false)}
@@ -745,7 +742,7 @@ const STILL = `<span class="dot" role="img" aria-label="Still changing: the numb
 const indexPath = "website/blog/index.html";
 put(indexPath, `<!doctype html>
 <html lang="en" data-drawing>
-  ${head({ path: indexPath, title: "Blog", description: ABOUT, url: `${ORIGIN}/blog/`, type: "website", image: `${ORIGIN}/assets/cards/blog.jpg`, alt: "Bitview's blog: what the chain did, and what it did since" })}
+  ${head({ title: "Blog", description: ABOUT, url: `${ORIGIN}/blog/`, type: "website", image: `${ORIGIN}/assets/cards/blog.jpg`, alt: "Bitview's blog: what the chain did, and what it did since" })}
   <body>
     <div class="page index">
       ${masthead(true)}
