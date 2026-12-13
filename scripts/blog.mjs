@@ -701,11 +701,11 @@ ${parts.map((part) => `          <section class="part">${part.heading}${part.cha
 
 /**
  * A note's pictures, under its chart or leading where it has none: as posted, a video's still saying where it plays; or
- * its article's, without a caption.
- * @param {{ video: boolean, x: string, html: string }[]} images @param {string} [how] a class @param {boolean} [onXToo] as posted on X
+ * its article's, without a caption. The byline's link says it is on X, once.
+ * @param {{ video: boolean, x: string, html: string }[]} images @param {string} [how] a class @param {boolean} [asPosted] a caption says they are as posted
  */
-const posted = (images, how = "", onXToo = true) => {
-  const video = images.find((i) => i.video), caption = onXToo ? `<figcaption>As posted on X${video ? `: <a href="${onX(video.x)}">play the video there</a>` : ""}</figcaption>` : "";
+const posted = (images, how = "", asPosted = true) => {
+  const video = images.find((i) => i.video), caption = asPosted ? `<figcaption>As posted${video ? `: <a href="${onX(video.x)}">play the video</a>` : ""}</figcaption>` : "";
   return images.length ? `<figure class="posted${how}">${images.map((i) => i.html).join("")}${caption}</figure>` : "";
 };
 /** A part's words, and after them a link to the post it quoted: its note, where it's one, else on X (by its id alone: no account named). @param {Note["parts"][number]} part */
