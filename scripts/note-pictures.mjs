@@ -1,25 +1,48 @@
 // How the blog keeps a note's pictures, for both that write them: blog.mjs from their address on X, blog-notes.mjs
-// --draft from an article's draft.
+// --draft from an article's draft. Needs ffmpeg and cwebp (this ffmpeg has no libwebp encoder, so the WebP is cwebp's).
+import { createHash } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..");
-/** WebP's quality, the site's one: the front page's pictures (home.mjs, Chromium's encoder) and a note's (cwebp, the same libwebp). */
+/** WebP's quality, the site's one: the front page's pictures (home.mjs, Chromium's encoder) and a note's (cwebp, the same
+ * libwebp). Changing it leaves the note pictures already written as they are, until they're deleted and written again. */
 export const WEBP_QUALITY = 70;
-// (WebP, which every target reads, Lockdown Mode's iPhone too, 1600px wide at most. The card a JPEG, which every crawler reads,
-// cut from the middle.)
-export const PICTURE = ["-vf", "scale=w='min(1600,iw)':h=-1", "-f", "image2pipe", "-c:v", "png", "-frames:v", "1"];
-export const CARD = ["-vf", "scale=1200:630:force_original_aspect_ratio=increase,crop=1200:630", "-q:v", "5"];
-/** A picture written `how` (PICTURE or CARD), said: PICTURE's is scaled by ffmpeg and encoded by cwebp. @param {string} from @param {string[]} how @param {string} to */
-export function encode(from, how, to) {
+const HASH = "[0-9a-f]{10}";
+/** A picture's file name on the blog, by the hash of what it came from (its address on X, or a draft's bytes): a post
+ * joining its thread never moves another's. @param {string | Uint8Array} source */
+export const pictureName = (source) => `${createHash("sha256").update(source).digest("hex").slice(0, 10)}.webp`;
+/** The regular expression's source of any picture's file name. */
+export const PICTURE_FILE = `${HASH}\\.webp`;
+/** The hash in a picture's file name or address. @param {string} name */
+export function pictureHash(name) {
+  const hash = new RegExp(`(${HASH})\\.webp$`).exec(name)?.[1];
+  if (!hash) throw new Error(`${name} is not a picture's name`);
+  return hash;
+}
+
+/** @param {string[]} command @param {string} what @param {Uint8Array} [stdin] */
+function run(command, what, stdin) {
+  const r = Bun.spawnSync(command, { stdin, stderr: "pipe", stdout: "pipe" });
+  if (!r.success) throw new Error(`${what}: ${r.stderr.toString().trim() || `killed by signal ${r.signalCode}`}`);
+  return r.stdout;
+}
+/** @param {string} from @param {string[]} how @param {string} to */
+const ffmpeg = (from, how, to) => run(["ffmpeg", "-loglevel", "error", "-y", "-i", from, ...how, to], `ffmpeg ${from} → ${to}`);
+/** @param {string} to */
+const written = (to) => console.log(`${to.slice(REPO.length + 1)} written`);
+
+/** A note's picture, WebP (which every target reads, Lockdown Mode's iPhone too), 1600px wide at most. @param {string} from @param {string} to */
+export function picture(from, to) {
   mkdirSync(dirname(to), { recursive: true });
-  const piped = how.includes("image2pipe");
-  const r = Bun.spawnSync(["ffmpeg", "-loglevel", "error", "-y", "-i", from, ...how, piped ? "-" : to], { stderr: "pipe", stdout: piped ? "pipe" : "ignore" });
-  if (r.exitCode) throw new Error(`ffmpeg ${from} → ${to}: ${r.stderr}`);
-  if (piped) {
-    const w = Bun.spawnSync(["cwebp", "-quiet", "-q", String(WEBP_QUALITY), "-o", to, "--", "-"], { stdin: r.stdout, stderr: "pipe" });
-    if (w.exitCode) throw new Error(`cwebp ${from} → ${to}: ${w.stderr}`);
-  }
-  console.log(`${to.slice(REPO.length + 1)} written`);
+  const png = ffmpeg(from, ["-vf", "scale=w='min(1600,iw)':h=-1", "-f", "image2pipe", "-c:v", "png", "-frames:v", "1"], "-");
+  run(["cwebp", "-quiet", "-q", String(WEBP_QUALITY), "-o", to, "--", "-"], `cwebp ${from} → ${to}`, png);
+  written(to);
+}
+/** A note's share card, a JPEG (which every crawler reads), cut from the middle. @param {string} from @param {string} to */
+export function card(from, to) {
+  mkdirSync(dirname(to), { recursive: true });
+  ffmpeg(from, ["-vf", "scale=1200:630:force_original_aspect_ratio=increase,crop=1200:630", "-q:v", "5"], to);
+  written(to);
 }
