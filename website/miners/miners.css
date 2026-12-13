@@ -62,13 +62,29 @@ a {
   outline-offset: 2px;
 }
 .bar,
-main {
+main,
+#page-info {
   max-width: calc(1240px + 2 * var(--gutter));
   margin: 0 auto;
   padding: 0 max(var(--gutter), env(safe-area-inset-right)) 0 max(var(--gutter), env(safe-area-inset-left));
 }
 main {
   padding-bottom: 96px;
+}
+/* The address's words as the server writes them (page-info.json.gz), where the page's own heading will be. */
+#page-info {
+  padding-top: 54px;
+  h1 {
+    margin-bottom: 14px;
+    font: var(--display-weight) 25px/1.08 var(--display);
+    letter-spacing: var(--display-track);
+  }
+  p {
+    max-width: 64ch;
+    margin-bottom: 14px;
+    color: var(--soft);
+    font-size: 16px;
+  }
 }
 .bar {
   display: flex;

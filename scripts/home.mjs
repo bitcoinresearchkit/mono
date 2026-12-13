@@ -26,6 +26,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { dirname, join, posix, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { gunzipSync, gzipSync } from "node:zlib";
 import RECIPE from "../website/assets/cards.json" with { type: "json" };
 import { told as bottomsTold, weekOf } from "../website/bottoms/study.js";
 import { told as midlinesTold, described } from "../website/midlines/study.js";
@@ -120,6 +121,42 @@ const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http:
 if ((existsSync(SITEMAP) ? readFileSync(SITEMAP, "utf8") : "") !== sitemapXml) {
   if (check) problems.push("sitemap.xml isn't the public pages and Miners' pool pages now: run bun scripts/home.mjs");
   else (writeFileSync(SITEMAP, sitemapXml), console.log(`sitemap.xml written: ${sitemapPages.length} pages`));
+}
+
+// ── Miners' page info (miners/page-info.json.gz): bitviewd writes each address's own head and words into the page it
+// serves there, so a search for a pool lands on its page, a link to it previews as that pool, and a reader without
+// JavaScript reads what it is. Miners' own from its page's head; one for every pool the server knows (pools-v2.json, each
+// id's slug in pool_slug.rs, skipping the ids it reserves), since an address the file doesn't list answers 404, as
+// /miners/unknown/ does: blocks no pool is known for, which the page never links to ──
+
+const minersHead = readFileSync(join(SITE, "miners", "index.html"), "utf8").match(/<!-- page-info-head -->([\s\S]*?)<!-- \/page-info-head -->/)?.[1];
+if (!minersHead) throw new Error("miners/index.html: no page-info-head slot");
+const minersTitle = plain(/<title>([^<]*)<\/title>/.exec(minersHead)?.[1] ?? "", "miners/index.html");
+const minersDescription = plain(tags(minersHead, "meta").find((tag) => tag.name === "description")?.content ?? "", "miners/index.html");
+const slugAt = [...readFileSync(join(REPO, "crates", "bitview_primitives", "src", "pool_slug.rs"), "utf8").matchAll(/^ *(#\[serde\(skip\)\] )?(?:#\[default\] )?\w+ => "([a-z0-9]+)",$/gm)].map(([, skipped, slug]) => (skipped ? null : slug));
+if (slugAt.length !== 256) throw new Error(`pool_slug.rs: ${slugAt.length} slugs read, not one per u8`);
+const pools = /** @type {{ id: number, name: string }[]} */ (JSON.parse(readFileSync(join(REPO, "crates", "bitview_primitives", "pools-v2.json"), "utf8")))
+  .flatMap(({ id, name }) => (slugAt[id] ? [{ slug: slugAt[id], name }] : []));
+const poolName = new Map(pools.map((pool) => [pool.slug, pool.name]));
+for (const href of poolPages) if (!poolName.has(href.split("/")[2])) problems.push(`miners/pools.json: ${href} is no pool pools-v2.json names`);
+/** A page of Miners' entry, at `href` under /miners. */
+const minersPage = (/** @type {string} */ href, /** @type {string} */ title, /** @type {string} */ description, /** @type {string} */ markdown) => {
+  const url = `${ORIGIN}/miners${href}`;
+  const json_ld = { "@context": "https://schema.org", "@type": "WebPage", name: title, url, description, isPartOf: { "@type": "WebSite", name: "Bitview", url: ORIGIN } };
+  return [href, { title, description, canonical: url, json_ld, markdown }];
+};
+const minersInfo = JSON.stringify(Object.fromEntries([
+  minersPage("/", minersTitle, minersDescription, `# ${minersTitle.replace(/ · Bitview$/, "")}\n\n${minersDescription}\n\nPools: ${poolPages.map((href) => `[${poolName.get(href.split("/")[2])}](${ORIGIN}${href})`).join(", ")}.\n`),
+  // (True of every miner listed: a pool or a lone miner, mining today or long gone.)
+  ...pools.map(({ slug, name }) => {
+    const description = `${name} on Bitcoin's chain: the blocks it found and its share of them, the templates they were built on, and what it was paid.`;
+    return minersPage(`/${slug}/`, `${name} · Miners · Bitview`, description, `# ${name}\n\n${description}\n\n[Every miner](${ORIGIN}/miners/)\n`);
+  }),
+]));
+const MINERS_INFO = join(SITE, "miners", "page-info.json.gz");
+if (!existsSync(MINERS_INFO) || gunzipSync(readFileSync(MINERS_INFO)).toString("utf8") !== minersInfo) {
+  if (check) problems.push("miners/page-info.json.gz isn't Miners' head and pools now: run bun scripts/home.mjs");
+  else (writeFileSync(MINERS_INFO, gzipSync(minersInfo, { level: 9 })), console.log(`miners/page-info.json.gz written: ${pools.length} pools`));
 }
 
 // ── The ranking pages' stored rankings (bottoms/ranking.json, midlines/ranking.json): shown at once while the page
