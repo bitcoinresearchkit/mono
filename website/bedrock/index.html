@@ -404,13 +404,15 @@
 
       /* The first screen over the bar: the answer as tall as its sizers make it, which say where, how many and how rare,
          and the top chart in the rest (300 px at least, 980 at most). The prices under it start whole under the bar, never
-         cut by it. (A screen too short for both grows the box, never overlaps what follows.) */
+         cut by it. (A screen too short for both grows the box, never overlaps what follows; one taller than the chart at
+         980 ends the box at the answer, so what follows comes up under it, with no blank band.) */
       .first {
         display: grid;
         grid-template-rows: minmax(300px, 980px) auto;
         align-content: start;
         height: calc(100svh - var(--bar));
         min-height: min-content;
+        max-height: max-content;
       }
 
       .hero {
@@ -780,12 +782,17 @@
           max-width: none;
           margin: 10px 0 0;
         }
+      }
 
-        /* A piece of the visit's line on the top chart, before its name. */
-        .swatch {
-          margin-right: 0.45em;
-          vertical-align: 0.2em;
-        }
+      /* A piece of a visit's line on the top chart, before its name. */
+      .swatch {
+        margin-right: 0.45em;
+        vertical-align: 0.2em;
+      }
+
+      /* A visit's name with its piece of line, kept on one line. */
+      #dashes .named {
+        white-space: nowrap;
       }
 
       @media (min-width: 900px) {
@@ -1615,6 +1622,7 @@
         <figure id="months" style="max-width: none; --tall: clamp(340px, 62svh, 560px)" role="img" aria-label="The last fourteen months of the top chart, closer: the price over the water, the sand and the rock"><p class="waiting">Reading the days…</p></figure>
         <p class="text">Under the price lies the ground: <b class="water">water</b>, then <b class="sand">sand</b>, then <b class="rock">rock</b>. The rock is where so few dollars are in profit that it has rarely happened. A day is in the rock when the price ended it under the rock's start that day.</p>
         <p class="text">The rock has seven floors, each rarer than the one above. And the ground is drawn again every day, so a floor isn't at the same price from one day to the next.</p>
+        <p class="text" id="dashes">&nbsp;</p>
         <p class="note" data-say="asOf">&nbsp;</p>
         <p class="note">The two switches at the foot of the screen choose how coins are counted: whether the dollars paid for coins or the coins themselves are counted (<span class="capital">Capital</span> or <span class="supply">Supply</span>), and how much old coins count (<span class="awake">Awake</span> or <span class="mobile">Mobile</span>). Every picture follows them. The page explains both further down, and reads whole without touching them.</p>
       </section>
@@ -1713,7 +1721,7 @@
         <ol class="visits" id="visits"><li class="waiting">Reading the days…</li></ol>
         <p class="note" data-say="early">&nbsp;</p>
         <p class="note">Each picture is scaled to its own prices.</p>
-        <p class="note">Each visit is also a dashed line on the top chart. It starts the day the price entered the rock and moves with the floors, stepping down each time the price went deeper, so where it ends is where that bottom would be today. A day's lowest price is the lowest of the prices read block by block, not an exchange's trades, so it can sit above an exchange's low.</p>
+        <p class="note">A day's lowest price is the lowest of the prices read block by block, not an exchange's trades, so it can sit above an exchange's low.</p>
         <p class="note" data-say="own">&nbsp;</p>
       </section>
 
@@ -4089,6 +4097,22 @@
 
       const years = (/** @type {number} */ a, /** @type {number} */ b) => (a === b ? `${a}` : `${a}–${b % 100}`);
       const spanned = (/** @type {Visit} */ v) => years(yearOf(v.from), yearOf(v.to));
+      const visitName = (/** @type {Visit} */ v) => `${spanned(v)}${v.on ? ", still under way" : ""}`;
+      const visitsCounted = (/** @type {number} */ n) => `${COUNTED[n]} visit${n === 1 ? "" : "s"}`;
+      /** Why the visits before BEARS_FROM aren't compared, said wherever they're left out. */
+      const CALIBRATING = "rested on few blocks, so a small dip looked deep";
+      /** The top chart's dashed lines in words, each visit named after a piece of its line. */
+      const dashesSaid = (/** @type {Days} */ d) => {
+        const { compared } = bottomsSplit(d), from = yearOf(BEARS_FROM);
+        const named = compared.flatMap((v, k) => {
+          const name = made("span");
+          name.className = "named";
+          name.append(bearSwatch(k), visitName(v));
+          return [k ? (k === compared.length - 1 ? " and " : ", ") : "", name];
+        });
+        const visits = visitsCounted(compared.length);
+        $("dashes").replaceChildren(`On the top chart, the dashed lines mark the price's ${visits} to the rock since ${from}: `, ...named, `. Each starts at its dot, the day the price entered the rock, and keeps the deepest point its visit reached among the floors: it steps down each time the price goes deeper, and otherwise rises and falls with the floors. Where it ends is where that bottom sits today. None are drawn before ${from}: the floors then ${CALIBRATING}.`);
+      };
       const capital = (/** @type {string} */ text) => text[0].toUpperCase() + text.slice(1);
       const made = (/** @type {string} */ tag, /** @type {string} */ text = "") => Object.assign(document.createElement(tag), { textContent: text });
       /** The days a visit's picture shows before its first day in the rock and after its last. */
@@ -4110,15 +4134,15 @@
           return { v, from, to, on: v.on, roof: roof + span * 0.14, floor: floor - span * 0.1, bear: bearOf(d, v), k };
         });
         const now = panels.find((p) => p.on), most = now && panels.every((p) => p.v.days <= now.v.days && p.v.floor <= now.v.floor);
-        const visits = `${capital(COUNTED[panels.length])} visit${panels.length === 1 ? "" : "s"}`;
+        const visits = capital(visitsCounted(panels.length));
         // (The early ones by their years, a visit within another's years said once: 2012–13 and 2013 are "2012–13".)
         const runs = early.reduce((all, v) => { const last = all.at(-1), [a, b] = [yearOf(v.from), yearOf(v.to)]; if (last && a <= last[1]) last[1] = Math.max(last[1], b); else all.push([a, b]); return all; }, /** @type {[number, number][]} */ ([]));
         const more = early.length === 1 ? "once more" : early.length === 2 ? "twice more" : `${COUNTED[early.length]} more times`, one = early.length === 1;
         say(document, { visited: `${visits} since ${yearOf(BEARS_FROM)}${most ? ", and this one is the longest and the deepest" : ""}.`, prove: `${visits} prove${panels.length === 1 ? "s" : ""} nothing.` });
         // (Calibrating, as #rock names the floors' first years.)
-        say($("stays"), { early: early.length ? `Before ${yearOf(BEARS_FROM)} the floors were still calibrating: they rested on few blocks, so a small dip counted as deep. The price was in the rock ${more} then, in ${new Intl.ListFormat("en-GB").format(runs.map(([a, b]) => years(a, b)))}, and ${one ? "that visit isn't" : "those visits aren't"} compared here.` : "" });
+        say($("stays"), { early: early.length ? `Before ${yearOf(BEARS_FROM)} the floors were still calibrating: they ${CALIBRATING}. The price was in the rock ${more} then, in ${new Intl.ListFormat("en-GB").format(runs.map(([a, b]) => years(a, b)))}, and ${one ? "that visit isn't" : "those visits aren't"} compared here.` : "" });
         $("visits").replaceChildren(...panels.map(({ v, from, to, on, roof, floor, bear, k }) => {
-          const item = made("li"), box = made("figure"), name = `${spanned(v)}${on ? ", under way" : ""}`, told = [`${v.days} days in the rock`, `down to the ${ORDINAL[v.floor]} floor`];
+          const item = made("li"), box = made("figure"), name = visitName(v), told = [`${v.days} days in the rock`, `down to the ${ORDINAL[v.floor]} floor`];
           // (The deepest day's price and date are its picture's tag, said once.)
           const deepest = `At today's floors, its deepest point${on ? " so far" : ""} is ${usd(bear.values[d.last])}.`;
           item.style.setProperty("--days", String(to - from + 1)), box.setAttribute("role", "img"), box.setAttribute("aria-label", `${name}: the closing price through the ground, ${told.join(", ")}, its lowest price ${usd(d.low[v.low])} on ${dated(v.low)}, and that bottom among the floors, a dashed line stepping down to it and moving with the floors to today`);
@@ -4171,7 +4195,7 @@
         });
         const changed = (/** @type {number} */ times) => `${times >= 1 ? "+" : "−"}${by(times)}`;
         $("after").replaceChildren(...visits.map((one) => {
-          const { v, on, upto, times, low } = one, item = made("li"), box = made("figure"), name = `${spanned(v)}${on ? ", under way" : ""}`;
+          const { v, on, upto, times, low } = one, item = made("li"), box = made("figure"), name = visitName(v);
           /** The numbers the picture marks, each with what it is: how far in, in days, and its name. */
           const marks = /** @type {[number, string][]} */ ([[low, `${on ? "lowest so far" : "lowest"}, ${low} days in`], ...(upto > 365 ? [[365, "a year on"]] : []), [upto, upto === AFTER ? "two years on" : "today"]]);
           const told = marks.map(([t, what]) => `${capital(what)}: ${changed(times(t))}.`).join(" ");
@@ -5088,6 +5112,7 @@
         piece("rock", [model, counted], (m, c) => floorsPlate(d, m, c)), piece("granted", [counted], (c) => footed(d, c));
         return Promise.all([
           piece("one", [], () => monthsPlate(d)),
+          piece("dashes", [], () => dashesSaid(d)),
           piece("ground", [model], (m) => { say(document, { play: millions(m.inPlay), every: millions(m.every) }), stackPlate(d, m), layersPlate(m); }),
           piece("spread", [model], pilePlate),
           piece("moves", [model], wallsPlate),
