@@ -1,8 +1,8 @@
 // How the blog keeps a note's pictures, for both that write them: blog.mjs from their address on X, blog-notes.mjs
 // --draft from an article's draft. Needs ffmpeg and cwebp (this ffmpeg has no libwebp encoder, so the WebP is cwebp's).
 import { createHash } from "node:crypto";
-import { mkdirSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { mkdirSync, renameSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -30,19 +30,22 @@ function run(command, what, stdin) {
 }
 /** @param {string} from @param {string[]} how @param {string} to */
 const ffmpeg = (from, how, to) => run(["ffmpeg", "-loglevel", "error", "-y", "-i", from, ...how, to], `ffmpeg ${from} → ${to}`);
-/** @param {string} to */
-const written = (to) => console.log(`${to.slice(REPO.length + 1)} written`);
+/** Writes `to` by way of a file beside it, so a run stopped mid-encode leaves no partial file that the next run would
+ * take as done. @param {string} to @param {(partial: string) => void} write */
+function writeWhole(to, write) {
+  mkdirSync(dirname(to), { recursive: true });
+  const partial = join(dirname(to), `.partial.${basename(to)}`);
+  write(partial);
+  renameSync(partial, to);
+  console.log(`${to.slice(REPO.length + 1)} written`);
+}
 
 /** A note's picture, WebP (which every target reads, Lockdown Mode's iPhone too), 1600px wide at most. @param {string} from @param {string} to */
 export function picture(from, to) {
-  mkdirSync(dirname(to), { recursive: true });
   const png = ffmpeg(from, ["-vf", "scale=w='min(1600,iw)':h=-1", "-f", "image2pipe", "-c:v", "png", "-frames:v", "1"], "-");
-  run(["cwebp", "-quiet", "-q", String(WEBP_QUALITY), "-o", to, "--", "-"], `cwebp ${from} → ${to}`, png);
-  written(to);
+  writeWhole(to, (partial) => run(["cwebp", "-quiet", "-q", String(WEBP_QUALITY), "-o", partial, "--", "-"], `cwebp ${from} → ${to}`, png));
 }
 /** A note's share card, a JPEG (which every crawler reads), cut from the middle. @param {string} from @param {string} to */
 export function card(from, to) {
-  mkdirSync(dirname(to), { recursive: true });
-  ffmpeg(from, ["-vf", "scale=1200:630:force_original_aspect_ratio=increase,crop=1200:630", "-q:v", "5"], to);
-  written(to);
+  writeWhole(to, (partial) => ffmpeg(from, ["-vf", "scale=1200:630:force_original_aspect_ratio=increase,crop=1200:630", "-q:v", "5"], partial));
 }
