@@ -2,10 +2,11 @@
 
 /** @typedef {"linear" | "log" | "percent" | "indexed"} ScaleMode */
 /**
- * A scale's look. `top`, `bottom`: the shares of the height kept over and under its series. `inside`: ticks only in the
+ * A scale's look. `top`, `bottom`: the shares of the height kept over and under its series; `head`: pixels kept over
+ * them besides, with its series' margins (see Pane's fit). `inside`: ticks only in the
  * room its series are fitted to, none in that kept room, which is the page's own (a title over the plot). `every`: the
  * least pixels between ticks (a share card with three or four gridlines asks for more than the default).
- * @typedef {{ mode?: ScaleMode, top?: number, bottom?: number, inside?: boolean, every?: number }} Look
+ * @typedef {{ mode?: ScaleMode, top?: number, bottom?: number, head?: number, inside?: boolean, every?: number }} Look
  */
 
 /** From 100 whatever the base's sign. @param {number} percent */
@@ -40,8 +41,9 @@ export class Scale {
   #every = EVERY;
 
   /** @param {Look} [look] */
-  constructor({ mode = "linear", top = 0.1, bottom = 0.08, inside = false, every = EVERY } = {}) {
+  constructor({ mode = "linear", top = 0.1, bottom = 0.08, head = 0, inside = false, every = EVERY } = {}) {
     (this.#mode = mode), (this.#top = top), (this.#bottom = bottom), (this.#inside = inside), (this.#every = every);
+    this.head = head;
     this.askedAbove = 0;
     this.askedBelow = 0;
     this.empty = false;

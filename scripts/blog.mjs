@@ -38,7 +38,7 @@
 // end (a chart of two or more lines has them, so no colour needs a key). The lead chart's claim writes its first series' value on the
 // published day (the panel's headline and end tag, the page's figure, and where "since written" starts); its `note`,
 // a change the post writes, is said at the right edge where it ends, a
-// leader down to where it starts. The summary is the page's description: 155 characters at most.
+// leader down to where it starts. The summary is the page's description: SUMMARY characters at most.
 // A post is read as HTML reads it (Bun's HTMLRewriter): a comment is never published or checked, and a
 // <!-- TODO-FACT: … --> is listed on each run. Its entities are &amp; &lt; &gt; &quot; &#39;; any other character is
 // written as itself. Every element that has an end tag is closed by it (the reader takes no end tag as implied: a <p>
@@ -177,6 +177,37 @@ for (const b of charts) {
 
 /** A note's time: the minute it was posted, in UTC. */
 const POSTED = /^(\d{4}-\d\d-\d\d)T\d\d:\d\d:\d\dZ$/;
+/** The longest a summary is: a page's description. */
+const SUMMARY = 155;
+/**
+ * A post's words cut to a summary of SUMMARY characters at most: whole where they fit; else to the last sentence's end
+ * that keeps at least half of them (unmarked: it is whole sentences), else to the last clause's end that does, else to
+ * the last whole word, those two marked by an ellipsis. Sentences as Intl.Segmenter finds them (Unicode's rules: "i.e."
+ * and "Jan." end none, a quote's closing mark stays in it); a clause ends at a comma, semicolon or colon, an em dash or a
+ * spaced dash. Never inside a parenthesis.
+ * @param {string} text
+ */
+function excerpt(text) {
+  if (text.length <= SUMMARY) return text;
+  const half = SUMMARY / 2;
+  const outside = (/** @type {number} */ at) => {
+    let depth = 0;
+    for (const c of text.slice(0, at)) depth += c === "(" ? 1 : c === ")" ? -1 : 0;
+    return depth === 0;
+  };
+  let sentence = -1;
+  for (const { index, segment } of new Intl.Segmenter("en", { granularity: "sentence" }).segment(text)) {
+    const end = index + segment.trimEnd().length;
+    if (end > SUMMARY) break;
+    if (end >= half && outside(end)) sentence = end;
+  }
+  if (sentence >= 0) return text.slice(0, sentence);
+  // (Cut before its mark, the ellipsis taking the mark's place: room for it kept.)
+  let clause = -1;
+  for (const { index } of text.slice(0, SUMMARY).matchAll(/[,;:](?=\s)|\s?—|\s[–-]\s/g)) if (index >= half && outside(index)) clause = index;
+  if (clause >= 0) return `${text.slice(0, clause).trimEnd()}…`;
+  return `${text.slice(0, SUMMARY - 1).replace(/\s+\S*$/, "")}…`;
+}
 /** A note's address on X. @param {string} id */
 const onX = (id) => `https://x.com/_bitview_/status/${id}`;
 /**
@@ -249,7 +280,7 @@ function readNote(slug, path, todos, html, article, wrong) {
   const first = parts.flatMap((p) => p.images)[0];
   return {
     slug, path, todos, datas: [], kind: "note", fromArticle, title, heading: h1.inner, titled, dot: { at: "", line: 0, number: false }, published, at, updates, updated: updates[0]?.date ?? published, figure, chart: chart?.attrs ?? null, parts,
-    summary: text.length > 155 ? `${text.slice(0, 154).replace(/\s+\S*$/, "")}…` : text,
+    summary: excerpt(text),
     text,
     picture: first ? { alt: first.alt, src: first.src } : null,
   };
@@ -287,8 +318,8 @@ function read(file) {
   if (h1?.tag !== "h1" || time?.tag !== "time" || time.attrs.class !== "published" || summary?.tag !== "p" || summary.attrs.class !== "summary" || list?.tag !== "ul" || list.attrs.class !== "updates")
     return wrong(`it doesn't start <h1>, <time class="published">, <p class="summary">, <ul class="updates">`), null;
   const kind = article.attrs["data-kind"] ?? "", published = time.attrs.datetime ?? "";
-  // (The summary is the page's description, which search shows cut past about 155 characters.)
-  if (plain(summary.inner).length > 155) wrong(`the summary is ${plain(summary.inner).length} characters; a description is cut past 155`);
+  // (The summary is the page's description, which search shows cut past about SUMMARY characters.)
+  if (plain(summary.inner).length > SUMMARY) wrong(`the summary is ${plain(summary.inner).length} characters; a description is cut past ${SUMMARY}`);
   if (!/^[a-z0-9-]+$/.test(slug)) wrong(`its name "${slug}" isn't an address (a-z, 0-9, -)`);
   if (!KINDS.includes(kind)) wrong(`kind "${kind}" isn't one of ${KINDS.join(", ")}`);
   if (!isDay(published)) wrong(`published "${published}" isn't a day, YYYY-MM-DD`);
@@ -703,12 +734,12 @@ ${parts.map((part) => `          <section class="part">${part.heading}${part.cha
 // ── The notes: each as posted on X under its title, its chart live where its numbers are a served series ──
 
 /**
- * A note's pictures, under its chart or leading where it has none: as posted, a video's still saying where it plays; or
- * its article's, without a caption.
- * @param {{ video: boolean, x: string, html: string }[]} images @param {string} [how] a class @param {boolean} [onXToo] as posted on X
+ * A note's pictures, under its chart or leading where it has none: as posted, a video's still linking to where it plays; or
+ * its article's, without a caption. The byline's link says the post is on X; a video's link, only where it plays.
+ * @param {{ video: boolean, x: string, html: string }[]} images @param {string} [how] a class @param {boolean} [asPosted] a caption says they are as posted
  */
-const posted = (images, how = "", onXToo = true) => {
-  const video = images.find((i) => i.video), caption = onXToo ? `<figcaption>As posted on X${video ? `: <a href="${onX(video.x)}">play the video there</a>` : ""}</figcaption>` : "";
+const posted = (images, how = "", asPosted = true) => {
+  const video = images.find((i) => i.video), caption = asPosted ? `<figcaption>As posted${video ? `: <a href="${onX(video.x)}">play it on X</a>` : ""}</figcaption>` : "";
   return images.length ? `<figure class="posted${how}">${images.map((i) => i.html).join("")}${caption}</figure>` : "";
 };
 /** A part's words, and after them a link to the post it quoted: its note, where it's one, else on X (by its id alone: no account named). @param {Note["parts"][number]} part */
@@ -741,7 +772,7 @@ for (const p of notes) {
 ${words ? `          <section class="part"><div class="words">${words}</div></section>
 ` : ""}${thread.map((t, i) => `          <section class="part reply${t.correction ? " correction" : ""}">${t.correction && !thread[i - 1]?.correction ? `<p class="meta">Correction · <time datetime="${t.correction}">${day1(t.correction.slice(0, 10))}</time> · <a href="${onX(t.x)}">On X</a></p>` : ""}<div class="words">${wordsOf(t)}</div>${posted(threadImages[i])}</section>
 `).join("")}        </article>
-        <p class="ids">${p.fromArticle ? "A note, its numbers as they stood that day." : "A note: the post as it went out on X, its numbers as they stood that day."}${p.chart ? ` The chart is drawn live from a served series; its dot is ${p.dot.number ? `the number the ${p.fromArticle ? "note" : "post"} gave` : `the series' last closed value before the ${p.fromArticle ? "note" : "post"}`}.` : ""}</p>
+        <p class="ids">${p.fromArticle ? "A note, its numbers as they stood that day." : "A note: the post as it went out, its numbers as they stood that day."}${p.chart ? ` The chart is drawn live from a served series; its dot is ${p.dot.number ? `the number the ${p.fromArticle ? "note" : "post"} gave` : `the series' last closed value before the ${p.fromArticle ? "note" : "post"}`}.` : ""}</p>
         ${back}
       </main>
       ${footer}

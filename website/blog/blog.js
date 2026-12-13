@@ -2,9 +2,10 @@
 // The blog's pages, as scripts/blog.mjs writes them: the post is in the HTML; this draws its charts and keeps its
 // "since written" lines true. A figure.chart is a live chart of served series; a <data value-of> after it (or before
 // every chart, as a lead's figure over its chart: the first) is a served value as written (checked by blog.mjs), tied to
-// that chart when it draws its series: a dot there at rest, its value there while pointed at or held.
+// that chart when it draws its series: its dot and its value there only while it is pointed at or held (a chart at rest
+// shows no dot but its headline's).
 import { BitviewClientBase } from "/modules/bitview-client/core.js";
-import { createChart, Marks } from "/modules/bitview-charts/index.js";
+import { createChart, Marks, Note } from "/modules/bitview-charts/index.js";
 import { LINES, dated, format, parseValueOf, sinceNow, written } from "/blog/format.js";
 
 // (Chart text in the body face, Literata at its text size.)
@@ -68,6 +69,8 @@ function axisDay(t, kind, unit) {
 const axis = (v, fmt) => fmt === "pct" ? `${+v.toFixed(1)}%` : fmt === "ratio" ? `${+v.toFixed(2)}` : Math.abs(v) >= 1e9 ? `${+(v / 1e9).toFixed(2)}B` : Math.abs(v) >= 1e6 ? `${+(v / 1e6).toFixed(2)}M` : Math.abs(v) >= 1e3 ? `${+(v / 1e3).toFixed(0)}k` : `${v}`;
 /** How far a chart's note sits above the line, its leader's length at least. */
 const LEAD = 16;
+/** The air over a chart's highest point, so its caption sits on its plot. */
+const HEAD = 12;
 const redraws = /** @type {(() => void)[]} */ ([]);
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => redraws.forEach((d) => d()));
 let wide = innerWidth;
@@ -152,14 +155,15 @@ async function draw(figure, numbers, look) {
   const posted = figure.dataset.posted ? times.indexOf(Date.parse(figure.dataset.posted) / 1000) - first : -1, postedLine = Number(figure.dataset.postedLine);
   if (figure.dataset.posted && !Number.isInteger(postedLine)) throw new Error(`a note's chart has data-posted but no data-posted-line: run bun scripts/blog.mjs`);
   const postedDot = (/** @type {number} */ k) => (k !== postedLine || posted < 0 || posted >= n ? [] : [{ at: posted, position: /** @type {const} */ ("on"), color: color(LINES[k].line, box), size: 0.85, priority: 0 }]);
-  // (Each line's last value is its tag on the axis, off the line, unit dropped as the axis drops it; the shown number gets a bigger dot with its value.)
-  const place = () => marks.forEach((m, k) => m.set([...postedDot(k), ...points.flatMap((p, j) => p.k !== k ? [] : p.at.map((at) => ({ at, position: /** @type {const} */ ("on"), color: color(LINES[k].line, box), size: j === shown ? 1.3 : 0.85, text: j === shown ? p.el.textContent ?? "" : undefined, priority: j === shown ? 2 : 0 })))]));
+  // (Each line's last value is its tag on the axis, off the line, unit dropped as the axis drops it. The chart rests on
+  // one dot at most, its headline's (a note's); a number in the text lights its dot with its value only while it is shown.)
+  const place = () => marks.forEach((m, k) => m.set([...postedDot(k), ...(shown < 0 || points[shown].k !== k ? [] : points[shown].at.map((at) => ({ at, position: /** @type {const} */ ("on"), color: color(LINES[k].line, box), size: 1.3, text: points[shown].el.textContent ?? "", priority: 2 })))]));
   const show = () => {
     shown = aimed >= 0 ? aimed : held;
     place(), c?.setCrosshair(shown >= 0 ? points[shown].at.at(-1) ?? 0 : NaN), figure.classList.toggle("pointed", shown >= 0);
     points.forEach((p, j) => (p.el.classList.toggle("on", j === shown), (p.el.ariaPressed = String(j === held))));
   };
-  /** A click, tap, Enter or Space on a number, or a press on its dot: holds it, or lets it go when it is the one held. The
+  /** A click, tap, Enter or Space on a number: holds it, or lets it go when it is the one held. The
    * press ends the aim, so letting go shows at once, not only when the mouse leaves. @param {number} j */
   const press = (j) => ((aimed = -1), (held = held === j ? -1 : j), show());
   const release = () => ((held = -1), show());
@@ -173,7 +177,7 @@ async function draw(figure, numbers, look) {
     c.timeAxis.format = axisDay;
     c.setTimes(times.subarray(first, end));
     // (About four gridlines whatever the plot's height: the chart desks' light grid.)
-    const pane = c.addPane({ scale: { mode: "linear", top: 0.16, bottom: 0.08, inside: true, every: Math.max(28, box.clientHeight / 7), ...look.scale }, format: (v) => axis(v, fmtName) });
+    const pane = c.addPane({ scale: { mode: "linear", top: 0, head: HEAD, bottom: 0.08, inside: true, every: Math.max(28, box.clientHeight / 7), ...look.scale }, format: (v) => axis(v, fmtName) });
     lines = [];
     marks = ids.map((id, k) => {
       const line = pane.addLine({ values: series[k], color: color(LINES[k].line, box), width: 2, tag: true, format: (v) => fmt(v).replace(/\s?BTC$/, "") });
@@ -185,39 +189,29 @@ async function draw(figure, numbers, look) {
     c.setRange(0, n - 1);
     show();
     if (noted >= 0) {
-      const from = dates.indexOf(figure.dataset.noteFrom ?? "") - first;
       const words = box.appendChild(document.createElement("p"));
       words.className = "note", words.textContent = figure.dataset.note ?? "", (words.style.visibility = "hidden");
-      // (Placed once drawn, where the scale has fitted, and at each drawn move (hidden till then, so it never jumps from the corner): ending at its day, clear above the line
-      // wherever the line runs under its words, its leader down to the line where the change starts.)
-      const chart = c, values = series[0], at = () => {
-        const right = chart.time.x(noted), left = right - words.offsetWidth;
-        let top = Infinity;
-        for (let i = noted; i >= 0 && chart.time.x(i) >= left; i--) if (Number.isFinite(values[i])) top = Math.min(top, chart.y(lines[0], values[i]));
-        const bottom = top - LEAD, start = from >= 0 && Number.isFinite(values[from]) ? chart.y(lines[0], values[from]) : top;
-        (words.style.left = `${right}px`), (words.style.top = `${bottom - words.offsetHeight}px`), (words.style.visibility = "");
-        words.style.setProperty("--leader", `${Math.max(0, start - bottom - 4)}px`), words.style.setProperty("--leader-x", `${right - (from >= 0 ? chart.time.x(from) : right)}px`);
-      };
-      chart.onRange(at), chart.onLayout(at);
+      // (Ending at its day, clear above the line wherever the line runs under its words, its leader down to the line where
+      // the change starts; hidden while it can't be placed.)
+      pane.add(new Note({
+        series: lines[0], element: words, at: noted, from: dates.indexOf(figure.dataset.noteFrom ?? "") - first, gap: LEAD,
+        place: (spot) => {
+          if (!spot) return void (words.style.visibility = "hidden");
+          (words.style.left = `${spot.right}px`), (words.style.top = `${spot.bottom - words.offsetHeight}px`), (words.style.visibility = "");
+          words.style.setProperty("--leader", `${Math.max(0, spot.fromY - spot.bottom - 4)}px`), words.style.setProperty("--leader-x", `${spot.right - spot.fromX}px`);
+        },
+      }));
     }
     if (names.length) named(c, pane, box, lines, series, n, names);
-    // (A press on a dot, within a fingertip of it, holds or lets go of its number as pressing the number does; elsewhere it lets go.)
-    c.onClick((_i, _pane, _series, y, x) => {
-      let near = -1, best = 22;
-      points.forEach((p, j) => p.at.forEach((at) => {
-        const d = Math.hypot(/** @type {any} */ (c).time.x(at) - x, c?.y(lines[p.k], series[p.k][at]) - y);
-        if (d < best) (best = d), (near = j);
-      }));
-      if (near >= 0) press(near);
-      else release();
-    });
+    // (A press on the chart lets go of the number held.)
+    c.onClick(release);
   };
   redraws.push(redraw), redraw();
   points.forEach((p, j) => {
     const el = p.el;
     el.classList.add("n"), el.style.setProperty("--c", `var(${LINES[p.k].line})`);
     el.tabIndex = 0, el.setAttribute("role", "button"), el.setAttribute("aria-label", `${el.textContent}: show on the chart`);
-    // (A mouse shows it while over the number, the keyboard while focused; a click or tap holds it till the same number, another or the chart away from a dot is pressed.)
+    // (A mouse shows it while over the number, the keyboard while focused; a click or tap holds it till the same number, another or the chart is pressed.)
     el.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && ((aimed = j), show()));
     el.addEventListener("pointerleave", (e) => e.pointerType === "mouse" && aimed === j && ((aimed = -1), show()));
     el.addEventListener("focus", () => el.matches(":focus-visible") && ((aimed = j), show()));
