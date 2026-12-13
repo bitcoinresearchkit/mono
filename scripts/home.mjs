@@ -549,13 +549,19 @@ else for (const [id, status] of answers) if (status !== 200) problems.push(`seri
  * share cards stay JPEG (links to them are read by X, which takes no WebP); the pictures our own pages show are WebP. */
 const QUALITY = { jpeg: RECIPE.quality, webp: 70 };
 
-/** Each picture's making: its app's address (its screen's size, if not 1440×900), what's hidden ("text": a canvas's
- * words, "scene": everything but its canvas, and its tags), what's kept (`keep`: selectors for the page's own parts a
- * picture shows, every other element out of the layout, so a post's words, nav and rule never sit under a tile's
- * name; each must match; `headroom`: points left above them; the run fails when what's kept leaves the middle 90% of a cut), its
- * screen's safe area left and right (`inset`, in points: a page that runs edge to edge then lays itself out clear of the sides its
- * tile crops), and where its cover and its banner are cut, in its screen's points: [x, y, width, height]. A cover 960×600
- * and 720 wide (@720, the apps' grid's, from phones to a 1440 desk at 2×); a banner 1,900 wide and 2,880 (@2x). */
+/** What a tile crops and covers, read from website/index.html's own tile CSS (measured by `tileGeometry`), and the one rule here that
+ * isn't: the about sheet shows a cover at 16:9 (its `.shot`), so a 16:10 cover loses 5% of its height at each end. A number a pt or
+ * two from a crop reads as cut, so a safe area leaves `CLEAR` pt past the worst crop (the blog's figure also sits 3 pt out of its column). */
+const ABOUT_ASPECT = 16 / 9, CLEAR = 18;
+
+/** Each picture's making: its app's address (its screen's size, if not 1440×900), what's hidden ("text": a canvas's words, "scene":
+ * everything but its canvas, and its tags), what's kept (`keep`: selectors for the page's own parts the picture shows, every other
+ * element out of the layout, so a post's words, nav and rule never sit under a tile's name; each must match; the page is padded
+ * above them to centre them between the about sheet's crop and the top of the tile's name, and the run fails if they don't fit
+ * there or leave the sides a tile crops), its screen's safe area left and right (`inset: true`: what the tiles crop at worst, and
+ * `CLEAR`, for a page that runs edge to edge), and where its cover and its banner are cut, in its screen's points: [x, y, width,
+ * height] (a `keep` recipe has a cover only). A cover 960×600 and 720 wide (@720, the apps' grid's, from phones to a 1440 desk at
+ * 2×); a banner 1,900 wide and 2,880 (@2x). */
 const PICTURES = {
   studio: { url: "/studio/presets/holders/age-bands/compare/realized-cap-share", screen: [2600, 1150], cover: [682, 70, 1488, 930], banner: [270, 70, 1900, 930] },
   oracle: { url: "/oracle/", cover: [0, 228, 928, 580], banner: [0, 244, 1440, 628] },
@@ -573,14 +579,8 @@ const PICTURES = {
   calendar: { url: "/calendar/", cover: [105, 100, 384, 240], banner: [105, 100, 863, 400] },
   miners: { url: "/miners/", cover: [68, 44, 960, 600] },
   exposed: { url: "/exposed/", cover: [142, 0, 1070, 669] },
-  // The blog's lead figure and its chart's line layer, on the page's own desk layout (900 px and up: its chart 320 pt tall), cut 960×600 at 1×.
-  // Its page runs edge to edge, so its safe area (`inset`) is what a tile crops from a cover's sides: a tile shows its cover at the tile's
-  // height, so as wide as its aspect a (width ÷ height) times the cover's, and loses (960 − 600 a) / 2 at each side. Tiles (website/index.html,
-  // main's --tile-h) are 4:3, but narrower where the 124 px height floor applies (under 375 px on phones, under 784 px on tablets); the worst a
-  // from 360 px up is the tablets' at 720 px, a tile of 149.5×124 (1.206): 118.2 pt (97.8 at 360 px), so 136: the figure's margin is 3 pt out
-  // of its column, and a number a pt or two from a crop reads as cut. Desks' tiles (from 1100 px) are 16:10 and crop nothing; under 360 px
-  // the floor crops more (146 pt at 320 px), which no inset here covers.
-  blog: { url: "/blog/", screen: [960, 900], inset: 136, keep: [".stream .lead .figure", ".stream .lead .plot > canvas[data-layer=pane]"], headroom: 78, cover: [0, 0, 960, 600] },
+  // The blog's lead figure and its chart (the pane's layer), on the page's own narrow layout (under 900 px: its chart 190 pt tall).
+  blog: { url: "/blog/", screen: [800, 900], inset: true, keep: [".stream .lead .figure", ".stream .lead .plot > canvas[data-layer=pane]"], cover: [0, 0, 800, 500] },
 };
 if (onlyAt >= 0 && !(ONLY && (ONLY === "bitview" || Object.hasOwn(PICTURES, ONLY) || Object.hasOwn(CARDS, ONLY)))) throw new Error(`--only ${ONLY ?? ""}: not an app (${[...new Set(["bitview", ...Object.keys(PICTURES), ...Object.keys(CARDS)])].join(", ")})`);
 const featured = [...(/const FEATURED = \[([^\]]*)\]/.exec(html)?.[1] ?? "").matchAll(/"([a-z]+)"/g)].map(([, id]) => id);
@@ -665,6 +665,30 @@ function serveSite(/** @type {Map<string, string>} */ own) {
   } });
 }
 
+/** What a tile of the app `id` crops and covers, as website/index.html lays it out from 360 px (the narrowest a phone's) to a 1440 desk, in
+ * the page itself: `aspect`, the narrowest its width ÷ height (a cover shown at a tile's height loses (its width − aspect × its height) / 2
+ * at each side), and `nameTop`, the highest its name's top is, as a part of the tile's height. */
+async function tileGeometry(/** @type {string} */ port, /** @type {string} */ origin, /** @type {string} */ id) {
+  const home = await screen(port, `${origin}/`, [1440, 900], 1);
+  try {
+    let aspect = Infinity, nameTop = Infinity;
+    for (let width = 360; width <= 1440; width += 6) {
+      await home.send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
+      const read = await home.send("Runtime.evaluate", { awaitPromise: true, returnByValue: true, expression: `new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
+        const tile = document.querySelector('a.tile[data-open="${id}"]'), name = tile?.querySelector(".name");
+        if (!name) return done(null);
+        const t = tile.getBoundingClientRect(), n = name.getBoundingClientRect();
+        done([t.width / t.height, (n.top - t.top) / t.height]);
+      })))` });
+      if (!read.result.value) throw new Error(`no tile named ${id} at ${width} px`);
+      aspect = Math.min(aspect, read.result.value[0]), nameTop = Math.min(nameTop, read.result.value[1]);
+    }
+    return { aspect, nameTop };
+  } finally {
+    await home.close();
+  }
+}
+
 /** The pictures: a Chromium, headless, each app's screen as a dark one with less motion, each picture cut from it at the
  * density its size needs. */
 async function makePictures() {
@@ -700,14 +724,26 @@ async function makePictures() {
       if (!wanted.length) continue;
       // (One screen at the density the largest cut needs.)
       const density = Math.max(...wanted.map(([, box, width]) => Math.ceil((width / box[2]) * 10) / 10), 1);
+      // (A kept page: what its tiles crop from the cover's sides and cover with the name, as their CSS has them, for its safe area and its bounds.)
+      const tile = recipe.keep ? await tileGeometry(port, origin, id).catch((error) => (problems.push(`${id}'s tiles: ${error.message}`), null)) : null;
+      if (recipe.keep && !tile) continue;
+      const crop = tile ? (recipe.cover[2] - recipe.cover[3] * tile.aspect) / 2 : 0;
       // (An app that fails: said, its pictures kept as they were, the others made.)
-      const tab = await screen(port, `${origin}${recipe.url}`, recipe.screen ?? [1440, 900], density, recipe).catch((error) => (problems.push(`${id}'s pictures: ${error.message}`), null));
+      const tab = await screen(port, `${origin}${recipe.url}`, recipe.screen ?? [1440, 900], density, { hide: recipe.hide, keep: recipe.keep, inset: recipe.inset ? Math.ceil(crop + CLEAR) : 0 }).catch((error) => (problems.push(`${id}'s pictures: ${error.message}`), null));
       if (!tab) continue;
       try {
+        if (tile && tab.kept) {
+          // (What's kept lies between the cover's sides' crop and, from the about sheet's crop at the top to the tile's name at the bottom,
+          // centred there, the page padded above it: a page's top is as far up as a cut can go.)
+          const [x, y, w, h] = recipe.cover, { left, top, right, bottom } = tab.kept;
+          const band = [y + (h - w / ABOUT_ASPECT) / 2, y + h * tile.nameTop];
+          const pad = Math.max(0, Math.round(band[0] + (band[1] - band[0] - (bottom - top)) / 2 - top));
+          await tab.send("Runtime.evaluate", { expression: `document.documentElement.style.paddingTop = "${pad}px"` });
+          const at = [top + pad, bottom + pad];
+          if (left < x + crop || right > x + w - crop || at[0] < band[0] || at[1] > band[1])
+            throw new Error(`${id}'s kept parts (x ${Math.round(left)}–${Math.round(right)}, y ${Math.round(at[0])}–${Math.round(at[1])}) leave their room on the cover (x ${Math.ceil(x + crop)}–${Math.floor(x + w - crop)}, y ${Math.round(band[0])}–${Math.round(band[1])}: past the sides a tile crops, the about sheet's crop at the top, the tile's name at the bottom): the page changed?`);
+        }
         for (const [file, [x, y, w, h], width] of wanted) {
-          // (What's kept lies inside its cut, and in the middle 90% of its height, as the about sheet's 16:9 crop takes 5% off each end.)
-          const { kept } = tab;
-          if (kept && (kept.left < x || kept.right > x + w || kept.top < y + 0.05 * h || kept.bottom > y + 0.95 * h)) throw new Error(`${file}: what's kept (x ${Math.round(kept.left)}–${Math.round(kept.right)}, y ${Math.round(kept.top)}–${Math.round(kept.bottom)}) leaves its cut's middle (x ${x}–${x + w}, y ${Math.round(y + 0.05 * h)}–${Math.round(y + 0.95 * h)}): the page changed?`);
           const shot = await tab.send("Page.captureScreenshot", { format: "webp", quality: QUALITY.webp, clip: { x, y, width: w, height: h, scale: width / (w * density) } });
           writeFileSync(join(out, file), Buffer.from(shot.data, "base64"));
           console.log(`made ${file}`);
@@ -815,9 +851,8 @@ function ico(/** @type {number[]} */ sizes, /** @type {Buffer[]} */ pngs) {
 
 /** In a page: every element out of its layout (`display: none`) but those `selectors` name, what's in them and what they sit in (the
  * pseudo-elements of those: the page's own rules and rails, gone too), so what a cover shows is only what it keeps, and a page whose parts
- * change (a longer headline, a new note) can't put words where the cover's tile lays its name. `headroom` points are left above
- * them (what's kept starts at the page's top, and a cover's cut can't start above it). Runs in the page. */
-function keepOnly(/** @type {string[]} */ selectors, /** @type {number} */ headroom) {
+ * change (a longer headline, a new note) can't put words where the cover's tile lays its name. Runs in the page. */
+function keepOnly(/** @type {string[]} */ selectors) {
   const kept = selectors.flatMap((selector) => {
     const found = [...document.querySelectorAll(selector)];
     if (!found.length) throw new Error(`keep ${selector} matches nothing`);
@@ -826,7 +861,6 @@ function keepOnly(/** @type {string[]} */ selectors, /** @type {number} */ headr
   const around = new Set(kept.flatMap((element) => { const up = []; for (let a = element.parentElement; a; a = a.parentElement) up.push(a); return up; }));
   for (const element of document.body.querySelectorAll("*")) if (!around.has(element) && !kept.some((k) => k.contains(element))) /** @type {HTMLElement} */ (element).style.display = "none";
   for (const element of around) /** @type {HTMLElement} */ (element).dataset.coverFrame = "";
-  document.documentElement.style.paddingTop = `${headroom}px`;
   document.head.append(Object.assign(document.createElement("style"), { textContent: "[data-cover-frame]::before, [data-cover-frame]::after { content: none !important }" }));
 }
 
@@ -843,7 +877,7 @@ function rectOf(/** @type {string[]} */ selectors) {
  * over as it's drawn, a frame later: loaded, then its root without `data-drawing` (which a page that builds after it
  * loads has from its markup until all it shows is final, as the network's quiet doesn't see what a worker reads or a
  * page computes; one without it is drawn as it loads), then its fonts in. One not there after a minute fails, loudly. */
-async function screen(/** @type {string} */ port, /** @type {string} */ url, /** @type {number[]} */ [width, height], /** @type {number} */ density, /** @type {{ hide?: string, keep?: string[], headroom?: number, inset?: number, card?: boolean }} */ { hide, keep, headroom = 0, inset, card = false } = {}) {
+async function screen(/** @type {string} */ port, /** @type {string} */ url, /** @type {number[]} */ [width, height], /** @type {number} */ density, /** @type {{ hide?: string, keep?: string[], inset?: number, card?: boolean }} */ { hide, keep, inset, card = false } = {}) {
   const target = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: "PUT" })).json();
   const ws = new WebSocket(target.webSocketDebuggerUrl);
   const close = () => (ws.close(), fetch(`http://127.0.0.1:${port}/json/close/${target.id}`));
@@ -885,7 +919,7 @@ async function screen(/** @type {string} */ port, /** @type {string} */ url, /**
     const drawn = await deadline(loaded.promise.then(() => send("Runtime.evaluate", { awaitPromise: true, returnByValue: true, expression: `import("/assets/card.js").then(async (card) => {
       ${hide === "scene" ? `await card.drawn(); for (const e of document.querySelectorAll("body *")) e.style.visibility = "hidden"; for (const c of document.querySelectorAll("canvas")) c.style.visibility = "visible";` : ""}
       await card.drawn();
-      ${keep ? `(${keepOnly})(${JSON.stringify(keep)}, ${headroom}); await card.drawn(); return (${rectOf})(${JSON.stringify(keep)});` : ""}
+      ${keep ? `(${keepOnly})(${JSON.stringify(keep)}); await card.drawn(); return (${rectOf})(${JSON.stringify(keep)});` : ""}
     })` }, 61_000)), `${url}: not drawn (still loading?)`, 60_000);
     if (drawn.exceptionDetails) throw new Error(`${url}: its drawn check failed: ${drawn.exceptionDetails.exception?.description ?? drawn.exceptionDetails.text}`);
     return { send, close, kept: /** @type {{ left: number, top: number, right: number, bottom: number } | undefined} */ (drawn.result.value) };
