@@ -358,6 +358,10 @@ for (const [at, page] of sources) {
 
 // (`html body` is more specific than any page's `body { font: … }`, which resets font-variant-numeric, so the digits rule
 // wins wherever it sits; an element's own `font:` shorthand resets it again, and ui-checks' digits check finds those.)
+// (The controls rule has no comment in the page, whose first load is budgeted in bytes: Safari's long press selects a control's
+// words and opens Copy and Look Up, on an iPad over Bedrock's Supply button, and a rule on each page was one more to forget.
+// Zero specificity, so a page's own `user-select: text` wins. Prefixed because no iOS Safari takes plain `user-select`, and
+// macOS Safari only from 27.3: MDN browser-compat-data, css.properties.user-select.)
 const craftRules = `/* craft rules */
       /* Written into every page by home.mjs: headings balance their lines and text pretties its last, so no one-word last
          lines (zero specificity, a page's own text-wrap wins); digits are equal width, so a number that changes never
@@ -370,6 +374,10 @@ const craftRules = `/* craft rules */
       }
       html body {
         font-variant-numeric: tabular-nums;
+      }
+      :where(button, [role="button"], [role="tab"], [role="slider"], [role="switch"], summary, select) {
+        -webkit-user-select: none;
+        user-select: none;
       }
       /* While a page builds (data-drawing on its root, until what it reads is drawn), the place the browser put back on
          a reload or a Back holds by the pixel: what lands above it a moment later would carry it down the page through
