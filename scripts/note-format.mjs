@@ -5,8 +5,9 @@
 export const TITLE_MOST = 63;
 
 // (A number as the posts write it: a sign only where a word starts, a currency, digits grouped by commas or by spaces as
-// the account writes them ("$82 100"), a unit. "BIP-54" and "2022-23" are no negative numbers.)
-const NUMBER = String.raw`(?<![\w.,])(?<sign>[+−-])?(?<currency>[$€])?(?<digits>\d+(?:[,  ]\d{3}(?!\d))*(?:\.\d+)?)(?:\s?(?<unit>%|[kMBT]\b|million\b|billion\b|trillion\b|BTC\b|sats?\b|sat\/vB|x\b|pt\b))?`;
+// the account writes them ("$82 100", a group of 1–3 digits first, so "2019 100" is two), a unit. Never after a word
+// and a dash: "BIP-110" and "2022-23" hold no number of their own.)
+const NUMBER = String.raw`(?<![\w.,]|\w[-−–])(?<sign>[+−-])?(?<currency>[$€])?(?<digits>(?:\d{1,3}(?:[,  ]\d{3}(?!\d))+|\d+)(?:\.\d+)?)(?:\s?(?<unit>%|[kMBT]\b|million\b|billion\b|trillion\b|BTC\b|sats?\b|sat\/vB|x\b|pt\b))?`;
 const MONTH = /(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\.?\s$/;
 
 /**

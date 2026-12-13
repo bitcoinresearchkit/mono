@@ -42,6 +42,7 @@
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createHash } from "node:crypto";
 import { CHANGES, FORMATS, ID, ISO_DAY, LINES, dated, format, parseValueOf, sinceNow, written } from "../website/blog/format.js";
 import { TITLE_MOST, figureValue } from "./note-format.mjs";
 
@@ -175,14 +176,14 @@ const onX = (id) => `https://x.com/_bitview_/status/${id}`;
  * file, written by scripts/blog-notes.mjs from X's own copy, then never by hand but a correction:
  *
  *   <article data-kind="note">
- *   <h1 class="figure">0.02%</h1>   its title: the number its first sentence writes; else <h1>its first sentence</h1>, no
- *                                   longer than an article's title; else <h1 class="from">words of the post</h1>
+ *   <h1 class="figure">0.02%</h1>   its title: the number its first sentence writes; else <h1 class="from">words of the
+ *                                   post</h1> its plan names; else <h1>its first sentence</h1>; either TITLE_MOST at most
  *   <time datetime="2026-12-05T12:54:23Z" class="published">Dec 5, 2026</time>
  *   <ul class="updates"><li><time datetime="2026-12-14">Dec 14</time> A known error, corrected.</li></ul>
  *   <bitview-chart series="…" from="…" format="…" label="…" index="hour1"></bitview-chart>   when its numbers are a
  *                                   served series (by day unless its index says), drawing its figure near the post
  *   <section data-x="2129197692848943527"><p>Its words, as posted, after its title where that's its first sentence…</p>
- *     <img src="https://pbs.twimg.com/media/….jpg" alt="…" /></section>   each picture by its address on X, kept as n.avif
+ *     <img src="https://pbs.twimg.com/media/….jpg" alt="…" /></section>   each picture by its address on X, kept as <hash of it>.avif
  *   <section data-x="…">…</section>                one a post of its thread, in its reply chain
  *   <section data-x="…" data-quoted="<X id>">       a post quoting another: the page links that one
  *   <section data-x="…" data-correction="2026-11-16T20:51:37Z">   last, each post of its own correcting it, as posted
@@ -233,7 +234,7 @@ function readNote(slug, path, todos, html, article, wrong) {
     slug, path, todos, datas: [], kind: "note", title, heading: h1.inner, titled, dot: { at: "", line: 0, number: false }, published, at, updates, updated: updates[0]?.date ?? published, figure, chart: chart?.attrs ?? null, parts,
     summary: text.length > 155 ? `${text.slice(0, 154).replace(/\s+\S*$/, "")}…` : text,
     text,
-    picture: first ? { src: `/blog/${slug}/1.avif`, alt: first.alt } : null,
+    picture: first ? { alt: first.alt } : null,
   };
 }
 
@@ -333,6 +334,9 @@ const posts = readdirSync(POSTS).filter((file) => file.endsWith(".html")).map(re
 /** @typedef {Extract<NonNullable<ReturnType<typeof read>>, { kind: "note" }>} Note */
 /** @typedef {Exclude<NonNullable<ReturnType<typeof read>>, Note>} Post */
 const articles = /** @type {Post[]} */ (posts.filter((p) => p.kind !== "note")), notes = /** @type {Note[]} */ (posts.filter((p) => p.kind === "note"));
+/** Each post's note, where a quote of it links: one note a post. @type {Map<string, Note>} */
+const noteOfPost = new Map();
+for (const note of notes) for (const { x } of note.parts) noteOfPost.has(x) ? problems.push(`${note.path}: post ${x} is also in ${noteOfPost.get(x)?.path}: a post is in one note`) : noteOfPost.set(x, note);
 // (A post read wrong isn't checked or written: its pages would be written from what it doesn't say.)
 stopOnProblems();
 const slugs = new Set(posts.map((p) => p.slug));
@@ -480,6 +484,8 @@ function avifSize(file) {
 }
 /** @type {Map<string, { width: number, height: number }>} */
 const sizes = new Map();
+/** A picture's file on the blog, named by its address on X: a post joining its thread never moves another's. @param {string} slug @param {string} src */
+const pictureAt = (slug, src) => `/blog/${slug}/${createHash("sha256").update(src).digest("hex").slice(0, 10)}.avif`;
 // (A card whose post is gone goes with it.)
 for (const f of readdirSync(join(REPO, "website/assets/cards/blog")).filter((f) => !posts.some((p) => `${p.slug}.jpg` === f))) {
   if (check) problems.push(`website/assets/cards/blog/${f}: no post blog/posts/${f.replace(/\.jpg$/, ".html")}: run bun scripts/blog.mjs`);
@@ -487,13 +493,13 @@ for (const f of readdirSync(join(REPO, "website/assets/cards/blog")).filter((f) 
 }
 for (const note of notes) {
   const images = note.parts.flatMap((p) => p.images), card = join(REPO, "website/assets/cards/blog", `${note.slug}.jpg`);
-  for (const [i, image] of images.entries()) {
-    const file = join(BLOG, note.slug, `${i + 1}.avif`);
+  for (const image of images) {
+    const at = pictureAt(note.slug, image.src), file = join(REPO, "website", at);
     if (!existsSync(file)) {
-      if (check) { problems.push(`website/blog/${note.slug}/${i + 1}.avif isn't there: run bun scripts/blog.mjs`); continue; }
+      if (check) { problems.push(`website${at} isn't there: run bun scripts/blog.mjs`); continue; }
       encode(await original(image), PICTURE, file);
     }
-    sizes.set(`/blog/${note.slug}/${i + 1}.avif`, avifSize(file));
+    sizes.set(at, avifSize(file));
   }
   if (images.length && !existsSync(card)) {
     if (check) problems.push(`website/assets/cards/blog/${note.slug}.jpg isn't there: run bun scripts/blog.mjs`);
@@ -688,18 +694,14 @@ const posted = (images, how = "") => {
   const video = images.find((i) => i.video);
   return images.length ? `<figure class="posted${how}">${images.map((i) => i.html).join("")}<figcaption>As posted on X${video ? `: <a href="${onX(video.x)}">play the video there</a>` : ""}</figcaption></figure>` : "";
 };
-/** Where a quoted post is read: its note, where it's one, else on X (by its id alone: no account named). */
-const notesOf = new Map(notes.flatMap((n) => n.parts.map((part) => [part.x, n.slug])));
-/** A part's words, and after them a link to the post it quoted. @param {Note["parts"][number]} part */
-const wordsOf = (part) => `${part.words}${part.quoted ? `<p class="quoted"><a href="${notesOf.has(part.quoted) ? `/blog/${notesOf.get(part.quoted)}/` : `https://x.com/i/status/${part.quoted}`}">The post it quoted</a></p>` : ""}`;
+/** A part's words, and after them a link to the post it quoted: its note, where it's one, else on X (by its id alone: no account named). @param {Note["parts"][number]} part */
+const wordsOf = (part) => `${part.words}${part.quoted ? `<p class="quoted"><a href="${noteOfPost.has(part.quoted) ? `/blog/${noteOfPost.get(part.quoted)?.slug}/` : `https://x.com/i/status/${part.quoted}`}">The post it quoted</a></p>` : ""}`;
 /** A note's pictures as its page shows them, in order: each a link to itself at its full size, for a tap to open and zoom. @param {Note} p */
-const kept = (p) => {
-  let n = 0;
-  return p.parts.map((part) => part.images.map((image) => {
-    const src = `/blog/${p.slug}/${++n}.avif`, { width, height } = sizes.get(src) ?? { width: 0, height: 0 };
+const kept = (p) =>
+  p.parts.map((part) => part.images.map((image) => {
+    const src = pictureAt(p.slug, image.src), { width, height } = sizes.get(src) ?? { width: 0, height: 0 };
     return { video: image.video, x: part.x, html: `<a href="${src}"><img src="${src}" alt="${escape(image.alt)}" width="${width}" height="${height}" /></a>` };
   }));
-};
 for (const p of notes) {
   const path = `website/blog/${p.slug}/index.html`, url = `${ORIGIN}/blog/${p.slug}/`, [first, ...thread] = p.parts, [images, ...threadImages] = kept(p);
   const meta = `<time datetime="${p.at}">${day1(p.published)}</time> · Note · <a href="${onX(first.x)}">On X</a>`;
@@ -721,7 +723,7 @@ for (const p of notes) {
 ${words ? `          <section class="part"><div class="words">${words}</div></section>
 ` : ""}${thread.map((t, i) => `          <section class="part reply${t.correction ? " correction" : ""}">${t.correction && !thread[i - 1]?.correction ? `<p class="meta">Correction · <time datetime="${t.correction}">${day1(t.correction.slice(0, 10))}</time> · <a href="${onX(t.x)}">On X</a></p>` : ""}<div class="words">${wordsOf(t)}</div>${posted(threadImages[i])}</section>
 `).join("")}        </article>
-        <p class="ids">A note: the post as it went out on X, its numbers as they stood that day.${p.chart ? ` The chart is drawn live from a served series; its dot is ${p.dot.number ? "the number the post gave" : "where it stood when the post went out"}.` : ""}</p>
+        <p class="ids">A note: the post as it went out on X, its numbers as they stood that day.${p.chart ? ` The chart is drawn live from a served series; its dot is ${p.dot.number ? "the number the post gave" : "the series' last closed value before the post"}.` : ""}</p>
         ${back}
       </main>
       ${footer}

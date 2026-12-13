@@ -145,8 +145,9 @@ async function draw(figure, numbers, look) {
   /** @type {any[]} */
   let lines = [];
   const noted = figure.dataset.note ? dates.indexOf(figure.dataset.noteDay ?? "") - first : -1;
-  // (A note's number, a dot on the line blog.mjs found the post's figure on, at its point; or its first line's last before the post.)
-  const posted = figure.dataset.posted ? times.indexOf(Date.parse(figure.dataset.posted) / 1000) - first : -1, postedLine = Number(figure.dataset.postedLine ?? 0);
+  // (A note's dot, at the post's point on the line blog.mjs found it on: where its figure reads, else its first.)
+  const posted = figure.dataset.posted ? times.indexOf(Date.parse(figure.dataset.posted) / 1000) - first : -1, postedLine = Number(figure.dataset.postedLine);
+  if (figure.dataset.posted && !Number.isInteger(postedLine)) throw new Error(`a note's chart has data-posted but no data-posted-line: run bun scripts/blog.mjs`);
   const postedDot = (/** @type {number} */ k) => (k !== postedLine || posted < 0 || posted >= n ? [] : [{ at: posted, position: /** @type {const} */ ("on"), color: color(LINES[k].line, box), size: 0.85, priority: 0 }]);
   // (Each line's last value is its tag on the axis, off the line, unit dropped as the axis drops it; a pressed number gets a bigger dot with its value.)
   const place = () => marks.forEach((m, k) => m.set([...postedDot(k), ...points.flatMap((p, j) => p.k !== k ? [] : p.at.map((at) => ({ at, position: /** @type {const} */ ("on"), color: color(LINES[k].line, box), size: j === pressed ? 1.3 : 0.85, text: j === pressed ? p.el.textContent ?? "" : undefined, priority: j === pressed ? 2 : 0 })))]));

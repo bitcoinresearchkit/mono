@@ -2,7 +2,8 @@
 // another account, not a repost), its own replies under it joined in as its thread, written as blog/posts/<slug>.html
 // (the Note kind blog.mjs reads), each picture by its address on X (blog.mjs keeps it on the blog and makes the card).
 // A post already a note is left as it is; one its thread gained since (a later reply, a correction) joins its note in
-// its place. Run once over the whole timeline, then by the X job's posting step over the post it just sent, so the posted
+// its place. A post is in one note: one already in another stops the run, as does a note's post missing from this read.
+// Run once over the whole timeline, then by the X job's posting step over the post it just sent, so the posted
 // text is the note's one source.
 //
 //   bun scripts/blog-notes.mjs <tweets.json> <plan.json> [--report <out.json>]
@@ -10,10 +11,12 @@
 // tweets.json: tweets by id as brain/tools/x-compose/read.js keeps them from X's pages (its text, links, pictures,
 // reply and quote links). plan.json, by the id of a thread's first post, what X doesn't hold:
 //   { "<id>": { "chart": { "series": "…", "from": "YYYY-MM-DD", "format": "…", "label": "…" },   a served series its numbers are
-//               "figure": "0.02%",               the number its first sentence writes, its title (found when left out; "" for none)
-//               "title": "…",                    without a figure, words of the post as its title (needed where its first
-//                                                sentence runs past TITLE_MOST)
-//               "alts": { "<picture url>": "…" }, each picture's alt text (X holds none for them)
+//               "figure": "0.02%",               the number its first sentence writes, its title (found when it has no
+//                                                title or figure here; "" for none)
+//               "title": "…",                    words of the post as its title, TITLE_MOST at most (needed where its
+//                                                first sentence runs past it); else its first sentence
+//               "alts": { "<picture url>": "…" }, each picture's alt text (X holds none for them); under the id of its
+//                                                thread's first post, of the correcting thread's, or of its own post
 //               "corrections": [{ "date": "YYYY-MM-DD", "text": "…" }],   a known later error, one line each
 //               "corrects": "<id>",              a thread of the account's own correcting a note: written under it, as posted
 //               "leave": "why" } }               left out
@@ -98,11 +101,11 @@ const readBack = (html) => html.replace(/<\/p><p>/g, "\n\n").replace(/<br \/>/g,
 
 /**
  * Its first sentence and the rest: up to the first . ! or ? before a line's end or a space and a word that doesn't start
- * lowercase, an abbreviation's (i.e. e.g. vs. cf.) never, or the first line's end.
+ * lowercase, an abbreviation's (any case: i.e. e.g. vs. cf. U.S. Mt. Jan.…) never, or the first line's end.
  * @param {string} text
  */
 function firstSentence(text) {
-  const end = /(?<!\b(?:i\.e|e\.g|vs|cf))[.!?](?=\s*$|[ \t]+[^\sa-z]|\n)|\n/.exec(text.replace(LINK, (link) => "_".repeat(link.length))), at = end ? end.index + (end[0] === "\n" ? 0 : 1) : text.length;
+  const end = /(?<!\b(?i:i\.e|e\.g|vs|cf|u\.s|mt|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec))[.!?](?=\s*$|[ \t]+[^\sa-z]|\n)|\n/.exec(text.replace(LINK, (link) => "_".repeat(link.length))), at = end ? end.index + (end[0] === "\n" ? 0 : 1) : text.length;
   return [text.slice(0, at).trim(), text.slice(at).trimStart()];
 }
 // ── Each note written ──
@@ -154,15 +157,17 @@ for (const [id, posts] of notes) {
   const corrections = (correcting.get(id) ?? []).map(([cid]) => keep(/** @type {any[]} */ (threads.get(cid))).map((k) => ({ ...k, correction: cid })));
   const all = [...kept.map((k) => ({ ...k, correction: "" })), ...corrections.flat()], inNote = new Set(all.map(({ t }) => t.id));
   // (A note already written keeps what it holds; a post its thread gained since, a later reply or a correction, joins it
-  // in its place in the thread.)
-  const was = noteOf.get(id);
-  const fresh = all.filter(({ t }) => !was || noteOf.get(t.id) !== was);
+  // in its place in the thread. A post already in another note, such as a correction written as a note of its own before
+  // the plan said what it corrects, stops the run: a post is in one note.)
+  const was = noteOf.get(id), elsewhere = all.filter(({ t }) => noteOf.has(t.id) && noteOf.get(t.id) !== was);
+  if (elsewhere.length) throw new Error(`${id}: ${elsewhere.map(({ t }) => `post ${t.id} is already in blog/posts/${noteOf.get(t.id)}.html`).join(", ")}: a post is in one note (take that note away first)`);
+  const fresh = all.filter(({ t }) => !noteOf.has(t.id));
   if (was && !fresh.length) { report.already.push(id); continue; }
   const [sentence, rest] = firstSentence(kept[0].said);
   if (!sentence) throw new Error(`${id}: no first sentence`);
-  const figure = p.figure ?? figureOf(asRead(sentence));
-  // (Its title: its figure; else words of the post the plan names, its words whole after them; else its first sentence,
-  // no longer than TITLE_MOST, the rest of its words after it.)
+  const figure = p.figure ?? (p.title ? "" : figureOf(asRead(sentence)));
+  // (Its title: its figure, the plan's or found where the plan names no title; else words of the post the plan names, its
+  // words whole after them; else its first sentence, no longer than TITLE_MOST, the rest of its words after it.)
   const short = !figure && !p.title && asRead(sentence).length <= TITLE_MOST, title = figure || p.title || (short ? sentence : "");
   if (!was && !title) throw new Error(`${id}: its first sentence runs ${asRead(sentence).length} characters, past ${TITLE_MOST}: the plan names its title, words of the post`);
   if (!was && !figure && !short && (title.length > TITLE_MOST || !asRead(kept[0].said).toLowerCase().includes(title.toLowerCase()))) throw new Error(`${id}: its title "${title}" isn't words of the post, ${TITLE_MOST} characters at most`);
@@ -170,6 +175,9 @@ for (const [id, posts] of notes) {
   const parts = [];
   const source = was ? readFileSync(join(REPO, "blog/posts", `${was}.html`), "utf8") : "";
   const written = new Map([...source.matchAll(/<section data-x="(\d+)"[^>]*>[\s\S]*?<\/section>/g)].map((m) => [m[1], m[0]]));
+  // (The note is written again from this read: a post of it the read lacks, deleted on X or not read, stops the run.)
+  const lost = [...written.keys()].filter((x) => !inNote.has(x));
+  if (lost.length) throw new Error(`blog/posts/${was}.html: its thread grew, but its posts ${lost.join(", ")} aren't in this read of X: read them again, or take them out of the note by hand`);
   const sections = all.map(({ t, said, correction }, i) => {
     if (written.has(t.id)) return /** @type {string} */ (written.get(t.id));
     const text = i || !short ? said : rest, imgs = [], alts = { ...p.alts, ...plan[correction]?.alts, ...plan[t.id]?.alts };
