@@ -191,7 +191,7 @@ clears); avoid reflecting programmatic calls. A programmatic
 ## Panes
 
 - `addPane({ share, scale: { mode, top, bottom, mirror, cap }, left, format })` (`mirror`: zero at mid height, as far down as
-  up; `cap`: a bar more than `cap` times the next farthest of the scale's bars left out of the fit, drawn broken: a
+  up; `cap`: a `BrokenBars` bar more than `cap` times the next farthest of the scale's bars left out of the fit, drawn broken: a
   zigzag tear of the ground across its head, its value in a pill beside the head, clear of it, drawn over all the rest, so it
   covers what it touches): `share`, its part of the height (0: no height, no
   separator, nothing drawn, the panes either side of it one's neighbours; `chart.shownPanes`: those with a height, as last
@@ -254,7 +254,7 @@ clears); avoid reflecting programmatic calls. A programmatic
   named on it, as the FT and Our World in Data do): at the right end where it keeps room for the words under their
   whole width, else the nearest such place left of it within a quarter of the plot, centred in that room, in `inkOn` of
   its `color` (a band of one color), in the theme's `label` font (its `font` without one); left out where there's none (a member too thin there: the legend names it).
-- `Bars({ values, base, color, colors, palette, gradient, radius, partial, edge, format })` (`gradient`: each bar by its value) (`partial`: its last bar at `PARTIAL` of its opacity) (`edge`: hollow, a 1px edge in it around `color`, open at the base) (`format`: a broken bar's value, else `compact`), `Candles({ open, high, low, close, up, down, upWick,
+- `Bars({ values, base, color, colors, palette, gradient, radius, partial, edge })` (`gradient`: each bar by its value) (`partial`: its last bar at `PARTIAL` of its opacity) (`edge`: hollow, a 1px edge in it around `color`, open at the base); `BrokenBars({ ...Bars', format })` (from `broken.js`, not `index.js`: only a page that draws them loads it; `pane.add(new BrokenBars(...))`), bars a scale's `cap` may break (`format`: the broken bar's value, else `compact`), `Candles({ open, high, low, close, up, down, upWick,
   downWick, upBorder, downBorder, color, width, tag, priceLine, format, marker })` (a part's own color, else its body's: a hollow candle, its body the ground's):
   each with an `outline` (a color: each bar, each candle's body and wick, edged in it) and a `radius` (its corners', a
   number or one by its points' spacing). Under `BODIES_FROM` pixels a point (3), no candles: the close drawn as a

@@ -125,6 +125,7 @@
       // @ts-check
       import { createChart, Levels } from "/modules/bitview-charts/index.js";
       import { Ends } from "/modules/bitview-charts/ends.js";
+      import { BrokenBars } from "/modules/bitview-charts/broken.js";
       import { read, notes, KINDS, NAMES, PER_DECADE, number, coins, percent, balance, balanceTick, shortly, resolved, theme, yearTime, rowTime, timeDecade } from "../breakdown.js";
 
       const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -160,7 +161,7 @@
         const n = times.length;
         /** @type {ReturnType<typeof createChart> | undefined} */
         let chart;
-        /** Exposed and hidden in the range, then exposed and hidden left out of it. @type {import("/modules/bitview-charts/index.js").Bars[]} */
+        /** Exposed and hidden in the range, then exposed and hidden left out of it. @type {BrokenBars[]} */
         let bars = [];
         return {
           /** Made again: a new look (the colour scheme or the desk's size). */
@@ -171,7 +172,7 @@
             chart.setTimes(times);
             const pane = chart.addPane({ scale: { mode: "linear", top: 0.04, bottom: 0.04, mirror: true, cap: TOWER } });
             const format = (/** @type {number} */ v) => (unit === "btc" ? `${shortly(Math.abs(v))} BTC` : shortly(Math.abs(v)));
-            bars = [["exposed"], ["hidden"], ["x-out", "x-edge"], ["h-out", "h-edge"]].map(([fill, edge]) => pane.addBars({ color: resolved(`var(--${fill})`), edge: edge ? resolved(`var(--${edge})`) : null, radius: 0, format }));
+            bars = [["exposed"], ["hidden"], ["x-out", "x-edge"], ["h-out", "h-edge"]].map(([fill, edge]) => pane.add(new BrokenBars({ color: resolved(`var(--${fill})`), edge: edge ? resolved(`var(--${edge})`) : null, radius: 0, format })));
             // (Over the bars, which would cover it wherever both sides have one.)
             pane.add(Object.assign(new Levels({ lines: [{ value: 0, color: resolved("var(--ink)"), width: 1 }] }), { behind: false }));
             new Ends(chart, pane, { stops: n / every, every, range, set, name, label, color: resolved("var(--ink)"), focus: resolved("var(--exposed)") });
