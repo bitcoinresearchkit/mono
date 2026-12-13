@@ -1,5 +1,6 @@
-// What a blog note's writer (blog-notes.mjs), its reader (blog.mjs) and its post on X (brain/tools/x-compose/gen.js)
-// must agree on: how long a title may run and how a post writes a number.
+// What a blog note's writer (blog-notes.mjs), its reader (blog.mjs), its release's facts gate and its post on X
+// (brain's fleet-build/release.mjs and x-compose/gen.js) must agree on: how long a title may run, how a post writes a
+// number, and how a note's page is read.
 
 /** The longest a note's title runs when it isn't its figure: the longest an article's ran when notes began (12-13). */
 export const TITLE_MOST = 63;
@@ -38,3 +39,23 @@ export function figureValue(text) {
   const zeros = !places && digits.length >= 3 ? (/0*$/.exec(digits)?.[0].length ?? 0) : 0;
   return { v: (m.groups.sign && m.groups.sign !== "+" ? -1 : 1) * Number(digits) * scale, step: 10 ** (zeros - places) * scale };
 }
+
+/**
+ * What a reader reads on a note's page (website/blog/SLUG/index.html, as blog.mjs writes it and the site serves it), as
+ * one line: its <article id="post">'s words, with what it shows from attributes (pictures' alt text, the chart's label
+ * and line names), not its dates. The facts gate (release.mjs, on the commit's page) and the post's check (gen.js, on
+ * the served page) both read a note by it.
+ * @param {string} page
+ */
+export function noteText(page) {
+  const article = /<article id="post"[\s\S]*?<\/article>/.exec(page)?.[0];
+  if (!article) throw new Error(`no <article id="post">: not a note's page`);
+  const shown = [...article.matchAll(/\s(?:alt|aria-label|data-names)="([^"]*)"/g)].map((m) => m[1].replaceAll("|", " "));
+  return [article.replace(/<(script|style|time)\b[\s\S]*?<\/\1>/g, " ").replace(/<[^>]*>/g, " "), ...shown].join(" ")
+    .replace(/&nbsp;|&#160;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ").trim();
+}
+
+/** A note's post as before its post went out: its X id (data-x, blog-notes.mjs --posted) taken off its <article>. A
+ * commit that changes a note's post only so carries no words of its own. @param {string} post */
+export const unposted = (post) => post.replace(/^(<article data-kind="note"[^>\n]*?) data-x="\d+"/, "$1");

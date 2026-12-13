@@ -196,9 +196,9 @@ const onX = (id) => `https://x.com/_bitview_/status/${id}`;
  *   <section data-x="…" data-correction="2026-11-16T20:51:37Z">   last, each post of its own correcting it, as posted
  *   </article>
  *
- * Or a note written before its post, from its article (blog-notes.mjs --draft): one <section>, no X id, its words the
- * article's, each picture kept on the blog already (<img src="/blog/<slug>/<hash>.avif">); once posted, the post that
- * carries it is <article data-kind="note" data-x="<X id>">.
+ * Or a note written before its post, from its article (blog-notes.mjs --draft): <article data-kind="note"
+ * data-draft="<its draft's identity>">, one <section>, no X id, its words the article's, each picture kept on the blog
+ * already (<img src="/blog/<slug>/<hash>.avif">); once posted, the post that carries it is data-x="<X id>" after it.
  *
  * @param {string} slug @param {string} path @param {string[]} todos @param {string} html @param {ElementRead} article @param {(what: string) => void} wrong
  */
@@ -223,6 +223,7 @@ function readNote(slug, path, todos, html, article, wrong) {
   if (!sections.length || (!fromArticle && sections.some((s) => s.tag !== "section" || !/^\d+$/.test(s.attrs["data-x"] ?? ""))))
     return wrong(`after its chart, a note is one <section data-x="<X id>"> a post of its thread, or one <section> its article's words`), null;
   if (carrier !== undefined && (!fromArticle || !/^\d+$/.test(carrier))) wrong(`<article data-x="${carrier}">: the X id of the post carrying a note written from its article`);
+  if (fromArticle !== /^[0-9a-f]{16}$/.test(article.attrs["data-draft"] ?? "")) wrong(`a note written from its article, and only one, is <article data-draft="<its draft's identity>">`);
   /** @type {{ x: string, words: string, images: { src: string, alt: string, video: boolean }[], quoted: string, correction: string }[]} */
   const parts = [];
   for (const s of sections) {

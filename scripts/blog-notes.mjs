@@ -3,17 +3,19 @@
 // (the Note kind blog.mjs reads), each picture by its address on X (blog.mjs keeps it on the blog and makes the card).
 // A post already a note is left as it is; one its thread gained since (a later reply, a correction) joins its note in
 // its place. A post is in one note: one already in another stops the run, as does a note's post missing from this read.
-// Run once over the whole timeline, then by the X job's posting step over the post it just sent, so the posted
-// text is the note's one source.
+// Run over the timeline, so a post's text as posted is its note's one source; a note written from its article before
+// its post (--draft) is that article's.
 //
 //   bun scripts/blog-notes.mjs <tweets.json> <plan.json> [--report <out.json>]
-//   bun scripts/blog-notes.mjs --draft <dir>          a note written before its post, from its article: the draft is the
-//                                                     one source (brain/tools/x-compose/note.js); its last line names it.
-//                                                     Its slug is kept in the draft (<dir>/slug, written the first time):
-//                                                     a draft run again, its note live or not, writes that note again in
-//                                                     place, its date and X id kept, never a second one
-//   bun scripts/blog-notes.mjs --posted <slug> <id>   that note's post is out: its X id on the note, so the timeline's
-//                                                     run finds it a note already
+//   bun scripts/blog-notes.mjs --draft <dir> <id> (--slug <slug> | --taken [<slug>...])
+//                         a note written before its post, from its article: the draft is the one source
+//                         (brain/tools/x-compose/note.js); its last line names the note. ID is the draft's identity, kept
+//                         on its note (<article data-draft>). --slug: the note that draft has already (note.js finds it
+//                         by its identity), written again in place, its date and X id kept; one there made from another
+//                         draft is never written over. --taken: a new note, its slug none of these (next's posts, other
+//                         drafts' notes not yet released) nor a post here
+//   bun scripts/blog-notes.mjs --posted <slug> <id>   that note's post is out: its X id on the note, so its page links
+//                         it and the timeline's run finds it a note already
 //
 // A draft: article.md, its words: paragraphs, a blank line between them, links as [text](https://…) or bare, and each
 // picture alone on its line as ![its alt text](name.png), a PNG beside it (its page shows them under its chart, in
@@ -34,7 +36,7 @@
 //               "leave": "why" } }               left out
 // Every post the run sees is said: written, already a note, or left out and why (--report writes it as JSON).
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { dated } from "../website/blog/format.js";
@@ -47,7 +49,9 @@ const OWNER = /@?_?nym21_?/i;
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2), draft = args[0] === "--draft" ? args[1] : null, posted = args[0] === "--posted" ? args.slice(1, 3) : null;
 const [tweetsPath, planPath] = draft || posted ? [] : args, reportAt = process.argv.indexOf("--report");
-if (!(draft || posted?.[1] || (tweetsPath && planPath))) throw new Error("usage: bun scripts/blog-notes.mjs <tweets.json> <plan.json> [--report <out.json>], --draft <dir> or --posted <slug> <id>");
+const [draftId, how, ...named] = draft ? args.slice(2) : [], SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const drafted = draft && /^[0-9a-f]{16}$/.test(draftId ?? "") && (how === "--taken" || (how === "--slug" && named.length === 1)) && named.every((s) => SLUG.test(s));
+if (!(drafted || posted?.[1] || (tweetsPath && planPath))) throw new Error("usage: bun scripts/blog-notes.mjs <tweets.json> <plan.json> [--report <out.json>], --draft <dir> <id> (--slug <slug> | --taken [<slug>...]) or --posted <slug> <id>");
 /** @type {Record<string, any>} */
 const tweets = tweetsPath ? JSON.parse(readFileSync(tweetsPath, "utf8")) : {};
 /** @typedef {{ chart?: Record<string, string> | null, figure?: string, title?: string, alts?: Record<string, string>, corrections?: { date: string, text: string }[], corrects?: string, leave?: string }} Plan */
@@ -208,14 +212,13 @@ if (draft) {
   const unused = readdirSync(draft).filter((f) => f.endsWith(".png") && !blocks.some((b) => b.file === f));
   if (unused.length) throw new Error(`${draft}: ${unused.join(", ")} not in article.md`);
   const [sentence, rest] = firstSentence(blocks[0].text), t = titleOf(p, sentence, said, `${draft}/article.md`);
-  // (A draft keeps its note: the slug it was given, and that note's date and X id when it is written already.)
-  const kept = join(draft, "slug"), given = existsSync(kept) ? readFileSync(kept, "utf8").trim() : null;
-  if (given !== null && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(given)) throw new Error(`${kept}: "${given}" is no note's slug`);
-  const was = given && slugs.has(given) ? readFileSync(join(REPO, "blog/posts", `${given}.html`), "utf8") : "";
-  if (was && (!was.startsWith('<article data-kind="note"') || /<section data-x=/.test(was))) throw new Error(`${kept} names blog/posts/${given}.html, which is no note written from its article`);
+  // (A draft keeps its note, the one its identity names: that note's date and X id when it is written already.)
+  const given = how === "--slug" ? named[0] : null, was = given && slugs.has(given) ? readFileSync(join(REPO, "blog/posts", `${given}.html`), "utf8") : "";
+  const head = /^<article data-kind="note" data-draft="([0-9a-f]{16})"( data-x="\d+")?>\n/.exec(was);
+  if (was && head?.[1] !== draftId) throw new Error(`blog/posts/${given}.html is ${head ? `another draft's note (${head[1]})` : "no note written from a draft"}, not the note of ${draft} (${draftId}): never written over`);
   const at = /<time datetime="([^"]+)" class="published">/.exec(was)?.[1] ?? new Date().toISOString().replace(/\.\d+Z$/, "Z");
-  const slug = given ?? slugOf(sentence.replace(LINK, ""), at.slice(0, 10)), carrier = /^<article data-kind="note"( data-x="\d+")>/.exec(was)?.[1] ?? "";
-  if (given === null) writeFileSync(kept, `${slug}\n`);
+  if (!given) for (const s of named) slugs.add(s);
+  const slug = given ?? slugOf(sentence.replace(LINK, ""), at.slice(0, 10));
   // (Each picture kept on the blog by the hash of its bytes, as blog.mjs keeps one from X.)
   const inner = blocks.map((b, i) => {
     if (b.text) return paragraphs(i || !t.short ? b.text : rest);
@@ -225,7 +228,7 @@ if (draft) {
     encode(join(draft, b.file), PICTURE, join(REPO, "website", src));
     return `<img src="${src}" alt="${escape(b.alt)}" />`;
   }).filter(Boolean);
-  writeFileSync(join(REPO, "blog/posts", `${slug}.html`), noteFile(t, sentence, at, p, [`<section>\n${inner.join("\n")}\n</section>`]).replace('<article data-kind="note">', `<article data-kind="note"${carrier}>`));
+  writeFileSync(join(REPO, "blog/posts", `${slug}.html`), noteFile(t, sentence, at, p, [`<section>\n${inner.join("\n")}\n</section>`]).replace('<article data-kind="note">', `<article data-kind="note" data-draft="${draftId}"${head?.[2] ?? ""}>`));
   const n = blocks.filter((b) => b.file).length;
   console.log(`blog/posts/${slug}.html: ${was ? "written again in place" : "new"}, from its article, ${n} picture${n === 1 ? "" : "s"}${t.figure ? `, figure ${t.figure}` : ""}${p.chart ? `, chart ${p.chart.series}` : ""}`);
   console.log(slug);
@@ -234,10 +237,11 @@ if (draft) {
 if (posted) {
   const [slug, id] = posted, at = join(REPO, "blog/posts", `${slug}.html`), source = readFileSync(at, "utf8");
   if (!/^\d+$/.test(id)) throw new Error(`"${id}" isn't an X id`);
-  if (source.startsWith(`<article data-kind="note" data-x="${id}">`)) (console.log(`blog/posts/${slug}.html: posted as ${id} already`), process.exit(0));
-  if (!source.startsWith('<article data-kind="note">\n') || /<section data-x=/.test(source)) throw new Error(`blog/posts/${slug}.html isn't a note written from its article, not yet posted`);
+  const head = /^(<article data-kind="note" data-draft="[0-9a-f]{16}")(?: data-x="(\d+)")?>\n/.exec(source);
+  if (head?.[2] === id) (console.log(`blog/posts/${slug}.html: posted as ${id} already`), process.exit(0));
+  if (!head || head[2] || /<section data-x=/.test(source)) throw new Error(`blog/posts/${slug}.html isn't a note written from its article, not yet posted`);
   if (noteOf.has(id)) throw new Error(`post ${id} is in blog/posts/${noteOf.get(id)}.html already: a post is in one note`);
-  writeFileSync(at, source.replace('<article data-kind="note">', `<article data-kind="note" data-x="${id}">`));
+  writeFileSync(at, source.replace(head[0], `${head[1]} data-x="${id}">\n`));
   console.log(`blog/posts/${slug}.html: posted as ${id}`);
   process.exit(0);
 }
