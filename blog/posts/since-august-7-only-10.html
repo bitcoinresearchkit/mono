@@ -1,0 +1,14 @@
+<article data-kind="note" data-figure="10">
+<h1>Since August 7, only 10 Bitcoin transactions have used fake public keys.</h1>
+<time datetime="2026-11-26T19:58:55Z" class="published">Nov 26, 2026</time>
+<ul class="updates">
+</ul>
+<bitview-chart series="fake_pubkey_tx_count_sum_1m" from="2013-01-01" format="count" label="Transactions using fake or burn public keys over the past 30 days, by day"></bitview-chart>
+<section data-x="2126043042255696089">
+<p>Before that there had been more than a million of them since 2023, most from Bitcoin Stamps.</p><p>Bare multisig is an old kind of output that lists its public keys right in the output, as in &quot;any 1 of these 3 keys can spend this&quot;. Nothing requires that anyone actually holds those keys, so they can carry data instead, a piece of an image for example. Bitview counts the transactions where one of the keys, in a bare multisig or a pay-to-public-key output, is invalid or a known burn key, one nobody can sign for.</p><p>It isn't new. In 2014 about 130,000 transactions had such keys, mostly from Counterparty, around 1% of all transactions in August and September that year. Counterparty then moved to keys that look like real ones, which this count can't see, and after that fake keys stayed rare, apart from about 61,000 in the first eight months of 2019.</p><p>Stamps brought them back in 2023. A stamp, first images and since late 2023 mostly SRC-20 token records, splits its data across keys nobody holds, two per output, and puts a burn key in the third slot, where Counterparty puts the sender's own key. That way the output can never be spent and every node has to keep it in its UTXO set for good, which was the point: data nobody can prune. December 2023 had 113,676 such transactions, and 2024 had 587,438, the most of any year. Bare multisig outputs in the UTXO set went from about 440,000 at the end of 2022 to 2.65 million at their peak this August, and 2.57 million now.</p><p>From March 2024, and in bulk from that October, some of the data went into fake P2WSH script hashes instead, and that kind hasn't stopped, with about 12,000 transactions since August 7. The fake keys came to 283,475 in 2025 and 61,194 this year, all but 10 of those before August 7.</p>
+<img src="/blog/since-august-7-only-10/1.webp" alt="Chart of transactions with fake public keys, 2013 to November 2026. The 30-day count peaked near 150K in 2024 and has collapsed to 7." width="1600" height="900" />
+</section>
+<section data-x="2126043122035540160">
+<p>Transactions using fake or burn public keys, over each past 30 days since 2013, with their share of all transactions below: <a href="https://bitview.space/studio/presets/network/transactions/features/scripts/fake-public-keys/count#from=2013-01-01">https://bitview.space/studio/presets/network/transactions/features/scripts/fake-public-keys/count#from=2013-01-01</a></p>
+</section>
+</article>

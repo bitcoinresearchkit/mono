@@ -1,0 +1,14 @@
+<article data-kind="note">
+<h1>About two in five Bitcoin blocks are now built to follow a soft fork rule that isn't in force.</h1>
+<time datetime="2026-12-01T19:34:57Z" class="published">Dec 1, 2026</time>
+<ul class="updates">
+</ul>
+<bitview-chart series="bip54_coinbase_locktime_block_count_sum_1m" from="2026-02-01" format="count" label="Blocks following BIP-54's coinbase locktime rule over the past 30 days, by day"></bitview-chart>
+<section data-x="2127848948807119151">
+<p>Over the past 30 days, 1,668 of 4,214 blocks set a lock time on their coinbase transaction, the one that pays the miner, equal to the height of the block before them, so it can only be valid from its own height on. BIP-54, the Consensus Cleanup proposal, would require that of every block if it ever activates.</p><p>The reason goes back to 2010. Blocks 91,842 and 91,880 had coinbase transactions identical to the ones in blocks 91,812 and 91,722, so they got the same transaction IDs, and the newer coins overwrote the older ones. 100 BTC became unspendable that way. A rule added in 2013, BIP-34, made coinbases unique by writing the block height into them, but some older coinbases happen to start with bytes that read as a future height, the first one at block 1,983,702, around 2046. Tying the coinbase to its height through the lock time would close that gap for good.</p><p>Nothing makes pools do it yet. WhitePool was the first, in February, though it stopped in June. MARA followed in March, ViaBTC in May and Foundry USA in June. Over the past 30 days Foundry USA, ViaBTC, MARA, TrustPool and Solock did it in every block they found, while AntPool, SpiderPool, Luxor, OCEAN and the others didn't, and F2Pool did it once, on November 29.</p>
+<img src="/blog/about-two-in-five-bitcoin/1.webp" alt="Line chart of blocks over 30 days whose coinbase locktime matches BIP-54's rule, February to November 2026, climbing sharply in June and July, now 1,668." width="1600" height="900" />
+</section>
+<section data-x="2127848957829431779">
+<p>A rolling 30-day count of blocks following BIP-54's coinbase locktime rule, since the first one in February: <a href="https://bitview.space/studio/presets/network/blocks/coinbase-locktime/bip-54#from=2026-02-01">https://bitview.space/studio/presets/network/blocks/coinbase-locktime/bip-54#from=2026-02-01</a></p>
+</section>
+</article>
