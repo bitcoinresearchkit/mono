@@ -2149,6 +2149,7 @@
         { who: "Khattar et al. 2026, one machine", s: 272, say: "4.5 min", per: "4.5 minutes" },
         { who: "Khattar et al. 2026, 13 linked", s: 21, say: "21 s", per: "21 seconds", by: "The 13 linked machines" },
       ];
+      $("spendlive").textContent = `A spend's key shows for about 10 minutes; the fastest paper needs ${PAPERS.reduce((a, b) => (b.s < a.s ? b : a)).say}.`;
       /** Bits of work left, what-ifs only; an elliptic-curve step priced at about 30 hashes (a guess between 10 and 100). */
       const BITS = [60, 70, 80, 90, 100], STEP = Math.sqrt(10 * 100);
       /** The sizes drawn, as powers of ten of a bitcoin: 10,000 sats (under the 60-bit what-if) to a million BTC. */
@@ -2315,9 +2316,6 @@
         // (Typical: the median whole day, today's running one left out.)
         const typical = Float64Array.from(got.hidden.subarray(0, -1)).sort()[(got.hidden.length - 1) >> 1];
         spent = { ...got, typical };
-        // (The fastest of the papers' times per key, set beside the block's 10 minutes.)
-        const fastest = PAPERS.reduce((a, b) => (b.s < a.s ? b : a));
-        $("spendlive").textContent = `A spend shows its key for about 10 minutes, until a block confirms it. The fastest published estimate breaks one in about ${fastest.per} (${fastest.who}).`;
       }
       function spendDraw(/** @type {Record<string, string>} */ look) {
         if (!spent) return;
