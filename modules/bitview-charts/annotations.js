@@ -61,7 +61,11 @@ export class Annotations {
    * @param {Annotation[]} annotations in the order they're placed, the first nearest its line's end
    */
   set(annotations) {
-    for (const { series, text } of annotations) if (!this.pane.series.includes(series)) throw new Error(`bitview-charts: "${text}" is on a series not in its pane`);
+    for (const { series, text, at, from } of annotations) {
+      if (!this.pane.series.includes(series)) throw new Error(`bitview-charts: "${text}" is on a series not in its pane`);
+      for (const i of [at, from]) if (i !== undefined && !(Number.isInteger(i) && i >= 0 && i < series.values.length)) throw new Error(`bitview-charts: "${text}" is for point ${i}, not one of its series' (0 to ${series.values.length - 1})`);
+      if (from !== undefined && at === undefined) throw new Error(`bitview-charts: "${text}" has a span's first point but no point`);
+    }
     const labels = (this.annotations = annotations);
     for (const el of [...this.words, ...this.leaders]) el.remove();
     this.leaders = labels.map(({ color }) => {

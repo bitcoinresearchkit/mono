@@ -149,7 +149,13 @@ async function draw(figure, numbers, look) {
   let marks = [];
   /** @type {any[]} */
   let lines = [];
-  const noted = figure.dataset.note ? dates.indexOf(figure.dataset.noteDay ?? "") - first : -1;
+  /** A day this chart draws, as its point; thrown on, one it doesn't. @param {string} attribute @param {string} day */
+  const drawn = (attribute, day) => {
+    const i = dates.indexOf(day) - first;
+    if (!(i >= 0 && i < n)) throw new Error(`${figure.dataset.series}: ${attribute} ${day} isn't a day this chart draws`);
+    return i;
+  };
+  const noted = figure.dataset.note ? drawn("data-note-day", figure.dataset.noteDay ?? "") : -1;
   // (A note's dot, at the post's point on the line blog.mjs found it on: where its figure reads, else its first.)
   const posted = figure.dataset.posted ? times.indexOf(Date.parse(figure.dataset.posted) / 1000) - first : -1, postedLine = Number(figure.dataset.postedLine);
   if (figure.dataset.posted && !Number.isInteger(postedLine)) throw new Error(`a note's chart has data-posted but no data-posted-line: run bun scripts/blog.mjs`);
@@ -189,8 +195,8 @@ async function draw(figure, numbers, look) {
     show();
     // (Its note ends at its day, its leader marking where the change starts; each line named at its end in its colour,
     // so no colour needs a key.)
-    const from = dates.indexOf(figure.dataset.noteFrom ?? "") - first;
-    const notes = noted < 0 ? [] : [{ series: lines[0], text: figure.dataset.note ?? "", color: "var(--ink)", at: noted, ...(from >= 0 && { from }), className: "note" }];
+    const from = figure.dataset.noteFrom ? drawn("data-note-from", figure.dataset.noteFrom) : undefined;
+    const notes = noted < 0 ? [] : [{ series: lines[0], text: figure.dataset.note ?? "", color: "var(--ink)", at: noted, ...(from !== undefined && { from }), className: "note" }];
     const words = [...notes, ...names.map((text, k) => ({ series: lines[k], text, color: `var(${LINES[k].name})` }))];
     if (words.length) new Annotations(pane).set(words);
     // (A press on the chart lets go of the number held.)
