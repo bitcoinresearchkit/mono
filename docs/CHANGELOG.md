@@ -26,6 +26,8 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
   newer) that speaks the DevTools pipe (chrome-headless-shell, Chrome, Chromium, Edge, Brave), never looked for. With
   it, pages' `og:image` name `/card/<address>`, which redirects to the card at the tip block's hash (`?h=`), made once a block, held
   for good; Studio's charts each get their own. Without it, or while the browser is down or busy, the release cards.
+- `/api.json` lists the values of `BlindbitFilterKind`, `Accumulation`, `ChainTipStatus` and `BlockOrphanStatus` as
+  `/openapi.json` does: it had reduced each to `"string"`.
 - `GET /api/address/breakdown`: every funded address after the latest block, by type, exposed or hidden, the year it
   last signed (its last spend, or its first funding if it never spent) and balance in bins 16 a decade from 1 satoshi
   to the 21M BTC cap, plus one for a zero balance: each group's address count and BTC, and each nonzero bin's.
