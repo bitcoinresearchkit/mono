@@ -1,5 +1,5 @@
-// What a blog note's writer (blog-notes.mjs) and its reader (blog.mjs) must agree on: how long a title may run and how a
-// post writes a number.
+// What a blog note's writer (blog-notes.mjs), its reader (blog.mjs) and its post on X (brain/tools/x-compose/gen.js)
+// must agree on: how long a title may run and how a post writes a number.
 
 /** The longest a note's title runs when it isn't its figure: the longest an article's ran when notes began (12-13). */
 export const TITLE_MOST = 63;
@@ -10,8 +10,8 @@ export const TITLE_MOST = 63;
 // dash is prose ("600 EH/s – 20%"). Never after a word and a dash ("BIP-110"), and never a date ("2024-04-20").)
 const DASH = "[-−–]";
 const DIGITS = String.raw`(?:\d{1,3}(?:[,  ]\d{3}(?!\d))+|\d+)(?:\.\d+)?`;
-const UNIT = String.raw`%|[kMBT]\b|million\b|billion\b|trillion\b|BTC\b|sats?\b|sat\/vB|x\b|pt\b`;
-const NUMBER = String.raw`(?<![\w.,]|\w${DASH})(?<sign>[+−-])?(?<currency>[$€])?(?<digits>${DIGITS})(?:\s?(?<unit>${UNIT}))?(?<end>${DASH}[$€]?${DIGITS}(?:\s?(?:${UNIT}))?)?(?!\d|${DASH}\d)`;
+const UNIT = String.raw`%|[kMBT]\b|million\b|billion\b|trillion\b|BTC\b|sat\/vB|sats?\b|x\b|pt\b`;
+export const NUMBER = String.raw`(?<![\w.,]|\w${DASH})(?<sign>[+−-])?(?<currency>[$€])?(?<digits>${DIGITS})(?:\s?(?<unit>${UNIT}))?(?<end>${DASH}[$€]?${DIGITS}(?:\s?(?:${UNIT}))?)?(?!\d|${DASH}\d)`;
 const MONTH = /(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\.?\s$/;
 
 /**
