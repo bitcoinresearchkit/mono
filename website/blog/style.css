@@ -1,5 +1,5 @@
-/* The blog (Master's pick c, "Figure", 12-13). A post's lead figure, as written and checked, is set as large as the
-   screen takes it, underlined in its line's colour like every other checked number in the text and tied to its dot on
+/* The blog (Master's pick c, "Figure", 12-13). A post's lead figure, as written and checked, is set at two and a half times its
+   title, underlined in its line's colour like every other checked number in the text and tied to its dot on
    the chart; one quiet line under it says what day it is and what it is now; the title reads as the sentence that
    explains it, its date under it as its byline; its charts set as the chart desks set theirs; one headline a part; the
    index's posts on one rule, the feed's address a tap away. Fraunces over Literata (the owner's picks). Pages written
@@ -96,10 +96,12 @@ data { white-space: nowrap; font-variant-numeric: tabular-nums lining-nums; }
 a.t { color: var(--ink); text-decoration: none; }
 a.t::after { content: ""; position: absolute; inset: 0; }
 
-/* The figure: sized so its longest writing (its --n characters, 5 at least, 0.62em each at most) still fits its room
-   (--room: the text's width, less the title's beside it where it has one). Its line box is the face's own (Fraunces:
-   0.978 up, 0.255 down), so its glyphs' box never reaches the lines around it. */
-.figure { --room: min(100vw - 2 * var(--gutter), var(--wide)); --fit: calc(var(--room) / (max(var(--n), 5) * 0.62)); margin: 0 0 0 -0.03em; color: var(--ink); font: 600 clamp(44px, var(--fit), 250px) / normal var(--head); letter-spacing: -0.025em; font-variant-numeric: lining-nums; }
+/* The figure: two and a half times its title at every width, as the chart desks size a big number against its
+   headline, so it leads without pushing the sentence and the chart down; smaller only where its longest writing (its
+   --n characters, 5 at least, 0.62em each at most) wouldn't fit its room (--room: the text's width, --text, less the
+   title's beside it where it has one). Its line box is the face's own (Fraunces: 0.978 up, 0.255 down), so its glyphs'
+   box never reaches the lines around it. */
+.figure { --text: min(100vw - 2 * var(--gutter), var(--wide)); --room: var(--text); --fit: calc(var(--room) / (max(var(--n), 5) * 0.62)); --figure-size: min(2.5 * var(--h1), var(--fit)); margin: 0 0 0 -0.03em; color: var(--ink); font: 600 var(--figure-size) / normal var(--head); letter-spacing: -0.025em; font-variant-numeric: lining-nums; }
 .figure .n { text-decoration-thickness: 0.055em; text-underline-offset: 0.09em; border-radius: 0.06em; }
 .part.lead, .stream li.lead { display: flex; flex-direction: column; }
 .part.lead .top { display: contents; }
@@ -171,8 +173,8 @@ figure.chart figcaption { order: -1; margin: 0 0 2px; font-size: 15px; line-heig
   .plot { height: 320px; }
   /* (The figure and its since line beside its sentence, the chart across the page under them.) */
   .part.lead, .stream li.lead { --gap: 56px; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--gap); align-items: end; }
-  /* (As large as the screen takes it, while its sentence keeps --beside next to it.) */
-  .part.lead .figure, .stream li.lead .figure { --beside: 220px; --room: calc(min(100vw - 2 * var(--gutter), var(--wide)) - var(--gap) - var(--beside)); font-size: min(clamp(120px, 17vw, 250px), var(--fit)); }
+  /* (Its room leaves its sentence --beside next to it.) */
+  .part.lead .figure, .stream li.lead .figure { --beside: 220px; --room: calc(var(--text) - var(--gap) - var(--beside)); }
   .part.lead h1, .stream li.lead h2 { max-width: 14em; }
   /* (The article: its sentence beside the figure, its byline beside the since line.) */
   .part.lead .figure { grid-area: 1 / 1; }
@@ -228,7 +230,7 @@ figure.chart figcaption { order: -1; margin: 0 0 2px; font-size: 15px; line-heig
    with the link to X, then its words at reading size, the first paragraph before its live chart (where its numbers are
    a served series, the picture as posted under it, smaller) or its picture. Its thread's later posts follow, each after
    a short rule. */
-.note .part.lead h1.figure { margin-top: 0; font-size: clamp(44px, var(--fit), 250px); line-height: normal; }
+.note .part.lead h1.figure { --room: var(--text); margin-top: 0; font-size: var(--figure-size); line-height: normal; }
 .note .part.lead > .words { order: 5; }
 .part.lead > figure.posted { order: 6; }
 figure.posted { display: flex; flex-direction: column; gap: 10px; max-width: min(100%, 420px); margin-top: 18px; }
