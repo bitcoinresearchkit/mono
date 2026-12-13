@@ -78,7 +78,8 @@ pub(super) fn add_routes(router: ApiRouter<AppState>) -> ApiRouter<AppState> {
             }).await
         },
         |op| op.id("list_urpd_cohorts").tag(tags::URPD).summary("Available URPD cohorts")
-            .description("Every URPD cohort once a UTXO set is published (none before): the age aggregates \
+            .description("Every URPD cohort once a UTXO set is published (none before, and none on a chain \
+                without prices, as off mainnet, where every cohort answers no data): the age aggregates \
                 (`all`, `sth`, `lth`, `age_under_4m`, ...), then the age bands from the youngest \
                 (`age_under_1h`, `age_1h_to_1d`, ...).")
             .json_response::<Vec<UrpdCohort>>().not_modified(),

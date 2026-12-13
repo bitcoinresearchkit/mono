@@ -8,6 +8,8 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 
 ## Unreleased
 
+- `GET /api/urpd` lists no cohort on a chain without prices (testnet, signet, regtest), where every cohort answers
+  no data; it listed every cohort there.
 - A CSV of one series writes an empty value as `""` instead of an empty line. Python's `csv.DictReader` and pandas skip
   empty lines, so they dropped those rows and moved every later value earlier, without an error: a moving average read
   from its first day began on the wrong date, and a series empty over the whole range read as no rows. CSVs of several

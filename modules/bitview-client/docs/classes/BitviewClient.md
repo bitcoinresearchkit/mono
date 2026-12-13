@@ -5475,7 +5475,7 @@ Defined in: [modules/bitview-client/index.js:8595](https://github.com/bitcoinres
 
 Available URPD cohorts
 
-Every URPD cohort once a UTXO set is published (none before): the age aggregates (`all`, `sth`, `lth`, `age_under_4m`, ...), then the age bands from the youngest (`age_under_1h`, `age_1h_to_1d`, ...).
+Every URPD cohort once a UTXO set is published (none before, and none on a chain without prices, as off mainnet, where every cohort answers no data): the age aggregates (`all`, `sth`, `lth`, `age_under_4m`, ...), then the age bands from the youngest (`age_under_1h`, `age_1h_to_1d`, ...).
 
 Endpoint: `GET /api/urpd`
 

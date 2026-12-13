@@ -313,6 +313,8 @@ const NO_DATA_OFF_MAINNET = new Set([
 /** @type {Record<string, (json: any) => boolean>} */
 const MUST_FIND = {
   "/api/address/hash-prefix/{address_type}/{prefix}": (json) => json?.addresses?.length > 0,
+  // Every URPD cohort is priced, so a chain without prices lists none.
+  "/api/urpd": (json) => Array.isArray(json) && json.length === 0,
 };
 
 /** Paths whose answers depend on the process or the clock, not only the chain and the mempool (which the restart
