@@ -607,8 +607,8 @@
       @media (min-width: 640px) { #kindrows:empty { height: 942px; } #years:empty { height: 471px; } }
       .note { margin: 10px 0 0; color: var(--soft); font-size: 13px; max-width: 34em; p { margin: 0; } p + p { margin-top: 8px; } }
       /* Who'd be first: the curve, its line moved by hand (a tap, a sideways drag, arrows); a vertical swipe stays the page's. */
-      /* (Room for its longest read at every place of the line, so a drag never moves the chart: 3 lines from 540 wide, 4 to 375, 5 under.) */
-      #atkread { min-height: 4lh; max-width: 36em; @media (width < 540px) { min-height: 6lh; } @media (width < 375px) { min-height: 7lh; } }
+      /* (Room for its longest read at every place of the line, so a drag never moves the chart; measured, WebKit and Chromium alike: 4 lines from 456 wide, 5 from 381, 6 from 331, 7 under. At 392 alone one place of the line takes a sixth.) */
+      #atkread { min-height: 4lh; max-width: 36em; @media (width < 456px) { min-height: 5lh; } @media (width < 381px) { min-height: 6lh; } @media (width < 331px) { min-height: 7lh; } }
       #atkplot { margin-top: 8px; }
       #atkplot svg { display: block; overflow: visible; touch-action: pan-y; user-select: none; -webkit-user-select: none; font: 500 11px Inter, "Inter Fallback", sans-serif; font-variant-numeric: tabular-nums; }
       #atkplot .grid { stroke: var(--rule); } #atkplot .base { stroke: var(--ink); }
