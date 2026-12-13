@@ -99,6 +99,8 @@ figcaption:empty { display: none; }
 .n { position: relative; }
 /* (The reach fills its own line box, so numbers on lines above each other never share a tap.) */
 .n::before { content: ""; position: absolute; inset: calc((1.3em - 1lh) / 2) -4px; }
+/* (A since line is one line alone, so its number's reach grows to the full 44px, centred on the text.) */
+.then .n::before { inset-block: calc((1.3em - 44px) / 2); }
 @media (hover: hover) { .n:hover { background: var(--mark); } }
 header .blog { padding: 0 6px; margin-right: -6px; }
 p, li { text-wrap: pretty; }
