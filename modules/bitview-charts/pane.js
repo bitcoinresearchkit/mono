@@ -57,6 +57,7 @@ const TAG = PILL;
  *   draw(g: CanvasRenderingContext2D, time: import("./timeline.js").Timeline, scale: Scale, x0: number, x1: number, dpr: number, theme: Theme): void,
  *   drawDots?(g: CanvasRenderingContext2D, time: import("./timeline.js").Timeline, scale: Scale, x0: number, x1: number, dpr: number, theme: Theme): void,
  *   drawOver?(g: CanvasRenderingContext2D, time: import("./timeline.js").Timeline, scale: Scale, x0: number, x1: number, dpr: number, theme: Theme, drew: (x: number, y: number, width: number, height: number) => void): void,
+ *   boxes?(time: import("./timeline.js").Timeline, scale: Scale, plot: number, add: (left: number, top: number, right: number, bottom: number) => void): void,
  * }} Series
  */
 
@@ -412,6 +413,28 @@ export class Pane {
       const ow = this.plotPixels;
       if (over.width !== ow || over.height !== h) (over.width = ow), (over.height = h), (this.drawnFrom = NaN);
       Object.assign(over.style, { top: `${top}px`, width: `${this.plot}px`, height: `${height}px`, transform: "" });
+    }
+  }
+
+  /**
+   * Told the box of each thing its series drew on the plot off their lines, as last drawn: words over it (a mark's pill)
+   * and dots on it (a mark's), for words placed over the plot to keep clear of.
+   * @param {import("./timeline.js").Timeline} time @param {(left: number, top: number, right: number, bottom: number) => void} add
+   */
+  drawn(time, add) {
+    const boxes = this.overBoxes;
+    for (let k = 0; k < this.overCount * 4; k += 4) add(boxes[k], boxes[k + 1], boxes[k] + boxes[k + 2], boxes[k + 1] + boxes[k + 3]);
+    const from = this.#from(time);
+    for (let k = 0; k < this.series.length; k++) {
+      const series = this.series[k];
+      if (series.hidden || !series.boxes) continue;
+      const scale = this.scaleOf(k);
+      if (scale.relative) {
+        const base = series.first(from);
+        if (!base || base !== base) continue;
+        scale.setBase(base);
+      }
+      series.boxes(time, scale, this.plot, add);
     }
   }
 

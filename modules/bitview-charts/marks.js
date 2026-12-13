@@ -290,6 +290,30 @@ export class Marks {
     }
   }
 
+  /**
+   * Told each dot's box in the plot, its ring's edge, as drawn.
+   * @param {import("./timeline.js").Timeline} time @param {import("./scale.js").Scale} scale @param {number} plot
+   * @param {(left: number, top: number, right: number, bottom: number) => void} add
+   */
+  boxes(time, scale, plot, add) {
+    const series = this.series, marks = this.marks, n = marks.length;
+    if (series.hidden || !n) return;
+    const values = /** @type {Float64Array} */ (series.close ?? series.upper ?? series.values), highs = series.tops?.(time) ?? values, lows = series.feet?.(time) ?? values;
+    let k = 0;
+    for (let hi = n; k < hi; ) {
+      const m = (k + hi) >> 1;
+      if (time.x(marks[m].at) < -this.dots) k = m + 1;
+      else hi = m;
+    }
+    for (; k < n; k++) {
+      const mark = marks[k], x = time.x(mark.at), r = DOT * (mark.size ?? 1) + RING;
+      if (x > plot + this.dots) break;
+      if (mark.at < 0 || r === RING) continue;
+      this.#at(k, scale, highs, lows, values);
+      if (AT[0] === AT[0]) add(x - r, AT[0] - r, x + r, AT[0] + r);
+    }
+  }
+
   /** Its dots again, over the crosshair's lines. @param {Parameters<Marks["draw"]>} args */
   drawDots(...args) {
     this.draw(...args);

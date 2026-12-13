@@ -94,9 +94,10 @@ export class Annotations {
 
   /**
    * Each one's words ending at its point (a name: its line's end in view), above or under its line (a step or three
-   * further out first), moved left till they cross no shown series, no gridline and no words placed before. (Below, a
-   * "name" is any of them, and a note's leader is drawn always.) A name keeps its place while that's still clear, and
-   * when it must move takes the clear spot nearest it (so a spot lost for a frame never flips it across its line). With
+   * further out first), moved left till they cross no shown series, no gridline, no mark (its dot or words) and no
+   * words placed before. (Below, a "name" is any of them, and a note's leader is drawn always.) A name keeps its place
+   * while that's still clear, and when it must move takes the clear spot nearest it (so a spot lost for a frame never
+   * flips it across its line). With
    * no clear spot, in a move it keeps its place riding with its line (so a drag never blinks it); on a new layout, or
    * with no room left there, it takes the nearest spot that crosses only gridlines, else goes over its line's last point
    * in view. A place that's no clear spot is held inside the plot and moved up or down the least it takes to keep APART
@@ -174,8 +175,9 @@ export class Annotations {
     /** Annotation `k`'s line's heights over columns `l` to `r`, in `span`. @param {number} k @param {number} l @param {number} r */
     const along = (k, l, r) => (columns(l, r) ? heights(pane.series.indexOf(labels[k].series)) : ((span[0] = Infinity), (span[1] = -Infinity)));
     const grid = pane.grid, gridlines = Array.from(pane.ticks.subarray(0, pane.tickCount), (v) => grid.own(v));
-    /** @type {number[][]} */
+    /** Each box words keep APART from: what the pane drew off its lines (a mark's dot, its pill), then each placed. @type {number[][]} */
     const placed = [];
+    pane.drawn(time, (l, t, r, b) => placed.push([l, t, r, b]));
     /** Whether a box is APART from every placed box. @param {number} l @param {number} t @param {number} w @param {number} h */
     const apart = (l, t, w, h) => placed.every(([l2, t2, r2, b2]) => l >= r2 + APART || l + w <= l2 - APART || t >= b2 + APART || t + h <= t2 - APART);
     /**
