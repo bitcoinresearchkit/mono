@@ -6,14 +6,16 @@ import { Custom } from "./custom.js";
 const SLOP = 6;
 /** Each end's line, and the ring on it. */
 const LINE = 1.5, RING = 12;
+/** A finger's press this far beside the chart, on the bare page around it, takes the nearer end too: half a 44px target. */
+const REACH = 22;
 
 /**
  * Two ends on a pane's plot that pick a range of stops, the bounds between groups of `every` points (stop s is just
  * before point s × every). The page holds the range: `range()` reads it, `set(from, to)` asks for another, which the
  * page keeps and then redraws the chart. An end is a hairline down the plot with a ring at the value `at`.
  *
- * A press anywhere on the chart takes the nearer end: a mouse's at once, a finger's once it moves sideways (an up or
- * down swipe stays the page's scroll), a tap moving it there. The other end is kept a stop away at least. For the
+ * A press anywhere on the chart (a finger's also just beside it) takes the nearer end: a mouse's at once, a finger's
+ * once it moves sideways (an up or down swipe stays the page's scroll), a tap moving it there. The other end is kept a stop away at least. For the
  * keyboard and assistive tech each end is a slider (arrows, Home, End), its focus ringed on the plot.
  *
  * While a chart has ends they are its only hand: no pan, zoom, wheel or crosshair. They hold its view on every stop,
@@ -55,6 +57,14 @@ export class Ends {
     });
     pane.add(new Custom({ draw: (g, view) => this.#draw(g, view) }, { over: true }));
     chart.hand = this;
+    // (The rings sit a few px inside the chart, which takes presses only on itself: a finger aimed at an end's ring by
+    // the screen's edge lands on the page around it. A press on the chart's own ancestors, never another element, counts.)
+    addEventListener("pointerdown", (event) => {
+      const target = event.target;
+      if (event.pointerType === "mouse" || !(target instanceof Node) || target === chart.element || !target.contains(chart.element)) return;
+      const box = chart.element.getBoundingClientRect();
+      if (event.clientY >= box.top && event.clientY < box.bottom && event.clientX >= box.left - REACH && event.clientX < box.right + REACH) this.down(event);
+    }, { signal: chart.listening.signal });
     chart.onLayout(() => this.#view());
     this.#view();
   }
