@@ -550,9 +550,9 @@ else for (const [id, status] of answers) if (status !== 200) problems.push(`seri
 const QUALITY = { jpeg: RECIPE.quality, webp: 70 };
 
 /** What a tile crops and covers, read from website/index.html's own tile CSS (measured by `tileGeometry`), and the two rules here that
- * aren't: the about sheet shows a cover at 16:9 (its `.shot`), so a 16:10 cover loses 5% of its height at each end; and the blog's
- * figure hangs `HANG` pt out of its column (its own `margin-left: -0.03em`), so its safe area is that much wider than the bound. */
-const ABOUT_ASPECT = 16 / 9, HANG = 3;
+ * aren't: the about sheet shows a cover at 16:9 (its `.shot`), so a 16:10 cover loses 5% of its height at each end; and a kept part's left
+ * edge lies within `ALIGN` pt of the name's (it may not drift right of it any more than left). */
+const ABOUT_ASPECT = 16 / 9, ALIGN = 2;
 
 /** Each picture's making: its app's address (its screen's size, if not 1440×900), what's hidden ("text": a canvas's words, "scene":
  * everything but its canvas, and its tags), what's kept (`keep`: selectors for the page's own parts the picture shows, every other
@@ -732,20 +732,24 @@ async function makePictures() {
       const tile = recipe.keep ? await tileGeometry(port, origin, id, recipe.cover.slice(2)).catch((error) => (problems.push(`${id}'s tiles: ${error.message}`), null)) : null;
       if (recipe.keep && !tile) continue;
       // (An app that fails: said, its pictures kept as they were, the others made.)
-      const tab = await screen(port, `${origin}${recipe.url}`, recipe.screen ?? [1440, 900], density, { hide: recipe.hide, keep: recipe.keep, inset: recipe.inset && tile ? Math.ceil(tile.side + HANG) : 0 }).catch((error) => (problems.push(`${id}'s pictures: ${error.message}`), null));
+      const tab = await screen(port, `${origin}${recipe.url}`, recipe.screen ?? [1440, 900], density, { hide: recipe.hide, keep: recipe.keep, inset: recipe.inset && tile ? Math.ceil(tile.side) : 0 }).catch((error) => (problems.push(`${id}'s pictures: ${error.message}`), null));
       if (!tab) continue;
       try {
         if (tile) {
           if (!tab.kept) throw new Error(`${id}'s keep named nothing it could measure`);
-          // (What's kept lies between the cover's sides' crop and the name's room and, from the about sheet's crop at the top to the tile's
-          // name at the bottom, centred there, the page padded above it: a page's top is as far up as a cut can go.)
-          const [x, y, w, h] = recipe.cover, { left, top, right, bottom } = tab.kept;
+          const [x, y, w, h] = recipe.cover, measure = () => inDrawn(tab.send, `(${rectOf})(${JSON.stringify(recipe.keep)})`);
+          // (The safe area widened by what hangs out of the page's column, so the parts' edge, not the column's, meets the name's.)
+          await safeArea(tab.send, Math.ceil(tile.side + Math.max(0, tab.kept.column - tab.kept.left)));
+          let kept = await measure();
+          // (What's kept sits centred between the about sheet's crop at the top and the tile's name at the bottom, the page padded above it: a
+          // page's top is as far up as a cut can go. Then measured again: what's checked is the page as it is shot.)
           const band = [y + (h - w / ABOUT_ASPECT) / 2, y + h * tile.nameTop];
-          const pad = Math.max(0, Math.round(band[0] + (band[1] - band[0] - (bottom - top)) / 2 - top));
-          await tab.send("Runtime.evaluate", { expression: `document.documentElement.style.paddingTop = "${pad}px"` });
-          const at = [top + pad, bottom + pad];
-          if (left < x + tile.side || right > x + w - tile.side || at[0] < band[0] || at[1] > band[1])
-            throw new Error(`${id}'s kept parts (x ${Math.round(left)}–${Math.round(right)}, y ${Math.round(at[0])}–${Math.round(at[1])}) leave their room on the cover (x ${Math.ceil(x + tile.side)}–${Math.floor(x + w - tile.side)}, y ${Math.round(band[0])}–${Math.round(band[1])}: past the sides a tile crops and its name's room, the about sheet's crop at the top, the tile's name at the bottom): the page changed?`);
+          const pad = Math.max(0, Math.round(band[0] + (band[1] - band[0] - (kept.bottom - kept.top)) / 2 - kept.top));
+          await inDrawn(tab.send, `void (document.documentElement.style.paddingTop = "${pad}px")`);
+          kept = await measure();
+          const { left, top, right, bottom } = kept, sides = [x + tile.side, x + w - tile.side];
+          if (left < sides[0] || left > sides[0] + ALIGN || right > sides[1] || top < band[0] || bottom > band[1])
+            throw new Error(`${id}'s kept parts (x ${Math.round(left)}–${Math.round(right)}, y ${Math.round(top)}–${Math.round(bottom)}) leave their room on the cover (left edge x ${sides[0].toFixed(1)}–${(sides[0] + ALIGN).toFixed(1)}, the tile's name's edge and a crop's; right edge by x ${sides[1].toFixed(1)}; y ${Math.round(band[0])}–${Math.round(band[1])}: the about sheet's crop at the top, the tile's name at the bottom): the page changed?`);
         }
         for (const [file, [x, y, w, h], width] of wanted) {
           const shot = await tab.send("Page.captureScreenshot", { format: "webp", quality: QUALITY.webp, clip: { x, y, width: w, height: h, scale: width / (w * density) } });
@@ -868,10 +872,32 @@ function keepOnly(/** @type {string[]} */ selectors) {
   document.head.append(Object.assign(document.createElement("style"), { textContent: "[data-cover-frame]::before, [data-cover-frame]::after { content: none !important }" }));
 }
 
-/** In a page: the box round what `selectors` name, as the page is scrolled (its page's points). Runs in the page. */
+/** In a page: the box round what `selectors` name, as the page is scrolled (its page's points), and `column`, the left of the content box
+ * of the nearest element round them all (where they'd sit but for what hangs out of it). Runs in the page. */
 function rectOf(/** @type {string[]} */ selectors) {
-  const boxes = selectors.flatMap((selector) => [...document.querySelectorAll(selector)].map((element) => element.getBoundingClientRect()));
-  return { left: Math.min(...boxes.map((b) => b.left)) + scrollX, top: Math.min(...boxes.map((b) => b.top)) + scrollY, right: Math.max(...boxes.map((b) => b.right)) + scrollX, bottom: Math.max(...boxes.map((b) => b.bottom)) + scrollY };
+  const found = selectors.flatMap((selector) => [...document.querySelectorAll(selector)]);
+  const boxes = found.map((element) => element.getBoundingClientRect());
+  let around = found[0].parentElement;
+  while (around && !found.every((element) => around?.contains(element))) around = around.parentElement;
+  if (!around) throw new Error("what's kept has no element round it");
+  const style = getComputedStyle(around);
+  return {
+    left: Math.min(...boxes.map((b) => b.left)) + scrollX, top: Math.min(...boxes.map((b) => b.top)) + scrollY,
+    right: Math.max(...boxes.map((b) => b.right)) + scrollX, bottom: Math.max(...boxes.map((b) => b.bottom)) + scrollY,
+    column: around.getBoundingClientRect().left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft) + scrollX,
+  };
+}
+
+/** `px` points of safe area, left and right, in the tab whose commands `send` is (a Chromium from 136 on). */
+function safeArea(/** @type {(method: string, params?: object) => Promise<any>} */ send, /** @type {number} */ px) {
+  return send("Emulation.setSafeAreaInsetsOverride", { insets: { left: px, right: px } }).catch((error) => { throw new Error(`${error.message} (a safe-area inset needs a Chromium 136 or newer)`); });
+}
+
+/** What `expression` gives in the tab whose commands `send` is, once its page is drawn again (a layout change redraws a canvas); a throw fails. */
+async function inDrawn(/** @type {(method: string, params?: object) => Promise<any>} */ send, /** @type {string} */ expression) {
+  const done = await send("Runtime.evaluate", { awaitPromise: true, returnByValue: true, expression: `import("/assets/card.js").then((card) => card.drawn()).then(() => ${expression})` });
+  if (done.exceptionDetails) throw new Error(done.exceptionDetails.exception?.description ?? done.exceptionDetails.text);
+  return done.result.value;
 }
 
 /** A page in a new tab, as a phone-free desk sees it, dark, less motion; its words or all but its scene hidden (a
@@ -911,7 +937,7 @@ async function screen(/** @type {string} */ port, /** @type {string} */ url, /**
     }), method, ms);
     await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: density, mobile: false });
     await send("Emulation.setTimezoneOverride", { timezoneId: "UTC" });
-    if (inset) await send("Emulation.setSafeAreaInsetsOverride", { insets: { left: inset, right: inset } }).catch((error) => { throw new Error(`${error.message} (a safe-area inset needs a Chromium 136 or newer)`); });
+    if (inset) await safeArea(send, inset);
     await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: card ? RECIPE.theme : "dark" }, { name: "prefers-reduced-motion", value: "reduce" }] });
     await send("Page.enable");
     // (A canvas's words: not drawn; a scene's tags, its rounded boxes, too.)
