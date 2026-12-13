@@ -226,13 +226,17 @@ clears); avoid reflecting programmatic calls. A programmatic
     in view (a line's name); `from`, with `at`, a span's first point (a change's start); `className`, the page's for its
     look. Thrown on, a point not one of its series'. Shown from the next drawn frame: after it, the chart's
     `invalidate()`, as for its other parts.
-  - Where: each ends at its point (a name, at its line's end in view), above or under its line (a name 5 px off it, a
-    note, one with `at`, 16, so its leader always shows; a step or three further out first), moved left till it crosses
-    no series the pane shows, named or not, no gridline, no mark's dot or words and none placed before it.
-  - Moving: one still clear keeps its place, riding with its line; one that must move takes the clear spot nearest it.
-    With none, in a pan it keeps its place (a drag never blinks it); laid out anew, it takes the nearest spot that
-    crosses only gridlines, else ends over its point (a note, a gap short of it), held inside the plot and clear of the
-    others. Hidden while its line is hidden or its point is out of view. Placed again at each drawn frame whose view,
+  - Where: each ends at its point (a name, at its line's end in view; a note, one with `at`, 12 px short of it, off its
+    rule), above or under its line (a name 5 px off it, a note 16, so its leader always shows; a step or three further
+    out first), moved left till it crosses no series the pane shows, named or not, no gridline (a name's: a note sits
+    over them, the page giving it a background), no mark's dot or words and none placed before it; a note clear of its
+    line from its words to its point.
+  - Room: while a note's point is in view, the pane's fit raises its scale's head by what the note lacks over the
+    highest value under it (half the room at most), so it ends at its point above its line.
+  - Moving: a note is found again at each frame, as at rest. A name still clear keeps its place, riding with its line;
+    one that must move takes the clear spot nearest it. With none, in a pan it keeps its place (a drag never blinks
+    it); laid out anew, it takes the nearest spot that crosses only gridlines, else ends over its point (a note, 12 px
+    short of it), held inside the plot and clear of the others. Hidden while its line is hidden or its point is out of view. Placed again at each drawn frame whose view,
     plot size or anything the pane draws changed, and when a font face loads.
   - Leaders: a note's runs straight down or up at its point (a span's first) always, its words beside the rule's top; a
     name's runs from the words' nearest edge to its point, only from words not beside their line; none shorter than
@@ -337,12 +341,6 @@ clears); avoid reflecting programmatic calls. A programmatic
   whose pill's dot is past an edge of the plot shown alone, where the words of the one it holds nearest that edge would
   be, while a mark it holds is in view. Their room kept at the scale's ends while its series has values in view (`room:
   false`, none); `set(marks)` after a change.
-- `Note({ series, element, at, from, gap, place })`: a page's words (`element`, laid out by the page) over a series at
-  its point `at`, added to its pane after it: their box ends at the point and stands `gap` pixels (16) clear above the
-  series wherever it runs under them. While the point is in view, the fit raises the scale's head by what the box lacks
-  there, worked out from the view in the same fit (half the room at most); at each draw `place(spot)` is told where it
-  goes, `{ right, bottom, fromX, fromY }` (its box's right and bottom, and where `from`, the change's start, sits on the
-  series: the point itself without one), or null while it can't be placed (its point out of view, or no room).
 - `inkOn(color)`: white or black words on a CSS color, the chart's one rule for them (its tags', badges' and marks'
   pills'): APCA's pick, unless that falls short of WCAG 2's 4.5:1 there (its floor for small words), then the other
   (pure white's and black's ratios on a color multiply to 21, so one always reaches 4.58).

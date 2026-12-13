@@ -120,7 +120,7 @@ figure.chart .claim { order: -2; }
 figure.chart figcaption { order: -1; margin: 0 0 2px; font-size: 15px; line-height: 1.4; color: var(--soft); }
 .plot .bc-annotation { font: 600 14px/1.2 var(--serif); }
 /* Its note (the library places it), knocking the gridlines out behind its words, as chart desks set a label on a rule. */
-.plot .bc-annotation.chart-note { font-size: 15px; line-height: 1.2; font-style: italic; font-weight: 500; background: var(--ground); }
+.plot .bc-annotation.chart-note { font-size: 15px; line-height: 1.2; font-style: italic; font-weight: 500; font-variant-numeric: tabular-nums; background: var(--ground); }
 .claim { margin-bottom: 8px; font-size: var(--h2); line-height: 1.16; }
 /* A part after the first opens on a rule, so the parts read as the article's steps, and has one headline: where its
    chart makes a claim, the claim is the headline and the part's heading the small line over it (the Economist's fly

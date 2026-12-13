@@ -20,8 +20,9 @@ const CSS = `
 const GAP = 5, STEP = 4, CLEAR = 2, OUT = 3;
 /** A name this near its line, above or under it, reads as beside it: no leader. */
 const REACH = GAP + OUT * STEP + 1;
-/** Pixels: a note's gap from its line (one with `at`), so the leader to its point always shows, as a chart desk hangs a date's note on a rule. */
-const LEAD = 16;
+/** Pixels: a note's gap from its line (one with `at`), so the leader to its point always shows, as a chart desk hangs a
+ * date's note on a rule; and how far short of its point (or past it) its words end, off that rule. */
+const LEAD = 16, SHORT = 12;
 /** An annotation's gap from its line. @param {Annotation} label */
 const gapOf = ({ at }) => (at === undefined ? GAP : LEAD);
 /** Pixels between two names. */
@@ -106,12 +107,13 @@ export class Annotations {
     this.words = [];
     /** @type {SVGLineElement[]} */
     this.leaders = [];
-    // (Measured and placed again when a face loads: one their words are set in (a page's italic) changes their size, and
-    // nothing in the chart moves to place them. Let go with the pane's frame.)
+    // (Measured, found again and the chart laid out again when a face loads: one their words are set in (a page's
+    // italic) changes their size, so a note's room and the places kept at the old size too, and nothing in the chart
+    // moves to place them. Let go with the pane's frame.)
     const loaded = () => {
       if (!this.svg.isConnected) return document.fonts.removeEventListener("loadingdone", loaded);
-      (this.#measured = false), (this.#placedWidth = NaN);
-      if (this.#time) this.follow(this.#time, this.#dpr);
+      (this.#measured = false), (this.#placedWidth = NaN), this.#anchors.fill(NaN);
+      if (this.#time) pane.onLayout();
     };
     document.fonts.addEventListener("loadingdone", loaded);
   }
@@ -157,6 +159,38 @@ export class Annotations {
     if (this.#placedChanges !== pane.changes) this.#refresh();
     (this.#placedFrom = time.from), (this.#placedTo = time.to), (this.#placedWidth = time.width), (this.#placedHeight = pane.height), (this.#placedChanges = pane.changes);
     if (this.annotations.length) this.#layOut(time, laid);
+  }
+
+  /**
+   * For the pane's fit of `scale`: whether `k` is a note on one of its series with its point in view, then the highest
+   * value under its words and its rule to that point in `out[0]` and the pixels it asks over that value in `out[1]`, its
+   * height and LEAD. The values are the ones its search reads there (#columns): the points from its words' left edge to
+   * its point's pixel column's end, and the one each side, as the line runs to them.
+   * @param {number} k @param {Timeline} time @param {import("./scale.js").Scale} scale @param {Float64Array} out
+   */
+  under(k, time, scale, out) {
+    const { series, at } = this.annotations[k], pane = this.pane;
+    if (at === undefined || series.hidden || pane.scaleOf(pane.series.indexOf(series)) !== scale) return false;
+    const x = time.x(at), v = series.values;
+    if (!(Number.isFinite(v[at]) && x >= 0 && x < time.width)) return false;
+    this.#measure();
+    const range = this.#range, a = Math.max(0, Math.floor(time.index(x - SHORT - this.#sizes[2 * k]))), b = Math.min(v.length - 1, Math.ceil(time.index(Math.floor(x) + 1)));
+    (range[0] = Infinity), (range[1] = -Infinity);
+    series.extent(a, b, scale.mode === "log", range, time);
+    if (!(range[0] <= range[1])) return false;
+    (out[0] = range[1]), (out[1] = this.#sizes[2 * k + 1] + LEAD);
+    return true;
+  }
+
+  /** Each one's width and height, unless measured since a layout or a face loaded. */
+  #measure() {
+    if (this.#measured) return;
+    for (let k = 0; k < this.words.length; k++) {
+      // (Its fractional size: a whole pixel's rounding would end a note up to half a pixel off its point.)
+      const box = this.words[k].getBoundingClientRect();
+      (this.#sizes[2 * k] = box.width), (this.#sizes[2 * k + 1] = box.height);
+    }
+    this.#measured = true;
   }
 
   /** What hangs on the pane's series: their lines' lengths and places, which are shown and on a log scale. */
@@ -250,7 +284,8 @@ export class Annotations {
    * @param {number} l @param {number} t @param {number} w @param {number} h @param {number} m @param {boolean} gridded @param {boolean} columns
    */
   #clear(l, t, w, h, m, gridded, columns) {
-    if (!(l >= 0 && l + w < this.#time.width && t >= 0 && t + h <= this.#foot)) return false;
+    // (A hair's tolerance at the top: a note's room raised to fit it exactly puts its top at 0 give or take a rounding.)
+    if (!(l >= 0 && l + w < this.#time.width && t >= -1e-6 && t + h <= this.#foot)) return false;
     if (columns) for (let s = 0; s < this.#shownCount; s++) if (this.#spans[2 * s + 1] > t - m && this.#spans[2 * s] < t + h + m) return false;
     if (gridded) for (let g = 0; g < this.#gridCount; g++) if (!(this.#gridlines[g] < t - m || this.#gridlines[g] > t + h + m)) return false;
     return this.#apart(l, t, w, h);
@@ -286,11 +321,12 @@ export class Annotations {
   }
 
   /**
-   * Whether `l` is a start `k`'s words may take (before `ends`, or a note's from `past`), and a spot there was taken.
+   * Whether `l` is a start `k`'s words may take (before `ends`, or a note's from `past`), and a spot there was taken: a
+   * name's clear of its line under its words, a note's from its words to its point, under its rule too.
    * @param {number} k @param {number} l @param {number} w @param {number} h @param {boolean} gridded @param {number} ends @param {number} past @param {number} x its point's
    */
   #at(k, l, w, h, gridded, ends, past, x) {
-    if (l >= 0 && l <= ends) return (this.#inside = true), this.#beside(k, l, w, h, gridded, l, l + w);
+    if (l >= 0 && l <= ends) return (this.#inside = true), this.#beside(k, l, w, h, gridded, l, past === Infinity ? l + w : x);
     // (Past its point, beside the line from its point on: past the line's end, that's its point alone.)
     if (l >= past && l + w < this.#time.width) return (this.#inside = true), this.#beside(k, l, w, h, gridded, x, l + w);
     return false;
@@ -298,8 +334,8 @@ export class Annotations {
 
   /**
    * A clear spot for `k`'s words, in #spotLeft and #spotTop; false, none. Its words start left of `ends`, so they end at
-   * its point (its line's end in view: the plot's or the line's), or a note's a gap short of it, so they never touch the
-   * rule to it; a note's may start a gap past its point instead. Near a place before (#nearLeft, #nearTop; NaN, none),
+   * its point (its line's end in view: the plot's or the line's), or a note's SHORT of it, so they never touch the
+   * rule to it; a note's may start SHORT past its point instead. Near a place before (#nearLeft, #nearTop; NaN, none),
    * the spot nearest it, a move sideways ranked behind one up or down (each STEP out from it along its own row, so a
    * name that must move keeps its column while any spot there is clear); with none, the first ending at its point,
    * then further left, else, a note's, starting past it, then further right.
@@ -307,7 +343,7 @@ export class Annotations {
    */
   #search(k, w, h, gridded) {
     const time = this.#time, note = this.annotations[k].at !== undefined, x = time.x(this.#points[k]);
-    const ends = (note ? x - GAP : this.#edge - 1) - w, past = note ? x + GAP : Infinity, near = this.#nearLeft;
+    const ends = (note ? x - SHORT : this.#edge - 1) - w, past = note ? x + SHORT : Infinity, near = this.#nearLeft;
     (this.#spotLeft = NaN), (this.#across = Infinity), (this.#upDown = Infinity);
     if (near !== near) {
       for (let l = ends; l >= 0; l -= STEP) if (this.#at(k, l, w, h, gridded, ends, past, x)) return true;
@@ -362,7 +398,8 @@ export class Annotations {
   /**
    * Each one's words ending at its point (a name: its line's end in view), above or under its line (a step or three
    * further out first), moved left till they cross no shown series, no gridline, no mark (its dot or words) and no
-   * words placed before. (Below, a "name" is any of them, and a note's leader is drawn always.) A name keeps its place
+   * words placed before. (Below, a "name" is a line's; a note, found the same way, is found again at each frame and its
+   * leader drawn always.) A name keeps its place
    * while that's still clear, and when it must move takes the clear spot nearest it (so a spot lost for a frame never
    * flips it across its line). With no clear spot, in a move it keeps its place riding with its line (so a drag never
    * blinks it); on a new layout, or with no room left there, it takes the nearest spot that crosses only gridlines,
@@ -377,10 +414,8 @@ export class Annotations {
     // (To the line's end or the plot's, whichever is nearer, from the points in view.)
     this.#edge = Math.max(0, Math.floor(Math.min(time.width, time.x(n - 1) + 1)));
     (this.#firstIn = Math.max(0, Math.floor(time.from))), (this.#lastIn = Math.min(n - 1, Math.ceil(time.to))), (this.#foot = pane.height);
-    if (laid || !this.#measured) {
-      for (let k = 0; k < words.length; k++) (sizes[2 * k] = words[k].offsetWidth), (sizes[2 * k + 1] = words[k].offsetHeight);
-      this.#measured = true;
-    }
+    if (laid) this.#measured = false;
+    this.#measure();
     for (let k = 0; k < labels.length; k++) this.#points[k] = this.#pointOf(k);
     const grid = pane.grid;
     if (this.#gridlines.length < pane.tickCount) this.#gridlines = new Float64Array(pane.tickCount * 2);
@@ -389,7 +424,9 @@ export class Annotations {
     this.#placedCount = 0;
     pane.drawn(time, this.#addBox);
     for (let k = 0; k < words.length; k++) {
-      const p = words[k], label = labels[k], v = label.series.values, w = sizes[2 * k], h = sizes[2 * k + 1], end = this.#points[k], leader = leaders[k], anchor = anchors[3 * k];
+      const p = words[k], label = labels[k], v = label.series.values, w = sizes[2 * k], h = sizes[2 * k + 1], end = this.#points[k], leader = leaders[k];
+      // (A note is found again at each frame, as at rest, so it never drifts off its point: the fit keeps its room.)
+      const anchor = label.at === undefined ? anchors[3 * k] : NaN;
       leader.style.visibility = "hidden";
       if (end < 0) {
         (anchors[3 * k] = NaN), (p.style.visibility = "hidden");
@@ -398,12 +435,15 @@ export class Annotations {
       // (Riding with its line, a name held where its words may start: its line running off the plot pins it at the edge,
       // else each frame of the pull it'd sit past the edge and be searched for again.)
       const ride = time.x(anchor) + anchors[3 * k + 1];
-      (this.#nearLeft = anchor === anchor ? (label.at === undefined ? Math.max(0, Math.min(ride, this.#edge - 1 - w)) : ride) : NaN), (this.#nearTop = this.#y(k, anchor) + anchors[3 * k + 2]);
+      (this.#nearLeft = anchor === anchor ? Math.max(0, Math.min(ride, this.#edge - 1 - w)) : NaN), (this.#nearTop = this.#y(k, anchor) + anchors[3 * k + 2]);
       const here = this.#nearLeft, hereTop = this.#nearTop;
-      let found = here === here && this.#clear(here, hereTop, w, h, 0, true, this.#spansOver(here, w));
+      // (A note sits over the gridlines, its rule's words knocking them out, as a chart desk sets them: a page gives it a
+      // background.)
+      const gridded = label.at === undefined;
+      let found = here === here && this.#clear(here, hereTop, w, h, 0, gridded, this.#spansOver(here, w));
       if (found) (this.#spotLeft = here), (this.#spotTop = hereTop);
-      else found = this.#search(k, w, h, true) || (here === here && !laid && this.#fit(here, hereTop, w, h)) || this.#search(k, w, h, false)
-        || this.#fit(time.x(end) - (label.at === undefined ? 0 : GAP) - w, this.#y(k, end) - gapOf(label) - h, w, h);
+      else found = this.#search(k, w, h, gridded) || (here === here && !laid && this.#fit(here, hereTop, w, h)) || (gridded && this.#search(k, w, h, false))
+        || this.#fit(time.x(end) - (gridded ? 0 : SHORT) - w, this.#y(k, end) - gapOf(label) - h, w, h);
       if (!found) {
         (anchors[3 * k] = NaN), (p.style.visibility = "hidden");
         continue;
