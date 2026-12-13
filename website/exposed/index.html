@@ -2194,8 +2194,8 @@
         const least = Math.max(0, (now.share[0] * atk.ex.total - now.keys[1] * x) * y.price), most = (now.share[1] * atk.ex.total - now.keys[0] * x) * y.price;
         const once = !now.share[1] ? "" : `. A one-time cost up to <b>${usd(least || most, most, 2)}</b> would too`;
         return {
-          read: `At <b>${worth(x)}</b> a further key (${bits}), larger addresses pay: they hold ${holds}${once}.`,
-          valuetext: `${worth(x)} each further key, about ${bits}: addresses holding more hold ${holds}${once}`.replace(/<\/?b>/g, ""),
+          read: `At <b>${worth(x)}</b> per further key (${bits}), larger addresses pay: they hold ${holds}${once}.`,
+          valuetext: `${worth(x)} per further key, about ${bits}: addresses holding more hold ${holds}${once}`.replace(/<\/?b>/g, ""),
         };
       }
       function atkInit(/** @type {[Awaited<ReturnType<typeof exposedBalances>>, number]} */ [served, hash]) {
