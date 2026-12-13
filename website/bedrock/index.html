@@ -404,13 +404,15 @@
 
       /* The first screen over the bar: the answer as tall as its sizers make it, which say where, how many and how rare,
          and the top chart in the rest (300 px at least, 980 at most). The prices under it start whole under the bar, never
-         cut by it. (A screen too short for both grows the box, never overlaps what follows.) */
+         cut by it. (A screen too short for both grows the box, never overlaps what follows; one taller than the chart at
+         980 ends the box at the answer, so what follows comes up under it, with no blank band.) */
       .first {
         display: grid;
         grid-template-rows: minmax(300px, 980px) auto;
         align-content: start;
         height: calc(100svh - var(--bar));
         min-height: min-content;
+        max-height: max-content;
       }
 
       .hero {
