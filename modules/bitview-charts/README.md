@@ -221,7 +221,7 @@ clears); avoid reflecting programmatic calls. A programmatic
 
 ## Series
 
-- `Line({ values, color, width, colors, palette, breaks, tag, priceLine, stroke, format, outline, dots, marker })`:
+- `Line({ values, color, width, colors, palette, breaks, tag, priceLine, stroke, format, outline, outlineWidth, cap, dots, marker })`:
   `colors` (a `Uint8Array` of indices into `palette`) colors each segment by its first point; `breaks` (a
   `Uint8Array`, 1 at a point) stops the line after it; `tag`, its value on the axis: its last in view (the crosshair's own tag says the pointer's, the line's own with the pointer on it; written by
   `format`, else as its side writes values, given its axis's step there; a side's tags, none over another, in one stack
@@ -229,7 +229,9 @@ clears); avoid reflecting programmatic calls. A programmatic
   in the pane: under it each tag at its line, or a tag under the one above where that's lower; over it, at its line or a
   tag over the one below; none left out, those that run off the pane cut by its edge; scale labels a tag would touch
   dropped; one where lines read the same); `priceLine`, a dotted line across at it (drawn with it: the series added after it, their marks too, over it); `stroke: false`, no line (its tag and price
-  line kept); `outline`, a color it's edged in (over a heatmap, a cloud, another line: it stands off them); `dots`, a
+  line kept); `outline`, a color it's edged in (over a heatmap, a cloud, another line: it stands off them), `outlineWidth`
+  wide on each side (none: the line's width); `cap`, its strokes' line cap (`"round"`: each dash a pill, its outline
+  ringing it all round); `dots`, a
   dot at each point that radius; `marker`, the crosshair's dot on it (its radius, 3; 0: none); `steps`, drawn as steps
   (each value held flat to the next point, then straight up or down); `curve`, bowed through its points (zoomed in);
   `zones`, `[{ value, color }]` low to high: its colors by value, each from its value up, its own under them all, changing

@@ -302,30 +302,24 @@
         --sans: Inter, "Inter Fallback", -apple-system, system-ui, sans-serif;
         --water: #58bbc4;
         --over-water: #021019;
-        /* In the dark the page is the chart's deepest rock, so the chart's foot runs into it. */
+        /* In the dark the page is the chart's deepest rock, and an edge of ink marks out where the rock ends (see hero). */
         --ground: light-dark(#ffffff, #181b1e);
         --ink: light-dark(#14171a, #f4f1ea);
         --text: color-mix(in srgb, var(--ink) 88%, transparent);
         --soft: color-mix(in srgb, var(--ink) 64%, transparent);
         --line: color-mix(in srgb, var(--ink) 16%, transparent);
-        /* The answer under the chart: its large line, and its whole height, so chart and answer share the first screen. */
         /* The sizes, few, and none over the name's: the name, the answer, a part's heading, a large sentence or figure. */
         --name: clamp(44px, 5.4vw, 80px);
         /* The answer's line well under the name, so the screen has one focal word and the figures under it lead the eye. */
         --say: clamp(22px, max(min(3.4vw, 6svh), min(6.9vw, 28px)), 50px);
-        /* The answer's large line, two lines tall: where the price is, and how rare that is. */
-        --big: calc(2 * var(--say));
         --head: clamp(26px, 3vw, 40px);
         --large: clamp(22px, 2.3vw, 30px);
         --figure: clamp(34px, 3.4vw, 48px);
         --display: "Bricolage Grotesque", "Bricolage Grotesque Fallback", var(--sans);
-        --lines: 3;
-        --leads: 2;
         --lead: clamp(17px, 1.6vw, 22px);
         --small: clamp(15px, 1.3vw, 17px);
         /* The two choices, always in sight at the screen's foot: the first screen and the tallest pictures leave it its room. */
         --bar: calc(54px + env(safe-area-inset-bottom));
-        --said: calc(var(--over) + var(--big) + 2 * var(--gap) + var(--leads) * var(--lead) * 1.35 + var(--lines) * var(--small) * 1.4 + 16px);
         /* (Over the answer, and between its two parts: no more than it needs, so the chart has the rest of the first screen.) */
         --over: clamp(14px, 1.6vw, 24px);
         --gap: clamp(8px, 1vw, 14px);
@@ -408,11 +402,19 @@
         visibility: hidden;
       }
 
-      /* The top chart: the first screen, less the answer's big line and its lead, which say where, how many and how rare
-         (the small line, the prices, starts whole under the bar, never cut by it). */
+      /* The first screen over the bar: the answer as tall as its sizers make it, which say where, how many and how rare,
+         and the top chart in the rest (300 px at least, 980 at most). The prices under it start whole under the bar, never
+         cut by it. (A screen too short for both grows the box, never overlaps what follows.) */
+      .first {
+        display: grid;
+        grid-template-rows: minmax(300px, 980px) auto;
+        align-content: start;
+        height: calc(100svh - var(--bar));
+        min-height: min-content;
+      }
+
       .hero {
         position: relative;
-        height: clamp(300px, calc(100svh - var(--over) - var(--big) - var(--gap) - var(--leads) * var(--lead) * 1.35 - var(--gap) - var(--bar)), 980px);
         background: var(--water);
       }
 
@@ -487,6 +489,7 @@
         top: calc(48px + env(safe-area-inset-top));
         left: max(var(--side), env(safe-area-inset-left));
         right: max(20px, env(safe-area-inset-right));
+        /* Over the chart's one layer (.chart), which comes after it in the page. */
         z-index: 1;
         color: var(--over-water);
         pointer-events: none;
@@ -501,6 +504,9 @@
       .chart {
         position: absolute;
         inset: 0;
+        /* All the chart draws is one layer, the engine's own layers inside it: the name and the bar over it need none of
+           the engine's numbers. */
+        isolation: isolate;
         background: var(--water);
       }
 
@@ -508,26 +514,43 @@
         outline-offset: -4px;
       }
 
-      /* The answer: where the price is, for today or for a day read on the chart. Its lines keep their room. */
+      /* A line of the answer as tall as its longest case at the width: a hidden copy of that case shares its cell, so it
+         stays put as the crosshair reads other days. */
+      .sized {
+        display: grid;
+
+        > * {
+          grid-area: 1 / 1;
+        }
+
+        > .sizer {
+          visibility: hidden;
+        }
+      }
+
+      /* The answer: where the price is, for today or for a day read on the chart. */
       .verdict {
-        height: var(--said);
-        padding: var(--over) 20px 0 var(--side);
+        padding: var(--over) 20px var(--gap) var(--side);
         color: var(--ink);
 
+        /* One line where it fits, else two, set as one headline. The longest case is the first year's: a little wider than
+           "In the water: 1 day in 1,234 ended this low.", the longest count. The days counted are the chart's whole span, its start
+           said in #rare. */
         .big {
-          /* (Two lines at every width, set as one headline: the longest, "In the water: 1 day in 1,234 since 2012 ended
-             higher.", still fits them, down to a 320 px phone.) */
-          max-width: 16em;
-          height: var(--big);
           font-size: var(--say);
           line-height: 1;
           text-wrap: balance;
+
+          /* At the foot of the room its sizer keeps, on its lead: where the longest case takes a line more than the day
+             read, the spare line falls between the chart's years and the headline, and a longer day grows it upward. */
+          > :not(.sizer) {
+            align-self: end;
+          }
         }
 
-        /* The figures under it: where in the ground, and how many coins are in profit. */
-        /* (As tall as its most lines, so the line under it stays put as the lead changes.) */
+        /* The figures under it: where in the ground, and how much is in profit. The longest case is a water day's with two
+           layers between it and the sand, in either unit: a copy of each, so the taller holds it. */
         .lead {
-          min-height: calc(var(--leads) * 1lh);
           margin-top: var(--gap);
           font-size: var(--lead);
           font-weight: 600;
@@ -535,21 +558,20 @@
           max-width: 34em;
           text-wrap: pretty;
         }
-
-        .small {
-          margin-top: var(--gap);
-          color: var(--soft);
-          font-size: var(--small);
-          font-weight: 500;
-          line-height: 1.4;
-          max-width: 40em;
-          text-wrap: pretty;
-        }
       }
 
-      @media (min-width: 700px) {
-        :root {
-          --lines: 2;
+      /* The prices under the answer, the first thing under the bar. The longest case is today's, with three other ways on
+         the rock's other side. */
+      #prices {
+        padding: 0 20px 0 var(--side);
+        color: var(--soft);
+        font-size: var(--small);
+        font-weight: 500;
+        line-height: 1.4;
+        text-wrap: pretty;
+
+        > * {
+          max-width: 40em;
         }
       }
 
@@ -686,6 +708,23 @@
         color: light-dark(#4b5054, #b9bdc0);
       }
 
+      /* A way to count in its switch's colour, so the colour reads before the word. */
+      .awake {
+        color: var(--awake);
+      }
+
+      .mobile {
+        color: var(--mobile);
+      }
+
+      .capital {
+        color: var(--capital);
+      }
+
+      .supply {
+        color: var(--supply);
+      }
+
       /* A picture with its words beside it on a wide screen, under it on a narrow one. */
       .core {
         margin-top: clamp(20px, 3svh, 32px);
@@ -741,6 +780,12 @@
           max-width: none;
           margin: 10px 0 0;
         }
+
+        /* A piece of the visit's line on the top chart, before its name. */
+        .swatch {
+          margin-right: 0.45em;
+          vertical-align: 0.2em;
+        }
       }
 
       @media (min-width: 900px) {
@@ -762,9 +807,10 @@
             white-space: nowrap;
           }
 
+          /* (A gutter after the words, inside their own width, so no visit's words reach its neighbour's, however few its days.) */
           h3,
           p {
-            padding-inline: 0;
+            padding-inline: 0 24px;
           }
 
           figure {
@@ -1501,12 +1547,15 @@
         --lead: 34px;
         --gap: 16px;
         main { position: relative; }
+        .first { display: block; height: auto; min-height: 0; }
         .hero { height: 630px; }
         .title { top: 48px; letter-spacing: -0.03em; }
-        .top, #choices, #answer :is(.lead, .small), main > :not(#hero, #answer) { display: none; }
+        .top, #choices, #answer .lead, main > :not(#first) { display: none; }
         #answer { position: absolute; inset: 186px auto auto 60px; z-index: 1; height: auto; padding: 0; color: var(--over-water); text-shadow: 0 0 2px rgb(244 241 234 / 0.7); }
         #answer .big { max-width: 820px; height: auto; font-family: var(--display); font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; }
-        #answer .lead { max-width: 560px; min-height: 0; font-weight: 600; }
+        /* (Set in the water's own colour, as many lines as today's words take.) */
+        #answer .sizer { display: none; }
+        #answer [data-say="part"] { color: inherit; }
       }
     </style>
     <!-- place -->
@@ -1538,6 +1587,7 @@
   <body data-top>
     <i id="screen" aria-hidden="true"></i>
     <main>
+      <div class="first" id="first">
       <section class="hero" id="hero" style="padding: 0">
         <header class="top">
           <a class="brand" href="/"><img src="/assets/logo/logo.svg" alt="" />Bitview</a>
@@ -1552,10 +1602,11 @@
         <figure class="chart" id="chart" tabindex="0" style="max-width: none; height: auto; margin: 0"></figure>
       </section>
       <div class="verdict" id="answer" aria-live="polite">
-        <p class="big"><span data-say="big">&nbsp;</span> <span data-say="rare"></span></p>
-        <p class="lead" data-say="lead">&nbsp;</p>
-        <p class="small"><span data-say="one">&nbsp;</span> <span data-say="three"></span></p>
+        <p class="big sized"><span><span data-say="where">&nbsp;</span><span data-say="part"></span><span data-say="big"></span> <span data-say="rare"></span></span><span class="sizer" aria-hidden="true"></span></p>
+        <p class="lead sized"><span data-say="lead">&nbsp;</span><span class="sizer" aria-hidden="true"></span><span class="sizer" aria-hidden="true"></span></p>
       </div>
+      </div>
+      <p class="sized" id="prices" aria-live="polite"><span><span data-say="one">&nbsp;</span> <span data-say="three"></span></span><span class="sizer" aria-hidden="true"></span><span class="sizer" aria-hidden="true"></span></p>
       <p class="failed" id="failed" hidden></p>
 
       <section id="one">
@@ -1565,7 +1616,7 @@
         <p class="text">Under the price lies the ground: <b class="water">water</b>, then <b class="sand">sand</b>, then <b class="rock">rock</b>. The rock is where so few dollars are in profit that it has rarely happened. A day is in the rock when the price ended it under the rock's start that day.</p>
         <p class="text">The rock has seven floors, each rarer than the one above. And the ground is drawn again every day, so a floor isn't at the same price from one day to the next.</p>
         <p class="note" data-say="asOf">&nbsp;</p>
-        <p class="note">The two switches at the foot of the screen choose how coins are counted: how much old coins count (Awake or Mobile), and whether the dollars paid for coins or the coins themselves are counted (Capital or Supply). Every picture follows them. The page explains both further down, and reads whole without touching them.</p>
+        <p class="note">The two switches at the foot of the screen choose how coins are counted: whether the dollars paid for coins or the coins themselves are counted (<span class="capital">Capital</span> or <span class="supply">Supply</span>), and how much old coins count (<span class="awake">Awake</span> or <span class="mobile">Mobile</span>). Every picture follows them. The page explains both further down, and reads whole without touching them.</p>
       </section>
 
       <section id="two">
@@ -1628,7 +1679,7 @@
         <p class="text">Here is the bottom of the stack from near, each floor as thick as the dollars in it. On each floor: the price it starts at today, how many blocks had a lower share in profit, and how long the chain takes to add that many.</p>
         <figure id="floors" style="max-width: none; --tall: 574px" role="img" aria-label="The rock's seven floors from near, each as thick as its dollars: the price each starts at today, how many blocks since November 2012 had a lower share in profit, and how long the chain takes to add that many"><p class="waiting">Reading the coins…</p></figure>
         <p class="text">The seventh floor runs on down. From here the page counts days, which anyone can check on a chart: a day counts when it ended with as few dollars in profit. <span data-say="agrees">&nbsp;</span></p>
-        <p class="text">Days are counted from the first halving on, and the floors start with them: each ranks against the blocks there are so far, as an average does before its window fills, and they spread apart as blocks pile up. So the first years rest on few blocks and are the least sure. <span data-say="never">&nbsp;</span></p>
+        <p class="text">Days are counted from the first halving on, and the floors start with them: each ranks against the blocks there are so far, as an average does before its window fills, and they spread apart as blocks pile up. So in their first years the floors were still calibrating: they rested on few blocks, and those years are the least sure. <span data-say="never">&nbsp;</span></p>
         <p class="note">A floor says how rare a price would be. It doesn't hold the price up.</p>
       </section>
 
@@ -1658,9 +1709,11 @@
       <section id="stays">
         <p class="ask">When was the price in the rock?</p>
         <h2 data-say="visited">&nbsp;</h2>
-        <p class="text">A day is in the rock when the price ended it under the first floor of that same day, and how deep it went is by that day's floors too. Each visit from near: the price through its ground, its days in the rock marked underneath.</p>
+        <p class="text">A day is in the rock when the price ended it under the first floor of that same day. A visit lasts until the price makes a new all-time high: stays in the rock with no new high between them are one visit. How deep a visit went is its lowest price measured against that day's floors, so its deepest day isn't always its cheapest. Each visit from near: the closing price through its ground, the deepest day's lowest price tagged, the days in the rock marked underneath.</p>
         <ol class="visits" id="visits"><li class="waiting">Reading the days…</li></ol>
-        <p class="note">Stays in the rock at most 180 days apart, from the end of one to the start of the next, are one visit. Each picture has its own scale of prices.</p>
+        <p class="note" data-say="early">&nbsp;</p>
+        <p class="note">Each picture is scaled to its own prices.</p>
+        <p class="note">Each visit is also a dashed line on the top chart. It starts the day the price entered the rock and moves with the floors, stepping down each time the price went deeper, so where it ends is where that bottom would be today. A day's lowest price is the lowest of the prices read block by block, not an exchange's trades, so it can sit above an exchange's low.</p>
         <p class="note" data-say="own">&nbsp;</p>
       </section>
 
@@ -1789,13 +1842,13 @@
       <section id="ways">
         <div class="sides">
           <div class="way" data-way="awake">
-            <h3>Wakefulness looks back.</h3>
-            <p>Wakefulness, the Awake switch, asks what became of the coins that reached an age. <span data-say="definedAwake">&nbsp;</span> The others still lie where they were. So wakefulness counts <span data-say="awake">&nbsp;</span> of 100 coins this old.</p>
+            <h3><span class="awake">Wakefulness</span> looks back.</h3>
+            <p>Wakefulness, the <span class="awake">Awake</span> switch, asks what became of the coins that reached an age. <span data-say="definedAwake">&nbsp;</span> The others still lie where they were. So wakefulness counts <span data-say="awake">&nbsp;</span> of 100 coins this old.</p>
             <figure id="back" role="img" aria-label="A hundred coins that have been this old: the part that has moved since, and the part still lying where it was"></figure>
           </div>
           <div class="way" data-way="mobile">
-            <h3>Mobility looks ahead.</h3>
-            <p>Mobility, the Mobile switch, asks what will become of the coins at an age now. <span data-say="definedMobile">&nbsp;</span> That's if coins go on moving as they have so far; the others are expected never to move. So mobility counts <span data-say="mobile">&nbsp;</span> of 100 coins this old.</p>
+            <h3><span class="mobile">Mobility</span> looks ahead.</h3>
+            <p>Mobility, the <span class="mobile">Mobile</span> switch, asks what will become of the coins at an age now. <span data-say="definedMobile">&nbsp;</span> That's if coins go on moving as they have so far; the others are expected never to move. So mobility counts <span data-say="mobile">&nbsp;</span> of 100 coins this old.</p>
             <figure id="ahead" role="img" aria-label="A hundred coins that are this old today: the part expected to move again, and the part expected to stay"></figure>
           </div>
         </div>
@@ -1854,14 +1907,14 @@
             <figure id="step-price" role="img" aria-label="The dollars in play by price, with the first floor's share and the price it gives"></figure>
           </li>
         </ol>
-        <p class="note"><b>Wakefulness, exactly.</b> <span data-say="definedAwake">&nbsp;</span> In that count, each coin is counted for as long as it stayed at that age, so one that lay there a year weighs more than one that passed through in a day. From Cointime, a way of studying Bitcoin by how long coins lie still.</p>
-        <p class="note"><b>Mobility, exactly.</b> <span data-say="definedMobile">&nbsp;</span> It's worked out age by age: how many coins this old usually move before they're a year older, how many of the rest move the year after, and so on, with an estimate for the ages Bitcoin hasn't reached yet. From Coinflow, a study of the same kind.</p>
+        <p class="note"><b class="awake">Wakefulness, exactly.</b> <span data-say="definedAwake">&nbsp;</span> In that count, each coin is counted for as long as it stayed at that age, so one that lay there a year weighs more than one that passed through in a day. From Cointime, a way of studying Bitcoin by how long coins lie still.</p>
+        <p class="note"><b class="mobile">Mobility, exactly.</b> <span data-say="definedMobile">&nbsp;</span> It's worked out age by age: how many coins this old usually move before they're a year older, how many of the rest move the year after, and so on, with an estimate for the ages Bitcoin hasn't reached yet. From Coinflow, a study of the same kind.</p>
       </section>
 
       <section id="versions">
         <p class="ask">Count the coins, or the dollars?</p>
         <h2>Each count is ranked against its own past, so each has its own rock.</h2>
-        <p class="text"><b>Supply</b> counts each coin once. <b>Capital</b> counts each coin for the dollars paid for it, so a coin bought high counts for more. Coins bought high are the first at a loss, so by dollars the share in profit is nearly always the lower of the two. That's why the two shares are never compared with each other. Each is compared with its own past: what matters isn't how low a share is, but how seldom it has been that low. So each is drawn here on a ruler of its own, the two lined up where their rocks start: left of that mark is in the rock, right of it is above.</p>
+        <p class="text"><b class="supply">Supply</b> counts each coin once. <b class="capital">Capital</b> counts each coin for the dollars paid for it, so a coin bought high counts for more. Coins bought high are the first at a loss, so by dollars the share in profit is nearly always the lower of the two. That's why the two shares are never compared with each other. Each is compared with its own past: what matters isn't how low a share is, but how seldom it has been that low. So each is drawn here on a ruler of its own, the two lined up where their rocks start: left of that mark is in the rock, right of it is above.</p>
         <figure id="twice" class="in" style="--tall: 372px" role="img" aria-label="Supply and Capital, each on its own ruler of shares in profit, lined up where their rocks start: today's share on each, and the days since November 2012 that ended with as few"><p class="waiting">Reading the coins…</p></figure>
         <p class="text" data-say="compare">&nbsp;</p>
       </section>
@@ -1869,7 +1922,7 @@
       <section id="four">
         <p class="ask">Do the four ways agree?</p>
         <h2 data-say="agree">&nbsp;</h2>
-        <p class="text">The two switches make four ways to count: Awake or Mobile for old coins' weight, Capital or Supply for dollars or coins. Here is each way's ground today, lying down, on one scale of prices, with today's price through all four.</p>
+        <p class="text">The two switches make four ways to count: <span class="capital">Capital</span> or <span class="supply">Supply</span> for dollars or coins, <span class="awake">Awake</span> or <span class="mobile">Mobile</span> for how much old coins count. Here is each way's ground today, lying down, on one scale of prices, with today's price through all four.</p>
         <figure id="strips" class="in" style="--tall: 404px" role="img" aria-label="The ground today four times, once for each way to count, on one scale of prices: where each rock starts, and today's price through all four"><p class="waiting">Reading the four…</p></figure>
         <p class="text" data-say="apart">&nbsp;</p>
         <p class="text">All four are made from the same coins and the same prices, so their agreeing proves little.</p>
@@ -1928,18 +1981,18 @@
       <p class="foot" data-say="asOf">&nbsp;</p>
     </main>
     <nav class="choices" id="choices" aria-label="How this page counts">
-      <div class="choice" role="group" aria-label="How old coins are weighed">
-        <span class="caption">Old coins' weight</span>
-        <div class="switch">
-          <button type="button" data-pick="weight" data-value="awake">Awake</button>
-          <button type="button" data-pick="weight" data-value="mobile">Mobile</button>
-        </div>
-      </div>
       <div class="choice" role="group" aria-label="What is counted: dollars or coins">
         <span class="caption">Dollars or coins</span>
         <div class="switch">
           <button type="button" data-pick="version" data-value="capital">Capital</button>
           <button type="button" data-pick="version" data-value="supply">Supply</button>
+        </div>
+      </div>
+      <div class="choice" role="group" aria-labelledby="in-play">
+        <span class="caption" id="in-play">Coins in play</span>
+        <div class="switch">
+          <button type="button" data-pick="weight" data-value="awake">Awake</button>
+          <button type="button" data-pick="weight" data-value="mobile">Mobile</button>
         </div>
       </div>
     </nav>
@@ -1956,6 +2009,7 @@
       /** @type {typeof import("/modules/bitview-charts/index.js").createChart} */ let createChart;
       /** @type {typeof import("/modules/bitview-charts/index.js").Custom} */ let Custom;
       /** @type {typeof import("/modules/bitview-charts/index.js").Candles} */ let Candles;
+      /** @type {typeof import("/modules/bitview-charts/index.js").Line} */ let Line;
       /** @type {typeof import("/modules/bitview-charts/index.js").lastIn} */ let lastIn;
 
       const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -1973,14 +2027,24 @@
       let saidInto = null;
       const say = (/** @type {ParentNode} */ scope, /** @type {Record<string, string>} */ words) => {
         for (const [key, text] of Object.entries(words))
-          for (const el of all(`[data-say="${key}"]`, scope)) { if (el.textContent !== text) el.textContent = text; saidInto?.add(el.closest("main > section") ?? el); }
+          for (const el of all(`[data-say="${key}"]`, scope)) { if (el.textContent !== text) inked(el, text); saidInto?.add(el.closest("main > section") ?? el); }
+      };
+      /** A way's name, wherever words are said. */
+      const WAY_NAME = /\b(Awake|Mobile|Capital|Supply)\b/;
+      /** Says `text` in `el`, each way it names in its switch's ink (its class), as the markup's prose has them. */
+      const inked = (/** @type {Element} */ el, /** @type {string} */ text) => {
+        const parts = text.split(WAY_NAME);
+        if (parts.length === 1) return void (el.textContent = text);
+        el.replaceChildren(...parts.map((part, k) => (k % 2 ? Object.assign(document.createElement("span"), { className: part.toLowerCase(), textContent: part }) : part)));
       };
 
       const DAY = 86400e3, EPOCH = Date.UTC(2009, 0, 1);
       const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
       const dayOf = (/** @type {number} */ ms) => Math.round((ms - EPOCH) / DAY);
       const dateOf = (/** @type {number} */ day) => new Date(EPOCH + day * DAY);
-      const briefly = (/** @type {number} */ day) => `${MONTHS[dateOf(day).getUTCMonth()]} ${dateOf(day).getUTCDate()}`, dated = (/** @type {number} */ day) => `${briefly(day)}, ${dateOf(day).getUTCFullYear()}`;
+      const monthDay = (/** @type {number} */ day) => `${MONTHS[dateOf(day).getUTCMonth()]} ${dateOf(day).getUTCDate()}`, dated = (/** @type {number} */ day) => `${monthDay(day)}, ${dateOf(day).getUTCFullYear()}`;
+      /** A day as the page names it in short: "Dec 5" in the current year, "Dec 18, 2012" in any other. */
+      const briefly = (/** @type {number} */ day) => (dateOf(day).getUTCFullYear() === new Date().getUTCFullYear() ? monthDay(day) : dated(day));
       const WHOLE = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
       /** A length of time in the unit it's pictured in, from so many days: "8 months", "3½ weeks", "12 hours", "70 minutes". To the half where it's under five, and minutes to the ten. */
       const lasting = (/** @type {number} */ days) => {
@@ -2004,13 +2068,10 @@
       const RANKED = dayOf(Date.UTC(2012, 10, 28)), FROM = RANKED + 1;
       /** How the page says where its counts of days start. */
       const SINCE = "since November 2012";
-      /** A count that starts within a year of the first block ranked (the year the server once waited before drawing any
-       * floor) is judged against a short history: said with it, so it isn't read as rare as a later one. One rule for a
-       * day read (in days) and a visit (in blocks), "of days" left out where the time is told in days. */
-      const youngAt = (/** @type {number} */ day, /** @type {string} */ of) => {
-        const time = lasting(day - RANKED);
-        return day - RANKED < 365 ? `judged against only ${time}${time.endsWith(of) ? "" : ` of ${of}`}` : "";
-      };
+      /** A day read within a year of the first block ranked (the year the server once waited before drawing any floor) is
+       * judged against a short history: said with it, so it isn't read as rare as a later one. (Its longest, "4½ months",
+       * keeps the large line to one line wherever a count's does.) */
+      const youngAt = (/** @type {number} */ day) => (day - RANKED < 365 ? `with only ${lasting(day - RANKED)} of history` : "");
       /** Rule 4, in one place: a share is at or beyond a floor's mark when at most it, with 1e-9 of a percent of slack, or
        * float sums put a day that ties its mark on the wrong side (Awake Capital, floor 4, block 322,943). */
       const within = (/** @type {number} */ share, /** @type {number} */ mark) => share <= mark + 1e-9;
@@ -2288,11 +2349,12 @@
         }
         /**
          * The server's own shares (in percent) at some prices, the highest of them every coin: what's counted between two
-         * of them is stretched to fit, so every share read at one of them is the server's.
+         * of them is stretched to fit, so every share read at one of them is the server's. Two at one price: the later
+         * in `known` holds (today's share, pinned last, over an edge's that today's price meets to the cent).
          * @param {[number, number][]} known
          */
         pin(known) {
-          const marks = /** @type {[number, number][]} */ ([[0, 0], ...known.toSorted((a, b) => a[0] - b[0])]), raw = marks.map(([price]) => this.below(price));
+          const marks = /** @type {[number, number][]} */ ([[0, 0], ...new Map(known.toSorted((a, b) => a[0] - b[0]))]), raw = marks.map(([price]) => this.below(price));
           const prices = [...new Set([...this.prices, ...marks.map(([price]) => price)])].sort((a, b) => a - b).filter((price) => price <= marks[marks.length - 1][0]);
           const under = Float64Array.from(prices, (price) => {
             const k = Math.max(1, marks.findIndex(([at]) => at >= price)), span = raw[k] - raw[k - 1];
@@ -2448,24 +2510,37 @@
       const named = (/** @type {CanvasRenderingContext2D} */ g, /** @type {string} */ text, /** @type {number} */ x, /** @type {number} */ y, /** @type {CanvasTextAlign} */ align = "left", size = 12, weight = 600, quiet = false, layer = /** @type {number | number[]} */ (0), edged = false) => {
         const { darkInk, worst } = readOn(layer, quiet ? QUIET : 1), fill = darkInk ? NIGHT : CREAM;
         (g.font = `${weight} ${size}px ${FONT}`), (g.textAlign = align), (g.textBaseline = "middle");
-        if (edged && worst < READABLE) {
-          // (A shadow is as strong as its ink is once, so the edge is laid three times to hold against stone and water at 2 px.)
-          (g.shadowColor = darkInk ? "rgb(244 241 234 / 0.9)" : "rgb(11 17 21 / 0.9)"), (g.shadowBlur = 3 * g.getTransform().a), (g.fillStyle = fill);
-          for (let pass = 0; pass < 3; pass++) g.fillText(text, x, y);
-          (g.shadowColor = "transparent"), (g.shadowBlur = 0);
-        }
+        if (edged && worst < READABLE) haloed(g, text, x, y, darkInk);
         (g.fillStyle = quiet ? faded(fill, QUIET) : fill), g.fillText(text, x, y);
       };
+      /** Words' edge in the other ink, under them: a shadow is as strong as its ink is once, so the edge is laid three times to hold against stone and water at 2 px. */
+      const haloed = (/** @type {CanvasRenderingContext2D} */ g, /** @type {string} */ text, /** @type {number} */ x, /** @type {number} */ y, /** @type {boolean} */ darkInk) => {
+        (g.shadowColor = darkInk ? "rgb(244 241 234 / 0.9)" : "rgb(11 17 21 / 0.9)"), (g.shadowBlur = 3 * g.getTransform().a), (g.fillStyle = darkInk ? NIGHT : CREAM);
+        for (let pass = 0; pass < 3; pass++) g.fillText(text, x, y);
+        (g.shadowColor = "transparent"), (g.shadowBlur = 0);
+      };
 
-      /** Where the price is among the layers, in the page's words: [where, how deep]. */
+      /** Where the price is among the layers, in the page's words: [where, how deep, its part's name, which is its ink's class (none at a high)]. */
       const ORDINAL = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh"], NTH = ["", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th"];
-      const placed = (/** @type {number} */ layer) => (!layer ? ["At an all-time high", ""] : layer > EARTH ? ["In the rock", `on its ${ORDINAL[layer - EARTH]} floor`] : [layer <= SAND ? "In the water" : "In the sand", "above the rock"]);
-      /** How many of the edges, the highest first, a value is at or under (the first `upTo`); none at or over the first, the highest price so far. */
-      const under = (/** @type {ArrayLike<number>} */ edges, /** @type {number} */ value, upTo = edges.length) => { if (value > edges[0]) return 0; let n = 1; for (let k = 1; k < upTo; k++) if (value <= edges[k]) n++; return n; };
+      const placed = (/** @type {number} */ layer) => {
+        const part = !layer ? "" : layer > EARTH ? "rock" : layer <= SAND ? "water" : "sand";
+        return [part ? `In the ${part}` : "At an all-time high", !layer ? "" : layer > EARTH ? `on its ${ORDINAL[layer - EARTH]} floor` : "above the rock", part];
+      };
+      /** A water or sand layer (1 to 5, the top first) by where it lies: the top and bottom by their neighbours, the rest by how many are over the next part. */
+      const layerNamed = (/** @type {number} */ k, /** @type {string} */ part) => {
+        const next = part === "water" ? "sand" : "rock";
+        return k === 1 ? `The ${part}'s top layer, just under ${part === "water" ? "a new high" : "the water"}.` : k === 5 ? `The ${part}'s bottom layer, just over the ${next}.` : `The ${part}'s ${ORDINAL[k]} layer of five, ${["", "one", "two", "three"][5 - k]} above the ${next}.`;
+      };
+      /**
+       * How many of the edges, the highest first, a value is at or under (of the first `upTo`): 0 over the highest. Every
+       * "which floor or layer is this price in?" by prices against a day's floors or edges is this; a test by share in
+       * profit is depthOf.
+       */
+      const under = (/** @type {ArrayLike<number>} */ edges, /** @type {number} */ value, upTo = edges.length) => { let n = 0; while (n < upTo && value <= edges[n]) n++; return n; };
       /**
        * Rule 4's one test: how deep a share in profit is, the number of floors that exist whose threshold (a share in
-       * profit) it is at or under, at or beyond as a loss. Every "in the rock?" and "how deep?" on the page is this; a
-       * floor's price is only drawn.
+       * profit) it is at or under, at or beyond as a loss. Every "is this day in the rock, how deep?" is this, by the
+       * share its close ended with (a day's `depth`).
        */
       const depthOf = (/** @type {number} */ share, /** @type {ArrayLike<number>} */ thresholds) => { let n = 0; for (let k = 0; k < thresholds.length; k++) if (within(share, thresholds[k])) n++; return n; };
       /** The layer a day ended in: in the rock by its depth; above it, by the levels its close is at or under. */
@@ -2484,13 +2559,156 @@
       };
       /** The same, for the first screen, by the names on the bar: said only where a way puts the price on the other side. */
       const otherSide = (/** @type {Way[]} */ rows, /** @type {boolean} */ deep) => {
-        const others = rows.filter((row) => depthOf(row.today, row.marks) > 0 !== deep).map(({ way }) => `${NAMED[way.weight]} and ${NAMED[way.version]}`);
+        const others = rows.filter((row) => depthOf(row.today, row.marks) > 0 !== deep).map(({ way }) => wayNamed(way, " and "));
         return others.length ? `Counted by ${others.join(", or by ")}, it's ${deep ? "above" : "in"} the rock.` : "";
       };
       /** How near the rock's start the price has to be to be said at its edge: its picture is a price read off the coins, good to about this much. */
       const EDGE = 0.005;
       /** Each pair's ranks, once read: the first screen says today's share in profit and how rare it is. @type {Map<string, Rank>} */
       const ranks = new Map();
+      /** The bears' lines, a colour each in the order of the years, in hues the page uses for nothing else: the dataviz
+       * palette's validated categorical order (its dark steps, as they sit on the rock's middle greys in either theme), less
+       * the hues taken: orange (Supply), yellow (the sand), magenta (Awake), green (Capital), violet (Mobile). That leaves
+       * blue and red; aqua, greener than the water and drawn only on the rock, is the one third hue that passes all-pairs
+       * with them (validate_palette.js: magenta and yellow fail red's normal-vision floor, green and violet the CVD one). */
+      const BEAR_COLORS = ["#338ced", "#eb6263", "#00a888"];
+      /** Dashed, so they read as reference lines, lighter than the price's, and thin, cased in the ground's dark so they
+       * read on any stone (the owner, 12-13). */
+      const BEAR_WIDTH = 1.5, BEAR_CASING = 1;
+      /** A bear's line as the top chart's Line and the pictures' bearStroked both draw it: a round dash, cased by the
+       * outline, which strokes the same dash list wider and underneath. */
+      const BEAR_LOOK = { width: BEAR_WIDTH, outline: NIGHT, outlineWidth: BEAR_CASING, cap: /** @type {CanvasLineCap} */ ("round"), dash: [3.5, 6.5] };
+      /** A bear's colour. @param {number} k its place in bearsOf */
+      const bearColor = (k) => BEAR_COLORS[k % BEAR_COLORS.length];
+      /**
+       * A bear's dot at its start, as a trend line's ends are drawn (Studio's sketch.js paintEnds: its colour, the line's
+       * half width and a pixel), ringed in the lines' casing, the dark the ground's lines are drawn on. Its other end has
+       * none: the line just stops at today (decided.md D12).
+       * @param {CanvasRenderingContext2D} g @param {Bear} bear @param {number} k @param {(day: number) => number} x
+       * @param {(price: number) => number} y @param {number} w the picture's width
+       */
+      const bearDot = (g, bear, k, x, y, w) => {
+        const at = x(bear.from), r = BEAR_WIDTH / 2 + 1;
+        if (at < -8 || at > w + 8) return;
+        g.beginPath(), g.arc(at, y(bear.values[bear.from]), r + BEAR_CASING, 0, 2 * Math.PI), (g.fillStyle = NIGHT), g.fill();
+        g.beginPath(), g.arc(at, y(bear.values[bear.from]), r, 0, 2 * Math.PI), (g.fillStyle = bearColor(k)), g.fill();
+      };
+      /**
+       * The path drawn as a bear's line, as the top chart's Line draws it from BEAR_LOOK (the ring round-joined, the
+       * colour bevelled). @param {CanvasRenderingContext2D} g @param {number} k its place in bearsOf
+       */
+      const bearStroked = (g, k) => {
+        const { width, outline, outlineWidth, cap, dash } = BEAR_LOOK;
+        g.setLineDash(dash), (g.lineCap = cap);
+        (g.lineJoin = "round"), (g.strokeStyle = outline), (g.lineWidth = width + 2 * outlineWidth), g.stroke();
+        (g.lineJoin = "bevel"), (g.strokeStyle = bearColor(k)), (g.lineWidth = width), g.stroke();
+        g.setLineDash([]), (g.lineCap = "butt");
+      };
+      /**
+       * A piece of a bear's line, `dashes` of its pills long, drawn as the top chart draws it, for words that name it.
+       * @param {number} k its place in bearsOf @returns {SVGSVGElement}
+       */
+      const bearSwatch = (k, dashes = 3) => {
+        const { width, outline, outlineWidth, cap, dash } = BEAR_LOOK, wide = width + 2 * outlineWidth, long = dashes * (dash[0] + dash[1]) - dash[1];
+        const SVG = "http://www.w3.org/2000/svg", svg = document.createElementNS(SVG, "svg"), w = long + wide;
+        for (const [color, stroke] of [[outline, wide], [bearColor(k), width]]) {
+          const line = document.createElementNS(SVG, "line");
+          for (const [name, value] of Object.entries({ x1: wide / 2, x2: w - wide / 2, y1: wide / 2, y2: wide / 2, stroke: color, "stroke-width": stroke, "stroke-linecap": cap, "stroke-dasharray": dash.join(" ") })) line.setAttribute(name, String(value));
+          svg.append(line);
+        }
+        for (const [name, value] of Object.entries({ class: "swatch", width: w, height: wide, viewBox: `0 0 ${w} ${wide}`, "aria-hidden": "true" })) svg.setAttribute(name, String(value));
+        return svg;
+      };
+      /**
+       * A bear's line on a picture of the ground, from its start or the picture's first day to `to`, and its dot, bearDot:
+       * both drawn under the price, so a wick may cover the dot as it does the line.
+       * @param {CanvasRenderingContext2D} g @param {Bear} bear @param {number} k @param {(day: number) => number} x
+       * @param {(price: number) => number} y @param {number} from @param {number} to the picture's first and last days
+       * @param {number} w the picture's width
+       */
+      const bearLined = (g, bear, k, x, y, from, to, w) => {
+        g.beginPath();
+        for (let day = Math.max(from, bear.from); day <= to; day++) g.lineTo(x(day), y(bear.values[day]));
+        bearStroked(g, k);
+        bearDot(g, bear, k, x, y, w);
+      };
+      /**
+       * A bottom's tag on a picture: its price and date under its low, or under the price's line where the line runs
+       * lower across the tag's width (nothing over the data), cream haloed dark so it reads on every stone in either
+       * theme. The line is the closes, so the low isn't on it: a thin leader runs from the tag up to the low's height
+       * and ends in a short tick there, a pointer and never a dot over the price (decided.md D12).
+       * @param {CanvasRenderingContext2D} g @param {string} text
+       * @param {{ x: number, low: number, w: number, line: (day: number) => number, dayAt: (px: number) => number, from: number, to: number }} on
+       * the low's day's x and the low's y, the picture's width, the price's line's y on a day, the day at an x, and the picture's days
+       */
+      const lowTagged = (g, text, { x, low, w, line, dayAt, from, to }) => {
+        (g.font = `700 13px ${FONT}`), (g.textAlign = "center"), (g.textBaseline = "middle");
+        const wide = g.measureText(text).width + 8, middle = clamp(x, wide / 2, w - wide / 2);
+        let under = low;
+        for (let day = Math.max(from, Math.floor(dayAt(middle - wide / 2))); day <= Math.min(to, Math.ceil(dayAt(middle + wide / 2))); day++) under = Math.max(under, line(day) + 2);
+        const y = under + 16, px = Math.round(x) + 0.5, tick = Math.round(low) + 0.5;
+        g.beginPath(), g.moveTo(px - 3.5, tick), g.lineTo(px + 3.5, tick), g.moveTo(px, tick), g.lineTo(px, y - 9);
+        (g.lineCap = "round"), (g.strokeStyle = NIGHT), (g.lineWidth = 3), g.stroke(), (g.strokeStyle = CREAM), (g.lineWidth = 1), g.stroke(), (g.lineCap = "butt");
+        haloed(g, text, middle, y, false), (g.fillStyle = CREAM), g.fillText(text, middle, y);
+      };
+      /* The first screen's answer in words: the one source for what hero's tell says and for its sizers. */
+      /**
+       * How rare a reading is, in days (people count days, and the chart is days): of the `n` counted days up to it, the
+       * `c` that ended as low, it among them; or, when that's most of them, those that ended higher.
+       */
+      const rarely = (/** @type {number} */ c, /** @type {number} */ n) => {
+        const N = WHOLE.format(Math.round(2 * c <= n ? n / c : n / (n - c)));
+        return c <= 1 ? "the\u00a0fewest on record" : 2 * c <= n ? `1\u00a0day\u00a0in\u00a0${N} ended this low` : c === n ? "no day ended higher" : `1\u00a0day\u00a0in\u00a0${N} ended higher`;
+      };
+      /** The large line: where, the part (said in its ink), then how rare or how young. (An edge is said in the small line: the large one keeps two lines on a phone.) */
+      const bigSaid = (/** @type {string} */ where, /** @type {string} */ part, /** @type {string} */ young, /** @type {string} */ rare, /** @type {boolean} */ today) => ({
+        where: part ? "In the " : where,
+        part,
+        big: young ? `, ${young}.` : rare ? ":" : today ? " today." : ".",
+        rare: rare && `${rare}.`,
+      });
+      /** The layer a reading is in, said over its amount: in the rock its floor, the first the highest. */
+      const withinSaid = (/** @type {number} */ layer, /** @type {string} */ part) => (layer > EARTH ? `On the ${ORDINAL[layer - EARTH]} of its seven floors. ` : part ? `${layerNamed(layer > SAND ? layer - SAND : layer, part)} ` : "");
+      /**
+       * The lead after its layer: the amount in profit first, in the way's own unit, so it isn't read as all there is,
+       * then its share ("$110B is in profit: 12.3% of the dollars in play."). In three, the middle the version's word.
+       */
+      const leadSaid = (/** @type {string} */ within, /** @type {"supply" | "capital"} */ version, /** @type {number} */ held, /** @type {number} */ share, /** @type {boolean} */ today) => {
+        const { things } = COUNTING[version], part = `${tenth(share)} of the `;
+        return held > 0 ? [`${within}${version === "supply" ? btcOf(held) : dollarsOf(held, held, 2)} ${today ? "is" : "was"} in profit: ${part}`, things, " in play."] : [`${within}${part}`, things, ` in play ${today ? "are" : "were"} in profit.`];
+      };
+      /**
+       * The line under the answer: the price, then what the rock is and how far. The share decides, and the rock's price
+       * is only its picture: within that picture's reach of it, the price is at its edge, just in or just out by the
+       * share, and the two prices aren't set side by side.
+       */
+      const priceSaid = (/** @type {number} */ price, /** @type {number} */ rock, /** @type {boolean} */ edge, /** @type {boolean} */ deep, /** @type {boolean} */ today, /** @type {"supply" | "capital"} */ version) => {
+        const [are, has] = today ? ["are", "has"] : ["were", "had"], rare = `so few ${COUNTING[version].things} ${are} in profit that it ${has} rarely happened`;
+        return `${usd(price)}${edge ? `, right at the rock's edge. Under the rock, ${rare}.` : `. The rock ${today ? "starts" : "started"} at ${usd(rock)}${deep ? "" : `, ${usd(price - rock)} lower`}: under it, ${rare}.`}`;
+      };
+      /**
+       * Each line of the answer held at its longest case, so nothing under it moves as the crosshair reads other days or
+       * the switches change: its hidden copies (.sized) are the same words for the longest inputs, for either version.
+       * Every layer; the longest young and rare phrases (counts of days to four figures, till 2040); the longest amounts
+       * in profit and share; six-figure prices; and three other ways named.
+       */
+      const sizers = () => {
+        const longest = (/** @type {string[]} */ texts) => texts.reduce((a, b) => (b.length > a.length ? b : a), "");
+        const layers = Array.from({ length: EARTH + FLOORS.length + 1 }, (_, layer) => ({ layer, where: placed(layer)[0], part: placed(layer)[2] }));
+        const young = longest(Array.from({ length: 364 }, (_, k) => youngAt(FROM + k))), rare = longest([rarely(1, 9999), rarely(2, 9999), rarely(9998, 9999), rarely(9999, 9999)]);
+        const big = longest(layers.flatMap(({ where, part }) => [bigSaid(where, part, young, "", false), bigSaid(where, part, "", rare, false)]).map((w) => `${w.where}${w.part}${w.big} ${w.rare}`.trim()));
+        // (The value of those tried that a formatter says longest: every share to the 50th of a percent, amounts on a log scale from all there could be.)
+        const widest = (/** @type {(v: number) => string} */ say, /** @type {number[]} */ values) => values.reduce((a, v) => (say(v).length > say(a).length ? v : a));
+        const down = (/** @type {number} */ top) => Array.from({ length: 41 }, (_, k) => top * 10 ** (-k / 10));
+        const within = longest(layers.map(({ layer, part }) => withinSaid(layer, part))), share = widest(tenth, Array.from({ length: 5001 }, (_, k) => k / 50));
+        const held = { capital: widest((v) => dollarsOf(v, v, 2), down(10e12)), supply: widest(btcOf, down(21e6)) };
+        const others = longest(WAYS.flatMap((skip) => [false, true].map((deep) => otherSide(WAYS.filter((way) => way !== skip).map((way) => /** @type {Way} */ ({ way, today: deep ? 100 : 0, marks: [50] })), deep))));
+        const versions = /** @type {const} */ (["capital", "supply"]), price = 888888, rock = 111111;
+        const fill = (/** @type {string} */ line, /** @type {string[]} */ texts) => all(`${line} > .sizer`).forEach((el, k) => (el.textContent = texts[k]));
+        fill("#answer .big", [big]);
+        fill("#answer .lead", versions.map((version) => longest([held[version], 0].flatMap((amount) => [true, false].map((today) => leadSaid(within, version, amount, share, today).join(""))))));
+        fill("#prices", versions.map((version) => longest([priceSaid(price, rock, false, false, false, version), priceSaid(price, rock, true, false, false, version), `${priceSaid(price, rock, false, false, true, version)} ${others}`])));
+      };
       /** The top chart. @returns {(next?: Days) => void} says the answer again, over another pair's days if given */
       function hero(/** @type {Days} */ d) {
         const box = $("chart"), phone = () => box.clientWidth < 720;
@@ -2513,12 +2731,59 @@
         const land = new Custom({
           draw(g, { time, scale, x0, x1, dpr }) {
             ground.draw(g, { time, y: (level) => scale.y(10 ** level), height: scale.height, x0, x1, dpr });
+            // In the dark the page under the years is the deepest rock's own colour: an edge of ink marks out where the rock ends.
+            // (The share card has no years: its rock runs to the picture's edge.)
+            if (dark.matches && CARD === undefined) g.save(), (g.globalAlpha = 0.24), (g.fillStyle = CREAM), g.fillRect(x0, scale.height - 1, x1 - x0, 1), g.restore();
           },
         });
         pane.add(land);
+        // Each bear carried level across the room after today, at its value today, under the price as the lines are: in
+        // its last days a line can fall steeply under the price's plunge, so its end today is read here, in any view.
+        const ahead = new Custom({
+          draw(g, { time, scale }) {
+            const start = time.x(d.last);
+            if (start >= time.width) return;
+            bears.forEach((bear, k) => {
+              const y = scale.y(bear.values[d.last]);
+              g.beginPath(), g.moveTo(start, y), g.lineTo(time.width, y), bearStroked(g, k);
+            });
+          },
+        });
+        pane.add(ahead);
+        // Each bear at today's ground: a dashed line under the price, cased dark as the price is, so it reads on
+        // any stone, and left out of the scale's fit, so the chart frames what it framed before.
+        /** @type {Bear[]} */
+        let bears = [];
+        /** @type {InstanceType<typeof Line>[]} */
+        let bearLines = [];
+        // Each bear's line starts with a dot, at the tip of its first day's wick, drawn with the lines under the candles: see bearDot.
+        const dots = new Custom({
+          draw(g, { time, scale }) {
+            bears.forEach((bear, k) => bearDot(g, bear, k, (day) => time.x(day), (v) => scale.y(v), time.width));
+          },
+        });
+        pane.add(dots);
+        const lineUp = () => {
+          // (Not on the share card, whose picture is the ground alone.)
+          bears = CARD === undefined ? bearsOf(d) : [];
+          if (bearLines.length !== bears.length) {
+            for (const line of bearLines) pane.remove(line);
+            bearLines = bears.map((_, k) => {
+              const line = new Line({ ...BEAR_LOOK, color: bearColor(k), marker: 0 });
+              line.fit = () => {};
+              return line;
+            });
+            for (const line of bearLines) pane.add(line);
+            // (Over the ground, under the price and all that's drawn over it.)
+            pane.order([land, ...bearLines, dots, ahead]);
+          }
+          bears.forEach((bear, k) => bearLines[k].setValues(bear.values));
+        };
+        lineUp();
         // In the line's two inks, so the landscape keeps its colours: a day that rose filled cream, one that fell dark, ringed cream.
         pane.add(new Candles({ open: d.open, high: d.high, low: d.low, close: d.close, up: CREAM, down: NIGHT, downWick: CREAM, downBorder: CREAM, outline: NIGHT, color: CREAM, marker: 0 }));
-        let hovered = /** @type {number | null} */ (null), day = d.last;
+        // (The day picked, and the price read on it, in the pane's px: see levelAt.)
+        let hovered = /** @type {number | null} */ (null), day = d.last, level = NaN;
         const margin = () => parseFloat(getComputedStyle($("title")).left);
         pane.add(new Custom({
           draw(g, { time, scale, dpr }) {
@@ -2543,7 +2808,10 @@
               for (let x = right - 60; x <= right; x += 4) for (const edge of d.edges) strip.push([x, scale.y(edge[Math.max(d.first, Math.min(d.last, Math.round(time.index(x))))])]);
             }
             const look = today ? { x: (cut + time.width) / 2, align: /** @type {const} */ ("center"), size: CARD !== undefined ? 34 : 11, weight: CARD !== undefined ? 650 : 600, quiet: false } : { x: right, align: /** @type {const} */ ("right"), size: 12, weight: 500, quiet: true };
-            const place = clearing(g, strip, today ? 0 : 3, words);
+            // Every word at the right edge clear of each other and of a picked day's price tag there (the module's, as wide
+            // as the widest price it says).
+            g.font = `500 12px ${FONT}`;
+            const tagWide = g.measureText("$000,000").width + 20, standing = [...words, ...(hovered === null || level !== level ? [] : [/** @type {Box} */ ([time.width - tagWide, level - 12, time.width, level + 12])])];
             // A part too thin for its name there, or crowded, is named beside it instead: on the open water over the ground
             // and the price, with a line down from the name into the part's middle where the names stand (today's ground,
             // or the right edge), at a column the price doesn't cross. As near the ground as it can, then the shortest line,
@@ -2582,6 +2850,7 @@
               // (Each spot, then 3 px higher, up to a 48 px line: made as asked for, as the first clear one usually comes first.)
               for (let rise = 0; rise <= 48; rise += 3) for (const [length, , lx, x, at, end] of lowest) if (length + rise <= 48) yield /** @type {[number, number, Box]} */ ([x, at - rise, [lx - 1, at - rise + size / 2 + 1, lx + 1, end]]);
             };
+            const place = clearing(g, strip, today ? 0 : 3, standing);
             for (const [name, upperEdge, lowerEdge] of parts) {
               const inside = /** @type {Box} */ ([0, Math.max(y(upperEdge), 4) + 1, time.width, Math.min(lowerEdge === null ? pane.height : y(lowerEdge), pane.height - 4) - 1]);
               // The middle of what shows of the part, or near its top where the picture cuts it off (the rock: its middle there
@@ -2590,8 +2859,7 @@
               for (let step = 0; step < 40; step++) spots.push([look.x, first + (step % 2 ? 1 : -1) * Math.ceil(step / 2) * 4]);
               g.font = `${look.weight} ${look.size}px ${FONT}`;
               const spot = place(name, spots, look, inside) ?? place(name, beside(g.measureText(name).width, upperEdge, lowerEdge), callout, [near, 4, right, pane.height - 4]);
-              // (A picked day's price tag stands at the right edge: a name at its height gives way.)
-              if (!spot || (hovered !== null && Math.abs(spot[1] - scale.y(d.close[hovered])) < 14)) continue;
+              if (!spot) continue;
               const [x, at, line] = spot;
               named(g, name, x, at, line ? callout.align : look.align, look.size, look.weight, look.quiet, line ? ON_WATER : [-1, 0, 1].map((side) => d.edges.filter((_, k) => y(k) <= at + side * look.size * 0.4).length || ON_WATER), true);
               if (line) {
@@ -2604,7 +2872,7 @@
             // level's words stay at the left edge as the chart moves, as an axis's do, and always show: the line gives way
             // under them, the ground drawn again there 2 px around them. (Slid along the level to a place clear of the
             // line, they leapt as the chart moved; left out while the line crossed them, they were gone a third of the time.)
-            const left = phone() ? 8 : side, level = (/** @type {number} */ value) => {
+            const left = phone() ? 8 : side, tagLevel = (/** @type {number} */ value) => {
               const at = scale.y(value), text = `$${value >= 1e6 ? `${value / 1e6}M` : value >= 1e3 ? `${value / 1e3}k` : value}`;
               if (CARD !== undefined || at <= top() + 8 || at >= pane.height - 8) return false;
               (g.font = `500 11px ${FONT}`);
@@ -2620,7 +2888,7 @@
               return true;
             };
             const tens = [100, 1e3, 1e4, 1e5, 1e6];
-            if (!tens.filter(level).length) for (const ten of tens) level(2 * ten), level(5 * ten);
+            if (!tens.filter(tagLevel).length) for (const ten of tens) tagLevel(2 * ten), tagLevel(5 * ten);
           },
         }, { over: true }));
         // A picked day's lines: from the picture's top down at the day, across at the price read (see levelAt). The module
@@ -2636,42 +2904,35 @@
           },
         }, { crosshair: true }));
         let was = "";
-        // (Said in the answer only: other parts have words of their own under the same names.)
-        const answered = $("answer"), tell = () => {
+        // (Said in the answer and the prices under it only: other parts have words of their own under the same names.)
+        const answered = $("answer"), partSaid = /** @type {HTMLElement} */ (answered.querySelector('[data-say="part"]')), leadBox = /** @type {HTMLElement} */ (answered.querySelector('[data-say="lead"]'));
+        const answer = (/** @type {Record<string, string>} */ words) => { for (const scope of [answered, $("prices")]) say(scope, words); };
+        const tell = () => {
           const view = chart.controller.target ?? chart.time, last = lastIn(d.close, view.from, view.to);
           day = hovered ?? (last >= 0 ? last : d.last);
           if (was === (was = `${day} ${pair.weight} ${pair.version} ${fourWays ? "four" : ""}`)) return;
-          const today = day === d.last, price = d.close[day], things = counting().things, r = ranks.get(picked());
+          const today = day === d.last, price = d.close[day], r = ranks.get(picked());
           if (!r) { const key = picked(); readRank({ ...pair }, d).then((got) => { if (!ranks.has(key)) ranks.set(key, got), (was = ""), tell(); }, (error) => failed(error)); }
-          if (day < d.first) return say(answered, {
-            big: "No ground yet.",
+          if (day < d.first) return (partSaid.className = ""), answer({
+            where: "No ground yet.",
+            part: "",
+            big: "",
             rare: "",
             lead: `The ground starts on ${dated(d.first)}.`,
             one: `${dated(day)} · ${usd(price)}.`,
             three: "",
           });
-          const layer = layerAt(d, day), [where] = placed(layer), rock = d.floors[0][day], deep = layer > EARTH, edge = Math.abs(price - rock) <= EDGE * price && (layer === EARTH || layer === EARTH + 1);
+          const layer = layerAt(d, day), [where, , part] = placed(layer), rock = d.floors[0][day], deep = layer > EARTH, edge = Math.abs(price - rock) <= EDGE * price && (layer === EARTH || layer === EARTH + 1);
           // All the first screen says, for the many who read nothing else: where the price is against the rock, how many
-          // coins are in profit there and how rare that is, then the price, what the rock is, and the floor it's on. The
-          // share decides, and the rock's price is only its picture: within that picture's reach of it, the price is at
-          // its edge, just in or just out by the share, and the two prices aren't set side by side.
-          const [are, has] = today ? ["are", "has"] : ["were", "had"], what = `under it, so few ${things} ${are} in profit that it ${has} rarely happened`;
-          // The layer within its part, counted from the top. The part is named in the large line just over it, so not
-          // again: the lead keeps two lines on a phone with the coins and dollars in profit.
-          const within = !layer ? "" : deep ? `${NTH[layer - EARTH]} of 7 floors. ` : `${NTH[layer > SAND ? layer - SAND : layer]} of 5 layers. `;
-          // The large line: where, then how rare, in days (people count days, and the chart is days): of the counted days
-          // up to this one, those that ended as low, the day among them; or, when that's most of them, those that ended
-          // higher. Within the first year, too few days for that: how few, in its place (a count and how few don't fit two
-          // lines on a phone). (An edge is said in the small line: the large one keeps two lines on a phone.)
-          const [c, n] = r && r.share[day] === r.share[day] ? r.lowOn(day) : [NaN, NaN], N = WHOLE.format(Math.round(2 * c <= n ? n / c : n / (n - c))), young = youngAt(day, "days");
-          const rare = c !== c || young ? "" : c <= 1 ? "the\u00a0fewest since 2012" : 2 * c <= n ? `1 day in ${N} since 2012 ended this low` : c === n ? "no day since 2012 ended higher" : `1 day in ${N} since 2012 ended higher`;
-          say(answered, {
-            big: young ? `${where}, ${young}.` : rare ? `${where}:` : today ? `${where} today.` : `${where}.`,
-            rare: rare && `${rare}.`,
-            lead: !r ? "\u00a0" : `${within}${tenth(r.share[day])} of the ${things} in play${r.held[day] > 0 ? `, ${inFull((r.share[day] / 100) * r.held[day], price)},` : ""} ${today ? "are" : "were"} in profit.`,
-            one: `${usd(price)}${edge ? `, right at the rock's edge. Under the rock, so few ${things} ${are} in profit that it ${has} rarely happened.` : `. The rock ${today ? "starts" : "started"} at ${usd(rock)}${deep ? "" : `, ${usd(price - rock)} lower`}: ${what}.`}`,
-            three: today && fourWays ? otherSide(fourWays, deep) : "",
-          });
+          // coins are in profit there and how rare that is, then the price, what the rock is, and the floor it's on.
+          // (Within the first year, how young, in the place of how rare: a count and how few don't fit two lines on a phone.)
+          const [c, n] = r && r.share[day] === r.share[day] ? r.lowOn(day) : [NaN, NaN], young = youngAt(day), rare = c !== c || young ? "" : rarely(c, n);
+          // The part's name in its ground's ink, as the ground's headings are; the rest of the line in the page's.
+          partSaid.className = part;
+          answer({ ...bigSaid(where, part, young, rare, today), one: priceSaid(price, rock, edge, deep, today, pair.version), three: today && fourWays ? otherSide(fourWays, deep) : "" });
+          // (The way's word in its switch's ink.)
+          const [before, things, after] = r ? leadSaid(withinSaid(layer, part), pair.version, (r.share[day] / 100) * r.held[day], r.share[day], today) : ["\u00a0", "", ""];
+          leadBox.replaceChildren(before, ...(things ? [Object.assign(made("span", things), { className: pair.version })] : []), after);
         };
         // A tap reads a day; a tap outside, a drag or a new span goes back to the view's last.
         const read = (/** @type {number | null} */ next) => { if (next !== hovered) (hovered = next), tell(), chart.invalidate(); };
@@ -2689,7 +2950,6 @@
           for (const v of values) { const off = Math.abs(y(v) - pointer); if (off <= gap) (gap = off), (held = v); }
           return held === held ? y(held) : pointer;
         };
-        let level = NaN;
         const readAt = (/** @type {number} */ index, pointer = NaN) => {
           read(index === index ? Math.max(d.start, Math.min(d.last, index)) : null);
           if (hovered !== null) chart.setCrosshair(hovered, pane.top + (level = levelAt(hovered, pointer)));
@@ -2740,7 +3000,7 @@
         const sayAll = () => whole.setAttribute("aria-label", `All, since ${monthOf(d.first)}`);
         sayAll(), press(), chart.show(lengthOf(span)), tell();
         // Another weight or version: the same price over another ground, and the answer said again.
-        return (next = d) => { if (next !== d) (d = next), (ground = landOf(d)), sayAll(), chart.invalidate(true); tell(); };
+        return (next = d) => { if (next !== d) (d = next), (ground = landOf(d)), lineUp(), sayAll(), chart.invalidate(true); tell(); };
       }
 
       /* Under the chart. */
@@ -3107,8 +3367,13 @@
         step: (/** @type {number} */ by) => hand.set(clamp(Math.round(hand.get() / 500) * 500 + by * 500, LOWEST, m.edges[0])),
       });
 
-      /** How deep a price would be today (rule 4): the share in profit at it, read off today's pile, against today's thresholds. */
-      const deepAt = (/** @type {Model} */ m, /** @type {number} */ price) => depthOf(price === m.price ? m.today : m.pile.share(price), m.marks);
+      /**
+       * How deep a price would be today, by its share in today's pile (rule 4). The pile is pinned to today's floor prices
+       * and to today's close, so it agrees with each, and a price near today's moves through the floors with no step there
+       * even where the close's share and a floor price, good to about EDGE, disagree. A past day has no pile: its prices
+       * are set against its own floor prices (floorAt).
+       */
+      const deepAt = (/** @type {Model} */ m, /** @type {number} */ price) => depthOf(m.pile.share(price), m.marks);
       const layerOf = (/** @type {Model} */ m, /** @type {number} */ price) => { const depth = deepAt(m, price); return depth ? EARTH + depth : under(m.edges, price, EARTH); };
       /**
        * The answer at a price: the share in profit there, where that is in the ground, and how rare so few have been:
@@ -3124,51 +3389,120 @@
           days: days === m.days ? `No day ${SINCE} ended with more.` : !days ? `No day ${SINCE} ended with as few.` : days > m.days / 2 ? `${WHOLE.format(m.days - days)} of ${all} days ended with more.` : `${WHOLE.format(days)} of ${all} days ended with as few.`,
         };
       };
-      /* Two stays in the rock at most this many days apart are one visit. */
-      const APART = 180;
-
-      /** @typedef {{ from: number, to: number, days: number, deepest: number }} Visit */
-      /** Every visit to the rock, whole, by each day's floors (rule 8). @returns {Visit[]} */
-      const visitsOf = (/** @type {{ depth: Uint8Array, first: number, last: number }} */ { depth, first, last }) => {
+      /** @typedef {{ from: number, to: number, days: number, on: boolean }} Visit (`on`: no new high since, so it's under way) */
+      /**
+       * Every visit to the rock, whole, by each day's floors (rule 8): stays in the rock with no new all-time high between
+       * them are one visit, so a visit lasts until the price makes a new high (the ground's top edge, the server's).
+       * @returns {Visit[]}
+       */
+      const visitsOf = (/** @type {{ depth: Uint8Array, edges: Float64Array[], first: number, last: number }} */ { depth, edges: [high], first, last }) => {
         const found = /** @type {Visit[]} */ ([]);
+        let higher = true;
         for (let day = first; day <= last; day++) {
-          const deep = depth[day];
-          if (!deep) continue;
-          let visit = found[found.length - 1];
-          if (!visit || day - visit.to > APART) found.push((visit = { from: day, to: day, days: 0, deepest: 0 }));
-          (visit.to = day), visit.days++, (visit.deepest = Math.max(visit.deepest, deep));
+          if (high[day] > high[day - 1]) higher = true;
+          if (!depth[day]) continue;
+          if (higher) found.push({ from: day, to: day, days: 0, on: false }), (higher = false);
+          const visit = found[found.length - 1];
+          (visit.to = day), visit.days++;
         }
+        if (found.length && !higher) found[found.length - 1].on = true;
         return found;
       };
+      /**
+       * Where a price stands among a day's floors, in log price: 0 at the edge over the first floor, k at the k-th floor's
+       * foot, a fraction of the way between; under the last, as far under it as it is. `priceAt` reads it back on another day.
+       */
+      const placeAt = (/** @type {Days} */ d, /** @type {number} */ day, /** @type {number} */ price) => {
+        const n = FLOORS.length, e = (/** @type {number} */ k) => Math.log(d.edges[EARTH - 1 + k][day]), at = Math.log(price), k = floorAt(d, day, price);
+        return k < n ? k + (e(k) - at) / (e(k) - e(k + 1) || 1) : n + (e(n) - at);
+      };
+      /** The floor a price is on among a day's floors. */
+      const floorAt = (/** @type {Days} */ d, /** @type {number} */ day, /** @type {number} */ price) => under(d.floors.map((floor) => floor[day]), price);
+      const priceAt = (/** @type {Days} */ d, /** @type {number} */ day, /** @type {number} */ place) => {
+        const n = FLOORS.length, e = (/** @type {number} */ k) => Math.log(d.edges[EARTH - 1 + k][day]), k = Math.max(0, Math.min(n, Math.floor(place)));
+        return Math.exp(k < n ? e(k) - (place - k) * (e(k) - e(k + 1)) : e(n) - (place - n));
+      };
+      /**
+       * @typedef {Visit & { steps: [number, number][], low: number, floor: number }} Bottom (`steps`: each day the visit's
+       * lowest price stood deeper among that day's floors than on any day before, and that place (placeAt); `low`: the last
+       * of them, its deepest day; `floor`: the floor that low reached)
+       */
+      /**
+       * Every visit with its bottom, the one search for it: a day is in the rock by its close, but how deep a visit went is
+       * by its lowest prices, each against its own day's floors (with the floors rising, a higher price can stand deeper).
+       * @returns {Bottom[]}
+       */
+      const bottomsOf = (/** @type {Days} */ d) => visitsOf(d).map((v) => {
+        const steps = /** @type {[number, number][]} */ ([]);
+        for (let day = v.from; day <= v.to; day++) {
+          const place = placeAt(d, day, d.low[day]);
+          if (!steps.length || place > steps[steps.length - 1][1]) steps.push([day, place]);
+        }
+        const low = steps[steps.length - 1][0];
+        return { ...v, steps, low, floor: floorAt(d, low, d.low[low]) };
+      });
+      /** The visits compared with today start here: those before are too early, the floors then resting on few blocks (the
+       * owner, 12-12 and 12-13). */
+      const BEARS_FROM = dayOf(Date.UTC(2017, 0, 1));
+      /** @typedef {{ from: number, values: Float64Array }} Bear (`from`: its visit's first day in the rock) */
+      /**
+       * A bottom since BEARS_FROM at the ground of every day from its visit's first day in the rock: the deepest place among
+       * the floors its lowest prices have reached so far, on that day's floors. It steps down as the price goes deeper and
+       * holds after the visit, so its last value is the bottom at today's floors. A day's value is the visit up to it and
+       * that day's floors, nothing later.
+       * @returns {Bear}
+       */
+      const bearOf = (/** @type {Days} */ d, /** @type {Bottom} */ { from, steps }) => {
+        const values = new Float64Array(d.close.length).fill(NaN);
+        steps.forEach(([start, place], s) => {
+          for (let day = start, end = s + 1 < steps.length ? steps[s + 1][0] : d.last + 1; day < end; day++) values[day] = priceAt(d, day, place);
+        });
+        return { from, values };
+      };
+      /** The bottoms told apart at BEARS_FROM, the one place they are: those before, and the ones compared, which every list of
+       * visits and every bear shows. Everything else (the floors, the counts of days) keeps every day from the first. */
+      const bottomsSplit = (/** @type {Days} */ d) => {
+        const all = bottomsOf(d), cut = all.findIndex((v) => v.from >= BEARS_FROM), at = cut < 0 ? all.length : cut;
+        return { early: all.slice(0, at), compared: all.slice(at) };
+      };
+      const bearsOf = (/** @type {Days} */ d) => bottomsSplit(d).compared.map((v) => bearOf(d, v));
       const COUNTED = ["no", "one", "two", "three", "four", "five", "six", "seven"];
       const LONG_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
       /** The days of the top chart that the picture under it shows closer. */
       const SPAN = 426;
-      /** The last fourteen months, closer: the chart's own ground and price, with what happened named on it. */
+      /** The last fourteen months, closer: the chart's own ground and price, the bears of the visits in view, with what happened named on it. */
       function monthsPlate(/** @type {Days} */ d) {
         const FOOT = 26;
         /** What the picture is drawn from, for the days in hand. */
         const read = () => {
-          const from = d.last - SPAN, ground = new Ground(d.levels);
-          let low = Infinity, high = -Infinity, deepest = d.last;
+          const from = d.last - SPAN, ground = new Ground(d.levels), { compared } = bottomsSplit(d), visit = compared.findLast((v) => v.on);
+          // (Each in its top chart colour, by its place among the bears.)
+          const bears = compared.map((v, k) => ({ v, k })).filter(({ v }) => v.to >= from).map(({ v, k }) => ({ bear: bearOf(d, v), k }));
+          const bottom = visit && visit.low >= from ? visit : null;
+          let low = bottom ? Math.log10(d.low[bottom.low]) : Infinity, high = -Infinity;
           for (let i = from; i <= d.last; i++) {
             (low = Math.min(low, d.levels[16][i], Math.log10(d.close[i]))), (high = Math.max(high, d.levels[0][i]));
-            if (d.close[i] < d.close[deepest]) deepest = i;
+            for (const { bear } of bears) if (bear.values[i] > 0) low = Math.min(low, Math.log10(bear.values[i]));
           }
-          const span = high - low, visit = visitsOf(d).findLast((v) => d.last - v.to <= APART);
-          // (Whether the visit's days in the rock go on, said with them: today among them, or the last one's date.)
-          say(document, { stay: visit ? `${visit.days} days in the rock since ${LONG_MONTHS[dateOf(visit.from).getUTCMonth()]}${d.depth[d.last] ? ", today among them" : `, the last on ${LONG_MONTHS[dateOf(visit.to).getUTCMonth()]} ${dateOf(visit.to).getUTCDate()}`}.` : "The price is above the rock." });
-          return { from, ground, low: low - span * 0.16, high: high + span * 0.2, deepest, visit };
+          const span = high - low;
+          // (Whether the visit's days in the rock go on, said with them: today among them, or the last one's date and the
+          // price above the rock now. A visit lasts until a new high, so its dates name their year unless it's today's.)
+          const thisYear = (/** @type {number} */ day) => yearOf(day) === yearOf(d.last), month = (/** @type {number} */ day) => (thisYear(day) ? LONG_MONTHS[dateOf(day).getUTCMonth()] : monthOf(day));
+          const dayIn = (/** @type {number} */ day) => `${LONG_MONTHS[dateOf(day).getUTCMonth()]} ${dateOf(day).getUTCDate()}${thisYear(day) ? "" : `, ${yearOf(day)}`}`;
+          say(document, { stay: visit ? `${visit.days} days in the rock since ${month(visit.from)}${d.depth[d.last] ? ", today among them." : `, the last on ${dayIn(visit.to)}. The price is above the rock now.`}` : "The price is above the rock." });
+          return { from, ground, low: low - span * 0.16, high: high + span * 0.2, bottom, bears };
         };
         const seen = read();
         drawn($("months"), (g, w, h, dpr) => {
-          const { from, ground, low, high, deepest, visit } = seen;
+          const { from, ground, low, high, bottom, bears } = seen;
           // Edge to edge: the past runs off the left of the screen, and today is its right edge.
           const side = w < 720 ? 12 : Math.max(20, (w - 1120) / 2);
           const foot = h - FOOT, spacing = w / (SPAN + 0.5), x = (/** @type {number} */ i) => (i - from) * spacing, y = (/** @type {number} */ level) => (foot * (high - level)) / (high - low), at = (/** @type {number} */ i) => y(Math.log10(d.close[i]));
           g.save(), g.beginPath(), g.rect(0, 0, w, foot), g.clip();
           ground.draw(g, { time: { spacing, x, index: (px) => px / spacing + from }, y, width: w, height: foot, dpr, near: 1.6, still: true });
+          const yOf = (/** @type {number} */ price) => y(Math.log10(price));
+          for (const { bear, k } of bears) bearLined(g, bear, k, x, yOf, from, d.last, w);
           lined(g, () => { for (let i = from; i <= d.last; i++) g.lineTo(x(i), at(i)); });
           // The ground, named at the side where the price is farther from the name.
           for (const [name, upper, lower] of /** @type {[string, number, number][]} */ ([["Water", 0, SAND], ["Sand", SAND, EARTH], ["Rock", EARTH, 16]])) {
@@ -3178,10 +3512,8 @@
           }
           // What happened, where it did.
           named(g, `Highest so far, ${usd(d.edges[0][d.last])}`, w / 2, y(d.levels[0][d.last]) - 18, "center", 13, 700, false, ON_WATER);
-          // The lowest close, with the floor it was on as the floors stood that day: they have moved since.
-          const depth = d.depth[deepest], lowest = `${usd(d.close[deepest])} on ${briefly(deepest)}${depth ? ` · that day's ${ORDINAL[depth]} floor` : ""}`;
-          g.font = `700 13px ${FONT}`;
-          if (visit) named(g, lowest, Math.max(g.measureText(lowest).width + 8, x(deepest) - 12), at(deepest) + 4, "right", 13, 700, false, paintedAt(d, Math.max(from, deepest - Math.round(70 / spacing)), d.close[deepest]));
+          // The running visit's bottom, with the floor it reached as the floors stood that day: they have moved since.
+          if (bottom) lowTagged(g, `${usd(d.low[bottom.low])} on ${briefly(bottom.low)} · that day's ${ORDINAL[bottom.floor]} floor`, { x: x(bottom.low), low: yOf(d.low[bottom.low]), w, line: at, dayAt: (px) => px / spacing + from, from, to: d.last });
           g.restore();
           monthsAcross(g, x, foot, from, d.last, w - 60);
           words(g, "Today", w - 8, foot + 15, { align: "right", weight: 700, color: ink() });
@@ -3607,28 +3939,38 @@
         });
       }
 
-      /** How far back the picture of the floors' moves goes, in days, and the room at its right for today's floors. */
-      const BACK = 60, NOW = 104;
+      /** How far back the picture of the floors' moves goes, in days, and the room at its right for today's floors. Three
+       * months, whatever the visit (back to the visit's bottom, a long visit once took it two years back). Against two
+       * months: a price that moved floors in view at 104 of 520 weekly ends since 2017, not 82, for days 2.9 px wide on
+       * a 382 px phone, not 4.3. */
+      const BACK = 90, NOW = 104;
       /**
-       * The floors day by day over the last weeks, from near, with the price through them: floors move. Where a visit
-       * to the rock is under way, the day of its lowest close is marked, with its price and the floor it was on that
-       * day, and a dotted line carries that price across to today's floors, which stand apart at the right with their
-       * numbers: the same price, another floor.
+       * The floors day by day over the last three months, from near, with the price through them: floors move. Of the
+       * days before today whose lowest price is on another floor today (by its share, as everywhere today) than by its
+       * own day's floors, the one whose place (placeAt) moved most is marked (ties: the latest), with that price and its
+       * floor that day, and a dotted line carries the price across to today's floors, which stand apart at the right
+       * with their numbers: the same price, another floor. No such day, no example.
        */
       function shiftPlate(/** @type {Days} */ d, /** @type {Model} */ m) {
-        const box = $("moving"), visit = visitsOf(d).findLast((v) => d.last - v.to <= APART), low = visit ? lowestOf(visit, d) : -1;
-        const from = Math.max(d.first, Math.min(d.last - BACK, low < 0 ? Infinity : low - 20)), ground = new Ground(d.levels), column = new Ground(m.edges.map((edge) => Math.log10(Math.max(edge, 1)))), FOOT = 26, TOP = 30;
+        const box = $("moving"), from = Math.max(d.first, d.last - BACK);
+        let low = -1, farthest = 0;
+        for (let day = from; day < d.last; day++) {
+          const p = d.low[day], moved = Math.abs(placeAt(d, day, p) - placeAt(d, d.last, p));
+          if (moved >= farthest && floorAt(d, day, p) !== deepAt(m, p)) (low = day), (farthest = moved);
+        }
+        const price = low < 0 ? 0 : d.low[low], ground = new Ground(d.levels), column = new Ground(m.edges.map((edge) => Math.log10(Math.max(edge, 1)))), FOOT = 26, TOP = 30;
         let least = Infinity, most = -Infinity;
-        for (let day = from; day <= d.last; day++) (least = Math.min(least, d.levels[16][day], Math.log10(d.close[day]))), (most = Math.max(most, d.levels[EARTH][day], Math.log10(d.close[day])));
+        for (let day = from; day <= d.last; day++) (least = Math.min(least, d.levels[16][day], Math.log10(d.close[day]), day === low ? Math.log10(price) : Infinity)), (most = Math.max(most, d.levels[EARTH][day], Math.log10(d.close[day])));
         const span = most - least, high = most + span * 0.14, floor = least - span * 0.12;
-        const then = low < 0 ? 0 : d.depth[low], now = low < 0 ? 0 : deepAt(m, d.close[low]), shifted = low >= 0 && then !== now, where = now ? `on the ${ORDINAL[now]}` : "above the rock";
+        const shifted = low >= 0, then = shifted ? floorAt(d, low, price) : 0, now = shifted ? deepAt(m, price) : 0;
+        const where = now ? `on the ${ORDINAL[now]}` : "above the rock", was = then ? `on the ${ORDINAL[then]}` : "above the rock";
         // The floor that crossed that price since: the deeper of the two, which started on one side of it then and starts on the other today.
         const crossed = Math.max(then, now) - 1;
         say($("shift"), {
           shifted: `In ${d.last - from} days the rock's start has moved from ${usd(d.floors[0][from])} to ${usd(m.floors[0])}.`,
-          moved: shifted ? `So a past price has two places. On ${dated(low)} the price closed at ${usd(d.close[low])}, on that day's ${ORDINAL[then]} floor. Follow the dotted line to today's floors, at the right: by today's floors the same price is ${where}; on its own day it was on the ${ORDINAL[then]}. The ${ORDINAL[crossed + 1]} floor started at ${usd(d.floors[crossed][low])} that day, and starts at ${usd(m.floors[crossed])} today.` : "",
+          moved: shifted ? `So a past price has two places. On ${dated(low)} the price went down to ${usd(price)}, ${then ? `on that day's ${ORDINAL[then]} floor` : "above that day's rock"}. Follow the dotted line to today's floors, at the right: by today's floors the same price is ${where}; on its own day it was ${was}. The ${ORDINAL[crossed + 1]} floor started at ${usd(d.floors[crossed][low])} that day, and starts at ${usd(d.floors[crossed][d.last])} today.` : "",
         });
-        box.setAttribute("aria-label", `The rock's seven floors day by day since ${dated(from)}, with the price through them, and today's floors at the right${shifted ? `: the price of ${dated(low)}, on the ${ORDINAL[then]} floor that day, is ${where} by today's` : ""}`);
+        box.setAttribute("aria-label", `The rock's seven floors day by day since ${dated(from)}, with the price through them, and today's floors at the right${shifted ? `: the price of ${dated(low)}, ${was} that day, is ${where} by today's` : ""}`);
         drawn(box, (g, w, h, dpr) => {
           const side = w < 720 ? 12 : Math.max(20, (w - 1120) / 2), foot = h - FOOT, wide = w - side - NOW - 6, spacing = wide / (d.last - from), x = (/** @type {number} */ day) => (day - from) * spacing, y = (/** @type {number} */ level) => TOP + ((foot - TOP) * (high - level)) / (high - floor), at = (/** @type {number} */ day) => y(Math.log10(d.close[day]));
           /** A day's floors, numbered where each is thick enough for its number: but for `skip`, said in words beside it. */
@@ -3648,13 +3990,21 @@
           words(g, "Today's floors", left, 12, { weight: 700, color: ink() });
           numbered((k) => y(Math.log10(m.floors[k])), left + 8, "left", shifted ? now : 0);
           if (shifted) {
-            const px = Math.round(x(low)) + 0.5, py = Math.round(at(low)) + 0.5, name = `${briefly(low)} · ${usd(d.close[low])}`;
+            const px = Math.round(x(low)) + 0.5, py = Math.round(y(Math.log10(price))) + 0.5, name = `${briefly(low)} · ${usd(price)}`;
             g.beginPath(), g.moveTo(px, TOP), g.lineTo(px, foot), (g.strokeStyle = faded(CREAM, 0.7)), (g.lineWidth = 1), g.stroke();
             g.setLineDash([2, 4]), g.beginPath(), g.moveTo(px, py), g.lineTo(left + NOW, py), (g.strokeStyle = NIGHT), (g.lineWidth = 3.5), g.stroke(), (g.strokeStyle = CREAM), (g.lineWidth = 1.5), g.stroke(), g.setLineDash([]);
             // The day's name over its line; on the line, the floor then and the floor now, each on its own ground.
             g.font = `700 12px ${FONT}`;
             words(g, name, clamp(px, g.measureText(name).width, wide), 12, { align: "right", weight: 700, color: ink() });
-            named(g, `that day's ${ORDINAL[then]} floor`, px - 7, py - 10, "right", 12, 700, false, EARTH + then);
+            // That day's floor beside its line, clear of the price: over or under the price's whole run across the words,
+            // the side nearer the dotted line that fits; left of the day's line, or right of it if there's no room left.
+            const said = then ? `that day's ${ORDINAL[then]} floor` : "above the rock that day", long = g.measureText(said).width, right = px - 7 - long < 0;
+            const [x0, x1] = right ? [px + 7, px + 7 + long] : [px - 7 - long, px - 7];
+            let top = py, bottom = py;
+            for (let day = Math.max(from, Math.floor(x0 / spacing) + from); day <= Math.min(d.last, Math.ceil(x1 / spacing) + from); day++) (top = Math.min(top, at(day))), (bottom = Math.max(bottom, at(day)));
+            const over = top - 12, under = bottom + 12, fits = (/** @type {number} */ c) => c - 9 >= TOP && c + 9 <= foot;
+            const beside = fits(over) && (!fits(under) || py - over <= under - py) ? over : under;
+            named(g, said, right ? x0 : x1, beside, right ? "left" : "right", 12, 700, false, EARTH + then);
             named(g, now ? `${ORDINAL[now]} floor` : "above the rock", left + NOW - 6, py - 10, "right", 12, 700, false, now ? EARTH + now : EARTH);
           }
           monthsAcross(g, x, foot, from, d.last, wide - 8);
@@ -3737,43 +4087,56 @@
         });
       }
 
-      const spanned = (/** @type {Visit} */ v) => (yearOf(v.from) === yearOf(v.to) ? `${yearOf(v.from)}` : `${yearOf(v.from)}–${yearOf(v.to) % 100}`);
-      /** The day of a visit's lowest close. */
-      const lowestOf = (/** @type {Visit} */ v, /** @type {Days} */ d) => { let low = v.from; for (let day = v.from; day <= v.to; day++) if (d.close[day] < d.close[low]) low = day; return low; };
+      const years = (/** @type {number} */ a, /** @type {number} */ b) => (a === b ? `${a}` : `${a}–${b % 100}`);
+      const spanned = (/** @type {Visit} */ v) => years(yearOf(v.from), yearOf(v.to));
       const capital = (/** @type {string} */ text) => text[0].toUpperCase() + text.slice(1);
       const made = (/** @type {string} */ tag, /** @type {string} */ text = "") => Object.assign(document.createElement(tag), { textContent: text });
       /** The days a visit's picture shows before its first day in the rock and after its last. */
       const AROUND = 60;
       /**
-       * Every visit to the rock, each from near in a picture of its own under its name and its count: the
+       * Every visit to the rock compared with today, each from near in a picture of its own under its name and its count: the
        * price through the ground, on its own scale of prices, its days in the rock marked underneath. One under the
        * other on a phone, each the screen's width; side by side on a wide screen, where a day is as wide in all.
        */
       function visitsPlate(/** @type {Days} */ d, /** @type {Model} */ m) {
         const ground = new Ground(d.levels), FOOT = 36;
-        const panels = visitsOf(d).map((v) => {
+        // Each visit's bear drawn on it as on the top chart, so the two match: the same colour, by its place among the bears.
+        const { early, compared } = bottomsSplit(d);
+        const panels = compared.map((v, k) => {
           const from = Math.max(d.first, v.from - AROUND), to = Math.min(d.last, v.to + AROUND);
-          let floor = Infinity, roof = -Infinity;
+          let floor = Math.log10(d.low[v.low]), roof = -Infinity;
           for (let day = from; day <= to; day++) (floor = Math.min(floor, Math.log10(d.close[day]), ...d.levels.slice(EARTH).map((level) => level[day]))), (roof = Math.max(roof, Math.log10(d.close[day]), d.levels[EARTH][day]));
           const span = roof - floor;
-          return { v, from, to, low: lowestOf(v, d), on: d.last - v.to <= APART, roof: roof + span * 0.14, floor: floor - span * 0.1 };
+          return { v, from, to, on: v.on, roof: roof + span * 0.14, floor: floor - span * 0.1, bear: bearOf(d, v), k };
         });
-        const now = panels.find((p) => p.on), most = now && panels.every((p) => p.v.days <= now.v.days && p.v.deepest <= now.v.deepest);
-        say(document, { visited: `${capital(COUNTED[panels.length])} visits since the floors began in ${yearOf(d.first)}${most ? ", and this one is the longest and the deepest" : ""}.`, prove: `${capital(COUNTED[panels.length])} visits prove nothing.` });
-        $("visits").replaceChildren(...panels.map(({ v, from, to, low, on, roof, floor }) => {
-          const item = made("li"), box = made("figure"), name = `${spanned(v)}${on ? ", under way" : ""}`, told = [`${v.days} days in the rock`, `down to the ${ORDINAL[v.deepest]} floor`], young = youngAt(v.from, "blocks");
-          item.style.setProperty("--days", String(to - from + 1)), box.setAttribute("role", "img"), box.setAttribute("aria-label", `${name}: the price through the ground, ${[...told, young].filter(Boolean).join(", ")}, its lowest close ${usd(d.close[low])}`);
-          // (Its count in two parts, which a wide screen sets on a line each: the narrowest picture's would wrap alone.)
+        const now = panels.find((p) => p.on), most = now && panels.every((p) => p.v.days <= now.v.days && p.v.floor <= now.v.floor);
+        const visits = `${capital(COUNTED[panels.length])} visit${panels.length === 1 ? "" : "s"}`;
+        // (The early ones by their years, a visit within another's years said once: 2012–13 and 2013 are "2012–13".)
+        const runs = early.reduce((all, v) => { const last = all.at(-1), [a, b] = [yearOf(v.from), yearOf(v.to)]; if (last && a <= last[1]) last[1] = Math.max(last[1], b); else all.push([a, b]); return all; }, /** @type {[number, number][]} */ ([]));
+        const more = early.length === 1 ? "once more" : early.length === 2 ? "twice more" : `${COUNTED[early.length]} more times`, one = early.length === 1;
+        say(document, { visited: `${visits} since ${yearOf(BEARS_FROM)}${most ? ", and this one is the longest and the deepest" : ""}.`, prove: `${visits} prove${panels.length === 1 ? "s" : ""} nothing.` });
+        // (Calibrating, as #rock names the floors' first years.)
+        say($("stays"), { early: early.length ? `Before ${yearOf(BEARS_FROM)} the floors were still calibrating: they rested on few blocks, so a small dip counted as deep. The price was in the rock ${more} then, in ${new Intl.ListFormat("en-GB").format(runs.map(([a, b]) => years(a, b)))}, and ${one ? "that visit isn't" : "those visits aren't"} compared here.` : "" });
+        $("visits").replaceChildren(...panels.map(({ v, from, to, on, roof, floor, bear, k }) => {
+          const item = made("li"), box = made("figure"), name = `${spanned(v)}${on ? ", under way" : ""}`, told = [`${v.days} days in the rock`, `down to the ${ORDINAL[v.floor]} floor`];
+          // (The deepest day's price and date are its picture's tag, said once.)
+          const deepest = `At today's floors, its deepest point${on ? " so far" : ""} is ${usd(bear.values[d.last])}.`;
+          item.style.setProperty("--days", String(to - from + 1)), box.setAttribute("role", "img"), box.setAttribute("aria-label", `${name}: the closing price through the ground, ${told.join(", ")}, its lowest price ${usd(d.low[v.low])} on ${dated(v.low)}, and that bottom among the floors, a dashed line stepping down to it and moving with the floors to today`);
+          // (Its count in parts, which a wide screen sets on a line each: the narrowest picture's would wrap alone.)
           const count = made("p");
-          count.append(made("span", `${told[0]},`), " ", made("span", young ? `${told[1]},` : `${told[1]}.`), ...(young ? [" ", made("span", `${young}.`)] : []));
-          item.append(made("h3", name), count, box);
+          count.append(made("span", `${told[0]},`), " ", made("span", `${told[1]}.`), " ", made("span", deepest));
+          const head = made("h3", name);
+          head.prepend(bearSwatch(k));
+          item.append(head, count, box);
           drawn(box, (g, w, h, dpr) => {
             const foot = h - FOOT, spacing = w / (to - from + 1), x = (/** @type {number} */ day) => (day - from + 0.5) * spacing, y = (/** @type {number} */ level) => (foot * (roof - level)) / (roof - floor), at = (/** @type {number} */ day) => y(Math.log10(d.close[day]));
             g.save(), g.beginPath(), g.rect(0, 0, w, foot), g.clip();
             ground.draw(g, { time: { spacing, x, index: (px) => px / spacing + from - 0.5 }, y, width: w, height: foot, dpr, near: 1.6, still: true });
+            // (Under the price, cased as the top chart's Line draws it: the casing round-joined, the line bevelled.)
+            const yOf = (/** @type {number} */ price) => y(Math.log10(price));
+            bearLined(g, bear, k, x, yOf, from, to, w);
             lined(g, () => { for (let day = from; day <= to; day++) g.lineTo(x(day), at(day)); });
-            const under = at(low) + 16;
-            named(g, usd(d.close[low]), clamp(x(low), 34, w - 34), under, "center", 13, 700, false, d.levels.filter((level) => y(level[low]) <= under).length);
+            lowTagged(g, `${usd(d.low[v.low])} on ${briefly(v.low)}`, { x: x(v.low), low: yOf(d.low[v.low]), w, line: at, dayAt: (px) => px / spacing + from - 0.5, from, to });
             g.restore();
             g.fillStyle = ink();
             for (let day = v.from; day <= v.to; day++) if (d.depth[day]) g.fillRect(x(day) - spacing / 2, foot + 3, Math.max(1, spacing), MARK);
@@ -3784,20 +4147,22 @@
         // The two counts of days, told apart once and added up, here where they meet: a visit's days are in the rock by
         // the floors of their own day; the pictures before count the days that ended with as few in profit as where the
         // rock starts today. The rock's start moves, so the two differ.
-        const visited = panels.reduce((sum, { v }) => sum + v.days, 0), asLow = m.low(m.today);
-        say($("stays"), { own: `${panels.map(({ v }) => v.days).join(" + ")} = ${WHOLE.format(visited)} days in the rock, each by the floors of its own day. The ${WHOLE.format(asLow)} days on the first screen are another count: the days that ended with as few ${counting().things} in profit as today, by today's ground. The two differ because the rock's start moves: a share that is in the rock today wasn't always, and the other way round.` });
+        // (The listed visits' days added up, then the earlier ones' as one number: the first screen's count starts with them.)
+        const days = (/** @type {Visit[]} */ list) => list.reduce((sum, v) => sum + v.days, 0), these = days(compared), before = days(early), asLow = m.low(m.today);
+        const listed = compared.length === 1 ? `${WHOLE.format(these)} days in this visit` : `${compared.map((v) => v.days).join(" + ")} = ${WHOLE.format(these)} days in these ${COUNTED[compared.length]} visits`;
+        say($("stays"), { own: `${listed}${before ? `, and ${WHOLE.format(before)} in the earlier ones: ${WHOLE.format(these + before)} days in the rock` : ""}, each by the floors of its own day. The ${WHOLE.format(asLow)} days on the first screen are another count: the days that ended with as few ${counting().things} in profit as today, by today's ground. The two differ because the rock's start moves: a share that is in the rock today wasn't always, and the other way round.` });
       }
 
       /** How long after a visit's first day in the rock the price is followed, in days. */
       const AFTER = 730;
       const by = (/** @type {number} */ times) => `${Math.round(Math.abs(times - 1) * 100)}%`;
       /**
-       * What came after: the price for two years from each visit's first day in the rock, as so many times that day's.
+       * What came after: the price for two years from each compared visit's first day in the rock, as so many times that day's.
        * A picture for each visit, all on one scale, its own line inked and the others pale behind it, under its name
        * and its numbers in words: the lowest, a year on, two years on or today.
        */
       function afterPlate(/** @type {Days} */ d) {
-        const visits = visitsOf(d).map((v) => { const upto = Math.min(AFTER, d.last - v.from), times = (/** @type {number} */ t) => d.close[v.from + t] / d.close[v.from]; let low = 0; for (let t = 1; t <= upto; t++) if (times(t) < times(low)) low = t; return { v, on: d.last - v.to <= APART, upto, times, low }; });
+        const visits = bottomsSplit(d).compared.map((v) => { const upto = Math.min(AFTER, d.last - v.from), times = (/** @type {number} */ t) => d.close[v.from + t] / d.close[v.from]; let low = 0; for (let t = 1; t <= upto; t++) if (times(t) < times(low)) low = t; return { v, on: v.on, upto, times, low }; });
         const least = Math.min(...visits.map((one) => one.times(one.low))), most = Math.max(...visits.flatMap(({ upto, times }) => Array.from({ length: upto + 1 }, (_, t) => times(t))));
         const done = visits.filter((one) => !one.on), now = visits.find((one) => one.on), lower = done.every((one) => one.times(one.low) < 0.97), higher = done.every((one) => one.upto >= 365 && one.times(365) > 1);
         say(document, {
@@ -3809,7 +4174,7 @@
           const { v, on, upto, times, low } = one, item = made("li"), box = made("figure"), name = `${spanned(v)}${on ? ", under way" : ""}`;
           /** The numbers the picture marks, each with what it is: how far in, in days, and its name. */
           const marks = /** @type {[number, string][]} */ ([[low, `${on ? "lowest so far" : "lowest"}, ${low} days in`], ...(upto > 365 ? [[365, "a year on"]] : []), [upto, upto === AFTER ? "two years on" : "today"]]);
-          const young = youngAt(v.from, "blocks"), told = `${marks.map(([t, what]) => `${capital(what)}: ${changed(times(t))}.`).join(" ")}${young ? ` Its days in the rock were ${young}.` : ""}`;
+          const told = marks.map(([t, what]) => `${capital(what)}: ${changed(times(t))}.`).join(" ");
           box.setAttribute("role", "img"), box.setAttribute("aria-label", `${name}: the price for two years from the first day in the rock. ${told}`);
           item.append(made("h3", name), made("p", told), box);
           drawn(box, (g, w, h) => {
@@ -3882,9 +4247,9 @@
         const since = Math.max(d.first, dayOfWeek(weeks[0].findIndex((v) => v === v))), began = monthOf(since), start = weekOf(since), rows = weeks.map((a) => a.subarray(start)), n = Math.min(weekOf(d.last) - start, ...rows.map((a) => a.length)), apart = unfiled.subarray(start);
         /** The count in a week from layer `top` of ENTERED down: from the first floor's, the rock's; from 0, all of it. */
         const from = (/** @type {number} */ top, /** @type {number} */ week) => rows.slice(top).reduce((total, a) => total + (a[week] || 0), 0), weekAt = (/** @type {number} */ day) => clamp(weekOf(day) - start, 0, n - 1);
-        const floor = rock[0], inRock = (/** @type {number} */ week) => from(floor, week), total = (/** @type {number} */ week) => from(0, week) + (apart[week] || 0);
-        // Each earlier visit since the count began (one before it has no count): the most the rock's count rose to, and the week it had halved.
-        const peaks = visitsOf(d).filter((v) => d.last - v.to > APART && v.from >= since).map((v) => {
+        const floor = rock[0], inRock = (/** @type {number} */ week) => from(floor, week), total = (/** @type {number} */ week) => from(0, week) + (apart[week] || 0), { early, compared } = bottomsSplit(d);
+        // Each earlier compared visit since the count began (one before it has no count): the most the rock's count rose to, and the week it had halved.
+        const peaks = compared.filter((v) => !v.on && v.from >= since).map((v) => {
           let peak = weekAt(v.from);
           for (let week = peak; week <= weekAt(v.to + 7); week++) if (inRock(week) > inRock(peak)) peak = week;
           let half = peak;
@@ -3902,7 +4267,8 @@
         const share = `${Math.round((100 * today) / whole)}%`;
         say(scope, {
           kept: byCoins ? `${share} of the coins in play last changed hands with the price in the rock, and haven't moved since.` : `${share} of the dollars in play were paid with the price in the rock, for coins that haven't moved since.`,
-          began: `Here's each layer's count week by week since ${began}, the rock on a scale of its own, and plain over the water what last moved before then. A part jumps when the price crosses layers in a week of heavy trading.`,
+          // (Its rises before the compared visits, named as #stays names those years.)
+          began: `Here's each layer's count week by week since ${began}, the rock on a scale of its own, and plain over the water what last moved before then.${early.some((v) => v.to >= since) ? ` The rock's rises before ${yearOf(BEARS_FROM)} came while the floors were still calibrating, and aren't compared here.` : ""} A part jumps when the price crosses layers in a week of heavy trading.`,
           stayed: `${peaks.map(({ v, most, months }) => `In ${spanned(v)} the rock's count rose to ${counted(most)}${months ? `, and ${months} month${months === 1 ? "" : "s"} later it had halved` : ""}.`).join(" ")}${peaks.length ? ` When the price left the rock, most of those coins moved again${left < today ? `: before this visit the count had fallen to ${counted(left)}` : ""}.` : ""} Today it's ${counted(today)}, of ${counted(whole)} in play.${alike ? ` That's close to the ${figure(inProfit)} in profit today, but another count: those are the ${counting().things} in play that last moved under today's price, wherever the price stood then.` : ""}`,
           worth: `${dollars(cost)} was paid for the coins in the rock's count. At today's price they're worth ${dollars(value)}: ${off ? `${off}% ${value < cost ? "less" : "more"}` : "about the same"}.${each[dearest] > each[floor] * 1.02 ? ` A deeper floor in this table isn't a lower price: the coins under ${said(dearest)} cost ${usd(each[dearest])} each on average, those under ${said(floor)} ${usd(each[floor])}. A coin is filed by the floors of the block it moved in, and the floors stood higher on some days than on others.` : ""}`,
         });
@@ -4200,15 +4566,16 @@
 
       /**
        * The coins a cut leaves out, week by week since the count began: one curve for each of CUTS, the one a tap
-       * picks inked, with what it left out at the lowest close of each earlier visit to the rock.
+       * picks inked, with what it left out on the deepest day of each earlier visit to the rock.
        */
       function driftPlate(/** @type {Days} */ d, /** @type {Aged} */ { ages }, /** @type {Float64Array[]} */ read) {
         const scope = $("drift"), oldest = OLDEST_CUT, start = weekOf(d.from), weeks = read.map((a) => a.subarray(start)), n = Math.min(weekOf(d.last) - start, ...weeks.map((a) => a.length));
         /** What a cut leaves out: in a week, and today. */
         const out = (/** @type {number} */ kept, /** @type {number} */ week) => weeks.slice(kept - oldest).reduce((sum, a) => sum + (a[week] || 0), 0), now = (/** @type {number} */ kept) => ages.slice(kept).reduce((sum, a) => sum + a.supply, 0);
-        const lows = visitsOf(d).filter((v) => d.last - v.to > APART).map((v) => lowestOf(v, d)), said = (/** @type {number} */ v) => (v < 500 ? "nothing" : amount(v));
+        const done = bottomsSplit(d).compared.filter((v) => !v.on), lows = done.map((v) => v.low), said = (/** @type {number} */ v) => (v < 500 ? "nothing" : amount(v));
         const at = (/** @type {number} */ kept, /** @type {number} */ day) => out(kept, Math.min(n - 1, weekOf(day) - start));
-        say(scope, { drifted: `A cut at 10 years left out ${[...lows.map((day) => `${said(at(20, day))} in ${yearOf(day)}`), `${coins(now(20))} today`].join(", ").replace(/, ([^,]*)$/, " and $1")}` });
+        // (Each by its visit's name, as the visits are listed: two can end in one year.)
+        say(scope, { drifted: `A cut at 10 years left out ${[...lows.map((day, k) => `${said(at(20, day))} in ${spanned(done[k])}`), `${coins(now(20))} today`].join(", ").replace(/, ([^,]*)$/, " and $1")}` });
         const pressed = taps(scope, Object.fromEntries(CUTS.map(([years, kept]) => [years, kept])), cut.get, cut.set);
         drawn($("left"), (g, w, h) => {
           const right = 66, top = 30, base = h - 26, most = now(oldest), picked = cut.get(), X = (/** @type {number} */ day) => ((day - d.from) / (d.last - d.from)) * (w - right), Y = (/** @type {number} */ v) => base - (v / most) * (base - top);
@@ -4458,7 +4825,11 @@
       }
 
       const NAMED = { awake: "Awake", mobile: "Mobile", supply: "Supply", capital: "Capital" };
-      const WAYS = /** @type {(typeof pair)[]} */ ([{ weight: "awake", version: "capital" }, { weight: "awake", version: "supply" }, { weight: "mobile", version: "capital" }, { weight: "mobile", version: "supply" }]);
+      /** A way's two choices in the bar's order, the version first ("Dollars or coins", then "Coins in play"): every name of a way and every list of them follow it. */
+      const wayKeys = (/** @type {typeof pair} */ way) => /** @type {const} */ ([way.version, way.weight]);
+      /** A way named in words, as "Capital and Mobile". */
+      const wayNamed = (/** @type {typeof pair} */ way, /** @type {string} */ join) => wayKeys(way).map((key) => NAMED[key]).join(join);
+      const WAYS = /** @type {(typeof pair)[]} */ ([{ version: "capital", weight: "awake" }, { version: "capital", weight: "mobile" }, { version: "supply", weight: "awake" }, { version: "supply", weight: "mobile" }]);
       /** How deep a model's price is, in words: `whose` floor. */
       const whereIn = (/** @type {Model} */ m, /** @type {string} */ whose) => { const deep = deepAt(m, m.price); return deep ? `on ${whose} ${ORDINAL[deep]} floor` : "above the rock"; };
       /** A lying strip's two parts either side of where its rock starts, at `edge` px: each named where it has the room, clear of today's line at `x`. */
@@ -4510,15 +4881,15 @@
       /** What the four ways' picture needs of one way: its ground's edges, its share in profit and the share its rock starts under (`line`) on the last day, and how many visits to its rock it finds. */
       const readWay = (/** @type {typeof pair} */ way, /** @type {Frame} */ d) => kept(`way ${way.weight} ${way.version}`, async () => {
         const marked = THRESHOLDS.map((k) => `bedrock_${way.weight}_${way.version}_in_profit_share_threshold_${k}`), lossId = `${way.weight}_${way.version}_in_loss_share`;
-        const [price, depth, facts] = await Promise.all([ohlc(), depthsOf(way), values([...edgeIds(way), lossId, ...marked], d.last)]), close = price[3];
+        const [price, depth, high, facts] = await Promise.all([ohlc(), depthsOf(way), series("price_ath"), values([...edgeIds(way), lossId, ...marked], d.last)]), close = price[3];
         const edges = facts.slice(0, EARTH + FLOORS.length), loss = facts[EARTH + FLOORS.length], marks = facts.slice(EARTH + FLOORS.length + 1);
-        return { way, edges, rock: edges[EARTH], floors: edges.slice(EARTH), today: 100 - loss, marks, line: marks[0], price: close[d.last], visits: visitsOf({ depth, first: d.first, last: d.last }).length };
+        return { way, edges, rock: edges[EARTH], floors: edges.slice(EARTH), today: 100 - loss, marks, line: marks[0], price: close[d.last], visits: visitsOf({ depth, edges: [high], first: d.first, last: d.last }).filter((v) => v.from >= BEARS_FROM).length };
       });
       /** @typedef {Awaited<ReturnType<typeof readWay>>} Way */
-      /** A way's name as a picture's head, each choice in its ink ("Mobile, Capital"), from `x`; returns where it ends. */
+      /** A way's name as a picture's head, each choice in its ink ("Capital, Mobile"), from `x`; returns where it ends. */
       const wayHead = (/** @type {CanvasRenderingContext2D} */ g, /** @type {Way} */ { way }, /** @type {number} */ x, /** @type {number} */ y, /** @type {{ size?: number, weight?: number, color?: string }} */ style) => {
-        const at = x + words(g, NAMED[way.weight], x, y, { ...style, color: inkOf(way.weight) }), then = at + words(g, ", ", at, y, style);
-        return then + words(g, NAMED[way.version], then, y, { ...style, color: inkOf(way.version) });
+        const [first, second] = wayKeys(way), at = x + words(g, NAMED[first], x, y, { ...style, color: inkOf(first) }), then = at + words(g, ", ", at, y, style);
+        return then + words(g, NAMED[second], then, y, { ...style, color: inkOf(second) });
       };
       const isMine = (/** @type {Way} */ { way }) => way.weight === pair.weight && way.version === pair.version;
       /** A way on its own ruler, in a line: its share in profit, the share its rock starts under, and the price that is. */
@@ -4526,7 +4897,7 @@
       /** The ways whose rocks start at the very same price, said wherever they stand side by side, so it isn't taken for a slip: a floor is one of the price steps the coins are filed in, and two counts can fall on one step. */
       const sameStart = (/** @type {Way[]} */ rows) => {
         const twin = rows.find((row, k) => rows.findIndex((other) => other.rock === row.rock) < k);
-        return twin ? `${new Intl.ListFormat("en").format(rows.filter((row) => row.rock === twin.rock).map(({ way }) => `${NAMED[way.weight]} with ${NAMED[way.version]}`))} start at the same ${usd(twin.rock)}. That's right: a floor is read at one of the price steps the coins are filed in, and these fall on the same step.` : "";
+        return twin ? `${new Intl.ListFormat("en").format(rows.filter((row) => row.rock === twin.rock).map(({ way }) => wayNamed(way, " with ")))} start at the same ${usd(twin.rock)}. That's right: a floor is read at one of the price steps the coins are filed in, and these fall on the same step.` : "";
       };
       /**
        * The four ways to count, one over the other, each as its own ground today, lying down, on one scale of prices
@@ -4538,7 +4909,7 @@
         const lo = Math.min(...starts), hi = Math.max(...starts);
         say($("four"), {
           agree: inRock === rows.length ? "All four ways put today's price in the rock." : !inRock ? "All four ways put today's price above the rock." : `${inRock === 1 ? "One of the four ways puts" : `${capital(COUNTED[inRock])} of the four ways put`} today's price in the rock.`,
-          apart: `The four rocks start between ${usd(lo)} and ${usd(hi)}${inRock && inRock < rows.length ? ", and today's price is between the two: that's all the disagreement there is" : ""}. Over the years they tell one story: ${fewest === mostVisits ? `all four find the same ${COUNTED[mostVisits]} visits to the rock since the floors began` : `they find ${COUNTED[fewest]} to ${COUNTED[mostVisits]} visits to the rock since the floors began`}. ${sameStart(rows)}`,
+          apart: `The four rocks start between ${usd(lo)} and ${usd(hi)}${inRock && inRock < rows.length ? ", and today's price is between the two: that's all the disagreement there is" : ""}. Over the years they tell one story: ${fewest === mostVisits ? `all four find the same ${COUNTED[mostVisits]} visits to the rock since ${yearOf(BEARS_FROM)}` : `they find ${COUNTED[fewest]} to ${COUNTED[mostVisits]} visits to the rock since ${yearOf(BEARS_FROM)}`}. ${sameStart(rows)}`,
         });
         // The prices shown: from the lowest rock's start (or today's price) to the highest, and as much again around them.
         const least = Math.min(price, lo), most = Math.max(price, hi), half = Math.max(most - least, price * 0.04), from = (least + most) / 2 - half, to = (least + most) / 2 + half, grounds = rows.map((row) => new Ground(row.edges));
@@ -4607,8 +4978,9 @@
        */
       function endPlate(/** @type {Days} */ d, /** @type {Model} */ m, /** @type {Way[]} */ ways) {
         const [where, on] = placed(layerOf(m, m.price)), low = m.low(m.today), all = WHOLE.format(m.days), { up, down } = nextTo(m), deep = deepAt(m, m.price);
-        // This visit's lowest close, where its two places part: by today's floors its price is on a floor whose share that day didn't come down to.
-        const visit = visitsOf(d).findLast((v) => d.last - v.to <= APART), bottom = visit ? lowestOf(visit, d) : -1, now = bottom < 0 ? 0 : deepAt(m, d.close[bottom]);
+        // This visit's deepest day, where its two places part: by today's floors its close is on a floor whose share that
+        // close didn't come down to on its own day (the list counts days by their share, the floors are today's prices).
+        const visit = bottomsOf(d).findLast((v) => v.on), bottom = visit ? visit.low : -1, now = visit ? deepAt(m, d.close[bottom]) : 0;
         // From the one answer to the other, and a fifth of the picture past each: room for its words when the price is close to it.
         const span = ((up?.price ?? m.price) - (down?.price ?? m.price)) / 0.6, high = (up?.price ?? m.price) + 0.2 * span, least = (down?.price ?? m.price) - 0.2 * span;
         // Whole dollars: cents on a gap read as false precision.
@@ -4644,9 +5016,9 @@
         say($("end"), {
           ending: edge && deep <= 1 ? `Just ${deep ? "in" : "out of"} the rock today.` : `${where} today${on ? `, ${on}` : ""}.`,
           plainly: `Bitcoin is at ${usd(m.price)}. At that price, ${tenth(m.today)} of the ${counting().things} in play are in profit. ${low < m.days / 10 ? `That's rare: of the ${all} days ${SINCE}, only ${WHOLE.format(low)} ended with as few.` : `That's common: of the ${all} days ${SINCE}, ${WHOLE.format(low)} ended with as few.`} ${deep ? "“In the rock” means that and nothing more. It doesn't mean the price must turn here." : `The rock, where that share gets rare, starts at ${usd(m.floors[0])}${edge ? ", a hair under it" : ""}.`}`,
-          lowest: now && !within(m.share[bottom], m.marks[now - 1]) ? `${briefly(bottom)}, this visit's lowest close, isn't among the ${ORDINAL[now]} floor's days here, though by today's floors its price, ${usd(d.close[bottom])}, is on the ${ORDINAL[now]}: that day ended with ${tenth(m.share[bottom])} in profit, over the ${tenth(m.marks[now - 1])} where the ${ORDINAL[now]} floor starts today.` : "",
+          lowest: now && !within(m.share[bottom], m.marks[now - 1]) ? `${briefly(bottom)}, this visit's deepest day, isn't among the ${ORDINAL[now]} floor's days here, though by today's floors its close, ${usd(d.close[bottom])}, is on the ${ORDINAL[now]}: that day ended with ${tenth(m.share[bottom])} in profit, over the ${tenth(m.marks[now - 1])} where the ${ORDINAL[now]} floor starts today.` : "",
           same: sameStart(ways),
-          short: `At ${usd(m.price)}, by ${NAMED[pair.weight]} and ${NAMED[pair.version]}, the price is ${deep ? `in the rock, on its ${ORDINAL[deep]} floor` : "above the rock"}: ${tenth(m.today)} of the ${counting().things} in play are in profit, and ${low < m.days / 10 ? "only " : ""}${WHOLE.format(low)} of the ${all} days ${SINCE} ended with as few. ${otherWays(ways, deep > 0)} That's how rare today is, and it says nothing of tomorrow.`,
+          short: `At ${usd(m.price)}, by ${wayNamed(pair, " and ")}, the price is ${deep ? `in the rock, on its ${ORDINAL[deep]} floor` : "above the rock"}: ${tenth(m.today)} of the ${counting().things} in play are in profit, and ${low < m.days / 10 ? "only " : ""}${WHOLE.format(low)} of the ${all} days ${SINCE} ended with as few. ${otherWays(ways, deep > 0)} That's how rare today is, and it says nothing of tomorrow.`,
         });
         // Each way in two lines: its name and where it puts today's price, then its own ruler.
         drawn($("placed"), (g, w, h) => {
@@ -4806,6 +5178,7 @@
         box.replaceChildren(`The page's numbers couldn't be read: ${error instanceof Error ? error.message : error}.`, again), (box.hidden = false);
       };
       async function show() {
+        sizers();
         try {
           const firstDays = async () => {
             let d, wanted;
@@ -4816,7 +5189,7 @@
           // The canvases measure their words in Inter: wait for it, but never for long, and read meanwhile.
           const inter = Promise.race([document.fonts.load("700 20px Inter"), new Promise((done) => setTimeout(done, 3000))]);
           const [d, made] = await Promise.all([firstDays(), charts, inter]);
-          ({ createChart, Custom, Candles, lastIn } = made);
+          ({ createChart, Custom, Candles, Line, lastIn } = made);
           times = Float64Array.from({ length: d.last + 1 }, (_, i) => EPOCH / 1000 + i * 86400);
           $("chart").setAttribute("aria-label", `Bitcoin's price day by day over the ground Bedrock draws from ${monthOf(d.first)} on: water, sand, and the seven floors of the rock under them`);
           retold = hero(d);

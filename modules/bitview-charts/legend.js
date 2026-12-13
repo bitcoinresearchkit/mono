@@ -116,7 +116,7 @@ function made(item) {
   const element = document.createElement("span"), color = item.series?.[0]?.color ?? "currentColor";
   element.className = "bc-legend-item";
   const key = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  key.setAttribute("viewBox", "0 0 16 12"), key.setAttribute("width", "16"), key.setAttribute("height", "12"), key.setAttribute("class", "bc-legend-key");
+  key.setAttribute("viewBox", "0 0 16 12"), key.setAttribute("width", "16"), key.setAttribute("height", "12"), key.setAttribute("class", "bc-legend-key"), key.setAttribute("aria-hidden", "true");
   key.innerHTML = `<path d="M1 9 L5 5 L9 7 L15 2" fill="none" stroke="${String(color).replace(/"/g, "")}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`;
   const name = Object.assign(document.createElement("span"), { className: "bc-legend-name", textContent: item.label ?? "" });
   const value = Object.assign(document.createElement("span"), { className: "bc-legend-value" });
