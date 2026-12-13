@@ -33,8 +33,7 @@
 // of served series; its text is the claim the chart makes. The lead chart's claim writes its first series' value on the
 // published day (the panel's headline and end tag, and where "since written" starts); its `called` is what that line
 // calls the series ("the share"); its `note`, a change the post writes, is said at the right edge where it ends, a
-// leader down to where it starts; its `closeup`, a day, adds a second panel of the same line from that day. The summary
-// is the page's description: 155 characters at most.
+// leader down to where it starts. The summary is the page's description: 155 characters at most.
 // A <!-- TODO-FACT: … --> is listed on each run.
 import { existsSync, readdirSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -262,8 +261,6 @@ const figure = (attrs, claim, { bare = false, from = true, note = null } = {}) =
   const label = escape(attrs.label ?? "");
   return `<figure class="chart" ${Object.entries(data).map(([key, value]) => `data-${key}="${escape(value ?? "")}"`).join(" ")}>${bare || !claim ? "" : `<p class="claim">${claim}</p>`}<div class="plot" role="img" aria-label="${label}"></div>${bare ? "" : `<figcaption>${label}</figcaption>`}</figure>`;
 };
-/** A chart's close-up: the same line from its `closeup` day, beside it on a wide screen, under it on a phone. @param {Record<string, string>} attrs */
-const closeup = (attrs) => attrs.closeup ? `<figure class="chart closeup" data-series="${escape(attrs.series)}" data-from="${attrs.closeup}" data-format="${escape(attrs.format)}"><div class="plot" role="img" aria-label="${escape(attrs.label ?? "")}, since ${day1(attrs.closeup, false)}"></div><figcaption>The same, closer: since ${day1(attrs.closeup, false)}</figcaption></figure>` : "";
 const footer = `<footer><p><a href="/blog/feed.xml">Feed</a> · <a href="/">Bitview</a>, open source: code MIT, data CC&nbsp;BY&nbsp;4.0</p></footer>`;
 /**
  * A "since written" line: its words as written, then the live words blog.js adds (span.now). Its room is held by the
@@ -292,7 +289,7 @@ for (const p of posts) {
   for (const [i, b] of p.blocks.entries()) {
     if (b.tag === "h2") parts.push({ heading: b.whole, chart: "", words: [] });
     else if (b.tag === "bitview-chart" && !parts.at(-1)?.chart) {
-      /** @type {any} */ (parts.at(-1)).chart = i ? figure(b.attrs, b.inner) : `<div class="pair">${figure(b.attrs, "", { note: p.lead.note })}${closeup(b.attrs)}</div>`
+      /** @type {any} */ (parts.at(-1)).chart = i ? figure(b.attrs, b.inner) : figure(b.attrs, "", { note: p.lead.note })
         + sinceLine(p, 'class="since"', `When this was written, at the close of ${day1(p.published, false)}, ${escape(p.lead.called)} stood at ${thenValue(p)}.`,
           (now, by) => `When this was written, at the close of ${day1(p.published, false)}, ${p.lead.called} stood at ${p.lead.thenText}. It is ${now} now, at the line's end (${WIDEST_DAY} so far), down by ${by}${p.lead.format === "pct" ? " points" : ""}.`);
     } else if (b.tag === "bitview-chart") throw new Error(`${p.path}: two charts in one part (an <h2> between them makes two)`);
