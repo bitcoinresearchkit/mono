@@ -54,6 +54,16 @@ export class Annotations {
     this.sizes = [];
     /** What they were last placed for: the view, the plot's size and the pane's count of changes. */
     this.key = new Float64Array(5).fill(NaN);
+    /** The view they were last placed in. @type {import("./timeline.js").Timeline | null} */
+    this.time = null;
+    // (Measured and placed again when a face loads: one their words are set in (a page's italic) changes their size, and
+    // nothing in the chart moves to place them. Let go with the pane's frame.)
+    const loaded = () => {
+      if (!this.svg.isConnected) return document.fonts.removeEventListener("loadingdone", loaded);
+      this.sizes = [];
+      if (this.time && this.annotations.length) this.#place(this.time, true);
+    };
+    document.fonts.addEventListener("loadingdone", loaded);
   }
 
   /**
@@ -91,6 +101,7 @@ export class Annotations {
    */
   follow(time) {
     const key = this.key, pane = this.pane, laid = key[2] !== time.width || key[3] !== pane.height;
+    this.time = time;
     if (!laid && key[0] === time.from && key[1] === time.to && key[4] === pane.changes) return;
     (key[0] = time.from), (key[1] = time.to), (key[2] = time.width), (key[3] = pane.height), (key[4] = pane.changes);
     if (this.annotations.length) this.#place(time, laid);
