@@ -191,7 +191,7 @@ figure.chart figcaption { order: -1; margin: 0 0 2px; font-size: 15px; line-heig
    headline, so the list still reads number first but the lead stays the one big number. An article's line since is
    under its title, and an update under that, as the lead's. */
 .stream li:not(.lead) h2 { font-size: var(--h2); line-height: 1.2; }
-.stream li:not(.lead) .figure { --title: var(--h2); --times: 1.5; margin-top: 2px; font: 600 var(--figure-size) / normal var(--head); color: var(--ink); }
+.stream li:not(.lead) .figure { --title: var(--h2); --times: 1.5; margin-top: 2px; font-size: var(--figure-size); line-height: normal; }
 .stream .spark { display: block; width: 68px; height: 18px; margin-top: 6px; color: var(--c1); }
 
 /* An update: a sentence, in the voice of the since line, ruled grey not orange; the meta line points to it. */
@@ -236,7 +236,7 @@ figure.posted figcaption a { text-underline-offset: 3px; }
 .part.reply > .meta + .words p:first-child { margin-top: 8px; }
 .note .meta a { color: inherit; }
 /* On the index a note is its title at reading size, under its date; a figure or words from the post over its first words. */
-.stream li.note h2 { max-width: var(--measure); margin-top: 2px; font: calc(400 - var(--thin)) 18px/1.5 var(--serif); color: var(--ink); overflow-wrap: anywhere; }
+.stream li.note h2:not(.figure) { max-width: var(--measure); margin-top: 2px; font: calc(400 - var(--thin)) 18px/1.5 var(--serif); color: var(--ink); overflow-wrap: anywhere; }
 .stream li.note .dek { max-width: var(--measure); margin: 2px 0 0; font-size: 16px; line-height: 1.5; color: var(--soft); overflow-wrap: anywhere; }
 @media (min-width: 900px) {
   .note .part.lead h1 { max-width: 22em; margin: 0 0 0.2em; }
