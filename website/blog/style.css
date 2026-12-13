@@ -223,16 +223,19 @@ figure.chart figcaption { order: -1; margin: 0 0 2px; font-size: 15px; line-heig
 .x .brand { display: inline-flex; align-items: center; gap: 7px; color: var(--ink); font-weight: 600; }
 .x .brand img { width: 18px; height: 18px; }
 
-/* A note: a post of the Bitview account as it went out on X, set in the article's design. Its figure (the number its
-   first sentence writes), its first sentence the title, a part's headline size (a post's sentence runs long), its byline
-   with the link to X; its live chart where its numbers are a served series, the picture as posted under it, smaller;
-   where none is, the picture leads. Its thread's later posts follow, each after a short rule. */
-.note .part.lead h1 { font-size: var(--h2); line-height: 1.2; }
+/* A note: a post of the Bitview account as it went out on X, set in the article's design. Its title (the number its
+   first sentence writes, set as an article's figure; else words of the post at an article title's size), its byline
+   with the link to X, then its words at reading size, the first paragraph before its live chart (where its numbers are
+   a served series, the picture as posted under it, smaller) or its picture. Its thread's later posts follow, each after
+   a short rule. */
+.note .part.lead h1.figure { margin-top: 0; font-size: clamp(44px, var(--fit), 250px); line-height: normal; }
+.note .part.lead > .words { order: 5; }
 .part.lead > figure.posted { order: 6; }
 figure.posted { display: flex; flex-direction: column; gap: 10px; max-width: min(100%, 420px); margin-top: 18px; }
 figure.posted.lead { max-width: var(--measure); }
 .part.lead > figure.posted.lead { order: 5; }
-figure.posted img { width: 100%; border: 1px solid var(--rule); border-radius: 4px; }
+figure.posted a { display: block; }
+figure.posted img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 4px; }
 figure.posted figcaption { margin-top: -4px; font-size: 14px; color: var(--soft); }
 figure.posted figcaption a { text-underline-offset: 3px; }
 .words a, .note h1 a { overflow-wrap: anywhere; text-underline-offset: 3px; }
@@ -240,11 +243,16 @@ figure.posted figcaption a { text-underline-offset: 3px; }
 .part.reply::before { content: ""; display: block; width: 48px; border-top: 1px solid var(--rule); }
 .part.reply .words p:first-child { margin-top: 22px; }
 .part.reply figure.posted { max-width: var(--measure); }
+/* (A correction, as posted: under a byline saying so and when, then its words.) */
+.part.reply > .meta { margin: 22px 0 0; }
+.part.reply > .meta + .words p:first-child { margin-top: 8px; }
 .note .meta a { color: inherit; }
-/* On the index a note is its first sentence at reading size, under its date. */
+/* On the index a note is its title at reading size, under its date; a figure or words from the post over its first words. */
 .stream li.note h2 { max-width: var(--measure); margin-top: 2px; font: calc(400 - var(--thin)) 18px/1.5 var(--serif); color: var(--ink); overflow-wrap: anywhere; }
+.stream li.note .dek { max-width: var(--measure); margin: 2px 0 0; font-size: 16px; line-height: 1.5; color: var(--soft); overflow-wrap: anywhere; }
 @media (min-width: 900px) {
-  .note .part.lead:not(:has(> .figure)) { display: flex; }
+  .note .part.lead { display: flex; }
+  .note .part.lead .meta { margin-top: 8px; }
   .note .part.lead h1 { max-width: 22em; }
   .part.lead > figure.posted { grid-area: 4 / 1 / 5 / 3; }
   .part.lead > figure.posted.lead { grid-area: 3 / 1 / 4 / 3; margin-top: 40px; }

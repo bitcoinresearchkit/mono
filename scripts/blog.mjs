@@ -39,7 +39,7 @@
 // <!-- TODO-FACT: … --> is listed on each run. Its entities are &amp; &lt; &gt; &quot; &#39;; any other character is
 // written as itself. Every element that has an end tag is closed by it (the reader takes no end tag as implied: a <p>
 // left open would take in what follows). A <data>'s text is read as text, so <0.1% may be written as &lt;0.1% or as is.
-import { existsSync, readdirSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CHANGES, FORMATS, ID, ISO_DAY, LINES, dated, format, parseValueOf, sinceNow, written } from "../website/blog/format.js";
@@ -54,7 +54,9 @@ const KINDS = ["article", "daily", "note"];
 /** Whether a date is a day, YYYY-MM-DD. @param {string | undefined} date */
 const isDay = (date) => DAY_ID.test(date ?? "") && new Date(`${date}T00:00:00Z`).toJSON()?.slice(0, 10) === date;
 /** The attributes a <bitview-chart> takes (the lead's also `note`). */
-const CHART = ["series", "from", "format", "label", "names"];
+// (index: the served index it draws by, day1 unless it says, its series read from its first day; number, on a note's
+// chart, the number of its post the chart must draw, its figure unless it says.)
+const CHART = ["series", "from", "format", "label", "names", "index", "number"];
 /** A line's name, at most this many characters: it fits beside its line on the narrowest plot (362px, a 382px phone's). */
 const NAME = 28;
 const SERIES_ID = new RegExp(`^${ID}$`);
@@ -171,13 +173,18 @@ const onX = (id) => `https://x.com/_bitview_/status/${id}`;
  * A note: a post of the Bitview account on X, as posted, dated (never checked again: its numbers are its day's). Its
  * file, written by scripts/blog-notes.mjs from X's own copy, then never by hand but a correction:
  *
- *   <article data-kind="note" data-figure="0.02%">   the figure: the number its first sentence writes, if it has one
- *   <h1>Its first sentence, as posted.</h1>
+ *   <article data-kind="note">
+ *   <h1 class="figure">0.02%</h1>   its title: the number its first sentence writes; else <h1>its first sentence</h1>, no
+ *                                   longer than an article's title; else <h1 class="from">words of the post</h1>
  *   <time datetime="2026-12-05T12:54:23Z" class="published">Dec 5, 2026</time>
  *   <ul class="updates"><li><time datetime="2026-12-14">Dec 14</time> A known error, corrected.</li></ul>
- *   <bitview-chart series="…" from="…" format="…" label="…"></bitview-chart>   when its numbers are a served series
- *   <section data-x="2129197692848943527"><p>The rest, as posted…</p><img src="/blog/<slug>/1.webp" alt="…" width="…" height="…" /></section>
- *   <section data-x="…">…</section>                one a post of its thread, in order
+ *   <bitview-chart series="…" from="…" format="…" label="…" index="hour1"></bitview-chart>   when its numbers are a
+ *                                   served series (by day unless its index says), drawing its figure near the post
+ *   <section data-x="2129197692848943527"><p>Its words, as posted, after its title where that's its first sentence…</p>
+ *     <img src="https://pbs.twimg.com/media/….jpg" alt="…" /></section>   each picture by its address on X, kept as n.avif
+ *   <section data-x="…">…</section>                one a post of its thread, in its reply chain
+ *   <section data-x="…" data-quoted="<X id>">       a post quoting another: the page links that one
+ *   <section data-x="…" data-correction="2026-11-16T20:51:37Z">   last, each post of its own correcting it, as posted
  *   </article>
  *
  * @param {string} slug @param {string} path @param {string[]} todos @param {string} html @param {ElementRead} article @param {(what: string) => void} wrong
@@ -191,35 +198,41 @@ function readNote(slug, path, todos, html, article, wrong) {
   if (!isDay(published)) return wrong(`a note's published "${at}" isn't a time, YYYY-MM-DDTHH:MM:SSZ`), null;
   if (time.inner !== day1(published)) wrong(`<time class="published"> should read "${day1(published)}"`);
   if (!/^[a-z0-9-]+$/.test(slug)) wrong(`its name "${slug}" isn't an address (a-z, 0-9, -)`);
-  if (elements(h1.inner, "*").list.some((e) => e.tag !== "a")) wrong("a note's <h1> is its first sentence: its text and links");
-  const updates = readUpdates(list, published, wrong), title = plain(h1.inner), figure = article.attrs["data-figure"];
-  if (figure !== undefined && !title.includes(figure)) wrong(`its figure "${figure}" isn't in its first sentence`);
+  if (elements(h1.inner, "*").list.some((e) => e.tag !== "a")) wrong("a note's <h1> is its title: text and links");
+  const titled = h1.attrs.class ?? "";
+  if (!["", "figure", "from"].includes(titled)) wrong(`a note's <h1 class="${titled}">: its class is figure, from or none`);
+  const updates = readUpdates(list, published, wrong), title = plain(h1.inner), figure = titled === "figure" ? title : undefined;
   if (elements(html, "data").list.length) wrong("a note writes no <data>: it's as posted on its day, never checked again");
   const post = blocks.slice(3), chart = post[0]?.tag === "bitview-chart" ? post[0] : null, sections = post.slice(chart ? 1 : 0);
   if (chart) checkCharts([chart], undefined, wrong);
-  if (chart && TAG.test(chart.inner)) wrong("a note's chart makes no claim: its first sentence does");
+  if (chart && TAG.test(chart.inner)) wrong("a note's chart makes no claim: its words do");
   if (!sections.length || sections.some((s) => s.tag !== "section" || !/^\d+$/.test(s.attrs["data-x"] ?? "")))
     return wrong(`after its chart, a note is one <section data-x="<X id>"> a post of its thread`), null;
-  /** @type {{ x: string, words: string, images: string[] }[]} */
+  /** @type {{ x: string, words: string, images: { src: string, alt: string, video: boolean }[], quoted: string, correction: string }[]} */
   const parts = [];
   for (const s of sections) {
     const { list: inside, rest: loose } = children(s.inner);
     if (loose.trim()) wrong(`text outside a <p> in post ${s.attrs["data-x"]}: "${loose.trim().slice(0, 60)}"`);
     for (const e of inside.filter((e) => e.tag !== "p" && e.tag !== "img")) wrong(`a <${e.tag}> in post ${s.attrs["data-x"]}: a post is its <p>s and <img>s`);
-    for (const img of inside.filter((e) => e.tag === "img")) {
-      const { src = "", alt = "", width, height } = img.attrs;
-      if (!src.startsWith(`/blog/${slug}/`) || !existsSync(join(REPO, "website", src))) wrong(`<img src="${src}">: a note's picture is a file in website/blog/${slug}/`);
+    const images = inside.filter((e) => e.tag === "img").map(({ attrs: { src = "", alt = "", ...rest } }) => ({ src, alt, video: "data-video" in rest }));
+    for (const { src, alt } of images) {
+      if (!src.startsWith("https://pbs.twimg.com/")) wrong(`<img src="${src}">: a note's picture is its address on X (https://pbs.twimg.com/…)`);
       if (!alt.trim()) wrong(`<img src="${src}"> needs its alt text`);
-      if (!(Number(width) > 0 && Number(height) > 0)) wrong(`<img src="${src}"> needs its width and height`);
     }
-    parts.push({ x: s.attrs["data-x"], words: inside.filter((e) => e.tag === "p").map((e) => e.whole).join(""), images: inside.filter((e) => e.tag === "img").map((e) => e.whole) });
+    const { "data-quoted": quoted = "", "data-correction": correction = "" } = s.attrs;
+    if (quoted && !/^\d+$/.test(quoted)) wrong(`post ${s.attrs["data-x"]}: data-quoted="${quoted}" isn't an X id`);
+    if (correction && !POSTED.test(correction)) wrong(`post ${s.attrs["data-x"]}: data-correction="${correction}" isn't a time, YYYY-MM-DDTHH:MM:SSZ`);
+    if (!correction && parts.at(-1)?.correction) wrong(`post ${s.attrs["data-x"]} follows a correction: corrections come last`);
+    parts.push({ x: s.attrs["data-x"], words: inside.filter((e) => e.tag === "p").map((e) => e.whole).join(""), images, quoted, correction });
   }
-  const first = elements(sections[0].inner, "img").list[0]?.attrs;
+  // (Its words read whole: its title first where that's its first sentence.)
+  const text = plain(`${titled ? "" : h1.inner} ${sections.map((s) => s.inner.replace(/<\/p>|<br\s*\/?>/g, "$& ")).join(" ")}`).trim();
+  const first = parts.flatMap((p) => p.images)[0];
   return {
-    slug, path, todos, datas: [], kind: "note", title, heading: h1.inner, published, at, updates, updated: updates[0]?.date ?? published, figure, chart: chart?.attrs ?? null, parts,
-    summary: title.length > 155 ? `${title.slice(0, 154).replace(/\s+\S*$/, "")}…` : title,
-    text: plain(`${h1.inner} ${sections.map((s) => s.inner.replace(/<\/p>|<br\s*\/?>/g, "$& ")).join(" ")}`),
-    picture: first ? { src: first.src, alt: first.alt } : null,
+    slug, path, todos, datas: [], kind: "note", title, heading: h1.inner, titled, dot: "", published, at, updates, updated: updates[0]?.date ?? published, figure, chart: chart?.attrs ?? null, parts,
+    summary: text.length > 155 ? `${text.slice(0, 154).replace(/\s+\S*$/, "")}…` : text,
+    text,
+    picture: first ? { src: `/blog/${slug}/1.avif`, alt: first.alt } : null,
   };
 }
 
@@ -345,7 +358,7 @@ const homeBlocks = (path) => {
 
 // ── Every number a post quotes, against the server ──
 
-/** A served series' answer by `index` (day1 or height) from `start`. @param {string} id @param {number} [start] @param {number} [end] @param {string} [index] */
+/** A served series' answer by `index` (day1, hour1, height…) from `start`, a position or a day. @param {string} id @param {number | string} [start] @param {number} [end] @param {string} [index] */
 async function get(id, start = 0, end, index = "day1") {
   const url = `${SERVER}/api/series/${id}/${index}?start=${start}${end === undefined ? "" : `&end=${end}`}`;
   const r = await fetch(url);
@@ -399,10 +412,107 @@ async function windows(id, from, to, span, least) {
   return n % 2 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
 }
 
-// (A note's chart: its series served by day, and its first day a served one. Its words are its day's, never checked.)
+/**
+ * A figure as a note writes it, read back to a number and the step it's rounded to: "$4 billion" 4e9 by 1e9, "72%" 72
+ * by 1, "$72 300" 72,300 by 100 (an integer of three digits or more is rounded to its last digit that isn't 0).
+ * @param {string} text
+ */
+function figureValue(text) {
+  const m = /^[+−-]?\$?([\d.,\u00a0 ]*\d)\s*(k|M|B|T|million|billion|trillion)?\b/.exec(text);
+  if (!m) return null;
+  const digits = m[1].replace(/[,\u00a0 ]/g, ""), places = digits.split(".")[1]?.length ?? 0;
+  const scale = { k: 1e3, M: 1e6, B: 1e9, T: 1e12, million: 1e6, billion: 1e9, trillion: 1e12 }[m[2] ?? ""] ?? 1;
+  const zeros = !places && digits.length >= 3 ? /0*$/.exec(digits)?.[0].length ?? 0 : 0;
+  return { v: (/^[−-]/.test(text) ? -1 : 1) * Number(digits) * scale, step: 10 ** (zeros - places) * scale };
+}
+/** How long before its post a note's figure may have stood: a post can tell of a day up to a week back. */
+const WEEK = 7 * 86400;
+// (A note's chart: its series served at its index, its first day a served one, and its dot, where the chart draws its
+// figure: the last point in the week before the post, its period closed by then, reading as the figure is rounded (a
+// chart that draws no such point doesn't show what the post says, and goes); without a figure, its last closed point.
+// Its words are its day's, never checked: the point is the post's own, never recomputed.)
 for (const note of notes) if (note.chart) {
-  if (note.chart.from && !days.has(note.chart.from)) problems.push(`${note.path}: the chart of ${note.chart.series}: from="${note.chart.from}" isn't a day on ${SERVER}`);
-  await Promise.all(note.chart.series.split(" ").map((id) => served(id).catch((/** @type {Error} */ error) => problems.push(`${note.path}: the chart of ${note.chart?.series}: ${error.message}`))));
+  const { series, from, index = "day1" } = note.chart, ids = series.split(" "), posted = Date.parse(note.at) / 1000;
+  if (from && !days.has(from)) problems.push(`${note.path}: the chart of ${series}: from="${from}" isn't a day on ${SERVER}`);
+  try {
+    await Promise.all(ids.map(served));
+    const start = new Date((posted - WEEK - 2 * 86400) * 1000).toISOString().slice(0, 10);
+    const [ts, ...got] = await Promise.all(["timestamp", ...ids].map((id) => get(id, start, undefined, index)));
+    /** @type {{ t: number, values: number[] }[]} */
+    const closed = [];
+    for (let i = 0; i + 1 < ts.data.length; i++)
+      if (ts.data[i + 1] <= posted && ts.data[i + 1] > posted - WEEK) closed.push({ t: ts.data[i], values: got.map((g) => g.data[i + ts.start - g.start]) });
+    const number = note.chart.number ?? note.figure, figure = number === undefined ? null : figureValue(number);
+    if (number !== undefined && !figure) throw new Error(`its number "${number}" doesn't read as one`);
+    const dot = figure ? closed.findLast((p) => p.values.some((v) => typeof v === "number" && Math.abs(v - figure.v) <= figure.step / 2)) : closed.at(-1);
+    if (!dot) throw new Error(figure ? `it doesn't draw its post's number ${number} in the week before the post (it reads ${closed.map((p) => p.values.map((v) => format(note.chart?.format ?? "")(v)).join("/")).filter((r, i, all) => r !== all[i - 1]).join(", ")}): take it away, or give it the series that does` : `no ${index} point closed in the week before the post`);
+    note.dot = new Date(dot.t * 1000).toISOString().replace(/\.\d+Z$/, "Z");
+  } catch (error) {
+    problems.push(`${note.path}: the chart of ${series}: ${/** @type {Error} */ (error).message}`);
+  }
+}
+// (A note's title other than its figure: no longer than an article's.)
+const LONGEST = Math.max(...articles.map((a) => a.title.length));
+for (const note of notes) if (!note.figure && note.title.length > LONGEST) problems.push(`${note.path}: its title runs ${note.title.length} characters, past the longest article's ${LONGEST}: <h1 class="from"> words of the post`);
+
+// ── A note's pictures as the blog keeps them: from their address on X, once, each a file beside its page ──
+
+// (AVIF, which every target reads, 1600px wide at most, at SVT-AV1's CRF 24: over the 142 posted pictures (12-13) CRF 22
+// averaged an SSIM of 0.9871 and CRF 26 0.9839 to cwebp -q 80's 0.9853, so 24 is WebP's quality in fewer bytes. The card
+// a JPEG, which every crawler reads, cut from the middle.)
+const PICTURE = ["-vf", "scale=w='2*trunc(min(1600,iw)/2)':h=-2", "-c:v", "libsvtav1", "-crf", "24", "-preset", "4", "-pix_fmt", "yuv420p", "-frames:v", "1"];
+const CARD = ["-vf", "scale=1200:630:force_original_aspect_ratio=increase,crop=1200:630", "-q:v", "5"];
+const PICTURES = join(process.env.TMPDIR ?? "/tmp", "blog-notes-pictures");
+/** A posted picture as X keeps it, fetched once into PICTURES: a photo at its full size. @param {{ src: string, video: boolean }} image */
+async function original(image) {
+  const file = join(PICTURES, image.src.split("/").at(-1) ?? "");
+  if (!existsSync(file)) {
+    const r = await fetch(image.video ? image.src : `${image.src}?name=orig`);
+    if (!r.ok) throw new Error(`${image.src}: ${r.status}`);
+    mkdirSync(PICTURES, { recursive: true });
+    writeFileSync(file, new Uint8Array(await r.arrayBuffer()));
+  }
+  return file;
+}
+/** @param {string} from @param {string[]} how @param {string} to */
+function encode(from, how, to) {
+  mkdirSync(dirname(to), { recursive: true });
+  const r = Bun.spawnSync(["ffmpeg", "-loglevel", "error", "-y", "-i", from, ...how, to], { stderr: "pipe", env: { ...process.env, SVT_LOG: "1" } });
+  if (r.exitCode) throw new Error(`ffmpeg ${from} → ${to}: ${r.stderr}`);
+  console.log(`${to.slice(REPO.length + 1)} written`);
+}
+/** An AVIF's size, from its image spatial extents ('ispe'). @param {string} file */
+function avifSize(file) {
+  const bytes = readFileSync(file), at = bytes.indexOf("ispe");
+  if (at < 0) throw new Error(`${file}: no 'ispe' box`);
+  return { width: bytes.readUInt32BE(at + 8), height: bytes.readUInt32BE(at + 12) };
+}
+/** @type {Map<string, { width: number, height: number }>} */
+const sizes = new Map();
+// (A card whose post is gone goes with it.)
+for (const f of readdirSync(join(REPO, "website/assets/cards/blog")).filter((f) => !posts.some((p) => `${p.slug}.jpg` === f))) {
+  if (check) problems.push(`website/assets/cards/blog/${f}: no post blog/posts/${f.replace(/\.jpg$/, ".html")}: run bun scripts/blog.mjs`);
+  else (rmSync(join(REPO, "website/assets/cards/blog", f)), console.log(`website/assets/cards/blog/${f} deleted`));
+}
+for (const note of notes) {
+  const images = note.parts.flatMap((p) => p.images), card = join(REPO, "website/assets/cards/blog", `${note.slug}.jpg`);
+  for (const [i, image] of images.entries()) {
+    const file = join(BLOG, note.slug, `${i + 1}.avif`);
+    if (!existsSync(file)) {
+      if (check) { problems.push(`website/blog/${note.slug}/${i + 1}.avif isn't there: run bun scripts/blog.mjs`); continue; }
+      encode(await original(image), PICTURE, file);
+    }
+    sizes.set(`/blog/${note.slug}/${i + 1}.avif`, avifSize(file));
+  }
+  if (images.length && !existsSync(card)) {
+    if (check) problems.push(`website/assets/cards/blog/${note.slug}.jpg isn't there: run bun scripts/blog.mjs`);
+    else encode(await original(images[0]), CARD, card);
+  }
+  // (Its folder holds its page and its pictures, nothing else: a picture it no longer shows goes.)
+  for (const f of readdirSync(join(BLOG, note.slug)).filter((f) => f !== "index.html" && !sizes.has(`/blog/${note.slug}/${f}`))) {
+    if (check) problems.push(`website/blog/${note.slug}/${f} isn't a picture of the note: run bun scripts/blog.mjs`);
+    else (rmSync(join(BLOG, note.slug, f)), console.log(`website/blog/${note.slug}/${f} deleted`));
+  }
 }
 for (const post of articles) {
   for (const todo of post.todos) console.log(`${post.path}: TODO-FACT ${todo}`);
@@ -469,7 +579,7 @@ ${post ? `    <meta property="article:published_time" content="${post.published}
     <link rel="preload" href="/assets/fonts/Fraunces.blog.woff2" as="font" type="font/woff2" crossorigin />
 ${post ? `    <link rel="preload" href="/assets/fonts/Literata-Italic.blog.woff2" as="font" type="font/woff2" crossorigin />
 ` : ""}    <link rel="stylesheet" href="/blog/style.css" />
-    <style>${homeBlocks(path).style}</style>${homeBlocks(path).place}
+    <style>${homeBlocks(path).style}</style>${post?.kind === "note" && !post.chart ? "" : homeBlocks(path).place}
   </head>`;
 
 const masthead = (/** @type {boolean} */ onIndex) => `<header><a href="/"><img src="/assets/logo/logo.svg" alt="" />Bitview</a><a class="blog" href="/blog/"${onIndex ? ' aria-current="page"' : ""}>Blog</a></header>`;
@@ -479,7 +589,7 @@ const masthead = (/** @type {boolean} */ onIndex) => `<header><a href="/"><img s
  * @param {Record<string, string>} attrs @param {string} claim @param {{ from?: boolean, note?: { from: string, day: string, text: string } | null }} [how]
  */
 const figure = (attrs, claim, { from = true, note = null } = {}) => {
-  const data = { series: attrs.series, ...(from && attrs.from && { from: attrs.from }), format: attrs.format, ...(attrs.names && { names: attrs.names }), ...(note && { note: note.text, "note-from": note.from, "note-day": note.day }) };
+  const data = { series: attrs.series, ...(from && attrs.from && { from: attrs.from }), format: attrs.format, ...(attrs.names && { names: attrs.names }), ...(attrs.index && { index: attrs.index }), ...(note && { note: note.text, "note-from": note.from, "note-day": note.day }) };
   const label = escape(attrs.label ?? "");
   return `<figure class="chart" ${Object.entries(data).map(([key, value]) => `data-${key}="${escape(value ?? "")}"`).join(" ")}>${claim ? `<p class="claim">${claim}</p>` : ""}<div class="plot" role="img" aria-label="${label}"></div><figcaption>${label}</figcaption></figure>`;
 };
@@ -576,19 +686,34 @@ ${parts.map((part) => `          <section class="part">${part.heading}${part.cha
 `);
 }
 
-// ── The notes: each as posted on X, its first sentence its title, its chart live where its numbers are a served series ──
+// ── The notes: each as posted on X under its title, its chart live where its numbers are a served series ──
 
 /**
  * A note's pictures as posted, under its chart or leading where it has none; a video's still says where it plays.
  * @param {Note} p @param {string[]} images @param {string} [how] a class
  */
-const posted = (p, images, how = "") => images.length ? `<figure class="posted${how}">${images.join("")}<figcaption>As posted on X${images.some((i) => i.includes("data-video")) ? `: <a href="${onX(p.parts[0].x)}">play the video there</a>` : ""}</figcaption></figure>` : "";
+const posted = (p, images, how = "") => images.length ? `<figure class="posted${how}">${images.map((i) => i.html).join("")}<figcaption>As posted on X${images.some((i) => i.video) ? `: <a href="${onX(p.parts[0].x)}">play the video there</a>` : ""}</figcaption></figure>` : "";
+/** Where a quoted post is read: its note, where it's one, else on X (by its id alone: no account named). */
+const notesOf = new Map(notes.flatMap((n) => n.parts.map((part) => [part.x, n.slug])));
+/** A part's words, and after them a link to the post it quoted. @param {Note["parts"][number]} part */
+const wordsOf = (part) => `${part.words}${part.quoted ? `<p class="quoted"><a href="${notesOf.has(part.quoted) ? `/blog/${notesOf.get(part.quoted)}/` : `https://x.com/i/status/${part.quoted}`}">The post it quoted</a></p>` : ""}`;
+/** A note's pictures as its page shows them, in order: each a link to itself at its full size, for a tap to open and zoom. @param {Note} p */
+const kept = (p) => {
+  let n = 0;
+  return p.parts.map((part) => part.images.map((image) => {
+    const src = `/blog/${p.slug}/${++n}.avif`, { width, height } = sizes.get(src) ?? { width: 0, height: 0 };
+    return { video: image.video, html: `<a href="${src}"><img src="${src}" alt="${escape(image.alt)}" width="${width}" height="${height}" /></a>` };
+  }));
+};
 for (const p of notes) {
-  const path = `website/blog/${p.slug}/index.html`, url = `${ORIGIN}/blog/${p.slug}/`, [first, ...thread] = p.parts;
+  const path = `website/blog/${p.slug}/index.html`, url = `${ORIGIN}/blog/${p.slug}/`, [first, ...thread] = p.parts, [images, ...threadImages] = kept(p);
   const meta = `<time datetime="${p.at}">${day1(p.published)}</time> · Note · <a href="${onX(first.x)}">On X</a>`;
-  const shown = p.chart ? `${figure({ ...p.chart }, "").replace('<figure class="chart"', `<figure class="chart" data-posted="${p.published}"`)}${posted(p, first.images)}` : posted(p, first.images, " lead");
-  const lead = `<section class="part lead">${p.figure ? `<p class="figure" style="--n: ${p.figure.length}">${escape(p.figure)}</p>` : ""}<div class="top"><p class="meta">${meta}</p><h1>${p.heading}</h1></div>${shown}</section>`;
-  const words = [first.words, ...p.updates.map(updateLine)].join("");
+  const shown = p.chart ? `${figure({ ...p.chart }, "").replace('<figure class="chart"', `<figure class="chart" data-posted="${p.dot}"`)}${posted(p, images)}` : posted(p, images, " lead");
+  // (Its title, then its words at reading size, its first paragraph before what it shows.)
+  const [lede = "", ...more] = wordsOf(first).match(/<p[ >][\s\S]*?<\/p>/g) ?? [];
+  const h1 = p.figure ? `<h1 class="figure" style="--n: ${p.figure.length}">${escape(p.figure)}</h1>` : `<h1>${p.heading}</h1>`;
+  const lead = `<section class="part lead"><div class="top"><p class="meta">${meta}</p>${h1}</div>${lede ? `<div class="words">${lede}</div>` : ""}${shown}</section>`;
+  const words = [...more, ...p.updates.map(updateLine)].join("");
   put(path, `<!doctype html>
 <html lang="en"${p.chart ? " data-drawing" : ""}>
   ${head({ path, title: p.title, description: p.summary, url, type: "article", image: cardOf(p), alt: p.picture?.alt ?? p.title, post: p })}
@@ -599,9 +724,9 @@ for (const p of notes) {
         <article id="post" class="note">
           ${lead}
 ${words ? `          <section class="part"><div class="words">${words}</div></section>
-` : ""}${thread.map((t) => `          <section class="part reply"><div class="words">${t.words}</div>${posted(p, t.images)}</section>
+` : ""}${thread.map((t, i) => `          <section class="part reply${t.correction ? " correction" : ""}">${t.correction && !thread[i - 1]?.correction ? `<p class="meta">Correction · <time datetime="${t.correction}">${day1(t.correction.slice(0, 10))}</time> · <a href="${onX(t.x)}">On X</a></p>` : ""}<div class="words">${wordsOf(t)}</div>${posted(p, threadImages[i])}</section>
 `).join("")}        </article>
-        <p class="ids">A note: the post as it went out on X, its numbers as they stood that day.${p.chart ? " The chart is drawn live from a served series; its dot is the day of the post." : ""}</p>
+        <p class="ids">A note: the post as it went out on X, its numbers as they stood that day.${p.chart ? " The chart is drawn live from a served series; its dot is the number the post gave." : ""}</p>
         ${back}
       </main>
       ${footer}
@@ -630,7 +755,7 @@ put(indexPath, `<!doctype html>
       <main>
         <h1>What the chain did, and what it did since</h1>
         <ul class="stream">
-${[...articles.slice(0, 1), ...posts.filter((p) => p !== articles[0])].map((p, i) => p.kind === "note" ? `          <li class="note"><p class="meta"><time datetime="${p.at}">${day1(p.published)}</time><span class="kind">Note</span></p><h2><a class="t" href="/blog/${p.slug}/">${escape(p.title)}</a></h2></li>\n` : `          <li${i ? "" : ' class="lead"'} data-from="${p.lead.from ?? ""}"><p class="meta">${i ? "" : STILL}<time datetime="${p.published}">${day1(p.published)}</time><span class="kind">${kindName(p.kind)}</span></p><h2><a class="t" href="/blog/${p.slug}/">${escape(p.title)}</a></h2>${p.updates.slice(0, 1).map(updateLine).join("").replace(' id="update"', "")}${i ? `<span class="spark"></span>${sinceLine(p, 'class="then"', `${closeOf(p)} at <b>${escape(p.lead.thenText)}</b>`)}` : `${figure(p.lead, "", { note: p.lead.note })}${bigFigure(p)}${sinceLine(p, 'class="then"', closeOf(p))}`}</li>\n`).join("")}        </ul>
+${[...articles.slice(0, 1), ...posts.filter((p) => p !== articles[0])].map((p, i) => p.kind === "note" ? `          <li class="note"><p class="meta"><time datetime="${p.at}">${day1(p.published)}</time><span class="kind">Note</span></p><h2><a class="t" href="/blog/${p.slug}/">${escape(p.title)}</a></h2>${p.titled ? `<p class="dek">${escape(p.summary)}</p>` : ""}</li>\n` : `          <li${i ? "" : ' class="lead"'} data-from="${p.lead.from ?? ""}"><p class="meta">${i ? "" : STILL}<time datetime="${p.published}">${day1(p.published)}</time><span class="kind">${kindName(p.kind)}</span></p><h2><a class="t" href="/blog/${p.slug}/">${escape(p.title)}</a></h2>${p.updates.slice(0, 1).map(updateLine).join("").replace(' id="update"', "")}${i ? `<span class="spark"></span>${sinceLine(p, 'class="then"', `${closeOf(p)} at <b>${escape(p.lead.thenText)}</b>`)}` : `${figure(p.lead, "", { note: p.lead.note })}${bigFigure(p)}${sinceLine(p, 'class="then"', closeOf(p))}`}</li>\n`).join("")}        </ul>
       </main>
       ${footer}
     </div>

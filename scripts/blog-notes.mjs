@@ -1,7 +1,7 @@
 // The blog's notes, from X's own copy of the Bitview account's posts: one note a post of its own (not a reply to
 // another account, not a repost), its own replies under it joined in as its thread, written as blog/posts/<slug>.html
-// (the Note kind blog.mjs reads), its pictures as website/blog/<slug>/<n>.webp and its share card as
-// website/assets/cards/blog/<slug>.jpg. A post already a note is left as it is. Run once over the whole timeline, then by
+// (the Note kind blog.mjs reads), each picture by its address on X (blog.mjs keeps it on the blog and makes the card).
+// A post already a note is left as it is. Run once over the whole timeline, then by
 // the X job's posting step over the post it just sent, so the posted text is the note's one source.
 //
 //   bun scripts/blog-notes.mjs <tweets.json> <plan.json> [--report <out.json>]
@@ -9,12 +9,15 @@
 // tweets.json: tweets by id as brain/tools/x-compose/read.js keeps them from X's pages (its text, links, pictures,
 // reply and quote links). plan.json, by the id of a thread's first post, what X doesn't hold:
 //   { "<id>": { "chart": { "series": "…", "from": "YYYY-MM-DD", "format": "…", "label": "…" },   a served series its numbers are
-//               "figure": "0.02%",               the number its first sentence writes (found when left out; "" for none)
+//               "figure": "0.02%",               the number its first sentence writes, its title (found when left out; "" for none)
+//               "title": "…",                    without a figure, words of the post as its title where its first sentence
+//                                                runs longer than the longest article's title
 //               "alts": { "<picture url>": "…" }, each picture's alt text (X holds none for them)
 //               "corrections": [{ "date": "YYYY-MM-DD", "text": "…" }],   a known later error, one line each
+//               "corrects": "<id>",              a thread of the account's own correcting a note: written under it, as posted
 //               "leave": "why" } }               left out
 // Every post the run sees is said: written, already a note, or left out and why (--report writes it as JSON).
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { dated } from "../website/blog/format.js";
@@ -27,7 +30,7 @@ const [tweetsPath, planPath] = process.argv.slice(2), reportAt = process.argv.in
 if (!tweetsPath || !planPath) throw new Error("usage: bun scripts/blog-notes.mjs <tweets.json> <plan.json> [--report <out.json>]");
 /** @type {Record<string, any>} */
 const tweets = JSON.parse(readFileSync(tweetsPath, "utf8"));
-/** @type {Record<string, { chart?: Record<string, string> | null, figure?: string, alts?: Record<string, string>, corrections?: { date: string, text: string }[], leave?: string }>} */
+/** @type {Record<string, { chart?: Record<string, string> | null, figure?: string, title?: string, alts?: Record<string, string>, corrections?: { date: string, text: string }[], corrects?: string, leave?: string }>} */
 const plan = JSON.parse(readFileSync(planPath, "utf8"));
 /** @type {{ written: any[], already: string[], left: { id: string, date: string, why: string, text: string }[] }} */
 const report = { written: [], already: [], left: [] };
@@ -51,6 +54,15 @@ for (const t of own) {
   if (root.replyUser && root.replyUser !== ACCOUNT) { leave(t, `in a conversation started by a reply to @${root.replyUser}`); continue; }
   if (root.replyUser === ACCOUNT && !byId.has(root.replyTo)) { leave(t, `a reply to an own post X no longer shows (${root.replyTo})`); continue; }
   threads.set(root.id, [...(threads.get(root.id) ?? []), t]);
+}
+// (A thread in its reply chain: each post after the one it replies to, its own replies in the order posted. Posts sent
+// in one second tie on time; their chain doesn't.)
+for (const [id, posts] of threads) {
+  const below = Map.groupBy(posts.filter((t) => t.id !== id), (t) => t.replyTo), chain = /** @type {any[]} */ ([]);
+  const walk = (/** @type {any} */ t) => { chain.push(t); for (const u of below.get(t.id) ?? []) walk(u); };
+  walk(byId.get(id));
+  if (chain.length !== posts.length) throw new Error(`${id}: its thread's reply chain holds ${chain.length} of its ${posts.length} posts`);
+  threads.set(id, chain);
 }
 
 // ── A post's words as posted: what X shows (its reply handles and picture link cut), its links expanded ──
@@ -114,6 +126,8 @@ function figureOf(sentence) {
 
 // ── Each note written ──
 
+/** The longest title an article has: a note's sentence longer than it isn't its title. */
+const LONGEST = Math.max(...readdirSync(join(REPO, "blog/posts")).map((f) => readFileSync(join(REPO, "blog/posts", f), "utf8")).filter((html) => !html.includes('data-kind="note"')).map((html) => asRead(readBack(/<h1>([\s\S]*?)<\/h1>/.exec(html)?.[1] ?? "")).length));
 const written = new Set(readdirSync(join(REPO, "blog/posts")).flatMap((f) => [...readFileSync(join(REPO, "blog/posts", f), "utf8").matchAll(/data-x="(\d+)"/g)].map((m) => m[1])));
 const slugs = new Set(readdirSync(join(REPO, "blog/posts")).map((f) => f.replace(/\.html$/, "")));
 /** An address from its first words: five at most, 48 characters at most, unique. @param {string} sentence @param {string} day */
@@ -127,86 +141,83 @@ function slugOf(sentence, day) {
   slugs.add(slug);
   return slug;
 }
-/** @param {string[]} cmd */
-const run = (cmd) => {
-  const r = Bun.spawnSync(cmd, { stderr: "pipe" });
-  if (r.exitCode) throw new Error(`${cmd.join(" ")}: ${r.stderr}`);
-};
-const CACHE = join(process.env.TMPDIR ?? "/tmp", "blog-notes-pictures");
-mkdirSync(CACHE, { recursive: true });
 /**
- * A posted picture at its full size, kept on the blog 1600px wide (WebP); a video's still. @param {any} m @param {string} out
- * @returns {Promise<[number, number]>} its size there
+ * A thread's posts the note keeps, with their words: all but one naming or quoting the owner's account (left out, said
+ * why); none when its first does. @param {any[]} posts
  */
-async function picture(m, out) {
-  const src = join(CACHE, m.src.split("/").at(-1));
-  if (!existsSync(src)) {
-    const r = await fetch(m.type === "photo" ? `${m.src}?name=orig` : m.src);
-    if (!r.ok) throw new Error(`${m.src}: ${r.status}`);
-    writeFileSync(src, new Uint8Array(await r.arrayBuffer()));
+async function keep(posts) {
+  const kept = [];
+  for (const t of posts) {
+    const said = await words(t);
+    const why = OWNER.test(said) ? "it names the owner's account" : OWNER.test(t.quotedUser ?? "") ? "it quotes the owner's account" : null;
+    if (why && t === posts[0]) { for (const u of posts) leave(u, u === posts[0] ? why : `in a thread whose first post ${why.slice(3)}`); return []; }
+    if (why) leave(t, why);
+    else if (t.quoted && !t.quotedUser) throw new Error(`${t.id}: it quotes ${t.quoted}, whose account X's copy doesn't say: read it again`);
+    else kept.push({ t, said });
   }
-  const w = Math.min(1600, m.w);
-  run(["cwebp", "-quiet", "-resize", String(w), "0", "-q", "80", src, "-o", out]);
-  return [w, Math.round((m.h * w) / m.w)];
+  return kept;
 }
+/** Each correcting thread, by the note it corrects. */
+const correcting = Map.groupBy([...threads].filter(([id]) => plan[id]?.corrects), ([id]) => /** @type {string} */ (plan[id].corrects));
 
 const notes = [...threads].sort(([a], [b]) => Date.parse(byId.get(a).at) - Date.parse(byId.get(b).at));
 for (const [id, posts] of notes) {
   const root = posts[0], p = plan[id] ?? {}, day = iso(root).slice(0, 10);
   if (written.has(id)) { report.already.push(id); continue; }
   if (p.leave) { for (const t of posts) leave(t, p.leave); continue; }
-  // (A post naming or quoting the owner's account: the thread's first is left out with its thread, a later one alone.)
-  const kept = [];
-  for (const t of posts) {
-    const said = await words(t);
-    const why = OWNER.test(said) ? "it names the owner's account" : OWNER.test(t.quotedUser ?? "") ? "it quotes the owner's account" : null;
-    if (why && t === root) { for (const u of posts) leave(u, u === root ? why : `in a thread whose first post ${why.slice(3)}`); break; }
-    if (why) leave(t, why);
-    else kept.push({ t, said });
+  if (p.corrects) {
+    if (!threads.has(p.corrects) || plan[p.corrects]?.leave) throw new Error(`${id}: it corrects ${p.corrects}, not a note`);
+    if (written.has(p.corrects)) throw new Error(`${id}: it corrects ${p.corrects}, already written: take its file away and run again, to write both`);
+    continue;
   }
+  const kept = await keep(posts);
   if (kept[0]?.t !== root) continue;
   const [sentence, rest] = firstSentence(kept[0].said);
   if (!sentence) throw new Error(`${id}: no first sentence`);
-  const figure = p.figure ?? figureOf(asRead(sentence)), slug = slugOf(sentence.replace(LINK, ""), day), dir = join(REPO, "website/blog", slug);
-  mkdirSync(dir, { recursive: true });
-  let n = 0;
+  const figure = p.figure ?? figureOf(asRead(sentence)), slug = slugOf(sentence.replace(LINK, ""), day);
+  // (Its title: its figure; else its first sentence where no longer than an article's title, the rest of its words after
+  // it; else words of the post the plan names, its words whole after them.)
+  const short = !figure && asRead(sentence).length <= LONGEST, title = figure || (short ? sentence : p.title);
+  if (!title) throw new Error(`${id}: its first sentence runs ${asRead(sentence).length} characters, past ${LONGEST}: the plan names its title, words of the post`);
+  if (!figure && !short && (title.length > LONGEST || !asRead(kept[0].said).toLowerCase().includes(title.toLowerCase()))) throw new Error(`${id}: its title "${title}" isn't words of the post, ${LONGEST} characters at most`);
   /** @type {{ x: string, date: string, text: string, pictures: { src: string, alt: string }[] }[]} */
   const parts = [];
   const sections = [];
-  for (const [i, { t, said }] of kept.entries()) {
-    const text = i ? said : rest, imgs = [];
+  // (Its posts, then each thread correcting it, as posted: a correction's section says when it was posted.)
+  const corrections = await Promise.all((correcting.get(id) ?? []).map(([cid]) => keep(/** @type {any[]} */ (threads.get(cid)))));
+  const all = [...kept.map((k) => ({ ...k, correction: false })), ...corrections.flat().map((k) => ({ ...k, correction: true }))];
+  const inNote = new Set(all.map(({ t }) => t.id));
+  for (const [i, { t, said, correction }] of all.entries()) {
+    const text = i || !short ? said : rest, imgs = [], alts = { ...p.alts, ...(correction ? plan[t.conversation]?.alts : {}) };
+    // (Each picture by its address on X: blog.mjs keeps it on the blog and makes the note's card from the first.)
     for (const m of t.media) {
-      const alt = p.alts?.[m.src];
+      const alt = alts[m.src];
       if (!alt) throw new Error(`${id}: no alt text for ${m.src} in the plan`);
-      const file = `${++n}.webp`, [w, h] = await picture(m, join(dir, file));
-      imgs.push(`<img src="/blog/${slug}/${file}" alt="${escape(alt)}" width="${w}" height="${h}"${m.type === "photo" ? "" : ' data-video=""'} />`);
-      if (n === 1) {
-        // (Its share card: its first picture, cut to 1200×630 from its middle.)
-        const card = join(REPO, "website/assets/cards/blog", `${slug}.jpg`);
-        mkdirSync(dirname(card), { recursive: true });
-        run(["ffmpeg", "-loglevel", "error", "-y", "-i", join(CACHE, m.src.split("/").at(-1)), "-vf", "scale=1200:630:force_original_aspect_ratio=increase,crop=1200:630", "-q:v", "5", card]);
-      }
+      imgs.push(`<img src="${m.src}" alt="${escape(alt)}"${m.type === "photo" ? "" : ' data-video=""'} />`);
     }
+    // (A post quoting another, by its id only: blog.mjs links it, its note where it is one, else on X.)
+    const marks = `${correction ? ` data-correction="${iso(t)}"` : ""}${t.quoted && !inNote.has(t.quoted) ? ` data-quoted="${t.quoted}"` : ""}`;
     const html = paragraphs(text);
-    sections.push(`<section data-x="${t.id}">\n${html}${html && imgs.length ? "\n" : ""}${imgs.join("\n")}\n</section>`);
+    sections.push(`<section data-x="${t.id}"${marks}>\n${html}${html && imgs.length ? "\n" : ""}${imgs.join("\n")}\n</section>`);
     // (Its words as the note writes them, read back from its HTML, the first sentence its <h1>: the same as posted, or the run stops.)
     // (Between the <h1> and the rest, the space or line break it had: two blocks keep no other trace of it.)
-    const back = i ? asRead(readBack(html)) : asRead(`${readBack(inline(sentence))}${said.slice(sentence.length, said.length - rest.length)}${readBack(html)}`).trim();
+    const back = i || !short ? asRead(readBack(html)) : asRead(`${readBack(inline(sentence))}${said.slice(sentence.length, said.length - rest.length)}${readBack(html)}`).trim();
     if (back !== asRead(said)) throw new Error(`${t.id}: its words read back from the note differ from X's:\n${JSON.stringify(back)}\n---\n${JSON.stringify(asRead(said))}`);
-    parts.push({ x: t.id, date: iso(t), text: back, pictures: t.media.map((/** @type {any} */ m) => ({ src: m.src, alt: p.alts?.[m.src] ?? "" })) });
+    parts.push({ x: t.id, date: iso(t), text: back, pictures: t.media.map((/** @type {any} */ m) => ({ src: m.src, alt: alts[m.src] ?? "" })) });
   }
   const chart = p.chart ? `<bitview-chart ${Object.entries(p.chart).map(([k, v]) => `${k}="${escape(v)}"`).join(" ")}></bitview-chart>\n` : "";
-  const corrections = (p.corrections ?? []).sort((a, b) => b.date.localeCompare(a.date)).map((c) => `<li><time datetime="${c.date}">${dated(Date.parse(`${c.date}T00:00:00Z`))}</time> ${escape(c.text)}</li>\n`).join("");
-  writeFileSync(join(REPO, "blog/posts", `${slug}.html`), `<article data-kind="note"${figure ? ` data-figure="${escape(figure)}"` : ""}>
-<h1>${inline(sentence)}</h1>
+  const lines = (p.corrections ?? []).sort((a, b) => b.date.localeCompare(a.date)).map((c) => `<li><time datetime="${c.date}">${dated(Date.parse(`${c.date}T00:00:00Z`))}</time> ${escape(c.text)}</li>\n`).join("");
+  writeFileSync(join(REPO, "blog/posts", `${slug}.html`), `<article data-kind="note">
+<h1${figure ? ' class="figure"' : short ? "" : ' class="from"'}>${figure || !short ? escape(title) : inline(sentence)}</h1>
 <time datetime="${iso(root)}" class="published">${dated(Date.parse(root.at), true)}</time>
 <ul class="updates">
-${corrections}</ul>
+${lines}</ul>
 ${chart}${sections.join("\n")}
 </article>
 `);
   report.written.push({ slug, x: id, date: iso(root), figure, chart: p.chart?.series ?? null, parts });
-  console.log(`blog/posts/${slug}.html: ${kept.length} post${kept.length > 1 ? "s" : ""}, ${n} picture${n === 1 ? "" : "s"}${figure ? `, figure ${figure}` : ""}${p.chart ? `, chart ${p.chart.series}` : ""}`);
+  const n = all.reduce((sum, { t }) => sum + t.media.length, 0);
+  console.log(`blog/posts/${slug}.html: ${all.length} post${all.length > 1 ? "s" : ""}, ${n} picture${n === 1 ? "" : "s"}${figure ? `, figure ${figure}` : ""}${p.chart ? `, chart ${p.chart.series}` : ""}`);
 }
 
 if (reportAt > 0) writeFileSync(process.argv[reportAt + 1], JSON.stringify(report, null, 1));
