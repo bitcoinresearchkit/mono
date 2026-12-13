@@ -68,6 +68,8 @@ function axisDay(t, kind, unit) {
 const axis = (v, fmt) => fmt === "pct" ? `${+v.toFixed(1)}%` : fmt === "ratio" ? `${+v.toFixed(2)}` : Math.abs(v) >= 1e9 ? `${+(v / 1e9).toFixed(2)}B` : Math.abs(v) >= 1e6 ? `${+(v / 1e6).toFixed(2)}M` : Math.abs(v) >= 1e3 ? `${+(v / 1e3).toFixed(0)}k` : `${v}`;
 /** How far a chart's note sits above the line, its leader's length at least. */
 const LEAD = 16;
+/** The air over a chart's highest point, so its caption sits on its plot. */
+const HEAD = 12;
 const redraws = /** @type {(() => void)[]} */ ([]);
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => redraws.forEach((d) => d()));
 let wide = innerWidth;
@@ -173,7 +175,7 @@ async function draw(figure, numbers, look) {
     c.timeAxis.format = axisDay;
     c.setTimes(times.subarray(first, end));
     // (About four gridlines whatever the plot's height: the chart desks' light grid.)
-    const pane = c.addPane({ scale: { mode: "linear", top: 0.16, bottom: 0.08, inside: true, every: Math.max(28, box.clientHeight / 7), ...look.scale }, format: (v) => axis(v, fmtName) });
+    const height = box.clientHeight - c.timeHeight, pane = c.addPane({ scale: { mode: "linear", top: HEAD / height, bottom: 0.08, inside: true, every: Math.max(28, box.clientHeight / 7), ...look.scale }, format: (v) => axis(v, fmtName) });
     lines = [];
     marks = ids.map((id, k) => {
       const line = pane.addLine({ values: series[k], color: color(LINES[k].line, box), width: 2, tag: true, format: (v) => fmt(v).replace(/\s?BTC$/, "") });
@@ -194,7 +196,13 @@ async function draw(figure, numbers, look) {
         const right = chart.time.x(noted), left = right - words.offsetWidth;
         let top = Infinity;
         for (let i = noted; i >= 0 && chart.time.x(i) >= left; i--) if (Number.isFinite(values[i])) top = Math.min(top, chart.y(lines[0], values[i]));
-        const bottom = top - LEAD, start = from >= 0 && Number.isFinite(values[from]) ? chart.y(lines[0], values[from]) : top;
+        // (Before the scale has fitted the line is far off the plot: wait for the draw that follows.)
+        if (!(top >= 0 && top <= height)) return;
+        const bottom = top - LEAD;
+        // (A line that runs up under the words raises the plot's head by what the words lack, once drawn again; it settles in a pass or two.)
+        const lack = words.offsetHeight - bottom;
+        if (lack > 0) return void (pane.setScale("right", { top: (pane.scale.top * height + lack + 2) / height }), chart.invalidate(true));
+        const start = from >= 0 && Number.isFinite(values[from]) ? chart.y(lines[0], values[from]) : top;
         (words.style.left = `${right}px`), (words.style.top = `${bottom - words.offsetHeight}px`), (words.style.visibility = "");
         words.style.setProperty("--leader", `${Math.max(0, start - bottom - 4)}px`), words.style.setProperty("--leader-x", `${right - (from >= 0 ? chart.time.x(from) : right)}px`);
       };
