@@ -163,7 +163,7 @@ async function draw(figure, numbers, look) {
     place(), c?.setCrosshair(shown >= 0 ? points[shown].at.at(-1) ?? 0 : NaN), figure.classList.toggle("pointed", shown >= 0);
     points.forEach((p, j) => (p.el.classList.toggle("on", j === shown), (p.el.ariaPressed = String(j === held))));
   };
-  /** A click, tap, Enter or Space on a number, or a press on its dot: holds it, or lets it go when it is the one held. The
+  /** A click, tap, Enter or Space on a number: holds it, or lets it go when it is the one held. The
    * press ends the aim, so letting go shows at once, not only when the mouse leaves. @param {number} j */
   const press = (j) => ((aimed = -1), (held = held === j ? -1 : j), show());
   const release = () => ((held = -1), show());
@@ -211,7 +211,7 @@ async function draw(figure, numbers, look) {
     const el = p.el;
     el.classList.add("n"), el.style.setProperty("--c", `var(${LINES[p.k].line})`);
     el.tabIndex = 0, el.setAttribute("role", "button"), el.setAttribute("aria-label", `${el.textContent}: show on the chart`);
-    // (A mouse shows it while over the number, the keyboard while focused; a click or tap holds it till the same number, another or the chart away from a dot is pressed.)
+    // (A mouse shows it while over the number, the keyboard while focused; a click or tap holds it till the same number, another or the chart is pressed.)
     el.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && ((aimed = j), show()));
     el.addEventListener("pointerleave", (e) => e.pointerType === "mouse" && aimed === j && ((aimed = -1), show()));
     el.addEventListener("focus", () => el.matches(":focus-visible") && ((aimed = j), show()));

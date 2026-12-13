@@ -731,12 +731,12 @@ ${parts.map((part) => `          <section class="part">${part.heading}${part.cha
 // ── The notes: each as posted on X under its title, its chart live where its numbers are a served series ──
 
 /**
- * A note's pictures, under its chart or leading where it has none: as posted, a video's still saying where it plays; or
- * its article's, without a caption. The byline's link says it is on X, once.
+ * A note's pictures, under its chart or leading where it has none: as posted, a video's still linking to where it plays; or
+ * its article's, without a caption. The byline's link says the post is on X; a video's link, only where it plays.
  * @param {{ video: boolean, x: string, html: string }[]} images @param {string} [how] a class @param {boolean} [asPosted] a caption says they are as posted
  */
 const posted = (images, how = "", asPosted = true) => {
-  const video = images.find((i) => i.video), caption = asPosted ? `<figcaption>As posted${video ? `: <a href="${onX(video.x)}">play the video</a>` : ""}</figcaption>` : "";
+  const video = images.find((i) => i.video), caption = asPosted ? `<figcaption>As posted${video ? `: <a href="${onX(video.x)}">play it on X</a>` : ""}</figcaption>` : "";
   return images.length ? `<figure class="posted${how}">${images.map((i) => i.html).join("")}${caption}</figure>` : "";
 };
 /** A part's words, and after them a link to the post it quoted: its note, where it's one, else on X (by its id alone: no account named). @param {Note["parts"][number]} part */
@@ -769,7 +769,7 @@ for (const p of notes) {
 ${words ? `          <section class="part"><div class="words">${words}</div></section>
 ` : ""}${thread.map((t, i) => `          <section class="part reply${t.correction ? " correction" : ""}">${t.correction && !thread[i - 1]?.correction ? `<p class="meta">Correction · <time datetime="${t.correction}">${day1(t.correction.slice(0, 10))}</time> · <a href="${onX(t.x)}">On X</a></p>` : ""}<div class="words">${wordsOf(t)}</div>${posted(threadImages[i])}</section>
 `).join("")}        </article>
-        <p class="ids">${p.fromArticle ? "A note, its numbers as they stood that day." : "A note: the post as it went out on X, its numbers as they stood that day."}${p.chart ? ` The chart is drawn live from a served series; its dot is ${p.dot.number ? `the number the ${p.fromArticle ? "note" : "post"} gave` : `the series' last closed value before the ${p.fromArticle ? "note" : "post"}`}.` : ""}</p>
+        <p class="ids">${p.fromArticle ? "A note, its numbers as they stood that day." : "A note: the post as it went out, its numbers as they stood that day."}${p.chart ? ` The chart is drawn live from a served series; its dot is ${p.dot.number ? `the number the ${p.fromArticle ? "note" : "post"} gave` : `the series' last closed value before the ${p.fromArticle ? "note" : "post"}`}.` : ""}</p>
         ${back}
       </main>
       ${footer}
