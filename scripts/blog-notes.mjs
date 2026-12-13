@@ -8,7 +8,10 @@
 //
 //   bun scripts/blog-notes.mjs <tweets.json> <plan.json> [--report <out.json>]
 //   bun scripts/blog-notes.mjs --draft <dir>          a note written before its post, from its article: the draft is the
-//                                                     one source (brain/tools/x-compose/note.js); its last line names it
+//                                                     one source (brain/tools/x-compose/note.js); its last line names it.
+//                                                     Its slug is kept in the draft (<dir>/slug, written the first time):
+//                                                     a draft run again, its note live or not, writes that note again in
+//                                                     place, its date and X id kept, never a second one
 //   bun scripts/blog-notes.mjs --posted <slug> <id>   that note's post is out: its X id on the note, so the timeline's
 //                                                     run finds it a note already
 //
@@ -31,7 +34,7 @@
 //               "leave": "why" } }               left out
 // Every post the run sees is said: written, already a note, or left out and why (--report writes it as JSON).
 import { createHash } from "node:crypto";
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { dated } from "../website/blog/format.js";
@@ -205,7 +208,14 @@ if (draft) {
   const unused = readdirSync(draft).filter((f) => f.endsWith(".png") && !blocks.some((b) => b.file === f));
   if (unused.length) throw new Error(`${draft}: ${unused.join(", ")} not in article.md`);
   const [sentence, rest] = firstSentence(blocks[0].text), t = titleOf(p, sentence, said, `${draft}/article.md`);
-  const at = new Date().toISOString().replace(/\.\d+Z$/, "Z"), slug = slugOf(sentence.replace(LINK, ""), at.slice(0, 10));
+  // (A draft keeps its note: the slug it was given, and that note's date and X id when it is written already.)
+  const kept = join(draft, "slug"), given = existsSync(kept) ? readFileSync(kept, "utf8").trim() : null;
+  if (given !== null && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(given)) throw new Error(`${kept}: "${given}" is no note's slug`);
+  const was = given && slugs.has(given) ? readFileSync(join(REPO, "blog/posts", `${given}.html`), "utf8") : "";
+  if (was && (!was.startsWith('<article data-kind="note"') || /<section data-x=/.test(was))) throw new Error(`${kept} names blog/posts/${given}.html, which is no note written from its article`);
+  const at = /<time datetime="([^"]+)" class="published">/.exec(was)?.[1] ?? new Date().toISOString().replace(/\.\d+Z$/, "Z");
+  const slug = given ?? slugOf(sentence.replace(LINK, ""), at.slice(0, 10)), carrier = /^<article data-kind="note"( data-x="\d+")>/.exec(was)?.[1] ?? "";
+  if (given === null) writeFileSync(kept, `${slug}\n`);
   // (Each picture kept on the blog by the hash of its bytes, as blog.mjs keeps one from X.)
   const inner = blocks.map((b, i) => {
     if (b.text) return paragraphs(i || !t.short ? b.text : rest);
@@ -215,9 +225,9 @@ if (draft) {
     encode(join(draft, b.file), PICTURE, join(REPO, "website", src));
     return `<img src="${src}" alt="${escape(b.alt)}" />`;
   }).filter(Boolean);
-  writeFileSync(join(REPO, "blog/posts", `${slug}.html`), noteFile(t, sentence, at, p, [`<section>\n${inner.join("\n")}\n</section>`]));
+  writeFileSync(join(REPO, "blog/posts", `${slug}.html`), noteFile(t, sentence, at, p, [`<section>\n${inner.join("\n")}\n</section>`]).replace('<article data-kind="note">', `<article data-kind="note"${carrier}>`));
   const n = blocks.filter((b) => b.file).length;
-  console.log(`blog/posts/${slug}.html: from its article, ${n} picture${n === 1 ? "" : "s"}${t.figure ? `, figure ${t.figure}` : ""}${p.chart ? `, chart ${p.chart.series}` : ""}`);
+  console.log(`blog/posts/${slug}.html: ${was ? "written again in place" : "new"}, from its article, ${n} picture${n === 1 ? "" : "s"}${t.figure ? `, figure ${t.figure}` : ""}${p.chart ? `, chart ${p.chart.series}` : ""}`);
   console.log(slug);
   process.exit(0);
 }
