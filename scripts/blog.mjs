@@ -661,7 +661,7 @@ for (const p of articles) {
         <article id="post">
           ${lead}
 ${parts.map((part) => `          <section class="part">${part.heading}${part.chart}<div class="words">${part.words.join("")}</div></section>\n`).join("")}        </article>
-        <p class="ids">Every chart above is drawn live from served series; underlined numbers point the chart above them at their day.</p>
+        <p class="ids">Every chart above is drawn live from served series; underlined numbers point their chart at their day.</p>
         ${back}
       </main>
       ${footer}
