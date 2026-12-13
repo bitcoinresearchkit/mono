@@ -11,10 +11,6 @@ import { LINES, dated, format, parseValueOf, sinceNow, written } from "/blog/for
 const FONT = `500 12px Literata, Georgia, serif`;
 const client = new BitviewClientBase({ baseUrl: location.origin, memCache: false, browserCache: false });
 const cache = new Map();
-// The foot's Copy button (blog.mjs's footer), here since the site's policy runs no handler in an attribute; where the
-// clipboard refuses or is missing (a page not served over HTTPS), it says to select the address.
-const copy = /** @type {HTMLButtonElement} */ (document.querySelector("footer .follow button"));
-copy.addEventListener("click", () => Promise.try(() => navigator.clipboard.writeText(/** @type {Element} */ (copy.previousElementSibling).textContent)).then(() => (copy.textContent = "Copied"), () => (copy.textContent = "Select the address to copy it")));
 /**
  * A served series by an index from a start (a position or a day), once each.
  * @param {string} id @param {string} index @param {number | string} start @returns {Promise<{ start: number, data: any[] }>}
@@ -149,9 +145,9 @@ async function draw(figure, numbers, look) {
   /** @type {any[]} */
   let lines = [];
   const noted = figure.dataset.note ? dates.indexOf(figure.dataset.noteDay ?? "") - first : -1;
-  // (A note's number, a dot on its first line: the point blog.mjs found the post's figure at, or its last before the post.)
-  const posted = figure.dataset.posted ? times.indexOf(Date.parse(figure.dataset.posted) / 1000) - first : -1;
-  const postedDot = (/** @type {number} */ k) => (k || posted < 0 || posted >= n ? [] : [{ at: posted, position: /** @type {const} */ ("on"), color: color(LINES[0].line, box), size: 0.85, priority: 0 }]);
+  // (A note's number, a dot on the line blog.mjs found the post's figure on, at its point; or its first line's last before the post.)
+  const posted = figure.dataset.posted ? times.indexOf(Date.parse(figure.dataset.posted) / 1000) - first : -1, postedLine = Number(figure.dataset.postedLine ?? 0);
+  const postedDot = (/** @type {number} */ k) => (k !== postedLine || posted < 0 || posted >= n ? [] : [{ at: posted, position: /** @type {const} */ ("on"), color: color(LINES[k].line, box), size: 0.85, priority: 0 }]);
   // (Each line's last value is its tag on the axis, off the line, unit dropped as the axis drops it; a pressed number gets a bigger dot with its value.)
   const place = () => marks.forEach((m, k) => m.set([...postedDot(k), ...points.flatMap((p, j) => p.k !== k ? [] : p.at.map((at) => ({ at, position: /** @type {const} */ ("on"), color: color(LINES[k].line, box), size: j === pressed ? 1.3 : 0.85, text: j === pressed ? p.el.textContent ?? "" : undefined, priority: j === pressed ? 2 : 0 })))]));
   const redraw = () => {
