@@ -360,10 +360,12 @@
       .top #env { height: clamp(248px, 100svh - 200px - env(safe-area-inset-top), 380px); }
       .share b { color: var(--ink); font-weight: 600; }
       /* The total's change gone longest unmatched, one line at every width (it lands after the first draw): a link to the
-         section that tells it, its tap reaching up over the gap above it. */
+         section that tells it, its tap reaching up over the gap above it, and on touch over the share's last line too, to
+         44 px in all. Never down: on a wide screen the key starts right under it. */
       .trend { min-height: 1lh; margin: 6px 0 0; color: var(--soft); font-size: min(13px, 3.4vw); white-space: nowrap; }
       .trend a { position: relative; display: block; color: inherit; text-decoration: none; }
-      .trend a::before { content: ""; position: absolute; inset: -13px 0 -4px; }
+      .trend a::before { content: ""; position: absolute; inset: -6px 0 0; }
+      @media (pointer: coarse) { .trend a::before { top: calc(1lh - 44px); } }
       .trend a::after { content: " ↓"; }
       .trend b { color: var(--ink); font-weight: 600; }
       @media (hover: hover) { .trend a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; } }
