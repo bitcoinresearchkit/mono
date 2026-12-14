@@ -368,9 +368,11 @@ clears); avoid reflecting programmatic calls. A programmatic
   that uses it loads it): a range picked on the chart by its
   two ends, drawn by the engine (a hairline down the pane, a hollow ring on the value `at`): `range()` the ends as stops
   (`every` points a stop), `set(from, to)` told each move, at least one stop apart. Every press on the chart moves the
-  nearer end (a mouse at once, a finger after a 6px sideways move; a tap puts it there; a finger's also from up to 22px
-  beside the chart, on the bare page around it), the wheel left to the page, the
-  view held with room for the rings past the first and last points. Each end a hidden `role=slider` (arrows, Home, End;
+  nearer end (a mouse at once, a finger after a 6px sideways move; a finger's tap on the chart puts it there, unless the
+  page scrolled in the last 100 ms: that tap stops a fling; a finger's drag also from up to 22px beside the chart, on the
+  bare page around it), the wheel left to the page, the
+  view held with room for the rings past the first and last points. The page keeps the range and calls `update()` on
+  every change of it, its own too (the sliders say it then, and the chart redraws); all of it leaves with `chart.destroy()`. Each end a hidden `role=slider` (arrows, Home, End;
   `name` its label, `label(stop)` its value's words), its focus ring drawn in `focus`.
 - `Levels({ lines, side, format })`: lines across a pane at values (thresholds, a baseline's base), behind every
   series, each `{ value, color, width, dash, tag, hidden, faint }`, its value tagged on its side's axis where it asks

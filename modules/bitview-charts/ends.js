@@ -8,18 +8,23 @@ const SLOP = 6;
 const LINE = 1.5, RING = 12;
 /** A finger's press this far beside the chart, on the bare page around it, takes the nearer end too: half a 44px target. */
 const REACH = 22;
+/** A finger's press this soon after the page last scrolled stops a fling: it asks for no stop. In ms. */
+const STILL = 100;
 
 /**
  * Two ends on a pane's plot that pick a range of stops, the bounds between groups of `every` points (stop s is just
  * before point s × every). The page holds the range: `range()` reads it, `set(from, to)` asks for another, which the
- * page keeps and then redraws the chart. An end is a hairline down the plot with a ring at the value `at`.
+ * page keeps. Whenever the range changes, by the ends or by the page, the page calls `update()`: the sliders say it
+ * and the chart draws it. An end is a hairline down the plot with a ring at the value `at`.
  *
  * A press anywhere on the chart (a finger's also just beside it) takes the nearer end: a mouse's at once, a finger's
- * once it moves sideways (an up or down swipe stays the page's scroll), a tap moving it there. The other end is kept a stop away at least. For the
- * keyboard and assistive tech each end is a slider (arrows, Home, End), its focus ringed on the plot.
+ * once it moves sideways (an up or down swipe stays the page's scroll). A finger's tap on the chart moves that end
+ * there, unless the page was still scrolling (that tap stops a fling); beside the chart a finger only drags. The other
+ * end is kept a stop away at least. For the keyboard and assistive tech each end is a slider (arrows, Home, End), its
+ * focus ringed on the plot.
  *
  * While a chart has ends they are its only hand: no pan, zoom, wheel or crosshair. They hold its view on every stop,
- * with room past the first and last for a whole ring.
+ * with room past the first and last for a whole ring. They leave with the chart (its `destroy()`), a drag too.
  */
 export class Ends {
   /**
@@ -37,8 +42,11 @@ export class Ends {
     this.color = color;
     this.focus = focus;
     this.at = at;
-    /** The range, plot width and ring height the sliders last said: written again only on a change. */
-    this.said = new Float64Array(4).fill(NaN);
+    /** The range the sliders last said; then the range, plot width and ring height their places were last set for. */
+    this.said = new Float64Array(6).fill(NaN);
+    /** When the page last scrolled: an event's timeStamp. */
+    this.scrolled = -Infinity;
+    const signal = chart.listening.signal;
     this.sliders = [0, 1].map((end) => {
       const slider = document.createElement("div");
       slider.tabIndex = 0;
@@ -57,16 +65,36 @@ export class Ends {
     });
     pane.add(new Custom({ draw: (g, view) => this.#draw(g, view) }, { over: true }));
     chart.hand = this;
+    signal.addEventListener("abort", () => {
+      for (const slider of this.sliders) slider.remove();
+      if (chart.hand === this) chart.hand = null;
+    });
+    addEventListener("scroll", (event) => void (this.scrolled = event.timeStamp), { capture: true, passive: true, signal });
     // (The rings sit a few px inside the chart, which takes presses only on itself: a finger aimed at an end's ring by
     // the screen's edge lands on the page around it. A press on the chart's own ancestors, never another element, counts.)
     addEventListener("pointerdown", (event) => {
       const target = event.target;
       if (event.pointerType === "mouse" || !(target instanceof Node) || target === chart.element || !target.contains(chart.element)) return;
       const box = chart.element.getBoundingClientRect();
-      if (event.clientY >= box.top && event.clientY < box.bottom && event.clientX >= box.left - REACH && event.clientX < box.right + REACH) this.down(event);
-    }, { signal: chart.listening.signal });
+      if (event.clientY >= box.top && event.clientY < box.bottom && event.clientX >= box.left - REACH && event.clientX < box.right + REACH) this.down(event, true);
+    }, { signal });
     chart.onLayout(() => this.#view());
     this.#view();
+    this.update();
+  }
+
+  /** The range changed (see the class): the sliders say it, and the chart draws it. */
+  update() {
+    const [from, to] = this.range(), said = this.said;
+    if (said[0] !== from || said[1] !== to) {
+      (said[0] = from), (said[1] = to);
+      this.sliders.forEach((slider, end) => {
+        const stop = end ? to : from;
+        slider.setAttribute("aria-valuemin", String(end ? from + 1 : 0)), slider.setAttribute("aria-valuemax", String(end ? this.stops : to - 1));
+        slider.setAttribute("aria-valuenow", String(stop)), slider.setAttribute("aria-valuetext", this.label(stop));
+      });
+    }
+    this.chart.invalidate();
   }
 
   /** Every stop in view, and room past the ends for a ring: the room in px, as points at the plot's width. */
@@ -77,10 +105,11 @@ export class Ends {
     this.chart.setRange(-0.5 - past, n - 0.5 + past, { exact: true });
   }
 
-  /** An end to a stop, the other kept at least one stop off. @param {number} end @param {number} stop */
+  /** An end to a stop, the other kept at least one stop off; asked of the page only where the range changes. @param {number} end @param {number} stop */
   move(end, stop) {
     const [from, to] = this.range(), stops = this.stops;
-    end ? this.set(from, Math.max(from + 1, Math.min(stops, stop))) : this.set(Math.max(0, Math.min(to - 1, stop)), to);
+    const a = end ? from : Math.max(0, Math.min(to - 1, stop)), b = end ? Math.max(from + 1, Math.min(stops, stop)) : to;
+    if (a !== from || b !== to) this.set(a, b);
   }
 
   /** A stop's place across the plot. @param {number} stop */
@@ -88,8 +117,8 @@ export class Ends {
     return this.chart.time.x(stop * this.every - 0.5);
   }
 
-  /** A press on its chart. @param {PointerEvent} down */
-  down(down) {
+  /** A press on its chart, or a finger's `beside` it. @param {PointerEvent} down @param {boolean} [beside] */
+  down(down, beside = false) {
     if (down.pointerType === "mouse" && down.button) return;
     const time = this.chart.time, left = this.chart.element.getBoundingClientRect().left + this.chart.left;
     const stopAt = (/** @type {PointerEvent} */ event) => Math.max(0, Math.min(this.stops, Math.round((time.index(event.clientX - left) + 0.5) / this.every)));
@@ -98,20 +127,22 @@ export class Ends {
     const end = Math.abs(at - from) < Math.abs(at - to) || (Math.abs(at - from) === Math.abs(at - to) && x < (this.x(from) + this.x(to)) / 2) ? 0 : 1;
     let taken = down.pointerType === "mouse";
     if (taken) this.move(end, at);
+    const tap = !beside && down.timeStamp - this.scrolled >= STILL;
     press(down, {
       move: (event) => {
         if (!taken && Math.abs(event.clientX - down.clientX) < SLOP) return;
         (taken = true), this.move(end, stopAt(event));
       },
-      end: (up) => void (up && !taken && this.move(end, at)),
+      end: (up) => void (up && !taken && tap && this.move(end, at)),
+      signal: this.chart.listening.signal,
     });
   }
 
   /** @param {CanvasRenderingContext2D} g @param {import("./custom.js").View} view */
   #draw(g, { time, scale, dpr, theme }) {
     const range = this.range(), height = scale.height, ring = Math.max(RING / 2 + 2, Math.min(height - RING / 2 - 2, scale.y(this.at))), said = this.said;
-    const changed = said[0] !== range[0] || said[1] !== range[1] || said[2] !== time.width || said[3] !== ring;
-    if (changed) (said[0] = range[0]), (said[1] = range[1]), (said[2] = time.width), (said[3] = ring);
+    const moved = said[2] !== range[0] || said[3] !== range[1] || said[4] !== time.width || said[5] !== ring;
+    if (moved) (said[2] = range[0]), (said[3] = range[1]), (said[4] = time.width), (said[5] = ring);
     range.forEach((stop, end) => {
       // (Whole on the plot at its ends, and on whole device pixels.)
       const x = Math.round(this.x(stop) * dpr) / dpr, slider = this.sliders[end];
@@ -124,18 +155,8 @@ export class Ends {
         g.beginPath(), g.arc(x, ring, RING / 2 + 3, 0, 2 * Math.PI);
         (g.lineWidth = 2), (g.strokeStyle = this.focus), g.stroke();
       }
-      if (changed) this.#say(end, stop, x, ring, range);
+      // (The slider's place, on its end's ring: where a focus scrolls to.)
+      if (moved) (slider.style.left = `${this.chart.left + x}px`), (slider.style.top = `${this.pane.top + ring}px`);
     });
-  }
-
-  /**
-   * An end's slider: its values, and its place on the end's ring (where a focus scrolls to).
-   * @param {number} end @param {number} stop @param {number} x @param {number} y @param {[number, number]} range
-   */
-  #say(end, stop, x, y, [from, to]) {
-    const slider = this.sliders[end];
-    slider.setAttribute("aria-valuemin", String(end ? from + 1 : 0)), slider.setAttribute("aria-valuemax", String(end ? this.stops : to - 1));
-    slider.setAttribute("aria-valuenow", String(stop)), slider.setAttribute("aria-valuetext", this.label(stop));
-    (slider.style.left = `${this.chart.left + x}px`), (slider.style.top = `${this.pane.top + y}px`);
   }
 }

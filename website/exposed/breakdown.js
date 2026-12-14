@@ -219,6 +219,8 @@ export async function show(b) {
     const n = times.length;
     /** @type {ReturnType<typeof createChart> | undefined} */
     let chart;
+    /** @type {Ends | undefined} */
+    let ends;
     /** Exposed and hidden in the range, then exposed and hidden left out of it. @type {BrokenBars[]} */
     let bars = [];
     return {
@@ -233,18 +235,18 @@ export async function show(b) {
         bars = [["exposed"], ["hidden"], ["x-out", "x-edge"], ["h-out", "h-edge"]].map(([fill, edge]) => pane.add(new BrokenBars({ color: resolved(`var(--${fill})`), edge: edge ? resolved(`var(--${edge})`) : null, radius: 0, format })));
         // (Over the bars, which would cover it wherever both sides have one.)
         pane.add(Object.assign(new Levels({ lines: [{ value: 0, color: resolved("var(--ink)"), width: 1 }] }), { behind: false }));
-        new Ends(chart, pane, { stops: n / every, every, range, set, name, label, color: resolved("var(--ink)"), focus: resolved("var(--exposed)") });
+        ends = new Ends(chart, pane, { stops: n / every, every, range, set, name, label, color: resolved("var(--ink)"), focus: resolved("var(--exposed)") });
         this.fill();
       },
       /** Its columns as asked now: the range's solid, the rest hollow. */
       fill() {
-        if (!chart) return;
+        if (!ends) return;
         const { x: up, h: down } = columns(), [from, to] = range(), asked = (/** @type {number} */ i) => i >= from * every && i < to * every;
         [up, down.map((v) => -v)].forEach((values, side) => {
           bars[side].setValues(values.map((v, i) => (asked(i) ? v : NaN)));
           bars[side + 2].setValues(values.map((v, i) => (asked(i) ? NaN : v)));
         });
-        chart.invalidate();
+        ends.update();
       },
     };
   }
