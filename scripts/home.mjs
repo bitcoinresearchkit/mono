@@ -15,8 +15,8 @@
 //
 //   bun scripts/home.mjs [server]              writes FROM_APPS, Bottoms' stored ranking and Exposed's Who'd be first room (by the server's data), then checks
 //   bun scripts/home.mjs --check [server]      fails if FROM_APPS isn't what it'd be now, the stored ranking reads other
-//                                                than the code makes it of that server's data to its day, the room isn't
-//                                                what its words make of that server's data now, or a check fails
+//                                                than the code makes it of that server's data to its day, the room can't
+//                                                be made (its markers or its words), or a check fails
 //   bun scripts/home.mjs --pictures [server]   also makes its pictures again (a Chromium 136 or newer, for a safe area's override: CHROMIUM=path, if not found), shot from this checkout's pages with bitview.space's data (server serves only the series check); an API answer that fails, fails the run
 //   ... --pictures --data URL                    shot with that server's data instead (a page reading what bitview.space doesn't serve yet)
 //   bun scripts/home.mjs --icons [server]      also makes Bitview's icon and the favicon again, its pictures left
@@ -233,11 +233,12 @@ if (!pictures && !icons) {
       problems.push(`${page}/ranking.json ${check ? "unchecked" : "not written"} (${SERVER}): ${/** @type {Error} */ (error).message}`);
     }
   }
-  // ── The room Exposed's Who'd be first keeps before its data lands, its own words of SERVER's data (exposed-room.mjs) ──
+  // ── The room Exposed's Who'd be first keeps before its data lands, its own words of SERVER's data (exposed-room.mjs).
+  // Written when it changed; checked only that it can be made, as what the data did since fails nothing (the page grows
+  // the room to its own data's once that lands). ──
   try {
     const was = readFileSync(ROOM_PAGE, "utf8"), now = await withRoom(was, SERVER);
-    if (now !== was && check) problems.push(`exposed/index.html: Who'd be first's room isn't what its words make of ${SERVER}'s data now: run bun scripts/home.mjs ${SERVER}`);
-    else if (now !== was) writeFileSync(ROOM_PAGE, now), console.log("exposed/index.html: Who'd be first's room written");
+    if (now !== was && !check) writeFileSync(ROOM_PAGE, now), console.log("exposed/index.html: Who'd be first's room written");
   } catch (error) {
     problems.push(`exposed/index.html: Who'd be first's room ${check ? "unchecked" : "not written"} (${SERVER}): ${/** @type {Error} */ (error).message}`);
   }

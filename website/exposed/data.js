@@ -16,7 +16,6 @@
 // (about 1 KB) and bare multisig's supply at the breakdown's block (under 100).
 // (Modules named by their path from here, so scripts/home.mjs can import this file and read Who'd be first as the page does.)
 import { BitviewClientBase } from "../modules/bitview-client/core.js";
-import { coins, share, usd } from "../modules/bitcoin-amount/index.js";
 
 const client = new BitviewClientBase({ baseUrl: location.origin, memCache: false, browserCache: false });
 const get = (/** @type {string} */ path) => /** @type {Promise<any>} */ (client.getJson(`/api/series/${path}`));
@@ -456,9 +455,6 @@ const dust = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 2 });
 export const amount = (/** @type {number} */ v) => (v >= 1 ? btc : dust).format(v);
 export const outputs = (/** @type {number} */ n) => `${btc.format(n)} output${n === 1 ? "" : "s"}`;
 export const millions = (/** @type {number} */ v) => `${(v / 1e6).toFixed(2)}M`;
-/** Bitcoin said in full at a price, never as a bare share: its coins, their dollars, then with `all` (the whole supply)
- * their share of all bitcoin. 3.2–3.9M BTC ($290–350B), 16–20% of all bitcoin. @param {number} price */
-export const worthAt = (price) => (/** @type {number} */ lo, hi = lo, all = 0) => `${coins(lo, hi)} (${usd(lo * price, hi * price, 2)})${all ? `, ${share(lo / all, hi / all)} of all bitcoin` : ""}`;
 /** A change with its sign, a true minus: +9,380, −13,200. @param {number} v @param {(v: number) => string} [f] */
 export const signed = (v, f = btc.format) => {
   const size = f(Math.abs(v));

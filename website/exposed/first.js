@@ -2,8 +2,8 @@
 // Who'd be first, in words: the papers and the what-ifs that set the line, and all the section says of what it read
 // (the headline, the line's read, a paper's caption), each text's room with them. No DOM: the page says them, and
 // scripts/home.mjs writes their room into the page from the server's data, so it's kept before the data lands.
-import { coins, share, usd } from "../modules/bitcoin-amount/index.js";
-import { btc, worthAt } from "./data.js";
+import { coins, share, usd, worthAt } from "../modules/bitcoin-amount/index.js";
+import { btc } from "./data.js";
 
 /** Each paper's time per key, on one machine unless `machines` says more, as the paper states it (its own average where it gives a range), in seconds: never dollars or a date.
  * `ours`: the figure is our arithmetic from the paper's gate count. `primed`: the time is after the key is known, from a machine primed ahead. */
@@ -40,8 +40,6 @@ export const yearOf = (p) => Math.floor((365 * 86400) / p.s);
 export const BITS = [60, 70, 80, 90, 100], STEP = Math.sqrt(10 * 100);
 /** The sizes drawn, as powers of ten of a bitcoin: 10,000 sats (under the 60-bit what-if) to a million BTC. */
 export const E0 = -4, E1 = 6;
-/** A count, or its bounds where they differ: 1,197, or 1,196 to 1,201. @param {number[]} v */
-const many = (v) => (v[0] === v[1] ? btc.format(v[0]) : `${btc.format(v[0])} to ${btc.format(v[1])}`);
 
 /** What the section says of what it read: the exposed balances' curve (data.js's `exposure`), the dollars of a hash, and
  * the latest block's price and all bitcoin.
@@ -54,12 +52,13 @@ export function firstWords({ ex, hash, price, supply }) {
   const bitsAt = (x) => Math.round(Math.log2((x * price) / (STEP * hash)));
   /** The exposed bitcoin at a share of it, [least, most], said in full. @param {number[]} part */
   const exposedSay = ([lo, hi]) => (!hi ? "<b>none</b> of the exposed bitcoin" : `<b>${share(lo, hi)}</b> of the exposed bitcoin: ${worth(lo * ex.total, hi * ex.total, supply)}`);
-  /** The headline: half the exposed bitcoin, on how few addresses (`held`, as `holding` gives them). @param {number[]} held */
-  const headline = (held = ex.holding(0.5)) =>
-    `${coins(half)} (${usd(half * price, undefined, 2)}), half the exposed bitcoin and ${share(half / supply)} of all, sits on ${many(held)} of ${(ex.addresses / 1e6).toFixed(1)} million addresses`;
+  /** The headline: half the exposed bitcoin, on how few addresses at most (`holding`'s most: the bins it stops in may not
+   * settle the count, and the bound keeps one wording, and one room, whether they do or not). */
+  const headline = () =>
+    `${coins(half)} (${usd(half * price, { digits: 2 })}), half the exposed bitcoin and ${share(half / supply)} of all, sits on at most ${btc.format(ex.holding(0.5)[1])} of ${(ex.addresses / 1e6).toFixed(1)} million addresses`;
   /** What the line says at a cost in BTC (`now`: what `ex.at` gives there): the read as markup, and its words plain for the slider.
    * @param {number} x @param {ReturnType<typeof ex.at>} now */
-  const read = (x, now = ex.at(x)) => {
+  const lineRead = (x, now = ex.at(x)) => {
     const bits = `${bitsAt(x)} bits`;
     // (The slider's value, said at every press, is the cost, its bits and the share above it; the read says the rest.)
     const valuetext = `${worth(x)} per further key, about ${bits}: ${now.share[1] ? `addresses holding more hold ${share(now.share[0], now.share[1])} of the exposed bitcoin` : "no address holds more"}`;
@@ -67,7 +66,7 @@ export function firstWords({ ex, hash, price, supply }) {
     if (!now.share[1]) return { read: `At <b>${worth(x)}</b> per further key (${bits}), no address holds more.`, valuetext };
     // What they hold beyond their keys' cost, at the least and rounded down, is a one-time cost that surely pays; none is
     // said where it's nothing (the line in the top bin, its average under the line).
-    const setup = now.beyond ? ` Breaking all of them would still pay after a one-time cost of up to <b>${usd(now.beyond * price, undefined, 2, "floor")}</b>.` : "";
+    const setup = now.beyond ? ` Breaking all of them would still pay after a one-time cost of up to <b>${usd(now.beyond * price, { digits: 2, rounding: "floor" })}</b>.` : "";
     return { read: `At <b>${worth(x)}</b> per further key (${bits}), breaking any address that holds more would pay. Those addresses hold ${exposedSay(now.share)}.${setup}`, valuetext };
   };
   /** The caption of a paper's mark (the dotted line's own when none is picked), as markup. @param {number | null} i */
@@ -78,19 +77,18 @@ export function firstWords({ ex, hash, price, supply }) {
       : `<b>${paperName(p)}</b>: ${p.per} a key${p.primed ? " once primed" : ""}. Running a year, ${machinesOf(p) > 1 ? "they'd" : "it'd"} break the ${btc.format(yearOf(p))} biggest addresses. Those hold ${exposedSay(ex.top(yearOf(p)))}.`;
   };
   /** The room each text keeps (.room), by its element's id: the longest of all it may say, each digit a 0 (the widest):
-   * the read's at every bin of the curve, the caption's of every paper, and the headline as a range (its longer form,
-   * which its count takes when the bins it stops in don't settle it), its top end one more than its most. (The longest
+   * the read's at every bin of the curve, the caption's of every paper, and the headline's. (The longest
    * by its characters was the tallest of them at every width 300-600 px in Chromium, WebKit and Gecko, 12-14.) */
   const room = () => {
-    const zeroed = (/** @type {string} */ says) => says.replace(/\d/g, "0"), most = Math.max(...ex.holding(0.5));
+    const zeroed = (/** @type {string} */ says) => says.replace(/\d/g, "0");
     const length = (/** @type {string} */ says) => says.replace(/<\/?b>/g, "").length;
     const longest = (/** @type {string[]} */ says) => says.map(zeroed).reduce((a, b) => (length(b) > length(a) ? b : a));
     const bins = Array.from({ length: 64 * (E1 - E0) }, (_, i) => 10 ** (E0 + (i + 0.5) / 64));
     return {
-      atklive: longest([headline([most, most + 1])]),
-      atkread: longest(bins.map((x) => read(x).read)),
+      atklive: zeroed(headline()),
+      atkread: longest(bins.map((x) => lineRead(x).read)),
       atkpaper: longest([null, ...PAPERS.keys()].map(caption)),
     };
   };
-  return { ex, bitsCost, bitsAt, headline, read, caption, room };
+  return { ex, bitsCost, bitsAt, headline, lineRead, caption, room };
 }

@@ -911,9 +911,9 @@
       <section id="atksec">
         <h2 id="atk">Which coins would be worth breaking first?</h2>
         <!-- (Each text lies over the longest it may say, unseen, so its room is kept from the first paint: scripts/home.mjs
-             writes it between its room markers from the section's own words (first.js, room) of the server's data, and the
-             page lays it again from its own data once that lands.) -->
-        <p class="live room"><span id="atklive">&nbsp;</span><!-- room --><span>0.0M BTC ($000B), half the exposed bitcoin and 00% of all, sits on 0,000 to 0,000 of 00.0 million addresses</span><!-- /room --></p>
+             writes it between its room markers from the section's own words (first.js, room) of the server's data at release,
+             and the page lays its own data's beside it once that lands.) -->
+        <p class="live room"><span id="atklive">&nbsp;</span><!-- room --><span>0.0M BTC ($000B), half the exposed bitcoin and 00% of all, sits on at most 0,000 of 00.0 million addresses</span><!-- /room --></p>
         <p class="read room"><span id="atkread">&nbsp;</span><!-- room --><span>At <b>000K BTC ($0.0B)</b> per further key (00 bits), breaking any address that holds more would pay. Those addresses hold <b>&lt;0% to 0%</b> of the exposed bitcoin: 0.00–000K BTC ($0.00–0.0B), &lt;0% to 0% of all bitcoin. Breaking all of them would still pay after a one-time cost of up to <b>$00M</b>.</span><!-- /room --></p>
         <div class="curve" id="atkplot"></div>
         <p class="note" id="atkbits">Under the axis: what each further key would cost if that many bits of work were left, once any one-time cost is paid. Today's best published attack needs about 128. Pick one to move the line there.</p>
@@ -1045,10 +1045,10 @@
       <p class="note">Days are UTC, today so far. A range: the same change on each day of the year before. Most unusual: past its range, with its last move as large furthest back: since 2009 for all exposed coins, 2012 for the oldest, a year for each kind.</p>
     </main>
     <script type="module">
-      import { createChart, Levels, Marks, compact, press, rightBlank } from "/modules/bitview-charts/index.js";
-      import { history, blockTime, days, blocks, year, totals, kindDays, normal, ofYear, running, locks, lastSigned, neverSpent, flows, landings, exposedBalances, exposure, hashCost, hiddenSpent, locked, latest, inBlock, moved, lastReached, KINDS, NAMES, label, ADDRESSED, YEAR, MONTH, btc, amount, outputs, millions, signed, dated, dayMonth, worthAt } from "./data.js";
+      import { createChart, Levels, Marks, compact, press, rightBlank } from "../modules/bitview-charts/index.js";
+      import { history, blockTime, days, blocks, year, totals, kindDays, normal, ofYear, running, locks, lastSigned, neverSpent, flows, landings, exposedBalances, exposure, hashCost, hiddenSpent, locked, latest, inBlock, moved, lastReached, KINDS, NAMES, label, ADDRESSED, YEAR, MONTH, btc, amount, outputs, millions, signed, dated, dayMonth } from "./data.js";
       import { PAPERS, BITS, E0, E1, machinesOf, machinesSay, tagged, paperName, yearOf, firstWords } from "./first.js";
-      import { usd, coins, share } from "/modules/bitcoin-amount/index.js";
+      import { usd, coins, share, worthAt } from "../modules/bitcoin-amount/index.js";
       import * as breakdown from "./breakdown.js";
       const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
       /** A sentence's first letter up. @param {string} text */
@@ -1133,8 +1133,9 @@
       };
       /** A key's values, an entry's by what it names. @param {string} id @param {(k: string) => string} value */
       const keyValues = (id, value) => { for (const b of $(id).querySelectorAll("button[data-of]")) /** @type {Element} */ (b.querySelector("b")).textContent = value(/** @type {HTMLElement} */ (b).dataset.of ?? ""); };
-      /** Keeps the room of all a finding may say (.room), in place of the room it kept before. @param {string} id @param {string[]} says markup, as the finding is set */
-      const keepRoom = (id, says) => $(id).parentElement?.replaceChildren($(id), ...says.map((innerHTML) => Object.assign(document.createElement("span"), { innerHTML })));
+      /** Keeps the room of all a finding may say (.room), beside any it kept before: a room written from the data of the
+       * page's release may be the longer, and the box only grows, never moving what's under it. @param {string} id @param {string[]} says markup, as the finding is set */
+      const keepRoom = (id, says) => $(id).after(...says.map((innerHTML) => Object.assign(document.createElement("span"), { innerHTML })));
       const sum = (/** @type {Float64Array | number[]} */ series) => series.reduce((s, v) => s + v, 0);
       /** A chart set on its whole, and the way back there once a hand moved it: a button in its corner, under its value
        * axis, from when it leaves its whole till it's pressed or the chart rests there (a double click on its dates goes back too). @param {ReturnType<typeof createChart>} c @param {string} says what its whole is
@@ -2118,7 +2119,7 @@
       /** (Its colours are the page's tokens, so a theme needs no look of its own.) */
       function atkDraw() {
         if (!atk) return;
-        const { ex, bitsCost, bitsAt, read: readAt } = atk, box = $("atkplot"), W = box.clientWidth, narrow = W < 500;
+        const { ex, bitsCost, bitsAt, lineRead } = atk, box = $("atkplot"), W = box.clientWidth, narrow = W < 500;
         // (Not laid out, as on the share card, which hides the section: nothing to draw into, and no mark would fit to lay out.)
         if (!W) return;
         const H = narrow ? 416 : 456, L = 2, R = 40, T = 100, B = 88, NS = "http://www.w3.org/2000/svg";
@@ -2195,9 +2196,9 @@
           // (The handle's width from its words' length, its digits tabular: no text measured a frame.)
           // (Its share of all bitcoin only where there's room: on a phone the handle grew to the chart's width and stopped following the hand.)
           const bits = `${bitsAt(x)} bits`, all = narrow ? "" : ` · ${share(...now.share.map((v) => (v * ex.total) / supply))} of all BTC`;
-          const label = `${coins(x)} · ${usd(x * y.price, undefined, 2)} · ${bits}${all}`, w = label.length * 6.9 + 24, cx = Math.min(W - w / 2, Math.max(w / 2, +px));
+          const label = `${coins(x)} · ${usd(x * y.price, { digits: 2 })} · ${bits}${all}`, w = label.length * 6.9 + 24, cx = Math.min(W - w / 2, Math.max(w / 2, +px));
           knob.setAttribute("x", (cx - w / 2).toFixed(1)), knob.setAttribute("width", w.toFixed(1)), says.setAttribute("x", cx.toFixed(1)), (says.textContent = label);
-          const { read, valuetext } = readAt(x, now);
+          const { read, valuetext } = lineRead(x, now);
           g.setAttribute("aria-valuenow", Math.log10(x).toFixed(2)), g.setAttribute("aria-valuetext", valuetext), ($("atkread").innerHTML = read);
         };
         const set = (/** @type {number} */ x) => { atkAt = Math.min(10 ** E1, Math.max(10 ** E0, x)); frame ||= requestAnimationFrame(put); };

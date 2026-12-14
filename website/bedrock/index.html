@@ -2021,7 +2021,7 @@
     <script type="module">
       import { Ground, COLORS, OPEN, prepare } from "./ground.js";
       import { OKLCH } from "/studio/palette.js";
-      import { coins as btcOf, usd as dollarsOf, share as percentOf } from "/modules/bitcoin-amount/index.js";
+      import { coins as btcOf, usd as dollarsOf, share as percentOf, worthAt } from "/modules/bitcoin-amount/index.js";
       // The top chart's grain made while the first reads are on their way, at the chart's own pixel density.
       prepare(devicePixelRatio || 1);
       // The chart module is an import graph three files deep: a static import would hold the first screen's data reads
@@ -2146,9 +2146,9 @@
       };
       const counting = () => COUNTING[pair.version];
       /** Coins said in full: BTC and their dollars at `price`. 1.2M BTC ($57B). */
-      const inCoins = (/** @type {number} */ v, /** @type {number} */ price) => `${btcOf(v)} (${dollarsOf(v * price, v * price, 2)})`;
+      const inCoins = (/** @type {number} */ v, /** @type {number} */ price) => worthAt(price)(v);
       /** So much of what's in play, said in full as the version counts it: Supply its coins and their dollars at `price`, Capital its dollars. */
-      const inFull = (/** @type {number} */ v, /** @type {number} */ price) => (pair.version === "supply" ? inCoins(v, price) : dollarsOf(v, v, 2));
+      const inFull = (/** @type {number} */ v, /** @type {number} */ price) => (pair.version === "supply" ? inCoins(v, price) : dollarsOf(v, { digits: 2 }));
       /**
        * The words in the markup that differ between the versions, each with its part: as written, for the default version
        * (`VALUES.version`'s first, Capital), so that a reader that runs no script reads what the page opens on; and for
@@ -2696,7 +2696,7 @@
        */
       const leadSaid = (/** @type {string} */ within, /** @type {"supply" | "capital"} */ version, /** @type {number} */ held, /** @type {number} */ share, /** @type {boolean} */ today) => {
         const { things } = COUNTING[version], part = `${tenth(share)} of the `;
-        return held > 0 ? [`${within}${version === "supply" ? btcOf(held) : dollarsOf(held, held, 2)} ${today ? "is" : "was"} in profit: ${part}`, things, " in play."] : [`${within}${part}`, things, ` in play ${today ? "are" : "were"} in profit.`];
+        return held > 0 ? [`${within}${version === "supply" ? btcOf(held) : dollarsOf(held, { digits: 2 })} ${today ? "is" : "was"} in profit: ${part}`, things, " in play."] : [`${within}${part}`, things, ` in play ${today ? "are" : "were"} in profit.`];
       };
       /**
        * The line under the answer: the price, then what the rock is and how far. The share decides, and the rock's price
@@ -2722,7 +2722,7 @@
         const widest = (/** @type {(v: number) => string} */ say, /** @type {number[]} */ values) => values.reduce((a, v) => (say(v).length > say(a).length ? v : a));
         const down = (/** @type {number} */ top) => Array.from({ length: 41 }, (_, k) => top * 10 ** (-k / 10));
         const within = longest(layers.map(({ layer, part }) => withinSaid(layer, part))), share = widest(tenth, Array.from({ length: 5001 }, (_, k) => k / 50));
-        const held = { capital: widest((v) => dollarsOf(v, v, 2), down(10e12)), supply: widest(btcOf, down(21e6)) };
+        const held = { capital: widest((v) => dollarsOf(v, { digits: 2 }), down(10e12)), supply: widest(btcOf, down(21e6)) };
         const others = longest(WAYS.flatMap((skip) => [false, true].map((deep) => otherSide(WAYS.filter((way) => way !== skip).map((way) => /** @type {Way} */ ({ way, today: deep ? 100 : 0, marks: [50] })), deep))));
         const versions = /** @type {const} */ (["capital", "supply"]), price = 888888, rock = 111111;
         const fill = (/** @type {string} */ line, /** @type {string[]} */ texts) => all(`${line} > .sizer`).forEach((el, k) => (el.textContent = texts[k]));
