@@ -234,7 +234,7 @@ export async function show(b) {
         const format = (/** @type {number} */ v) => (unit === "btc" ? `${shortly(Math.abs(v))} BTC` : shortly(Math.abs(v)));
         bars = [["exposed"], ["hidden"], ["x-out", "x-edge"], ["h-out", "h-edge"]].map(([fill, edge]) => pane.add(new BrokenBars({ color: resolved(`var(--${fill})`), edge: edge ? resolved(`var(--${edge})`) : null, radius: 0, format })));
         // (Over the bars, which would cover it wherever both sides have one.)
-        pane.add(Object.assign(new Levels({ lines: [{ value: 0, color: resolved("var(--ink)"), width: 1 }] }), { behind: false }));
+        pane.add(new Levels({ lines: [{ value: 0, color: resolved("var(--ink)"), width: 1 }], behind: false }));
         ends = new Ends(chart, pane, { stops: n / every, every, range, set, name, label, color: resolved("var(--ink)"), focus: resolved("var(--exposed)") });
         this.fill();
       },

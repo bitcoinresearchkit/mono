@@ -383,6 +383,8 @@ export class Pane {
     if (look.bottom !== undefined) scale.bottom = look.bottom;
     if (look.head !== undefined) scale.head = look.head;
     if (look.inside !== undefined) scale.inside = look.inside;
+    if (look.mirror !== undefined) scale.mirror = look.mirror;
+    if (look.cap !== undefined) scale.cap = look.cap;
   }
 
   /**
@@ -652,6 +654,7 @@ export class Pane {
     }
     if (!same) this.basesSame = false;
     if (scale.mirror) {
+      if (log) throw new Error("bitview-charts: a mirrored scale is linear: log has no zero to put at mid height");
       const far = Math.max(Math.abs(out[0]), Math.abs(out[1]));
       if (out[0] <= out[1]) (out[0] = -far), (out[1] = far);
       above = below = Math.max(above, below);

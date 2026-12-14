@@ -192,9 +192,9 @@ clears); avoid reflecting programmatic calls. A programmatic
 ## Panes
 
 - `addPane({ share, scale: { mode, top, bottom, head, mirror, cap }, left, format })` (`mirror`: zero at mid height, as far down as
-  up; `cap`: a `BrokenBars` bar more than `cap` times the next farthest of the scale's bars left out of the fit, drawn broken: a
+  up, the larger of `top` and `bottom` on both sides, linear only; `cap`: a `BrokenBars` bar more than `cap` times the next farthest of the scale's bars left out of the fit, drawn broken: a
   zigzag tear of the ground across its head, its value in a pill beside the head, clear of it, drawn over all the rest, so it
-  covers what it touches; no pill where it can't fit between the first and last bars): `share`, its part of the height (0: no height, no
+  covers what it touches; no pill where it can't fit between the first and last bars; `setScale` takes both too): `share`, its part of the height (0: no height, no
   separator, nothing drawn, the panes either side of it one's neighbours; `chart.shownPanes`: those with a height, as last
   laid out); `mode`:
   `"linear"`, `"log"`, `"percent"` (each series as its change from its first value in view) or `"indexed"` (100 at it);
@@ -374,8 +374,8 @@ clears); avoid reflecting programmatic calls. A programmatic
   view held with room for the rings past the first and last points. The page keeps the range and calls `update()` on
   every change of it, its own too (the sliders say it then, and the chart redraws); all of it leaves with `chart.destroy()`. Each end a hidden `role=slider` (arrows, Home, End;
   `name` its label, `label(stop)` its value's words), its focus ring drawn in `focus`.
-- `Levels({ lines, side, format })`: lines across a pane at values (thresholds, a baseline's base), behind every
-  series, each `{ value, color, width, dash, tag, hidden, faint }`, its value tagged on its side's axis where it asks
+- `Levels({ lines, side, format, behind })`: lines across a pane at values (thresholds, a baseline's base), behind every
+  series (`behind: false`: in their order, over those added before), each `{ value, color, width, dash, tag, hidden, faint }`, its value tagged on its side's axis where it asks
   (written by `format`, else as a scale writes values: by its axis's ticks); `set({ lines })` or, a line changed in
   place, `changed()`; then `chart.invalidate(true)`.
 - Any series' `behind`: drawn behind every series, whatever their order (a backdrop: levels).
