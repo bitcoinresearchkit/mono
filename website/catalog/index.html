@@ -1569,24 +1569,71 @@
       // or a Back, else the section its address names. What lands above would push that down the page: the page goes with
       // it before the frame is painted, until the reader moves.
       {
-        const root = document.documentElement, building = () => root.hasAttribute("data-drawing");
-        let place = history.state?.place, moved = false;
-        const stay = new ResizeObserver(() => (place === undefined ? document.querySelector(":target")?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: place, behavior: "instant" })));
-        stay.observe(root);
-        for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => ((moved = true), stay.disconnect()), { passive: true });
+        const root = document.documentElement, building = () => root.hasAttribute("data-drawing"), nav = window.navigation;
+        // (The entry's key: where a Back finds the place with no state. Storage can be refused, and a browser without the Navigation API has no key.)
+        const entryKey = () => nav?.currentEntry?.key;
+        const storedPlace = () => { try { const n = entryKey() && sessionStorage.getItem("place " + entryKey()); return n ? +n : undefined; } catch {} };
+        const storePlace = (top) => { try { entryKey() && sessionStorage.setItem("place " + entryKey(), top); } catch {} };
+        // (Written into the entry's state with the place, so what the page leaves is told from the entry a Back goes to: a key where there is one, else
+        // the one its state holds, else a new one.)
+        const tokenOfEntry = () => entryKey() ?? history.state?.entry ?? String(Math.random());
+        let heldAt = history.state?.place ?? storedPlace(), readerMoved = false, token = tokenOfEntry(), quiet;
+        nav?.addEventListener("currententrychange", () => (token = tokenOfEntry()));
+        // (A step Back is told here too: it is the only word of one a browser without the Navigation API gives.)
+        addEventListener("popstate", () => (token = tokenOfEntry()));
+        const hold = () => (heldAt === undefined ? document.querySelector(":target")?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: heldAt, behavior: "instant" }));
+        // Held on each change of the page's size until the reader moves, or until the page, once built, has stood still: a
+        // second at its place, or 30 s short of it (a read that's slow).
+        const release = () => (clearTimeout(quiet), holding.disconnect());
+        const settle = () => {
+          clearTimeout(quiet);
+          if (!building()) quiet = setTimeout(release, heldAt === undefined || Math.abs(scrollY - heldAt) < 1 ? 1000 : 30_000);
+        };
+        const holding = new ResizeObserver(() => (hold(), settle()));
+        holding.observe(root);
+        const stamp = (top = history.state?.place) => (history.state?.place !== top || history.state?.entry !== token) && history.replaceState({ ...history.state, place: top, entry: token }, "");
+        const moved = () => ((readerMoved = true), release(), stamp());
+        for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, moved, { passive: true });
         // (Shown again from the back-forward cache: the reader hasn't moved on this showing yet.)
-        addEventListener("pageshow", (event) => event.persisted && (moved = false));
+        addEventListener("pageshow", (event) => event.persisted && (readerMoved = false));
         // (A link of the page's own, followed while it builds.)
-        addEventListener("hashchange", () => building() && ((place = undefined), stay.observe(root)));
-        // (A frame after it's built: the last to land is laid out in the frame that says so.)
-        new MutationObserver(() => building() || requestAnimationFrame(() => stay.disconnect())).observe(root, { attributeFilter: ["data-drawing"] });
-        const keep = () => history.state?.place !== scrollY && history.replaceState({ ...history.state, place: scrollY }, "");
+        addEventListener("hashchange", () => building() && ((heldAt = undefined), (readerMoved = false), holding.observe(root)));
+        // (A frame after it's built, held once more as it lets go: the last to land is laid out in the frame that says so, and
+        // a resize is told after the frame's callbacks, past the one that lets go.)
+        new MutationObserver(() => building() || requestAnimationFrame(() => readerMoved || (hold(), settle()))).observe(root, { attributeFilter: ["data-drawing"] });
+        const keepPlace = () => (stamp(scrollY), storePlace(scrollY));
         // (Kept as each scroll ends: a reload drops what pagehide writes in Chromium and Firefox; pagehide for a scroll
         // still moving. Only once the reader moved on this showing: the browser's own scrolls are its restore, cut short
         // by a page still building, and the 0 iOS reads for a moment on a reload or a page from the back-forward cache.
         // Not at pagehide while it builds either: WebKit fires it after failing its cancelled reads.)
-        addEventListener("scrollend", () => moved && keep());
-        addEventListener("pagehide", () => moved && !building() && keep());
+        addEventListener("scrollend", () => readerMoved && keepPlace());
+        // (Only while the state is this page's entry's: WebKit fires pagehide of the page a Back leaves with the entry it
+        // goes to already current, its state first and then its key, and what's written then is the destination's.)
+        addEventListener("pagehide", () => readerMoved && !building() && history.state?.entry === token && keepPlace());
+        window.entryPlace = {
+          // An entry the page makes (at url, else the address it has) that starts at the place top, pushed, or with replace the current one's, its state kept
+          // and state added: a reload before the next scroll ends holds it, and a Back to it finds it.
+          start(url, top, { replace = false, state = {} } = {}) {
+            release();
+            // (The entry being left keeps where the reader is: a scroll stopped by the page's end can end with no scrollend.)
+            if (!replace && readerMoved) keepPlace();
+            // (With no Navigation API there's no key to wait for: the token is made first, so the one write holds it.)
+            const entry = replace ? token : nav ? undefined : String(Math.random());
+            history[replace ? "replaceState" : "pushState"]({ ...(replace && history.state), ...state, place: top, entry }, "", url);
+            if (!replace) token = tokenOfEntry();
+            stamp(top);
+            storePlace(top);
+          },
+          // A step Back to a view the page builds again: the page is building again, so it is held at the place its entry kept as on a
+          // first build, and the page takes data-drawing off once the view is drawn. (The browser put the place back right after popstate,
+          // in the same task, before the view was there: a view read slowly then moves it, by clamping and by scroll anchoring.)
+          back() {
+            release();
+            readerMoved = false;
+            heldAt = history.state?.place ?? storedPlace();
+            if (heldAt !== undefined) (root.setAttribute("data-drawing", ""), holding.observe(root));
+          },
+        };
       }
     </script>
     <!-- /place -->
@@ -1739,26 +1786,36 @@
         }
         return { path: folder ? nodeAt(folder.split("/")).path : [], query };
       }
-      function write(/** @type {At} */ to, replace = false) {
+      /** The address a view is written at: one view has one. */
+      function urlOf(/** @type {At} */ to) {
         const node = nodeAt(to.path), params = new URLSearchParams();
         if (node.name) {
           params.set("series", node.name);
           if (to.index && to.index !== firstInterval(/** @type {string[]} */ (node.indexes))) params.set("index", to.index);
         } else if (to.path.length) params.set("folder", to.path.join("/"));
         if (to.query) params.set("q", to.query);
-        const url = `${location.pathname}${params.size ? `?${params}` : ""}`;
-        if (replace) history.replaceState(null, "", url);
-        else history.pushState(null, "", url);
+        return `${location.pathname}${params.size ? `?${params}` : ""}`;
+      }
+      function write(/** @type {At} */ to, replace = false) {
+        const url = urlOf(to);
+        // (Already there: a step to the view the reader is at, however its address is spelled, would be a Back that shows the same. The entry
+        // starts at the place its view will be shown at, which render() puts the page at: the view being left keeps its scroll first,
+        // so a view replaced onto itself starts where the page is.)
+        if (!replace && url === urlOf(read())) return;
+        remember();
+        entryPlace.start(url, viewPlace(to.path), { replace });
       }
       function go(/** @type {At} */ to, replace = false) {
         at = to;
         write(to, replace);
         render();
       }
+      // (A step Back shows the place its entry kept, which a reload or a discarded tab leaves where the memory below is empty.)
       addEventListener("popstate", () => {
         at = read();
         $("q").value = at.query ?? "";
-        render();
+        render(history.state?.place);
+        entryPlace.back();
       });
 
       const main = $("main");
@@ -1768,12 +1825,17 @@
       const scrolled = new Map();
       const shownKey = () => JSON.stringify(at.path);
       let lastKey = "";
-      function render() {
+      /** The scroll the view shown leaves, kept for a view pressed again (a Back has its entry's). */
+      const remember = () => lastKey && scrolled.set(lastKey, scrollOf(page));
+      /** Where the page stands in the view at `path`: where it was left (a page that scrolls), else the top. */
+      const viewPlace = (/** @type {string[]} */ path) => (narrow.matches ? (scrolled.get(JSON.stringify(path)) ?? 0) : 0);
+      /** @param {number} [top] where the page stands in the view, else where the view was left. */
+      function render(top) {
         drawn = true;
         drawnNamed = poolNames.size > 0;
         if (!at.query) searching?.abort();
         if (at.query || !nodeAt(at.path).name) showing?.abort();
-        if (lastKey) scrolled.set(lastKey, scrollOf(page));
+        remember();
         if (at.query) {
           lastKey = "";
           return renderResults();
@@ -1810,7 +1872,7 @@
         else if (drawnNamed || !inPools()) finished();
         lastKey = shownKey();
         restore = null;
-        const [scroller, want] = narrow.matches ? [page, scrolled.get(lastKey) ?? 0] : sameSeries && drawnAgain ? [drawnAgain, seriesScrolled] : [null, 0];
+        const [scroller, want] = narrow.matches ? [page, top ?? viewPlace(at.path)] : sameSeries && drawnAgain ? [drawnAgain, seriesScrolled] : [null, 0];
         if (scroller) {
           scroller.scrollTop = want;
           if (scroller.scrollTop < want) restore = { scroller, want, at: scroller.scrollTop };
@@ -2017,7 +2079,7 @@
           drawSeries(answer, index);
           if (restore && restore.scroller.isConnected && restore.scroller.scrollTop === restore.at) restore.scroller.scrollTop = restore.want;
           restore = null;
-          /** @type {Promise<any>} */ (infos.get(name)).then(finished, () => {});
+          /** @type {Promise<any>} */ (infos.get(name)).then(() => signal.aborted || finished(), () => {});
         } catch (error) {
           if (signal.aborted) return;
           $("view").innerHTML = `<div class="message"><p>${escape(said(error))}</p><button type="button" class="chip" data-retry>Try again</button></div>`;

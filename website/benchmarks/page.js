@@ -298,7 +298,7 @@ $("tabs").addEventListener("wheel", (e) => {
 $("tabs").addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
-  history.replaceState(null, "", `#${machines[Number(b.dataset.k)].name}`);
+  history.replaceState(history.state, "", `#${machines[Number(b.dataset.k)].name}`);
   choose(Number(b.dataset.k));
 });
 addEventListener("hashchange", () => named() >= 0 && named() !== machine && choose(named()));

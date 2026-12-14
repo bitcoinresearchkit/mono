@@ -1581,24 +1581,71 @@
       // or a Back, else the section its address names. What lands above would push that down the page: the page goes with
       // it before the frame is painted, until the reader moves.
       {
-        const root = document.documentElement, building = () => root.hasAttribute("data-drawing");
-        let place = history.state?.place, moved = false;
-        const stay = new ResizeObserver(() => (place === undefined ? document.querySelector(":target")?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: place, behavior: "instant" })));
-        stay.observe(root);
-        for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => ((moved = true), stay.disconnect()), { passive: true });
+        const root = document.documentElement, building = () => root.hasAttribute("data-drawing"), nav = window.navigation;
+        // (The entry's key: where a Back finds the place with no state. Storage can be refused, and a browser without the Navigation API has no key.)
+        const entryKey = () => nav?.currentEntry?.key;
+        const storedPlace = () => { try { const n = entryKey() && sessionStorage.getItem("place " + entryKey()); return n ? +n : undefined; } catch {} };
+        const storePlace = (top) => { try { entryKey() && sessionStorage.setItem("place " + entryKey(), top); } catch {} };
+        // (Written into the entry's state with the place, so what the page leaves is told from the entry a Back goes to: a key where there is one, else
+        // the one its state holds, else a new one.)
+        const tokenOfEntry = () => entryKey() ?? history.state?.entry ?? String(Math.random());
+        let heldAt = history.state?.place ?? storedPlace(), readerMoved = false, token = tokenOfEntry(), quiet;
+        nav?.addEventListener("currententrychange", () => (token = tokenOfEntry()));
+        // (A step Back is told here too: it is the only word of one a browser without the Navigation API gives.)
+        addEventListener("popstate", () => (token = tokenOfEntry()));
+        const hold = () => (heldAt === undefined ? document.querySelector(":target")?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: heldAt, behavior: "instant" }));
+        // Held on each change of the page's size until the reader moves, or until the page, once built, has stood still: a
+        // second at its place, or 30 s short of it (a read that's slow).
+        const release = () => (clearTimeout(quiet), holding.disconnect());
+        const settle = () => {
+          clearTimeout(quiet);
+          if (!building()) quiet = setTimeout(release, heldAt === undefined || Math.abs(scrollY - heldAt) < 1 ? 1000 : 30_000);
+        };
+        const holding = new ResizeObserver(() => (hold(), settle()));
+        holding.observe(root);
+        const stamp = (top = history.state?.place) => (history.state?.place !== top || history.state?.entry !== token) && history.replaceState({ ...history.state, place: top, entry: token }, "");
+        const moved = () => ((readerMoved = true), release(), stamp());
+        for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, moved, { passive: true });
         // (Shown again from the back-forward cache: the reader hasn't moved on this showing yet.)
-        addEventListener("pageshow", (event) => event.persisted && (moved = false));
+        addEventListener("pageshow", (event) => event.persisted && (readerMoved = false));
         // (A link of the page's own, followed while it builds.)
-        addEventListener("hashchange", () => building() && ((place = undefined), stay.observe(root)));
-        // (A frame after it's built: the last to land is laid out in the frame that says so.)
-        new MutationObserver(() => building() || requestAnimationFrame(() => stay.disconnect())).observe(root, { attributeFilter: ["data-drawing"] });
-        const keep = () => history.state?.place !== scrollY && history.replaceState({ ...history.state, place: scrollY }, "");
+        addEventListener("hashchange", () => building() && ((heldAt = undefined), (readerMoved = false), holding.observe(root)));
+        // (A frame after it's built, held once more as it lets go: the last to land is laid out in the frame that says so, and
+        // a resize is told after the frame's callbacks, past the one that lets go.)
+        new MutationObserver(() => building() || requestAnimationFrame(() => readerMoved || (hold(), settle()))).observe(root, { attributeFilter: ["data-drawing"] });
+        const keepPlace = () => (stamp(scrollY), storePlace(scrollY));
         // (Kept as each scroll ends: a reload drops what pagehide writes in Chromium and Firefox; pagehide for a scroll
         // still moving. Only once the reader moved on this showing: the browser's own scrolls are its restore, cut short
         // by a page still building, and the 0 iOS reads for a moment on a reload or a page from the back-forward cache.
         // Not at pagehide while it builds either: WebKit fires it after failing its cancelled reads.)
-        addEventListener("scrollend", () => moved && keep());
-        addEventListener("pagehide", () => moved && !building() && keep());
+        addEventListener("scrollend", () => readerMoved && keepPlace());
+        // (Only while the state is this page's entry's: WebKit fires pagehide of the page a Back leaves with the entry it
+        // goes to already current, its state first and then its key, and what's written then is the destination's.)
+        addEventListener("pagehide", () => readerMoved && !building() && history.state?.entry === token && keepPlace());
+        window.entryPlace = {
+          // An entry the page makes (at url, else the address it has) that starts at the place top, pushed, or with replace the current one's, its state kept
+          // and state added: a reload before the next scroll ends holds it, and a Back to it finds it.
+          start(url, top, { replace = false, state = {} } = {}) {
+            release();
+            // (The entry being left keeps where the reader is: a scroll stopped by the page's end can end with no scrollend.)
+            if (!replace && readerMoved) keepPlace();
+            // (With no Navigation API there's no key to wait for: the token is made first, so the one write holds it.)
+            const entry = replace ? token : nav ? undefined : String(Math.random());
+            history[replace ? "replaceState" : "pushState"]({ ...(replace && history.state), ...state, place: top, entry }, "", url);
+            if (!replace) token = tokenOfEntry();
+            stamp(top);
+            storePlace(top);
+          },
+          // A step Back to a view the page builds again: the page is building again, so it is held at the place its entry kept as on a
+          // first build, and the page takes data-drawing off once the view is drawn. (The browser put the place back right after popstate,
+          // in the same task, before the view was there: a view read slowly then moves it, by clamping and by scroll anchoring.)
+          back() {
+            release();
+            readerMoved = false;
+            heldAt = history.state?.place ?? storedPlace();
+            if (heldAt !== undefined) (root.setAttribute("data-drawing", ""), holding.observe(root));
+          },
+        };
       }
     </script>
     <!-- /place -->
@@ -3266,6 +3313,7 @@
        * A part of the page, made from what it `needs` once all of it is read, unless another build has started since. A
        * part that failed says so in its place. One within a screen of the screen, its own or where its words go, is made
        * at once, so a press answers in its frame; the rest a task each after, nearest first, the reader's place kept.
+       * Settled once it is made (or dropped, or failed), not once it is queued.
        * @template {unknown[]} T @param {string} id @param {[...{ [K in keyof T]: Promise<T[K]> }]} needs @param {(...got: T) => void} make
        */
       const piece = async (id, needs, make) => {
@@ -3281,7 +3329,7 @@
           const got = /** @type {T} */ (await Promise.all(needs));
           if (signal.aborted) return;
           if (far <= innerHeight) return made(got);
-          inTurn(far, () => { if (signal.aborted) return false; const place = held(); return made(got), place(), true; });
+          await new Promise((done) => inTurn(far, () => { try { if (signal.aborted) return false; const place = held(); return made(got), place(), true; } finally { done(null); } }));
         } catch (error) { sayFailed(error); }
       };
 
@@ -5118,14 +5166,15 @@
         readAway();
         // The price in hand starts at today's, before any picture that shows it is made, and stays where a hand put it.
         const model = got.model.then((m) => { if (inHand.price.get() !== inHand.price.get()) inHand.price.set(m.price); return m; });
-        // (Not waited for: they're read only once the reader nears them.)
+        // (Not waited for by the answer above, but by the drawn flag: its two parts are made like the rest.)
         const counted = readCounted(pair);
         // (The first screen's answer is said again once the four are read, not once their part is made, maybe a task
         // later: it says how many of them put the price elsewhere.)
         const { signal } = building;
         got.four.then((rows) => { if (!signal.aborted) (fourWays = rows), retold?.(); }, () => {});
-        piece("rock", [model, counted], (m, c) => floorsPlate(d, m, c)), piece("granted", [counted], (c) => footed(d, c));
         return Promise.all([
+          piece("rock", [model, counted], (m, c) => floorsPlate(d, m, c)),
+          piece("granted", [counted], (c) => footed(d, c)),
           piece("one", [], () => monthsPlate(d)),
           piece("dashes", [], () => dashesSaid(d)),
           piece("ground", [model], (m) => { say(document, { play: millions(m.inPlay), every: millions(m.every) }), stackPlate(d, m), layersPlate(m); }),
@@ -5234,12 +5283,15 @@
           $("chart").setAttribute("aria-label", `Bitcoin's price day by day over the ground Bedrock draws from ${monthOf(d.first)} on: water, sand, and the seven floors of the rock under them`);
           retold = hero(d);
           const got = gather(d);
-          rest(d, got);
+          const parts = rest(d, got);
           // The answer is said again as the pair's rank is read, and drawn whole once the four ways are too (each told
           // first, asked first). (Failed isn't drawn: data-drawing stays, so a page shot fails; the four failing is said
           // in their own part.)
           await readRank({ ...pair }, d);
-          got.four.then(() => document.documentElement.removeAttribute("data-drawing"), () => {});
+          // (Drawn is every part made, far ones too, as each part's promise settles once it is made: a part made after would grow
+          // the page over the place the reader's reload or Back is held at, and the place would move down by as much. So the flag
+          // waits for the counts those parts read, and the place is held and a page shot waits until they're made.)
+          Promise.all([got.four, parts]).then(() => document.documentElement.removeAttribute("data-drawing"), () => {});
         } catch (error) {
           failed(error);
         } finally {
