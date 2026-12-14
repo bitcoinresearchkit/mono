@@ -23,7 +23,7 @@ const bulk = (ids, index, start, end) =>
   /** @type {Promise<{ start: number, data: any[] }[]>} */ (get(`bulk?series=${ids}&index=${index}&start=${start}${end === undefined ? "" : `&end=${end}`}`));
 
 /** The kinds whose output holds the key itself: all their coins are exposed. */
-export const DESIGN = /** @type {const} */ (["p2pk", "p2tr", "p2ms"]);
+const DESIGN = /** @type {const} */ (["p2pk", "p2tr", "p2ms"]);
 /** The hashed kinds, exposed where an earlier spend showed the key. */
 const HASHED = /** @type {const} */ (["p2pkh", "p2wpkh", "p2sh", "p2wsh"]);
 export const KINDS = /** @type {const} */ ([...DESIGN, ...HASHED]);

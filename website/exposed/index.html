@@ -615,6 +615,8 @@
          so nothing under it moves as it rewrites. */
       .asked { min-height: 4lh; margin: 10px 0 0; color: var(--ink); font: 450 16px/1.4 Inter, "Inter Fallback", system-ui, sans-serif; letter-spacing: -0.005em; max-width: 34em; text-wrap: pretty; font-variant-numeric: tabular-nums; }
       .asked.ask { color: var(--soft); }
+      /* #asked as it settles, for assistive tech alone: said once a drag ends, not at every stop it crosses. */
+      .told { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
       /* (Measured over all 125,685 slices: four lines under 700px, at most two from 700 to 899, four again on the
          desk's narrow column.) */
       @media (min-width: 700px) { .asked { min-height: 2lh; } }
@@ -869,7 +871,8 @@
         <div class="say">
           <h2 id="bal">Who holds it, exposed and hidden?</h2>
           <p class="answer" id="answer"><b class="unsaid">00.0%</b> of the bitcoin in addresses is exposed.</p>
-          <p class="asked ask" id="asked" aria-live="polite">&nbsp;</p>
+          <p class="asked ask" id="asked" aria-hidden="true">&nbsp;</p>
+          <p class="told" id="told" aria-live="polite"></p>
           <div class="holds">
             <div><p><b class="x" id="xb">&nbsp;</b><span class="h" id="hb"></span></p><div class="bar" id="barb"><i class="bx"></i><i class="bh"></i></div></div>
             <div><p><b class="x" id="xn">&nbsp;</b><span class="h" id="hn"></span></p><div class="bar" id="barn"><i class="bx"></i><i class="bh"></i></div></div>

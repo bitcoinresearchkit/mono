@@ -38,27 +38,27 @@ export async function read() {
   const res = await fetch("/api/address/breakdown");
   if (!res.ok) throw new Error(`/api/address/breakdown answered ${res.status}`);
   /** @type {{ height: number, date: string, count: number, supply: number, edges: number[], groups: { type: string, exposed: boolean, last_signed_year: number, count: number, supply: number, bins: { bin: number[], count: number[], supply: number[] } }[] }} */
-  const d = await res.json();
+  const body = await res.json();
   /** The kinds, in the order the route lists them: the order they came to the chain. */
-  const kinds = /** @type {import("./data.js").Kind[]} */ ([...new Set(d.groups.map((g) => g.type))]);
+  const kinds = /** @type {import("./data.js").Kind[]} */ ([...new Set(body.groups.map((g) => g.type))]);
   for (const k of kinds) if (!(k in NAMES)) throw new Error(`/api/address/breakdown: a kind this page doesn't know, ${k}`);
-  const first = Math.min(...d.groups.map((g) => g.last_signed_year)), last = Math.max(...d.groups.map((g) => g.last_signed_year));
-  const Y = last - first + 1, highest = Math.max(...d.groups.map((g) => g.bins.bin.at(-1) ?? 0));
+  const first = Math.min(...body.groups.map((g) => g.last_signed_year)), last = Math.max(...body.groups.map((g) => g.last_signed_year));
+  const yearCount = last - first + 1, highest = Math.max(...body.groups.map((g) => g.bins.bin.at(-1) ?? 0));
   // The balance axis: a bin is placed by the floor the route publishes for it, never by its number (how many bins a
   // decade has is the route's to change). The route rounds its edges, 10^(k/16) sat, so a twentieth of a row forgives
   // the rounding at a row's start. Bin 0, addresses holding only zero-value outputs, is counted with the first row:
   // under 1 sat has no place on the axis. It ends on the decade over the largest balance held.
   /** A bin's row. @param {number} bin */
-  const rowOf = (bin) => Math.floor(PER_DECADE * Math.log10(d.edges[Math.max(1, bin)] / SAT) + 0.05);
-  const R = Math.ceil((rowOf(highest) + 1) / PER_DECADE) * PER_DECADE, K = kinds.length;
+  const rowOf = (bin) => Math.floor(PER_DECADE * Math.log10(body.edges[Math.max(1, bin)] / SAT) + 0.05);
+  const rowCount = Math.ceil((rowOf(highest) + 1) / PER_DECADE) * PER_DECADE, kindCount = kinds.length;
   /** Each row's floor, as published: its first bin's (the axis's end: the first edge past it, or the route's last). */
-  const floors = Float64Array.from({ length: R + 1 }, (_, r) => d.edges.find((_, bin) => bin > 0 && rowOf(bin) >= r) ?? /** @type {number} */ (d.edges.at(-1)));
-  const btc = new Float64Array(K * 2 * Y * R), count = new Float64Array(K * 2 * Y * R);
+  const floors = Float64Array.from({ length: rowCount + 1 }, (_, r) => body.edges.find((_, bin) => bin > 0 && rowOf(bin) >= r) ?? /** @type {number} */ (body.edges.at(-1)));
+  const btc = new Float64Array(kindCount * 2 * yearCount * rowCount), count = new Float64Array(kindCount * 2 * yearCount * rowCount);
   /** The addresses of bin 0. */
   let zero = 0;
-  for (const g of d.groups) {
+  for (const g of body.groups) {
     const k = kinds.indexOf(/** @type {import("./data.js").Kind} */ (g.type));
-    const at = ((k * 2 + (g.exposed ? 0 : 1)) * Y + g.last_signed_year - first) * R;
+    const at = ((k * 2 + (g.exposed ? 0 : 1)) * yearCount + g.last_signed_year - first) * rowCount;
     g.bins.bin.forEach((bin, i) => ((btc[at + rowOf(bin)] += g.bins.supply[i]), (count[at + rowOf(bin)] += g.bins.count[i]), (zero += bin ? 0 : g.bins.count[i])));
   }
   /** Every kind. */
@@ -68,11 +68,11 @@ export async function read() {
    * (all inclusive).
    * @param {boolean[]} [kinds] @returns {Sides}
    */
-  const sum = (kinds = all, y0 = 0, y1 = Y - 1, r0 = 0, r1 = R - 1) => {
+  const sum = (kinds = all, y0 = 0, y1 = yearCount - 1, r0 = 0, r1 = rowCount - 1) => {
     const out = { x: { btc: 0, count: 0 }, h: { btc: 0, count: 0 } };
-    for (let k = 0; k < K; k++) if (kinds[k]) for (let s = 0; s < 2; s++) {
+    for (let k = 0; k < kindCount; k++) if (kinds[k]) for (let s = 0; s < 2; s++) {
       const side = s ? out.h : out.x;
-      for (let y = y0; y <= y1; y++) for (let at = ((k * 2 + s) * Y + y) * R, r = r0; r <= r1; r++) (side.btc += btc[at + r]), (side.count += count[at + r]);
+      for (let y = y0; y <= y1; y++) for (let at = ((k * 2 + s) * yearCount + y) * rowCount, r = r0; r <= r1; r++) (side.btc += btc[at + r]), (side.count += count[at + r]);
     }
     return out;
   };
@@ -80,18 +80,18 @@ export async function read() {
    * The same along one cut: a column a year, or a column a balance row, each side's in `unit`.
    * @param {"year" | "bin"} along @param {"btc" | "count"} unit @param {boolean[]} [kinds]
    */
-  const columns = (along, unit, kinds = all, y0 = 0, y1 = Y - 1, r0 = 0, r1 = R - 1) => {
-    const n = along === "year" ? Y : R, x = new Float64Array(n), h = new Float64Array(n), of = unit === "btc" ? btc : count;
-    for (let k = 0; k < K; k++) if (kinds[k]) for (let s = 0; s < 2; s++) {
+  const columns = (along, unit, kinds = all, y0 = 0, y1 = yearCount - 1, r0 = 0, r1 = rowCount - 1) => {
+    const n = along === "year" ? yearCount : rowCount, x = new Float64Array(n), h = new Float64Array(n), of = unit === "btc" ? btc : count;
+    for (let k = 0; k < kindCount; k++) if (kinds[k]) for (let s = 0; s < 2; s++) {
       const side = s ? h : x;
-      for (let y = y0; y <= y1; y++) for (let at = ((k * 2 + s) * Y + y) * R, r = r0; r <= r1; r++) side[along === "year" ? y : r] += of[at + r];
+      for (let y = y0; y <= y1; y++) for (let at = ((k * 2 + s) * yearCount + y) * rowCount, r = r0; r <= r1; r++) side[along === "year" ? y : r] += of[at + r];
     }
     return { x, h };
   };
   return {
-    height: d.height, date: d.date, supply: d.supply, count: d.count, kinds, first, last, Y, R, all, sum, columns, zero,
-    years: Array.from({ length: Y }, (_, y) => first + y),
-    /** A row's floor in BTC, as the route publishes it; row `R`'s is the axis's end. @param {number} r */
+    height: body.height, date: body.date, supply: body.supply, count: body.count, kinds, first, last, yearCount, rowCount, all, sum, columns, zero,
+    years: Array.from({ length: yearCount }, (_, y) => first + y),
+    /** A row's floor in BTC, as the route publishes it; row `rowCount`'s is the axis's end. @param {number} r */
     floor: (r) => floors[r],
   };
 }
@@ -100,15 +100,15 @@ export async function read() {
  * The section's notes, written in the page with their room kept (#notes): what the breakdown and the API serve put in
  * their places. Their figures are the API's to keep: the rule is the exposed supply's own description, and bare
  * multisig's bitcoin is its series at the breakdown's block.
- * @param {Breakdown} b
+ * @param {Breakdown} breakdown
  */
-async function notes(b) {
+async function notes(breakdown) {
   /** A part said in its kept place. @param {string} id @param {string} text */
   const say = (id, text) => {
     const part = /** @type {HTMLElement} */ (document.getElementById(id));
     (part.textContent = text), part.classList.remove("unsaid");
   };
-  if (b.zero) say("zeroes", ` The ${number(b.zero)} addresses holding only zero-value outputs count with the smallest balances.`);
+  if (breakdown.zero) say("zeroes", ` The ${number(breakdown.zero)} addresses holding only zero-value outputs count with the smallest balances.`);
   else document.getElementById("zeroes")?.remove();
   /** A served answer, read whole. @param {string} path */
   const get = async (path) => {
@@ -124,8 +124,8 @@ async function notes(b) {
       if (!said) throw new Error("the description of exposed_address_supply no longer states it");
       return said[0];
     })).then((rule) => say("rule", rule)),
-    served("Bare multisig's bitcoin", get(`/api/series/bulk?series=p2ms_supply&index=height&start=${b.height}&end=${b.height + 1}`).then((/** @type {{ data: number[] }[]} */ [{ data: [held] }]) => {
-      if (!(held > GENESIS)) throw new Error(`p2ms_supply at block ${b.height} is ${held}`);
+    served("Bare multisig's bitcoin", get(`/api/series/bulk?series=p2ms_supply&index=height&start=${breakdown.height}&end=${breakdown.height + 1}`).then((/** @type {{ data: number[] }[]} */ [{ data: [held] }]) => {
+      if (!(held > GENESIS)) throw new Error(`p2ms_supply at block ${breakdown.height} is ${held}`);
       return `The page's opening number adds its ${coins(held)} and leaves out the genesis block's ${coins(GENESIS)}, which can't be spent: it is ${coins(held - GENESIS)} over this block's exposed total.`;
     })).then((multisig) => say("multisig", multisig)),
   ]);
@@ -180,31 +180,34 @@ const yearTime = (year) => Date.UTC(year, 0, 1) / 1000;
 /**
  * The section drawn from its breakdown, in the page's #balsec: the sentences, the kinds, the two rulers, the switch
  * between bitcoin and addresses, and the notes, which it reads before it's done.
- * @param {Breakdown} b
+ * @param {Breakdown} breakdown
  */
-export async function show(b) {
+export async function show(breakdown) {
   const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
-  $("kinds").innerHTML = `<button type="button" data-kind="-1" aria-pressed="true">All</button>${b.kinds.map((k, i) => `<button type="button" data-kind="${i}" aria-pressed="false" title="${label(k)}">${NAMES[k][1]}</button>`).join("")}`;
+  $("kinds").innerHTML = `<button type="button" data-kind="-1" aria-pressed="true">All</button>${breakdown.kinds.map((k, i) => `<button type="button" data-kind="${i}" aria-pressed="false" title="${label(k)}">${NAMES[k][1]}</button>`).join("")}`;
   /** The desk's layout: larger words on the charts too. */
   const desk = matchMedia("(min-width: 900px)");
   /** The decades of the balance axis: a range's ends sit on them, the only round balances the rows' floors land on. */
-  const DECADES = b.R / PER_DECADE;
+  const DECADES = breakdown.rowCount / PER_DECADE;
   /** Every address: one kind or all (-1); last active in years from index `y0` up to, not including, `y1`; decades `d0` to `d1` alike. */
-  const EVERY = { kind: -1, y0: 0, y1: b.Y, d0: 0, d1: DECADES };
+  const EVERY = { kind: -1, y0: 0, y1: breakdown.yearCount, d0: 0, d1: DECADES };
   /** What's asked: it opens on every address, whose answer the first sentence gives. */
   const asked = { ...EVERY };
   /** @type {"btc" | "count"} */
   let unit = "btc";
-  const kinds = () => (asked.kind < 0 ? b.all : b.kinds.map((_, k) => k === asked.kind));
+  const kinds = () => (asked.kind < 0 ? breakdown.all : breakdown.kinds.map((_, k) => k === asked.kind));
   /** A bar this many times the next tallest is broken, so the rest are drawn on a scale they can be read on. */
   const TOWER = 3;
+  /** How long a slice rests, in ms, before it's said aloud (#told): a drag or a held arrow is said where it settles. */
+  const SETTLE = 500;
+  let settling = 0;
 
   /**
    * A ruler on the chart engine: a column a point, exposed up and hidden down, those in the range solid and the rest
    * hollow, and the engine's two ends to drag between stops `every` points apart. Zero stays at mid height whatever
    * is asked (both sides keep their room, on one scale), and a bar more than TOWER times the next is drawn broken.
    * `points`: its axis's labels, a point's each ("" none), where it names points and not dates (PointsAxis).
-   * @param {string} id @param {{ times: Float64Array, every: number, range: () => [number, number], set: (from: number, to: number) => void, columns: () => { x: Float64Array, h: Float64Array }, label: (stop: number) => string, points: ((i: number) => string) | null }} options
+   * @param {string} id @param {{ times: Float64Array, every: number, range: () => [number, number], set: (from: number, to: number) => void, columns: () => { x: Float64Array, h: Float64Array }, label: (stop: number, end: 0 | 1) => string, points: ((i: number) => string) | null }} options
    */
   function ruler(id, { times, every, range, set, columns, label, points }) {
     const section = $(id), plot = /** @type {HTMLElement} */ (section.querySelector(".cols")), name = section.querySelector("span")?.textContent ?? id;
@@ -246,33 +249,34 @@ export async function show(b) {
   }
 
   const years = ruler("signedsec", {
-    times: Float64Array.from(b.years, yearTime), every: 1, points: null,
+    times: Float64Array.from(breakdown.years, yearTime), every: 1, points: null,
     range: () => [asked.y0, asked.y1], set: (from, to) => ((asked.y0 = from), (asked.y1 = to), tell()),
-    columns: () => b.columns("year", unit, kinds(), 0, b.Y - 1, asked.d0 * PER_DECADE, asked.d1 * PER_DECADE - 1),
-    label: (stop) => String(b.first + stop),
+    columns: () => breakdown.columns("year", unit, kinds(), 0, breakdown.yearCount - 1, asked.d0 * PER_DECADE, asked.d1 * PER_DECADE - 1),
+    // (The to end's stop is past its last year: it says that year, as the heading does.)
+    label: (stop, end) => String(breakdown.first + stop - end),
   });
   const bins = ruler("bins", {
     // (Its times only order the rows; its axis names the decades' floors.)
-    times: Float64Array.from({ length: b.R }, (_, r) => r), every: PER_DECADE,
-    points: (r) => (r % PER_DECADE ? "" : balanceTick(b.floor(r))),
+    times: Float64Array.from({ length: breakdown.rowCount }, (_, r) => r), every: PER_DECADE,
+    points: (r) => (r % PER_DECADE ? "" : balanceTick(breakdown.floor(r))),
     range: () => [asked.d0, asked.d1], set: (from, to) => ((asked.d0 = from), (asked.d1 = to), tell()),
-    columns: () => b.columns("bin", unit, kinds(), asked.y0, asked.y1 - 1),
-    label: (stop) => balance(b.floor(stop * PER_DECADE)),
+    columns: () => breakdown.columns("bin", unit, kinds(), asked.y0, asked.y1 - 1),
+    label: (stop) => balance(breakdown.floor(stop * PER_DECADE)),
   });
 
   /** The whole's answer, said once: it never changes. */
-  const whole = b.sum();
+  const whole = breakdown.sum();
   $("answer").innerHTML = `<b>${percent(whole.x.btc, whole.x.btc + whole.h.btc)}</b> of the bitcoin in addresses is exposed.`;
 
   /** The slice's sentence and what it holds, as asked now; the rulers after it. */
   function tell() {
-    const { kind, y0, y1, d0, d1 } = asked, every = kind < 0 && !y0 && y1 === b.Y && !d0 && d1 === DECADES;
-    const who = kind < 0 ? "" : ` ${NAMES[b.kinds[kind]][0]}`;
+    const { kind, y0, y1, d0, d1 } = asked, every = kind < 0 && !y0 && y1 === breakdown.yearCount && !d0 && d1 === DECADES;
+    const who = kind < 0 ? "" : ` ${NAMES[breakdown.kinds[kind]][0]}`;
     // (A cut is said only when it's narrowed, each the same way: one end open, or both set.)
-    const when = !y0 && y1 === b.Y ? "" : ` last active in ${y1 - y0 === 1 ? `${b.first + y0}` : !y0 ? `${b.first + y1 - 1} or before` : y1 === b.Y ? `${b.first + y0} or later` : `${b.first + y0}–${b.first + y1 - 1}`}`;
-    const low = balance(b.floor(d0 * PER_DECADE)), high = balance(b.floor(d1 * PER_DECADE));
+    const when = !y0 && y1 === breakdown.yearCount ? "" : ` last active in ${y1 - y0 === 1 ? `${breakdown.first + y0}` : !y0 ? `${breakdown.first + y1 - 1} or before` : y1 === breakdown.yearCount ? `${breakdown.first + y0} or later` : `${breakdown.first + y0}–${breakdown.first + y1 - 1}`}`;
+    const low = balance(breakdown.floor(d0 * PER_DECADE)), high = balance(breakdown.floor(d1 * PER_DECADE));
     const size = !d0 && d1 === DECADES ? "" : `${when ? " and" : ""} holding ${!d0 ? `under ${high}` : d1 === DECADES ? `${low} or more` : `${low} to ${high}`}`;
-    const of = b.sum(kinds(), y0, y1 - 1, d0 * PER_DECADE, d1 * PER_DECADE - 1), all = of.x.btc + of.h.btc;
+    const of = breakdown.sum(kinds(), y0, y1 - 1, d0 * PER_DECADE, d1 * PER_DECADE - 1), all = of.x.btc + of.h.btc;
     // (Till a slice is asked, the line says how to ask one; a slice with no address at all is said, not counted.)
     const said = $("asked");
     said.classList.toggle("ask", every);
@@ -281,6 +285,7 @@ export async function show(b) {
       : of.x.count + of.h.count
         ? `<b>${percent(of.x.btc, all)}</b> of the bitcoin in${who} addresses${when}${size} is exposed.`
         : `There is no${who || ""} address${when}${size}.`;
+    clearTimeout(settling), (settling = setTimeout(() => ($("told").textContent = said.textContent), SETTLE));
     // (The unit said once, with the exposed figure.)
     for (const [key, name, figure, unit] of /** @type {const} */ ([["btc", "b", bitcoin, "BTC"], ["count", "n", number, "addresses"]])) {
       const sum = of.x[key] + of.h[key];
@@ -288,7 +293,7 @@ export async function show(b) {
       const [bx, bh] = /** @type {HTMLElement[]} */ ([...$(`bar${name}`).children]);
       (bx.style.width = `${sum ? (100 * of.x[key]) / sum : 0}%`), (bh.style.width = `${sum ? (100 * of.h[key]) / sum : 0}%`);
     }
-    /** @type {HTMLElement} */ (document.querySelector("#signedsec h3 b")).textContent = y1 - y0 === 1 ? String(b.first + y0) : `${b.first + y0} to ${b.first + y1 - 1}`;
+    /** @type {HTMLElement} */ (document.querySelector("#signedsec h3 b")).textContent = y1 - y0 === 1 ? String(breakdown.first + y0) : `${breakdown.first + y0} to ${breakdown.first + y1 - 1}`;
     /** @type {HTMLElement} */ (document.querySelector("#bins h3 b")).textContent = `${low} to ${high}`;
     $("again").hidden = every;
     years.fill(), bins.fill();
@@ -317,5 +322,5 @@ export async function show(b) {
   make();
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", make);
   desk.addEventListener("change", make);
-  await notes(b);
+  await notes(breakdown);
 }
