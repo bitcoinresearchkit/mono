@@ -1,7 +1,8 @@
 // @ts-check
-// Who'd be first, in words: the papers and the what-ifs that set the line, and all the section says of what it read
-// (the headline, the line's read, a paper's caption), each text's room with them. No DOM: the page says them, and
-// scripts/home.mjs writes their room into the page from the server's data, so it's kept before the data lands.
+// Who'd be first, in words: the papers and the what-ifs that set the line, and all the section says of what it read (by
+// time, its headline and read at each paper's rate; by cost, the headline, the line's read, a paper's caption), each
+// text's room with them. No DOM: the page says them, and scripts/home.mjs writes their room into the page from the
+// server's data, so it's kept before the data lands.
 import { coins, share, usd, worthAt } from "../modules/bitcoin-amount/index.js";
 import { btc } from "./data.js";
 
@@ -34,8 +35,15 @@ export const machinesSay = (p) => (machinesOf(p) > 1 ? `up to ${p.machines} link
 export const tagged = (p) => machinesOf(p) > 1 || PAPERS.some((q) => q !== p && q.who === p.who);
 /** A row's name. @param {Paper} p */
 export const paperName = (p) => p.who + (tagged(p) ? `, ${machinesSay(p)}` : "");
+/** How many keys a paper's machines break in a day. @param {Paper} p */
+export const perDay = (p) => 86400 / p.s;
 /** How many keys one machine breaks in a year at a paper's time per key. @param {Paper} p */
-export const yearOf = (p) => Math.floor((365 * 86400) / p.s);
+export const yearOf = (p) => Math.floor(365 * perDay(p));
+/** The papers By time offers as rates, in PAPERS: a key a day (Webber et al. 2022), one primed machine and the linked
+ * ones (Khattar et al. 2026). */
+export const RATES = [1, 4, 5];
+/** By time's axis, in days: an hour to ten years, a fiftieth of a power of ten a step of its curve. */
+export const T0 = Math.log10(1 / 24), T1 = Math.log10(3650), TSTEP = 0.02;
 /** Bits of work left, what-ifs only; an elliptic-curve step priced at about 30 hashes (a guess between 10 and 100). */
 export const BITS = [60, 70, 80, 90, 100], STEP = Math.sqrt(10 * 100);
 /** The sizes drawn, as powers of ten of a bitcoin: 10,000 sats (under the 60-bit what-if) to a million BTC. */
@@ -69,6 +77,29 @@ export function firstWords({ ex, hash, price, supply }) {
     const setup = now.beyond ? ` Breaking all of them would still pay after a one-time cost of up to <b>${usd(now.beyond * price, { digits: 2, rounding: "floor" })}</b>.` : "";
     return { read: `At <b>${worth(x)}</b> per further key (${bits}), breaking any address that holds more would pay. Those addresses hold ${exposedSay(now.share)}.${setup}`, valuetext };
   };
+  /** By time: what `d` days at a paper's rate break, the biggest address first: the share of the exposed bitcoin, [least,
+   * most], and how many addresses. @param {Paper} p @param {number} d */
+  const broken = (p, d) => { const n = Math.floor(perDay(p) * d), [lo, hi] = ex.top(n); return { lo, hi, n }; };
+  /** By time's headline at a paper's rate. @param {Paper} p */
+  const timeLine = (p) => {
+    const n = Math.floor(perDay(p)), said = (/** @type {number} */ d) => { const { lo, hi } = broken(p, d); return share(lo, hi); };
+    return `At ${btc.format(n)} ${n === 1 ? "key" : "keys"} a day, biggest first: ${said(1)} of the exposed bitcoin in a day, ${said(7)} in a week, ${said(365)} in a year`;
+  };
+  /** Time run, in words, never more than has run: a tenth of a unit under 10 ("2.3 hours", "1 day"), whole ones from 10
+   * ("23 hours", "45 days"). @param {number} d days */
+  const lasted = (d) => {
+    const [x, unit] = d < 1 ? [d * 24, "hour"] : d < 60.8 ? [d, "day"] : d < 730 ? [d / 30.4, "month"] : [d / 365, "year"];
+    // (A hair over: 10 ** log10(x) can land a hair under x.)
+    const n = x < 10 ? Math.floor(x * 10 + 1e-9) / 10 : Math.floor(x + 1e-9);
+    return `${n} ${unit}${n === 1 ? "" : "s"}`;
+  };
+  /** By time's read: what it draws, at a paper's rate, or with a hand on it, what `d` days break.
+   * @param {Paper} p @param {number | null} d */
+  const timeRead = (p, d) => {
+    if (d === null) return `Exposed bitcoin broken over time: <b>${paperName(p)}</b>, ${p.per} a key${p.primed ? " once primed" : ""}`;
+    const { lo, hi, n } = broken(p, d), on = n === 1 ? "the biggest address" : `the ${btc.format(n)} biggest addresses`;
+    return `<b>After ${lasted(d)}</b>: ${n ? `${share(lo, hi)} of the exposed bitcoin, on ${on}` : "not one key broken yet"}`;
+  };
   /** The caption of a paper's mark (the dotted line's own when none is picked), as markup. @param {number | null} i */
   const caption = (i) => {
     const p = i === null ? null : PAPERS[i];
@@ -77,18 +108,23 @@ export function firstWords({ ex, hash, price, supply }) {
       : `<b>${paperName(p)}</b>: ${p.per} a key${p.primed ? " once primed" : ""}. Running a year, ${machinesOf(p) > 1 ? "they'd" : "it'd"} break the ${btc.format(yearOf(p))} biggest addresses. Those hold ${exposedSay(ex.top(yearOf(p)))}.`;
   };
   /** The room each text keeps (.room), by its element's id: the longest of all it may say, each digit a 0 (the widest):
-   * the read's at every bin of the curve, the caption's of every paper, and the headline's. (The longest
-   * by its characters was the tallest of them at every width 300-600 px in Chromium, WebKit and Gecko, 12-14.) */
+   * by cost, the read's at every bin of the curve, the caption's of every paper, and the headline's; by time, the
+   * headline's and the read's at every rate and every step of its curve. (By cost's longest by its characters was the
+   * tallest of its texts at every width 300-600 px in Chromium, WebKit and Gecko, 12-14; by time's read never grew past
+   * its room at any step, at 320 and 382 px in Chromium and WebKit, 12-15.) */
   const room = () => {
     const zeroed = (/** @type {string} */ says) => says.replace(/\d/g, "0");
     const length = (/** @type {string} */ says) => says.replace(/<\/?b>/g, "").length;
     const longest = (/** @type {string[]} */ says) => says.map(zeroed).reduce((a, b) => (length(b) > length(a) ? b : a));
     const bins = Array.from({ length: 64 * (E1 - E0) }, (_, i) => 10 ** (E0 + (i + 0.5) / 64));
+    const rates = RATES.map((i) => PAPERS[i]), steps = Array.from({ length: Math.round((T1 - T0) / TSTEP) + 1 }, (_, i) => 10 ** (T0 + i * TSTEP));
     return {
+      atktlive: longest(rates.map(timeLine)),
+      atktread: longest(rates.flatMap((p) => [timeRead(p, null), ...steps.map((d) => timeRead(p, d))])),
       atklive: zeroed(headline()),
       atkread: longest(bins.map((x) => lineRead(x).read)),
       atkpaper: longest([null, ...PAPERS.keys()].map(caption)),
     };
   };
-  return { ex, bitsCost, bitsAt, headline, lineRead, caption, room };
+  return { ex, bitsCost, bitsAt, headline, lineRead, caption, broken, timeLine, timeRead, room };
 }
