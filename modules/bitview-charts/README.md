@@ -158,7 +158,10 @@ chart.show(365);                                 // the last 365 points in view
   told once, with the pointerup at a release, else with null at its pointercancel, its capture lost by `captor`, the
   window left, a mouse or pen moving with no button down, or a touch the browser forgot (below; then `lost` true);
   `move` hears its moves. Its events are heard on the window in the capture phase, before any element's listeners, so
-  only a listener before it on the window itself could stop them. It returns its stop (`end` untold).
+  only a listener before it on the window itself could stop them. It returns its stop (`end` untold). The chart's own
+  rule for a press, exported for a page's: `fine(event)` (a mouse or pen, not a finger), `SLOP` (the px a press moves
+  before it's a drag) and `sideways(dx, dy)` (a finger's drag that sets off this way is the chart's, any steeper the
+  page's scroll under `pan-y`).
 - Navigator (`navigator.js`): `new Navigator(strip, chart, hooks)` gives a strip of the whole history (the page paints
   it) its drags: the window dragged pans the view, an edge (within `grip` CSS pixels) moves that end (10 points at
   least; the left one holds the last point where it is when the view ends after it, so the room there keeps its width), a press off it glides the view there (centred, held on the data) and a drag goes on from where the glide
@@ -372,12 +375,12 @@ clears); avoid reflecting programmatic calls. A programmatic
   that uses it loads it): a range picked on the chart by its
   two ends, drawn by the engine (a hairline down the pane, a hollow ring on the value `at`): `range()` the ends as stops
   (`every` points a stop), `set(from, to)` told each move, at least one stop apart. Every press on the chart moves the
-  nearer end (a mouse at once, a finger after a 6px sideways move; a finger's tap on the chart puts it there, unless the
+  nearer end (a mouse or pen at once, a finger once it sets off `sideways` past the `SLOP`, the chart's own rule; a finger's tap on the chart puts it there, unless the
   page scrolled in the last 100 ms: that tap stops a fling; a finger's drag also from up to 22px beside the chart, on the
   bare page around it), the wheel left to the page, the
   view held with room for the rings past the first and last points. The page keeps the range and calls `update()` on
   every change of it, its own too (the sliders say it then, and the chart redraws); all of it leaves with `chart.destroy()`. Each end a hidden `role=slider` (arrows, Home, End;
-  `name` its label, `label(stop)` its value's words), its focus ring drawn in `focus`.
+  `name` its label, `label(stop, end)` its value's words, end 0 the from end and 1 the to), its focus ring drawn in `focus`.
 - `Levels({ lines, side, format, behind })`: lines across a pane at values (thresholds, a baseline's base), behind every
   series (`behind: false`: in their order, over those added before), each `{ value, color, width, dash, tag, hidden, faint }`, its value tagged on its side's axis where it asks
   (written by `format`, else as a scale writes values: by its axis's ticks); `set({ lines })` or, a line changed in

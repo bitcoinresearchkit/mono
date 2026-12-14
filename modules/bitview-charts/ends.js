@@ -1,9 +1,7 @@
 // @ts-check
-import { press } from "./index.js";
+import { SLOP, fine, press, sideways } from "./index.js";
 import { Custom } from "./custom.js";
 
-/** A finger's press is a drag once it has gone this far sideways: till then a scroll may still take it. */
-const SLOP = 6;
 /** Each end's line, and the ring on it. */
 const LINE = 1.5, RING = 12;
 /** A finger's press this far beside the chart, on the bare page around it, takes the nearer end too: half a 44px target. */
@@ -17,10 +15,10 @@ const STILL = 100;
  * page keeps. Whenever the range changes, by the ends or by the page, the page calls `update()`: the sliders say it
  * and the chart draws it. An end is a hairline down the plot with a ring at the value `at`.
  *
- * A press anywhere on the chart (a finger's also just beside it) takes the nearer end: a mouse's at once, a finger's
- * once it moves sideways (an up or down swipe stays the page's scroll). A finger's tap on the chart moves that end
- * there, unless the page was still scrolling (that tap stops a fling); beside the chart a finger only drags. The other
- * end is kept a stop away at least. For the keyboard and assistive tech each end is a slider (arrows, Home, End), its
+ * A press anywhere on the chart (a finger's also just beside it) takes the nearer end: a mouse's or pen's at once, a
+ * finger's once it sets off sideways as the chart's own drags do (`sideways`: any steeper is the page's scroll, and the
+ * press is let go). A finger's tap on the chart moves that end there, unless the page was still scrolling (that tap
+ * stops a fling); beside the chart a finger only drags. The other end is kept a stop away at least. For the keyboard and assistive tech each end is a slider (arrows, Home, End), its
  * focus ringed on the plot.
  *
  * While a chart has ends they are its only hand: no pan, zoom, wheel or crosshair. They hold its view on every stop,
@@ -29,7 +27,7 @@ const STILL = 100;
 export class Ends {
   /**
    * @param {import("./index.js").Chart} chart @param {import("./pane.js").Pane} pane
-   * @param {{ stops: number, every?: number, range: () => [number, number], set: (from: number, to: number) => void, name: string, label: (stop: number) => string, color: string, focus: string, at?: number }} options
+   * @param {{ stops: number, every?: number, range: () => [number, number], set: (from: number, to: number) => void, name: string, label: (stop: number, end: 0 | 1) => string, color: string, focus: string, at?: number }} options
    */
   constructor(chart, pane, { stops, every = 1, range, set, name, label, color, focus, at = 0 }) {
     this.chart = chart;
@@ -42,8 +40,10 @@ export class Ends {
     this.color = color;
     this.focus = focus;
     this.at = at;
-    /** The range the sliders last said; then the range, plot width and ring height their places were last set for. */
-    this.said = new Float64Array(6).fill(NaN);
+    /** The range the sliders last said. */
+    this.said = [NaN, NaN];
+    /** The range, plot width and ring height the sliders' places were last set for. */
+    this.placed = [NaN, NaN, NaN, NaN];
     /** When the page last scrolled: an event's timeStamp. */
     this.scrolled = -Infinity;
     const signal = chart.listening.signal;
@@ -74,7 +74,7 @@ export class Ends {
     // the screen's edge lands on the page around it. A press on the chart's own ancestors, never another element, counts.)
     addEventListener("pointerdown", (event) => {
       const target = event.target;
-      if (event.pointerType === "mouse" || !(target instanceof Node) || target === chart.element || !target.contains(chart.element)) return;
+      if (fine(event) || !(target instanceof Node) || target === chart.element || !target.contains(chart.element)) return;
       const box = chart.element.getBoundingClientRect();
       if (event.clientY >= box.top && event.clientY < box.bottom && event.clientX >= box.left - REACH && event.clientX < box.right + REACH) this.down(event, true);
     }, { signal });
@@ -91,7 +91,7 @@ export class Ends {
       this.sliders.forEach((slider, end) => {
         const stop = end ? to : from;
         slider.setAttribute("aria-valuemin", String(end ? from + 1 : 0)), slider.setAttribute("aria-valuemax", String(end ? this.stops : to - 1));
-        slider.setAttribute("aria-valuenow", String(stop)), slider.setAttribute("aria-valuetext", this.label(stop));
+        slider.setAttribute("aria-valuenow", String(stop)), slider.setAttribute("aria-valuetext", this.label(stop, /** @type {0 | 1} */ (end)));
       });
     }
     this.chart.invalidate();
@@ -119,30 +119,39 @@ export class Ends {
 
   /** A press on its chart, or a finger's `beside` it. @param {PointerEvent} down @param {boolean} [beside] */
   down(down, beside = false) {
-    if (down.pointerType === "mouse" && down.button) return;
+    const mouse = fine(down);
+    if (mouse && down.button) return;
     const time = this.chart.time, left = this.chart.element.getBoundingClientRect().left + this.chart.left;
     const stopAt = (/** @type {PointerEvent} */ event) => Math.max(0, Math.min(this.stops, Math.round((time.index(event.clientX - left) + 0.5) / this.every)));
     // (The nearer end; between two on one stop's side, the one the pointer is past.)
     const [from, to] = this.range(), at = stopAt(down), x = down.clientX - left;
     const end = Math.abs(at - from) < Math.abs(at - to) || (Math.abs(at - from) === Math.abs(at - to) && x < (this.x(from) + this.x(to)) / 2) ? 0 : 1;
-    let taken = down.pointerType === "mouse";
+    let taken = mouse;
     if (taken) this.move(end, at);
     const tap = !beside && down.timeStamp - this.scrolled >= STILL;
-    press(down, {
+    const release = press(down, {
       move: (event) => {
-        if (!taken && Math.abs(event.clientX - down.clientX) < SLOP) return;
-        (taken = true), this.move(end, stopAt(event));
+        if (!taken) {
+          const dx = event.clientX - down.clientX, dy = event.clientY - down.clientY;
+          if (Math.hypot(dx, dy) < SLOP) return;
+          if (!sideways(dx, dy)) return void release();
+          taken = true;
+        }
+        this.move(end, stopAt(event));
       },
       end: (up) => void (up && !taken && tap && this.move(end, at)),
+      // (A mouse's drag is the chart's alone, as its own are: nothing under the pointer on the way reacts.)
+      captor: mouse ? this.chart.element : undefined,
       signal: this.chart.listening.signal,
     });
+    if (mouse) this.chart.element.setPointerCapture(down.pointerId);
   }
 
   /** @param {CanvasRenderingContext2D} g @param {import("./custom.js").View} view */
   #draw(g, { time, scale, dpr, theme }) {
-    const range = this.range(), height = scale.height, ring = Math.max(RING / 2 + 2, Math.min(height - RING / 2 - 2, scale.y(this.at))), said = this.said;
-    const moved = said[2] !== range[0] || said[3] !== range[1] || said[4] !== time.width || said[5] !== ring;
-    if (moved) (said[2] = range[0]), (said[3] = range[1]), (said[4] = time.width), (said[5] = ring);
+    const range = this.range(), height = scale.height, ring = Math.max(RING / 2 + 2, Math.min(height - RING / 2 - 2, scale.y(this.at))), placed = this.placed;
+    const moved = placed[0] !== range[0] || placed[1] !== range[1] || placed[2] !== time.width || placed[3] !== ring;
+    if (moved) (placed[0] = range[0]), (placed[1] = range[1]), (placed[2] = time.width), (placed[3] = ring);
     range.forEach((stop, end) => {
       // (Whole on the plot at its ends, and on whole device pixels.)
       const x = Math.round(this.x(stop) * dpr) / dpr, slider = this.sliders[end];
