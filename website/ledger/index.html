@@ -1413,7 +1413,7 @@
         edges();
         const first = firstDay(s);
         if (!scrubbing) $("ribbon").value = first ? first.d : FIRST;
-        history.replaceState(null, "", first ? `?day=${iso(first.d)}` : location.pathname);
+        history.replaceState(history.state, "", first ? `?day=${iso(first.d)}` : location.pathname);
         resolve(() => neighbor(spread, 1)).catch(() => {});
         resolve(() => neighbor(spread, -1)).catch(() => {});
       }

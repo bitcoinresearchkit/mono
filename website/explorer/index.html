@@ -2655,7 +2655,7 @@
       const ogUrl = document.head.appendChild(document.createElement("meta"));
       ogUrl.setAttribute("property", "og:url");
       const placeAt = (path) => {
-        if (path !== location.pathname) history.replaceState(null, "", path + location.hash);
+        if (path !== location.pathname) history.replaceState(history.state, "", path + location.hash);
         ogUrl.content = canonical.href = `https://bitview.space/explorer/${path.slice(BASE.length)}`;
       };
       const linkTo = (r) => (r.kind === "home" ? BASE : r.kind === "tx" ? url.tx(r.txid) : r.kind === "address" ? url.address(r.address) : /^next-\d+$/.test(r.ref) ? url.ahead(Number(r.ref.slice(5))) : url.block(r.ref));
@@ -3646,7 +3646,8 @@
       let navigations = 0;
       function go(href, replace = false) {
         navigations++;
-        history[replace ? "replaceState" : "pushState"](null, "", href);
+        if (replace) history.replaceState(history.state, "", href);
+        else history.pushState(null, "", href);
         scrollTo({ top: 0 });
         render();
       }

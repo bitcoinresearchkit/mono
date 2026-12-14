@@ -2213,7 +2213,7 @@
         if (logged() !== LOG[state.view]) query.set("scale", logged() ? "log" : "lin");
         if (state.view === "cost") query.set("view", "cost");
         if (state.atlas === "edge") query.set("map", "smart");
-        history.replaceState(null, "", `?${query}`);
+        history.replaceState(history.state, "", `?${query}`);
       }
 
       const amountInput = /** @type {HTMLInputElement} */ ($("amount"));

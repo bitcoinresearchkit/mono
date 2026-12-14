@@ -1747,7 +1747,7 @@
         } else if (to.path.length) params.set("folder", to.path.join("/"));
         if (to.query) params.set("q", to.query);
         const url = `${location.pathname}${params.size ? `?${params}` : ""}`;
-        if (replace) history.replaceState(null, "", url);
+        if (replace) history.replaceState(history.state, "", url);
         else history.pushState(null, "", url);
       }
       function go(/** @type {At} */ to, replace = false) {

@@ -1229,7 +1229,7 @@
         if (tab === tabs[0]) url.searchParams.delete("release");
         else url.searchParams.set("release", tab.name);
         // Without the changelog the tab asked for may be missing: the address stays, for a reload to ask again.
-        if (changelog !== null) history.replaceState(null, "", url);
+        if (changelog !== null) history.replaceState(history.state, "", url);
         showTabs(tab);
         // (Drawn once its comparison is in; failed isn't drawn, so data-drawing stays and a page shot fails.)
         return load(tab, request).then(
