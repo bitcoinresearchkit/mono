@@ -14,7 +14,7 @@
 // temporary folder; if given, absent or empty) holds both data dirs and the logs, and is kept on failure. bitcoind
 // comes from PATH.
 
-import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 
@@ -60,7 +60,8 @@ function freePorts(/** @type {number} */ count) {
 /**
  * The year after the last one the cohorts list: the calendar a server meets when New Year comes before a release. Read
  * from the source because the chain is mined with it before bitviewd starts; the run checks the binary lists the same
- * last year (a binary built from another commit could list more).
+ * last year (a binary built from another commit could list more). It also keeps the chain's dates after the wall clock,
+ * which makes /api/block-template's `curtime` (now, or `mintime` if later) the same in every walk.
  */
 function unlistedYear() {
   const source = readFileSync(join(repo, "crates/bitview_cohort/src/vintage.rs"), "utf8");
@@ -122,10 +123,17 @@ async function stop(proc, name) {
 /** @type {Set<string>} */
 const failures = new Set();
 
-/** Ends the run: both daemons stopped, every failure and panic, then what stopped it; the folder is kept. */
+/** The most failure lines printed; every one is in the folder's failures.txt. */
+const PRINTED = 40;
+
+/** Ends the run: both daemons stopped, every failure and panic written to failures.txt and the first PRINTED of them
+ * printed, then what stopped it; the folder is kept. */
 async function fail(/** @type {string} */ message) {
   await halt();
-  for (const line of [...failures, ...panics()]) console.error(`gate  ${line}`);
+  const lines = [...panics(), ...failures];
+  writeFileSync(join(work, "failures.txt"), lines.map((line) => `${line}\n`).join(""));
+  for (const line of lines.slice(0, PRINTED)) console.error(`gate  ${line}`);
+  if (lines.length > PRINTED) console.error(`gate  ... ${lines.length - PRINTED} more in ${join(work, "failures.txt")}`);
   console.error(`gate FAIL ${message}\ngate logs and data kept in ${work}`);
   process.exit(1);
 }
@@ -277,6 +285,24 @@ async function agreed(when, addresses) {
   const txs = (await rpc("getblock", [tip, 1])).nTx;
   const block = await json(`/api/block/${tip}`);
   if (block && block.tx_count !== txs) failures.add(`${when}: /api/block/${tip} counts ${block.tx_count} transactions, bitcoind ${txs}`);
+}
+
+/**
+ * The wallet's unconfirmed transactions that bitcoind's mempool doesn't hold after the reorg, abandoned. A payment of
+ * the replaced blocks is locked to the height it was made at (anti-fee-sniping), so it isn't final at the lower tip and
+ * the mempool refuses it; the wallet puts it back by itself on a resend about 20 s of real time later, which grew the
+ * mempool under the walks, and a restart in between changed every answer made of it (/api/mempool*, /api/block-template,
+ * an address's pending transactions). Abandoned, it stays out. One the wallet puts back during this call is in the
+ * mempool and can't be abandoned: the next block takes it, before the walks.
+ */
+async function settleWallet() {
+  const pooled = new Set(await rpc("getrawmempool"));
+  /** @type {{ txid: string, confirmations: number, abandoned?: boolean }[]} */
+  const listed = await walletRpc("listtransactions", ["*", 1000]);
+  for (const txid of new Set(listed.filter((tx) => tx.confirmations === 0 && !tx.abandoned && !pooled.has(tx.txid)).map((tx) => tx.txid)))
+    await walletRpc("abandontransaction", [txid]).catch((error) => {
+      if (!String(error).includes("not eligible for abandonment")) throw error;
+    });
 }
 
 // ---- the walk
@@ -564,6 +590,7 @@ async function run() {
   await synced();
   await agreed("after the reorg", addresses);
   log(`followed a reorg replacing 3 blocks from ${height - 2}`);
+  await settleWallet();
 
   // One block mined with the mempool published, in a call of its own (two in one call make no audit), and its audit
   // required: a sync from zero records none, and the audit readers would go unasked.
@@ -655,9 +682,9 @@ async function run() {
     const [before, after] = [first.get(url), second.get(url)];
     if (before === after) continue;
     const how = before === undefined ? "asked only after the restart" : after === undefined ? "asked only before the restart" : "changed after the restart";
-    if (++changed <= 20) failures.add(`${how}: ${url}`);
+    failures.add(`${how}: ${url}`);
+    changed++;
   }
-  if (changed > 20) failures.add(`... ${changed} answers differ across the restart in all`);
   log(`${second.size} deterministic answers compared across the restart, ${changed} differ`);
 
   // The walk again, round after round until two blocks have arrived on the restored state (the first with the pending
