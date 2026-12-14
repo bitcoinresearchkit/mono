@@ -148,7 +148,13 @@ figure.chart figcaption { order: -1; margin: 0 0 2px; font-size: 15px; line-heig
 .index main > ul > li > .meta { position: relative; }
 /* (The rule, an entry's length at a time, the first's from its dot: in its meta's line, --top under the entry's top.) */
 .index main > ul > li::before { content: ""; position: absolute; top: 0; bottom: 0; left: calc(-1 * var(--rail) - 1px); width: 2px; background: var(--line); }
-.index main > ul > li:first-child::before { top: calc(var(--top) + 0.5lh); font-size: 15px; }
+.index main > ul > li:nth-child(1 of :not(.month))::before { top: calc(var(--top) + 0.5lh); font-size: 15px; }
+/* A month's divider (blog.mjs, before its first entry): a rule across the column, drawn in its own box so the rail runs
+   on unbroken beside it, then the month in the meta's size and grey, set bold; no dot, no link. The first, under the
+   page's title, has nothing above it to rule off. */
+.stream li.month { padding: 37px 0 0; background: linear-gradient(var(--rule), var(--rule)) 0 22px / 100% 1px no-repeat; font: 600 15px/1.4 var(--serif); color: var(--soft); }
+.stream li.month:first-child { padding-top: 0; background: none; }
+.index main > ul > li.month:first-child::before { content: none; }
 .index .kind::before { content: " · "; }
 .index main > ul > li:not(.lead) > .meta::before, .index .meta > .dot { content: ""; position: absolute; left: calc(-1 * var(--rail) - 0.5 * var(--dot)); top: calc(0.5lh - 0.5 * var(--dot)); width: var(--dot); height: var(--dot); border: 2px solid var(--soft); border-radius: 50%; background: var(--paper); }
 .index .meta > .dot { border-color: var(--c1); background: var(--c1); }

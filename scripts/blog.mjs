@@ -4,7 +4,7 @@
 //   website/blog/<slug>/index.html   the article page: its head (title, description from the summary, canonical, og and
 //                                    twitter tags, published and modified times), the post laid out, drawn by blog.js
 //   website/blog/<slug>/panel.html   its X panel (480×600): the lead chart as written on its day, from the chain's start
-//   website/blog/index.html          the index, newest first
+//   website/blog/index.html          the index, newest first, a divider at each month
 //   website/blog/feed.xml            the Atom feed
 //   website/blog/sitemap.xml         every blog address with its lastmod (robots.txt names it)
 //
@@ -804,6 +804,13 @@ const leadEntry = (p) => `<li class="lead" data-from="${p.lead.from ?? ""}">${en
 const articleEntry = (p) => `<li data-from="${p.lead.from ?? ""}">${entryMeta(p, p.published)}${figureOf("p", p.lead.thenText, escape(p.lead.thenText))}<h2>${titleLink(p)}</h2>${sinceLine(p, 'class="then"', closeOf(p))}${latestUpdate(p)}<span class="spark"></span></li>`;
 /** A note: its title, a figure where it's a number, and its first words where its title isn't them. @param {Note} p */
 const noteEntry = (p) => `<li class="note">${entryMeta(p, p.at)}${p.figure ? figureOf("h2", p.figure, titleLink(p)) : `<h2>${titleLink(p)}</h2>`}${p.titled ? `<p class="dek">${escape(p.summary)}</p>` : ""}</li>`;
+/** A month's divider, before its first entry: "December 2026". @param {string} month YYYY-MM */
+const monthEntry = (month) => `<li class="month"><time datetime="${month}">${new Date(`${month}-01T00:00:00Z`).toLocaleString("en", { month: "long", year: "numeric", timeZone: "UTC" })}</time></li>`;
+/** The index's entries in order, a month's divider wherever the month changes (the lead first, then the rest newest first). */
+const stream = [articles[0], ...posts.filter((p) => p !== articles[0])].filter(Boolean).flatMap((p, i, all) => {
+  const month = p.published.slice(0, 7), entry = p === articles[0] ? leadEntry(/** @type {Post} */ (p)) : p.kind === "note" ? noteEntry(/** @type {Note} */ (p)) : articleEntry(/** @type {Post} */ (p));
+  return month === all[i - 1]?.published.slice(0, 7) ? [entry] : [monthEntry(month), entry];
+});
 
 const indexPath = "website/blog/index.html";
 put(indexPath, `<!doctype html>
@@ -815,7 +822,7 @@ put(indexPath, `<!doctype html>
       <main>
         <h1>What the chain did, and what it did since</h1>
         <ul class="stream">
-${[...articles.slice(0, 1).map(leadEntry), ...posts.filter((p) => p !== articles[0]).map((p) => (p.kind === "note" ? noteEntry(p) : articleEntry(p)))].map((li) => `          ${li}\n`).join("")}        </ul>
+${stream.map((li) => `          ${li}\n`).join("")}        </ul>
       </main>
       ${footer}
     </div>
