@@ -107,6 +107,7 @@ export class Controller {
     return this.#to;
   }
 
+  // A pinch counts till a finger lifts: its start is in plot pixels, so a width change would make it jump.
   get still() {
     return !(this.#settling || this.#pinch || this.#flick || this.#zoom || this.#to || this.#past.by || this.#wide.by);
   }
@@ -179,10 +180,9 @@ export class Controller {
     return caught;
   }
 
-  /** A finger lifted, or one held for something else: no flick from its travel, and a pinch begins anew. */
+  /** A finger lifted, or one held for something else: no flick from its travel, and a pinch ends with a frame. */
   forget() {
     this.#velocity.reset();
-    // A pinch holds the axis while its fingers rest (its start is in plot pixels); once it ends, the axis may widen.
     if (!this.#pinch) return;
     this.#pinch = null;
     this.#move();
