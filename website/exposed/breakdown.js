@@ -249,7 +249,7 @@ export async function show(b) {
     };
   }
 
-  const years = ruler("grew", {
+  const years = ruler("signedsec", {
     times: Float64Array.from(b.years, yearTime), every: 1, axis: null,
     range: () => [asked.y0, asked.y1], set: (from, to) => ((asked.y0 = from), (asked.y1 = to), tell()),
     columns: () => b.columns("year", unit, kinds(), 0, b.Y - 1, asked.d0 * PER_DECADE, asked.d1 * PER_DECADE - 1),
@@ -290,7 +290,7 @@ export async function show(b) {
       const [bx, bh] = /** @type {HTMLElement[]} */ ([...$(`bar${name}`).children]);
       (bx.style.width = `${sum ? (100 * of.x[key]) / sum : 0}%`), (bh.style.width = `${sum ? (100 * of.h[key]) / sum : 0}%`);
     }
-    /** @type {HTMLElement} */ (document.querySelector("#grew h3 b")).textContent = y1 - y0 === 1 ? String(b.first + y0) : `${b.first + y0} to ${b.first + y1 - 1}`;
+    /** @type {HTMLElement} */ (document.querySelector("#signedsec h3 b")).textContent = y1 - y0 === 1 ? String(b.first + y0) : `${b.first + y0} to ${b.first + y1 - 1}`;
     /** @type {HTMLElement} */ (document.querySelector("#bins h3 b")).textContent = `${low} to ${high}`;
     $("again").hidden = every;
     years.fill(), bins.fill();

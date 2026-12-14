@@ -8,7 +8,7 @@
 // within about three years); the past 31 days' spent outputs (1,500); the latest block's supplies (under 100); the past
 // 4,032 blocks (210,000), then one read for each block shown with a pay-to-key transaction; one per page of the
 // post-quantum transactions; the past 396 days per kind (about 70,000) beside the dollars at the latest block; post-quantum transactions' and locks' running totals since 2009
-// (about 64,000); then, read after the rest is drawn: the latest block's time, the exposed total of every day before those 396 (about 100,000), the years last signed weekly since 2009 (about 160,000 a kind, as
+// (about 64,000); then, read after the rest is drawn: the latest block's time, the exposed total of every day before those 396 (about 100,000), the years last signed weekly since 2009 (about 160,000, as
 // much for the never spent) and at the latest block, the three flows' running totals for the past year (about 18,000), what left by year (about 1,200); and at the first touch of the
 // change chart, each kind's exposed coins of those earlier days (two reads, about 250,000 each). Who'd be first reads the
 // exposed balances (about 30 KB) and the hash price; on-spend the past year's two running totals (about
@@ -149,16 +149,12 @@ export function ofYear(changes, partial = false) {
   return { now, low, high, unusual: partial ? (now > high && now > 0) || (now < low && now < 0) : now < low || now > high, partial, changes };
 }
 
-/** The kinds the server splits by the year last signed (each also served whole). */
-export const SIGNED_KINDS = /** @type {const} */ (["p2pk", "p2pkh", "p2sh", "p2wpkh", "p2wsh", "p2tr"]);
-
-/** The exposed coins of a kind ("" for all kinds) whose address last signed in a year, or was first paid then if it never spent. */
-const lastSignedIn = (/** @type {string} */ kind, /** @type {string} */ year) => `${kind && `${kind}_`}last_signed_${year}_exposed_address_supply`;
+/** The exposed coins whose address last signed in a year, or was first paid then if it never spent. */
+const lastSignedIn = (/** @type {string} */ year) => `last_signed_${year}_exposed_address_supply`;
 /** The part of all kinds' `lastSignedIn` at addresses that never spent: each in the year it was first paid. */
 const neverSpentFrom = (/** @type {string} */ year) => `first_funded_${year}_never_spent_exposed_address_supply`;
 
-/** Splits by year as read, kept by their first id: the two ways a key got shown add up the same kinds the switch also
- * shows alone, and the never spent are told of all kinds' years.
+/** Splits by year as read, kept by their first id: the never spent are told of the same years.
  * @type {Map<string, Promise<{ date: string[], weeks: (number | null)[][], now: number[] }>>} */
 const yearReads = new Map();
 /** A series a year, each week by week since 2009 and at the latest block. @param {string[]} ids */
@@ -181,24 +177,21 @@ const byYear = (ids) => {
 };
 const yearsTo = (/** @type {number} */ last) => Array.from({ length: last - 2008 }, (_, k) => String(2009 + k));
 
-/** The exposed coins by the calendar year their address last signed, of `kinds` together ("" for all kinds), week by
- * week since their first week with coins (the latest alone where they never had any), and each year's at the latest
- * block. A year only grows while it's this year, then only shrinks (but for dust paid to an idle address): an old year
- * shrinking is a long-idle signer back.
- * @param {number} last the newest day's year @param {readonly string[]} [kinds] */
-export async function lastSigned(last, kinds = [""]) {
-  const years = yearsTo(last), got = await Promise.all(kinds.map((kind) => byYear(years.map((y) => lastSignedIn(kind, y)))));
-  const all = Math.min(...got.map((g) => g.date.length));
-  const weekly = years.map((_, k) => Float64Array.from({ length: all }, (_, i) => got.reduce((s, g) => s + (g.weeks[k][i] ?? 0), 0)));
-  const some = weekly[0].findIndex((_, i) => weekly.some((w) => w[i] > 0)), first = some < 0 ? all - 1 : some;
-  return { date: got[0].date.slice(first, all), weekly: weekly.map((w) => w.subarray(first)), now: years.map((_, k) => got.reduce((s, g) => s + g.now[k], 0)) };
+/** The exposed coins by the calendar year their address last signed, week by week since their first week with coins,
+ * and each year's at the latest block. A year only grows while it's this year, then only shrinks (but for dust paid to
+ * an idle address): an old year shrinking is a long-idle signer back. @param {number} last the newest day's year */
+export async function lastSigned(last) {
+  const years = yearsTo(last), got = await byYear(years.map(lastSignedIn));
+  const weekly = got.weeks.map((w) => Float64Array.from(w, (v) => v ?? 0));
+  const first = Math.max(0, weekly[0].findIndex((_, i) => weekly.some((w) => w[i] > 0)));
+  return { date: got.date.slice(first), weekly: weekly.map((w) => w.subarray(first)), now: got.now };
 }
 
 /** All exposed coins in two, those at addresses that never spent and the rest: week by week since the first week with
  * any, and by year at the latest block (`all`, as `lastSigned`). Only pay to key and Taproot hold any never spent: the
  * other kinds are exposed by spending. @param {number} last the newest day's year */
 export async function neverSpent(last) {
-  const years = yearsTo(last), [never, all] = await Promise.all([byYear(years.map(neverSpentFrom)), byYear(years.map((y) => lastSignedIn("", y)))]);
+  const years = yearsTo(last), [never, all] = await Promise.all([byYear(years.map(neverSpentFrom)), byYear(years.map(lastSignedIn))]);
   const length = Math.min(never.date.length, all.date.length), total = (/** @type {typeof all} */ g) => Float64Array.from({ length }, (_, i) => g.weeks.reduce((s, w) => s + (w[i] ?? 0), 0));
   const whole = total(all), kept = total(never), first = whole.findIndex((v) => v > 0);
   return {
