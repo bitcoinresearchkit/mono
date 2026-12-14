@@ -8,13 +8,19 @@ Bitview is a free, open-source Bitcoin data server: on-chain metrics, blocks, me
 
 ## Run
 
-Install it from the BRK workspace:
+Install it from crates.io:
+
+```bash
+cargo install --locked bitview_cli
+```
+
+Or, from a checkout of the workspace:
 
 ```bash
 cargo install --locked --path crates/bitview_cli
 ```
 
-Or run it without installing:
+To run it without installing, from a checkout:
 
 ```bash
 cargo run -p bitview_cli -- get-block-hash-by-height 800000
