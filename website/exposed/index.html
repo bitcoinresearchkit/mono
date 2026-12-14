@@ -597,10 +597,11 @@
       #pqweeks:empty { height: 234px; } #pacerows:empty { height: 188px; } #addrrows:empty { height: 315px; } #figures:empty { height: 960px; }
       /* (Who'd be first, before its data lands, keeps what it takes once drawn: the plot's height, and the lines its three texts take at each width.) */
       #atkplot:empty { height: 416px; }
-      #atksec { --live: 2; --read: 3; --caption: 4; }
+      #atksec { --live: 2; --read: 4; --caption: 4; }
       #atksec:has(#atkplot:empty) { #atklive { min-height: calc(var(--live) * 1lh); } #atkread { min-height: calc(var(--read) * 1lh); } #atkpaper { min-height: calc(var(--caption) * 1lh); } }
-      @media (width < 482px) { #atksec { --read: 4; } } @media (width < 459px) { #atksec { --live: 3; } } @media (width < 403px) { #atksec { --caption: 5; } }
-      @media (width < 368px) { #atksec { --read: 5; } } @media (width < 348px) { #atksec { --live: 4; } } @media (width < 327px) { #atksec { --caption: 6; } }
+      @media (width < 464px) { #atksec { --read: 5; } } @media (width < 459px) { #atksec { --live: 3; } } @media (width < 403px) { #atksec { --caption: 5; } }
+      @media (width < 392px) { #atksec { --read: 6; } } @media (width < 348px) { #atksec { --live: 4; } } @media (width < 327px) { #atksec { --caption: 6; } }
+      @media (width < 337px) { #atksec { --read: 7; } }
       @media (min-width: 540px) { #atkplot:empty { height: 456px; } }
       /* (Where only some years' amounts would fit beside their words, each has its own line.) */
       @media (width < 375px) { .half .went b { display: block; } #wherepair:empty { height: 751px; } }
@@ -2157,10 +2158,10 @@
         // the fewest coins with the most keys, so it stops at 0, and then only the most is said. (Keys below the line cost
         // more than they hold.)
         const least = Math.max(0, (now.share[0] * atk.ex.total - now.keys[1] * x) * y.price), most = (now.share[1] * atk.ex.total - now.keys[0] * x) * y.price;
-        const once = `. A one-time cost up to <b>${usd(least || most, most, 2)}</b> would too`;
+        const still = `and would still pay after a one-time cost of up to <b>${usd(least || most, most, 2)}</b>`;
         return {
-          read: `At <b>${worth(x)}</b> per further key (${bits}), larger addresses pay: they hold ${holds}${once}.`,
-          valuetext: `${worth(x)} per further key, about ${bits}: addresses holding more hold ${holds}${once}`.replace(/<\/?b>/g, ""),
+          read: `At <b>${worth(x)}</b> per further key (${bits}), breaking any address that holds more would pay. Those addresses hold ${holds}, ${still}.`,
+          valuetext: `${worth(x)} per further key, about ${bits}: breaking any address that holds more would pay. Those addresses hold ${holds}, ${still}`.replace(/<\/?b>/g, ""),
         };
       }
       function atkInit(/** @type {[Awaited<ReturnType<typeof exposedBalances>>, number]} */ [served, hash]) {
