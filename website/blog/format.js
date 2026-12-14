@@ -20,6 +20,8 @@ export const FORMATS = {
   btc: (v) => minus(Math.abs(v) >= 1e6 ? `${(v / 1e6).toFixed(2)}M BTC` : `${thousands(Math.round(v / 1000) * 1000)} BTC`),
   /** A change in bitcoin, signed: +12,000 BTC, −751,000 BTC */
   dbtc: (v) => (v > 0 ? "+" : "") + FORMATS.btc(v),
+  /** A change in bitcoin, in words, as prose says one: down 831,000 BTC, up 12,000 BTC */
+  movebtc: (v) => `${v < 0 ? "down" : "up"} ${FORMATS.btc(Math.abs(v))}`,
   /** A count, whole: 46,953 */
   count: (v) => minus(thousands(v)),
   /** A plain ratio, to two places: 1.23 */
@@ -91,12 +93,12 @@ export function parseValueOf(spec) {
 
 const SCALE = { "": 1, K: 1e3, M: 1e6, B: 1e9, T: 1e12 };
 /**
- * A number as a post writes it, read back: 32.0% is 32, 6.44M BTC is 6,440,000, −834,000 BTC is −834,000, $61.2K is
- * 61,200, −$148 is −148; a share never rounded to all or none at its bound, >99.9% is 99.9.
+ * A number as a post writes it, read back: 32.0% is 32, 6.44M BTC is 6,440,000, −834,000 BTC and down 834,000 BTC are
+ * −834,000, $61.2K is 61,200, −$148 is −148; a share never rounded to all or none at its bound, >99.9% is 99.9.
  * @param {string} text
  */
 export function written(text) {
-  const m = /^[<>]?([+−-]?)\$?([\d,.]+)([KMBT]?)/.exec(text.trim());
+  const m = /^(?:(up|down) )?[<>]?([+−-]?)\$?([\d,.]+)([KMBT]?)/.exec(text.trim());
   if (!m) throw new Error(`"${text}": not a number as a post writes one`);
-  return (m[1] === "+" || !m[1] ? 1 : -1) * Number(m[2].replaceAll(",", "")) * SCALE[/** @type {keyof typeof SCALE} */ (m[3])];
+  return (m[1] === "down" || m[2] === "−" || m[2] === "-" ? -1 : 1) * Number(m[3].replaceAll(",", "")) * SCALE[/** @type {keyof typeof SCALE} */ (m[4])];
 }
