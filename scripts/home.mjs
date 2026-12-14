@@ -31,7 +31,6 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import RECIPE from "../website/assets/cards.json" with { type: "json" };
 import { told as bottomsTold, weekOf } from "../website/bottoms/study.js";
 import { told as midlinesTold, described } from "../website/midlines/study.js";
-import { WEBP_QUALITY } from "./note-pictures.mjs";
 import { BLOCK_NAMES, FALLBACKS, REMAKE, launchOf, pageFaces, tags, withBlocks, withoutFallbacks } from "./page-blocks.mjs";
 import { ROOM_PAGE, withRoom } from "./exposed-room.mjs";
 
@@ -394,10 +393,7 @@ const studioPaths = [...new Set([
   ...topics.map(([, slug]) => `${slug}/`),
 ])];
 if (!topics.length) problems.push("No TOPICS rows found: the page changed? (this script reads them)");
-// (The blog's notes quote their posts as they went out, links too: one Studio has moved since passes while moved.txt still takes it there.)
-const moved = new Set([...readFileSync(join(SITE, "studio", "moved.txt"), "utf8").matchAll(/^\/presets\/(\S+)\t/gm)].map(([, path]) => path));
-const noted = new Set([...sources].filter(([at]) => at.startsWith(join(SITE, "blog", "/"))).flatMap(([, page]) => [...page.matchAll(/\/studio\/presets\/([^"'`\s<>),;#]*)/g)].map(([, path]) => path)));
-for (const path of studioPaths) if (!sitemap.has(path) && !(noted.has(path) && moved.has(path))) problems.push(`/studio/presets/${path}: not in Studio's sitemap, exactly (a chart or section renamed?)`);
+for (const path of studioPaths) if (!sitemap.has(path)) problems.push(`/studio/presets/${path}: not in Studio's sitemap, exactly (a chart or section renamed?)`);
 
 // ── The pool logos every page draws from (assets/pools/logos.js, written by crates/bitview_primitives/pools.sh), the folder's ──
 
@@ -567,7 +563,7 @@ else for (const [id, status] of answers) if (status !== 200) problems.push(`seri
 /** Each format's quality, Chromium's own encoders: the lowest that shows no loss at twice the density of a phone, in the
  * hardest pictures (Studio's gradients mottle at 30, Oracle's dark cells go muddy at 50 in a JPEG and 60 in a WebP). The
  * share cards stay JPEG (links to them are read by X, which takes no WebP); the pictures our own pages show are WebP. */
-const QUALITY = { jpeg: RECIPE.quality, webp: WEBP_QUALITY };
+const QUALITY = { jpeg: RECIPE.quality, webp: 70 };
 
 /** What a tile crops and covers, read from website/index.html's own tile CSS (measured by `tileGeometry`), and the two rules here that
  * aren't: the about sheet shows a cover at 16:9 (its `.shot`), so a 16:10 cover loses 5% of its height at each end; and a kept part's left
@@ -879,7 +875,7 @@ function ico(/** @type {number[]} */ sizes, /** @type {Buffer[]} */ pngs) {
 
 /** In a page: every element out of its layout (`display: none`) but those `selectors` name, what's in them and what they sit in (the
  * pseudo-elements of those: the page's own rules and rails, gone too), so what a cover shows is only what it keeps, and a page whose parts
- * change (a longer headline, a new note) can't put words where the cover's tile lays its name. Runs in the page. */
+ * change (a longer headline, a new post) can't put words where the cover's tile lays its name. Runs in the page. */
 function keepOnly(/** @type {string[]} */ selectors) {
   const kept = selectors.flatMap((selector) => {
     const found = [...document.querySelectorAll(selector)];
