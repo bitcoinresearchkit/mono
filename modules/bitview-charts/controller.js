@@ -9,6 +9,8 @@ const FLICK_SPAN = 50;
 const PINCH_LEAST = 8;
 /** Ms of an eased move. */
 const EASED = 250;
+/** Ms from a hand's last move till the view is still: more than a gesture's events are apart. */
+const SETTLE = 150;
 
 /** A finger's pull past one of the view's bounds, in its own px: let go, it springs back to the bound. */
 class Pull {
@@ -73,6 +75,7 @@ export class Controller {
   #duration = 0;
   #since = motionTime();
   #handMoves = 0;
+  #settling = 0;
 
   /**
    * @param {HTMLElement} element @param {Timeline} time
@@ -105,7 +108,7 @@ export class Controller {
   }
 
   get still() {
-    return !(this.#flick || this.#zoom || this.#past.by || this.#wide.by);
+    return !(this.#settling || this.#flick || this.#zoom || this.#to || this.#past.by || this.#wide.by);
   }
 
   /** How many moves a hand has made: a page tells them from the view's other moves (new data, a new size) by it. */
@@ -116,6 +119,13 @@ export class Controller {
   /** Counts a move a hand made: the chart's own gestures do, and a page's that moves the view on a hand's ask. */
   handMoved() {
     this.#handMoves++;
+    this.handScaled();
+  }
+
+  /** A scale's move: uncounted, but not still. */
+  handScaled() {
+    clearTimeout(this.#settling);
+    this.#settling = setTimeout(() => ((this.#settling = 0), this.#move()), SETTLE);
   }
 
   /** @param {{ from: number, to: number }} to @param {number} [duration] */
@@ -138,11 +148,10 @@ export class Controller {
     this.#move();
   }
 
-  /** Glides stop; a pull springs back; drawn again. */
+  /** Glides stop; a pull springs back. */
   halt() {
     this.#flick = this.#zoom = this.#pinch = null;
-    for (const pull of [this.#past, this.#wide]) if (pull.by && !pull.springing) pull.spring(0);
-    this.#move();
+    for (const pull of [this.#past, this.#wide]) if (pull.by && !pull.springing) pull.spring(0), this.#move();
   }
 
   stop() {
