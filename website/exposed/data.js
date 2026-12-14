@@ -28,6 +28,13 @@ export const DESIGN = /** @type {const} */ (["p2pk", "p2tr", "p2ms"]);
 const HASHED = /** @type {const} */ (["p2pkh", "p2wpkh", "p2sh", "p2wsh"]);
 export const KINDS = /** @type {const} */ ([...DESIGN, ...HASHED]);
 /** @typedef {(typeof KINDS)[number]} Kind */
+/** Each kind's name as a sentence says it, and its code. */
+export const NAMES = /** @type {const} */ ({
+  p2pk: ["pay to key", "P2PK"], p2tr: ["Taproot", "P2TR"], p2ms: ["bare multisig", "P2MS"],
+  p2pkh: ["key hash", "P2PKH"], p2wpkh: ["SegWit key hash", "P2WPKH"], p2sh: ["script hash", "P2SH"], p2wsh: ["SegWit script hash", "P2WSH"],
+});
+/** A kind's name as a label (or a sentence's first words) says it. @param {Kind} k */
+export const label = (k) => NAMES[k][0].charAt(0).toUpperCase() + NAMES[k][0].slice(1);
 /** The series of a kind's exposed coins. @param {Kind} k */
 const exposedId = (k) => (DESIGN.includes(/** @type {any} */ (k)) ? `${k}_supply` : `${k}_exposed_address_supply`);
 

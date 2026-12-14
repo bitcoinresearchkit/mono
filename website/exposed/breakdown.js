@@ -3,6 +3,7 @@ import { createChart, Levels } from "/modules/bitview-charts/index.js";
 import { Ends } from "/modules/bitview-charts/ends.js";
 import { BrokenBars } from "/modules/bitview-charts/broken.js";
 import { PointsAxis } from "/modules/bitview-charts/points.js";
+import { NAMES, label } from "./data.js";
 
 // The address breakdown (GET /api/address/breakdown) read once, held as one dense table, and summed along any of its
 // cuts: kind x exposed or hidden x the year last active x balance row, in BTC and in addresses; and the Exposed page's
@@ -16,13 +17,6 @@ import { PointsAxis } from "/modules/bitview-charts/points.js";
 // so the pages never say "last signed"; and "no spend since 2010" is true of every never-spent address of any year, so
 // it never names a set of them.
 
-/** In the order the kinds came to the chain, as the route lists them. */
-const KINDS = /** @type {const} */ (["p2pk", "p2pkh", "p2sh", "p2wpkh", "p2wsh", "p2tr"]);
-/** A kind's name in words and its code, as the Exposed page says them. */
-const NAMES = /** @type {const} */ ({
-  p2pk: ["Pay to key", "P2PK"], p2pkh: ["Key hash", "P2PKH"], p2sh: ["Script hash", "P2SH"],
-  p2wpkh: ["SegWit key hash", "P2WPKH"], p2wsh: ["SegWit script hash", "P2WSH"], p2tr: ["Taproot", "P2TR"],
-});
 /**
  * The balance axis's rows a decade. A row is a quarter of a decade: each holds balances up to 1.78 times its floor, and
  * the route's bins (sixteen a decade; fewer among the first sats, where a bin is a whole number of them) fall four to a
@@ -45,6 +39,9 @@ export async function read() {
   if (!res.ok) throw new Error(`/api/address/breakdown answered ${res.status}`);
   /** @type {{ height: number, date: string, count: number, supply: number, edges: number[], groups: { type: string, exposed: boolean, last_signed_year: number, count: number, supply: number, bins: { bin: number[], count: number[], supply: number[] } }[] }} */
   const d = await res.json();
+  /** The kinds, in the order the route lists them: the order they came to the chain. */
+  const kinds = /** @type {import("./data.js").Kind[]} */ ([...new Set(d.groups.map((g) => g.type))]);
+  for (const k of kinds) if (!(k in NAMES)) throw new Error(`/api/address/breakdown: a kind this page doesn't know, ${k}`);
   const first = Math.min(...d.groups.map((g) => g.last_signed_year)), last = Math.max(...d.groups.map((g) => g.last_signed_year));
   const Y = last - first + 1, highest = Math.max(...d.groups.map((g) => g.bins.bin.at(-1) ?? 0));
   // The balance axis: a bin is placed by the floor the route publishes for it, never by its number (how many bins a
@@ -53,20 +50,19 @@ export async function read() {
   // under 1 sat has no place on the axis. It ends on the decade over the largest balance held.
   /** A bin's row. @param {number} bin */
   const rowOf = (bin) => Math.floor(PER_DECADE * Math.log10(d.edges[Math.max(1, bin)] / SAT) + 0.05);
-  const R = Math.ceil((rowOf(highest) + 1) / PER_DECADE) * PER_DECADE, K = KINDS.length;
+  const R = Math.ceil((rowOf(highest) + 1) / PER_DECADE) * PER_DECADE, K = kinds.length;
   /** Each row's floor, as published: its first bin's (the axis's end: the first edge past it, or the route's last). */
   const floors = Float64Array.from({ length: R + 1 }, (_, r) => d.edges.find((_, bin) => bin > 0 && rowOf(bin) >= r) ?? /** @type {number} */ (d.edges.at(-1)));
   const btc = new Float64Array(K * 2 * Y * R), count = new Float64Array(K * 2 * Y * R);
   /** The addresses of bin 0. */
   let zero = 0;
   for (const g of d.groups) {
-    const k = KINDS.indexOf(/** @type {(typeof KINDS)[number]} */ (g.type));
-    if (k < 0) throw new Error(`/api/address/breakdown: a kind this page doesn't know, ${g.type}`);
+    const k = kinds.indexOf(/** @type {import("./data.js").Kind} */ (g.type));
     const at = ((k * 2 + (g.exposed ? 0 : 1)) * Y + g.last_signed_year - first) * R;
     g.bins.bin.forEach((bin, i) => ((btc[at + rowOf(bin)] += g.bins.supply[i]), (count[at + rowOf(bin)] += g.bins.count[i]), (zero += bin ? 0 : g.bins.count[i])));
   }
   /** Every kind. */
-  const all = KINDS.map(() => true);
+  const all = kinds.map(() => true);
   /**
    * What the addresses of some kinds hold, last active in year index `y0` to `y1` and in rows `r0` to `r1`
    * (all inclusive).
@@ -93,7 +89,7 @@ export async function read() {
     return { x, h };
   };
   return {
-    height: d.height, date: d.date, supply: d.supply, count: d.count, first, last, Y, R, all, sum, columns, zero,
+    height: d.height, date: d.date, supply: d.supply, count: d.count, kinds, first, last, Y, R, all, sum, columns, zero,
     years: Array.from({ length: Y }, (_, y) => first + y),
     /** A row's floor in BTC, as the route publishes it; row `R`'s is the axis's end. @param {number} r */
     floor: (r) => floors[r],
@@ -186,7 +182,7 @@ const yearTime = (year) => Date.UTC(year, 0, 1) / 1000;
  */
 export async function show(b) {
   const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
-  $("kinds").innerHTML = `<button type="button" data-kind="-1" aria-pressed="true">All</button>${KINDS.map((k, i) => `<button type="button" data-kind="${i}" aria-pressed="false" title="${NAMES[k][0]}">${NAMES[k][1]}</button>`).join("")}`;
+  $("kinds").innerHTML = `<button type="button" data-kind="-1" aria-pressed="true">All</button>${b.kinds.map((k, i) => `<button type="button" data-kind="${i}" aria-pressed="false" title="${label(k)}">${NAMES[k][1]}</button>`).join("")}`;
   /** The desk's layout: larger words on the charts too. */
   const desk = matchMedia("(min-width: 900px)");
   /** The decades of the balance axis: a range's ends sit on them, the only round balances the rows' floors land on. */
@@ -197,7 +193,7 @@ export async function show(b) {
   const asked = { ...EVERY };
   /** @type {"btc" | "count"} */
   let unit = "btc";
-  const kinds = () => (asked.kind < 0 ? b.all : KINDS.map((_, k) => k === asked.kind));
+  const kinds = () => (asked.kind < 0 ? b.all : b.kinds.map((_, k) => k === asked.kind));
   /** A bar this many times the next tallest is broken, so the rest are drawn on a scale they can be read on. */
   const TOWER = 3;
 
@@ -266,7 +262,7 @@ export async function show(b) {
   /** The slice's sentence and what it holds, as asked now; the rulers after it. */
   function tell() {
     const { kind, y0, y1, d0, d1 } = asked, every = kind < 0 && !y0 && y1 === b.Y && !d0 && d1 === DECADES;
-    const who = kind < 0 ? "" : ` ${NAMES[KINDS[kind]][0].toLowerCase().replace("segwit", "SegWit").replace("taproot", "Taproot")}`;
+    const who = kind < 0 ? "" : ` ${NAMES[b.kinds[kind]][0]}`;
     // (A cut is said only when it's narrowed, each the same way: one end open, or both set.)
     const when = !y0 && y1 === b.Y ? "" : ` last active in ${y1 - y0 === 1 ? `${b.first + y0}` : !y0 ? `${b.first + y1 - 1} or before` : y1 === b.Y ? `${b.first + y0} or later` : `${b.first + y0}–${b.first + y1 - 1}`}`;
     const low = balance(b.floor(d0 * PER_DECADE)), high = balance(b.floor(d1 * PER_DECADE));

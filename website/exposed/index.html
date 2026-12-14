@@ -1029,16 +1029,12 @@
     </main>
     <script type="module">
       import { createChart, Levels, Marks, compact, press, rightBlank } from "/modules/bitview-charts/index.js";
-      import { history, blockTime, days, blocks, year, totals, kindDays, normal, ofYear, running, locks, lastSigned, neverSpent, flows, landings, exposedBalances, exposure, hashCost, hiddenSpent, locked, latest, inBlock, moved, lastReached, KINDS, ADDRESSED, YEAR, MONTH, btc, amount, outputs, millions, signed, dated, dayMonth } from "./data.js";
+      import { history, blockTime, days, blocks, year, totals, kindDays, normal, ofYear, running, locks, lastSigned, neverSpent, flows, landings, exposedBalances, exposure, hashCost, hiddenSpent, locked, latest, inBlock, moved, lastReached, KINDS, NAMES, label, ADDRESSED, YEAR, MONTH, btc, amount, outputs, millions, signed, dated, dayMonth } from "./data.js";
       import { usd, coins, share } from "/modules/bitcoin-amount/index.js";
       import * as breakdown from "./breakdown.js";
       const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
       /** A sentence's first letter up. @param {string} text */
       const up = (text) => text.charAt(0).toUpperCase() + text.slice(1);
-      const NAMES = /** @type {const} */ ({
-        p2pk: ["pay to key", "P2PK"], p2tr: ["Taproot", "P2TR"], p2ms: ["bare multisig", "P2MS"],
-        p2pkh: ["key hash", "P2PKH"], p2wpkh: ["SegWit key hash", "P2WPKH"], p2sh: ["script hash", "P2SH"], p2wsh: ["SegWit script hash", "P2WSH"],
-      });
       /** Any CSS colour as the browser resolves it (a mix of the page's tokens), for canvas. @param {string} css */
       const resolvedColor = (css) => {
         const probe = document.body.appendChild(document.createElement("i"));
@@ -1058,7 +1054,7 @@
 
       const UP = /** @type {const} */ (["p2pkh", "p2sh", "p2wpkh", "p2wsh", "p2pk", "p2ms", "p2tr"]), DOWN = /** @type {const} */ (["p2pkh", "p2sh", "p2wpkh", "p2wsh", "unknown"]);
       /** A kind's name with its code, for a row. @param {import("./data.js").Kind} k */
-      const named = (k) => `${up(NAMES[k][0])} <small>${NAMES[k][1]}</small>`;
+      const named = (k) => `${label(k)} <small>${NAMES[k][1]}</small>`;
       const kindName = (/** @type {string} */ k) => (k === "unknown" ? "Other" : NAMES[/** @type {import("./data.js").Kind} */ (k)][1]);
 
       /** A read that fails in its own section, the rest still drawn. @template T @param {Promise<T>} read @returns {Promise<T | Error>} */
@@ -1824,7 +1820,7 @@
       // How each kind got here: the one that added (or shed) the most since the share's low.
       {
         const side = Math.sign(net) || 1, top = sinceLow.reduce((a, b) => (b.v * side > a.v * side ? b : a));
-        $("drovelive").textContent = `${up(NAMES[top.k][0])} ${side > 0 ? "added" : "shed"} ${short(Math.abs(top.v))} BTC since ${lowWhen}, when the exposed share was lowest`;
+        $("drovelive").textContent = `${label(top.k)} ${side > 0 ? "added" : "shed"} ${short(Math.abs(top.v))} BTC since ${lowWhen}, when the exposed share was lowest`;
       }
 
       // Locked against quantum: the locks made and opened, 7 days a row back from today, so the first is the headline's;
