@@ -7,7 +7,7 @@
 /** @import { Folder } from "/studio/vocabulary.js" */
 import { ICONS } from "/studio/icons.js";
 import { shownStep } from "/studio/words.js";
-import { presets, presetLabels, homeAt, isPreview, carded, chart, emptyYours, library, normalize, previews, home, started, ROUTED, tree, pendingRoute, chartWindow, windowFamilies, atWindow, viewed, save, isDeleted, readOnly, rekey, chartAgain, histories, edits, refresh, toast, GROUP_OF, drafts, readPresetList } from "/studio/app.js";
+import { presets, presetLabels, homeAt, isPreview, carded, chart, emptyYours, library, normalize, previews, home, started, ROUTED, tree, pendingRoute, chartWindow, windowFamilies, atWindow, viewed, save, isDeleted, readOnly, rekey, chartAgain, histories, edits, refresh, toast, GROUP_OF, drafts, readPresetList, writeEntry } from "/studio/app.js";
 import { plural } from "/studio/format.js";
 import { hashOf, uid } from "/studio/math.js";
 import { titleOf } from "/studio/looks.js";
@@ -152,7 +152,7 @@ const routeOrMoved = async (pathname) => {
     .then((text) => new Map(text.split("\n").filter(Boolean).map((line) => /** @type {[string, string]} */ (line.split("\t")))));
   const to = (await movedTo.catch((error) => ((movedTo = null), console.error("Old addresses unread:", error), new Map()))).get(pathname.slice(BASE.length));
   if (!to) return null;
-  history.replaceState(history.state, "", `${BASE}${to}${to.includes("#") ? "" : location.hash}`);
+  writeEntry("replaceState", history.state, `${BASE}${to}${to.includes("#") ? "" : location.hash}`);
   return routeOf(`${BASE}${to.split("#")[0]}`);
 };
 function addressNow() {
@@ -172,8 +172,9 @@ function showAddress() {
   queueMicrotask(() => ((addressDue = false), placeAddress()));
 }
 let addressDue = false, structuredFor = "";
+const unplaced = () => document.body.hasAttribute("data-picture") || !started || (!home && carded.has(chart));
 function placeAddress() {
-  if (document.body.hasAttribute("data-picture") || !started || (!home && carded.has(chart))) return;
+  if (unplaced()) return;
   const address = addressNow(), i = home ? -1 : presetIndex(chart), path = home && "path" in homeAt ? homeAt.path : null;
   const inside = path && presets ? ((items) => [...items.flatMap((item) => (typeof item === "number" ? [] : [item.name])), ...items.flatMap((item) => (typeof item === "number" ? [/** @type {Preset[]} */ (presets)[item].t] : []))])(presetNodeAt(path)?.items ?? []) : [];
   const info = i >= 0 && presets ? presetInfo({ ...presets[i], t: chart.title || presets[i].t }, presetLabels)
@@ -204,15 +205,16 @@ function placeAddress() {
     }
     tag.content = content;
   }
+  const url = urlNow(address);
+  if (url && `${location.pathname}${location.search}${location.hash}` !== url) writeEntry("replaceState", history.state, url);
+}
+/** The address bar's URL for what shows, or undefined where it's left as it is: a push carries it, written once. */
+function urlNow(address = addressNow()) {
+  if (unplaced()) return;
   const bar = ROUTED && !pendingRoute && !isLinkHash(location.hash) ? (home || chart.preset === undefined ? address : presets ? presetLink(chart) ?? "/" : null) : null;
   if (bar === null) return;
-  const [where, look = ""] = bar.split("#"), url = `${BASE}${where}${location.search}${look && `#${look}`}`;
-  // Safari refuses writes past so many in a few seconds: the address stays as it was, written again at the next rest.
-  if (`${location.pathname}${location.search}${location.hash}` !== url) {
-    try {
-      history.replaceState(history.state, "", url);
-    } catch {}
-  }
+  const [where, look = ""] = bar.split("#");
+  return `${BASE}${where}${location.search}${look && `#${look}`}`;
 }
 const presetKey = (/** @type {number} */ i) => JSON.stringify(/** @type {Preset[]} */ (presets)[i].p);
 let presetPlaces = /** @type {{ for: Preset[] | null, at: Map<string, number> }} */ ({ for: null, at: new Map() });
@@ -434,5 +436,5 @@ function foldersAbove(folder) {
   return above;
 }
 const presetsSettled = () => readPresetList().then(() => {}, () => {});
-export { presetTree, presetRoot, presetName, presetNodeAt, placeNames, homeName, folderById, backToHome, asPlace, BASE, routeOf, routeOrMoved, wherePresetsWere, showAddress, presetChart, presetLook, presetEdited, presetIndex, presetDoc, presetIdOf, keptPreset, pristine, looksOf, aFrame, idsNow, adoptPresets, prunePresets, addressesSoon, isLinkHash, presetLink, editedPreset, templateHash, templateHashes, freshPreset, contentHash, windowless, presetKey, presetPlaces, templateDoc, presetDocs, fromPreset, madeLooks, presetShows, likeness, presetPlace, restampedFor, keptAsStored, presetIds, presetById, addressBook, addressDue, structuredFor, placeAddress, addressNow, CANONICAL_ORIGIN, addresses, presetShowing, chartPlace, stepsTo, foldersAbove, presetPathOf, presetsSettled
+export { presetTree, presetRoot, presetName, presetNodeAt, placeNames, homeName, folderById, backToHome, asPlace, BASE, routeOf, routeOrMoved, wherePresetsWere, showAddress, presetChart, presetLook, presetEdited, presetIndex, presetDoc, presetIdOf, keptPreset, pristine, looksOf, aFrame, idsNow, adoptPresets, prunePresets, addressesSoon, isLinkHash, presetLink, editedPreset, templateHash, templateHashes, freshPreset, contentHash, windowless, presetKey, presetPlaces, templateDoc, presetDocs, fromPreset, madeLooks, presetShows, likeness, presetPlace, restampedFor, keptAsStored, presetIds, presetById, addressBook, addressDue, structuredFor, placeAddress, addressNow, CANONICAL_ORIGIN, addresses, presetShowing, chartPlace, stepsTo, foldersAbove, presetPathOf, presetsSettled, urlNow
 };

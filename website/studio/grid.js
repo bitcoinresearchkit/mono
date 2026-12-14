@@ -1728,16 +1728,21 @@ const onChart = () => {
 };
 /** @param {Chart | undefined} doc */
 let goes = 0, goingCard = /** @type {HTMLElement | null} */ (null);
-function go(doc, push = true) {
+function go(doc, push = true, show = () => void (doc !== chart && openChart(doc))) {
   if (!doc) return;
-  if (!home) return void (doc !== chart && openChart(doc));
+  if (!home) return show();
   // Its card pressed first, drawn before the chart's made (a while on a slow phone): the tap answered at once. Two
     // asked for meanwhile, the last one.
-  const mine = ++goes;
-  goingCard?.classList.remove("opening");
-  const card = (goingCard = cardOf(doc.id));
+  cancelPendingOpen();
+  const mine = goes, card = (goingCard = cardOf(doc.id));
   card?.classList.add("opening");
-  requestAnimationFrame(() => setTimeout(() => mine === goes && ((goingCard = null), leaveHome(() => doc !== chart && openChart(doc), card, push))));
+  requestAnimationFrame(() => setTimeout(() => mine === goes && ((goingCard = null), leaveHome(show, card, push))));
+}
+/** An open still waiting for its frame dropped (a newer one asked for, or a Back or Forward since). */
+function cancelPendingOpen() {
+  goes++;
+  goingCard?.classList.remove("opening");
+  goingCard = null;
 }
 
 const dialogOpeners = /** @type {WeakMap<HTMLElement, Element | null>} */ (new WeakMap());
@@ -2995,7 +3000,7 @@ function retryPlots() {
   void drawGallery();
 }
 export {
-  allShelfSteps, areaUnder, arrive, batch, beginOnTime, besideItem, bubblesAt, cardOf,
+  allShelfSteps, areaUnder, arrive, batch, beginOnTime, besideItem, bubblesAt, cancelPendingOpen, cardOf,
   cardQueue, CARDS, chartCounts, chartKeys, chartLabel, chartMark, chartMenu, chartPathRows, chartPick, childrenOf,
   clearPicks, closeDialogs, depthOf, dialogOpeners, dialogScrims, dragSheet, drawPreview, drawThumb, fadeDef,
   duplicateCharts, fillRow, fillSlot, folderActions, folderChoices, folderPath, folderRow, folderRows,
