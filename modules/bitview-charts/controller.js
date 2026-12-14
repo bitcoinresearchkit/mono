@@ -108,7 +108,7 @@ export class Controller {
   }
 
   get still() {
-    return !(this.#settling || this.#flick || this.#zoom || this.#to || this.#past.by || this.#wide.by);
+    return !(this.#settling || this.#pinch || this.#flick || this.#zoom || this.#to || this.#past.by || this.#wide.by);
   }
 
   /** How many moves a hand has made: a page tells them from the view's other moves (new data, a new size) by it. */
@@ -125,8 +125,13 @@ export class Controller {
   /** A scale's move: uncounted, but not still. */
   handScaled() {
     clearTimeout(this.#settling);
-    this.#settling = setTimeout(() => ((this.#settling = 0), this.#move()), SETTLE);
+    this.#settling = setTimeout(this.#settled, SETTLE);
   }
+
+  #settled = () => {
+    this.#settling = 0;
+    this.#move();
+  };
 
   /** @param {{ from: number, to: number }} to @param {number} [duration] */
   viewTo(to, duration = EASED) {
@@ -151,7 +156,11 @@ export class Controller {
   /** Glides stop; a pull springs back. */
   halt() {
     this.#flick = this.#zoom = this.#pinch = null;
-    for (const pull of [this.#past, this.#wide]) if (pull.by && !pull.springing) pull.spring(0), this.#move();
+    for (const pull of [this.#past, this.#wide])
+      if (pull.by && !pull.springing) {
+        pull.spring(0);
+        this.#move();
+      }
   }
 
   stop() {
@@ -173,7 +182,10 @@ export class Controller {
   /** A finger lifted, or one held for something else: no flick from its travel, and a pinch begins anew. */
   forget() {
     this.#velocity.reset();
+    // A pinch holds the axis while its fingers rest (its start is in plot pixels); once it ends, the axis may widen.
+    if (!this.#pinch) return;
     this.#pinch = null;
+    this.#move();
   }
 
   /** @param {number} dx @param {number} x @param {number} at */
