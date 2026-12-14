@@ -12,6 +12,8 @@ A page's card mode is that card's only definition.
   Bitview's mark on with `drawMark()` and shoots it. A page whose card shows numbers that change from day to day says
   `--card-dated: yes` there: the mark then carries the day they were read ("Bitview | 11 Dec 2026"), as a dateline, since
   a picture a feed keeps isn't live (numbers that change only with a release or a new sponsor, as on API and Sponsors, carry none). No word may sit under the mark, nor in X's title band (`BAND`, the bottom left).
+  `--card` and `--card-*` are the card's own names: a page's panel colour is `--surface`, never one of them, or card mode
+  would take it over.
 - **Studio.** The definition is `studio.card(url, { width, height, type, quality, date })`. It routes the address through
   Studio's own router, waits for the chart to draw and for the live price, and returns the picture. It leaves no
   thumbnail, preview or history behind. It draws the same mark from `card.js`. `home.mjs` makes `studio.jpg` by calling it,

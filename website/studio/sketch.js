@@ -121,7 +121,7 @@ function paintHalvingNames(context, size, /** @type {{ x: number, n: number, nex
   context.textBaseline = "top";
   context.lineJoin = "round";
   context.lineWidth = 3;
-  context.strokeStyle = css("--card");
+  context.strokeStyle = css("--surface");
   for (const { x, n, next } of marks) {
     // Drawn while any of it's in view: it runs from its mark to about 16 pixels right of it, so a pan slides it out.
     if (x < -16 || x > size.width + 1) continue;
@@ -438,7 +438,7 @@ function wordsOn(/** @type {string} */ color, /** @type {string} */ ground) {
   wordsTones.set(key, tone);
   return tone;
 }
-function wordsColor(/** @type {Drawing} */ drawing, card = css("--card")) {
+function wordsColor(/** @type {Drawing} */ drawing, card = css("--surface")) {
   if (drawing.back === "solid") return contrastOn(drawing.color);
   const color = ink(drawing.color);
   return wordsOn(color, drawing.back === "soft" || drawing.back === "soft-outline" ? laidOver(card, color, 0.16) : card);
@@ -570,7 +570,7 @@ class Sketch {
   }
   draw(context, size) {
     this.size = size;
-    const card = css("--card");
+    const card = css("--surface");
     for (const { drawing, points } of this.shown) paintDrawing(context, drawing, points, size, card);
     if (capturing) return;
     for (const { drawing, points } of this.shown) if (lit(drawing) || hovering.id === drawing.id) paintHold(context, drawing, points, size, card, lit(drawing));

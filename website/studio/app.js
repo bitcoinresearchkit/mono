@@ -418,7 +418,7 @@ function letterChip(layer, tip = false) {
     // layer's row and its settings write it each time.
   let tone = letterTones.get(key);
   if (tone === undefined) {
-    const grounds = [css("--card"), css("--raise"), laidOver(css("--raise"), light ? "#000000" : "#ffffff", 0.07)];
+    const grounds = [css("--surface"), css("--raise"), laidOver(css("--raise"), light ? "#000000" : "#ffffff", 0.07)];
     tone = /** @type {string} */ (grounds.reduce((each, ground) => wordsOn(each, laidOver(ground, color, 0.13)), color));
     if (letterTones.size > 500) letterTones.clear();
     letterTones.set(key, tone);
@@ -1178,7 +1178,7 @@ const deviceLight = matchMedia(MEDIA.light);
 const themeColors = /** @type {NodeListOf<HTMLMetaElement>} */ (document.querySelectorAll('meta[name="theme-color"]'));
 // (The theme's, kept till it changes: the page coming or going reads no style for it, mid-change.)
 const syncThemeColor = () => {
-  const color = css(phone.matches && !document.body.hasAttribute("data-home") ? "--card" : "--app");
+  const color = css(phone.matches && !document.body.hasAttribute("data-home") ? "--surface" : "--app");
   for (const meta of themeColors) meta.content = color;
 };
 new MutationObserver(syncThemeColor).observe(document.body, { attributes: true, attributeFilter: ["data-home"] });
@@ -2587,8 +2587,8 @@ addEventListener("resize", () => {
   for (const motion of layoutMotions()) motion.finish();
   releaseSize();
   const card = $("main");
-  card.style.setProperty("--card-motion", "0s");
-  requestAnimationFrame(() => requestAnimationFrame(() => card.style.removeProperty("--card-motion")));
+  card.style.setProperty("--surface-motion", "0s");
+  requestAnimationFrame(() => requestAnimationFrame(() => card.style.removeProperty("--surface-motion")));
 });
 // Once a face is in, the chart's words in it are measured again: the axes' kept widths are by the font's.
 const chartFontIn = (/** @type {boolean} */ loaded) => {
@@ -2804,7 +2804,7 @@ function buildChart(doc, data, refit) {
     layerFormats.set(layer.id, format.value);
     const lineWidth = /** @type {any} */ (layer.width ?? (stack ? STACK_WIDTH : undefined));
     const shown = paints(layer) && !signal;
-    const tags = { hidden: !shown, tag: shown && !foldedLayers.has(layer.id), priceLine: Boolean(layer.priceLine) && shown && !stack, format: format.value, outline: Boolean(layer.outline) && shown && OUTLINED.has(layer.type) ? css("--card") : null };
+    const tags = { hidden: !shown, tag: shown && !foldedLayers.has(layer.id), priceLine: Boolean(layer.priceLine) && shown && !stack, format: format.value, outline: Boolean(layer.outline) && shown && OUTLINED.has(layer.type) ? css("--surface") : null };
     const partial = periodAmount(layer);
     const stroke = { width: lineWidth ?? LINE_WIDTH, dash: dashFor(lineWidth, layer.dash), steps: lineTypeOf(layer) === LINE_TYPE.WithSteps, curve: lineTypeOf(layer) === LINE_TYPE.Curved, marker: MARKER.radius, stroke: true, dots: 0, partial };
     const pane = paneIndex.get(layer.pane) ?? 0;
@@ -2824,7 +2824,7 @@ function buildChart(doc, data, refit) {
     const lookTable = graded ? gradientTable(graded).map(looks) : null;
     const [lo, hi] = lookTable && result?.values ? rangeOf(result.values) : [0, 0];
     /** @type {Record<string, any>} */
-    const paint = layer.type === "cloud" ? { color: alpha(base, op), bands: banded ? /** @type {string[]} */ (result?.memberIds).map((id) => alpha(ink(doc.layers.find((item) => item.id === id)?.color ?? layer.color), op)) : [] } : signal && layer.place === "shade" ? { color: alpha(base, op) } : candles ? ((up, down) => ({ up: hollowOf(layer) && shown ? css("--card") : up, down, upWick: up, downWick: down, upBorder: up, downBorder: down }))(color, layer.colors === 1 ? color : below)
+    const paint = layer.type === "cloud" ? { color: alpha(base, op), bands: banded ? /** @type {string[]} */ (result?.memberIds).map((id) => alpha(ink(doc.layers.find((item) => item.id === id)?.color ?? layer.color), op)) : [] } : signal && layer.place === "shade" ? { color: alpha(base, op) } : candles ? ((up, down) => ({ up: hollowOf(layer) && shown ? css("--surface") : up, down, upWick: up, downWick: down, upBorder: up, downBorder: down }))(color, layer.colors === 1 ? color : below)
       : layer.type === "baseline" ? { line: color, under: below, fill: alpha(base, 0.24 * op), fade: alpha(base, 0.01 * op), below: alpha(under, 0.01 * op), belowFade: alpha(under, 0.24 * op) }
       : looks(base);
     let series;
@@ -2862,7 +2862,7 @@ function buildChart(doc, data, refit) {
       const on = doc.layers.some((other) => other.id === layer.ref);
       series = again ?? new Bubbles(pane, layer.side, !on);
       series.engine.hidden = !shown;
-      series.style({ up: alpha(base, 0.4 * op), upEdge: alpha(base, 0.8 * op), down: alpha(under, 0.4 * op), downEdge: alpha(under, 0.8 * op), size: layer.size ?? BUBBLE_SIZE, hide: layer.hide ?? BUBBLE_HIDE, scaleTo: layer.scaleTo === "all" ? "all" : "view", halo: layer.outline && shown ? css("--card") : null });
+      series.style({ up: alpha(base, 0.4 * op), upEdge: alpha(base, 0.8 * op), down: alpha(under, 0.4 * op), downEdge: alpha(under, 0.8 * op), size: layer.size ?? BUBBLE_SIZE, hide: layer.hide ?? BUBBLE_HIDE, scaleTo: layer.scaleTo === "all" ? "all" : "view", halo: layer.outline && shown ? css("--surface") : null });
     } else if (candles) {
       series = standard("candles", again);
       styleSeries(series, { ...tags, candles: { ...paint, color, width: stroke.width, radius: BAR_CORNER } });
@@ -3532,7 +3532,7 @@ function paintNavigator(lit) {
   }
   context.lineWidth = 3 * ratio;
   context.lineJoin = "round";
-  context.strokeStyle = css("--card");
+  context.strokeStyle = css("--surface");
   context.fillStyle = css("--text");
   for (const date of dates) {
     context.strokeText(date.text, date.x, foot);
@@ -3749,7 +3749,7 @@ function drawLens() {
   }
   const mid = size / 2, r = 3.5 * ratio;
   context.lineWidth = 3 * ratio;
-  context.strokeStyle = alpha(css("--card"), 0.85);
+  context.strokeStyle = alpha(css("--surface"), 0.85);
   context.beginPath();
   context.arc(mid, mid, r, 0, 2 * Math.PI);
   context.stroke();
@@ -7380,7 +7380,7 @@ async function chartImage(size = {}, wait = false, grown = false) {
   const { shot, scale, pieces, layout, dates, axisHeight, leftWidth } = taken;
   // (The theme's colors too, as the shot has them: all read before the marks load, while another chart, theme or
   // size may come.)
-  const cadence = CADENCE[shownIndex()], [sans, cardColor, inkColor, softColor, mutedColor, lineColor] = ["--sans", "--card", "--ink", "--soft", "--muted", "--line"].map(css);
+  const cadence = CADENCE[shownIndex()], [sans, cardColor, inkColor, softColor, mutedColor, lineColor] = ["--sans", "--surface", "--ink", "--soft", "--muted", "--line"].map(css);
   if (layout.items.length) {
     const row = menus.APART.row * scale, [markWidth, markHeight] = [menus.APART.mark * scale, menus.APART.markHeight * scale];
     const { name: nameFont, value: valueFont } = menus.apartFonts(scale, sans);

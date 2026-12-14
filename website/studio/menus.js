@@ -827,7 +827,7 @@ function openImage() {
     }, { once: true });
     Object.assign(image, { src: url, alt: titleOf(chart) });
     image.style.cssText = `display: block; width: ${canvas.width / devicePixelRatio}px; max-width: 100%; height: auto`;
-    page.body.style.cssText = `margin: 0; min-height: 100vh; display: grid; place-items: center; background: ${css("--card")}`;
+    page.body.style.cssText = `margin: 0; min-height: 100vh; display: grid; place-items: center; background: ${css("--surface")}`;
     page.body.replaceChildren(image);
   }, (error) => (tab.close(), notice(imageTrouble(error))));
 }
