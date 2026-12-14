@@ -48,9 +48,6 @@ function color(name, el = document.body) {
   return c;
 }
 
-/** "Dec 12" from "2026-12-12", kept on one line. @param {string} date */
-const day1 = (date) => dated(Date.parse(`${date}T00:00:00Z`)).replace(" ", "\u00a0");
-
 /** @type {Map<number, string>} */
 const axisDays = new Map();
 /**
@@ -179,7 +176,7 @@ async function draw(figure, numbers, look) {
     const pane = c.addPane({ scale: { mode: "linear", top: 0, head: HEAD, bottom: 0.08, inside: true, every: Math.max(28, box.clientHeight / 7), ...look.scale }, format: (v) => axis(v, fmtName) });
     lines = [];
     marks = ids.map((id, k) => {
-      const line = pane.addLine({ values: series[k], color: color(LINES[k].line, box), width: 2, tag: true, format: (v) => fmt(v).replace(/\s?BTC$/, "") });
+      const line = pane.addLine({ values: series[k], color: color(LINES[k].line, box), width: 2, tag: true, format: (v) => `${!k && figure.dataset.now !== undefined ? "now " : ""}${fmt(v).replace(/\s?BTC$/, "")}` });
       lines.push(line);
       const m = new Marks({ series: line, room: true });
       pane.add(m);
@@ -216,25 +213,26 @@ async function draw(figure, numbers, look) {
 
 /**
  * Since the post was written, for an element whose data-id and data-format name its series and format, and data-then
- * its value as the post wrote it: its live words (format.js's sinceNow), from its last value, however old (the running
- * day's, or an earlier one's while the series has none since: at a day's turn, or stalled), said with its day.
+ * its value as the post wrote it: its live words (format.js's sinceNow), from its latest value, with its day when
+ * that isn't the running day (the timeline's last).
  * @param {HTMLElement} el
  */
 async function since(el) {
   const { id = "", format: fmt = "", then = "" } = el.dataset;
   const { dates, cols } = await days([id]), v = cols[id], last = v.findLastIndex(Number.isFinite);
   if (last < 0) throw new Error(`${id}: no value to say since written`);
-  return sinceNow(fmt, Number(then), v[last], day1(dates[last]), last === dates.length - 1);
+  return sinceNow(fmt, Number(then), v[last], last === dates.length - 1 ? "" : dated(Date.parse(dates[last])));
 }
 
 /**
  * A post's lead and whatever follows it in ROOT (its page's #post, or its entry on the index): its charts drawn, and its
- * since line (p.since, the figure's day as written) told to today, in the room its markup holds for it (span.now).
+ * figure's caption (.since, the figure's name and day as written) told to today, in the room its markup holds for it
+ * (span.now).
  * @param {Element} root
  */
 async function live(root) {
-  const line = /** @type {HTMLElement} */ (root.querySelector("p.since")), now = /** @type {HTMLElement} */ (line.querySelector(".now"));
-  await Promise.all([charts(root, {}), since(line).then((html) => void (now.innerHTML = html))]);
+  const line = /** @type {HTMLElement | null} */ (root.querySelector(".since")), now = line?.querySelector(".now");
+  await Promise.all([charts(root, {}), line && since(line).then((html) => void (/** @type {Element} */ (now).innerHTML = html))]);
 }
 
 /** A post: its lead, then its body. */

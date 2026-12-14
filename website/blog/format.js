@@ -12,10 +12,10 @@ const minus = (/** @type {string} */ text) => text.replace("-", "−");
 export const FORMATS = {
   /** A share, served in percents: 32.0%, never rounded to all or none (>99.9%, <0.1%) */
   pct: (v) => share(v / 100, v / 100, 1),
-  /** Dollars to three figures: $306B, $1.87B */
-  usd: (v) => usd(v),
+  /** Dollars to three figures, a trailing zero kept so every value of a series reads alike: $306B, $1.87B, $61.0K */
+  usd: (v) => `${v < 0 ? "−" : ""}${usd(Math.abs(v)).replace(/[\d.]+/, (n) => Number(n).toPrecision(3))}`,
   /** A change in dollars, signed: +$148, −$10.8K */
-  dusd: (v) => `${v < 0 ? "−" : "+"}${usd(Math.abs(v))}`,
+  dusd: (v) => `${v < 0 ? "−" : "+"}${FORMATS.usd(Math.abs(v))}`,
   /** An amount of bitcoin: 6.44M BTC from a million up, else to the thousand, 751,000 BTC. */
   btc: (v) => minus(Math.abs(v) >= 1e6 ? `${(v / 1e6).toFixed(2)}M BTC` : `${thousands(Math.round(v / 1000) * 1000)} BTC`),
   /** A change in bitcoin, signed: +12,000 BTC, −751,000 BTC */
@@ -26,7 +26,16 @@ export const FORMATS = {
   ratio: (v) => minus(v.toFixed(2)),
   /** A change in a share, in points: +0.3 pt */
   dpct: (v) => minus(`${v > 0 ? "+" : ""}${v.toFixed(1)} pt`),
+  /** A change as a part of where it started, signed: −14.9% (a value-of's change between two days, changeOf's) */
+  relative: (v) => minus(`${v > 0 ? "+" : ""}${v.toFixed(1)}%`),
 };
+
+/** A value-of's change from one day's value to another's as its format says it: by how much, or with `relative` by what part of where it started. @param {string} fmt @param {number} from @param {number} to */
+export function changeOf(fmt, from, to) {
+  if (fmt !== "relative") return to - from;
+  if (!from) throw new Error(`a change from 0 has no relative size (format="relative" from ${from} to ${to})`);
+  return (to / from - 1) * 100;
+}
 
 /** Each line of a chart in order: its colour (style.css's), and its name's, the same as words on the ground (the orange's own is 3.0:1 on white). */
 export const LINES = [{ line: "--c1", name: "--live" }, { line: "--c2", name: "--c2" }];
@@ -47,17 +56,18 @@ export function format(name) {
 export const CHANGES = /** @type {Record<string, (v: number) => string>} */ (Object.fromEntries(Object.keys(FORMATS).flatMap((name) => (FORMATS[`d${name}`] ? [[name, FORMATS[`d${name}`]]] : []))));
 
 /**
- * A "since written" line's live words, after the value as written: " · Unchanged on Dec 13 so far" while the day's
- * value reads as written or its change rounds to none (6.36M BTC to 6.37M by 400 BTC isn't "+0 BTC"), else " · Now
- * 31.4%, Dec 13 so far, −0.2 pt", the change since written; "so far" only while the day is still running. As HTML: a
- * value in <b>. blog.js writes them; blog.mjs holds their room.
+ * A since line's live words, after the value as written: " · unchanged since" while the latest value reads as written
+ * or its change rounds to none (6.36M BTC to 6.37M by 400 BTC isn't "+0 BTC"), else " · now 31.4%, −0.2 pt", the
+ * change since written, its dot kept on the line before it. A latest value older than the running day (at a day's
+ * turn, or the series stalled) says its day, so an old value never reads as current: " · unchanged as of Dec 13",
+ * " · now 31.4% as of Dec 13, −0.2 pt". As HTML: the value in <b>. blog.js writes them; blog.mjs holds their room.
  * @param {string} fmt the line's format, one of CHANGES @param {number} then @param {number} now
- * @param {string} day the day of `now`, "Dec 13" @param {boolean} [running] whether that day is still running
+ * @param {string} [day] the day of `now` when it isn't the running day's, "Dec 13"
  */
-export function sinceNow(fmt, then, now, day, running = true) {
-  const f = format(fmt), change = CHANGES[fmt], when = running ? `${day} so far` : day;
+export function sinceNow(fmt, then, now, day = "") {
+  const f = format(fmt), change = CHANGES[fmt], of = day && ` as of ${day}`;
   if (!Object.hasOwn(CHANGES, fmt)) throw new Error(`format "${fmt}" has no change format (a lead is one of ${Object.keys(CHANGES).join(", ")})`);
-  return ` · ${f(then) === f(now) || !written(change(now - then)) ? `Unchanged on ${when}` : `Now <b>${f(now).replace("<", "&lt;")}</b>, <span class="change">${when}, ${change(now - then)}</span>`}`;
+  return `\u00a0· ${f(then) === f(now) || !written(change(now - then)) ? (of ? `unchanged${of}` : "unchanged since") : `<span class="change">now <b>${f(now).replace("<", "&lt;")}</b>${of}, ${change(now - then)}</span>`}`;
 }
 
 /** A served series' id, as a pattern. */
