@@ -8,12 +8,12 @@ use vecdb::Result as VecdbResult;
 
 use bitcoin::{
     AddressType, Script, ScriptBuf,
-    opcodes::Opcode,
     opcodes::all::{
         OP_CHECKMULTISIG, OP_CHECKSIG, OP_DUP, OP_EQUAL, OP_EQUALVERIFY, OP_HASH160,
-        OP_PUSHBYTES_0, OP_PUSHBYTES_2, OP_PUSHBYTES_20, OP_PUSHBYTES_32, OP_PUSHBYTES_33,
-        OP_PUSHBYTES_65, OP_PUSHNUM_1, OP_PUSHNUM_16, OP_RETURN,
+        OP_PUSHBYTES_0, OP_PUSHBYTES_1, OP_PUSHBYTES_2, OP_PUSHBYTES_20, OP_PUSHBYTES_32,
+        OP_PUSHBYTES_33, OP_PUSHBYTES_65, OP_PUSHNUM_1, OP_RETURN,
     },
+    opcodes::{Class, ClassifyContext},
     script::Instruction,
 };
 use brk_error::Error;
@@ -235,44 +235,79 @@ impl From<&ScriptBuf> for OutputType {
     }
 }
 
-/// Bare multisig as rust-bitcoin's `Script::is_multisig` reads it (`OP_m`, pushes, `OP_n` equal to
-/// their count, `OP_CHECKMULTISIG`, m at most n), step for step, with the pushes counted past 255:
-/// its u8 counter overflows there (a panic with overflow checks, a P2MS misread without), and an
-/// output script is anything a miner puts in a block.
-fn is_multisig(script: &Script) -> bool {
-    let mut instructions = script.instructions();
-    let Some(Ok(Instruction::Op(op))) = instructions.next() else {
-        return false;
-    };
-    let Some(required) = pushnum(op) else {
-        return false;
-    };
-    let mut keys = 0usize;
-    while let Some(Ok(instruction)) = instructions.next() {
-        match instruction {
-            Instruction::PushBytes(_) => keys += 1,
-            Instruction::Op(op) => {
-                if pushnum(op).is_some_and(|total| total != keys) {
-                    return false;
-                }
-                break;
-            }
-        }
+/// Core's `CPubKey::ValidSize` (`src/pubkey.h`): a compressed (0x02, 0x03) or uncompressed
+/// (0x04, 0x06, 0x07) key of the length its first byte says. Not a curve check.
+pub fn is_valid_pubkey_size(key: &[u8]) -> bool {
+    match key.first() {
+        Some(0x02 | 0x03) => key.len() == 33,
+        Some(0x04 | 0x06 | 0x07) => key.len() == 65,
+        _ => false,
     }
-    if required > keys {
-        return false;
-    }
-    matches!(
-        instructions.next(),
-        Some(Ok(Instruction::Op(OP_CHECKMULTISIG)))
-    ) && instructions.next().is_none()
 }
 
-/// The number `OP_1` to `OP_16` push (rust-bitcoin's `decode_pushnum`, crate-private there).
-fn pushnum(op: Opcode) -> Option<usize> {
-    (OP_PUSHNUM_1.to_u8()..=OP_PUSHNUM_16.to_u8())
-        .contains(&op.to_u8())
-        .then(|| usize::from(op.to_u8() - OP_PUSHNUM_1.to_u8()) + 1)
+/// Walks `script` as a bare multisig's shape: `m`, data pushes, `n` counting them,
+/// `OP_CHECKMULTISIG` and nothing after, with 1 <= m <= n <= 20. Hands `push` each push where a
+/// key goes and returns how many there are; `None` when the shape isn't there, whatever `push` saw.
+fn walk_multisig<'a>(script: &'a Script, mut push: impl FnMut(&'a [u8])) -> Option<usize> {
+    let bytes = script.as_bytes();
+    if bytes.last() != Some(&OP_CHECKMULTISIG.to_u8()) {
+        return None;
+    }
+    // Core's `GetScriptNumber`: `OP_1` to `OP_16`, or 17 to 20 as a one-byte push, the minimal one.
+    let number = |at: usize, instruction: Instruction| match instruction {
+        Instruction::Op(op) => match op.classify(ClassifyContext::Legacy) {
+            Class::PushNum(n @ 1..=16) => Some(n as usize),
+            _ => None,
+        },
+        Instruction::PushBytes(data) => match data.as_bytes() {
+            &[n @ 17..=20] if bytes[at] == OP_PUSHBYTES_1.to_u8() => Some(usize::from(n)),
+            _ => None,
+        },
+    };
+    // A truncated push ends the walk, as in Core.
+    let mut instructions = script.instruction_indices().map_while(Result::ok);
+    let required = instructions
+        .next()
+        .and_then(|(at, first)| number(at, first))?;
+    let mut pushes = 0;
+    let total = loop {
+        let (at, instruction) = instructions.next()?;
+        if let Some(total) = number(at, instruction) {
+            break total;
+        }
+        let Instruction::PushBytes(data) = instruction else {
+            return None;
+        };
+        push(data.as_bytes());
+        pushes += 1;
+    };
+    // The last byte is `OP_CHECKMULTISIG`, so the instruction there is it.
+    let ends = matches!(instructions.next(), Some((at, _)) if at == bytes.len() - 1);
+    (ends && total == pushes && required <= pushes).then_some(pushes)
+}
+
+/// The pushes where a bare multisig's keys go, when `script` is shaped as one: `m`, the pushes, `n`
+/// counting them and `OP_CHECKMULTISIG`. Whether they are keys is not asked.
+pub fn multisig_pushes(script: &Script) -> Option<impl Iterator<Item = &[u8]>> {
+    let pushes = walk_multisig(script, |_| {})?;
+    Some(
+        script
+            .instructions()
+            .skip(1)
+            .take(pushes)
+            .map(|instruction| match instruction {
+                Ok(Instruction::PushBytes(data)) => data.as_bytes(),
+                _ => unreachable!("the walk read each of these as a push"),
+            }),
+    )
+}
+
+/// Bare multisig as Core's `MatchMultisig` (`src/script/solver.cpp`) reads it: the
+/// [shape](walk_multisig), every push a key [of a valid size](is_valid_pubkey_size).
+/// rust-bitcoin's `Script::is_multisig` checks no key and takes no `m` or `n` over 16.
+fn is_multisig(script: &Script) -> bool {
+    let mut keys = true;
+    walk_multisig(script, |push| keys &= is_valid_pubkey_size(push)).is_some() && keys
 }
 
 impl From<AddressType> for OutputType {

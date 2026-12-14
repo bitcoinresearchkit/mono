@@ -48,9 +48,7 @@ impl<'a> BlockProcessor<'a> {
             let script = &txout.script_pubkey;
             let output_type = OutputType::from(script);
             // With the accurate sigop count a spend executes; the legacy count, for the
-            // transaction's total, stays in the data (see `script_legacy_sigops`). A P2MS script
-            // can hold extra signature opcodes before its CHECKMULTISIG and an unknown one
-            // anything, so both are counted.
+            // transaction's total, stays in the data (see `script_legacy_sigops`).
             let (data, executed) = if output_type.is_addr() {
                 let hash = AddrHash::from_script(script, output_type).unwrap();
                 let single_sig = usize::from(is_single_sig(output_type));

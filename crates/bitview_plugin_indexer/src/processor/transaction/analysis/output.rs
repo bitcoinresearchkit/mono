@@ -1,5 +1,5 @@
-use bitcoin::{Script, TxOut, script::Instruction, secp256k1::PublicKey};
-use brk_types::OutputType;
+use bitcoin::{TxOut, secp256k1::PublicKey};
+use brk_types::{OutputType, multisig_pushes};
 
 use crate::{TxFeatureFlags, processor::txout::ProcessedOutput};
 
@@ -14,9 +14,9 @@ pub struct Scanner {
     payload_size: usize,
 }
 
-/// The keys a P2PK or P2MS output locks to that are curve points, by encoding: each parsed once,
-/// for its count and for the fake-key flag. A key is what consensus parses as one: compressed,
-/// uncompressed or hybrid (65 bytes opening 0x06 or 0x07).
+/// The curve points written in a P2PK output or one shaped as a bare multisig, by encoding: each
+/// parsed once, for its count and for the fake-key flag. A key is what consensus parses as one:
+/// compressed, uncompressed or hybrid (65 bytes opening 0x06 or 0x07).
 #[derive(Clone, Copy, Default)]
 pub struct Keys {
     pub compressed: u32,
@@ -58,9 +58,11 @@ impl Scanner {
                 }
                 self.p2wsh_count = 0;
             }
-            OutputType::P2MS => {
-                for push in pushes(&txout.script_pubkey) {
-                    if !keys.add(push) || is_burn_key(push) {
+            // Keys written in a script shaped as a multisig count whether or not Core reads it as
+            // one.
+            OutputType::P2MS | OutputType::UnknownScript => {
+                for key in multisig_pushes(&txout.script_pubkey).into_iter().flatten() {
+                    if !keys.add(key) || is_burn_key(key) {
                         flags.insert(TxFeatureFlags::FAKE_PUBKEY);
                     }
                 }
@@ -92,17 +94,6 @@ impl Scanner {
         }
         keys
     }
-}
-
-/// The data pushes of `script`, up to the first it can't parse.
-fn pushes(script: &Script) -> impl Iterator<Item = &[u8]> {
-    script
-        .instructions()
-        .map_while(Result::ok)
-        .filter_map(|instruction| match instruction {
-            Instruction::PushBytes(bytes) => Some(bytes.as_bytes()),
-            Instruction::Op(_) => None,
-        })
 }
 
 fn is_burn_key(bytes: &[u8]) -> bool {

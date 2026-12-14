@@ -13,8 +13,8 @@ counter_group! {
     BlockCounterVecs;
 
     pub(crate) struct Pubkeys {
-        /// 33-byte public keys in outputs: in P2PK and P2MS scripts, curve-checked. P2TR's x-only
-        /// keys aren't ECDSA keys and aren't counted.
+        /// 33-byte public keys in outputs: in P2PK scripts and ones shaped as bare multisig,
+        /// curve-checked. P2TR's x-only keys aren't ECDSA keys and aren't counted.
         #[traversable(lead = "Compressed public keys in outputs.")]
         compressed: Count => compressed_pubkey_in_output_count,
         /// 65-byte public keys in outputs, by the same rule.

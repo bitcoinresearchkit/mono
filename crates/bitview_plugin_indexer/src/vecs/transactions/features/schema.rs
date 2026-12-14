@@ -9,8 +9,8 @@ macro_rules! with_transaction_features {
                 /// Transactions that create or, outside coinbase, spend at least one pay-to-public-key-hash output.
                 #[traversable(lead = "Transactions with pay-to-public-key-hash (P2PKH) outputs, made or spent.")]
                 p2pkh: has_p2pkh, P2PKH = 2;
-                /// Transactions that create or, outside coinbase, spend at least one bare multisig output recognized
-                /// by Bitcoin script parsing.
+                /// Transactions that create or, outside coinbase, spend at least one output Bitcoin Core reads as
+                /// bare multisig.
                 #[traversable(lead = "Transactions with bare multisig (P2MS) outputs, made or spent.")]
                 p2ms: has_p2ms, P2MS = 1;
                 /// Transactions that create or, outside coinbase, spend at least one pay-to-script-hash output.
@@ -49,8 +49,8 @@ macro_rules! with_transaction_features {
                 /// Transactions that create at least one output whose locking script begins with `OP_RETURN`.
                 #[traversable(lead = "Transactions with OP_RETURN outputs: data written on the chain.")]
                 op_return: has_op_return, OP_RETURN = 8;
-                /// Transactions that create a P2PK output whose shaped public key is invalid, or a bare multisig
-                /// output containing an invalid or recognized burn public key.
+                /// Transactions that create a P2PK output whose shaped public key is invalid, or an output
+                /// shaped as a bare multisig containing an invalid or recognized burn public key.
                 #[traversable(lead = "Transactions with invalid or burn public keys, often data written as keys.")]
                 fake_pubkey: has_fake_pubkey, FAKE_PUBKEY = 11;
                 /// Transactions containing a consecutive run of P2WSH outputs whose 32-byte programs encode a
