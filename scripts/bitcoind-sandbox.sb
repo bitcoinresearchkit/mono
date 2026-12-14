@@ -1,0 +1,38 @@
+; The one description of the macOS sandbox that scripts/regtest-gate.mjs --sandbox puts around a bitcoind downloaded
+; rather than built here and around the bitviewd that reads what that bitcoind wrote. Run with:
+;   sandbox-exec -f this-file -D BIN=<the binary> -D RW=<dir it reads and writes> -D RO=<dir it may also read>
+;     -D LIBS=<a prefix whose Cellar and opt it may read, or "none"> -D SERVE=<the one port it may listen on> -D CONNECT=<the one port it may connect to, or "none"> BIN args...
+; Everything is denied but what the binary needs to start: it can't read or write home or any other volume (credentials, ~/.ssh,
+; repositories, the keychain's files), reach the security services (keychain, trust, authorization: a mach lookup each),
+; run another program (/usr/bin/security included), or make any connection but CONNECT's. It can read system libraries,
+; itself and RO, and read and write RW (on any volume, whoever the volume says owns its files). Under RW it can't create a symlink: the unsandboxed gate and bitviewd read what
+; it writes, and a link to ~/.npmrc would carry that file out of the sandbox (a hard link needs read access to its source,
+; which home has none of). File metadata (stat, never contents or listings) is open: SQLite and Rust look up every
+; directory above their files, and with no way out but the listener below, what exists is not worth hiding.
+; Accepted: the listener. SBPL's only host names are "localhost" and "*", and "localhost" matches every address of this
+; machine, so a bitcoind that binds the LAN address or 0.0.0.0 on its port, not 127.0.0.1, is reachable from the LAN (checked).
+; scripts/node-smoke.mjs looks at what its account listens on every LISTEN_CHECK_SECONDS and stops a gate that listens beyond
+; loopback, a failure said in its report; so the exposure lasts that long, not a gate. It can serve only what the profile lets
+; it read, its own regtest data dir; it can't dial out, read home, reach the keychain or start anything; and it takes a bad
+; build that the guix.sigs builders agree on: a gate runs three to four minutes when it passes, at most GATE_SECONDS (there),
+; twice if it fails and is rerun, per release not yet tested, and the baseline's own gate (our bitcoind) once on top; a day
+; with nothing new runs none.
+(version 1)
+(deny default)
+(allow process-exec (literal (param "BIN")))
+(allow file-read* (literal "/") (literal (param "BIN")))
+(allow file-read* (subpath "/usr/lib") (subpath "/System/Library") (subpath "/private/var/db/dyld")
+  (literal "/dev/null") (literal "/dev/urandom") (literal "/dev/random"))
+; Homebrew's libraries, for the baseline only: its bitcoind (installed by us) links libzmq from there; a release's is built static.
+(if (not (equal? (param "LIBS") "none"))
+  (allow file-read* (subpath (string-append (param "LIBS") "/Cellar")) (subpath (string-append (param "LIBS") "/opt"))))
+(allow file-read-metadata)
+(allow file-write* (literal "/dev/null"))
+(allow file-read* (subpath (param "RO")))
+(allow file-read* file-write* (subpath (param "RW")))
+(deny file-write-create (vnode-type SYMLINK))
+(allow network-bind network-inbound (local ip (string-append "localhost:" (param "SERVE"))))
+(if (not (equal? (param "CONNECT") "none"))
+  (allow network-outbound (remote ip (string-append "localhost:" (param "CONNECT")))))
+(allow sysctl-read)
+(allow signal (target self))
