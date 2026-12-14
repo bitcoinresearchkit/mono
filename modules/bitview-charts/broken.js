@@ -62,8 +62,9 @@ export class BrokenBars extends Bars {
    * @param {number} x0 @param {number} x1 @param {number} dpr @param {import("./pane.js").Theme} [theme]
    */
   draw(g, time, scale, x0, x1, dpr, theme) {
-    const i = this.cut, values = this.values, v = values[i];
-    if (i < 0 || !Number.isFinite(v)) return super.draw(g, time, scale, x0, x1, dpr);
+    const i = this.cut, values = this.values;
+    if (i < 0) return super.draw(g, time, scale, x0, x1, dpr);
+    const v = this.#value();
     // (The cut bar drawn as Bars draws any: its value, for this draw only, the one at its end. Bars knows no cut.)
     values[i] = scale.value(this.#end(scale, v));
     try {
@@ -73,6 +74,16 @@ export class BrokenBars extends Bars {
     }
     if (!theme) throw new Error("bitview-charts: a broken bar's tear is drawn in its theme's background, and none was given");
     this.#tear(g, time, scale, x0, x1, dpr, theme);
+  }
+
+  /**
+   * The cut bar's value. Its pane cuts only a bar with one, at the fit just before each draw: a bar with none here is
+   * a library bug, said, never drawn as something else.
+   */
+  #value() {
+    const v = this.values[this.cut];
+    if (!Number.isFinite(v)) throw new Error(`bitview-charts BrokenBars: the cut bar ${this.cut} has no value (${v}): its values changed between its pane's fit and its draw`);
+    return v;
   }
 
   /** The cut bar's end: `RISE` past the scale's end on its side. @param {import("./scale.js").Scale} scale @param {number} v */
@@ -85,8 +96,8 @@ export class BrokenBars extends Bars {
    * @param {import("./timeline.js").Timeline} time @param {import("./scale.js").Scale} scale @param {number} x0 @param {number} x1 @param {number} dpr
    */
   #head(time, scale, x0, x1, dpr) {
-    const i = this.cut, v = this.values[i], x = time.x(i);
-    if (!(v === v) || x < x0 - time.spacing || x > x1 + time.spacing) return false;
+    const i = this.cut, v = this.#value(), x = time.x(i);
+    if (x < x0 - time.spacing || x > x1 + time.spacing) return false;
     const half = barStyle(time.spacing, 0).width / 2, left = time.spacing >= OWN_FROM ? time.snap(x - half, dpr) : Math.floor(x);
     (HEAD[0] = left), (HEAD[1] = time.spacing >= OWN_FROM ? time.snap(x + half, dpr) : left + 1), (HEAD[2] = this.#end(scale, v)), (HEAD[3] = v > this.base ? 1 : 0);
     return true;
@@ -110,7 +121,8 @@ export class BrokenBars extends Bars {
   }
 
   /**
-   * The cut bar's value, in a pill beside its head (after it where there's room, else before), filled in its colour, or
+   * The cut bar's value, in a pill beside its head (after it where there's room between the first and last bars, else
+   * before it; where neither side has room, none: the tear alone says the bar is cut), filled in its colour, or
    * outlined where it's hollow. On its pane's layer over the rest, last: it covers what it touches (a page's lines too).
    * @param {CanvasRenderingContext2D} g @param {import("./timeline.js").Timeline} time @param {import("./scale.js").Scale} scale
    * @param {number} x0 @param {number} x1 @param {number} dpr @param {import("./pane.js").Theme} theme
@@ -121,12 +133,11 @@ export class BrokenBars extends Bars {
     const [left, right, end, up] = HEAD, i = this.cut;
     const hollow = Boolean(this.edge), color = hollow ? theme.background : this.colorAt(i), edge = this.edge ?? "", words = this.words(this.values[i]);
     (g.font = theme.font), (g.textBaseline = "middle");
-    const wide = g.measureText(words).width + 12, first = time.x(-0.5) + INSET, last = time.x(this.values.length - 0.5) - INSET, after = right + CLEAR + wide <= last;
-    // (No room for it between the first and last bars: the tear alone says the bar is cut.)
-    if (wide > last - first) return;
+    const wide = g.measureText(words).width + 12, first = time.x(-0.5) + INSET, last = time.x(this.values.length - 0.5) - INSET;
+    const x = right + CLEAR + wide <= last ? right + CLEAR : left - CLEAR - wide >= first ? left - CLEAR - wide : null;
+    if (x === null) return;
     const y = Math.round((up ? end + PILL_HEIGHT / 2 : end - PILL_HEIGHT / 2) * dpr) / dpr;
-    pill(g, words, color, hollow ? legible(edge, theme.background) : inkOn(color), after ? right + CLEAR : left - CLEAR, y, after ? "left" : "right", PILL_HEIGHT, edge, [first, last], wide);
-    // (Its row between the first and last bars: wherever the pill was clamped to.)
-    drew(first, y - PILL_HEIGHT / 2, last - first, PILL_HEIGHT);
+    pill(g, words, color, hollow ? legible(edge, theme.background) : inkOn(color), x, y, "left", PILL_HEIGHT, edge, null, wide);
+    drew(x, y - PILL_HEIGHT / 2, wide, PILL_HEIGHT);
   }
 }

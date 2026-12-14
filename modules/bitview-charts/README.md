@@ -201,7 +201,7 @@ clears); avoid reflecting programmatic calls. A programmatic
 - `addPane({ share, scale: { mode, top, bottom, head, mirror, cap }, left, format })` (`mirror`: zero at mid height, as far down as
   up, the larger of `top` and `bottom` on both sides, linear only; `cap`: a `BrokenBars` bar more than `cap` times the next farthest of the scale's bars left out of the fit, drawn broken: a
   zigzag tear of the ground across its head, its value in a pill beside the head, clear of it, drawn over all the rest, so it
-  covers what it touches; no pill where it can't fit between the first and last bars; `setScale` takes both too): `share`, its part of the height (0: no height, no
+  covers what it touches; no pill where it fits on neither side of the head between the first and last bars; `setScale` takes both too): `share`, its part of the height (0: no height, no
   separator, nothing drawn, the panes either side of it one's neighbours; `chart.shownPanes`: those with a height, as last
   laid out); `mode`:
   `"linear"`, `"log"`, `"percent"` (each series as its change from its first value in view) or `"indexed"` (100 at it);
