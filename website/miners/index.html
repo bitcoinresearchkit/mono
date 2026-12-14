@@ -369,20 +369,24 @@
       // or a Back, else the section its address names. What lands above would push that down the page: the page goes with
       // it before the frame is painted, until the reader moves.
       {
-        const root = document.documentElement, building = () => root.hasAttribute("data-drawing");
+        const root = document.documentElement, building = () => root.hasAttribute("data-drawing"), nav = window.navigation;
         // (The entry's key: where a Back finds the place with no state. Storage can be refused, and a browser without the Navigation API has no key.)
-        const entryKey = () => window.navigation?.currentEntry?.key;
+        const entryKey = () => nav?.currentEntry?.key;
         const storedPlace = () => { try { const n = entryKey() && sessionStorage.getItem("place " + entryKey()); return n ? +n : undefined; } catch {} };
         const storePlace = (top) => { try { entryKey() && sessionStorage.setItem("place " + entryKey(), top); } catch {} };
-        // (Written into the entry's state with the place, so what the page leaves is told from the entry a Back goes to: a key where there is one.)
-        const tokenOfEntry = () => entryKey() ?? String(Math.random());
+        // (Written into the entry's state with the place, so what the page leaves is told from the entry a Back goes to: a key where there is one, else
+        // the one its state holds, else a new one.)
+        const tokenOfEntry = () => entryKey() ?? history.state?.entry ?? String(Math.random());
         let heldAt = history.state?.place ?? storedPlace(), readerMoved = false, token = tokenOfEntry(), backs = 0;
-        window.navigation?.addEventListener("currententrychange", () => (token = tokenOfEntry()));
+        nav?.addEventListener("currententrychange", () => (token = tokenOfEntry()));
+        // (A step Back is told here too: it is the only word of one a browser without the Navigation API gives.)
+        addEventListener("popstate", () => (token = tokenOfEntry()));
         const hold = () => (heldAt === undefined ? document.querySelector(":target")?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: heldAt, behavior: "instant" }));
         const holding = new ResizeObserver(hold);
         holding.observe(root);
         const stamp = (top = history.state?.place) => (history.state?.place !== top || history.state?.entry !== token) && history.replaceState({ ...history.state, place: top, entry: token }, "");
-        for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => ((readerMoved = true), holding.disconnect(), stamp()), { passive: true });
+        const moved = () => ((readerMoved = true), holding.disconnect(), stamp());
+        for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, moved, { passive: true });
         // (Shown again from the back-forward cache: the reader hasn't moved on this showing yet.)
         addEventListener("pageshow", (event) => event.persisted && (readerMoved = false));
         // (A link of the page's own, followed while it builds.)
@@ -403,8 +407,12 @@
           // An entry the page makes (at url, else the address it has) that starts at the place top, pushed, or with replace the current one's, its state kept
           // and state added: a reload before the next scroll ends holds it, and a Back to it finds it.
           start(url, top, { replace = false, state = {} } = {}) {
-            history[replace ? "replaceState" : "pushState"]({ ...(replace && history.state), ...state, place: top }, "", url);
-            replace || (token = tokenOfEntry()), storePlace(top);
+            // (With no Navigation API there's no key to wait for: the token is made first, so the one write holds it.)
+            const entry = replace ? token : nav ? undefined : String(Math.random());
+            history[replace ? "replaceState" : "pushState"]({ ...(replace && history.state), ...state, place: top, entry }, "", url);
+            if (!replace) token = tokenOfEntry();
+            stamp(top);
+            storePlace(top);
           },
           // A step Back to a view the page builds again (drawn: settled once it is) goes to the place its entry kept, unless the
           // reader moves meanwhile or another step comes: the browser put it back before the view was there to hold it. A frame
