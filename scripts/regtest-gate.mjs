@@ -8,26 +8,45 @@
 // set, the wallet's balances and the tip's transaction count must be bitcoind's. Any 5xx, dropped answer, hang, changed
 // or wrong answer, or panic fails the gate, naming the route.
 //
-//   bun scripts/regtest-gate.mjs BITVIEWD [WORKDIR]
+//   bun scripts/regtest-gate.mjs [--bitcoind BITCOIND] [--sandbox [--libs DIR]] BITVIEWD [WORKDIR]
 //
 // BITVIEWD is a regtest-profile build (`bitview-bin SHA` makes one): debug assertions on. WORKDIR (default: a new
-// temporary folder; if given, absent or empty) holds both data dirs and the logs, and is kept on failure. bitcoind
-// comes from PATH.
+// temporary folder; if given, absent or empty) holds both data dirs and the logs, and is kept on failure. BITCOIND
+// (default: bitcoind from PATH) is the daemon to run, any Core or Knots release: scripts/node-smoke.mjs gives it each new one.
+// --sandbox runs both daemons under macOS's sandbox-exec and scripts/bitcoind-sandbox.sb (what that allows is
+// described there), with an environment of PATH alone, for a bitcoind not built here and the bitviewd that reads what it
+// wrote; --libs DIR also lets bitcoind read DIR's Cellar and opt (Homebrew's prefix), for one installed here that links them
+// (a downloaded release's is built static: it gets none). The gate makes the RPC login of its own calls (-rpcauth) itself and never opens a file bitcoind wrote;
+// bitviewd, inside its sandbox, logs in with the cookie bitcoind writes, as real users' bitviewd does. Text that came
+// from a daemon is stripped of control characters and cut before it is printed or kept.
 
-import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
+import { parseArgs } from "node:util";
 
 const started = performance.now();
-const [bitviewd, workArg] = process.argv.slice(2);
-if (!bitviewd) throw new Error("usage: bun scripts/regtest-gate.mjs BITVIEWD [WORKDIR]");
+const {
+  values: { bitcoind, sandbox, libs },
+  positionals: [bitviewd, workArg],
+} = parseArgs({
+  allowPositionals: true,
+  options: { bitcoind: { type: "string", default: "bitcoind" }, sandbox: { type: "boolean" }, libs: { type: "string" } },
+});
+if (!bitviewd) throw new Error("usage: bun scripts/regtest-gate.mjs [--bitcoind BITCOIND] [--sandbox [--libs DIR]] BITVIEWD [WORKDIR]");
 if (!existsSync(bitviewd)) throw new Error(`no bitviewd at ${bitviewd}`);
 if (workArg && existsSync(workArg) && readdirSync(workArg).length)
   throw new Error(`WORKDIR ${workArg} isn't empty: a reused one holds the last run's wallet and panics`);
-const work = workArg ?? mkdtempSync(join(tmpdir(), "regtest-gate-"));
+const made = workArg ?? mkdtempSync(join(tmpdir(), "regtest-gate-"));
+mkdirSync(made, { recursive: true });
+// The real path: the sandbox profile matches files by theirs (/var is /private/var).
+const work = realpathSync(made);
 const repo = dirname(import.meta.dir);
 const log = (/** @type {string} */ line) =>
   console.log(`gate ${((performance.now() - started) / 1000).toFixed(0).padStart(4)} s  ${line}`);
+/** Text that may come from a daemon, safe to print or keep: control and format characters (escapes, newlines, a
+ * bidi override) are spaces, and what is longer than MAX is cut. */
+const plain = (/** @type {string} */ text, max = 300) => text.replace(/[\p{Cc}\p{Cf}]/gu, " ").slice(0, max);
 
 /** Chain length before the reorg; a halving every 150 blocks on regtest. */
 const BLOCKS = 500;
@@ -76,7 +95,6 @@ const bvLogPath = join(work, "bitviewd.log");
 mkdirSync(btcDir, { recursive: true });
 mkdirSync(bvDir, { recursive: true });
 const [rpcPort, serverPort] = freePorts(2);
-const cookieFile = join(btcDir, "regtest/.cookie");
 const base = `http://127.0.0.1:${serverPort}`;
 
 /** @type {Bun.Subprocess} */
@@ -130,11 +148,11 @@ const PRINTED = 40;
  * printed, then what stopped it; the folder is kept. */
 async function fail(/** @type {string} */ message) {
   await halt();
-  const lines = [...panics(), ...failures];
+  const lines = [...panics(), ...failures].map((line) => plain(line));
   writeFileSync(join(work, "failures.txt"), lines.map((line) => `${line}\n`).join(""));
   for (const line of lines.slice(0, PRINTED)) console.error(`gate  ${line}`);
   if (lines.length > PRINTED) console.error(`gate  ... ${lines.length - PRINTED} more in ${join(work, "failures.txt")}`);
-  console.error(`gate FAIL ${message}\ngate logs and data kept in ${work}`);
+  console.error(`gate FAIL ${plain(message)}\ngate logs and data kept in ${work}`);
   process.exit(1);
 }
 
@@ -160,17 +178,44 @@ function panics() {
  * @param {() => Promise<boolean>} ready
  */
 async function until(what, seconds, ready) {
-  const end = Date.now() + seconds * 1000;
+  const end = performance.now() + seconds * 1000;
   for (;;) {
     if (await ready()) return;
     if (exited(node)) throw new Error(`bitcoind exited (${exited(node)}) while waiting for ${what}`);
     if (exited(server)) throw new Error(`bitviewd exited (${exited(server)}) while waiting for ${what}`);
-    if (Date.now() > end) throw new Error(`timed out after ${seconds} s waiting for ${what}`);
+    if (performance.now() > end) throw new Error(`timed out after ${seconds} s waiting for ${what}`);
     await Bun.sleep(250);
   }
 }
 
-let auth = "";
+/** The gate's own RPC login, made here: nothing is read back from a file bitcoind wrote. */
+const rpcUser = "gate";
+const rpcPassword = crypto.randomUUID();
+const rpcSalt = crypto.randomUUID();
+const auth = btoa(`${rpcUser}:${rpcPassword}`);
+/** bitcoind's -rpcauth for it: user, salt and the salted HMAC-SHA-256 of the password (share/rpcauth/rpcauth.py). */
+const rpcAuth = `${rpcUser}:${rpcSalt}$${new Bun.CryptoHasher("sha256", rpcSalt).update(rpcPassword).digest("hex")}`;
+
+/** What a daemon gets: under --sandbox PATH alone, none of this process's environment (tokens included). */
+const daemonEnv = sandbox ? { PATH: "/usr/bin:/bin" } : process.env;
+
+/**
+ * BIN's command line, under scripts/bitcoind-sandbox.sb when --sandbox is given. BIN is resolved to its real path (the
+ * profile matches by that).
+ * @param {string} bin
+ * @param {{ rw: string, ro?: string, libs?: string, serve: number, connect?: number }} where dirs and ports, as the profile takes them
+ */
+function confined(bin, { rw, ro = rw, libs, serve, connect }) {
+  if (!sandbox) return [bin];
+  const found = Bun.which(bin);
+  if (!found) throw new Error(`${bin}: not found (PATH ${process.env.PATH})`);
+  const real = realpathSync(found);
+  return ["/usr/bin/sandbox-exec", "-f", join(import.meta.dir, "bitcoind-sandbox.sb"), "-D", `BIN=${real}`, "-D", `RW=${rw}`,
+    "-D", `RO=${ro}`, "-D", `LIBS=${libs ?? "none"}`, "-D", `SERVE=${serve}`, "-D", `CONNECT=${connect ?? "none"}`, real];
+}
+/** bitcoind serves its RPC port and connects to nothing. */
+const bitcoindCommand = () => confined(bitcoind, { rw: btcDir, libs, serve: rpcPort });
+
 /**
  * @param {string} method
  * @param {unknown[]} [params]
@@ -191,7 +236,7 @@ async function rpc(method, params = [], wallet) {
   } catch {
     throw new Error(`bitcoind ${method}: HTTP ${res.status}, not JSON: ${text.slice(0, 200)}`);
   }
-  if (body.error) throw new Error(`bitcoind ${method}: HTTP ${res.status}, ${body.error.message}`);
+  if (body.error) throw new Error(`bitcoind ${method}: HTTP ${res.status}, ${plain(String(body.error.message), 200)}`);
   return body.result;
 }
 const walletRpc = (/** @type {string} */ method, /** @type {unknown[]} */ params = []) => rpc(method, params, "w");
@@ -217,10 +262,13 @@ async function json(/** @type {string} */ path) {
 function startServer() {
   // Both streams in one log the gate reads for panics, appended: the restart keeps the first run's lines.
   const out = openSync(bvLogPath, "a");
+  // bitviewd reads the blocks and the cookie bitcoind wrote and writes its own dir; it serves its port and connects to
+  // bitcoind's RPC, logging in as real users' bitviewd does (bitcoind writes the cookie whatever -rpcauth says).
   server = Bun.spawn(
-    [bitviewd, "--bitviewdir", bvDir, "--serverbind", "127.0.0.1", "--serverport", String(serverPort), "--bitcoindir", btcDir,
-      "--blocksdir", join(btcDir, "regtest/blocks"), "--rpcport", String(rpcPort), "--rpccookiefile", cookieFile],
-    { stdout: out, stderr: out },
+    [...confined(bitviewd, { rw: bvDir, ro: btcDir, serve: serverPort, connect: rpcPort }), "--bitviewdir", bvDir,
+      "--serverbind", "127.0.0.1", "--serverport", String(serverPort), "--bitcoindir", btcDir,
+      "--blocksdir", join(btcDir, "regtest/blocks"), "--rpcconnect", "127.0.0.1", "--rpcport", String(rpcPort), "--rpccookiefile", join(btcDir, "regtest/.cookie")],
+    { stdout: out, stderr: out, env: daemonEnv },
   );
   server.exited.finally(() => closeSync(out));
 }
@@ -249,7 +297,7 @@ const untilInMempool = (/** @type {string} */ txid, /** @type {string} */ when) 
 async function pooled(items, job, deadline = Infinity) {
   let next = 0;
   await Promise.all(Array.from({ length: POOL }, async () => {
-    while (next < items.length && !exited(server) && Date.now() < deadline) await job(items[next++]);
+    while (next < items.length && !exited(server) && performance.now() < deadline) await job(items[next++]);
   }));
   return next;
 }
@@ -520,7 +568,7 @@ async function ask(round, urls, still) {
         if (json !== undefined && must(json)) found.add(path);
       }
     } else if (res.status === 0 || res.status >= 500 || (sure && still)) failures.add(`${res.status} ${url} ${res.body.slice(0, 200)}`);
-  }, Date.now() + WALK_SECONDS * 1000);
+  }, performance.now() + WALK_SECONDS * 1000);
   if (exited(server)) failures.add(`bitviewd exited (${exited(server)}) during the ${round}`);
   else if (asked < urls.length) failures.add(`the ${round} passed its ${WALK_SECONDS} s limit with ${urls.length - asked} of ${urls.length} requests unasked`);
   // A path that never answers is either absent off mainnet, as listed, or asked with values that miss.
@@ -536,13 +584,20 @@ async function ask(round, urls, still) {
 
 async function run() {
   const btcLog = Bun.file(join(work, "bitcoind.log"));
+  /** What bitcoind prints for a flag (in the data dir, so the default one is left alone), or a failure naming the binary. */
+  const daemonOutput = async (/** @type {string} */ option) => {
+    const out = await Bun.$`${bitcoindCommand()} -datadir=${btcDir} ${option}`.env(daemonEnv).quiet().nothrow();
+    if (out.exitCode) throw new Error(`${bitcoind} ${option} exited ${out.exitCode}: ${plain(out.stderr.toString().trim(), 200) || "no output (not found, or not executable?)"}`);
+    return out.text();
+  };
+  log(`bitcoind ${bitcoind}: ${plain((await daemonOutput("-version")).split("\n")[0], 200)}`);
+  // Knots stops working at a build-time date (-softwareexpiry), a few years on; the chain's mocked clock runs past it.
+  const expiry = (await daemonOutput("-help-debug")).includes("-softwareexpiry") ? ["-softwareexpiry=4102444800"] : [];
   node = Bun.spawn(
-    ["bitcoind", "-regtest", `-datadir=${btcDir}`, `-rpcport=${rpcPort}`, "-connect=0", "-listen=0", "-fallbackfee=0.0001",
-      "-printtoconsole=0"],
-    { stdout: btcLog, stderr: btcLog },
+    [...bitcoindCommand(), "-regtest", `-datadir=${btcDir}`, `-rpcport=${rpcPort}`, `-rpcauth=${rpcAuth}`, "-connect=0", "-listen=0",
+      "-fallbackfee=0.0001", "-printtoconsole=0", ...expiry],
+    { stdout: btcLog, stderr: btcLog, env: daemonEnv },
   );
-  await until("bitcoind's cookie", SYNC_SECONDS, async () => existsSync(cookieFile));
-  auth = btoa(readFileSync(cookieFile, "utf8").trim());
   await until("bitcoind's RPC", SYNC_SECONDS, () => rpc("getblockcount").then(() => true, () => false));
 
   await rpc("createwallet", ["w"]);
