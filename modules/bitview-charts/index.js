@@ -122,6 +122,11 @@ export function press(down, { end, move, captor, signal }) {
 const AXIS_LEAST = 28;
 
 /**
+ * @typedef {{ pane: Pane | null, side: "right" | "left", a: number, b: number, at: number, held?: number }} Axis
+ * @typedef {{ x: number, y: number, startX: number, startY: number, panning: boolean, moved: boolean, page: boolean, axis: Axis | null, pane: Pane | null, beside: PointerEvent | null, stop: () => void, caught: boolean }} Press
+ */
+
+/**
  * @param {HTMLElement} element
  * @param {ConstructorParameters<typeof Chart>[1]} [options]
  */
@@ -133,6 +138,8 @@ export class Chart {
   /** @type {import("./pane.js").Theme} */
   #theme = DARK;
   #crossedInput = false;
+  /** The presses held on the chart's own parts, by pointer id. @type {Map<number, Press>} */
+  #down = new Map();
   /** Where the crosshair rests while no pointer places it: a page's held point (holdCrosshair); NaN, none. */
   #held = NaN;
 
@@ -212,7 +219,9 @@ export class Chart {
     // (Drawn in the observer, not a frame later: resized, its opaque canvases are cleared, and an observer runs after
     // this frame's callbacks, so they'd show blank for a frame, black in Gecko.)
     this.resizer = new ResizeObserver(() => {
+      const { width, height } = this;
       this.layout();
+      if (width && height && (width !== this.width || height !== this.height)) this.controller.unsettle();
       cancelAnimationFrame(this.frame);
       this.#frame(performance.now());
     });
@@ -423,6 +432,12 @@ export class Chart {
     return () => void (this.rangeListeners = this.rangeListeners.filter((each) => each !== listener));
   }
 
+  /** Nothing moves the plot: no press held (still or not), ease, glide, separator's drag or change of size under way, nor
+   * one in the last SETTLE ms. What waits for rest is done then: axes widen, annotations' row is decided. */
+  get still() {
+    return this.controller.still && !this.resizing && !this.#down.size;
+  }
+
   get axisShown() {
     return this.axis && (this.fitted[0] || this.axis);
   }
@@ -513,7 +528,7 @@ export class Chart {
     {
       let right = 0, leftNeed = 0;
       for (let k = 0; k < this.shownPanes.length; k++) (right = Math.max(right, this.shownPanes[k].axisNeed[0])), (leftNeed = Math.max(leftNeed, this.shownPanes[k].left ? this.shownPanes[k].axisNeed[1] : 0));
-      const fit = (/** @type {number} */ need) => Math.max(this.axisLeast, Math.ceil(need / 4) * 4), refit = this.refit, still = this.controller.still;
+      const fit = (/** @type {number} */ need) => Math.max(this.axisLeast, Math.ceil(need / 4) * 4), refit = this.refit, still = this.still;
       this.refit = false;
       const next = (/** @type {number} */ want, /** @type {number} */ fitted) => ((want > fitted && still) || refit || !fitted ? want : fitted);
       const wantRight = this.axis ? next(fit(right), this.fitted[0]) : 0, wantLeft = this.left ? next(fit(leftNeed), this.fitted[1]) : 0;
@@ -541,7 +556,10 @@ export class Chart {
     const read = this.#focus();
     for (const pane of this.shownPanes) if (pane.legend) pane.legend.point(pane.legend.itemOf(read)), pane.legend.read(crosshair.index, (series, v) => pane.words(series, v, time), (series) => pane.restOf(series, time));
     for (let k = 0; k < this.shownPanes.length; k++) this.shownPanes[k].drawOver(time, this.dpr);
-    for (let k = 0; k < this.shownPanes.length; k++) this.shownPanes[k].annotations?.follow(time, this.dpr);
+    // (A row of words under a plot changed at rest: drawn again at once, its panes fitted to it, so it's never a frame late.)
+    let refit = false;
+    for (let k = 0, still = this.still; k < this.shownPanes.length; k++) refit = (this.shownPanes[k].annotations?.follow(time, this.dpr, still, crosshair.day) ?? false) || refit;
+    if (refit) return this.render(true);
     if (time.from !== this.drawnFrom || time.to !== this.drawnTo) {
       (this.drawnFrom = time.from), (this.drawnTo = time.to);
       // (Told at each move drawn, a pull's too, for what a page draws along; what it's told, the view without the pull.)
@@ -551,10 +569,7 @@ export class Chart {
   }
 
   #input() {
-    /**
-         * @typedef {{ pane: Pane | null, side: "right" | "left", a: number, b: number, at: number, held?: number }} Axis
-         */
-    const element = this.element, time = this.time, down = /** @type {Map<number, { x: number, y: number, startX: number, startY: number, panning: boolean, moved: boolean, page: boolean, axis: Axis | null, pane: Pane | null, beside: PointerEvent | null, stop: () => void, caught: boolean }>} */ (new Map());
+    const element = this.element, time = this.time, down = this.#down;
     // (No finger: -1, the id the Pointer Events spec keeps for no pointer. A touch's id can be negative (iOS WebKit).)
     let held = -1;
     let twoFingers = false;
@@ -613,7 +628,7 @@ export class Chart {
       if (!scale) return;
       const k = Math.max(0.1, (h - axis.at + (h - 1) * 0.2) / (Math.max(0, h - (y - pane.top)) + (h - 1) * 0.2)), log = scale.mode === "log";
       const a = log ? Math.log10(axis.a) : axis.a, b = log ? Math.log10(axis.b) : axis.b, middle = (a + b) / 2, half = ((b - a) / 2) * k;
-      this.controller.handScaled();
+      this.controller.unsettle();
       pane.setRange(log ? 10 ** (middle - half) : middle - half, log ? 10 ** (middle + half) : middle + half, axis.side);
     };
     /**
@@ -749,6 +764,8 @@ export class Chart {
       if (sizer === id) return void ((tapAt = -Infinity), stopSizing(event && fine(event) ? event.clientY - element.getBoundingClientRect().top : NaN));
       const at = down.get(id);
       if (!at || !down.delete(id)) return;
+      // (The last lifted, what waited for rest is done, though nothing else moves.)
+      if (!down.size) this.invalidate();
       // (Second fingers taken beside a lost touch are replayed alone once every lost one's let go.)
       if (lost) touchRecoveries.add(recover);
       const pinched = twoFingers;

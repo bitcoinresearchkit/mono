@@ -2297,6 +2297,9 @@
       async function viewHome() {
         const v = state.view;
         const next = readNext();
+        // (The forming block read whole is the view's own picture, the one the chain's blocks wait for; once held, its
+        // copy draws at once.)
+        if (!state.next) v.first = next;
         const chain = await chainAround({ kind: "next" });
         if (state.view !== v) return;
         $("view").innerHTML = `${chainView(chain)}
@@ -2319,8 +2322,11 @@
         map.mount($("map"), (i, t) => go(url.tx(t.txid)));
         if (state.next) map.set(state.next.txs);
         drawForming();
-        // (What the first screen waits on to be drawn: the forming block's map and the week's line.)
-        v.landing = Promise.all([next.then(() => state.view === v && (map.set(state.next.txs), drawHome())), readWeek()]);
+        // (What the first screen waits on to be drawn: the forming block's map and the week's line. The map is drawn a
+        // task later, so the chain's blocks, asked once it's read, are on their way during its long draw: without a JIT,
+        // asked after it, they came in ~1.5 s later.)
+        const nextTask = next.then(() => new Promise((r) => setTimeout(r)));
+        v.landing = Promise.all([nextTask.then(() => state.view === v && (map.set(state.next.txs), drawHome())), readWeek()]);
         v.landing.catch(() => {});
       }
       async function drawHome() {
@@ -2424,11 +2430,16 @@
         }
         return canvas;
       }
+      // A block's picture is read after its view's own picture (`first`, the home's forming block): on a slow phone the
+      // two share the pipe, and the view's is the one looked at.
       const thumbOf = (b) => {
         if (!thumbs.has(b.id))
           thumbs.set(
             b.id,
-            txsOf(b).then(({ txs }) => paintTxs(Object.assign(document.createElement("canvas"), { width: THUMB, height: THUMB }), txs)).catch((e) => (thumbs.delete(b.id), Promise.reject(e))),
+            Promise.allSettled([state.view?.first])
+              .then(() => txsOf(b))
+              .then(({ txs }) => paintTxs(Object.assign(document.createElement("canvas"), { width: THUMB, height: THUMB }), txs))
+              .catch((e) => (thumbs.delete(b.id), Promise.reject(e))),
           );
         return thumbs.get(b.id);
       };
@@ -3817,8 +3828,6 @@
         askAhead("tx_effective_fee_rate_low_estimate", "height", 1200);
         askAhead("timestamp", "height", 1200);
         askAhead("first_tx_index", "height", 2 * SIDE + 1);
-        askAhead("tx_effective_fee_rate", "tx_index", SPAN);
-        askAhead("tx_vsize", "tx_index", SPAN);
       }
       // Drawn once the first view is built and everything it asked for has landed: the price, tip and mempool, the
       // difficulty, the forming block, the week and the blocks' squares. A read that fails leaves it undrawn, so a page

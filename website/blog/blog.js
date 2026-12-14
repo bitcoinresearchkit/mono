@@ -1,9 +1,9 @@
 // @ts-check
 // The blog's pages, as scripts/blog.mjs writes them: the post is in the HTML; this draws its charts and keeps its
 // "since written" lines true. A figure.chart is a live chart of served series; a <data value-of> after it (or before
-// every chart, as a lead's figure over its chart: the first) is a served value as written (checked by blog.mjs), tied to
-// that chart when it draws its series: its dot and its value there only while it is pointed at or held (a chart at rest
-// shows no dot but its headline's).
+// every chart, as a lead's figure and summary over its chart: the first) is a served value as written (checked by
+// blog.mjs), tied to that chart when it draws its series: its dot and its value there only while it is pointed at or held
+// (a chart at rest shows no dot).
 import { BitviewClientBase } from "/modules/bitview-client/core.js";
 import { createChart, Marks } from "/modules/bitview-charts/index.js";
 import { Annotations } from "/modules/bitview-charts/annotations.js";
@@ -14,24 +14,22 @@ const FONT = `500 12px Literata, Georgia, serif`;
 const client = new BitviewClientBase({ baseUrl: location.origin, memCache: false, browserCache: false });
 const cache = new Map();
 /**
- * A served series by an index from a start (a position or a day), once each.
- * @param {string} id @param {string} index @param {number | string} start @returns {Promise<{ start: number, data: any[] }>}
+ * A served series by day, once each.
+ * @param {string} id @returns {Promise<{ start: number, data: any[] }>}
  */
-const served = (id, index, start) => {
-  const path = `/api/series/${id}/${index}?start=${start}`;
+const served = (id) => {
+  const path = `/api/series/${id}/day1?start=0`;
   return cache.get(path) ?? cache.set(path, client.getJson(path).catch((/** @type {Error} */ error) => Promise.reject(new Error(`${path}: ${error.message}`)))).get(path);
 };
 
 /**
- * Series on the timestamp series' timeline at an index (by day unless said: then from the first day, else from a day),
- * NaN where a series has none, each point's day beside it. A series starts on its first point not zero: the days before
- * it held nothing because what it counts didn't exist yet (SegWit before activation), and a line at 0 there would draw
- * a fact that isn't one.
- * @param {string[]} ids @param {string} [index] @param {string} [from]
+ * Series by day on the timestamp series' timeline, from the first day, NaN where a series has none, each point's day
+ * beside it. A series starts on its first point not zero: the days before it held nothing because what it counts didn't
+ * exist yet (SegWit before activation), and a line at 0 there would draw a fact that isn't one.
+ * @param {string[]} ids
  */
-async function days(ids, index = "day1", from = "") {
-  const start = index === "day1" || !from ? 0 : from;
-  const [time, ...got] = await Promise.all(["timestamp", ...ids].map((id) => served(id, index, start)));
+async function days(ids) {
+  const [time, ...got] = await Promise.all(["timestamp", ...ids].map(served));
   const n = time.data.length, cols = /** @type {Record<string, Float64Array>} */ ({});
   ids.forEach((id, k) => {
     const col = (cols[id] = Float64Array.from({ length: n }, (_, i) => got[k].data[i + time.start - got[k].start] ?? NaN));
@@ -49,9 +47,6 @@ function color(name, el = document.body) {
   probe.remove();
   return c;
 }
-
-/** "Dec 12" from "2026-12-12", kept on one line. @param {string} date */
-const day1 = (date) => dated(Date.parse(`${date}T00:00:00Z`)).replace(" ", "\u00a0");
 
 /** @type {Map<number, string>} */
 const axisDays = new Map();
@@ -126,7 +121,7 @@ async function drawing(work) {
 /** @param {HTMLElement} figure @param {HTMLElement[]} numbers @param {Look} look */
 async function draw(figure, numbers, look) {
   const ids = (figure.dataset.series ?? "").split(" "), box = /** @type {HTMLElement} */ (figure.querySelector(".plot"));
-  const { dates, times, cols } = await days(ids, figure.dataset.index, figure.dataset.from);
+  const { dates, times, cols } = await days(ids);
   const from = Date.parse(figure.dataset.from ?? "") / 1000, first = Math.max(0, times.findIndex((t) => t >= from)), fmtName = figure.dataset.format ?? "", fmt = format(fmtName);
   const end = look.until ? dates.indexOf(look.until) + 1 : times.length, n = end - first;
   if (!end) throw new Error(`${figure.dataset.series}: no day ${look.until} to end on`);
@@ -156,13 +151,9 @@ async function draw(figure, numbers, look) {
     return i;
   };
   const noted = figure.dataset.note ? drawn("data-note-day", figure.dataset.noteDay ?? "") : -1;
-  // (A note's dot, at the post's point on the line blog.mjs found it on: where its figure reads, else its first.)
-  const posted = figure.dataset.posted ? times.indexOf(Date.parse(figure.dataset.posted) / 1000) - first : -1, postedLine = Number(figure.dataset.postedLine);
-  if (figure.dataset.posted && !Number.isInteger(postedLine)) throw new Error(`a note's chart has data-posted but no data-posted-line: run bun scripts/blog.mjs`);
-  const postedDot = (/** @type {number} */ k) => (k !== postedLine || posted < 0 || posted >= n ? [] : [{ at: posted, position: /** @type {const} */ ("on"), color: color(LINES[k].line, box), size: 0.85, priority: 0 }]);
   // (Each line's last value is its tag on the axis, off the line, unit dropped as the axis drops it. The chart rests on
-  // one dot at most, its headline's (a note's); a number in the text lights its dot with its value only while it is shown.)
-  const place = () => marks.forEach((m, k) => m.set([...postedDot(k), ...(shown < 0 || points[shown].k !== k ? [] : points[shown].at.map((at) => ({ at, position: /** @type {const} */ ("on"), color: color(LINES[k].line, box), size: 1.3, text: points[shown].el.textContent ?? "", priority: 2 })))]));
+  // no dot; a number in the text lights its dot with its value only while it is shown.)
+  const place = () => marks.forEach((m, k) => m.set(shown < 0 || points[shown].k !== k ? [] : points[shown].at.map((at) => ({ at, position: /** @type {const} */ ("on"), color: color(LINES[k].line, box), size: 1.3, text: points[shown].el.textContent ?? "", priority: 2 }))));
   const show = () => {
     shown = aimed >= 0 ? aimed : held;
     place(), c?.holdCrosshair(shown >= 0 ? points[shown].at.at(-1) : NaN), figure.classList.toggle("pointed", shown >= 0);
@@ -222,61 +213,33 @@ async function draw(figure, numbers, look) {
 
 /**
  * Since the post was written, for an element whose data-id and data-format name its series and format, and data-then
- * its value as the post wrote it: its live words (format.js's sinceNow), from its last value, however old (the running
- * day's, or an earlier one's while the series has none since: at a day's turn, or stalled), said with its day.
+ * its value as the post wrote it: its live words (format.js's sinceNow), from its latest value, with its day when
+ * that isn't the running day (the timeline's last).
  * @param {HTMLElement} el
  */
 async function since(el) {
   const { id = "", format: fmt = "", then = "" } = el.dataset;
   const { dates, cols } = await days([id]), v = cols[id], last = v.findLastIndex(Number.isFinite);
   if (last < 0) throw new Error(`${id}: no value to say since written`);
-  return sinceNow(fmt, Number(then), v[last], day1(dates[last]), last === dates.length - 1);
+  return sinceNow(fmt, Number(then), v[last], last === dates.length - 1 ? "" : dated(Date.parse(dates[last])));
 }
 
-/** A word-sized line of a series from a day to now, in an inline SVG. @param {string} id @param {string} from */
-async function spark(id, from) {
-  const { dates, cols } = await days([id]), at = Math.max(0, dates.indexOf(from)), v = [...cols[id].subarray(at)].filter(Number.isFinite);
-  const lo = Math.min(...v), hi = Math.max(...v), w = 64, h = 18;
-  const pts = v.map((x, i) => `${((i / (v.length - 1)) * w).toFixed(1)},${(h - 2 - ((x - lo) / (hi - lo || 1)) * (h - 4)).toFixed(1)}`).join(" ");
-  const [lx, ly] = pts.split(" ").at(-1)?.split(",") ?? ["0", "0"];
-  return `<svg class="spark" viewBox="-2 0 ${w + 4} ${h}" width="${w + 4}" height="${h}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="${lx}" cy="${ly}" r="2.2" fill="currentColor"/></svg>`;
+/**
+ * A post's lead and whatever follows it in ROOT (its page's #post, or its entry on the index): its charts drawn, and its
+ * since line (.since, its figure's name, value and day as written) told to today, in the room its markup holds for it
+ * (span.now).
+ * @param {Element} root
+ */
+async function live(root) {
+  const line = /** @type {HTMLElement | null} */ (root.querySelector(".since")), now = line?.querySelector(".now");
+  await Promise.all([charts(root, {}), line && since(line).then((html) => void (/** @type {Element} */ (now).innerHTML = html))]);
 }
 
-/** A "since written" line's live words, in the room its markup holds for them (span.now). @param {HTMLElement} line @param {string} html */
-function shown(line, html) {
-  const now = /** @type {HTMLElement} */ (line.querySelector(".now"));
-  now.innerHTML = html;
-}
+/** A post: its lead, then its body. */
+export const article = () => drawing(live(/** @type {Element} */ (document.getElementById("post"))));
 
-/** An article: its charts, and its "since written" line (p.since, the figure's day as written) told to today. */
-export async function article() {
-  const line = /** @type {HTMLElement} */ (document.querySelector("p.since"));
-  await drawing(Promise.all([
-    charts(/** @type {Element} */ (document.getElementById("post")), {}),
-    // (Its live words from the line's last value, the number its tag shows.)
-    since(line).then((s) => shown(line, s)),
-  ]));
-}
-
-/** A note: its chart, if its numbers are a served series. */
-export async function note() {
-  await drawing(charts(/** @type {Element} */ (document.getElementById("post")), {}));
-}
-
-/** The index: its lead chart, each other article's spark, and each article's "since written" line (p.then). */
-export async function index() {
-  // (A note's row is as posted: nothing live in it.)
-  const rows = /** @type {HTMLElement[]} */ ([...document.querySelectorAll(".stream li:has(p.then)")]);
-  await drawing(Promise.all([
-    charts(/** @type {Element} */ (document.querySelector(".stream")), {}),
-    ...rows.map(async (li) => {
-      const then = /** @type {HTMLElement} */ (li.querySelector("p.then")), slot = li.querySelector(".spark");
-      const [s, svg] = await Promise.all([since(then), slot && spark(then.dataset.id ?? "", li.dataset.from ?? "")]);
-      if (slot && svg) slot.outerHTML = svg;
-      shown(then, s);
-    }),
-  ]));
-}
+/** The index: each post's lead. */
+export const index = () => drawing(Promise.all([...document.querySelectorAll(".stream li.lead")].map(live)));
 
 /** An X panel: the post's lead chart as written on its day, ending there at the written values. */
 export async function panel() {

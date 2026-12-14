@@ -4,10 +4,14 @@ import { adopt } from "./layer.js";
 
 /** @typedef {{ id: string, elements?: HTMLElement[], series?: any[], label?: string, hidden?: boolean }} LegendItem */
 
+/** Pixels: the legend's left, and its keys' padding before them: where its keys' column starts (KEY_LEFT). */
+const EDGE = 8, PAD = 4;
+export const KEY_LEFT = EDGE + PAD;
+
 const CSS = `
-  :where(.bc-legend) { position: absolute; top: 4px; left: 8px; display: flex; align-items: center; gap: 2px; height: 22px; overflow: auto hidden; scrollbar-width: none; pointer-events: none; font: var(--bc-font); white-space: nowrap }
+  :where(.bc-legend) { position: absolute; top: 4px; left: ${EDGE}px; display: flex; align-items: center; gap: 2px; height: 22px; overflow: auto hidden; scrollbar-width: none; pointer-events: none; font: var(--bc-font); white-space: nowrap }
   .bc-legend[hidden], .bc-legend > [hidden] { display: none !important }
-  :where(.bc-legend-item) { display: flex; flex-shrink: 0; align-items: center; gap: 6px; padding: 2px 6px 2px 4px; color: inherit }
+  :where(.bc-legend-item) { display: flex; flex-shrink: 0; align-items: center; gap: 6px; padding: 2px 6px 2px ${PAD}px; color: inherit }
   :where(.bc-legend-summary) { flex-shrink: 0; margin-right: 6px; opacity: 0.7 }
 `;
 
