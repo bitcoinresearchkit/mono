@@ -79,7 +79,7 @@ export function chooser(changed, own = () => null) {
     if (!id) return void (me.id ? off(stay) : stay || view());
     if (id !== me.id) {
       // (The entry starts at the scroll it was chosen at: a reload before the next scroll ends has a place to hold.)
-      if (!me.id) history.pushState({ chose: true, place: scrollY }, "");
+      if (!me.id) /** @type {any} */ (window).entryPlace.start(undefined, scrollY, { state: { chose: true } });
       (me.id = id), (me.unread = null), (me.from = b), changed();
     }
     if (!stay) view();
