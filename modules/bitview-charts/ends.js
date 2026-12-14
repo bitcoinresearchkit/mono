@@ -133,10 +133,14 @@ export class Ends {
     const tap = !beside && down.timeStamp - this.scrolled >= STILL;
     // (Beside the chart the page's touch-action lets the browser take a sideways drag as its own pan, cancelling the
     // pointer at its first move: as for the chart's held crosshair, the press's touchmoves are cancelled once it's the
-    // end's. Only while the press lasts: a non-passive touch listener makes every touch wait on the page.)
-    const pressing = new AbortController();
-    if (beside) addEventListener("touchmove", (event) => taken && event.cancelable && event.preventDefault(), { passive: false, signal: AbortSignal.any([pressing.signal, this.chart.listening.signal]) });
-    const release = () => (pressing.abort(), stop());
+    // end's. That holds because SLOP decides before the browser's own touch slop (8 dp in Chromium). Only while the
+    // press lasts: a non-passive touch listener makes every touch wait on the page.)
+    const pressing = beside ? new AbortController() : null;
+    if (pressing) {
+      const claim = (/** @type {TouchEvent} */ event) => taken && event.cancelable && event.preventDefault();
+      addEventListener("touchmove", claim, { passive: false, signal: AbortSignal.any([pressing.signal, this.chart.listening.signal]) });
+    }
+    const release = () => (pressing?.abort(), stop());
     const stop = press(down, {
       move: (event) => {
         if (!taken) {
@@ -147,7 +151,7 @@ export class Ends {
         }
         this.move(end, stopAt(event));
       },
-      end: (up) => void (pressing.abort(), up && !taken && tap && this.move(end, at)),
+      end: (up) => void (pressing?.abort(), up && !taken && tap && this.move(end, at)),
       // (A mouse's drag is the chart's alone, as its own are: nothing under the pointer on the way reacts.)
       captor: mouse ? this.chart.element : undefined,
       signal: this.chart.listening.signal,
