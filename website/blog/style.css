@@ -90,6 +90,8 @@ data { white-space: nowrap; font-variant-numeric: tabular-nums lining-nums; }
 .meta a::before { content: ""; position: absolute; inset: -12px -4px; }
 /* A stream's entry is one link: its headline's, reaching over the whole entry. */
 .stream li { --top: 18px; position: relative; padding: var(--top) 0; }
+/* (A post's "All posts" lands on its row, by its id: the row's top at the top of what the screen shows.) */
+.stream li[id] { scroll-margin-top: env(safe-area-inset-top); }
 a.t { color: var(--ink); text-decoration: none; }
 a.t::after { content: ""; position: absolute; inset: 0; }
 

@@ -662,8 +662,8 @@ const figureOf = (tag, text, html) => `<${tag} class="figure" style="--n: ${text
 const bigFigure = (p) => figureOf("p", p.lead.thenText, thenValue(p));
 /** The figure's day, as its since line starts, kept on one line as blog.js keeps the running day. @param {Post} p */
 const closeOf = (p) => `Close of ${day1(p.published, false).replace(" ", "\u00a0")}`;
-/** The way back, last before the footer: the index, the one list. */
-const back = `<p class="back"><a href="/blog/"><span aria-hidden="true">←</span> All posts</a></p>`;
+/** The way back, last before the footer: the index, the one list, at this post's row. @param {{ slug: string }} p */
+const back = (p) => `<p class="back"><a href="/blog/#${p.slug}"><span aria-hidden="true">←</span> All posts</a></p>`;
 /** The widest a running day is written ("so far"), as blog.js writes it. */
 const WIDEST_DAY = "May\u00a000";
 /** The value a post's lead chart claims on its day, as written, a number tied to its chart. @param {Post} p */
@@ -697,7 +697,7 @@ for (const p of articles) {
           ${lead}
 ${parts.map((part) => `          <section class="part">${part.heading}${part.chart}<div class="words">${part.words.join("")}</div></section>\n`).join("")}        </article>
         <p class="ids">Every chart above is drawn live from served series; underlined numbers point their chart at their day.</p>
-        ${back}
+        ${back(p)}
       </main>
       ${footer}
     </div>
@@ -774,7 +774,7 @@ ${words ? `          <section class="part"><div class="words">${words}</div></se
 ` : ""}${thread.map((t, i) => `          <section class="part reply${t.correction ? " correction" : ""}">${t.correction && !thread[i - 1]?.correction ? `<p class="meta">Correction · <time datetime="${t.correction}">${day1(t.correction.slice(0, 10))}</time> · <a href="${onX(t.x)}">On X</a></p>` : ""}<div class="words">${wordsOf(t)}</div>${posted(threadImages[i])}</section>
 `).join("")}        </article>
         <p class="ids">${p.fromArticle ? "A note, its numbers as they stood that day." : "A note: the post as it went out, its numbers as they stood that day."}${p.chart ? ` The chart is drawn live from a served series; its dot is ${p.dot.number ? `the number the ${p.fromArticle ? "note" : "post"} gave` : `the series' last closed value before the ${p.fromArticle ? "note" : "post"}`}.` : ""}</p>
-        ${back}
+        ${back(p)}
       </main>
       ${footer}
     </div>
@@ -799,11 +799,11 @@ const entryMeta = (p, at, still = "") => `<p class="meta">${still}<time datetime
 /** An article's latest update, under its since line. @param {Post} p */
 const latestUpdate = (p) => p.updates.slice(0, 1).map(updateLine).join("").replace(' id="update"', "");
 /** The newest article: its figure, what it is beside it, its lead chart. @param {Post} p */
-const leadEntry = (p) => `<li class="lead" data-from="${p.lead.from ?? ""}">${entryMeta(p, p.published, STILL)}${bigFigure(p)}<div class="explains"><h2>${titleLink(p)}</h2>${sinceLine(p, 'class="then"', closeOf(p))}${latestUpdate(p)}</div>${figure(p.lead, "", { note: p.lead.note })}</li>`;
+const leadEntry = (p) => `<li id="${p.slug}" class="lead" data-from="${p.lead.from ?? ""}">${entryMeta(p, p.published, STILL)}${bigFigure(p)}<div class="explains"><h2>${titleLink(p)}</h2>${sinceLine(p, 'class="then"', closeOf(p))}${latestUpdate(p)}</div>${figure(p.lead, "", { note: p.lead.note })}</li>`;
 /** An older article: its figure as written, its title, its since line, a spark of its series since. @param {Post} p */
-const articleEntry = (p) => `<li data-from="${p.lead.from ?? ""}">${entryMeta(p, p.published)}${figureOf("p", p.lead.thenText, escape(p.lead.thenText))}<h2>${titleLink(p)}</h2>${sinceLine(p, 'class="then"', closeOf(p))}${latestUpdate(p)}<span class="spark"></span></li>`;
+const articleEntry = (p) => `<li id="${p.slug}" data-from="${p.lead.from ?? ""}">${entryMeta(p, p.published)}${figureOf("p", p.lead.thenText, escape(p.lead.thenText))}<h2>${titleLink(p)}</h2>${sinceLine(p, 'class="then"', closeOf(p))}${latestUpdate(p)}<span class="spark"></span></li>`;
 /** A note: its title, a figure where it's a number, and its first words where its title isn't them. @param {Note} p */
-const noteEntry = (p) => `<li class="note">${entryMeta(p, p.at)}${p.figure ? figureOf("h2", p.figure, titleLink(p)) : `<h2>${titleLink(p)}</h2>`}${p.titled ? `<p class="dek">${escape(p.summary)}</p>` : ""}</li>`;
+const noteEntry = (p) => `<li id="${p.slug}" class="note">${entryMeta(p, p.at)}${p.figure ? figureOf("h2", p.figure, titleLink(p)) : `<h2>${titleLink(p)}</h2>`}${p.titled ? `<p class="dek">${escape(p.summary)}</p>` : ""}</li>`;
 /** A month's divider, before its first entry: "December 2026". @param {string} month YYYY-MM */
 const monthEntry = (month) => `<li class="month"><time datetime="${month}">${new Date(`${month}-01T00:00:00Z`).toLocaleString("en", { month: "long", year: "numeric", timeZone: "UTC" })}</time></li>`;
 /** The index's entries in order, a month's divider wherever the month changes (the lead first, then the rest newest first). */
