@@ -3150,11 +3150,7 @@
       const nextTurn = () => {
         for (let one; (one = turns.shift()) && !one.work(); );
         if (turns.length) setTimeout(nextTurn);
-        else for (const done of idle.splice(0)) done();
       };
-      /** Those waiting for the turns to run out. @type {(() => void)[]} */
-      const idle = [];
-      const drained = () => new Promise((done) => (turns.length ? idle.push(done) : done()));
       const soon = (/** @type {Picture} */ p, /** @type {number} */ far) => {
         if (p.queued) return;
         p.queued = true;
@@ -3282,6 +3278,7 @@
        * A part of the page, made from what it `needs` once all of it is read, unless another build has started since. A
        * part that failed says so in its place. One within a screen of the screen, its own or where its words go, is made
        * at once, so a press answers in its frame; the rest a task each after, nearest first, the reader's place kept.
+       * Settled once it is made (or dropped, or failed), not once it is queued.
        * @template {unknown[]} T @param {string} id @param {[...{ [K in keyof T]: Promise<T[K]> }]} needs @param {(...got: T) => void} make
        */
       const piece = async (id, needs, make) => {
@@ -3297,7 +3294,7 @@
           const got = /** @type {T} */ (await Promise.all(needs));
           if (signal.aborted) return;
           if (far <= innerHeight) return made(got);
-          inTurn(far, () => { if (signal.aborted) return false; const place = held(); return made(got), place(), true; });
+          await new Promise((done) => inTurn(far, () => { try { if (signal.aborted) return false; const place = held(); return made(got), place(), true; } finally { done(null); } }));
         } catch (error) { sayFailed(error); }
       };
 
@@ -5134,14 +5131,15 @@
         readAway();
         // The price in hand starts at today's, before any picture that shows it is made, and stays where a hand put it.
         const model = got.model.then((m) => { if (inHand.price.get() !== inHand.price.get()) inHand.price.set(m.price); return m; });
-        // (Not waited for: they're read only once the reader nears them.)
+        // (Not waited for by the answer above, but by the drawn flag: its two parts are made like the rest.)
         const counted = readCounted(pair);
         // (The first screen's answer is said again once the four are read, not once their part is made, maybe a task
         // later: it says how many of them put the price elsewhere.)
         const { signal } = building;
         got.four.then((rows) => { if (!signal.aborted) (fourWays = rows), retold?.(); }, () => {});
-        piece("rock", [model, counted], (m, c) => floorsPlate(d, m, c)), piece("granted", [counted], (c) => footed(d, c));
         return Promise.all([
+          piece("rock", [model, counted], (m, c) => floorsPlate(d, m, c)),
+          piece("granted", [counted], (c) => footed(d, c)),
           piece("one", [], () => monthsPlate(d)),
           piece("dashes", [], () => dashesSaid(d)),
           piece("ground", [model], (m) => { say(document, { play: millions(m.inPlay), every: millions(m.every) }), stackPlate(d, m), layersPlate(m); }),
@@ -5250,14 +5248,14 @@
           $("chart").setAttribute("aria-label", `Bitcoin's price day by day over the ground Bedrock draws from ${monthOf(d.first)} on: water, sand, and the seven floors of the rock under them`);
           retold = hero(d);
           const got = gather(d);
-          const near = rest(d, got);
+          const parts = rest(d, got);
           // The answer is said again as the pair's rank is read, and drawn whole once the four ways are too (each told
           // first, asked first). (Failed isn't drawn: data-drawing stays, so a page shot fails; the four failing is said
           // in their own part.)
           await readRank({ ...pair }, d);
-          // (Drawn is every part made, far ones too: a part made after would grow the page over the place the reader's reload or Back
-          // is held at, and the place would move down by as much.)
-          Promise.all([got.four, near]).then(drained).then(() => document.documentElement.removeAttribute("data-drawing"), () => {});
+          // (Drawn is every part made, far ones too, as each part's promise settles once it is made: a part made after would grow
+          // the page over the place the reader's reload or Back is held at, and the place would move down by as much.)
+          Promise.all([got.four, parts]).then(() => document.documentElement.removeAttribute("data-drawing"), () => {});
         } catch (error) {
           failed(error);
         } finally {
