@@ -150,7 +150,9 @@ const answeredFetch = `/* answered */
 
 // (The browser puts the place back once, while the page is still short of the rows that land later, and stops at the
 // load event: a place past the page's first height comes back cut short. Kept in the entry's history state, the
-// browser's own restore keeps everything else: same-page steps, a page from the back-forward cache.)
+// browser's own restore keeps everything else: same-page steps, a page from the back-forward cache. WebKit's Back to a page it
+// loads again hands it no history state, or only later, whenever the place was written: so it's kept under the entry's own
+// key too (`navigation.currentEntry.key`, the same after a Back: measured), read only where the state has none.)
 const placeKept = `<!-- place -->
     <script>
       // Written into the page by home.mjs. While the page builds it stays on its place: where the reader was, on a reload
@@ -158,7 +160,11 @@ const placeKept = `<!-- place -->
       // it before the frame is painted, until the reader moves.
       {
         const root = document.documentElement, building = () => root.hasAttribute("data-drawing");
-        let place = history.state?.place, moved = false;
+        // (Where a Back would find it with no state: storage can be refused, and a browser without the Navigation API has no key.)
+        const entry = () => window.navigation?.currentEntry?.key;
+        const recall = () => { try { const n = entry() && sessionStorage.getItem("place " + entry()); return n ? +n : undefined; } catch {} };
+        let place = history.state?.place ?? recall(), moved = false, own = entry(), known = history.state?.place;
+        navigation?.addEventListener("currententrychange", () => ((own = entry()), (known = history.state?.place)));
         const aim = () => (place === undefined ? document.querySelector(":target")?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: place, behavior: "instant" }));
         const stay = new ResizeObserver(aim);
         stay.observe(root);
@@ -166,17 +172,23 @@ const placeKept = `<!-- place -->
         // (Shown again from the back-forward cache: the reader hasn't moved on this showing yet.)
         addEventListener("pageshow", (event) => event.persisted && (moved = false));
         // (A link of the page's own, followed while it builds.)
-        addEventListener("hashchange", () => building() && ((place = undefined), stay.observe(root)));
+        addEventListener("hashchange", () => building() && ((place = undefined), (moved = false), stay.observe(root)));
         // (A frame after it's built, aimed once more as it lets go: the last to land is laid out in the frame that says so, and
         // a resize is told after the frame's callbacks, past the one that lets go.)
         new MutationObserver(() => building() || requestAnimationFrame(() => (moved || aim(), stay.disconnect()))).observe(root, { attributeFilter: ["data-drawing"] });
-        const keep = () => history.state?.place !== scrollY && history.replaceState({ ...history.state, place: scrollY }, "");
+        const keep = () => {
+          history.state?.place !== scrollY && history.replaceState({ ...history.state, place: scrollY }, "");
+          try { own && sessionStorage.setItem("place " + own, scrollY); } catch {}
+          known = scrollY;
+        };
         // (Kept as each scroll ends: a reload drops what pagehide writes in Chromium and Firefox; pagehide for a scroll
         // still moving. Only once the reader moved on this showing: the browser's own scrolls are its restore, cut short
         // by a page still building, and the 0 iOS reads for a moment on a reload or a page from the back-forward cache.
         // Not at pagehide while it builds either: WebKit fires it after failing its cancelled reads.)
         addEventListener("scrollend", () => moved && keep());
-        addEventListener("pagehide", () => moved && !building() && keep());
+        // (Not when the state is no longer the one this page knows: WebKit fires pagehide of the page a Back leaves with the entry it
+        // goes to already current, its state first and then its key, and what's written then is the destination's.)
+        addEventListener("pagehide", () => moved && !building() && history.state?.place === known && keep());
       }
     </script>
     <!-- /place -->`;
