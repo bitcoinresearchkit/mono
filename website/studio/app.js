@@ -67,7 +67,7 @@ import {
 import { modeOf, labelOf, paneMode, layerById, stackOf, lineLook, STACK_WIDTH, fillOf, named, bandOf, lineAt, gradientTable, titleOf, seriesMark, derivedTitle, legendEntry, levelSteps, rangeOf } from "/studio/looks.js";
 import { renderRanges, fitTitle, titleReads, typedFrom, renderInterval, renderWindow, renderChartPath } from "/studio/toolbar.js";
 import { validate, linkLookOf, contentOf, datedView, sameChart, readChart, twinOf, keepCarriedView, fromLink, readsOf, sayScalesFor } from "/studio/charts-read.js";
-import { presetTree, presetNodeAt, presetName, placeNames, folderById, backToHome, asPlace, homeName, presetById, showAddress, prunePresets, presetChart, presetIndex, presetDoc, isLinkHash, routeOf, routeOrMoved, wherePresetsWere, BASE, presetLink, presetEdited, looksOf, aFrame, idsNow, adoptPresets, pristine, keptAsStored, presetShowing, addressesSoon, presetLook, keptPreset, presetIdOf, presetsSettled } from "/studio/preset-charts.js";
+import { presetTree, presetNodeAt, presetName, placeNames, folderById, backToHome, asPlace, homeName, presetById, showAddress, prunePresets, presetChart, presetIndex, presetDoc, isLinkHash, routeOf, routeOrMoved, wherePresetsWere, BASE, presetLink, presetEdited, looksOf, aFrame, idsNow, adoptPresets, pristine, keptAsStored, presetShowing, addressesSoon, presetLook, keptPreset, presetIdOf, presetsSettled, urlNow } from "/studio/preset-charts.js";
 import { fitted, laidOver, wordsOn, dropOwnLayers, drawnReach, sketches, Sketch, ownLayers, repaintDrawings, rulerReading, tagShapes, plotBox, timeLine, onScreen, tickOn, hover } from "/studio/sketch.js";
 /** @import { ChartPoint, Resolved, Result, Span } from "/studio/chart.js" */
 /** @import { Action, Command, Page } from "/studio/command.js" */
@@ -983,7 +983,7 @@ const rekey = (doc, id) => {
   for (const map of /** @type {Map<string, any>[]} */ ([histories, previews, thumbs, ...(inspector ? [inspector.formulaDrafts] : [])])) if (map.has(old)) map.set(id, map.get(old)), map.delete(old);
   if (chart === doc) library.active = id;
   if (displayed?.doc.id === old) (displayed.doc.id = id), (displayed.look = lookKey(displayed.doc));
-  if (history.state?.chart === old) history.replaceState({ ...history.state, chart: id }, "");
+  if (history.state?.chart === old) writeEntry("replaceState", { ...history.state, chart: id });
   // Its old copy is let go of once the new one is written; another tab's later one stays.
   if (touched.has(doc) || (isPreview(doc) && !drafts.has(doc))) asideDirty.add(doc);
   if (isPreview(doc) && !drafts.has(doc)) keptPreviews.set(old, doc.updated);
@@ -1869,7 +1869,7 @@ function openChart(doc) {
   saveView();
   if (carding) carded.add(doc);
   else carded.delete(doc);
-  if (!carding && history.state?.chart && history.state.chart !== doc.id) history.pushState({ chart: doc.id }, "");
+  if (!carding && history.state?.chart && history.state.chart !== doc.id) writeEntry("pushState", { chart: doc.id });
   for (const item of previewCharts) if (item !== doc && !item.layers.length) (dropPreview(item), forgetPreview(item));
   brokenLink = "";
   const previous = chart;
@@ -4597,14 +4597,14 @@ function renderHome() {
   if ("folder" in homeAt && homeAt.folder && !folderById(homeAt.folder)) {
     placeHome({ folder: "" });
     leftPlace = null;
-    history.replaceState(homeState(), "");
+    writeEntry("replaceState", homeState());
   }
   if ("path" in homeAt && presetTree() && !presetNodeAt(homeAt.path)) {
     const path = [...homeAt.path];
     while (path.length && !presetNodeAt(path)) path.pop();
     placeHome({ path });
     leftPlace = null;
-    history.replaceState(homeState(), "");
+    writeEntry("replaceState", homeState());
   }
   grid.renderHomeHead();
   grid.renderDoors();
@@ -4649,8 +4649,24 @@ const placeHome = (place) => {
   prefs.at = place;
   savePrefs();
 };
-const homeState = (/** @type {string | undefined} */ key = history.state?.home ? history.state.key : undefined) => ({ home: true, at: homeAt, key: (shownKey = key ?? uid()) });
+const homeState = (/** @type {string | undefined} */ key = history.state?.home ? history.state.key : undefined) => ({ home: true, at: homeAt, key: key ?? uid() });
+/** The shown entry's key: changed only by a write that lands, or a Back or Forward. */
 let shownKey = /** @type {string | undefined} */ (history.state?.key);
+/**
+ * Every history write. WebKit throws past 100 in 10 s and Gecko's ESR (Mullvad) past 1000, which would stop the handler
+ * halfway: refused, the entry stays. A refused push leaves Back a step short, by design; a refused address is placed
+ * again next time. Every URL is ours, from BASE: a SecurityError is the limit.
+ * @param {"pushState" | "replaceState"} how @param {any} state @param {string} [url]
+ */
+function writeEntry(how, state, url) {
+  try {
+    history[how](state, "", url);
+    shownKey = history.state?.key;
+  } catch (error) {
+    if (!(error instanceof DOMException) || error.name !== "SecurityError") throw error;
+    console.warn(`history.${how} refused`, url ?? "", error);
+  }
+}
 function goTo(/** @type {Place} */ place) {
   quickHide();
   const same = JSON.stringify(place) === JSON.stringify(homeAt);
@@ -4661,7 +4677,7 @@ function goTo(/** @type {Place} */ place) {
   /** @type {HTMLInputElement} */ ($("home-filter")).value = "";
   if (!same) {
     if (left) {
-      history.replaceState({ ...homeState(), place: left }, "");
+      writeEntry("replaceState", { ...homeState(), place: left });
       grid.leftPlaces.set(history.state.key, left);
     }
     placeHome(place);
@@ -4670,7 +4686,7 @@ function goTo(/** @type {Place} */ place) {
   }
   if (scrolledDown) homeScroll().scrollTop = 0;
   if (!home) return showHome();
-  if (!same) history.pushState(homeState(uid()), "");
+  if (!same) writeEntry("pushState", homeState(uid()), urlNow());
   const fromPage = $("home").contains(document.activeElement);
   renderHome();
   if (!same) grid.pageIn();
@@ -4830,7 +4846,7 @@ function showHome(push = true, /** @type {{ top: number, rows: Record<string, nu
   home = true;
   prefs.home = true;
   savePrefs();
-  if (push) history.pushState(homeState(uid()), "");
+  if (push) writeEntry("pushState", homeState(uid()), urlNow());
   showAddress();
   let focusTo = /** @type {HTMLElement | null} */ (null), focusWas = /** @type {Element | null} */ (null);
   void grid.morph(false, () => {
@@ -4869,8 +4885,8 @@ function leaveHome(show = () => {}, /** @type {HTMLElement | null} */ before = n
     // it.
   leftPlace = galleryPlace();
   show();
-  if (push && history.state?.home) (history.replaceState({ ...history.state, ...homeState(), place: leftPlace }, ""), grid.leftPlaces.set(history.state.key, leftPlace));
-  if (push) history.pushState({ chart: chart.id, fromHome: true, place: leftPlace }, "");
+  if (push && history.state?.home) (writeEntry("replaceState", { ...history.state, ...homeState(), place: leftPlace }), grid.leftPlaces.set(history.state.key, leftPlace));
+  if (push) writeEntry("pushState", { chart: chart.id, fromHome: true, place: leftPlace }, urlNow());
   showAddress();
   const focused = $("home").contains(document.activeElement);
   return grid.morph(true, () => {
@@ -4953,12 +4969,12 @@ addEventListener("popstate", (event) => {
   if (!doc) {
     const closed = closedPreviews.get(event.state?.chart);
     if (closed) notice(`“${closed}” was closed${libraryEdits.past.at(-1)?.text === `Closed the preview “${closed}”` ? `. Press ${keyText("⌘Z")} on Home to bring it back` : ""}`);
-    return void history.replaceState(home ? homeState() : { chart: chart.id }, "");
+    return void writeEntry("replaceState", home ? homeState() : { chart: chart.id });
   }
   const again = routed >= 0 && doc === chart;
   if (routed >= 0) forgetSpans(doc.id);
   // (Its step names what it opens (a preset edited since: its preview), so opening it pushes no step: Forward kept.)
-  if (history.state?.chart && history.state.chart !== doc.id) history.replaceState({ ...history.state, chart: doc.id }, "");
+  if (history.state?.chart && history.state.chart !== doc.id) writeEntry("replaceState", { ...history.state, chart: doc.id });
   grid.go(doc, false, () => {
     if (doc !== chart) openChart(doc);
     else if (again) (displayed = null), refresh(true);
@@ -5220,7 +5236,7 @@ function deleteFolder(/** @type {string} */ id) {
   if ("folder" in homeAt && homeAt.folder === id) {
     placeHome({ folder: folder.parent ?? "" });
     leftPlace = null;
-    if (home) history.replaceState(homeState(), "");
+    if (home) writeEntry("replaceState", homeState());
   }
   grid.setChildren([...siblings.slice(0, place), ...members, ...siblings.slice(place + 1)]);
   save();
@@ -5267,7 +5283,7 @@ function deleteChart(doc) {
   if (away) {
     deletedOpen = doc.id;
     if (history.state?.fromHome === true && history.state.chart === doc.id) history.back();
-    else (showHome(false, leftPlace), history.replaceState(homeState(), ""));
+    else (showHome(false, leftPlace), writeEntry("replaceState", homeState()));
   }
   const standIn = wasOpen && !away && !library.charts.length ? previewCharts[0] ?? newDraft() : null;
   if (wasOpen && !away) openChart(standIn ?? library.charts[Math.min(index, library.charts.length - 1)]);
@@ -5445,7 +5461,7 @@ function loadPresets() {
       pendingRoute = "";
       const route = await routeOrMoved(asked), here = Boolean(history.state?.route);
       const { route: _, ...state } = history.state ?? {};
-      if (here) history.replaceState(state, "");
+      if (here) writeEntry("replaceState", state);
       if (here && route) "preset" in route ? grid.go(presetByAddress(route.preset, route.window)) : goTo({ path: route.path });
       else if (here) missedRoute(asked);
       else if (!route) notice(presetsEdit.missedSaid(asked));
@@ -5484,7 +5500,7 @@ function missedRoute(address) {
     galleryShown = GALLERY_PAGE;
     grid.clearPicks();
     placeHome({ path: [] });
-    history.replaceState(homeState(), "");
+    writeEntry("replaceState", homeState());
     renderCharts();
     homeScroll().scrollTop = 0;
   }
@@ -7697,7 +7713,7 @@ function redoLibrary() {
     const now = chartById(doc.id) ?? (preset >= 0 ? presetChart(preset) : undefined);
     if (now?.id === doc.id) {
       // (The redo opened one itself: this one in its place in the tab's history, Back never to a chart not seen.)
-      if (chart !== from && history.state?.chart === chart.id) history.replaceState({ ...history.state, chart: now.id }, "");
+      if (chart !== from && history.state?.chart === chart.id) writeEntry("replaceState", { ...history.state, chart: now.id });
       openChart(now);
     }
   }
@@ -8675,7 +8691,7 @@ async function fromHash(run = linkRun, at = 0) {
 }
 function clearLink() {
   if (picturing || linkUnheard() || !isLinkHash(location.hash) || location.hash === brokenLink || (location.hash === reading.hash && currentRead(reading.run, reading.at))) return;
-  history.replaceState(history.state, "", `${location.pathname}${location.search}`);
+  writeEntry("replaceState", history.state, `${location.pathname}${location.search}`);
 }
 const reading = { hash: "", run: 0, at: 0 };
 const currentRead = (/** @type {number} */ run, /** @type {number} */ at) => run === linkRun && !(at && navigations > at);
@@ -8724,7 +8740,7 @@ async function linked(written, shared, run, at = 0, base32 = false, hash = locat
     if (!currentRead(run, at)) return pending() || ($("progress").hidden = true), null;
     const twin = twinOf(doc);
     const lost = lostDrawings ? `; ${plural(lostDrawings, "drawing")} couldn't be read` : "";
-    if (shared !== null && !picturing && !carding && !linkUnheard()) history.replaceState(home ? { ...(history.state?.home ? history.state : {}), ...homeState() } : { chart: (twin ?? doc).id }, "", `${location.pathname}${location.search}`);
+    if (shared !== null && !picturing && !carding && !linkUnheard()) writeEntry("replaceState", home ? { ...(history.state?.home ? history.state : {}), ...homeState() } : { chart: (twin ?? doc).id }, `${location.pathname}${location.search}`);
     if (shared !== null) reading.hash = "";
     if (!picturing && !carding) twin || lost ? toast(`Opened a shared chart${twin ? " you already have" : ""}${lost}`) : say("Opened a shared chart as a preview. Save it to keep it in your Library");
     return twin ?? doc;
@@ -8828,7 +8844,7 @@ function leavePicture() {
   picturing = false;
   pictureRun++;
   document.body.removeAttribute("data-picture");
-  if (/[#&]image=/.test(location.hash)) history.replaceState(history.state, "", `${location.pathname}${location.search}`);
+  if (/[#&]image=/.test(location.hash)) writeEntry("replaceState", history.state, `${location.pathname}${location.search}`);
   presetsEdit?.setFull(false);
   presetsEdit?.layOutAlone(false);
   clearLink();
@@ -9207,7 +9223,7 @@ async function start() {
   started = true;
   document.body.toggleAttribute("data-home", home);
   $("home").inert = !home;
-  if (!there || asked) history.replaceState({ ...(home ? homeState() : { chart: chart.id }), ...(pendingRoute ? { route: true } : {}) }, "");
+  if (!there || asked) writeEntry("replaceState", { ...(home ? homeState() : { chart: chart.id }), ...(pendingRoute ? { route: true } : {}) });
   library.active = chart.id;
   rememberViewed(chart.id);
   normalize(chart);
@@ -9280,5 +9296,5 @@ export {
   tagLit, takenAt, takeUp, takeView, THEMES, thumbs, timeAt, timesAt, toast, togglePanel, toggleSidebar, tokensMedia, tokensNow,
   tool, toolKept, touched, track, tree, trendShort, typingIn, undoLast, undoLibrary, undoToast, UNREAD,
   updatePaletteKeys, updateRowChanges, used, viewed, VIEWED, viewMoving, viewOn, viewsNow, viewTimes, widest,
-  windowTooLong, within, writeSideList, writing, yourTilesSeen, zeroFit, THUMBS, PRESET_MARKS, validDrawingKey, validChartMark, validThumb, PREVIEWS, validPreview, SHELF, GALLERY_PAGE, SIDE_PRESETS, MARK_VERSION, validLevel, validLines, validMark, validYs, MARK_KINDS, PLOT_NEEDS, THUMB_POINTS, isPath, USED, keepFocus, nodeAt, aheadOf, bezierOf, logRows, placingPath, fullOn,
+  windowTooLong, within, writeSideList, writing, yourTilesSeen, zeroFit, THUMBS, PRESET_MARKS, validDrawingKey, validChartMark, validThumb, PREVIEWS, validPreview, SHELF, GALLERY_PAGE, SIDE_PRESETS, MARK_VERSION, validLevel, validLines, validMark, validYs, MARK_KINDS, PLOT_NEEDS, THUMB_POINTS, isPath, USED, keepFocus, nodeAt, aheadOf, bezierOf, logRows, placingPath, fullOn, writeEntry,
 };
