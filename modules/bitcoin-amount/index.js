@@ -74,20 +74,28 @@ export function faintEnds(number) {
 // a page: it is said with these beside its coins and their dollars.
 
 const SCALES = /** @type {const} */ ([[1e12, "T"], [1e9, "B"], [1e6, "M"], [1e3, "K"], [1, ""]]);
-const significant = [1, 2, 3].map((digits) => new Intl.NumberFormat("en-US", { maximumSignificantDigits: digits }));
+/** @typedef {"halfExpand" | "floor"} Rounding to the nearest (half up), or down: a sure least never said above itself */
+/** @param {Rounding} roundingMode */
+const formats = (roundingMode) => [1, 2, 3].map((digits) => new Intl.NumberFormat("en-US", { maximumSignificantDigits: digits, roundingMode }));
+const significant = { halfExpand: formats("halfExpand"), floor: formats("floor") };
+/** @typedef {{ hi?: number, digits?: 1 | 2 | 3, rounding?: Rounding }} Said a range's top end (none: one amount), its figures, and its rounding */
 /** An amount, or a range's two ends in one unit, to `digits` figures: 3.02M, 290–350B, 0.94; one figure where the ends agree.
- * @param {number} lo @param {number} [hi] @param {1 | 2 | 3} [digits] */
-export const figures = (lo, hi = lo, digits = 3) => {
-  const f = significant[digits - 1], rounded = (/** @type {number} */ d) => +f.format(hi / d).replaceAll(",", "");
+ * @param {number} lo @param {Said} [said] */
+export const figures = (lo, { hi = lo, digits = 3, rounding = "halfExpand" } = {}) => {
+  const f = significant[rounding][digits - 1], rounded = (/** @type {number} */ d) => +f.format(hi / d).replaceAll(",", "");
   // (The largest scale the top end rounds to 1 or more of, and below 1,000 of: 999.6K says 1M.)
   const [d, unit] = SCALES.find(([d]) => d === 1 || (rounded(d) >= 1 && rounded(d) < 1000)) ?? SCALES[0], a = f.format(lo / d), b = f.format(hi / d);
   return `${a === b ? b : `${a}–${b}`}${unit}`;
 };
-/** Dollars, or a range of them, as `figures` says them: $321B, $96B, $3.02M, $290–350B. @param {number} lo @param {number} [hi] @param {1 | 2 | 3} [digits] */
-export const usd = (lo, hi = lo, digits = 3) => `$${figures(lo, hi, digits)}`;
+/** Dollars, or a range of them, as `figures` says them: $321B, $96B, $3.02M, $290–350B.
+ * @param {number} lo @param {Said} [said] */
+export const usd = (lo, said) => `$${figures(lo, said)}`;
 /** Bitcoin, or a range's two ends in one unit: sats under 0.001 BTC, one figure under 1, two above: 3.2–3.9M BTC, 0.5 BTC, 47K sats.
  * @param {number} lo @param {number} [hi] */
-export const coins = (lo, hi = lo) => (hi < 1e-3 ? `${figures(lo * 1e8, hi * 1e8, 2)} sats` : `${figures(lo, hi, hi < 1 ? 1 : 2)} BTC`);
+export const coins = (lo, hi = lo) => (hi < 1e-3 ? `${figures(lo * 1e8, { hi: hi * 1e8, digits: 2 })} sats` : `${figures(lo, { hi, digits: hi < 1 ? 1 : 2 })} BTC`);
+/** Bitcoin said in full at a price, never as a bare share: its coins, their dollars, then with `all` (the whole supply)
+ * their share of all bitcoin. 3.2–3.9M BTC ($290–350B), 16–20% of all bitcoin. @param {number} price */
+export const worthAt = (price) => (/** @type {number} */ lo, hi = lo, all = 0) => `${coins(lo, hi)} (${usd(lo * price, { hi: hi * price, digits: 2 })})${all ? `, ${share(lo / all, hi / all)} of all bitcoin` : ""}`;
 
 const percents = [0, 1].map((d) => new Intl.NumberFormat("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }));
 /** A share (0 to 1), or a range's two ends, in percents to `decimals` places: 16%, 50–61%, 57.3%. Never rounded to all or

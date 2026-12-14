@@ -14,7 +14,8 @@
 // exposed balances (about 30 KB) and the hash price; on-spend the past year's two running totals (about
 // 6,000). The address breakdown reads its route (about 300 KB), then, for its notes, the exposed supply's description
 // (about 1 KB) and bare multisig's supply at the breakdown's block (under 100).
-import { BitviewClientBase } from "/modules/bitview-client/core.js";
+// (Modules named by their path from here, so scripts/home.mjs can import this file and read Who'd be first as the page does.)
+import { BitviewClientBase } from "../modules/bitview-client/core.js";
 
 const client = new BitviewClientBase({ baseUrl: location.origin, memCache: false, browserCache: false });
 const get = (/** @type {string} */ path) => /** @type {Promise<any>} */ (client.getJson(`/api/series/${path}`));
@@ -262,10 +263,13 @@ export const addressBreakdown = () =>
 export function exposure({ count: addresses, supply: total, bins: { min, max, count, supply } }) {
   const bins = min.map((lo, i) => ({ lo, hi: max[i], sum: supply[i], count: count[i] }));
   /** At or above `x` BTC. In the bin holding x, the ones under it hold under x each, so the rest hold at least
-   * sum − count·x; at most, as many as can reach x do while the others sit at the bottom. @param {number} x */
+   * sum − count·x; at most, as many as can reach x do while the others sit at the bottom. And `beyond`: what they hold
+   * past x each, all told, at the least, so a one-time cost under it surely pays. A bin holds at least its sum − count·x
+   * past x (all of it held evenly), exactly that when all of it is above x. @param {number} x */
   const at = (x) => {
-    let lo = 0, hi = 0, nLo = 0, nHi = 0;
+    let lo = 0, hi = 0, nLo = 0, nHi = 0, beyond = 0;
     for (const b of bins) {
+      beyond += Math.max(0, b.sum - b.count * x);
       if (b.lo >= x) { lo += b.sum; hi += b.sum; nLo += b.count; nHi += b.count; continue; }
       if (b.hi <= x) continue;
       const most = Math.min(b.count, Math.floor((b.sum - b.count * b.lo) / (x - b.lo)));
@@ -274,7 +278,7 @@ export function exposure({ count: addresses, supply: total, bins: { min, max, co
       nLo += Math.max(0, Math.ceil((b.sum - b.count * x) / (b.hi - x)));
       nHi += most;
     }
-    return { share: [lo / total, hi / total], keys: [nLo, nHi] };
+    return { share: [lo / total, hi / total], keys: [nLo, nHi], beyond };
   };
   /** The `n` biggest addresses. In the bin where they stop, its k biggest hold at least their even part and at most
    * all but what the rest need to sit at its bottom. @param {number} n */

@@ -1,8 +1,8 @@
 // @ts-check
-import { createChart, Levels } from "/modules/bitview-charts/index.js";
-import { Ends } from "/modules/bitview-charts/ends.js";
-import { BrokenBars } from "/modules/bitview-charts/broken.js";
-import { PointsAxis } from "/modules/bitview-charts/points.js";
+import { createChart, Levels } from "../modules/bitview-charts/index.js";
+import { Ends } from "../modules/bitview-charts/ends.js";
+import { BrokenBars } from "../modules/bitview-charts/broken.js";
+import { PointsAxis } from "../modules/bitview-charts/points.js";
 import { NAMES, label, addressBreakdown, description, atBlock } from "./data.js";
 
 // The address breakdown (GET /api/address/breakdown) read once, held as one dense table, and summed along any of its
