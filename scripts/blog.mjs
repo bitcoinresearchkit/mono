@@ -56,9 +56,16 @@ const POSTS = join(REPO, "blog", "posts"), BLOG = join(REPO, "website", "blog");
 const ORIGIN = "https://bitview.space";
 /** The subdomains of bitview.space that are live; the site itself is the apex. */
 const BITVIEW_HOSTS = new Set(["mcp.bitview.space", "studio.bitview.space"]);
-/** Whether a host is a copy of Bitview, not the site: a test host, this machine, a tailnet or the local network. @param {string} host */
-const isCopyHost = (host) =>
-  (host.endsWith(".bitview.space") && !BITVIEW_HOSTS.has(host)) || host === "localhost" || /\.(ts\.net|local)$/.test(host) || /^(0\.0\.0\.0|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host) || /^\[(::1?|f[cd]|fe80)/.test(host);
+/** Whether a host is a copy of Bitview, not the site: a test host, this machine, a tailnet (its name or a 100.64.0.0/10 address) or the local network. A name's trailing dot is the same name; an address is only a dotted quad. @param {string} name */
+const isCopyHost = (name) => {
+  const host = name.replace(/\.$/, "");
+  return (
+    (host.endsWith(".bitview.space") && !BITVIEW_HOSTS.has(host)) ||
+    /(^|\.)localhost$|\.(ts\.net|local)$/.test(host) ||
+    (/^\d+(\.\d+){3}$/.test(host) && /^(0\.0\.0\.0|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(host)) ||
+    /^\[(::1?|f[cd]|fe80)/.test(host)
+  );
+};
 const args = process.argv.slice(2), check = args.includes("--check"), onlyAt = args.indexOf("--only"), only = onlyAt < 0 ? null : args[onlyAt + 1];
 if (onlyAt >= 0 && (!check || !only)) throw new Error("--only SLUG goes with --check: bun scripts/blog.mjs --check --only SLUG [server]");
 /** Whether a post is checked on this run: every one, or the one --only names. @param {{ slug: string }} post */
@@ -321,7 +328,7 @@ function read(file) {
   // is read as a browser reads it, so //next.bitview.space/ and https://bitview.space@next.bitview.space/ are caught too.)
   for (const { attrs: { href = "" } } of elements(html, "a").list) {
     const host = URL.parse(href, ORIGIN)?.hostname ?? "";
-    if (isCopyHost(host)) wrong(`a link to ${href.slice(0, 48)}…: ${host} is a copy of Bitview, not the site: a link is bitview.space's`);
+    if (isCopyHost(host)) wrong(`a link to ${href.length > 48 ? `${href.slice(0, 48)}…` : href}: ${host} is a copy of Bitview, not the site: a link is bitview.space's`);
   }
   const top = children(html), [article] = top.list;
   if (top.list.length !== 1 || article.tag !== "article" || top.rest.trim()) return wrong("the file isn't one <article> and nothing else"), null;
