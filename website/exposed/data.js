@@ -191,7 +191,7 @@ export function ofYear(changes, partial = false) {
 }
 
 /** The exposed coins of a kind ("" for all kinds) whose address last signed in a year, or was first paid then if it never spent. */
-const lastSignedIn = (/** @type {string} */ kind, /** @type {string} */ year) => `${kind && `${kind}_`}last_signed_${year}_exposed_address_supply`;
+const lastSignedIn = (/** @type {Kind | ""} */ kind, /** @type {string} */ year) => `${kind && `${kind}_`}last_signed_${year}_exposed_address_supply`;
 /** The part of all kinds' `lastSignedIn` at addresses that never spent: each in the year it was first paid. */
 const neverSpentFrom = (/** @type {string} */ year) => `first_funded_${year}_never_spent_exposed_address_supply`;
 

@@ -350,7 +350,7 @@
       /* (Until the first draw places the line, the sea isn't drawn: moving it would shift the page.) */
       .sea:not([style])::before, .sea:not([style])::after { display: none; }
       /* (The waves while a kind picked is read: the kind before, faint.) */
-      #waves[aria-busy="true"] .plot { opacity: 0.35; }
+      #waves[aria-busy="true"] :is(.plot, .key b) { opacity: 0.35; }
       .sea:not([style]) .way-of, .sea:not(.both) .way-of, .sea.tagged .way-of { visibility: hidden; }
       /* Each side's name, where the value axis leaves its zero. */
       .way-of { position: absolute; right: 0; top: var(--line); margin: 0; color: var(--ink); font: 600 11px/16px Inter, "Inter Fallback", sans-serif; pointer-events: none; }
@@ -2166,10 +2166,11 @@
         { from: 2, to: lastYear - 6 },
         { from: 0, to: 1 },
       ].map((g, j) => ({ ...g, color: `var(--age-${j})` }));
-      /** Years by name: one, or the first and the last's two digits; a group's name on the chart. @param {{ from: number, to: number }} years */
-      const yearsName = ({ from, to }) => (from === to ? YEARS[from] : `${YEARS[from]}–${YEARS[to].slice(2)}`);
+      /** Years by name, a group's on the chart: one, the first and the last's two digits, or, up to this year, since the first.
+       * @param {{ from: number, to: number }} years */
+      const yearsName = ({ from, to }) => (from === to ? YEARS[from] : to === lastYear ? `since ${YEARS[from]}` : `${YEARS[from]}–${YEARS[to].slice(2)}`);
       /** A group's name in a key: its years, as the chart names them. @param {{ from: number, to: number }} years */
-      const groupName = (years) => `Last active ${yearsName(years)}`;
+      const groupName = (years) => `${years.to === lastYear && years.from < years.to ? "Active" : "Last active"} ${yearsName(years)}`;
       /** The groups idle five years or more, the oldest first: they only shrink (coins woken), but for dust paid in. */
       const IDLE = [3, 2];
       /** The coins of the years `from` to `to` (indices; none where from > to): `at` a year's.
@@ -2191,9 +2192,9 @@
       /** The first week the waves drew (-1: none of the years asked ever held coins). */
       let wavesStart = 0;
       /** The years asked, as indices. @param {import("./breakdown.js").Slice} s */
-      const askedYears = (s) => ({ from: s.from - 2009, to: s.to - 2009 });
+      const askedYears = (s) => ({ from: s.from - +YEARS[0], to: Math.min(s.to - +YEARS[0], lastYear) });
       /** A group's years among those asked (from > to: none). @param {number} j @param {import("./breakdown.js").Slice} s */
-      const groupIn = (j, s) => ({ from: Math.max(GROUPS[j].from, s.from - 2009), to: Math.min(GROUPS[j].to, s.to - 2009) });
+      const groupIn = (j, s) => { const asked = askedYears(s); return { from: Math.max(GROUPS[j].from, asked.from), to: Math.min(GROUPS[j].to, asked.to) }; };
       /** The kind drawn and its read. @type {{ kind: import("./data.js").Kind | "", got: Awaited<ReturnType<typeof lastSigned>> } | undefined} */
       let waves;
       /** Reads asked so far: only the latest is drawn when it lands. */
@@ -2222,7 +2223,8 @@
         box.ariaBusy = null;
         if (got instanceof Error) {
           (waves = undefined), wavesChart?.destroy(), (wavesChart = undefined), $("wavesplot").replaceChildren();
-          $("wavesread").textContent = `${kind ? NAMES[kind][1] : "All kinds"}: the history didn't load (${got.message}). Pick it again to retry.`;
+          $("wavesread").textContent = `${kind ? NAMES[kind][1] : "All kinds"}: the history didn't load (${got.message}). Any change above asks again.`;
+          keyValues("signedkey", () => "");
           return;
         }
         (waves = { kind, got }), wavesDraw(looks(), null);
@@ -2237,7 +2239,8 @@
         else $("wavesread").textContent = wavesStart < 0 ? `No exposed${name} BTC was ever last active in these years` : s.balances ? `Exposed${name} BTC over time, split by the year last active` : `Exposed${name} BTC over time, every balance`;
         keyValues("signedkey", (j) => {
           const years = groupIn(+j, s);
-          return years.from > years.to ? "" : `${short(ofYears(years, at))} · ${share(ofYears(years, at) / all)}`;
+          const v = ofYears(years, at);
+          return years.from > years.to ? "" : `${short(v)} · ${share(v / all)}`;
         });
       }
       /** What each idle group lost since a year ago, to now or to the week read. @param {number | null} i */
@@ -2255,7 +2258,7 @@
         $("idlelive").textContent = idleSays(left, left - part((k) => weekly[k][yearAgo()]));
       }
       /** Bands stacked out from the line over `weeks`, a hairline of the ground between neighbours, the page's horizon on
-       * the chart's. @param {string} id @param {Record<string, string>} look @param {string[]} dates @param {{ values: Float64Array, color: string, parts?: Float64Array[], name?: string }[]} bands `color` resolved, for canvas;
+       * the chart's. @param {string} id @param {Record<string, string>} look @param {string[]} dates @param {{ values: Float64Array, color: string, parts?: Float64Array[], name?: string }[]} bands
        * `parts`, what a band adds up, each edge a fainter hairline; `name`, said where `NAMES_ON_AXIS` puts it, where there's room
        * @param {(i: number | null) => void} read @param {string} says what its whole is @param {{ from: number, to: number } | null} at @param {{ top: number, bottom: number }} room */
       const stacked = (id, look, dates, bands, read, says, at, room) => {
@@ -2272,9 +2275,9 @@
         for (const b of bands) {
           let edge = foot;
           for (const part of b.parts?.slice(0, -1) ?? []) edges.push({ values: (edge = Float64Array.from(edge, (f, i) => f + part[i])), color: inner });
-          const to = Float64Array.from(foot, (f, i) => f + b.values[i]), down = to[N - 1] < foot[N - 1];
-          if (b.name && NAMES_ON_AXIS) tags.push({ low: foot[N - 1], high: to[N - 1], text: b.name, color: b.color });
-          pane.addBand({ lower: down ? to : foot, upper: down ? foot : to, color: b.color, label: NAMES_ON_AXIS ? "" : b.name }), edges.push({ values: (foot = to), color: look.paper });
+          const to = Float64Array.from(foot, (f, i) => f + b.values[i]), down = to[N - 1] < foot[N - 1], color = resolvedColor(b.color);
+          if (b.name && NAMES_ON_AXIS) tags.push({ low: foot[N - 1], high: to[N - 1], text: b.name, color });
+          pane.addBand({ lower: down ? to : foot, upper: down ? foot : to, color, label: NAMES_ON_AXIS ? "" : b.name }), edges.push({ values: (foot = to), color: look.paper });
         }
         for (const e of edges.slice(0, -1)) pane.addLine({ ...e, width: 1, marker: 0 });
         // Each band named on the value axis, level with its middle in the last week, only where it's a tag tall there: so
@@ -2307,10 +2310,11 @@
         // (From the first week any year asked holds coins, switched off or not; a view kept stays on its weeks.)
         const first = date.findIndex((_, i) => ofYears(asked, (k) => weekly[k][i]) > 0), start = Math.max(0, first);
         if (at) at = { from: at.from + Math.max(0, wavesStart) - start, to: at.to + Math.max(0, wavesStart) - start };
+        if (at && (at.to <= 0 || at.from >= date.length - start - 1)) at = null;
         wavesStart = first;
         wavesChart?.destroy(), $("wavesplot").replaceChildren();
         const bands = [3, 2, 1, 0].map((j) => ({ j, years: groupIn(j, s) })).filter(({ j, years }) => years.from <= years.to && !signedOff.has(String(j)))
-          .map(({ j, years }) => ({ values: Float64Array.from({ length: date.length - start }, (_, w) => ofYears(years, (k) => weekly[k][start + w])), color: resolvedColor(GROUPS[j].color), parts: weekly.slice(years.from, years.to + 1).map((w) => w.subarray(start)), name: yearsName(years) }));
+          .map(({ j, years }) => ({ values: Float64Array.from({ length: date.length - start }, (_, w) => ofYears(years, (k) => weekly[k][start + w])), color: GROUPS[j].color, parts: weekly.slice(years.from, years.to + 1).map((w) => w.subarray(start)), name: yearsName(years) }));
         wavesChart = stacked("waves", look, date.slice(start), bands, (i) => wavesRead(i === null ? null : start + i), "All years", at, { top: 0.04, bottom: 0 });
       }
       function idleDraw(/** @type {Record<string, string>} */ look) {
@@ -2318,7 +2322,7 @@
         const { date, weekly } = signed9, from = yearAgo(), at = kept(idleChart);
         idleChart?.destroy(), $("idleplot").replaceChildren();
         // What each group has less of than a year ago, stacked down from the line: a wake is a step down.
-        const bands = IDLE.filter((j) => !idleOff.has(String(j))).map((j) => ({ values: Float64Array.from({ length: date.length - from }, (_, w) => inGroup(j, (k) => weekly[k][from + w] - weekly[k][from])), color: resolvedColor(GROUPS[j].color) }));
+        const bands = IDLE.filter((j) => !idleOff.has(String(j))).map((j) => ({ values: Float64Array.from({ length: date.length - from }, (_, w) => inGroup(j, (k) => weekly[k][from + w] - weekly[k][from])), color: GROUPS[j].color }));
         idleChart = stacked("idle", look, date.slice(from), bands, (i) => idleRead(i === null ? null : from + i), "Whole year", at, { top: 0.02, bottom: 0.04 });
       }
       drawings.push(wavesDraw);
@@ -2340,7 +2344,7 @@
       }
       function neverRows() {
         if (!unspent) return;
-        const { never, all } = unspent.now, total = sum(never), rows = GROUPS.map((g, j) => ({ name: `<i style="background:${g.color}"></i>${g.name}`, exposed: inGroup(j, (k) => never[k]), whole: inGroup(j, (k) => all[k]) })).reverse();
+        const { never, all } = unspent.now, total = sum(never), rows = GROUPS.map((g, j) => ({ name: `<i style="background:${g.color}"></i>${groupName(g)}`, exposed: inGroup(j, (k) => never[k]), whole: inGroup(j, (k) => all[k]) })).reverse();
         $("neverrows").innerHTML = splitRows(rows.map((r, i) => ({ ...r, after: `${share(r.exposed / (r.whole || 1))}${i ? "" : " never spent"}` })), neverOff).join("");
         $("neverlive").textContent = `${share(total / (sum(all) || 1))} never spent: ${worth(total, total, supply)}; ${share(rows[0].exposed / (total || 1))} of it from 2009 and 2010: ${worth(rows[0].exposed, rows[0].exposed, supply)}`;
       }
@@ -2348,7 +2352,7 @@
         if (!unspent) return;
         const { date, never, spent } = unspent, at = kept(neverChart);
         neverChart?.destroy(), $("neverplot").replaceChildren();
-        const bands = [{ of: "x", values: never, color: "var(--exposed)", label: "never spent" }, { of: "o", values: spent, color: "var(--spent)", label: "has spent" }].filter((b) => !neverOff.has(b.of));
+        const bands = [{ of: "x", values: never, color: "var(--exposed)", name: "never spent" }, { of: "o", values: spent, color: "var(--spent)", name: "has spent" }].filter((b) => !neverOff.has(b.of));
         neverChart = stacked("never", look, date, bands, neverRead, "All years", at, { top: 0.04, bottom: 0 });
       }
 
