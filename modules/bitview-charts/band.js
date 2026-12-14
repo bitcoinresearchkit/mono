@@ -1,6 +1,5 @@
 // @ts-check
-import { Fill, inkOn, outlined, zoneSpans } from "./color.js";
-import { pill, PILL } from "./tags.js";
+import { Fill, inkOn, zoneSpans } from "./color.js";
 import { NOISE, firstFrom } from "./timeline.js";
 import { measure } from "./recorder.js";
 import { TextureFill } from "./texture.js";
@@ -49,9 +48,9 @@ export class Band {
   /**
    * Its fades are gradients fixed to the pane, so a pan moves them with its picture. A textured fill doesn't fade, and a
    * baseline, zones and a gradient take no texture.
-   * @param {{ lower?: Float64Array, upper: Float64Array, base?: number, color?: string, fade?: string | null, below?: string | null, belowFade?: string | null, to?: "base" | "top" | "foot", steps?: boolean, curve?: boolean, colors?: Uint8Array | Uint16Array | null, palette?: BandFill[], zones?: readonly BandZone[] | null, gradient?: import("./color.js").Gradient | null, gradientFade?: import("./color.js").Gradient | null, texture?: Texture | null, hold?: boolean, label?: string, labelAt?: "inside" | "end" }} options
+   * @param {{ lower?: Float64Array, upper: Float64Array, base?: number, color?: string, fade?: string | null, below?: string | null, belowFade?: string | null, to?: "base" | "top" | "foot", steps?: boolean, curve?: boolean, colors?: Uint8Array | Uint16Array | null, palette?: BandFill[], zones?: readonly BandZone[] | null, gradient?: import("./color.js").Gradient | null, gradientFade?: import("./color.js").Gradient | null, texture?: Texture | null, hold?: boolean, label?: string }} options
    */
-  constructor({ lower, upper, base = 0, color = "rgba(247, 248, 248, 0.2)", fade = null, below = null, belowFade = null, to = "base", steps = false, curve = false, colors = null, palette = [], zones = null, gradient = null, gradientFade = null, texture = null, hold = false, label = "", labelAt = "inside" }) {
+  constructor({ lower, upper, base = 0, color = "rgba(247, 248, 248, 0.2)", fade = null, below = null, belowFade = null, to = "base", steps = false, curve = false, colors = null, palette = [], zones = null, gradient = null, gradientFade = null, texture = null, hold = false, label = "" }) {
     /** @type {Float64Array} */
     this.lower = lower ?? new Float64Array(upper.length).fill(base);
     this.base = base;
@@ -108,7 +107,7 @@ export class Band {
     this.fitVersion = -1;
     this.label = label;
     // (Only a labelled band draws over its pane: its pane makes that layer for the series that do.)
-    if (label) this.drawOver = labelAt === "end" ? labelEnd : labelOver;
+    if (label) this.drawOver = labelOver;
   }
 
   /** @param {number} i */
@@ -376,25 +375,6 @@ export class Band {
     outline.close();
     g.fill();
   }
-}
-
-/**
- * A band's label on the outlined pill words over data wear, ending at its last point while that's in view, level with
- * the middle of its height there; left out where that height is under the pill's, so no two meet.
- * @this {Band} @param {CanvasRenderingContext2D} g @param {import("./timeline.js").Timeline} time @param {import("./scale.js").Scale} scale
- * @param {number} _x0 @param {number} plot @param {number} _dpr @param {{ font: string, label?: string, background: string }} theme
- * @param {(x: number, y: number, width: number, height: number) => void} drew
- */
-function labelEnd(g, time, scale, _x0, plot, _dpr, theme, drew) {
-  const last = this.upper.length - 1, right = time.x(last);
-  if (this.hidden || last < 0 || last > time.lastVisible || right > plot) return;
-  const up = scale.y(this.upper[last]), down = scale.y(this.lower[last]);
-  if (!(Math.abs(down - up) >= PILL)) return;
-  g.font = theme.label ?? theme.font;
-  const look = outlined(this.color, theme.background), y = (up + down) / 2;
-  g.textBaseline = "middle";
-  const width = pill(g, this.label, look.fill, look.ink, right, y, "right", PILL, look.edge);
-  drew(right - width, y - PILL / 2, width, PILL);
 }
 
 /**
