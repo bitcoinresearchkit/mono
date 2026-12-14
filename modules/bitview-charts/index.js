@@ -133,6 +133,7 @@ export class Chart {
   /** @type {import("./pane.js").Theme} */
   #theme = DARK;
   #crossedInput = false;
+  #down = new Map();
   /** Where the crosshair rests while no pointer places it: a page's held point (holdCrosshair); NaN, none. */
   #held = NaN;
 
@@ -509,13 +510,14 @@ export class Chart {
       pane.fit(time);
       if (pane.draw(time, this.theme, this.dpr, whole)) this.seams = true;
     }
-    // (Axes widen at once and narrow only in fitAxes: no plot jitter. Drawn whole for a picture taken now.)
+    // (Axes widen once no gesture moves the view and narrow only in fitAxes: no plot jitter. Drawn whole for a picture
+    // taken now.)
     {
       let right = 0, leftNeed = 0;
       for (let k = 0; k < this.shownPanes.length; k++) (right = Math.max(right, this.shownPanes[k].axisNeed[0])), (leftNeed = Math.max(leftNeed, this.shownPanes[k].left ? this.shownPanes[k].axisNeed[1] : 0));
-      const fit = (/** @type {number} */ need) => Math.max(this.axisLeast, Math.ceil(need / 4) * 4), refit = this.refit;
+      const fit = (/** @type {number} */ need) => Math.max(this.axisLeast, Math.ceil(need / 4) * 4), refit = this.refit, held = this.#down.size || !this.controller.still;
       this.refit = false;
-      const next = (/** @type {number} */ want, /** @type {number} */ fitted) => (want > fitted || refit || !fitted ? want : fitted);
+      const next = (/** @type {number} */ want, /** @type {number} */ fitted) => ((want > fitted && !held) || refit || !fitted ? want : fitted);
       const wantRight = this.axis ? next(fit(right), this.fitted[0]) : 0, wantLeft = this.left ? next(fit(leftNeed), this.fitted[1]) : 0;
       const moved = (this.axis && wantRight !== this.axisShown) || (this.left && wantLeft !== this.leftShown);
       if (this.axis) this.fitted[0] = wantRight;
@@ -554,7 +556,7 @@ export class Chart {
     /**
          * @typedef {{ pane: Pane | null, side: "right" | "left", a: number, b: number, at: number, held?: number }} Axis
          */
-    const element = this.element, time = this.time, down = /** @type {Map<number, { x: number, y: number, startX: number, startY: number, panning: boolean, moved: boolean, page: boolean, axis: Axis | null, pane: Pane | null, beside: PointerEvent | null, stop: () => void, caught: boolean }>} */ (new Map());
+    const element = this.element, time = this.time, down = /** @type {Map<number, { x: number, y: number, startX: number, startY: number, panning: boolean, moved: boolean, page: boolean, axis: Axis | null, pane: Pane | null, beside: PointerEvent | null, stop: () => void, caught: boolean }>} */ (this.#down);
     // (No finger: -1, the id the Pointer Events spec keeps for no pointer. A touch's id can be negative (iOS WebKit).)
     let held = -1;
     let twoFingers = false;

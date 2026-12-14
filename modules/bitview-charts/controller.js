@@ -104,6 +104,10 @@ export class Controller {
     return this.#to;
   }
 
+  get still() {
+    return !(this.#flick || this.#zoom || this.#past.by || this.#wide.by);
+  }
+
   /** How many moves a hand has made: a page tells them from the view's other moves (new data, a new size) by it. */
   get handMoves() {
     return this.#handMoves;
@@ -134,10 +138,11 @@ export class Controller {
     this.#move();
   }
 
-  /** Glides stop; a pull springs back. */
+  /** Glides stop; a pull springs back; drawn again. */
   halt() {
     this.#flick = this.#zoom = this.#pinch = null;
-    for (const pull of [this.#past, this.#wide]) if (pull.by && !pull.springing) pull.spring(0), this.#move();
+    for (const pull of [this.#past, this.#wide]) if (pull.by && !pull.springing) pull.spring(0);
+    this.#move();
   }
 
   stop() {
