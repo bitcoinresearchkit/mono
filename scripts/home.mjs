@@ -16,7 +16,7 @@
 //   bun scripts/home.mjs [server]              writes FROM_APPS and Bottoms' stored ranking (by the server's data), then checks
 //   bun scripts/home.mjs --check [server]      fails if FROM_APPS isn't what it'd be now, the stored ranking reads other
 //                                                than the code makes it of that server's data to its day, or a check fails
-//   bun scripts/home.mjs --pictures [server]   also makes its pictures again (a Chromium: CHROMIUM=path, if not found), shot from this checkout's pages with bitview.space's data (server serves only the series check); an API answer that fails, fails the run
+//   bun scripts/home.mjs --pictures [server]   also makes its pictures again (a Chromium 136 or newer, for a safe area's override: CHROMIUM=path, if not found), shot from this checkout's pages with bitview.space's data (server serves only the series check); an API answer that fails, fails the run
 //   ... --pictures --data URL                    shot with that server's data instead (a page reading what bitview.space doesn't serve yet)
 //   bun scripts/home.mjs --icons [server]      also makes Bitview's icon and the favicon again, its pictures left
 //   ... --page FILE                              another page than website/index.html (a draft of it)
@@ -550,10 +550,21 @@ else for (const [id, status] of answers) if (status !== 200) problems.push(`seri
  * share cards stay JPEG (links to them are read by X, which takes no WebP); the pictures our own pages show are WebP. */
 const QUALITY = { jpeg: RECIPE.quality, webp: WEBP_QUALITY };
 
-/** Each picture's making: its app's address (its screen's size, if not 1440×900), what's hidden
- * ("text": a canvas's words, "scene": everything but its canvas, and its tags), and where its cover and its banner are
- * cut, in its screen's points: [x, y, width, height]. A cover 960×600 and 720 wide (@720, the apps' grid's, from
- * phones to a 1440 desk at 2×); a banner 1,900 wide and 2,880 (@2x). */
+/** What a tile crops and covers, read from website/index.html's own tile CSS (measured by `tileGeometry`), and the two rules here that
+ * aren't: the about sheet shows a cover at 16:9 (its `.shot`), so a 16:10 cover loses 5% of its height at each end; and a kept part's left
+ * edge lies within `ALIGN` pt of the name's (it may not drift right of it any more than left). */
+const ABOUT_ASPECT = 16 / 9, ALIGN = 2;
+
+/** Each picture's making: its app's address (its screen's size, if not 1440×900), what's hidden ("text": a canvas's words, "scene":
+ * everything but its canvas, and its tags), what's kept (`keep`: selectors for the page's own parts the picture shows, every other
+ * element out of the layout, so a post's words, nav and rule never sit under a tile's name; each must match; the page is padded
+ * above them to centre them between the about sheet's crop and the top of the tile's name, and the run fails if they don't fit
+ * there or leave the sides a tile crops and the tile's name's side room), its screen's safe area left and right (`inset: true`: that
+ * room, for a page that runs edge to edge, so its parts' left edge lines up with the name's at the narrowest tile), and where its
+ * cover and its banner are cut, in its screen's points: [x, y, width, height] (a `keep` recipe has a cover only). A cover 960×600
+ * and 720 wide (@720, the apps' grid's, from phones to a 1440 desk at 2×); a banner 1,900 wide and 2,880 (@2x).
+ * @typedef {{ url: string, screen?: number[], hide?: "text" | "scene", keep?: string[], inset?: boolean, cover: number[], banner?: number[] }} Recipe */
+/** @type {Record<string, Recipe>} */
 const PICTURES = {
   studio: { url: "/studio/presets/holders/age-bands/compare/realized-cap-share", screen: [2600, 1150], cover: [682, 70, 1488, 930], banner: [270, 70, 1900, 930] },
   oracle: { url: "/oracle/", cover: [0, 228, 928, 580], banner: [0, 244, 1440, 628] },
@@ -571,12 +582,14 @@ const PICTURES = {
   calendar: { url: "/calendar/", cover: [105, 100, 384, 240], banner: [105, 100, 863, 400] },
   miners: { url: "/miners/", cover: [68, 44, 960, 600] },
   exposed: { url: "/exposed/", cover: [142, 0, 1070, 669] },
+  // The blog's lead figure and its chart (the pane's layer), on the page's own narrow layout (under 900 px: its chart 190 pt tall).
+  blog: { url: "/blog/", screen: [800, 900], inset: true, keep: [".stream .lead .figure", ".stream .lead .plot > canvas[data-layer=pane]"], cover: [0, 0, 800, 500] },
 };
 if (onlyAt >= 0 && !(ONLY && (ONLY === "bitview" || Object.hasOwn(PICTURES, ONLY) || Object.hasOwn(CARDS, ONLY)))) throw new Error(`--only ${ONLY ?? ""}: not an app (${[...new Set(["bitview", ...Object.keys(PICTURES), ...Object.keys(CARDS)])].join(", ")})`);
 const featured = [...(/const FEATURED = \[([^\]]*)\]/.exec(html)?.[1] ?? "").matchAll(/"([a-z]+)"/g)].map(([, id]) => id);
 const appIds = [...(/const APPS = [^\[]*\[([\s\S]*?)\n      \]/.exec(html)?.[1] ?? "").matchAll(/id: "([a-z]+)"/g)].map(([, id]) => id);
 for (const id of appIds) if (!(id in PICTURES)) problems.push(`${id}: no cover's making in PICTURES`);
-for (const id of featured) if (!(/** @type {any} */ (PICTURES)[id]?.banner)) problems.push(`${id}: featured, but no banner's making in PICTURES`);
+for (const id of featured) if (!PICTURES[id]?.banner) problems.push(`${id}: featured, but no banner's making in PICTURES`);
 
 // ── The first title, in the page itself: FEATURED's first, as its own page names it and as APPS says it ──
 
@@ -655,6 +668,32 @@ function serveSite(/** @type {Map<string, string>} */ own) {
   } });
 }
 
+/** What a tile of the app `id` takes from and covers of a cover `[width, height]` points, as website/index.html lays it out from 360 px (the
+ * narrowest a phone's) to a 1440 desk, in the page itself: `side`, the most, at any one tile width, that it takes from the cover's left
+ * (what its fit crops, and the room its name keeps from its edge: cover points), and `nameTop`, the highest its name's top is, as a part
+ * of the tile's height. */
+async function tileGeometry(/** @type {string} */ port, /** @type {string} */ origin, /** @type {string} */ id, /** @type {number[]} */ [coverW, coverH]) {
+  const home = await screen(port, `${origin}/`, [1440, 900], 1);
+  try {
+    let side = 0, nameTop = Infinity;
+    for (let width = 360; width <= 1440; width += 6) {
+      await home.send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
+      const read = await home.send("Runtime.evaluate", { awaitPromise: true, returnByValue: true, expression: `new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
+        const tile = document.querySelector('a.tile[data-open="${id}"]'), name = tile?.querySelector(".name");
+        if (!name) return done(null);
+        const t = tile.getBoundingClientRect(), n = name.getBoundingClientRect();
+        done([t.width, t.height, n.left - t.left, (n.top - t.top) / t.height]);
+      })))` });
+      if (!read.result.value) throw new Error(`no tile named ${id} at ${width} px`);
+      const [tileW, tileH, room, top] = read.result.value, scale = Math.max(tileW / coverW, tileH / coverH);
+      side = Math.max(side, (coverW - tileW / scale) / 2 + room / scale), nameTop = Math.min(nameTop, top);
+    }
+    return { side, nameTop };
+  } finally {
+    await home.close();
+  }
+}
+
 /** The pictures: a Chromium, headless, each app's screen as a dark one with less motion, each picture cut from it at the
  * density its size needs. */
 async function makePictures() {
@@ -690,10 +729,29 @@ async function makePictures() {
       if (!wanted.length) continue;
       // (One screen at the density the largest cut needs.)
       const density = Math.max(...wanted.map(([, box, width]) => Math.ceil((width / box[2]) * 10) / 10), 1);
+      // (A kept page: what its tiles crop from the cover's sides and cover with the name, as their CSS has them, for its safe area and its bounds.)
+      const tile = recipe.keep ? await tileGeometry(port, origin, id, recipe.cover.slice(2)).catch((error) => (problems.push(`${id}'s tiles: ${error.message}`), null)) : null;
+      if (recipe.keep && !tile) continue;
       // (An app that fails: said, its pictures kept as they were, the others made.)
-      const tab = await screen(port, `${origin}${recipe.url}`, recipe.screen ?? [1440, 900], density, /** @type {any} */ (recipe).hide).catch((error) => (problems.push(`${id}'s pictures: ${error.message}`), null));
+      const tab = await screen(port, `${origin}${recipe.url}`, recipe.screen ?? [1440, 900], density, { hide: recipe.hide, keep: recipe.keep, inset: recipe.inset && tile ? Math.ceil(tile.side) : 0 }).catch((error) => (problems.push(`${id}'s pictures: ${error.message}`), null));
       if (!tab) continue;
       try {
+        if (tile) {
+          if (!tab.kept) throw new Error(`${id}'s keep named nothing it could measure`);
+          const [x, y, w, h] = recipe.cover, measure = () => inDrawn(tab.send, `(${rectOf})(${JSON.stringify(recipe.keep)})`);
+          // (The safe area widened by what hangs out of the page's column, so the parts' edge, not the column's, meets the name's.)
+          await safeArea(tab.send, Math.ceil(tile.side + Math.max(0, tab.kept.column - tab.kept.left)));
+          let kept = await measure();
+          // (What's kept sits centred between the about sheet's crop at the top and the tile's name at the bottom, the page padded above it: a
+          // page's top is as far up as a cut can go. Then measured again: what's checked is the page as it is shot.)
+          const band = [y + (h - w / ABOUT_ASPECT) / 2, y + h * tile.nameTop];
+          const pad = Math.max(0, Math.round(band[0] + (band[1] - band[0] - (kept.bottom - kept.top)) / 2 - kept.top));
+          await inDrawn(tab.send, `void (document.documentElement.style.paddingTop = "${pad}px")`);
+          kept = await measure();
+          const { left, top, right, bottom } = kept, sides = [x + tile.side, x + w - tile.side];
+          if (left < sides[0] || left > sides[0] + ALIGN || right > sides[1] || top < band[0] || bottom > band[1])
+            throw new Error(`${id}'s kept parts (x ${Math.round(left)}–${Math.round(right)}, y ${Math.round(top)}–${Math.round(bottom)}) leave their room on the cover (left edge x ${sides[0].toFixed(1)}–${(sides[0] + ALIGN).toFixed(1)}, the tile's name's edge and a crop's; right edge by x ${sides[1].toFixed(1)}; y ${Math.round(band[0])}–${Math.round(band[1])}: the about sheet's crop at the top, the tile's name at the bottom): the page changed?`);
+        }
         for (const [file, [x, y, w, h], width] of wanted) {
           const shot = await tab.send("Page.captureScreenshot", { format: "webp", quality: QUALITY.webp, clip: { x, y, width: w, height: h, scale: width / (w * density) } });
           writeFileSync(join(out, file), Buffer.from(shot.data, "base64"));
@@ -734,7 +792,7 @@ async function makePictures() {
     // (Every page's share card: its own screen, as it opens, finished by card.js as bitviewd's are.)
     for (const [name, recipe] of Object.entries(pictures ? CARDS : {})) {
       if (ONLY && name !== ONLY) continue;
-      const tab = await screen(port, `${origin}${recipe.url}`, [RECIPE.width, RECIPE.height], RECIPE.density, undefined, true).catch((error) => (problems.push(`${name}'s card: ${error.message}`), null));
+      const tab = await screen(port, `${origin}${recipe.url}`, [RECIPE.width, RECIPE.height], RECIPE.density, { card: true }).catch((error) => (problems.push(`${name}'s card: ${error.message}`), null));
       if (!tab) continue;
       try {
         // (Its name: its folder's head's title, before " · Bitview".)
@@ -800,49 +858,104 @@ function ico(/** @type {number[]} */ sizes, /** @type {Buffer[]} */ pngs) {
   return Buffer.concat([head, ...pngs]);
 }
 
-/** A page in a new tab, as a phone-free desk sees it, dark, less motion; its words or all but its scene hidden. Handed
+/** In a page: every element out of its layout (`display: none`) but those `selectors` name, what's in them and what they sit in (the
+ * pseudo-elements of those: the page's own rules and rails, gone too), so what a cover shows is only what it keeps, and a page whose parts
+ * change (a longer headline, a new note) can't put words where the cover's tile lays its name. Runs in the page. */
+function keepOnly(/** @type {string[]} */ selectors) {
+  const kept = selectors.flatMap((selector) => {
+    const found = [...document.querySelectorAll(selector)];
+    if (!found.length) throw new Error(`keep ${selector} matches nothing`);
+    return found;
+  });
+  const around = new Set(kept.flatMap((element) => { const up = []; for (let a = element.parentElement; a; a = a.parentElement) up.push(a); return up; }));
+  for (const element of document.body.querySelectorAll("*")) if (!around.has(element) && !kept.some((k) => k.contains(element))) /** @type {HTMLElement} */ (element).style.display = "none";
+  for (const element of around) /** @type {HTMLElement} */ (element).dataset.coverFrame = "";
+  document.head.append(Object.assign(document.createElement("style"), { textContent: "[data-cover-frame]::before, [data-cover-frame]::after { content: none !important }" }));
+}
+
+/** In a page: the box round what `selectors` name, as the page is scrolled (its page's points), and `column`, the left of the content box
+ * of the nearest element round them all (where they'd sit but for what hangs out of it). Runs in the page. */
+function rectOf(/** @type {string[]} */ selectors) {
+  const found = selectors.flatMap((selector) => [...document.querySelectorAll(selector)]);
+  const boxes = found.map((element) => element.getBoundingClientRect());
+  let around = found[0].parentElement;
+  while (around && !found.every((element) => around?.contains(element))) around = around.parentElement;
+  if (!around) throw new Error("what's kept has no element round it");
+  const style = getComputedStyle(around);
+  return {
+    left: Math.min(...boxes.map((b) => b.left)) + scrollX, top: Math.min(...boxes.map((b) => b.top)) + scrollY,
+    right: Math.max(...boxes.map((b) => b.right)) + scrollX, bottom: Math.max(...boxes.map((b) => b.bottom)) + scrollY,
+    column: around.getBoundingClientRect().left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft) + scrollX,
+  };
+}
+
+/** `px` points of safe area, left and right, in the tab whose commands `send` is (a Chromium from 136 on). */
+function safeArea(/** @type {(method: string, params?: object) => Promise<any>} */ send, /** @type {number} */ px) {
+  return send("Emulation.setSafeAreaInsetsOverride", { insets: { left: px, right: px } }).catch((error) => { throw new Error(`${error.message} (a safe-area inset needs a Chromium 136 or newer)`); });
+}
+
+/** What `expression` gives in the tab whose commands `send` is, once its page is drawn again (a layout change redraws a canvas); a throw fails. */
+async function inDrawn(/** @type {(method: string, params?: object) => Promise<any>} */ send, /** @type {string} */ expression) {
+  const done = await send("Runtime.evaluate", { awaitPromise: true, returnByValue: true, expression: `import("/assets/card.js").then((card) => card.drawn()).then(() => ${expression})` });
+  if (done.exceptionDetails) throw new Error(done.exceptionDetails.exception?.description ?? done.exceptionDetails.text);
+  return done.result.value;
+}
+
+/** A page in a new tab, as a phone-free desk sees it, dark, less motion; its words or all but its scene hidden (a
+ * canvas's, `hide`; a page's own parts, `keep`: the elements those selectors name, and what's in them, kept, every other
+ * one out of the layout, and `kept`, where they ended up, handed back; a selector that names nothing fails), and
+ * `inset` points of safe area (what a phone's notch or a tile's crop leaves, left and right: a Chromium from 136 on). Handed
  * over as it's drawn, a frame later: loaded, then its root without `data-drawing` (which a page that builds after it
  * loads has from its markup until all it shows is final, as the network's quiet doesn't see what a worker reads or a
  * page computes; one without it is drawn as it loads), then its fonts in. One not there after a minute fails, loudly. */
-async function screen(/** @type {string} */ port, /** @type {string} */ url, /** @type {number[]} */ [width, height], /** @type {number} */ density, /** @type {string | undefined} */ hide = undefined, /** @type {boolean} */ card = false) {
+async function screen(/** @type {string} */ port, /** @type {string} */ url, /** @type {number[]} */ [width, height], /** @type {number} */ density, /** @type {{ hide?: string, keep?: string[], inset?: number, card?: boolean }} */ { hide, keep, inset, card = false } = {}) {
   const target = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: "PUT" })).json();
   const ws = new WebSocket(target.webSocketDebuggerUrl);
-  const deadline = (/** @type {Promise<any>} */ promise, /** @type {string} */ what, ms = 30_000) => Promise.race([promise, Bun.sleep(ms).then(() => Promise.reject(new Error(`${what}: no answer in ${ms / 1000} s`)))]);
-  await deadline(new Promise((ok, no) => (ws.addEventListener("open", ok, { once: true }), ws.addEventListener("error", () => no(new Error("its inspector refused")), { once: true }))), "its inspector");
-  let id = 0;
-  /** Each command waiting: its answer's and its failure's. @type {Map<number, [(value: any) => void, (error: Error) => void]>} */
-  const waiting = new Map();
-  const loaded = Promise.withResolvers();
-  ws.addEventListener("message", (event) => {
-    const message = JSON.parse(String(event.data)), pending = message.id && waiting.get(message.id);
-    if (message.method === "Page.loadEventFired") loaded.resolve(undefined);
-    if (!pending) return;
-    waiting.delete(message.id);
-    if (message.error) pending[1](new Error(message.error.message));
-    else pending[0](message.result ?? {});
-  });
-  ws.addEventListener("close", () => {
-    for (const [, [, no]] of waiting) no(new Error("its inspector closed"));
-    waiting.clear();
-  });
-  const send = (/** @type {string} */ method, params = {}, ms = 30_000) => deadline(new Promise((ok, no) => {
-    waiting.set(++id, [ok, no]);
-    ws.send(JSON.stringify({ id, method, params }));
-  }), method, ms);
-  await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: density, mobile: false });
-  await send("Emulation.setTimezoneOverride", { timezoneId: "UTC" });
-  await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: card ? RECIPE.theme : "dark" }, { name: "prefers-reduced-motion", value: "reduce" }] });
-  await send("Page.enable");
-  // (A canvas's words: not drawn; a scene's tags, its rounded boxes, too.)
-  if (hide) await send("Page.addScriptToEvaluateOnNewDocument", { source: `const P = CanvasRenderingContext2D.prototype; P.fillText = P.strokeText = ${hide === "scene" ? "P.roundRect = " : ""}function () {};` });
-  // (A card: data-card on its root as the parser makes it, before the page's first script or paint.)
-  if (card) await send("Page.addScriptToEvaluateOnNewDocument", { source: RECIPE.mark });
-  const went = await send("Page.navigate", { url });
-  if (went.errorText) throw new Error(`${url}: ${went.errorText}`);
-  const drawn = await deadline(loaded.promise.then(() => send("Runtime.evaluate", { awaitPromise: true, expression: `import("/assets/card.js").then(async (card) => {
-    ${hide === "scene" ? `await card.drawn(); for (const e of document.querySelectorAll("body *")) e.style.visibility = "hidden"; for (const c of document.querySelectorAll("canvas")) c.style.visibility = "visible";` : ""}
-    await card.drawn();
-  })` }, 61_000)), `${url}: not drawn (still loading?)`, 60_000);
-  if (drawn.exceptionDetails) throw new Error(`${url}: its drawn check failed: ${drawn.exceptionDetails.exception?.description ?? drawn.exceptionDetails.text}`);
-  return { send, close: () => (ws.close(), fetch(`http://127.0.0.1:${port}/json/close/${target.id}`)) };
+  const close = () => (ws.close(), fetch(`http://127.0.0.1:${port}/json/close/${target.id}`));
+  // (A target made is closed again if anything after it fails: the browser keeps no tab of a failed run.)
+  try {
+    const deadline = (/** @type {Promise<any>} */ promise, /** @type {string} */ what, ms = 30_000) => Promise.race([promise, Bun.sleep(ms).then(() => Promise.reject(new Error(`${what}: no answer in ${ms / 1000} s`)))]);
+    await deadline(new Promise((ok, no) => (ws.addEventListener("open", ok, { once: true }), ws.addEventListener("error", () => no(new Error("its inspector refused")), { once: true }))), "its inspector");
+    let id = 0;
+    /** Each command waiting: its answer's and its failure's. @type {Map<number, [(value: any) => void, (error: Error) => void]>} */
+    const waiting = new Map();
+    const loaded = Promise.withResolvers();
+    ws.addEventListener("message", (event) => {
+      const message = JSON.parse(String(event.data)), pending = message.id && waiting.get(message.id);
+      if (message.method === "Page.loadEventFired") loaded.resolve(undefined);
+      if (!pending) return;
+      waiting.delete(message.id);
+      if (message.error) pending[1](new Error(message.error.message));
+      else pending[0](message.result ?? {});
+    });
+    ws.addEventListener("close", () => {
+      for (const [, [, no]] of waiting) no(new Error("its inspector closed"));
+      waiting.clear();
+    });
+    const send = (/** @type {string} */ method, params = {}, ms = 30_000) => deadline(new Promise((ok, no) => {
+      waiting.set(++id, [ok, no]);
+      ws.send(JSON.stringify({ id, method, params }));
+    }), method, ms);
+    await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: density, mobile: false });
+    await send("Emulation.setTimezoneOverride", { timezoneId: "UTC" });
+    if (inset) await safeArea(send, inset);
+    await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: card ? RECIPE.theme : "dark" }, { name: "prefers-reduced-motion", value: "reduce" }] });
+    await send("Page.enable");
+    // (A canvas's words: not drawn; a scene's tags, its rounded boxes, too.)
+    if (hide) await send("Page.addScriptToEvaluateOnNewDocument", { source: `const P = CanvasRenderingContext2D.prototype; P.fillText = P.strokeText = ${hide === "scene" ? "P.roundRect = " : ""}function () {};` });
+    // (A card: data-card on its root as the parser makes it, before the page's first script or paint.)
+    if (card) await send("Page.addScriptToEvaluateOnNewDocument", { source: RECIPE.mark });
+    const went = await send("Page.navigate", { url });
+    if (went.errorText) throw new Error(`${url}: ${went.errorText}`);
+    const drawn = await deadline(loaded.promise.then(() => send("Runtime.evaluate", { awaitPromise: true, returnByValue: true, expression: `import("/assets/card.js").then(async (card) => {
+      ${hide === "scene" ? `await card.drawn(); for (const e of document.querySelectorAll("body *")) e.style.visibility = "hidden"; for (const c of document.querySelectorAll("canvas")) c.style.visibility = "visible";` : ""}
+      await card.drawn();
+      ${keep ? `(${keepOnly})(${JSON.stringify(keep)}); await card.drawn(); return (${rectOf})(${JSON.stringify(keep)});` : ""}
+    })` }, 61_000)), `${url}: not drawn (still loading?)`, 60_000);
+    if (drawn.exceptionDetails) throw new Error(`${url}: its drawn check failed: ${drawn.exceptionDetails.exception?.description ?? drawn.exceptionDetails.text}`);
+    return { send, close, kept: /** @type {{ left: number, top: number, right: number, bottom: number } | undefined} */ (drawn.result.value) };
+  } catch (error) {
+    await close().catch(() => {});
+    throw error;
+  }
 }

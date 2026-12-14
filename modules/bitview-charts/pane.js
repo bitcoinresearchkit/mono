@@ -76,7 +76,7 @@ export class Pane {
   constructor({ share = 1, scale, left, format = compact } = {}) {
     // (Its left axis, plot and right axis on one canvas, in that order: one layer to paint and lay on a frame, where
     // each on its own was three (a phone without a JIT: a left axis on a canvas of its own tripled a pinch's late frames).)
-    this.canvas = layer("position: absolute; left: 0; display: block");
+    this.canvas = layer("pane", "position: absolute; left: 0; display: block");
     /** @type {Legend | null} */
     this.legend = null;
     this.frame = document.createElement("div");
@@ -196,7 +196,7 @@ export class Pane {
     }
     if ((series.over || series.drawOver) && !this.overCanvas) {
       // (z-index: over the crosshair's, wherever a page puts them.)
-      this.overCanvas = layer("position: absolute; left: 0; z-index: 2; display: block; pointer-events: none");
+      this.overCanvas = layer("over", "position: absolute; left: 0; z-index: 2; display: block; pointer-events: none");
       this.overG = this.overCanvas.getContext("2d");
       this.onLayout();
     }
