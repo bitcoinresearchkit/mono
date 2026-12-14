@@ -1,5 +1,6 @@
 use bitview_cohort::Vintage;
 use bitview_distribution::families::{CumulativeValue, Supply};
+use bitview_plugin::SeriesAlias;
 use bitview_traversable::Traversable;
 use bitview_vecs::CachedSeries;
 use brk_error::Result;
@@ -11,6 +12,22 @@ use crate::{
     block::Outflow,
     state::{ExposedRanking, RANKS},
 };
+
+/// The revealed flow's ids as bitview.space served them before any release, under its first
+/// name (a `_supply` name read as a stock): they answer as its current ids, outside the clients,
+/// as no released client had them. The released words are written out.
+pub fn aliases() -> Vec<SeriesAlias> {
+    ["", "_cumulative", "_sum_24h", "_sum_1w", "_sum_1m", "_sum_1y"]
+        .into_iter()
+        .flat_map(|span| [span.to_owned(), format!("{span}_usd")])
+        .map(|suffix| {
+            SeriesAlias::server_only(
+                format!("newly_exposed_address_supply{suffix}"),
+                format!("exposed_address_revealed{suffix}"),
+            )
+        })
+        .collect()
+}
 
 /// The exposed supply's flows and its part at addresses that never spent, for every address type
 /// together alone, under the root's `exposed`. P2A, no address type, is not in them.

@@ -18,11 +18,13 @@ advisories. 1,826 series ids are new, 90 renamed ones answer as aliases and 12 a
 #### Upgrading
 
 - The first start indexes again from the first block (indexer version 55, was 53) and every plugin computes again
-  from it: about as long as a first sync (about an hour and a quarter on a 16 GB Mac mini with a fast SSD). While more
-  than 10,000 blocks behind, the server starts only once that is done. Nothing needs deleting.
-- `--auditfrom` and `--checkaudits` are gone with the audit copier, and a `config.toml` or command line naming either
-  stops at start (`unknown setting`). Remove them. A server now records only its own audits and takes others' into its
-  gaps from files: `bitviewd-sync` (below) fetches them.
+  from it: about as long as a first sync (about an hour and a quarter on a 16 GB Mac mini with a fast SSD). The server
+  starts once that is done. Nothing needs deleting.
+- `--auditfrom` and `--checkaudits` are gone with the audit copier: a `config.toml` naming either stops at start
+  (`unknown setting`), and so does a command line (`invalid option`). Remove them. A server now records only its own
+  audits and takes others' into its gaps from files: `bitviewd-sync` (below) fetches them. It isn't on crates.io or in
+  the Docker image: install it from a checkout of the repository with
+  `cargo install --locked --path crates/bitviewd_sync`.
 - Series ids: of the 31,844 in v0.14.0's clients, 90 renamed ones answer for good as aliases (all Bedrock's, listed below)
   and 12 are removed (Bedrock's band below the 99.9th-percentile floor, below). The other 31,742 keep their ids.
 - MCP: the AI Catalog moves from `/mcp/.well-known/ai-catalog.json` to the origin's `/.well-known/ai-catalog.json`,
@@ -53,8 +55,10 @@ advisories. 1,826 series ids are new, 90 renamed ones answer as aliases and 12 a
   (`bedrock_{mode}_capital_*`) how much of what the bitcoin cost is in loss, its realized capital weighted as the mode
   weighs coins. Each places its floors where its own measure says, and the capital version splits the cost basis above
   its 95th-percentile floor by dollar, not by coin. Both now rank the blocks from the first halving (block 210,000)
-  on, not from the genesis block, and serve floors from the block after it (2012-11-28, block 210,001), not from
-  2010-08-16, so every supply floor and threshold moves (Bottoms' Bedrock rows with them). Each version has
+  on, not from the genesis block, and serve every floor, threshold and rank from the block after it (2012-11-28, block
+  210,001), each over the blocks ranked so far, as a moving average fills its window. v0.14.0 ranked every block from
+  the genesis block once a year of them was in, and served floors from 2010-08-16, so every supply floor, threshold
+  and rank moves (Bottoms' Bedrock rows with them). Each version has
   two deeper floors and thresholds, the 99.99th and 99.999th percentiles; the entry bands stay between the five floors
   from the 95th to the 99.9th. The supply version's thresholds and rank keep their ids. The 78 floor, cost-basis and
   entry-band ids v0.14.0 served are no longer listed (series list, search, count and catalog) and answer for good as
@@ -63,7 +67,8 @@ advisories. 1,826 series ids are new, 90 renamed ones answer as aliases and 12 a
   `bedrock.awake.supply.inLossShareThreshold`), and so are `.floor`, `.costBasisAboveP95Floor`, `.entrySupply` and
   `.entryCapital` (with no `marketCap` in an entry band). v0.14.0's paths stay, deprecated, each pointing to its
   place under `.supply`. A Bedrock mode's client type is still `Mode` and a profitability band's `Band`. Studio's
-  Bedrock presets show both versions, and their old addresses open the supply one. +21 MB on disk (Bedrock's 22 MB doubles).
+  Bedrock presets show both versions, and their old addresses open the supply one. Bedrock takes about 500 MB on
+  disk, up from 22 MB.
   The 90 aliases, by family (`{mode}` is `awake`, `mobile` or `unweighted`):
   - `bedrock_{mode}_floor_{p95,p98,p99,p99_5,p99_9}` (15) answer as `bedrock_{mode}_supply_floor_…`;
   - `bedrock_{mode}_cost_basis_above_p95_floor_{p10…p90,median}` (27) as `bedrock_{mode}_cost_basis_above_p95_supply_floor_…`;
@@ -83,18 +88,16 @@ advisories. 1,826 series ids are new, 90 renamed ones answer as aliases and 12 a
   `realized_cap`): exactly unweighted, within a few sats or cents of rounding weighted. Three bands are new, between the
   99.9th and 99.99th floors, between the 99.99th and 99.999th, and below the 99.999th; they replace the band below the
   99.9th floor, whose 12 ids from v0.14.0 are removed (`bedrock_{mode}_entry_{supply,market_cap,capital}_below_p99_9_floor`
-  and the supply's `_usd`): they answer 404. 252 ids are
-  new, each new layer's and the remainder's entry supply (in BTC and dollars) and capital. The four bands
-  between the 95th and 99.9th floors change values. The entry supply has no market-cap ids, as each repeated its `_usd`
+  and the supply's `_usd`): they answer 404. 288 ids are new: in both versions each new layer's and the remainder's
+  entry supply (in BTC and dollars) and capital (252), and the capital version's four bands between the 95th and
+  99.9th floors (36); with the supply version's 36 band ids under their new names, 324 entry ids in all. Those four
+  bands change values in the supply version. The entry supply has no market-cap ids, as each repeated its `_usd`
   id: the 12 that v0.14.0 published,
   `bedrock_{mode}_entry_market_cap_between_{p95_and_p98,p98_and_p99,p99_and_p99_5,p99_5_and_p99_9}_floors`, are no longer
-  listed and answer for good as aliases of `bedrock_{mode}_entry_supply_between_…_supply_floors_usd`. The other 120
+  listed and answer for good as aliases of `bedrock_{mode}_entry_supply_between_…_supply_floors_usd`. The other 108
   entry market-cap ids bitview.space served ahead of this release answer the same way, on the server only (no released
-  client had them), as does `post_quantum_script_market_cap` of `post_quantum_script_supply_usd`.
-- Every Bedrock floor, threshold and rank starts at block 210,001, the block after the first halving, over the blocks
-  ranked so far, as a moving average fills its window: they were null until block 262,560, a year later. From there on
-  they keep their values; the entry layers start at block 210,001 too, so the coins created between those blocks leave
-  the remainder for the layers. Bedrock is computed again once, on the first start.
+  client had them), as does `post_quantum_script_market_cap` of `post_quantum_script_supply_usd`. Bedrock is computed
+  again once, on the first start.
 
 #### Clients
 
@@ -121,8 +124,9 @@ advisories. 1,826 series ids are new, 90 renamed ones answer as aliases and 12 a
 
 ### Security
 
-- serde_json 1.0.157 (was 1.0.154), the patch release for RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659
-  (stack overflow on untrusted JSON), and the workspace's minimum with it. Deeply nested bodies sent to `/mcp` and
+- serde_json 1.0.157 (was 1.0.154), the patch release for RUSTSEC-2026-0649 (a `RawValue` read from a map skips
+  validation), RUSTSEC-2026-0650 (parsing untrusted JSON into a `Value` can overflow the stack) and RUSTSEC-2026-0659
+  (a `bool` map key can make a non-UTF-8 error message), and the workspace's minimum with it. Deeply nested bodies sent to `/mcp` and
   `forward-tx` answered 400 or 413 and left the server up before the update as after it: Bitview's parses don't reach
   the fixed paths (mostly the `raw_value` feature, which it doesn't enable), so the update closes the advisories rather
   than a crash shown. It is the only change of an outside crate in `Cargo.lock` since v0.14.0.
@@ -143,7 +147,7 @@ advisories. 1,826 series ids are new, 90 renamed ones answer as aliases and 12 a
   under `aliases`. The MCP tools answer by an alias too and say the current id. The clients keep each alias at its
   released path, deprecated (JSDoc `@deprecated`, Rust `#[deprecated]`, a Python `DeprecationWarning`), the note naming
   where the series are now. Aliases are not listed, searched or counted. Only a change of meaning or unit retires an
-  id, announced here. The 90 aliases so far are Bedrock's (above). A plugin declares its own with `Plugin::aliases()`
+  id, announced here. The 90 aliases of released ids so far are Bedrock's (above). A plugin declares its own with `Plugin::aliases()`
   (`#[plugin(aliases = fn)]`), a default method returning none.
 
 #### Exposed bitcoin
@@ -162,7 +166,8 @@ advisories. 1,826 series ids are new, 90 renamed ones answer as aliases and 12 a
   `_market_cap`), for all addresses and each type (`p2tr_last_signed_2015_exposed_address_supply`); 2028 reads zero
   until its first block, and a later year's coins are in no year's series until it's added. With the notes below,
   1,051 new ids under `addresses`. bitview.space served the revealed flow ahead of this release, first as
-  `newly_exposed_address_supply` (gone, with no alias, as no release had it), and 18.9% higher, the outflow 0.3%:
+  `newly_exposed_address_supply`, whose 12 ids (`_usd`, `_cumulative`, `_sum_24h` …) answer as aliases of
+  `exposed_address_revealed`'s on the server only (no released client had them), and 18.9% higher, the outflow 0.3%:
   when an address first spent several outputs in one block, some of those first spends counted as coins newly exposed
   and then as coins leaving an exposed address. Only addresses exposed before the block count as outflow.
 - Where the exposed bitcoin goes: of what leaves addresses whose public key is shown on the chain, the part paid to
@@ -242,12 +247,14 @@ advisories. 1,826 series ids are new, 90 renamed ones answer as aliases and 12 a
   bound alone takes 25 from it, none the latest 25, and more than 25 is refused. A kind is any the series both flag on
   each transaction (`has_{kind}` or `is_{kind}`) and count (`{kind}_tx_count_cumulative`), 30 today, such as
   `post_quantum_script`, `p2pk`, `inscription` or `coinjoin`; an unknown one answers 404 naming them. A range below the
-  reorg window is cached as immutable. Each block's `{kind}_tx_count_cumulative` is where its transactions start.
+  reorg window that names both bounds, counted from the oldest, is cached as immutable. A block's transactions start
+  at the block before's `{kind}_tx_count_cumulative` and end at its own.
 - `GET /api/v1/chain-tips` serves the node's `getchaintips` as it answered, and `GET /api/v1/stale-tips[/{height}]`
   the tips of the forks it holds as valid, highest first, in mempool.space's pages of 25 (a page ends between
   heights). Both read the list the server already keeps for `extras.orphans`, refreshed at each new block; a stale tip
   carries its height, hash, branch length and status, without mempool.space's `stale`, `canonical`, `resolvedBy` and
   `txOverlap` blocks. A tip status a later Bitcoin Core adds reads as `unknown`, as bitcoind itself falls back to.
+  Both answer 503 until the node's first `getchaintips` answer is read.
 - The mining pool routes fill what mempool.space computes from its audits, from this server's own: `avgMatchRate` and
   `avgFeeDelta` in `GET /api/v1/mining/pools/{time_period}`, and `avgBlockHealth` in `GET /api/v1/mining/pool/{slug}`,
   were always null. Each averages only the pool's blocks this server holds an audit of, as mempool.space's do, so a
@@ -267,8 +274,8 @@ advisories. 1,826 series ids are new, 90 renamed ones answer as aliases and 12 a
   on PyPI and crates.io) and `bitview-cli` gain those routes and the two below on audits (`getAuditedHeights`,
   `getBlockAuditRecord`): 9 new methods each.
 - `bitview-charts` (time series charts for the browser, the site's own) and `bitview-motion` (springs, flicks and
-  glides as functions of elapsed time) are published to npm with this release, in step with `bitview-client`: source
-  modules, no build, typed by JSDoc. `bitview-charts` depends on `bitview-motion` at the same version.
+  glides as functions of elapsed time) are published to npm with this release, in step with `bitview-client`: the
+  source modules as written, typed by JSDoc, with `.d.ts` declarations generated from it. `bitview-charts` depends on `bitview-motion` at the same version.
 
 #### `bitviewd`
 
@@ -277,7 +284,7 @@ advisories. 1,826 series ids are new, 90 renamed ones answer as aliases and 12 a
   `GET /api/server/audit/{hash}` (now documented and in the clients), is taken once the server is idle, up to 256 a
   second. A server's own audits are never replaced. `GET /api/server/audits` lists the heights a server holds
   audits of. `bitviewd-sync`, a new binary in the workspace, fills one server's gaps from others that way (see
-  bitviewd's README). A block answer showing audits (`/api/v1/block/{hash}`, `/api/v1/blocks/{height}`, a pool's
+  bitviewd's README, and Upgrading above for how to install it). A block answer showing audits (`/api/v1/block/{hash}`, `/api/v1/blocks/{height}`, a pool's
   blocks) is settled only once each of its blocks from the server's first audit on has its audit.
 - bitviewd can make each page's share card on demand: `--cardbrowser <PATH>` names a Chromium-family browser (136 or
   newer) that speaks the DevTools pipe (chrome-headless-shell, Chrome, Chromium, Edge, Brave), never looked for. With
