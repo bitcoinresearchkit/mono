@@ -7,7 +7,8 @@ import { coins, share, usd, worthAt } from "../modules/bitcoin-amount/index.js";
 import { btc } from "./data.js";
 
 /** Each paper's time per key, on one machine unless `machines` says more, as the paper states it (its own average where it gives a range), in seconds: never dollars or a date.
- * `ours`: the figure is our arithmetic from the paper's gate count. `primed`: the time is after the key is known, from a machine primed ahead. */
+ * `ours`: the figure is our arithmetic from the paper's gate count. `primed`: the time is after the key is known, from a machine primed ahead.
+ * `link`: what joins the machines, as the paper says. */
 export const PAPERS = [
   // Roetteler et al. 2017 (arXiv 1706.06752, abstract): "at most 448n³ log₂(n) + 4090n³ Toffoli gates". Our arithmetic, n = 256, 15 µs a
   // Toffoli (Khattar et al., Table I): 256³ × (448 × 8 + 4090) × 15 µs = 1.29×10¹¹ × 15 µs = 1.93×10⁶ s = 22.4 days.
@@ -20,17 +21,18 @@ export const PAPERS = [
   // roughly either 9 minutes or 12 minutes", "about 9 minutes on average"; Fig. 14 (p. 38): "9 minutes per key derivation". (Khattar et al.,
   // Table I, give a primed machine 292 s with the newer circuit of Häner et al., citing this paper: each row here is its own paper's.)
   { who: "Google Quantum AI 2026", s: 9 * 60, say: "9 min", per: "9 minutes", primed: true },
-  // Khattar et al. 2026 (arXiv 2612.13694): one machine, 13 sequential post-key windowed point additions, "∼ 272 s" (Fig. 1a caption);
-  // abstract: "at most 13 quantumly networked machines ... cut the private-key recovery time down to ∼ 21 seconds". Both are the time
-  // after the key is known, for a machine primed ahead.
+  // Khattar et al. 2026 (arXiv 2612.13694): one machine, its own 13 sequential post-key windowed point additions (Table II), "∼ 272 s"
+  // (Fig. 1a caption); abstract: "at most 13 quantumly networked machines or at most 37 classically networked machines are sufficient
+  // to cut the private-key recovery time down to ∼ 21 seconds": the fewer, the headline's. Both are the time after the key is known,
+  // for machines primed ahead.
   { who: "Khattar et al. 2026", s: 272, say: "4.5 min", per: "4.5 minutes", primed: true },
-  { who: "Khattar et al. 2026", s: 21, say: "21 s", per: "21 seconds", machines: 13, primed: true },
+  { who: "Khattar et al. 2026", s: 21, say: "21 s", per: "21 seconds", machines: 13, link: "quantum", primed: true },
 ];
 /** @typedef {(typeof PAPERS)[number]} Paper */
 /** How many machines a row needs. @param {Paper} p */
 export const machinesOf = (p) => p.machines ?? 1;
-/** The machines a row needs, said the one way. @param {Paper} p */
-export const machinesSay = (p) => (machinesOf(p) > 1 ? `up to ${p.machines} linked machines` : "one machine");
+/** The machines a row needs and what joins them, said the one way. @param {Paper} p */
+export const machinesSay = (p) => (machinesOf(p) > 1 ? `up to ${p.machines} ${p.link}-linked machines` : "one machine");
 /** A row says its machines in its name where they set it apart: more than one, or a paper with several rows. @param {Paper} p */
 export const tagged = (p) => machinesOf(p) > 1 || PAPERS.some((q) => q !== p && q.who === p.who);
 /** A row's name. @param {Paper} p */
