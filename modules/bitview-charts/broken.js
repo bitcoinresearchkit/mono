@@ -26,6 +26,8 @@ export class BrokenBars extends Bars {
   constructor({ format = null, ...options } = {}) {
     super(options);
     this.words = format ?? compact;
+    /** The bar its pane's scale cut (see Scale's `cap`), -1 none: set by the pane as it fits the scale. */
+    this.cut = -1;
   }
 
   /**
@@ -60,12 +62,21 @@ export class BrokenBars extends Bars {
    * @param {number} x0 @param {number} x1 @param {number} dpr @param {import("./pane.js").Theme} [theme]
    */
   draw(g, time, scale, x0, x1, dpr, theme) {
-    super.draw(g, time, scale, x0, x1, dpr);
-    if (this.cut >= 0 && theme) this.#tear(g, time, scale, x0, x1, dpr, theme);
+    const i = this.cut, values = this.values, v = values[i];
+    if (i < 0 || !Number.isFinite(v)) return super.draw(g, time, scale, x0, x1, dpr);
+    // (The cut bar drawn as Bars draws any: its value, for this draw only, the one at its end. Bars knows no cut.)
+    values[i] = scale.value(this.#end(scale, v));
+    try {
+      super.draw(g, time, scale, x0, x1, dpr);
+    } finally {
+      values[i] = v;
+    }
+    if (!theme) throw new Error("bitview-charts: a broken bar's tear is drawn in its theme's background, and none was given");
+    this.#tear(g, time, scale, x0, x1, dpr, theme);
   }
 
   /** The cut bar's end: `RISE` past the scale's end on its side. @param {import("./scale.js").Scale} scale @param {number} v */
-  cutEnd(scale, v) {
+  #end(scale, v) {
     return v > this.base ? scale.y(scale.hi) - RISE : scale.y(scale.lo) + RISE;
   }
 
@@ -77,7 +88,7 @@ export class BrokenBars extends Bars {
     const i = this.cut, v = this.values[i], x = time.x(i);
     if (!(v === v) || x < x0 - time.spacing || x > x1 + time.spacing) return false;
     const half = barStyle(time.spacing, 0).width / 2, left = time.spacing >= OWN_FROM ? time.snap(x - half, dpr) : Math.floor(x);
-    (HEAD[0] = left), (HEAD[1] = time.spacing >= OWN_FROM ? time.snap(x + half, dpr) : left + 1), (HEAD[2] = this.cutEnd(scale, v)), (HEAD[3] = v > this.base ? 1 : 0);
+    (HEAD[0] = left), (HEAD[1] = time.spacing >= OWN_FROM ? time.snap(x + half, dpr) : left + 1), (HEAD[2] = this.#end(scale, v)), (HEAD[3] = v > this.base ? 1 : 0);
     return true;
   }
 
@@ -111,6 +122,8 @@ export class BrokenBars extends Bars {
     const hollow = Boolean(this.edge), color = hollow ? theme.background : this.colorAt(i), edge = this.edge ?? "", words = this.words(this.values[i]);
     (g.font = theme.font), (g.textBaseline = "middle");
     const wide = g.measureText(words).width + 12, first = time.x(-0.5) + INSET, last = time.x(this.values.length - 0.5) - INSET, after = right + CLEAR + wide <= last;
+    // (No room for it between the first and last bars: the tear alone says the bar is cut.)
+    if (wide > last - first) return;
     const y = Math.round((up ? end + PILL_HEIGHT / 2 : end - PILL_HEIGHT / 2) * dpr) / dpr;
     pill(g, words, color, hollow ? legible(edge, theme.background) : inkOn(color), after ? right + CLEAR : left - CLEAR, y, after ? "left" : "right", PILL_HEIGHT, edge, [first, last]);
     // (Its row between the first and last bars: wherever the pill was clamped to.)

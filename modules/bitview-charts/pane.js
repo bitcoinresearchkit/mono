@@ -22,8 +22,10 @@ import { alike, NOISE } from "./timeline.js";
 const SLOW = 8;
 const DOTS = [2, 3], SOLID = /** @type {number[]} */ ([]);
 const ROOM = new Float64Array(2);
-/** A series' farthest from its base, where, and its next farthest (see Bars' peaks). */
+/** A series' farthest from its base, where, and its next farthest (see BrokenBars' peaks). */
 const PEAKS = new Float64Array(3);
+/** The series each capped scale last cut a bar of. @type {WeakMap<Scale, Series>} */
+const CUT = new WeakMap();
 /**
  * @param {Series} series @param {number} a @param {number} b @param {boolean} positive @param {Float64Array} out @param {import("./timeline.js").Timeline} time
  */
@@ -202,7 +204,7 @@ export class Pane {
       this.onLayout();
     }
     // (A bar a capped scale may cut draws its value there.)
-    if ((series.over || series.drawOver || (series.drawCut && (side === "left" ? this.left : this.scale)?.cap)) && !this.overCanvas) {
+    if ((series.over || series.drawOver || series.drawCut) && !this.overCanvas) {
       // (z-index: over the crosshair's, wherever a page puts them.)
       this.overCanvas = layer("over", "position: absolute; left: 0; z-index: 2; display: block; pointer-events: none");
       this.overG = this.overCanvas.getContext("2d");
@@ -691,17 +693,18 @@ export class Pane {
    * @param {ScaleGroup} group @param {number} a @param {number} b @param {boolean} fitted
    */
   #cap(group, a, b, fitted) {
+    const was = CUT.get(group.scale);
+    if (was) (was.cut = -1), CUT.delete(group.scale);
+    if (!fitted) return;
     let top = 0, next = 0, at = -1, owner = /** @type {Series | null} */ (null);
     for (const k of group.indices) {
       const series = this.series[k];
-      if (!series.peaks) continue;
-      series.cut = -1;
-      if (series.hidden || !fitted) continue;
+      if (!series.peaks || series.hidden) continue;
       series.peaks(a, b, PEAKS);
       if (PEAKS[0] > top) (next = Math.max(top, PEAKS[2])), (top = PEAKS[0]), (at = PEAKS[1]), (owner = series);
       else if (PEAKS[0] > next) next = PEAKS[0];
     }
-    if (owner && next > 0 && top > group.scale.cap * next) owner.cut = at;
+    if (owner && next > 0 && top > group.scale.cap * next) (owner.cut = at), CUT.set(group.scale, owner);
   }
 
   /**

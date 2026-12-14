@@ -33,8 +33,6 @@ export class Bars extends Line {
     this.base = base;
     this.radius = radius;
     this.edge = edge;
-    /** The bar drawn to `cutEnd`, -1 none (BrokenBars' cut). */
-    this.cut = -1;
   }
 
   /** @param {Parameters<Line["setStyle"]>[0] & { radius?: number | ((spacing: number) => number), base?: number, edge?: string | null }} look */
@@ -81,11 +79,6 @@ export class Bars extends Line {
     g.globalAlpha = alpha;
   }
 
-  /** The cut bar's end (BrokenBars'). @param {import("./scale.js").Scale} scale @param {number} v */
-  cutEnd(scale, v) {
-    return scale.y(v);
-  }
-
   /**
    * @param {CanvasRenderingContext2D} g @param {import("./timeline.js").Timeline} time @param {import("./scale.js").Scale} scale
    * @param {number} x0 @param {number} x1 @param {number} dpr @param {Uint8Array | Uint16Array | null} colors @param {number} pass @param {number} pad
@@ -102,17 +95,18 @@ export class Bars extends Line {
       for (let i = only < 0 ? a : Math.max(a, only); i <= (only < 0 ? b : Math.min(b, only)); i++) {
         const v = values[i];
         if (!(log ? v > 0 : v === v) || i === skip || (colors && colors[i] !== pass)) continue;
-        const x = time.x(i), y = i === this.cut ? this.cutEnd(scale, v) : scale.y(v);
+        const x = time.x(i), y = scale.y(v);
         const left = time.snap(x - half, dpr) - pad, right = time.snap(x + half, dpr) + pad;
         barShape(g, left, right - left, y, baseY, Math.sign(v - base), dpr, pad, radius);
       }
       return;
     }
+    // (A pixel's bar has no inside: a hollow one is its edge's colour whole.)
+    if (pad < 0) return;
     for (let x = Math.floor(x0 - pad) - 1; x <= Math.ceil(x1 + pad) + 1; x++) {
       const far = FAR[x - FAR_FROM];
       if (far < 0 || (colors && colors[far] !== pass)) continue;
-      if (pad < 0) continue;
-      const y = far === this.cut ? this.cutEnd(scale, values[far]) : scale.y(values[far]);
+      const y = scale.y(values[far]);
       barShape(g, x - pad, 1 + 2 * pad, y, baseY, Math.sign(values[far] - base), dpr, pad, 0);
     }
   }
