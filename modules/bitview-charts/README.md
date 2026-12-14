@@ -228,7 +228,8 @@ clears); avoid reflecting programmatic calls. A programmatic
     `invalidate()`, as for its other parts.
   - Where: each ends at its point (a name, at its line's end in view; a note, one with `at`, 12 px short of it, off its
     rule), above or under its line (a name 5 px off it, a note 16, so its leader always shows; a step or three further
-    out first), moved left till it crosses no series the pane shows, named or not, no gridline (a name's: a note sits
+    out first; a note that can't end before its point starts 12 px past it), moved left (a note past its point,
+    right) till it crosses no series the pane shows, named or not, no gridline (a name's: a note sits
     over them, the page giving it a background), no mark's dot or words and none placed before it; a note clear of its
     line from its words to its point.
   - Room: while a note's point is in view, the pane's fit raises its scale's head by what the note lacks over the

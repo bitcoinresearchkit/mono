@@ -27,6 +27,12 @@ const LEAD = 16, SHORT = 12;
 const gapOf = ({ at }) => (at === undefined ? GAP : LEAD);
 /** Pixels between two names. */
 const APART = 4;
+/**
+ * Where a note's words `w` wide on a point at column `x` of a plot `width` wide start first: ending SHORT before it, else
+ * starting SHORT past it; NaN, neither fits. The fit keeps room over these columns and the search tries them first.
+ * @param {number} x @param {number} w @param {number} width
+ */
+const noteStart = (x, w, width) => (x - SHORT - w >= 0 ? x - SHORT - w : x + SHORT + w < width ? x + SHORT : NaN);
 
 /**
  * Words on a pane's lines, over its plot: a line's name at its end in its colour (as the Economist's chart style guide
@@ -164,8 +170,8 @@ export class Annotations {
   /**
    * For the pane's fit of `scale`: whether `k` is a note on one of its series with its point in view, then the highest
    * value under its words and its rule to that point in `out[0]` and the pixels it asks over that value in `out[1]`, its
-   * height and LEAD. The values are the ones its search reads there (#columns): the points from its words' left edge to
-   * its point's pixel column's end, and the one each side, as the line runs to them.
+   * height and LEAD. The values are the ones its search reads at its first start (noteStart, #columns): the points from
+   * its words to its point's pixel column, either side, and the one each side, as the line runs to them.
    * @param {number} k @param {Timeline} time @param {import("./scale.js").Scale} scale @param {Float64Array} out
    */
   under(k, time, scale, out) {
@@ -174,7 +180,9 @@ export class Annotations {
     const x = time.x(at), v = series.values;
     if (!(Number.isFinite(v[at]) && x >= 0 && x < time.width)) return false;
     this.#measure();
-    const range = this.#range, a = Math.max(0, Math.floor(time.index(x - SHORT - this.#sizes[2 * k]))), b = Math.min(v.length - 1, Math.ceil(time.index(Math.floor(x) + 1)));
+    const w = this.#sizes[2 * k], l = noteStart(x, w, time.width);
+    if (l !== l) return false;
+    const range = this.#range, a = Math.max(0, Math.floor(time.index(Math.floor(Math.min(l, x))))), b = Math.min(v.length - 1, Math.ceil(time.index(Math.floor(Math.max(l + w, x)) + 1)));
     (range[0] = Infinity), (range[1] = -Infinity);
     series.extent(a, b, scale.mode === "log", range, time);
     if (!(range[0] <= range[1])) return false;
@@ -346,7 +354,9 @@ export class Annotations {
     const ends = (note ? x - SHORT : this.#edge - 1) - w, past = note ? x + SHORT : Infinity, near = this.#nearLeft;
     (this.#spotLeft = NaN), (this.#across = Infinity), (this.#upDown = Infinity);
     if (near !== near) {
-      for (let l = ends; l >= 0; l -= STEP) if (this.#at(k, l, w, h, gridded, ends, past, x)) return true;
+      // (A note's first start is noteStart's, the one its room was kept over: before its point, else past it.)
+      const first = note ? noteStart(x, w, time.width) : ends;
+      if (first <= ends) for (let l = first; l >= 0; l -= STEP) if (this.#at(k, l, w, h, gridded, ends, past, x)) return true;
       for (let l = past; l + w < time.width; l += STEP) if (this.#at(k, l, w, h, gridded, ends, past, x)) return true;
       return false;
     }
