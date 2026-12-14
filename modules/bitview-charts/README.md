@@ -67,7 +67,7 @@ chart.show(365);                                 // the last 365 points in view
 
 ## Chart
 
-- `createChart(element, { theme, axis, leftAxis, axisLeast, timeHeight, maxSpacing, dateFormat, embedded, ahead })`: `theme` is `DARK`
+- `createChart(element, { theme, axis, leftAxis, axisLeast, timeHeight, maxSpacing, dateFormat, embedded, ahead, timeAxis })`: `theme` is `DARK`
   (default) or `LIGHT`, or your own (`background`, any CSS color, a page's `var(--…)` too: set on `element` as given, read back as it resolves there for the canvases, so the element is in the document; the canvases hold resolved colours, so a page whose colours are `light-dark()` sets the theme again when the colour scheme flips; `text`, `grid`, `font`, `crosshair` and `across`, its lines down
   and across, `cased`, true: half a pixel of the background each side of them, so they show on a fill of their own colour too; `badge`, `separator`; its `font`, every word on the chart in one face and one size: axes, tags, marks,
   the crosshair's, its legends', as `--bc-font` on `element`; `DARK` and `LIGHT`: `12px system-ui, sans-serif`);
@@ -75,7 +75,11 @@ chart.show(365);                                 // the last 365 points in view
   then as wide as its labels and tags need (`axisShown`: wider at once, never narrower by itself: `fitAxes()`, or a price axis' double-click, fits them again; every point kept where it is on the screen, the axis growing over the plot's edge);
   `leftAxis`, the left one's, where a pane has a left scale (as `axis`; `leftShown`); both fields too, then `layout()`; `axisLeast`, the narrowest either goes (28), a page's own words kept on one or charts under each other lined up; `dateFormat`, how the crosshair writes a point's time (seconds). `timeAxis.format`, a
   page's own time labels: `(t, kind, unit)` (kind "year", "month", "day" or "time": what the label starts; unit, the step its
-  row counts in: "year", "month", "day", "hour" or "minute") to words, "" for none there, null for the library's. The axis names time, not the data: with `ahead`, past the last point too, as time goes on by
+  row counts in: "year", "month", "day", "hour" or "minute") to words, "" for none there, null for the library's. `timeAxis`, the
+  axis along the bottom (a `TimeAxis`, dates): `new PointsAxis(label)` (from `points.js`, not `index.js`: only a page that
+  draws one loads it) names points instead (values or categories: a histogram's bins), `(i) => label`, "" for none, each
+  under its point, every nth labelled one where they don't all fit (n 1, 2, 5, 10, 20, …), 12 px apart at least; the
+  times then only order the points. A date axis names time, not the data: with `ahead`, past the last point too, as time goes on by
   its last step (in whole months from one month's start to another's: `time.timeAt(i)`). The canvases it lays in `element` are `aria-hidden`, each marked `data-layer` (`pane`: the left axis, the plot and the right axis; `time-axis`; `crosshair`; `over`: the page's words over the pane), so a page can pick one by name: the chart's name and
   words are the page's (a heading, its legends).
   `ahead`, the time after the last point is the chart's too (false by default): the crosshair reads on into it and the

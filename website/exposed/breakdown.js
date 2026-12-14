@@ -2,6 +2,7 @@
 import { createChart, Levels } from "/modules/bitview-charts/index.js";
 import { Ends } from "/modules/bitview-charts/ends.js";
 import { BrokenBars } from "/modules/bitview-charts/broken.js";
+import { PointsAxis } from "/modules/bitview-charts/points.js";
 
 // The address breakdown (GET /api/address/breakdown) read once, held as one dense table, and summed along any of its
 // cuts: kind x exposed or hidden x the year last active x balance row, in BTC and in addresses; and the Exposed page's
@@ -177,14 +178,6 @@ const theme = (size) => {
 
 /** A year's point on a chart's timeline (1 January, UTC, in seconds). @param {number} year */
 const yearTime = (year) => Date.UTC(year, 0, 1) / 1000;
-/**
- * The balance axis on a chart's timeline: the chart engine's across axis is time, so a row is dressed as a date, a
- * decade a year long, and the axis's year labels fall on the decades: a stand-in till the engine has an axis of values.
- * @param {number} row
- */
-const rowTime = (row) => Date.UTC(2000 + Math.floor(row / PER_DECADE), 0, 1) / 1000 + ((row % PER_DECADE) / PER_DECADE) * 365 * 86400;
-/** The decade a dressed date stands for, in BTC. @param {number} t */
-const timeDecade = (t) => 10 ** (new Date(t * 1000).getUTCFullYear() - 2000 - 8);
 
 /**
  * The section drawn from its breakdown, in the page's #balsec: the sentences, the kinds, the two rulers, the switch
@@ -212,9 +205,10 @@ export async function show(b) {
    * A ruler on the chart engine: a column a point, exposed up and hidden down, those in the range solid and the rest
    * hollow, and the engine's two ends to drag between stops `every` points apart. Zero stays at mid height whatever
    * is asked (both sides keep their room, on one scale), and a bar more than TOWER times the next is drawn broken.
-   * @param {string} id @param {{ times: Float64Array, every: number, range: () => [number, number], set: (from: number, to: number) => void, columns: () => { x: Float64Array, h: Float64Array }, label: (stop: number) => string, axis: ((t: number, kind: string) => string) | null }} options
+   * `points`: its axis's labels, a point's each ("" none), where it names points and not dates (PointsAxis).
+   * @param {string} id @param {{ times: Float64Array, every: number, range: () => [number, number], set: (from: number, to: number) => void, columns: () => { x: Float64Array, h: Float64Array }, label: (stop: number) => string, points: ((i: number) => string) | null }} options
    */
-  function ruler(id, { times, every, range, set, columns, label, axis }) {
+  function ruler(id, { times, every, range, set, columns, label, points }) {
     const section = $(id), plot = /** @type {HTMLElement} */ (section.querySelector(".cols")), name = section.querySelector("span")?.textContent ?? id;
     const n = times.length;
     /** @type {ReturnType<typeof createChart> | undefined} */
@@ -227,8 +221,7 @@ export async function show(b) {
       /** Made again: a new look (the colour scheme or the desk's size). */
       make() {
         chart?.destroy(), plot.replaceChildren();
-        chart = createChart(plot, { theme: theme(desk.matches ? 13 : 11), embedded: true, ahead: false, axis: 0, timeHeight: desk.matches ? 26 : 22, maxSpacing: 400 });
-        if (axis) chart.timeAxis.format = axis;
+        chart = createChart(plot, { theme: theme(desk.matches ? 13 : 11), embedded: true, ahead: false, axis: 0, timeHeight: desk.matches ? 26 : 22, maxSpacing: 400, ...(points && { timeAxis: new PointsAxis(points) }) });
         chart.setTimes(times);
         const pane = chart.addPane({ scale: { mode: "linear", top: 0.04, bottom: 0.04, mirror: true, cap: TOWER } });
         const format = (/** @type {number} */ v) => (unit === "btc" ? `${shortly(Math.abs(v))} BTC` : shortly(Math.abs(v)));
@@ -252,14 +245,15 @@ export async function show(b) {
   }
 
   const years = ruler("signedsec", {
-    times: Float64Array.from(b.years, yearTime), every: 1, axis: null,
+    times: Float64Array.from(b.years, yearTime), every: 1, points: null,
     range: () => [asked.y0, asked.y1], set: (from, to) => ((asked.y0 = from), (asked.y1 = to), tell()),
     columns: () => b.columns("year", unit, kinds(), 0, b.Y - 1, asked.d0 * PER_DECADE, asked.d1 * PER_DECADE - 1),
     label: (stop) => String(b.first + stop),
   });
   const bins = ruler("bins", {
-    times: Float64Array.from({ length: b.R }, (_, r) => rowTime(r)), every: PER_DECADE,
-    axis: (t, kind) => (kind === "year" ? balanceTick(timeDecade(t)) : ""),
+    // (Its times only order the rows; its axis names the decades' floors.)
+    times: Float64Array.from({ length: b.R }, (_, r) => r), every: PER_DECADE,
+    points: (r) => (r % PER_DECADE ? "" : balanceTick(b.floor(r))),
     range: () => [asked.d0, asked.d1], set: (from, to) => ((asked.d0 = from), (asked.d1 = to), tell()),
     columns: () => b.columns("bin", unit, kinds(), asked.y0, asked.y1 - 1),
     label: (stop) => balance(b.floor(stop * PER_DECADE)),

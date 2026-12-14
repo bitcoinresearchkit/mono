@@ -82,8 +82,8 @@ export class TimeAxis {
     this.halves = new Float64Array(8);
   }
 
-  /** @param {string} text */
-  #half(text) {
+  /** Half a label's width. @param {string} text */
+  half(text) {
     let half = this.#widths.get(text);
     if (half === undefined) {
       if (this.#widths.size >= 512) this.#widths.clear();
@@ -145,8 +145,8 @@ export class TimeAxis {
     (page.count = 0), (page.length = plot), (this.drawnCount = 0);
     for (const pane of panes) for (let k = 0; k < pane.series.length; k++) if (!pane.series[k].hidden && !pane.series[k].faint) pane.series[k].timeTags?.(page.add);
     if (this.halves.length < page.count) this.halves = new Float64Array(page.count * 2);
-    for (let k = 0; k < page.count; k++) (this.halves[k] = this.#half(page.texts[k]) + 6), (page.at[k] = Math.min(Math.max(page.at[k], this.halves[k]), plot - this.halves[k]));
-    this.#labels(time, plot, page, ahead);
+    for (let k = 0; k < page.count; k++) (this.halves[k] = this.half(page.texts[k]) + 6), (page.at[k] = Math.min(Math.max(page.at[k], this.halves[k]), plot - this.halves[k]));
+    this.layout(time, plot, page, ahead);
     this.#paint(theme, dpr);
   }
 
@@ -155,19 +155,22 @@ export class TimeAxis {
     let room = this.#rooms.get(unit);
     if (room === undefined) {
       const t = SAMPLE[unit];
-      this.#rooms.set(unit, (room = 4 * this.#half(this.format?.(t, kindOf(t), unit) || this.labels[unit](t))));
+      this.#rooms.set(unit, (room = 4 * this.half(this.format?.(t, kindOf(t), unit) || this.labels[unit](t))));
     }
     return room;
   }
 
-  /** @param {number} x @param {Tags} page @param {number} half */
-  #covered(x, page, half) {
+  /** Whether a label there would touch a tag. @param {number} x @param {Tags} page @param {number} half */
+  covered(x, page, half) {
     for (let k = 0; k < page.count; k++) if (Math.abs(page.at[k] - x) < this.halves[k] + half + 4) return true;
     return false;
   }
 
-  /** @param {import("./timeline.js").Timeline} time @param {number} plot @param {Tags} page @param {boolean} ahead */
-  #labels(time, plot, page, ahead) {
+  /**
+   * Lays out the labels (`add`), the tags placed: what PointsAxis replaces.
+   * @param {import("./timeline.js").Timeline} time @param {number} plot @param {Tags} page @param {boolean} ahead
+   */
+  layout(time, plot, page, ahead) {
     if (time.length < 2) return;
     // (Time's labels, not the data's: with ahead, the room past the last point is named by the same rule; without, a
     // date there would read as one the data reaches.)
@@ -189,6 +192,12 @@ export class TimeAxis {
       if (drawn > most) (best = k), (most = drawn);
     }
     if (best !== k) (this.drawnCount = 0), this.#row(time, plot, page, a, b, STEPS[best]);
+  }
+
+  /** A label to draw, its centre at x. @param {string} text @param {number} x @param {number} half */
+  add(text, x, half) {
+    if (this.drawnCount === this.drawnX.length) (this.drawnX = grown(this.drawnX)), (this.drawnHalf = grown(this.drawnHalf));
+    (this.drawnText[this.drawnCount] = text), (this.drawnX[this.drawnCount] = x), (this.drawnHalf[this.drawnCount++] = half);
   }
 
   /**
@@ -215,10 +224,9 @@ export class TimeAxis {
         const x = time.x(i);
         const named = calendar || unit === "day" ? t : when, words = x - last < room ? "" : this.format ? this.format(named, kindOf(named), unit) : null;
         if (words !== "") {
-          const text = words ?? label(named), half = this.#half(text);
-          if (x < half || x + half > plot || x - half < lastRight + 4 || this.#covered(x, page, half)) { t = next; continue; }
-          if (this.drawnCount === this.drawnX.length) (this.drawnX = grown(this.drawnX)), (this.drawnHalf = grown(this.drawnHalf));
-          (this.drawnText[this.drawnCount] = text), (this.drawnX[this.drawnCount] = x), (this.drawnHalf[this.drawnCount++] = half), (last = x), (lastRight = x + half), drawn++;
+          const text = words ?? label(named), half = this.half(text);
+          if (x < half || x + half > plot || x - half < lastRight + 4 || this.covered(x, page, half)) { t = next; continue; }
+          this.add(text, x, half), (last = x), (lastRight = x + half), drawn++;
         }
       }
       t = next;

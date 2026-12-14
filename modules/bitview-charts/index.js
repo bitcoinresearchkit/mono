@@ -135,9 +135,9 @@ export class Chart {
 
   /**
    * @param {HTMLElement} element
-   * @param {{ theme?: import("./pane.js").Theme, axis?: number, leftAxis?: number, axisLeast?: number, timeHeight?: number, maxSpacing?: number, dateFormat?: (t: number) => string, embedded?: boolean, ahead?: boolean }} [options]
+   * @param {{ theme?: import("./pane.js").Theme, axis?: number, leftAxis?: number, axisLeast?: number, timeHeight?: number, maxSpacing?: number, dateFormat?: (t: number) => string, embedded?: boolean, ahead?: boolean, timeAxis?: TimeAxis }} [options]
    */
-  constructor(element, { theme = DARK, axis = 64, leftAxis = axis, axisLeast = AXIS_LEAST, timeHeight = 26, maxSpacing, dateFormat, embedded = false, ahead = false } = {}) {
+  constructor(element, { theme = DARK, axis = 64, leftAxis = axis, axisLeast = AXIS_LEAST, timeHeight = 26, maxSpacing, dateFormat, embedded = false, ahead = false, timeAxis = new TimeAxis() } = {}) {
     this.element = element;
     this.embedded = embedded;
     this.theme = theme;
@@ -154,7 +154,7 @@ export class Chart {
     /** A page's control that takes every press, hover and wheel on the chart (its `Ends`): the view then never moves by hand. @type {{ down: (event: PointerEvent) => void } | null} */
     this.hand = null;
     this.controller = new Controller(element, this.time, { move: () => this.invalidate(), left: () => this.left, held: () => this.hand !== null, signal: this.listening.signal, embedded });
-    this.timeAxis = new TimeAxis();
+    this.timeAxis = timeAxis;
     this.crosshair = new Crosshair();
     if (dateFormat) this.crosshair.setFormat(dateFormat);
     /** @type {((index: number, pane: number, y: number, input: boolean, x: number, series: number) => void)[]} */
