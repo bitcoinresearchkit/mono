@@ -597,8 +597,8 @@ const PICTURES = {
   calendar: { url: "/calendar/", cover: [105, 100, 384, 240], banner: [105, 100, 863, 400] },
   miners: { url: "/miners/", cover: [68, 44, 960, 600] },
   exposed: { url: "/exposed/", cover: [142, 0, 1070, 669] },
-  // The blog's lead figure and its chart (the pane's layer), on the page's own narrow layout (under 900 px: its chart 190 pt tall).
-  blog: { url: "/blog/", screen: [800, 900], inset: true, keep: [".stream .lead .figure > data", ".stream .lead .plot > canvas[data-layer=pane]"], cover: [0, 0, 800, 500] },
+  // The newest post's figure and its chart (the pane's layer; the stream opens on a month's divider), on the page's own narrow layout (under 900 px: its chart 190 pt tall).
+  blog: { url: "/blog/", screen: [800, 900], inset: true, keep: [".stream > .month:first-child + .lead .figure > data", ".stream > .month:first-child + .lead .plot > canvas[data-layer=pane]"], cover: [0, 0, 800, 500] },
 };
 if (onlyAt >= 0 && !(ONLY && (ONLY === "bitview" || Object.hasOwn(PICTURES, ONLY) || Object.hasOwn(CARDS, ONLY)))) throw new Error(`--only ${ONLY ?? ""}: not an app (${[...new Set(["bitview", ...Object.keys(PICTURES), ...Object.keys(CARDS)])].join(", ")})`);
 const featured = [...(/const FEATURED = \[([^\]]*)\]/.exec(html)?.[1] ?? "").matchAll(/"([a-z]+)"/g)].map(([, id]) => id);
