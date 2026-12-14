@@ -120,11 +120,11 @@ export class Controller {
   /** Counts a move a hand made: the chart's own gestures do, and a page's that moves the view on a hand's ask. */
   handMoved() {
     this.#handMoves++;
-    this.handScaled();
+    this.unsettle();
   }
 
-  /** A scale's move: uncounted, but not still. */
-  handScaled() {
+  /** Not still till SETTLE ms pass with no other call: a move no hand counts (a value axis's drag, a change of size). */
+  unsettle() {
     clearTimeout(this.#settling);
     this.#settling = setTimeout(this.#settled, SETTLE);
   }

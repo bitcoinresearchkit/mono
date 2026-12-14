@@ -393,6 +393,7 @@ export class Pane {
     if (look.inside !== undefined) scale.inside = look.inside;
     if (look.mirror !== undefined) scale.mirror = look.mirror;
     if (look.cap !== undefined) (scale.cap = look.cap) || uncut(scale);
+    this.annotations?.rescaled();
   }
 
   /**
@@ -403,6 +404,7 @@ export class Pane {
     const auto = lo === undefined || hi === undefined, scale = side === "left" ? this.left : this.scale;
     side === "left" ? ((this.leftAuto = auto), (this.leftRange = auto ? null : [/** @type {number} */ (lo), /** @type {number} */ (hi)])) : (this.auto = auto);
     if (!auto && scale) scale.fit(/** @type {number} */ (lo), /** @type {number} */ (hi));
+    this.annotations?.rescaled();
   }
 
   /**
@@ -669,10 +671,12 @@ export class Pane {
     }
     scale.reached = auto ? versions : -1;
     if (auto) (scale.askedAbove = above), (scale.askedBelow = below);
-    const asked = scale.askedAbove + scale.askedBelow;
-    if (asked) {
-      const free = (scale.height * (1 - scale.top - scale.bottom)) / 2, k = asked > free ? Math.max(0, free) / asked : 1;
-      (scale.above = scale.askedAbove * k), (scale.below = scale.askedBelow * k);
+    // (Under every series, a scale set by hand's too, its annotations' row: words that found no clear spot. Taken whole
+    // before the room values ask is squeezed, so its words always fit it; after the mirror, which evens out only that.)
+    const row = this.annotations ? this.annotations.rowHeight : 0, asked = scale.askedAbove + scale.askedBelow;
+    if (asked || row) {
+      const free = Math.max(0, (scale.height * (1 - scale.top - scale.bottom)) / 2 - row), k = asked > free ? free / asked : 1;
+      (scale.above = scale.askedAbove * k), (scale.below = scale.askedBelow * k + row);
     } else if (scale.above || scale.below) (scale.above = 0), (scale.below = 0);
     if (auto) scale.fit(out[0], out[1]);
     scale.empty = auto && !(log ? out[0] > 0 && out[0] <= out[1] : out[0] <= out[1]);

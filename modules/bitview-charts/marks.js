@@ -3,8 +3,10 @@ import { legible, outlined, over, tint } from "./color.js";
 import { pill, PILL } from "./tags.js";
 import { alike } from "./timeline.js";
 
+/** Pixels: a mark's dot's radius (an annotation's key in the row under the plot is one too). */
+export const DOT = 3.5;
 /** A pixel past GAP: words just clear of another dot still sit nearer their own. */
-const DOT = 3.5, RING = 1.5, GAP = 2, APART = GAP + 1;
+const RING = 1.5, GAP = 2, APART = GAP + 1;
 const PAD = 12, SEP = 2, CLEAR = 6;
 const BOX = 8;
 /** @type {string[]} */
