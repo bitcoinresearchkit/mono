@@ -224,7 +224,7 @@ const derivedTitle = (/** @type {Chart} */ doc) => {
   return !names.length ? "Untitled chart" : names.length === 1 ? names[0] : names.length === 2 ? `${names[0]} & ${names[1]}` : `${names[0]} & ${names.length - 1} more`;
 };
 function faintOf(/** @type {string} */ color) {
-  const [l, c, h] = shownOklch(color), [card] = oklchOf(css("--card"));
+  const [l, c, h] = shownOklch(color), [card] = oklchOf(css("--surface"));
   return oklchToHex(l + (card - l) * 0.5, c * 0.5, h);
 }
 /** @param {Layer} layer */

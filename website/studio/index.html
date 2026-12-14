@@ -379,7 +379,7 @@
         --sheet-half-height: round(calc(var(--sheet-half) * 100dvh), 1px);
         --sheet-whole-height: round(calc(var(--sheet-whole) * 100dvh), 1px);
         --app: light-dark(#f6f6f7, #08090a);
-        --card: light-dark(#ffffff, #0e0f11);
+        --surface: light-dark(#ffffff, #0e0f11);
         --raise: light-dark(#ffffff, #17181b);
         --ink: light-dark(#0f1012, #f7f8f8);
         --text: light-dark(#2b2f36, #d0d6e0);
@@ -1671,7 +1671,7 @@
         border-radius: var(--radius-xl);
         /* (Its sheen a line of its background, its ring an outline: resized, as the sidebar and the panel move, a box with
            an inset shadow and a spread one costs Firefox half its frames.) */
-        background: linear-gradient(var(--sheen-color), var(--sheen-color)) 0 0 / 100% 1px no-repeat padding-box, var(--card);
+        background: linear-gradient(var(--sheen-color), var(--sheen-color)) 0 0 / 100% 1px no-repeat padding-box, var(--surface);
         box-shadow: var(--card-shadow);
         outline: var(--card-ring);
         isolation: isolate;
@@ -1752,7 +1752,7 @@
           z-index: 45;
           display: block;
           height: calc(env(safe-area-inset-top) + 12px);
-          background: color-mix(in srgb, var(--card) 1%, transparent);
+          background: color-mix(in srgb, var(--surface) 1%, transparent);
           pointer-events: none;
         }
       }
@@ -1805,7 +1805,7 @@
         border-radius: var(--radius-2xl);
         padding: 0;
         color: var(--text);
-        background: var(--card);
+        background: var(--surface);
         box-shadow: var(--pop);
         --dim: var(--backdrop);
         /* (Its column its own, not its open state's: closed, it fades out laid out as it was, as ⌘K's does.) */
@@ -2140,7 +2140,7 @@
           inset: 0 auto 0 0;
           z-index: 10;
           width: 260%;
-          background: linear-gradient(90deg, transparent 42%, var(--card) 58%);
+          background: linear-gradient(90deg, transparent 42%, var(--surface) 58%);
           pointer-events: none;
           animation: wipe 1150ms var(--ease-drawer) both;
         }
@@ -2197,7 +2197,7 @@
         height: 168px;
         overflow: hidden;
         border-radius: 50%;
-        background: var(--card);
+        background: var(--surface);
         box-shadow: 0 0 0 1px var(--line-strong), 0 0 0 4px light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.06)), var(--pop);
         pointer-events: none;
         will-change: transform;
@@ -2294,7 +2294,7 @@
         border-radius: var(--radius-md);
         padding: 0;
         color: var(--soft);
-        background: var(--card);
+        background: var(--surface);
         box-shadow: inset 0 0 0 1px var(--line);
         font: 510 12px/22px var(--sans);
         font-variant-numeric: tabular-nums;
@@ -2388,7 +2388,7 @@
           gap: 4px 10px;
           padding-left: 0;
           paint-order: stroke fill;
-          -webkit-text-stroke: 4px var(--card);
+          -webkit-text-stroke: 4px var(--surface);
 
           > span:not(.key-strip) {
             display: flex;
@@ -2437,7 +2437,7 @@
 
           &:hover:where(.can-hover *),
           &.lit {
-            --halo: light-dark(color-mix(in srgb, var(--card), #000 4%), color-mix(in srgb, var(--card), #fff 4%));
+            --halo: light-dark(color-mix(in srgb, var(--surface), #000 4%), color-mix(in srgb, var(--surface), #fff 4%));
             color: var(--ink);
             background: var(--halo);
           }
@@ -2447,13 +2447,13 @@
              (a short pane's) stops short of them. */
           :is(.name, .legend-value, .legend-error) {
             paint-order: stroke fill;
-            -webkit-text-stroke: 4px var(--halo, var(--card));
+            -webkit-text-stroke: 4px var(--halo, var(--surface));
           }
 
           /* (Lit: its ground the press's over the card, solid, its words edged in it: the card's edge showed as a dark ring
              about them on it, and the lines under it showed through.) */
           &.selected {
-            --halo: light-dark(color-mix(in srgb, var(--card), #000 7%), color-mix(in srgb, var(--card), #fff 7%));
+            --halo: light-dark(color-mix(in srgb, var(--surface), #000 7%), color-mix(in srgb, var(--surface), #fff 7%));
             color: var(--ink);
             background: var(--halo);
           }
@@ -2472,7 +2472,7 @@
             width: 16px;
             height: 12px;
             overflow: visible;
-            filter: drop-shadow(0 0 1px var(--halo, var(--card))) drop-shadow(0 0 1px var(--halo, var(--card)));
+            filter: drop-shadow(0 0 1px var(--halo, var(--surface))) drop-shadow(0 0 1px var(--halo, var(--surface)));
           }
 
           .legend-eye {
@@ -2725,7 +2725,7 @@
         resize: none;
         outline: none;
         color: var(--on);
-        background: color-mix(in srgb, var(--card) 85%, transparent);
+        background: color-mix(in srgb, var(--surface) 85%, transparent);
         box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 50%, transparent);
         font: var(--bold) var(--size) / var(--line) var(--sans);
         text-align: center;
@@ -2739,7 +2739,7 @@
         }
 
         &:is([data-back="soft"], [data-back="soft-outline"]) {
-          background: color-mix(in srgb, var(--c) 16%, var(--card));
+          background: color-mix(in srgb, var(--c) 16%, var(--surface));
         }
 
         &[data-back="solid"] {
@@ -2858,7 +2858,7 @@
         overflow-y: auto;
         padding: 32px 20px;
         place-items: center;
-        background: var(--card);
+        background: var(--surface);
       }
 
       .empty-inner > h1 {
@@ -3009,7 +3009,7 @@
       }
 
       .panel {
-        --panel-ground: var(--card);
+        --panel-ground: var(--surface);
         display: flex;
         flex: none;
         flex-direction: column;
@@ -4448,7 +4448,7 @@
       .home {
         --home-room: 56px;
         --home-top: var(--home-room);
-        --big-field: light-dark(var(--card), var(--field));
+        --big-field: light-dark(var(--surface), var(--field));
         position: relative;
         z-index: 1;
         min-width: 0;
@@ -4885,7 +4885,7 @@
           margin: 0;
           border: 0;
           border-radius: 0;
-          background: var(--card);
+          background: var(--surface);
           box-shadow: none;
           outline: none;
         }
@@ -4898,7 +4898,7 @@
            page's, and the ground's would be a darker strip over the header, a shadow (as theme-color reads, which iOS
            doesn't follow live). A picture's page, its own (the grid's). */
         body:not([data-home], [data-picture]) {
-          background: var(--card);
+          background: var(--surface);
         }
 
         .home {
@@ -4973,7 +4973,7 @@
           flex-wrap: nowrap;
           border-radius: 0;
           padding: 2px 6px;
-          background: var(--card);
+          background: var(--surface);
           box-shadow: inset 0 1px var(--line);
 
           .grip {

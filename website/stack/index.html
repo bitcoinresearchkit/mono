@@ -289,7 +289,7 @@
       :root {
         color-scheme: light dark;
         --app: light-dark(#f2f2f2, #000000);
-        --card: light-dark(#ffffff, #151515);
+        --surface: light-dark(#ffffff, #151515);
         --raised: light-dark(#f2f2f2, #242424);
         --pressed: light-dark(#dcdcdc, #3d3d3d);
         --ink: light-dark(#000000, #ffffff);
@@ -494,7 +494,7 @@
       .card {
         border-radius: 20px;
         padding: 20px;
-        background: var(--card);
+        background: var(--surface);
 
         @media (min-width: 720px) {
           padding: 24px;
@@ -750,13 +750,13 @@
         }
 
         circle {
-          stroke: var(--card);
+          stroke: var(--surface);
           stroke-width: 3px;
         }
       }
 
       .ends circle {
-        stroke: var(--card);
+        stroke: var(--surface);
         stroke-width: 3px;
       }
 
@@ -1622,11 +1622,11 @@
         }
       }
       /* Its share card (scripts/home.mjs sets data-card): the plan's sentence, what it is worth and its change over the
-         value chart, left-aligned under the corner; the plan, the breakdown and every control off. */
+         value chart, left-aligned under the corner; the plan, the breakdown, the Atlas and every control off. */
       [data-card] {
         --card: own;
         --card-dated: yes;
-        .top, .side, .corners, .coins, .versus, .keys, .spans, .card.smart, .card.today, #failed { display: none; }
+        .top, .side, .corners, .coins, .versus, .keys, .spans, .card.smart, .card.today, .card.atlas, #failed { display: none; }
         .page { padding: 32px 64px 0; }
         .board { grid-template-columns: minmax(0, 1fr); height: 566px; margin: 0; }
         .value { padding: 0; background: none; text-align: left; }
@@ -2882,7 +2882,7 @@
         if (ring) {
           const rx = MARGIN.left + (ring.s + 0.5) * cw, ry = (edge(Math.floor(ring.d)) + edge(Math.floor(ring.d) + 1)) / 2;
           context.lineWidth = 3;
-          context.strokeStyle = ink("--card");
+          context.strokeStyle = ink("--surface");
           context.beginPath();
           context.arc(rx, ry, 8, 0, Math.PI * 2);
           context.stroke();

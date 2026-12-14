@@ -873,7 +873,7 @@
         --soft: light-dark(rgb(21 22 26 / 0.66), rgb(241 239 233 / 0.64));
         --faint: light-dark(rgb(21 22 26 / 0.6), rgb(241 239 233 / 0.56));
         --line: light-dark(rgb(21 22 26 / 0.12), rgb(241 239 233 / 0.11));
-        --card: light-dark(rgb(21 22 26 / 0.045), rgb(241 239 233 / 0.05));
+        --surface: light-dark(rgb(21 22 26 / 0.045), rgb(241 239 233 / 0.05));
         --edge: light-dark(rgb(21 22 26 / 0.3), rgb(241 239 233 / 0.28));
         --grid: light-dark(rgb(21 22 26 / 0.07), rgb(241 239 233 / 0.07));
         --track: light-dark(rgb(21 22 26 / 0.1), rgb(241 239 233 / 0.1));
@@ -910,7 +910,7 @@
          field leads it once they are many (SEARCH_FROM). Each chip keeps its machine's time as a plain bar on the slowest
          one's scale, length alone, so the machines compare at a glance; the split is the headline's bar alone. */
       .find { margin-top: 18px; @media (min-width: 900px) { margin-top: 32px; }
-        input { width: 100%; max-width: 360px; padding: 10px 14px; border: 0; border-radius: 12px; background: var(--card); color: var(--ink); font: 400 16px/1.25 var(--sans); }
+        input { width: 100%; max-width: 360px; padding: 10px 14px; border: 0; border-radius: 12px; background: var(--surface); color: var(--ink); font: 400 16px/1.25 var(--sans); }
         input::placeholder { color: var(--faint); }
         p { margin: 8px 0 0; color: var(--soft); font-size: 13.5px; }
       }
@@ -919,7 +919,7 @@
       .find:not([hidden]) + .scale { margin-top: 10px; }
       .tabs { --bleed: calc(50vw - 50%); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(112px, 1fr); gap: 6px; margin: 8px calc(-1 * var(--bleed)) 0; padding: 2px var(--bleed); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
         @media (min-width: 900px) { grid-auto-columns: minmax(208px, 1fr); gap: 12px; }
-        button { display: grid; grid-template: "g t" auto "n n" auto "c c" auto "d d" 1fr "bar bar" auto / auto minmax(0, 1fr); align-content: start; min-width: 0; padding: 9px 10px 10px; border: 0; border-radius: 14px; background: var(--card); color: var(--soft); text-align: left; font: 500 12px/1.35 var(--sans); cursor: pointer; }
+        button { display: grid; grid-template: "g t" auto "n n" auto "c c" auto "d d" 1fr "bar bar" auto / auto minmax(0, 1fr); align-content: start; min-width: 0; padding: 9px 10px 10px; border: 0; border-radius: 14px; background: var(--surface); color: var(--soft); text-align: left; font: 500 12px/1.35 var(--sans); cursor: pointer; }
         button[hidden] { display: none; }
         button[aria-pressed="true"] { background: var(--raised); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--accent); }
         .glyph { grid-area: g; width: 28px; height: 22px; margin-bottom: 4px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
@@ -980,7 +980,7 @@
       .tower li { display: grid; grid-template-columns: 44px minmax(0, 1fr) 46px 64px; align-items: center; gap: 8px; min-height: 26px; color: var(--soft); font-size: 12.5px; cursor: pointer;
         @media (min-width: 900px) { grid-template-columns: 64px 76px minmax(0, 1fr) 64px 78px 76px 70px; gap: 12px; min-height: 28px; font-size: 13px; }
         &.day { border-top: 1px solid var(--line); }
-        &[aria-current] { color: var(--ink); background: var(--card); }
+        &[aria-current] { color: var(--ink); background: var(--surface); }
         .c { display: none; @media (min-width: 900px) { display: block; } }
         .t { color: var(--ink); font: 800 16px/1 var(--display); letter-spacing: 0.02em; text-align: right; @media (min-width: 900px) { font-size: 18px; } }
         .g, .m { text-align: right; white-space: nowrap; }

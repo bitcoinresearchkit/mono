@@ -797,7 +797,7 @@ body.carrying * {
   transform: translateY(-50%);
   border-radius: var(--radius-sm);
   padding: 0 4px;
-  background: color-mix(in srgb, var(--card) 80%, transparent);
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
 
   &.left {
     right: auto;
@@ -921,7 +921,7 @@ body.carrying * {
   left: 15px;
   z-index: 3;
   padding: 1px;
-  background: linear-gradient(var(--field), var(--field)) var(--card);
+  background: linear-gradient(var(--field), var(--field)) var(--surface);
 
   &:has(+ .legend[hidden]) {
     display: none;
@@ -1129,7 +1129,7 @@ body.carrying * {
 }
 
 .templates .tile {
-  --plot-ground: light-dark(var(--card), var(--field));
+  --plot-ground: light-dark(var(--surface), var(--field));
   background: var(--plot-ground);
 
   &.waiting {
@@ -1244,12 +1244,12 @@ body.carrying * {
     display: flex;
 
     > .letter {
-      background: linear-gradient(color-mix(in srgb, var(--c) 13%, transparent), color-mix(in srgb, var(--c) 13%, transparent)), var(--panel-ground, var(--card));
+      background: linear-gradient(color-mix(in srgb, var(--c) 13%, transparent), color-mix(in srgb, var(--c) 13%, transparent)), var(--panel-ground, var(--surface));
     }
 
     > .letter + .letter {
       margin-left: -6px;
-      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 18%, transparent), 0 0 0 2px var(--panel-ground, var(--card));
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 18%, transparent), 0 0 0 2px var(--panel-ground, var(--surface));
     }
   }
 
@@ -2510,7 +2510,7 @@ body[data-sidebar="collapsed"]:not([data-sliding]) .sidebar .preset-row.edited .
     height: 12px;
     border-radius: 50%;
     background: var(--c);
-    box-shadow: 0 0 0 1.5px var(--card), 0 0 0 2.5px light-dark(rgb(0 0 0 / 0.22), rgb(255 255 255 / 0.22));
+    box-shadow: 0 0 0 1.5px var(--surface), 0 0 0 2.5px light-dark(rgb(0 0 0 / 0.22), rgb(255 255 255 / 0.22));
   }
 
   &[aria-pressed="true"] {
@@ -2521,7 +2521,7 @@ body[data-sidebar="collapsed"]:not([data-sliding]) .sidebar .preset-row.edited .
     }
 
     &::after {
-      box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--ink);
+      box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--ink);
     }
   }
 
@@ -2534,7 +2534,7 @@ body[data-sidebar="collapsed"]:not([data-sliding]) .sidebar .preset-row.edited .
     outline: none;
 
     &::after {
-      box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--focus);
+      box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--focus);
     }
   }
 }
@@ -2699,7 +2699,7 @@ body[data-sidebar="collapsed"]:not([data-sliding]) .sidebar .preset-row.edited .
   @media (pointer: coarse) {
     height: 120px;
   }
-  background: var(--card);
+  background: var(--surface);
   cursor: crosshair;
   touch-action: none;
 
@@ -2955,7 +2955,7 @@ body.scrubbing * {
   }
 
   .on {
-    color: var(--card);
+    color: var(--surface);
     background: var(--ink);
   }
 }
@@ -3359,7 +3359,7 @@ body[data-home] #charts-nav[aria-current="page"] {
   position: relative;
   min-width: 0;
   border-radius: var(--radius-xl);
-  background: var(--card);
+  background: var(--surface);
   box-shadow: inset 0 0 0 1px var(--line), var(--sheen);
   transition: background var(--fade), box-shadow var(--fade), transform var(--brief);
 
@@ -3512,12 +3512,12 @@ svg.plot {
   }
 
   .ring {
-    stroke: var(--plot-ground, var(--card));
+    stroke: var(--plot-ground, var(--surface));
     stroke-width: 8;
   }
 
   .halo {
-    stroke: var(--plot-ground, var(--card));
+    stroke: var(--plot-ground, var(--surface));
     stroke-width: 4.5;
   }
 
@@ -3656,7 +3656,7 @@ svg.plot {
   margin: 0;
   border: 1.5px solid var(--faint);
   border-radius: var(--radius-xs);
-  background: var(--card);
+  background: var(--surface);
   opacity: 0;
   appearance: none;
   cursor: pointer;
