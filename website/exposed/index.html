@@ -2166,11 +2166,11 @@
         { from: 2, to: lastYear - 6 },
         { from: 0, to: 1 },
       ].map((g, j) => ({ ...g, color: `var(--age-${j})` }));
-      /** Years by name, a group's on the chart: one, the first and the last's two digits, or, up to this year, since the first.
+      /** Years by name, a group's on the chart: one, or the first and the last's two digits (short, to fit inside a band).
        * @param {{ from: number, to: number }} years */
-      const yearsName = ({ from, to }) => (from === to ? YEARS[from] : to === lastYear ? `since ${YEARS[from]}` : `${YEARS[from]}–${YEARS[to].slice(2)}`);
+      const yearsName = ({ from, to }) => (from === to ? YEARS[from] : `${YEARS[from]}–${YEARS[to].slice(2)}`);
       /** A group's name in a key: its years, as the chart names them. @param {{ from: number, to: number }} years */
-      const groupName = (years) => `${years.to === lastYear && years.from < years.to ? "Active" : "Last active"} ${yearsName(years)}`;
+      const groupName = (years) => `Last active ${yearsName(years)}`;
       /** The groups idle five years or more, the oldest first: they only shrink (coins woken), but for dust paid in. */
       const IDLE = [3, 2];
       /** The coins of the years `from` to `to` (indices; none where from > to): `at` a year's.
