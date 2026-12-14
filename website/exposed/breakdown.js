@@ -291,20 +291,17 @@ export async function show(breakdown) {
     years.fill(), bins.fill();
   }
 
-  $("kinds").addEventListener("click", (event) => {
-    const button = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (event.target).closest("button"));
-    if (!button) return;
-    asked.kind = Number(button.dataset.kind);
-    for (const each of $("kinds").querySelectorAll("button")) each.setAttribute("aria-pressed", String(each === button));
-    tell();
-  });
-  $("unit").addEventListener("click", (event) => {
-    const button = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (event.target).closest("button"));
-    if (!button) return;
-    unit = /** @type {typeof unit} */ (button.dataset.unit);
-    for (const each of $("unit").querySelectorAll("button")) each.setAttribute("aria-pressed", String(each === button));
-    tell();
-  });
+  /** A row of buttons, one pressed: `pick` takes the pressed one's data, then the block is told again. @param {string} id @param {(data: DOMStringMap) => void} pick */
+  const choice = (id, pick) =>
+    $(id).addEventListener("click", (event) => {
+      const button = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (event.target).closest("button"));
+      if (!button) return;
+      pick(button.dataset);
+      for (const each of $(id).querySelectorAll("button")) each.setAttribute("aria-pressed", String(each === button));
+      tell();
+    });
+  choice("kinds", (data) => (asked.kind = Number(data.kind)));
+  choice("unit", (data) => (unit = /** @type {typeof unit} */ (data.unit)));
   $("again").onclick = () => {
     Object.assign(asked, EVERY);
     for (const each of $("kinds").querySelectorAll("button")) each.setAttribute("aria-pressed", String(each.dataset.kind === "-1"));
