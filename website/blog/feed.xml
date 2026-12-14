@@ -5,15 +5,15 @@
 <id>https://bitview.space/blog/</id>
 <link rel="alternate" type="text/html" href="https://bitview.space/blog/" />
 <link rel="self" type="application/atom+xml" href="https://bitview.space/blog/feed.xml" />
-<updated>2026-12-14T00:00:00Z</updated>
+<updated>2026-12-13T00:00:00Z</updated>
 <author><name>Bitview</name></author>
 <entry>
-<title>Short-term holders' average cost fell 14.9% in two weeks.</title>
+<title>Short-term holders' average cost fell 14.9% in two weeks, the fastest since 2011</title>
 <id>https://bitview.space/blog/short-term-holders-average-cost/</id>
 <link rel="alternate" type="text/html" href="https://bitview.space/blog/short-term-holders-average-cost/" />
-<published>2026-12-14T00:00:00Z</published>
-<updated>2026-12-14T00:00:00Z</updated>
-<summary>Short-term holders' average cost fell 14.9% in two weeks, the fastest since 2011. Two big moves, Binance's 340,526 BTC and another 199,950 BTC, are what make it a record: without them, about 12.8%.</summary>
+<published>2026-12-13T00:00:00Z</published>
+<updated>2026-12-13T00:00:00Z</updated>
+<summary>Two big moves, Binance's 340,526 BTC and another 199,950 BTC, are what make it a record: without them, about 12.8%.</summary>
 </entry>
 <entry>
 <title>Nearly a third of all bitcoin sits behind a key already on show</title>
@@ -21,6 +21,6 @@
 <link rel="alternate" type="text/html" href="https://bitview.space/blog/exposed-third/" />
 <published>2026-12-12T00:00:00Z</published>
 <updated>2026-12-12T00:00:00Z</updated>
-<summary>31.6% of all bitcoin, 6.36M BTC ($302B), sits where its public key is already on the chain. The seven days to Dec 12 brought −831,000 BTC, the largest seven-day fall since the chain began.</summary>
+<summary>They come to 6.36M BTC ($302B), after the largest seven-day fall since the chain began: −831,000 BTC in the seven days to Dec 12.</summary>
 </entry>
 </feed>

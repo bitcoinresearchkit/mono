@@ -14,6 +14,8 @@ export const FORMATS = {
   pct: (v) => share(v / 100, v / 100, 1),
   /** Dollars to three figures: $306B, $1.87B */
   usd: (v) => usd(v),
+  /** A change in dollars, signed: +$148, −$10.8K */
+  dusd: (v) => `${v < 0 ? "−" : "+"}${usd(Math.abs(v))}`,
   /** An amount of bitcoin: 6.44M BTC from a million up, else to the thousand, 751,000 BTC. */
   btc: (v) => minus(Math.abs(v) >= 1e6 ? `${(v / 1e6).toFixed(2)}M BTC` : `${thousands(Math.round(v / 1000) * 1000)} BTC`),
   /** A change in bitcoin, signed: +12,000 BTC, −751,000 BTC */
@@ -55,7 +57,7 @@ export const CHANGES = /** @type {Record<string, (v: number) => string>} */ (Obj
 export function sinceNow(fmt, then, now, day, running = true) {
   const f = format(fmt), change = CHANGES[fmt], when = running ? `${day} so far` : day;
   if (!Object.hasOwn(CHANGES, fmt)) throw new Error(`format "${fmt}" has no change format (a lead is one of ${Object.keys(CHANGES).join(", ")})`);
-  return ` · ${f(then) === f(now) || !written(change(now - then)) ? `Unchanged on ${when}` : `Now <b>${f(now).replace("<", "&lt;")}</b>, ${when}, ${change(now - then)}`}`;
+  return ` · ${f(then) === f(now) || !written(change(now - then)) ? `Unchanged on ${when}` : `Now <b>${f(now).replace("<", "&lt;")}</b>, <span class="change">${when}, ${change(now - then)}</span>`}`;
 }
 
 /** A served series' id, as a pattern. */
@@ -77,13 +79,14 @@ export function parseValueOf(spec) {
   return { id: m[1], from: m[2], to: m[3] ?? null, span: m[4] ? Number(m[4]) : null, least: !!m[5] };
 }
 
+const SCALE = { "": 1, K: 1e3, M: 1e6, B: 1e9, T: 1e12 };
 /**
- * A number as a post writes it, read back: 32.0% is 32, 6.44M BTC is 6,440,000, −834,000 BTC is −834,000; a share
- * never rounded to all or none at its bound, >99.9% is 99.9.
+ * A number as a post writes it, read back: 32.0% is 32, 6.44M BTC is 6,440,000, −834,000 BTC is −834,000, $61.2K is
+ * 61,200, −$148 is −148; a share never rounded to all or none at its bound, >99.9% is 99.9.
  * @param {string} text
  */
 export function written(text) {
-  const m = /^[<>]?([+−-]?)([\d,.]+)(M?)/.exec(text.trim());
+  const m = /^[<>]?([+−-]?)\$?([\d,.]+)([KMBT]?)/.exec(text.trim());
   if (!m) throw new Error(`"${text}": not a number as a post writes one`);
-  return (m[1] === "+" || !m[1] ? 1 : -1) * Number(m[2].replaceAll(",", "")) * (m[3] ? 1e6 : 1);
+  return (m[1] === "+" || !m[1] ? 1 : -1) * Number(m[2].replaceAll(",", "")) * SCALE[/** @type {keyof typeof SCALE} */ (m[3])];
 }

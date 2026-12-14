@@ -29,15 +29,18 @@ export function postText(page) {
   return text([article.replace(/<(script|style|time)\b[\s\S]*?<\/\1>/g, " ").replace(/<[^>]*>/g, " "), ...shown].join(" ")).replace(/\s+/g, " ").trim();
 }
 
+/** A post's X text: its title, a blank line, its summary (what follows the title, never the title again). @param {string} title @param {string} summary */
+export const xText = (title, summary) => `${title}\n\n${summary}`;
+
 /**
- * A post's X post, from its page: its summary (the page's description, blog.mjs's one source of every short use), a
- * blank line, its address.
+ * A post's X post, from its page: its X text (its title and description, blog.mjs's one source of each), a blank line,
+ * its address.
  * @param {string} page
  */
 export function xPost(page) {
-  const description = /<meta name="description" content="([^"]*)" \/>/.exec(page)?.[1], url = /<link rel="canonical" href="([^"]*)" \/>/.exec(page)?.[1];
-  if (description === undefined || !url) throw new Error("no description or canonical address: not a post's page");
-  return `${text(description)}\n\n${url}`;
+  const title = /<meta property="og:title" content="([^"]*)" \/>/.exec(page)?.[1], description = /<meta name="description" content="([^"]*)" \/>/.exec(page)?.[1], url = /<link rel="canonical" href="([^"]*)" \/>/.exec(page)?.[1];
+  if (title === undefined || description === undefined || !url) throw new Error("no title, description or canonical address: not a post's page");
+  return `${xText(text(title), text(description))}\n\n${url}`;
 }
 
 /** A post as before its X post went out: its X id (data-x) taken off its <article>. A commit that changes a post only

@@ -73,23 +73,24 @@ data { white-space: nowrap; font-variant-numeric: tabular-nums lining-nums; }
 .n { position: relative; z-index: 1; color: var(--ink); text-decoration: underline 2px var(--c, currentColor); text-underline-offset: 4px; cursor: pointer; border-radius: 3px; }
 .n::before { content: ""; position: absolute; inset: calc((1.3em - 1lh) / 2) -4px; }
 /* (A since line is one line alone, so its number's reach grows to the full 44px, centred on the text.) */
-.then .n::before { inset-block: calc((1.3em - 44px) / 2); }
+.since .n::before { inset-block: calc((1.3em - 44px) / 2); }
 .n:focus-visible, .n.on { background: var(--mark); outline: none; }
 @media (hover: hover) { .n:hover { background: var(--mark); } }
 
 /* The since line: the figure's day, then what it is now (blog.js's live part), in the room of its longest wording
    (data-hold), so its live words move nothing. Status in the line's grey, as plain as its day, so it never reads as a
    link (orange is the line's and the figure's alone); a value in it in ink. */
-.since, .then { display: grid; margin: 0; font-size: 16px; line-height: 1.45; color: var(--soft); font-variant-numeric: lining-nums tabular-nums; }
-.since::before, .then::before { content: attr(data-hold); grid-area: 1 / 1; visibility: hidden; }
-.since > span, .then > span { grid-area: 1 / 1; align-self: start; }
-.since b, .then b { font-weight: 600; color: var(--ink); }
+.since { display: grid; margin: 0; font-size: 16px; line-height: 1.45; color: var(--soft); font-variant-numeric: lining-nums tabular-nums; }
+.since::before { content: attr(data-hold); grid-area: 1 / 1; visibility: hidden; }
+.since > span { grid-area: 1 / 1; align-self: start; }
+.since b { font-weight: 600; color: var(--ink); }
+.since .change { white-space: nowrap; } /* a change never wraps away from its day */
 
 .meta { margin: 0; font-size: 15px; color: var(--soft); font-variant-numeric: lining-nums tabular-nums; }
 .meta a { position: relative; color: inherit; text-underline-offset: 3px; }
 .meta a::before { content: ""; position: absolute; inset: -12px -4px; }
 /* A stream's entry is one link: its headline's, reaching over the whole entry. */
-.stream li { --top: 18px; position: relative; padding: var(--top) 0; }
+.stream li { --top: 6px; position: relative; padding: var(--top) 0; }
 /* (A post's "All posts" lands on its row, by its id: the row's top at the top of what the screen shows.) */
 .stream li[id] { scroll-margin-top: env(safe-area-inset-top); }
 a.t { color: var(--ink); text-decoration: none; }
@@ -102,19 +103,19 @@ a.t::after { content: ""; position: absolute; inset: 0; }
    (Fraunces: 0.978 up, 0.255 down), so its glyphs' box never reaches the lines around it. */
 .figure { --title: var(--h1); --times: 2.5; --text: min(100vw - 2 * var(--gutter), var(--wide)); --room: var(--text); --fit: calc(var(--room) / (max(var(--n), 5) * 0.62)); --figure-size: min(var(--times) * var(--title), var(--fit)); margin: 0 0 0 -0.03em; color: var(--ink); font: 600 var(--figure-size) / normal var(--head); letter-spacing: -0.025em; font-variant-numeric: lining-nums; }
 .figure .n { text-decoration-thickness: 0.055em; text-underline-offset: 0.09em; border-radius: 0.06em; }
-/* A lead, in its article and on the index alike, written in the order it's seen and heard: its figure, then what it is
-   (the sentence that says it, the since line, an update right under that), then its chart, so nothing parts the number
-   from its meaning (the FT's big number over its definition) and the since line's held room falls before the chart. An
-   post's summary, its short version, follows at reading size, then its chart; its byline (date, length) closes the lead,
-   quiet under all it credits; on the index the date stays first, as the timeline's label every entry has. A post whose
-   lead chart makes no claim has no figure: its title, its summary, its chart, its byline. */
-.part.lead, .stream li.lead { display: flex; flex-direction: column; }
-.part.lead h1 { margin-top: 10px; font-size: var(--h1); line-height: 1.14; }
-:is(.part.lead .since, .stream li.lead .then) { margin-top: 10px; }
+/* A post's lead, one shape in its article and on the index alike, written in the order it's seen and heard: its figure,
+   then what it is (the sentence that says it, the since line, an update right under that), so nothing parts the number
+   from its meaning (the FT's big number over its definition) and the since line's held room falls before the chart; its
+   short version at reading size; its chart. Its byline (date, length) closes it in its article, quiet under all it
+   credits; on the index its date comes first, as the timeline's label every entry has. */
+.lead { display: flex; flex-direction: column; }
+.lead :is(h1, h2) { margin-top: 10px; font-size: var(--h1); line-height: 1.14; }
+.lead .since { margin-top: 10px; }
+.lead > .summary { max-width: var(--measure); margin: 18px 0 0; }
 .part.lead > .meta { margin-top: 12px; }
 
 .part > figure.chart { margin-top: 18px; }
-.part.lead > figure.chart { margin-top: 10px; }
+.lead > figure.chart { margin-top: 14px; }
 /* A chart's words as the chart desks set them: its claim, then its caption as its standfirst, so the plot is read
    knowing what it draws; each line named beside its line in its colour as text (the chart library places it), never a key. */
 figure.chart { display: flex; flex-direction: column; }
@@ -140,8 +141,8 @@ figure.chart figcaption { order: -1; margin: 0 0 2px; font-size: 15px; line-heig
 .back { margin: 36px 0 0; font-size: 16px; }
 .back a { display: inline-block; padding-block: 10px; line-height: 24px; color: var(--ink); text-underline-offset: 3px; }
 
-/* The index: each post by its figure, all on one rule (the Timeline: what the chain did, and what it did since,
-   drawn), a dot at each one's date; the lead's is filled in its line's orange, its number still changing. The rule runs
+/* The index: each post by its lead, newest first, all on one rule (the Timeline: what the chain did, and what it did
+   since, drawn), a dot at each one's date. The rule runs
    in the page's gutter, so no post loses width, far enough out that a dot doesn't crowd its date (--rail, the text's
    edge to the rule); where the margin holds them the dates hang left of it. */
 .index main > h1 { margin: 4px 0 22px; font: 400 17px/1.4 var(--serif); color: var(--soft); }
@@ -157,26 +158,21 @@ figure.chart figcaption { order: -1; margin: 0 0 2px; font-size: 15px; line-heig
 .stream li.month { padding: 37px 0 0; background: linear-gradient(var(--rule), var(--rule)) 0 22px / 100% 1px no-repeat; font: 600 15px/1.4 var(--serif); color: var(--soft); }
 .stream li.month:first-child { padding-top: 0; background: none; }
 .index main > ul > li.month:first-child::before { content: none; }
-.index main > ul > li:not(.lead) > .meta::before, .index .meta > .dot { content: ""; position: absolute; left: calc(-1 * var(--rail) - 0.5 * var(--dot)); top: calc(0.5lh - 0.5 * var(--dot)); width: var(--dot); height: var(--dot); border: 2px solid var(--soft); border-radius: 50%; background: var(--paper); }
-.index .meta > .dot { border-color: var(--c1); background: var(--c1); }
-/* (Its title's reach for a pointer.) */
-.index .meta > .dot::after { content: ""; position: absolute; inset: -8px; }
-.stream li.lead { --top: 6px; padding-bottom: 12px; }
-.stream li.lead h2 { margin-top: 10px; font-size: var(--h1); line-height: 1.14; }
-.stream li.lead figure.chart { margin-top: 14px; }
+.index main > ul > li.lead > .meta::before { content: ""; position: absolute; left: calc(-1 * var(--rail) - 0.5 * var(--dot)); top: calc(0.5lh - 0.5 * var(--dot)); width: var(--dot); height: var(--dot); border: 2px solid var(--soft); border-radius: 50%; background: var(--paper); }
+.stream li.lead { padding-bottom: 44px; }
 .stream li.lead .plot { height: 190px; }
 
 @media (min-width: 900px) {
   .plot { height: 320px; }
   /* (The figure with what it is beside it, at its foot; the rest across the page.) */
-  :is(.part.lead, .stream li.lead):has(> .explains) { --gap: 56px; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--gap); align-items: end; }
-  :is(.part.lead, .stream li.lead) > :not(.figure, .explains) { grid-column: 1 / -1; }
+  .lead { --gap: 56px; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--gap); align-items: end; }
+  .lead > :not(.figure, .explains) { grid-column: 1 / -1; }
   /* (Its room leaves its sentence --beside next to it.) */
-  .part.lead .figure, .stream li.lead .figure { --beside: 220px; --room: calc(var(--text) - var(--gap) - var(--beside)); }
-  :is(.part.lead, .stream li.lead) .explains > :is(h1, h2) { max-width: 14em; margin: 0 0 0.2em; }
-  .part.lead > h1 { max-width: 22em; margin: 0 0 0.2em; }
-  :is(.part.lead, .stream li.lead) .explains > :is(.since, .then, .update) { margin: 0 0 0.6em; }
-  :is(.part.lead, .stream li.lead) > figure.chart { margin-top: 50px; }
+  .lead .figure { --beside: 220px; --room: calc(var(--text) - var(--gap) - var(--beside)); }
+  .lead .explains > :is(h1, h2) { max-width: 14em; margin: 0 0 0.2em; }
+  .lead .explains > :is(.since, .update) { margin: 0 0 0.6em; }
+  .lead > .summary { margin-top: 24px; }
+  .lead > figure.chart { margin-top: 28px; }
   .part.lead .plot { height: 380px; }
   .stream li.lead .plot { height: 320px; }
 }
@@ -185,16 +181,8 @@ figure.chart figcaption { order: -1; margin: 0 0 2px; font-size: 15px; line-heig
   /* (Placed from the entry's edge as every entry's is, not from its grid row, which starts --top lower: its dot on the rule's start.) */
   .stream li.lead > .meta { grid-column: auto; }
   .index main > ul > li > .meta time { display: block; }
-  .index main > ul > li:not(.lead) > .meta::before, .index .meta > .dot { left: auto; right: calc(-14px - 0.5 * var(--dot)); }
+  .index main > ul > li.lead > .meta::before { left: auto; right: calc(-14px - 0.5 * var(--dot)); }
 }
-
-/* An older post on the index: its title a part's headline, and its figure (its lead chart's value as written, where it
-   makes a claim) the figure's second tier, by the same rule a size down: one and a half times a part's
-   headline, so the list still reads number first but the lead stays the one big number. Its line since is under its
-   title, and an update under that, as the lead's. */
-.stream li:not(.lead) h2 { font-size: var(--h2); line-height: 1.2; }
-.stream li:not(.lead) .figure { --title: var(--h2); --times: 1.5; margin-top: 2px; font-size: var(--figure-size); line-height: normal; }
-.stream .spark { display: block; width: 68px; height: 18px; margin-top: 6px; color: var(--c1); }
 
 /* An update: a sentence, in the voice of the since line, ruled grey not orange; the meta line points to it. */
 .update { max-width: var(--measure); margin: 14px 0 0; padding-left: 14px; border-left: 2px solid var(--rule); font-size: 17px; line-height: 1.5; font-style: italic; color: var(--soft); }

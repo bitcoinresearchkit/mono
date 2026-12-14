@@ -3,9 +3,8 @@
 //
 //   website/blog/<slug>/index.html   the post's page: its head (title, description from its summary, canonical, og and
 //                                    twitter tags, published and modified times), the post laid out, drawn by blog.js
-//   website/blog/<slug>/panel.html   its X panel (480×600), where its lead chart makes a claim: the lead chart as
-//                                    written on its day, from the chain's start
-//   website/blog/index.html          the index, newest first, a divider at each month
+//   website/blog/<slug>/panel.html   its X panel (480×600): the lead chart as written on its day, from the chain's start
+//   website/blog/index.html          the index, newest first, a divider at each month, each post by its lead
 //   website/blog/feed.xml            the Atom feed
 //   website/blog/sitemap.xml         every blog address with its lastmod (robots.txt names it)
 //
@@ -20,15 +19,19 @@
 // A post, one kind, in HTML's own elements (a new post or an update touches this one file):
 //
 //   <article>                                     or <article data-x="<X id>">, once its X post is out
-//   <h1>Title</h1>
+//   <h1>Title</h1>                                what its figure (its lead chart's claim) is, or did
 //   <time datetime="2026-12-12" class="published">Dec 12, 2026</time>   the day it was written at the close of
-//   <p class="summary">The short version.</p>     SHORT characters at most: the one source of every short use (the
-//                                                 top of the post, its X post's text, its description, the feed's
-//                                                 summary); every number in it, or in the title, is one its body writes
+//   <p class="summary">The short version.</p>     what follows the title, never the title again: the title, a blank
+//                                                 line and it are its X post's text (post-format.mjs's xPost), SHORT
+//                                                 characters at most; it is also the description and the feed's
+//                                                 summary; every number in it, or in the title, is one its body writes
 //   <ul class="updates"><li><time datetime="2026-12-14">Dec 14</time> What changed.</li></ul>   once updated, newest first
-//   <bitview-chart …>…</bitview-chart>            the lead chart, first
+//   <bitview-chart …>…</bitview-chart>            the lead chart, first, its claim its figure
 //   …the body: <p>, <h2> (each starts a part, its chart if any right after it), <bitview-chart>…
 //   </article>
+//
+// Every post, on its page and on the index alike, opens on one lead (leadOf(), below): its figure and since line, its
+// title, its short version, its lead chart.
 //
 // In the post, <data value-of="id@YYYY-MM-DD" format="pct"> is a served series' value at a day, and
 // "id@YYYY-MM-DD..YYYY-MM-DD" its change between two days, "id@YYYY-MM-DD..YYYY-MM-DD~9" the median of its 9-day changes
@@ -37,10 +40,9 @@
 // read. A number written without <data> is its day's, checked before its release, never again.
 // <bitview-chart series="id id…" from="YYYY-MM-DD" format="pct" label="…"> is a chart of served series; its text is
 // the claim the chart makes; its `names`, one a series split by "|", name each line at its end (a chart of two or more
-// lines has them, so no colour needs a key). A lead chart that makes a claim writes its first series' value on the
-// published day: the page's figure, the panel's headline and end tag, and where "since written" starts (an update never
-// moves it); its `note`, a change the post writes, is said at the right edge where it ends, a leader down to where it
-// starts.
+// lines has them, so no colour needs a key). The lead chart's claim writes its first series' value on the published
+// day: the post's figure, the panel's headline and end tag, and where "since written" starts (an update never moves
+// it); its `note`, a change the post writes, is said at the right edge where it ends, a leader down to where it starts.
 // A post is read as HTML reads it (Bun's HTMLRewriter): a comment is never published or checked, and a
 // <!-- TODO-FACT: … --> is listed on each run. Its entities are &amp; &lt; &gt; &quot; &#39;; any other character is
 // written as itself. Every element that has an end tag is closed by it (the reader takes no end tag as implied: a <p>
@@ -49,7 +51,7 @@ import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync, mkdirSync
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CHANGES, FORMATS, ID, ISO_DAY, LINES, dated, format, parseValueOf, sinceNow, written } from "../website/blog/format.js";
-import { NUMBER } from "./post-format.mjs";
+import { NUMBER, xText } from "./post-format.mjs";
 import { withBlocks } from "./page-blocks.mjs";
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -67,7 +69,7 @@ const isDay = (date) => DAY_ID.test(date ?? "") && new Date(`${date}T00:00:00Z`)
 const CHART = ["series", "from", "format", "label", "names"];
 /** A line's name, at most this many characters: it fits beside its line on the narrowest plot (362px, a 382px phone's). */
 const NAME = 28;
-/** The longest a summary runs: an X post's text before X folds it behind "Show more" (its link after it). */
+/** The longest a post's X text (its title, a blank line, its summary) runs: before X folds it behind "Show more" (its link after it). */
 const SHORT = 200;
 const SERIES_ID = new RegExp(`^${ID}$`);
 const DAY_ID = new RegExp(`^${ISO_DAY}$`);
@@ -206,8 +208,8 @@ function read(file) {
   if (open.length) return null;
   const top = children(html), [article] = top.list;
   if (top.list.length !== 1 || article.tag !== "article" || top.rest.trim()) return wrong("the file isn't one <article> and nothing else"), null;
-  const { "data-x": x = "", ...odd } = article.attrs;
-  if (Object.keys(odd).length || (article.attrs["data-x"] !== undefined && !/^\d+$/.test(x))) wrong(`<article ${article.attributeList.map(([k, v]) => `${k}="${v}"`).join(" ")}>: an <article> takes data-x="<X id>" alone, its X post's`);
+  const { "data-x": xId = "", ...odd } = article.attrs;
+  if (Object.keys(odd).length || (article.attrs["data-x"] !== undefined && !/^\d+$/.test(xId))) wrong(`<article ${article.attributeList.map(([k, v]) => `${k}="${v}"`).join(" ")}>: an <article> takes data-x="<X id>" alone, its X post's`);
   const { list: blocks, rest } = children(article.inner), [h1, time, summary, fourth] = blocks;
   const list = fourth?.tag === "ul" && fourth.attrs.class === "updates" ? fourth : null;
   if (rest.trim()) wrong(`text outside a block: "${rest.trim().slice(0, 60)}"`);
@@ -226,10 +228,10 @@ function read(file) {
     if (d.attributeList.map(([name]) => name).sort().join(" ") !== "format value-of" || TAG.test(d.inner)) wrong(`${d.whole}: a <data> is written <data value-of="…" format="…">its number</data>`);
   // (Its blocks, each a top-level element after the summary and any updates: the body, the lead chart first.)
   const post = blocks.slice(list ? 4 : 3), lead = post[0], led = lead?.tag === "bitview-chart";
-  // (The summary is its short version: whole in an X post above its link, and nothing the body doesn't say. A number
-  // in it, or in the title, is one the body after the lead chart writes, as written: the lead's claim repeats the
-  // summary, so it can't vouch for it.)
-  if (short.length > SHORT) wrong(`the summary is ${short.length} characters; an X post folds it past ${SHORT}`);
+  // (The title and summary are its X post: whole above its link, and nothing the body doesn't say. A number in either is
+  // one the body after the lead chart writes, as written: the lead's claim repeats them, so it can't vouch for them.)
+  const x = xText(title, short).length;
+  if (x > SHORT) wrong(`its title and summary are ${x} characters as its X post; an X post folds past ${SHORT}`);
   const said = new Set(numbers(plain(post.slice(1).map((b) => b.whole).join(" "))));
   for (const [where, text] of [["title", title], ["summary", short]]) {
     const unsaid = numbers(text).filter((n) => !said.has(n));
@@ -243,15 +245,15 @@ function read(file) {
   checkCharts(charts, lead, wrong);
   if (!led) return null;
   const id = lead.attrs.series?.split(" ")[0] ?? "";
-  // (A lead chart's claim, where it makes one: its first series' value on the published day, the page's figure.)
+  // (The lead chart's claim: its first series' value on the published day, the post's figure.)
   const [first] = elements(lead.inner, "data").list, claim = first && data(first);
-  if (lead.inner.trim() && claim?.spec !== `${id}@${published}`) wrong(`the lead chart's claim doesn't write ${id}@${published}`);
+  if (claim?.spec !== `${id}@${published}`) return wrong(`the lead chart's claim doesn't write ${id}@${published}: its first <data> is the post's figure`), null;
   // (Its figure and since line write the claim as the chart's format, and say the change since in its change format.)
-  else if (claim && lead.attrs.format !== undefined && claim.fmt !== lead.attrs.format) wrong(`the lead chart's claim is format="${claim.fmt}", its chart format="${lead.attrs.format}"`);
-  else if (claim) {
+  if (lead.attrs.format !== undefined && claim.fmt !== lead.attrs.format) wrong(`the lead chart's claim is format="${claim.fmt}", its chart format="${lead.attrs.format}"`);
+  else {
     // (The panel ends its line at the claim as written, read back.)
     try { written(claim.text); } catch (error) { wrong(`the lead chart's claim: ${/** @type {Error} */ (error).message}`); }
-    if (Object.hasOwn(FORMATS, lead.attrs.format ?? "") && !Object.hasOwn(CHANGES, lead.attrs.format)) wrong(`the lead chart's format "${lead.attrs.format}" has no change format; a lead with a claim is one of ${Object.keys(CHANGES).join(", ")}`);
+    if (Object.hasOwn(FORMATS, lead.attrs.format ?? "") && !Object.hasOwn(CHANGES, lead.attrs.format)) wrong(`the lead chart's format "${lead.attrs.format}" has no change format; a lead chart is one of ${Object.keys(CHANGES).join(", ")}`);
   }
   let note = null;
   if (lead.attrs.note) try {
@@ -268,8 +270,8 @@ function read(file) {
     wrong(`the lead chart's note "${lead.attrs.note}": ${/** @type {Error} */ (error).message}`);
   }
   return {
-    slug, path, todos, datas, x, title, published, summary: summary.inner, short, updates, updated: updates[0]?.date ?? published, blocks: post,
-    lead: { ...lead.attrs, id, then: NaN, thenText: claim?.text ?? "", claim: claim ? lead.inner : "", note },
+    slug, path, todos, datas, x: xId, title, published, summary: summary.inner, short, updates, updated: updates[0]?.date ?? published, blocks: post,
+    lead: { ...lead.attrs, id, then: NaN, thenText: claim.text, claim: lead.inner, note },
     minutes: Math.ceil(plain(post.map((b) => b.whole).join(" ")).split(" ").length / PACE),
   };
 }
@@ -286,12 +288,11 @@ const posts = readdirSync(POSTS).filter((file) => file.endsWith(".html")).map(re
 /** @typedef {NonNullable<ReturnType<typeof read>>} Post */
 // (A post read wrong isn't checked or written: its pages would be written from what it doesn't say.)
 stopOnProblems();
-// (A post's folder holds its page, and its panel where its lead chart makes a claim: anything else is left behind.)
-const own = new Map(posts.map((p) => [p.slug, new Set(["index.html", ...(p.lead.claim ? ["panel.html"] : [])])]));
+// (A post's folder holds its page and its panel: anything else is left behind.)
+const own = new Set(["index.html", "panel.html"]), slugs = new Set(posts.map((p) => p.slug));
 for (const entry of readdirSync(BLOG, { withFileTypes: true }).filter((e) => e.isDirectory())) {
-  const files = own.get(entry.name);
-  if (!files) problems.push(`website/blog/${entry.name}/: no post blog/posts/${entry.name}.html (a post taken away? delete its folder)`);
-  else for (const f of readdirSync(join(BLOG, entry.name)).filter((f) => !files.has(f))) problems.push(`website/blog/${entry.name}/${f}: no page of its post's (delete it)`);
+  if (!slugs.has(entry.name)) problems.push(`website/blog/${entry.name}/: no post blog/posts/${entry.name}.html (a post taken away? delete its folder)`);
+  else for (const f of readdirSync(join(BLOG, entry.name)).filter((f) => !own.has(f))) problems.push(`website/blog/${entry.name}/${f}: no page of its post's (delete it)`);
 }
 
 /** A file as it should read now: written, or under --check a problem. An index.html (the pages home.mjs keeps blocks in; not a panel) has them written first. @param {string} path @param {string} text */
@@ -384,7 +385,7 @@ for (const post of posts.filter(mine)) {
     await Promise.all(b.attrs.series.split(" ").map((id) => served(id).catch((/** @type {Error} */ error) => problems.push(`${post.path}: the chart of ${b.attrs.series}: ${error.message}`))));
   }
   // (Since written counts from the value at the published day's close, not as rounded in its text.)
-  if (post.lead.claim) try {
+  try {
     post.lead.then = await at(post.lead.id, post.published);
   } catch (error) {
     problems.push(`${post.path}: the lead chart's claim: ${/** @type {Error} */ (error).message}`);
@@ -455,27 +456,18 @@ const footer = `<footer><details class="follow"><summary>Feed</summary><p>Paste 
  * value halved (as many digits, a change as wide), digits as zeros (tabular, as wide as any), the widest month, drawn
  * unseen in the same place (data-hold, style.css): nothing under it moves as the live words come, and no stand-in
  * claim is in the page's text.
- * @param {Post} p @param {string} attrs @param {string} written its words as written, as HTML
+ * @param {Post} p @param {string} written its words as written, as HTML
  */
-const sinceLine = (p, attrs, written) => {
+const sinceLine = (p, written) => {
   const hold = plain(written + sinceNow(p.lead.format, p.lead.then, p.lead.then / 2, WIDEST_DAY).replace(/\d/g, "0"));
-  return `<p ${attrs} data-id="${p.lead.id}" data-format="${p.lead.format}" data-then="${p.lead.then}" data-hold="${escape(hold)}"><span>${written}<span class="now"></span></span></p>`;
+  return `<p class="since" data-id="${p.lead.id}" data-format="${p.lead.format}" data-then="${p.lead.then}" data-hold="${escape(hold)}"><span>${written}<span class="now"></span></span></p>`;
 };
-/**
- * A figure, set as large as its line takes it by the length of its writing (--n, its characters).
- * @param {string} tag @param {string} text its writing @param {string} html what it holds, as HTML
- */
-const figureOf = (tag, text, html) => `<${tag} class="figure" style="--n: ${text.length}">${html}</${tag}>`;
-/** A post's figure: the value its lead chart claims on its day, tied to its chart. @param {Post} p */
-const bigFigure = (p) => figureOf("p", p.lead.thenText, thenValue(p));
 /** The figure's day, as its since line starts, kept on one line as blog.js keeps the running day. @param {Post} p */
 const closeOf = (p) => `Close of ${day1(p.published, false).replace(" ", "\u00a0")}`;
 /** The way back, last before the footer: the index, the one list, at this post's row. @param {{ slug: string }} p */
 const back = (p) => `<p class="back"><a href="/blog/#${p.slug}"><span aria-hidden="true">←</span> All posts</a></p>`;
 /** The widest a running day is written ("so far"), as blog.js writes it. */
 const WIDEST_DAY = "May\u00a000";
-/** The value a post's lead chart claims on its day, as written, a number tied to its chart. @param {Post} p */
-const thenValue = (p) => `<data value-of="${p.lead.id}@${p.published}" format="${p.lead.format}">${escape(p.lead.thenText)}</data>`;
 /** A post's share card: its folder's, made by the share-card pipeline (home.mjs --pictures, bitviewd on demand). @param {Post} p */
 const cardOf = (p) => `${ORIGIN}/assets/cards/blog/${p.slug}.jpg`;
 // (A card no post names goes; other files there, a Finder's .DS_Store say, aren't cards.)
@@ -485,12 +477,18 @@ for (const f of readdirSync(join(REPO, "website/assets/cards/blog")).filter((f) 
   else (rmSync(join(REPO, "website/assets/cards/blog", f)), console.log(`website/assets/cards/blog/${f} deleted`));
 }
 const updateLine = (/** @type {{ date: string, note: string }} */ u, /** @type {number} */ i) => `<p class="update"${i ? "" : ' id="update"'}><time datetime="${u.date}">Updated ${day1(u.date, false)}</time>: ${escape(u.note)}</p>`;
+/**
+ * A post's lead, the one shape it opens on, on its page and on the index alike, in the order it's read: its figure (the
+ * value its lead chart claims on its day, as written, a number tied to its chart, set as large as its line takes it by
+ * its length, --n), then what it is (its title, its since line, `after` under them), its short version, its lead chart.
+ * @param {Post} p @param {string} title its heading, as HTML @param {string} [after]
+ */
+const leadOf = (p, title, after = "") => `<p class="figure" style="--n: ${p.lead.thenText.length}"><data value-of="${p.lead.id}@${p.published}" format="${p.lead.format}">${escape(p.lead.thenText)}</data></p><div class="explains">${title}${sinceLine(p, closeOf(p))}${after}</div><p class="summary">${p.summary}</p>${figure(p.lead, "", { note: p.lead.note })}`;
 
 for (const p of posts) {
   const path = `website/blog/${p.slug}/index.html`, url = `${ORIGIN}/blog/${p.slug}/`;
-  // (The lead, in the order it's read: its figure and since line where its lead chart makes a claim, its title, its
-  // summary, its chart, its byline. Then its parts: the lead's words, then one per <h2>; in each its heading, its chart,
-  // then its words.)
+  // (Its lead, then its byline. Then its parts: the lead's words, then one per <h2>; in each its heading, its chart, then
+  // its words.)
   /** @type {{ heading: string, chart: string, words: string[] }[]} */
   const parts = [];
   for (const [i, b] of p.blocks.entries()) {
@@ -501,8 +499,6 @@ for (const p of posts) {
   }
   parts.at(-1)?.words.push(...p.updates.map(updateLine));
   const meta = [`<time datetime="${p.published}">${day1(p.published)}</time>`, `${p.minutes} min`, ...(p.x ? [`<a href="${onX(p.x)}">On X</a>`] : []), ...(p.updates.length ? [`<a class="to-update" href="#update">Updated ${day1(p.updated, false)}</a>`] : [])].join(" · ");
-  const h1 = `<h1>${escape(p.title)}</h1>`, top = p.lead.claim ? `${bigFigure(p)}<div class="explains">${h1}${sinceLine(p, 'class="since"', closeOf(p))}</div>` : h1;
-  const lead = `<section class="part lead">${top}<div class="words"><p class="summary">${p.summary}</p></div>${figure(p.lead, "", { note: p.lead.note })}<p class="meta">${meta}</p></section>`;
   put(path, `<!doctype html>
 <html lang="en" data-drawing>
   ${head({ title: p.title, description: p.short, url, type: "article", image: cardOf(p), alt: p.lead.label, post: p })}
@@ -511,9 +507,9 @@ for (const p of posts) {
       ${masthead(false)}
       <main>
         <article id="post">
-          ${lead}
+          <section class="part lead">${leadOf(p, `<h1>${escape(p.title)}</h1>`)}<p class="meta">${meta}</p></section>
 ${parts.map((part) => `          <section class="part">${part.heading}${part.chart}<div class="words">${part.words.join("")}</div></section>\n`).join("")}        </article>
-        <p class="ids">Every chart above is drawn live from served series${p.datas.length ? "; underlined numbers point their chart at their day" : ""}.</p>
+        <p class="ids">Every chart above is drawn live from served series; underlined numbers point their chart at their day.</p>
         ${back(p)}
       </main>
       ${footer}
@@ -526,9 +522,8 @@ ${parts.map((part) => `          <section class="part">${part.heading}${part.cha
 </html>
 `);
 
-  // (The X panel, where its lead chart makes a claim: the post as written on its day, from the chain's start, ending
-  // there at the written values.)
-  if (p.lead.claim) put(`website/blog/${p.slug}/panel.html`, `<!doctype html>
+  // (The X panel: the post as written on its day, from the chain's start, ending there at the written values.)
+  put(`website/blog/${p.slug}/panel.html`, `<!doctype html>
 <html lang="en" data-drawing>
   <head>
     <meta charset="utf-8" />
@@ -550,31 +545,16 @@ ${parts.map((part) => `          <section class="part">${part.heading}${part.cha
 `);
 }
 
-// ── The index: on one rule, first the newest post whose lead chart makes a claim, with that chart and its figure, then every other post newest first, its figure a size down where it has one ──
+// ── The index: every post newest first, each by its lead, on one rule ──
 
-/** The newest post's dot on the rule, filled: its number still changes. */
-const STILL = `<span class="dot" role="img" aria-label="Still changing: the number updates each day" title="Still changing: the number updates each day"></span>`;
-
-/** An entry's link: its title. @param {Post} p */
-const titleLink = (p) => `<a class="t" href="/blog/${p.slug}/">${escape(p.title)}</a>`;
-/** An entry's label on the rule: its date without the year (each entry sits under its month's divider). @param {Post} p @param {string} [still] the lead's dot */
-const entryMeta = (p, still = "") => `<p class="meta">${still}<time datetime="${p.published}">${day1(p.published, false)}</time></p>`;
-/** A post's latest update, under its title (and since line). @param {Post} p */
-const latestUpdate = (p) => p.updates.slice(0, 1).map(updateLine).join("").replace(' id="update"', "");
-/** The lead: its figure, what it is beside it, its lead chart. @param {Post} p */
-const leadEntry = (p) => `<li id="${p.slug}" class="lead" data-from="${p.lead.from ?? ""}">${entryMeta(p, STILL)}${bigFigure(p)}<div class="explains"><h2>${titleLink(p)}</h2>${sinceLine(p, 'class="then"', closeOf(p))}${latestUpdate(p)}</div>${figure(p.lead, "", { note: p.lead.note })}</li>`;
-/** Any other post: its title; where its lead chart makes a claim, its figure as written over it, its since line and a
- * spark of its series since under it. @param {Post} p */
-const entry = (p) => p.lead.claim
-  ? `<li id="${p.slug}" data-from="${p.lead.from ?? ""}">${entryMeta(p)}${figureOf("p", p.lead.thenText, escape(p.lead.thenText))}<h2>${titleLink(p)}</h2>${sinceLine(p, 'class="then"', closeOf(p))}${latestUpdate(p)}<span class="spark"></span></li>`
-  : `<li id="${p.slug}">${entryMeta(p)}<h2>${titleLink(p)}</h2>${latestUpdate(p)}</li>`;
+/** A post's entry: its date on the rule, then its lead, its title the link, its latest update under its since line. @param {Post} p */
+const entry = (p) => `<li id="${p.slug}" class="lead"><p class="meta"><time datetime="${p.published}">${day1(p.published, false)}</time></p>${leadOf(p, `<h2><a class="t" href="/blog/${p.slug}/">${escape(p.title)}</a></h2>`, p.updates.slice(0, 1).map(updateLine).join("").replace(' id="update"', ""))}</li>`;
 /** A month's divider, before its first entry: "December 2026". @param {string} month YYYY-MM */
 const monthEntry = (month) => `<li class="month"><time datetime="${month}">${new Date(`${month}-01T00:00:00Z`).toLocaleString("en", { month: "long", year: "numeric", timeZone: "UTC" })}</time></li>`;
-/** The index's entries in order, a month's divider wherever the month changes (the lead first, then the rest newest first). */
-const first = posts.find((p) => p.lead.claim);
-const stream = [first, ...posts.filter((p) => p !== first)].filter((p) => p !== undefined).flatMap((p, i, all) => {
-  const month = p.published.slice(0, 7), li = p === first ? leadEntry(p) : entry(p);
-  return month === all[i - 1]?.published.slice(0, 7) ? [li] : [monthEntry(month), li];
+/** The index's entries in order, a month's divider wherever the month changes. */
+const stream = posts.flatMap((p, i) => {
+  const month = p.published.slice(0, 7);
+  return month === posts[i - 1]?.published.slice(0, 7) ? [entry(p)] : [monthEntry(month), entry(p)];
 });
 
 const indexPath = "website/blog/index.html";

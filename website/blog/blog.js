@@ -227,44 +227,21 @@ async function since(el) {
   return sinceNow(fmt, Number(then), v[last], day1(dates[last]), last === dates.length - 1);
 }
 
-/** A word-sized line of a series from a day to now, in an inline SVG. @param {string} id @param {string} from */
-async function spark(id, from) {
-  const { dates, cols } = await days([id]), at = Math.max(0, dates.indexOf(from)), v = [...cols[id].subarray(at)].filter(Number.isFinite);
-  const lo = Math.min(...v), hi = Math.max(...v), w = 64, h = 18;
-  const pts = v.map((x, i) => `${((i / (v.length - 1)) * w).toFixed(1)},${(h - 2 - ((x - lo) / (hi - lo || 1)) * (h - 4)).toFixed(1)}`).join(" ");
-  const [lx, ly] = pts.split(" ").at(-1)?.split(",") ?? ["0", "0"];
-  return `<svg class="spark" viewBox="-2 0 ${w + 4} ${h}" width="${w + 4}" height="${h}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="${lx}" cy="${ly}" r="2.2" fill="currentColor"/></svg>`;
+/**
+ * A post's lead and whatever follows it in ROOT (its page's #post, or its entry on the index): its charts drawn, and its
+ * since line (p.since, the figure's day as written) told to today, in the room its markup holds for it (span.now).
+ * @param {Element} root
+ */
+async function live(root) {
+  const line = /** @type {HTMLElement} */ (root.querySelector("p.since")), now = /** @type {HTMLElement} */ (line.querySelector(".now"));
+  await Promise.all([charts(root, {}), since(line).then((html) => void (now.innerHTML = html))]);
 }
 
-/** A "since written" line's live words, in the room its markup holds for them (span.now). @param {HTMLElement} line @param {string} html */
-function shown(line, html) {
-  const now = /** @type {HTMLElement} */ (line.querySelector(".now"));
-  now.innerHTML = html;
-}
+/** A post: its lead, then its body. */
+export const article = () => drawing(live(/** @type {Element} */ (document.getElementById("post"))));
 
-/** A post: its charts, and its "since written" line (p.since, the figure's day as written, where its lead chart makes a claim) told to today. */
-export async function article() {
-  const line = /** @type {HTMLElement | null} */ (document.querySelector("p.since"));
-  await drawing(Promise.all([
-    charts(/** @type {Element} */ (document.getElementById("post")), {}),
-    // (Its live words from the line's last value, the number its tag shows.)
-    line && since(line).then((s) => shown(line, s)),
-  ]));
-}
-
-/** The index: its lead chart, and each post's with a claim "since written" line (p.then) and, but the lead's, its spark. */
-export async function index() {
-  const rows = /** @type {HTMLElement[]} */ ([...document.querySelectorAll(".stream li:has(p.then)")]);
-  await drawing(Promise.all([
-    charts(/** @type {Element} */ (document.querySelector(".stream")), {}),
-    ...rows.map(async (li) => {
-      const then = /** @type {HTMLElement} */ (li.querySelector("p.then")), slot = li.querySelector(".spark");
-      const [s, svg] = await Promise.all([since(then), slot && spark(then.dataset.id ?? "", li.dataset.from ?? "")]);
-      if (slot && svg) slot.outerHTML = svg;
-      shown(then, s);
-    }),
-  ]));
-}
+/** The index: each post's lead. */
+export const index = () => drawing(Promise.all([...document.querySelectorAll(".stream li.lead")].map(live)));
 
 /** An X panel: the post's lead chart as written on its day, ending there at the written values. */
 export async function panel() {
