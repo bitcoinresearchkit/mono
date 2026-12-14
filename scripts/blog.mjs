@@ -794,8 +794,8 @@ const STILL = `<span class="dot" role="img" aria-label="Still changing: the numb
 
 /** An entry's link: its title. @param {Post | Note} p */
 const titleLink = (p) => `<a class="t" href="/blog/${p.slug}/">${escape(p.title)}</a>`;
-/** An entry's label on the rule: its date and kind. @param {Post | Note} p @param {string} at its time @param {string} [still] the lead's dot */
-const entryMeta = (p, at, still = "") => `<p class="meta">${still}<time datetime="${at}">${day1(p.published)}</time><span class="kind">${kindName(p.kind)}</span></p>`;
+/** An entry's label on the rule: its date without the year (each entry sits under its month's divider), and its kind. @param {Post | Note} p @param {string} at its time @param {string} [still] the lead's dot */
+const entryMeta = (p, at, still = "") => `<p class="meta">${still}<time datetime="${at}">${day1(p.published, false)}</time><span class="kind">${kindName(p.kind)}</span></p>`;
 /** An article's latest update, under its since line. @param {Post} p */
 const latestUpdate = (p) => p.updates.slice(0, 1).map(updateLine).join("").replace(' id="update"', "");
 /** The newest article: its figure, what it is beside it, its lead chart. @param {Post} p */
