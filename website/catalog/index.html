@@ -1747,6 +1747,8 @@
         } else if (to.path.length) params.set("folder", to.path.join("/"));
         if (to.query) params.set("q", to.query);
         const url = `${location.pathname}${params.size ? `?${params}` : ""}`;
+        // (Already there: a step to the address the reader is at would be a Back that shows the same.)
+        if (url === location.pathname + location.search) return;
         if (replace) history.replaceState(history.state, "", url);
         else history.pushState({ place: scrollY }, "", url);
       }
