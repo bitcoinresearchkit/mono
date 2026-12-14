@@ -3138,7 +3138,11 @@
       const nextTurn = () => {
         for (let one; (one = turns.shift()) && !one.work(); );
         if (turns.length) setTimeout(nextTurn);
+        else for (const done of idle.splice(0)) done();
       };
+      /** Those waiting for the turns to run out. @type {(() => void)[]} */
+      const idle = [];
+      const drained = () => new Promise((done) => (turns.length ? idle.push(done) : done()));
       const soon = (/** @type {Picture} */ p, /** @type {number} */ far) => {
         if (p.queued) return;
         p.queued = true;
@@ -5234,12 +5238,14 @@
           $("chart").setAttribute("aria-label", `Bitcoin's price day by day over the ground Bedrock draws from ${monthOf(d.first)} on: water, sand, and the seven floors of the rock under them`);
           retold = hero(d);
           const got = gather(d);
-          rest(d, got);
+          const near = rest(d, got);
           // The answer is said again as the pair's rank is read, and drawn whole once the four ways are too (each told
           // first, asked first). (Failed isn't drawn: data-drawing stays, so a page shot fails; the four failing is said
           // in their own part.)
           await readRank({ ...pair }, d);
-          got.four.then(() => document.documentElement.removeAttribute("data-drawing"), () => {});
+          // (Drawn is every part made, far ones too: a part made after would grow the page over the place the reader's reload or Back
+          // is held at, and the place would move down by as much.)
+          Promise.all([got.four, near]).then(drained).then(() => document.documentElement.removeAttribute("data-drawing"), () => {});
         } catch (error) {
           failed(error);
         } finally {
