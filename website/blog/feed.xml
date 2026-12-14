@@ -41,7 +41,7 @@
 <published>2026-12-10T00:20:19Z</published>
 <updated>2026-12-10T00:00:00Z</updated>
 <category term="note" />
-<summary>Bitview's new Bedrock page is live. It shows where Bitcoin's price stands among the coins that are really in play, drawn as layers of ground, and the price has now spent 51 days since February in the bottom layer, the rock, today included. Every coin last moved at some price, and while bitcoin costs more than that, the coin is in profit. Stack the coins with the cheapest at the bottom and the price becomes a line across the stack, with the coins in profit under it. The page draws that stack as water on top, then sand, then rock, where so few coins are in profit that it has rarely happened. Not every coin goes in at full weight. One that moved lately counts in full, one that hasn't moved in years only in part, since fewer of those still change hands. Counted that way 11.24M of the 20.12M coins are in play. At $50,175, 2.84M of them are in profit, 25.3%, and the other 8.40M last moved above today's price. Laid out by price, the biggest pile of them last moved near $84,000, far above today. Closer in, a $5,000 fall, to $45,175, would put another 1.13M coins at a loss, 40% of the ones still in profit. The rock has seven floors. Bedrock ranks one number, the share of the coins in play that's in profit, at every block since November 28, 2012, the first halving, 769,480 blocks so far. The first floor starts where only 1 block in 20 had a lower share, today at $50,320. Each floor down is rarer, and by the seventh, at $38,470, it's 1 block in 100,000, just 8 blocks or about 80 minutes of chain. Those prices move, because they come from where the coins lie. When coins change hands lower, the floors come down with them, and in 60 days the rock's start went from $63,860 to $50,320. Only 270 days since November 2012, out of more than 5,000, have had as few coins in profit as today, today included. Counting stays less than 180 days apart as one, the price has been in the rock five times. The first, 42 days in 2012–13, was judged against only 2½ weeks of blocks, so it's the shakiest. In 2014–15 it stayed 203 days and went down to the seventh floor. 2018–19 and 2022 were short, about a month each, and no deeper than the second floor. This year it's 51 days so far, down to the fifth. In the earlier visits the price kept falling after it got there, 69% below its first day in the rock in 2014–15, 328 days in, and about 17% in both 2018–19 and 2022. This time it has been as much as 33% under, 303 days in, and today it's 22% under. The chain also shows which coins moved down there. 2.46M coins, 22% of the coins in play, last changed hands with the price in the rock and haven't moved since. In 2014–15 that count went above 2.2M and was cut in half within 6 months, and before this visit it was down to 93,000. A moved coin can be a sale or just someone changing wallets, so it's an upper bound on what changed hands there, not a count of buyers. The page cares because a coin sold on the way down takes the new, lower price. So the coins still sitting far above the price belong to people who kept them through the fall, 8.40M coins today, 75% of the ones in play. The page's argument is that by the time the price is in the rock, whoever was ready to sell at a loss has had the time to, and in the same breath it says the chain can't prove that, people who held can still need the money or lose patience, five visits prove nothing, and no floor holds the price up. All Bedrock claims is where the price stands among the coins that count. The second half of the page is about which coins those are and who decides, since the ground holds 11.24M coins and there are 20.12M. 3.61M coins last moved when bitcoin cost under $1,000. That's 17.9% of every coin, and they'd still be in profit if the price fell 98%. Count every coin and 46.4% are in profit today, against 25.3% for the coins in play, and those old cheap coins alone are 39% of everything in profit. Some of them are probably lost and some are being kept, and the chain can't say which. Nearly all of them are old, too, 99% haven't moved in ten years. The usual fix is to leave out coins past some age, but then the answer depends on where the cut goes. With a 12-year cut 36.4% are in profit, with 10 years 34.7%, with 7 years 27.4%. And a coin counts fully until the day it reaches the cut, then not at all. A cut also moves on its own over time. No coin was ten years old before 2019, so a 10-year cut left out nothing in 2018, 2.54M coins in 2022 and 3.59M today. So instead of a cut, each age gets a weight, the share of its coins counted as still in play. Coins that moved in the last few days count almost in full. For coins left alone ten to twelve years it's 7 in 100, and past fifteen years it's 1 in 100. Nobody picks these, they're measured from how the coins of each age have actually moved. Add every age up by its weight and you get the 11.24M coins in play, and the coins under $1,000 shrink to 0.9% of them, 99,000 of the 3.61M. Counting every coin in full instead, 46.4% are in profit, yet the rock starts at $51,240, close to the weighted $50,320, since each count is ranked against its own past. The page offers two ways to measure a weight. Wakefulness, from Cointime, asks what became of coins that reached an age: of 100 coins that have ever been 3 to 4 years old, 55 have moved since. Mobility, from Coinflow, asks what will become of the coins at that age now, and expects about 64 of 100 to move again. All the numbers in this thread use wakefulness and count coins, though the page can count the dollars paid for them instead. Numbers are as of block 979,480 on December 9, and the ground is drawn again every day. You can drag the price through it yourself: bitview.space/bedrock/</summary>
+<summary>Bitview's new Bedrock page is live. It shows where Bitcoin's price stands among the coins that are really in play, drawn as layers of ground, and the price has now spent 51 days since February in the bottom layer, the rock, today included. Every coin last moved at some price, and while bitcoin costs more than that, the coin is in profit. Stack the coins with the cheapest at the bottom and the price becomes a line across the stack, with the coins in profit under it. The page draws that stack as water on top, then sand, then rock, where so few coins are in profit that it has rarely happened. Not every coin goes in at full weight. One that moved lately counts in full, one that hasn't moved in years only in part, since fewer of those still change hands. Counted that way 11.24M of the 20.12M coins are in play. At $50,175, 2.84M of them are in profit, 25.3%, and the other 8.40M last moved above today's price. Laid out by price, the biggest pile of them last moved near $84,000, far above today. Closer in, a $5,000 fall, to $45,175, would put another 1.13M coins at a loss, 40% of the ones still in profit. The rock has seven floors. Bedrock ranks one number, the share of the coins in play that's in profit, at every block since November 28, 2012, the first halving, 769,480 blocks so far. The first floor starts where only 1 block in 20 had a lower share, today at $50,320. Each floor down is rarer, and by the seventh, at $38,470, it's 1 block in 100,000, just 8 blocks or about 80 minutes of chain. Those prices move, because they come from where the coins lie. When coins change hands lower, the floors come down with them, and in 60 days the rock's start went from $63,860 to $50,320. Only 270 days since November 2012, out of more than 5,000, have had as few coins in profit as today, today included. Counting stays less than 180 days apart as one, the price has been in the rock five times. The first, 42 days in 2012–13, was judged against only 2½ weeks of blocks, so it's the shakiest. In 2014–15 it stayed 203 days and went down to the seventh floor. 2018–19 and 2022 were short, about a month each, and no deeper than the second floor. This year it's 51 days so far, down to the fifth. In the earlier visits the price kept falling after it got there, 69% below its first day in the rock in 2014–15, 328 days in, and about 17% in both 2018–19 and 2022. This time it has been as much as 33% under, 303 days in, and today it's 22% under. The chain also shows which coins moved down there. 2.46M coins, 22% of the coins in play, last changed hands with the price in the rock and haven't moved since. In 2014–15 that count went above 2.2M and was cut in half within 6 months, and before this visit it was down to 93,000. A moved coin can be a sale or just someone changing wallets, so it's an upper bound on what changed hands there, not a count of buyers. The page cares because a coin sold on the way down takes the new, lower price. So the coins still sitting far above the price belong to people who kept them through the fall, 8.40M coins today, 75% of the ones in play. The page's argument is that by the time the price is in the rock, whoever was ready to sell at a loss has had the time to, and in the same breath it says the chain can't prove that, people who held can still need the money or lose patience, five visits prove nothing, and no floor holds the price up. All Bedrock claims is where the price stands among the coins that count. The second half of the page is about which coins those are and who decides, since the ground holds 11.24M coins and there are 20.12M. 3.61M coins last moved when bitcoin cost under $1,000. That's 17.9% of every coin, and they'd still be in profit if the price fell 98%. Count every coin and 46.4% are in profit today, against 25.3% for the coins in play, and those old cheap coins alone are 39% of everything in profit. Some of them are probably lost and some are being kept, and the chain can't say which. Nearly all of them are old, too, 99% haven't moved in ten years. The usual fix is to leave out coins past some age, but then the answer depends on where the cut goes. With a 12-year cut 36.4% are in profit, with 10 years 34.7%, with 7 years 27.4%. And a coin counts fully until the day it reaches the cut, then not at all. A cut also moves on its own over time. No coin was ten years old before 2019, so a 10-year cut left out nothing in 2018, 2.54M coins in 2022 and 3.59M today. So instead of a cut, each age gets a weight, the share of its coins counted as still in play. Coins that moved in the last few days count almost in full. For coins left alone ten to twelve years it's 7 in 100, and past fifteen years it's 1 in 100. Nobody picks these, they're measured from how the coins of each age have actually moved. Add every age up by its weight and you get the 11.24M coins in play, and the coins under $1,000 shrink to 0.9% of them, 99,000 of the 3.61M. Counting every coin in full instead, 46.4% are in profit, yet the rock starts at $51,240, close to the weighted $50,320, since each count is ranked against its own past. The page offers two ways to measure a weight. Wakefulness, from Cointime, asks what became of coins that reached an age: of 100 coins that have ever been 3 to 4 years old, 55 have moved since. Mobility, from Coinflow, asks what will become of the coins at that age now, and expects about 64 of 100 to move again. All the numbers here use wakefulness and count coins, though the page can count the dollars paid for them instead. Numbers are as of block 979,480 on December 9, and the ground is drawn again every day. You can drag the price through it yourself: bitview.space/bedrock/</summary>
 </entry>
 <entry>
 <title>754 million</title>
@@ -266,7 +266,7 @@
 <published>2026-11-22T17:57:28Z</published>
 <updated>2026-11-22T00:00:00Z</updated>
 <category term="note" />
-<summary>The numbers in this thread reproduce: the same fit on Bitview's daily prices through Nov 22, 2026 gives an exponent of 5.61, R² of 0.96 and a trend near $145k. The conclusion doesn't hold up as well. Here's how far price got above the line at each top: 2011: 15x, the Mt Gox years 2013: 11x 2017: 6.5x, retail and ICOs 2021: 3.6x 2024–25: 1.4x, with spot ETFs The bottoms stayed around 0.4–0.6x the line from 2011 on. If the swings were just calming down as Bitcoin matured, both sides would shrink. Only the tops did, and since 2022 the price has been below the line two days out of three. The green ticks don't survive a closer look either. The 0.96 is mostly 2010–13, a fifth of the days but 61% of the variation R² scores; on data since 2021 alone, the same line's R² is 0.06. The stable-exponent test starts every window in 2010, so of course it looks stable. Start later and it wanders: 5.23 from 2013, 5.84 from 2015, 4.80 from 2017. And the Chow tests found a break at all four dates and still got a tick. The floor test covers one bear market and hangs on the freeze date. Frozen at the end of 2022, as in the thread, the price is less than 10% above the 0.30x floor today. Frozen at the start of 2022, it's already just under it. Freeze the model six months before each earlier low and the floor broke by 29% in January 2015, then the lows of 2018, 2020 and 2022 came in 68%, 36% and 13% above it. As a forecast, fitted on data through 2014 to 2019, it beat simply assuming the price stays put. Fitted through 2020 or 2021, it did about as well as assuming nothing changes. What's left is a line the price has stopped following and a floor that's either broken, far below the low, or set by the choice of freeze date.</summary>
+<summary>The numbers in the quoted thread reproduce: the same fit on Bitview's daily prices through Nov 22, 2026 gives an exponent of 5.61, R² of 0.96 and a trend near $145k. The conclusion doesn't hold up as well. Here's how far price got above the line at each top: 2011: 15x, the Mt Gox years 2013: 11x 2017: 6.5x, retail and ICOs 2021: 3.6x 2024–25: 1.4x, with spot ETFs The bottoms stayed around 0.4–0.6x the line from 2011 on. If the swings were just calming down as Bitcoin matured, both sides would shrink. Only the tops did, and since 2022 the price has been below the line two days out of three. The green ticks don't survive a closer look either. The 0.96 is mostly 2010–13, a fifth of the days but 61% of the variation R² scores; on data since 2021 alone, the same line's R² is 0.06. The stable-exponent test starts every window in 2010, so of course it looks stable. Start later and it wanders: 5.23 from 2013, 5.84 from 2015, 4.80 from 2017. And the Chow tests found a break at all four dates and still got a tick. The floor test covers one bear market and hangs on the freeze date. Frozen at the end of 2022, as in the quoted thread, the price is less than 10% above the 0.30x floor today. Frozen at the start of 2022, it's already just under it. Freeze the model six months before each earlier low and the floor broke by 29% in January 2015, then the lows of 2018, 2020 and 2022 came in 68%, 36% and 13% above it. As a forecast, fitted on data through 2014 to 2019, it beat simply assuming the price stays put. Fitted through 2020 or 2021, it did about as well as assuming nothing changes. What's left is a line the price has stopped following and a floor that's either broken, far below the low, or set by the choice of freeze date.</summary>
 </entry>
 <entry>
 <title>The long-term holders tell two opposite stories</title>
@@ -383,7 +383,7 @@
 <published>2026-11-11T14:39:55Z</published>
 <updated>2026-11-11T00:00:00Z</updated>
 <category term="note" />
-<summary>Currently, 58% of the Bitcoin supply is in profit, but this figure includes a large share of supply that is illiquid. All old BTC that no longer move can be considered vaulted, and part of it will likely never move again, yet it continues to be counted as in profit. This vaulted supply is estimated by deriving the circulating supply from liveliness, the cumulative share of created coinblocks that has been destroyed. In total, 7.4 million $BTC can be considered vaulted in this way. If we subtract these 7.4M illiquid BTC from the 11.66M BTC currently in profit, the 58% figure drops to just 21%, which paints a very different picture. Chart Link : next.bitview.space/studio/#chart=…</summary>
+<summary>Currently, 58% of the Bitcoin supply is in profit, but this figure includes a large share of supply that is illiquid. All old BTC that no longer move can be considered vaulted, and part of it will likely never move again, yet it continues to be counted as in profit. This vaulted supply is estimated by deriving the circulating supply from liveliness, the cumulative share of created coinblocks that has been destroyed. In total, 7.4 million BTC can be considered vaulted in this way. If we subtract these 7.4M illiquid BTC from the 11.66M BTC currently in profit, the 58% figure drops to just 21%, which paints a very different picture. Chart Link : next.bitview.space/studio/#chart=…</summary>
 </entry>
 <entry>
 <title>Bitview MCP now supports the older MCP versions</title>
@@ -395,22 +395,22 @@
 <summary>Small update that should help a lot of people: Bitview MCP now supports the older MCP versions many clients still use. If you couldn't connect before, please try again. Bitcoin data should be free to all, humans and AIs alike. Still free and authless mcp.bitview.space</summary>
 </entry>
 <entry>
-<title>Silent payments API endpoints are live on Bitview 🎉</title>
+<title>Silent payments API endpoints are live on Bitview</title>
 <id>https://bitview.space/blog/silent-payments-api-endpoints-are/</id>
 <link rel="alternate" type="text/html" href="https://bitview.space/blog/silent-payments-api-endpoints-are/" />
 <published>2026-11-09T20:29:40Z</published>
 <updated>2026-11-09T00:00:00Z</updated>
 <category term="note" />
-<summary>Silent payments API endpoints are live on Bitview 🎉 They will be available to self-hosters in the next release of bitview Please tweet below or dm if you encounter any issues bitview.space/api/#tag/silen…</summary>
+<summary>Silent payments API endpoints are live on Bitview They will be available to self-hosters in the next release of bitview bitview.space/api/#tag/silen…</summary>
 </entry>
 <entry>
-<title>$BTC is breaking below key levels</title>
+<title>BTC is breaking below key levels</title>
 <id>https://bitview.space/blog/btc-is-breaking-below-key/</id>
 <link rel="alternate" type="text/html" href="https://bitview.space/blog/btc-is-breaking-below-key/" />
 <published>2026-11-08T21:31:49Z</published>
 <updated>2026-11-08T00:00:00Z</updated>
 <category term="note" />
-<summary>$BTC is breaking below key levels for the market’s most active investors. The True Market Mean, which represents the average price of the circulating supply excluding issuance, is estimated at $77 570. BTC’s decline has pushed the corresponding ratio below 1, to 0.98. This weekend, the short-term holder (STH) capitalized price is also giving way. This marks a critical juncture that could prompt investors to react or lead to deeper capitulation if the current trend persists. Chart Link : next.bitview.space/studio/#chart=…</summary>
+<summary>BTC is breaking below key levels for the market’s most active investors. The True Market Mean, which represents the average price of the circulating supply excluding issuance, is estimated at $77 570. BTC’s decline has pushed the corresponding ratio below 1, to 0.98. This weekend, the short-term holder (STH) capitalized price is also giving way. This marks a critical juncture that could prompt investors to react or lead to deeper capitulation if the current trend persists. Chart Link : next.bitview.space/studio/#chart=…</summary>
 </entry>
 <entry>
 <title>$76 000</title>
@@ -422,13 +422,13 @@
 <summary>With Bitcoin falling below $76 000, STH (BTC held &lt;150d) are under pressure again after spending nearly three months in profit. At their peak, STHs held almost $49 billion in unrealized profits when BTC climbed above $86 000. Unrealized losses now outweigh unrealized profits across STH holdings, with net unrealized losses of $162 million. The market has therefore returned to the breakeven point for short-term holders, a level that could prompt them to act, whether by buying or selling. Chart Link : next.bitview.space/studio/#chart=…</summary>
 </entry>
 <entry>
-<title>🆕 New chart and new data on Bitview.</title>
+<title>New chart and new data on Bitview.</title>
 <id>https://bitview.space/blog/new-chart-and-new-data/</id>
 <link rel="alternate" type="text/html" href="https://bitview.space/blog/new-chart-and-new-data/" />
 <published>2026-11-06T15:36:06Z</published>
 <updated>2026-11-06T00:00:00Z</updated>
 <category term="note" />
-<summary>🆕 New chart and new data on Bitview. It is becoming increasingly important to manage your Bitcoin addresses properly and to avoid reusing them as much as possible. The threat of quantum computing and the progress of artificial intelligence call for better security practices. Some entities have understood this well and do not hesitate to consolidate their UTXOs into new addresses. Others sometimes send these consolidations back to the same address, a practice that is nevertheless not recommended. These movements can shift large amounts of $BTC and distort many metrics, such as realized cap, realized profits and losses, and certain cost basis figures. This was the case with Coinbase in November 2025, and more recently with Tether. These consolidations are on the rise. In early June, they were estimated at 19,152 BTC, or $1.1B. They now stand at 143,265 BTC, or $10.9B. On a monthly basis, this is even more visible: consolidation transactions have been very large recently, making the market much harder to read. This data helps identify and confirm an abnormal change in certain metrics. Chart Link : next.bitview.space/studio/#chart=… For more details about Bitview 👉 bitview.dev</summary>
+<summary>New chart and new data on Bitview. It is becoming increasingly important to manage your Bitcoin addresses properly and to avoid reusing them as much as possible. The threat of quantum computing and the progress of artificial intelligence call for better security practices. Some entities have understood this well and do not hesitate to consolidate their UTXOs into new addresses. Others sometimes send these consolidations back to the same address, a practice that is nevertheless not recommended. These movements can shift large amounts of BTC and distort many metrics, such as realized cap, realized profits and losses, and certain cost basis figures. This was the case with Coinbase in November 2025, and more recently with Tether. These consolidations are on the rise. In early June, they were estimated at 19,152 BTC, or $1.1B. They now stand at 143,265 BTC, or $10.9B. On a monthly basis, this is even more visible: consolidation transactions have been very large recently, making the market much harder to read. This data helps identify and confirm an abnormal change in certain metrics. Chart Link : next.bitview.space/studio/#chart=…</summary>
 </entry>
 <entry>
 <title>Paraguayans found themselves cut off from their money</title>
@@ -437,16 +437,7 @@
 <published>2026-11-05T18:11:17Z</published>
 <updated>2026-11-05T00:00:00Z</updated>
 <category term="note" />
-<summary>Today was a particularly difficult day for millions of Paraguayans. Nearly 3 million Paraguayans found themselves cut off from their money after Ueno Bank, which was insolvent, was taken over by the country’s central bank.The intervention froze all access to the banking app, credit cards and money transfers. It is a reminder that banks remain centralized institutions, and that the “real” owner of the capital held in them is the bank, unlike with Bitcoin. Conversely, Bitcoin remains decentralized and cannot be controlled by any single entity. Meanwhile, as banks keep printing money at a reckless pace, Bitcoin is approaching its maximum circulating supply of 21 million. Today, fewer than 900 000 Bitcoin remain to be mined, roughly the size of the holdings of Strategy or BlackRock. With only 21 million $BTC , there won’t be enough for everyone. Chart Link : bitview.space/studio/#chart=… For more details about Bitview 👉 bitview.dev</summary>
-</entry>
-<entry>
-<title>How could Bitview be better ?</title>
-<id>https://bitview.space/blog/how-could-bitview-be-better/</id>
-<link rel="alternate" type="text/html" href="https://bitview.space/blog/how-could-bitview-be-better/" />
-<published>2026-11-02T23:06:50Z</published>
-<updated>2026-11-02T00:00:00Z</updated>
-<category term="note" />
-<summary>How could Bitview be better ? Website, services, api, documentation, mcp, etc.. any aspect of the project should be as good as possible Please share your thoughts below or in DMs</summary>
+<summary>Today was a particularly difficult day for millions of Paraguayans. Nearly 3 million Paraguayans found themselves cut off from their money after Ueno Bank, which was insolvent, was taken over by the country’s central bank.The intervention froze all access to the banking app, credit cards and money transfers. It is a reminder that banks remain centralized institutions, and that the “real” owner of the capital held in them is the bank, unlike with Bitcoin. Conversely, Bitcoin remains decentralized and cannot be controlled by any single entity. Meanwhile, as banks keep printing money at a reckless pace, Bitcoin is approaching its maximum circulating supply of 21 million. Today, fewer than 900 000 Bitcoin remain to be mined, roughly the size of the holdings of Strategy or BlackRock. With only 21 million BTC, there won’t be enough for everyone. Chart Link : bitview.space/studio/#chart=…</summary>
 </entry>
 <entry>
 <title>72%</title>
@@ -455,7 +446,7 @@
 <published>2026-11-02T20:20:13Z</published>
 <updated>2026-11-02T00:00:00Z</updated>
 <category term="note" />
-<summary>Nearly 72% of the capital invested in Bitcoin is held by holders of more than 6 months, a cohort classified as LTH (Long-Term Holders). Only 28% is held by the most recent holders, i.e. those with less than 6 months of holding time. When comparing the evolution of the capital share between these two cohorts over time, it quickly becomes clear that the current situation reflects a dynamic typically seen at Bitcoin market bottoms. Conversely, when STHs account for the largest share of capital, it is often when Bitcoin is approaching a turning point. When this much capital is in the hands of $BTC LTH, it is a sign that conviction has returned to the market and dominates it. Chart Link : next.bitview.space/studio/#chart=… For more details about Bitview 👉bitview.dev</summary>
+<summary>Nearly 72% of the capital invested in Bitcoin is held by holders of more than 6 months, a cohort classified as LTH (Long-Term Holders). Only 28% is held by the most recent holders, i.e. those with less than 6 months of holding time. When comparing the evolution of the capital share between these two cohorts over time, it quickly becomes clear that the current situation reflects a dynamic typically seen at Bitcoin market bottoms. Conversely, when STHs account for the largest share of capital, it is often when Bitcoin is approaching a turning point. When this much capital is in the hands of BTC LTH, it is a sign that conviction has returned to the market and dominates it. Chart Link : next.bitview.space/studio/#chart=…</summary>
 </entry>
 <entry>
 <title>$82 100</title>
@@ -464,7 +455,7 @@
 <published>2026-11-01T20:22:45Z</published>
 <updated>2026-11-01T00:00:00Z</updated>
 <category term="note" />
-<summary>After being rejected at the Capitalized Price zone, estimated at $82 100, Bitcoin was pushed back toward the True Market Mean, located at $77 600. Since the start of 2026, the Capitalized Price has continued to be seen as an exit point by the least well-positioned or most impatient investors, who can no longer bear to see their capital at a loss. Unlike the True Market Mean, a supply-based model, the Capitalized Price takes into account the amount of capital invested at a given price. Bitcoin is therefore caught between two zones of interest, one defined by the most active investors, the other by invested capital. Chart Link : next.bitview.space/studio/#chart=… For more details about Bitview 👉 bitview.dev</summary>
+<summary>After being rejected at the Capitalized Price zone, estimated at $82 100, Bitcoin was pushed back toward the True Market Mean, located at $77 600. Since the start of 2026, the Capitalized Price has continued to be seen as an exit point by the least well-positioned or most impatient investors, who can no longer bear to see their capital at a loss. Unlike the True Market Mean, a supply-based model, the Capitalized Price takes into account the amount of capital invested at a given price. Bitcoin is therefore caught between two zones of interest, one defined by the most active investors, the other by invested capital. Chart Link : next.bitview.space/studio/#chart=…</summary>
 </entry>
 <entry>
 <title>Bitview’s next version is live earlier than planned.</title>
@@ -473,7 +464,7 @@
 <published>2026-10-30T21:08:23Z</published>
 <updated>2026-10-30T00:00:00Z</updated>
 <category term="note" />
-<summary>Bitview’s next version is live earlier than planned. Production crashed on all servers, possibly due to an incompatibility with Bitcoin Core 32.1. Switching took a couple of minutes, whereas rebuilding would’ve taken hours. Apologies for any inconvenience. 1/7 It comes with breaking changes. Nearly every series id changed: over 20,000 were renamed, and most of the ones dropped are combinations (over X, under Y) or unit variants, which can be derived from what remains. 2/7 To find where an id went, paste it at bitview.space/changes, e.g. utxos_2y_to_3y_old_supply → age_2y_to_3y_supply 3/7 Every metric is per block, now including URPD at any block. New: the full UTXO set (supply and count by creation height) at every single block, plus each block’s diff. 4/7 It’s also much faster. A full sync from block 0 now takes under 1h25 on a 16 GB M6 Mac mini (about 1h40 on an M4) and peaks under 9 GiB of memory. An early 0.12 build took nearly 6 hours. Every benchmark run is at perf.bitview.dev 5/7 And bitview.space is redesigned, still a work in progress: Studio to chart any series, Compass for where the market stands, Oracle for the price read from the chain alone, plus a series browser, a mining globe and calendar, and live server logs. 6/7 Reply here if an id you rely on is missing from bitview.space/changes, or if anything looks off. 7/7</summary>
+<summary>Bitview’s next version is live earlier than planned. Production crashed on all servers, possibly due to an incompatibility with Bitcoin Core 32.1. Switching took a couple of minutes, whereas rebuilding would’ve taken hours. Apologies for any inconvenience. It comes with breaking changes. Nearly every series id changed: over 20,000 were renamed, and most of the ones dropped are combinations (over X, under Y) or unit variants, which can be derived from what remains. To find where an id went, paste it at bitview.space/changes, e.g. utxos_2y_to_3y_old_supply → age_2y_to_3y_supply Every metric is per block, now including URPD at any block. New: the full UTXO set (supply and count by creation height) at every single block, plus each block’s diff. It’s also much faster. A full sync from block 0 now takes under 1h25 on a 16 GB M6 Mac mini (about 1h40 on an M4) and peaks under 9 GiB of memory. An early 0.12 build took nearly 6 hours. Every benchmark run is at perf.bitview.dev And bitview.space is redesigned, still a work in progress: Studio to chart any series, Compass for where the market stands, Oracle for the price read from the chain alone, plus a series browser, a mining globe and calendar, and live server logs.</summary>
 </entry>
 <entry>
 <title>-4.5%</title>
@@ -482,7 +473,7 @@
 <published>2026-10-30T20:48:40Z</published>
 <updated>2026-10-30T00:00:00Z</updated>
 <category term="note" />
-<summary>On a 24-hour basis, Bitcoin’s return on investment has hit -4.5%. Anything beyond -4% is an extreme for a single day. Since the start of the year, only 8 days have been this negative or worse. The last times the market saw such negativity were in February and June, when $BTC was testing the $60 000 zone. Chart Link : next.bitview.space/studio/#chart=… For more details about Bitview 👉 bitview.dev</summary>
+<summary>On a 24-hour basis, Bitcoin’s return on investment has hit -4.5%. Anything beyond -4% is an extreme for a single day. Since the start of the year, only 8 days have been this negative or worse. The last times the market saw such negativity were in February and June, when BTC was testing the $60 000 zone. Chart Link : next.bitview.space/studio/#chart=…</summary>
 </entry>
 <entry>
 <title>The Rarity Meter is an indicator that is fairly simple to read</title>
@@ -491,7 +482,7 @@
 <published>2026-10-29T19:10:05Z</published>
 <updated>2026-10-29T00:00:00Z</updated>
 <category term="note" />
-<summary>The Rarity Meter is an indicator that is fairly simple to read and makes it easy to gauge BTC’s valuation. It is a rather conservative model that removes the most extreme outliers in order to provide valuation bands by percentile. The highest bands represent unusually high valuations, while the lowest bands represent the zone of deep undervaluation. $BTC is currently sitting at the median, the soft middle, which leaves investors still hesitant. Note that this bear market bottomed at the 2nd percentile, so it was much less undervalued than the last bear market. This makes for a rather interesting long-term read. Chart Link : next.bitview.space/studio/#chart=… For more details about Bitview 👉 bitview.dev</summary>
+<summary>The Rarity Meter is an indicator that is fairly simple to read and makes it easy to gauge BTC’s valuation. It is a rather conservative model that removes the most extreme outliers in order to provide valuation bands by percentile. The highest bands represent unusually high valuations, while the lowest bands represent the zone of deep undervaluation. BTC is currently sitting at the median, the soft middle, which leaves investors still hesitant. Note that this bear market bottomed at the 2nd percentile, so it was much less undervalued than the last bear market. This makes for a rather interesting long-term read. Chart Link : next.bitview.space/studio/#chart=…</summary>
 </entry>
 <entry>
 <title>The halving is a major event for Bitcoin and its miners</title>
@@ -500,7 +491,7 @@
 <published>2026-10-28T08:41:51Z</published>
 <updated>2026-10-28T00:00:00Z</updated>
 <category term="note" />
-<summary>The halving is a major event for Bitcoin and its miners, as it cuts mining rewards in half. It occurs approximately every four years, or every 210 000 blocks. Today, there are roughly 76 000 blocks left until the next halving. With an average of 144 blocks mined per day, that leaves around 527 days until the next halving, sometime in April 2028. BTC has tended to perform well after each halving, although during the latest cycle, it reached a new all-time high before the halving itself. If we compare BTC’s performance between halvings, we can see that the returns have gradually declined : Before the 1st halving : 201.2x 2nd halving : 54.1x 3rd halving : 13.3x 4th halving : 7.4x 5th halving to date : 1.2x The return for this latest halving still seems very modest, but as mentioned, $BTC still has 527 days to do better... Chart Link : bitview.space/studio/presets… For more details about Bitview 👉 bitview.dev</summary>
+<summary>The halving is a major event for Bitcoin and its miners, as it cuts mining rewards in half. It occurs approximately every four years, or every 210 000 blocks. Today, there are roughly 76 000 blocks left until the next halving. With an average of 144 blocks mined per day, that leaves around 527 days until the next halving, sometime in April 2028. BTC has tended to perform well after each halving, although during the latest cycle, it reached a new all-time high before the halving itself. If we compare BTC’s performance between halvings, we can see that the returns have gradually declined : Before the 1st halving : 201.2x 2nd halving : 54.1x 3rd halving : 13.3x 4th halving : 7.4x 5th halving to date : 1.2x The return for this latest halving still seems very modest, but as mentioned, BTC still has 527 days to do better... Chart Link : bitview.space/studio/presets…</summary>
 </entry>
 <entry>
 <title>The market has gone very quiet</title>
@@ -509,7 +500,7 @@
 <published>2026-10-26T21:04:59Z</published>
 <updated>2026-10-26T00:00:00Z</updated>
 <category term="note" />
-<summary>The market has gone very quiet in terms of realized profit and loss. On a 24h sum basis, net realized PnL is estimated at +$118 million, meaning there has been almost no movement from investors. Note that the October 22 spike is largely due to a UTXO consolidation. Setting it aside, even though profits have dominated this October, they remain fairly modest, as if all participants, and particularly sellers, were now waiting for Bitcoin to give the direction. Chart Link : next.bitview.space/studio/#chart=… For more details about Bitview 👉 bitview.dev</summary>
+<summary>The market has gone very quiet in terms of realized profit and loss. On a 24h sum basis, net realized PnL is estimated at +$118 million, meaning there has been almost no movement from investors. Note that the October 22 spike is largely due to a UTXO consolidation. Setting it aside, even though profits have dominated this October, they remain fairly modest, as if all participants, and particularly sellers, were now waiting for Bitcoin to give the direction. Chart Link : next.bitview.space/studio/#chart=…</summary>
 </entry>
 <entry>
 <title>The cumulative size of OP_RETURN transactions over 30 days</title>
@@ -518,7 +509,7 @@
 <published>2026-10-25T12:35:47Z</published>
 <updated>2026-10-25T00:00:00Z</updated>
 <category term="note" />
-<summary>Since the failure of BIP-110, the cumulative size of OP_RETURN transactions over 30 days has just hit an all-time high on $BTC Despite this attempted restriction, usage of inscriptions isn't slowing down, it's being exploited like never before. Data inscription on the Bitcoin blockchain isn't going away anytime soon and proves that Bitcoin is not just a technology dedicated solely to financial transactions. Chart Link : next.bitview.space/studio/#chart=… For more details about Bitview 👉 bitview.dev</summary>
+<summary>Since the failure of BIP-110, the cumulative size of OP_RETURN transactions over 30 days has just hit an all-time high on BTC Despite this attempted restriction, usage of inscriptions isn't slowing down, it's being exploited like never before. Data inscription on the Bitcoin blockchain isn't going away anytime soon and proves that Bitcoin is not just a technology dedicated solely to financial transactions. Chart Link : next.bitview.space/studio/#chart=…</summary>
 </entry>
 <entry>
 <title>Bitcoin's velocity has intensified significantly</title>
@@ -527,7 +518,7 @@
 <published>2026-10-24T19:48:31Z</published>
 <updated>2026-10-24T00:00:00Z</updated>
 <category term="note" />
-<summary>Bitcoin's velocity has intensified significantly during this bear market. It has been higher than at any of Bitcoin's tops since 2023. This indicator is a way to observe network activity by comparing annual transfer volume to market cap, and thereby investor activity as well. It's quite interesting to see that Bitcoin's velocity is higher during capitulation episodes than at ATHs. Chart Link : next.bitview.space/studio/#chart=… For more details about Bitview 👉 bitview.dev</summary>
+<summary>Bitcoin's velocity has intensified significantly during this bear market. It has been higher than at any of Bitcoin's tops since 2023. This indicator is a way to observe network activity by comparing annual transfer volume to market cap, and thereby investor activity as well. It's quite interesting to see that Bitcoin's velocity is higher during capitulation episodes than at ATHs. Chart Link : next.bitview.space/studio/#chart=…</summary>
 </entry>
 <entry>
 <title>The Monthly Realized Cap Growth for short-term holders (STH)</title>
@@ -536,7 +527,7 @@
 <published>2026-10-22T19:40:57Z</published>
 <updated>2026-10-22T00:00:00Z</updated>
 <category term="note" />
-<summary>The Monthly Realized Cap Growth for short-term holders (STH) has been on a positive trend since August. STHs are defined here as the cohort of $BTC holders who have held their coins for less than 150 days. It's interesting to note that, on a monthly average, their Realized Cap growth sits at almost 10%. When the STH Realized Cap rises like this, it means recent buyers have entered the market, which can represent a fresh injection of liquidity for Bitcoin. For now, this isn't yet significant, but what matters most is that it's sustained, since excesses are never particularly healthy. Chart Link : bitview.space/charts/distrib… For more details about Bitview 👉 bitview.dev</summary>
+<summary>The Monthly Realized Cap Growth for short-term holders (STH) has been on a positive trend since August. STHs are defined here as the cohort of BTC holders who have held their coins for less than 150 days. It's interesting to note that, on a monthly average, their Realized Cap growth sits at almost 10%. When the STH Realized Cap rises like this, it means recent buyers have entered the market, which can represent a fresh injection of liquidity for Bitcoin. For now, this isn't yet significant, but what matters most is that it's sustained, since excesses are never particularly healthy. Chart Link : bitview.space/charts/distrib…</summary>
 </entry>
 <entry>
 <title>An aspect of the Bitcoin market you're looking for data on</title>
@@ -554,7 +545,7 @@
 <published>2026-10-19T18:32:59Z</published>
 <updated>2026-10-19T00:00:00Z</updated>
 <category term="note" />
-<summary>This continuously rising line is the reason Bitcoin follows the same trend. This is the HODLer line, derived from the thinking behind Cointime Economics (hello @_Checkmatey_ and @dpuellARK ) This metric is based on the calculation of cumulative coinblocks created minus cumulative coinblocks destroyed. A coinblock is one Bitcoin held for one block. Coinblocks Stored therefore shows that Bitcoin's holding time is accumulating faster than the time consumed by spending. It now stands above 5.15T coinblocks, and the trend isn't changing. HODL 🙌💎 Chart Link : studio.bitview.space/#chart=TY9NT8M… For more details about Bitview 👉bitview.dev</summary>
+<summary>This continuously rising line is the reason Bitcoin follows the same trend. This is the HODLer line, derived from the thinking behind Cointime Economics (hello @_Checkmatey_ and @dpuellARK ) This metric is based on the calculation of cumulative coinblocks created minus cumulative coinblocks destroyed. A coinblock is one Bitcoin held for one block. Coinblocks Stored therefore shows that Bitcoin's holding time is accumulating faster than the time consumed by spending. It now stands above 5.15T coinblocks, and the trend isn't changing. Chart Link : studio.bitview.space/#chart=TY9NT8M…</summary>
 </entry>
 <entry>
 <title>It's time to keep an eye on the profits that could be realized</title>
@@ -563,16 +554,7 @@
 <published>2026-10-18T07:09:34Z</published>
 <updated>2026-10-18T00:00:00Z</updated>
 <category term="note" />
-<summary>It's time to keep an eye on the profits that could be realized now that Bitcoin seems to have shifted its momentum. There is a large asymmetry between the unrealized profits of LTHs and STHs. On this chart, they are shown as a percentage of Bitcoin's market capitalization. LTH unrealized profits are estimated at 38% of market cap, while those of STHs are only 1.8%. This asymmetry is perfectly normal given that most of the supply is held by LTHs. However, unrealized profits for both cohorts remain fairly low. Comparing LTH unrealized profits with their history, we can see that at 38% they are still at relatively low levels for now. Probably still too low to trigger large-scale profit-taking. Chart Link : bitview.space/charts/distrib… For more details about Bitview 👉bitview.dev</summary>
-</entry>
-<entry>
-<title>😎</title>
-<id>https://bitview.space/blog/note-2026-10-16/</id>
-<link rel="alternate" type="text/html" href="https://bitview.space/blog/note-2026-10-16/" />
-<published>2026-10-16T20:06:25Z</published>
-<updated>2026-10-16T00:00:00Z</updated>
-<category term="note" />
-<summary>😎</summary>
+<summary>It's time to keep an eye on the profits that could be realized now that Bitcoin seems to have shifted its momentum. There is a large asymmetry between the unrealized profits of LTHs and STHs. On this chart, they are shown as a percentage of Bitcoin's market capitalization. LTH unrealized profits are estimated at 38% of market cap, while those of STHs are only 1.8%. This asymmetry is perfectly normal given that most of the supply is held by LTHs. However, unrealized profits for both cohorts remain fairly low. Comparing LTH unrealized profits with their history, we can see that at 38% they are still at relatively low levels for now. Probably still too low to trigger large-scale profit-taking. Chart Link : bitview.space/charts/distrib…</summary>
 </entry>
 <entry>
 <title>Capital in loss still dominates trading</title>
@@ -581,16 +563,16 @@
 <published>2026-10-16T18:13:16Z</published>
 <updated>2026-10-16T00:00:00Z</updated>
 <category term="note" />
-<summary>Even though $BTC has recovered well since its low of around $58 000 in June, capital in loss still dominates trading. That said, the gap has narrowed significantly, and we can see a pattern that tends to appear in every correction. Today, capital in loss is estimated at $633 billion, versus $449 billion in capital in profit. Coming out of the last bear market, it took almost a year from the bottom for capital in profit to settle durably above capital in loss. It's a phase in which the market shows some inertia before it manages to build a more decisive momentum. Chart Link : studio.bitview.space/#chart=hczBCsI… For more details about Bitview 👉bitview.dev</summary>
+<summary>Even though BTC has recovered well since its low of around $58 000 in June, capital in loss still dominates trading. That said, the gap has narrowed significantly, and we can see a pattern that tends to appear in every correction. Today, capital in loss is estimated at $633 billion, versus $449 billion in capital in profit. Coming out of the last bear market, it took almost a year from the bottom for capital in profit to settle durably above capital in loss. It's a phase in which the market shows some inertia before it manages to build a more decisive momentum. Chart Link : studio.bitview.space/#chart=hczBCsI…</summary>
 </entry>
 <entry>
-<title>$BTC continues to trade above the STH cost basis</title>
+<title>BTC continues to trade above the STH cost basis</title>
 <id>https://bitview.space/blog/btc-continues-to-trade-above/</id>
 <link rel="alternate" type="text/html" href="https://bitview.space/blog/btc-continues-to-trade-above/" />
 <published>2026-10-15T18:36:58Z</published>
 <updated>2026-10-15T00:00:00Z</updated>
 <category term="note" />
-<summary>$BTC continues to trade above the STH cost basis, i.e. the cost basis of holders who have held BTC for less than 150 days. It is currently estimated at around $74 400 and is an interesting level where STHs could step in on the market if BTC were to come back and test their conviction. We can also see that it keeps rising: in mid-August it was at $67 000, a sign that STHs are accumulating as Bitcoin climbs. On the other hand, the cost basis of STHs who are currently at a loss is $84 000, while the cost basis of STHs in profit is estimated at $70 500. There is therefore a significant disparity among STHs, implying both realized profits and realized losses. Chart Link : bitview.space/charts/distrib… For more details about Bitview 👉bitview.dev</summary>
+<summary>BTC continues to trade above the STH cost basis, i.e. the cost basis of holders who have held BTC for less than 150 days. It is currently estimated at around $74 400 and is an interesting level where STHs could step in on the market if BTC were to come back and test their conviction. We can also see that it keeps rising: in mid-August it was at $67 000, a sign that STHs are accumulating as Bitcoin climbs. On the other hand, the cost basis of STHs who are currently at a loss is $84 000, while the cost basis of STHs in profit is estimated at $70 500. There is therefore a significant disparity among STHs, implying both realized profits and realized losses. Chart Link : bitview.space/charts/distrib…</summary>
 </entry>
 <entry>
 <title>Bitcoin has now entered an Early Bull phase</title>
@@ -599,16 +581,16 @@
 <published>2026-10-14T18:23:45Z</published>
 <updated>2026-10-14T00:00:00Z</updated>
 <category term="note" />
-<summary>Bitview Signal indicates that Bitcoin has now entered an Early Bull phase after going through a bear market lasting nearly a year. It is a metric built on an aggregate of indicators and signals, which are then mapped to fairly precise market phases, so you can see at a glance what is happening in the market. Today, the smart DCA signal is still largely active, even though the best opportunities seem to have passed. For more details about Bitview 👉bitview.dev</summary>
+<summary>Bitview Signal indicates that Bitcoin has now entered an Early Bull phase after going through a bear market lasting nearly a year. It is a metric built on an aggregate of indicators and signals, which are then mapped to fairly precise market phases, so you can see at a glance what is happening in the market. Today, the smart DCA signal is still largely active, even though the best opportunities seem to have passed.</summary>
 </entry>
 <entry>
-<title>Since August 19, realized profits have dominated $BTC</title>
+<title>Since August 19, realized profits have dominated BTC</title>
 <id>https://bitview.space/blog/since-august-19-realized-profits/</id>
 <link rel="alternate" type="text/html" href="https://bitview.space/blog/since-august-19-realized-profits/" />
 <published>2026-10-12T19:56:23Z</published>
 <updated>2026-10-12T00:00:00Z</updated>
 <category term="note" />
-<summary>Since August 19, realized profits have dominated $BTC The net 24h sum has stayed positive almost the entire time, with positive swings that at times exceeded $2B. That seems sizable, but it is far from the peaks seen during this cycle, some of which exceeded $10B, again on a 24h basis only. Today, profits still dominate but are significantly reduced, at $156 million in total. There is therefore nothing alarming in the profit-taking we are witnessing. Chart Link : studio.bitview.space/#chart=TY7BCoJ… For more details about Bitview 👉bitview.dev</summary>
+<summary>Since August 19, realized profits have dominated BTC The net 24h sum has stayed positive almost the entire time, with positive swings that at times exceeded $2B. That seems sizable, but it is far from the peaks seen during this cycle, some of which exceeded $10B, again on a 24h basis only. Today, profits still dominate but are significantly reduced, at $156 million in total. There is therefore nothing alarming in the profit-taking we are witnessing. Chart Link : studio.bitview.space/#chart=TY7BCoJ…</summary>
 </entry>
 <entry>
 <title>Bitview Studio, in one minute.</title>
@@ -635,7 +617,7 @@
 <published>2026-10-11T11:36:56Z</published>
 <updated>2026-10-11T00:00:00Z</updated>
 <category term="note" />
-<summary>Miner activity has improved in recent weeks. Hashrate has just moved back above 1 ZH/s after falling below 900 EH/s and below its annual average. Hashrate per difficulty is still hovering around 950 EH/s. This signals that miner activity is doing better and that the difficulty adjustment has allowed them to resume normal operations, which removes economic pressure that could push them to sell their BTC reserves. Chart Link : bitview.space/c5f15111-9964-… For more details about Bitview 👉bitview.dev</summary>
+<summary>Miner activity has improved in recent weeks. Hashrate has just moved back above 1 ZH/s after falling below 900 EH/s and below its annual average. Hashrate per difficulty is still hovering around 950 EH/s. This signals that miner activity is doing better and that the difficulty adjustment has allowed them to resume normal operations, which removes economic pressure that could push them to sell their BTC reserves. Chart Link : bitview.space/c5f15111-9964-…</summary>
 </entry>
 <entry>
 <title>A lot of discussion recently about the quantum threat</title>
@@ -644,7 +626,7 @@
 <published>2026-10-10T20:53:10Z</published>
 <updated>2026-10-10T00:00:00Z</updated>
 <category term="note" />
-<summary>There has been a lot of discussion recently about the quantum threat, and even superintelligence, being able to break Bitcoin private keys. Today, an estimated 35.3% of all Bitcoin addresses may be exposed to these risks. These are the addresses that have revealed their public key, either because they have spent UTXOs (hashed script types), or because they reveal it by design, like P2PK or P2TR. In short, one Bitcoin address in three is currently exposed to this risk. What's curious is that since 2021, the trend has shifted from a steady decline since Bitcoin's creation to a continued rise. Chart Link : bitview.space/charts/network… For more details about Bitview 👉bitview.dev</summary>
+<summary>There has been a lot of discussion recently about the quantum threat, and even superintelligence, being able to break Bitcoin private keys. Today, an estimated 35.3% of all Bitcoin addresses may be exposed to these risks. These are the addresses that have revealed their public key, either because they have spent UTXOs (hashed script types), or because they reveal it by design, like P2PK or P2TR. In short, one Bitcoin address in three is currently exposed to this risk. What's curious is that since 2021, the trend has shifted from a steady decline since Bitcoin's creation to a continued rise. Chart Link : bitview.space/charts/network…</summary>
 </entry>
 <entry>
 <title>Bitcoin's ability to serve as a financial system</title>
@@ -653,7 +635,7 @@
 <published>2026-10-09T05:33:00Z</published>
 <updated>2026-10-09T00:00:00Z</updated>
 <category term="note" />
-<summary>There is often debate about Bitcoin's ability to serve as a financial system thanks to its technological structure. Many doubt it and criticize the Lightning Network in particular, which is understandable. But a financial system is first and foremost the ability to move value around and exchange it. Yet roughly $90B has been transferred today on the Bitcoin blockchain, and the trend has been rising lately. This is total volume, covering all types of transactions. The annual average sits around $294M and keeps climbing. It is interesting to note that during this bear market, in which BTC saw a correction of about 52%, volumes have held pretty well. This is probably the result of a mix of capitulation, accumulation, and security considerations, which are more relevant than ever. In total, since Bitcoin's creation, $174 600 000 000 000 ($174.6T) has been transferred on the blockchain. Nothing in the world exists to represent or compare such a figure. Chart Link : bitview.space/charts/distrib… For more details about Bitview 👉bitview.dev</summary>
+<summary>There is often debate about Bitcoin's ability to serve as a financial system thanks to its technological structure. Many doubt it and criticize the Lightning Network in particular, which is understandable. But a financial system is first and foremost the ability to move value around and exchange it. Yet roughly $90B has been transferred today on the Bitcoin blockchain, and the trend has been rising lately. This is total volume, covering all types of transactions. The annual average sits around $294M and keeps climbing. It is interesting to note that during this bear market, in which BTC saw a correction of about 52%, volumes have held pretty well. This is probably the result of a mix of capitulation, accumulation, and security considerations, which are more relevant than ever. In total, since Bitcoin's creation, $174 600 000 000 000 ($174.6T) has been transferred on the blockchain. Nothing in the world exists to represent or compare such a figure. Chart Link : bitview.space/charts/distrib…</summary>
 </entry>
 <entry>
 <title>It's normal to see profits being realized</title>
@@ -662,16 +644,7 @@
 <published>2026-10-08T20:13:35Z</published>
 <updated>2026-10-08T00:00:00Z</updated>
 <category term="note" />
-<summary>With Bitcoin's recent rebound, it's normal to see profits being realized. The Profit/Loss ratio currently stands at 1.33 on a daily basis, versus 2.55 over the month. These levels remain very low compared to those seen during a full expansion phase. We are now at levels comparable to those seen coming out of the 2023 bear market. Chart Link : bitview.space/charts/distrib… For more details about Bitview 👉bitview.dev</summary>
-</entry>
-<entry>
-<title>👀</title>
-<id>https://bitview.space/blog/note-2026-10-08/</id>
-<link rel="alternate" type="text/html" href="https://bitview.space/blog/note-2026-10-08/" />
-<published>2026-10-08T11:12:38Z</published>
-<updated>2026-10-08T00:00:00Z</updated>
-<category term="note" />
-<summary>👀</summary>
+<summary>With Bitcoin's recent rebound, it's normal to see profits being realized. The Profit/Loss ratio currently stands at 1.33 on a daily basis, versus 2.55 over the month. These levels remain very low compared to those seen during a full expansion phase. We are now at levels comparable to those seen coming out of the 2023 bear market. Chart Link : bitview.space/charts/distrib…</summary>
 </entry>
 <entry>
 <title>The only cohort still underwater today</title>
@@ -680,7 +653,7 @@
 <published>2026-10-06T19:15:11Z</published>
 <updated>2026-10-06T00:00:00Z</updated>
 <category term="note" />
-<summary>The only cohort still underwater today is that of the top buyers. These late investors are broadly found within the 1y-2y cohort. All STH are now in profit, while this LTH cohort is sitting on an unrealized loss of around -32%. The last time this cohort held any profit was in November 2025. Chart Link : bitview.space/charts/market/… For more details about Bitview 👉bitview.dev</summary>
+<summary>The only cohort still underwater today is that of the top buyers. These late investors are broadly found within the 1y-2y cohort. All STH are now in profit, while this LTH cohort is sitting on an unrealized loss of around -32%. The last time this cohort held any profit was in November 2025. Chart Link : bitview.space/charts/market/…</summary>
 </entry>
 <entry>
 <title>STH unrealized profits have increased sharply since August.</title>
@@ -689,7 +662,7 @@
 <published>2026-10-05T21:02:59Z</published>
 <updated>2026-10-05T00:00:00Z</updated>
 <category term="note" />
-<summary>STH unrealized profits have increased sharply since August. They went from less than $1B ($766 million) to nearly $50B at the peak. We are currently close to $42B, which is twice the level of profits STH were sitting on in May, even though prices remain at almost similar levels. We are also above the $30B recorded in March 2023, when $BTC was emerging from its bear market. This is a double signal. On one hand, STH are in their most comfortable position of the past 12 months, and on the other, these latent profits could start to weigh on the very short term, especially if BTC struggles to extend this trend. Chart Link : bitview.space/charts/distrib… For more details about Bitview 👉bitview.dev</summary>
+<summary>STH unrealized profits have increased sharply since August. They went from less than $1B ($766 million) to nearly $50B at the peak. We are currently close to $42B, which is twice the level of profits STH were sitting on in May, even though prices remain at almost similar levels. We are also above the $30B recorded in March 2023, when BTC was emerging from its bear market. This is a double signal. On one hand, STH are in their most comfortable position of the past 12 months, and on the other, these latent profits could start to weigh on the very short term, especially if BTC struggles to extend this trend. Chart Link : bitview.space/charts/distrib…</summary>
 </entry>
 <entry>
 <title>LTHs have not suffered any losses during this bear market</title>
@@ -698,7 +671,7 @@
 <published>2026-10-04T15:24:44Z</published>
 <updated>2026-10-04T00:00:00Z</updated>
 <category term="note" />
-<summary>When looking at LTH MVRV, one could indeed conclude that LTHs have not suffered any losses during this bear market. The issue with MVRV is that it assigns significant economic value to a large share of the illiquid supply, which mechanically pulls down the LTH realized price. Once LTH losses are expressed in U.S. dollars, a very different picture emerges: with $251B in unrealized losses, this is the bear market in which LTHs have held the largest losses. Chart Link : bitview.space/charts/distrib… For more details about Bitview 👉bitview.dev</summary>
+<summary>When looking at LTH MVRV, one could indeed conclude that LTHs have not suffered any losses during this bear market. The issue with MVRV is that it assigns significant economic value to a large share of the illiquid supply, which mechanically pulls down the LTH realized price. Once LTH losses are expressed in U.S. dollars, a very different picture emerges: with $251B in unrealized losses, this is the bear market in which LTHs have held the largest losses. Chart Link : bitview.space/charts/distrib…</summary>
 </entry>
 <entry>
 <title>Live Bitcoin data, right inside @claudeai.</title>
@@ -716,7 +689,7 @@
 <published>2026-10-02T18:57:08Z</published>
 <updated>2026-10-02T00:00:00Z</updated>
 <category term="note" />
-<summary>Short-Term Holder Value Days Destroyed (VDD) has just hit its highest level since 2023. This indicator measures the number of days a BTC was held before being spent, then adds a value dimension by weighting it with the price at the time of the spend. It is typically used to gauge LTH activity, but with Bitcoin at the start of a bullish recovery, looking at STH activity makes sense, since they are the first cohort to move back into profit. The spike signals that a large number of STH UTXOs have been spent recently, while BTC trades around $85 000. STH, who have held BTC for less than 150 days, appear to have used the rally to take quick profits, which likely explains why Bitcoin has been struggling to break higher for several days. Chart Link : bitview.space/4d987965-e9c4-… For more details about Bitview 👉bitview.dev</summary>
+<summary>Short-Term Holder Value Days Destroyed (VDD) has just hit its highest level since 2023. This indicator measures the number of days a BTC was held before being spent, then adds a value dimension by weighting it with the price at the time of the spend. It is typically used to gauge LTH activity, but with Bitcoin at the start of a bullish recovery, looking at STH activity makes sense, since they are the first cohort to move back into profit. The spike signals that a large number of STH UTXOs have been spent recently, while BTC trades around $85 000. STH, who have held BTC for less than 150 days, appear to have used the rally to take quick profits, which likely explains why Bitcoin has been struggling to break higher for several days. Chart Link : bitview.space/4d987965-e9c4-…</summary>
 </entry>
 <entry>
 <title>267 days</title>
@@ -734,7 +707,7 @@
 <published>2026-09-30T20:30:28Z</published>
 <updated>2026-09-30T00:00:00Z</updated>
 <category term="note" />
-<summary>Bitcoin's inflation rate has now dropped below 1%. Today, of the 21 million BTC, only around 900 000 are left to be mined. While Bitcoin's inflation is bound to tend toward zero, the dollar continues to be printed endlessly. The US M2 money supply has grown from $13 100 billion to $23 342 billion over the past 10 years. Choose your side. Chart Link : bitview.space/charts/network… For more details about Bitview 👉bitview.dev</summary>
+<summary>Bitcoin's inflation rate has now dropped below 1%. Today, of the 21 million BTC, only around 900 000 are left to be mined. While Bitcoin's inflation is bound to tend toward zero, the dollar continues to be printed endlessly. The US M2 money supply has grown from $13 100 billion to $23 342 billion over the past 10 years. Choose your side. Chart Link : bitview.space/charts/network…</summary>
 </entry>
 <entry>
 <title>Pain was very much present among investors</title>
@@ -743,7 +716,7 @@
 <published>2026-09-29T18:19:55Z</published>
 <updated>2026-09-29T00:00:00Z</updated>
 <category term="note" />
-<summary>Pain was very much present among investors during this bear market. LTHs in particular bore the brunt of it, and they are still feeling the effects. The LTH Pain Index set new records in February and July. This indicator is based on the UTXOs of each block to determine the level of losses held by the selected cohort, and how that supply in loss evolves over time. The Pain Index currently remains elevated, signaling that a good portion of the capital held by LTHs is still underwater at this price level, although the gap continues to narrow. Chart Link : bitview.space/charts/distrib… For more details about Bitview 👉bitview.dev</summary>
+<summary>Pain was very much present among investors during this bear market. LTHs in particular bore the brunt of it, and they are still feeling the effects. The LTH Pain Index set new records in February and July. This indicator is based on the UTXOs of each block to determine the level of losses held by the selected cohort, and how that supply in loss evolves over time. The Pain Index currently remains elevated, signaling that a good portion of the capital held by LTHs is still underwater at this price level, although the gap continues to narrow. Chart Link : bitview.space/charts/distrib…</summary>
 </entry>
 <entry>
 <title>Bitcoin network activity has never been stronger.</title>
@@ -761,7 +734,7 @@
 <published>2026-09-27T18:46:45Z</published>
 <updated>2026-09-27T00:00:00Z</updated>
 <category term="note" />
-<summary>The Realized Cap, on a monthly basis, is now showing +1%, after several months in negative territory. Even in May, the increase remained limited, at just 0.2%. This negative trend has reversed since June and two major factors could explain this shift : ➤ An inflow of new capital into the market, pushing up the realized price of newly created UTXOs ➤ Previously low-cost-basis $BTC being moved creating a new UTXO at a higher price Live chart : bitview.space/charts/market/…</summary>
+<summary>The Realized Cap, on a monthly basis, is now showing +1%, after several months in negative territory. Even in May, the increase remained limited, at just 0.2%. This negative trend has reversed since June and two major factors could explain this shift : ➤ An inflow of new capital into the market, pushing up the realized price of newly created UTXOs ➤ Previously low-cost-basis BTC being moved creating a new UTXO at a higher price Live chart : bitview.space/charts/market/…</summary>
 </entry>
 <entry>
 <title>Supported by a key level : the True Market Mean</title>
@@ -770,7 +743,7 @@
 <published>2026-09-26T14:18:18Z</published>
 <updated>2026-09-26T00:00:00Z</updated>
 <category term="note" />
-<summary>Bitcoin is now being supported by a key level : the True Market Mean. This is a metric that calculates the cost basis of economically active $BTC . In other words, all BTC considered &quot;vaulted&quot; (dormant) are excluded from weighting the overall realized price. This way, we obtain the true average cost basis of BTC that is considered to be genuinely circulating and therefore holds real economic value in the market. The TMM is estimated at around $77 000, and Bitcoin has just broken above this support level for the first time this year. (Note that this is on the weekly timeframe, which makes the trend more robust.) This is an important confirmation that helps confirm the market's shift toward a bullish trend.</summary>
+<summary>Bitcoin is now being supported by a key level : the True Market Mean. This is a metric that calculates the cost basis of economically active BTC. In other words, all BTC considered &quot;vaulted&quot; (dormant) are excluded from weighting the overall realized price. This way, we obtain the true average cost basis of BTC that is considered to be genuinely circulating and therefore holds real economic value in the market. The TMM is estimated at around $77 000, and Bitcoin has just broken above this support level for the first time this year. (Note that this is on the weekly timeframe, which makes the trend more robust.) This is an important confirmation that helps confirm the market's shift toward a bullish trend.</summary>
 </entry>
 <entry>
 <title>20.09 million</title>
@@ -779,7 +752,7 @@
 <published>2026-09-25T20:29:24Z</published>
 <updated>2026-09-25T00:00:00Z</updated>
 <category term="note" />
-<summary>The circulating $BTC supply is estimated at 20.09 million, meaning less than 1 million BTC remain to be mined. With its recent rise since July, the supply held in profit has once again become clearly dominant, at 14.37 million BTC versus just 5.717 million in loss. During every bear market or major correction, this ratio has tended to roughly balance out between loss and profit, as was the case not long ago. Now that profits are taking hold, market dynamics are turning more positive and investor behavior is starting to shift.</summary>
+<summary>The circulating BTC supply is estimated at 20.09 million, meaning less than 1 million BTC remain to be mined. With its recent rise since July, the supply held in profit has once again become clearly dominant, at 14.37 million BTC versus just 5.717 million in loss. During every bear market or major correction, this ratio has tended to roughly balance out between loss and profit, as was the case not long ago. Now that profits are taking hold, market dynamics are turning more positive and investor behavior is starting to shift.</summary>
 </entry>
 <entry>
 <title>Do you think you hold enough Bitcoin ?</title>
@@ -806,7 +779,7 @@
 <published>2026-09-22T13:38:00Z</published>
 <updated>2026-09-22T00:00:00Z</updated>
 <category term="note" />
-<summary>BTC is starting its second week in a regime completely different from the one it had been in for nearly a year. To assess this regime, we simply look at how $BTC is behaving relative to certain key levels. Notably, BTC managed to break above the STH invested capital cost basis and the 1-year SMA. The overall average, sitting at $81 982, has also been broken through, the only thing offering some resistance is the LTH invested capital cost basis, estimated at $84 707. A sustained close above that level would crush the hopes of the last remaining bears.</summary>
+<summary>BTC is starting its second week in a regime completely different from the one it had been in for nearly a year. To assess this regime, we simply look at how BTC is behaving relative to certain key levels. Notably, BTC managed to break above the STH invested capital cost basis and the 1-year SMA. The overall average, sitting at $81 982, has also been broken through, the only thing offering some resistance is the LTH invested capital cost basis, estimated at $84 707. A sustained close above that level would crush the hopes of the last remaining bears.</summary>
 </entry>
 <entry>
 <title>$86 000</title>
@@ -842,7 +815,7 @@
 <published>2026-09-19T20:22:37Z</published>
 <updated>2026-09-19T00:00:00Z</updated>
 <category term="note" />
-<summary>Bitcoin has already returned to the median zone after leaving the rarest price distribution zones, namely the percentiles between P0.5 and P2. Every bear market has been an opportunity to accumulate $BTC at a statistically rare price. These periods don't last long relative to Bitcoin's historical trajectory, which is precisely what makes them ideal windows for long-term accumulation. Now we'll start watching for the opposite scenario: periods of overvaluation.</summary>
+<summary>Bitcoin has already returned to the median zone after leaving the rarest price distribution zones, namely the percentiles between P0.5 and P2. Every bear market has been an opportunity to accumulate BTC at a statistically rare price. These periods don't last long relative to Bitcoin's historical trajectory, which is precisely what makes them ideal windows for long-term accumulation. Now we'll start watching for the opposite scenario: periods of overvaluation.</summary>
 </entry>
 <entry>
 <title>hello world</title>

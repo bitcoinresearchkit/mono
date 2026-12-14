@@ -212,7 +212,8 @@ function excerpt(text) {
 const onX = (id) => `https://x.com/_bitview_/status/${id}`;
 /**
  * A note: a post of the Bitview account on X, as posted, dated (never checked again: its numbers are its day's). Its
- * file, written by scripts/blog-notes.mjs from X's own copy, then never by hand but a correction:
+ * file, once written from X's own copy (the early notes, a one-time import) and now from its draft by scripts/blog-notes.mjs,
+ * then never by hand but a correction or a cleanup of words as posted:
  *
  *   <article data-kind="note">
  *   <h1 class="figure">0.02%</h1>   its title: the number its first sentence writes; else <h1 class="from">words of the
