@@ -237,7 +237,7 @@ impl Pages {
                 {
                     return Err(format!(
                         "{below} is under a page that doesn't make it: its head needs {}",
-                        website::ROUTES
+                        website::routes_tag()
                     )
                     .into());
                 }
@@ -292,6 +292,11 @@ impl Pages {
                 .filter(|(_, page)| page.card)
                 .map(|(address, _)| address.as_str())
         })
+    }
+
+    /// Whether the folder of `index` has page info.
+    pub(crate) fn has_info(&self, index: &Path) -> bool {
+        self.0.contains_key(index)
     }
 
     /// Whether the folder of `index` lists `address`.

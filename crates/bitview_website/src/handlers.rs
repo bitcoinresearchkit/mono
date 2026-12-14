@@ -18,11 +18,11 @@ use crate::{
 
 /// Addresses served elsewhere on the site, each old folder (a path from the root) with where its addresses go now: a
 /// link or a search result to the old address still arrives, and so does one written for another explorer's addresses.
-/// Only to an address that answers (`answers`): under a folder that lists its addresses (page info), one it lists; under
-/// a page of one address (Catalog, Changes), the page.
+/// Each goes to a page the site serves (`check_moved`); under a folder that lists its addresses (page info), only to
+/// one it lists.
 const MOVED: &[(&str, To)] = &[
-    ("series", To::Under("catalog")),
-    ("api-changes", To::Under("changes")),
+    ("series", To::Page("catalog")),
+    ("api-changes", To::Page("changes")),
     // The explorer's places (its routes, `parse()` in website/explorer/index.html), at the root on mempool.space and
     // the explorers that copy its addresses.
     ("address", To::Under("explorer/address")),
@@ -30,17 +30,42 @@ const MOVED: &[(&str, To)] = &[
     ("block", To::Under("explorer/block")),
     ("mempool-block", To::Under("explorer/mempool-block")),
     // The old charts' addresses name nothing in Studio, which replaced them.
-    ("charts", To::Page("studio")),
+    ("charts", To::Replaced("studio")),
     // Studio's presets' first addresses (October 2026), each to its place now, written as listed.
     ("studio/chart", To::Under("studio/presets")),
 ];
 
 /// Where a moved folder's addresses go.
 enum To {
-    /// The same place under the new folder, the query kept.
+    /// The same place under the new folder, the query kept: a folder whose page makes the addresses under it.
     Under(&'static str),
-    /// The new folder's page.
+    /// The new folder's page, the query kept: the page reads the same one (Catalog's `?series=`, Changes' `?id=`).
     Page(&'static str),
+    /// The new folder's page alone: nothing of the old address names anything there.
+    Replaced(&'static str),
+}
+
+/// Panics, naming the entry, unless each of `MOVED` goes to a page the site serves: an `Under`'s folder is answered by
+/// a page that makes the addresses under it (`website::ROUTES`, its page info then saying which exist: `respond`), and
+/// a `Page`'s or `Replaced`'s folder page answers 200. Checked once, as the router starts, so no request asks it.
+pub(crate) fn check_moved(site: &Site) {
+    for (from, to) in MOVED {
+        let (to, served, page) = match *to {
+            To::Under(to) => (
+                to,
+                website::get_file(&format!("{to}/")).is_ok_and(|page| page.routes),
+                "a page that makes the addresses under it",
+            ),
+            To::Page(to) | To::Replaced(to) => (
+                to,
+                format!("/{to}/").parse::<Uri>().is_ok_and(|uri| {
+                    respond(site, &uri, &HeaderMap::new()).is_ok_and(|answer| answer.status() == StatusCode::OK)
+                }),
+                "a page",
+            ),
+        };
+        assert!(served, "MOVED /{from}/ goes to /{to}/, which the site doesn't answer with {page}");
+    }
 }
 
 /// The site's page for an address that names nothing.
@@ -55,9 +80,7 @@ pub async fn file_handler(
     uri: Uri,
 ) -> Response<Body> {
     let mut response = match respond(&site, &uri, &headers) {
-        Err(error) if error.is_not_found() => match moved(uri.path(), uri.query())
-            .filter(|to| answers(&site, to))
-        {
+        Err(error) if error.is_not_found() => match moved(uri.path(), uri.query()) {
             Some(to) => permanent(&to),
             None => not_found(
                 wants_page(&headers)
@@ -87,15 +110,9 @@ fn moved(path: &str, query: Option<&str>) -> Option<String> {
     })?;
     match to {
         To::Under(to) => is_one_address(path).then(|| with_query(&format!("/{to}/{rest}"), query)),
-        To::Page(to) => Some(format!("/{to}/")),
+        To::Page(to) => Some(with_query(&format!("/{to}/"), query)),
+        To::Replaced(to) => Some(format!("/{to}/")),
     }
-}
-
-/// Whether the site answers `address` (its path and query) with a 200: where a moved address may go.
-fn answers(site: &Site, address: &str) -> bool {
-    address.parse::<Uri>().is_ok_and(|uri| {
-        respond(site, &uri, &HeaderMap::new()).is_ok_and(|response| response.status() == StatusCode::OK)
-    })
 }
 
 fn with_query(path: &str, query: Option<&str>) -> String {

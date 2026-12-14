@@ -203,19 +203,19 @@ pub(crate) fn raw_texts(
     src: &str,
     mut visit: impl FnMut(&str, Option<&str>, Range<usize>) -> Result<(), String>,
 ) -> Result<(), String> {
-    tags(src, |name, attributes, text| match text {
+    tags(src, |name, attributes, text, _| match text {
         Some(text) => visit(name, attribute(attributes, "type"), text),
         None => Ok(()),
     })
 }
 
 /// Each start tag of a page, in order: `visit` gets its name in lower case, its attributes as written (one with no
-/// value has `""`), and where its text is for an element whose text is no markup (`raw_texts`). A tag's attribute
+/// value has `""`), where its text is for an element whose text is no markup (`raw_texts`), and where the tag starts. A tag's attribute
 /// values, comments and such an element's text are never read as tags. An event handler in an attribute (`onclick`)
 /// is an error: the site's policy runs a page's own scripts only (`website::policy`).
 pub(crate) fn tags<'a>(
     src: &'a str,
-    mut visit: impl FnMut(&str, &[(&'a str, &'a str)], Option<Range<usize>>) -> Result<(), String>,
+    mut visit: impl FnMut(&str, &[(&'a str, &'a str)], Option<Range<usize>>, usize) -> Result<(), String>,
 ) -> Result<(), String> {
     // Tags are looked for from `from`.
     let mut from = 0;
@@ -246,7 +246,7 @@ pub(crate) fn tags<'a>(
             name.as_str(),
             "script" | "style" | "textarea" | "title" | "xmp" | "iframe" | "noembed" | "noframes"
         ) {
-            visit(&name, &attributes, None)?;
+            visit(&name, &attributes, None, open)?;
             from = body;
             continue;
         }
@@ -256,7 +256,7 @@ pub(crate) fn tags<'a>(
                 .windows(end_tag.len())
                 .position(|window| window.eq_ignore_ascii_case(end_tag.as_bytes()))
                 .ok_or_else(|| unclosed(&name, src, open))?;
-        visit(&name, &attributes, Some(body..close))?;
+        visit(&name, &attributes, Some(body..close), open)?;
         from = close;
     }
     Ok(())
@@ -467,6 +467,6 @@ fn unclosed(what: &str, src: &str, at: usize) -> String {
     format!("Unclosed {what} at line {}", line(src, at))
 }
 
-fn line(src: &str, at: usize) -> usize {
+pub(crate) fn line(src: &str, at: usize) -> usize {
     1 + src[..at].bytes().filter(|&byte| byte == b'\n').count()
 }

@@ -13,7 +13,7 @@ use axum::body::Bytes;
 use include_dir::Dir;
 
 use crate::{
-    page_info::{Listing, Pages},
+    page_info::Pages,
     website::{self, File},
 };
 
@@ -71,16 +71,19 @@ struct Cards {
 
 static CARDS: OnceLock<Cards> = OnceLock::new();
 
-/// Once the site is served with cards made on demand (`router(_, Some(site))`), the address each card is made for, with its
-/// app's name: each app's own (its recipe's `url`), and every address of an app whose folder lists its addresses
-/// (Studio's charts), each page's `og:image` naming its own. No other address makes a card: a bounded set, each made
-/// once a block.
-static ADDRESSES: OnceLock<HashMap<String, String>> = OnceLock::new();
+/// The addresses a card is made for, once the site is served with cards made on demand (`router(_, Some(site))`).
+static ADMITTED: OnceLock<Admitted> = OnceLock::new();
 
-/// The apps every address beneath whose folder is one of their places, with a card of its own made by its page drawn
-/// there (the explorer's blocks, transactions and addresses): each whose page makes those addresses
-/// (`website::ROUTES`) and whose folder lists none (page info), by `router(_, Some(site))`.
-static PLACES: OnceLock<HashSet<&'static str>> = OnceLock::new();
+struct Admitted {
+    /// Each address with its app's name: each app's own (its recipe's `url`), and every address of an app whose
+    /// folder lists its addresses (Studio's charts), each page's `og:image` naming its own. A bounded set, each card
+    /// made once a block.
+    addresses: HashMap<String, String>,
+    /// The apps each of whose addresses is a place with its own card, drawn by the app's page there (the explorer's
+    /// blocks, transactions and addresses): an app whose page makes the addresses under its folder (`website::ROUTES`)
+    /// and whose folder has no page info to list them.
+    places: HashSet<&'static str>,
+}
 
 /// How every card is shot. Panics if the embedded recipe is invalid, as a page that isn't.
 pub fn recipe() -> &'static Recipe {
@@ -183,38 +186,31 @@ pub(crate) fn pointed(html: String) -> String {
     [&html[..start], &tag, &html[end..]].concat()
 }
 
-/// The addresses cards are made for (`ADDRESSES`, `PLACES`), from the site's page info: by `router(_, Some(site))`.
+/// The addresses cards are made for (`ADMITTED`), from the site's page info: by `router(_, Some(site))`.
 pub(crate) fn admit(pages: &Pages) {
-    PLACES.get_or_init(|| {
-        cards()
-            .pages
-            .keys()
-            .filter(|name| {
-                let index = format!("{name}/index.html");
-                website::get_file(&index).is_ok_and(|page| page.routes)
-                    && matches!(pages.find(Path::new(&index), ""), Listing::Unlisted)
-            })
-            .map(String::as_str)
-            .collect()
-    });
-    ADDRESSES.get_or_init(|| {
+    ADMITTED.get_or_init(|| {
         let mut addresses = HashMap::new();
+        let mut places = HashSet::new();
         for (name, page) in &cards().pages {
+            let index = format!("{name}/index.html");
             addresses.insert(page.url.clone(), name.clone());
-            for address in pages.carded(&format!("{name}/index.html")) {
+            for address in pages.carded(&index) {
                 addresses.insert(address.to_owned(), name.clone());
             }
+            if website::get_file(&index).is_ok_and(|page| page.routes) && !pages.has_info(Path::new(&index)) {
+                places.insert(name.as_str());
+            }
         }
-        addresses
+        Admitted { addresses, places }
     });
 }
 
-/// The app whose page at `address` is one of its places (`PLACES`), by its name: an address beneath its folder,
+/// The app whose page at `address` is one of its places (`Admitted::places`), by its name: an address beneath its folder,
 /// written in the few characters a place's address has, so it goes into a page's markup as it is, none of its segments
 /// `.` or `..`.
 fn place(address: &str) -> Option<&'static str> {
     let (name, place) = address.strip_prefix('/')?.split_once('/')?;
-    let name = *PLACES.get()?.get(name)?;
+    let name = *ADMITTED.get()?.places.get(name)?;
     let plain = place.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"/-_.".contains(&byte));
     (!place.is_empty() && plain && place.split('/').all(|segment| !matches!(segment, "." | "..")))
         .then_some(name)
@@ -255,8 +251,7 @@ impl Placed<'_> {
 
 /// The card made for the page at `address` (its path and query), if a page's `og:image` names one there.
 pub fn card(address: &str) -> Option<Card> {
-    let addresses = ADDRESSES.get()?;
-    let (name, place) = match addresses.get(address) {
+    let (name, place) = match ADMITTED.get()?.addresses.get(address) {
         Some(name) => (name.as_str(), false),
         None => (place(address)?, true),
     };
