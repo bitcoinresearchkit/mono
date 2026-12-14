@@ -653,6 +653,7 @@
       #again[hidden] { display: block; visibility: hidden; }
       #balsec .note { margin: 14px 0 0; max-width: 40em; }
       #balsec .note b { color: var(--ink); font-weight: 600; }
+      #notes .unsaid { visibility: hidden; }
       #balsec :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 2px; }
       #balsec { margin-top: 28px; } #balsec h2 { margin: 0; }
       #kinds, #signedsec { scroll-margin-top: calc(20px + env(safe-area-inset-top)); }
@@ -883,7 +884,17 @@
           <div class="unit" id="unit" role="group" aria-label="The rulers count"><button type="button" data-unit="btc" aria-pressed="true">Bitcoin</button><button type="button" data-unit="count" aria-pressed="false">Addresses</button></div>
           <button type="button" id="again" hidden>Back to every address</button>
         </div>
-        <div id="notes"></div>
+        <!-- (Written here so its room is kept from the first paint: what's served goes in its unseen placeholder, worded
+             as served at block 980,068.) -->
+        <div id="notes">
+          <p class="note">Each ruler draws what the rest of the slice leaves: exposed above its line, hidden below. Drag its ends, or move them with the arrow keys.</p>
+          <p class="note"><b>Last active</b>: the year an address last spent, or was first paid if it never has. An address emptied and later paid counts from that payment. Being paid more doesn't move the year, so an address still being paid can show an old one.</p>
+          <p class="note"><b class="x">Exposed</b>: the chain already shows the address's public key. Pay to key and Taproot show it from the first payment, so they can be exposed with no spend at all; the four other kinds show it once they spend.</p>
+          <p class="note"><b class="h">Hidden</b>: one of the four other kinds that has never spent. So a hidden address has no last spend: its year is always the year it was first paid.</p>
+          <p class="note"><b>Holding</b>: what the address holds today.<span class="unsaid" id="zeroes"> The 782 addresses holding only zero-value outputs count with the smallest balances.</span></p>
+          <p class="note"><b>Not here</b>: bare multisig. It has no address, so nothing to count, and no balance or year to place it by. <span class="unsaid" id="multisig">The page's opening number adds its 64.6 BTC and leaves out the genesis block's 50 BTC, which can't be spent: it is 14.6 BTC over this block's exposed total.</span></p>
+          <p class="note unsaid" id="rule">Counted per address: a key made public by another address of the same key isn't counted; that was 2,832 BTC (0.04% more exposed) at block 979,786.</p>
+        </div>
       </section>
 
       <h2 id="grew">How did each kind get here?</h2>

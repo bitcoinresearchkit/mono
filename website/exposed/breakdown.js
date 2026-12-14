@@ -97,12 +97,19 @@ export async function read() {
 }
 
 /**
- * The section's notes: what each cut measures on each side, what the block leaves out, and the counting
- * rule as the API words it. Their figures are the API's to keep: the rule is the exposed supply's own description,
- * and bare multisig's bitcoin is its series at the breakdown's block.
+ * The section's notes, written in the page with their room kept (#notes): what the breakdown and the API serve put in
+ * their places. Their figures are the API's to keep: the rule is the exposed supply's own description, and bare
+ * multisig's bitcoin is its series at the breakdown's block.
  * @param {Breakdown} b
  */
 async function notes(b) {
+  /** A part said in its kept place. @param {string} id @param {string} text */
+  const say = (id, text) => {
+    const part = /** @type {HTMLElement} */ (document.getElementById(id));
+    (part.textContent = text), part.classList.remove("unsaid");
+  };
+  if (b.zero) say("zeroes", ` The ${number(b.zero)} addresses holding only zero-value outputs count with the smallest balances.`);
+  else document.getElementById("zeroes")?.remove();
   /** A served answer, read whole. @param {string} path */
   const get = async (path) => {
     const res = await fetch(path);
@@ -111,25 +118,17 @@ async function notes(b) {
   };
   /** A note's served part; one that didn't load says so in its place. @param {string} what @param {Promise<string>} part */
   const served = (what, part) => part.catch((/** @type {Error} */ error) => (console.error(error), `${what} didn't load: ${error.message}.`));
-  const [rule, multisig] = await Promise.all([
+  await Promise.all([
     served("The counting rule", get("/api/series/exposed_address_supply").then((/** @type {{ description: string }} */ series) => {
       const said = /Counted per address:.*?at block [\d,]+\./.exec(series.description);
       if (!said) throw new Error("the description of exposed_address_supply no longer states it");
       return said[0];
-    })),
+    })).then((rule) => say("rule", rule)),
     served("Bare multisig's bitcoin", get(`/api/series/bulk?series=p2ms_supply&index=height&start=${b.height}&end=${b.height + 1}`).then((/** @type {{ data: number[] }[]} */ [{ data: [held] }]) => {
       if (!(held > GENESIS)) throw new Error(`p2ms_supply at block ${b.height} is ${held}`);
       return `The page's opening number adds its ${coins(held)} and leaves out the genesis block's ${coins(GENESIS)}, which can't be spent: it is ${coins(held - GENESIS)} over this block's exposed total.`;
-    })),
+    })).then((multisig) => say("multisig", multisig)),
   ]);
-  return [
-    `<b>Last active</b>: the year an address last spent, or was first paid if it never has. An address emptied and later paid counts from that payment. Being paid more doesn't move the year, so an address still being paid can show an old one.`,
-    `<b class="x">Exposed</b>: the chain already shows the address's public key. Pay to key and Taproot show it from the first payment, so they can be exposed with no spend at all; the four other kinds show it once they spend.`,
-    `<b class="h">Hidden</b>: one of the four other kinds that has never spent. So a hidden address has no last spend: its year is always the year it was first paid.`,
-    `<b>Holding</b>: what the address holds today.${b.zero ? ` The ${number(b.zero)} addresses holding only zero-value outputs count with the smallest balances.` : ""}`,
-    `<b>Not here</b>: bare multisig. It has no address, so nothing to count, and no balance or year to place it by. ${multisig}`,
-    rule,
-  ].map((said) => `<p class="note">${said}</p>`).join("");
 }
 
 const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
@@ -311,5 +310,5 @@ export async function show(b) {
   make();
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", make);
   desk.addEventListener("change", make);
-  $("notes").innerHTML = `<p class="note">Each ruler draws what the rest of the slice leaves: exposed above its line, hidden below. Drag its ends, or move them with the arrow keys.</p>${await notes(b)}`;
+  await notes(b);
 }
