@@ -159,15 +159,17 @@ const placeKept = `<!-- place -->
       {
         const root = document.documentElement, building = () => root.hasAttribute("data-drawing");
         let place = history.state?.place, moved = false;
-        const stay = new ResizeObserver(() => (place === undefined ? document.querySelector(":target")?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: place, behavior: "instant" })));
+        const aim = () => (place === undefined ? document.querySelector(":target")?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: place, behavior: "instant" }));
+        const stay = new ResizeObserver(aim);
         stay.observe(root);
         for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => ((moved = true), stay.disconnect()), { passive: true });
         // (Shown again from the back-forward cache: the reader hasn't moved on this showing yet.)
         addEventListener("pageshow", (event) => event.persisted && (moved = false));
         // (A link of the page's own, followed while it builds.)
         addEventListener("hashchange", () => building() && ((place = undefined), stay.observe(root)));
-        // (A frame after it's built: the last to land is laid out in the frame that says so.)
-        new MutationObserver(() => building() || requestAnimationFrame(() => stay.disconnect())).observe(root, { attributeFilter: ["data-drawing"] });
+        // (A frame after it's built, aimed once more as it lets go: the last to land is laid out in the frame that says so, and
+        // a resize is told after the frame's callbacks, past the one that lets go.)
+        new MutationObserver(() => building() || requestAnimationFrame(() => (moved || aim(), stay.disconnect()))).observe(root, { attributeFilter: ["data-drawing"] });
         const keep = () => history.state?.place !== scrollY && history.replaceState({ ...history.state, place: scrollY }, "");
         // (Kept as each scroll ends: a reload drops what pagehide writes in Chromium and Firefox; pagehide for a scroll
         // still moving. Only once the reader moved on this showing: the browser's own scrolls are its restore, cut short
