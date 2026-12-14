@@ -1,25 +1,20 @@
 // @ts-check
 
+import { adopt } from "./layer.js";
+
 /** @typedef {{ id: string, elements?: HTMLElement[], series?: any[], label?: string, hidden?: boolean }} LegendItem */
 
-/** Under the page's rules (`:where`): any of its own wins. */
-let sheet = /** @type {CSSStyleSheet | null} */ (null);
-function adopt() {
-  if (sheet || typeof CSSStyleSheet === "undefined") return;
-  sheet = new CSSStyleSheet();
-  sheet.replaceSync(`
-    :where(.bc-legend) { position: absolute; top: 4px; left: 8px; display: flex; align-items: center; gap: 2px; height: 22px; overflow: auto hidden; scrollbar-width: none; pointer-events: none; font: var(--bc-font); white-space: nowrap }
-    .bc-legend[hidden], .bc-legend > [hidden] { display: none !important }
-    :where(.bc-legend-item) { display: flex; flex-shrink: 0; align-items: center; gap: 6px; padding: 2px 6px 2px 4px; color: inherit }
-    :where(.bc-legend-summary) { flex-shrink: 0; margin-right: 6px; opacity: 0.7 }
-  `);
-  document.adoptedStyleSheets = [sheet, ...document.adoptedStyleSheets];
-}
+const CSS = `
+  :where(.bc-legend) { position: absolute; top: 4px; left: 8px; display: flex; align-items: center; gap: 2px; height: 22px; overflow: auto hidden; scrollbar-width: none; pointer-events: none; font: var(--bc-font); white-space: nowrap }
+  .bc-legend[hidden], .bc-legend > [hidden] { display: none !important }
+  :where(.bc-legend-item) { display: flex; flex-shrink: 0; align-items: center; gap: 6px; padding: 2px 6px 2px 4px; color: inherit }
+  :where(.bc-legend-summary) { flex-shrink: 0; margin-right: 6px; opacity: 0.7 }
+`;
 
 export class Legend {
   /** @param {HTMLElement} frame */
   constructor(frame) {
-    adopt();
+    adopt(CSS);
     this.element = document.createElement("div");
     this.element.className = "bc-legend";
     frame.append(this.element);

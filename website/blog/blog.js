@@ -5,7 +5,8 @@
 // that chart when it draws its series: its dot and its value there only while it is pointed at or held (a chart at rest
 // shows no dot but its headline's).
 import { BitviewClientBase } from "/modules/bitview-client/core.js";
-import { createChart, Marks, Note } from "/modules/bitview-charts/index.js";
+import { createChart, Marks } from "/modules/bitview-charts/index.js";
+import { Annotations } from "/modules/bitview-charts/annotations.js";
 import { LINES, dated, format, parseValueOf, sinceNow, written } from "/blog/format.js";
 
 // (Chart text in the body face, Literata at its text size.)
@@ -67,8 +68,6 @@ function axisDay(t, kind, unit) {
 
 /** An axis label: 3B, 3M, 2.5M, 400k, 35%, 1.25. @param {number} v @param {string} fmt */
 const axis = (v, fmt) => fmt === "pct" ? `${+v.toFixed(1)}%` : fmt === "ratio" ? `${+v.toFixed(2)}` : Math.abs(v) >= 1e9 ? `${+(v / 1e9).toFixed(2)}B` : Math.abs(v) >= 1e6 ? `${+(v / 1e6).toFixed(2)}M` : Math.abs(v) >= 1e3 ? `${+(v / 1e3).toFixed(0)}k` : `${v}`;
-/** How far a chart's note sits above the line, its leader's length at least. */
-const LEAD = 16;
 /** The air over a chart's highest point, so its caption sits on its plot. */
 const HEAD = 12;
 const redraws = /** @type {(() => void)[]} */ ([]);
@@ -150,7 +149,13 @@ async function draw(figure, numbers, look) {
   let marks = [];
   /** @type {any[]} */
   let lines = [];
-  const noted = figure.dataset.note ? dates.indexOf(figure.dataset.noteDay ?? "") - first : -1;
+  /** A day this chart draws, as its point; thrown on, one it doesn't. @param {string} attribute @param {string} day */
+  const drawn = (attribute, day) => {
+    const i = dates.indexOf(day) - first;
+    if (!(i >= 0 && i < n)) throw new Error(`${figure.dataset.series}: ${attribute} ${day} isn't a day this chart draws`);
+    return i;
+  };
+  const noted = figure.dataset.note ? drawn("data-note-day", figure.dataset.noteDay ?? "") : -1;
   // (A note's dot, at the post's point on the line blog.mjs found it on: where its figure reads, else its first.)
   const posted = figure.dataset.posted ? times.indexOf(Date.parse(figure.dataset.posted) / 1000) - first : -1, postedLine = Number(figure.dataset.postedLine);
   if (figure.dataset.posted && !Number.isInteger(postedLine)) throw new Error(`a note's chart has data-posted but no data-posted-line: run bun scripts/blog.mjs`);
@@ -160,7 +165,7 @@ async function draw(figure, numbers, look) {
   const place = () => marks.forEach((m, k) => m.set([...postedDot(k), ...(shown < 0 || points[shown].k !== k ? [] : points[shown].at.map((at) => ({ at, position: /** @type {const} */ ("on"), color: color(LINES[k].line, box), size: 1.3, text: points[shown].el.textContent ?? "", priority: 2 })))]));
   const show = () => {
     shown = aimed >= 0 ? aimed : held;
-    place(), c?.setCrosshair(shown >= 0 ? points[shown].at.at(-1) ?? 0 : NaN), figure.classList.toggle("pointed", shown >= 0);
+    place(), c?.holdCrosshair(shown >= 0 ? points[shown].at.at(-1) : NaN), figure.classList.toggle("pointed", shown >= 0);
     points.forEach((p, j) => (p.el.classList.toggle("on", j === shown), (p.el.ariaPressed = String(j === held))));
   };
   /** A click, tap, Enter or Space on a number: holds it, or lets it go when it is the one held. The
@@ -188,21 +193,12 @@ async function draw(figure, numbers, look) {
     });
     c.setRange(0, n - 1);
     show();
-    if (noted >= 0) {
-      const words = box.appendChild(document.createElement("p"));
-      words.className = "note", words.textContent = figure.dataset.note ?? "", (words.style.visibility = "hidden");
-      // (Ending at its day, clear above the line wherever the line runs under its words, its leader down to the line where
-      // the change starts; hidden while it can't be placed.)
-      pane.add(new Note({
-        series: lines[0], element: words, at: noted, from: dates.indexOf(figure.dataset.noteFrom ?? "") - first, gap: LEAD,
-        place: (spot) => {
-          if (!spot) return void (words.style.visibility = "hidden");
-          (words.style.left = `${spot.right}px`), (words.style.top = `${spot.bottom - words.offsetHeight}px`), (words.style.visibility = "");
-          words.style.setProperty("--leader", `${Math.max(0, spot.fromY - spot.bottom - 4)}px`), words.style.setProperty("--leader-x", `${spot.right - spot.fromX}px`);
-        },
-      }));
-    }
-    if (names.length) named(c, pane, box, lines, series, n, names);
+    // (Its note ends at its day, its leader marking where the change starts; each line named at its end in its colour,
+    // so no colour needs a key.)
+    const from = figure.dataset.noteFrom ? drawn("data-note-from", figure.dataset.noteFrom) : undefined;
+    const notes = noted < 0 ? [] : [{ series: lines[0], text: figure.dataset.note ?? "", color: "var(--ink)", at: noted, ...(from !== undefined && { from }), className: "chart-note" }];
+    const words = [...notes, ...names.map((text, k) => ({ series: lines[k], text, color: `var(${LINES[k].name})` }))];
+    if (words.length) new Annotations(pane).set(words);
     // (A press on the chart lets go of the number held.)
     c.onClick(release);
   };
@@ -222,144 +218,6 @@ async function draw(figure, numbers, look) {
       e.preventDefault(), press(j);
     });
   });
-}
-
-/**
- * Each line named at the right end of its line in view, in its colour, above or under it (a step or three further out
- * first), moved left till it crosses no line, no gridline, no other name and not the chart's note (the FT's and the
- * Economist's direct labels), so no colour needs a key.
- * Found again at each drawn move; a name keeps its place while that's still clear. With no clear spot, in a move it
- * keeps its place riding with its line (so a drag never blinks it); on a new layout, or with no room left there, it
- * takes the first spot that crosses only gridlines, else goes over its line's last point in view. A place that's no clear spot is held inside the
- * plot and moved up or down the least it takes to keep APART pixels from every other name and the note: the plot is
- * 190px tall at least, room for two names and the note one over another. A name not beside its line has a leader from
- * it to its line's last point in view. A name is hidden while its line has no point in view, or while no height in the
- * plot keeps it APART from the names placed before it and the note.
- * @param {ReturnType<typeof createChart>} chart @param {any} pane @param {HTMLElement} box @param {any[]} lines @param {Float64Array[]} series
- * @param {number} n @param {string[]} names one a line, in the lines' order
- */
-function named(chart, pane, box, lines, series, n, names) {
-  const GAP = 5, STEP = 4, CLEAR = 2, OUT = 3, REACH = GAP + OUT * STEP + 1, APART = 4, ticks = new Float64Array(64);
-  // (A name's leader, drawn while it isn't beside its line; first, so it passes under the names and the note.)
-  const svg = box.insertBefore(document.createElementNS("http://www.w3.org/2000/svg", "svg"), box.querySelector(".note"));
-  svg.classList.add("leaders"), svg.setAttribute("aria-hidden", "true");
-  const leaders = names.map((_, k) => {
-    const line = svg.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "line"));
-    line.style.setProperty("--c", `var(${LINES[k].name})`);
-    return line;
-  });
-  const words = names.map((text, k) => {
-    const p = box.appendChild(document.createElement("p"));
-    (p.className = "name"), (p.textContent = text), (p.style.visibility = "hidden");
-    p.style.setProperty("--c", `var(${LINES[k].name})`);
-    return p;
-  });
-  /** Each name's place as last found, as a point on its line (one with a value) and its offset from it; null, none. */
-  const anchors = /** @type {({ i: number, dx: number, dy: number } | null)[]} */ (words.map(() => null));
-  /** Each name's size, measured at each layout (a move doesn't change it). */
-  let sizes = /** @type {[number, number][]} */ ([]);
-  /** Each line's highest and lowest point in each pixel column, kept while the plot's width holds. */
-  let cols = /** @type {{ lo: Float64Array, hi: Float64Array }[]} */ ([]);
-  /** @param {boolean} laid whether the chart was laid out anew (a resize), not moved */
-  const place = (laid) => {
-    const time = chart.time, foot = box.clientHeight - chart.timeHeight;
-    // (To the line's end or the plot's, whichever is nearer, from the points in view.)
-    const width = Math.max(0, Math.floor(Math.min(time.width, time.x(n - 1) + 1))), from = Math.max(0, Math.floor(time.from)), to = Math.min(n - 1, Math.ceil(time.to));
-    if (cols[0]?.lo.length !== width) cols = lines.map(() => ({ lo: new Float64Array(width), hi: new Float64Array(width) }));
-    if (laid || !sizes.length) sizes = words.map((p) => [p.offsetWidth, p.offsetHeight]);
-    /** Each line's last point in view; -1, none. */
-    const last = lines.map((line, k) => {
-      const { lo, hi } = cols[k], v = series[k];
-      let end = -1, at0 = NaN;
-      lo.fill(Infinity), hi.fill(-Infinity);
-      // (Each column's least and greatest value: each column the line passes through from the point before (a chart
-      // zoomed in spreads one segment over many), the two at its ends too, takes the line where it enters and leaves it.
-      // Then only those two as heights: the scale puts a greater value higher.)
-      for (let i = from; i <= to; i++) {
-        if (!Number.isFinite(v[i])) { at0 = NaN; continue; }
-        const at = time.x(i), start = Number.isNaN(at0) ? at : at0, v0 = Number.isNaN(at0) ? v[i] : v[i - 1], slope = at > start ? (v[i] - v0) / (at - start) : 0;
-        for (let c = Math.max(0, Math.floor(start)); c <= Math.min(Math.floor(at), width - 1); c++) {
-          const a = v0 + slope * (Math.max(c, start) - start), b = v0 + slope * (Math.min(c + 1, at) - start);
-          (lo[c] = Math.min(lo[c], a, b)), (hi[c] = Math.max(hi[c], a, b));
-        }
-        if (at >= 0 && Math.floor(at) < width) end = i;
-        at0 = at;
-      }
-      for (let x = 0; x < width; x++) if (hi[x] >= lo[x]) { const top = chart.y(line, hi[x]); (hi[x] = chart.y(line, lo[x])), (lo[x] = top); }
-      return end;
-    });
-    // (The gridlines' heights, from the scale the lines are drawn on.)
-    const grid = Array.from(ticks.subarray(0, pane.scale.ticks(ticks)), (v) => chart.y(lines[0], v));
-    /** @type {number[][]} */
-    const placed = [];
-    const note = box.querySelector(".note"), own = box.getBoundingClientRect();
-    if (note instanceof HTMLElement && note.style.visibility !== "hidden") {
-      const r = note.getBoundingClientRect();
-      placed.push([r.left - own.left, r.top - own.top, r.right - own.left, r.bottom - own.top]);
-    }
-    /** Line `k`'s highest and lowest heights over columns `l` to `r`, as pixels (Infinity, -Infinity: none). @param {number} k @param {number} l @param {number} r */
-    const range = (k, l, r) => {
-      let lo = Infinity, hi = -Infinity;
-      for (let x = Math.max(0, Math.floor(l)); x <= Math.min(r, width - 1); x++) (lo = Math.min(lo, cols[k].lo[x])), (hi = Math.max(hi, cols[k].hi[x]));
-      return [lo, hi];
-    };
-    /** Whether a box is APART from every placed box. @param {number} l @param {number} t @param {number} w @param {number} h */
-    const apart = (l, t, w, h) => placed.every(([l2, t2, r2, b2]) => l >= r2 + APART || l + w <= l2 - APART || t >= b2 + APART || t + h <= t2 - APART);
-    /**
-     * Whether a box in the plot is clear of every line (by `m` pixels), every placed box and, with `gridded`, every gridline.
-     * @param {number[]} spot @param {number} w @param {number} h @param {number} m @param {boolean} gridded
-     */
-    const clear = ([l, t], w, h, m, gridded) => l >= 0 && l + w < width && t >= 0 && t + h <= foot
-      && cols.every((c) => { for (let x = Math.floor(l); x <= l + w; x++) if (c.hi[x] > t - m && c.lo[x] < t + h + m) return false; return true; })
-      && (!gridded || grid.every((y) => y < t - m || y > t + h + m))
-      && apart(l, t, w, h);
-    /** The first clear spot for line `k`'s name, nearest its end first; null, none. @param {number} k @param {number} w @param {number} h @param {boolean} gridded */
-    const first = (k, w, h, gridded) => {
-      for (let right = width - 1; right - w >= 0; right -= STEP) {
-        const [lo, hi] = range(k, right - w, right);
-        if (!Number.isFinite(lo)) continue;
-        for (let out = 0; out <= OUT; out++)
-          for (const spot of [[right - w, lo - GAP - out * STEP - h], [right - w, hi + GAP + out * STEP]]) if (clear(spot, w, h, CLEAR, gridded)) return spot;
-      }
-      return null;
-    };
-    /**
-     * A place held inside the plot, then moved up or down the least it takes to be apart from every placed box: the
-     * nearest of its own height and each height just over or under a placed box; null, none.
-     * @param {number[]} spot @param {number} w @param {number} h
-     */
-    const held = ([l, t], w, h) => {
-      const left = Math.max(0, Math.min(l, time.width - 1 - w)), top = Math.max(0, Math.min(t, foot - h));
-      const tops = [top, ...placed.flatMap(([, t2, , b2]) => [b2 + APART, t2 - APART - h])].filter((y) => y >= 0 && y + h <= foot && apart(left, y, w, h));
-      return tops.length ? [left, tops.reduce((a, b) => (Math.abs(b - top) < Math.abs(a - top) ? b : a))] : null;
-    };
-    words.forEach((p, k) => {
-      const [w, h] = sizes[k], a = anchors[k], end = last[k], leader = leaders[k];
-      leader.style.visibility = "hidden";
-      if (end < 0) return (anchors[k] = null), (p.style.visibility = "hidden");
-      const here = a && [time.x(a.i) + a.dx, chart.y(lines[k], series[k][a.i]) + a.dy];
-      const spot = here && clear(here, w, h, 0, true) ? here
-        : first(k, w, h, true) ?? (here && !laid ? held(here, w, h) : null)
-          ?? first(k, w, h, false) ?? held([time.x(end) - w, chart.y(lines[k], series[k][end]) - GAP - h], w, h);
-      if (!spot) return (anchors[k] = null), (p.style.visibility = "hidden");
-      placed.push([spot[0], spot[1], spot[0] + w, spot[1] + h]);
-      Object.assign(p.style, { left: `${spot[0]}px`, top: `${spot[1]}px`, visibility: "" });
-      // (Its point: its line's first with a value from under its left end, at most its last in view.)
-      let i = n - 1;
-      for (let lo = 0, hi = n - 1; lo <= hi;) { const mid = (lo + hi) >> 1; time.x(mid) < spot[0] ? (lo = mid + 1) : ((i = mid), (hi = mid - 1)); }
-      for (i = Math.min(i, end); !Number.isFinite(series[k][i]); i++);
-      anchors[k] = { i, dx: spot[0] - time.x(i), dy: spot[1] - chart.y(lines[k], series[k][i]) };
-      const [lo, hi] = range(k, spot[0], spot[0] + w);
-      if (lo - (spot[1] + h) <= REACH && spot[1] - hi <= REACH) return;
-      // (From the name's edge nearest its line's last point in view, to that point.)
-      const x = time.x(end), y = chart.y(lines[k], series[k][end]);
-      const x1 = Math.max(spot[0], Math.min(x, spot[0] + w)), y1 = Math.max(spot[1], Math.min(y, spot[1] + h));
-      if (Math.hypot(x - x1, y - y1) < GAP) return;
-      leader.setAttribute("x1", `${x1}`), leader.setAttribute("y1", `${y1}`), leader.setAttribute("x2", `${x}`), leader.setAttribute("y2", `${y}`);
-      leader.style.visibility = "";
-    });
-  };
-  chart.onRange(() => place(false)), chart.onLayout(() => place(true));
 }
 
 /**

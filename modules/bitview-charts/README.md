@@ -93,6 +93,7 @@ chart.show(365);                                 // the last 365 points in view
   `onRange(listener)` (told `(from, to)` at each move drawn; a pull past a bound isn't in them, see below),
   `onLayout(listener)` (its size, its panes' places: a page's own things kept on them; a separator's drag, at each move),
   `setCrosshair(index, y)` (its date written by `crosshair.setFormat`: written as nothing, no badge, as a value's),
+  `holdCrosshair(index)` (a held point: the crosshair on it now and back on it whenever a pointer leaves; NaN, none),
   `onCrosshair(listener)` (its point, its pane, the series a pointer's on there), `reads` (a page's `(x, y) => index`, the point a
   pointer reads: zoomed out, bars' `farthestIn(time, scale, x)`, the one its pixel column draws, -1 once each point has its own bar; -1, the nearest, as with none), `onClick(listener)` (a click or a
   tap: its point, its pane, the series hit there; not a tap that caught a glide, which only stops it), `tagAt(x, y)` (the line whose tag is at a point on an axis),
@@ -218,6 +219,31 @@ clears); avoid reflecting programmatic calls. A programmatic
   else the one the crosshair's pointer is on. Hidden ones left out. Its look the page's
   stylesheet's, over a few rules of its own (`.bc-legend`, `.bc-legend-item`, `-key`, `-name`, `-value`, `-summary`), in
   the theme's `font`.
+- `new Annotations(pane)` (`bitview-charts/annotations.js`, not in the index: a page without it loads none of it): words
+  on its lines over its plot (one a pane), so no colour needs a key (as the Economist's chart style guide labels lines).
+  - `set(annotations)`, placed in the order given, each `{ series, text, color, at, from, className }`: a line of the
+    pane; its words; any CSS color, a page's `var(--…)` too; `at`, the point they're for, its index, else the line's end
+    in view (a line's name); `from`, with `at`, a span's first point (a change's start); `className`, the page's for its
+    look. Thrown on, a point not one of its series'. Shown from the next drawn frame: after it, the chart's
+    `invalidate()`, as for its other parts.
+  - Where: each ends at its point (a name, at its line's end in view; a note, one with `at`, 12 px short of it, off its
+    rule), above or under its line (a name 5 px off it, a note 16, so its leader always shows; a step or three further
+    out first; a note that can't end before its point starts 12 px past it), moved left (a note past its point,
+    right) till it crosses no series the pane shows, named or not, no gridline (a name's: a note sits
+    over them, the page giving it a background), no mark's dot or words and none placed before it; a note clear of its
+    line from its words to its point.
+  - Room: while a note's point is in view, the pane's fit raises its scale's head by what the note lacks over the
+    highest value under it (half the room at most), so it ends at its point above its line.
+  - Moving: a note is found again at each frame, as at rest, and hidden while it has no clear spot (never over its
+    line). A name still clear keeps its place, riding with its line; one that must move takes the clear spot nearest
+    it. With none, in a pan it keeps its place (a drag never blinks it); laid out anew, it takes the nearest spot that
+    crosses only gridlines, else ends over its point, held inside the plot and clear of the others. Hidden while its line is hidden or its point is out of view. Placed again at each drawn frame whose view,
+    plot size or anything the pane draws changed, and when a font face loads.
+  - Leaders: a note's runs straight down or up at its point (a span's first) always, its words beside the rule's top; a
+    name's runs from the words' nearest edge to its point, only from words not beside their line; none shorter than
+    5 px; a straight one on whole device pixels.
+  - Look: the page's stylesheet's, over a few rules of its own (`.bc-annotation`, `.bc-leaders`, the colour as
+    `--bc-color`), in the theme's `font`, over the crosshair's lines.
 
 ## Series
 
@@ -316,12 +342,6 @@ clears); avoid reflecting programmatic calls. A programmatic
   whose pill's dot is past an edge of the plot shown alone, where the words of the one it holds nearest that edge would
   be, while a mark it holds is in view. Their room kept at the scale's ends while its series has values in view (`room:
   false`, none); `set(marks)` after a change.
-- `Note({ series, element, at, from, gap, place })`: a page's words (`element`, laid out by the page) over a series at
-  its point `at`, added to its pane after it: their box ends at the point and stands `gap` pixels (16) clear above the
-  series wherever it runs under them. While the point is in view, the fit raises the scale's head by what the box lacks
-  there, worked out from the view in the same fit (half the room at most); at each draw `place(spot)` is told where it
-  goes, `{ right, bottom, fromX, fromY }` (its box's right and bottom, and where `from`, the change's start, sits on the
-  series: the point itself without one), or null while it can't be placed (its point out of view, or no room).
 - `inkOn(color)`: white or black words on a CSS color, the chart's one rule for them (its tags', badges' and marks'
   pills'): APCA's pick, unless that falls short of WCAG 2's 4.5:1 there (its floor for small words), then the other
   (pure white's and black's ratios on a color multiply to 21, so one always reaches 4.58).

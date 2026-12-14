@@ -22,7 +22,6 @@ export { Profile, columnWidth } from "./profile.js";
 export { stack } from "./stack.js";
 export { Custom } from "./custom.js";
 export { Marks } from "./marks.js";
-export { Note } from "./note.js";
 export { Levels } from "./levels.js";
 export { Legend } from "./legend.js";
 export { picture } from "./picture.js";
@@ -131,6 +130,8 @@ export class Chart {
   /** @type {import("./pane.js").Theme} */
   #theme = DARK;
   #crossedInput = false;
+  /** Where the crosshair rests while no pointer places it: a page's held point (holdCrosshair); NaN, none. */
+  #held = NaN;
 
   /**
    * @param {HTMLElement} element
@@ -322,9 +323,20 @@ export class Chart {
     this.invalidate();
   }
 
-  /** Told as input, so linked charts know a pointer cleared it. */
-  #clearPointer() {
-    this.setCrosshair(NaN, NaN, true);
+  /**
+     * A held point: the crosshair on it now and again whenever a pointer leaves it (moves off the plot, leaves the chart,
+     * a finger lifts), so a zoom or a pass over the chart never loses it; NaN, none.
+     * @param {number} index
+     */
+  holdCrosshair(index) {
+    this.#held = index;
+    this.setCrosshair(index);
+  }
+
+  /** Back to the held point, as a programmatic place; with none, cleared, told as input, so linked charts know a pointer cleared it. @param {number} [y] */
+  #clearPointer(y = NaN) {
+    if (this.#held === this.#held) this.setCrosshair(this.#held);
+    else this.setCrosshair(NaN, y, true);
   }
 
   /** @param {number} index @param {number} y @param {boolean} input @param {number} x */
@@ -524,6 +536,7 @@ export class Chart {
     const read = this.#focus();
     for (const pane of this.shownPanes) if (pane.legend) pane.legend.point(pane.legend.itemOf(read)), pane.legend.read(crosshair.index, (series, v) => pane.words(series, v, time), (series) => pane.restOf(series, time));
     for (let k = 0; k < this.shownPanes.length; k++) this.shownPanes[k].drawOver(time, this.dpr);
+    for (let k = 0; k < this.shownPanes.length; k++) this.shownPanes[k].annotations?.follow(time, this.dpr);
     if (time.from !== this.drawnFrom || time.to !== this.drawnTo) {
       (this.drawnFrom = time.from), (this.drawnTo = time.to);
       // (Told at each move drawn, a pull's too, for what a page draws along; what it's told, the view without the pull.)
@@ -555,7 +568,8 @@ export class Chart {
     const point = (event, holding = false) => {
       const box = element.getBoundingClientRect(), at = event.clientX - box.left - this.left, x = holding ? Math.max(0, time.x(time.firstVisible), Math.min(at, time.width, time.x(time.lastVisible))) : at, over = x >= 0 && x <= time.width;
       if (this.recrossing) return void ((this.pointerX = x), (this.crosshair.y = event.clientY - box.top), this.invalidate());
-      this.setCrosshair(over ? time.index(x) : NaN, event.clientY - box.top, true, over ? x : NaN);
+      if (over) this.setCrosshair(time.index(x), event.clientY - box.top, true, x);
+      else this.#clearPointer(event.clientY - box.top);
     };
     // (Found without allocating: a mouse's hover asks at each move.)
     let foundPane = /** @type {Pane | null} */ (null), foundSide = /** @type {"right" | "left"} */ ("right");

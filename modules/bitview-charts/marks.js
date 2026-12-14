@@ -17,6 +17,14 @@ const SPAN = new Float64Array(2);
  */
 
 export class Marks {
+  // This frame's, read by #lines.
+  /** @type {Float64Array} */
+  #values = new Float64Array(0);
+  /** @type {Float64Array} */
+  #highs = this.#values;
+  /** @type {Float64Array} */
+  #lows = this.#values;
+
   /** @param {{ series: Host & { version: number }, marks?: Mark[], room?: boolean }} options */
   constructor({ series, marks = [], room = true }) {
     this.series = series;
@@ -143,9 +151,9 @@ export class Marks {
   /**
      * Read from values, the zoom and the scale's reach, never from drawn words: a pan or a refit regroups none.
      * @param {CanvasRenderingContext2D} g @param {import("./timeline.js").Timeline} time @param {import("./scale.js").Scale} scale
-     * @param {Float64Array} highs @param {Float64Array} lows @param {Float64Array} values
      */
-  #say(g, time, scale, highs, lows, values) {
+  #say(g, time, scale) {
+    const highs = this.#highs, lows = this.#lows, values = this.#values;
     const spacing = time.spacing, end = (time.length - 1) * spacing + time.rightOffset, version = this.series.version, mode = scale.mode, reach = scale.reach, reached = scale.reached;
     const share = scale.height * (1 - scale.top - scale.bottom), pixels = Math.max(0, share - Math.min(share / 2, this.roomAbove + this.roomBelow));
     if (alike(spacing, this.saidAt) && alike(end, this.saidEnd) && g.font === this.saidFont && version === this.saidVersion && mode === this.saidMode && reach === this.saidReach && reached === this.saidReached && pixels === this.saidPixels) return;
@@ -238,11 +246,23 @@ export class Marks {
   }
 
   /**
-   * Into AT: its dot's middle and its words' (y).
-   * @param {number} k @param {import("./scale.js").Scale} scale @param {Float64Array} highs @param {Float64Array} lows @param {Float64Array} values
+   * Its series' values, highs and lows for this frame; false when it draws none.
+   * @param {import("./timeline.js").Timeline} time
    */
-  #at(k, scale, highs, lows, values) {
-    const marks = this.marks, mark = marks[k], i = mark.at, position = mark.position, dot = dotOf(mark);
+  #lines(time) {
+    const series = this.series;
+    if (series.hidden || !this.marks.length) return false;
+    const values = /** @type {Float64Array} */ (series.close ?? series.upper ?? series.values);
+    (this.#values = values), (this.#highs = series.tops?.(time) ?? values), (this.#lows = series.feet?.(time) ?? values);
+    return true;
+  }
+
+  /**
+   * Into AT: its dot's middle and its words' (y).
+   * @param {number} k @param {import("./scale.js").Scale} scale
+   */
+  #at(k, scale) {
+    const highs = this.#highs, lows = this.#lows, values = this.#values, marks = this.marks, mark = marks[k], i = mark.at, position = mark.position, dot = dotOf(mark);
     if (position === "on") {
       const y = scale.y(values[i]);
       (AT[0] = y), (AT[1] = y + dot / 2 + GAP + PILL / 2);
@@ -259,34 +279,35 @@ export class Marks {
    * @param {number} x0 @param {number} x1 @param {number} _dpr @param {{ background: string, font: string }} theme
    */
   draw(g, time, scale, x0, x1, _dpr, theme) {
-    const series = this.series, marks = this.marks, n = marks.length;
-    if (series.hidden || !n) return;
-    const values = /** @type {Float64Array} */ (series.close ?? series.upper ?? series.values), highs = series.tops?.(time) ?? values, lows = series.feet?.(time) ?? values;
+    if (!this.#lines(time)) return;
+    const marks = this.marks;
     g.font = theme.font;
-    this.#say(g, time, scale, highs, lows, values);
+    this.#say(g, time, scale);
     // (A pixel past the ring, for its smoothed edge.)
-    const from = x0 - this.dots - 1, to = x1 + this.dots + 1;
-    let k = 0;
-    for (let hi = n; k < hi; ) {
-      const m = (k + hi) >> 1;
-      if (time.x(marks[m].at) < from) k = m + 1;
-      else hi = m;
-    }
-    for (; k < n; k++) {
-      const mark = marks[k], x = time.x(mark.at), r = DOT * (mark.size ?? 1);
-      if (x > to) break;
-      if (mark.at < 0 || !r) continue;
-      this.#at(k, scale, highs, lows, values);
-      const y = AT[0];
-      if (y !== y) continue;
+    const reach = this.dots + 1;
+    for (let d = 0, dots = this.#dots(time, scale, x0 - reach, x1 + reach); d < dots; d++) {
+      const x = DOTS[d * 4], y = DOTS[d * 4 + 1], ring = DOTS[d * 4 + 2];
       g.fillStyle = theme.background;
       g.beginPath();
-      g.arc(x, y, r + RING, 0, Math.PI * 2);
+      g.arc(x, y, ring, 0, Math.PI * 2);
       g.fill();
-      g.fillStyle = mark.color;
+      g.fillStyle = marks[DOTS[d * 4 + 3]].color;
       g.beginPath();
-      g.arc(x, y, r, 0, Math.PI * 2);
+      g.arc(x, y, ring - RING, 0, Math.PI * 2);
       g.fill();
+    }
+  }
+
+  /**
+   * Told each dot's box in the plot, its ring's edge, as drawn.
+   * @param {import("./timeline.js").Timeline} time @param {import("./scale.js").Scale} scale @param {number} plot
+   * @param {(left: number, top: number, right: number, bottom: number) => void} add
+   */
+  boxes(time, scale, plot, add) {
+    if (!this.#lines(time)) return;
+    for (let d = 0, dots = this.#dots(time, scale, -this.dots, plot + this.dots); d < dots; d++) {
+      const x = DOTS[d * 4], y = DOTS[d * 4 + 1], r = DOTS[d * 4 + 2];
+      add(x - r, y - r, x + r, y + r);
     }
   }
 
@@ -302,11 +323,10 @@ export class Marks {
      * @param {(x: number, y: number, width: number, height: number) => void} drew Told each one's box (count and pill).
      */
   drawOver(g, time, scale, _x0, plot, dpr, theme, drew) {
-    const series = this.series, marks = this.marks, n = marks.length;
-    if (series.hidden || !n) return;
-    const values = /** @type {Float64Array} */ (series.close ?? series.upper ?? series.values), highs = series.tops?.(time) ?? values, lows = series.feet?.(time) ?? values;
+    if (!this.#lines(time)) return;
+    const marks = this.marks, n = marks.length;
     g.font = theme.font;
-    this.#say(g, time, scale, highs, lows, values);
+    this.#say(g, time, scale);
     const said = this.said, widths = this.widths, shown = this.shown, from = this.shownFrom;
     if (BOXES.length < (n - from) * BOX) BOXES = new Float64Array((n - from) * BOX * 2);
     let j = from, boxes = 0;
@@ -318,7 +338,7 @@ export class Marks {
     for (; j < n; j++) {
       const k = shown[j], x = time.x(marks[k].at), held = said[k] - 1;
       if (x > plot) break;
-      this.#at(k, scale, highs, lows, values);
+      this.#at(k, scale);
       if (AT[1] !== AT[1]) continue;
       const right = x + this.offsets[k] + (widths[k] + PAD) / 2, words = right - widths[k] - PAD, count = held ? SEP + this.#moreWidth(g, held) + PAD : 0;
       box(boxes++, k, words - count, words, right, right, AT[1], x, AT[0]);
@@ -340,14 +360,15 @@ export class Marks {
       let t = lone;
       while (t < boxes && holder[BOXES[t * BOX]] !== h) t++;
       if (t < boxes && past < 0) continue;
-      this.#at(k, scale, highs, lows, values);
+      this.#at(k, scale);
       if (AT[1] !== AT[1]) continue;
       const half = (this.#moreWidth(g, said[h] - 1) + PAD) / 2;
       box(t, k, x - half, x - half, x + half, x + half, AT[1], x, AT[0]);
       if (t === boxes) boxes++;
     }
     if (!boxes) return;
-    this.#dots(time, scale, plot, highs, lows, values);
+    REACH = this.dots + APART;
+    this.#dots(time, scale, -REACH, plot + REACH);
     if (ORDER.length < boxes) ORDER = new Int32Array(boxes * 2);
     const rank = this.rank;
     for (let p = 0, q = 0; p < boxes; p++) {
@@ -370,28 +391,27 @@ export class Marks {
   }
 
   /**
-   * Into DOTS, in their points' order.
-   * @param {import("./timeline.js").Timeline} time @param {import("./scale.js").Scale} scale @param {number} plot
-   * @param {Float64Array} highs @param {Float64Array} lows @param {Float64Array} values
+   * Into DOTS, in their points' order, those whose points lie from x `from` to `to`: each one's middle, its ring's radius and its mark.
+   * @param {import("./timeline.js").Timeline} time @param {import("./scale.js").Scale} scale @param {number} from @param {number} to
+   * @returns {number} How many.
    */
-  #dots(time, scale, plot, highs, lows, values) {
+  #dots(time, scale, from, to) {
     const marks = this.marks, n = marks.length;
     if (DOTS.length < n * 4) DOTS = new Float64Array(n * 8);
-    REACH = this.dots + APART;
     let k = 0, d = 0;
     for (let hi = n; k < hi; ) {
       const m = (k + hi) >> 1;
-      if (time.x(marks[m].at) < -REACH) k = m + 1;
+      if (time.x(marks[m].at) < from) k = m + 1;
       else hi = m;
     }
     for (; k < n; k++) {
       const mark = marks[k], x = time.x(mark.at), r = DOT * (mark.size ?? 1);
-      if (x > plot + REACH) break;
+      if (x > to) break;
       if (mark.at < 0 || !r) continue;
-      this.#at(k, scale, highs, lows, values);
-      if (AT[0] === AT[0]) (DOTS[d * 4] = x), (DOTS[d * 4 + 1] = AT[0]), (DOTS[d * 4 + 2] = r + RING + APART), (DOTS[d * 4 + 3] = k), d++;
+      this.#at(k, scale);
+      if (AT[0] === AT[0]) (DOTS[d * 4] = x), (DOTS[d * 4 + 1] = AT[0]), (DOTS[d * 4 + 2] = r + RING), (DOTS[d * 4 + 3] = k), d++;
     }
-    DOTN = d;
+    return (DOTN = d);
   }
 }
 
@@ -475,7 +495,7 @@ function hit(s, left, width, y, placed) {
   }
   const k = BOXES[s * BOX];
   for (let d = firstDot(left - REACH); d < DOTN && DOTS[d * 4] - REACH < left + width; d++) {
-    const dy = DOTS[d * 4 + 1], reach = DOTS[d * 4 + 2], up = dy - reach - PILL / 2;
+    const dy = DOTS[d * 4 + 1], reach = DOTS[d * 4 + 2] + APART, up = dy - reach - PILL / 2;
     if (up >= y) continue;
     const down = dy + reach + PILL / 2;
     if (y >= down || DOTS[d * 4 + 3] === k) continue;
