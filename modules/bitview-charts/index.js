@@ -855,4 +855,5 @@ export class Chart {
 function detach(pane) {
   for (const element of [pane.canvas, pane.overCanvas, pane.frame]) element?.remove();
   pane.onLayout = () => {};
+  pane.listening.abort();
 }

@@ -89,6 +89,7 @@ export class Pane {
     // (Its left axis, plot and right axis on one canvas, in that order: one layer to paint and lay on a frame, where
     // each on its own was three (a phone without a JIT: a left axis on a canvas of its own tripled a pinch's late frames).)
     this.canvas = layer("pane", "position: absolute; left: 0; display: block");
+    this.listening = new AbortController();
     /** @type {Legend | null} */
     this.legend = null;
     /** Its annotations (annotations.js, imported by a page that names its lines): placed at each frame. @type {import("./annotations.js").Annotations | null} */

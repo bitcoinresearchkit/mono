@@ -115,13 +115,11 @@ export class Annotations {
     this.leaders = [];
     // (Measured, found again and the chart laid out again when a face loads: one their words are set in (a page's
     // italic) changes their size, so a note's room and the places kept at the old size too, and nothing in the chart
-    // moves to place them. Let go with the pane's frame.)
-    const loaded = () => {
-      if (!this.svg.isConnected) return document.fonts.removeEventListener("loadingdone", loaded);
+    // moves to place them.)
+    document.fonts.addEventListener("loadingdone", () => {
       (this.#measured = false), (this.#placedWidth = NaN), this.#anchors.fill(NaN);
       if (this.#time) pane.onLayout();
-    };
-    document.fonts.addEventListener("loadingdone", loaded);
+    }, { signal: pane.listening.signal });
   }
 
   /**
