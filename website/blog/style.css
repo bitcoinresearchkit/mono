@@ -1,9 +1,8 @@
-/* The blog (Master's pick c, "Figure", 12-13). A post's lead figure, as written and checked, is set at two and a half times its
-   title, underlined in its line's colour like every other checked number in the text and tied to its dot on
-   the chart; its caption, one quiet line under it, names it, says what day it is and what it is now; the title reads as
-   the sentence that explains it, and its date closes the lead as its byline; its charts set as the chart desks set theirs; one headline a part; the
-   index's posts on one rule, the feed's address a tap away. Fraunces over Literata (the owner's picks). Pages written
-   by scripts/blog.mjs, drawn by blog.js. */
+/* The blog (the owner's pick a, 12-14). A post leads on its title, then its since line: its number as written and
+   checked, a step above reading size, underlined in its line's colour like every other checked number in the text and
+   tied to its dot on the chart, with its day and what it is now; its date closes the lead as its byline; its charts set
+   as the chart desks set theirs; one headline a part; the index's posts on one rule, the feed's address a tap away.
+   Fraunces over Literata (the owner's picks). Pages written by scripts/blog.mjs, drawn by blog.js. */
 @font-face { font-family: Fraunces; src: url("/assets/fonts/Fraunces.blog.woff2") format("woff2"); font-weight: 600; font-display: swap; }
 @font-face { font-family: Literata; src: url("/assets/fonts/Literata.blog.woff2") format("woff2"); font-weight: 340 650; font-display: swap; }
 @font-face { font-family: Literata; src: url("/assets/fonts/Literata-Italic.blog.woff2") format("woff2"); font-weight: 340 650; font-style: italic; font-display: swap; }
@@ -72,23 +71,21 @@ footer .follow button { min-height: 44px; padding: 0 16px; border: 1px solid var
 data { white-space: nowrap; font-variant-numeric: tabular-nums lining-nums; }
 .n { position: relative; z-index: 1; color: var(--ink); text-decoration: underline 2px var(--c, currentColor); text-underline-offset: 4px; cursor: pointer; border-radius: 3px; }
 .n::before { content: ""; position: absolute; inset: calc((1.3em - 1lh) / 2) -4px; }
-/* (A since line is one line alone, so its number's reach grows to the full 44px, centred on the text.) */
+/* (A since line's number is the only target in it, so its reach grows to the full 44px, centred on the text.) */
 .since .n::before { inset-block: calc((1.3em - 44px) / 2); }
 .n:focus-visible, .n.on { background: var(--mark); outline: none; }
 @media (hover: hover) { .n:hover { background: var(--mark); } }
 
-/* The figure's caption: its name and day, then what it is now (blog.js's live part), in the room of its longest wording
-   (data-hold), so its live words move nothing. Status in the line's grey, as plain as its day, so it never reads as a
-   link (orange is the line's and the figure's alone); a value in it in ink. Set in the text's face from the text's edge,
-   not the figure's (its glyphs' side bearing, -0.03em). */
-.since { display: grid; margin: 0; font: calc(380 - var(--thin)) 16px/1.45 var(--serif); letter-spacing: normal; color: var(--soft); font-variant-numeric: lining-nums tabular-nums; }
-.figure > .since { margin: 8px 0 0 calc(0.03 * var(--figure-size)); }
-/* (Version a: the figure in a line of text under the title, at reading size, its values in ink.) */
-.lead > .since { margin-top: 12px; font-size: 18px; line-height: 1.5; }
-.since data { font-weight: 600; color: var(--ink); }
+/* The since line, the lead's number in a line of text under its title: its name, its value on its day, then what it is
+   now (blog.js's live part), in the room of its longest wording (data-hold), so its live words move nothing. A step
+   above reading size and heavier, in ink, set close under the title, so it reads second, before the short version;
+   what it is now in the meta's grey and weight, so its status never outranks the value it's measured against. */
+.since { display: grid; margin: 14px 0 0; font: calc(450 - var(--thin)) clamp(19px, 5.2vw, 22px)/1.4 var(--serif); color: var(--ink); font-variant-numeric: lining-nums tabular-nums; }
+.since data { font-weight: 650; }
+.since .now { font-weight: calc(380 - var(--thin)); color: var(--soft); }
+.since b { font-weight: 600; color: var(--ink); }
 .since::before { content: attr(data-hold); grid-area: 1 / 1; visibility: hidden; }
 .since > span { grid-area: 1 / 1; align-self: start; }
-.since b { font-weight: 600; color: var(--ink); }
 .since .change { white-space: nowrap; } /* what it is now never wraps away from its change */
 
 .meta { margin: 0; font-size: 15px; color: var(--soft); font-variant-numeric: lining-nums tabular-nums; }
@@ -101,21 +98,12 @@ data { white-space: nowrap; font-variant-numeric: tabular-nums lining-nums; }
 a.t { color: var(--ink); text-decoration: none; }
 a.t::after { content: ""; position: absolute; inset: 0; }
 
-/* The figure: a multiple of its title at every width (--times × --title: the lead's two and a half times its title), as
-   the chart desks size a big number against its headline, so it leads without pushing the sentence and the chart down;
-   smaller only where its longest writing (its --n characters, 5 at least, 0.62em each at most) wouldn't fit the column
-   (--text). Its line box is the face's own (Fraunces: 0.978 up, 0.255 down), so its glyphs' box never reaches the lines
-   around it. */
-.figure { --title: var(--h1); --times: 2.5; --text: min(100vw - 2 * var(--gutter), var(--measure)); --fit: calc(var(--text) / (max(var(--n), 5) * 0.62)); --figure-size: min(var(--times) * var(--title), var(--fit)); margin: 0 0 0 -0.03em; color: var(--ink); font: 600 var(--figure-size) / normal var(--head); letter-spacing: -0.025em; font-variant-numeric: lining-nums; }
-.figure .n { text-decoration-thickness: 0.055em; text-underline-offset: 0.09em; border-radius: 0.06em; }
 /* A post's lead, one shape in its article and on the index alike and at every width, one column written in the order
-   it's seen and heard: its figure over its caption (what it is, its day, what it is now), so nothing parts the number
-   from its name (the FT's big number over its definition) and the caption's held room falls before the chart; the
-   sentence that says it, an update right under that; its short version at reading size; its chart. Its byline (date,
-   length) closes it in its article, quiet under all it credits; on the index its date comes first, as the timeline's
-   label every entry has. */
+   it's seen and heard: its title, its since line (its number, its day, what it is now) and an update right under that;
+   its short version at reading size; its chart. Its byline (date, length) closes it in its article, quiet under all it
+   credits; on the index its date comes first, as the timeline's label every entry has. */
 .lead :is(h1, h2) { margin-top: 18px; font-size: var(--h1); line-height: 1.14; }
-.lead > .summary { margin: 18px 0 0; }
+.lead > .summary { margin: 20px 0 0; }
 .part.lead > .meta { margin-top: 12px; }
 
 .part > figure.chart { margin-top: 18px; }

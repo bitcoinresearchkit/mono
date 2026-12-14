@@ -30,8 +30,8 @@
 //   …the body: <p>, <h2> (each starts a part, its chart if any right after it), <bitview-chart>…
 //   </article>
 //
-// Every post, on its page and on the index alike, opens on one lead (leadOf(), below): its figure captioned by its name
-// and its since line, its title, its short version, its lead chart.
+// Every post, on its page and on the index alike, opens on one lead (leadOf(), below): its title, its since line (its
+// figure, named, on its day, and what it is now), its short version, its lead chart.
 //
 // In the post, <data value-of="id@YYYY-MM-DD" format="pct"> is a served series' value at a day, and
 // "id@YYYY-MM-DD..YYYY-MM-DD" its change between two days, "id@YYYY-MM-DD..YYYY-MM-DD~9" the median of its 9-day changes
@@ -40,7 +40,7 @@
 // read. A number written without <data> is its day's, checked before its release, never again.
 // <bitview-chart series="id id…" from="YYYY-MM-DD" format="pct" label="…"> is a chart of served series; its text is
 // the claim the chart makes; its `names`, one a series split by "|", name each line at its end (a chart of two or more
-// lines has them, so no colour needs a key; the lead chart too, its first the figure's name in its caption). The lead
+// lines has them, so no colour needs a key; the lead chart too, its first the figure's name in its since line). The lead
 // chart's claim writes its first series' value on the published day: the post's figure, the panel's headline and end
 // tag, and where "since written" starts (an update never moves it); its `note`, a change the post writes, is said at the
 // right edge where it ends, a leader down to where it starts.
@@ -77,9 +77,6 @@ const DAY_ID = new RegExp(`^${ISO_DAY}$`);
 const ABOUT = "What's new or unusual on the Bitcoin chain, every number a live series.";
 /** Words a minute, for the meta line's reading time. */
 const PACE = 230;
-/** The lead's version on trial (leadOf): a, b or c. */
-const LEAD = process.env.BLOG_LEAD ?? "c";
-if (!["a", "b", "c"].includes(LEAD)) throw new Error(`BLOG_LEAD=${LEAD}: the lead's versions are a, b and c`);
 
 /** What's wrong, all of it, said at the end. @type {string[]} */
 const problems = [];
@@ -177,7 +174,7 @@ for (const b of charts) {
   if (!label?.trim()) chart(`it needs a label="…" (its caption and accessible name)`);
   if (ids.length > LINES.length) chart(`it draws ${ids.length} lines; a chart has colours for ${LINES.length}`);
   if ((ids.length > 1 || names !== undefined || b === lead) && (said.length !== ids.length || said.some((name) => !name.trim())))
-    chart(`it needs names="…|…", one a line${b === lead ? ", the first its figure's caption" : ""} (it has ${names === undefined ? "none" : `"${names}"`})`);
+    chart(`it needs names="…|…", one a line${b === lead ? ", the first its since line's name" : ""} (it has ${names === undefined ? "none" : `"${names}"`})`);
   for (const name of said) if (name.length > NAME) chart(`the name "${name}" is ${name.length} characters; a name fits beside its line on a phone at ${NAME}`);
 }
 }
@@ -444,11 +441,10 @@ const masthead = (/** @type {boolean} */ onIndex) => `<header><a href="/"><img s
 
 /**
  * A chart's figure, as blog.js draws it: its claim (when it has one), its plot, its label; its lead-chart note when it has one.
- * `now`: its first line's end tag says "now".
- * @param {Record<string, string>} attrs @param {string} claim @param {{ from?: boolean, note?: { from: string, day: string, text: string } | null, now?: boolean }} [how]
+ * @param {Record<string, string>} attrs @param {string} claim @param {{ from?: boolean, note?: { from: string, day: string, text: string } | null }} [how]
  */
-const figure = (attrs, claim, { from = true, note = null, now = false } = {}) => {
-  const data = { series: attrs.series, ...(from && attrs.from && { from: attrs.from }), format: attrs.format, ...(attrs.names && { names: attrs.names }), ...(note && { note: note.text, "note-from": note.from, "note-day": note.day }), ...(now && { now: "" }) };
+const figure = (attrs, claim, { from = true, note = null } = {}) => {
+  const data = { series: attrs.series, ...(from && attrs.from && { from: attrs.from }), format: attrs.format, ...(attrs.names && { names: attrs.names }), ...(note && { note: note.text, "note-from": note.from, "note-day": note.day }) };
   const label = escape(attrs.label ?? "");
   return `<figure class="chart" ${Object.entries(data).map(([key, value]) => `data-${key}="${escape(value ?? "")}"`).join(" ")}>${claim ? `<p class="claim">${claim}</p>` : ""}<div class="plot" role="img" aria-label="${label}"></div><figcaption>${label}</figcaption></figure>`;
 };
@@ -458,15 +454,15 @@ const figure = (attrs, claim, { from = true, note = null, now = false } = {}) =>
  */
 const footer = `<footer><details class="follow"><summary>Feed</summary><p>Paste this address into a feed reader:</p><p class="row"><code>${ORIGIN}/blog/feed.xml</code><button type="button">Copy</button></p></details><p><a href="/">Bitview</a>, open source: code MIT, data CC&nbsp;BY&nbsp;4.0</p></footer><script type="module" src="/blog/foot.js"></script>`;
 /**
- * The figure's live line: its name and its day as written (`written`, HTML), then the live words blog.js adds (span.now,
+ * The lead's since line: its figure, named, on its day, as written (`written`, HTML), then the live words blog.js adds (span.now,
  * format.js's sinceNow). Its room is held by the line at its longest, the live words as they'd read had the value halved
  * (as many digits, a change as wide), digits as zeros (tabular, as wide as any), drawn unseen in the same place
  * (data-hold, style.css): nothing under it moves as the live words come, and no stand-in claim is in the page's text.
- * @param {Post} p @param {"figcaption" | "p"} tag @param {string} written
+ * @param {Post} p @param {string} written
  */
-const sinceLine = (p, tag, written) => {
+const sinceLine = (p, written) => {
   const hold = plain(written + sinceNow(p.lead.format, p.lead.then, p.lead.then / 2).replace(/\d/g, "0"));
-  return `<${tag} class="since" data-id="${p.lead.id}" data-format="${p.lead.format}" data-then="${p.lead.then}" data-hold="${escape(hold)}"><span>${written}<span class="now"></span></span></${tag}>`;
+  return `<p class="since" data-id="${p.lead.id}" data-format="${p.lead.format}" data-then="${p.lead.then}" data-hold="${escape(hold)}"><span>${written}<span class="now"></span></span></p>`;
 };
 /** The way back, last before the footer: the index, the one list, at this post's row. @param {{ slug: string }} p */
 const back = (p) => `<p class="back"><a href="/blog/#${p.slug}"><span aria-hidden="true">←</span> All posts</a></p>`;
@@ -480,22 +476,14 @@ for (const f of readdirSync(join(REPO, "website/assets/cards/blog")).filter((f) 
 }
 const updateLine = (/** @type {{ date: string, note: string }} */ u, /** @type {number} */ i) => `<p class="update"${i ? "" : ' id="update"'}><time datetime="${u.date}">Updated ${day1(u.date, false)}</time>: ${escape(u.note)}</p>`;
 /**
- * A post's lead, the one shape it opens on, on its page and on the index alike, in the order it's read. Three versions
- * on trial (BLOG_LEAD, c by default), the losers to go:
- *   c  its figure (the value its lead chart claims on its day, as written, a number tied to its chart, set as large as
- *      its line takes it by its length, --n) over its caption (its name, its day, what it is now), then its title,
- *      `after` under it, its short version, its lead chart, `meta`;
- *   a  its title, then its figure in a line of text (its name, its value on its day, what it is now), `after`, its
- *      short version, its lead chart, `meta`;
- *   b  its title, `meta`, `after`, its short version, its lead chart, its claim marked at its day and its end tag "now".
+ * A post's lead, the one shape it opens on, on its page and on the index alike, in the order it's read: its title, its
+ * since line (its figure, the value its lead chart claims on its day, as written, a number tied to its chart, named and
+ * said against what it is now), `after`, its short version, its lead chart, `meta`.
  * @param {Post} p @param {string} title its heading, as HTML @param {string} [after] @param {string} [meta]
  */
 const leadOf = (p, title, after = "", meta = "") => {
-  const number = `<data value-of="${p.lead.id}@${p.published}" format="${p.lead.format}">${escape(p.lead.thenText)}</data>`, name = escape(p.lead.name), day = day1(p.published, false).replace(" ", "\u00a0");
-  const rest = `<p class="summary">${p.summary}</p>${figure(p.lead, "", { note: p.lead.note, now: LEAD === "b" })}`;
-  if (LEAD === "a") return `${title}${sinceLine(p, "p", `${name}: ${number} at the close of ${day}`)}${after}${rest}${meta}`;
-  if (LEAD === "b") return `${title}${meta}${after}${rest}`;
-  return `<figure class="figure" style="--n: ${p.lead.thenText.length}">${number}${sinceLine(p, "figcaption", `${name}, close of ${day}`)}</figure>${title}${after}${rest}${meta}`;
+  const number = `<data value-of="${p.lead.id}@${p.published}" format="${p.lead.format}">${escape(p.lead.thenText)}</data>`, day = day1(p.published, false).replace(" ", "\u00a0");
+  return `${title}${sinceLine(p, `${escape(p.lead.name)}: ${number} at the close of ${day}`)}${after}<p class="summary">${p.summary}</p>${figure(p.lead, "", { note: p.lead.note })}${meta}`;
 };
 
 for (const p of posts) {

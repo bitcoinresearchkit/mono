@@ -176,7 +176,7 @@ async function draw(figure, numbers, look) {
     const pane = c.addPane({ scale: { mode: "linear", top: 0, head: HEAD, bottom: 0.08, inside: true, every: Math.max(28, box.clientHeight / 7), ...look.scale }, format: (v) => axis(v, fmtName) });
     lines = [];
     marks = ids.map((id, k) => {
-      const line = pane.addLine({ values: series[k], color: color(LINES[k].line, box), width: 2, tag: true, format: (v) => `${!k && figure.dataset.now !== undefined ? "now " : ""}${fmt(v).replace(/\s?BTC$/, "")}` });
+      const line = pane.addLine({ values: series[k], color: color(LINES[k].line, box), width: 2, tag: true, format: (v) => fmt(v).replace(/\s?BTC$/, "") });
       lines.push(line);
       const m = new Marks({ series: line, room: true });
       pane.add(m);
@@ -226,7 +226,7 @@ async function since(el) {
 
 /**
  * A post's lead and whatever follows it in ROOT (its page's #post, or its entry on the index): its charts drawn, and its
- * figure's caption (.since, the figure's name and day as written) told to today, in the room its markup holds for it
+ * since line (.since, its figure's name, value and day as written) told to today, in the room its markup holds for it
  * (span.now).
  * @param {Element} root
  */
