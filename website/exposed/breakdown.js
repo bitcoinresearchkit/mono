@@ -135,8 +135,10 @@ const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 const some = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 3 });
 /** A count, every digit. @param {number} v */
 const number = (v) => whole.format(v);
-/** An amount of bitcoin: whole from 100 up, three digits under. @param {number} v */
-const coins = (v) => `${v >= 100 ? whole.format(v) : some.format(v)} BTC`;
+/** A figure of bitcoin: whole from 100 up, three digits under. @param {number} v */
+const bitcoin = (v) => (v >= 100 ? whole.format(v) : some.format(v));
+/** An amount of bitcoin. @param {number} v */
+const coins = (v) => `${bitcoin(v)} BTC`;
 /** A part of a whole, to a tenth of a percent, never rounded onto none or all. @param {number} part @param {number} of */
 const percent = (part, of) => {
   if (!of || !part) return "0%";
@@ -153,10 +155,11 @@ const short = (v) => (v >= 1e6 ? `${some.format(v / 1e6)}M` : v >= 1e3 ? `${some
 /** A count or an amount on an axis, short. @param {number} v */
 const shortly = (v) => (v >= 1e3 ? short(v) : some.format(v));
 
-/** Any CSS colour as the browser resolves it here, for a canvas. @param {string} css */
-const resolved = (css) => {
+/** One of the page's colours as the browser resolves it here, for a canvas. @param {string} name */
+const resolved = (name) => {
+  if (!getComputedStyle(document.body).getPropertyValue(`--${name}`)) throw new Error(`breakdown: the page has no colour --${name}`);
   const probe = document.body.appendChild(document.createElement("i"));
-  probe.style.color = css;
+  probe.style.color = `var(--${name})`;
   const value = getComputedStyle(probe).color;
   return probe.remove(), value;
 };
@@ -167,7 +170,7 @@ const resolved = (css) => {
  * @param {number} size its words' size
  */
 const theme = (size) => {
-  const soft = resolved("var(--soft)"), ink = resolved("var(--ink)");
+  const soft = resolved("soft"), ink = resolved("ink");
   return { background: "var(--paper)", text: soft, grid: "transparent", font: `500 ${size}px Inter, sans-serif`, label: `500 ${size - 1}px Inter, sans-serif`, crosshair: soft, across: soft, cased: true, badge: ink, separator: "transparent", active: ink };
 };
 
@@ -215,15 +218,18 @@ export async function show(b) {
     return {
       /** Made again: a new look (the colour scheme or the desk's size). */
       make() {
+        // (A focused end keeps its focus through the remake.)
+        const focused = ends?.sliders.indexOf(/** @type {HTMLDivElement} */ (document.activeElement)) ?? -1;
         chart?.destroy(), plot.replaceChildren();
         chart = createChart(plot, { theme: theme(desk.matches ? 13 : 11), embedded: true, ahead: false, axis: 0, timeHeight: desk.matches ? 26 : 22, maxSpacing: 400, ...(points && { timeAxis: new PointsAxis(points) }) });
         chart.setTimes(times);
         const pane = chart.addPane({ scale: { mode: "linear", top: 0.04, bottom: 0.04, mirror: true, cap: TOWER } });
         const format = (/** @type {number} */ v) => (unit === "btc" ? `${shortly(Math.abs(v))} BTC` : shortly(Math.abs(v)));
-        bars = [["exposed"], ["hidden"], ["x-out", "x-edge"], ["h-out", "h-edge"]].map(([fill, edge]) => pane.add(new BrokenBars({ color: resolved(`var(--${fill})`), edge: edge ? resolved(`var(--${edge})`) : null, radius: 0, format })));
+        bars = [["exposed"], ["hidden"], ["x-out", "x-edge"], ["h-out", "h-edge"]].map(([fill, edge]) => pane.add(new BrokenBars({ color: resolved(fill), edge: edge ? resolved(edge) : null, radius: 0, format })));
         // (Over the bars, which would cover it wherever both sides have one.)
-        pane.add(new Levels({ lines: [{ value: 0, color: resolved("var(--ink)"), width: 1 }], behind: false }));
-        ends = new Ends(chart, pane, { stops: n / every, every, range, set, name, label, color: resolved("var(--ink)"), focus: resolved("var(--exposed)") });
+        pane.add(new Levels({ lines: [{ value: 0, color: resolved("ink"), width: 1 }], behind: false }));
+        ends = new Ends(chart, pane, { stops: n / every, every, range, set, name, label, color: resolved("ink"), focus: resolved("exposed") });
+        if (focused >= 0) ends.sliders[focused].focus();
         this.fill();
       },
       /** Its columns as asked now: the range's solid, the rest hollow. */
@@ -275,9 +281,10 @@ export async function show(b) {
       : of.x.count + of.h.count
         ? `<b>${percent(of.x.btc, all)}</b> of the bitcoin in${who} addresses${when}${size} is exposed.`
         : `There is no${who || ""} address${when}${size}.`;
-    for (const [key, name, write] of /** @type {const} */ ([["btc", "b", coins], ["count", "n", (/** @type {number} */ v) => `${number(v)} addresses`]])) {
+    // (The unit said once, with the exposed figure.)
+    for (const [key, name, figure, unit] of /** @type {const} */ ([["btc", "b", bitcoin, "BTC"], ["count", "n", number, "addresses"]])) {
       const sum = of.x[key] + of.h[key];
-      $(`x${name}`).textContent = `${write(of.x[key])} exposed`, $(`h${name}`).textContent = `${write(of.h[key]).replace(/ \D+$/, "")} hidden`;
+      $(`x${name}`).textContent = `${figure(of.x[key])} ${unit} exposed`, $(`h${name}`).textContent = `${figure(of.h[key])} hidden`;
       const [bx, bh] = /** @type {HTMLElement[]} */ ([...$(`bar${name}`).children]);
       (bx.style.width = `${sum ? (100 * of.x[key]) / sum : 0}%`), (bh.style.width = `${sum ? (100 * of.h[key]) / sum : 0}%`);
     }
