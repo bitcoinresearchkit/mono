@@ -3647,7 +3647,7 @@
       function go(href, replace = false) {
         navigations++;
         if (replace) history.replaceState(history.state, "", href);
-        else history.pushState(null, "", href);
+        else history.pushState({ pushed: true }, "", href);
         scrollTo({ top: 0 });
         render();
       }
@@ -3732,7 +3732,9 @@
           if (e.key === "Escape") document.activeElement.blur();
           return;
         }
-        if (e.key === "Escape" && state.view?.kind !== "home") return history.length > 1 ? history.back() : go(BASE);
+        // (Back only to a place this page pushed: an entry made by it says so, and one that came from another page or site, or a
+        // reload of it, is left by going home, never out of Explorer.)
+        if (e.key === "Escape" && state.view?.kind !== "home") return history.state?.pushed ? history.back() : go(BASE);
         if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && state.view?.kind === "block" && isHeight(state.view.ref)) {
           const h = Number(state.view.ref) + (e.key === "ArrowLeft" ? -1 : 1);
           if (h >= 0 && h <= state.tip) {
