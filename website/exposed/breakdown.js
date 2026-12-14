@@ -3,7 +3,7 @@ import { createChart, Levels } from "/modules/bitview-charts/index.js";
 import { Ends } from "/modules/bitview-charts/ends.js";
 import { BrokenBars } from "/modules/bitview-charts/broken.js";
 import { PointsAxis } from "/modules/bitview-charts/points.js";
-import { NAMES, label } from "./data.js";
+import { NAMES, label, addressBreakdown, description, atBlock } from "./data.js";
 
 // The address breakdown (GET /api/address/breakdown) read once, held as one dense table, and summed along any of its
 // cuts: kind x exposed or hidden x the year last active x balance row, in BTC and in addresses; and the Exposed page's
@@ -35,14 +35,11 @@ const GENESIS = 50;
  */
 
 export async function read() {
-  const res = await fetch("/api/address/breakdown");
-  if (!res.ok) throw new Error(`/api/address/breakdown answered ${res.status}`);
-  /** @type {{ height: number, date: string, count: number, supply: number, edges: number[], groups: { type: string, exposed: boolean, last_signed_year: number, count: number, supply: number, bins: { bin: number[], count: number[], supply: number[] } }[] }} */
-  const body = await res.json();
+  const body = await addressBreakdown();
   /** The kinds, in the order the route lists them: the order they came to the chain. */
   const kinds = /** @type {import("./data.js").Kind[]} */ ([...new Set(body.groups.map((g) => g.type))]);
   for (const k of kinds) if (!(k in NAMES)) throw new Error(`/api/address/breakdown: a kind this page doesn't know, ${k}`);
-  const first = Math.min(...body.groups.map((g) => g.last_signed_year)), last = Math.max(...body.groups.map((g) => g.last_signed_year));
+  const first = Math.min(...body.groups.map((g) => g.lastSignedYear)), last = Math.max(...body.groups.map((g) => g.lastSignedYear));
   const yearCount = last - first + 1, highest = Math.max(...body.groups.map((g) => g.bins.bin.at(-1) ?? 0));
   // The balance axis: a bin is placed by the floor the route publishes for it, never by its number (how many bins a
   // decade has is the route's to change). The route rounds its edges, 10^(k/16) sat, so a twentieth of a row forgives
@@ -58,7 +55,7 @@ export async function read() {
   let zero = 0;
   for (const g of body.groups) {
     const k = kinds.indexOf(/** @type {import("./data.js").Kind} */ (g.type));
-    const at = ((k * 2 + (g.exposed ? 0 : 1)) * yearCount + g.last_signed_year - first) * rowCount;
+    const at = ((k * 2 + (g.exposed ? 0 : 1)) * yearCount + g.lastSignedYear - first) * rowCount;
     g.bins.bin.forEach((bin, i) => ((btc[at + rowOf(bin)] += g.bins.supply[i]), (count[at + rowOf(bin)] += g.bins.count[i]), (zero += bin ? 0 : g.bins.count[i])));
   }
   /** Every kind. */
@@ -110,21 +107,15 @@ async function notes(breakdown) {
   };
   if (breakdown.zero) say("zeroes", ` The ${number(breakdown.zero)} addresses holding only zero-value outputs count with the smallest balances.`);
   else document.getElementById("zeroes")?.remove();
-  /** A served answer, read whole. @param {string} path */
-  const get = async (path) => {
-    const res = await fetch(path);
-    if (!res.ok) throw new Error(`${path} answered ${res.status}`);
-    return res.json();
-  };
   /** A note's served part; one that didn't load says so in its place. @param {string} what @param {Promise<string>} part */
   const served = (what, part) => part.catch((/** @type {Error} */ error) => (console.error(error), `${what} didn't load: ${error.message}.`));
   await Promise.all([
-    served("The counting rule", get("/api/series/exposed_address_supply").then((/** @type {{ description: string }} */ series) => {
-      const said = /Counted per address:.*?at block [\d,]+\./.exec(series.description);
+    served("The counting rule", description("exposed_address_supply").then((described) => {
+      const said = /Counted per address:.*?at block [\d,]+\./.exec(described);
       if (!said) throw new Error("the description of exposed_address_supply no longer states it");
       return said[0];
     })).then((rule) => say("rule", rule)),
-    served("Bare multisig's bitcoin", get(`/api/series/bulk?series=p2ms_supply&index=height&start=${breakdown.height}&end=${breakdown.height + 1}`).then((/** @type {{ data: number[] }[]} */ [{ data: [held] }]) => {
+    served("Bare multisig's bitcoin", atBlock("p2ms_supply", breakdown.height).then((held) => {
       if (!(held > GENESIS)) throw new Error(`p2ms_supply at block ${breakdown.height} is ${held}`);
       return `The page's opening number adds its ${coins(held)} and leaves out the genesis block's ${coins(GENESIS)}, which can't be spent: it is ${coins(held - GENESIS)} over this block's exposed total.`;
     })).then((multisig) => say("multisig", multisig)),
@@ -210,7 +201,8 @@ export async function show(breakdown) {
    * @param {string} id @param {{ times: Float64Array, every: number, range: () => [number, number], set: (from: number, to: number) => void, columns: () => { x: Float64Array, h: Float64Array }, label: (stop: number, end: 0 | 1) => string, points: ((i: number) => string) | null }} options
    */
   function ruler(id, { times, every, range, set, columns, label, points }) {
-    const section = $(id), plot = /** @type {HTMLElement} */ (section.querySelector(".cols")), name = section.querySelector("span")?.textContent ?? id;
+    const section = $(id), plot = /** @type {HTMLElement} */ (section.querySelector(".cols")), name = section.querySelector("h3 span")?.textContent;
+    if (!name) throw new Error(`breakdown: #${id} has no heading span (h3 span) to name its ends`);
     const n = times.length;
     /** @type {ReturnType<typeof createChart> | undefined} */
     let chart;

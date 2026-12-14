@@ -12,7 +12,8 @@
 // much for the never spent) and at the latest block, the three flows' running totals for the past year (about 18,000), what left by year (about 1,200); and at the first touch of the
 // change chart, each kind's exposed coins of those earlier days (two reads, about 250,000 each). Who'd be first reads the
 // exposed balances (about 30 KB) and the hash price; on-spend the past year's two running totals (about
-// 6,000).
+// 6,000). The address breakdown reads its route (about 300 KB), then, for its notes, the exposed supply's description
+// (about 1 KB) and bare multisig's supply at the breakdown's block (under 100).
 import { BitviewClientBase } from "/modules/bitview-client/core.js";
 
 const client = new BitviewClientBase({ baseUrl: location.origin, memCache: false, browserCache: false });
@@ -60,8 +61,12 @@ export async function history() {
   };
 }
 
+/** A series' value at one block. @param {string} id @param {number} height */
+export const atBlock = async (id, height) => /** @type {number} */ ((await bulk([id], "height", height, height + 1))[0].data[0]);
 /** A block's time, in ms. @param {number} height */
-export const blockTime = async (height) => (await bulk(["timestamp"], "height", height, height + 1))[0].data[0] * 1000;
+export const blockTime = async (height) => (await atBlock("timestamp", height)) * 1000;
+/** A series' description, as the API serves it. @param {string} id */
+export const description = async (id) => /** @type {string} */ ((await get(id)).description);
 
 /** The kinds with an address, so a count of exposed addresses (bare multisig has none). */
 export const ADDRESSED = /** @type {const} */ (["p2pk", "p2tr", ...HASHED]);
@@ -244,6 +249,11 @@ export async function landings() {
  * hold, and its bins 1/64 of a decade (3.7%) wide, each holding any, smallest first, as columns. */
 export const exposedBalances = () =>
   /** @type {Promise<{ count: number, supply: number, bins: Record<"min" | "max" | "count" | "supply", number[]> }>} */ (client.getJson("/api/address/exposed-balances"));
+
+/** Every funded address at the latest block, counted by kind, exposed or hidden, the year last active and balance bin:
+ * the address breakdown's one source (see breakdown.js). */
+export const addressBreakdown = () =>
+  /** @type {Promise<{ height: number, date: string, count: number, supply: number, edges: number[], groups: { type: string, exposed: boolean, lastSignedYear: number, count: number, supply: number, bins: { bin: number[], count: number[], supply: number[] } }[] }>} */ (client.getJson("/api/address/breakdown"));
 
 /** The exposed balance curve at the latest block, the one place it's read: for any size, what the addresses holding at
  * least that much hold, as a share of all exposed coins, and how many they are; and what the n biggest hold. Each is
