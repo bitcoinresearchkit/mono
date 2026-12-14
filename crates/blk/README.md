@@ -9,8 +9,10 @@ bare values, NDJSON, pretty JSON, or TSV.
 ## Install
 
 ```sh
-cargo install --path crates/blk
+cargo install --locked blk
 ```
+
+From a checkout of the workspace: `cargo install --locked --path crates/blk`.
 
 ## Quick start
 
