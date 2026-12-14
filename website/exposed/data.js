@@ -9,10 +9,10 @@
 // 4,032 blocks (210,000), then one read for each block shown with a pay-to-key transaction; one per page of the
 // post-quantum transactions; the past 396 days per kind (about 70,000) beside the dollars at the latest block; post-quantum transactions' and locks' running totals since 2009
 // (about 64,000); then, read after the rest is drawn: the latest block's time, the exposed total of every day before those 396 (about 100,000), the years last signed weekly since 2009 (about 160,000 a kind, as
-// much for the never spent) and at the latest block, the three flows' running totals for the past year (about 18,000), the balance bands at the latest block, what left by year (about 1,200); and at the first touch of the
+// much for the never spent) and at the latest block, the three flows' running totals for the past year (about 18,000), what left by year (about 1,200); and at the first touch of the
 // change chart, each kind's exposed coins of those earlier days (two reads, about 250,000 each). Who'd be first reads the
 // exposed balances (about 30 KB) and the hash price; on-spend the past year's two running totals (about
-// 6,000); the sizes since 2009, the bands weekly (about 13,000), only when that switch asks.
+// 6,000).
 import { BitviewClientBase } from "/modules/bitview-client/core.js";
 
 const client = new BitviewClientBase({ baseUrl: location.origin, memCache: false, browserCache: false });
@@ -238,28 +238,6 @@ export async function landings() {
     return run[i] - (i ? run[i - 1] : 0);
   }));
   return { years: date.map((iso) => iso.slice(0, 4)), all: { left, hidden }, key: { left: keyLeft, hidden: keyHidden } };
-}
-
-/** The funded balance bands, smallest first: what their exposed addresses hold and how many there are, and the band's
- * whole, at the latest block. */
-const BANDS = /** @type {const} */ (["1_to_10_sats", "10_to_100_sats", "100_to_1k_sats", "1k_to_10k_sats", "10k_to_100k_sats", "100k_to_1m_sats", "1m_to_10m_sats", "10m_to_100m_sats", "1_to_10_btc", "10_to_100_btc", "100_to_1k_btc", "1k_to_10k_btc", "10k_to_100k_btc", "over_100k_btc"]);
-export async function balances() {
-  const of = ["exposed_address_supply", "exposed_address_count", "supply"].map((what) => BANDS.map((b) => `balance_${b}_${what}`));
-  const got = await Promise.all(of.map((ids) => bulk(ids, "height", -1)));
-  const col = (/** @type {number} */ j) => got[j].map((g, k) => {
-    const v = g.data[0];
-    if (typeof v !== "number") throw new Error(`exposed: ${of[j][k]} has no value at the latest block`);
-    return v;
-  });
-  return { exposed: col(0), addresses: col(1), whole: col(2) };
-}
-
-/** Exposed bitcoin week by week since its first week, in each balance band (smallest first), for the sizes over time,
- * with the week's price in the same request (0 before bitcoin had one). */
-export async function sizes() {
-  const got = await bulk(["date", "price", ...BANDS.map((b) => `balance_${b}_exposed_address_supply`)], "week1", 0), held = got.slice(2);
-  const n = Math.min(...got.map((g) => g.data.length)), first = Math.min(...held.map((g) => g.data.findIndex((v) => v > 0)).filter((i) => i >= 0));
-  return { date: /** @type {string[]} */ (got[0].data.slice(first, n)), price: /** @type {number[]} */ (got[1].data.slice(first, n)), bands: held.map((g) => Float64Array.from(g.data.slice(first, n), (v) => v ?? 0)) };
 }
 
 /** The exposed addresses by balance at the latest block, the who'd-be-first curve's one source: how many and what they
