@@ -6211,15 +6211,18 @@
   <body class="boot">
     <article id="page-info"><!-- page-info-body --><!-- /page-info-body --></article>
     <a class="skip" href="#main">Skip to the content</a>
-    <div class="booting" role="status"><p>Connecting…</p><a class="btn" href="">Reload</a></div>
-    <div id="offline" class="offline" role="alert">
-      <h1>Bitview can't be reached</h1>
-      <p>Studio draws its charts from its server, and couldn't load from it just now. Your Library is kept in this browser.</p>
-      <button type="button" class="btn">Try again</button>
-    </div>
     <script>
       // The page's own controls, working before the app loads or when it can't (the site's policy runs no handler
       // written in an attribute).
+      // The two failure screens are written here, not in the page: a reader of the page's text (a crawler, an assistant
+      // fetching a preset) skips the CSS that hides them, and was told "Bitview can't be reached".
+      document.currentScript.insertAdjacentHTML("beforebegin", `
+        <div class="booting" role="status"><p>Connecting…</p><a class="btn" href="">Reload</a></div>
+        <div id="offline" class="offline" role="alert">
+          <h1>Bitview can't be reached</h1>
+          <p>Studio draws its charts from its server, and couldn't load from it just now. Your Library is kept in this browser.</p>
+          <button type="button" class="btn">Try again</button>
+        </div>`);
       document.getElementById("app-module").addEventListener("error", () => document.body.toggleAttribute("data-offline", true));
       document.querySelector(".skip").addEventListener("click", (event) => {
         event.preventDefault();

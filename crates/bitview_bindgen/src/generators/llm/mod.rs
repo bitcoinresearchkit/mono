@@ -300,7 +300,6 @@ fn render_llms(
 - [Full plain-text reference]({BASE_URL}/llms-full.txt)\n\
 - [Compact API summary]({BASE_URL}/api.json)\n\
 - [Full OpenAPI]({BASE_URL}/openapi.json)\n\
-- [Series catalog]({BASE_URL}/api/series)\n\
 - [Interactive documentation]({BASE_URL}/api)\n\n\
 Build tools from the full OpenAPI document; the compact summary is a smaller custom (non-OpenAPI) overview. Use `llms-full.txt` only when a complete readable reference is needed.\n\n\
 ## Series workflow\n\n\
@@ -358,7 +357,7 @@ fn render_llms_full(
     writeln!(output, "- Operations: {}\n", endpoints.len()).unwrap();
     writeln!(
         output,
-        "For machine-readable tool construction, use [{BASE_URL}/openapi.json]({BASE_URL}/openapi.json). For the complete source-derived series tree, use [{BASE_URL}/api/series]({BASE_URL}/api/series).\n"
+        "For machine-readable tool construction, use [{BASE_URL}/openapi.json]({BASE_URL}/openapi.json).\n"
     )
     .unwrap();
 
