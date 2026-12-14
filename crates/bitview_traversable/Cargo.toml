@@ -22,3 +22,6 @@ indexmap = { workspace = true }
 schemars = { workspace = true }
 serde_json = { workspace = true }
 vecdb = { workspace = true, features = ["pco"] }
+
+[package.metadata.bitview]
+standalone = true

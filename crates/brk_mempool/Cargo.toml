@@ -24,3 +24,6 @@ rustc-hash = { workspace = true }
 smallvec = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+
+[package.metadata.bitview]
+standalone = true

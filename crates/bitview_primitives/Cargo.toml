@@ -25,3 +25,6 @@ schemars = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 vecdb = { workspace = true, optional = true, features = ["derive", "pco", "serde"] }
+
+[package.metadata.bitview]
+standalone = true

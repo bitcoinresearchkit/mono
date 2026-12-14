@@ -9,3 +9,6 @@ repository.workspace = true
 
 [dependencies]
 brk_types = { workspace = true }
+
+[package.metadata.bitview]
+standalone = true

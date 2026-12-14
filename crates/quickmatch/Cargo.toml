@@ -12,3 +12,6 @@ categories = ["algorithms", "text-processing", "data-structures"]
 
 [dependencies]
 rustc-hash = { workspace = true }
+
+[package.metadata.bitview]
+standalone = true

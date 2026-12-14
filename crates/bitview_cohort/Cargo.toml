@@ -18,3 +18,6 @@ brk_types = { workspace = true }
 rayon = { workspace = true, optional = true }
 schemars = { workspace = true }
 serde = { workspace = true }
+
+[package.metadata.bitview]
+standalone = true

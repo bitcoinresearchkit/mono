@@ -9,3 +9,6 @@ repository.workspace = true
 
 [dependencies]
 arc-swap = { workspace = true }
+
+[package.metadata.bitview]
+standalone = true

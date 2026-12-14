@@ -16,3 +16,6 @@ brk_types = { workspace = true, features = ["storage"] }
 byteview = { workspace = true }
 fjall = { workspace = true }
 rustc-hash = { workspace = true }
+
+[package.metadata.bitview]
+standalone = true

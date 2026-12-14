@@ -14,3 +14,6 @@ schemars = ["dep:schemars"]
 brk_types = { workspace = true }
 schemars = { workspace = true, optional = true }
 serde = { workspace = true }
+
+[package.metadata.bitview]
+standalone = true
