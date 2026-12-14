@@ -1751,18 +1751,22 @@
         }
         return { path: folder ? nodeAt(folder.split("/")).path : [], query };
       }
-      function write(/** @type {At} */ to, replace = false) {
+      /** The address a view is written at: one view has one. */
+      function urlOf(/** @type {At} */ to) {
         const node = nodeAt(to.path), params = new URLSearchParams();
         if (node.name) {
           params.set("series", node.name);
           if (to.index && to.index !== firstInterval(/** @type {string[]} */ (node.indexes))) params.set("index", to.index);
         } else if (to.path.length) params.set("folder", to.path.join("/"));
         if (to.query) params.set("q", to.query);
-        const url = `${location.pathname}${params.size ? `?${params}` : ""}`;
-        // (Already there: a step to the address the reader is at would be a Back that shows the same.)
-        if (url === location.pathname + location.search) return;
+        return `${location.pathname}${params.size ? `?${params}` : ""}`;
+      }
+      function write(/** @type {At} */ to, replace = false) {
+        const url = urlOf(to);
         if (replace) history.replaceState(history.state, "", url);
-        else history.pushState({ place: scrollY }, "", url);
+        // (Already there: a step to the view the reader is at, however its address is spelled, would be a Back that shows the same. The new entry
+        // starts at the place its view will be shown at, which render() puts the page at, not the one the reader is leaving.)
+        else if (url !== urlOf(read())) history.pushState({ place: narrow.matches ? (scrolled.get(JSON.stringify(to.path)) ?? 0) : 0 }, "", url);
       }
       function go(/** @type {At} */ to, replace = false) {
         at = to;
