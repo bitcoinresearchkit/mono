@@ -1933,10 +1933,13 @@
         sub.textContent = `${said}.`;
         late.push(locked().then((l) => (sub.textContent = `${said}; of ${btc.format(l.made)} seen made since ${dated(date[0])}, ${btc.format(l.unspent)} still hold${l.unspent === 1 ? "s" : ""} ${btc.format(Math.round(l.btc * 1e8))} sats.`), (e) => (sub.textContent = `${said}. The locks didn't load (${e instanceof Error ? e.message : e}).`)));
         // A row a transaction: a bare lock made or spent, or else (the flag's other case) a lock kept inside a script hash
-        // or a Taproot leaf, seen only as it's spent: what those inputs held.
-        const WRAPPED = ["p2sh", "v0_p2wsh", "v1_p2tr"];
+        // or a Taproot leaf, seen only as it's spent: what the inputs that opened one held. (The server flags the
+        // transaction, not the input: an input is a lock by the rule's PQSB round, its one shape under 450 bytes and every
+        // wrapped lock's so far; the others, such as a Taproot key paying the fee, held none.)
+        const small = String.raw`(?:OP_PUSHNUM_\d+|OP_PUSH(?:BYTES_[12]|DATA[124]) [0-9a-f]{2,4})`;
+        const ROUND = new RegExp(`OP_OVER ${small} OP_PICK OP_CHECKSIGVERIFY ${small} OP_PICK OP_SIZE ${small} OP_EQUALVERIFY OP_OVER OP_CHECKSIGVERIFY OP_CODESEPARATOR OP_CHECKSIGVERIFY OP_CHECKSIGVERIFY`);
         const row = (/** @type {any} */ tx) => {
-          const m = moved(tx, "unknown"), held = m.made || m.spent || tx.vin.reduce((/** @type {number} */ s, /** @type {any} */ i) => s + (WRAPPED.includes(i.prevout?.scriptpubkeyType) ? i.prevout.value : 0), 0);
+          const m = moved(tx, "unknown"), held = m.made || m.spent || tx.vin.reduce((/** @type {number} */ s, /** @type {any} */ i) => s + (ROUND.test(i.innerWitnessscriptAsm ?? i.innerRedeemscriptAsm ?? "") ? i.prevout.value : 0), 0);
           return `<li><a class="row" href="/explorer/tx/${tx.txid}"><span class="h">${shortId(tx.txid)}</span><span class="when">${when(tx.status.blockTime * 1000)}</span>`
             + `<span class="btc">${btc.format(held)} sats</span><span class="of"><span class="outs">${m.spent && m.made ? "moved lock to lock" : m.made ? "made" : "opened"}</span></span></a></li>`;
         };
