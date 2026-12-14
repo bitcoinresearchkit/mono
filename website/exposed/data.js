@@ -262,10 +262,13 @@ export const addressBreakdown = () =>
 export function exposure({ count: addresses, supply: total, bins: { min, max, count, supply } }) {
   const bins = min.map((lo, i) => ({ lo, hi: max[i], sum: supply[i], count: count[i] }));
   /** At or above `x` BTC. In the bin holding x, the ones under it hold under x each, so the rest hold at least
-   * sum − count·x; at most, as many as can reach x do while the others sit at the bottom. @param {number} x */
+   * sum − count·x; at most, as many as can reach x do while the others sit at the bottom. And `over`, what they hold
+   * beyond x each, in all: at the least, so a one-time cost under it surely pays. A bin can't hold less beyond x than
+   * its sum − count·x, what it would if all held the same (exact for a bin all above x). @param {number} x */
   const at = (x) => {
-    let lo = 0, hi = 0, nLo = 0, nHi = 0;
+    let lo = 0, hi = 0, nLo = 0, nHi = 0, over = 0;
     for (const b of bins) {
+      over += Math.max(0, b.sum - b.count * x);
       if (b.lo >= x) { lo += b.sum; hi += b.sum; nLo += b.count; nHi += b.count; continue; }
       if (b.hi <= x) continue;
       const most = Math.min(b.count, Math.floor((b.sum - b.count * b.lo) / (x - b.lo)));
@@ -274,7 +277,7 @@ export function exposure({ count: addresses, supply: total, bins: { min, max, co
       nLo += Math.max(0, Math.ceil((b.sum - b.count * x) / (b.hi - x)));
       nHi += most;
     }
-    return { share: [lo / total, hi / total], keys: [nLo, nHi] };
+    return { share: [lo / total, hi / total], keys: [nLo, nHi], over };
   };
   /** The `n` biggest addresses. In the bin where they stop, its k biggest hold at least their even part and at most
    * all but what the rest need to sit at its bottom. @param {number} n */

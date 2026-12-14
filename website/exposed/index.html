@@ -595,13 +595,8 @@
       /* (And for what's drawn first, while it's empty: its usual height, the blocks' with the two lines under them.) */
       #kindrows:empty { height: 793px; } #idlekey:empty { height: 44px; } #years:empty { height: 349px; } #wherepair:empty { height: 715px; } #blocks:empty { height: 550px; }
       #pqweeks:empty { height: 234px; } #pacerows:empty { height: 188px; } #addrrows:empty { height: 315px; } #figures:empty { height: 960px; }
-      /* (Who'd be first, before its data lands, keeps what it takes once drawn: the plot's height, and the lines its three texts take at each width.) */
+      /* (Who'd be first, before its data lands, keeps the plot's drawn height; its three texts keep theirs by their unseen wordings.) */
       #atkplot:empty { height: 416px; }
-      #atksec { --live: 2; --read: 4; --caption: 4; }
-      #atksec:has(#atkplot:empty) { #atklive { min-height: calc(var(--live) * 1lh); } #atkread { min-height: calc(var(--read) * 1lh); } #atkpaper { min-height: calc(var(--caption) * 1lh); } }
-      @media (width < 464px) { #atksec { --read: 5; } } @media (width < 459px) { #atksec { --live: 3; } } @media (width < 403px) { #atksec { --caption: 5; } }
-      @media (width < 392px) { #atksec { --read: 6; } } @media (width < 348px) { #atksec { --live: 4; } } @media (width < 327px) { #atksec { --caption: 6; } }
-      @media (width < 336px) { #atksec { --read: 7; } }
       @media (min-width: 540px) { #atkplot:empty { height: 456px; } }
       /* (Where only some years' amounts would fit beside their words, each has its own line.) */
       @media (width < 375px) { .half .went b { display: block; } #wherepair:empty { height: 751px; } }
@@ -915,11 +910,15 @@
       <p class="chapter" id="first">Who'd be first</p>
       <section id="atksec">
         <h2 id="atk">Which coins would be worth breaking first?</h2>
-        <p class="live" id="atklive">&nbsp;</p>
-        <p class="read room"><span id="atkread">&nbsp;</span></p>
+        <!-- (Each text lies over its longest wording as served at block 980,134, unseen, so its room is kept from the first
+             paint, in every engine and at every width. The read and the caption have each digit a 0 (the widest), as the
+             room they keep once drawn, lying over every wording they may say; the headline says one thing, so its digits are
+             as served: zeros would hold a line it doesn't take.) -->
+        <p class="live room"><span id="atklive">&nbsp;</span><span>3.2M BTC ($150B), half the exposed bitcoin and 16% of all, sits on 1,197 of 14.1 million addresses</span></p>
+        <p class="read room"><span id="atkread">&nbsp;</span><span>At <b>000K BTC ($0.0B)</b> per further key (00 bits), breaking any address that holds more would pay. Those addresses hold <b>&lt;0% to 0%</b> of the exposed bitcoin: 0.00–000K BTC ($0.00–0.0B), &lt;0% to 0% of all bitcoin. Breaking all of them would still pay after a one-time cost of up to <b>$00M</b>.</span></p>
         <div class="curve" id="atkplot"></div>
         <p class="note" id="atkbits">Under the axis: what each further key would cost if that many bits of work were left, once any one-time cost is paid. Today's best published attack needs about 128. Pick one to move the line there.</p>
-        <p class="note room"><span id="atkpaper">&nbsp;</span></p>
+        <p class="note room"><span id="atkpaper">&nbsp;</span><span><b>Khattar et al. 0000, up to 00 linked machines</b>: 00 seconds a key once primed. Running a year, they'd break the 0,000,000 biggest addresses. Those hold <b>&gt;00%</b> of the exposed bitcoin: 0.0M BTC ($000B), 00% of all bitcoin.</span></p>
       </section>
 
       <!-- Exposed coins by the year their address last spent, or was first paid if it never spent: how much of it never
@@ -2150,18 +2149,17 @@
       /** What the line says at a cost in BTC (`now`: what `ex.at` gives there): the read as markup, and its words plain for the slider. @param {number} x @param {ReturnType<NonNullable<typeof atk>["ex"]["at"]>} now */
       function atkSays(x, now) {
         if (!atk) return { read: "", valuetext: "" };
-        const bits = `${bitsAt(x)} bits`, holds = exposedSay(now.share);
+        const bits = `${bitsAt(x)} bits`;
+        // (The slider's value, said at every press, is the cost, its bits and the share above it; the read says the rest.)
+        const valuetext = `${worth(x)} per further key, about ${bits}: ${now.share[1] ? `addresses holding more hold ${share(...now.share)} of the exposed bitcoin` : "no address holds more"}`;
         // Past the biggest address nobody holds more, so there's nothing to pay for.
-        if (!now.share[1]) return { read: `At <b>${worth(x)}</b> per further key (${bits}), no address holds more.`, valuetext: `${worth(x)} per further key, about ${bits}: no address holds more` };
-        // What the addresses above the line hold less what their keys cost: the most a one-time cost could be and still
-        // pay. Each of them holds more than x, so it's above zero; a least below zero is only the bands' bounds pairing
-        // the fewest coins with the most keys, so it stops at 0, and then only the most is said. (Keys below the line cost
-        // more than they hold.)
-        const least = Math.max(0, (now.share[0] * atk.ex.total - now.keys[1] * x) * y.price), most = (now.share[1] * atk.ex.total - now.keys[0] * x) * y.price;
-        const still = `and would still pay after a one-time cost of up to <b>${usd(least || most, most, 2)}</b>`;
+        if (!now.share[1]) return { read: `At <b>${worth(x)}</b> per further key (${bits}), no address holds more.`, valuetext };
+        // What they hold beyond their keys' cost: the sure least, so the one-time cost it names would surely be covered.
+        // (Keys below the line cost more than they hold.)
+        const setupRoom = usd(now.over * y.price, now.over * y.price, 2);
         return {
-          read: `At <b>${worth(x)}</b> per further key (${bits}), breaking any address that holds more would pay. Those addresses hold ${holds}, ${still}.`,
-          valuetext: `${worth(x)} per further key, about ${bits}: breaking any address that holds more would pay. Those addresses hold ${holds}, ${still}`.replace(/<\/?b>/g, ""),
+          read: `At <b>${worth(x)}</b> per further key (${bits}), breaking any address that holds more would pay. Those addresses hold ${exposedSay(now.share)}. Breaking all of them would still pay after a one-time cost of up to <b>${setupRoom}</b>.`,
+          valuetext,
         };
       }
       function atkInit(/** @type {[Awaited<ReturnType<typeof exposedBalances>>, number]} */ [served, hash]) {
