@@ -411,10 +411,11 @@ export class Annotations {
    * words placed before. (Below, a "name" is a line's; a note, found the same way, is found again at each frame and its
    * leader drawn always.) A name keeps its place
    * while that's still clear, and when it must move takes the clear spot nearest it (so a spot lost for a frame never
-   * flips it across its line). With no clear spot, in a move it keeps its place riding with its line (so a drag never
-   * blinks it); on a new layout, or with no room left there, it takes the nearest spot that crosses only gridlines,
-   * else ends over its point (a note's, a gap short of it). A place that's no clear spot is held inside the plot and
-   * moved up or down the least it takes to keep APART pixels from every other name. A name not beside its line has a
+   * flips it across its line). With no clear spot, in a move a name keeps its place riding with its line (so a drag
+   * never blinks it); on a new layout, or with no room left there, it takes the nearest spot that crosses only
+   * gridlines, else ends over its point. A place that's no clear spot is held inside the plot and moved up or down the
+   * least it takes to keep APART pixels from every other name. A note with no clear spot is hidden: never over its
+   * line. A name not beside its line has a
    * leader from it to its line's last point in view. A name is hidden while its line is hidden or has no point in view,
    * or while no height in the plot keeps it APART from the names placed before it.
    * @param {Timeline} time @param {boolean} laid whether the plot was laid out anew (a resize), not moved
@@ -452,8 +453,9 @@ export class Annotations {
       const gridded = label.at === undefined;
       let found = here === here && this.#clear(here, hereTop, w, h, 0, gridded, this.#spansOver(here, w));
       if (found) (this.#spotLeft = here), (this.#spotTop = hereTop);
-      else found = this.#search(k, w, h, gridded) || (here === here && !laid && this.#fit(here, hereTop, w, h)) || (gridded && this.#search(k, w, h, false))
-        || this.#fit(time.x(end) - (gridded ? 0 : SHORT) - w, this.#y(k, end) - gapOf(label) - h, w, h);
+      // (A note with no clear spot is hidden, never laid over its line; a name falls back as below.)
+      else found = this.#search(k, w, h, gridded) || (gridded && ((here === here && !laid && this.#fit(here, hereTop, w, h)) || this.#search(k, w, h, false)
+        || this.#fit(time.x(end) - w, this.#y(k, end) - GAP - h, w, h)));
       if (!found) {
         (anchors[3 * k] = NaN), (p.style.visibility = "hidden");
         continue;

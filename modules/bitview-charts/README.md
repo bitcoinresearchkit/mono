@@ -234,10 +234,10 @@ clears); avoid reflecting programmatic calls. A programmatic
     line from its words to its point.
   - Room: while a note's point is in view, the pane's fit raises its scale's head by what the note lacks over the
     highest value under it (half the room at most), so it ends at its point above its line.
-  - Moving: a note is found again at each frame, as at rest. A name still clear keeps its place, riding with its line;
-    one that must move takes the clear spot nearest it. With none, in a pan it keeps its place (a drag never blinks
-    it); laid out anew, it takes the nearest spot that crosses only gridlines, else ends over its point (a note, 12 px
-    short of it), held inside the plot and clear of the others. Hidden while its line is hidden or its point is out of view. Placed again at each drawn frame whose view,
+  - Moving: a note is found again at each frame, as at rest, and hidden while it has no clear spot (never over its
+    line). A name still clear keeps its place, riding with its line; one that must move takes the clear spot nearest
+    it. With none, in a pan it keeps its place (a drag never blinks it); laid out anew, it takes the nearest spot that
+    crosses only gridlines, else ends over its point, held inside the plot and clear of the others. Hidden while its line is hidden or its point is out of view. Placed again at each drawn frame whose view,
     plot size or anything the pane draws changed, and when a font face loads.
   - Leaders: a note's runs straight down or up at its point (a span's first) always, its words beside the rule's top; a
     name's runs from the words' nearest edge to its point, only from words not beside their line; none shorter than
