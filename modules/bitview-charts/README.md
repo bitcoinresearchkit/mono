@@ -148,8 +148,9 @@ chart.show(365);                                 // the last 365 points in view
   (null at rest), `halt()` ends a flick or a pinch's glide (a pull past an end springs back), `stop()` every motion. `handMoves` counts the moves a hand
   made (a drag, a pinch, the wheel, the navigator, the time axis), `handMoved()` adds a page's own (a glide a key or
   button asked for): a page tells them from the view's other moves (new data, a new size, a refitted axis) by it. The value axes hold their width while
-  anything moves the view (a hand, a value axis's drag through `handScaled()`, a pinch until a finger lifts, a flick, a glide, an
-  eased move, a pull) and widen once none is under way and 150 ms have passed since a hand's last move. In an `embedded` chart a mostly
+  anything moves the view (a hand, a value axis's drag or a change of size through `unsettle()`, a pinch until a finger lifts, a
+  flick, a glide, an eased move, a pull) or a press is held on the chart, still or not, and widen at rest (`chart.still`): none
+  under way, none held, and 150 ms passed since a hand's last move or a change of size. In an `embedded` chart a mostly
   vertical wheel scrolls the page, a pinch zooms, a sideways
   scroll pans. `time.first`, the first point with data (a page's series starting after its times do): the view's held
   on its data from there, as from a first point. `time.shown(span)` is the range `show(span)` sets (an eased move aimed
@@ -244,13 +245,24 @@ clears); avoid reflecting programmatic calls. A programmatic
     right) till it crosses no series the pane shows, named or not, no gridline (a name's: a note sits
     over them, the page giving it a background), no mark's dot or words and none placed before it; a note clear of its
     line from its words to its point.
-  - Room: while a note's point is in view, the pane's fit raises its scale's head by what the note lacks over the
-    highest value under it (half the room at most), so it ends at its point above its line.
-  - Moving: a note is found again at each frame, as at rest, and hidden while it has no clear spot (never over its
-    line). A name still clear keeps its place, riding with its line; one that must move takes the clear spot nearest
-    it. With none, in a pan it keeps its place (a drag never blinks it); laid out anew, it takes the nearest spot that
-    crosses only gridlines, else ends over its point, held inside the plot and clear of the others. Hidden while its line is hidden or its point is out of view. Placed again at each drawn frame whose view,
-    plot size or anything the pane draws changed, and when a font face loads.
+  - Room: while a note's point is in view (one not in the row), the pane's fit raises its scale's head by what the
+    note lacks over the highest value under it (half the room at most), so it ends at its point above its line.
+  - The row: words with no clear spot (crossing only gridlines, for a name) are never laid over a line. At rest they go
+    in a line under the plot, keyed by a dot of their colour, a note's date before its words, one after another from
+    the legend's column (else the plot's edge), each whole where it fits, the rest counted in a "+n"; a name the
+    pane's legend lists (its key already) is hidden instead, as is any word once the row would take over a third of its
+    pane (a small pane keeps its plot). The pane's fit keeps the row's room whole under its series,
+    a scale set by hand's too, before the room values ask is squeezed (so its words always fit; after a mirror's evening
+    out: never on top), in the frame that decides it. The row is decided only at rest (`chart.still`, as the axes')
+    after `set()`, a move of the view, a resize, a face loading, a series hidden or shown, or a scale's mode or range set
+    (`pane.setScale`, `pane.setRange`, by a page or a hand): emptied, the pane fitted
+    without it, then joined by each word still with no spot. While the chart moves, or a press is held, it holds, its
+    room too (a `set()` meanwhile keeps it): an entry keeps its place, shown while its point is in view and it crosses no
+    line, and a note that loses its spot keeps the head room it asked for, so the plot never moves under a hand.
+  - Moving: a note is found again at each frame, as at rest. A name still clear keeps its place, riding with its line;
+    one that must move takes the clear spot nearest it; with none, it's hidden till rest. Hidden while its line is
+    hidden or its point is out of view. Placed again at each drawn frame whose view, plot size or anything the pane
+    draws changed, and when a font face loads.
   - Leaders: a note's runs straight down or up at its point (a span's first) always, its words beside the rule's top; a
     name's runs from the words' nearest edge to its point, only from words not beside their line; none shorter than
     5 px; a straight one on whole device pixels.
