@@ -13,3 +13,6 @@ parking_lot = { workspace = true }
 tracing = { workspace = true }
 tracing-log = "0.2"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["registry", "std"] }
+
+[package.metadata.bitview]
+standalone = true

@@ -24,3 +24,6 @@ rapidhash = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true, features = ["raw_value"] }
 tracing = { workspace = true }
+
+[package.metadata.bitview]
+standalone = true

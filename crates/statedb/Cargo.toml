@@ -11,3 +11,6 @@ repository.workspace = true
 brk_exit = { workspace = true }
 pco = { workspace = true }
 zerocopy = { version = "0.8.63", features = ["derive"] }
+
+[package.metadata.bitview]
+standalone = true

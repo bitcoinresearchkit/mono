@@ -21,3 +21,6 @@ rustc-hash = { workspace = true }
 
 [package.metadata.docs.rs]
 all-features = true
+
+[package.metadata.bitview]
+standalone = true

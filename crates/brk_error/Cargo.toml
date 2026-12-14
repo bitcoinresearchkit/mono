@@ -25,3 +25,6 @@ serde_json = { workspace = true, optional = true }
 thiserror = { workspace = true }
 tokio = { workspace = true, optional = true }
 vecdb = { workspace = true, optional = true }
+
+[package.metadata.bitview]
+standalone = true

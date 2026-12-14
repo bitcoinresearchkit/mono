@@ -10,3 +10,6 @@ repository.workspace = true
 [dependencies]
 axum = { workspace = true }
 http-body = { workspace = true }
+
+[package.metadata.bitview]
+standalone = true

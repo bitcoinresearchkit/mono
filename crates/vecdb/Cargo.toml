@@ -41,3 +41,6 @@ zstd = { version = "0.14.3", optional = true }
 
 [package.metadata.docs.rs]
 all-features = true
+
+[package.metadata.bitview]
+standalone = true

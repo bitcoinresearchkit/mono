@@ -20,3 +20,6 @@ brk_exit = { workspace = true }
 brk_types = { workspace = true, features = ["storage"] }
 rayon = { workspace = true }
 vecdb = { workspace = true }
+
+[package.metadata.bitview]
+standalone = true
