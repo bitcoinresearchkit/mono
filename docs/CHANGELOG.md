@@ -153,17 +153,17 @@ advisories. 1,826 series ids are new, 90 renamed ones answer as aliases and 12 a
 #### Exposed bitcoin
 
 - Exposed addresses, the ones whose public key or spending script the chain shows (pay-to-key and Taproot addresses
-  from their funding, any other once it spent), for all addresses and for each address type, counted per address (a
+  from their funding, any other once it spent), counted per address (a
   key made public by another address of the same key isn't counted: 2,832 BTC, 0.04% more exposed, at block 979,786).
-  Their flows, in BTC and dollars, per block, cumulative and over 24 hours, a week, a month and a year:
+  Their count, supply and bands are for all addresses and for each address type; their flows, for all addresses together, in BTC and dollars, per block, cumulative and over 24 hours, a week, a month and a year:
   `exposed_address_inflow` (paid to addresses already exposed), `exposed_address_outflow` (spent from them) and
   `exposed_address_revealed` (left at addresses by the spend that revealed their keys). Their activity per block:
   `active_exposed_address_count` (with `_avg_*`), `input_from_exposed_address_count` and
   `output_to_exposed_address_count`, each with its share, cumulative and window sums. Their balance bands, from
   `balance_1_to_10_sats_…` to `balance_over_100k_btc_…`: count, supply, `_usd`,
   `_share` and `_market_cap` (and `balance_0_sats_exposed_address_count`). What they hold by the year each last signed (its last spend, or its first funding
-  if it never spent), 2009 to 2028: `last_signed_2015_exposed_address_supply` (with `_usd`, `_share` and
-  `_market_cap`), for all addresses and each type (`p2tr_last_signed_2015_exposed_address_supply`); 2028 reads zero
+  if it never spent), 2009 to 2028: `last_signed_2015_exposed_address_supply` (with `_usd` and `_share`, and
+  `last_signed_2015_exposed_address_market_cap`), for all addresses and each type (`p2tr_last_signed_2015_exposed_address_supply`); 2028 reads zero
   until its first block, and a later year's coins are in no year's series until it's added. With the notes below,
   1,051 new ids under `addresses`. bitview.space served the revealed flow ahead of this release, first as
   `newly_exposed_address_supply`, whose 12 ids (`_usd`, `_cumulative`, `_sum_24h` …) answer as aliases of
@@ -178,7 +178,7 @@ advisories. 1,826 series ids are new, 90 renamed ones answer as aliases and 12 a
   `hidden_address_outflow` (with `_usd`, `_cumulative` and `_sum_{24h,1w,1m,1y}`) is what hashed addresses still
   hidden spent, which with `exposed_address_outflow` is all that addresses spent.
 - How much of the exposed bitcoin sits at addresses that never spent, by the year each was first funded (2009 to
-  2028): `first_funded_2011_never_spent_exposed_address_supply`, with `_supply_usd` and `_market_cap` (60 series), for
+  2028): `first_funded_2011_never_spent_exposed_address_supply`, with `_supply_usd` and `first_funded_2011_never_spent_exposed_address_market_cap` (60 series), for
   all addresses together. Only pay-to-key and Taproot addresses can be in it, since the other kinds are exposed only by
   spending, and an address leaves at its first spend for good. Each year is a part of
   `last_signed_2011_exposed_address_supply`.
@@ -189,8 +189,8 @@ advisories. 1,826 series ids are new, 90 renamed ones answer as aliases and 12 a
 - `GET /api/address/exposed-balances`: the exposed addresses holding more than zero after the latest block, by balance,
   in bins 1/64 of a decade wide (3.7%) from 1 satoshi to the 21M BTC cap: each bin's lowest and next balance,
   address count and BTC, built once a block.
-  New series rank them: `top_{1,10,100,1k,10k,100k,1m}_exposed_address_supply` (with `_share`, `_usd` and
-  `_market_cap`) is what the largest exposed addresses hold, `exposed_supply_half_address_count` how few hold half
+  New series rank them: `top_{1,10,100,1k,10k,100k,1m}_exposed_address_supply` (with `_share` and `_usd`, and
+  `top_…_exposed_address_market_cap`) is what the largest exposed addresses hold, `exposed_supply_half_address_count` how few hold half
   the exposed supply.
 - 2028 is listed among the years: `vintage_2028` (93 series) and, for all addresses and for each of the six address
   types, `last_signed_2028_exposed_address_supply` (4 series each), all zero until the first block of 2028. Addresses
@@ -281,8 +281,8 @@ advisories. 1,826 series ids are new, 90 renamed ones answer as aliases and 12 a
 
 - A server takes the block audits other servers recorded, for blocks of its own chain it has no audit of: a file
   in `<bitviewdir>/mempool/audit-imports/`, named by the block's hash and holding the other server's
-  `GET /api/server/audit/{hash}` (now documented and in the clients), is taken once the server is idle, up to 256 a
-  second. A server's own audits are never replaced. `GET /api/server/audits` lists the heights a server holds
+  `GET /api/server/audit/{hash}` (now documented and in the clients), is taken once the server is idle, up to 256 at
+  each idle tick. A server's own audits are never replaced. `GET /api/server/audits` lists the heights a server holds
   audits of. `bitviewd-sync`, a new binary in the workspace, fills one server's gaps from others that way (see
   bitviewd's README, and Upgrading above for how to install it). A block answer showing audits (`/api/v1/block/{hash}`, `/api/v1/blocks/{height}`, a pool's
   blocks) is settled only once each of its blocks from the server's first audit on has its audit.

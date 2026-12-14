@@ -15,7 +15,7 @@ use crate::{
 
 /// The revealed flow's ids as bitview.space served them before any release, under its first
 /// name (a `_supply` name read as a stock): they answer as its current ids, outside the clients,
-/// as no released client had them. The released words are written out.
+/// as no released client had them. The served words are written out.
 pub fn aliases() -> Vec<SeriesAlias> {
     ["", "_cumulative", "_sum_24h", "_sum_1w", "_sum_1m", "_sum_1y"]
         .into_iter()
