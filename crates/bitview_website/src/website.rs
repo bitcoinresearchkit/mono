@@ -1,5 +1,5 @@
 use std::{
-    collections::{BTreeMap, BTreeSet, HashMap, HashSet},
+    collections::{BTreeMap, BTreeSet, HashMap},
     fmt::Write,
     path::{Path, PathBuf},
     sync::OnceLock,
@@ -15,14 +15,20 @@ use crate::{Error, cards, minify};
 
 pub(crate) static EMBEDDED: Dir = include_dir!("$CARGO_MANIFEST_DIR/website");
 
-/// The embedded site as served, made once before it's read (`serve`): each file's bytes (its scripts, styles and pages
-/// minified), their hash and a page's `policy`, its pages with each file's version written in (`versioned`), and the
-/// release itself, one hash of every file's path and hash.
+/// The embedded site as served, made once before it's read (`serve`): each file as served (`Entry`), its pages with
+/// each file's version written in (`versioned`), and the release itself, one hash of every file's path and hash.
 struct Served {
     release: String,
-    files: HashMap<&'static Path, (Bytes, String, Option<HeaderValue>)>,
-    /// The pages that make the addresses under their folder (`ROUTES`).
-    routes: HashSet<&'static Path>,
+    files: HashMap<&'static Path, Entry>,
+}
+
+/// A file as served: its bytes (its scripts, styles and pages minified), their hash, and a page's `policy` and
+/// whether it makes the addresses under its folder (`ROUTES`).
+struct Entry {
+    contents: Bytes,
+    hash: String,
+    policy: Option<HeaderValue>,
+    routes: bool,
 }
 
 static SERVED: OnceLock<Served> = OnceLock::new();
@@ -45,20 +51,27 @@ pub(crate) struct File {
     pub(crate) content_type: &'static str,
     /// A page's `policy`.
     pub(crate) policy: Option<HeaderValue>,
+    /// Whether it's a page that makes the addresses under its folder (`ROUTES`).
+    pub(crate) routes: bool,
 }
 
 impl File {
     /// The embedded site's file at `path`, read from the map of what is served: `EMBEDDED.get_file` walks every
     /// embedded file, three times over for an address that names none.
     fn embedded(path: &Path) -> Option<Self> {
-        let (&path, (contents, hash, policy)) = served().files.get_key_value(path)?;
-        Some(Self {
+        let (&path, entry) = served().files.get_key_value(path)?;
+        Some(Self::from(path, entry))
+    }
+
+    fn from(path: &'static Path, entry: &'static Entry) -> Self {
+        Self {
             path: path.to_owned(),
-            contents: contents.clone(),
-            hash,
+            contents: entry.contents.clone(),
+            hash: &entry.hash,
             content_type: content_type(path),
-            policy: policy.clone(),
-        })
+            policy: entry.policy.clone(),
+            routes: entry.routes,
+        }
     }
 }
 
@@ -119,19 +132,20 @@ pub(crate) fn serve(cards: bool) {
 }
 
 /// The file `path` names, else the `index.html` of the folder it names (`""` is the root's). A path
-/// naming neither, without an extension, gets the page of the nearest folder above it that has one,
-/// never the root's, when that page makes its addresses in the browser (`ROUTES`): an app's own
-/// addresses (Explorer's blocks, Studio's presets, `studio/presets/...`). A missing file
-/// (`studio/x.js`), an unknown address under a page that doesn't (a blog note that never was), or
-/// at the root stays not found.
+/// naming neither, without an extension, gets the page of the nearest folder above it that has one
+/// (never the root's) if that page makes the addresses under its folder (`ROUTES`: Explorer's
+/// blocks, Studio's presets). Anything else is not found: a missing file (`studio/x.js`), an address
+/// under a page of its own files (a removed blog note), an unknown one at the root.
 pub(crate) fn get_file(path: &str) -> Result<File, Error> {
     let path = Path::new(path);
+    let files = &served().files;
     let above = || {
-        path.ancestors()
+        let (&page, entry) = path
+            .ancestors()
             .skip(1)
             .take_while(|folder| !folder.as_os_str().is_empty())
-            .find_map(|folder| File::embedded(&folder.join("index.html")))
-            .filter(|page| routes(&page.path))
+            .find_map(|folder| files.get_key_value(folder.join("index.html").as_path()))?;
+        entry.routes.then(|| File::from(page, entry))
     };
     [path.to_path_buf(), path.join("index.html")]
         .iter()
@@ -140,13 +154,30 @@ pub(crate) fn get_file(path: &str) -> Result<File, Error> {
         .ok_or_else(Error::not_found)
 }
 
-/// What a page declares in its head when it makes the addresses under its folder in the browser, reading
-/// its own: the server answers each with the page, and its page info, if any, says which exist.
+/// How a page declares, in its head, that it makes the addresses under its folder: it reads its own address, and the
+/// server answers each with it. Its page info, if it has one, lists which exist; else every one does.
 pub(crate) const ROUTES: &str = r#"<meta name="routes" content="client" />"#;
 
-/// Whether the page at `index` makes the addresses under its folder (`ROUTES`).
-pub(crate) fn routes(index: &Path) -> bool {
-    served().routes.contains(index)
+/// Whether the page at `path` declares `ROUTES`. Any other `<meta name="routes">` is an error, as is a
+/// declaration where no address reaches it: on the root's page, or a page not a folder's.
+fn routes(path: &Path, page: &str) -> Result<bool, String> {
+    let mut routes = false;
+    minify::tags(page, |name, attributes, _| {
+        if name == "meta"
+            && minify::attribute(attributes, "name").is_some_and(|name| name.eq_ignore_ascii_case("routes"))
+        {
+            if routes || attributes.len() != 2 || minify::attribute(attributes, "content") != Some("client") {
+                return Err(format!("Declare routes once, exactly as {ROUTES}"));
+            }
+            routes = true;
+        }
+        Ok(())
+    })?;
+    let below_root = path.parent().is_some_and(|folder| !folder.as_os_str().is_empty());
+    if routes && !(below_root && path.ends_with("index.html")) {
+        return Err(format!("Only a folder's page below the root answers its addresses: no {ROUTES}"));
+    }
+    Ok(routes)
 }
 
 fn served() -> &'static Served {
@@ -173,18 +204,6 @@ impl Served {
             })
             .collect();
         let hashes: Vec<String> = files.iter().map(|(_, contents)| hash(contents)).collect();
-        // (In the head: a page's text may quote the tag.)
-        let routes = files
-            .iter()
-            .filter(|(path, contents)| {
-                content_type(path) == "text/html"
-                    && std::str::from_utf8(contents)
-                        .ok()
-                        .and_then(|html| html.split_once("</head>"))
-                        .is_some_and(|(head, _)| head.contains(ROUTES))
-            })
-            .map(|&(path, _)| path)
-            .collect();
         // (The content type too: how a file is served is part of what the release holds for good.)
         let mut every = String::new();
         for ((path, _), file_hash) in files.iter().zip(&hashes) {
@@ -224,6 +243,7 @@ impl Served {
                     std::str::from_utf8(&contents)
                         .map_err(|e| e.to_string())
                         .and_then(|html| {
+                            let routes = routes(path, html)?;
                             let path = path.to_str().ok_or("Non-UTF-8 page path")?;
                             let map = import_map(
                                 named_modules(html, path, &versions)?,
@@ -239,10 +259,20 @@ impl Served {
                             let policy = policy(&page)?;
                             // (The policy too: a fix to it alone reaches a page a browser has, by its validator.)
                             let page_hash = hash(&[page.as_bytes(), policy.as_bytes()].concat());
-                            Ok((Bytes::from(page), page_hash, Some(policy)))
+                            Ok(Entry {
+                                contents: Bytes::from(page),
+                                hash: page_hash,
+                                policy: Some(policy),
+                                routes,
+                            })
                         })
                 } else {
-                    Ok((contents, file_hash.clone(), None))
+                    Ok(Entry {
+                        contents,
+                        hash: file_hash.clone(),
+                        policy: None,
+                        routes: false,
+                    })
                 };
                 kept(&mut errors, path, result).map(|served| (path, served))
             })
@@ -252,11 +282,7 @@ impl Served {
             "Invalid website pages:\n{}",
             errors.join("\n")
         );
-        Served {
-            release,
-            files,
-            routes,
-        }
+        Served { release, files }
     }
 }
 

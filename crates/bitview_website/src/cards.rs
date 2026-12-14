@@ -2,7 +2,7 @@
 //! cards by too), the pages pointing their `og:image` at `/card/<address>` while a server makes them, and the
 //! addresses a card is made for.
 use std::{
-    collections::{BTreeMap, HashMap},
+    collections::{BTreeMap, HashMap, HashSet},
     path::Path,
     sync::OnceLock,
 };
@@ -13,7 +13,7 @@ use axum::body::Bytes;
 use include_dir::Dir;
 
 use crate::{
-    page_info::Pages,
+    page_info::{Listing, Pages},
     website::{self, File},
 };
 
@@ -50,10 +50,6 @@ struct PageRecipe {
     own: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     draws: Option<String>,
-    /// Every address beneath its folder, each a place of the app (the explorer's blocks, transactions and
-    /// addresses), has a card of its own, made by its page drawn there.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    places: bool,
 }
 
 /// The card to make for one address.
@@ -80,6 +76,11 @@ static CARDS: OnceLock<Cards> = OnceLock::new();
 /// (Studio's charts), each page's `og:image` naming its own. No other address makes a card: a bounded set, each made
 /// once a block.
 static ADDRESSES: OnceLock<HashMap<String, String>> = OnceLock::new();
+
+/// The apps every address beneath whose folder is one of their places, with a card of its own made by its page drawn
+/// there (the explorer's blocks, transactions and addresses): each whose page makes those addresses
+/// (`website::ROUTES`) and whose folder lists none (page info), by `router(_, Some(site))`.
+static PLACES: OnceLock<HashSet<&'static str>> = OnceLock::new();
 
 /// How every card is shot. Panics if the embedded recipe is invalid, as a page that isn't.
 pub fn recipe() -> &'static Recipe {
@@ -182,8 +183,20 @@ pub(crate) fn pointed(html: String) -> String {
     [&html[..start], &tag, &html[end..]].concat()
 }
 
-/// The addresses cards are made for (`ADDRESSES`), from the site's page info: by `router(_, Some(site))`.
+/// The addresses cards are made for (`ADDRESSES`, `PLACES`), from the site's page info: by `router(_, Some(site))`.
 pub(crate) fn admit(pages: &Pages) {
+    PLACES.get_or_init(|| {
+        cards()
+            .pages
+            .keys()
+            .filter(|name| {
+                let index = format!("{name}/index.html");
+                website::get_file(&index).is_ok_and(|page| page.routes)
+                    && matches!(pages.find(Path::new(&index), ""), Listing::Unlisted)
+            })
+            .map(String::as_str)
+            .collect()
+    });
     ADDRESSES.get_or_init(|| {
         let mut addresses = HashMap::new();
         for (name, page) in &cards().pages {
@@ -196,15 +209,15 @@ pub(crate) fn admit(pages: &Pages) {
     });
 }
 
-/// The app whose page at `address` is one of its places (`places`), by its name: an address beneath its folder,
+/// The app whose page at `address` is one of its places (`PLACES`), by its name: an address beneath its folder,
 /// written in the few characters a place's address has, so it goes into a page's markup as it is, none of its segments
 /// `.` or `..`.
 fn place(address: &str) -> Option<&'static str> {
     let (name, place) = address.strip_prefix('/')?.split_once('/')?;
-    let (name, page) = cards().pages.get_key_value(name)?;
+    let name = *PLACES.get()?.get(name)?;
     let plain = place.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"/-_.".contains(&byte));
-    (page.places && !place.is_empty() && plain && place.split('/').all(|segment| !matches!(segment, "." | "..")))
-        .then_some(name.as_str())
+    (!place.is_empty() && plain && place.split('/').all(|segment| !matches!(segment, "." | "..")))
+        .then_some(name)
 }
 
 /// A page as served while cards are made on demand that is one of its app's places (`place`): its app's page, the

@@ -232,8 +232,8 @@ impl Pages {
                     .collect::<Result<HashMap<_, _>>>()?;
                 // (Only a page that makes the addresses under its folder is served at them.)
                 let own = format!("{prefix}/");
-                if let Some(below) = pages.keys().find(|address| **address != own)
-                    && !website::routes(&template.path)
+                if let Some(below) = pages.keys().filter(|address| **address != own).min()
+                    && !template.routes
                 {
                     return Err(format!(
                         "{below} is under a page that doesn't make it: its head needs {}",

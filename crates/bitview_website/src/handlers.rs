@@ -18,7 +18,8 @@ use crate::{
 
 /// Addresses served elsewhere on the site, each old folder (a path from the root) with where its addresses go now: a
 /// link or a search result to the old address still arrives, and so does one written for another explorer's addresses.
-/// Under a folder that lists its addresses (page info), only to one it lists.
+/// Only to an address that answers (`answers`): under a folder that lists its addresses (page info), one it lists; under
+/// a page of one address (Catalog, Changes), the page.
 const MOVED: &[(&str, To)] = &[
     ("series", To::Under("catalog")),
     ("api-changes", To::Under("changes")),
@@ -54,7 +55,9 @@ pub async fn file_handler(
     uri: Uri,
 ) -> Response<Body> {
     let mut response = match respond(&site, &uri, &headers) {
-        Err(error) if error.is_not_found() => match moved(uri.path(), uri.query()) {
+        Err(error) if error.is_not_found() => match moved(uri.path(), uri.query())
+            .filter(|to| answers(&site, to))
+        {
             Some(to) => permanent(&to),
             None => not_found(
                 wants_page(&headers)
@@ -86,6 +89,13 @@ fn moved(path: &str, query: Option<&str>) -> Option<String> {
         To::Under(to) => is_one_address(path).then(|| with_query(&format!("/{to}/{rest}"), query)),
         To::Page(to) => Some(format!("/{to}/")),
     }
+}
+
+/// Whether the site answers `address` (its path and query) with a 200: where a moved address may go.
+fn answers(site: &Site, address: &str) -> bool {
+    address.parse::<Uri>().is_ok_and(|uri| {
+        respond(site, &uri, &HeaderMap::new()).is_ok_and(|response| response.status() == StatusCode::OK)
+    })
 }
 
 fn with_query(path: &str, query: Option<&str>) -> String {
