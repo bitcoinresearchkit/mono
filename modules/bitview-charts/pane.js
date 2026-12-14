@@ -56,6 +56,7 @@ const TAG = PILL;
  *   draw(g: CanvasRenderingContext2D, time: import("./timeline.js").Timeline, scale: Scale, x0: number, x1: number, dpr: number, theme: Theme): void,
  *   drawDots?(g: CanvasRenderingContext2D, time: import("./timeline.js").Timeline, scale: Scale, x0: number, x1: number, dpr: number, theme: Theme): void,
  *   drawOver?(g: CanvasRenderingContext2D, time: import("./timeline.js").Timeline, scale: Scale, x0: number, x1: number, dpr: number, theme: Theme, drew: (x: number, y: number, width: number, height: number) => void): void,
+ *   boxes?(time: import("./timeline.js").Timeline, scale: Scale, plot: number, add: (left: number, top: number, right: number, bottom: number) => void): void,
  * }} Series
  */
 
@@ -75,9 +76,11 @@ export class Pane {
   constructor({ share = 1, scale, left, format = compact } = {}) {
     // (Its left axis, plot and right axis on one canvas, in that order: one layer to paint and lay on a frame, where
     // each on its own was three (a phone without a JIT: a left axis on a canvas of its own tripled a pinch's late frames).)
-    this.canvas = layer("position: absolute; left: 0; display: block");
+    this.canvas = layer("pane", "position: absolute; left: 0; display: block");
     /** @type {Legend | null} */
     this.legend = null;
+    /** Its annotations (annotations.js, imported by a page that names its lines): placed at each frame. @type {import("./annotations.js").Annotations | null} */
+    this.annotations = null;
     this.frame = document.createElement("div");
     this.frame.style.cssText = "position: absolute; left: 0; top: 0; pointer-events: none";
     const g = this.canvas.getContext("2d", { alpha: false });
@@ -195,7 +198,7 @@ export class Pane {
     }
     if ((series.over || series.drawOver) && !this.overCanvas) {
       // (z-index: over the crosshair's, wherever a page puts them.)
-      this.overCanvas = layer("position: absolute; left: 0; z-index: 2; display: block; pointer-events: none");
+      this.overCanvas = layer("over", "position: absolute; left: 0; z-index: 2; display: block; pointer-events: none");
       this.overG = this.overCanvas.getContext("2d");
       this.onLayout();
     }
@@ -370,6 +373,7 @@ export class Pane {
     if (look.mode !== undefined) scale.mode = look.mode;
     if (look.top !== undefined) scale.top = look.top;
     if (look.bottom !== undefined) scale.bottom = look.bottom;
+    if (look.head !== undefined) scale.head = look.head;
     if (look.inside !== undefined) scale.inside = look.inside;
   }
 
@@ -408,6 +412,28 @@ export class Pane {
       const ow = this.plotPixels;
       if (over.width !== ow || over.height !== h) (over.width = ow), (over.height = h), (this.drawnFrom = NaN);
       Object.assign(over.style, { top: `${top}px`, width: `${this.plot}px`, height: `${height}px`, transform: "" });
+    }
+  }
+
+  /**
+   * Told the box of each thing its series drew on the plot off their lines, as last drawn: words over it (a mark's pill)
+   * and dots on it (a mark's), for words placed over the plot to keep clear of.
+   * @param {import("./timeline.js").Timeline} time @param {(left: number, top: number, right: number, bottom: number) => void} add
+   */
+  drawn(time, add) {
+    const boxes = this.overBoxes;
+    for (let k = 0; k < this.overCount * 4; k += 4) add(boxes[k], boxes[k + 1], boxes[k] + boxes[k + 2], boxes[k + 1] + boxes[k + 3]);
+    const from = this.#from(time);
+    for (let k = 0; k < this.series.length; k++) {
+      const series = this.series[k];
+      if (series.hidden || !series.boxes) continue;
+      const scale = this.scaleOf(k);
+      if (scale.relative) {
+        const base = series.first(from);
+        if (!base || base !== base) continue;
+        scale.setBase(base);
+      }
+      series.boxes(time, scale, this.plot, add);
     }
   }
 
@@ -583,7 +609,7 @@ export class Pane {
     if (relative && side < 0) throw new Error("bitview-charts: an overlay reads its values as they are (linear or log)");
     out[0] = Infinity;
     out[1] = -Infinity;
-    let same = true, above = 0, below = 0, versions = 0;
+    let same = true, above = scale.head, below = 0, versions = 0;
     for (let at = 0; at < n; at++) {
       const k = indices[at], series = this.series[k];
       versions += series.version;
@@ -620,6 +646,26 @@ export class Pane {
     } else if (scale.above || scale.below) (scale.above = 0), (scale.below = 0);
     if (auto) scale.fit(out[0], out[1]);
     scale.empty = auto && !(log ? out[0] > 0 && out[0] <= out[1] : out[0] <= out[1]);
+    if (this.annotations && auto && !scale.empty) this.#clear(time, group);
+  }
+
+  /**
+   * Raises a fitted scale's head, in one step, by what its annotations' notes lack: the pixels each asks over the highest
+   * value under its words while its point is in view. The value's place in the room is a share of it, the same whatever
+   * the head, so the head that keeps it `need` pixels down is found outright: `foot - (foot - need) / share`. Half the
+   * room at most: past that, the note goes without.
+   * @param {import("./timeline.js").Timeline} time @param {ScaleGroup} group
+   */
+  #clear(time, group) {
+    const scale = group.scale, notes = /** @type {import("./annotations.js").Annotations} */ (this.annotations), height = scale.height, head = scale.top * height + scale.above, foot = height - scale.bottom * height - scale.below;
+    let raised = head;
+    for (let k = 0; k < notes.annotations.length; k++) {
+      if (!notes.under(k, time, scale, ROOM)) continue;
+      if (scale.relative) throw new Error("bitview-charts: a note keeps room over values read as they are (linear or log)");
+      const share = (foot - scale.y(ROOM[0])) / (foot - head), need = ROOM[1];
+      if (share > 0) raised = Math.max(raised, Math.min(foot - (foot - need) / share, (head + foot) / 2));
+    }
+    if (raised > head) scale.above += raised - head;
   }
 
   /**
@@ -818,6 +864,13 @@ export class Pane {
     }
   }
 
+  /** The scale its gridlines are drawn on, at `ticks` (`tickCount` of them, as last drawn): its right one's, unless only left series are shown. */
+  get grid() {
+    let right = !this.left;
+    for (let k = 0; !right && k < this.series.length; k++) right = this.sides[k] === 0 && !this.series[k].hidden && this.series[k].scaled !== false && !this.series[k].overlay;
+    return right ? this.scale : /** @type {Scale} */ (this.left);
+  }
+
   /**
    * @param {import("./timeline.js").Timeline} time @param {Theme} theme @param {number} dpr @param {number} x0 @param {number} x1
    */
@@ -830,9 +883,7 @@ export class Pane {
     g.clip();
     g.fillStyle = theme.background;
     g.fillRect(x0, 0, x1 - x0, this.height);
-    let right = !this.left;
-    for (let k = 0; !right && k < this.series.length; k++) right = this.sides[k] === 0 && !this.series[k].hidden && this.series[k].scaled !== false && !this.series[k].overlay;
-    const grid = right ? this.scale : /** @type {Scale} */ (this.left);
+    const grid = this.grid;
     this.tickCount = grid.ticks(this.ticks);
     g.strokeStyle = theme.grid;
     g.lineWidth = 1;

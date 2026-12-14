@@ -910,7 +910,7 @@ function stretchDates(width, k, shift, left) {
 }
 /** A pane's axes while its canvas is stretched, left and right (see stretchDrawn). @type {Map<any, HTMLCanvasElement[]>} */
 const axesHeld = new Map();
-const axisCopy = () => canvasLayer("position: absolute; display: block; pointer-events: none");
+const axisCopy = () => canvasLayer("axis-copy", "position: absolute; display: block; pointer-events: none");
 /** Every pane's axis copies taken off but `kept`'s: one hidden or gone mid-stretch leaves none. @param {any[]} kept */
 function dropAxes(kept) {
   for (const [pane, axes] of axesHeld) if (!kept.includes(pane)) axes.forEach((axis) => axis.remove()), axesHeld.delete(pane);

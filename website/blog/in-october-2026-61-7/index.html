@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0d0e11" media="(prefers-color-scheme: dark)" />
+    <title>61.7% · Bitview</title>
+    <meta name="description" content="In October 2026, 61.7% of Bitcoin transactions paid less than 1 sat/vB, the lowest rate Bitcoin Core relayed by default until last year." />
+    <link rel="canonical" href="https://bitview.space/blog/in-october-2026-61-7/" />
+    <link rel="alternate" type="application/atom+xml" title="Bitview blog" href="/blog/feed.xml" />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://bitview.space/blog/in-october-2026-61-7/" />
+    <meta property="og:site_name" content="Bitview" />
+    <meta property="og:title" content="61.7%" />
+    <meta property="og:description" content="In October 2026, 61.7% of Bitcoin transactions paid less than 1 sat/vB, the lowest rate Bitcoin Core relayed by default until last year." />
+    <meta property="og:image" content="https://bitview.space/assets/cards/blog/in-october-2026-61-7.c9ac45fc70.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:alt" content="Monthly bars of transactions paying under 1 sat/vB, 2025 to October 2026, rising from 444 of 12.0M in March 2025 to 61.7%. Block fullness below is at 98.1%." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="article:published_time" content="2026-11-13" />
+    <meta property="article:modified_time" content="2026-11-13" />
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg" />
+    <link rel="modulepreload" href="/modules/bitview-client/core.js" />
+    <link rel="modulepreload" href="/modules/bitview-charts/index.js" />
+    <link rel="preload" href="/assets/fonts/Literata.blog.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/Fraunces.blog.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/Literata-Italic.blog.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/blog/style.css" />
+    <style>
+      /* craft rules */
+      /* Written into every page by home.mjs: headings balance their lines and text pretties its last, so no one-word last
+         lines (zero specificity, a page's own text-wrap wins); digits are equal width, so a number that changes never
+         shifts what sits beside it (a face without equal-width digits, like Instrument Serif, can't: its box is fixed). */
+      :where(h1, h2, h3, h4, h5, h6) {
+        text-wrap: balance;
+      }
+      :where(p, li, dd, blockquote, figcaption) {
+        text-wrap: pretty;
+      }
+      html body {
+        font-variant-numeric: tabular-nums;
+      }
+      :where(button, [role="button"], [role="tab"], [role="slider"], [role="switch"], summary, select) {
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      /* While a page builds (data-drawing on its root, until what it reads is drawn), the place the browser put back on
+         a reload or a Back holds by the pixel: what lands above it a moment later would carry it down the page through
+         scroll anchoring, and the built page is laid out as the one the reader left, so the same pixel is the same place. */
+      html[data-drawing] {
+        overflow-anchor: none;
+      }
+      /* /craft rules */
+      /* fallback fonts */
+      /* Written by home.mjs from scripts/fallback-fonts.json: local faces given each web face's room while it loads, digits their own. */
+      @font-face {
+        font-family: "Fraunces Fallback";
+        src: local("Georgia-Bold"), local("Georgia Bold");
+        font-weight: 600;
+        size-adjust: 76.63%;
+        ascent-override: 127.63%;
+        descent-override: 33.28%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Fraunces Fallback";
+        src: local("Georgia-Bold"), local("Georgia Bold");
+        font-weight: 600;
+        unicode-range: U+30-39;
+        size-adjust: 85.71%;
+        ascent-override: 114.10%;
+        descent-override: 29.75%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 340 375;
+        size-adjust: 116.23%;
+        ascent-override: 101.26%;
+        descent-override: 26.50%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 340 375;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 376 425;
+        size-adjust: 118.58%;
+        ascent-override: 99.26%;
+        descent-override: 25.97%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 376 425;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 426 475;
+        size-adjust: 119.84%;
+        ascent-override: 98.21%;
+        descent-override: 25.70%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 426 475;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 476 525;
+        size-adjust: 121.10%;
+        ascent-override: 97.19%;
+        descent-override: 25.43%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 476 525;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 526 575;
+        size-adjust: 122.21%;
+        ascent-override: 96.31%;
+        descent-override: 25.20%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 526 575;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-BoldMT"), local("Times New Roman Bold");
+        font-weight: 576 625;
+        size-adjust: 115.70%;
+        ascent-override: 101.73%;
+        descent-override: 26.62%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-BoldMT"), local("Times New Roman Bold");
+        font-weight: 576 625;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-BoldMT"), local("Times New Roman Bold");
+        font-weight: 626 650;
+        size-adjust: 117.18%;
+        ascent-override: 100.44%;
+        descent-override: 26.28%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-BoldMT"), local("Times New Roman Bold");
+        font-weight: 626 650;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 340 375;
+        font-style: italic;
+        size-adjust: 109.76%;
+        ascent-override: 107.23%;
+        descent-override: 28.06%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 340 375;
+        font-style: italic;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 376 425;
+        font-style: italic;
+        size-adjust: 111.11%;
+        ascent-override: 105.93%;
+        descent-override: 27.72%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 376 425;
+        font-style: italic;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 426 475;
+        font-style: italic;
+        size-adjust: 112.69%;
+        ascent-override: 104.44%;
+        descent-override: 27.33%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 426 475;
+        font-style: italic;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 476 525;
+        font-style: italic;
+        size-adjust: 114.27%;
+        ascent-override: 103.00%;
+        descent-override: 26.95%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 476 525;
+        font-style: italic;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 526 575;
+        font-style: italic;
+        size-adjust: 115.66%;
+        ascent-override: 101.76%;
+        descent-override: 26.63%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 526 575;
+        font-style: italic;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-BoldItalicMT"), local("Times New Roman Bold Italic");
+        font-weight: 576 625;
+        font-style: italic;
+        size-adjust: 114.13%;
+        ascent-override: 103.13%;
+        descent-override: 26.99%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-BoldItalicMT"), local("Times New Roman Bold Italic");
+        font-weight: 576 625;
+        font-style: italic;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-BoldItalicMT"), local("Times New Roman Bold Italic");
+        font-weight: 626 650;
+        font-style: italic;
+        size-adjust: 116.06%;
+        ascent-override: 101.41%;
+        descent-override: 26.54%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-BoldItalicMT"), local("Times New Roman Bold Italic");
+        font-weight: 626 650;
+        font-style: italic;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      /* /fallback fonts */
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header><a href="/"><img src="/assets/logo/logo.svg" alt="" />Bitview</a><a class="blog" href="/blog/">Blog</a></header>
+      <main>
+        <article id="post" class="note">
+          <section class="part lead"><h1 class="figure" style="--n: 5">61.7%</h1><div class="words"><p>In October 2026, 61.7% of Bitcoin transactions paid less than 1 sat/vB, the lowest rate Bitcoin Core relayed by default until last year. That is 13.6M of 22.0M. In March 2025, when blocks were just as full, it was 444 of 12.0M.</p></div><figure class="posted lead"><a href="/blog/in-october-2026-61-7/c9ac45fc70.webp"><img src="/blog/in-october-2026-61-7/c9ac45fc70.webp" alt="Monthly bars of transactions paying under 1 sat/vB, 2025 to October 2026, rising from 444 of 12.0M in March 2025 to 61.7%. Block fullness below is at 98.1%." width="1600" height="900" /></a><figcaption>As posted</figcaption></figure><p class="meta"><time datetime="2026-11-13T10:33:20Z">Nov 13, 2026</time> · Note · <a href="https://x.com/_bitview_/status/2121189663335416186">On X</a></p></section>
+          <section class="part"><div class="words"><p>Blocks were about 98% full by weight in both months. But transactions paying 1 sat/vB or more fell from 12.0M a month to 8.4M, and cheap ones more than made up the difference: October had more transactions than any month in Bitcoin's history. By block space rather than count, transactions under 1 sat/vB (a fee-bumped parent and its child counted together) filled about 42% of October's blocks.</p><p>It started with miners. Blocks stopped filling in April 2025 and ran 88 to 93% full for the next year. That summer pools began mining sub-1 sat/vB transactions in volume: 0.6% of all transactions in June, 9.9% in July, 30.6% in August. Bitcoin Core lowered its default relay minimum to 0.1 sat/vB in September 2025. By June this year blocks were 98% full again.</p></div></section>
+          <section class="part reply"><div class="words"><p>The live chart, month by month: <a href="https://bitview.space/studio/#chart=%7B%22title%22%3A%22Bitcoin%20transactions%20paying%20under%201%20sat%2FvB%22%2C%22index%22%3A%22month1%22%2C%22view%22%3A%7B%22from%22%3A%222025-01-01%22%2C%22to%22%3A%222026-10-31%22%7D%2C%22panes%22%3A%5B%7B%22mode%22%3A0%2C%22size%22%3A3%7D%2C%7B%22mode%22%3A0%2C%22size%22%3A1.5%7D%5D%2C%22layers%22%3A%5B%7B%22formula%22%3A%22100%20%2A%20%28diff%28zero_fee_tx_count_cumulative%2C%201%29%20%2B%20diff%28fee_rate_under_0p1_sat_vb_tx_count_cumulative%2C%201%29%20%2B%20diff%28fee_rate_0p1_to_0p25_sat_vb_tx_count_cumulative%2C%201%29%20%2B%20diff%28fee_rate_0p25_to_0p5_sat_vb_tx_count_cumulative%2C%201%29%20%2B%20diff%28fee_rate_0p5_to_1_sat_vb_tx_count_cumulative%2C%201%29%29%20%2F%20%28diff%28tx_count_cumulative%2C%201%29%20-%20diff%28block_count_cumulative%2C%201%29%29%22%2C%22label%22%3A%22Share%20of%20transactions%2C%20by%20month%20%28%25%29%22%2C%22type%22%3A%22histogram%22%2C%22color%22%3A%22orange%22%2C%22format%22%3A%22percent%22%2C%22pane%22%3A1%7D%2C%7B%22formula%22%3A%22diff%28block_weight_cumulative%2C%201%29%20%2F%20diff%28block_count_cumulative%2C%201%29%20%2F%2040000%22%2C%22label%22%3A%22Block%20fullness%20%28%25%29%22%2C%22type%22%3A%22line%22%2C%22color%22%3A%22sky%22%2C%22width%22%3A2.5%2C%22format%22%3A%22percent%22%2C%22pane%22%3A2%2C%22levels%22%3A%5B%7B%22value%22%3A100%2C%22color%22%3A%22gray%22%2C%22dash%22%3A3%7D%5D%7D%5D%2C%22drawings%22%3A%5B%7B%22kind%22%3A%22text%22%2C%22layer%22%3A%22A%22%2C%22points%22%3A%5B%5B%222025-05-01%22%2C50%5D%5D%2C%22text%22%3A%22Mar%202025%3A%5Cn444%20of%2012.0M%22%2C%22size%22%3A16%2C%22color%22%3A%22ink%22%7D%2C%7B%22kind%22%3A%22text%22%2C%22layer%22%3A%22A%22%2C%22points%22%3A%5B%5B%222026-04-15%22%2C70%5D%5D%2C%22text%22%3A%22Oct%202026%3A%2013.6M%20of%2022.0M%20%E2%86%92%22%2C%22size%22%3A16%2C%22color%22%3A%22ink%22%7D%5D%7D">bitview.space/studio/#chart=…</a></p></div></section>
+        </article>
+        <p class="ids">A note: the post as it went out, its numbers as they stood that day.</p>
+        <p class="back"><a href="/blog/"><span aria-hidden="true">←</span> All posts</a></p>
+      </main>
+      <footer><details class="follow"><summary>Feed</summary><p>Paste this address into a feed reader:</p><p class="row"><code>https://bitview.space/blog/feed.xml</code><button type="button">Copy</button></p></details><p><a href="/">Bitview</a>, open source: code MIT, data CC&nbsp;BY&nbsp;4.0</p></footer><script type="module" src="/blog/foot.js"></script>
+    </div>
+  </body>
+</html>

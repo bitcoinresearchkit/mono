@@ -76,7 +76,7 @@ chart.show(365);                                 // the last 365 points in view
   `leftAxis`, the left one's, where a pane has a left scale (as `axis`; `leftShown`); both fields too, then `layout()`; `axisLeast`, the narrowest either goes (28), a page's own words kept on one or charts under each other lined up; `dateFormat`, how the crosshair writes a point's time (seconds). `timeAxis.format`, a
   page's own time labels: `(t, kind, unit)` (kind "year", "month", "day" or "time": what the label starts; unit, the step its
   row counts in: "year", "month", "day", "hour" or "minute") to words, "" for none there, null for the library's. The axis names time, not the data: with `ahead`, past the last point too, as time goes on by
-  its last step (in whole months from one month's start to another's: `time.timeAt(i)`). The canvases it lays in `element` are `aria-hidden`: the chart's name and
+  its last step (in whole months from one month's start to another's: `time.timeAt(i)`). The canvases it lays in `element` are `aria-hidden`, each marked `data-layer` (`pane`: the left axis, the plot and the right axis; `time-axis`; `crosshair`; `over`: the page's words over the pane), so a page can pick one by name: the chart's name and
   words are the page's (a heading, its legends).
   `ahead`, the time after the last point is the chart's too (false by default): the crosshair reads on into it and the
   time axis names it; without, the crosshair stops on the last point and the axis names no date past it.
@@ -93,6 +93,7 @@ chart.show(365);                                 // the last 365 points in view
   `onRange(listener)` (told `(from, to)` at each move drawn; a pull past a bound isn't in them, see below),
   `onLayout(listener)` (its size, its panes' places: a page's own things kept on them; a separator's drag, at each move),
   `setCrosshair(index, y)` (its date written by `crosshair.setFormat`: written as nothing, no badge, as a value's),
+  `holdCrosshair(index)` (a held point: the crosshair on it now and back on it whenever a pointer leaves; NaN, none),
   `onCrosshair(listener)` (its point, its pane, the series a pointer's on there), `reads` (a page's `(x, y) => index`, the point a
   pointer reads: zoomed out, bars' `farthestIn(time, scale, x)`, the one its pixel column draws, -1 once each point has its own bar; -1, the nearest, as with none), `onClick(listener)` (a click or a
   tap: its point, its pane, the series hit there; not a tap that caught a glide, which only stops it), `tagAt(x, y)` (the line whose tag is at a point on an axis),
@@ -190,13 +191,13 @@ clears); avoid reflecting programmatic calls. A programmatic
 
 ## Panes
 
-- `addPane({ share, scale: { mode, top, bottom }, left, format })`: `share`, its part of the height (0: no height, no
+- `addPane({ share, scale: { mode, top, bottom, head }, left, format })`: `share`, its part of the height (0: no height, no
   separator, nothing drawn, the panes either side of it one's neighbours; `chart.shownPanes`: those with a height, as last
   laid out); `mode`:
   `"linear"`, `"log"`, `"percent"` (each series as its change from its first value in view) or `"indexed"` (100 at it);
   a view wholly past the last point is fitted and read as the last view holding it was, so a scale keeps what it read
   as the view left the data;
-  `top` and `bottom`, room kept as shares of its height; `left`, its left scale's options; `format`, how its values are
+  `top` and `bottom`, room kept as shares of its height; `head`, pixels kept over its series besides; `left`, its left scale's options; `format`, how its values are
   written: `format(v, step)`, a value on its axis (a tag, a level's, the crosshair's) given `step`, the step between its
   ticks around it (`stepAt(v, scale)`: a decimal past theirs, in the unit it's written in: 89.0 by ticks 20 apart, 1.053
   by 0.02; the default writer's rule), elsewhere none. `setFormat(format, ticks, side)`: a side's own (`ticks`, its
@@ -206,7 +207,7 @@ clears); avoid reflecting programmatic calls. A programmatic
   its axis at the chart's left), `add(series, side)`, `remove(series)`, `order(list)` (its series drawn in that order,
   the last on top), `setRange(lo, hi, side)` (no range: fitted), `fittedRange(time, side)` (the range a real fit gives
   that side's scale, a held one left held at its range: the fit's margins, bases, other side and overlays stay as it
-  left them; nothing to fit, the range as it is), `setScale(side, { mode, top, bottom })` (a side's
+  left them; nothing to fit, the range as it is), `setScale(side, { mode, top, bottom, head })` (a side's
   scale's look, now and a left one made later), `hit(time, index, x, y)` (the series nearest a point, within 6 pixels).
 - `setLegend()`: its legend, over its plot's top left (made once, returned): `set(items, summary?)`, each
   `{ id, series, label, elements, hidden }` (the page's own `elements`, the first its key and name, the rest beside it;
@@ -218,6 +219,31 @@ clears); avoid reflecting programmatic calls. A programmatic
   else the one the crosshair's pointer is on. Hidden ones left out. Its look the page's
   stylesheet's, over a few rules of its own (`.bc-legend`, `.bc-legend-item`, `-key`, `-name`, `-value`, `-summary`), in
   the theme's `font`.
+- `new Annotations(pane)` (`bitview-charts/annotations.js`, not in the index: a page without it loads none of it): words
+  on its lines over its plot (one a pane), so no colour needs a key (as the Economist's chart style guide labels lines).
+  - `set(annotations)`, placed in the order given, each `{ series, text, color, at, from, className }`: a line of the
+    pane; its words; any CSS color, a page's `var(--…)` too; `at`, the point they're for, its index, else the line's end
+    in view (a line's name); `from`, with `at`, a span's first point (a change's start); `className`, the page's for its
+    look. Thrown on, a point not one of its series'. Shown from the next drawn frame: after it, the chart's
+    `invalidate()`, as for its other parts.
+  - Where: each ends at its point (a name, at its line's end in view; a note, one with `at`, 12 px short of it, off its
+    rule), above or under its line (a name 5 px off it, a note 16, so its leader always shows; a step or three further
+    out first; a note that can't end before its point starts 12 px past it), moved left (a note past its point,
+    right) till it crosses no series the pane shows, named or not, no gridline (a name's: a note sits
+    over them, the page giving it a background), no mark's dot or words and none placed before it; a note clear of its
+    line from its words to its point.
+  - Room: while a note's point is in view, the pane's fit raises its scale's head by what the note lacks over the
+    highest value under it (half the room at most), so it ends at its point above its line.
+  - Moving: a note is found again at each frame, as at rest, and hidden while it has no clear spot (never over its
+    line). A name still clear keeps its place, riding with its line; one that must move takes the clear spot nearest
+    it. With none, in a pan it keeps its place (a drag never blinks it); laid out anew, it takes the nearest spot that
+    crosses only gridlines, else ends over its point, held inside the plot and clear of the others. Hidden while its line is hidden or its point is out of view. Placed again at each drawn frame whose view,
+    plot size or anything the pane draws changed, and when a font face loads.
+  - Leaders: a note's runs straight down or up at its point (a span's first) always, its words beside the rule's top; a
+    name's runs from the words' nearest edge to its point, only from words not beside their line; none shorter than
+    5 px; a straight one on whole device pixels.
+  - Look: the page's stylesheet's, over a few rules of its own (`.bc-annotation`, `.bc-leaders`, the colour as
+    `--bc-color`), in the theme's `font`, over the crosshair's lines.
 
 ## Series
 

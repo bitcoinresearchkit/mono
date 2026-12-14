@@ -18,6 +18,10 @@ export const FORMATS = {
   btc: (v) => minus(Math.abs(v) >= 1e6 ? `${(v / 1e6).toFixed(2)}M BTC` : `${thousands(Math.round(v / 1000) * 1000)} BTC`),
   /** A change in bitcoin, signed: +12,000 BTC, −751,000 BTC */
   dbtc: (v) => (v > 0 ? "+" : "") + FORMATS.btc(v),
+  /** A count, whole: 46,953 */
+  count: (v) => minus(thousands(v)),
+  /** A plain ratio, to two places: 1.23 */
+  ratio: (v) => minus(v.toFixed(2)),
   /** A change in a share, in points: +0.3 pt */
   dpct: (v) => minus(`${v > 0 ? "+" : ""}${v.toFixed(1)} pt`),
 };
@@ -41,17 +45,17 @@ export function format(name) {
 export const CHANGES = /** @type {Record<string, (v: number) => string>} */ (Object.fromEntries(Object.keys(FORMATS).flatMap((name) => (FORMATS[`d${name}`] ? [[name, FORMATS[`d${name}`]]] : []))));
 
 /**
- * A "since written" line's live words, after the value as written: "Unchanged on Dec 13 so far" while the day's value
- * reads as written or its change rounds to none (6.36M BTC to 6.37M by 400 BTC isn't "+0 BTC"), else "Now 31.4%,
- * Dec 13 so far, −0.2 pt", the change since written; "so far" only while the day is still running. As HTML: its first
- * word in <em>, a value in <b>. blog.js writes them; blog.mjs holds their room.
+ * A "since written" line's live words, after the value as written: " · Unchanged on Dec 13 so far" while the day's
+ * value reads as written or its change rounds to none (6.36M BTC to 6.37M by 400 BTC isn't "+0 BTC"), else " · Now
+ * 31.4%, Dec 13 so far, −0.2 pt", the change since written; "so far" only while the day is still running. As HTML: a
+ * value in <b>. blog.js writes them; blog.mjs holds their room.
  * @param {string} fmt the line's format, one of CHANGES @param {number} then @param {number} now
  * @param {string} day the day of `now`, "Dec 13" @param {boolean} [running] whether that day is still running
  */
 export function sinceNow(fmt, then, now, day, running = true) {
   const f = format(fmt), change = CHANGES[fmt], when = running ? `${day} so far` : day;
   if (!Object.hasOwn(CHANGES, fmt)) throw new Error(`format "${fmt}" has no change format (a lead is one of ${Object.keys(CHANGES).join(", ")})`);
-  return f(then) === f(now) || !written(change(now - then)) ? `<em>Unchanged</em> on ${when}` : `<em>Now</em> <b>${f(now).replace("<", "&lt;")}</b>, ${when}, ${change(now - then)}`;
+  return ` · ${f(then) === f(now) || !written(change(now - then)) ? `Unchanged on ${when}` : `Now <b>${f(now).replace("<", "&lt;")}</b>, ${when}, ${change(now - then)}`}`;
 }
 
 /** A served series' id, as a pattern. */
