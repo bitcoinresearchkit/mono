@@ -54,6 +54,8 @@ import { withBlocks } from "./page-blocks.mjs";
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..");
 const POSTS = join(REPO, "blog", "posts"), BLOG = join(REPO, "website", "blog");
 const ORIGIN = "https://bitview.space";
+/** The hosts of bitview.space that are live. */
+const BITVIEW_HOSTS = new Set(["mcp.bitview.space", "studio.bitview.space"]);
 const args = process.argv.slice(2), check = args.includes("--check"), onlyAt = args.indexOf("--only"), only = onlyAt < 0 ? null : args[onlyAt + 1];
 if (onlyAt >= 0 && (!check || !only)) throw new Error("--only SLUG goes with --check: bun scripts/blog.mjs --check --only SLUG [server]");
 /** Whether a post is checked on this run: every one, or the one --only names. @param {{ slug: string }} post */
@@ -311,6 +313,13 @@ function read(file) {
   const open = elements(html, "*").list.filter((e) => !e.closed);
   for (const e of open) wrong(`a <${e.tag}> has no </${e.tag}> (the reader takes no end tag as implied: it would take in what follows): "${plain(e.inner).slice(0, 40)}…"`);
   if (open.length) return null;
+  // (A copy's address: Share names the address it's opened on, so a link pasted from the test host next.bitview.space, or a
+  // local or tailnet copy, sent readers there. Bitview's own hosts are the site, its MCP server and Studio's redirect; the host
+  // is read as a browser reads it, so //next.bitview.space/ and https://bitview.space@next.bitview.space/ are caught too.)
+  for (const { attrs: { href = "" } } of elements(html, "a").list) {
+    const host = URL.parse(href, ORIGIN)?.hostname ?? "";
+    if ((host.endsWith(".bitview.space") && !BITVIEW_HOSTS.has(host)) || host === "localhost" || host.endsWith(".ts.net") || /^127\.|^\[::1\]$/.test(host)) wrong(`a link to ${href.slice(0, 48)}…: ${host} is a copy of Bitview, not the site: a link is bitview.space's`);
+  }
   const top = children(html), [article] = top.list;
   if (top.list.length !== 1 || article.tag !== "article" || top.rest.trim()) return wrong("the file isn't one <article> and nothing else"), null;
   if (article.attrs["data-kind"] === "note") return readNote(slug, path, todos, html, article, wrong);
