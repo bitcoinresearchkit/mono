@@ -78,7 +78,8 @@ export function chooser(changed, own = () => null) {
     const id = b.dataset.id === own() ? null : /** @type {string} */ (b.dataset.id), stay = b.dataset.stay !== undefined;
     if (!id) return void (me.id ? off(stay) : stay || view());
     if (id !== me.id) {
-      if (!me.id) history.pushState({ chose: true }, "");
+      // (The entry starts at the scroll it was chosen at: a reload before the next scroll ends has a place to hold.)
+      if (!me.id) history.pushState({ chose: true, place: scrollY }, "");
       (me.id = id), (me.unread = null), (me.from = b), changed();
     }
     if (!stay) view();
