@@ -49,6 +49,7 @@ enum To {
 /// a page that makes the addresses under it (`website::ROUTES`, its page info then saying which exist: `respond`), and
 /// a `Page`'s or `Replaced`'s folder page answers 200. Checked once, as the router starts, so no request asks it.
 pub(crate) fn check_moved(site: &Site) {
+    let mut wrong = Vec::new();
     for (from, to) in MOVED {
         let (to, served, page) = match *to {
             To::Under(to) => (
@@ -64,8 +65,11 @@ pub(crate) fn check_moved(site: &Site) {
                 "a page",
             ),
         };
-        assert!(served, "MOVED /{from}/ goes to /{to}/, which the site doesn't answer with {page}");
+        if !served {
+            wrong.push(format!("MOVED /{from}/ goes to /{to}/, which the site doesn't answer with {page}"));
+        }
     }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
 /// The site's page for an address that names nothing.
@@ -109,7 +113,9 @@ fn moved(path: &str, query: Option<&str>) -> Option<String> {
             .then(|| (to, rest.strip_prefix('/').unwrap_or(rest)))
     })?;
     match to {
-        To::Under(to) => is_one_address(path).then(|| with_query(&format!("/{to}/{rest}"), query)),
+        // A rest with an extension names no place: the target's fallback skips those too (`website::get_file`).
+        To::Under(to) => (is_one_address(path) && Path::new(rest).extension().is_none())
+            .then(|| with_query(&format!("/{to}/{rest}"), query)),
         To::Page(to) => Some(with_query(&format!("/{to}/"), query)),
         To::Replaced(to) => Some(format!("/{to}/")),
     }
