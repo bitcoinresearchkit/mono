@@ -13,9 +13,10 @@
 // the rows, every preloaded file there, fallback fonts kept inline in every page that uses them and the craft rules (balanced headings, pretty text, equal-width digits, a place kept while it builds) in every page, the motion curves in every page that moves on one, the reader's place put right once built in every page that builds after it loads, answered() (a fetch given up when no answer begins) in every page that holds its markers, and the stars on GitHub written into every page that counts them. Run it after changing an app, and
 // before a release:
 //
-//   bun scripts/home.mjs [server]              writes FROM_APPS and Bottoms' stored ranking (by the server's data), then checks
+//   bun scripts/home.mjs [server]              writes FROM_APPS, Bottoms' stored ranking and Exposed's Who'd be first room (by the server's data), then checks
 //   bun scripts/home.mjs --check [server]      fails if FROM_APPS isn't what it'd be now, the stored ranking reads other
-//                                                than the code makes it of that server's data to its day, or a check fails
+//                                                than the code makes it of that server's data to its day, the room isn't
+//                                                what its words make of that server's data now, or a check fails
 //   bun scripts/home.mjs --pictures [server]   also makes its pictures again (a Chromium 136 or newer, for a safe area's override: CHROMIUM=path, if not found), shot from this checkout's pages with bitview.space's data (server serves only the series check); an API answer that fails, fails the run
 //   ... --pictures --data URL                    shot with that server's data instead (a page reading what bitview.space doesn't serve yet)
 //   bun scripts/home.mjs --icons [server]      also makes Bitview's icon and the favicon again, its pictures left
@@ -32,6 +33,7 @@ import { told as bottomsTold, weekOf } from "../website/bottoms/study.js";
 import { told as midlinesTold, described } from "../website/midlines/study.js";
 import { WEBP_QUALITY } from "./note-pictures.mjs";
 import { BLOCK_NAMES, FALLBACKS, REMAKE, launchOf, pageFaces, tags, withBlocks, withoutFallbacks } from "./page-blocks.mjs";
+import { ROOM_PAGE, withRoom } from "./exposed-room.mjs";
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SITE = join(REPO, "website");
@@ -230,6 +232,14 @@ if (!pictures && !icons) {
     } catch (error) {
       problems.push(`${page}/ranking.json ${check ? "unchecked" : "not written"} (${SERVER}): ${/** @type {Error} */ (error).message}`);
     }
+  }
+  // ── The room Exposed's Who'd be first keeps before its data lands, its own words of SERVER's data (exposed-room.mjs) ──
+  try {
+    const was = readFileSync(ROOM_PAGE, "utf8"), now = await withRoom(was, SERVER);
+    if (now !== was && check) problems.push(`exposed/index.html: Who'd be first's room isn't what its words make of ${SERVER}'s data now: run bun scripts/home.mjs ${SERVER}`);
+    else if (now !== was) writeFileSync(ROOM_PAGE, now), console.log("exposed/index.html: Who'd be first's room written");
+  } catch (error) {
+    problems.push(`exposed/index.html: Who'd be first's room ${check ? "unchecked" : "not written"} (${SERVER}): ${/** @type {Error} */ (error).message}`);
   }
 }
 

@@ -14,7 +14,9 @@
 // exposed balances (about 30 KB) and the hash price; on-spend the past year's two running totals (about
 // 6,000). The address breakdown reads its route (about 300 KB), then, for its notes, the exposed supply's description
 // (about 1 KB) and bare multisig's supply at the breakdown's block (under 100).
-import { BitviewClientBase } from "/modules/bitview-client/core.js";
+// (Modules named by their path from here, so scripts/home.mjs can import this file and read Who'd be first as the page does.)
+import { BitviewClientBase } from "../modules/bitview-client/core.js";
+import { coins, share, usd } from "../modules/bitcoin-amount/index.js";
 
 const client = new BitviewClientBase({ baseUrl: location.origin, memCache: false, browserCache: false });
 const get = (/** @type {string} */ path) => /** @type {Promise<any>} */ (client.getJson(`/api/series/${path}`));
@@ -262,13 +264,13 @@ export const addressBreakdown = () =>
 export function exposure({ count: addresses, supply: total, bins: { min, max, count, supply } }) {
   const bins = min.map((lo, i) => ({ lo, hi: max[i], sum: supply[i], count: count[i] }));
   /** At or above `x` BTC. In the bin holding x, the ones under it hold under x each, so the rest hold at least
-   * sum − count·x; at most, as many as can reach x do while the others sit at the bottom. And `over`, what they hold
-   * beyond x each, in all: at the least, so a one-time cost under it surely pays. A bin can't hold less beyond x than
-   * its sum − count·x, what it would if all held the same (exact for a bin all above x). @param {number} x */
+   * sum − count·x; at most, as many as can reach x do while the others sit at the bottom. And `beyond`: what they hold
+   * past x each, all told, at the least, so a one-time cost under it surely pays. A bin holds at least its sum − count·x
+   * past x (all of it held evenly), exactly that when all of it is above x. @param {number} x */
   const at = (x) => {
-    let lo = 0, hi = 0, nLo = 0, nHi = 0, over = 0;
+    let lo = 0, hi = 0, nLo = 0, nHi = 0, beyond = 0;
     for (const b of bins) {
-      over += Math.max(0, b.sum - b.count * x);
+      beyond += Math.max(0, b.sum - b.count * x);
       if (b.lo >= x) { lo += b.sum; hi += b.sum; nLo += b.count; nHi += b.count; continue; }
       if (b.hi <= x) continue;
       const most = Math.min(b.count, Math.floor((b.sum - b.count * b.lo) / (x - b.lo)));
@@ -277,7 +279,7 @@ export function exposure({ count: addresses, supply: total, bins: { min, max, co
       nLo += Math.max(0, Math.ceil((b.sum - b.count * x) / (b.hi - x)));
       nHi += most;
     }
-    return { share: [lo / total, hi / total], keys: [nLo, nHi], over };
+    return { share: [lo / total, hi / total], keys: [nLo, nHi], beyond };
   };
   /** The `n` biggest addresses. In the bin where they stop, its k biggest hold at least their even part and at most
    * all but what the rest need to sit at its bottom. @param {number} n */
@@ -454,6 +456,9 @@ const dust = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 2 });
 export const amount = (/** @type {number} */ v) => (v >= 1 ? btc : dust).format(v);
 export const outputs = (/** @type {number} */ n) => `${btc.format(n)} output${n === 1 ? "" : "s"}`;
 export const millions = (/** @type {number} */ v) => `${(v / 1e6).toFixed(2)}M`;
+/** Bitcoin said in full at a price, never as a bare share: its coins, their dollars, then with `all` (the whole supply)
+ * their share of all bitcoin. 3.2–3.9M BTC ($290–350B), 16–20% of all bitcoin. @param {number} price */
+export const worthAt = (price) => (/** @type {number} */ lo, hi = lo, all = 0) => `${coins(lo, hi)} (${usd(lo * price, hi * price, 2)})${all ? `, ${share(lo / all, hi / all)} of all bitcoin` : ""}`;
 /** A change with its sign, a true minus: +9,380, −13,200. @param {number} v @param {(v: number) => string} [f] */
 export const signed = (v, f = btc.format) => {
   const size = f(Math.abs(v));

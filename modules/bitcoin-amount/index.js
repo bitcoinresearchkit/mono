@@ -74,17 +74,21 @@ export function faintEnds(number) {
 // a page: it is said with these beside its coins and their dollars.
 
 const SCALES = /** @type {const} */ ([[1e12, "T"], [1e9, "B"], [1e6, "M"], [1e3, "K"], [1, ""]]);
-const significant = [1, 2, 3].map((digits) => new Intl.NumberFormat("en-US", { maximumSignificantDigits: digits }));
+/** @typedef {"halfExpand" | "floor"} Rounding to the nearest (half up), or down: a sure least never said above itself */
+const significant = /** @type {Record<Rounding, Intl.NumberFormat[]>} */ (Object.fromEntries(
+  /** @type {Rounding[]} */ (["halfExpand", "floor"]).map((roundingMode) => [roundingMode, [1, 2, 3].map((digits) => new Intl.NumberFormat("en-US", { maximumSignificantDigits: digits, roundingMode }))]),
+));
 /** An amount, or a range's two ends in one unit, to `digits` figures: 3.02M, 290–350B, 0.94; one figure where the ends agree.
- * @param {number} lo @param {number} [hi] @param {1 | 2 | 3} [digits] */
-export const figures = (lo, hi = lo, digits = 3) => {
-  const f = significant[digits - 1], rounded = (/** @type {number} */ d) => +f.format(hi / d).replaceAll(",", "");
+ * @param {number} lo @param {number} [hi] @param {1 | 2 | 3} [digits] @param {Rounding} [rounding] */
+export const figures = (lo, hi = lo, digits = 3, rounding = "halfExpand") => {
+  const f = significant[rounding][digits - 1], rounded = (/** @type {number} */ d) => +f.format(hi / d).replaceAll(",", "");
   // (The largest scale the top end rounds to 1 or more of, and below 1,000 of: 999.6K says 1M.)
   const [d, unit] = SCALES.find(([d]) => d === 1 || (rounded(d) >= 1 && rounded(d) < 1000)) ?? SCALES[0], a = f.format(lo / d), b = f.format(hi / d);
   return `${a === b ? b : `${a}–${b}`}${unit}`;
 };
-/** Dollars, or a range of them, as `figures` says them: $321B, $96B, $3.02M, $290–350B. @param {number} lo @param {number} [hi] @param {1 | 2 | 3} [digits] */
-export const usd = (lo, hi = lo, digits = 3) => `$${figures(lo, hi, digits)}`;
+/** Dollars, or a range of them, as `figures` says them: $321B, $96B, $3.02M, $290–350B.
+ * @param {number} lo @param {number} [hi] @param {1 | 2 | 3} [digits] @param {Rounding} [rounding] */
+export const usd = (lo, hi = lo, digits = 3, rounding = "halfExpand") => `$${figures(lo, hi, digits, rounding)}`;
 /** Bitcoin, or a range's two ends in one unit: sats under 0.001 BTC, one figure under 1, two above: 3.2–3.9M BTC, 0.5 BTC, 47K sats.
  * @param {number} lo @param {number} [hi] */
 export const coins = (lo, hi = lo) => (hi < 1e-3 ? `${figures(lo * 1e8, hi * 1e8, 2)} sats` : `${figures(lo, hi, hi < 1 ? 1 : 2)} BTC`);
