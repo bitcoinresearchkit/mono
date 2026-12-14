@@ -1375,7 +1375,7 @@
       }
       function go(/** @type {{ view: "year" | "day", date: string }} */ to) {
         at = to;
-        history.pushState(null, "", `?${new URLSearchParams(to)}`);
+        history.pushState({ place: 0 }, "", `?${new URLSearchParams(to)}`);
         // To the top before the new view is built: after, scrolling would lay out what was just built.
         scrollTo({ top: 0 });
         load();

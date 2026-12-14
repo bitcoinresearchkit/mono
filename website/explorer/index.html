@@ -3658,8 +3658,9 @@
       let navigations = 0;
       function go(href, replace = false) {
         navigations++;
-        if (replace) history.replaceState(history.state, "", href);
-        else history.pushState({ pushed: true }, "", href);
+        // (The entry starts at the top, where the view is scrolled to next: a reload before that scroll ends holds no place from the view before.)
+        if (replace) history.replaceState({ ...history.state, place: 0 }, "", href);
+        else history.pushState({ pushed: true, place: 0 }, "", href);
         scrollTo({ top: 0 });
         render();
       }
@@ -3744,8 +3745,8 @@
           if (e.key === "Escape") document.activeElement.blur();
           return;
         }
-        // (Back only to a place this page pushed: an entry made by it says so, and one that came from another page or site, or a
-        // reload of it, is left by going home, never out of Explorer.)
+        // (Back only to a place this page pushed: an entry made by it says so, and it keeps saying so through a reload, so that is left
+        // by Back too; one that came from another page or site is left by going home, never out of Explorer.)
         if (e.key === "Escape" && state.view?.kind !== "home") return history.state?.pushed ? history.back() : go(BASE);
         if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && state.view?.kind === "block" && isHeight(state.view.ref)) {
           const h = Number(state.view.ref) + (e.key === "ArrowLeft" ? -1 : 1);
