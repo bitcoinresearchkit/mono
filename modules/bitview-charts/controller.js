@@ -9,6 +9,8 @@ const FLICK_SPAN = 50;
 const PINCH_LEAST = 8;
 /** Ms of an eased move. */
 const EASED = 250;
+/** Ms from a hand's last move till the view is still: more than a gesture's events are apart. */
+const SETTLE = 150;
 
 /** A finger's pull past one of the view's bounds, in its own px: let go, it springs back to the bound. */
 class Pull {
@@ -73,6 +75,7 @@ export class Controller {
   #duration = 0;
   #since = motionTime();
   #handMoves = 0;
+  #settling = 0;
 
   /**
    * @param {HTMLElement} element @param {Timeline} time
@@ -104,6 +107,11 @@ export class Controller {
     return this.#to;
   }
 
+  // A pinch counts till a finger lifts: its start is in plot pixels, so a width change would make it jump.
+  get still() {
+    return !(this.#settling || this.#pinch || this.#flick || this.#zoom || this.#to || this.#past.by || this.#wide.by);
+  }
+
   /** How many moves a hand has made: a page tells them from the view's other moves (new data, a new size) by it. */
   get handMoves() {
     return this.#handMoves;
@@ -112,7 +120,19 @@ export class Controller {
   /** Counts a move a hand made: the chart's own gestures do, and a page's that moves the view on a hand's ask. */
   handMoved() {
     this.#handMoves++;
+    this.handScaled();
   }
+
+  /** A scale's move: uncounted, but not still. */
+  handScaled() {
+    clearTimeout(this.#settling);
+    this.#settling = setTimeout(this.#settled, SETTLE);
+  }
+
+  #settled = () => {
+    this.#settling = 0;
+    this.#move();
+  };
 
   /** @param {{ from: number, to: number }} to @param {number} [duration] */
   viewTo(to, duration = EASED) {
@@ -137,7 +157,11 @@ export class Controller {
   /** Glides stop; a pull springs back. */
   halt() {
     this.#flick = this.#zoom = this.#pinch = null;
-    for (const pull of [this.#past, this.#wide]) if (pull.by && !pull.springing) pull.spring(0), this.#move();
+    for (const pull of [this.#past, this.#wide])
+      if (pull.by && !pull.springing) {
+        pull.spring(0);
+        this.#move();
+      }
   }
 
   stop() {
@@ -156,10 +180,12 @@ export class Controller {
     return caught;
   }
 
-  /** A finger lifted, or one held for something else: no flick from its travel, and a pinch begins anew. */
+  /** A finger lifted, or one held for something else: no flick from its travel, and a pinch ends with a frame. */
   forget() {
     this.#velocity.reset();
+    if (!this.#pinch) return;
     this.#pinch = null;
+    this.#move();
   }
 
   /** @param {number} dx @param {number} x @param {number} at */
