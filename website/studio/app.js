@@ -2587,8 +2587,8 @@ addEventListener("resize", () => {
   for (const motion of layoutMotions()) motion.finish();
   releaseSize();
   const card = $("main");
-  card.style.setProperty("--card-motion", "0s");
-  requestAnimationFrame(() => requestAnimationFrame(() => card.style.removeProperty("--card-motion")));
+  card.style.setProperty("--surface-motion", "0s");
+  requestAnimationFrame(() => requestAnimationFrame(() => card.style.removeProperty("--surface-motion")));
 });
 // Once a face is in, the chart's words in it are measured again: the axes' kept widths are by the font's.
 const chartFontIn = (/** @type {boolean} */ loaded) => {

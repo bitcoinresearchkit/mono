@@ -424,9 +424,9 @@
         /* Shadows, each one shape, its colors by theme. What pops: its edge solid, the page's ground as a faint
                    ring, so over a chart's bright tags it's still its edge, not a gap. */
         --pop: inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / 0.05)), 0 0 0 1px light-dark(color-mix(in srgb, var(--app), black 7%), color-mix(in srgb, var(--app), white 8%)), 0 24px 64px -12px light-dark(rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.7)), 0 8px 20px -8px light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.5));
-        --card-shadow: 0 1px 2px light-dark(rgb(0 0 0 / 0.04), transparent), 0 24px 60px -30px light-dark(rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.6));
+        --surface-shadow: 0 1px 2px light-dark(rgb(0 0 0 / 0.04), transparent), 0 24px 60px -30px light-dark(rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.6));
         /* (Its ring, around its edge: an outline, not a shadow's spread, which Firefox redraws dearly as the card resizes.) */
-        --card-ring: 2px solid light-dark(transparent, rgb(0 0 0 / 0.2));
+        --surface-ring: 2px solid light-dark(transparent, rgb(0 0 0 / 0.2));
         --lift: 0 1px 3px light-dark(rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.3)), 0 0 0 1px light-dark(rgb(0 0 0 / 0.07), transparent);
         --hint-shadow: 0 0 0 1px light-dark(rgb(0 0 0 / 0.08), transparent), 0 4px 12px light-dark(rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.45));
         --sans: Inter, "Inter Fallback", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -1665,15 +1665,15 @@
         min-height: 0;
         margin: 8px 8px 8px 0;
         /* Its margins move as the layout does, the chart sized once for it (see sizeOnce); a breakpoint or a turned
-                   phone lands at once (--card-motion, see the resize listener): it would resize the chart each frame. */
-        transition: margin var(--card-motion, var(--quick)), border-radius var(--quick);
+                   phone lands at once (--surface-motion, see the resize listener): it would resize the chart each frame. */
+        transition: margin var(--surface-motion, var(--quick)), border-radius var(--quick);
         border: 1px solid var(--line);
         border-radius: var(--radius-xl);
         /* (Its sheen a line of its background, its ring an outline: resized, as the sidebar and the panel move, a box with
            an inset shadow and a spread one costs Firefox half its frames.) */
         background: linear-gradient(var(--sheen-color), var(--sheen-color)) 0 0 / 100% 1px no-repeat padding-box, var(--surface);
-        box-shadow: var(--card-shadow);
-        outline: var(--card-ring);
+        box-shadow: var(--surface-shadow);
+        outline: var(--surface-ring);
         isolation: isolate;
         container: card / inline-size;
       }
@@ -1686,7 +1686,7 @@
         min-width: 0;
         min-height: 0;
         clip-path: inset(0 round calc(var(--radius-xl) - 1px));
-        transition: clip-path var(--quick), padding var(--card-motion, var(--quick));
+        transition: clip-path var(--quick), padding var(--surface-motion, var(--quick));
       }
 
       .card-head {
@@ -5112,7 +5112,7 @@
           /* (The chart's foot rides up on the sheet; the sheet going, it's back in place before it's uncovered.) */
           body[data-sheet="panel"] .card-inner {
             padding-bottom: var(--sheet-half-height);
-            transition: padding var(--card-motion, var(--sheet));
+            transition: padding var(--surface-motion, var(--sheet));
           }
 
           body[data-sheet="panel"] .stage-foot {

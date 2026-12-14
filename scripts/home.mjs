@@ -363,6 +363,14 @@ for (const href of folders.map((name) => `/${name}/`)) {
   else if (image !== join(SITE, "assets", "cards", `${name}.jpg`)) wrong(`its og:image isn't its card, ${ORIGIN}/assets/cards/${name}.jpg`);
 }
 
+// ── `--card` is card mode's flag alone: a page colour of that name is taken over in its card (docs/share-cards.md) ──
+
+for (const file of new Bun.Glob("**/*.{html,css,js}").scanSync(SITE)) {
+  const text = readFileSync(join(SITE, file), "utf8");
+  for (const [use] of text.matchAll(/--card:(?!\s*own\b)[^;}"\n]*|var\(--card\s*[,)]/g))
+    problems.push(`${file}: ${use.trim()} uses --card, card mode's flag; give the page's own value another name (--surface)`);
+}
+
 // ── Every way into Studio a page has (this one's, and every other app's), in Studio's sitemap ──
 
 const sitemap = new Set([...readFileSync(join(SITE, "studio", "sitemap.xml"), "utf8").matchAll(/<loc>[^<]*\/studio\/presets\/([^<]*)<\/loc>/g)].map(([, path]) => path));
