@@ -788,7 +788,8 @@
       [data-card] {
         --card: own;
         --card-dated: yes;
-        header, #block, #trend, .sides, #pacesec, .lead, main > :not(.top) { display: none; }
+        /* (Named by id where the page gives one a display of its own, which a :not() list can't outrank.) */
+        header, #block, #trend, .sides, #pacesec, #balsec, .lead, main > :not(.top) { display: none; }
         main { max-width: none; padding: 40px 60px 0; }
         .top { display: block; }
         h1 { font-size: 64px; }
@@ -2185,6 +2186,8 @@
       function atkDraw() {
         if (!atk) return;
         const { ex } = atk, box = $("atkplot"), W = box.clientWidth, narrow = W < 500;
+        // (Not laid out, as on the share card, which hides the section: nothing to draw into, and no mark would fit to lay out.)
+        if (!W) return;
         const H = narrow ? 416 : 456, L = 2, R = 40, T = 100, B = 88, NS = "http://www.w3.org/2000/svg";
         const sx = (/** @type {number} */ x) => L + ((Math.log10(x) - E0) / (E1 - E0)) * (W - L - R), sy = (/** @type {number} */ v) => T + (1 - v) * (H - T - B);
         /** @param {Element} e @param {Record<string, string | number>} at */
