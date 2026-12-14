@@ -230,6 +230,17 @@ impl Pages {
                         Ok((address, page))
                     })
                     .collect::<Result<HashMap<_, _>>>()?;
+                // (Only a page that makes the addresses under its folder is served at them.)
+                let own = format!("{prefix}/");
+                if let Some(below) = pages.keys().find(|address| **address != own)
+                    && !website::routes(&template.path)
+                {
+                    return Err(format!(
+                        "{below} is under a page that doesn't make it: its head needs {}",
+                        website::ROUTES
+                    )
+                    .into());
+                }
                 let moved = match website::get_file(
                     path.with_file_name(MOVED).to_str().ok_or("Non-UTF-8 moved path")?,
                 ) {

@@ -1,5 +1,5 @@
 use std::{
-    collections::{BTreeMap, BTreeSet, HashMap},
+    collections::{BTreeMap, BTreeSet, HashMap, HashSet},
     fmt::Write,
     path::{Path, PathBuf},
     sync::OnceLock,
@@ -21,6 +21,8 @@ pub(crate) static EMBEDDED: Dir = include_dir!("$CARGO_MANIFEST_DIR/website");
 struct Served {
     release: String,
     files: HashMap<&'static Path, (Bytes, String, Option<HeaderValue>)>,
+    /// The pages that make the addresses under their folder (`ROUTES`).
+    routes: HashSet<&'static Path>,
 }
 
 static SERVED: OnceLock<Served> = OnceLock::new();
@@ -118,21 +120,33 @@ pub(crate) fn serve(cards: bool) {
 
 /// The file `path` names, else the `index.html` of the folder it names (`""` is the root's). A path
 /// naming neither, without an extension, gets the page of the nearest folder above it that has one,
-/// never the root's: an app's own addresses (Studio's presets, `studio/presets/...`), while a
-/// missing file (`studio/x.js`) or an unknown address at the root stays not found.
+/// never the root's, when that page makes its addresses in the browser (`ROUTES`): an app's own
+/// addresses (Explorer's blocks, Studio's presets, `studio/presets/...`). A missing file
+/// (`studio/x.js`), an unknown address under a page that doesn't (a blog note that never was), or
+/// at the root stays not found.
 pub(crate) fn get_file(path: &str) -> Result<File, Error> {
     let path = Path::new(path);
-    let above = path
-        .ancestors()
-        .skip(1)
-        .take_while(|folder| !folder.as_os_str().is_empty())
-        .filter(|_| path.extension().is_none());
-    let mut candidates = [path.to_path_buf(), path.join("index.html")]
-        .into_iter()
-        .chain(above.map(|folder| folder.join("index.html")));
-    candidates
-        .find_map(|candidate| File::embedded(&candidate))
+    let above = || {
+        path.ancestors()
+            .skip(1)
+            .take_while(|folder| !folder.as_os_str().is_empty())
+            .find_map(|folder| File::embedded(&folder.join("index.html")))
+            .filter(|page| routes(&page.path))
+    };
+    [path.to_path_buf(), path.join("index.html")]
+        .iter()
+        .find_map(|candidate| File::embedded(candidate))
+        .or_else(|| path.extension().is_none().then(above).flatten())
         .ok_or_else(Error::not_found)
+}
+
+/// What a page declares in its head when it makes the addresses under its folder in the browser, reading
+/// its own: the server answers each with the page, and its page info, if any, says which exist.
+pub(crate) const ROUTES: &str = r#"<meta name="routes" content="client" />"#;
+
+/// Whether the page at `index` makes the addresses under its folder (`ROUTES`).
+pub(crate) fn routes(index: &Path) -> bool {
+    served().routes.contains(index)
 }
 
 fn served() -> &'static Served {
@@ -159,6 +173,18 @@ impl Served {
             })
             .collect();
         let hashes: Vec<String> = files.iter().map(|(_, contents)| hash(contents)).collect();
+        // (In the head: a page's text may quote the tag.)
+        let routes = files
+            .iter()
+            .filter(|(path, contents)| {
+                content_type(path) == "text/html"
+                    && std::str::from_utf8(contents)
+                        .ok()
+                        .and_then(|html| html.split_once("</head>"))
+                        .is_some_and(|(head, _)| head.contains(ROUTES))
+            })
+            .map(|&(path, _)| path)
+            .collect();
         // (The content type too: how a file is served is part of what the release holds for good.)
         let mut every = String::new();
         for ((path, _), file_hash) in files.iter().zip(&hashes) {
@@ -226,7 +252,11 @@ impl Served {
             "Invalid website pages:\n{}",
             errors.join("\n")
         );
-        Served { release, files }
+        Served {
+            release,
+            files,
+            routes,
+        }
     }
 }
 
