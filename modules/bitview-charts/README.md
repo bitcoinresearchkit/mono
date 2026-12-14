@@ -379,7 +379,7 @@ clears); avoid reflecting programmatic calls. A programmatic
   page scrolled in the last 100 ms: that tap stops a fling; a finger's drag also from up to 22px beside the chart, on the
   bare page around it), the wheel left to the page, the
   view held with room for the rings past the first and last points. The page keeps the range and calls `update()` on
-  every change of it, its own too (the sliders say it then, and the chart redraws); all of it leaves with `chart.destroy()`. Each end a hidden `role=slider` (arrows, Home, End;
+  every change of it, its own too (the sliders say it then, and the chart redraws); all of it leaves with `chart.destroy()`. One a chart: a second throws. Its cursor, `ew-resize`, is the chart's while it's there. Each end a hidden `role=slider` (arrows, Home, End;
   `name` its label, `label(stop, end)` its value's words, end 0 the from end and 1 the to), its focus ring drawn in `focus`.
 - `Levels({ lines, side, format, behind })`: lines across a pane at values (thresholds, a baseline's base), behind every
   series (`behind: false`: in their order, over those added before), each `{ value, color, width, dash, tag, hidden, faint }`, its value tagged on its side's axis where it asks

@@ -684,7 +684,7 @@ export class Chart {
     };
     element.addEventListener("pointerdown", take, { signal });
     element.addEventListener("pointermove", (event) => {
-      if (this.hand) return void (fine(event) && (element.style.cursor = "ew-resize"));
+      if (this.hand) return;
       if (banded?.id === event.pointerId) {
         // (A mouse let go elsewhere: no press.)
         const dx = Math.abs(event.clientX - banded.x), dy = Math.abs(event.clientY - banded.y), pressed = !fine(event) || event.buttons;

@@ -30,6 +30,7 @@ export class Ends {
    * @param {{ stops: number, every?: number, range: () => [number, number], set: (from: number, to: number) => void, name: string, label: (stop: number, end: 0 | 1) => string, color: string, focus: string, at?: number }} options
    */
   constructor(chart, pane, { stops, every = 1, range, set, name, label, color, focus, at = 0 }) {
+    if (chart.hand) throw new Error("bitview-charts Ends: this chart already has a hand (another Ends); a chart takes one");
     this.chart = chart;
     this.pane = pane;
     this.stops = stops;
@@ -64,10 +65,11 @@ export class Ends {
       return slider;
     });
     pane.add(new Custom({ draw: (g, view) => this.#draw(g, view) }, { over: true }));
-    chart.hand = this;
+    // (Its cursor over the whole chart while it's the hand: set once, not at each move.)
+    (chart.hand = this), (chart.element.style.cursor = "ew-resize");
     signal.addEventListener("abort", () => {
       for (const slider of this.sliders) slider.remove();
-      if (chart.hand === this) chart.hand = null;
+      (chart.hand = null), (chart.element.style.cursor = "");
     });
     addEventListener("scroll", (event) => void (this.scrolled = event.timeStamp), { capture: true, passive: true, signal });
     // (The rings sit a few px inside the chart, which takes presses only on itself: a finger aimed at an end's ring by
