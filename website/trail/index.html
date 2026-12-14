@@ -1747,6 +1747,8 @@
         const ISO_AXIS_X = 1 / Math.hypot(1, ISO_SLOPE);
         const ISO_AXIS_Y = ISO_SLOPE * ISO_AXIS_X;
         const SETTINGS_KEY = "satoshi-trail:settings";
+        // (Settings kept before the latest day stopped being written hold it as `date`, which would now read as a pick: only a version that writes picks alone keeps its date.)
+        const SETTINGS_VERSION = 2;
         const SETTINGS_PERSIST_DELAY_MS = 140;
         const SUMMARY_CACHE_KEY = "satoshi-trail:summaries:v2";
         const COMPARISON_DAY_OFFSETS = {
@@ -2671,7 +2673,9 @@
             const stored = JSON.parse(
               localStorage.getItem(SETTINGS_KEY) || "{}",
             );
-            return stored && typeof stored === "object" ? stored : {};
+            if (!stored || typeof stored !== "object") return {};
+            if (stored.v !== SETTINGS_VERSION) delete stored.date;
+            return stored;
           } catch {
             return {};
           }
@@ -2987,7 +2991,7 @@
           try {
             localStorage.setItem(
               SETTINGS_KEY,
-              JSON.stringify(settings),
+              JSON.stringify({ ...settings, v: SETTINGS_VERSION }),
             );
           } catch {
             // Persistence can be unavailable in privacy-restricted contexts.
