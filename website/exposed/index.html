@@ -359,8 +359,8 @@
       /* (The hero's chart takes about what the headline and its key leave of the first screen; on a short phone its years fall just under it, for its bands to keep their names and its axis its steps.) */
       .top #env { height: clamp(248px, 100svh - 200px - env(safe-area-inset-top), 380px); }
       .share b { color: var(--ink); font-weight: 600; }
-      /* The total's most unusual change, one line at every width (it lands after the first draw): a link to the section
-         that tells what moved it, its tap reaching up over the gap above it. */
+      /* The total's change gone longest unmatched, one line at every width (it lands after the first draw): a link to the
+         section that tells it, its tap reaching up over the gap above it. */
       .trend { min-height: 1lh; margin: 6px 0 0; color: var(--soft); font-size: min(13px, 3.4vw); white-space: nowrap; }
       .trend a { position: relative; display: block; color: inherit; text-decoration: none; }
       .trend a::before { content: ""; position: absolute; inset: -13px 0 -4px; }
@@ -1171,7 +1171,7 @@
       <div class="note" id="firstnote"><p>Who'd be first: counted by address, from the exposed balances in 64 bins a decade, so exact at each bin's edge and a range inside one, under 2 px wide except at 50 BTC, where the early rewards sit. The bits are what-ifs, not forecasts: the best published attack today takes about 2¹²⁸ steps. Each is the cost of each further key if that much work were left, priced like mining's hashes at about 30 hashes a step (a guess, within 3 times either way). A weaker curve lowers every key at once: the line moves, nothing else.</p><p>Not counted: the one-time cost before the first key. For a quantum computer that cost is building it, which no paper prices; the 2026 times are for a machine primed once and reused key after key, for as long as its primed state holds; the year counts hold if it does. Bitcoin's keys all share one curve, so classical work carries over too. Today each key broken makes the next cheaper: after a thousand, the next costs about 1/56 of the first (Kuhn and Struik 2001). A one-time table of about 2¹⁷⁰ steps would bring each key to about 2⁸⁶ steps<span id="cost86"></span>, but costs more than breaking every exposed key one by one (Bernstein and Lange 2013).</p><p>A multisig address needs several keys, so it costs that many times one (not yet counted). Times per key, one machine unless said, as each paper states them: <span id="papers"></span>.</p></div>
       <p class="note">Keys on the move: all BTC sent, less what left exposed addresses.</p>
       <p class="note">Every number is a served series from Bitview's API; a chart's Download data link gives the series it's drawn from.</p>
-      <p class="note">The line under the total: of its changes over a day, 7 days, 30 days and a year, the one whose last as large lies furthest back, a year at least, else the 30 days. Each is judged in BTC and as a share of the exposed total, and named in the one that reaches further back.</p>
+      <p class="note">The line under the total: of its changes over a day, 7 days, 30 days and a year, the one whose last as large lies furthest back, the shorter on a tie. Each is judged in BTC and as a share of the exposed total, and named in the one that reaches further back.</p>
       <p class="note">Days are UTC, today so far. A range: the same change on each day of the year before. Most unusual: past its range, with its last move as large furthest back: since 2009 for all exposed coins, 2012 for the oldest, a year for each kind.</p>
     </main>
     <script type="module">
@@ -1853,14 +1853,14 @@
        * @param {number} days @param {string} [today] */
       const overWords = (days, today = "today so far") => (days === 1 ? (dayAt === yLast ? today : `on ${dayMonth(y.date[dayAt])}`) : days === YEAR ? "in a year" : `in ${days} days`);
       /** The line under the total: of its changes over a day, 7 days, 30 days and a year, the one whose last as large lies
-       * furthest back, a year at least, else the 30 days plainly; in the unit it holds in. A link to the section that tells
-       * it: What moved it up to 30 days, Is it growing over a year. @param {NonNullable<typeof pace>} got */
+       * furthest back (the shorter on a tie), in the unit it holds in, and since when: ever, its year a year or more back,
+       * else its day. A link to the section that tells it: What moved it up to 30 days, Is it growing over a year.
+       * @param {NonNullable<typeof pace>} got */
       const heroLine = ({ date, total }) => {
-        const picks = /** @type {const} */ ([1, 7, 30, 365]).map((days) => lastAsLarge(total, days)), best = picks.reduce((a, b) => (b.back > a.back ? b : a));
-        const told = best.back >= YEAR ? best : /** @type {(typeof picks)[number]} */ (picks.find((p) => p.days === MONTH)), { days, v, j, unit } = told;
+        const told = /** @type {const} */ ([1, 7, 30, 365]).map((days) => lastAsLarge(total, days)).reduce((a, b) => (b.back > a.back ? b : a)), { days, at, v, j, unit } = told;
         const fig = unit === "share" ? `${signed(told.share * 100, (s) => s.toFixed(1))}%` : `${signed(v, short)} BTC`;
-        const said = told !== best || best.back < YEAR ? "" : `, ${unit === "BTC" ? "the most BTC" : `the biggest ${v < 0 ? "fall" : "rise"}`} ${j < 0 ? "ever" : `since ${date[j].slice(0, 4)}`}`;
-        $("trend").innerHTML = `<a ${days > MONTH ? `href="#pace" data-days="${days}"` : `href="#why" data-why="${days}"`}><b>${fig}</b> ${overWords(days, "today")}${said}</a>`;
+        const since = j < 0 ? "ever" : `since ${at - j >= YEAR ? date[j].slice(0, 4) : dayMonth(date[j])}`;
+        $("trend").innerHTML = `<a ${days > MONTH ? `href="#pace" data-days="${days}"` : `href="#why" data-why="${days}"`}><b>${fig}</b> ${overWords(days, "today")}, ${unit === "BTC" ? "the most BTC" : `the biggest ${v < 0 ? "fall" : "rise"}`} ${since}</a>`;
       };
       /** Each span's finding. @type {Record<keyof typeof SPANS, string>} */
       let paceFindings;
