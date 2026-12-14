@@ -19,7 +19,7 @@ use crate::{
 /// Addresses served elsewhere on the site, each old folder (a path from the root) with where its addresses go now: a
 /// link or a search result to the old address still arrives, and so does one written for another explorer's addresses.
 /// Each goes to a page the site serves (`check_moved`); under a folder that lists its addresses (page info), only to
-/// one it lists.
+/// one it lists or one its rename record (moved.txt) sends on to.
 const MOVED: &[(&str, To)] = &[
     ("series", To::Page("catalog")),
     ("api-changes", To::Page("changes")),
@@ -122,10 +122,12 @@ fn moved(path: &str, query: Option<&str>) -> Option<String> {
     }
 }
 
+/// `path` with `query`, which a URL keeps before any fragment.
 fn with_query(path: &str, query: Option<&str>) -> String {
-    match query {
-        Some(query) => format!("{path}?{query}"),
-        None => path.to_owned(),
+    match (query, path.split_once('#')) {
+        (Some(query), Some((place, fragment))) => format!("{place}?{query}#{fragment}"),
+        (Some(query), None) => format!("{path}?{query}"),
+        (None, _) => path.to_owned(),
     }
 }
 
@@ -246,25 +248,14 @@ fn respond(site: &Site, uri: &Uri, request_headers: &HeaderMap) -> Result<Respon
         // whatever the address has been through. Else a 404 for search engines; a browser still gets the app, to say
         // what's missing there (an address that never was).
         Listing::Unknown => {
-            let under = moved(uri.path(), None);
-            let to = [Some(uri.path()), under.as_deref()]
+            let rewritten = moved(uri.path(), None);
+            let to = [Some(uri.path()), rewritten.as_deref()]
                 .into_iter()
                 .flatten()
                 .flat_map(|address| [address.to_owned(), other_spelling(address)])
-                .find_map(|address| {
-                    if site.pages.lists(&found.path, &address) {
-                        Some(address)
-                    } else {
-                        site.pages.moved(&found.path, &address).map(str::to_owned)
-                    }
-                });
+                .find_map(|address| site.pages.opens(&found.path, &address).map(str::to_owned));
             Ok(match to {
-                // (The query before the target's fragment, where a URL keeps it.)
-                Some(to) => {
-                    let (to, fragment) = to.split_once('#').unwrap_or((&to, ""));
-                    let fragment = if fragment.is_empty() { String::new() } else { format!("#{fragment}") };
-                    permanent(&format!("{}{fragment}", with_query(to, uri.query())))
-                }
+                Some(to) => permanent(&with_query(&to, uri.query())),
                 None => not_found(wants_page(request_headers).then_some(found)),
             })
         }
