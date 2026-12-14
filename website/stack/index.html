@@ -2175,6 +2175,8 @@
       /** Linear for the value; log for the cost, as the price and a coin's cost span cents to tens of thousands of dollars. */
       const LOG = { value: false, cost: true };
       const state = { amount: 100, every: /** @type {Every} */ ("week"), from: 0, to: 0, logs: { ...LOG }, view: /** @type {"value" | "cost"} */ ("value"), atlas: /** @type {"returns" | "edge"} */ ("returns") };
+      /** What a bare address opens on: the amount and schedule here, the last four years to the last day (spanStart(4)). */
+      const OPENING = { amount: state.amount, every: state.every };
       const logged = () => state.logs[state.view];
       /** @type {Run} */
       let plan;
@@ -2196,7 +2198,7 @@
         if (!(toDay >= first && toDay <= last)) unused.push("last day");
         state.to = toDay >= first && toDay <= last ? toDay : last;
         if (from !== null && !(fromDay >= first && fromDay <= state.to)) unused.push("first day");
-        state.from = fromDay >= first && fromDay <= state.to ? fromDay : Math.max(first, yearsBefore(state.to, 4) + 1);
+        state.from = fromDay >= first && fromDay <= state.to ? fromDay : spanStart(4);
         if (view !== null) view === "value" || view === "cost" ? (state.view = view) : unused.push("chart");
         if (scale !== null) scale === "log" || scale === "lin" ? (state.logs[state.view] = scale === "log") : unused.push("scale");
         if (atlas !== null) atlas === "returns" || (atlas === "smart" && comparable) ? (state.atlas = atlas === "smart" ? "edge" : "returns") : unused.push("map");
@@ -2208,12 +2210,16 @@
       };
 
       function writeAddress() {
-        const query = new URLSearchParams({ amount: String(state.amount), every: state.every, from: iso(state.from) });
+        // (What differs from a bare address, which opens on the last four years to the last day: a link made today names no day it wasn't given.)
+        const query = new URLSearchParams();
+        if (state.amount !== OPENING.amount) query.set("amount", String(state.amount));
+        if (state.every !== OPENING.every) query.set("every", state.every);
+        if (state.from !== spanStart(4)) query.set("from", iso(state.from));
         if (state.to !== last) query.set("to", iso(state.to));
         if (logged() !== LOG[state.view]) query.set("scale", logged() ? "log" : "lin");
         if (state.view === "cost") query.set("view", "cost");
         if (state.atlas === "edge") query.set("map", "smart");
-        history.replaceState(history.state, "", `?${query}`);
+        history.replaceState(history.state, "", query.size ? `?${query}` : location.pathname);
       }
 
       const amountInput = /** @type {HTMLInputElement} */ ($("amount"));

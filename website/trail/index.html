@@ -2967,7 +2967,8 @@
           };
           // (Only a reader's pick is kept, so a link from one who never picked opens in the layout's default.)
           if (state.dimensionChoice) settings.dimension = state.dimensionChoice;
-          if (isIsoDate(state.preferredDate)) {
+          // (The latest day is the default, not a pick: a link or a kept setting that named it would stay on the day it was made.)
+          if (isIsoDate(state.preferredDate) && state.preferredDate !== state.dates.at(-1)) {
             settings.date = state.preferredDate;
           }
 
