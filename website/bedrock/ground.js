@@ -112,8 +112,9 @@ const TILES = {
       const column = Math.floor(i * dot) - band.start;
       return column >= 0 && column < band.lo.length && band.lo[column] <= (j + 1) * dot && band.hi[column] >= j * dot;
     };
-    const { a, b, c, d, e, f } = g.getTransform(), upright = Math.abs(b) < 1e-9 && Math.abs(c) < 1e-9;
-    if (!upright && (Math.abs(a) > 1e-9 || Math.abs(d) > 1e-9)) throw new Error("ground.js grain: a picture turned other than by quarters");
+    // (Firefox keeps a transform in 32 bits: a quarter turn leaves 4.4e-8 where the others leave 6e-17, so "nothing" is a millionth of the matrix's own size.)
+    const { a, b, c, d, e, f } = g.getTransform(), none = 1e-6 * Math.max(Math.abs(a), Math.abs(b), Math.abs(c), Math.abs(d)), upright = Math.abs(b) <= none && Math.abs(c) <= none;
+    if (!upright && (Math.abs(a) > none || Math.abs(d) > none)) throw new Error("ground.js grain: a picture turned other than by quarters");
     // (Tens of thousands of dots a layer, each a fillRect under the layer's clip, were most of a page's paint. They are
     // the same dots, in the same order and at the same strength, written into pixels here and laid on in one draw under
     // the same clip. Each covers the part of a screen pixel a filled rectangle would.)
