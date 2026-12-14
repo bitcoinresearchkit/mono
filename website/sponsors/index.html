@@ -477,15 +477,22 @@
         // (Written into the entry's state with the place, so what the page leaves is told from the entry a Back goes to: a key where there is one, else
         // the one its state holds, else a new one.)
         const tokenOfEntry = () => entryKey() ?? history.state?.entry ?? String(Math.random());
-        let heldAt = history.state?.place ?? storedPlace(), readerMoved = false, token = tokenOfEntry(), backs = 0;
+        let heldAt = history.state?.place ?? storedPlace(), readerMoved = false, token = tokenOfEntry(), quiet;
         nav?.addEventListener("currententrychange", () => (token = tokenOfEntry()));
         // (A step Back is told here too: it is the only word of one a browser without the Navigation API gives.)
         addEventListener("popstate", () => (token = tokenOfEntry()));
         const hold = () => (heldAt === undefined ? document.querySelector(":target")?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: heldAt, behavior: "instant" }));
-        const holding = new ResizeObserver(hold);
+        // Held on each change of the page's size until the reader moves, or until the page, once built, has stood still: a
+        // second at its place, or 30 s short of it (a read that's slow).
+        const release = () => (clearTimeout(quiet), holding.disconnect());
+        const settle = () => {
+          clearTimeout(quiet);
+          if (!building()) quiet = setTimeout(release, heldAt === undefined || Math.abs(scrollY - heldAt) < 1 ? 1000 : 30_000);
+        };
+        const holding = new ResizeObserver(() => (hold(), settle()));
         holding.observe(root);
         const stamp = (top = history.state?.place) => (history.state?.place !== top || history.state?.entry !== token) && history.replaceState({ ...history.state, place: top, entry: token }, "");
-        const moved = () => ((readerMoved = true), holding.disconnect(), stamp());
+        const moved = () => ((readerMoved = true), release(), stamp());
         for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, moved, { passive: true });
         // (Shown again from the back-forward cache: the reader hasn't moved on this showing yet.)
         addEventListener("pageshow", (event) => event.persisted && (readerMoved = false));
@@ -493,7 +500,7 @@
         addEventListener("hashchange", () => building() && ((heldAt = undefined), (readerMoved = false), holding.observe(root)));
         // (A frame after it's built, held once more as it lets go: the last to land is laid out in the frame that says so, and
         // a resize is told after the frame's callbacks, past the one that lets go.)
-        new MutationObserver(() => building() || requestAnimationFrame(() => (readerMoved || hold(), holding.disconnect()))).observe(root, { attributeFilter: ["data-drawing"] });
+        new MutationObserver(() => building() || requestAnimationFrame(() => readerMoved || (hold(), settle()))).observe(root, { attributeFilter: ["data-drawing"] });
         const keepPlace = () => (stamp(scrollY), storePlace(scrollY));
         // (Kept as each scroll ends: a reload drops what pagehide writes in Chromium and Firefox; pagehide for a scroll
         // still moving. Only once the reader moved on this showing: the browser's own scrolls are its restore, cut short
@@ -507,6 +514,9 @@
           // An entry the page makes (at url, else the address it has) that starts at the place top, pushed, or with replace the current one's, its state kept
           // and state added: a reload before the next scroll ends holds it, and a Back to it finds it.
           start(url, top, { replace = false, state = {} } = {}) {
+            release();
+            // (The entry being left keeps where the reader is: a scroll stopped by the page's end can end with no scrollend.)
+            if (!replace && readerMoved) keepPlace();
             // (With no Navigation API there's no key to wait for: the token is made first, so the one write holds it.)
             const entry = replace ? token : nav ? undefined : String(Math.random());
             history[replace ? "replaceState" : "pushState"]({ ...(replace && history.state), ...state, place: top, entry }, "", url);
@@ -514,16 +524,14 @@
             stamp(top);
             storePlace(top);
           },
-          // A step Back to a view the page builds again (drawn: settled once it is) goes to the place its entry kept, unless the
-          // reader moves meanwhile or another step comes: the browser put it back before the view was there to hold it. A frame
-          // after the view is drawn, since the browser puts its own back right after popstate, in the same task: a view any sooner is undone.
-          async back(drawn) {
-            const mine = ++backs;
+          // A step Back to a view the page builds again: the page is building again, so it is held at the place its entry kept as on a
+          // first build, and the page takes data-drawing off once the view is drawn. (The browser put the place back right after popstate,
+          // in the same task, before the view was there: a view read slowly then moves it, by clamping and by scroll anchoring.)
+          back() {
+            release();
             readerMoved = false;
-            await drawn;
-            await new Promise(requestAnimationFrame);
-            const top = history.state?.place ?? storedPlace();
-            if (mine === backs && !readerMoved && top !== undefined) scrollTo({ top, behavior: "instant" });
+            heldAt = history.state?.place ?? storedPlace();
+            if (heldAt !== undefined) (root.setAttribute("data-drawing", ""), holding.observe(root));
           },
         };
       }
