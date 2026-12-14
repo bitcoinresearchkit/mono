@@ -2224,13 +2224,16 @@
         /** The least between the centres of label `k - 1` and `k`. */
         const apart = (/** @type {number} */ k) => Math.max(GAP, (marks[k - 1].w + marks[k].w) / 2 + 8);
         // (The ends keep their labels, and their cells, in the plot.)
-        const lo = L + Math.max(GAP, marks[0].w) / 2, hi = W - R - Math.max(GAP, marks[marks.length - 1].w) / 2, lx = marks.map((m) => m.x);
-        for (let k = 0; k < lx.length; k++) lx[k] = Math.max(lx[k], k ? lx[k - 1] + apart(k) : lo);
-        for (let k = lx.length - 1; k >= 0; k--) lx[k] = Math.min(lx[k], k < lx.length - 1 ? lx[k + 1] - apart(k + 1) : hi);
-        marks.forEach(({ x, cell, leader, say }, k) => {
-          const left = k ? (lx[k - 1] + lx[k]) / 2 : L, right = k < lx.length - 1 ? (lx[k] + lx[k + 1]) / 2 : W - R;
-          attrs(cell, { x: left, width: right - left }), attrs(leader, { d: `M${lx[k].toFixed(1)},${ly + 6}L${x.toFixed(1)},${ly + 18}V${sy(0)}` }), attrs(say, { x: lx[k] });
-        });
+        // (A plot too narrow for any paper's mark has none to place.)
+        if (marks.length) {
+          const lo = L + Math.max(GAP, marks[0].w) / 2, hi = W - R - Math.max(GAP, marks[marks.length - 1].w) / 2, lx = marks.map((m) => m.x);
+          for (let k = 0; k < lx.length; k++) lx[k] = Math.max(lx[k], k ? lx[k - 1] + apart(k) : lo);
+          for (let k = lx.length - 1; k >= 0; k--) lx[k] = Math.min(lx[k], k < lx.length - 1 ? lx[k + 1] - apart(k + 1) : hi);
+          marks.forEach(({ x, cell, leader, say }, k) => {
+            const left = k ? (lx[k - 1] + lx[k]) / 2 : L, right = k < lx.length - 1 ? (lx[k] + lx[k + 1]) / 2 : W - R;
+            attrs(cell, { x: left, width: right - left }), attrs(leader, { d: `M${lx[k].toFixed(1)},${ly + 6}L${x.toFixed(1)},${ly + 18}V${sy(0)}` }), attrs(say, { x: lx[k] });
+          });
+        }
         const paperOn = () => papers.forEach((g, i) => g?.classList.toggle("on", i === atkPaper));
         const read = (/** @type {number | null} */ i) => { atkPaper = i, paperOn(), paperSay(); };
         paperOn();
