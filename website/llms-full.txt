@@ -14,7 +14,7 @@
 - Metrics: 33568
 - Operations: 122
 
-For machine-readable tool construction, use [https://bitview.space/openapi.json](https://bitview.space/openapi.json). For the complete source-derived series tree, use [https://bitview.space/api/series](https://bitview.space/api/series).
+For machine-readable tool construction, use [https://bitview.space/openapi.json](https://bitview.space/openapi.json).
 
 ## Operations
 
