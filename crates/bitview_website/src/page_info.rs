@@ -254,6 +254,11 @@ impl Pages {
                                     format!("{MOVED}: not an old and a new address: {line}")
                                 })?;
                             let (from, to) = (format!("{prefix}{from}"), format!("{prefix}{to}"));
+                            // (A row for a live address would never be reached: the page answers first. The other
+                            // slash spelling may be a row: an old folder address beside a live preset of its name.)
+                            if pages.contains_key(&from) {
+                                return Err(format!("{MOVED}: {from} is still a page").into());
+                            }
                             // (Each to a page of the folder: never a redirect to a 404, or to another.)
                             let place = to.split_once('#').map_or(to.as_str(), |(place, _)| place);
                             if !pages.contains_key(place) {
@@ -299,16 +304,15 @@ impl Pages {
         self.0.contains_key(index)
     }
 
-    /// Whether the folder of `index` lists `address`.
-    pub(crate) fn lists(&self, index: &Path, address: &str) -> bool {
-        self.0
-            .get(index)
-            .is_some_and(|folder| folder.pages.contains_key(address))
-    }
-
-    /// Where the folder of `index` says `address` opens now, if it once was one of its addresses (`MOVED`).
-    pub(crate) fn moved(&self, index: &Path, address: &str) -> Option<&str> {
-        self.0.get(index)?.moved.get(address).map(String::as_str)
+    /// Where `address` opens in the folder of `index`: itself if the folder lists it, else where the folder says it
+    /// opens now if it once was one of its addresses (`MOVED`).
+    pub(crate) fn opens<'a>(&'a self, index: &Path, address: &'a str) -> Option<&'a str> {
+        let folder = self.0.get(index)?;
+        if folder.pages.contains_key(address) {
+            Some(address)
+        } else {
+            folder.moved.get(address).map(String::as_str)
+        }
     }
 
     /// What the folder of `index`, the file that answers `address`, makes of it: only that folder owns the

@@ -19,7 +19,7 @@ use crate::{
 /// Addresses served elsewhere on the site, each old folder (a path from the root) with where its addresses go now: a
 /// link or a search result to the old address still arrives, and so does one written for another explorer's addresses.
 /// Each goes to a page the site serves (`check_moved`); under a folder that lists its addresses (page info), only to
-/// one it lists.
+/// one it lists or one its rename record (moved.txt) sends on to.
 const MOVED: &[(&str, To)] = &[
     ("series", To::Page("catalog")),
     ("api-changes", To::Page("changes")),
@@ -31,7 +31,8 @@ const MOVED: &[(&str, To)] = &[
     ("mempool-block", To::Under("explorer/mempool-block")),
     // The old charts' addresses name nothing in Studio, which replaced them.
     ("charts", To::Replaced("studio")),
-    // Studio's presets' first addresses (October 2026), each to its place now, written as listed.
+    // Studio's presets' first addresses (October 2026), each to its place now, written as listed. One that has been
+    // renamed since is found as the address under the new folder, in the folder's rename record (moved.txt).
     ("studio/chart", To::Under("studio/presets")),
 ];
 
@@ -121,10 +122,12 @@ fn moved(path: &str, query: Option<&str>) -> Option<String> {
     }
 }
 
+/// `path` with `query`, which a URL keeps before any fragment.
 fn with_query(path: &str, query: Option<&str>) -> String {
-    match query {
-        Some(query) => format!("{path}?{query}"),
-        None => path.to_owned(),
+    match (query, path.split_once('#')) {
+        (Some(query), Some((place, fragment))) => format!("{place}?{query}#{fragment}"),
+        (Some(query), None) => format!("{path}?{query}"),
+        (None, _) => path.to_owned(),
     }
 }
 
@@ -241,28 +244,17 @@ fn respond(site: &Site, uri: &Uri, request_headers: &HeaderMap) -> Result<Respon
             None => answer(found, site.kept(kept), request_headers),
         }),
         // Not one of an app's addresses. One it once had: where it opens now. One of them written the slash the other
-        // way, or under a folder that moved, or both: there. Else a 404 for search engines; a browser still gets the
-        // app, to say what's missing there (a renamed address).
+        // way, or under a folder that moved (`MOVED`), or both: there, the folder's old addresses too, so one answer
+        // whatever the address has been through. Else a 404 for search engines; a browser still gets the app, to say
+        // what's missing there (an address that never was).
         Listing::Unknown => {
-            // (Either slash spelling of it, as a live one's.)
-            let path = uri.path();
-            let other = path.strip_suffix('/').map_or_else(|| format!("{path}/"), str::to_owned);
-            let to = site.pages.moved(&found.path, path);
-            if let Some(to) = to.or_else(|| site.pages.moved(&found.path, &other)) {
-                // (The query before the target's fragment, where a URL keeps it.)
-                let (to, fragment) = match to.split_once('#') {
-                    Some((to, fragment)) => (to, format!("#{fragment}")),
-                    None => (to, String::new()),
-                };
-                return Ok(permanent(&format!("{}{fragment}", with_query(to, uri.query()))));
-            }
-            let moved = moved(uri.path(), None);
-            let listed = [Some(uri.path()), moved.as_deref()]
+            let rewritten = moved(uri.path(), None);
+            let to = [Some(uri.path()), rewritten.as_deref()]
                 .into_iter()
                 .flatten()
                 .flat_map(|address| [address.to_owned(), other_spelling(address)])
-                .find(|address| site.pages.lists(&found.path, address));
-            Ok(match listed {
+                .find_map(|address| site.pages.opens(&found.path, &address).map(str::to_owned));
+            Ok(match to {
                 Some(to) => permanent(&with_query(&to, uri.query())),
                 None => not_found(wants_page(request_headers).then_some(found)),
             })
