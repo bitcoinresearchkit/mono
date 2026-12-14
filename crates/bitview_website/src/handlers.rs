@@ -31,7 +31,8 @@ const MOVED: &[(&str, To)] = &[
     ("mempool-block", To::Under("explorer/mempool-block")),
     // The old charts' addresses name nothing in Studio, which replaced them.
     ("charts", To::Replaced("studio")),
-    // Studio's presets' first addresses (October 2026), each to its place now, written as listed.
+    // Studio's presets' first addresses (October 2026), each to its place now, written as listed. One that has been
+    // renamed since is found as the address under the new folder, in the folder's rename record (moved.txt).
     ("studio/chart", To::Under("studio/presets")),
 ];
 
@@ -241,29 +242,29 @@ fn respond(site: &Site, uri: &Uri, request_headers: &HeaderMap) -> Result<Respon
             None => answer(found, site.kept(kept), request_headers),
         }),
         // Not one of an app's addresses. One it once had: where it opens now. One of them written the slash the other
-        // way, or under a folder that moved, or both: there. Else a 404 for search engines; a browser still gets the
-        // app, to say what's missing there (a renamed address).
+        // way, or under a folder that moved (`MOVED`), or both: there, the folder's old addresses too, so one answer
+        // whatever the address has been through. Else a 404 for search engines; a browser still gets the app, to say
+        // what's missing there (an address that never was).
         Listing::Unknown => {
-            // (Either slash spelling of it, as a live one's.)
-            let path = uri.path();
-            let other = path.strip_suffix('/').map_or_else(|| format!("{path}/"), str::to_owned);
-            let to = site.pages.moved(&found.path, path);
-            if let Some(to) = to.or_else(|| site.pages.moved(&found.path, &other)) {
-                // (The query before the target's fragment, where a URL keeps it.)
-                let (to, fragment) = match to.split_once('#') {
-                    Some((to, fragment)) => (to, format!("#{fragment}")),
-                    None => (to, String::new()),
-                };
-                return Ok(permanent(&format!("{}{fragment}", with_query(to, uri.query()))));
-            }
-            let moved = moved(uri.path(), None);
-            let listed = [Some(uri.path()), moved.as_deref()]
+            let under = moved(uri.path(), None);
+            let to = [Some(uri.path()), under.as_deref()]
                 .into_iter()
                 .flatten()
                 .flat_map(|address| [address.to_owned(), other_spelling(address)])
-                .find(|address| site.pages.lists(&found.path, address));
-            Ok(match listed {
-                Some(to) => permanent(&with_query(&to, uri.query())),
+                .find_map(|address| {
+                    if site.pages.lists(&found.path, &address) {
+                        Some(address)
+                    } else {
+                        site.pages.moved(&found.path, &address).map(str::to_owned)
+                    }
+                });
+            Ok(match to {
+                // (The query before the target's fragment, where a URL keeps it.)
+                Some(to) => {
+                    let (to, fragment) = to.split_once('#').unwrap_or((&to, ""));
+                    let fragment = if fragment.is_empty() { String::new() } else { format!("#{fragment}") };
+                    permanent(&format!("{}{fragment}", with_query(to, uri.query())))
+                }
                 None => not_found(wants_page(request_headers).then_some(found)),
             })
         }
