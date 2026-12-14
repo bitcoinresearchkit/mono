@@ -4831,6 +4831,7 @@ function showHome(push = true, /** @type {{ top: number, rows: Record<string, nu
   prefs.home = true;
   savePrefs();
   if (push) history.pushState(homeState(uid()), "");
+  showAddress();
   let focusTo = /** @type {HTMLElement | null} */ (null), focusWas = /** @type {Element | null} */ (null);
   void grid.morph(false, () => {
     document.body.toggleAttribute("data-home", true);
@@ -4870,6 +4871,7 @@ function leaveHome(show = () => {}, /** @type {HTMLElement | null} */ before = n
   show();
   if (push && history.state?.home) (history.replaceState({ ...history.state, ...homeState(), place: leftPlace }, ""), grid.leftPlaces.set(history.state.key, leftPlace));
   if (push) history.pushState({ chart: chart.id, fromHome: true, place: leftPlace }, "");
+  showAddress();
   const focused = $("home").contains(document.activeElement);
   return grid.morph(true, () => {
     before?.classList.remove("opening");
@@ -4923,6 +4925,7 @@ addEventListener("popstate", (event) => {
   stillStep(/** @type {PopStateEvent & { hasUAVisualTransition?: boolean }} */ (event).hasUAVisualTransition === true);
   if (home && shownKey && document.body.hasAttribute("data-home")) grid.leftPlaces.set(shownKey, galleryPlace());
   shownKey = event.state?.key;
+  grid.cancelPendingOpen();
   if (location.hash !== brokenLink && isLinkHash(location.hash)) return;
   grid.closeDialogs();
   if (event.state?.home) {
@@ -4956,10 +4959,11 @@ addEventListener("popstate", (event) => {
   if (routed >= 0) forgetSpans(doc.id);
   // (Its step names what it opens (a preset edited since: its preview), so opening it pushes no step: Forward kept.)
   if (history.state?.chart && history.state.chart !== doc.id) history.replaceState({ ...history.state, chart: doc.id }, "");
-  if (again) displayed = null;
-  grid.go(doc, false);
-  if (again) refresh(true);
-  showAddress();
+  grid.go(doc, false, () => {
+    if (doc !== chart) openChart(doc);
+    else if (again) (displayed = null), refresh(true);
+    showAddress();
+  });
 });
 // (The screen turned or resized mid-slide: each sheet's slide in flight is where it was going at once, laid out for
 // the screen it's on, not slid on by the old one's way. One stopped already stays so: finished, it'd be back.)
