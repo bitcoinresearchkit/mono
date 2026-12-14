@@ -1104,7 +1104,7 @@
     </main>
     <script type="module">
       import { createChart, Levels, Marks, compact, press, rightBlank } from "../modules/bitview-charts/index.js";
-      import { history, blockTime, days, blocks, year, totals, kindDays, normal, ofYear, running, locks, lastSigned, neverSpent, flows, landings, exposedBalances, exposure, hashCost, hiddenSpent, locked, latest, inBlock, moved, lastReached, KINDS, NAMES, label, ADDRESSED, YEAR, MONTH, btc, amount, outputs, millions, signed, dated, dayMonth } from "./data.js";
+      import { history, blockTime, days, blocks, year, totals, kindDays, normal, ofYear, running, locks, lastSigned, neverSpent, flows, landings, exposedBalances, exposure, hashCost, hiddenSpent, locked, latest, inBlock, moved, lastReached, weekAgo, KINDS, NAMES, label, ADDRESSED, YEAR, MONTH, btc, amount, outputs, millions, signed, dated, dayMonth } from "./data.js";
       import { PAPERS, BITS, E0, E1, machinesOf, machinesSay, tagged, paperName, yearOf, firstWords } from "./first.js";
       import { usd, coins, share, worthAt } from "../modules/bitcoin-amount/index.js";
       import * as breakdown from "./breakdown.js";
@@ -1608,10 +1608,10 @@
             out += `<line x1="0" x2="${W}" y1="${yy}" y2="${yy}" stroke="${look.soft}" stroke-opacity="0.35" stroke-dasharray="2 4"/><text x="0" y="${(+yy - 4).toFixed(1)}" font-size="${small}" font-weight="500" fill="${look.soft}">${amount(v)} BTC</text>`;
           }
           out += `<path d="${woke}" fill="${look.y10}"/><path d="${y9}" fill="${look.y9}"/><path d="${keys}" fill="${look["x-p2pk"]}"/>`;
-          // Each week back from the latest block, at its height: 2,016 blocks a fortnight, about 1,008 a week.
-          for (let k = 0; k * 1008 < all; k++) {
-            const xx = W - (k * 1008 / all) * W;
-            out += `<text x="${Math.min(W, Math.max(0, xx)).toFixed(1)}" y="${H - 2}" text-anchor="${k ? "middle" : "end"}" font-size="${small}" font-weight="${k ? 500 : 600}" fill="${k ? look.soft : look.ink}">${k ? `${k} week${k > 1 ? "s" : ""} ago` : "latest"}</text>`;
+          // Each week back from today, named by its day at that day's first block.
+          for (let k = 0; 7 * k < chain.days.length; k++) {
+            const day = chain.days[chain.days.length - 1 - 7 * k], xx = k ? x(day.height) : W;
+            out += `<text x="${Math.min(W, Math.max(0, xx)).toFixed(1)}" y="${H - 2}" text-anchor="${k ? "middle" : "end"}" font-size="${small}" font-weight="${k ? 500 : 600}" fill="${k ? look.soft : look.ink}">${k ? dayMonth(day.date) : "latest"}</text>`;
           }
           svg.setAttribute("viewBox", `0 0 ${W} ${H}`), (svg.innerHTML = out);
           horizon("chainsea", line, foot);
@@ -1984,7 +1984,8 @@
       /** The idle coins, and their change in a year. @param {number} left @param {number} change */
       const idleSays = (left, change) => `${short(left)} BTC idle since ${YEARS[lastYear - 6]} or before, ${change <= 0 ? "down" : "up"} ${short(Math.abs(change))} in a year`;
       keepRoom("idlelive", [idleSays(exposed[last], -exposed[last])]);
-      const weekSpan = () => Math.max(0, (signed9?.date.length ?? 0) - 1 - 52);
+      /** The week a year before today. */
+      const yearAgo = () => (signed9 ? Math.max(0, weekAgo(signed9.date, y.date[yLast], YEAR)) : 0);
       /** The groups' key in the week read, or now. @param {number | null} i */
       function wavesRead(i) {
         if (!signed9) return;
@@ -1995,7 +1996,7 @@
       /** What each idle group lost since a year ago, to now or to the week read. @param {number | null} i */
       function idleRead(i) {
         if (!signed9) return;
-        const { weekly, now, date } = signed9, from = weekSpan();
+        const { weekly, now, date } = signed9, from = yearAgo();
         $("idleread").innerHTML = i === null ? "Idle BTC, change since a year ago" : `<b>Week of ${dated(date[i])}</b>`;
         keyValues("idlekey", (j) => signed(inGroup(+j, (k) => (i === null ? now[k] : weekly[k][i]) - weekly[k][from]), short));
       }
@@ -2004,7 +2005,7 @@
       function idleInit() {
         if (!signed9) return;
         const { now, weekly } = signed9, part = (/** @type {(k: number) => number} */ at) => IDLE.reduce((s, j) => s + inGroup(j, at), 0), left = part((k) => now[k]);
-        $("idlelive").textContent = idleSays(left, left - part((k) => weekly[k][weekSpan()]));
+        $("idlelive").textContent = idleSays(left, left - part((k) => weekly[k][yearAgo()]));
       }
       /** Bands stacked out from the line over `weeks`, a hairline of the ground between neighbours, the page's horizon on
        * the chart's. @param {string} id @param {Record<string, string>} look @param {string[]} dates @param {{ values: Float64Array, color: string, label?: string, parts?: Float64Array[] }[]} bands `parts`, what a band adds up, each edge a fainter hairline
@@ -2045,7 +2046,7 @@
       }
       function idleDraw(/** @type {Record<string, string>} */ look) {
         if (!signed9) return;
-        const { date, weekly } = signed9, from = weekSpan(), at = kept(idleChart);
+        const { date, weekly } = signed9, from = yearAgo(), at = kept(idleChart);
         idleChart?.destroy(), $("idleplot").replaceChildren();
         // What each group has less of than a year ago, stacked down from the line: a wake is a step down.
         const bands = IDLE.filter((j) => !idleOff.has(String(j))).map((j) => ({ values: Float64Array.from({ length: date.length - from }, (_, w) => inGroup(j, (k) => weekly[k][from + w] - weekly[k][from])), color: GROUPS[j].color }));

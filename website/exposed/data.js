@@ -66,6 +66,12 @@ export async function history() {
 export const atBlock = async (id, height) => /** @type {number} */ ((await bulk([id], "height", height, height + 1))[0].data[0]);
 /** A block's time, in ms. @param {number} height */
 export const blockTime = async (height) => (await atBlock("timestamp", height)) * 1000;
+/** The first block of each of the past `n` days and its ISO day, the oldest first, today so far the last: a window of
+ * `n` days starts at the first's, whatever the pace of blocks. @param {number} n */
+const dayStarts = async (n) => {
+  const [{ start, data }] = await bulk(["first_height"], "day1", -n);
+  return data.map((/** @type {number} */ height, i) => ({ height, date: iso(start + i) }));
+};
 /** A series' description, as the API serves it. @param {string} id */
 export const description = async (id) => /** @type {string} */ ((await get(id)).description);
 
@@ -349,8 +355,6 @@ const YEARS = /** @type {const} */ (["2009", "2010"]);
 /** The coins of 2009 and 2010 moved among themselves until the end of 2010; from 2012 on, whatever leaves either is an
  * old coin waking. `day1` counts days from 2009-01-01. */
 const FROM = (Date.parse("2012-01-01") - Date.parse("2009-01-01")) / 864e5;
-/** The block list's window: four weeks of blocks. */
-const BLOCKS = 4032;
 /** The ISO day of `day1` index `i`. @param {number} i */
 const iso = (i) => new Date(Date.parse("2009-01-01") + i * 864e5).toISOString().slice(0, 10);
 
@@ -384,19 +388,19 @@ export async function days() {
   };
 }
 
-/** The past four weeks of blocks, from `start` to the latest, `end`: those that spent coins last moved in 2009 or
- * 2010 or held a pay-to-key transaction, newest first: height, time, each year's bitcoin, the outputs spent and the
- * pay-to-key transactions it holds, with how many there are through it. */
+/** The past four weeks of blocks, today so far the 28th day, from `start` to the latest, `end`: those that spent coins
+ * last moved in 2009 or 2010 or held a pay-to-key transaction, newest first: height, time, each year's bitcoin, the
+ * outputs spent and the pay-to-key transactions it holds, with how many there are through it; and each day's first block. */
 export async function blocks() {
   const ids = ["timestamp", ...YEARS.flatMap((y) => [`vintage_${y}_transfer_volume`, `vintage_${y}_spent_utxo_count`]), "p2pk_tx_count", "p2pk_tx_count_cumulative"];
-  const got = await bulk(ids, "height", -BLOCKS), col = (/** @type {number} */ j) => got[j].data;
+  const days = await dayStarts(28), got = await bulk(ids, "height", days[0].height), col = (/** @type {number} */ j) => got[j].data;
   const rows = [];
   for (let i = col(0).length - 1; i >= 0; i--) {
     const btc = [col(1)[i] ?? 0, col(3)[i] ?? 0], keys = col(5)[i] ?? 0;
     if (btc[0] + btc[1] > 0 || keys > 0)
       rows.push({ height: got[0].start + i, time: col(0)[i] * 1000, btc, outputs: (col(2)[i] ?? 0) + (col(4)[i] ?? 0), keys, keysEnd: /** @type {number} */ (col(6)[i]) });
   }
-  return { start: got[0].start, end: got[0].start + col(0).length - 1, rows };
+  return { start: got[0].start, end: got[0].start + col(0).length - 1, rows, days };
 }
 
 /** Outputs locked by a script built to a post-quantum scheme: the bitcoin they hold, how many still hold coins, how
@@ -441,6 +445,16 @@ export const moved = (tx, type) => ({
   made: tx.vout.reduce((/** @type {number} */ s, /** @type {any} */ o) => s + (o.scriptpubkeyType === type ? o.value : 0), 0),
   spent: tx.vin.reduce((/** @type {number} */ s, /** @type {any} */ i) => s + (i.prevout?.scriptpubkeyType === type ? i.prevout.value : 0), 0),
 });
+
+/** The week `days` days before `today` (an ISO day), as an index into `dates`; -1 if none. A week is dated by its
+ * Monday and holds its Sunday's value (the latest, today's), so this is the latest week whose value is of that day or
+ * before. @param {string[]} dates @param {string} today @param {number} days */
+export const weekAgo = (dates, today, days) => {
+  const monday = Date.parse(today) - (days + 6) * 864e5;
+  let i = dates.length - 1;
+  while (i >= 0 && Date.parse(dates[i]) > monday) i--;
+  return i;
+};
 
 /** The latest day before `i` whose value reached `v`: at least `v`, or with `low`, at most `v`; -1 if none.
  * @param {Float64Array} days @param {number} i @param {number} v @param {boolean} [low] */
