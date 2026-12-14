@@ -2992,6 +2992,8 @@
             clearTimeout(state.settingsTimer);
             state.settingsTimer = 0;
           }
+          // (Not before the days are in: the latest isn't known, so a link's date would be kept as a pick, and the address would lose it.)
+          if (!state.dates.length) return;
           const selectedDate = shownDate();
           if (isIsoDate(selectedDate)) state.preferredDate = selectedDate;
           const settings = {
