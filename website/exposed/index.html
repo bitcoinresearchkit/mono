@@ -1345,11 +1345,6 @@
 
       /** @type {ReturnType<typeof createChart> | undefined} */
       let chart;
-      /** Where the stacked charts name their bands: inside each, at its right end (false), or as a tag on the value axis
-       * level with it (true), the owner's pick to come: the one not picked goes, with `TAG` and the tags below. */
-      const NAMES_ON_AXIS = false;
-      /** A value axis tag's height, px (the charts' PILL, in their tags.js, which they don't export). */
-      const TAG = 18;
       /** A chart in the page's look: its words in the page's face and greys, its ground the paper. @param {HTMLElement} box @param {Record<string, string>} look @param {object} [options] */
       const pageChart = (box, look, options = {}) =>
         createChart(box, { theme: { background: "var(--paper)", text: look.soft, grid: "transparent", font: `500 ${labelSize(box)}px Inter, sans-serif`, label: `500 ${labelSize(box) - 1}px Inter, sans-serif`, crosshair: look.soft, across: look.soft, cased: true, badge: look.ink, separator: "transparent", active: look.ink }, embedded: true, ahead: false, ...(onCard && { timeHeight: 0 }), ...options });
@@ -2258,8 +2253,7 @@
         $("idlelive").textContent = idleSays(left, left - part((k) => weekly[k][yearAgo()]));
       }
       /** Bands stacked out from the line over `weeks`, a hairline of the ground between neighbours, the page's horizon on
-       * the chart's. @param {string} id @param {Record<string, string>} look @param {string[]} dates @param {{ values: Float64Array, color: string, parts?: Float64Array[], name?: string }[]} bands
-       * `parts`, what a band adds up, each edge a fainter hairline; `name`, said where `NAMES_ON_AXIS` puts it, where there's room
+       * the chart's. @param {string} id @param {Record<string, string>} look @param {string[]} dates @param {{ values: Float64Array, color: string, label?: string, parts?: Float64Array[] }[]} bands `parts`, what a band adds up, each edge a fainter hairline
        * @param {(i: number | null) => void} read @param {string} says what its whole is @param {{ from: number, to: number } | null} at @param {{ top: number, bottom: number }} room */
       const stacked = (id, look, dates, bands, read, says, at, room) => {
         const box = $(`${id}plot`), c = pageChart(box, look, { axis: labelSize(box) * 3 }), N = dates.length, flat = bands.every((b) => b.values.every((v) => Math.abs(v) < 1));
@@ -2271,28 +2265,14 @@
         let foot = new Float64Array(N);
         // (Unseen: where zero lies, for the page's horizon, which is the line drawn.)
         const line = pane.addLine({ values: foot, color: "transparent", width: 1, marker: 0 }), edges = /** @type {{ values: Float64Array, color: string }[]} */ ([]);
-        const inner = resolvedColor("color-mix(in oklab, var(--paper) 22%, transparent)"), tags = /** @type {{ low: number, high: number, text: string, color: string }[]} */ ([]);
+        const inner = resolvedColor("color-mix(in oklab, var(--paper) 22%, transparent)");
         for (const b of bands) {
           let edge = foot;
           for (const part of b.parts?.slice(0, -1) ?? []) edges.push({ values: (edge = Float64Array.from(edge, (f, i) => f + part[i])), color: inner });
-          const to = Float64Array.from(foot, (f, i) => f + b.values[i]), down = to[N - 1] < foot[N - 1], color = resolvedColor(b.color);
-          if (b.name && NAMES_ON_AXIS) tags.push({ low: foot[N - 1], high: to[N - 1], text: b.name, color });
-          pane.addBand({ lower: down ? to : foot, upper: down ? foot : to, color, label: NAMES_ON_AXIS ? "" : b.name }), edges.push({ values: (foot = to), color: look.paper });
+          const to = Float64Array.from(foot, (f, i) => f + b.values[i]), down = to[N - 1] < foot[N - 1];
+          pane.addBand({ lower: down ? to : foot, upper: down ? foot : to, color: resolvedColor(b.color), label: b.label }), edges.push({ values: (foot = to), color: look.paper });
         }
         for (const e of edges.slice(0, -1)) pane.addLine({ ...e, width: 1, marker: 0 });
-        // Each band named on the value axis, level with its middle in the last week, only where it's a tag tall there: so
-        // no two tags meet, and a tick label a tag covers gives way to it.
-        if (tags.length)
-          pane.addCustom({
-            draw() {},
-            axisTags: (side, add, scale) => {
-              if (side) return;
-              for (const t of tags) {
-                const high = scale.y(t.high), low = scale.y(t.low);
-                if (low - high >= TAG) add((high + low) / 2, t.text, t.color);
-              }
-            },
-          });
         c.onLayout(() => {
           const z = c.y(line, 0);
           if (z === z) horizon(`${id}sea`, z - 0.5, 0);
@@ -2314,7 +2294,7 @@
         wavesStart = first;
         wavesChart?.destroy(), $("wavesplot").replaceChildren();
         const bands = [3, 2, 1, 0].map((j) => ({ j, years: groupIn(j, s) })).filter(({ j, years }) => years.from <= years.to && !signedOff.has(String(j)))
-          .map(({ j, years }) => ({ values: Float64Array.from({ length: date.length - start }, (_, w) => ofYears(years, (k) => weekly[k][start + w])), color: GROUPS[j].color, parts: weekly.slice(years.from, years.to + 1).map((w) => w.subarray(start)), name: yearsName(years) }));
+          .map(({ j, years }) => ({ values: Float64Array.from({ length: date.length - start }, (_, w) => ofYears(years, (k) => weekly[k][start + w])), color: GROUPS[j].color, parts: weekly.slice(years.from, years.to + 1).map((w) => w.subarray(start)), label: yearsName(years) }));
         wavesChart = stacked("waves", look, date.slice(start), bands, (i) => wavesRead(i === null ? null : start + i), "All years", at, { top: 0.04, bottom: 0 });
       }
       function idleDraw(/** @type {Record<string, string>} */ look) {
@@ -2352,7 +2332,7 @@
         if (!unspent) return;
         const { date, never, spent } = unspent, at = kept(neverChart);
         neverChart?.destroy(), $("neverplot").replaceChildren();
-        const bands = [{ of: "x", values: never, color: "var(--exposed)", name: "never spent" }, { of: "o", values: spent, color: "var(--spent)", name: "has spent" }].filter((b) => !neverOff.has(b.of));
+        const bands = [{ of: "x", values: never, color: "var(--exposed)", label: "never spent" }, { of: "o", values: spent, color: "var(--spent)", label: "has spent" }].filter((b) => !neverOff.has(b.of));
         neverChart = stacked("never", look, date, bands, neverRead, "All years", at, { top: 0.04, bottom: 0 });
       }
 
