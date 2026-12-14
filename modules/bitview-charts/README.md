@@ -67,7 +67,7 @@ chart.show(365);                                 // the last 365 points in view
 
 ## Chart
 
-- `createChart(element, { theme, axis, leftAxis, axisLeast, timeHeight, maxSpacing, dateFormat, embedded, ahead })`: `theme` is `DARK`
+- `createChart(element, { theme, axis, leftAxis, axisLeast, timeHeight, maxSpacing, dateFormat, embedded, ahead, timeAxis })`: `theme` is `DARK`
   (default) or `LIGHT`, or your own (`background`, any CSS color, a page's `var(--…)` too: set on `element` as given, read back as it resolves there for the canvases, so the element is in the document; the canvases hold resolved colours, so a page whose colours are `light-dark()` sets the theme again when the colour scheme flips; `text`, `grid`, `font`, `crosshair` and `across`, its lines down
   and across, `cased`, true: half a pixel of the background each side of them, so they show on a fill of their own colour too; `badge`, `separator`; its `font`, every word on the chart in one face and one size: axes, tags, marks,
   the crosshair's, its legends', as `--bc-font` on `element`; `DARK` and `LIGHT`: `12px system-ui, sans-serif`);
@@ -75,7 +75,11 @@ chart.show(365);                                 // the last 365 points in view
   then as wide as its labels and tags need (`axisShown`: wider at once, never narrower by itself: `fitAxes()`, or a price axis' double-click, fits them again; every point kept where it is on the screen, the axis growing over the plot's edge);
   `leftAxis`, the left one's, where a pane has a left scale (as `axis`; `leftShown`); both fields too, then `layout()`; `axisLeast`, the narrowest either goes (28), a page's own words kept on one or charts under each other lined up; `dateFormat`, how the crosshair writes a point's time (seconds). `timeAxis.format`, a
   page's own time labels: `(t, kind, unit)` (kind "year", "month", "day" or "time": what the label starts; unit, the step its
-  row counts in: "year", "month", "day", "hour" or "minute") to words, "" for none there, null for the library's. The axis names time, not the data: with `ahead`, past the last point too, as time goes on by
+  row counts in: "year", "month", "day", "hour" or "minute") to words, "" for none there, null for the library's. `timeAxis`, the
+  axis along the bottom (a `TimeAxis`, dates): `new PointsAxis(label)` (from `points.js`, not `index.js`: only a page that
+  draws one loads it) names points instead (values or categories: a histogram's bins), `(i) => label`, "" for none, each
+  under its point, every nth labelled one where they don't all fit (n 1, 2, 5, 10, 20, …), 12 px apart at least; the
+  times then only order the points. A date axis names time, not the data: with `ahead`, past the last point too, as time goes on by
   its last step (in whole months from one month's start to another's: `time.timeAt(i)`). The canvases it lays in `element` are `aria-hidden`, each marked `data-layer` (`pane`: the left axis, the plot and the right axis; `time-axis`; `crosshair`; `over`: the page's words over the pane), so a page can pick one by name: the chart's name and
   words are the page's (a heading, its legends).
   `ahead`, the time after the last point is the chart's too (false by default): the crosshair reads on into it and the
@@ -154,7 +158,10 @@ chart.show(365);                                 // the last 365 points in view
   told once, with the pointerup at a release, else with null at its pointercancel, its capture lost by `captor`, the
   window left, a mouse or pen moving with no button down, or a touch the browser forgot (below; then `lost` true);
   `move` hears its moves. Its events are heard on the window in the capture phase, before any element's listeners, so
-  only a listener before it on the window itself could stop them. It returns its stop (`end` untold).
+  only a listener before it on the window itself could stop them. It returns its stop (`end` untold). The chart's own
+  rule for a press, exported for a page's: `fine(event)` (a mouse or pen, not a finger), `SLOP` (the px a press moves
+  before it's a drag) and `sideways(dx, dy)` (a finger's drag that sets off this way is the chart's, any steeper the
+  page's scroll under `pan-y`).
 - Navigator (`navigator.js`): `new Navigator(strip, chart, hooks)` gives a strip of the whole history (the page paints
   it) its drags: the window dragged pans the view, an edge (within `grip` CSS pixels) moves that end (10 points at
   least; the left one holds the last point where it is when the view ends after it, so the room there keeps its width), a press off it glides the view there (centred, held on the data) and a drag goes on from where the glide
@@ -191,7 +198,10 @@ clears); avoid reflecting programmatic calls. A programmatic
 
 ## Panes
 
-- `addPane({ share, scale: { mode, top, bottom, head }, left, format })`: `share`, its part of the height (0: no height, no
+- `addPane({ share, scale: { mode, top, bottom, head, mirror, cap }, left, format })` (`mirror`: zero at mid height, as far down as
+  up, the larger of `top` and `bottom` on both sides, linear only; `cap`: a `BrokenBars` bar more than `cap` times the next farthest of the scale's bars left out of the fit, drawn broken: a
+  zigzag tear of the ground across its head, its value in a pill beside the head, clear of it, drawn over all the rest, so it
+  covers what it touches; no pill where it fits on neither side of the head between the first and last bars; `setScale` takes both too): `share`, its part of the height (0: no height, no
   separator, nothing drawn, the panes either side of it one's neighbours; `chart.shownPanes`: those with a height, as last
   laid out); `mode`:
   `"linear"`, `"log"`, `"percent"` (each series as its change from its first value in view) or `"indexed"` (100 at it);
@@ -279,7 +289,7 @@ clears); avoid reflecting programmatic calls. A programmatic
   named on it, as the FT and Our World in Data do): at the right end where it keeps room for the words under their
   whole width, else the nearest such place left of it within a quarter of the plot, centred in that room, in `inkOn` of
   its `color` (a band of one color), in the theme's `label` font (its `font` without one); left out where there's none (a member too thin there: the legend names it).
-- `Bars({ values, base, color, colors, palette, gradient, radius, partial })` (`gradient`: each bar by its value) (`partial`: its last bar at `PARTIAL` of its opacity), `Candles({ open, high, low, close, up, down, upWick,
+- `Bars({ values, base, color, colors, palette, gradient, radius, partial, edge })` (`gradient`: each bar by its value) (`partial`: its last bar at `PARTIAL` of its opacity) (`edge`: hollow, a 1px edge in it around `color`, open at the base; zoomed out to a pixel a bar, solid in `edge`); `BrokenBars({ ...Bars', format })` (from `broken.js`, not `index.js`: only a page that draws them loads it; `pane.add(new BrokenBars(...))`), bars a scale's `cap` may break (`format`: the broken bar's value, else `compact`), `Candles({ open, high, low, close, up, down, upWick,
   downWick, upBorder, downBorder, color, width, tag, priceLine, format, marker })` (a part's own color, else its body's: a hollow candle, its body the ground's):
   each with an `outline` (a color: each bar, each candle's body and wick, edged in it) and a `radius` (its corners', a
   number or one by its points' spacing). Under `BODIES_FROM` pixels a point (3), no candles: the close drawn as a
@@ -361,8 +371,18 @@ clears); avoid reflecting programmatic calls. A programmatic
   pixels noise.
 - A series' `viewed(time)`: brought up to the view before each draw, its `version` changed where what it draws hangs on
   the view (bubbles' largest): its pane drawn whole then, its picture moved otherwise.
-- `Levels({ lines, side, format })`: lines across a pane at values (thresholds, a baseline's base), behind every
-  series, each `{ value, color, width, dash, tag, hidden, faint }`, its value tagged on its side's axis where it asks
+- `Ends(chart, pane, { stops, every, range, set, name, label, color, focus, at })` (from `ends.js`, not `index.js`: only a page
+  that uses it loads it): a range picked on the chart by its
+  two ends, drawn by the engine (a hairline down the pane, a hollow ring on the value `at`): `range()` the ends as stops
+  (`every` points a stop), `set(from, to)` told each move, at least one stop apart. Every press on the chart moves the
+  nearer end (a mouse or pen at once, a finger once it sets off `sideways` past the `SLOP`, the chart's own rule; a finger's tap on the chart puts it there, unless the
+  page scrolled in the last 100 ms: that tap stops a fling; a finger's drag also from up to 22px beside the chart, on the
+  bare page around it), the wheel left to the page, the
+  view held with room for the rings past the first and last points. The page keeps the range and calls `update()` on
+  every change of it, its own too (the sliders say it then, and the chart redraws); all of it leaves with `chart.destroy()`. One a chart: a second throws. Its cursor, `ew-resize`, is the chart's while it's there. Each end a hidden `role=slider` (arrows, Home, End;
+  `name` its label, `label(stop, end)` its value's words, end 0 the from end and 1 the to), its focus ring drawn in `focus`.
+- `Levels({ lines, side, format, behind })`: lines across a pane at values (thresholds, a baseline's base), behind every
+  series (`behind: false`: in their order, over those added before), each `{ value, color, width, dash, tag, hidden, faint }`, its value tagged on its side's axis where it asks
   (written by `format`, else as a scale writes values: by its axis's ticks); `set({ lines })` or, a line changed in
   place, `changed()`; then `chart.invalidate(true)`.
 - Any series' `behind`: drawn behind every series, whatever their order (a backdrop: levels).

@@ -305,15 +305,20 @@
         --h-unknown: color-mix(in oklab, var(--ink) 25%, var(--paper));
         /* (Each side whole, where no kind is told apart.) */
         --exposed: var(--x-p2wpkh); --hidden: var(--h-p2wpkh);
-        /* (The balance sizes, a step of one orange each, lighter the smaller: unlike the kinds' ramp, whose hue turns as it deepens.) */
-        --size-0: light-dark(oklch(95% 0.05 62), oklch(28% 0.07 62)); --size-1: light-dark(oklch(89% 0.08 62), oklch(35% 0.09 62)); --size-2: light-dark(oklch(83% 0.1 62), oklch(43% 0.11 62)); --size-3: light-dark(oklch(76% 0.12 62), oklch(51% 0.12 62));
-        --size-4: light-dark(oklch(68% 0.13 62), oklch(60% 0.13 62)); --size-5: light-dark(oklch(59% 0.13 62), oklch(69% 0.13 62)); --size-6: light-dark(oklch(49% 0.12 62), oklch(79% 0.11 62)); --size-7: light-dark(oklch(38% 0.1 62), oklch(89% 0.08 62));
         /* (A fall: hidden's blue, a step lighter on black, its bars being a pixel wide.) */
         --fell: light-dark(var(--h-p2wpkh), var(--h-p2pkh));
         /* (The exposed that has spent, beside the never spent in full.) */
         --spent: color-mix(in oklab, var(--exposed) 42%, var(--paper));
         /* (What leaves, under its line; and a thin line, deeper than a fill to be seen.) */
         --out: color-mix(in oklab, var(--exposed) 70%, var(--paper)); --thin: color-mix(in oklab, var(--exposed) 78%, var(--ink));
+        /* (Words in a side's colour: deep enough to read on the paper.) */
+        --exposed-ink: light-dark(oklch(50% 0.14 50), oklch(78% 0.14 62));
+        --hidden-ink: light-dark(oklch(45% 0.09 240), oklch(74% 0.08 232));
+        /* (Out of what's asked: a side's colour, nearly gone into the paper.) */
+        --x-out: color-mix(in oklab, var(--exposed) 24%, var(--paper)); --h-out: color-mix(in oklab, var(--hidden) 24%, var(--paper));
+        /* (A bar left out for good keeps an edge anyone can see, 3:1 or more on the paper in both schemes. A fill can't say
+           it: the sides' own are 2.4:1, the light orange, and 2.9:1, the dark blue, so a fill that clear is no fainter.) */
+        --x-edge: color-mix(in oklab, var(--exposed-ink) 70%, var(--paper)); --h-edge: color-mix(in oklab, var(--hidden-ink) 70%, var(--paper));
         /* Violet is how long coins have slept, deeper the longer. 2009 and 2010, one group among the others, are told apart where they wake. */
         --age-0: light-dark(oklch(82% 0.08 308), oklch(89% 0.05 308)); --age-1: light-dark(oklch(72% 0.12 306), oklch(79% 0.095 306));
         --age-2: light-dark(oklch(60% 0.16 302), oklch(68% 0.14 303)); --age-3: light-dark(oklch(41% 0.18 293), oklch(54% 0.2 293));
@@ -367,11 +372,6 @@
       .back[hidden] { display: none; }
       .unit { display: flex; }
       .unit button { min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--soft); font: 600 13px Inter, "Inter Fallback", system-ui, sans-serif; cursor: pointer; }
-      /* (Three ways on one line, the six kinds on the next.) */
-      .unit.kinds { flex-wrap: wrap; justify-content: space-between; margin: 8px 0 0; }
-      .unit.kinds::before { content: ""; order: 1; flex: 0 0 100%; }
-      .unit.kinds button:not(.way) { order: 2; }
-      .unit.kinds :is(.way:first-child, .way + button:not(.way)) { text-align: start; }
       .unit button[aria-pressed="true"] { color: var(--ink); text-decoration: underline 2px currentColor; text-underline-offset: 6px; }
       /* A chart's key: each entry a switch, its swatch, its name, its value in the point read; off, its swatch empties and
          its name dims. */
@@ -414,10 +414,8 @@
       /* Coins split in two, a row each: exposed and hidden by kind or balance, never spent and spent by year last active. Its name
          and its first part of its whole, its bar under them, that part's share after the bar. */
       .held { --after: 92px; display: grid; gap: 14px; }
-      #bals, #neverrows { --after: 40px; }
+      #neverrows { --after: 40px; }
       #neverrows { margin-top: 10px; .o { background: var(--spent); } .n i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; } .split small { color: var(--ink); } }
-      .held h3 { margin: 18px 0 0; font-size: 13px; color: var(--soft); }
-      .held h3:first-child { margin-top: 4px; }
       .hk { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 6px 12px; font-size: 14px; }
       .hk :is(.n, .v) { color: var(--ink); font-weight: 600; }
       :is(.key, .hk, .kind, .dv, .now) small { color: var(--soft); font-weight: 500; font-size: 13px; white-space: nowrap; }
@@ -530,8 +528,8 @@
          since the share's low (rises right of the line, falls left), every row on one scale and one zero. */
       .kinds { margin-top: 6px; }
       /* (What a height is in BTC, the same in every row.) */
-      .ruler { display: flex; align-items: center; gap: 7px; margin-left: auto; color: var(--soft); }
-      .ruler i { width: 7px; border: solid var(--soft); border-width: 1px 0 1px 1px; }
+      #ruler { display: flex; align-items: center; gap: 7px; margin-left: auto; color: var(--soft); }
+      #ruler i { width: 7px; border: solid var(--soft); border-width: 1px 0 1px 1px; }
       .kind { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "name name" "plot bar"; column-gap: 14px; padding: 10px 0 8px; border-top: 1px solid var(--rule); }
       .kind.head { grid-template-areas: "plot bar"; padding: 0 0 6px; border-top: 0; color: var(--soft); font-size: 11px; font-weight: 600; }
       .kind.head .name { display: none; }
@@ -574,15 +572,6 @@
       .wk i { height: 16px; background: var(--c); }
       .wk .none { color: var(--soft); font-weight: 500; }
       /* Last active: a bar a year, its group's violet, the tallest with their coins over them. */
-      .ycols { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 3px; height: 216px; margin-top: 0; padding: 20px 0; background: linear-gradient(var(--ink), var(--ink)) left bottom 19px / 100% 1px no-repeat; touch-action: pan-y; cursor: crosshair; }
-      .yc { position: relative; display: flex; align-items: flex-end; height: 100%; }
-      .yc i { display: block; width: 100%; border-radius: 2px 2px 0 0; }
-      .yc em { position: absolute; top: 100%; left: 50%; translate: -50% 4px; color: var(--soft); font: 500 11px Inter, "Inter Fallback", sans-serif; font-style: normal; white-space: nowrap; }
-      .yc.on i { outline: 2px solid var(--ink); outline-offset: 1px; }
-      .yc i { position: relative; }
-      .yc i b { position: absolute; bottom: 100%; left: 50%; translate: -50% -3px; color: var(--ink); font: 600 13px Inter, "Inter Fallback", sans-serif; }
-      .yc i .start { left: 0; translate: 0 -3px; }
-      .yc i .end { left: auto; right: 0; translate: 0 -3px; }
       .plot.low { height: 180px; }
       /* Of every 100 BTC that moved in a year, a square each, the hidden ones from the bottom up, as under the line; then
          each year, a column split the same way. */
@@ -602,9 +591,9 @@
       .landed .on { outline: 2px solid var(--ink); }
       .landed p { display: flex; justify-content: space-between; margin-top: 4px; font-size: 11px; }
       /* (Room kept for what's read after the rest is drawn, so it lands without moving what's under it.) */
-      #signedkind { min-height: 88px; } #signedbars { min-height: 216px; } #bals { min-height: 462px; } #neverrows { min-height: 224px; } #fall { min-height: 152px; } #pqtx { min-height: 253px; }
+      #neverrows { min-height: 224px; } #fall { min-height: 152px; } #pqtx { min-height: 253px; }
       /* (And for what's drawn first, while it's empty: its usual height, the blocks' with the two lines under them.) */
-      #held:empty { height: 484px; } #kindrows:empty { height: 793px; } #signedkey:empty { height: 88px; } #idlekey:empty { height: 44px; } #years:empty { height: 349px; } #wherepair:empty { height: 715px; } #blocks:empty { height: 550px; }
+      #kindrows:empty { height: 793px; } #idlekey:empty { height: 44px; } #years:empty { height: 349px; } #wherepair:empty { height: 715px; } #blocks:empty { height: 550px; }
       #pqweeks:empty { height: 234px; } #pacerows:empty { height: 188px; } #addrrows:empty { height: 315px; } #figures:empty { height: 960px; }
       /* (Who'd be first, before its data lands, keeps what it takes once drawn: the plot's height, and the lines its three texts take at each width.) */
       #atkplot:empty { height: 416px; }
@@ -617,6 +606,83 @@
       @media (width < 375px) { .half .went b { display: block; } #wherepair:empty { height: 751px; } }
       @media (min-width: 640px) { #kindrows:empty { height: 942px; } #years:empty { height: 471px; } }
       .note { margin: 10px 0 0; color: var(--soft); font-size: 13px; max-width: 34em; p { margin: 0; } p + p { margin-top: 8px; } }
+      /* Who holds it: the whole's answer, always, in one sentence, its number the only bold. */
+      .answer { margin: 10px 0 0; color: var(--ink); font: 500 25px/1.18 Inter, "Inter Fallback", system-ui, sans-serif; letter-spacing: -0.02em; text-wrap: balance; font-variant-numeric: tabular-nums; }
+      #balsec :is(.answer, .asked) b { color: var(--exposed-ink); font-weight: 700; }
+      /* (Till the data comes, the sentence holds its place: its words, the number's room kept unseen.) */
+      .answer .unsaid { visibility: hidden; }
+      /* A slice's answer, once one is asked; till then, how to ask. Its room is its longest wording's at each width,
+         so nothing under it moves as it rewrites. */
+      .asked { min-height: 4lh; margin: 10px 0 0; color: var(--ink); font: 450 16px/1.4 Inter, "Inter Fallback", system-ui, sans-serif; letter-spacing: -0.005em; max-width: 34em; text-wrap: pretty; font-variant-numeric: tabular-nums; }
+      .asked.ask { color: var(--soft); }
+      /* #asked as it settles, for assistive tech alone: said once a drag ends, not at every stop it crosses. */
+      .told { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+      /* (Measured over all 125,685 slices: four lines under 700px, at most two from 700 to 899, four again on the
+         desk's narrow column.) */
+      @media (min-width: 700px) { .asked { min-height: 2lh; } }
+      #balsec :is(.x, .note .x) { color: var(--exposed-ink); } #balsec :is(.h, .note .h) { color: var(--hidden-ink); }
+      /* What they hold, in bitcoin and in addresses: a bar split in two, its figures over its ends. */
+      .holds { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 6px 0 0; container-type: inline-size; }
+      /* (Its longest pair, the addresses' with eight figures a side, takes 25em: set as large as its width fits, 8px
+         apart, up to 13px, 15px on the desk.) */
+      .holds p { --most: 13px; display: grid; grid-template-columns: 1fr auto; margin: 0; font-size: clamp(11px, (100cqi - 8px) / 25, var(--most)); white-space: nowrap; }
+      /* (The hidden figure's box is its longest's, its words set to the right in it: the box never moves.) */
+      .holds p span { min-width: 9.5em; text-align: end; }
+      .holds p b { font-weight: 600; }
+      .holds .bar { display: flex; height: 14px; margin-top: 2px; background: var(--rule); }
+      .holds .bar i { flex: none; height: 100%; }
+      .holds .bar .bx { background: var(--exposed); } .holds .bar .bh { background: var(--hidden); }
+      /* The kinds: one gap between every two names, the first and last on the content's edges. (The row runs into the
+         gutters, so the end buttons reach a thumb's width; each button is its name and an equal share of what's left,
+         the end ones half a share, set to the outside.) */
+      #kinds { min-height: 44px; margin: 8px calc(-1 * var(--gutter)) 0; }  /* (its height before the script names them) */
+      #kinds button { flex: 1 1 auto; min-width: 0; padding: 0; font-size: 12px; white-space: nowrap; }
+      #kinds button:first-child { flex-grow: 0.5; padding-left: var(--gutter); text-align: start; }
+      #kinds button:last-child { flex-grow: 0.5; padding-right: var(--gutter); text-align: end; }
+      #unit button { padding: 0 10px 0 0; white-space: nowrap; }
+      /* A ruler: what's asked along one cut, exposed up and hidden down, and the two ends of the range to drag. */
+      .ruler { margin: 10px 0 0; }
+      .ruler h3 { display: grid; grid-template-columns: auto 1fr; text-align: end; margin: 0; color: var(--soft); font: 600 12px/1.3 Inter, "Inter Fallback", system-ui, sans-serif; }
+      .ruler h3 span { text-align: start; }
+      .ruler h3 b { color: var(--ink); font-weight: 600; }
+      /* (The years ruler's two sides, in their colours: a hidden address's year is never a spend's.) */
+      .legend { margin: 0; font-size: 12px; line-height: 1.3; }
+      /* (Tall enough on a phone that, with one bar broken, the rest still rise over half their room under its value.) */
+      .lane { position: relative; height: 124px; margin-top: 2px; }
+      .cols { position: absolute; inset: 0; }
+      .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+      #again { min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); font: 600 13px Inter, "Inter Fallback", system-ui, sans-serif; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+      #again[hidden] { display: block; visibility: hidden; }
+      #balsec .note { margin: 14px 0 0; max-width: 40em; }
+      #balsec .note b { color: var(--ink); font-weight: 600; }
+      #notes .unsaid { visibility: hidden; }
+      #balsec :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 2px; }
+      #balsec { margin-top: 28px; } #balsec h2 { margin: 0; }
+      #kinds, #signedsec { scroll-margin-top: calc(20px + env(safe-area-inset-top)); }
+      /* The desk: the words and their figures on the left, the two rulers on the right, tall; the notes under both. */
+      @media (min-width: 900px) {
+        /* (The words, their figures and both switches down the left; the rulers beside them, as tall: the left's words
+           set the height, the rulers never do (size containment: so nothing on the left moves as they draw), and the
+           two strips share what the rulers' words leave of it, 120px each at least.) */
+        #balsec { display: grid; grid-template-columns: minmax(340px, 5fr) 7fr; column-gap: clamp(40px, 5vw, 80px); align-items: start; }
+        #balsec > * { grid-column: 1; }
+        #balsec > .rulers { grid-column: 2; grid-row: 1 / 3; align-self: stretch; display: flex; flex-direction: column; contain: size; }
+        .ruler { flex: 1 1 auto; display: flex; flex-direction: column; margin-top: 22px; }
+        .rulers .ruler:first-child { margin-top: 0; }
+        .lane { flex: 1 1 0; min-height: 120px; height: auto; margin-top: 6px; }  /* (each ruler its words and 120px, the rest shared alike: strips as tall) */
+        .foot { margin-top: 12px; }
+        #balsec > #notes { grid-column: 1 / -1; columns: 2; column-gap: clamp(40px, 5vw, 80px); margin-top: 24px; }
+        /* (Padding, not a margin: WebKit carries the bottom margin of a column's last note to the top of the next column.) */
+        #notes .note { break-inside: avoid; margin: 0; padding-bottom: 14px; font-size: 15px; }
+        .answer { font-size: clamp(30px, 2.9vw, 44px); line-height: 1.1; margin-top: 14px; }
+        .asked { min-height: 4lh; font-size: clamp(17px, 1.45vw, 21px); }
+        .holds p { --most: 15px; }
+        #kinds button { font-size: 14px; }
+        /* (Here the row ends at the column gap, not the screen's edge: no safe-area inset to clear.) */
+        #kinds { margin-right: -20px; } #kinds button:last-child { padding-right: 20px; }
+        .ruler h3, .legend { font-size: 14px; }
+        #again { font-size: 15px; }
+      }
       /* Who'd be first: the curve, its line moved by hand (a tap, a sideways drag, arrows); a vertical swipe stays the page's. */
       #atkplot { margin-top: 8px; }
       #atkplot svg { display: block; overflow: visible; touch-action: pan-y; user-select: none; -webkit-user-select: none; font: 500 11px Inter, "Inter Fallback", sans-serif; font-variant-numeric: tabular-nums; }
@@ -638,7 +704,6 @@
       #atkplot .cost:focus-visible .knob { stroke: var(--exposed); stroke-width: 3; }
       #atkpaper b, #atkbits b { color: var(--ink); font-weight: 600; }
       @media (min-width: 900px) {
-        .unit.kinds { justify-content: start; gap: 0 20px; }
         h1 { font-size: 19px; }
         .big { margin-top: 18px; }
         .trend, .read, .unit button { font-size: 15px; }
@@ -657,7 +722,6 @@
         .plot { height: 440px; }
         .plot.mid { height: 340px; }
         .plot.low { height: 220px; }
-        .ycols { height: 260px; }
         /* (Each block beside its years, as tall as it: a year's column and its squares fill to one height.) */
         #wherelive { min-height: 1lh; }
         .pair { grid-template-columns: 1fr 1fr; gap: 48px; max-width: none; }
@@ -665,7 +729,7 @@
         .got { gap: 2px; }
         .hundred { gap: 3px; i { border-radius: 2px; } }
         .landed { display: grid; grid-template-rows: minmax(0, 1fr) 0; margin: 8px -12px; padding: 0 12px; div { height: auto; gap: 3px; } p { font-size: 13px; } }
-        #signedbars { min-height: 260px; } #pqtx { min-height: 189px; } #signedkey:empty { height: 44px; } #wherepair:empty { height: min(98px + 21.75vw, 342px); } #blocks:empty { height: 480px; }
+        #pqtx { min-height: 189px; } #wherepair:empty { height: min(98px + 21.75vw, 342px); } #blocks:empty { height: 480px; }
         .top #env { height: clamp(272px, 100svh - 398px - env(safe-area-inset-top), 420px); }
         .live { font-size: 25px; }
         .lead strong { font-size: 19px; }
@@ -715,8 +779,8 @@
         .hk .v, .dv .v { grid-column: 3; text-align: right; }
         .dv .n em { display: block; }
         .dv .n em::before { content: none; }
-        #bals { min-height: 278px; } #neverrows { min-height: 132px; } #neverkey { grid-template-columns: 276px auto; justify-content: start; } #fall { min-height: 92px; }
-        #held:empty { height: 323px; } #kindrows:empty { height: 739px; } #addrrows:empty { height: 218px; }
+        #neverrows { min-height: 132px; } #neverkey { grid-template-columns: 276px auto; justify-content: start; } #fall { min-height: 92px; }
+        #kindrows:empty { height: 739px; } #addrrows:empty { height: 218px; }
       }
 
       /* Its share card (scripts/home.mjs sets data-card): its name, the figure and what it means over the sea of exposed and
@@ -797,32 +861,50 @@
       <!-- The journey's four chapters, to jump to; each opens on its own heading below. -->
       <nav class="chapters" aria-label="Chapters"><a href="#issue">The issue</a><a href="#first">Who'd be first</a><a href="#sleeping">Sleeping coins</a><a href="#way-out">The way out</a><a href="#moving">How it's moving</a></nav>
 
-      <!-- The story, one question a section, one layer deeper each: which kinds and how they got here, who holds it and
+      <!-- The story, one question a section, one layer deeper each: who holds it and of which kinds, how they got here,
            whether they're still around, the oldest coins waking, the way out, then how it's moving; the reference and the
            method at the foot. Over each chart a line names what it draws, and reads the day or week pointed at. -->
       <p class="chapter" id="issue">The issue</p>
-      <h2 id="kinds">Which kinds hold it?</h2>
-      <p class="live" id="kindslive">&nbsp;</p>
-      <p class="read">BTC of each kind</p>
-      <div class="key" id="heldkey" role="group" aria-label="Shown"><button type="button" data-of="x" style="--c:var(--exposed)">Exposed</button><button type="button" data-of="o" style="--c:var(--hidden)">Hidden</button></div>
-      <div class="held" id="held"></div>
+      <!-- Who holds it, exposed and hidden: one sentence gives the whole's answer and a second what any slice holds once
+           one is asked, by kind and along two rulers (the year last active, the balance) whose ends a hand drags. -->
+      <section id="balsec">
+        <div class="say">
+          <h2 id="bal">Who holds it, exposed and hidden?</h2>
+          <p class="answer" id="answer"><b class="unsaid">00.0%</b> of the bitcoin in addresses is exposed.</p>
+          <p class="asked ask" id="asked" aria-hidden="true">&nbsp;</p>
+          <p class="told" id="told" aria-live="polite"></p>
+          <div class="holds">
+            <div><p><b class="x" id="xb">&nbsp;</b><span class="h" id="hb"></span></p><div class="bar" id="barb"><i class="bx"></i><i class="bh"></i></div></div>
+            <div><p><b class="x" id="xn">&nbsp;</b><span class="h" id="hn"></span></p><div class="bar" id="barn"><i class="bx"></i><i class="bh"></i></div></div>
+          </div>
+          <div class="unit" id="kinds" role="group" aria-label="Kind of address"></div>
+        </div>
+        <div class="rulers">
+          <section class="ruler" id="signedsec"><h3><span>Last active</span><b></b></h3><p class="legend"><span class="x">Exposed above.</span> <span class="h">Hidden below, never spent: year first paid.</span></p><div class="lane"><div class="cols"></div></div></section>
+          <section class="ruler" id="bins"><h3><span>Holding</span><b></b></h3><div class="lane"><div class="cols"></div></div></section>
+        </div>
+        <div class="foot">
+          <div class="unit" id="unit" role="group" aria-label="The rulers count"><button type="button" data-unit="btc" aria-pressed="true">Bitcoin</button><button type="button" data-unit="count" aria-pressed="false">Addresses</button></div>
+          <button type="button" id="again" hidden>Back to every address</button>
+        </div>
+        <!-- (Written here so its room is kept from the first paint: what's served goes in its unseen placeholder, worded
+             as served at block 980,068.) -->
+        <div id="notes">
+          <p class="note">Each ruler draws what the rest of the slice leaves: exposed above its line, hidden below. Drag its ends, or move them with the arrow keys.</p>
+          <p class="note"><b>Last active</b>: the year an address last spent, or was first paid if it never has. An address emptied and later paid counts from that payment. Being paid more doesn't move the year, so an address still being paid can show an old one.</p>
+          <p class="note"><b class="x">Exposed</b>: the chain already shows the address's public key. Pay to key and Taproot show it from the first payment, so they can be exposed with no spend at all; the four other kinds show it once they spend.</p>
+          <p class="note"><b class="h">Hidden</b>: one of the four other kinds that has never spent. So a hidden address has no last spend: its year is always the year it was first paid.</p>
+          <p class="note"><b>Holding</b>: what the address holds today.<span class="unsaid" id="zeroes"> The 782 addresses holding only zero-value outputs count with the smallest balances.</span></p>
+          <p class="note"><b>Not here</b>: bare multisig. It has no address, so nothing to count, and no balance or year to place it by. <span class="unsaid" id="multisig">The page's opening number adds its 64.6 BTC and leaves out the genesis block's 50 BTC, which can't be spent: it is 14.6 BTC over this block's exposed total.</span></p>
+          <p class="note unsaid" id="rule">Counted per address: a key made public by another address of the same key isn't counted; that was 2,832 BTC (0.04% more exposed) at block 979,786.</p>
+        </div>
+      </section>
 
       <h2 id="grew">How did each kind get here?</h2>
       <p class="live" id="drovelive">&nbsp;</p>
       <p class="read">BTC of each kind, since 2009</p>
-      <div class="key" id="grewkey" role="group" aria-label="Shown"><button type="button" data-of="x" style="--c:var(--exposed)">Exposed</button><button type="button" data-of="o" style="--c:var(--hidden)">Hidden</button><span class="ruler" id="ruler"></span></div>
+      <div class="key" id="grewkey" role="group" aria-label="Shown"><button type="button" data-of="x" style="--c:var(--exposed)">Exposed</button><button type="button" data-of="o" style="--c:var(--hidden)">Hidden</button><span id="ruler"></span></div>
       <div class="kinds" id="kindrows"></div>
-
-      <section id="balsec">
-        <h2 id="bal">Who holds it?</h2>
-        <p class="live" id="ballive">&nbsp;</p>
-        <p class="read">BTC by the balance of its address</p>
-        <div class="key" id="balkey" role="group" aria-label="Shown"><button type="button" data-of="x" style="--c:var(--exposed)">Exposed</button><button type="button" data-of="o" style="--c:var(--hidden)">Hidden</button></div>
-        <div class="held" id="bals"></div>
-        <!-- (The sizes since 2009 load as this nears the screen, not with the page.) -->
-        <p class="read" id="sizeread">Each balance's share of exposed BTC, by week</p>
-        <div class="sea" id="sizesea"><div class="plot mid" id="sizeplot" role="img" aria-label="Each size's share of the exposed bitcoin, week by week since 2009"></div></div>
-      </section>
 
       <!-- Who'd be first: the exposed coins by the size of their address, biggest first, and a cost a hand moves. -->
       <p class="chapter" id="first">Who'd be first</p>
@@ -835,21 +917,9 @@
         <p class="note room"><span id="atkpaper">&nbsp;</span></p>
       </section>
 
-      <!-- Exposed coins by the year their address last spent, or was first paid if it never spent: who's still around to
-           move theirs, and who hasn't in years; today, then week by week since 2009, on one switch and one key. -->
+      <!-- Exposed coins by the year their address last spent, or was first paid if it never spent: how much of it never
+           spent, and how much hasn't moved in years. -->
       <p class="chapter" id="sleeping">Sleeping coins</p>
-      <section id="signedsec">
-        <h2 id="signed">Could its owners still move it?</h2>
-        <p class="live room"><span id="signedlive">&nbsp;</span></p>
-        <p class="sub">Last active: the year its address last spent, or was first paid if it never has.</p>
-        <div class="unit kinds" id="signedkind" role="group" aria-label="Keys shown"></div>
-        <p class="read" id="signedread">&nbsp;</p>
-        <div class="years" id="signedbars" role="img" aria-label="Exposed bitcoin by the year its address was last active, now"></div>
-        <div class="key two" id="signedkey" role="group" aria-label="Last active"></div>
-        <p class="read" id="wavesread">&nbsp;</p>
-        <div class="sea" id="wavessea"><div class="plot mid" id="wavesplot" role="img" aria-label="Exposed bitcoin by the year its address was last active, week by week since 2009"></div></div>
-      </section>
-
       <!-- The last active years count an address that never spent from its first payment: how much of each group that is
            today, then of all exposed coins week by week since 2009, on one key. -->
       <section id="neversec">
@@ -973,15 +1043,12 @@
     </main>
     <script type="module">
       import { createChart, Levels, Marks, compact, press, rightBlank } from "/modules/bitview-charts/index.js";
-      import { history, blockTime, days, blocks, year, totals, kindDays, normal, ofYear, running, locks, lastSigned, neverSpent, SIGNED_KINDS, flows, landings, balances, sizes, exposedBalances, exposure, hashCost, hiddenSpent, locked, latest, inBlock, moved, lastReached, KINDS, DESIGN, ADDRESSED, YEAR, MONTH, btc, amount, outputs, millions, signed, dated, dayMonth } from "./data.js";
+      import { history, blockTime, days, blocks, year, totals, kindDays, normal, ofYear, running, locks, lastSigned, neverSpent, flows, landings, exposedBalances, exposure, hashCost, hiddenSpent, locked, latest, inBlock, moved, lastReached, KINDS, NAMES, label, ADDRESSED, YEAR, MONTH, btc, amount, outputs, millions, signed, dated, dayMonth } from "./data.js";
       import { usd, coins, share } from "/modules/bitcoin-amount/index.js";
+      import * as breakdown from "./breakdown.js";
       const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
       /** A sentence's first letter up. @param {string} text */
       const up = (text) => text.charAt(0).toUpperCase() + text.slice(1);
-      const NAMES = /** @type {const} */ ({
-        p2pk: ["pay to key", "P2PK"], p2tr: ["Taproot", "P2TR"], p2ms: ["bare multisig", "P2MS"],
-        p2pkh: ["key hash", "P2PKH"], p2wpkh: ["SegWit key hash", "P2WPKH"], p2sh: ["script hash", "P2SH"], p2wsh: ["SegWit script hash", "P2WSH"],
-      });
       /** Any CSS colour as the browser resolves it (a mix of the page's tokens), for canvas. @param {string} css */
       const resolvedColor = (css) => {
         const probe = document.body.appendChild(document.createElement("i"));
@@ -1001,7 +1068,7 @@
 
       const UP = /** @type {const} */ (["p2pkh", "p2sh", "p2wpkh", "p2wsh", "p2pk", "p2ms", "p2tr"]), DOWN = /** @type {const} */ (["p2pkh", "p2sh", "p2wpkh", "p2wsh", "unknown"]);
       /** A kind's name with its code, for a row. @param {import("./data.js").Kind} k */
-      const named = (k) => `${up(NAMES[k][0])} <small>${NAMES[k][1]}</small>`;
+      const named = (k) => `${label(k)} <small>${NAMES[k][1]}</small>`;
       const kindName = (/** @type {string} */ k) => (k === "unknown" ? "Other" : NAMES[/** @type {import("./data.js").Kind} */ (k)][1]);
 
       /** A read that fails in its own section, the rest still drawn. @template T @param {Promise<T>} read @returns {Promise<T | Error>} */
@@ -1028,7 +1095,7 @@
         const said = () => Object.assign(document.createElement("p"), { className: "more", textContent: `${what} didn't load (${error instanceof Error ? error.message : error}).` }), heads = [...$(id).querySelectorAll("h2")];
         heads.length ? $(id).replaceChildren(...heads.flatMap((head) => [head, said()])) : $(id).replaceWith(said());
       };
-      /** A section from its read. @template T @param {T | Error} got @param {string} id @param {(got: T) => void} show */
+      /** A section from its read. @template T @param {T | Error} got @param {string} id @param {(got: T) => unknown} show */
       const section = (got, id, show) => (got instanceof Error ? failed(id, "This section")(got) : show(got));
       /** A count and its noun, plural past one. @param {number} n @param {string} noun */
       const count = (n, noun) => `${btc.format(n)} ${noun}${n === 1 ? "" : "s"}`;
@@ -1190,10 +1257,10 @@
       }
       drawings.push(hero);
       const heroOff = switches(["keyx", "keyh"], () => hero(looks()));
-      for (const b of document.querySelectorAll(".unit button[data-unit]"))
+      for (const b of $("keyx").querySelectorAll("button[data-unit]"))
         b.addEventListener("click", () => {
           unit = /** @type {"btc" | "pct"} */ (/** @type {HTMLElement} */ (b).dataset.unit);
-          for (const o of document.querySelectorAll(".unit button[data-unit]")) o.setAttribute("aria-pressed", String(o === b));
+          for (const o of $("keyx").querySelectorAll("button[data-unit]")) o.setAttribute("aria-pressed", String(o === b));
           hero(looks());
         });
 
@@ -1581,22 +1648,6 @@
         return rows.map((r) => `<div class="hk"><span class="n">${r.name}</span><span class="v">${short(r.exposed)} <small>of ${short(r.whole)}</small></span>`
           + `<span class="split">${part(r.exposed, "x")}${part(r.whole - r.exposed, "o")}<small>${r.after}</small></span></div>`);
       };
-      // Which kinds hold it: a row a kind, by how its key got shown, the most exposed first: its coins on one scale for all,
-      // exposed and hidden, its exposed ones in BTC of the kind's whole, as a share of it and in dollars.
-      const HASHED_KINDS = KINDS.filter((k) => !DESIGN.includes(/** @type {any} */ (k))), byNow = [...KINDS].sort((a, b) => h.exposed[b][last] - h.exposed[a][last]);
-      const heldOff = switches(["heldkey"], () => held());
-      function held() {
-        const part = (/** @type {any} */ k) => (!h.whole[k][last] ? "none" : share(h.exposed[k][last] / h.whole[k][last]));
-        const drawn = splitRows(byNow.map((k) => ({ name: named(k), exposed: h.exposed[k][last], whole: h.whole[k][last], after: `${part(k)} · ${usd(y.usd[k])}` })), heldOff);
-        // (In the hero key's two groups, so why each is exposed reads once, as a heading.)
-        const rows = (/** @type {readonly string[]} */ kinds) => drawn.filter((_, j) => kinds.includes(byNow[j])).join("");
-        $("held").innerHTML = `<h3>Key shown by a past spend</h3>${rows(HASHED_KINDS)}<h3>Key in the output</h3>${rows(DESIGN)}`;
-      }
-      {
-        const spent = h.bands.spent[last], output = exposed[last] - spent;
-        $("kindslive").textContent = `${share(spent / exposed[last])} is exposed by a past spend: ${worth(spent, spent, supply)}; ${share(output / exposed[last])} by a key in the output: ${worth(output, output, supply)}`;
-        held();
-      }
 
       // Growing or shrinking: the exposed total less the total 1, 7, 30 or 365 days before, each day since 2009, orange
       // where it grew and blue where it shrank; then what the latest change is made of, a row a kind.
@@ -1783,7 +1834,7 @@
       // How each kind got here: the one that added (or shed) the most since the share's low.
       {
         const side = Math.sign(net) || 1, top = sinceLow.reduce((a, b) => (b.v * side > a.v * side ? b : a));
-        $("drovelive").textContent = `${up(NAMES[top.k][0])} ${side > 0 ? "added" : "shed"} ${short(Math.abs(top.v))} BTC since ${lowWhen}, when the exposed share was lowest`;
+        $("drovelive").textContent = `${label(top.k)} ${side > 0 ? "added" : "shed"} ${short(Math.abs(top.v))} BTC since ${lowWhen}, when the exposed share was lowest`;
       }
 
       // Locked against quantum: the locks made and opened, 7 days a row back from today, so the first is the headline's;
@@ -1838,19 +1889,14 @@
       });
       section(dGot, "oldsec", oldest), section(chainGot, "blocksec", moves);
 
-      // Last active: the exposed coins by the year their address last spent (or was first paid, if it never spent), in four
-      // groups by how long ago, each a deeper violet the longer ago: a bar a year
-      // now, then the groups stacked week by week since 2009, on one switch and one key.
-      /** @type {ReturnType<typeof createChart> | undefined} */
-      let wavesChart;
+      // Idle: the exposed coins by the year their address last spent (or was first paid, if it never spent), in four
+      // groups by how long ago, each a deeper violet the longer ago; the idle ones' change in a year, week by week.
       /** @type {ReturnType<typeof createChart> | undefined} */
       let idleChart;
       /** @type {Awaited<ReturnType<typeof lastSigned>> | undefined} */
       let signed9;
       /** @type {Awaited<ReturnType<typeof flows>> | undefined} */
       let flow;
-      /** @type {Awaited<ReturnType<typeof balances>> | undefined} */
-      let bal;
       const YEARS = Array.from({ length: +y.date[yLast].slice(0, 4) - 2008 }, (_, k) => String(2009 + k)), lastYear = YEARS.length - 1;
       /** The groups, newest first, as indices into the years: this year and the one before (so January, whose new year has
        * almost nothing yet, reads as December did), the four before, back to 2011, 2009 and 2010. */
@@ -1865,33 +1911,13 @@
       /** A group's coins: `at` a year's. @param {number} j @param {(k: number) => number} at */
       const inGroup = (j, at) => { let s = 0; for (let k = GROUPS[j].from; k <= GROUPS[j].to; k++) s += at(k); return s; };
       const entry = (/** @type {number} */ j) => `<button type="button" data-of="${j}" style="--c:${GROUPS[j].color}">${GROUPS[j].name} <b></b></button>`;
-      $("signedkey").innerHTML = GROUPS.map((_, j) => entry(j)).join(""), ($("idlekey").innerHTML = IDLE.map(entry).join(""));
-      const signedOff = switches(["signedkey"], () => (signedBars(), wavesDraw(looks()))), idleOff = switches(["idlekey"], () => idleDraw(looks()));
+      $("idlekey").innerHTML = IDLE.map(entry).join("");
+      const idleOff = switches(["idlekey"], () => idleDraw(looks()));
 
-      /** The switch's views: all exposed coins, the two ways a key got shown, each kind alone; what each is in a finding. */
-      const VIEWS = [
-        { tab: "All", says: "", kinds: [""] },
-        { tab: "By a past spend", says: "By a past spend: ", kinds: SIGNED_KINDS.filter((k) => !DESIGN.includes(/** @type {any} */ (k))) },
-        { tab: "In the output", says: "In the output: ", kinds: SIGNED_KINDS.filter((k) => DESIGN.includes(/** @type {any} */ (k))) },
-        ...SIGNED_KINDS.map((k) => ({ tab: kindName(k), says: `${kindName(k)}: `, kinds: [k] })),
-      ];
-      let view = VIEWS[0];
-      /** A view's finding: the coins active of late, and the oldest group's, each as its share of the view's coins and in full.
-       * @param {typeof view} of @param {number} active @param {number} oldest @param {number} old @param {number} all */
-      const signedSays = (of, active, oldest, old, all) => `${of.says}${share(active / all)} has been active since ${YEARS[lastYear - 1]}: ${worth(active, active, supply)}`
-        + (oldest > 0 ? `; ${share(old / all)} idle since ${oldest === 3 ? "2009 or 2010" : GROUPS[oldest].name.replace(/^Last active /, "")}: ${worth(old, old, supply)}` : "");
-      /** A view's idle coins, and their change in a year. @param {typeof view} of @param {number} left @param {number} change */
-      const idleSays = (of, left, change) => `${of.says}${short(left)} BTC idle since ${YEARS[lastYear - 6]} or before, ${change <= 0 ? "down" : "up"} ${short(Math.abs(change))} in a year`;
-      // (No view holds more than all the exposed coins; its years are read when it's asked for.)
-      keepRoom("signedlive", VIEWS.map((v) => signedSays(v, 0.45 * exposed[last], 3, 0.45 * exposed[last], exposed[last]))), keepRoom("idlelive", VIEWS.map((v) => idleSays(v, exposed[last], -exposed[last])));
+      /** The idle coins, and their change in a year. @param {number} left @param {number} change */
+      const idleSays = (left, change) => `${short(left)} BTC idle since ${YEARS[lastYear - 6]} or before, ${change <= 0 ? "down" : "up"} ${short(Math.abs(change))} in a year`;
+      keepRoom("idlelive", [idleSays(exposed[last], -exposed[last])]);
       const weekSpan = () => Math.max(0, (signed9?.date.length ?? 0) - 1 - 52);
-      /** The groups' key in the week read, or now. @param {number | null} i */
-      function wavesRead(i) {
-        if (!signed9) return;
-        const { weekly, now, date } = signed9, at = (/** @type {number} */ k) => (i === null ? now[k] : weekly[k][i]), all = GROUPS.reduce((s, _, j) => s + inGroup(j, at), 0) || 1;
-        $("wavesread").innerHTML = i === null ? "Exposed BTC over time, split by the year last active" : `<b>Week of ${dated(date[i])}</b>`;
-        keyValues("signedkey", (j) => `${short(inGroup(+j, at))} · ${share(inGroup(+j, at) / all)}`);
-      }
       /** What each idle group lost since a year ago, to now or to the week read. @param {number | null} i */
       function idleRead(i) {
         if (!signed9) return;
@@ -1899,67 +1925,27 @@
         $("idleread").innerHTML = i === null ? "Idle BTC, change since a year ago" : `<b>Week of ${dated(date[i])}</b>`;
         keyValues("idlekey", (j) => signed(inGroup(+j, (k) => (i === null ? now[k] : weekly[k][i]) - weekly[k][from]), short));
       }
-      function signedInit() {
+      /** What's idle five years or more, now against a year ago (old years only shrink, so the difference is coins woken,
+       * less dust paid in). */
+      function idleInit() {
         if (!signed9) return;
-        const { now, weekly } = signed9, coins = now.reduce((a, b) => a + b, 0), all = coins || 1, of = (/** @type {number} */ j) => inGroup(j, (k) => now[k]);
-        // (The oldest group the view has coins in: most kinds are younger than 2010.)
-        const oldest = GROUPS.findLastIndex((_, j) => of(j) / all >= 0.005);
-        $("signedlive").textContent = !coins ? `${view.says}no coins now` : signedSays(view, of(0), oldest, of(oldest), coins);
-        // The idle part over time: what's idle five years or more, now against a year ago (old years only shrink, so the
-        // difference is coins woken, less dust paid in). A view younger than that has none: said, its chart flat at zero, so nothing moves.
-        const part = (/** @type {(k: number) => number} */ at) => IDLE.reduce((s, j) => s + inGroup(j, at), 0), ago = part((k) => weekly[k][weekSpan()]), left = part((k) => now[k]), none = left < 1 && ago < 1;
-        $("idlelive").textContent = none ? `${view.says}no coins idle since ${YEARS[lastYear - 6]} or before` : idleSays(view, left, left - ago);
-        signedBars();
-      }
-      /** A bar a year now, coloured by its group, the tallest of each group that stands out with its coins over it; a touch or
-       * the pointer reads a year. */
-      function signedBars() {
-        if (!signed9) return;
-        const groupOf = (/** @type {number} */ k) => GROUPS.findIndex((g) => k >= g.from && k <= g.to), now = signed9.now.map((v, k) => (signedOff.has(String(groupOf(k))) ? 0 : v)), most = Math.max(...now, 1);
-        const peaks = GROUPS.map((g) => { let m = g.from; for (let k = g.from; k <= g.to; k++) if (now[k] > now[m]) m = k; return m; }).filter((k, j, all) => now[k] > 0.15 * most && !all.slice(0, j).some((o) => Math.abs(o - k) < 3 && now[o] > 0.15 * most));
-        $("signedbars").innerHTML = `<div class="ycols">${YEARS.map((yr, k) => `<span class="yc" data-k="${k}"><i style="height:${Math.max(now[k] ? 1.5 : 0, (now[k] / most) * 100).toFixed(1)}%;background:${GROUPS[groupOf(k)].color}">${peaks.includes(k) ? `<b class="${k < 2 ? "start" : k > lastYear - 2 ? "end" : ""}">${short(now[k])}</b>` : ""}</i><em>${k === 0 || k === lastYear || +yr % 5 === 0 ? `’${yr.slice(2)}` : ""}</em></span>`).join("")}</div>`;
-        const cols = /** @type {HTMLElement} */ ($("signedbars").querySelector(".ycols")), read = (/** @type {number} */ k) => {
-          [...cols.children].forEach((c, j) => c.classList.toggle("on", j === k));
-          $("signedread").innerHTML = k < 0 ? "Exposed BTC today, by the year last active" : `<b>${YEARS[k]}</b>: ${amount(/** @type {any} */ (signed9).now[k])} BTC last active`;
-        };
-        read(-1);
-        readColumns(cols, cols, read, -1);
-      }
-      // Its switch: each view's years read on its first ask and kept (data.js).
-      function signedViews() {
-        const group = $("signedkind");
-        group.innerHTML = VIEWS.map((v, j) => `<button type="button"${j < 3 ? ` class="way"` : ""} aria-pressed="${!j}">${v.tab}</button>`).join("");
-        const tabs = [...group.querySelectorAll("button")], press = () => tabs.forEach((b, j) => b.setAttribute("aria-pressed", String(VIEWS[j] === view)));
-        let drawn = view;
-        tabs.forEach((b, j) => b.addEventListener("click", async () => {
-          const asked = (view = VIEWS[j]);
-          press();
-          // (A view that fails says so in the finding's place, the switch back on the one still drawn; a later click's answer wins.)
-          const got = await orError(lastSigned(2008 + YEARS.length, asked.kinds));
-          if (view !== asked) return;
-          if (got instanceof Error) return (view = drawn), press(), void ($("signedlive").textContent = `${asked.says}didn't load (${got.message}).`);
-          // (Every kind's weeks start at its own first coins, so a view kept by its weeks would be other dates: back to all the years.)
-          (drawn = asked), (signed9 = got), wavesChart?.destroy(), idleChart?.destroy(), (wavesChart = idleChart = undefined), signedInit(), signedDraw(looks());
-        }));
+        const { now, weekly } = signed9, part = (/** @type {(k: number) => number} */ at) => IDLE.reduce((s, j) => s + inGroup(j, at), 0), left = part((k) => now[k]);
+        $("idlelive").textContent = idleSays(left, left - part((k) => weekly[k][weekSpan()]));
       }
       /** Bands stacked out from the line over `weeks`, a hairline of the ground between neighbours, the page's horizon on
-       * the chart's. @param {string} id @param {Record<string, string>} look @param {string[]} dates @param {{ values: Float64Array, color: string, label?: string, parts?: Float64Array[] }[]} bands `parts`, what a band adds up, each edge a fainter hairline
-       * @param {(i: number | null) => void} read @param {string} says what its whole is @param {{ from: number, to: number } | null} at @param {{ top: number, bottom: number }} room
-       * @param {(v: number) => string} [format] its value axis's words, in BTC unless said */
-      const stacked = (id, look, dates, bands, read, says, at, room, format) => {
+       * the chart's. @param {string} id @param {Record<string, string>} look @param {string[]} dates @param {{ values: Float64Array, color: string, label?: string }[]} bands
+       * @param {(i: number | null) => void} read @param {string} says what its whole is @param {{ from: number, to: number } | null} at @param {{ top: number, bottom: number }} room */
+      const stacked = (id, look, dates, bands, read, says, at, room) => {
         const box = $(`${id}plot`), c = pageChart(box, look, { axis: labelSize(box) * 3 }), N = dates.length, flat = bands.every((b) => b.values.every((v) => Math.abs(v) < 1));
         read(null);
         c.setTimes(Float64Array.from(dates, (iso) => Date.parse(iso) / 1000));
-        const pane = c.addPane({ scale: { mode: "linear", ...room }, format: (v) => (!v || flat ? "" : format ? format(v) : v < 0 ? `−${compact(-v)}` : compact(v)) });
+        const pane = c.addPane({ scale: { mode: "linear", ...room }, format: (v) => (!v || flat ? "" : v < 0 ? `−${compact(-v)}` : compact(v)) });
         // (Nothing to draw, all off or under 1 BTC: the line alone, on the side it's on with something.)
         if (flat) pane.setRange(...(room.bottom ? [-1, 0] : [0, 1]));
         let foot = new Float64Array(N);
         // (Unseen: where zero lies, for the page's horizon, which is the line drawn.)
         const line = pane.addLine({ values: foot, color: "transparent", width: 1, marker: 0 }), edges = /** @type {{ values: Float64Array, color: string }[]} */ ([]);
-        const inner = resolvedColor("color-mix(in oklab, var(--paper) 22%, transparent)");
         for (const b of bands) {
-          let edge = foot;
-          for (const part of b.parts?.slice(0, -1) ?? []) edges.push({ values: (edge = Float64Array.from(edge, (f, i) => f + part[i])), color: inner });
           const to = Float64Array.from(foot, (f, i) => f + b.values[i]), down = to[N - 1] < foot[N - 1];
           pane.addBand({ lower: down ? to : foot, upper: down ? foot : to, color: resolvedColor(b.color), label: b.label }), edges.push({ values: (foot = to), color: look.paper });
         }
@@ -1972,13 +1958,6 @@
         settle(c, says, () => c.time.shown(N), at);
         return c;
       };
-      function wavesDraw(/** @type {Record<string, string>} */ look) {
-        if (!signed9) return;
-        const { date, weekly } = signed9, at = kept(wavesChart);
-        wavesChart?.destroy(), $("wavesplot").replaceChildren();
-        const bands = [3, 2, 1, 0].filter((j) => !signedOff.has(String(j))).map((j) => ({ values: Float64Array.from(date, (_, i) => inGroup(j, (k) => weekly[k][i])), color: GROUPS[j].color, label: `${YEARS[GROUPS[j].from]}–${YEARS[GROUPS[j].to].slice(2)}`, parts: weekly.slice(GROUPS[j].from, GROUPS[j].to + 1) }));
-        wavesChart = stacked("waves", look, date, bands, wavesRead, "All years", at, { top: 0.04, bottom: 0 });
-      }
       function idleDraw(/** @type {Record<string, string>} */ look) {
         if (!signed9) return;
         const { date, weekly } = signed9, from = weekSpan(), at = kept(idleChart);
@@ -1987,10 +1966,9 @@
         const bands = IDLE.filter((j) => !idleOff.has(String(j))).map((j) => ({ values: Float64Array.from({ length: date.length - from }, (_, w) => inGroup(j, (k) => weekly[k][from + w] - weekly[k][from])), color: GROUPS[j].color }));
         idleChart = stacked("idle", look, date.slice(from), bands, (i) => idleRead(i === null ? null : from + i), "Whole year", at, { top: 0.02, bottom: 0.04 });
       }
-      const signedDraw = (/** @type {Record<string, string>} */ look) => (wavesDraw(look), idleDraw(look));
 
-      // Never spent: the groups above, the oldest first, each with its part at addresses no coin ever left, then all exposed
-      // coins in the two parts since 2009. All kinds together whatever the switch above shows: by a past spend there are
+      // Never spent: the groups, the oldest first, each with its part at addresses no coin ever left, then all exposed
+      // coins in the two parts since 2009. All kinds together: by a past spend there are
       // none, and in the output nearly all are.
       /** @type {Awaited<ReturnType<typeof neverSpent>> | undefined} */
       let unspent;
@@ -2099,53 +2077,6 @@
         for (const { strip, columns } of drawn) readColumns(strip, columns, read, told);
         read(told);
       };
-
-      // Who holds it: each balance band (those under 0.1 BTC as one), the largest first. Today: its coins a bar, exposed
-      // and hidden in the page's two colours, on one scale. Under them, each size's share of the exposed coins, week by week.
-      const SIZES = [{ name: "Under 0.1", from: 0, to: 7 }, ...["0.1–1", "1–10", "10–100", "100–1K", "1K–10K", "10K–100K", "Over 100K"].map((name, j) => ({ name, from: 7 + j, to: 8 + j }))];
-      const balOff = switches(["balkey"], () => balInit());
-      const sizeTitle = $("sizeread").textContent;
-      /** @type {Awaited<ReturnType<typeof sizes>> | undefined} */
-      let sized;
-      /** @type {ReturnType<typeof createChart> | undefined} */
-      let sizeChart;
-      function balInit() {
-        const b = bal;
-        if (!b) return;
-        const of = (/** @type {number[]} */ v, /** @type {(typeof SIZES)[number]} */ g) => v.slice(g.from, g.to).reduce((x, y) => x + y, 0);
-        const rows = SIZES.map((g) => ({ name: g.name, exposed: of(b.exposed, g), addresses: of(b.addresses, g), whole: of(b.whole, g) })).reverse();
-        const most = rows.reduce((m, r) => (r.exposed > m.exposed ? r : m)), part = (/** @type {typeof most} */ r) => share(r.exposed / (r.whole || 1));
-        $("ballive").textContent = `Addresses of ${most.name.toLowerCase()} BTC hold more of it than any other size: ${short(most.exposed)} BTC`;
-        $("bals").innerHTML = splitRows(rows.map((r) => ({ ...r, name: `${r.name} BTC <small>${short(r.addresses)} exposed</small>`, after: part(r) })), balOff).join("");
-      }
-      /** The week read, or the chart's title. @param {number | null} i */
-      function sizeRead(i) {
-        if (!sized) return;
-        const { date, price, bands } = sized;
-        if (i === null) return void ($("sizeread").textContent = sizeTitle);
-        const at = SIZES.map((g) => bands.slice(g.from, g.to).reduce((t, b) => t + b[i], 0)), all = at.reduce((t, v) => t + v, 0) || 1, j = at.indexOf(Math.max(...at));
-        $("sizeread").innerHTML = `<b>Week of ${dated(date[i])}</b>: most at ${SIZES[j].name.toLowerCase()} BTC, ${share(at[j] / all)}: ${coins(at[j])}${price[i] ? ` (${usd(at[j] * price[i], at[j] * price[i], 2)})` : ""}`;
-      }
-      function sizeDraw(/** @type {Record<string, string>} */ look) {
-        if (!sized) return;
-        const { date, bands } = sized, at = kept(sizeChart);
-        sizeChart?.destroy(), $("sizeplot").replaceChildren();
-        const whole = Float64Array.from(date, (_, i) => bands.reduce((t, b) => t + b[i], 0));
-        const share = (/** @type {(typeof SIZES)[number]} */ g) => Float64Array.from(date, (_, i) => (bands.slice(g.from, g.to).reduce((t, b) => t + b[i], 0) / (whole[i] || 1)) * 100);
-        // (The sizes are the exposed coins, so their ramp is orange: orange means exposed on this page.)
-        sizeChart = stacked("size", look, date, SIZES.map((g, j) => ({ values: share(g), color: `var(--size-${j})`, label: g.name })), sizeRead, "All years", at, { top: 0, bottom: 0 }, (v) => `${Math.round(v)}%`);
-      }
-      // The weeks come once the chart is a screen away. A failure says so in its title's place and the next approach asks again.
-      let sizing = false;
-      const sizeNear = new IntersectionObserver(async ([seen]) => {
-        if (!seen.isIntersecting || sizing || sized) return;
-        sizing = true;
-        const got = await orError(sizes());
-        sizing = false;
-        if (got instanceof Error) return void ($("sizeread").textContent = `The sizes since 2009 didn't load (${got.message}).`);
-        sized = got, sizeNear.disconnect(), sizeDraw(looks());
-      }, { rootMargin: "100% 0px" });
-      sizeNear.observe($("sizesea"));
 
       // Who'd be first: the exposed coins by the size of their address, as a share at or above each size, and a cost a
       // hand moves: what each further key would cost. Once any one-time cost is paid, every address holding more would be
@@ -2388,21 +2319,19 @@
       }
 
       const looks = () => Object.fromEntries(["paper", "sea", "ink", "soft", "rule", "exposed", "fell", "y9", "y10", "out", "thin", "hidden", ...KINDS.map((k) => `x-${k}`), ...DOWN.map((k) => `h-${k}`)].map((k) => [k, resolved(k)]));
-      drawings.push(kindRows, paceDraw, leadPoints, sizeDraw);
+      drawings.push(kindRows, paceDraw, leadPoints);
       const draw = () => { const look = looks(); for (const drawing of drawings) drawing(look); };
       draw();
       // The sections under these once their data lands, a failure said in its section's place. (Read once the rest is drawn:
       // they're under the fold, and the hero's reads go first.)
-      /** @template T @param {Promise<T>} pending @param {string} id @param {(got: T) => void} show */
+      /** @template T @param {Promise<T>} pending @param {string} id @param {(got: T) => unknown} show */
       const land = async (pending, id, show) => section(await orError(pending), id, show);
       const years = lastSigned(2008 + YEARS.length);
-      const bals = balances();
-      const landing = [totals(y).then(paceInit, paceFailed), land(years, "signedsec", (got) => ((signed9 = got), signedInit(), signedDraw(looks()), drawings.push(signedDraw), signedViews())),
-        years.catch(failed("idlesec", "This section")), // (drawn with the one above, from the same read)
+      const landing = [totals(y).then(paceInit, paceFailed), land(years, "idlesec", (got) => ((signed9 = got), idleInit(), idleDraw(looks()), drawings.push(idleDraw))),
         land(neverSpent(2008 + YEARS.length), "neversec", (got) => ((unspent = got), neverRows(), neverDraw(looks()), drawings.push(neverDraw))),
         land(flows(), "flowsec", (got) => ((flow = got), flowInit(), flowDraw(looks()), drawings.push(flowDraw))),
         land(landings(), "wheresec", whereInit),
-        land(bals, "balsec", (got) => ((bal = got), balInit())),
+        land(breakdown.read(), "balsec", breakdown.show),
         land(Promise.all([exposedBalances(), hashCost()]), "atksec", (got) => (atkInit(got), atkDraw(looks()), drawings.push(() => atkDraw()))),
         land(hiddenSpent(), "spendsec", (got) => (spendInit(got), spendDraw(looks()), drawings.push(spendDraw))), ...late];
       matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);

@@ -12,30 +12,33 @@ let FAR = new Int32Array(0), FAR_FROM = 0;
 
 /**
  * @param {CanvasRenderingContext2D} g @param {number} x @param {number} width @param {number} y @param {number} baseY
- * @param {number} sign @param {number} dpr @param {number} pad @param {number} radius
+ * @param {number} sign @param {number} dpr @param {number} pad under 0: inside the bar, its base end kept where it is @param {number} radius
  */
 function barShape(g, x, width, y, baseY, sign, dpr, pad, radius) {
   if (!sign) return;
-  const up = sign > 0, height = Math.max(1 / dpr, up ? baseY - y : y - baseY);
-  const top = (up ? baseY - height : baseY) - pad;
-  if (radius) g.roundRect(x, top, width, height + 2 * pad, up ? ROUND_UP : ROUND_DOWN);
-  else g.rect(x, top, width, height + 2 * pad);
+  const up = sign > 0, height = Math.max(1 / dpr, up ? baseY - y : y - baseY), near = Math.max(0, pad);
+  const top = up ? baseY - height - pad : baseY - near, tall = height + pad + near;
+  if (tall <= 0 || width <= 0) return;
+  if (radius) g.roundRect(x, top, width, tall, up ? ROUND_UP : ROUND_DOWN);
+  else g.rect(x, top, width, tall);
 }
 
 export class Bars extends Line {
   /**
-   * @param {{ values?: Float64Array, base?: number, color?: string, colors?: Uint8Array | Uint16Array | null, palette?: string[], gradient?: import("./color.js").Gradient | null, radius?: number | ((spacing: number) => number), outline?: string | null, partial?: boolean }} [options]
+   * `edge`: a hollow bar, a 1px line of this colour just inside its box but along its base, `color` its fill.
+   * @param {{ values?: Float64Array, base?: number, color?: string, colors?: Uint8Array | Uint16Array | null, palette?: string[], gradient?: import("./color.js").Gradient | null, radius?: number | ((spacing: number) => number), outline?: string | null, edge?: string | null, partial?: boolean }} [options]
    */
-  constructor({ values, base = 0, color = "#f7f8f8", colors = null, palette = [], gradient = null, radius = 2, outline = null, partial = false } = {}) {
+  constructor({ values, base = 0, color = "#f7f8f8", colors = null, palette = [], gradient = null, radius = 2, outline = null, edge = null, partial = false } = {}) {
     super({ values, color, colors, palette, gradient, marker: 0, outline, partial });
     this.base = base;
     this.radius = radius;
+    this.edge = edge;
   }
 
-  /** @param {Parameters<Line["setStyle"]>[0] & { radius?: number | ((spacing: number) => number), base?: number }} look */
-  setStyle({ radius = this.radius, base = this.base, ...look }) {
+  /** @param {Parameters<Line["setStyle"]>[0] & { radius?: number | ((spacing: number) => number), base?: number, edge?: string | null }} look */
+  setStyle({ radius = this.radius, base = this.base, edge = this.edge, ...look }) {
     super.setStyle(look);
-    (this.radius = radius), (this.base = base);
+    (this.radius = radius), (this.base = base), (this.edge = edge);
   }
 
   /** @param {number} a @param {number} b @param {boolean} positive @param {Float64Array} out */
@@ -54,12 +57,15 @@ export class Bars extends Line {
   draw(g, time, scale, x0, x1, dpr) {
     if (!this.values.length) return;
     const colors = this.pointColors(), palette = this.pointPalette(), partial = time.spacing >= OWN_FROM ? this.partialAt() : -1;
+    // (Hollow: the edge's colour over the whole box, the fill inside it.)
+    const inner = this.edge ? -1 : 0;
     if (time.spacing < OWN_FROM) this.#farthest(time, scale, Math.floor(x0) - 3, Math.ceil(x1) + 3);
     if (this.outline) (g.fillStyle = this.outline), g.beginPath(), this.#shapes(g, time, scale, x0, x1, dpr, null, -1, Math.max(1.5, 1 / dpr), partial), g.fill();
+    if (this.edge) (g.fillStyle = this.edge), g.beginPath(), this.#shapes(g, time, scale, x0, x1, dpr, null, -1, 0, partial), g.fill();
     for (let pass = colors ? 0 : -1; pass < (colors ? palette.length : 0); pass++) {
       g.fillStyle = pass < 0 ? this.color : palette[pass];
       g.beginPath();
-      this.#shapes(g, time, scale, x0, x1, dpr, colors, pass, 0, partial);
+      this.#shapes(g, time, scale, x0, x1, dpr, colors, pass, inner, partial);
       g.fill();
     }
     if (partial < 0 || time.x(partial) < x0 - time.spacing || time.x(partial) > x1 + time.spacing) return;
@@ -82,7 +88,7 @@ export class Bars extends Line {
     const values = this.values, n = values.length, base = this.base, log = scale.mode === "log";
     const spacing = time.spacing, wide = spacing >= OWN_FROM, baseY = scale.y(log && !(base > 0) ? scale.lo : base);
     const style = barStyle(spacing, typeof this.radius === "function" ? this.radius(spacing) : this.radius);
-    const half = style.width / 2, radius = style.radius > 0 ? style.radius + pad : 0;
+    const half = style.width / 2, radius = style.radius > 0 ? Math.max(0, style.radius + pad) : 0;
     ROUND_UP[0] = ROUND_UP[1] = ROUND_DOWN[2] = ROUND_DOWN[3] = radius;
     const a = Math.max(0, Math.floor(time.index(x0)) - 1), b = Math.min(n - 1, Math.ceil(time.index(x1)) + 1);
     if (wide) {
@@ -95,6 +101,8 @@ export class Bars extends Line {
       }
       return;
     }
+    // (A pixel's bar has no inside: a hollow one is its edge's colour whole.)
+    if (pad < 0) return;
     for (let x = Math.floor(x0 - pad) - 1; x <= Math.ceil(x1 + pad) + 1; x++) {
       const far = FAR[x - FAR_FROM];
       if (far < 0 || (colors && colors[far] !== pass)) continue;

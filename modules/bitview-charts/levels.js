@@ -8,14 +8,14 @@ import { compact } from "./format.js";
 /** @typedef {{ value: number, color: string, width?: number, dash?: number[], tag?: boolean, hidden?: boolean, faint?: boolean }} Level */
 
 export class Levels {
-  /** @param {{ lines?: Level[], side?: "right" | "left", format?: ((v: number, step?: number) => string) | null }} [options] */
-  constructor({ lines = [], side = "right", format = null } = {}) {
+  /** `behind`: under every series (the default), or in their order. @param {{ lines?: Level[], side?: "right" | "left", format?: ((v: number, step?: number) => string) | null, behind?: boolean }} [options] */
+  constructor({ lines = [], side = "right", format = null, behind = true } = {}) {
     /** @type {Level[]} */
     this.lines = lines;
     this.side = side;
     this.format = format;
     this.hidden = false;
-    this.behind = true;
+    this.behind = behind;
     this.scaled = false;
     this.version = 0;
   }

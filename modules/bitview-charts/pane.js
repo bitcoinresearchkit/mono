@@ -22,6 +22,15 @@ import { alike, NOISE } from "./timeline.js";
 const SLOW = 8;
 const DOTS = [2, 3], SOLID = /** @type {number[]} */ ([]);
 const ROOM = new Float64Array(2);
+/** A series' farthest from its base, where, and its next farthest (see BrokenBars' peaks). */
+const PEAKS = new Float64Array(3);
+/** The series each capped scale last cut a bar of. @type {WeakMap<Scale, Series>} */
+const CUT = new WeakMap();
+/** @param {Scale} scale */
+const uncut = (scale) => {
+  const was = CUT.get(scale);
+  if (was) (was.cut = -1), CUT.delete(scale);
+};
 /**
  * @param {Series} series @param {number} a @param {number} b @param {boolean} positive @param {Float64Array} out @param {import("./timeline.js").Timeline} time
  */
@@ -52,10 +61,13 @@ const TAG = PILL;
  *   distance(i: number, y: number, scale: Scale, x: number, time: import("./timeline.js").Timeline): number,
  *   reading?(i: number, y: number, scale: Scale, time: import("./timeline.js").Timeline): number,
  *   extent(a: number, b: number, positive: boolean, out: Float64Array, time?: import("./timeline.js").Timeline): void,
+ *   peaks?(a: number, b: number, out: Float64Array): void,
+ *   cut?: number,
  *   viewed?(time: import("./timeline.js").Timeline): void,
  *   draw(g: CanvasRenderingContext2D, time: import("./timeline.js").Timeline, scale: Scale, x0: number, x1: number, dpr: number, theme: Theme): void,
  *   drawDots?(g: CanvasRenderingContext2D, time: import("./timeline.js").Timeline, scale: Scale, x0: number, x1: number, dpr: number, theme: Theme): void,
  *   drawOver?(g: CanvasRenderingContext2D, time: import("./timeline.js").Timeline, scale: Scale, x0: number, x1: number, dpr: number, theme: Theme, drew: (x: number, y: number, width: number, height: number) => void): void,
+ *   drawCut?(g: CanvasRenderingContext2D, time: import("./timeline.js").Timeline, scale: Scale, x0: number, x1: number, dpr: number, theme: Theme, drew: (x: number, y: number, width: number, height: number) => void): void,
  *   boxes?(time: import("./timeline.js").Timeline, scale: Scale, plot: number, add: (left: number, top: number, right: number, bottom: number) => void): void,
  * }} Series
  */
@@ -107,6 +119,7 @@ export class Pane {
     this.overBoxes = new Float64Array(64);
     this.overCount = 0;
     this.overWhole = true;
+    this.cuts = false;
     /** Made once. @param {number} x @param {number} y @param {number} width @param {number} height */
     this.drewOver = (x, y, width, height) => {
       if (this.overCount * 4 >= this.overBoxes.length) ((grown) => (grown.set(this.overBoxes), (this.overBoxes = grown)))(new Float64Array(this.overBoxes.length * 2));
@@ -196,7 +209,9 @@ export class Pane {
       if (this.leftRange) this.left.fit(this.leftRange[0], this.leftRange[1]);
       this.onLayout();
     }
-    if ((series.over || series.drawOver) && !this.overCanvas) {
+    // (A bar a capped scale may cut draws its value there.)
+    if (series.drawCut) this.cuts = true;
+    if ((series.over || series.drawOver || series.drawCut) && !this.overCanvas) {
       // (z-index: over the crosshair's, wherever a page puts them.)
       this.overCanvas = layer("over", "position: absolute; left: 0; z-index: 2; display: block; pointer-events: none");
       this.overG = this.overCanvas.getContext("2d");
@@ -375,6 +390,8 @@ export class Pane {
     if (look.bottom !== undefined) scale.bottom = look.bottom;
     if (look.head !== undefined) scale.head = look.head;
     if (look.inside !== undefined) scale.inside = look.inside;
+    if (look.mirror !== undefined) scale.mirror = look.mirror;
+    if (look.cap !== undefined) (scale.cap = look.cap) || uncut(scale);
   }
 
   /**
@@ -469,6 +486,11 @@ export class Pane {
       if (series.over) (this.overWhole = true), series.draw(g, time, scale, 0, this.plot, dpr, /** @type {Theme} */ (this.drawnTheme));
       else series.drawOver?.(g, time, scale, 0, this.plot, dpr, /** @type {Theme} */ (this.drawnTheme), this.drewOver);
       g.globalAlpha = 1;
+    }
+    // (A cut bar's value last, over all the rest: it covers what it touches.)
+    if (this.cuts) for (let k = 0; k < this.series.length; k++) {
+      const series = this.series[k];
+      if (!series.hidden && series.drawCut && (series.cut ?? -1) >= 0) series.drawCut(g, time, this.scaleOf(k), 0, this.plot, dpr, /** @type {Theme} */ (this.drawnTheme), this.drewOver);
     }
   }
 
@@ -610,6 +632,7 @@ export class Pane {
     out[0] = Infinity;
     out[1] = -Infinity;
     let same = true, above = scale.head, below = 0, versions = 0;
+    if (scale.cap) this.#cap(group, a, b, auto && !relative);
     for (let at = 0; at < n; at++) {
       const k = indices[at], series = this.series[k];
       versions += series.version;
@@ -637,6 +660,12 @@ export class Pane {
       if (hi > out[1]) out[1] = hi;
     }
     if (!same) this.basesSame = false;
+    if (scale.mirror) {
+      if (log) throw new Error("bitview-charts: a mirrored scale is linear: log has no zero to put at mid height");
+      const far = Math.max(Math.abs(out[0]), Math.abs(out[1]));
+      if (out[0] <= out[1]) (out[0] = -far), (out[1] = far);
+      above = below = Math.max(above, below);
+    }
     scale.reached = auto ? versions : -1;
     if (auto) (scale.askedAbove = above), (scale.askedBelow = below);
     const asked = scale.askedAbove + scale.askedBelow;
@@ -666,6 +695,25 @@ export class Pane {
       if (share > 0) raised = Math.max(raised, Math.min(foot - (foot - need) / share, (head + foot) / 2));
     }
     if (raised > head) scale.above += raised - head;
+  }
+
+  /**
+   * The one bar more than `cap` times the next farthest from its base, of all the group's bars in view, cut: left out of
+   * its series' fit and drawn broken. None on a scale set by hand: there the bars past its ends are the hand's.
+   * @param {ScaleGroup} group @param {number} a @param {number} b @param {boolean} fitted
+   */
+  #cap(group, a, b, fitted) {
+    uncut(group.scale);
+    if (!fitted) return;
+    let top = 0, next = 0, at = -1, owner = /** @type {Series | null} */ (null);
+    for (const k of group.indices) {
+      const series = this.series[k];
+      if (!series.peaks || series.hidden) continue;
+      series.peaks(a, b, PEAKS);
+      if (PEAKS[0] > top) (next = Math.max(top, PEAKS[2])), (top = PEAKS[0]), (at = PEAKS[1]), (owner = series);
+      else if (PEAKS[0] > next) next = PEAKS[0];
+    }
+    if (owner && next > 0 && top > group.scale.cap * next) (owner.cut = at), CUT.set(group.scale, owner);
   }
 
   /**

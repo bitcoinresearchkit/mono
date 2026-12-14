@@ -1,5 +1,5 @@
 // bun scripts/budget.mjs: Studio's first chart against its byte budget (budget.json:
-// KB on the wire before it draws, brotli q11), from the files; exit 1 when a kind is over. The pre-commit hook runs it.
+// KB (1,000 B) on the wire before it draws, brotli q11), from the files; exit 1 when a kind is over. The pre-commit hook runs it.
 //  - html: the page without its <style>s; css: those, and any stylesheet it links (what's loaded later, isn't);
 //  - js: every script the page names, and all they import statically (an import() is what comes after the draw);
 //  - font: what it preloads (a face is fetched for the words in it: the page preloads the one a first screen's are in).
@@ -28,11 +28,13 @@ for (const seen = new Set(); queue.length; ) {
 
 for (const t of tags) if (attr(t, "as") === "font") have.font += readFileSync(fileOf(/** @type {string} */ (attr(t, "href")))).length;
 
+// (Compared in whole bytes: a rounded figure lets a kind pass up to 49 B over.)
 let over = false;
-console.log("kind      KB now  budget");
+const bytes = (/** @type {number} */ n) => n.toLocaleString("en-US").padStart(9);
+console.log("kind       B now   budget");
 for (const [kind, limit] of Object.entries(budget)) {
-  const kb = Math.round(have[/** @type {keyof typeof have} */ (kind)] / 100) / 10;
-  over ||= kb > limit;
-  console.log(kind.padEnd(7), String(kb).padStart(8), String(limit).padStart(7), kb > limit ? ` OVER by ${(kb - limit).toFixed(1)} KB` : "");
+  const now = have[/** @type {keyof typeof have} */ (kind)], cap = Math.round(limit * 1000);
+  over ||= now > cap;
+  console.log(kind.padEnd(5), bytes(now), bytes(cap), now > cap ? ` OVER by ${now - cap} B` : "");
 }
 process.exit(over ? 1 : 0);

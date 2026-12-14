@@ -5,8 +5,12 @@
  * A scale's look. `top`, `bottom`: the shares of the height kept over and under its series; `head`: pixels kept over
  * them besides, with its series' margins (see Pane's fit). `inside`: ticks only in the
  * room its series are fitted to, none in that kept room, which is the page's own (a title over the plot). `every`: the
- * least pixels between ticks (a share card with three or four gridlines asks for more than the default).
- * @typedef {{ mode?: ScaleMode, top?: number, bottom?: number, head?: number, inside?: boolean, every?: number }} Look
+ * least pixels between ticks (a share card with three or four gridlines asks for more than the default). `mirror`: zero
+ * at mid height, as far down as up (bars either side of a line, on one scale, the line never moving), the larger of
+ * `top` and `bottom` kept on both sides; linear only. `cap`: a bar
+ * more than this many times the next farthest from its base, of all the bars on the scale, is left out of the fit and
+ * drawn broken, its value written beside its head (0: none).
+ * @typedef {{ mode?: ScaleMode, top?: number, bottom?: number, head?: number, inside?: boolean, every?: number, mirror?: boolean, cap?: number }} Look
  */
 
 /** From 100 whatever the base's sign. @param {number} percent */
@@ -39,11 +43,13 @@ export class Scale {
   #foot = 1;
   #inside = false;
   #every = EVERY;
+  #mirror = false;
 
   /** @param {Look} [look] */
-  constructor({ mode = "linear", top = 0.1, bottom = 0.08, head = 0, inside = false, every = EVERY } = {}) {
-    (this.#mode = mode), (this.#top = top), (this.#bottom = bottom), (this.#inside = inside), (this.#every = every);
+  constructor({ mode = "linear", top = 0.1, bottom = 0.08, head = 0, inside = false, every = EVERY, mirror = false, cap = 0 } = {}) {
+    (this.#mode = mode), (this.#top = top), (this.#bottom = bottom), (this.#inside = inside), (this.#every = every), (this.#mirror = mirror);
     this.head = head;
+    this.cap = cap;
     this.askedAbove = 0;
     this.askedBelow = 0;
     this.empty = false;
@@ -75,15 +81,21 @@ export class Scale {
   get c() {
     return this.#c;
   }
+  get mirror() {
+    return this.#mirror;
+  }
+  set mirror(mirror) {
+    (this.#mirror = mirror), (this.#stale = true);
+  }
   /** top, bottom: shares of the height; above, below: CSS pixels (see Pane's fit). */
   get top() {
-    return this.#top;
+    return this.#mirror ? Math.max(this.#top, this.#bottom) : this.#top;
   }
   set top(top) {
     (this.#top = top), (this.#stale = true);
   }
   get bottom() {
-    return this.#bottom;
+    return this.#mirror ? Math.max(this.#top, this.#bottom) : this.#bottom;
   }
   set bottom(bottom) {
     (this.#bottom = bottom), (this.#stale = true);
@@ -149,7 +161,7 @@ export class Scale {
 
   #remap() {
     const log = this.#mode === "log", ta = log ? Math.log10(this.#lo) : this.#lo, tb = log ? Math.log10(this.#hi) : this.#hi;
-    const top = this.#top * this.#height + this.#above, room = this.#height - top - this.#bottom * this.#height - this.#below;
+    const top = this.top * this.#height + this.#above, room = this.#height - top - this.bottom * this.#height - this.#below;
     (this.#log = log), (this.#ta = ta), (this.#span = tb - ta), (this.#room = room), (this.#foot = top + room), (this.#stale = false);
   }
 

@@ -39,11 +39,14 @@ const HOLD = 240;
 // scroll view's content and a scroll (UIScrollView holds a still touch about 150 ms before its content gets it). Past it, a read starting with a slow move
 // would go to the page.
 const PAGE_HOLD = 150;
-// How much further across than up or down an embedded chart's drag sets off to be the chart's: iOS scrolls one under
-// pan-y up to about 57° from upright (iOS 27.2, measured), so past 2 (63°) the chart never pans under a scrolling page.
-const SIDEWAYS = 2;
+/** The px a press moves before it's a drag. */
+export const SLOP = 6;
+// A finger's drag set off twice as far across as up or down, or more, is an embedded chart's: iOS scrolls one under
+// pan-y up to about 57° from upright (iOS 27.2, measured), so past 2 (63°) the chart never moves under a scrolling page.
+/** @param {number} dx @param {number} dy */
+export const sideways = (dx, dy) => Math.abs(dx) >= 2 * Math.abs(dy);
 /** @param {PointerEvent} event */
-const fine = (event) => event.pointerType !== "touch";
+export const fine = (event) => event.pointerType !== "touch";
 const NEAR_FINE = 4, NEAR_TOUCH = 12, LEAST = 32;
 
 // iOS WebKit can hand a touch to a native gesture with no pointerup or pointercancel (WebKit bug 239014): only a
@@ -135,9 +138,9 @@ export class Chart {
 
   /**
    * @param {HTMLElement} element
-   * @param {{ theme?: import("./pane.js").Theme, axis?: number, leftAxis?: number, axisLeast?: number, timeHeight?: number, maxSpacing?: number, dateFormat?: (t: number) => string, embedded?: boolean, ahead?: boolean }} [options]
+   * @param {{ theme?: import("./pane.js").Theme, axis?: number, leftAxis?: number, axisLeast?: number, timeHeight?: number, maxSpacing?: number, dateFormat?: (t: number) => string, embedded?: boolean, ahead?: boolean, timeAxis?: TimeAxis }} [options]
    */
-  constructor(element, { theme = DARK, axis = 64, leftAxis = axis, axisLeast = AXIS_LEAST, timeHeight = 26, maxSpacing, dateFormat, embedded = false, ahead = false } = {}) {
+  constructor(element, { theme = DARK, axis = 64, leftAxis = axis, axisLeast = AXIS_LEAST, timeHeight = 26, maxSpacing, dateFormat, embedded = false, ahead = false, timeAxis = new TimeAxis() } = {}) {
     this.element = element;
     this.embedded = embedded;
     this.theme = theme;
@@ -151,8 +154,10 @@ export class Chart {
     this.timeHeight = timeHeight;
     this.time = new Timeline({ maxSpacing });
     this.listening = new AbortController();
-    this.controller = new Controller(element, this.time, { move: () => this.invalidate(), left: () => this.left, signal: this.listening.signal, embedded });
-    this.timeAxis = new TimeAxis();
+    /** A page's control taking every press, hover and wheel (its `Ends`): no hand moves the view. @type {{ down: (event: PointerEvent) => void } | null} */
+    this.hand = null;
+    this.controller = new Controller(element, this.time, { move: () => this.invalidate(), left: () => this.left, held: () => this.hand !== null, signal: this.listening.signal, embedded });
+    this.timeAxis = timeAxis;
     this.crosshair = new Crosshair();
     if (dateFormat) this.crosshair.setFormat(dateFormat);
     /** @type {((index: number, pane: number, y: number, input: boolean, x: number, series: number) => void)[]} */
@@ -646,6 +651,7 @@ export class Chart {
     let banded = /** @type {{ id: number, x: number, y: number, on: number } | null} */ (null);
     /** @param {PointerEvent} event @param {{ x: number, y: number } | null} [from] a held press it continues, from where it went down */
     const take = (event, from = null) => {
+      if (this.hand) return void this.hand.down(event);
       banded = null;
       if ((!from && event.button) || sizer !== -1) return;
       const x0 = from?.x ?? event.clientX, y0 = from?.y ?? event.clientY;
@@ -678,12 +684,13 @@ export class Chart {
     };
     element.addEventListener("pointerdown", take, { signal });
     element.addEventListener("pointermove", (event) => {
+      if (this.hand) return;
       if (banded?.id === event.pointerId) {
         // (A mouse let go elsewhere: no press.)
         const dx = Math.abs(event.clientX - banded.x), dy = Math.abs(event.clientY - banded.y), pressed = !fine(event) || event.buttons;
-        if (pressed && banded.on >= 0 && dy >= 6 && dy > dx) size(event, banded.on);
-        else if (pressed && banded.on < 0 && (dx >= 6 || dy >= 6)) take(event, banded), swallowClick();
-        if (!pressed || dx >= 6 || dy >= 6) banded = null;
+        if (pressed && banded.on >= 0 && dy >= SLOP && dy > dx) size(event, banded.on);
+        else if (pressed && banded.on < 0 && (dx >= SLOP || dy >= SLOP)) take(event, banded), swallowClick();
+        if (!pressed || dx >= SLOP || dy >= SLOP) banded = null;
         // (Taken, the press goes on with this move as one begun on the plot would: past the slop, so it pans, the hold
         // that would light the crosshair under a moving finger never left to fire.)
         if (!down.has(event.pointerId)) return;
@@ -699,16 +706,16 @@ export class Chart {
         return void (over ? this.#clearPointer() : point(event));
       }
       if (!at) return;
-      if (!at.moved && Math.hypot(event.clientX - at.startX, event.clientY - at.startY) >= 6) {
+      if (!at.moved && Math.hypot(event.clientX - at.startX, event.clientY - at.startY) >= SLOP) {
         at.moved = true;
         // (Embedded, a finger that doesn't set off clearly sideways is the page's scroll: it moves nothing.)
-        at.page = this.embedded && !fine(event) && down.size === 1 && Math.abs(event.clientX - at.startX) < SIDEWAYS * Math.abs(event.clientY - at.startY);
+        at.page = this.embedded && !fine(event) && down.size === 1 && !sideways(event.clientX - at.startX, event.clientY - at.startY);
         if (at.axis && this.#crossedInput) this.#clearPointer();
       }
       if (held === event.pointerId) return void ((at.x = event.clientX), (at.y = event.clientY), point(event, true));
       if (!at.panning) {
-        // A finger pans once it has moved the 6 px slop that counts as moved, else a hold would move the chart a little.
-        if (Math.hypot(event.clientX - at.startX, event.clientY - at.startY) < 6) return;
+        // A finger pans once it has moved the slop, else a hold would move the chart a little.
+        if (Math.hypot(event.clientX - at.startX, event.clientY - at.startY) < SLOP) return;
         (at.panning = true), clearTimeout(this.holding), (this.holding = 0);
       }
       if (down.size === 1 && at.axis) {
@@ -751,7 +758,7 @@ export class Chart {
       // after the page's own lift handling.)
       const still = () => (this.controller.forget(), down.size || this.controller.halt());
       if (held === id) return void ((held = -1), still(), (tapAt = -Infinity), (this.letting = requestAnimationFrame(() => ((this.letting = 0), this.#clearPointer()))));
-      if (event && !down.size && !pinched && !at.moved && Math.hypot(event.clientX - at.startX, event.clientY - at.startY) < 6) {
+      if (event && !down.size && !pinched && !at.moved && Math.hypot(event.clientX - at.startX, event.clientY - at.startY) < SLOP) {
         still();
         // A tap that caught a glide only stops it (nor is it the first of a double tap).
         if (at.caught) return void (tapAt = -Infinity);

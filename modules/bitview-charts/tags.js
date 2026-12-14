@@ -7,10 +7,10 @@ export const PILL = 18;
 /**
  * @param {CanvasRenderingContext2D} g @param {string} words @param {string} color @param {string} ink @param {number} x
  * @param {number} y @param {"left" | "right" | "center"} align @param {number} [height] @param {string} [border]
- * @param {readonly [number, number] | null} [within]
+ * @param {readonly [number, number] | null} [within] @param {number} [width]
  */
-export function pill(g, words, color, ink, x, y, align, height = PILL, border = "", within = null) {
-  const width = g.measureText(words).width + 12, at = align === "left" ? x : align === "right" ? x - width : x - width / 2, radius = Math.max(0, Math.min(4, height / 2));
+export function pill(g, words, color, ink, x, y, align, height = PILL, border = "", within = null, width = g.measureText(words).width + 12) {
+  const at = align === "left" ? x : align === "right" ? x - width : x - width / 2, radius = Math.max(0, Math.min(4, height / 2));
   const left = within ? Math.max(within[0], Math.min(at, within[1] - width)) : at;
   g.fillStyle = color;
   g.beginPath();

@@ -8,11 +8,12 @@
 // within about three years); the past 31 days' spent outputs (1,500); the latest block's supplies (under 100); the past
 // 4,032 blocks (210,000), then one read for each block shown with a pay-to-key transaction; one per page of the
 // post-quantum transactions; the past 396 days per kind (about 70,000) beside the dollars at the latest block; post-quantum transactions' and locks' running totals since 2009
-// (about 64,000); then, read after the rest is drawn: the latest block's time, the exposed total of every day before those 396 (about 100,000), the years last signed weekly since 2009 (about 160,000 a kind, as
-// much for the never spent) and at the latest block, the three flows' running totals for the past year (about 18,000), the balance bands at the latest block, what left by year (about 1,200); and at the first touch of the
+// (about 64,000); then, read after the rest is drawn: the latest block's time, the exposed total of every day before those 396 (about 100,000), the years last signed weekly since 2009 (about 160,000, as
+// much for the never spent) and at the latest block, the three flows' running totals for the past year (about 18,000), what left by year (about 1,200); and at the first touch of the
 // change chart, each kind's exposed coins of those earlier days (two reads, about 250,000 each). Who'd be first reads the
 // exposed balances (about 30 KB) and the hash price; on-spend the past year's two running totals (about
-// 6,000); the sizes since 2009, the bands weekly (about 13,000), only when that switch asks.
+// 6,000). The address breakdown reads its route (about 300 KB), then, for its notes, the exposed supply's description
+// (about 1 KB) and bare multisig's supply at the breakdown's block (under 100).
 import { BitviewClientBase } from "/modules/bitview-client/core.js";
 
 const client = new BitviewClientBase({ baseUrl: location.origin, memCache: false, browserCache: false });
@@ -23,11 +24,18 @@ const bulk = (ids, index, start, end) =>
   /** @type {Promise<{ start: number, data: any[] }[]>} */ (get(`bulk?series=${ids}&index=${index}&start=${start}${end === undefined ? "" : `&end=${end}`}`));
 
 /** The kinds whose output holds the key itself: all their coins are exposed. */
-export const DESIGN = /** @type {const} */ (["p2pk", "p2tr", "p2ms"]);
+const DESIGN = /** @type {const} */ (["p2pk", "p2tr", "p2ms"]);
 /** The hashed kinds, exposed where an earlier spend showed the key. */
 const HASHED = /** @type {const} */ (["p2pkh", "p2wpkh", "p2sh", "p2wsh"]);
 export const KINDS = /** @type {const} */ ([...DESIGN, ...HASHED]);
 /** @typedef {(typeof KINDS)[number]} Kind */
+/** Each kind's name as a sentence says it, and its code. */
+export const NAMES = /** @type {const} */ ({
+  p2pk: ["pay to key", "P2PK"], p2tr: ["Taproot", "P2TR"], p2ms: ["bare multisig", "P2MS"],
+  p2pkh: ["key hash", "P2PKH"], p2wpkh: ["SegWit key hash", "P2WPKH"], p2sh: ["script hash", "P2SH"], p2wsh: ["SegWit script hash", "P2WSH"],
+});
+/** A kind's name as a label (or a sentence's first words) says it. @param {Kind} k */
+export const label = (k) => NAMES[k][0].charAt(0).toUpperCase() + NAMES[k][0].slice(1);
 /** The series of a kind's exposed coins. @param {Kind} k */
 const exposedId = (k) => (DESIGN.includes(/** @type {any} */ (k)) ? `${k}_supply` : `${k}_exposed_address_supply`);
 
@@ -53,8 +61,12 @@ export async function history() {
   };
 }
 
+/** A series' value at one block. @param {string} id @param {number} height */
+export const atBlock = async (id, height) => /** @type {number} */ ((await bulk([id], "height", height, height + 1))[0].data[0]);
 /** A block's time, in ms. @param {number} height */
-export const blockTime = async (height) => (await bulk(["timestamp"], "height", height, height + 1))[0].data[0] * 1000;
+export const blockTime = async (height) => (await atBlock("timestamp", height)) * 1000;
+/** A series' description, as the API serves it. @param {string} id */
+export const description = async (id) => /** @type {string} */ ((await get(id)).description);
 
 /** The kinds with an address, so a count of exposed addresses (bare multisig has none). */
 export const ADDRESSED = /** @type {const} */ (["p2pk", "p2tr", ...HASHED]);
@@ -149,16 +161,12 @@ export function ofYear(changes, partial = false) {
   return { now, low, high, unusual: partial ? (now > high && now > 0) || (now < low && now < 0) : now < low || now > high, partial, changes };
 }
 
-/** The kinds the server splits by the year last signed (each also served whole). */
-export const SIGNED_KINDS = /** @type {const} */ (["p2pk", "p2pkh", "p2sh", "p2wpkh", "p2wsh", "p2tr"]);
-
-/** The exposed coins of a kind ("" for all kinds) whose address last signed in a year, or was first paid then if it never spent. */
-const lastSignedIn = (/** @type {string} */ kind, /** @type {string} */ year) => `${kind && `${kind}_`}last_signed_${year}_exposed_address_supply`;
+/** The exposed coins whose address last signed in a year, or was first paid then if it never spent. */
+const lastSignedIn = (/** @type {string} */ year) => `last_signed_${year}_exposed_address_supply`;
 /** The part of all kinds' `lastSignedIn` at addresses that never spent: each in the year it was first paid. */
 const neverSpentFrom = (/** @type {string} */ year) => `first_funded_${year}_never_spent_exposed_address_supply`;
 
-/** Splits by year as read, kept by their first id: the two ways a key got shown add up the same kinds the switch also
- * shows alone, and the never spent are told of all kinds' years.
+/** Splits by year as read, kept by their first id: the never spent are told of the same years.
  * @type {Map<string, Promise<{ date: string[], weeks: (number | null)[][], now: number[] }>>} */
 const yearReads = new Map();
 /** A series a year, each week by week since 2009 and at the latest block. @param {string[]} ids */
@@ -181,24 +189,21 @@ const byYear = (ids) => {
 };
 const yearsTo = (/** @type {number} */ last) => Array.from({ length: last - 2008 }, (_, k) => String(2009 + k));
 
-/** The exposed coins by the calendar year their address last signed, of `kinds` together ("" for all kinds), week by
- * week since their first week with coins (the latest alone where they never had any), and each year's at the latest
- * block. A year only grows while it's this year, then only shrinks (but for dust paid to an idle address): an old year
- * shrinking is a long-idle signer back.
- * @param {number} last the newest day's year @param {readonly string[]} [kinds] */
-export async function lastSigned(last, kinds = [""]) {
-  const years = yearsTo(last), got = await Promise.all(kinds.map((kind) => byYear(years.map((y) => lastSignedIn(kind, y)))));
-  const all = Math.min(...got.map((g) => g.date.length));
-  const weekly = years.map((_, k) => Float64Array.from({ length: all }, (_, i) => got.reduce((s, g) => s + (g.weeks[k][i] ?? 0), 0)));
-  const some = weekly[0].findIndex((_, i) => weekly.some((w) => w[i] > 0)), first = some < 0 ? all - 1 : some;
-  return { date: got[0].date.slice(first, all), weekly: weekly.map((w) => w.subarray(first)), now: years.map((_, k) => got.reduce((s, g) => s + g.now[k], 0)) };
+/** The exposed coins by the calendar year their address last signed, week by week since their first week with coins,
+ * and each year's at the latest block. A year only grows while it's this year, then only shrinks (but for dust paid to
+ * an idle address): an old year shrinking is a long-idle signer back. @param {number} last the newest day's year */
+export async function lastSigned(last) {
+  const years = yearsTo(last), got = await byYear(years.map(lastSignedIn));
+  const weekly = got.weeks.map((w) => Float64Array.from(w, (v) => v ?? 0));
+  const first = Math.max(0, weekly[0].findIndex((_, i) => weekly.some((w) => w[i] > 0)));
+  return { date: got.date.slice(first), weekly: weekly.map((w) => w.subarray(first)), now: got.now };
 }
 
 /** All exposed coins in two, those at addresses that never spent and the rest: week by week since the first week with
  * any, and by year at the latest block (`all`, as `lastSigned`). Only pay to key and Taproot hold any never spent: the
  * other kinds are exposed by spending. @param {number} last the newest day's year */
 export async function neverSpent(last) {
-  const years = yearsTo(last), [never, all] = await Promise.all([byYear(years.map(neverSpentFrom)), byYear(years.map((y) => lastSignedIn("", y)))]);
+  const years = yearsTo(last), [never, all] = await Promise.all([byYear(years.map(neverSpentFrom)), byYear(years.map(lastSignedIn))]);
   const length = Math.min(never.date.length, all.date.length), total = (/** @type {typeof all} */ g) => Float64Array.from({ length }, (_, i) => g.weeks.reduce((s, w) => s + (w[i] ?? 0), 0));
   const whole = total(all), kept = total(never), first = whole.findIndex((v) => v > 0);
   return {
@@ -240,32 +245,15 @@ export async function landings() {
   return { years: date.map((iso) => iso.slice(0, 4)), all: { left, hidden }, key: { left: keyLeft, hidden: keyHidden } };
 }
 
-/** The funded balance bands, smallest first: what their exposed addresses hold and how many there are, and the band's
- * whole, at the latest block. */
-const BANDS = /** @type {const} */ (["1_to_10_sats", "10_to_100_sats", "100_to_1k_sats", "1k_to_10k_sats", "10k_to_100k_sats", "100k_to_1m_sats", "1m_to_10m_sats", "10m_to_100m_sats", "1_to_10_btc", "10_to_100_btc", "100_to_1k_btc", "1k_to_10k_btc", "10k_to_100k_btc", "over_100k_btc"]);
-export async function balances() {
-  const of = ["exposed_address_supply", "exposed_address_count", "supply"].map((what) => BANDS.map((b) => `balance_${b}_${what}`));
-  const got = await Promise.all(of.map((ids) => bulk(ids, "height", -1)));
-  const col = (/** @type {number} */ j) => got[j].map((g, k) => {
-    const v = g.data[0];
-    if (typeof v !== "number") throw new Error(`exposed: ${of[j][k]} has no value at the latest block`);
-    return v;
-  });
-  return { exposed: col(0), addresses: col(1), whole: col(2) };
-}
-
-/** Exposed bitcoin week by week since its first week, in each balance band (smallest first), for the sizes over time,
- * with the week's price in the same request (0 before bitcoin had one). */
-export async function sizes() {
-  const got = await bulk(["date", "price", ...BANDS.map((b) => `balance_${b}_exposed_address_supply`)], "week1", 0), held = got.slice(2);
-  const n = Math.min(...got.map((g) => g.data.length)), first = Math.min(...held.map((g) => g.data.findIndex((v) => v > 0)).filter((i) => i >= 0));
-  return { date: /** @type {string[]} */ (got[0].data.slice(first, n)), price: /** @type {number[]} */ (got[1].data.slice(first, n)), bands: held.map((g) => Float64Array.from(g.data.slice(first, n), (v) => v ?? 0)) };
-}
-
 /** The exposed addresses by balance at the latest block, the who'd-be-first curve's one source: how many and what they
  * hold, and its bins 1/64 of a decade (3.7%) wide, each holding any, smallest first, as columns. */
 export const exposedBalances = () =>
   /** @type {Promise<{ count: number, supply: number, bins: Record<"min" | "max" | "count" | "supply", number[]> }>} */ (client.getJson("/api/address/exposed-balances"));
+
+/** Every funded address at the latest block, counted by kind, exposed or hidden, the year last active and balance bin:
+ * the address breakdown's one source (see breakdown.js). */
+export const addressBreakdown = () =>
+  /** @type {Promise<{ height: number, date: string, count: number, supply: number, edges: number[], groups: { type: string, exposed: boolean, lastSignedYear: number, count: number, supply: number, bins: { bin: number[], count: number[], supply: number[] } }[] }>} */ (client.getJson("/api/address/breakdown"));
 
 /** The exposed balance curve at the latest block, the one place it's read: for any size, what the addresses holding at
  * least that much hold, as a share of all exposed coins, and how many they are; and what the n biggest hold. Each is
