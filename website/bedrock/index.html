@@ -5289,7 +5289,8 @@
           // in their own part.)
           await readRank({ ...pair }, d);
           // (Drawn is every part made, far ones too, as each part's promise settles once it is made: a part made after would grow
-          // the page over the place the reader's reload or Back is held at, and the place would move down by as much.)
+          // the page over the place the reader's reload or Back is held at, and the place would move down by as much. So the flag
+          // waits for the counts those parts read, and the place is held and a page shot waits until they're made.)
           Promise.all([got.four, parts]).then(() => document.documentElement.removeAttribute("data-drawing"), () => {});
         } catch (error) {
           failed(error);
