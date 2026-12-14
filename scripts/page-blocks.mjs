@@ -296,5 +296,7 @@ export function withBlocks(page) {
     } else if (block === null) problems.push(`holds "${open}" with nothing to write there`);
     else now = now.slice(0, from) + block + now.slice(to + close.length);
   }
+  // (choice.js starts the entries it makes through the place block's `entryPlace`: a page that imports it where the block isn't written throws at its first choice.)
+  if (/import\(\s*["'][^"']*assets\/lines\/choice\.js["']/.test(now) && !keepsPlace(now)) problems.push(`imports assets/lines/choice.js, which needs the place block this page gets none of`);
   return { page: now, problems };
 }
