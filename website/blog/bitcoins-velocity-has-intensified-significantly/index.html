@@ -369,16 +369,19 @@
         const stay = new ResizeObserver(() => (place === undefined ? document.querySelector(":target")?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: place, behavior: "instant" })));
         stay.observe(root);
         for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => ((moved = true), stay.disconnect()), { passive: true });
+        // (Shown again from the back-forward cache: the reader hasn't moved on this showing yet.)
+        addEventListener("pageshow", (event) => event.persisted && (moved = false));
         // (A link of the page's own, followed while it builds.)
         addEventListener("hashchange", () => building() && ((place = undefined), stay.observe(root)));
         // (A frame after it's built: the last to land is laid out in the frame that says so.)
         new MutationObserver(() => building() || requestAnimationFrame(() => stay.disconnect())).observe(root, { attributeFilter: ["data-drawing"] });
         const keep = () => history.state?.place !== scrollY && history.replaceState({ ...history.state, place: scrollY }, "");
         // (Kept as each scroll ends: a reload drops what pagehide writes in Chromium and Firefox; pagehide for a scroll
-        // still moving. While it builds, only the reader's own scrolls: not the browser's restore, cut short by the short
-        // page, nor where the page is at pagehide, which WebKit fires after failing its cancelled reads.)
-        addEventListener("scrollend", () => (!building() || moved) && keep());
-        addEventListener("pagehide", () => !building() && keep());
+        // still moving. Only once the reader moved on this showing: the browser's own scrolls are its restore, cut short
+        // by a page still building, and the 0 iOS reads for a moment on a reload or a page from the back-forward cache.
+        // Not at pagehide while it builds either: WebKit fires it after failing its cancelled reads.)
+        addEventListener("scrollend", () => moved && keep());
+        addEventListener("pagehide", () => moved && !building() && keep());
       }
     </script>
     <!-- /place -->
@@ -392,7 +395,7 @@
           <section class="part"><div class="words"><p>This indicator is a way to observe network activity by comparing annual transfer volume to market cap, and thereby investor activity as well.</p><p>It's quite interesting to see that Bitcoin's velocity is higher during capitulation episodes than at ATHs.</p><p>Chart Link : <a href="https://next.bitview.space/studio/#chart=bY9BasMwEEWvYv6qBdnIckhr3aDQRVfdlBBkeVqLKJKRlQTX-O5FuE5S6EriM_-9mQnRREuQeCfrtYkjGHrlaID8mHD0LUGWDIP5Tp9iM7M15WtazTsGq0YKS2mgYFIffTCa9r6zGgzaWx8gYdwBabwhC4m3NJKU6X01jiBjOBFDHPu0lVautTQgaa_c8--q-ybek31Q7ivBVviLyxoTtTcOV6BNjuVESPE_9jS099iD1d0DL55qkfGirGqRldvnQjz-NbXeWhWGm0kFUmC4mDZ2kOLm3DGcDV0gJ3wGf4SE4GKT8zLndar7JdnmZZmLCvP8Aw">next.bitview.space/studio/#chart=…</a></p></div></section>
         </article>
         <p class="ids">A note: the post as it went out, its numbers as they stood that day. The chart is drawn live from a served series; its dot is the series' last closed value before the post.</p>
-        <p class="back"><a href="/blog/"><span aria-hidden="true">←</span> All posts</a></p>
+        <p class="back"><a href="/blog/#bitcoins-velocity-has-intensified-significantly"><span aria-hidden="true">←</span> All posts</a></p>
       </main>
       <footer><details class="follow"><summary>Feed</summary><p>Paste this address into a feed reader:</p><p class="row"><code>https://bitview.space/blog/feed.xml</code><button type="button">Copy</button></p></details><p><a href="/">Bitview</a>, open source: code MIT, data CC&nbsp;BY&nbsp;4.0</p></footer><script type="module" src="/blog/foot.js"></script>
     </div>

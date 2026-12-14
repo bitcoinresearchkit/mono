@@ -369,16 +369,19 @@
         const stay = new ResizeObserver(() => (place === undefined ? document.querySelector(":target")?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: place, behavior: "instant" })));
         stay.observe(root);
         for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => ((moved = true), stay.disconnect()), { passive: true });
+        // (Shown again from the back-forward cache: the reader hasn't moved on this showing yet.)
+        addEventListener("pageshow", (event) => event.persisted && (moved = false));
         // (A link of the page's own, followed while it builds.)
         addEventListener("hashchange", () => building() && ((place = undefined), stay.observe(root)));
         // (A frame after it's built: the last to land is laid out in the frame that says so.)
         new MutationObserver(() => building() || requestAnimationFrame(() => stay.disconnect())).observe(root, { attributeFilter: ["data-drawing"] });
         const keep = () => history.state?.place !== scrollY && history.replaceState({ ...history.state, place: scrollY }, "");
         // (Kept as each scroll ends: a reload drops what pagehide writes in Chromium and Firefox; pagehide for a scroll
-        // still moving. While it builds, only the reader's own scrolls: not the browser's restore, cut short by the short
-        // page, nor where the page is at pagehide, which WebKit fires after failing its cancelled reads.)
-        addEventListener("scrollend", () => (!building() || moved) && keep());
-        addEventListener("pagehide", () => !building() && keep());
+        // still moving. Only once the reader moved on this showing: the browser's own scrolls are its restore, cut short
+        // by a page still building, and the 0 iOS reads for a moment on a reload or a page from the back-forward cache.
+        // Not at pagehide while it builds either: WebKit fires it after failing its cancelled reads.)
+        addEventListener("scrollend", () => moved && keep());
+        addEventListener("pagehide", () => moved && !building() && keep());
       }
     </script>
     <!-- /place -->
@@ -395,7 +398,7 @@
           <section class="part"><h2>The last two weeks</h2><figure class="chart" data-series="exposed_address_supply" data-from="2026-11-12" data-format="btc"><p class="claim">Then the biggest seven-day drop on record: <data value-of="exposed_address_supply@2026-12-05..2026-12-12" format="dbtc">−831,000 BTC</data></p><div class="plot" role="img" aria-label="Exposed bitcoin by day, since Nov 12"></div><figcaption>Exposed bitcoin by day, since Nov 12</figcaption></figure><div class="words"><p>Exposed coins ended Dec 3 at <data value-of="exposed_address_supply@2026-12-03" format="btc">7.27M BTC</data>. The seven days to Dec 12 brought <data value-of="exposed_address_supply@2026-12-05..2026-12-12" format="dbtc">−831,000 BTC</data>, the largest seven-day fall since the chain began; the largest before this fall began was <data value-of="exposed_address_supply@2009-01-10..2026-12-02~7min" format="dbtc">−574,000 BTC</data>, in June 2011.</p><p>From Dec 4 to 12, about <data value-of="exposed_address_outflow_to_hidden_address_cumulative@2026-12-03..2026-12-12" format="btc">1.50M BTC</data> moved from exposed addresses to addresses whose key is still hidden, change included. A typical nine days in the year before saw about <data value-of="exposed_address_outflow_to_hidden_address_cumulative@2025-12-03..2026-12-02~9" format="btc">230,000 BTC</data>.</p></div></section>
         </article>
         <p class="ids">Every chart above is drawn live from served series; underlined numbers point their chart at their day.</p>
-        <p class="back"><a href="/blog/"><span aria-hidden="true">←</span> All posts</a></p>
+        <p class="back"><a href="/blog/#exposed-third"><span aria-hidden="true">←</span> All posts</a></p>
       </main>
       <footer><details class="follow"><summary>Feed</summary><p>Paste this address into a feed reader:</p><p class="row"><code>https://bitview.space/blog/feed.xml</code><button type="button">Copy</button></p></details><p><a href="/">Bitview</a>, open source: code MIT, data CC&nbsp;BY&nbsp;4.0</p></footer><script type="module" src="/blog/foot.js"></script>
     </div>
