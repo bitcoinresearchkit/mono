@@ -1345,6 +1345,9 @@
 
       /** @type {ReturnType<typeof createChart> | undefined} */
       let chart;
+      /** Where the stacked charts name their bands: inside each, at its right end (false), or as a tag on the value axis
+       * level with it (true), the owner's pick to come: the one not picked goes, with `TAG` and the tags below. */
+      const NAMES_ON_AXIS = false;
       /** A value axis tag's height, px (the charts' PILL, in their tags.js, which they don't export). */
       const TAG = 18;
       /** A chart in the page's look: its words in the page's face and greys, its ground the paper. @param {HTMLElement} box @param {Record<string, string>} look @param {object} [options] */
@@ -2158,11 +2161,15 @@
       /** The groups, newest first, as indices into the years: this year and the one before (so January, whose new year has
        * almost nothing yet, reads as December did), the four before, back to 2011, 2009 and 2010. */
       const GROUPS = [
-        { name: `Active since ${YEARS[lastYear - 1]}`, from: lastYear - 1, to: lastYear },
-        { name: `Last active ${YEARS[lastYear - 5]}–${YEARS[lastYear - 2].slice(2)}`, from: lastYear - 5, to: lastYear - 2 },
-        { name: `Last active 2011–${YEARS[lastYear - 6].slice(2)}`, from: 2, to: lastYear - 6 },
-        { name: "Last active 2009–10", from: 0, to: 1 },
+        { from: lastYear - 1, to: lastYear },
+        { from: lastYear - 5, to: lastYear - 2 },
+        { from: 2, to: lastYear - 6 },
+        { from: 0, to: 1 },
       ].map((g, j) => ({ ...g, color: `var(--age-${j})` }));
+      /** Years by name: one, or the first and the last's two digits; a group's name on the chart. @param {{ from: number, to: number }} years */
+      const yearsName = ({ from, to }) => (from === to ? YEARS[from] : `${YEARS[from]}–${YEARS[to].slice(2)}`);
+      /** A group's name in a key: its years, as the chart names them. @param {{ from: number, to: number }} years */
+      const groupName = (years) => `Last active ${yearsName(years)}`;
       /** The groups idle five years or more, the oldest first: they only shrink (coins woken), but for dust paid in. */
       const IDLE = [3, 2];
       /** The coins of the years `from` to `to` (indices; none where from > to): `at` a year's.
@@ -2170,7 +2177,7 @@
       const ofYears = ({ from, to }, at) => { let s = 0; for (let k = from; k <= to; k++) s += at(k); return s; };
       /** A group's coins. @param {number} j @param {(k: number) => number} at */
       const inGroup = (j, at) => ofYears(GROUPS[j], at);
-      const entry = (/** @type {number} */ j) => `<button type="button" data-of="${j}" style="--c:${GROUPS[j].color}">${GROUPS[j].name} <b></b></button>`;
+      const entry = (/** @type {number} */ j) => `<button type="button" data-of="${j}" style="--c:${GROUPS[j].color}"><span>${groupName(GROUPS[j])}</span> <b></b></button>`;
       $("signedkey").innerHTML = GROUPS.map((_, j) => entry(j)).join(""), ($("idlekey").innerHTML = IDLE.map(entry).join(""));
       const signedOff = switches(["signedkey"], () => wavesDraw(looks())), idleOff = switches(["idlekey"], () => idleDraw(looks()));
 
@@ -2187,8 +2194,6 @@
       const askedYears = (s) => ({ from: s.from - 2009, to: s.to - 2009 });
       /** A group's years among those asked (from > to: none). @param {number} j @param {import("./breakdown.js").Slice} s */
       const groupIn = (j, s) => ({ from: Math.max(GROUPS[j].from, s.from - 2009), to: Math.min(GROUPS[j].to, s.to - 2009) });
-      /** Years by name: one, or the first and the last's two digits. @param {{ from: number, to: number }} years */
-      const yearsName = ({ from, to }) => (from === to ? YEARS[from] : `${YEARS[from]}–${YEARS[to].slice(2)}`);
       /** The kind drawn and its read. @type {{ kind: import("./data.js").Kind | "", got: Awaited<ReturnType<typeof lastSigned>> } | undefined} */
       let waves;
       /** Reads asked so far: only the latest is drawn when it lands. */
@@ -2198,6 +2203,11 @@
       function wavesAsk(next) {
         const was = slice;
         slice = next;
+        // (Each key entry names its group's years asked, as the chart does; a group with none keeps its whole name.)
+        for (const b of $("signedkey").querySelectorAll("button[data-of]")) {
+          const j = Number(/** @type {HTMLElement} */ (b).dataset.of), years = groupIn(j, next);
+          /** @type {Element} */ (b.firstElementChild).textContent = groupName(years.from > years.to ? GROUPS[j] : years);
+        }
         // (A kind whose read failed is asked again with the next slice.)
         if (next.kind !== was?.kind || (!waves && !$("waves").ariaBusy)) wavesPick(next.kind);
         else if (next.from !== was.from || next.to !== was.to) wavesDraw(looks());
@@ -2245,8 +2255,8 @@
         $("idlelive").textContent = idleSays(left, left - part((k) => weekly[k][yearAgo()]));
       }
       /** Bands stacked out from the line over `weeks`, a hairline of the ground between neighbours, the page's horizon on
-       * the chart's. @param {string} id @param {Record<string, string>} look @param {string[]} dates @param {{ values: Float64Array, color: string, parts?: Float64Array[], tag?: string }[]} bands `color` resolved, for canvas;
-       * `parts`, what a band adds up, each edge a fainter hairline; `tag`, its name on the value axis
+       * the chart's. @param {string} id @param {Record<string, string>} look @param {string[]} dates @param {{ values: Float64Array, color: string, parts?: Float64Array[], name?: string }[]} bands `color` resolved, for canvas;
+       * `parts`, what a band adds up, each edge a fainter hairline; `name`, said where `NAMES_ON_AXIS` puts it, where there's room
        * @param {(i: number | null) => void} read @param {string} says what its whole is @param {{ from: number, to: number } | null} at @param {{ top: number, bottom: number }} room */
       const stacked = (id, look, dates, bands, read, says, at, room) => {
         const box = $(`${id}plot`), c = pageChart(box, look, { axis: labelSize(box) * 3 }), N = dates.length, flat = bands.every((b) => b.values.every((v) => Math.abs(v) < 1));
@@ -2263,8 +2273,8 @@
           let edge = foot;
           for (const part of b.parts?.slice(0, -1) ?? []) edges.push({ values: (edge = Float64Array.from(edge, (f, i) => f + part[i])), color: inner });
           const to = Float64Array.from(foot, (f, i) => f + b.values[i]), down = to[N - 1] < foot[N - 1];
-          if (b.tag) tags.push({ low: foot[N - 1], high: to[N - 1], text: b.tag, color: b.color });
-          pane.addBand({ lower: down ? to : foot, upper: down ? foot : to, color: b.color }), edges.push({ values: (foot = to), color: look.paper });
+          if (b.name && NAMES_ON_AXIS) tags.push({ low: foot[N - 1], high: to[N - 1], text: b.name, color: b.color });
+          pane.addBand({ lower: down ? to : foot, upper: down ? foot : to, color: b.color, label: NAMES_ON_AXIS ? "" : b.name }), edges.push({ values: (foot = to), color: look.paper });
         }
         for (const e of edges.slice(0, -1)) pane.addLine({ ...e, width: 1, marker: 0 });
         // Each band named on the value axis, level with its middle in the last week, only where it's a tag tall there: so
@@ -2288,19 +2298,19 @@
         settle(c, says, () => c.time.shown(N), at);
         return c;
       };
-      /** The groups switched on, the oldest at the foot, each clipped to the years asked (one with none of them left out),
-       * each named on the value axis by its years asked and its share of them all now.
+      /** The groups switched on, the oldest at the foot, each clipped to the years asked (one with none of them left out)
+       * and named by them.
        * @param {Record<string, string>} look @param {{ from: number, to: number } | null} [at] the view kept: none for a new kind, whose weeks may start later */
       function wavesDraw(look, at = kept(wavesChart)) {
         if (!waves || !slice) return;
-        const s = slice, { date, weekly, now } = waves.got, asked = askedYears(s), all = ofYears(asked, (k) => now[k]) || 1;
+        const s = slice, { date, weekly } = waves.got, asked = askedYears(s);
         // (From the first week any year asked holds coins, switched off or not; a view kept stays on its weeks.)
         const first = date.findIndex((_, i) => ofYears(asked, (k) => weekly[k][i]) > 0), start = Math.max(0, first);
         if (at) at = { from: at.from + Math.max(0, wavesStart) - start, to: at.to + Math.max(0, wavesStart) - start };
         wavesStart = first;
         wavesChart?.destroy(), $("wavesplot").replaceChildren();
         const bands = [3, 2, 1, 0].map((j) => ({ j, years: groupIn(j, s) })).filter(({ j, years }) => years.from <= years.to && !signedOff.has(String(j)))
-          .map(({ j, years }) => ({ values: Float64Array.from({ length: date.length - start }, (_, w) => ofYears(years, (k) => weekly[k][start + w])), color: resolvedColor(GROUPS[j].color), parts: weekly.slice(years.from, years.to + 1).map((w) => w.subarray(start)), tag: `${yearsName(years)} · ${share(ofYears(years, (k) => now[k]) / all)}` }));
+          .map(({ j, years }) => ({ values: Float64Array.from({ length: date.length - start }, (_, w) => ofYears(years, (k) => weekly[k][start + w])), color: resolvedColor(GROUPS[j].color), parts: weekly.slice(years.from, years.to + 1).map((w) => w.subarray(start)), name: yearsName(years) }));
         wavesChart = stacked("waves", look, date.slice(start), bands, (i) => wavesRead(i === null ? null : start + i), "All years", at, { top: 0.04, bottom: 0 });
       }
       function idleDraw(/** @type {Record<string, string>} */ look) {
