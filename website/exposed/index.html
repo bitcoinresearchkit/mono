@@ -322,6 +322,8 @@
         /* Violet is how long coins have slept, deeper the longer. 2009 and 2010, one group among the others, are told apart where they wake. */
         --age-0: light-dark(oklch(82% 0.08 308), oklch(89% 0.05 308)); --age-1: light-dark(oklch(72% 0.12 306), oklch(79% 0.095 306));
         --age-2: light-dark(oklch(60% 0.16 302), oklch(68% 0.14 303)); --age-3: light-dark(oklch(41% 0.18 293), oklch(54% 0.2 293));
+        /* (The waves' years, the oldest to this one, on one ramp between these, light and dark each its own: see wavesDraw.) */
+        --year-old: light-dark(oklch(30% 0.17 277), oklch(48% 0.22 280)); --year-new: light-dark(oklch(86% 0.1 357), oklch(93% 0.06 350));
         --y9: light-dark(oklch(36% 0.18 290), oklch(52% 0.21 290)); --y10: light-dark(oklch(60% 0.18 302), oklch(72% 0.14 304));
         --gutter: max(20px, env(safe-area-inset-left));
         --unbounded: Unbounded, "Unbounded Fallback", Inter, "Inter Fallback", sans-serif;
@@ -349,6 +351,8 @@
       .sea::after { content: ""; position: absolute; left: -100vw; right: -100vw; top: var(--line, 50%); height: 1px; background: var(--ink); box-shadow: 0 1px 0 var(--glint); pointer-events: none; }
       /* (Until the first draw places the line, the sea isn't drawn: moving it would shift the page.) */
       .sea:not([style])::before, .sea:not([style])::after { display: none; }
+      /* (The waves while a kind picked is read: the kind before, faint.) */
+      #waves[aria-busy="true"] .plot { opacity: 0.35; }
       .sea:not([style]) .way-of, .sea:not(.both) .way-of, .sea.tagged .way-of { visibility: hidden; }
       /* Each side's name, where the value axis leaves its zero. */
       .way-of { position: absolute; right: 0; top: var(--line); margin: 0; color: var(--ink); font: 600 11px/16px Inter, "Inter Fallback", sans-serif; pointer-events: none; }
@@ -605,7 +609,7 @@
       /* (Room kept for what's read after the rest is drawn, so it lands without moving what's under it.) */
       #neverrows { min-height: 224px; } #pqtx { min-height: 253px; } #whyrows { min-height: 206px; } #whyblocks { min-height: 316.5px; } :has(> #whysize) { min-height: 2lh; }
       /* (And for what's drawn first, while it's empty: its usual height, the blocks' with the two lines under them.) */
-      #kindrows:empty { height: 793px; } #signedkey:empty { height: 88px; } #idlekey:empty { height: 44px; } #years:empty { height: 349px; } #wherepair:empty { height: 715px; } #blocks:empty { height: 550px; }
+      #kindrows:empty { height: 793px; } #idlekey:empty { height: 44px; } #years:empty { height: 349px; } #wherepair:empty { height: 715px; } #blocks:empty { height: 550px; }
       #pqweeks:empty { height: 234px; } #pacerows:empty { height: 188px; } #addrrows:empty { height: 315px; } #figures:empty { height: 960px; }
       /* (Who'd be first, before its data lands, keeps the plot's drawn height; its three texts keep theirs by their unseen wordings.) */
       #atkplot:empty { height: 416px; } #atktime:empty { height: 280px; }
@@ -677,16 +681,13 @@
       /* The desk: the words, their figures and the notes on the left; the two rulers on the right, the waves between them. */
       @media (min-width: 900px) {
         /* (The words, their figures, both switches and the notes down the left; the rulers and the waves beside them, as
-           tall as the taller side: every height there is set before the data lands (the strips', the waves' plot and its
-           key's room), so nothing on the left moves as they draw, and the two strips share what the rest leaves, 120px
+           tall as the taller side: every height there is set before the data lands (the strips' and the waves' plot), so nothing on the left moves as they draw, and the two strips share what the rest leaves, 120px
            each at least.) */
         #balsec { display: grid; grid-template-columns: minmax(340px, 5fr) 7fr; column-gap: clamp(40px, 5vw, 80px); align-items: start; }
         #balsec > * { grid-column: 1; }
         #balsec > .rulers { grid-column: 2; grid-row: 1 / 4; align-self: stretch; display: flex; flex-direction: column; }
         /* (The waves' horizon stays in its column, off the notes beside it.) */
         #wavessea::before, #wavessea::after { left: 0; right: 0; }
-        /* (Its key two a row, as on a phone: four would not fit the column's width.) */
-        #signedkey { grid-template-columns: 1fr 1fr; }
         .ruler { flex: 1 1 auto; display: flex; flex-direction: column; margin-top: 22px; }
         .rulers .ruler:first-child { margin-top: 0; }
         .lane { flex: 1 1 0; min-height: 120px; height: auto; margin-top: 6px; }  /* (each ruler its words and 120px, the rest shared alike: strips as tall) */
@@ -975,12 +976,11 @@
         </div>
         <div class="rulers">
           <section class="ruler" id="signedsec"><h3><span>Last active</span><b></b></h3><p class="legend"><span class="x">Exposed above.</span> <span class="h">Hidden below, never spent: year first paid.</span></p><div class="lane"><div class="cols"></div></div></section>
-          <!-- The Last active ruler's history: all exposed coins by the year their address was last active, week by week
-               since 2009, in the year groups of the sections below, on one key. -->
+          <!-- The Last active ruler's history: the exposed coins of the kind picked above, a band for each year in the
+               ruler's range, week by week since their first. -->
           <div id="waves">
-            <div class="key two" id="signedkey" role="group" aria-label="Last active"></div>
             <p class="read" id="wavesread">&nbsp;</p>
-            <div class="sea" id="wavessea"><div class="plot mid" id="wavesplot" role="img" aria-label="Exposed bitcoin by the year its address was last active, week by week since 2009"></div></div>
+            <div class="sea" id="wavessea"><div class="plot mid" id="wavesplot" role="img" aria-label="Exposed bitcoin of the kind picked above, a band for each year last active in the ruler's range, week by week"></div></div>
           </div>
           <section class="ruler" id="bins"><h3><span>Holding</span><b></b></h3><div class="lane"><div class="cols"></div></div></section>
         </div>
@@ -2139,8 +2139,9 @@
       section(dGot, "oldsec", oldest), section(chainGot, "blocksec", moves);
 
       // Last active: the exposed coins by the year their address last spent (or was first paid, if it never spent), in four
-      // groups by how long ago, each a deeper violet the longer ago: the groups stacked week by week since 2009 under the
-      // breakdown's Last active ruler, on one key; then the idle ones' change in a year, week by week.
+      // groups by how long ago, each a deeper violet the longer ago, for the idle ones' change in a year, week by week;
+      // and, under the breakdown's Last active ruler, the years asked there, of the kind asked there, a band each, week by
+      // week since their first.
       /** @type {ReturnType<typeof createChart> | undefined} */
       let wavesChart;
       /** @type {ReturnType<typeof createChart> | undefined} */
@@ -2163,20 +2164,61 @@
       /** A group's coins: `at` a year's. @param {number} j @param {(k: number) => number} at */
       const inGroup = (j, at) => { let s = 0; for (let k = GROUPS[j].from; k <= GROUPS[j].to; k++) s += at(k); return s; };
       const entry = (/** @type {number} */ j) => `<button type="button" data-of="${j}" style="--c:${GROUPS[j].color}">${GROUPS[j].name} <b></b></button>`;
-      $("signedkey").innerHTML = GROUPS.map((_, j) => entry(j)).join(""), ($("idlekey").innerHTML = IDLE.map(entry).join(""));
-      const signedOff = switches(["signedkey"], () => wavesDraw(looks())), idleOff = switches(["idlekey"], () => idleDraw(looks()));
+      $("idlekey").innerHTML = IDLE.map(entry).join("");
+      const idleOff = switches(["idlekey"], () => idleDraw(looks()));
 
       /** The idle coins, and their change in a year. @param {number} left @param {number} change */
       const idleSays = (left, change) => `${short(left)} BTC idle since ${YEARS[lastYear - 6]} or before, ${change <= 0 ? "down" : "up"} ${short(Math.abs(change))} in a year`;
       keepRoom("idlelive", [idleSays(exposed[last], -exposed[last])]);
       /** The week a year before today. */
       const yearAgo = () => (signed9 ? weekAgo(signed9.date, y.date[yLast], YEAR) : 0);
-      /** The groups' key in the week read, or now. @param {number | null} i */
-      function wavesRead(i) {
-        if (!signed9) return;
-        const { weekly, now, date } = signed9, at = (/** @type {number} */ k) => (i === null ? now[k] : weekly[k][i]), all = GROUPS.reduce((s, _, j) => s + inGroup(j, at), 0) || 1;
-        $("wavesread").innerHTML = i === null ? "Exposed BTC over time, split by the year last active" : `<b>Week of ${dated(date[i])}</b>`;
-        keyValues("signedkey", (j) => `${short(inGroup(+j, at))} · ${share(inGroup(+j, at) / all)}`);
+      /** The slice the breakdown asks: the waves draw its years of its kind; till it's told, nothing. @type {import("./breakdown.js").Slice | undefined} */
+      let slice;
+      /** What the waves drew: the years' indexes, and the first week drawn (-1: none of them ever held coins). */
+      let wavesDrawn = { asked: /** @type {number[]} */ ([]), start: 0 };
+      /** The look last drawn in, and its years' colours, the oldest first: resolved once a look, as a ruler's step
+       * redraws in the same. @type {Record<string, string> | undefined} */
+      let wavesLook;
+      let yearColors = /** @type {string[]} */ ([]);
+      /** The kind drawn and its read. @type {{ kind: import("./data.js").Kind | "", got: Awaited<ReturnType<typeof lastSigned>> } | undefined} */
+      let waves;
+      /** Reads asked so far: only the latest is drawn when it lands. */
+      let wavesPicks = 0;
+      /** The breakdown's slice, as it changes: a new kind is read (all kinds share the idle chart's), other years drawn at
+       * once, a change of balances only said (the history has none). @param {import("./breakdown.js").Slice} next */
+      function wavesAsk(next) {
+        const was = slice;
+        slice = next;
+        // (A kind whose read failed is asked again with the next slice.)
+        if (next.kind !== was?.kind || (!waves && !$("waves").ariaBusy)) wavesPick(next.kind);
+        else if (next.from !== was.from || next.to !== was.to) wavesDraw(wavesLook ?? looks());
+        else if (next.balances !== was.balances) wavesRest();
+      }
+      /** A kind read for the waves; the kind before stays, faint, meanwhile. @param {import("./data.js").Kind | ""} kind */
+      async function wavesPick(kind) {
+        const box = $("waves"), pick = ++wavesPicks;
+        box.ariaBusy = "true";
+        const got = await orError(lastSigned(2008 + YEARS.length, kind));
+        if (pick !== wavesPicks) return;
+        box.ariaBusy = null;
+        if (got instanceof Error) {
+          (waves = undefined), wavesChart?.destroy(), (wavesChart = undefined), $("wavesplot").replaceChildren();
+          $("wavesread").textContent = `${kind ? NAMES[kind][1] : "All kinds"}: the history didn't load (${got.message}). Pick it again to retry.`;
+          return;
+        }
+        (waves = { kind, got }), wavesDraw(looks(), null);
+      }
+      /** What the waves show, at rest. */
+      function wavesRest() {
+        if (!waves || !slice) return;
+        const name = waves.kind && ` ${NAMES[waves.kind][1]}`;
+        $("wavesread").textContent = wavesDrawn.start < 0 ? `No exposed${name} BTC was ever last active in these years` : slice.balances ? `Exposed${name} BTC over time, by year last active` : `Exposed${name} BTC over time, every balance`;
+      }
+      /** The years drawn, in the week read; one band read alone. @param {number | null} i @param {number} [band] its year's index */
+      function wavesRead(i, band) {
+        if (!waves || i === null) return wavesRest();
+        const { weekly, date } = waves.got, all = wavesDrawn.asked.reduce((s, k) => s + weekly[k][i], 0);
+        $("wavesread").innerHTML = `<b>Week of ${dated(date[i])}</b>: ${band === undefined ? `${short(all)} BTC` : `${YEARS[band]}, ${short(weekly[band][i])} BTC · ${share(weekly[band][i] / (all || 1))}`}`;
       }
       /** What each idle group lost since a year ago, to now or to the week read. @param {number | null} i */
       function idleRead(i) {
@@ -2193,8 +2235,8 @@
         $("idlelive").textContent = idleSays(left, left - part((k) => weekly[k][yearAgo()]));
       }
       /** Bands stacked out from the line over `weeks`, a hairline of the ground between neighbours, the page's horizon on
-       * the chart's. @param {string} id @param {Record<string, string>} look @param {string[]} dates @param {{ values: Float64Array, color: string, label?: string, parts?: Float64Array[] }[]} bands `parts`, what a band adds up, each edge a fainter hairline
-       * @param {(i: number | null) => void} read @param {string} says what its whole is @param {{ from: number, to: number } | null} at @param {{ top: number, bottom: number }} room */
+       * the chart's. @param {string} id @param {Record<string, string>} look @param {string[]} dates @param {{ values: Float64Array, color: string, label?: string }[]} bands `color` resolved, for canvas; `label`, its name at its end
+       * @param {(i: number | null, band?: number) => void} read told the week under the hand, and the band it's on @param {string} says what its whole is @param {{ from: number, to: number } | null} at @param {{ top: number, bottom: number }} room */
       const stacked = (id, look, dates, bands, read, says, at, room) => {
         const box = $(`${id}plot`), c = pageChart(box, look, { axis: labelSize(box) * 3 }), N = dates.length, flat = bands.every((b) => b.values.every((v) => Math.abs(v) < 1));
         read(null);
@@ -2205,39 +2247,44 @@
         let foot = new Float64Array(N);
         // (Unseen: where zero lies, for the page's horizon, which is the line drawn.)
         const line = pane.addLine({ values: foot, color: "transparent", width: 1, marker: 0 }), edges = /** @type {{ values: Float64Array, color: string }[]} */ ([]);
-        const inner = resolvedColor("color-mix(in oklab, var(--paper) 22%, transparent)");
         for (const b of bands) {
-          let edge = foot;
-          for (const part of b.parts?.slice(0, -1) ?? []) edges.push({ values: (edge = Float64Array.from(edge, (f, i) => f + part[i])), color: inner });
           const to = Float64Array.from(foot, (f, i) => f + b.values[i]), down = to[N - 1] < foot[N - 1];
-          pane.addBand({ lower: down ? to : foot, upper: down ? foot : to, color: resolvedColor(b.color), label: b.label }), edges.push({ values: (foot = to), color: look.paper });
+          pane.addBand({ lower: down ? to : foot, upper: down ? foot : to, color: b.color, label: b.label, labelAt: "end" }), edges.push({ values: (foot = to), color: look.paper });
         }
         for (const e of edges.slice(0, -1)) pane.addLine({ ...e, width: 1, marker: 0 });
         c.onLayout(() => {
           const z = c.y(line, 0);
           if (z === z) horizon(`${id}sea`, z - 0.5, 0);
         });
-        c.onCrosshair((index, _p, _y, input) => input && read(Number.isNaN(index) ? null : index));
+        // (The pane's series: the line, then the bands, then their edges.)
+        c.onCrosshair((index, _p, _y, input, _x, hit) => input && read(Number.isNaN(index) ? null : index, hit > 0 && hit <= bands.length ? hit - 1 : undefined));
         settle(c, says, () => c.time.shown(N), at);
         return c;
       };
-      function wavesDraw(/** @type {Record<string, string>} */ look) {
-        // (Its plot sits in the breakdown's rulers, and goes with them when the breakdown's read fails.)
-        if (!signed9 || !document.getElementById("wavesplot")) return;
-        const { date, weekly } = signed9, at = kept(wavesChart);
+      /** A band a year asked, the oldest at the foot, each year's colour its own on one ramp from the first year to this
+       * one, so a narrower range repaints none; each named at its end with its share of the years asked now, where it has room.
+       * @param {Record<string, string>} look @param {{ from: number, to: number } | null} [at] the view kept: none for a new kind, whose weeks may start later */
+      function wavesDraw(look, at = kept(wavesChart)) {
+        if (!waves || !slice) return;
+        const { date, weekly, now } = waves.got, from = slice.from - 2009, asked = YEARS.slice(from, slice.to - 2008).map((_, j) => from + j);
+        // (From the first week any of them holds coins, a year holding none before it began; a view kept stays on its weeks.)
+        const all = asked.reduce((s, k) => s + now[k], 0) || 1, first = date.findIndex((_, i) => asked.some((k) => weekly[k][i] > 0)), start = Math.max(0, first);
+        if (at) at = { from: at.from + Math.max(0, wavesDrawn.start) - start, to: at.to + Math.max(0, wavesDrawn.start) - start };
+        wavesDrawn = { asked, start: first };
+        if (look !== wavesLook) (wavesLook = look), (yearColors = YEARS.map((_, k) => resolvedColor(`color-mix(in oklch, var(--year-new) ${((100 * k) / lastYear).toFixed(1)}%, var(--year-old))`)));
         wavesChart?.destroy(), $("wavesplot").replaceChildren();
-        const bands = [3, 2, 1, 0].filter((j) => !signedOff.has(String(j))).map((j) => ({ values: Float64Array.from(date, (_, i) => inGroup(j, (k) => weekly[k][i])), color: GROUPS[j].color, label: `${YEARS[GROUPS[j].from]}–${YEARS[GROUPS[j].to].slice(2)}`, parts: weekly.slice(GROUPS[j].from, GROUPS[j].to + 1) }));
-        wavesChart = stacked("waves", look, date, bands, wavesRead, "All years", at, { top: 0.04, bottom: 0 });
+        const bands = asked.map((k) => ({ values: weekly[k].subarray(start), color: yearColors[k], label: `${YEARS[k]} · ${share(now[k] / all)}` }));
+        wavesChart = stacked("waves", look, date.slice(start), bands, (i, j) => wavesRead(i === null ? i : start + i, j === undefined ? j : asked[j]), "All years", at, { top: 0.04, bottom: 0 });
       }
       function idleDraw(/** @type {Record<string, string>} */ look) {
         if (!signed9) return;
         const { date, weekly } = signed9, from = yearAgo(), at = kept(idleChart);
         idleChart?.destroy(), $("idleplot").replaceChildren();
         // What each group has less of than a year ago, stacked down from the line: a wake is a step down.
-        const bands = IDLE.filter((j) => !idleOff.has(String(j))).map((j) => ({ values: Float64Array.from({ length: date.length - from }, (_, w) => inGroup(j, (k) => weekly[k][from + w] - weekly[k][from])), color: GROUPS[j].color }));
+        const bands = IDLE.filter((j) => !idleOff.has(String(j))).map((j) => ({ values: Float64Array.from({ length: date.length - from }, (_, w) => inGroup(j, (k) => weekly[k][from + w] - weekly[k][from])), color: resolvedColor(GROUPS[j].color) }));
         idleChart = stacked("idle", look, date.slice(from), bands, (i) => idleRead(i === null ? null : from + i), "Whole year", at, { top: 0.02, bottom: 0.04 });
       }
-      const signedDraw = (/** @type {Record<string, string>} */ look) => (wavesDraw(look), idleDraw(look));
+      drawings.push(wavesDraw);
 
       // Never spent: the groups, the oldest first, each with its part at addresses no coin ever left, then all exposed
       // coins in the two parts since 2009. All kinds together: by a past spend there are
@@ -2589,13 +2636,12 @@
       /** @template T @param {Promise<T>} pending @param {string} id @param {(got: T) => unknown} show */
       const land = async (pending, id, show) => section(await orError(pending), id, show);
       const years = lastSigned(2008 + YEARS.length);
-      const landing = [totals(y).then(paceInit, paceFailed), land(years, "idlesec", (got) => ((signed9 = got), idleInit(), signedDraw(looks()), drawings.push(signedDraw))),
-        years.catch(failed("waves", "This chart")), // (drawn with the one above, from the same read)
+      const landing = [totals(y).then(paceInit, paceFailed), land(years, "idlesec", (got) => ((signed9 = got), idleInit(), idleDraw(looks()), drawings.push(idleDraw))),
         land(neverSpent(2008 + YEARS.length), "neversec", (got) => ((unspent = got), neverRows(), neverDraw(looks()), drawings.push(neverDraw))),
         land(blockFlows(), "whysec", (got) => ((perBlock = got), $("whycsv").setAttribute("href", got.csv), whyDraw(looks()), drawings.push(whyDraw))),
         land(flows(), "flowsec", (got) => ((flow = got), flowInit(), flowDraw(looks()), drawings.push(flowDraw))),
         land(landings(), "wheresec", whereInit),
-        land(breakdown.read(), "balsec", breakdown.show),
+        land(breakdown.read(), "balsec", (got) => breakdown.show(got, wavesAsk)),
         land(Promise.all([exposedBalances(), hashCost()]), "atksec", (got) => (atkInit(got), atkDraws(), drawings.push(atkDraws))),
         land(hiddenSpent(), "spendsec", (got) => (spendInit(got), spendDraw(looks()), drawings.push(spendDraw))), ...late];
       matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);

@@ -168,12 +168,15 @@ const theme = (size) => {
 /** A year's point on a chart's timeline (1 January, UTC, in seconds). @param {number} year */
 const yearTime = (year) => Date.UTC(year, 0, 1) / 1000;
 
+/** A slice asked: its kind ("" all), the first and last year last active, whether every balance is in it.
+ * @typedef {{ kind: import("./data.js").Kind | "", from: number, to: number, balances: boolean }} Slice */
+
 /**
  * The section drawn from its breakdown, in the page's #balsec: the sentences, the kinds, the two rulers, the switch
  * between bitcoin and addresses, and the notes, which it reads before it's done.
- * @param {Breakdown} breakdown
+ * @param {Breakdown} breakdown @param {(slice: Slice) => void} sliced told the slice asked at each change
  */
-export async function show(breakdown) {
+export async function show(breakdown, sliced) {
   const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
   $("kinds").innerHTML = `<button type="button" data-kind="-1" aria-pressed="true">All</button>${breakdown.kinds.map((k, i) => `<button type="button" data-kind="${i}" aria-pressed="false" title="${label(k)}">${NAMES[k][1]}</button>`).join("")}`;
   /** The desk's layout: larger words on the charts too. */
@@ -289,6 +292,7 @@ export async function show(breakdown) {
     /** @type {HTMLElement} */ (document.querySelector("#bins h3 b")).textContent = `${low} to ${high}`;
     $("again").hidden = every;
     years.fill(), bins.fill();
+    sliced({ kind: kind < 0 ? "" : breakdown.kinds[kind], from: breakdown.first + y0, to: breakdown.first + y1 - 1, balances: !d0 && d1 === DECADES });
   }
 
   /** A row of buttons, one pressed: `pick` takes the pressed one's data, then the block is told again. @param {string} id @param {(data: DOMStringMap) => void} pick */
