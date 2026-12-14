@@ -230,6 +230,17 @@ impl Pages {
                         Ok((address, page))
                     })
                     .collect::<Result<HashMap<_, _>>>()?;
+                // (Only a page that makes the addresses under its folder is served at them.)
+                let own = format!("{prefix}/");
+                if let Some(below) = pages.keys().filter(|address| **address != own).min()
+                    && !template.routes
+                {
+                    return Err(format!(
+                        "{below} is under a page that doesn't make it: its head needs {}",
+                        website::routes_tag()
+                    )
+                    .into());
+                }
                 let moved = match website::get_file(
                     path.with_file_name(MOVED).to_str().ok_or("Non-UTF-8 moved path")?,
                 ) {
@@ -281,6 +292,11 @@ impl Pages {
                 .filter(|(_, page)| page.card)
                 .map(|(address, _)| address.as_str())
         })
+    }
+
+    /// Whether the folder of `index` has page info.
+    pub(crate) fn has_info(&self, index: &Path) -> bool {
+        self.0.contains_key(index)
     }
 
     /// Whether the folder of `index` lists `address`.

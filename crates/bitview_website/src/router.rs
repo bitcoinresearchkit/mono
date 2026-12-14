@@ -3,7 +3,7 @@ use std::{panic::resume_unwind, sync::Arc, thread};
 use axum::{Router, routing::get};
 
 use crate::{
-    handlers::file_handler,
+    handlers::{self, file_handler},
     cards,
     page_info::{self, Pages},
     website,
@@ -34,8 +34,10 @@ pub fn router(cdn_purged: bool, cards: Option<&str>) -> Router {
     if cards {
         cards::admit(&pages);
     }
+    let site = Site { pages, cdn_purged };
+    handlers::check_moved(&site);
     Router::new()
         .route("/{*path}", get(file_handler))
         .route("/", get(file_handler))
-        .with_state(Arc::new(Site { pages, cdn_purged }))
+        .with_state(Arc::new(site))
 }

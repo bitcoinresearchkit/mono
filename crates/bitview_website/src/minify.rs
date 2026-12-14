@@ -198,15 +198,28 @@ pub(crate) fn html(src: &str) -> Result<String, String> {
 }
 
 /// Each element of a page whose text is no markup (a script, a style, a `<textarea>`, `<title>`, `<iframe>`...), in
-/// order: `visit` gets its name in lower case, its `type` and where its text is. A tag's attribute values, comments and
-/// such an element's text are never read as tags. An event handler in an attribute (`onclick`) is an error: the
-/// site's policy runs a page's own scripts only (`website::policy`).
+/// order: `visit` gets its name in lower case, its `type` and where its text is (`tags`).
 pub(crate) fn raw_texts(
     src: &str,
     mut visit: impl FnMut(&str, Option<&str>, Range<usize>) -> Result<(), String>,
 ) -> Result<(), String> {
+    tags(src, |name, attributes, text, _| match text {
+        Some(text) => visit(name, attribute(attributes, "type"), text),
+        None => Ok(()),
+    })
+}
+
+/// Each start tag of a page, in order: `visit` gets its name in lower case, its attributes as written (one with no
+/// value has `""`), where its text is for an element whose text is no markup (`raw_texts`), and where the tag starts. A tag's attribute
+/// values, comments and such an element's text are never read as tags. An event handler in an attribute (`onclick`)
+/// is an error: the site's policy runs a page's own scripts only (`website::policy`).
+pub(crate) fn tags<'a>(
+    src: &'a str,
+    mut visit: impl FnMut(&str, &[(&'a str, &'a str)], Option<Range<usize>>, usize) -> Result<(), String>,
+) -> Result<(), String> {
     // Tags are looked for from `from`.
     let mut from = 0;
+    let mut attributes = Vec::new();
     while let Some(open) = src[from..].find('<').map(|found| from + found) {
         let rest = &src[open..];
         if rest.starts_with("<!--") {
@@ -227,11 +240,13 @@ pub(crate) fn raw_texts(
             .take_while(|byte| !byte.is_ascii_whitespace() && !b"/>".contains(byte))
             .count();
         let name = rest[1..1 + name_len].to_ascii_lowercase();
-        let (body, kind) = start_tag(src, open + 1 + name_len)?;
+        attributes.clear();
+        let body = start_tag(src, open + 1 + name_len, &mut attributes)?;
         if !matches!(
             name.as_str(),
             "script" | "style" | "textarea" | "title" | "xmp" | "iframe" | "noembed" | "noframes"
         ) {
+            visit(&name, &attributes, None, open)?;
             from = body;
             continue;
         }
@@ -241,25 +256,36 @@ pub(crate) fn raw_texts(
                 .windows(end_tag.len())
                 .position(|window| window.eq_ignore_ascii_case(end_tag.as_bytes()))
                 .ok_or_else(|| unclosed(&name, src, open))?;
-        visit(&name, kind, body..close)?;
+        visit(&name, &attributes, Some(body..close), open)?;
         from = close;
     }
     Ok(())
 }
 
-/// Where the start tag whose attributes begin at `at` ends, past its `>`, and its `type` attribute's value.
-fn start_tag(src: &str, mut at: usize) -> Result<(usize, Option<&str>), String> {
+/// The value of a tag's attribute `name`: the first, as a browser reads a repeated one.
+pub(crate) fn attribute<'a>(attributes: &[(&'a str, &'a str)], name: &str) -> Option<&'a str> {
+    attributes
+        .iter()
+        .find(|(written, _)| written.eq_ignore_ascii_case(name))
+        .map(|&(_, value)| value)
+}
+
+/// Where the start tag whose attributes begin at `at` ends, past its `>`, its `attributes` added.
+fn start_tag<'a>(
+    src: &'a str,
+    mut at: usize,
+    attributes: &mut Vec<(&'a str, &'a str)>,
+) -> Result<usize, String> {
     let bytes = src.as_bytes();
     // Past the bytes from `at` that are `skipped`.
     let skip = |at: usize, skipped: fn(&u8) -> bool| {
         at + bytes[at..].iter().take_while(|byte| skipped(byte)).count()
     };
-    let mut kind = None;
     loop {
         at = skip(at, |byte| byte.is_ascii_whitespace() || *byte == b'/');
         match bytes.get(at) {
             None => return Err(unclosed("tag", src, at)),
-            Some(b'>') => return Ok((at + 1, kind)),
+            Some(b'>') => return Ok(at + 1),
             Some(_) => {}
         }
         let name_end = skip(at + 1, |byte| {
@@ -274,6 +300,7 @@ fn start_tag(src: &str, mut at: usize) -> Result<(usize, Option<&str>), String> 
         }
         at = skip(name_end, u8::is_ascii_whitespace);
         if bytes.get(at) != Some(&b'=') {
+            attributes.push((name, ""));
             continue;
         }
         at = skip(at + 1, u8::is_ascii_whitespace);
@@ -293,10 +320,7 @@ fn start_tag(src: &str, mut at: usize) -> Result<(usize, Option<&str>), String> 
                 value
             }
         };
-        // (The first of a repeated attribute counts.)
-        if kind.is_none() && name.eq_ignore_ascii_case("type") {
-            kind = Some(value);
-        }
+        attributes.push((name, value));
     }
 }
 
@@ -443,6 +467,6 @@ fn unclosed(what: &str, src: &str, at: usize) -> String {
     format!("Unclosed {what} at line {}", line(src, at))
 }
 
-fn line(src: &str, at: usize) -> usize {
+pub(crate) fn line(src: &str, at: usize) -> usize {
     1 + src[..at].bytes().filter(|&byte| byte == b'\n').count()
 }

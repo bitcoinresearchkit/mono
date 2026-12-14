@@ -18,10 +18,11 @@ use crate::{
 
 /// Addresses served elsewhere on the site, each old folder (a path from the root) with where its addresses go now: a
 /// link or a search result to the old address still arrives, and so does one written for another explorer's addresses.
-/// Under a folder that lists its addresses (page info), only to one it lists.
+/// Each goes to a page the site serves (`check_moved`); under a folder that lists its addresses (page info), only to
+/// one it lists.
 const MOVED: &[(&str, To)] = &[
-    ("series", To::Under("catalog")),
-    ("api-changes", To::Under("changes")),
+    ("series", To::Page("catalog")),
+    ("api-changes", To::Page("changes")),
     // The explorer's places (its routes, `parse()` in website/explorer/index.html), at the root on mempool.space and
     // the explorers that copy its addresses.
     ("address", To::Under("explorer/address")),
@@ -29,17 +30,46 @@ const MOVED: &[(&str, To)] = &[
     ("block", To::Under("explorer/block")),
     ("mempool-block", To::Under("explorer/mempool-block")),
     // The old charts' addresses name nothing in Studio, which replaced them.
-    ("charts", To::Page("studio")),
+    ("charts", To::Replaced("studio")),
     // Studio's presets' first addresses (October 2026), each to its place now, written as listed.
     ("studio/chart", To::Under("studio/presets")),
 ];
 
 /// Where a moved folder's addresses go.
 enum To {
-    /// The same place under the new folder, the query kept.
+    /// The same place under the new folder, the query kept: a folder whose page makes the addresses under it.
     Under(&'static str),
-    /// The new folder's page.
+    /// The new folder's page, the query kept: the page reads the same one (Catalog's `?series=`, Changes' `?id=`).
     Page(&'static str),
+    /// The new folder's page alone: nothing of the old address names anything there.
+    Replaced(&'static str),
+}
+
+/// Panics, naming the entry, unless each of `MOVED` goes to a page the site serves: an `Under`'s folder is answered by
+/// a page that makes the addresses under it (`website::ROUTES`, its page info then saying which exist: `respond`), and
+/// a `Page`'s or `Replaced`'s folder page answers 200. Checked once, as the router starts, so no request asks it.
+pub(crate) fn check_moved(site: &Site) {
+    let mut wrong = Vec::new();
+    for (from, to) in MOVED {
+        let (to, served, page) = match *to {
+            To::Under(to) => (
+                to,
+                website::get_file(&format!("{to}/")).is_ok_and(|page| page.routes),
+                "a page that makes the addresses under it",
+            ),
+            To::Page(to) | To::Replaced(to) => (
+                to,
+                format!("/{to}/").parse::<Uri>().is_ok_and(|uri| {
+                    respond(site, &uri, &HeaderMap::new()).is_ok_and(|answer| answer.status() == StatusCode::OK)
+                }),
+                "a page",
+            ),
+        };
+        if !served {
+            wrong.push(format!("MOVED /{from}/ goes to /{to}/, which the site doesn't answer with {page}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
 /// The site's page for an address that names nothing.
@@ -83,8 +113,11 @@ fn moved(path: &str, query: Option<&str>) -> Option<String> {
             .then(|| (to, rest.strip_prefix('/').unwrap_or(rest)))
     })?;
     match to {
-        To::Under(to) => is_one_address(path).then(|| with_query(&format!("/{to}/{rest}"), query)),
-        To::Page(to) => Some(format!("/{to}/")),
+        // A rest with an extension names no place: the target's fallback skips those too (`website::get_file`).
+        To::Under(to) => (is_one_address(path) && Path::new(rest).extension().is_none())
+            .then(|| with_query(&format!("/{to}/{rest}"), query)),
+        To::Page(to) => Some(with_query(&format!("/{to}/"), query)),
+        To::Replaced(to) => Some(format!("/{to}/")),
     }
 }
 

@@ -2,10 +2,15 @@
 
 Serves Bitview's website: the copy embedded in the build, debug builds included.
 
-`/` serves `index.html` and `/<path>` the file it names, else that folder's own `index.html`;
-an address no file answers that is served elsewhere answers 308 to the same place under its new folder (`/address/…`
-to the explorer's), or to the page that replaced it (`/charts` to Studio's; `MOVED` in `src/handlers.rs`), each 308
-revalidated as the files are, so a redirect changed with a release reaches browsers; anything else is 404, with
+`/` serves `index.html` and `/<path>` the file it names, else that folder's own `index.html`, else, for a path without
+an extension, the page of the nearest folder above it if that page makes the addresses under its folder: it declares
+`<meta name="routes" content="client" />` in its head, exactly so (Explorer, Studio, Miners), and reads its own address.
+A folder whose page info lists addresses below it needs that declaration; one elsewhere (after `<body>`, on the root's
+page, on a page not a folder's, written another way or twice) stops router initialization with its file and line.
+An address no file answers that is served elsewhere answers 308 to the same place under its new folder (`/address/…`
+to the explorer's), to the page that now reads its query (`/series/…` to Catalog's), or to the page that replaced it
+(`/charts` to Studio's; `MOVED` in `src/handlers.rs`, each entry checked at startup to go to a page the site serves),
+each 308 revalidated as the files are, so a redirect changed with a release reaches browsers; anything else is 404, with
 the site's `404.html` for a request whose `Accept` lists `text/html` (a browser's), a plain message otherwise, both
 `no-store` since the answer depends on `Accept`. Release builds tag each response with an ETag of its content, and with the same hash in a
 `Bitview-Version` header, which an open page reads to tell when a newer version of it is served
@@ -76,7 +81,8 @@ Open `http://localhost:3110` (or port 3111 if 3110 is occupied) for Bitview's fr
 its app's release card (`assets/cards/<app>.jpg`): an app's own page, its card's address in `assets/cards.json` (the
 recipe `scripts/home.mjs` makes the release cards by); and each page a folder's page info lists (Studio's charts), its
 own address, written into its head in place of its index's, unless its JSON-LD names an image of its own (Studio's
-folders, which show no chart), which it keeps. `card(address)` says whether one of those names a card
+folders, which show no chart), which it keeps; and each address under an app whose page makes the addresses under its
+folder and lists none (Explorer's blocks, transactions and addresses), its own. `card(address)` says whether one of those names a card
 there, and how its page is finished (`assets/card.js`'s `finish`); `card_recipe()` is the recipe. The server that
 makes the cards serves the route (`bitview_server`).
 
