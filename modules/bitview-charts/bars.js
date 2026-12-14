@@ -18,7 +18,7 @@ function barShape(g, x, width, y, baseY, sign, dpr, pad, radius) {
   if (!sign) return;
   const up = sign > 0, height = Math.max(1 / dpr, up ? baseY - y : y - baseY), near = Math.max(0, pad);
   const top = up ? baseY - height - pad : baseY - near, tall = height + pad + near;
-  if (tall <= 0) return;
+  if (tall <= 0 || width <= 0) return;
   if (radius) g.roundRect(x, top, width, tall, up ? ROUND_UP : ROUND_DOWN);
   else g.rect(x, top, width, tall);
 }

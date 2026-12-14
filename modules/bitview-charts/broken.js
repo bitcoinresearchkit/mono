@@ -125,7 +125,7 @@ export class BrokenBars extends Bars {
     // (No room for it between the first and last bars: the tear alone says the bar is cut.)
     if (wide > last - first) return;
     const y = Math.round((up ? end + PILL_HEIGHT / 2 : end - PILL_HEIGHT / 2) * dpr) / dpr;
-    pill(g, words, color, hollow ? legible(edge, theme.background) : inkOn(color), after ? right + CLEAR : left - CLEAR, y, after ? "left" : "right", PILL_HEIGHT, edge, [first, last]);
+    pill(g, words, color, hollow ? legible(edge, theme.background) : inkOn(color), after ? right + CLEAR : left - CLEAR, y, after ? "left" : "right", PILL_HEIGHT, edge, [first, last], wide);
     // (Its row between the first and last bars: wherever the pill was clamped to.)
     drew(first, y - PILL_HEIGHT / 2, last - first, PILL_HEIGHT);
   }

@@ -26,6 +26,11 @@ const ROOM = new Float64Array(2);
 const PEAKS = new Float64Array(3);
 /** The series each capped scale last cut a bar of. @type {WeakMap<Scale, Series>} */
 const CUT = new WeakMap();
+/** @param {Scale} scale */
+const uncut = (scale) => {
+  const was = CUT.get(scale);
+  if (was) (was.cut = -1), CUT.delete(scale);
+};
 /**
  * @param {Series} series @param {number} a @param {number} b @param {boolean} positive @param {Float64Array} out @param {import("./timeline.js").Timeline} time
  */
@@ -114,6 +119,7 @@ export class Pane {
     this.overBoxes = new Float64Array(64);
     this.overCount = 0;
     this.overWhole = true;
+    this.cuts = false;
     /** Made once. @param {number} x @param {number} y @param {number} width @param {number} height */
     this.drewOver = (x, y, width, height) => {
       if (this.overCount * 4 >= this.overBoxes.length) ((grown) => (grown.set(this.overBoxes), (this.overBoxes = grown)))(new Float64Array(this.overBoxes.length * 2));
@@ -204,6 +210,7 @@ export class Pane {
       this.onLayout();
     }
     // (A bar a capped scale may cut draws its value there.)
+    if (series.drawCut) this.cuts = true;
     if ((series.over || series.drawOver || series.drawCut) && !this.overCanvas) {
       // (z-index: over the crosshair's, wherever a page puts them.)
       this.overCanvas = layer("over", "position: absolute; left: 0; z-index: 2; display: block; pointer-events: none");
@@ -384,7 +391,7 @@ export class Pane {
     if (look.head !== undefined) scale.head = look.head;
     if (look.inside !== undefined) scale.inside = look.inside;
     if (look.mirror !== undefined) scale.mirror = look.mirror;
-    if (look.cap !== undefined) scale.cap = look.cap;
+    if (look.cap !== undefined) (scale.cap = look.cap) || uncut(scale);
   }
 
   /**
@@ -481,7 +488,7 @@ export class Pane {
       g.globalAlpha = 1;
     }
     // (A cut bar's value last, over all the rest: it covers what it touches.)
-    for (let k = 0; k < this.series.length; k++) {
+    if (this.cuts) for (let k = 0; k < this.series.length; k++) {
       const series = this.series[k];
       if (!series.hidden && series.drawCut && (series.cut ?? -1) >= 0) series.drawCut(g, time, this.scaleOf(k), 0, this.plot, dpr, /** @type {Theme} */ (this.drawnTheme), this.drewOver);
     }
@@ -696,8 +703,7 @@ export class Pane {
    * @param {ScaleGroup} group @param {number} a @param {number} b @param {boolean} fitted
    */
   #cap(group, a, b, fitted) {
-    const was = CUT.get(group.scale);
-    if (was) (was.cut = -1), CUT.delete(group.scale);
+    uncut(group.scale);
     if (!fitted) return;
     let top = 0, next = 0, at = -1, owner = /** @type {Series | null} */ (null);
     for (const k of group.indices) {

@@ -22,7 +22,7 @@ export class PointsAxis extends TimeAxis {
   /** @param {import("./timeline.js").Timeline} time @param {number} plot @param {import("./tags.js").Tags} page */
   layout(time, plot, page) {
     const a = Math.max(0, Math.ceil(time.from)), b = Math.min(time.length - 1, Math.floor(time.to));
-    for (let j = 0, n = 1; n < time.length; n = EVERY_NTH[++j % 3] * 10 ** Math.floor(j / 3)) {
+    for (let j = 0, n = 1; n <= time.length; n = EVERY_NTH[++j % 3] * 10 ** Math.floor(j / 3)) {
       let k = 0, right = -Infinity, fits = true;
       this.drawnCount = 0;
       for (let i = a; i <= b && fits; i++) {

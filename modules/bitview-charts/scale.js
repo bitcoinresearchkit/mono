@@ -43,12 +43,12 @@ export class Scale {
   #foot = 1;
   #inside = false;
   #every = EVERY;
+  #mirror = false;
 
   /** @param {Look} [look] */
   constructor({ mode = "linear", top = 0.1, bottom = 0.08, head = 0, inside = false, every = EVERY, mirror = false, cap = 0 } = {}) {
-    (this.#mode = mode), (this.#top = top), (this.#bottom = bottom), (this.#inside = inside), (this.#every = every);
+    (this.#mode = mode), (this.#top = top), (this.#bottom = bottom), (this.#inside = inside), (this.#every = every), (this.#mirror = mirror);
     this.head = head;
-    this.mirror = mirror;
     this.cap = cap;
     this.askedAbove = 0;
     this.askedBelow = 0;
@@ -81,15 +81,21 @@ export class Scale {
   get c() {
     return this.#c;
   }
+  get mirror() {
+    return this.#mirror;
+  }
+  set mirror(mirror) {
+    (this.#mirror = mirror), (this.#stale = true);
+  }
   /** top, bottom: shares of the height; above, below: CSS pixels (see Pane's fit). */
   get top() {
-    return this.mirror ? Math.max(this.#top, this.#bottom) : this.#top;
+    return this.#mirror ? Math.max(this.#top, this.#bottom) : this.#top;
   }
   set top(top) {
     (this.#top = top), (this.#stale = true);
   }
   get bottom() {
-    return this.mirror ? Math.max(this.#top, this.#bottom) : this.#bottom;
+    return this.#mirror ? Math.max(this.#top, this.#bottom) : this.#bottom;
   }
   set bottom(bottom) {
     (this.#bottom = bottom), (this.#stale = true);
