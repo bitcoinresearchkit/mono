@@ -602,6 +602,13 @@
       /* (And for what's drawn first, while it's empty: its usual height, the blocks' with the two lines under them.) */
       #held:empty { height: 484px; } #kindrows:empty { height: 793px; } #signedkey:empty { height: 88px; } #idlekey:empty { height: 44px; } #years:empty { height: 349px; } #wherepair:empty { height: 715px; } #blocks:empty { height: 550px; }
       #pqweeks:empty { height: 234px; } #pacerows:empty { height: 188px; } #addrrows:empty { height: 315px; } #figures:empty { height: 960px; }
+      /* (Who'd be first, before its data lands, keeps what it takes once drawn: the plot's height, and the lines its three texts take at each width.) */
+      #atkplot:empty { height: 416px; }
+      #atksec { --live: 2; --read: 3; --caption: 4; }
+      #atksec:has(#atkplot:empty) { #atklive { min-height: calc(var(--live) * 1lh); } #atkread { min-height: calc(var(--read) * 1lh); } #atkpaper { min-height: calc(var(--caption) * 1lh); } }
+      @media (width < 482px) { #atksec { --read: 4; } } @media (width < 459px) { #atksec { --live: 3; } } @media (width < 403px) { #atksec { --caption: 5; } }
+      @media (width < 368px) { #atksec { --read: 5; } } @media (width < 348px) { #atksec { --live: 4; } } @media (width < 327px) { #atksec { --caption: 6; } }
+      @media (min-width: 540px) { #atkplot:empty { height: 456px; } }
       /* (Where only some years' amounts would fit beside their words, each has its own line.) */
       @media (width < 375px) { .half .went b { display: block; } #wherepair:empty { height: 751px; } }
       @media (min-width: 640px) { #kindrows:empty { height: 942px; } #years:empty { height: 471px; } }
@@ -2140,7 +2147,7 @@
       // hand moves: what each further key would cost. Once any one-time cost is paid, every address holding more would be
       // worth breaking first. The what-ifs under the axis put the line at a cost; the papers' marks are how far a year gets.
       /** Each paper's time per key, on one machine unless `machines` says more, as the paper states it (its own average where it gives a range), in seconds: never dollars or a date.
-       * `ours`: the figure is our arithmetic from the paper's gate count. `how`: names a row where a paper has several. `primed`: the time is after the key is known, from a machine primed ahead. */
+       * `ours`: the figure is our arithmetic from the paper's gate count. `primed`: the time is after the key is known, from a machine primed ahead. */
       const PAPERS = [
         // Roetteler et al. 2017 (arXiv 1706.06752, abstract): "at most 448n³ log₂(n) + 4090n³ Toffoli gates". Our arithmetic, n = 256, 15 µs a
         // Toffoli (Khattar et al., Table I): 256³ × (448 × 8 + 4090) × 15 µs = 1.29×10¹¹ × 15 µs = 1.93×10⁶ s = 22.4 days.
@@ -2156,21 +2163,25 @@
         // Khattar et al. 2026 (arXiv 2612.13694): one machine, 13 sequential post-key windowed point additions, "∼ 272 s" (Fig. 1a caption);
         // abstract: "at most 13 quantumly networked machines ... cut the private-key recovery time down to ∼ 21 seconds". Both are the time
         // after the key is known, for a machine primed ahead.
-        { who: "Khattar et al. 2026", how: "one machine", s: 272, say: "4.5 min", per: "4.5 minutes", primed: true },
+        { who: "Khattar et al. 2026", s: 272, say: "4.5 min", per: "4.5 minutes", primed: true },
         { who: "Khattar et al. 2026", s: 21, say: "21 s", per: "21 seconds", machines: 13, primed: true },
       ];
-      /** What sets a row apart from its paper's others: the machines it needs, or its own name for them. @param {(typeof PAPERS)[number]} p */
-      const how = (p) => p.how ?? (p.machines ? `up to ${p.machines} linked` : "");
+      /** How many machines a row needs. @param {(typeof PAPERS)[number]} p */
+      const machinesOf = (p) => p.machines ?? 1;
+      /** The machines a row needs, said the one way. @param {(typeof PAPERS)[number]} p */
+      const machinesSay = (p) => (machinesOf(p) > 1 ? `up to ${p.machines} linked machines` : "one machine");
+      /** A row says its machines in its name where they set it apart: more than one, or a paper with several rows. @param {(typeof PAPERS)[number]} p */
+      const tagged = (p) => machinesOf(p) > 1 || PAPERS.some((q) => q !== p && q.who === p.who);
       /** A row's name. @param {(typeof PAPERS)[number]} p */
-      const paperName = (p) => p.who + (how(p) && `, ${how(p)}`);
+      const paperName = (p) => p.who + (tagged(p) ? `, ${machinesSay(p)}` : "");
       // The note's list of papers: each once, with what its rows say of themselves.
       $("papers").textContent = [...new Set(PAPERS.map((p) => p.who))].map((who) => {
-        const tags = PAPERS.filter((p) => p.who === who).flatMap((p) => [p.ours && "our arithmetic", how(p)]).filter(Boolean);
+        const tags = PAPERS.filter((p) => p.who === who).flatMap((p) => [p.ours && "our arithmetic", tagged(p) && machinesSay(p)]).filter(Boolean);
         return tags.length ? `${who} (${tags.join(", and ")})` : who;
       }).join(", ");
       {
         const fast = PAPERS.reduce((a, b) => (b.s < a.s ? b : a));
-        $("spendlive").textContent = `A spend's key shows for about 10 minutes; the fastest paper breaks one in ${fast.say}${fast.machines ? `, on up to ${fast.machines} linked machines` : ""}.`;
+        $("spendlive").textContent = `A spend's key shows for about 10 minutes; the fastest paper breaks one in ${fast.say}${machinesOf(fast) > 1 ? `, on ${machinesSay(fast)}` : ""}.`;
       }
       /** Bits of work left, what-ifs only; an elliptic-curve step priced at about 30 hashes (a guess between 10 and 100). */
       const BITS = [60, 70, 80, 90, 100], STEP = Math.sqrt(10 * 100);
@@ -2233,7 +2244,7 @@
         const p = i === null ? null : PAPERS[i];
         // (The 2026 times are for a machine primed ahead; the note says for how long that holds.)
         return !p || !atk ? "Dotted: how far a year gets, biggest first, at each paper's time per key once the machine runs. Pick a time to read it."
-          : `<b>${paperName(p)}</b>: ${p.per} a key${p.primed ? " once primed" : ""}. ${p.machines ? `Up to ${p.machines} linked machines` : "One machine"} running a year would break the ${btc.format(yearOf(p))} biggest addresses. They hold ${exposedSay(atk.ex.top(yearOf(p)))}.`;
+          : `<b>${paperName(p)}</b>: ${p.per} a key${p.primed ? " once primed" : ""}. Running a year, ${machinesOf(p) > 1 ? "they'd" : "it'd"} break the ${btc.format(yearOf(p))} biggest addresses. Those hold ${exposedSay(atk.ex.top(yearOf(p)))}.`;
       }
       /** (Its colours are the page's tokens, so a theme needs no look of its own.) */
       function atkDraw() {
@@ -2241,8 +2252,10 @@
         const { ex } = atk, box = $("atkplot"), W = box.clientWidth, narrow = W < 500;
         const H = narrow ? 416 : 456, L = 2, R = 40, T = 100, B = 88, NS = "http://www.w3.org/2000/svg";
         const sx = (/** @type {number} */ x) => L + ((Math.log10(x) - E0) / (E1 - E0)) * (W - L - R), sy = (/** @type {number} */ v) => T + (1 - v) * (H - T - B);
+        /** @param {Element} e @param {Record<string, string | number>} at */
+        const attrs = (e, at) => { for (const k in at) e.setAttribute(k, String(at[k])); return e; };
         /** @param {string} tag @param {Record<string, string | number>} at @param {Element} into */
-        const el = (tag, at, into) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, String(at[k])); into.append(e); return e; };
+        const el = (tag, at, into) => { const e = attrs(document.createElementNS(NS, tag), at); into.append(e); return e; };
         const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "group", "aria-label": "Share of the exposed bitcoin at addresses holding at least each size" }, box);
         box.replaceChildren(svg);
         for (const v of [0, 0.25, 0.5, 0.75, 1]) {
@@ -2258,21 +2271,27 @@
         el("polygon", { points: [...xs.map((x, i) => `${sx(x).toFixed(1)},${sy(got[i][1]).toFixed(1)}`), ...xs.map((x, i) => `${sx(x).toFixed(1)},${sy(got[i][0]).toFixed(1)}`).reverse()].join(" "), class: "curve" }, svg);
         // The papers: a year at each time per key, biggest first, reaches every address over its mark. Tap or point at one to read it.
         el("text", { x: 0, y: 12, class: "tick" }, svg).textContent = "A year at each paper's time per key";
-        // (Close times spread to one row, at least a finger apart, each joined to its mark by a leader; a tap anywhere in its cell reads it.)
+        // (Close times spread to one row, each label clear of the next and at least a finger apart, each joined to its mark by a leader; a tap anywhere in its cell reads it.)
         const at = PAPERS.map((p, i) => ({ i, x: sx(reach(yearOf(p))) })).filter((m) => m.x > L).sort((a, b) => a.x - b.x);
-        const GAP = Math.min(48, (W - L - R) / at.length), lo = L + GAP / 2, hi = W - R - GAP / 2, ly = 36;
-        const lx = at.map((m) => m.x);
-        for (let k = 0; k < lx.length; k++) lx[k] = Math.max(lx[k], k ? lx[k - 1] + GAP : lo);
-        for (let k = lx.length - 1; k >= 0; k--) lx[k] = Math.min(lx[k], k < lx.length - 1 ? lx[k + 1] - GAP : hi);
+        const GAP = Math.min(48, (W - L - R) / at.length), ly = 36;
         /** @type {(Element | null)[]} */
         const papers = PAPERS.map(() => null);
-        at.forEach(({ i, x }, k) => {
+        const marks = at.map(({ i, x }) => {
           const p = PAPERS[i], g = el("g", { class: "paper", tabindex: 0, role: "button", "aria-label": `${paperName(p)}, ${p.per} a key`, "data-paper": i }, svg);
-          const left = k ? (lx[k - 1] + lx[k]) / 2 : L, right = k < lx.length - 1 ? (lx[k] + lx[k + 1]) / 2 : W - R;
-          el("rect", { x: left, y: ly - 22, width: right - left, height: 44, class: "hit" }, g);
-          el("path", { d: `M${lx[k].toFixed(1)},${ly + 6}L${x.toFixed(1)},${ly + 18}V${sy(0)}`, class: "mark" }, g);
-          el("text", { x: lx[k], y: ly + 4, class: "say mid" }, g).textContent = p.say;
+          const cell = el("rect", { y: ly - 22, height: 44, class: "hit" }, g), leader = el("path", { class: "mark" }, g), say = el("text", { y: ly + 4, class: "say mid" }, g);
+          say.textContent = p.say + (machinesOf(p) > 1 ? ` ×${p.machines}` : "");
           papers[i] = g;
+          return { x, cell, leader, say, w: say.getBBox().width };
+        });
+        /** The least between the centres of label `k - 1` and `k`. */
+        const apart = (/** @type {number} */ k) => Math.max(GAP, (marks[k - 1].w + marks[k].w) / 2 + 8);
+        // (The ends keep their labels, and their cells, in the plot.)
+        const lo = L + Math.max(GAP, marks[0].w) / 2, hi = W - R - Math.max(GAP, marks[marks.length - 1].w) / 2, lx = marks.map((m) => m.x);
+        for (let k = 0; k < lx.length; k++) lx[k] = Math.max(lx[k], k ? lx[k - 1] + apart(k) : lo);
+        for (let k = lx.length - 1; k >= 0; k--) lx[k] = Math.min(lx[k], k < lx.length - 1 ? lx[k + 1] - apart(k + 1) : hi);
+        marks.forEach(({ x, cell, leader, say }, k) => {
+          const left = k ? (lx[k - 1] + lx[k]) / 2 : L, right = k < lx.length - 1 ? (lx[k] + lx[k + 1]) / 2 : W - R;
+          attrs(cell, { x: left, width: right - left }), attrs(leader, { d: `M${lx[k].toFixed(1)},${ly + 6}L${x.toFixed(1)},${ly + 18}V${sy(0)}` }), attrs(say, { x: lx[k] });
         });
         const paperOn = () => papers.forEach((g, i) => g?.classList.toggle("on", i === atkPaper));
         const read = (/** @type {number | null} */ i) => { atkPaper = i, paperOn(), paperSay(); };
