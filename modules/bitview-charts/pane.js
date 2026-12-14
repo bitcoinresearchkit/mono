@@ -61,15 +61,18 @@ const TAG = PILL;
  *   drawDots?(g: CanvasRenderingContext2D, time: import("./timeline.js").Timeline, scale: Scale, x0: number, x1: number, dpr: number, theme: Theme): void,
  *   drawOver?(g: CanvasRenderingContext2D, time: import("./timeline.js").Timeline, scale: Scale, x0: number, x1: number, dpr: number, theme: Theme, drew: (x: number, y: number, width: number, height: number) => void): void,
  *   drawCut?(g: CanvasRenderingContext2D, time: import("./timeline.js").Timeline, scale: Scale, x0: number, x1: number, dpr: number, theme: Theme, drew: (x: number, y: number, width: number, height: number) => void): void,
+ *   boxes?(time: import("./timeline.js").Timeline, scale: Scale, plot: number, add: (left: number, top: number, right: number, bottom: number) => void): void,
  * }} Series
  */
 
 /** By original pane indices. @typedef {{ scale: Scale, side: number, indices: number[] }} ScaleGroup */
 
 export class Pane {
-  /** Nearer a tag than this, an axis label is dropped: where the two would touch, two pixels apart, by the digits of
-   * the font the axis writes in (a 12px label's stand 4.5px either side of its line). */
-  #cover = TAG / 2 + 6.5;
+  /** How far an axis label's digits stand above and under its line, in the font the axis writes in (a 12px label's
+   * about 4.5px): a tag whose pill reaches into them hides the label, and only then. On a linear scale labels stand
+   * EVERY (28px) apart at least, more than a pill and a label together, so a tag hides one at most, the nearest. */
+  #above = 4.5;
+  #below = 4.5;
   #coverFont = "";
 
   /**
@@ -78,9 +81,11 @@ export class Pane {
   constructor({ share = 1, scale, left, format = compact } = {}) {
     // (Its left axis, plot and right axis on one canvas, in that order: one layer to paint and lay on a frame, where
     // each on its own was three (a phone without a JIT: a left axis on a canvas of its own tripled a pinch's late frames).)
-    this.canvas = layer("position: absolute; left: 0; display: block");
+    this.canvas = layer("pane", "position: absolute; left: 0; display: block");
     /** @type {Legend | null} */
     this.legend = null;
+    /** Its annotations (annotations.js, imported by a page that names its lines): placed at each frame. @type {import("./annotations.js").Annotations | null} */
+    this.annotations = null;
     this.frame = document.createElement("div");
     this.frame.style.cssText = "position: absolute; left: 0; top: 0; pointer-events: none";
     const g = this.canvas.getContext("2d", { alpha: false });
@@ -199,7 +204,7 @@ export class Pane {
     // (A bar a capped scale may cut draws its value there.)
     if ((series.over || series.drawOver || (series.drawCut && (side === "left" ? this.left : this.scale)?.cap)) && !this.overCanvas) {
       // (z-index: over the crosshair's, wherever a page puts them.)
-      this.overCanvas = layer("position: absolute; left: 0; z-index: 2; display: block; pointer-events: none");
+      this.overCanvas = layer("over", "position: absolute; left: 0; z-index: 2; display: block; pointer-events: none");
       this.overG = this.overCanvas.getContext("2d");
       this.onLayout();
     }
@@ -374,6 +379,7 @@ export class Pane {
     if (look.mode !== undefined) scale.mode = look.mode;
     if (look.top !== undefined) scale.top = look.top;
     if (look.bottom !== undefined) scale.bottom = look.bottom;
+    if (look.head !== undefined) scale.head = look.head;
     if (look.inside !== undefined) scale.inside = look.inside;
   }
 
@@ -412,6 +418,28 @@ export class Pane {
       const ow = this.plotPixels;
       if (over.width !== ow || over.height !== h) (over.width = ow), (over.height = h), (this.drawnFrom = NaN);
       Object.assign(over.style, { top: `${top}px`, width: `${this.plot}px`, height: `${height}px`, transform: "" });
+    }
+  }
+
+  /**
+   * Told the box of each thing its series drew on the plot off their lines, as last drawn: words over it (a mark's pill)
+   * and dots on it (a mark's), for words placed over the plot to keep clear of.
+   * @param {import("./timeline.js").Timeline} time @param {(left: number, top: number, right: number, bottom: number) => void} add
+   */
+  drawn(time, add) {
+    const boxes = this.overBoxes;
+    for (let k = 0; k < this.overCount * 4; k += 4) add(boxes[k], boxes[k + 1], boxes[k] + boxes[k + 2], boxes[k + 1] + boxes[k + 3]);
+    const from = this.#from(time);
+    for (let k = 0; k < this.series.length; k++) {
+      const series = this.series[k];
+      if (series.hidden || !series.boxes) continue;
+      const scale = this.scaleOf(k);
+      if (scale.relative) {
+        const base = series.first(from);
+        if (!base || base !== base) continue;
+        scale.setBase(base);
+      }
+      series.boxes(time, scale, this.plot, add);
     }
   }
 
@@ -592,7 +620,7 @@ export class Pane {
     if (relative && side < 0) throw new Error("bitview-charts: an overlay reads its values as they are (linear or log)");
     out[0] = Infinity;
     out[1] = -Infinity;
-    let same = true, above = 0, below = 0, versions = 0;
+    let same = true, above = scale.head, below = 0, versions = 0;
     if (scale.cap) this.#cap(group, a, b, auto && !relative);
     for (let at = 0; at < n; at++) {
       const k = indices[at], series = this.series[k];
@@ -635,6 +663,26 @@ export class Pane {
     } else if (scale.above || scale.below) (scale.above = 0), (scale.below = 0);
     if (auto) scale.fit(out[0], out[1]);
     scale.empty = auto && !(log ? out[0] > 0 && out[0] <= out[1] : out[0] <= out[1]);
+    if (this.annotations && auto && !scale.empty) this.#clear(time, group);
+  }
+
+  /**
+   * Raises a fitted scale's head, in one step, by what its annotations' notes lack: the pixels each asks over the highest
+   * value under its words while its point is in view. The value's place in the room is a share of it, the same whatever
+   * the head, so the head that keeps it `need` pixels down is found outright: `foot - (foot - need) / share`. Half the
+   * room at most: past that, the note goes without.
+   * @param {import("./timeline.js").Timeline} time @param {ScaleGroup} group
+   */
+  #clear(time, group) {
+    const scale = group.scale, notes = /** @type {import("./annotations.js").Annotations} */ (this.annotations), height = scale.height, head = scale.top * height + scale.above, foot = height - scale.bottom * height - scale.below;
+    let raised = head;
+    for (let k = 0; k < notes.annotations.length; k++) {
+      if (!notes.under(k, time, scale, ROOM)) continue;
+      if (scale.relative) throw new Error("bitview-charts: a note keeps room over values read as they are (linear or log)");
+      const share = (foot - scale.y(ROOM[0])) / (foot - head), need = ROOM[1];
+      if (share > 0) raised = Math.max(raised, Math.min(foot - (foot - need) / share, (head + foot) / 2));
+    }
+    if (raised > head) scale.above += raised - head;
   }
 
   /**
@@ -791,24 +839,25 @@ export class Pane {
     g.textAlign = side ? "right" : "left";
     if (theme.font !== this.#coverFont) {
       const digits = g.measureText("0123456789");
-      (this.#cover = TAG / 2 + Math.max(digits.actualBoundingBoxAscent, digits.actualBoundingBoxDescent) + 2), (this.#coverFont = theme.font);
+      (this.#above = digits.actualBoundingBoxAscent), (this.#below = digits.actualBoundingBoxDescent), (this.#coverFont = theme.font);
     }
-    const clear = this.#cover;
+    // (A tag at a label's line hides it from `up` above the line to `down` under it.)
+    const up = TAG / 2 + this.#above, down = TAG / 2 + this.#below;
     let need = 0;
     const count = scale.ticks(this.axisTicks), at = side ? x + width - 8 : x + 8, slot = this.#slot(scale), texts = this.tickWriters[slot] ? this.#tickTexts(slot, count) : null;
     if (this.drawnTicks[slot].length < count) this.drawnTicks[slot] = new Float64Array(this.axisTicks.length);
     this.drawnTicks[slot].set(this.axisTicks.subarray(0, count));
     this.drawnTickCounts[slot] = count;
     const stepAt = (/** @type {number} */ v) => this.stepAt(v, scale);
-    // (Tags placed first: a label nearer one than `clear` is dropped.)
+    // (Tags placed first: a label a tag reaches into is dropped.)
     const page = this.pageTags[side], labels = this.drawnLabels[side];
     (page.count = 0), (page.length = this.height);
     for (let k = 0; k < this.series.length; k++) if (!this.series[k].hidden && !this.series[k].faint) this.series[k].axisTags?.(side, page.add, scale, stepAt);
     for (let k = 0; k < page.count; k++) page.at[k] = Math.min(Math.max(page.at[k], TAG / 2), this.height - TAG / 2);
-    const fits = (/** @type {number} */ y, near = clear) => y > 6 && y < this.height - 6 && !page.covers(y, near);
-    const tagged = (/** @type {number} */ y, /** @type {number} */ n, near = clear) => {
+    const fits = (/** @type {number} */ y) => y > 6 && y < this.height - 6 && !page.covers(y, up, down);
+    const tagged = (/** @type {number} */ y, /** @type {number} */ n) => {
       // (Read after placing: #placeTags may have grown it.)
-      for (let t = 0, place = this.tagPlace; t < n; t++) if (Math.abs(place[t] - y) < near) return true;
+      for (let t = 0, place = this.tagPlace; t < n; t++) if (place[t] > y - up && place[t] < y + down) return true;
       return false;
     };
     const tags = this.#placeTags(scale, time, side);
@@ -841,13 +890,21 @@ export class Pane {
      * @param {CanvasRenderingContext2D} g @param {number} side @param {number} y @param {number} top @param {number} x @param {number} width @param {Theme} theme
      */
   cover(g, side, y, top, x, width, theme) {
-    const labels = this.drawnLabels[side], clear = this.#cover;
+    const labels = this.drawnLabels[side], above = this.#above + 1, below = this.#below + 1;
     g.fillStyle = theme.background;
     for (let k = 0; k < labels.count; k++) {
-      if (Math.abs(labels.at[k] - y) >= clear) continue;
-      const from = Math.max(0, labels.at[k] - clear / 2), to = Math.min(this.height, labels.at[k] + clear / 2);
+      // (Its digits, a pixel round for their edges' blend, where the tag reaches into them.)
+      if (!(y > labels.at[k] - TAG / 2 - above && y < labels.at[k] + TAG / 2 + below)) continue;
+      const from = Math.max(0, labels.at[k] - above), to = Math.min(this.height, labels.at[k] + below);
       g.fillRect(x, top + from, width, to - from);
     }
+  }
+
+  /** The scale its gridlines are drawn on, at `ticks` (`tickCount` of them, as last drawn): its right one's, unless only left series are shown. */
+  get grid() {
+    let right = !this.left;
+    for (let k = 0; !right && k < this.series.length; k++) right = this.sides[k] === 0 && !this.series[k].hidden && this.series[k].scaled !== false && !this.series[k].overlay;
+    return right ? this.scale : /** @type {Scale} */ (this.left);
   }
 
   /**
@@ -862,9 +919,7 @@ export class Pane {
     g.clip();
     g.fillStyle = theme.background;
     g.fillRect(x0, 0, x1 - x0, this.height);
-    let right = !this.left;
-    for (let k = 0; !right && k < this.series.length; k++) right = this.sides[k] === 0 && !this.series[k].hidden && this.series[k].scaled !== false && !this.series[k].overlay;
-    const grid = right ? this.scale : /** @type {Scale} */ (this.left);
+    const grid = this.grid;
     this.tickCount = grid.ticks(this.ticks);
     g.strokeStyle = theme.grid;
     g.lineWidth = 1;

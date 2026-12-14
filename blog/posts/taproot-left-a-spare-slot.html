@@ -1,0 +1,14 @@
+<article data-kind="note">
+<h1 class="from">Taproot left a spare slot in every transaction</h1>
+<time datetime="2026-11-30T18:23:31Z" class="published">Nov 30, 2026</time>
+<ul class="updates">
+</ul>
+<bitview-chart series="annex_tx_count_cumulative" from="2025-05-01" format="count" label="Transactions with a Taproot annex since the first, by day"></bitview-chart>
+<section data-x="2127468585870053575">
+<p>Taproot left a spare slot in every transaction that spends from it. It's called the annex, an extra item at the end of an input's witness that today's rules ignore, kept so a future upgrade could give it a meaning. Bitcoin Core nodes won't relay a transaction that uses one, so it has to reach a miner some other way: sent to one directly, or through nodes like Libre Relay that pass it on.</p><p>For three and a half years after Taproot activated in November 2021, nobody used it. The first one was mined on May 10, 2025, in a MARA block, and its annex held a small PNG image written out as text. A little over two hours later another one asked &quot;Are you an annex?&quot;</p><p>Through November 29, 435 transactions had used it, and every one of them was mined by F2Pool or MARA. Only about 30 put anything in it, among them a few more images, a jab at Bitcoin Core 30, and a note calling Bitcoin a glorified database.</p><p>All the rest are empty, just the one byte that marks an annex. 398 of them went into F2Pool blocks between December 12, 2025 and February 26, 2026, most of them alike in size and fee.</p>
+<img src="https://pbs.twimg.com/media/HYZJVRaXkAAEPJn.jpg" alt="Line chart of all-time transactions with a Taproot annex, May 2025 to November 2026. Few until December 2025, then a climb, reaching 435." />
+</section>
+<section data-x="2127468628522221609">
+<p>Every transaction with a Taproot annex, counted from the first one in May 2025: <a href="https://bitview.space/studio/presets/network/transactions/features/signatures/taproot-annex/count#window=all">bitview.space/studio/presets…</a></p>
+</section>
+</article>

@@ -11,7 +11,7 @@
 // (about 64,000); then, read after the rest is drawn: the latest block's time, the exposed total of every day before those 396 (about 100,000), the years last signed weekly since 2009 (about 160,000 a kind, as
 // much for the never spent) and at the latest block, the three flows' running totals for the past year (about 18,000), the balance bands at the latest block, what left by year (about 1,200); and at the first touch of the
 // change chart, each kind's exposed coins of those earlier days (two reads, about 250,000 each). Who'd be first reads the
-// balance bands with the price and hash price at the latest block; on-spend the past year's two running totals (about
+// exposed balances (about 30 KB) and the hash price; on-spend the past year's two running totals (about
 // 6,000); the sizes since 2009, the bands weekly (about 13,000), only when that switch asks.
 import { BitviewClientBase } from "/modules/bitview-client/core.js";
 
@@ -254,9 +254,6 @@ export async function balances() {
   return { exposed: col(0), addresses: col(1), whole: col(2) };
 }
 
-/** The lower edge of each balance band, in BTC: 1 sat, 10 sats, … 100,000 BTC. */
-const EDGES = BANDS.map((_, i) => 10 ** (i - 8));
-
 /** Exposed bitcoin week by week since its first week, in each balance band (smallest first), for the sizes over time,
  * with the week's price in the same request (0 before bitcoin had one). */
 export async function sizes() {
@@ -265,22 +262,22 @@ export async function sizes() {
   return { date: /** @type {string[]} */ (got[0].data.slice(first, n)), price: /** @type {number[]} */ (got[1].data.slice(first, n)), bands: held.map((g) => Float64Array.from(g.data.slice(first, n), (v) => v ?? 0)) };
 }
 
+/** The exposed addresses by balance at the latest block, the who'd-be-first curve's one source: how many and what they
+ * hold, and its bins 1/64 of a decade (3.7%) wide, each holding any, smallest first, as columns. */
+export const exposedBalances = () =>
+  /** @type {Promise<{ count: number, supply: number, bins: Record<"min" | "max" | "count" | "supply", number[]> }>} */ (client.getJson("/api/address/exposed-balances"));
+
 /** The exposed balance curve at the latest block, the one place it's read: for any size, what the addresses holding at
  * least that much hold, as a share of all exposed coins, and how many they are; and what the n biggest hold. Each is
- * [least, most]. From the balance bands until the curve is served: exact at a band's edge, bounds inside it from the
- * band's sum and count (the last band has no top: one address could hold it all).
- * @param {Awaited<ReturnType<typeof balances>>} bal */
-export function exposure(bal) {
-  const bands = BANDS.map((_, i) => {
-    const sum = bal.exposed[i], count = bal.addresses[i], lo = EDGES[i];
-    return { lo, hi: i + 1 < BANDS.length ? EDGES[i + 1] : Math.max(lo * 10, sum), sum, count };
-  }).filter((b) => b.count > 0);
-  const total = bands.reduce((t, b) => t + b.sum, 0), addresses = bands.reduce((t, b) => t + b.count, 0);
-  /** At or above `x` BTC. In the band holding x, the ones under it hold under x each, so the rest hold at least
+ * [least, most]: exact at a bin's edge, bounds inside it from the bin's sum and count.
+ * @param {Awaited<ReturnType<typeof exposedBalances>>} served */
+export function exposure({ count: addresses, supply: total, bins: { min, max, count, supply } }) {
+  const bins = min.map((lo, i) => ({ lo, hi: max[i], sum: supply[i], count: count[i] }));
+  /** At or above `x` BTC. In the bin holding x, the ones under it hold under x each, so the rest hold at least
    * sum − count·x; at most, as many as can reach x do while the others sit at the bottom. @param {number} x */
   const at = (x) => {
     let lo = 0, hi = 0, nLo = 0, nHi = 0;
-    for (const b of bands) {
+    for (const b of bins) {
       if (b.lo >= x) { lo += b.sum; hi += b.sum; nLo += b.count; nHi += b.count; continue; }
       if (b.hi <= x) continue;
       const most = Math.min(b.count, Math.floor((b.sum - b.count * b.lo) / (x - b.lo)));
@@ -291,11 +288,11 @@ export function exposure(bal) {
     }
     return { share: [lo / total, hi / total], keys: [nLo, nHi] };
   };
-  /** The `n` biggest addresses. In the band where they stop, its k biggest hold at least their even part and at most
+  /** The `n` biggest addresses. In the bin where they stop, its k biggest hold at least their even part and at most
    * all but what the rest need to sit at its bottom. @param {number} n */
   const top = (n) => {
     let lo = 0, hi = 0;
-    for (const b of bands.toReversed()) {
+    for (const b of bins.toReversed()) {
       if (n <= 0) break;
       const k = Math.min(n, b.count);
       lo += (b.sum * k) / b.count, hi += Math.min(b.sum - (b.count - k) * b.lo, k * b.hi), n -= k;
@@ -308,7 +305,7 @@ export function exposure(bal) {
     while (a < z) { const m = Math.floor((a + z) / 2); top(m)[1 - j] >= part ? (z = m) : (a = m + 1); }
     return a;
   });
-  return { at, top, holding, total, addresses, exact: bands.map((b) => b.lo) };
+  return { at, top, holding, total, addresses };
 }
 
 /** What one SHA-256d hash costs in dollars, from mining's latest whole day (hash price: dollars a petahash a second for

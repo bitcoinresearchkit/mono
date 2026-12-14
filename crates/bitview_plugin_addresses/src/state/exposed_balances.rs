@@ -6,15 +6,19 @@ use super::{AddrMove, AddrPlace};
 
 /// Bins per decade of balance: edges 1/64 of a decade (3.7%) apart.
 const PER_DECADE: usize = 64;
-/// From 1 sat to 10^16 sats, past the 21M BTC cap.
+/// The tables' size, saved as they are: past the supply cap's 16th decade, whose bins stay empty.
 const DECADES: usize = 16;
 pub const BINS: usize = PER_DECADE * DECADES + 1;
 
-/// Each bin's lowest balance in sats: 10^(i/64) rounded, so every decade starts a bin and the
-/// balance bands' edges are bin edges. Below ~30 sats rounding repeats edges, leaving bins no
-/// balance falls in. The last edge closes the top bin.
+/// Each bin's lowest balance in sats, from 1 sat to the 21M BTC cap, which no balance reaches:
+/// 10^(i/64) rounded, so every decade starts a bin and the balance bands' edges are bin edges.
+/// Rounding (below ~30 sats) and the cap repeat edges, leaving bins no balance falls in. The last
+/// edge closes the top bin.
 static EDGES: LazyLock<[u64; BINS + 1]> = LazyLock::new(|| {
-    std::array::from_fn(|i| 10f64.powf(i as f64 / PER_DECADE as f64).round() as u64)
+    std::array::from_fn(|i| {
+        let edge = 10f64.powf(i as f64 / PER_DECADE as f64).round() as u64;
+        edge.min(u64::from(Sats::MAX_MONEY))
+    })
 });
 
 /// The `RANKS` an [`ExposedRanking`] holds the top of.

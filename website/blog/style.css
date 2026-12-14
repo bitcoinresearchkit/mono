@@ -1,152 +1,241 @@
-/* The blog (the owner's direction F, 12-12): Fraunces over Literata. Each underlined number has its dot on the chart at
-   rest and shows its value there when pressed; one left edge on a wide screen; since written told as a sentence that
-   keeps itself true. Pages written by scripts/blog.mjs, drawn by blog.js. */
-:root {
-  color-scheme: light dark;
-  --paper: light-dark(#ffffff, #101114);
-  --ink: light-dark(#16171a, #eceae6);
-  --text: light-dark(rgb(22 23 26 / 0.86), rgb(236 234 230 / 0.85));
-  --soft: light-dark(rgb(22 23 26 / 0.62), rgb(236 234 230 / 0.62));
-  --rule: light-dark(rgb(22 23 26 / 0.1), rgb(236 234 230 / 0.12));
-  --c1: light-dark(#e07a0c, #f7931a);
-  --c2: light-dark(#2f6fe0, #6a9cff);
-  --mark: light-dark(rgb(224 122 12 / 0.18), rgb(247 147 26 / 0.24));
-  --gutter: max(20px, env(safe-area-inset-left));
-  --ground: var(--paper);
-}
-* { box-sizing: border-box; }
-html { background: var(--paper); }
-body { margin: 0; background: var(--paper); color: var(--text); font: calc(var(--body-weight) - var(--thin)) var(--body-size)/var(--body-lead) var(--serif); font-optical-sizing: auto; -webkit-text-size-adjust: none; }
-a { color: inherit; }
-.page { max-width: 1060px; margin: 0 auto; padding: 0 var(--gutter); }
-header { display: flex; align-items: center; padding: 10px 0; font: 600 16px/1 var(--serif); }
-header a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--ink); text-decoration: none; }
-header img { width: 22px; height: 22px; }
-header .blog { color: var(--soft); font-weight: 500; }
-header .blog::before { content: "·"; margin: 0 8px; }
-main { padding-bottom: 72px; }
-h1, h2, .claim { color: var(--ink); text-wrap: balance; font-family: var(--head); font-variation-settings: var(--head-axes); font-synthesis: none; }
-.meta { margin: 0; font-size: 15px; color: var(--soft); font-variant-numeric: tabular-nums; }
-.top, .words, .ids, .since { max-width: var(--measure); }
-.top { padding: 10px 0 0; }
-.top h1 { margin: 6px 0 0; font-size: calc(clamp(34px, 9vw, 58px) * var(--head-size)); line-height: 1.04; font-weight: var(--head-weight); letter-spacing: var(--head-track); }
-
-/* A chart in the flow, as wide as the page allows. */
-figure.chart { margin: 24px 0 0; }
-.claim { margin: 0 0 4px; font-size: calc(21px * var(--head-size)); line-height: 1.25; font-weight: var(--head-weight-small); }
-.plot { position: relative; height: 230px; }
-figure.chart figcaption { margin-top: 4px; font-size: 15px; line-height: 1.4; color: var(--soft); }
-
-/* Since written, as a sentence. */
-.since { margin: 14px 0 0; font-size: 18px; line-height: 1.5; font-style: italic; }
-/* (A since line's room: its longest wording, unseen, in the same grid cell as its words, so the live words never move
-   what follows; blog.mjs's sinceLine writes it. The stripe is on the words, so room they don't fill is only space.) */
-.since, .stream p.then { display: grid; }
-.since::before, .stream p.then::before { content: attr(data-hold); grid-area: 1 / 1; visibility: hidden; }
-.since > span, .stream p.then > span { grid-area: 1 / 1; align-self: start; }
-.since::before, .since > span { padding-left: 14px; border-left: 2px solid var(--c1); }
-.since b { font-style: normal; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
-
-.part h2 { margin: 48px 0 0; font-size: calc(28px * var(--head-size)); line-height: 1.2; font-weight: var(--head-weight-small); letter-spacing: calc(var(--head-track) * 0.6); }
-.words p { margin: 18px 0 0; }
-.n { color: var(--ink); text-decoration: underline 2px var(--c); text-underline-offset: 4px; cursor: pointer; border-radius: 3px; }
-.n:focus-visible, .n.on { background: var(--mark); outline: none; }
-/* (One set of digits, bound or not: a number tied to its chart keeps the width it was written in.) */
-data { white-space: nowrap; font-variant-numeric: tabular-nums lining-nums; }
-.ids { margin-top: 44px; font-size: 15px; color: var(--soft); }
-
-/* The index: a dated stream, each post with its line since a while before and what changed since it was written. */
-/* (One column, centred; the blog's name a quiet line over it, so the newest post's title is the page's headline.) */
-.page.index { max-width: calc(720px + 2 * var(--gutter)); }
-.stream { margin: 0; padding: 0; list-style: none; }
-main > h1 { margin: 6px 0 14px; font: 400 17px/1.4 var(--serif); color: var(--soft); }
-.stream h2 { margin: 0; font: inherit; }
-.stream li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 18px 0; border-top: 1px solid var(--rule); }
-.stream li .meta { grid-column: 1 / -1; }
-.stream a.t { color: var(--ink); font-family: var(--head); font-variation-settings: var(--head-axes); font-synthesis: none; font-size: calc(24px * var(--head-size)); line-height: 1.22; font-weight: var(--head-weight-small); letter-spacing: calc(var(--head-track) * 0.6); text-decoration: none; text-wrap: balance; }
-.stream a.t::after { content: ""; position: absolute; inset: 0; }
-.stream li { position: relative; }
-.stream .spark { align-self: center; display: inline-block; width: 68px; height: 18px; color: var(--c1); }
-.stream p.then { grid-column: 1 / -1; margin: 4px 0 0; font-size: 17px; color: var(--soft); font-variant-numeric: tabular-nums; }
-.stream p.then b { color: var(--ink); font-weight: 600; }
-.stream li.lead a.t { font-size: calc(clamp(32px, 8.6vw, 50px) * var(--head-size)); line-height: 1.06; letter-spacing: var(--head-track); }
-.stream li.lead figure.chart { grid-column: 1 / -1; margin-top: 8px; }
-.stream li.lead .plot { height: 200px; }
-.page.index main { padding-bottom: 40px; }
-
-@media (min-width: 900px) {
-  .top { padding-top: 34px; }
-  /* (A wide screen centres the text's measure, the charts wider round it.) */
-  .top, .part h2, .words, .since, .ids { margin-inline: auto; }
-  .part h2 { max-width: var(--measure); }
-  figure.chart { max-width: 1020px; }
-  .part > figure.chart { margin-inline: auto; }
-  .plot { height: 360px; }
-  .part:not(:first-child) .plot { height: 300px; }
-  .stream li.lead .plot { height: 300px; }
-}
-/* A phone's chart runs to the right edge: the value axis sits there, and the data keeps the gutter's width. */
-@media (width < 900px) {
-  .page .plot { margin-right: calc(env(safe-area-inset-right) - var(--gutter)); }
-}
-.claim:empty { display: none; }
-/* A chart that didn't load says so where it would be. */
-.plot.failed { display: grid; place-items: center; padding: 0 var(--gutter); border: 1px dashed var(--rule); font-size: 15px; color: var(--soft); text-align: center; }
-figcaption:empty { display: none; }
-
-/* (Checks: a press reaches 44px round a number and the header's links; hover only where there is one; words wrap
-   pretty.) */
-.n { position: relative; }
-/* (The reach fills its own line box, so numbers on lines above each other never share a tap.) */
-.n::before { content: ""; position: absolute; inset: calc((1.3em - 1lh) / 2) -4px; }
-/* (A since line is one line alone, so its number's reach grows to the full 44px, centred on the text.) */
-.then .n::before { inset-block: calc((1.3em - 44px) / 2); }
-@media (hover: hover) { .n:hover { background: var(--mark); } }
-header .blog { padding: 0 6px; margin-right: -6px; }
-p, li { text-wrap: pretty; }
-.claim { line-height: 1.3; }
-
-/* An update: a sentence, in the voice of "since written", ruled grey not orange. */
-figure { margin: 0; }
-.update { max-width: var(--measure); margin: 14px 0 0; padding-left: 14px; border-left: 2px solid var(--rule); font-size: 17px; line-height: 1.5; font-style: italic; color: var(--soft); }
-.update time { font-style: normal; font-weight: 600; color: var(--ink); }
-.stream li .update { grid-column: 1 / -1; margin-top: 6px; font-size: 15px; }
-
-/* The meta line's pointer to the update note at the foot. */
-.to-update { position: relative; color: inherit; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
-.to-update::before { content: ""; position: absolute; inset: -12px -6px; }
-#post > .update, .words .update, .part:last-child .update { margin-top: 28px; }
-
-/* The lead chart's note: the drop at the right edge, said above the line and ending at its last day. */
-.plot .note { position: absolute; z-index: 1; margin: 0; translate: -100% 0; padding-right: 12px; font-size: 15px; line-height: 1.2; font-style: italic; font-weight: 500; color: var(--ink); white-space: nowrap; pointer-events: none; }
-/* (Its leader: from under its last word down to the line where the change starts.) */
-.plot .note::after { content: ""; position: absolute; top: calc(100% + 2px); right: var(--leader-x, 0px); width: 1px; height: var(--leader, 0px); background: currentColor; }
-
-/* The foot of every blog page. */
-footer { padding: 24px 0 calc(28px + env(safe-area-inset-bottom)); border-top: 1px solid var(--rule); font-size: 15px; color: var(--soft); }
-footer p { margin: 0; }
-footer a { position: relative; color: var(--ink); text-underline-offset: 3px; }
-footer a::before { content: ""; position: absolute; inset: -12px -6px; }
-
-/* The faces, the owner's picks (12-12): Fraunces for the h1, the h2s and the chart titles (opsz 144, SOFT 50, upright
-   with WONK 0, weight 600, tracking normal, cut static to one file); Literata for the text at its text optical sizes,
-   18px on 1.62 and a 35-character-heights measure (~66 characters), a little lighter in dark mode so it doesn't bloom. */
+/* The blog (Master's pick c, "Figure", 12-13). A post's lead figure, as written and checked, is set at two and a half times its
+   title, underlined in its line's colour like every other checked number in the text and tied to its dot on
+   the chart; the title right under it reads as the sentence that explains it, then one quiet line says what day it is
+   and what it is now, and its date closes the lead as its byline; its charts set as the chart desks set theirs; one headline a part; the
+   index's posts on one rule, the feed's address a tap away. Fraunces over Literata (the owner's picks). Pages written
+   by scripts/blog.mjs, drawn by blog.js. */
 @font-face { font-family: Fraunces; src: url("/assets/fonts/Fraunces.blog.woff2") format("woff2"); font-weight: 600; font-display: swap; }
 @font-face { font-family: Literata; src: url("/assets/fonts/Literata.blog.woff2") format("woff2"); font-weight: 340 650; font-display: swap; }
 @font-face { font-family: Literata; src: url("/assets/fonts/Literata-Italic.blog.woff2") format("woff2"); font-weight: 340 650; font-style: italic; font-display: swap; }
-:root { --head: Fraunces, "Fraunces Fallback", Georgia, serif; --head-axes: normal; --head-size: 1; --head-weight: 600; --head-weight-small: 600; --head-track: 0em; }
-:root { --serif: Literata, "Literata Fallback", Georgia, serif; --body-size: 18px; --body-lead: 1.62; --body-weight: 380; --measure: calc(35 * var(--body-size)); --thin: 0; }
+:root {
+  color-scheme: light dark;
+  --head: Fraunces, "Fraunces Fallback", Georgia, serif;
+  --serif: Literata, "Literata Fallback", Georgia, serif;
+  --gutter: max(20px, env(safe-area-inset-left));
+  --thin: 0;
+  --paper: light-dark(#ffffff, #0d0e11);
+  --ink: light-dark(#111216, #f2f0ec);
+  --text: light-dark(rgb(17 18 22 / 0.86), rgb(242 240 236 / 0.85));
+  --soft: light-dark(rgb(17 18 22 / 0.62), rgb(242 240 236 / 0.62));
+  --rule: light-dark(rgb(17 18 22 / 0.12), rgb(242 240 236 / 0.14));
+  --c1: light-dark(#e07a0c, #f7931a);
+  --c2: light-dark(#2f6fe0, #6a9cff);
+  /* (The line's orange as text: #e07a0c is 3.0:1 on white, this 5.0:1.) */
+  --live: light-dark(#b35400, #f7931a);
+  --mark: light-dark(rgb(224 122 12 / 0.18), rgb(247 147 26 / 0.24));
+  --ground: var(--paper);
+  --measure: 630px;
+  --wide: 1060px;
+  /* One heading scale: a post's title, then a part's headline (a plain h2 or a chart's claim), never above it. */
+  --h1: clamp(24px, 6.4vw, 40px);
+  --h2: clamp(21px, 5.5vw, 28px);
+  /* The index's rule: as plain as the dots' rings, still read in both themes. */
+  --line: light-dark(rgb(17 18 22 / 0.3), rgb(242 240 236 / 0.3));
+}
 @media (prefers-color-scheme: dark) { :root { --thin: 30; } }
-/* Figures that sit by a chart or stand for one line up and keep their width. */
-figure.chart figcaption, .plot .note, .since, .meta, .n { font-variant-numeric: lining-nums tabular-nums; }
+* { box-sizing: border-box; }
+html { background: var(--paper); }
+body { margin: 0; background: var(--paper); color: var(--text); font: calc(380 - var(--thin)) 18px/1.62 var(--serif); font-optical-sizing: auto; -webkit-text-size-adjust: none; }
+a { color: inherit; }
+h1, h2, .claim { margin: 0; color: var(--ink); font-family: var(--head); font-weight: 600; font-synthesis: none; text-wrap: balance; }
+p, li { text-wrap: pretty; }
+figure, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+img { display: block; max-width: 100%; height: auto; }
+.page { max-width: calc(var(--wide) + 2 * var(--gutter)); margin: 0 auto; padding: 0 var(--gutter); }
 
-/* An X panel (website/blog/<slug>/panel.html, 480×600): the lead chart as written on its day, its claim the headline. */
+/* The brand link home, as on every page, then the blog's name. */
+header { display: flex; align-items: center; padding: 10px 0; font: 600 16px/1 var(--serif); }
+header a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--ink); text-decoration: none; }
+header img { width: 22px; height: 22px; }
+header .blog { padding: 0 6px; color: var(--soft); font-weight: 500; }
+header .blog::before { content: "·"; margin: 0 8px 0 2px; }
+footer { margin-top: 64px; padding: 24px 0 calc(28px + env(safe-area-inset-bottom)); border-top: 1px solid var(--rule); font-size: 15px; color: var(--soft); }
+footer p { margin: 0; }
+footer a { position: relative; color: var(--ink); text-underline-offset: 3px; }
+footer a::before { content: ""; position: absolute; inset: -12px -6px; }
+/* Feed opens in place to the feed's address and a Copy button, so following needs no trip to a raw XML page. */
+footer .follow summary { display: inline-flex; align-items: center; min-height: 44px; margin: -12px -6px 0; padding: 0 6px; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+footer .follow p { margin: 0 0 6px; }
+footer .follow .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 18px; }
+footer .follow code { font: inherit; color: var(--ink); overflow-wrap: anywhere; }
+footer .follow button { min-height: 44px; padding: 0 16px; border: 1px solid var(--rule); border-radius: 22px; background: none; color: var(--ink); font: 600 15px/1 var(--serif); cursor: pointer; }
+
+/* A chart's box. */
+.plot { position: relative; height: 230px; }
+.plot.failed { display: grid; place-items: center; padding: 0 var(--gutter); border: 1px dashed var(--rule); font-size: 15px; color: var(--soft); text-align: center; }
+/* A phone's chart runs to the right edge, where its value axis sits. */
+@media (width < 900px) { .page .plot { margin-right: calc(env(safe-area-inset-right) - var(--gutter)); } }
+
+/* A number tied to its chart (blog.js sets --c to its line's colour): underlined in it, a fingertip's reach, lit while
+   shown, over an index entry's link that reaches across it. */
+data { white-space: nowrap; font-variant-numeric: tabular-nums lining-nums; }
+.n { position: relative; z-index: 1; color: var(--ink); text-decoration: underline 2px var(--c, currentColor); text-underline-offset: 4px; cursor: pointer; border-radius: 3px; }
+.n::before { content: ""; position: absolute; inset: calc((1.3em - 1lh) / 2) -4px; }
+/* (A since line is one line alone, so its number's reach grows to the full 44px, centred on the text.) */
+.then .n::before { inset-block: calc((1.3em - 44px) / 2); }
+.n:focus-visible, .n.on { background: var(--mark); outline: none; }
+@media (hover: hover) { .n:hover { background: var(--mark); } }
+
+/* The since line: the figure's day, then what it is now (blog.js's live part), in the room of its longest wording
+   (data-hold), so its live words move nothing. Status in the line's grey, as plain as its day, so it never reads as a
+   link (orange is the line's and the figure's alone); a value in it in ink. */
+.since, .then { display: grid; margin: 0; font-size: 16px; line-height: 1.45; color: var(--soft); font-variant-numeric: lining-nums tabular-nums; }
+.since::before, .then::before { content: attr(data-hold); grid-area: 1 / 1; visibility: hidden; }
+.since > span, .then > span { grid-area: 1 / 1; align-self: start; }
+.since b, .then b { font-weight: 600; color: var(--ink); }
+
+.meta { margin: 0; font-size: 15px; color: var(--soft); font-variant-numeric: lining-nums tabular-nums; }
+.meta a { position: relative; text-underline-offset: 3px; }
+.meta a::before { content: ""; position: absolute; inset: -12px -4px; }
+/* A stream's entry is one link: its headline's, reaching over the whole entry. */
+.stream li { --top: 18px; position: relative; padding: var(--top) 0; }
+a.t { color: var(--ink); text-decoration: none; }
+a.t::after { content: ""; position: absolute; inset: 0; }
+
+/* The figure: a multiple of its title at every width (--times × --title: the lead's two and a half times its title), as
+   the chart desks size a big number against its headline, so it leads without pushing the sentence and the chart down;
+   smaller only where its longest writing (its --n characters, 5 at least, 0.62em each at most) wouldn't fit its room
+   (--room: the text's width, --text, less the title's beside it where it has one). Its line box is the face's own
+   (Fraunces: 0.978 up, 0.255 down), so its glyphs' box never reaches the lines around it. */
+.figure { --title: var(--h1); --times: 2.5; --text: min(100vw - 2 * var(--gutter), var(--wide)); --room: var(--text); --fit: calc(var(--room) / (max(var(--n), 5) * 0.62)); --figure-size: min(var(--times) * var(--title), var(--fit)); margin: 0 0 0 -0.03em; color: var(--ink); font: 600 var(--figure-size) / normal var(--head); letter-spacing: -0.025em; font-variant-numeric: lining-nums; }
+.figure .n { text-decoration-thickness: 0.055em; text-underline-offset: 0.09em; border-radius: 0.06em; }
+/* A lead, in its article and on the index alike, written in the order it's seen and heard: its figure, then what it is
+   (the sentence that says it, the since line, an update right under that), then its chart, so nothing parts the number
+   from its meaning (the FT's big number over its definition) and the since line's held room falls before the chart. An
+   article's byline (date, kind, length) closes the lead, quiet under all it credits; on the index the date stays first,
+   as the timeline's label every entry has. (A note's lead keeps the rule: its figure or title, its words, then what it
+   shows, then the byline.) */
+.part.lead, .stream li.lead { display: flex; flex-direction: column; }
+.part.lead h1 { margin-top: 10px; font-size: var(--h1); line-height: 1.14; }
+:is(.part.lead .since, .stream li.lead .then) { margin-top: 10px; }
+.part.lead > .meta { margin-top: 12px; }
+
+.part > figure.chart { margin-top: 18px; }
+.part.lead > figure.chart { margin-top: 10px; }
+/* A chart's words as the chart desks set them: its claim, then its caption as its standfirst, so the plot is read
+   knowing what it draws; each line named beside its line in its colour as text (the chart library places it), never a key. */
+figure.chart { display: flex; flex-direction: column; }
+figure.chart .claim { order: -2; }
+figure.chart figcaption { order: -1; margin: 0 0 2px; font-size: 15px; line-height: 1.4; color: var(--soft); }
+.plot .bc-annotation { font: 600 14px/1.2 var(--serif); }
+/* Its note (the library places it), knocking the gridlines out behind its words, as chart desks set a label on a rule. */
+.plot .bc-annotation.chart-note { font-size: 15px; line-height: 1.2; font-style: italic; font-weight: 500; font-variant-numeric: tabular-nums; background: var(--ground); }
+.claim { margin-bottom: 8px; font-size: var(--h2); line-height: 1.16; }
+/* A part after the first opens on a rule, so the parts read as the article's steps, and has one headline: where its
+   chart makes a claim, the claim is the headline and the part's heading the small line over it (the Economist's fly
+   title). */
+.part:not(.lead) + .part:has(> h2) { margin-top: 52px; padding-top: 22px; border-top: 1px solid var(--rule); }
+.part h2 { max-width: var(--measure); margin-top: 54px; font-size: var(--h2); line-height: 1.16; }
+.part:not(.lead) + .part > h2 { margin-top: 0; }
+.part:has(> figure .claim) > h2 { font: 600 13px/1.3 var(--serif); letter-spacing: 0.08em; text-transform: uppercase; color: var(--soft); }
+.part > h2 + figure.chart:has(.claim) { margin-top: 8px; }
+.words { max-width: var(--measure); }
+.words p { margin: 18px 0 0; }
+.part.lead + .part .words p:first-child { margin-top: 28px; }
+.ids { max-width: var(--measure); margin: 44px 0 0; font-size: 15px; color: var(--soft); }
+/* The way back, last before the footer: to the index, the one list (no next-post link). */
+.back { margin: 36px 0 0; font-size: 16px; }
+.back a { display: inline-block; padding-block: 10px; line-height: 24px; color: var(--ink); text-underline-offset: 3px; }
+
+/* The index: each post by its figure, all on one rule (the Timeline: what the chain did, and what it did since,
+   drawn), a dot at each one's date; the lead's is filled in its line's orange, its number still changing. The rule runs
+   in the page's gutter, so no post loses width, far enough out that a dot doesn't crowd its date (--rail, the text's
+   edge to the rule); where the margin holds them the dates hang left of it. */
+.index main > h1 { margin: 4px 0 22px; font: 400 17px/1.4 var(--serif); color: var(--soft); }
+.index main { --rail: 12px; --dot: 9px; }
+.index main > ul { margin-left: calc(-1 * var(--rail)); padding-left: var(--rail); }
+.index main > ul > li > .meta { position: relative; }
+/* (The rule, an entry's length at a time, the first's from its dot: in its meta's line, --top under the entry's top.) */
+.index main > ul > li::before { content: ""; position: absolute; top: 0; bottom: 0; left: calc(-1 * var(--rail) - 1px); width: 2px; background: var(--line); }
+.index main > ul > li:first-child::before { top: calc(var(--top) + 0.5lh); font-size: 15px; }
+.index .kind::before { content: " · "; }
+.index main > ul > li:not(.lead) > .meta::before, .index .meta > .dot { content: ""; position: absolute; left: calc(-1 * var(--rail) - 0.5 * var(--dot)); top: calc(0.5lh - 0.5 * var(--dot)); width: var(--dot); height: var(--dot); border: 2px solid var(--soft); border-radius: 50%; background: var(--paper); }
+.index .meta > .dot { border-color: var(--c1); background: var(--c1); }
+/* (Its title's reach for a pointer.) */
+.index .meta > .dot::after { content: ""; position: absolute; inset: -8px; }
+.stream li.lead { --top: 6px; padding-bottom: 12px; }
+.stream li.lead h2 { margin-top: 10px; font-size: var(--h1); line-height: 1.14; }
+.stream li.lead figure.chart { margin-top: 14px; }
+.stream li.lead .plot { height: 190px; }
+
+@media (min-width: 900px) {
+  .plot { height: 320px; }
+  /* (The figure with what it is beside it, at its foot; the rest across the page.) */
+  :is(.part.lead, .stream li.lead):has(> .explains) { --gap: 56px; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--gap); align-items: end; }
+  :is(.part.lead, .stream li.lead) > :not(.figure, .explains) { grid-column: 1 / -1; }
+  /* (Its room leaves its sentence --beside next to it.) */
+  .part.lead .figure, .stream li.lead .figure { --beside: 220px; --room: calc(var(--text) - var(--gap) - var(--beside)); }
+  .part.lead h1, .stream li.lead h2 { max-width: 14em; }
+  :is(.part.lead, .stream li.lead) .explains > :is(h1, h2) { margin: 0 0 0.2em; }
+  :is(.part.lead, .stream li.lead) .explains > :is(.since, .then, .update) { margin: 0 0 0.6em; }
+  :is(.part.lead, .stream li.lead) > figure.chart { margin-top: 50px; }
+  .part.lead .plot { height: 380px; }
+  .stream li.lead .plot { height: 320px; }
+}
+@media (min-width: 1440px) {
+  .index main > ul > li > .meta { position: absolute; top: var(--top); right: calc(100% + var(--rail) + 14px); width: 156px; margin: 0; text-align: right; }
+  /* (Placed from the entry's edge as every entry's is, not from its grid row, which starts --top lower: its dot on the rule's start.) */
+  .stream li.lead > .meta { grid-column: auto; }
+  .index main > ul > li > .meta time { display: block; }
+  .index .kind::before { content: none; }
+  .index main > ul > li:not(.lead) > .meta::before, .index .meta > .dot { left: auto; right: calc(-14px - 0.5 * var(--dot)); }
+}
+
+/* An older post on the index: its title a part's headline, and its figure (an article's value as written, a note's
+   title where it's a number) the figure's second tier, by the same rule a size down: one and a half times a part's
+   headline, so the list still reads number first but the lead stays the one big number. An article's line since is
+   under its title, and an update under that, as the lead's. */
+.stream li:not(.lead) h2 { font-size: var(--h2); line-height: 1.2; }
+.stream li:not(.lead) .figure { --title: var(--h2); --times: 1.5; margin-top: 2px; font-size: var(--figure-size); line-height: normal; }
+.stream .spark { display: block; width: 68px; height: 18px; margin-top: 6px; color: var(--c1); }
+
+/* An update: a sentence, in the voice of the since line, ruled grey not orange; the meta line points to it. */
+.update { max-width: var(--measure); margin: 14px 0 0; padding-left: 14px; border-left: 2px solid var(--rule); font-size: 17px; line-height: 1.5; font-style: italic; color: var(--soft); }
+.update time { font-style: normal; font-weight: 600; color: var(--ink); }
+.stream li .update { margin-top: 6px; font-size: 15px; }
+.to-update { position: relative; color: inherit; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
+.to-update::before { content: ""; position: absolute; inset: -12px -6px; }
+.words .update { margin-top: 28px; }
+
+/* An X panel (website/blog/<slug>/panel.html, 480×600): the lead chart as written on its day, its claim the headline,
+   its caption under the plot. */
 .x { position: relative; display: flex; flex-direction: column; width: 480px; height: 600px; padding: 26px 22px 16px; overflow: hidden; background: var(--ground); }
-.x figure.chart { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.x figure.chart { flex: 1; min-height: 0; }
 .x .plot { flex: 1; min-height: 0; height: auto; }
-.x .claim { font-size: 34px; line-height: 1.1; letter-spacing: -0.02em; margin-bottom: 8px; }
+.x .claim { font-size: 34px; line-height: 1.1; letter-spacing: -0.02em; }
 .x .claim data { text-decoration: underline 3px var(--c1); text-underline-offset: 7px; }
-.x figcaption { margin-top: 6px; }
+.x figure.chart figcaption { order: 0; margin: 6px 0 0; }
 .x .foot { display: flex; justify-content: space-between; gap: 10px; margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--soft); }
 .x .brand { display: inline-flex; align-items: center; gap: 7px; color: var(--ink); font-weight: 600; }
 .x .brand img { width: 18px; height: 18px; }
+
+/* A note: a post of the Bitview account as it went out on X, set in the article's design. Its title (the number its
+   first sentence writes, set as an article's figure; else words of the post at an article title's size), then its words
+   at reading size, the first paragraph before its live chart (where its numbers are a served series, the picture as
+   posted under it, smaller) or its picture, then its byline with the link to X. Its thread's later posts follow, each
+   after a short rule. */
+.note .part.lead h1.figure { --room: var(--text); margin-top: 0; font-size: var(--figure-size); line-height: normal; }
+figure.posted { display: flex; flex-direction: column; gap: 10px; max-width: min(100%, 420px); margin-top: 18px; }
+figure.posted.lead { max-width: var(--measure); }
+figure.posted a { display: block; }
+figure.posted img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 4px; }
+figure.posted figcaption { margin-top: -4px; font-size: 14px; color: var(--soft); }
+figure.posted figcaption a { text-underline-offset: 3px; }
+.words a, .note h1 a { overflow-wrap: anywhere; text-underline-offset: 3px; }
+.part.reply { max-width: var(--measure); margin-top: 28px; }
+.part.reply::before { content: ""; display: block; width: 48px; border-top: 1px solid var(--rule); }
+.part.reply .words p:first-child { margin-top: 22px; }
+.part.reply figure.posted { max-width: var(--measure); }
+/* (A correction, as posted: under a byline saying so and when, then its words.) */
+.part.reply > .meta { margin: 22px 0 0; }
+.part.reply > .meta + .words p:first-child { margin-top: 8px; }
+.note .meta a { color: inherit; }
+/* On the index a note is its title under its date: its number as an older article's figure where it has one, else words
+   of the post at reading size over its first words. */
+.stream li.note h2:not(.figure) { max-width: var(--measure); margin-top: 2px; font: calc(400 - var(--thin)) 18px/1.5 var(--serif); color: var(--ink); overflow-wrap: anywhere; }
+.stream li.note .dek { max-width: var(--measure); margin: 2px 0 0; font-size: 16px; line-height: 1.5; color: var(--soft); overflow-wrap: anywhere; }
+@media (min-width: 900px) {
+  .note .part.lead h1 { max-width: 22em; margin: 0 0 0.2em; }
+  .part.lead > figure.posted.lead { margin-top: 40px; }
+}

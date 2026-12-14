@@ -1,0 +1,254 @@
+// The blocks home.mjs and blog.mjs keep written into every page, inline: its fallback fonts, the craft rules, the motion
+// curves, the reader's place kept while it builds and the launch tag's app, and `answered`, each between its own markers.
+// One builder (`withBlocks`), so a page written by either is as the other would leave it. home.mjs writes them into every
+// page and checks them; blog.mjs writes them into the pages it makes.
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const REPO = join(dirname(fileURLToPath(import.meta.url)), "..");
+const SITE = join(REPO, "website");
+
+/** A tag's attributes, as HTML reads them: in any order, quoted either way or not at all. */
+const attributes = (/** @type {string} */ tag) => Object.fromEntries([...tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g)].map(([, key, a, b, c]) => [key.toLowerCase(), a ?? b ?? c]));
+/** The page's tags of a name, each its attributes. */
+export const tags = (/** @type {string} */ page, /** @type {string} */ name) => [...page.matchAll(new RegExp(`<${name}\\b([^>]*)>`, "gi"))].map(([, inside]) => attributes(inside));
+/** A page's launch tag (the script of /assets/launch/launch.js, on a line of its own): its attributes, its indent, and
+ * where its line ends. */
+export const launchOf = (/** @type {string} */ page) => {
+  for (const line of page.matchAll(/^( *)<script\b([^>]*)><\/script>\n/gm)) {
+    const tag = attributes(line[2]);
+    if (tag.src?.includes("/launch.js")) return { tag, indent: line[1], end: /** @type {number} */ (line.index) + line[0].length };
+  }
+};
+// ── Metric-matched local faces, kept inline while the web fonts load ──
+
+// (scripts/fallback-fonts.py measures every face the pages declare (a font file with its weights, stretches and style)
+// into scripts/fallback-fonts.json; this writes each page's faces' bands into it as "<family> Fallback" faces, and fails
+// while a page declares a face the table doesn't hold as it is now.)
+export const FALLBACKS = JSON.parse(readFileSync(join(REPO, "scripts", "fallback-fonts.json"), "utf8"));
+export const REMAKE = "run uv run scripts/fallback-fonts.py";
+/** A page's text and its own stylesheets'. */
+const withSheets = (/** @type {string} */ page) => [page, ...tags(page, "link").filter(({ rel, href }) => rel === "stylesheet" && href?.startsWith("/")).map(({ href }) => readFileSync(join(SITE, href.split("?")[0]), "utf8"))];
+/** The @font-face rules a page and its own stylesheets declare that load a font file: family, file, table key, and the
+ * descriptors as the key has them (a rule without font-weight draws the weights its file holds, as the table has them). */
+const declaredFaces = (/** @type {string} */ page) =>
+  withSheets(page).flatMap((text) => [...text.matchAll(/@font-face\s*{([^}]*)}/g)].flatMap(([, rule]) => {
+      const file = /url\("?\/([^")]+\.woff2)/.exec(rule)?.[1];
+      if (!file) return [];
+      const value = (/** @type {string} */ name, /** @type {string} */ normal) => new RegExp(`${name}:\\s*([^;]+);`).exec(rule)?.[1].trim() ?? normal;
+      const numbers = (/** @type {string} */ text) => { const n = [...text.matchAll(/[\d.]+/g)].map(([x]) => parseFloat(x)); return [n[0], n.at(-1)]; };
+      const declared = value("font-weight", ""), weight = declared ? numbers(declared.replace("normal", "400").replace("bold", "700")) : FALLBACKS.fonts[file]?.weights ?? [], stretch = numbers(value("font-stretch", "100%").replace("normal", "100%")), style = value("font-style", "normal");
+      return [{ family: value("font-family", "").replace(/^["']|["']$/g, ""), file, key: [file, ...weight, ...stretch, style].join(" "), stretched: stretch.join() !== "100,100", style }];
+    }));
+/** A page's text with its fallback faces left out: what names them. */
+export const withoutFallbacks = (/** @type {string} */ page) => withSheets(page).join("\n").replace(/\/\* fallback fonts \*\/[\s\S]*\/\* \/fallback fonts \*\//, "");
+/** A page's faces, each with the characters its fallback may hold: once the web fonts load, a family's fallback is
+ * left only what its files lack, and where a stack passes on from it to another web family, that family should draw
+ * them, so the fallback claims the family's own characters (undefined when the table lacks them); elsewhere all. */
+export const pageFaces = (/** @type {string} */ page) => {
+  const faces = declaredFaces(page), text = withoutFallbacks(page), families = new Set(faces.map(({ family }) => family));
+  const unquote = (/** @type {string} */ name) => name.trim().replace(/^["']|["']$/g, "");
+  const passesOn = (/** @type {string} */ family) => [...text.matchAll(new RegExp(`"${RegExp.escape(family)} Fallback",([^;]*)`, "g"))].some(([, rest]) =>
+    rest.replace(/var\((--[\w-]+)\)/g, (_, name) => new RegExp(`${name}:([^;]*);`).exec(text)?.[1] ?? "").split(",").some((name) => unquote(name) !== family && families.has(unquote(name))));
+  return faces.map((face) => {
+    const files = [...new Set(faces.filter(({ family }) => family === face.family).map(({ file }) => file))].sort().join(" ");
+    return { ...face, cover: passesOn(face.family) ? FALLBACKS.cover[`${face.file} in ${files}`] : null };
+  });
+};
+const span = (/** @type {number[]} */ [a, b], unit = "") => (a === b ? `${a}${unit}` : `${a}${unit} ${b}${unit}`);
+const percent = (/** @type {number} */ x) => `${(x * 100).toFixed(2)}%`;
+/** The page's fallback faces (in each band, the digits' face after its letters', so it draws the digits), null if none. */
+const fallbackFonts = (/** @type {string} */ page) => {
+  const seen = new Set(), rules = [];
+  for (const { family, key, stretched, style, cover } of pageFaces(page)) {
+    const face = FALLBACKS.faces[key], descriptors = [family, ...key.split(" ").slice(1)].join();
+    // (One file per face: Studio's first-paint cut of Inter, beside its core one, adds none.)
+    if (!face?.bands.length || seen.has(descriptors)) continue;
+    seen.add(descriptors);
+    const [ascent, descent, lineGap] = face.vertical;
+    for (const band of face.bands)
+      for (const [size, range] of [[band.size, cover], ...(band.digits ? [[band.digits, "U+30-39"]] : [])])
+        rules.push([
+          `@font-face {`,
+          `  font-family: "${family} Fallback";`,
+          `  src: ${band.local.map((/** @type {string} */ name) => `local("${name}")`).join(", ")};`,
+          `  font-weight: ${span(band.weight)};`,
+          ...(stretched ? [`  font-stretch: ${span(band.stretch, "%")};`] : []),
+          ...(style === "normal" ? [] : [`  font-style: ${style};`]),
+          ...(range ? [`  unicode-range: ${range};`] : []),
+          `  size-adjust: ${percent(size)};`,
+          `  ascent-override: ${percent(ascent / size)};`,
+          `  descent-override: ${percent(descent / size)};`,
+          `  line-gap-override: ${percent(lineGap / size)};`,
+          `}`,
+        ].join("\n"));
+  }
+  if (!rules.length) return null;
+  return [
+    `/* fallback fonts */`,
+    `/* Written by home.mjs from scripts/fallback-fonts.json: local faces given each web face's room while it loads, digits their own. */`,
+    ...rules,
+    `/* /fallback fonts */`,
+  ].join("\n").replaceAll("\n", "\n      ");
+};
+// ── The craft rules every page has (balanced headings, pretty text, equal-width digits, a place kept while it builds), inline like the fallback fonts: no request ──
+
+// (`html body` is more specific than any page's `body { font: … }`, which resets font-variant-numeric, so the digits rule
+// wins wherever it sits; an element's own `font:` shorthand resets it again, and ui-checks' digits check finds those.)
+// (The controls rule has no comment in the page, whose first load is budgeted in bytes: Safari's long press selects a control's
+// words and opens Copy and Look Up, on an iPad over Bedrock's Supply button, and a rule on each page was one more to forget.
+// Zero specificity, so a page's own `user-select: text` wins. Prefixed because no iOS Safari takes plain `user-select`, and
+// macOS Safari only from 27.3: MDN browser-compat-data, css.properties.user-select.)
+const craftRules = `/* craft rules */
+      /* Written into every page by home.mjs: headings balance their lines and text pretties its last, so no one-word last
+         lines (zero specificity, a page's own text-wrap wins); digits are equal width, so a number that changes never
+         shifts what sits beside it (a face without equal-width digits, like Instrument Serif, can't: its box is fixed). */
+      :where(h1, h2, h3, h4, h5, h6) {
+        text-wrap: balance;
+      }
+      :where(p, li, dd, blockquote, figcaption) {
+        text-wrap: pretty;
+      }
+      html body {
+        font-variant-numeric: tabular-nums;
+      }
+      :where(button, [role="button"], [role="tab"], [role="slider"], [role="switch"], summary, select) {
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      /* While a page builds (data-drawing on its root, until what it reads is drawn), the place the browser put back on
+         a reload or a Back holds by the pixel: what lands above it a moment later would carry it down the page through
+         scroll anchoring, and the built page is laid out as the one the reader left, so the same pixel is the same place. */
+      html[data-drawing] {
+        overflow-anchor: none;
+      }
+      /* /craft rules */`;
+// ── The fetch with a limit on an answer beginning, inline in the pages that call it: a module of its own cost a request ──
+
+// (A page that calls it holds the block's two markers in its module script.)
+const answeredFetch = `/* answered */
+      /* Written into the page by home.mjs, so it costs no request. fetch, limited only until the answer begins, so a slow
+         link's body is never cut off. A caller's signal ends either part. */
+      /** @param {string} url @param {RequestInit & { limit?: number }} [init] */
+      async function answered(url, { signal, limit = 30_000, ...init } = {}) {
+        const late = new AbortController(), timer = setTimeout(() => late.abort(), limit);
+        const joined = signal ? AbortSignal.any([signal, late.signal]) : late.signal;
+        // https://bugs.webkit.org/show_bug.cgi?id=329251: remove once Safari ships 325360@main.
+        joined.addEventListener("abort", () => {});
+        try {
+          return await fetch(url, { ...init, signal: joined });
+        } catch (error) {
+          // Told by the signal: browsers name an aborted fetch differently.
+          throw late.signal.aborted ? new Error("This server didn't answer in time.") : error;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+      /* /answered */`;
+// ── The reader's place, or the section a link names, kept on a page that builds after it loads, inline in each one (data-drawing on its root) ──
+
+// (The browser puts the place back once, while the page is still short of the rows that land later, and stops at the
+// load event: a place past the page's first height comes back cut short. Kept in the entry's history state, the
+// browser's own restore keeps everything else: same-page steps, a page from the back-forward cache.)
+const placeKept = `<!-- place -->
+    <script>
+      // Written into the page by home.mjs. While the page builds it stays on its place: where the reader was, on a reload
+      // or a Back, else the section its address names. What lands above would push that down the page: the page goes with
+      // it before the frame is painted, until the reader moves.
+      {
+        const root = document.documentElement, building = () => root.hasAttribute("data-drawing");
+        let place = history.state?.place, moved = false;
+        const stay = new ResizeObserver(() => (place === undefined ? document.querySelector(":target")?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: place, behavior: "instant" })));
+        stay.observe(root);
+        for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => ((moved = true), stay.disconnect()), { passive: true });
+        // (A link of the page's own, followed while it builds.)
+        addEventListener("hashchange", () => building() && ((place = undefined), stay.observe(root)));
+        // (A frame after it's built: the last to land is laid out in the frame that says so.)
+        new MutationObserver(() => building() || requestAnimationFrame(() => stay.disconnect())).observe(root, { attributeFilter: ["data-drawing"] });
+        const keep = () => history.state?.place !== scrollY && history.replaceState({ ...history.state, place: scrollY }, "");
+        // (Kept as each scroll ends: a reload drops what pagehide writes in Chromium and Firefox; pagehide for a scroll
+        // still moving. While it builds, only the reader's own scrolls: not the browser's restore, cut short by the short
+        // page, nor where the page is at pagehide, which WebKit fires after failing its cancelled reads.)
+        addEventListener("scrollend", () => (!building() || moved) && keep());
+        addEventListener("pagehide", () => !building() && keep());
+      }
+    </script>
+    <!-- /place -->`;
+// ── The motion curves, each in the pages that move on it ──
+
+const CURVES = {
+  // Entering, leaving or answering.
+  "--ease-out": "cubic-bezier(0.23, 1, 0.32, 1)",
+  // Moving on screen.
+  "--ease-in-out": "cubic-bezier(0.77, 0, 0.175, 1)",
+  // A sheet on a screen's edge.
+  "--ease-drawer": "cubic-bezier(0.32, 0.72, 0, 1)",
+};
+/** The curves the page's style or script names, null if none. */
+const motionCurves = (/** @type {string} */ page) => {
+  const used = Object.entries(CURVES).filter(([name]) => page.includes(`var(${name})`) || page.includes(`"${name}"`));
+  return used.length ? [`/* motion curves */`, `:root {`, ...used.map(([name, curve]) => `  ${name}: ${curve};`), `}`, `/* /motion curves */`].join("\n      ") : null;
+};
+
+// ── Each launch tag's app, written after it as plain HTML ──
+
+// (One app, Bitview, whichever page it's added from: its manifest (manifest.webmanifest, which names it and its icon
+// for every browser and opens it at home), the name iOS's home screen gives it, else the page's title, and
+// apple-mobile-web-app-capable, without which iOS keeps no launch image and an installed app opens white.)
+const launchApp = (/** @type {string} */ page) => {
+  const launch = launchOf(page);
+  if (!launch) return null;
+  return [`<!-- launch -->`, `<link rel="manifest" href="/manifest.webmanifest" />`, `<meta name="apple-mobile-web-app-title" content="Bitview" />`, `<meta name="apple-mobile-web-app-capable" content="yes" />`, `<!-- /launch -->`].join(`\n${launch.indent}`);
+};
+
+// ── The blocks home.mjs and blog.mjs write into pages ──
+
+// (Each its markers (a CSS comment unless said), its text for the page (null: nothing to write there), whether a page
+// without it takes it, and where it goes then (null: nowhere to). Each replaced whole wherever its markers are, so a
+// page holds exactly one opening marker and one closing marker after it, or the run stops at it rather than cut what
+// lies between.)
+const atFirstStyle = (/** @type {string} */ page, /** @type {string} */ block) => (/<style>/.test(page) ? page.replace(/<style>\n?/, (tag) => `${tag}      ${block}\n`) : null);
+// (A page that builds after it loads, unless it keeps its own place: Studio's gallery's, in the same history.state.place.)
+const keepsPlace = (/** @type {string} */ page) => /<html[^>]*\sdata-drawing[\s>]/.test(page) && !/<html[^>]*\sdata-own-place[\s>]/.test(page);
+const BLOCKS = [
+  { name: "fallback fonts", text: fallbackFonts, wanted: (/** @type {string} */ page) => fallbackFonts(page) !== null, place: atFirstStyle },
+  { name: "craft rules", text: () => craftRules, wanted: () => true, place: atFirstStyle },
+  { name: "motion curves", text: motionCurves, wanted: (/** @type {string} */ page) => motionCurves(page) !== null, place: atFirstStyle },
+  { name: "answered", text: () => answeredFetch, wanted: () => false, place: atFirstStyle },
+  {
+    name: "place", marks: ["<!-- place -->", "<!-- /place -->"], text: (/** @type {string} */ page) => (keepsPlace(page) ? placeKept : null), wanted: keepsPlace,
+    place: (/** @type {string} */ page, /** @type {string} */ block) => (/\n {2}<\/head>/.test(page) ? page.replace(/\n {2}<\/head>/, `\n    ${block}\n  </head>`) : null),
+  },
+  {
+    name: "launch", marks: ["<!-- launch -->", "<!-- /launch -->"], text: launchApp, wanted: (/** @type {string} */ page) => !!launchOf(page),
+    place: (/** @type {string} */ page, /** @type {string} */ block) => {
+      const { indent, end } = /** @type {NonNullable<ReturnType<typeof launchOf>>} */ (launchOf(page));
+      return page.slice(0, end) + indent + block + "\n" + page.slice(end);
+    },
+  },
+];
+
+/** The names of the blocks, in the order they're written. */
+export const BLOCK_NAMES = BLOCKS.map(({ name }) => name);
+
+/**
+ * A page with every block it holds or takes written as it is now, and what stopped one.
+ * @param {string} page
+ * @returns {{ page: string, problems: string[] }}
+ */
+export function withBlocks(page) {
+  /** @type {string[]} */
+  const problems = [];
+  let now = page;
+  for (const { name, marks: [open, close] = [`/* ${name} */`, `/* /${name} */`], text, wanted, place } of BLOCKS) {
+    const from = now.indexOf(open), to = now.indexOf(close), block = text(now);
+    if (from < 0 && to < 0) {
+      if (wanted(now)) now = (block !== null && place(now, block)) || (problems.push(`nowhere to write its ${name}`), now);
+    } else if (from < 0 || to < from || now.split(open).length !== 2 || now.split(close).length !== 2) {
+      problems.push(`needs exactly one "${open}" and one "${close}" after it`);
+    } else if (block === null) problems.push(`holds "${open}" with nothing to write there`);
+    else now = now.slice(0, from) + block + now.slice(to + close.length);
+  }
+  return { page: now, problems };
+}

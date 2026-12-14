@@ -1,25 +1,20 @@
 // @ts-check
 
+import { adopt } from "./layer.js";
+
 /** @typedef {{ id: string, elements?: HTMLElement[], series?: any[], label?: string, hidden?: boolean }} LegendItem */
 
-/** Under the page's rules (`:where`): any of its own wins. */
-let sheet = /** @type {CSSStyleSheet | null} */ (null);
-function adopt() {
-  if (sheet || typeof CSSStyleSheet === "undefined") return;
-  sheet = new CSSStyleSheet();
-  sheet.replaceSync(`
-    :where(.bc-legend) { position: absolute; top: 4px; left: 8px; display: flex; align-items: center; gap: 2px; height: 22px; overflow: auto hidden; scrollbar-width: none; pointer-events: none; font: var(--bc-font); white-space: nowrap }
-    .bc-legend[hidden], .bc-legend > [hidden] { display: none !important }
-    :where(.bc-legend-item) { display: flex; flex-shrink: 0; align-items: center; gap: 6px; padding: 2px 6px 2px 4px; color: inherit }
-    :where(.bc-legend-summary) { flex-shrink: 0; margin-right: 6px; opacity: 0.7 }
-  `);
-  document.adoptedStyleSheets = [sheet, ...document.adoptedStyleSheets];
-}
+const CSS = `
+  :where(.bc-legend) { position: absolute; top: 4px; left: 8px; display: flex; align-items: center; gap: 2px; height: 22px; overflow: auto hidden; scrollbar-width: none; pointer-events: none; font: var(--bc-font); white-space: nowrap }
+  .bc-legend[hidden], .bc-legend > [hidden] { display: none !important }
+  :where(.bc-legend-item) { display: flex; flex-shrink: 0; align-items: center; gap: 6px; padding: 2px 6px 2px 4px; color: inherit }
+  :where(.bc-legend-summary) { flex-shrink: 0; margin-right: 6px; opacity: 0.7 }
+`;
 
 export class Legend {
   /** @param {HTMLElement} frame */
   constructor(frame) {
-    adopt();
+    adopt(CSS);
     this.element = document.createElement("div");
     this.element.className = "bc-legend";
     frame.append(this.element);
@@ -116,7 +111,7 @@ function made(item) {
   const element = document.createElement("span"), color = item.series?.[0]?.color ?? "currentColor";
   element.className = "bc-legend-item";
   const key = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  key.setAttribute("viewBox", "0 0 16 12"), key.setAttribute("width", "16"), key.setAttribute("height", "12"), key.setAttribute("class", "bc-legend-key");
+  key.setAttribute("viewBox", "0 0 16 12"), key.setAttribute("width", "16"), key.setAttribute("height", "12"), key.setAttribute("class", "bc-legend-key"), key.setAttribute("aria-hidden", "true");
   key.innerHTML = `<path d="M1 9 L5 5 L9 7 L15 2" fill="none" stroke="${String(color).replace(/"/g, "")}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`;
   const name = Object.assign(document.createElement("span"), { className: "bc-legend-name", textContent: item.label ?? "" });
   const value = Object.assign(document.createElement("span"), { className: "bc-legend-value" });

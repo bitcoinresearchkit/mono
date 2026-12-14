@@ -11,19 +11,22 @@
     <!-- /launch -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Bitview" />
+    <!-- (What the server writes for each address, from page-info.json.gz, which scripts/home.mjs writes from these.) -->
+    <!-- page-info-head -->
     <title>Miners · Bitview</title>
     <meta name="description" content="Who finds Bitcoin's blocks: the latest blocks and the pool behind each, how few pools and block-template builders write half of them, and the full record of every pool." />
     <link rel="canonical" href="https://bitview.space/miners/" />
-    <meta property="og:type" content="website" />
     <meta property="og:url" content="https://bitview.space/miners/" />
-    <meta property="og:site_name" content="Bitview" />
     <meta property="og:title" content="Miners · Bitview" />
     <meta property="og:description" content="Who finds Bitcoin's blocks: the latest blocks and the pool behind each, how few pools and block-template builders write half of them, and the full record of every pool." />
+    <!-- /page-info-head -->
     <meta property="og:image" content="https://bitview.space/assets/cards/miners.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:type" content="image/jpeg" />
-    <meta property="og:image:alt" content="Miners: the latest Bitcoin blocks as tiles in the colours of the pools that found them, above how few block-template builders wrote half of the past week's blocks" />
+    <meta property="og:image:alt" content="A page of Bitview's Miners: Bitcoin's blocks and the miners that found them" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg" />
     <link rel="preload" href="/assets/fonts/InterVariable.core.woff2" as="font" type="font/woff2" crossorigin />
@@ -296,6 +299,10 @@
       html body {
         font-variant-numeric: tabular-nums;
       }
+      :where(button, [role="button"], [role="tab"], [role="slider"], [role="switch"], summary, select) {
+        -webkit-user-select: none;
+        user-select: none;
+      }
       /* While a page builds (data-drawing on its root, until what it reads is drawn), the place the browser put back on
          a reload or a Back holds by the pixel: what lands above it a moment later would carry it down the page through
          scroll anchoring, and the built page is laid out as the one the reader left, so the same pixel is the same place. */
@@ -381,6 +388,7 @@
     <!-- /place -->
   </head>
   <body>
-    <div id="app"></div>
+    <!-- (The address's words, as the server writes them, for a reader without JavaScript: app.js takes them out.) -->
+    <div id="app"><article id="page-info"><!-- page-info-body --><!-- /page-info-body --></article></div>
   </body>
 </html>

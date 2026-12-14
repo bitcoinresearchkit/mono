@@ -1,6 +1,6 @@
 use std::{
     collections::VecDeque,
-    sync::Arc,
+    sync::{Arc, OnceLock},
     time::{Duration, Instant},
 };
 
@@ -25,16 +25,16 @@ const HISTORY_MAX: usize = 8 * 120;
 pub struct ReadOnlyState {
     pub(crate) pool: Option<Arc<Pool>>,
     projection: Arc<Snapshot>,
-    /// The projection's block 0 as a template: none when the chain's facts at its tip couldn't
-    /// be read.
-    pub(crate) template: Option<Arc<Template>>,
+    /// The chain's facts at the pool's tip, and the projection's block 0 as a template once one
+    /// is asked for: none when the facts couldn't be read.
+    template: Option<(TipFacts, OnceLock<Arc<Template>>)>,
     /// Each past served block, by its index, with when it was last served: the current ones
     /// refreshed at each publication, a replaced one's time its replacement.
     history: VecDeque<(Instant, usize, BlockContent)>,
 }
 
 impl ReadOnlyState {
-    /// `tip_facts`: what the chain says of `tip`, read only to build a template.
+    /// `tip_facts`: what the chain says of `tip`, read only for its template.
     pub(crate) fn updated(
         &self,
         state: &State,
@@ -49,14 +49,13 @@ impl ReadOnlyState {
             .pool
             .as_ref()
             .is_some_and(|pool| pool.matches(state, &tip, &graph));
-        // Each publication builds its template, and one the tip's facts were missing for is tried
-        // again at each update.
+        // Each publication reads its tip's facts, and one they were missing for is tried again
+        // at each update.
         if !changed && self.template.is_some() {
             return None;
         }
-        let template =
-            tip_facts(&tip).map(|facts| Arc::new(Template::build(&graph.block0, &facts)));
-        if !changed && template.is_none() {
+        let facts = tip_facts(&tip);
+        if !changed && facts.is_none() {
             return None;
         }
         let mut next = self.clone();
@@ -69,8 +68,14 @@ impl ReadOnlyState {
             )));
             next.publish_projection(graph);
         }
-        next.template = template;
+        next.template = facts.map(|facts| (facts, OnceLock::new()));
         Some(next)
+    }
+
+    /// The projection's block 0 as a template, built by the first to ask.
+    pub(crate) fn template(&self) -> Option<&Arc<Template>> {
+        let (facts, built) = self.template.as_ref()?;
+        Some(built.get_or_init(|| Arc::new(Template::build(&self.projection.block0, facts))))
     }
 
     /// Publishes `graph`'s projection, its served blocks remembered for diffs.

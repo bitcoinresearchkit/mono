@@ -101,6 +101,8 @@ pub struct NewAddressCount {
     /// Value for the represented block.
     #[traversable(accumulation = Flow)]
     pub block: LazyPreviousDeltaVec<Height, Count>,
+    /// The running total of new addresses is the address count of the same kind
+    /// (`total_address_count`), not a `_cumulative` series.
     pub sum: LazyRollingSumsFromHeight<Count>,
 }
 

@@ -46,9 +46,12 @@ impl ResolvedUrpd {
 }
 
 impl Query {
-    /// Every cohort once a UTXO set is published (none before): the aggregates, then the age
-    /// bands from the youngest.
+    /// Every cohort once a UTXO set is published (none before, and none on a chain without prices,
+    /// where every cohort answers no data): the aggregates, then the age bands from the youngest.
     pub fn urpd_cohorts(&self) -> Result<Vec<UrpdCohort>> {
+        if bitview_vecs::first_price_height().is_none() {
+            return Ok(Vec::new());
+        }
         let pin = self.pin_safe_lengths()?;
         let view = self.plugins().utxo_set.view()?;
         let published = usize::from(pin.lengths().height);

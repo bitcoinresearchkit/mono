@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en" data-drawing>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0d0e11" media="(prefers-color-scheme: dark)" />
+    <title>Slipped under the average cost of all coins · Bitview</title>
+    <meta name="description" content="Around midday (UTC) on December 3, Bitcoin's price, as Bitview reads it from the chain, slipped under the average cost of all coins…" />
+    <link rel="canonical" href="https://bitview.space/blog/around-midday-utc-on-december/" />
+    <link rel="alternate" type="application/atom+xml" title="Bitview blog" href="/blog/feed.xml" />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://bitview.space/blog/around-midday-utc-on-december/" />
+    <meta property="og:site_name" content="Bitview" />
+    <meta property="og:title" content="Slipped under the average cost of all coins" />
+    <meta property="og:description" content="Around midday (UTC) on December 3, Bitcoin's price, as Bitview reads it from the chain, slipped under the average cost of all coins…" />
+    <meta property="og:image" content="https://bitview.space/assets/cards/blog/around-midday-utc-on-december.c166444ca9.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:alt" content="Chart since 2014 of price and average cost per coin, raw and counted by mobility. Price, $42,823, is under all-coin cost ($51,994) and long-term holder cost ($47,794)." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="article:published_time" content="2026-12-05" />
+    <meta property="article:modified_time" content="2026-12-05" />
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg" />
+    <link rel="modulepreload" href="/modules/bitview-client/core.js" />
+    <link rel="modulepreload" href="/modules/bitview-charts/index.js" />
+    <link rel="preload" href="/assets/fonts/Literata.blog.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/Fraunces.blog.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/Literata-Italic.blog.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/blog/style.css" />
+    <style>
+      /* craft rules */
+      /* Written into every page by home.mjs: headings balance their lines and text pretties its last, so no one-word last
+         lines (zero specificity, a page's own text-wrap wins); digits are equal width, so a number that changes never
+         shifts what sits beside it (a face without equal-width digits, like Instrument Serif, can't: its box is fixed). */
+      :where(h1, h2, h3, h4, h5, h6) {
+        text-wrap: balance;
+      }
+      :where(p, li, dd, blockquote, figcaption) {
+        text-wrap: pretty;
+      }
+      html body {
+        font-variant-numeric: tabular-nums;
+      }
+      :where(button, [role="button"], [role="tab"], [role="slider"], [role="switch"], summary, select) {
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      /* While a page builds (data-drawing on its root, until what it reads is drawn), the place the browser put back on
+         a reload or a Back holds by the pixel: what lands above it a moment later would carry it down the page through
+         scroll anchoring, and the built page is laid out as the one the reader left, so the same pixel is the same place. */
+      html[data-drawing] {
+        overflow-anchor: none;
+      }
+      /* /craft rules */
+      /* fallback fonts */
+      /* Written by home.mjs from scripts/fallback-fonts.json: local faces given each web face's room while it loads, digits their own. */
+      @font-face {
+        font-family: "Fraunces Fallback";
+        src: local("Georgia-Bold"), local("Georgia Bold");
+        font-weight: 600;
+        size-adjust: 76.63%;
+        ascent-override: 127.63%;
+        descent-override: 33.28%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Fraunces Fallback";
+        src: local("Georgia-Bold"), local("Georgia Bold");
+        font-weight: 600;
+        unicode-range: U+30-39;
+        size-adjust: 85.71%;
+        ascent-override: 114.10%;
+        descent-override: 29.75%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 340 375;
+        size-adjust: 116.23%;
+        ascent-override: 101.26%;
+        descent-override: 26.50%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 340 375;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 376 425;
+        size-adjust: 118.58%;
+        ascent-override: 99.26%;
+        descent-override: 25.97%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 376 425;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 426 475;
+        size-adjust: 119.84%;
+        ascent-override: 98.21%;
+        descent-override: 25.70%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 426 475;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 476 525;
+        size-adjust: 121.10%;
+        ascent-override: 97.19%;
+        descent-override: 25.43%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 476 525;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 526 575;
+        size-adjust: 122.21%;
+        ascent-override: 96.31%;
+        descent-override: 25.20%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 526 575;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-BoldMT"), local("Times New Roman Bold");
+        font-weight: 576 625;
+        size-adjust: 115.70%;
+        ascent-override: 101.73%;
+        descent-override: 26.62%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-BoldMT"), local("Times New Roman Bold");
+        font-weight: 576 625;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-BoldMT"), local("Times New Roman Bold");
+        font-weight: 626 650;
+        size-adjust: 117.18%;
+        ascent-override: 100.44%;
+        descent-override: 26.28%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-BoldMT"), local("Times New Roman Bold");
+        font-weight: 626 650;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 340 375;
+        font-style: italic;
+        size-adjust: 109.76%;
+        ascent-override: 107.23%;
+        descent-override: 28.06%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 340 375;
+        font-style: italic;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 376 425;
+        font-style: italic;
+        size-adjust: 111.11%;
+        ascent-override: 105.93%;
+        descent-override: 27.72%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 376 425;
+        font-style: italic;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 426 475;
+        font-style: italic;
+        size-adjust: 112.69%;
+        ascent-override: 104.44%;
+        descent-override: 27.33%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 426 475;
+        font-style: italic;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 476 525;
+        font-style: italic;
+        size-adjust: 114.27%;
+        ascent-override: 103.00%;
+        descent-override: 26.95%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 476 525;
+        font-style: italic;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 526 575;
+        font-style: italic;
+        size-adjust: 115.66%;
+        ascent-override: 101.76%;
+        descent-override: 26.63%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 526 575;
+        font-style: italic;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-BoldItalicMT"), local("Times New Roman Bold Italic");
+        font-weight: 576 625;
+        font-style: italic;
+        size-adjust: 114.13%;
+        ascent-override: 103.13%;
+        descent-override: 26.99%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-BoldItalicMT"), local("Times New Roman Bold Italic");
+        font-weight: 576 625;
+        font-style: italic;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-BoldItalicMT"), local("Times New Roman Bold Italic");
+        font-weight: 626 650;
+        font-style: italic;
+        size-adjust: 116.06%;
+        ascent-override: 101.41%;
+        descent-override: 26.54%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-BoldItalicMT"), local("Times New Roman Bold Italic");
+        font-weight: 626 650;
+        font-style: italic;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      /* /fallback fonts */
+    </style>
+    <!-- place -->
+    <script>
+      // Written into the page by home.mjs. While the page builds it stays on its place: where the reader was, on a reload
+      // or a Back, else the section its address names. What lands above would push that down the page: the page goes with
+      // it before the frame is painted, until the reader moves.
+      {
+        const root = document.documentElement, building = () => root.hasAttribute("data-drawing");
+        let place = history.state?.place, moved = false;
+        const stay = new ResizeObserver(() => (place === undefined ? document.querySelector(":target")?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: place, behavior: "instant" })));
+        stay.observe(root);
+        for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => ((moved = true), stay.disconnect()), { passive: true });
+        // (A link of the page's own, followed while it builds.)
+        addEventListener("hashchange", () => building() && ((place = undefined), stay.observe(root)));
+        // (A frame after it's built: the last to land is laid out in the frame that says so.)
+        new MutationObserver(() => building() || requestAnimationFrame(() => stay.disconnect())).observe(root, { attributeFilter: ["data-drawing"] });
+        const keep = () => history.state?.place !== scrollY && history.replaceState({ ...history.state, place: scrollY }, "");
+        // (Kept as each scroll ends: a reload drops what pagehide writes in Chromium and Firefox; pagehide for a scroll
+        // still moving. While it builds, only the reader's own scrolls: not the browser's restore, cut short by the short
+        // page, nor where the page is at pagehide, which WebKit fires after failing its cancelled reads.)
+        addEventListener("scrollend", () => (!building() || moved) && keep());
+        addEventListener("pagehide", () => !building() && keep());
+      }
+    </script>
+    <!-- /place -->
+  </head>
+  <body>
+    <div class="page">
+      <header><a href="/"><img src="/assets/logo/logo.svg" alt="" />Bitview</a><a class="blog" href="/blog/">Blog</a></header>
+      <main>
+        <article id="post" class="note">
+          <section class="part lead"><h1>Slipped under the average cost of all coins</h1><div class="words"><p>Around midday (UTC) on December 3, Bitcoin's price, as Bitview reads it from the chain, slipped under the average cost of all coins, counting each coin at the price it last moved at. It has stayed under it since early on December 4, for the first time since January 2023, and that average is about $52,000 now.</p></div><figure class="chart" data-posted="2026-12-04T00:00:00Z" data-posted-line="0" data-series="price realized_price" data-from="2014-01-01" data-format="usd" data-names="Price|Realized price"><div class="plot" role="img" aria-label="Price and the average cost of all coins (realized price), by day"></div><figcaption>Price and the average cost of all coins (realized price), by day</figcaption></figure><figure class="posted"><a href="/blog/around-midday-utc-on-december/c166444ca9.webp"><img src="/blog/around-midday-utc-on-december/c166444ca9.webp" alt="Chart since 2014 of price and average cost per coin, raw and counted by mobility. Price, $42,823, is under all-coin cost ($51,994) and long-term holder cost ($47,794)." width="1600" height="900" /></a><a href="/blog/around-midday-utc-on-december/186cd2bf2d.webp"><img src="/blog/around-midday-utc-on-december/186cd2bf2d.webp" alt="Chart of the share of supply in profit and in loss, 2014 to December 5, 2026. Profit has fallen to 38.58%, with 61.42% in loss." width="1600" height="900" /></a><figcaption>As posted</figcaption></figure><p class="meta"><time datetime="2026-12-05T12:54:17Z">Dec 5, 2026</time> · Note · <a href="https://x.com/_bitview_/status/2129197668962279852">On X</a></p></section>
+          <section class="part"><div class="words"><p>Late on December 4 it fell from about $48,000 to $45,500 within the hour. That put it under $47,822, the average price long-term holders paid for their coins, counting coins that haven't moved in 150 days or more at the price they last moved at. It hadn't closed a day under that line since January 2023 either, and the price is about $42,800 now.</p><p>The selling kept going on December 4. Coins spent below their cost locked in $5.66 billion of losses that day, after $7.96 billion in dollars on December 3, and again it came mostly from coins that had moved recently: $3.78 billion on coins that last moved this year and $1.78 billion on coins from 2025. Coins that last moved in 2023 or earlier realized almost no loss, since most of them still cost less than the price that day, and the 2021 coins that don't, about 660,000 BTC, barely moved. The chain can't tell which part of the week's news, from quantum fears to falling AI stocks and a weak American jobs report, drove it.</p><p>Today 61.4% of all bitcoin is worth less than it cost when it last moved, the most since August 2015. About half of long-term holders' coins are in that spot too, a bigger share than at any point in the 2018–19 or 2022 bear markets.</p><p>Those averages also count coins that have sat still for years, some of them lost, at the low prices they last moved at, and that holds them down. Coinflow, a Bitview model, estimates how likely each coin is ever to be spent from how coins of its age have behaved, which picks out the coins that matter economically right now. Counting coins that way, all coins cost about $71,200 on average and long-term holders' coins about $73,400. The price is about 40% under the first and 42% under the second, further than at any time since the winter of 2022–23.</p><p>Bitview's Compass, counting coins the same way, had its index at 4 on December 4, on a scale where 0 is its Fear corner, and its page says the index had been lower for 0.3% of the time. It marked December 4 as extreme, and today so far too, with the price further from what young or old coins cost than on 99 in 100 earlier days, recent years counting more.</p><p>The untouched 2009 and 2010 rewards that started moving on December 3 have kept going too: there are 183 of them now, 9,150 BTC, up from 130 at the end of December 4. Each was sent whole to a new address in a transaction of its own, and none of those addresses has spent anything yet. They're the kind of coins Coinflow counts for almost nothing, and its estimate holds only as long as nobody can sign for coins whose owners lost their keys. Early rewards like these were paid straight to a public key, so the key is on the chain and a break of Bitcoin's signatures could move them. The chain can't tell who is moving these ones, and no published result breaks Bitcoin's curve.</p></div></section>
+          <section class="part reply"><div class="words"><p>With the mobile weight, Bitview's Bedrock has had the price in the rock, 5 of 5 floors deep, since December 4, a depth it last reached in 2015: 0.02% of earlier blocks had fewer mobile coins in profit than today. <a href="https://bitview.space/bedrock/?coins=mobile">bitview.space/bedrock/?coins…</a></p><p>Compass: <a href="https://bitview.space/compass/">bitview.space/compass/</a></p><p>The average costs, raw and by mobility, and the share of all bitcoin in profit and in loss, since 2014: <a href="https://bitview.space/studio/presets/holders/compare/realized-price#from=2014-01-01">bitview.space/studio/presets…</a> <a href="https://bitview.space/studio/presets/holders/mobile-coins/compare/realized-price#from=2014-01-01">bitview.space/studio/presets…</a> <a href="https://bitview.space/studio/presets/supply/share-in-profit#from=2014-01-01">bitview.space/studio/presets…</a></p></div></section>
+        </article>
+        <p class="ids">A note: the post as it went out, its numbers as they stood that day. The chart is drawn live from a served series; its dot is the series' last closed value before the post.</p>
+        <p class="back"><a href="/blog/"><span aria-hidden="true">←</span> All posts</a></p>
+      </main>
+      <footer><details class="follow"><summary>Feed</summary><p>Paste this address into a feed reader:</p><p class="row"><code>https://bitview.space/blog/feed.xml</code><button type="button">Copy</button></p></details><p><a href="/">Bitview</a>, open source: code MIT, data CC&nbsp;BY&nbsp;4.0</p></footer><script type="module" src="/blog/foot.js"></script>
+    </div>
+    <script type="module">
+      import { note } from "/blog/blog.js";
+      await note();
+    </script>
+  </body>
+</html>

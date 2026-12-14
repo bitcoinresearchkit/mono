@@ -5,7 +5,7 @@
 <ul class="updates">
 </ul>
 
-<bitview-chart series="exposed_address_supply_share" from="2012-01-01" format="pct" called="the share" note="exposed_address_supply@2026-12-03..2026-12-12" label="Share of all bitcoin whose public key is on the chain, by day"><data value-of="exposed_address_supply_share@2026-12-12" format="pct">31.6%</data> of all bitcoin, <data value-of="exposed_address_supply@2026-12-12" format="btc">6.36M BTC</data> (<data value-of="exposed_address_supply_usd@2026-12-12" format="usd">$302B</data>), sits where its public key is already on the chain</bitview-chart>
+<bitview-chart series="exposed_address_supply_share" from="2012-01-01" format="pct" note="exposed_address_supply@2026-12-03..2026-12-12" label="Share of all bitcoin whose public key is on the chain, by day"><data value-of="exposed_address_supply_share@2026-12-12" format="pct">31.6%</data> of all bitcoin, <data value-of="exposed_address_supply@2026-12-12" format="btc">6.36M BTC</data> (<data value-of="exposed_address_supply_usd@2026-12-12" format="usd">$302B</data>), sits where its public key is already on the chain</bitview-chart>
 
 <p>Every bitcoin is locked to a key. Most outputs lock it to a hash of the key, so the key stays off the chain until the coins are spent. Some kinds put the key in the output itself, and once an address has spent, its key is public for whatever is still sent to it. Those coins are exposed: anyone can read the key they need. Exposure here is counted per address.</p>
 
@@ -14,7 +14,7 @@
 <p>At the close of Dec 12 it was <data value-of="exposed_address_supply_share@2026-12-12" format="pct">31.6%</data>, or <data value-of="exposed_address_supply@2026-12-12" format="btc">6.36M BTC</data> (<data value-of="exposed_address_supply_usd@2026-12-12" format="usd">$302B</data>): a change of <data value-of="exposed_address_supply@2026-12-03..2026-12-12" format="dbtc">−914,000 BTC</data> in nine days.</p>
 
 <h2>Kind by kind</h2>
-<bitview-chart series="p2wpkh_exposed_address_supply p2pk_exposed_address_supply" format="btc" label="Exposed bitcoin in SegWit key-hash addresses and in pay-to-key outputs, by day">SegWit addresses that spent once now hold more than the old pay-to-key coins</bitview-chart>
+<bitview-chart series="p2wpkh_exposed_address_supply p2pk_exposed_address_supply" format="btc" names="SegWit key-hash|Pay-to-key" label="Exposed bitcoin in SegWit key-hash addresses and in pay-to-key outputs, by day">SegWit addresses that spent once now hold more than the old pay-to-key coins</bitview-chart>
 <p>SegWit key-hash addresses that have spent once now hold <data value-of="p2wpkh_exposed_address_supply@2026-12-12" format="btc">2.16M BTC</data>, the most of any kind. Pay-to-key outputs, which show the key by design, hold <data value-of="p2pk_exposed_address_supply@2026-12-12" format="btc">1.69M BTC</data>, against <data value-of="p2pk_exposed_address_supply@2011-01-01" format="btc">2.65M BTC</data> at the close of Jan 1, 2011.</p>
 
 <h2>The last two weeks</h2>

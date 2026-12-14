@@ -261,9 +261,9 @@ function byColor(colors, count, a, b) {
 export class Line {
   /**
      * `dash` moves with its path; `partial`: its last point's period still running, the segment to it dashed.
-     * @param {{ values?: Float64Array, color?: string, width?: number, breaks?: Uint8Array | null, colors?: Uint8Array | Uint16Array | null, palette?: string[], tag?: boolean, priceLine?: boolean, stroke?: boolean, format?: ((v: number, step?: number) => string) | null, outline?: string | null, dots?: number, marker?: number, steps?: boolean, dash?: number[] | null, curve?: boolean, zones?: readonly import("./color.js").Zone[] | null, gradient?: import("./color.js").Gradient | null, partial?: boolean }} [options]
+     * @param {{ values?: Float64Array, color?: string, width?: number, breaks?: Uint8Array | null, colors?: Uint8Array | Uint16Array | null, palette?: string[], tag?: boolean, priceLine?: boolean, stroke?: boolean, format?: ((v: number, step?: number) => string) | null, outline?: string | null, outlineWidth?: number | null, cap?: CanvasLineCap, dots?: number, marker?: number, steps?: boolean, dash?: number[] | null, curve?: boolean, zones?: readonly import("./color.js").Zone[] | null, gradient?: import("./color.js").Gradient | null, partial?: boolean }} [options]
      */
-  constructor({ values = new Float64Array(0), color = "#f7f8f8", width = LINE_WIDTH, breaks = null, colors = null, palette = [], tag = false, priceLine = false, stroke = true, format = null, outline = null, dots = 0, marker = 3, steps = false, dash = null, curve = false, zones = null, gradient = null, partial = false } = {}) {
+  constructor({ values = new Float64Array(0), color = "#f7f8f8", width = LINE_WIDTH, breaks = null, colors = null, palette = [], tag = false, priceLine = false, stroke = true, format = null, outline = null, outlineWidth = null, cap = "butt", dots = 0, marker = 3, steps = false, dash = null, curve = false, zones = null, gradient = null, partial = false } = {}) {
     this.color = color;
     this.width = width;
     this.breaks = breaks;
@@ -276,6 +276,9 @@ export class Line {
     this.format = format && kept(format);
     /** @type {string | null} */
     this.outline = outline;
+    /** Its outline's width on each side; none: the line's own width. @type {number | null} */
+    this.outlineWidth = outlineWidth;
+    this.cap = cap;
     this.dots = dots;
     this.marker = marker;
     this.steps = steps;
@@ -340,11 +343,11 @@ export class Line {
     this.summary?.set(i);
   }
 
-  /** @param {{ color?: string, width?: number, breaks?: Uint8Array | null, colors?: Uint8Array | Uint16Array | null, palette?: string[], tag?: boolean, priceLine?: boolean, stroke?: boolean, format?: ((v: number, step?: number) => string) | null, outline?: string | null, dots?: number, marker?: number, steps?: boolean, dash?: number[] | null, curve?: boolean, zones?: readonly import("./color.js").Zone[] | null, gradient?: import("./color.js").Gradient | null, partial?: boolean }} look */
-  setStyle({ color = this.color, width = this.width, breaks = this.breaks, colors = this.colors, palette = this.palette, tag = this.tag, priceLine = this.priceLine, stroke = this.stroke, format, outline = this.outline, dots = this.dots, marker = this.marker, steps = this.steps, dash = this.dash, curve = this.curve, zones = this.zones, gradient = this.gradient, partial = this.partial }) {
+  /** @param {{ color?: string, width?: number, breaks?: Uint8Array | null, colors?: Uint8Array | Uint16Array | null, palette?: string[], tag?: boolean, priceLine?: boolean, stroke?: boolean, format?: ((v: number, step?: number) => string) | null, outline?: string | null, outlineWidth?: number | null, cap?: CanvasLineCap, dots?: number, marker?: number, steps?: boolean, dash?: number[] | null, curve?: boolean, zones?: readonly import("./color.js").Zone[] | null, gradient?: import("./color.js").Gradient | null, partial?: boolean }} look */
+  setStyle({ color = this.color, width = this.width, breaks = this.breaks, colors = this.colors, palette = this.palette, tag = this.tag, priceLine = this.priceLine, stroke = this.stroke, format, outline = this.outline, outlineWidth = this.outlineWidth, cap = this.cap, dots = this.dots, marker = this.marker, steps = this.steps, dash = this.dash, curve = this.curve, zones = this.zones, gradient = this.gradient, partial = this.partial }) {
     this.version++;
     this.drifts = false;
-    (this.color = color), (this.width = width), (this.breaks = breaks), (this.colors = colors), (this.palette = palette), (this.tag = tag), (this.priceLine = priceLine), (this.stroke = stroke), (this.outline = outline), (this.dots = dots), (this.marker = marker), (this.steps = steps), (this.dash = dash && dash.length ? dash : null), (this.curve = curve), (this.zones = zones && zones.length ? zones : null), (this.gradient = gradient), (this.partial = partial);
+    (this.color = color), (this.width = width), (this.breaks = breaks), (this.colors = colors), (this.palette = palette), (this.tag = tag), (this.priceLine = priceLine), (this.stroke = stroke), (this.outline = outline), (this.outlineWidth = outlineWidth), (this.cap = cap), (this.dots = dots), (this.marker = marker), (this.steps = steps), (this.dash = dash && dash.length ? dash : null), (this.curve = curve), (this.zones = zones && zones.length ? zones : null), (this.gradient = gradient), (this.partial = partial);
     if (format !== undefined) this.format = format && kept(format);
   }
 
@@ -565,7 +568,7 @@ export class Line {
   #stroke(g, time, scale, x0, x1, dpr) {
     const zones = this.zones, gradient = zones ? null : this.gradient, colors = !zones && !gradient && this.colors && this.palette.length ? this.colors : null;
     // (Past the strip as far as the stroke reaches, so a strip draws what reaches in.)
-    const reach = Math.ceil((this.width * (this.outline ? 3 : 1)) / 2) + 1;
+    const edge = this.outline ? (this.outlineWidth ?? this.width) : 0, reach = Math.ceil(this.width / 2 + edge) + 1;
     (x0 -= reach), (x1 += reach);
     // (Dashes from as far along as each subpath starts, so a strip matches its moved picture; a curve's are the canvas's.)
     const dash = this.dash, period = dash && !measuring && !(this.curve && !this.steps) ? periodOf(dash) : 0;
@@ -585,9 +588,11 @@ export class Line {
       g.stroke();
       g.setLineDash(dash ?? SOLID);
     };
-    // (Round joins, bevelled for an outline; passes as its strokes', so their dashes start alike.)
+    g.lineCap = this.cap;
+    // (Round joins, bevelled for an outline; passes as its strokes', so their dashes start alike. With its strokes'
+    // dashes and caps too, a round-capped dash's outline rings it all round, its ends included.)
     if (this.outline) {
-      g.lineWidth = this.width * 3;
+      g.lineWidth = this.width + 2 * edge;
       g.lineJoin = "round";
       g.strokeStyle = this.outline;
       const passes = this.dash && colors && !measuring ? this.palette.length : 0;
@@ -623,6 +628,7 @@ export class Line {
       if (period > 0 && pen.longest > DRIFT) this.drifts = true;
     }
     if (dash) g.setLineDash(SOLID), (g.lineDashOffset = 0);
+    g.lineCap = "butt";
     if (period > 0) (this.dashLast = pen.lastId), (this.dashLastAt = pen.last);
   }
 
@@ -677,7 +683,7 @@ export class Line {
    */
   drawDots(g, time, scale, x0, x1) {
     if (!this.dots || !this.values.length) return;
-    const values = this.values, r = this.dots, ring = this.outline ? r + Math.max(1, this.width) : 0, reach = Math.max(r, ring);
+    const values = this.values, r = this.dots, ring = this.outline ? r + (this.outlineWidth ?? Math.max(1, this.width)) : 0, reach = Math.max(r, ring);
     const a = Math.max(0, Math.floor(time.index(x0 - reach))), b = Math.min(values.length - 1, Math.ceil(time.index(x1 + reach)));
     const zones = this.zones, colors = zones ? null : this.pointColors(), palette = this.pointPalette();
     if (colors) byColor(colors, palette.length, a, b);

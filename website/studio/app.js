@@ -1,5 +1,5 @@
 // @ts-check
-import { askRest, command, gestures, grid, heatmaps, inspector, linkUnheard, loadRest, menus, pen, presetsEdit, withRest, xkcd } from "/studio/later.js";
+import { askRest, command, gestures, grid, heatmaps, inspector, linkUnheard, loadRest, menus, pen, presetsEdit, waitsForRest, withRest, xkcd } from "/studio/later.js";
 import { BitviewClientBase, _endpoint, dateToIndex, indexToDate } from "/modules/bitview-client/core.js";
 import { Navigator, windowOn } from "/modules/bitview-charts/navigator.js";
 import { createChart, press, picture as chartPicture, Candles, Gradient, Levels, compact as libraryWords, lastIn, LINE_WIDTH, latestView, latestViewFrom } from "/modules/bitview-charts/index.js";
@@ -1736,11 +1736,6 @@ function within({ from, to }, keep = "middle", most = mostBars()) {
   const over = to - from - most;
   if (over <= 0) return { from, to };
   return keep === "to" ? { from: from + over, to } : { from: from + over / 2, to: to - over / 2 };
-}
-/** @param {{ from: number, to: number }} range */
-function ontoData(range) {
-  const shift = engine.time.length ? engine.time.held(range.from, range.to) : 0;
-  return shift ? { from: range.from + shift, to: range.to + shift } : null;
 }
 const logicalOf = (/** @type {[number, number]} */ [time, bars], /** @type {number[]} */ times, /** @type {string} */ index) => (time > /** @type {number} */ (times.at(-1)) ? times.length - 1 + indexAt(index, time) - indexAt(index, /** @type {number} */ (times.at(-1))) : Math.max(0, lowerBound(times, time + 1) - 1)) + bars;
 function viewOn(left, index, times) {
@@ -4569,7 +4564,7 @@ const USED = "bitview-studio:used";
 const thumbs = new Map(Object.entries(storage.get(THUMBS, {})).filter(([, thumb]) => validThumb(thumb)));
 const saveThumbsSoon = writeSoon(() => grid.saveThumbs());
 const drawThumbs = serial(async () => {
-  if (!grid) return void withRest(drawThumbs);
+  if (waitsForRest(drawThumbs)) return;
   for (const id of [...thumbs.keys()]) if (grid.orphan(id)) thumbs.delete(id);
   let drew = false;
   for (const doc of [...library.charts, ...previewCharts, ...(chart?.preset !== undefined ? [chart] : [])]) if (!carded.has(doc)) drew = (await grid.freshThumb(doc)) || drew;
@@ -4598,7 +4593,7 @@ const logRows = (n) => ({ at: (/** @type {number} */ price) => n * Math.log10(pr
 const HEAT_PICTURE_ROWS = 50, HEAT_PICTURE_AGG = `log${HEAT_PICTURE_ROWS}`, HEAT_PICTURE_GRID = logRows(HEAT_PICTURE_ROWS), HEAT_TILE_COLUMNS = 32, HEAT_QUICK_COLUMNS = 96;
 function renderHome() {
   if (!home) return;
-  if (!grid) return void withRest(renderHome);
+  if (waitsForRest(renderHome)) return;
   if ("folder" in homeAt && homeAt.folder && !folderById(homeAt.folder)) {
     placeHome({ folder: "" });
     leftPlace = null;
@@ -5016,7 +5011,7 @@ $("gallery").addEventListener("keydown", (event) => {
   grid.walkCards($("gallery"), event);
 });
 function renderCharts() {
-  if (!grid) return void withRest(renderCharts);
+  if (waitsForRest(renderCharts)) return;
   const current = home ? null : chart;
   if (phone.matches) listOwed = true;
   else writeSideList(current);
@@ -5688,7 +5683,7 @@ function renderLayers() {
   whenIdle((deadline) => layersBehind && withRest(() => (writeLayers(), presetsEdit.roomsAhead(deadline))));
 }
 function writeLayers() {
-  if (!presetsEdit) return void withRest(writeLayers);
+  if (waitsForRest(writeLayers)) return;
   roomsAt = null;
   layersBehind = false;
   const list = $("layer-list");
@@ -9266,7 +9261,7 @@ export {
   library, libraryEdits, libraryStep, light, linkView, listedPreviews, listOwed, LIVE, liveHeight, livePrice,
   loadPresets, lookDoc, lookShown, magnifying, markFor, markPicks, marksOf, measure, measurer, measuring, memberable,
   menuNameOf, minedHalvings, morphFrom, mostBars, MOTION, motionsSized, moving, navBar, navigations, newDraft, nextHalvings,
-  normalize, noteUse, notice, ontoData, openChart, openingView, openPalette, openView, ownerOf, paintNavigator,
+  normalize, noteUse, notice, openChart, openingView, openPalette, openView, ownerOf, paintNavigator,
   onRail, railed, paletteMarksSeen, paletteOnField, paletteOpenings, panelShown, paneShowing, pathResume, pending, pendingRoute, phone,
   pickPreset, picks, placeGallery, placing, pointedLayer, pointerOnChart, prefs, presetLabels, presetMarks, presets,
   presetsFailed, presetsMatching, pressedTile, previewCharts, previews, previousChart, profileColor, profileLit,

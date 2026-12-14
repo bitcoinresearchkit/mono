@@ -12,7 +12,7 @@ import {
   changesOf, chart, chartHeight, chartSans, chartSize, CHART_TEXT, client, CLOUD, cohortName, commit, crossMoved, css, dataRevision,
   chartShown, displayed, draft, EMPTY, engine, exporting, fitMargins, footPinned, fromShort, fromUnfit, goneLayer, grow,
   heatKnown, home, hoverTime, indexAt, indexCatalog, keepStretch, keyAway, keyTime, keyValue, layerPicks, light,
-  liveHeight, lookDoc, lookShown, morphFrom, mostBars, MOTION, motionsSized, navBar, ontoData, openingView, paintNavigator,
+  liveHeight, lookDoc, lookShown, morphFrom, mostBars, MOTION, motionsSized, navBar, openingView, paintNavigator,
   panelShown, pending, placing, pointedLayer, pointerOnChart, profileColor, profileLit, reaching, reduced, resolved,
   rowSizes, selected, shownOklch, signalShown, sizeChart, sizeHeld, SPAN, spanKey, spanParts, spotlight, submenus,
   subSetups, tagLit, timeAt, timesAt, tokensNow, tool, updateRowChanges, viewMoving, viewTimes, widest, windowTooLong,
@@ -910,7 +910,7 @@ function stretchDates(width, k, shift, left) {
 }
 /** A pane's axes while its canvas is stretched, left and right (see stretchDrawn). @type {Map<any, HTMLCanvasElement[]>} */
 const axesHeld = new Map();
-const axisCopy = () => canvasLayer("position: absolute; display: block; pointer-events: none");
+const axisCopy = () => canvasLayer("axis-copy", "position: absolute; display: block; pointer-events: none");
 /** Every pane's axis copies taken off but `kept`'s: one hidden or gone mid-stretch leaves none. @param {any[]} kept */
 function dropAxes(kept) {
   for (const [pane, axes] of axesHeld) if (!kept.includes(pane)) axes.forEach((axis) => axis.remove()), axesHeld.delete(pane);
@@ -1115,8 +1115,7 @@ function applyRange(doc, data, animate = false) {
 /** @type {{ to: { from: number, to: number }, preset: string | null } | null} */
 let glided = null;
 function glide(target, preset = null) {
-  target = within(target);
-  target = ontoData(target) ?? target;
+  target = engine.time.onto(within(target));
   glided = { to: target, preset };
   engine.controller.handMoved();
   engine.controller.viewTo(target);

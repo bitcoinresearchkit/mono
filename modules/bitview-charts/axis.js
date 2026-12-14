@@ -43,11 +43,11 @@ export class TimeAxis {
   #widthsFont = "";
   /** @type {Map<string, number>} */
   #rooms = new Map();
-  /** @type {((t: number, kind: string) => string | null) | null} */
+  /** @type {((t: number, kind: string, unit: string) => string | null) | null} */
   #roomsFormat = null;
 
   constructor() {
-    this.canvas = layer("position: absolute; left: 0; display: block");
+    this.canvas = layer("time-axis", "position: absolute; left: 0; display: block");
     const g = this.canvas.getContext("2d", { alpha: false });
     if (!g) throw new Error("bitview-charts: no 2D canvas");
     this.g = g;
@@ -74,8 +74,8 @@ export class TimeAxis {
       minute: clock,
     };
     /**
-     * "": none there; null: its own.
-     * @type {((t: number, kind: string) => string | null) | null}
+     * "": none there; null: its own. `unit`: the step its row counts in (a month's first day reads as a day among days).
+     * @type {((t: number, kind: string, unit: string) => string | null) | null}
      */
     this.format = null;
     this.page = new Tags();
@@ -155,7 +155,7 @@ export class TimeAxis {
     let room = this.#rooms.get(unit);
     if (room === undefined) {
       const t = SAMPLE[unit];
-      this.#rooms.set(unit, (room = 4 * this.#half(this.format?.(t, kindOf(t)) || this.labels[unit](t))));
+      this.#rooms.set(unit, (room = 4 * this.#half(this.format?.(t, kindOf(t), unit) || this.labels[unit](t))));
     }
     return room;
   }
@@ -176,10 +176,19 @@ export class TimeAxis {
     const perPx = (time.timeAt(b) - time.timeAt(a)) / Math.max(1, time.x(b) - time.x(a));
     let k = 0;
     while (k < STEPS.length - 1 && STEPS[k][0] / perPx < this.#room(STEPS[k][2])) k++;
-    if (this.#row(time, plot, page, a, b, STEPS[k])) return;
+    if (this.#row(time, plot, page, a, b, STEPS[k]) >= 2) return;
+    // (Two dates at least: one alone says neither which way time runs nor how far apart its days are. Finer steps, down
+    // to the data's own spacing, till a row holds two; where none does, the row that held the most.)
     let gap = Infinity;
     for (let i = a + 1; i <= b; i++) gap = Math.min(gap, time.timeAt(i) - time.timeAt(i - 1));
-    while (k > 0 && STEPS[k - 1][0] >= gap && !this.#row(time, plot, page, a, b, STEPS[--k]));
+    let best = k, most = this.drawnCount;
+    while (k > 0 && STEPS[k - 1][0] >= gap) {
+      this.drawnCount = 0;
+      const drawn = this.#row(time, plot, page, a, b, STEPS[--k]);
+      if (drawn >= 2) return;
+      if (drawn > most) (best = k), (most = drawn);
+    }
+    if (best !== k) (this.drawnCount = 0), this.#row(time, plot, page, a, b, STEPS[best]);
   }
 
   /**
@@ -204,8 +213,8 @@ export class TimeAxis {
           if (start !== t) { t = next; continue; }
         }
         const x = time.x(i);
-        const named = calendar || unit === "day" ? t : when, words = this.format ? this.format(named, kindOf(named)) : null;
-        if (words !== "" && x - last >= room) {
+        const named = calendar || unit === "day" ? t : when, words = x - last < room ? "" : this.format ? this.format(named, kindOf(named), unit) : null;
+        if (words !== "") {
           const text = words ?? label(named), half = this.#half(text);
           if (x < half || x + half > plot || x - half < lastRight + 4 || this.#covered(x, page, half)) { t = next; continue; }
           if (this.drawnCount === this.drawnX.length) (this.drawnX = grown(this.drawnX)), (this.drawnHalf = grown(this.drawnHalf));

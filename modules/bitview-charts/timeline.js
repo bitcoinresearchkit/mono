@@ -344,6 +344,12 @@ export class Timeline {
     return from > stop ? stop - from : to < start ? start - to : 0;
   }
 
+  /** `range`, moved and not resized, to where the data holds it (see held); before there is data, as it is. @param {Range} range @returns {Range} */
+  onto({ from, to }) {
+    const by = this.length ? this.held(from, to) : 0;
+    return { from: from + by, to: to + by };
+  }
+
   /**
    * What holds a view of `span` points, wherever it's set, the one limit on it (see held). `start`, the least its end
    * is at: panned back, the data holds DATA_SHARE of it, or all of the data is in it with the offset's strip past the

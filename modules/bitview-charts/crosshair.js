@@ -13,7 +13,7 @@ export class Crosshair {
   #within = /** @type {[number, number]} */ ([0, 0]);
 
   constructor() {
-    this.canvas = layer("position: absolute; left: 0; top: 0; z-index: 1; display: block; pointer-events: none");
+    this.canvas = layer("crosshair", "position: absolute; left: 0; top: 0; z-index: 1; display: block; pointer-events: none");
     const g = this.canvas.getContext("2d");
     if (!g) throw new Error("bitview-charts: no 2D canvas");
     this.g = g;
