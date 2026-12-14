@@ -17,7 +17,7 @@ advisories. 1,826 series ids are new, 90 renamed ones answer as aliases and 12 a
 
 #### Upgrading
 
-- The first start indexes again from the first block (indexer version 55, was 53) and every plugin computes again
+- The first start indexes again from the first block (indexer version 56, was 53) and every plugin computes again
   from it: about as long as a first sync (about an hour and a quarter on a 16 GB Mac mini with a fast SSD). The server
   starts once that is done. Nothing needs deleting.
 - `--auditfrom` and `--checkaudits` are gone with the audit copier: a `config.toml` naming either stops at start
@@ -328,6 +328,13 @@ advisories. 1,826 series ids are new, 90 renamed ones answer as aliases and 12 a
   765,204 and 820,859), not all from 743,088, and Braiins until 956,102. Through block 979,270 the group found 22.5% of
   the past year's blocks, not 30.0%. These series are computed again once, on the first start. Miners reads the same
   table, and its line of the two largest builders since 2022 follows.
+- A bare multisig is read as Bitcoin Core reads it: every key is 33 bytes starting `02` or `03`, or 65 starting
+  `04`, `06` or `07`, and `m` or `n` may be 17 to 20. 202,937 outputs with other data where a key goes are
+  `unknown_script`, not `p2ms`, and `unknown` in the API's `scriptpubkey_type`. At block 980,186 `p2ms_supply` is
+  55.43 BTC, not 64.62, and `unknown_script_supply` 2,627.07, not 2,617.88; the exposed page's total is 9.19 BTC lower.
+  The `p2ms_*` and `unknown_script_*` series move with them, and the `nonstandard_tx_*` ones gain 6,890 transactions,
+  net, that spend such an output. `fake_pubkey` and the public key counts read the keys written in these outputs as
+  before; `uncompressed_pubkey_in_output_count` gains the 20 keys of the one 20-of-20, now multisig.
 - Pools whose coinbase tag isn't ASCII are now matched. 30 blocks tagged `七彩神仙鱼` or `🐟` are F2Pool's (28 were
   Unknown, one Bixin's, one EMCDPool's), and no other block changes. mempool.space still credits them as before. The
   pool series are computed again once, on the first start.
