@@ -16,6 +16,7 @@ use bitview_plugin_market::Vecs as Market;
 use bitview_plugin_mining::Vecs as Mining;
 use bitview_plugin_op_return::Vecs as OpReturn;
 use bitview_plugin_outputs::Vecs as Outputs;
+use bitview_plugin_patoshi::Vecs as Patoshi;
 use bitview_plugin_pools::Vecs as Pools;
 use bitview_plugin_price::Vecs as Price;
 use bitview_plugin_profitability::Vecs as Profitability;
@@ -82,6 +83,7 @@ pub struct DefaultPlugins<M: StorageMode = Rw> {
     silent_payments: Box<SilentPayments<M>>,
     #[plugin_set(has = bitview_plugin_pools::HasPools<M>)]
     pools: Box<Pools<M>>,
+    patoshi: Box<Patoshi<M>>,
     #[plugin_set(has = bitview_plugin_utxo_set::HasUtxoSet<M>)]
     utxo_set: Box<UtxoSet<M>>,
     market: Box<Market<M>>,

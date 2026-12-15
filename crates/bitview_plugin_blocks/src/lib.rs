@@ -4,6 +4,7 @@ mod count;
 mod counts;
 mod dependencies;
 mod difficulty;
+mod extra_nonce;
 mod fullness;
 mod halving;
 mod has;
@@ -19,8 +20,8 @@ use bitview_plugin::{Plugin, PluginId, PluginStorage};
 use bitview_primitives::{Bytes32, Count, Work};
 use bitview_traversable::Traversable;
 use bitview_vecs::{CumulativeRolling, LazyCumulativeRolling, PerBlockCumulativeRolling};
-use brk_types::{SigOps, Version, Weight32};
-use vecdb::{Database, Rw, StorageMode};
+use brk_types::{CoinbaseTag, Height, SigOps, Version, Weight32};
+use vecdb::{Database, LazyVec, Rw, StorageMode};
 
 use block_rolling::BlockRolling;
 use counts::CoinbaseLocktime;
@@ -74,4 +75,15 @@ pub struct Vecs<M: StorageMode = Rw> {
     #[traversable(flatten)]
     version_signals: VersionSignals<M>,
     pub coinbase_locktime: CoinbaseLocktime<M>,
+    /// The extra nonce in the coinbase `scriptSig`, where the original client put it: after the
+    /// 4-byte push of the header's `nBits`, one push of 1 to 8 bytes read as a little-endian
+    /// non-negative number (`scriptSig << nBits << ++bnExtraNonce`). Miners on that client
+    /// counted it up each time the header nonce ran out, so its lines over many blocks show how
+    /// a miner worked; the Patoshi pattern (`is_patoshi`) is read from them. Null where the
+    /// coinbase doesn't start that way: from block 84,661 for some miners, and for every block
+    /// from BIP34's activation at 227,931, whose height push comes first. It matches four
+    /// published extractions on every block they cover (Lerner's of 2013 and three since, up to
+    /// block 70,000).
+    #[traversable(lead = "Coinbase extra nonce: the counter early miners raised in each block's coinbase.")]
+    coinbase_extra_nonce: LazyVec<Height, Option<Count>, CoinbaseTag>,
 }

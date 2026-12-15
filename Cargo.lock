@@ -338,6 +338,7 @@ dependencies = [
  "bitview_plugin_mining",
  "bitview_plugin_op_return",
  "bitview_plugin_outputs",
+ "bitview_plugin_patoshi",
  "bitview_plugin_pools",
  "bitview_plugin_price",
  "bitview_plugin_profitability",
@@ -767,6 +768,25 @@ dependencies = [
  "statedb",
  "tempfile",
  "tracing",
+ "vecdb",
+]
+
+[[package]]
+name = "bitview_plugin_patoshi"
+version = "0.14.0"
+dependencies = [
+ "bitview_compute",
+ "bitview_distribution",
+ "bitview_plugin",
+ "bitview_plugin_indexer",
+ "bitview_plugin_mappings",
+ "bitview_plugin_outputs",
+ "bitview_plugin_price",
+ "bitview_primitives",
+ "bitview_traversable",
+ "bitview_vecs",
+ "brk_error",
+ "brk_types",
  "vecdb",
 ]
 

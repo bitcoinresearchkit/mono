@@ -25,6 +25,7 @@ use bitview_plugin_market::Dependencies as MarketDependencies;
 use bitview_plugin_mining::Dependencies as MiningDependencies;
 use bitview_plugin_op_return::Dependencies as OpReturnDependencies;
 use bitview_plugin_outputs::Dependencies as OutputsDependencies;
+use bitview_plugin_patoshi::Dependencies as PatoshiDependencies;
 use bitview_plugin_pools::Dependencies as PoolsDependencies;
 use bitview_plugin_price::Dependencies as PriceDependencies;
 use bitview_plugin_profitability::{ID as PROFITABILITY_ID, ProfitabilityConsumer};
@@ -362,7 +363,8 @@ impl DefaultPlugins {
             )
         });
 
-        let (inputs, outputs) = (&mut *self.inputs, &mut *self.outputs);
+        let (inputs, outputs, patoshi) =
+            (&mut *self.inputs, &mut *self.outputs, &mut *self.patoshi);
         let inputs_history = history_chain.clone();
         let inputs: Root<'s> = Box::new(move || {
             timed_compute(&mut *inputs, InputsDependencies { mappings, indexer }, context)?;
@@ -374,6 +376,18 @@ impl DefaultPlugins {
                 OutputsDependencies {
                     indexer,
                     mappings,
+                    price,
+                },
+                context,
+            )?;
+            let outputs: &_ = outputs;
+            // Patoshi reads the spends Outputs just wrote: milliseconds, ahead of the history chain.
+            timed_compute(
+                patoshi,
+                PatoshiDependencies {
+                    indexer,
+                    mappings,
+                    outputs,
                     price,
                 },
                 context,
