@@ -18,7 +18,8 @@
 // the first touch of the change chart, each kind's exposed coins of those earlier days (two reads, about 250,000 each).
 // Who'd be first reads the exposed balances (about 30 KB) and the hash price; on-spend the past year's two running
 // totals (about 6,000). The address breakdown reads its route (about 300 KB), then, for its notes, the exposed supply's
-// description (about 1 KB) and bare multisig's supply at the breakdown's block (under 100).
+// description (about 1 KB) and bare multisig's supply at the breakdown's block (under 100); a kind it picks, that
+// kind's years last signed as all kinds' are read (about 160,000, once a kind).
 // (Modules named by their path from here, so scripts/home.mjs can import this file and read Who'd be first as the page does.)
 import { BitviewClientBase } from "../modules/bitview-client/core.js";
 
@@ -189,12 +190,12 @@ export function ofYear(changes, partial = false) {
   return { now, low, high, unusual: partial ? (now > high && now > 0) || (now < low && now < 0) : now < low || now > high, partial, changes };
 }
 
-/** The exposed coins whose address last signed in a year, or was first paid then if it never spent. */
-const lastSignedIn = (/** @type {string} */ year) => `last_signed_${year}_exposed_address_supply`;
+/** The exposed coins of a kind ("" for all kinds) whose address last signed in a year, or was first paid then if it never spent. */
+const lastSignedIn = (/** @type {Kind | ""} */ kind, /** @type {string} */ year) => `${kind && `${kind}_`}last_signed_${year}_exposed_address_supply`;
 /** The part of all kinds' `lastSignedIn` at addresses that never spent: each in the year it was first paid. */
 const neverSpentFrom = (/** @type {string} */ year) => `first_funded_${year}_never_spent_exposed_address_supply`;
 
-/** Splits by year as read, kept by their first id: the never spent are told of the same years.
+/** Splits by year as read, kept by their first id: the never spent are told of all kinds' years, and a kind picked again is read once.
  * @type {Map<string, Promise<{ date: string[], weeks: (number | null)[][], now: number[] }>>} */
 const yearReads = new Map();
 /** A series a year, each week by week since 2009 and at the latest block. @param {string[]} ids */
@@ -217,11 +218,12 @@ const byYear = (ids) => {
 };
 const yearsTo = (/** @type {number} */ last) => Array.from({ length: last - 2008 }, (_, k) => String(2009 + k));
 
-/** The exposed coins by the calendar year their address last signed, week by week since their first week with coins,
- * and each year's at the latest block. A year only grows while it's this year, then only shrinks (but for dust paid to
- * an idle address): an old year shrinking is a long-idle signer back. @param {number} last the newest day's year */
-export async function lastSigned(last) {
-  const years = yearsTo(last), got = await byYear(years.map(lastSignedIn));
+/** The exposed coins of a kind ("" for all kinds) by the calendar year their address last signed, week by week since
+ * their first week with coins, and each year's at the latest block. A year only grows while it's this year, then only
+ * shrinks (but for dust paid to an idle address): an old year shrinking is a long-idle signer back.
+ * @param {number} last the newest day's year @param {Kind | ""} [kind] */
+export async function lastSigned(last, kind = "") {
+  const years = yearsTo(last), got = await byYear(years.map((y) => lastSignedIn(kind, y)));
   const weekly = got.weeks.map((w) => Float64Array.from(w, (v) => v ?? 0));
   const first = Math.max(0, weekly[0].findIndex((_, i) => weekly.some((w) => w[i] > 0)));
   return { date: got.date.slice(first), weekly: weekly.map((w) => w.subarray(first)), now: got.now };
@@ -231,7 +233,7 @@ export async function lastSigned(last) {
  * any, and by year at the latest block (`all`, as `lastSigned`). Only pay to key and Taproot hold any never spent: the
  * other kinds are exposed by spending. @param {number} last the newest day's year */
 export async function neverSpent(last) {
-  const years = yearsTo(last), [never, all] = await Promise.all([byYear(years.map(neverSpentFrom)), byYear(years.map(lastSignedIn))]);
+  const years = yearsTo(last), [never, all] = await Promise.all([byYear(years.map(neverSpentFrom)), byYear(years.map((y) => lastSignedIn("", y)))]);
   const length = Math.min(never.date.length, all.date.length), total = (/** @type {typeof all} */ g) => Float64Array.from({ length }, (_, i) => g.weeks.reduce((s, w) => s + (w[i] ?? 0), 0));
   const whole = total(all), kept = total(never), first = whole.findIndex((v) => v > 0);
   return {
