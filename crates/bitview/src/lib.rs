@@ -58,7 +58,7 @@ pub struct RunConfig {
     /// Bytes of the shared vector cache ([`DEFAULT_CACHE_BUDGET`] unless configured).
     pub cache_budget: usize,
     /// A setting given that does nothing now, as logged once at start.
-    pub ignored: Option<String>,
+    ignored: Option<String>,
 }
 
 /// Runs the Bitview daemon process with the supplied composition: reads the
