@@ -11,7 +11,7 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 Since v0.14.0: the exposed bitcoin (addresses whose public key the chain shows) as series, two API routes and a page;
 Bedrock in two versions with deeper floors; renamed series ids answering for good as aliases; transactions of a kind
 over the API; block audits shared between servers; share cards made on demand; serde_json 1.0.157 for three
-advisories. 1,826 series ids are new, 90 renamed ones answer as aliases and 12 are removed.
+advisories. 1,826 series ids are new, 93 renamed ones answer as aliases and none is removed.
 
 ### Breaking Changes
 
@@ -20,17 +20,17 @@ advisories. 1,826 series ids are new, 90 renamed ones answer as aliases and 12 a
 - The first start indexes again from the first block (indexer version 57, was 53) and every plugin computes again
   from it: about as long as a first sync (about an hour and a quarter on a 16 GB Mac mini with a fast SSD). The server
   starts once that is done. Nothing needs deleting.
-- `--auditfrom` and `--checkaudits` are gone with the audit copier: a `config.toml` naming either stops at start
-  (`unknown setting`), and so does a command line (`invalid option`). Remove them. A server now records only its own
-  audits and takes others' into its gaps from files: `bitviewd-sync` (below) fetches them. It isn't on crates.io or in
-  the Docker image: install it from a checkout of the repository with
+- `--auditfrom` does nothing, gone with the audit copier: a server now records only its own audits and takes others'
+  into its gaps from files, which `bitviewd-sync` (below) fetches. A `config.toml` or command line naming it still
+  starts and logs once that it is ignored; `--checkaudits` says so and exits 1, as it checks nothing. Remove them.
+  `bitviewd-sync` isn't on crates.io or in the Docker image: install it from a checkout of the repository with
   `cargo install --locked --path crates/bitviewd_sync`.
-- Series ids: of the 31,844 in v0.14.0's clients, 90 renamed ones answer for good as aliases (all Bedrock's, listed below)
-  and 12 are removed (Bedrock's band below the 99.9th-percentile floor, below). The other 31,742 keep their ids.
+- Series ids: of the 31,844 in v0.14.0's clients, 93 renamed ones answer for good as aliases (all Bedrock's, listed
+  below). The other 31,751 keep their ids, some of Bedrock's with another meaning (below).
 - MCP: the AI Catalog moves from `/mcp/.well-known/ai-catalog.json` to the origin's `/.well-known/ai-catalog.json`,
   where clients look for it, served as `application/ai-catalog+json` and naming the server's own card (from
-  `--siteurl`); the old address answers 404. The site's hand-written copy, which named bitview.space's card on every
-  server, is gone.
+  `--siteurl`). The old address answers the same, with `Link: </.well-known/ai-catalog.json>; rel="canonical"`. The
+  site's hand-written copy, which named bitview.space's card on every server, is gone.
 
 #### Series values
 
@@ -58,23 +58,26 @@ advisories. 1,826 series ids are new, 90 renamed ones answer as aliases and 12 a
   on, not from the genesis block, and serve every floor, threshold and rank from the block after it (2012-11-28, block
   210,001), each over the blocks ranked so far, as a moving average fills its window. v0.14.0 ranked every block from
   the genesis block once a year of them was in, and served floors from 2010-08-16, so every supply floor, threshold
-  and rank moves (Bottoms' Bedrock rows with them). Each version has
+  and rank moves (Bottoms' Bedrock rows with them) and reads null before 2012-11-28, where v0.14.0 had values. A block
+  whose share in loss equals a threshold now counts as at or beyond it, for the rank, the depth and the entry bands
+  alike; v0.14.0 counted only a share past it. Each version has
   two deeper floors and thresholds, the 99.99th and 99.999th percentiles; the entry bands stay between the five floors
   from the 95th to the 99.9th. The supply version's thresholds and rank keep their ids. The 78 floor, cost-basis and
-  entry-band ids v0.14.0 served are no longer listed (series list, search, count and catalog) and answer for good as
-  aliases of the supply version's (`bedrock_awake_floor_p95` of `bedrock_awake_supply_floor_p95`). In the clients each
+  entry-band ids v0.14.0 served are no longer listed (series list, search and count; the catalog, `GET /api/series`,
+  keeps each at its v0.14.0 place) and answer for good as aliases of the supply version's (`bedrock_awake_floor_p95` of `bedrock_awake_supply_floor_p95`). In the clients each
   version is a node of its mode, the thresholds and rank too (`bedrock.awake.supplyInLossShareThreshold` is now
   `bedrock.awake.supply.inLossShareThreshold`), and so are `.floor`, `.costBasisAboveP95Floor`, `.entrySupply` and
   `.entryCapital` (with no `marketCap` in an entry band). v0.14.0's paths stay, deprecated, each pointing to its
   place under `.supply`. A Bedrock mode's client type is still `Mode` and a profitability band's `Band`. Studio's
   Bedrock presets show both versions, and their old addresses open the supply one. Bedrock takes about 500 MB on
   disk, up from 22 MB.
-  The 90 aliases, by family (`{mode}` is `awake`, `mobile` or `unweighted`):
+  The 93 aliases, by family (`{mode}` is `awake`, `mobile` or `unweighted`):
   - `bedrock_{mode}_floor_{p95,p98,p99,p99_5,p99_9}` (15) answer as `bedrock_{mode}_supply_floor_…`;
   - `bedrock_{mode}_cost_basis_above_p95_floor_{p10…p90,median}` (27) as `bedrock_{mode}_cost_basis_above_p95_supply_floor_…`;
   - `bedrock_{mode}_entry_{supply,capital}_between_…_floors` and the supply's `_usd` (36) as
     `bedrock_{mode}_entry_{supply,capital}_between_…_supply_floors` (and `_usd`);
-  - `bedrock_{mode}_entry_market_cap_between_…_floors` (12) as `bedrock_{mode}_entry_supply_between_…_supply_floors_usd`.
+  - `bedrock_{mode}_entry_market_cap_between_…_floors` (12) as `bedrock_{mode}_entry_supply_between_…_supply_floors_usd`;
+  - `bedrock_{mode}_entry_market_cap_below_p99_9_floor` (3) as `bedrock_{mode}_entry_supply_below_p99_9_floor_usd`.
 - Bedrock's entry series place every unspent coin by its creation block, in one of 17 layers or the remainder. A coin
   created in the rock is in the band of its depth there, one band per floor down to the 99.999th. A coin created above
   the rock is in one of ten slices, by how much of the measure above the rock cost that block's price or less, cut at
@@ -86,15 +89,16 @@ advisories. 1,826 series ids are new, 90 renamed ones answer as aliases and 12 a
   wakefulness, Coinflow's mobility, all of it unweighted; a range with no weight yet weighs 0), so the layers and the
   remainder add up to `awake_supply`, `mobile_supply` or `circulating_supply` (and `awake_capital`, `mobile_capital` or
   `realized_cap`): exactly unweighted, within a few sats or cents of rounding weighted. Three bands are new, between the
-  99.9th and 99.99th floors, between the 99.99th and 99.999th, and below the 99.999th; they replace the band below the
-  99.9th floor, whose 12 ids from v0.14.0 are removed (`bedrock_{mode}_entry_{supply,market_cap,capital}_below_p99_9_floor`
-  and the supply's `_usd`): they answer 404. 288 ids are new: in both versions each new layer's and the remainder's
+  99.9th and 99.99th floors, between the 99.99th and 99.999th, and below the 99.999th. In the supply version the band
+  below the 99.9th floor stays as their sum, at v0.14.0's ids (`bedrock_{mode}_entry_{supply,capital}_below_p99_9_floor`
+  and the supply's `_usd`), computed at each answer and not stored. 288 ids are new: in both versions each new layer's and the remainder's
   entry supply (in BTC and dollars) and capital (252), and the capital version's four bands between the 95th and
   99.9th floors (36); with the supply version's 36 band ids under their new names, 324 entry ids in all. Those four
   bands change values in the supply version. The entry supply has no market-cap ids, as each repeated its `_usd`
-  id: the 12 that v0.14.0 published,
-  `bedrock_{mode}_entry_market_cap_between_{p95_and_p98,p98_and_p99,p99_and_p99_5,p99_5_and_p99_9}_floors`, are no longer
-  listed and answer for good as aliases of `bedrock_{mode}_entry_supply_between_…_supply_floors_usd`. The other 108
+  id: the 15 that v0.14.0 published,
+  `bedrock_{mode}_entry_market_cap_between_{p95_and_p98,p98_and_p99,p99_and_p99_5,p99_5_and_p99_9}_floors` and
+  `bedrock_{mode}_entry_market_cap_below_p99_9_floor`, are listed only in the catalog and answer for good as aliases of their
+  band's `_usd` id. The other 108
   entry market-cap ids bitview.space served ahead of this release answer the same way, on the server only (no released
   client had them), as does `post_quantum_script_market_cap` of `post_quantum_script_supply_usd`. Bedrock is computed
   again once, on the first start.
@@ -102,25 +106,20 @@ advisories. 1,826 series ids are new, 90 renamed ones answer as aliases and 12 a
 #### Clients
 
 - A series-tree type name v0.14.0 published that was renamed stays, as a deprecated alias of the type that
-  has every field it had: `Exposed` of `Reuse` and `AddressesReuseEvents` of `ReusedEvents` (Rust `#[deprecated] pub
-  type`; Python a module attribute that warns where it is imported, a plain alias to type checkers; JavaScript a
-  typedef saying so, as TypeScript marks no typedef deprecated). Where a field v0.14.0 published was removed or
-  narrowed, code naming its old type breaks:
-  - `Bedrock.awake`, `.mobile` and `.unweighted`: `Mode<AwakeEntrySupplyBelowP99_9Floor>` (and Mobile's, Unweighted's)
-    is gone with the band below the 99.9th-percentile floor; `EntrySupply` has no `belowP99_9Floor`.
+  has every field it had: `Exposed` of `Reuse`, `AddressesReuseEvents` of `ReusedEvents`, `EntrySupply` of
+  `AwakeEntrySupply`, `EntryCapital` of `AwakeEntryCapital` and `AwakeEntrySupplyBelowP99_9Floor` (and Mobile's,
+  Unweighted's) of `AwakeEntrySupplyBetweenP95AndP98Floors` (Rust `#[deprecated] pub type`; Python a module attribute
+  that warns where it is imported, a plain alias to type checkers; JavaScript a typedef saying so, as TypeScript marks
+  no typedef deprecated). Every path v0.14.0 published still reads its series. Where a field's type was narrowed to
+  another name, code naming the old type there breaks:
+  - `EntrySupply.belowP99_9Floor` is `BelowP99_9Floor` (`btc`, `usd`, `marketCap`), not the mode's
+    `AwakeEntrySupplyBelowP99_9Floor`.
   - `Mode.floor` and `Mode.supplyInLossShareThreshold` are `Floor`, not `Percentiles`;
-    `Mode.supplyInProfitShareThreshold` is `SupplyInProfitShareThreshold`, not `ProfitPercentiles`;
-    `Mode.entryCapital` is `AwakeEntryCapital`, not `EntryCapital`. These deprecated paths keep v0.14.0's series only,
-    while `Percentiles`, `ProfitPercentiles` and `EntryCapital` gained series at their current places under `.supply`
-    and `.capital`.
+    `Mode.supplyInProfitShareThreshold` is `SupplyInProfitShareThreshold`, not `ProfitPercentiles`. These deprecated
+    paths keep v0.14.0's series only, while `Percentiles` and `ProfitPercentiles` gained series at their current
+    places under `.supply` and `.capital`.
   - Each address type's `exposed` is `AddressesReuse`, not `Exposed` (now `Reuse`, `addresses.exposed`'s type, which
     has more fields); `Respent.events` is `RespentEvents`, not `ReuseEvents` (now `addresses.exposed.events`' type).
-- A block this server has no audit of (nearly every block) reads as "no audit" in the clients and over MCP.
-  `GET /api/v1/mining/blocks/audit/{hash}` answered 204 with no body, as it still does, and `get_block_audit` /
-  `getBlockAudit` failed to parse it: in `bitview-client` it now returns `null` (`AuditDetail | null`, a `SyntaxError`
-  before), in the Python client `None` (`Optional[AuditDetail]`), in the Rust client `Option<AuditDetail>` (a breaking
-  change of its signature), and the MCP tool answers `null` where it answered an empty text. `/api.json` and
-  `llms-full.txt` name the case.
 
 ### Security
 
@@ -360,7 +359,7 @@ advisories. 1,826 series ids are new, 90 renamed ones answer as aliases and 12 a
     is unchanged.
 - The API types those 807 outputs `unknown` in `scriptpubkey_type`, as Core does; Esplora calls them `p2pk` and
   `op_return`.
-- The address API answers "invalid address" to a P2PK key in hex whose first byte doesn't match its length.
+- The address API answers 400 "invalid address" to a P2PK key in hex whose first byte doesn't match its length.
 - Pools whose coinbase tag isn't ASCII are now matched. 30 blocks tagged `七彩神仙鱼` or `🐟` are F2Pool's (28 were
   Unknown, one Bixin's, one EMCDPool's), and no other block changes. mempool.space still credits them as before. The
   pool series are computed again once, on the first start.
@@ -375,6 +374,12 @@ advisories. 1,826 series ids are new, 90 renamed ones answer as aliases and 12 a
 - `GET /api/v1/mining/difficulty-adjustments` and `GET /api/v1/mining/hashrate` take each retarget's difficulty from its
   first block, not its epoch's last. On testnet3 and testnet4 that last block can be a 20-minute minimum-difficulty
   one, which showed the retarget at 1.0, skewed the next ratio and dropped real retargets. Mainnet answers are the same.
+- A block this server has no audit of (nearly every block) answers 204 with no body at
+  `GET /api/v1/mining/blocks/audit/{hash}`, as before. `getBlockAudit` in `bitview-client` and `get_block_audit` in the
+  Python client failed to parse it (a `SyntaxError` in JavaScript), as did the Rust client's `get_block_audit`; all
+  three now fail with a `BitviewError` of status 204. The new `getBlockAuditOrNull` and `get_block_audit_or_none`
+  (Rust `Option<AuditDetail>`) read it as `null` or `None`, and the MCP tool answers `null` where it answered an empty
+  text. `/api.json` and `llms-full.txt` name the case.
 - `GET /api/urpd` lists no cohort on a chain without prices (testnet, signet, regtest), where every cohort answers
   no data; it listed every cohort there.
 - `/api.json` lists the values of `BlindbitFilterKind`, `Accumulation`, `ChainTipStatus` and `BlockOrphanStatus` as
