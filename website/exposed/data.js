@@ -6,7 +6,8 @@
 // Requests, each under the bulk read's weight cap (320,000): the weekly history (about 115,000); the three running
 // totals since 2012, one each (about 87,000 each: a running total weighs 16 a day, so in one request they'd pass the cap
 // within about three years); the past 31 days' spent outputs (1,500); the latest block's supplies (under 100); the past
-// 4,032 blocks (210,000), then one read for each block shown with a pay-to-key transaction; one per page of the
+// 28 days' blocks, read as the latest 5,040 (262,000) beside each day's first block, then one read for each block shown
+// with a pay-to-key transaction; one per page of the
 // post-quantum transactions; the past 396 days per kind (about 70,000) beside the dollars, price and time at the latest
 // block; post-quantum transactions' and locks' running totals since 2009 (about 64,000); then, read after the rest is
 // drawn: the exposed total of every day before those 396 (about 100,000), the years last signed weekly since 2009
@@ -450,17 +451,21 @@ export async function days() {
 
 /** The past four weeks of blocks, today so far the 28th day, from `start` to the latest, `end`: those that spent coins
  * last moved in 2009 or 2010 or held a pay-to-key transaction, newest first: height, time, each year's bitcoin, the
- * outputs spent and the pay-to-key transactions it holds, with how many there are through it; and each day's first block. */
+ * outputs spent and the pay-to-key transactions it holds, with how many there are through it; and each day's first block.
+ * (Read beside the days, not after them, as the first paint waits on it: the latest blocks at a quarter over 144 a day,
+ * cut at the window's first.) */
 export async function blocks() {
   const ids = ["timestamp", ...YEARS.flatMap((y) => [`vintage_${y}_transfer_volume`, `vintage_${y}_spent_utxo_count`]), "p2pk_tx_count", "p2pk_tx_count_cumulative"];
-  const days = await dayStarts(28), got = await bulk(ids, "height", days[0].height), col = (/** @type {number} */ j) => got[j].data;
+  const [days, got] = await Promise.all([dayStarts(28), bulk(ids, "height", -Math.ceil(28 * 144 * 1.25))]), col = (/** @type {number} */ j) => got[j].data;
+  const start = days[0].height, skip = start - got[0].start;
+  if (skip < 0) throw new Error(`exposed: the past 28 days start at block ${start}, before the ${col(0).length} blocks read`);
   const rows = [];
-  for (let i = col(0).length - 1; i >= 0; i--) {
+  for (let i = col(0).length - 1; i >= skip; i--) {
     const btc = [col(1)[i] ?? 0, col(3)[i] ?? 0], keys = col(5)[i] ?? 0;
     if (btc[0] + btc[1] > 0 || keys > 0)
       rows.push({ height: got[0].start + i, time: col(0)[i] * 1000, btc, outputs: (col(2)[i] ?? 0) + (col(4)[i] ?? 0), keys, keysEnd: /** @type {number} */ (col(6)[i]) });
   }
-  return { start: got[0].start, end: got[0].start + col(0).length - 1, rows, days };
+  return { start, end: got[0].start + col(0).length - 1, rows, days };
 }
 
 /** Outputs locked by a script built to a post-quantum scheme: the bitcoin they hold, how many still hold coins, how
