@@ -23,6 +23,14 @@ use tokio::{
 use tracing::{debug, error, info, warn};
 use vecdb::{Budgeted, ReadOnlyClone};
 
+/// Where a server takes other servers' block audits from, under its data directory; a macro so
+/// the messages that name it are literals.
+macro_rules! audit_imports {
+    () => {
+        "mempool/audit-imports"
+    };
+}
+
 mod bootstrap;
 mod config;
 mod paths;
@@ -49,6 +57,8 @@ pub struct RunConfig {
     pub server: ServerConfig,
     /// Bytes of the shared vector cache ([`DEFAULT_CACHE_BUDGET`] unless configured).
     pub cache_budget: usize,
+    /// A setting given that does nothing now, as logged once at start.
+    pub ignored: Option<String>,
 }
 
 /// Runs the Bitview daemon process with the supplied composition: reads the
@@ -62,6 +72,9 @@ where
     let config = Config::import()?;
 
     init(Some(&config.server.logs_path()))?;
+    if let Some(ignored) = &config.ignored {
+        warn!("{ignored}");
+    }
     raise_fd_limit();
 
     let exit = Exit::new();
@@ -122,6 +135,7 @@ where
         reader,
         server,
         cache_budget,
+        ignored: _,
     } = config;
     let client = reader.client().clone();
     Budgeted::init_global(cache_budget)?;
@@ -143,7 +157,7 @@ where
     #[cfg(feature = "full-api")]
     let mut audits = mempool.keep_audits(&server.data_path.join("mempool/audits"), &exit)?;
     #[cfg(feature = "full-api")]
-    let audit_imports = server.data_path.join("mempool/audit-imports");
+    let audit_imports = server.data_path.join(audit_imports!());
     // The RBF trees, removal reasons and first sightings outlive restarts: saved every few
     // minutes, and the last publication's at shutdown.
     #[cfg(feature = "full-api")]

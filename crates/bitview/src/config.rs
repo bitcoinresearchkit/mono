@@ -51,7 +51,7 @@ impl Setting {
 /// `config.toml` set them through, and `print_settings` writes their lines of `--help`, a blank line
 /// before each group.
 macro_rules! settings {
-    ($([$($(#[$secret:ident])? $key:ident: $type:ty, $value:literal, $help:literal $(, $default:expr)?;)*])*) => {
+    ($([$($(#[$secret:ident])? $key:ident: $type:ty, $value:literal, $help:expr $(, $default:expr)?;)*])*) => {
         // A derived `Debug` would include secret fields.
         #[derive(Default, Serialize)]
         pub struct Config {
@@ -113,6 +113,7 @@ settings! {
         cachebudget: usize, "<BYTES>", "Shared vector cache size in bytes", DEFAULT_CACHE_BUDGET;
         cardbrowser: String, "<PATH>",
             "A Chromium-family browser, version 136 or newer, that speaks the DevTools pipe (chrome-headless-shell, Chrome, Chromium, Edge, Brave) to make each page's share card on demand; without it, or while it fails, pages get the release cards";
+        auditfrom: String, "<PATH>", AUDITFROM_IGNORED;
     ]
     [
         bitcoindir: String, "<PATH>", "Bitcoin directory", "OS default";
@@ -127,6 +128,22 @@ settings! {
         #[secret] rpcpassword: String, "<PASSWORD>", "RPC password";
     ]
 }
+
+/// What v0.14.0's `auditfrom` does now, in `--help` and logged once when it is set: an old
+/// config still starts.
+const AUDITFROM_IGNORED: &str = concat!(
+    "Ignored since v0.15: every server records its own block audits and takes others' as files in <bitviewdir>/",
+    audit_imports!(),
+    "/"
+);
+
+/// What `--checkaudits`, v0.14.0's check of an audit store copy, is told: an error, as nothing
+/// was checked.
+const CHECKAUDITS_GONE: &str = concat!(
+    "gone since v0.15, nothing was checked: other servers' block audits are files in <bitviewdir>/",
+    audit_imports!(),
+    "/, read as they arrive"
+);
 
 /// What an old config or command line passing `website` is told.
 const WEBSITE_GONE: &str = "the setting is gone: the site is always served, remove it";
@@ -195,6 +212,9 @@ impl Config {
                     exit(0);
                 }
                 Long("dumpconfig") => dump = true,
+                Long("checkaudits") => {
+                    return Err(Error::Parse(format!("--checkaudits: {CHECKAUDITS_GONE}")));
+                }
                 Long("website") => return Err(Error::Parse(format!("--website: {WEBSITE_GONE}"))),
                 Long(name) => {
                     if let Some(at) = switches.iter().position(|(switch, _)| *switch == name) {
@@ -422,6 +442,7 @@ impl Config {
                 card_browser: self.cardbrowser.as_deref().map(expand_home),
             },
             cache_budget: self.cachebudget.unwrap_or(DEFAULT_CACHE_BUDGET),
+            ignored: self.auditfrom.as_ref().map(|_| format!("auditfrom: {AUDITFROM_IGNORED}")),
         })
     }
 }
