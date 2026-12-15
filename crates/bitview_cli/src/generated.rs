@@ -1231,7 +1231,7 @@ pub static COMMANDS: &[Command] = &[
         method: "GET",
         path: "/api/series",
         summary: "Series catalog",
-        description: "The available series as a tree of categories and subcategories.",
+        description: "The available series as a tree of categories and subcategories. A series renamed since a release sits at its released place too, under its released id, which answers as an alias.",
         path_parameters: &[
         ],
         query_parameters: &[

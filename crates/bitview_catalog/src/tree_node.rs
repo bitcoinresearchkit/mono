@@ -1,10 +1,13 @@
-use std::{collections::BTreeMap, sync::Arc};
+use std::{
+    collections::{BTreeMap, HashMap},
+    sync::Arc,
+};
 
 use indexmap::IndexMap;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use crate::{SeriesLeaf, SeriesLeafWithSchema, TreeBranch};
+use crate::{SeriesAlias, SeriesLeaf, SeriesLeafWithSchema, TreeBranch};
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(untagged)]
@@ -143,6 +146,66 @@ impl TreeNode {
             branch.client_name = name;
         }
         self
+    }
+
+    /// The catalog with each released place again: a copy of each alias's target leaf, named as the
+    /// alias, at the alias's place; and each such place with its target's. The served catalog and the
+    /// clients both read it, so an alias table that doesn't fit the catalog (a target missing, a place
+    /// taken or under a series) panics in bindgen and at the server's start alike.
+    pub fn with_aliases(&self, aliases: &[SeriesAlias]) -> (Self, HashMap<Vec<String>, Vec<String>>) {
+        fn places<'a>(
+            node: &'a TreeNode,
+            path: &mut Vec<String>,
+            out: &mut HashMap<&'a str, (Vec<String>, &'a SeriesLeafWithSchema)>,
+        ) {
+            match node {
+                TreeNode::Leaf(leaf) => {
+                    out.insert(&leaf.leaf.name, (path.clone(), leaf));
+                }
+                TreeNode::Branch(branch) => {
+                    for (key, child) in &branch.children {
+                        path.push(key.clone());
+                        places(child, path, out);
+                        path.pop();
+                    }
+                }
+            }
+        }
+        let mut targets = HashMap::new();
+        places(self, &mut Vec::new(), &mut targets);
+        let mut tree = self.clone();
+        let mut moved = HashMap::new();
+        for alias in aliases {
+            let place = alias.path.join(".");
+            let (target_path, target) = targets
+                .get(alias.target.as_str())
+                .unwrap_or_else(|| panic!("series alias at {place}: no series {}", alias.target));
+            let (last, keys) = alias.path.split_last().expect("an alias has a place");
+            let mut node = &mut tree;
+            for key in keys {
+                let TreeNode::Branch(branch) = node else {
+                    panic!("series alias at {place}: a series sits on its way");
+                };
+                node = branch
+                    .children
+                    .entry(key.clone())
+                    .or_insert_with(|| TreeNode::Branch(TreeBranch::default()));
+            }
+            let TreeNode::Branch(branch) = node else {
+                panic!("series alias at {place}: a series sits on its way");
+            };
+            let mut leaf = (*target).clone();
+            leaf.leaf.name = alias.name.clone();
+            assert!(
+                branch
+                    .children
+                    .insert(last.clone(), TreeNode::Leaf(leaf))
+                    .is_none(),
+                "series alias at {place}: the place is taken"
+            );
+            moved.insert(alias.path.clone(), target_path.clone());
+        }
+        (tree, moved)
     }
 
     /// Merges all first-level branches into a single flattened structure.

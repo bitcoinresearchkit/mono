@@ -284,7 +284,7 @@ pub(super) fn add_routes(router: ApiRouter<AppState>) -> ApiRouter<AppState> {
             state.respond_now(&headers, state.series_bodies.catalog.answer())
         },
         |op| op.id("get_series_tree").tag(tags::SERIES).mcp_ignore().summary("Series catalog")
-            .description("The available series as a tree of categories and subcategories.")
+            .description("The available series as a tree of categories and subcategories. A series renamed since a release sits at its released place too, under its released id, which answers as an alias.")
             .json_response::<TreeNode>().not_modified(),
     )).api_route("/api/series/count", get_with(
         async |headers: HeaderMap, _: Empty, RequestState(state): RequestState| {

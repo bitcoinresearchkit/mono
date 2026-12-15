@@ -494,8 +494,10 @@ impl Query {
         self.registry().series_page(query)
     }
 
-    pub fn series_catalog(&self) -> &'static TreeNode {
-        self.registry().catalog()
+    /// The catalog as served: each series at its place, and each alias at its released place too.
+    pub fn series_catalog(&self) -> TreeNode {
+        let registry = self.registry();
+        registry.catalog().with_aliases(registry.alias_places()).0
     }
 
     /// The id of the series an alias answers as; `None` for any other name.

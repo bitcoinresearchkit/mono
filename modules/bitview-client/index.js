@@ -9018,7 +9018,7 @@ class BitviewClient extends BitviewClientBase {
   /**
    * Series catalog
    *
-   * The available series as a tree of categories and subcategories.
+   * The available series as a tree of categories and subcategories. A series renamed since a release sits at its released place too, under its released id, which answers as an alias.
    *
    * Endpoint: `GET /api/series`
    * @param {object} [options]

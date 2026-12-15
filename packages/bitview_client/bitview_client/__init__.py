@@ -6913,7 +6913,7 @@ class BitviewClient(BitviewClientBase):
     def get_series_tree(self) -> TreeNode:
         """Series catalog.
 
-        The available series as a tree of categories and subcategories.
+        The available series as a tree of categories and subcategories. A series renamed since a release sits at its released place too, under its released id, which answers as an alias.
 
         Endpoint: `GET /api/series`"""
         return self.get_json('/api/series')
