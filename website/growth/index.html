@@ -28,9 +28,19 @@
     <meta property="og:image:alt" content="Growth: how fast Bitcoin's on-chain floor has grown a year, drawn with the daily price and its trend's band to 2032" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg" />
-    <link rel="modulepreload" href="/assets/days.js" />
     <link rel="preload" href="/assets/fonts/InterVariable.core.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/assets/fonts/Fraunces.growth.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- modules -->
+    <link rel="modulepreload" fetchpriority="low" href="/growth/page.js" />
+    <link rel="modulepreload" fetchpriority="low" href="/assets/lines/lines.js" />
+    <link rel="modulepreload" fetchpriority="low" href="/growth/law.js" />
+    <link rel="modulepreload" fetchpriority="low" href="/growth/data.js" />
+    <link rel="modulepreload" fetchpriority="low" href="/growth/plot.js" />
+    <link rel="modulepreload" fetchpriority="low" href="/growth/field.js" />
+    <link rel="modulepreload" fetchpriority="low" href="/modules/bitview-charts/width.js" />
+    <link rel="modulepreload" fetchpriority="low" href="/modules/bitview-client/core.js" />
+    <link rel="modulepreload" fetchpriority="low" href="/assets/days.js" />
+    <!-- /modules -->
     <style>
       /* fallback fonts */
       /* Written by home.mjs from scripts/fallback-fonts.json: local faces given each web face's room while it loads, digits their own. */

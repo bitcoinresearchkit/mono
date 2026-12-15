@@ -20,9 +20,16 @@
     <meta property="og:image:alt" content="Rate: an amount of bitcoin and its worth in dollars at the live price, read from the chain and its mempool" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg" />
-    <link rel="modulepreload" href="/modules/bitview-client/index.js" />
     <link rel="preload" href="/assets/fonts/SpaceGrotesk-500.rate.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/assets/fonts/SpaceGrotesk-400.rate.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- modules -->
+    <link rel="modulepreload" fetchpriority="low" href="/rate/rate.js" />
+    <link rel="modulepreload" fetchpriority="low" href="/modules/live-price/index.js" />
+    <link rel="modulepreload" fetchpriority="low" href="/modules/bitcoin-amount/index.js" />
+    <link rel="modulepreload" fetchpriority="low" href="/modules/bitview-motion/reduced.js" />
+    <link rel="modulepreload" fetchpriority="low" href="/modules/bitview-client/index.js" />
+    <link rel="modulepreload" fetchpriority="low" href="/modules/bitview-client/core.js" />
+    <!-- /modules -->
     <style>
       /* motion curves */
       :root {

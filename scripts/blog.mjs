@@ -13,7 +13,7 @@
 //   bun scripts/blog.mjs --check --only SLUG [server]   that post alone: its numbers and its page (a post's release
 //                                          check on its first server, before that server serves it)
 //
-// Each page's inline blocks (its fallback faces, the craft rules, the place kept while it builds) are page-blocks.mjs's,
+// Each page's inline blocks (its fallback faces, the craft rules, the place kept while it builds, its modules preloaded) are page-blocks.mjs's,
 // the builder home.mjs checks every page by: a page is written as home.mjs would leave it.
 //
 // A post, one kind, in HTML's own elements (a new post or an update touches this one file):
@@ -320,7 +320,7 @@ for (const entry of readdirSync(BLOG, { withFileTypes: true }).filter((e) => e.i
 function put(path, text) {
   if (only && !path.startsWith(`website/blog/${only}/`)) return;
   if (path.endsWith("/index.html")) {
-    const { page, problems: stopped } = withBlocks(text);
+    const { page, problems: stopped } = withBlocks(text, join(REPO, path));
     problems.push(...stopped.map((what) => `${path}: ${what}`));
     text = page;
   }
@@ -446,8 +446,6 @@ const head = ({ title, description, url, type, image, alt, post }) => `<head>
 ${post ? `    <meta property="article:published_time" content="${post.published}" />
     <meta property="article:modified_time" content="${post.updated}" />
 ` : ""}    <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg" />
-    <link rel="modulepreload" href="/modules/bitview-client/core.js" />
-    <link rel="modulepreload" href="/modules/bitview-charts/index.js" />
     <link rel="preload" href="/assets/fonts/Literata.blog.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/assets/fonts/Fraunces.blog.woff2" as="font" type="font/woff2" crossorigin />
 ${post ? `    <link rel="preload" href="/assets/fonts/Literata-Italic.blog.woff2" as="font" type="font/woff2" crossorigin />

@@ -9,6 +9,10 @@
     <meta name="apple-mobile-web-app-title" content="Bitview" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <!-- /launch -->
+    <!-- modules -->
+    <link rel="modulepreload" fetchpriority="low" href="/modules/bitview-client/index.js" />
+    <link rel="modulepreload" fetchpriority="low" href="/modules/bitview-client/core.js" />
+    <!-- /modules -->
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="Every series Bitview computes from the chain, browsed like files: what each one is, its intervals, its history drawn, and how to fetch it." />
     <link rel="canonical" href="https://bitview.space/catalog/" />
@@ -26,7 +30,6 @@
     <meta name="color-scheme" content="light dark" />
     <title>Catalog · Bitview</title>
     <link rel="icon" href="/assets/logo/logo.svg" type="image/svg+xml" />
-    <link rel="modulepreload" href="/modules/bitview-client/core.js" />
     <style>
       /* craft rules */
       /* Written into every page by home.mjs: headings balance their lines and text pretties its last, so no one-word last

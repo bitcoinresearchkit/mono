@@ -10,7 +10,7 @@
 // featured app's banner with Bitview's mark and name; Bitview's icon (the touch icons at /apple-touch-icon.png and its
 // -precomposed twin, the installed app's, and the MCP server's) and the favicon at /favicon.ico; and every page's share card (assets/cards/NAME.jpg, as website/assets/cards.json makes it). Each
 // page's head checked as a link to it previews and a search engine reads it, the sitemap (sitemap.xml) written from
-// the rows, every preloaded file there, fallback fonts kept inline in every page that uses them and the craft rules (balanced headings, pretty text, equal-width digits, a place kept while it builds) in every page, the motion curves in every page that moves on one, the reader's place put right once built in every page that builds after it loads, answered() (a fetch given up when no answer begins) in every page that holds its markers, and the stars on GitHub written into every page that counts them. Run it after changing an app, and
+// the rows, every preloaded file there, every module a page's scripts import preloaded in its head (none twice), fallback fonts kept inline in every page that uses them and the craft rules (balanced headings, pretty text, equal-width digits, a place kept while it builds) in every page, the motion curves in every page that moves on one, the reader's place put right once built in every page that builds after it loads, answered() (a fetch given up when no answer begins) in every page that holds its markers, and the stars on GitHub written into every page that counts them. Run it after changing an app, and
 // before a release:
 //
 //   bun scripts/home.mjs [server]              writes FROM_APPS, Bottoms' stored ranking and Exposed's Who'd be first room (by the server's data), then checks
@@ -263,9 +263,10 @@ const label = (/** @type {string} */ at) => (inSite(at) ? relative(SITE, at) : a
 
 // ── Every file a page preloads, there (a font or module renamed would leave the hint asking for nothing) ──
 
-for (const [at, page] of sources)
+for (const [at, page] of sources) {
   for (const { rel, href } of tags(page, "link"))
     if ((rel === "preload" || rel === "modulepreload") && href?.startsWith("/") && !existsSync(join(SITE, href.split("?")[0]))) problems.push(`${label(at)}: preloads ${href}, no such file`);
+}
 // ── Every face a page declares, against scripts/fallback-fonts.json (page-blocks.mjs writes them into the pages' fallback fonts) ──
 
 const sha256 = new Map();
@@ -286,7 +287,7 @@ for (const [at, page] of sources) {
 }
 
 for (const [at, was] of sources) {
-  const { page: now, problems: stopped } = withBlocks(was);
+  const { page: now, problems: stopped } = withBlocks(was, at);
   problems.push(...stopped.map((what) => `${label(at)}: ${what}`));
   if (now === was) continue;
   if (check) problems.push(`${label(at)}: its inline blocks (${BLOCK_NAMES.join(", ")}) are stale: run bun scripts/home.mjs`);
