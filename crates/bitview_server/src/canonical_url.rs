@@ -1,7 +1,8 @@
 //! One spelling per answer. A CDN keys on a URL's text, so a respelling that changes nothing
 //! would reach the server every time. Refused before any work: a `?` or `&` with nothing to
 //! separate, a `%XX` written where it needn't be or in lowercase, and a hash or key that isn't
-//! in lowercase. Numbers and lists hold to one spelling in their own types.
+//! in lowercase. Numbers and lists hold to one spelling in their own types. A released name kept
+//! for good (a series alias, a route alias) answers as the current one and links it.
 
 use std::iter;
 
@@ -63,4 +64,25 @@ fn has_uppercase_hex_key(text: &str) -> bool {
             && part.bytes().all(|byte| byte.is_ascii_hexdigit())
             && part.bytes().any(|byte| byte.is_ascii_uppercase())
     })
+}
+
+/// `Link: <url>; rel="canonical"`, naming the request by the current name.
+#[cfg(feature = "series")]
+pub fn canonical(url: &str) -> axum::http::HeaderValue {
+    axum::http::HeaderValue::try_from(format!("<{url}>; rel=\"canonical\""))
+        .expect("a URL that parsed is a header value")
+}
+
+/// The answer to a request by a released name, with `link` ([`canonical`]) to the same request by
+/// the current one. An error names no canonical URL: only an answer does, its 304 included.
+#[cfg(feature = "series")]
+pub fn linked(mut response: Response, link: Option<axum::http::HeaderValue>) -> Response {
+    let status = response.status();
+    if let Some(link) = link
+        && !status.is_client_error()
+        && !status.is_server_error()
+    {
+        response.headers_mut().insert(axum::http::header::LINK, link);
+    }
+    response
 }

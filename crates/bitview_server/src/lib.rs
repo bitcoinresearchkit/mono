@@ -49,6 +49,8 @@ mod raw_body;
 mod request_deadline;
 mod request_state;
 mod response_time;
+#[cfg(feature = "full-api")]
+mod route_alias;
 #[cfg(feature = "series")]
 mod series_bodies;
 mod state;
@@ -243,6 +245,8 @@ pub async fn app(query: &AsyncQuery, config: ServerConfig) -> Result<Router> {
     // Beside the API's layers, not under them: a tool call's API request is the one line it logs.
     #[cfg(feature = "full-api")]
     let router = router.clone().merge(mcp::router(router, &openapi, &site_url));
+    #[cfg(feature = "full-api")]
+    let router = route_alias::answer(router, mcp::ROUTE_ALIASES);
 
     Ok(router)
 }
