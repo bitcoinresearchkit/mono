@@ -268,18 +268,22 @@ const launchApp = (/** @type {string} */ page) => {
 // priority, so there they share the line with it: on a 3G iPhone Studio's first paint went 4.8 -> 9.7 s, its chart no
 // sooner; over HTTP/2 the same phone drew its chart 12.7 -> 8.6 s, first paint unchanged.)
 const transpiler = new Bun.Transpiler({ loader: "js" });
-/** A site file as a page or module names it: from the site's root, or from the folder of `from`, its own file. */
-const siteFile = (/** @type {string} */ name, /** @type {string} */ from) => {
-  if (/^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(name)) throw new Error(`loads ${name}: not a site file`);
-  // (A query or hash would make it another module than the file's: the browser would load both.)
-  if (/[?#]/.test(name)) throw new Error(`loads ${name}: a module named with a query or hash`);
+/** A site file as a page or module names it: from the site's root, or from the folder of `from`, its own file. An
+ * import's specifier must start with /, ./ or ../ (a bare name is refused by the browser); a tag's URL may be any
+ * relative one. @param {string} name @param {string} from @param {boolean} imported */
+const siteFile = (name, from, imported) => {
+  const where = `${relative(SITE, from)} names ${name}`;
+  if (/^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(name)) throw new Error(`${where}: not a site file`);
+  if (imported && !/^\.{0,2}\//.test(name)) throw new Error(`${where}: a bare name, which the browser refuses: write ./${name} or /…/${name}`);
+  // (A query or hash names another module than the file, which the list, made of files, would miss.)
+  if (/[?#]/.test(name)) throw new Error(`${where}: a module named with a query or hash`);
   return name.startsWith("/") ? join(SITE, name) : resolve(dirname(from), name);
 };
 /** The page's own modulepreload links (outside its modules block): the modules it calls import() for at once. */
 const ownPreloads = (/** @type {string} */ page, /** @type {string} */ file) =>
   tags(page.replace(/<!-- modules -->[\s\S]*?<!-- \/modules -->/, ""), "link").filter(({ rel }) => rel === "modulepreload").map(({ href }) => {
     if (!href) throw new Error("has a modulepreload link with no href");
-    return siteFile(href, file);
+    return siteFile(href, file, false);
   });
 /**
  * The site's modules loaded from `roots` before they run, roots first, then what those import statically, and so on, in
@@ -293,7 +297,7 @@ const loaded = (roots) => {
     let text;
     try { text = readFileSync(at, "utf8"); }
     catch (error) { throw new Error(`loads ${relative(SITE, at)}: ${/** @type {Error} */ (error).message}`); }
-    for (const { path, kind } of transpiler.scanImports(text)) if (kind === "import-statement") found.add(siteFile(path, at));
+    for (const { path, kind } of transpiler.scanImports(text)) if (kind === "import-statement") found.add(siteFile(path, at, true));
   }
   const outside = [...found].find((at) => !at.startsWith(SITE + "/"));
   if (outside) throw new Error(`loads ${outside}: not a site file`);
@@ -306,8 +310,8 @@ const scriptRoots = (/** @type {string} */ page, /** @type {string} */ file) => 
   for (const [, inside, body] of page.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
     const { type, src } = attributes(inside);
     if (type !== "module") continue;
-    if (src) tagged.push(siteFile(src, file));
-    else for (const { path, kind } of transpiler.scanImports(body)) if (kind === "import-statement") imported.push(siteFile(path, file));
+    if (src) tagged.push(siteFile(src, file, false));
+    else for (const { path, kind } of transpiler.scanImports(body)) if (kind === "import-statement") imported.push(siteFile(path, file, true));
   }
   return { tagged, imported };
 };
