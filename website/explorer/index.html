@@ -29,9 +29,11 @@
     <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg" />
     <link rel="preload" href="/assets/fonts/InterVariable.core.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/assets/fonts/Lilex.core.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="modulepreload" href="/modules/bitview-client/core.js" />
-    <link rel="modulepreload" href="/assets/pools/logos.js" />
-    <link rel="modulepreload" href="/modules/fee-rate/index.js" />
+    <!-- modules -->
+    <link rel="modulepreload" fetchpriority="low" href="/assets/pools/logos.js" />
+    <link rel="modulepreload" fetchpriority="low" href="/modules/fee-rate/index.js" />
+    <link rel="modulepreload" fetchpriority="low" href="/modules/bitview-client/core.js" />
+    <!-- /modules -->
     <style>
       /* motion curves */
       :root {

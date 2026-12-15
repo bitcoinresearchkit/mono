@@ -34,8 +34,6 @@
     <link rel="preload" href="/miners/fonts/BricolageGrotesque-ExtraBold.miners.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/miners/fonts/IBMPlexMono-Medium.miners.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/miners/fonts/IBMPlexMono-SemiBold.miners.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="modulepreload" href="/miners/kit.js" />
-    <link rel="modulepreload" href="/miners/data.js" />
     <style>
       /* fallback fonts */
       /* Written by home.mjs from scripts/fallback-fonts.json: local faces given each web face's room while it loads, digits their own. */
@@ -362,6 +360,11 @@
       }
     </style>
     <link rel="stylesheet" href="/miners/miners.css" />
+    <!-- modules -->
+    <link rel="modulepreload" fetchpriority="low" href="/miners/kit.js" />
+    <link rel="modulepreload" fetchpriority="low" href="/assets/pools/logos.js" />
+    <link rel="modulepreload" fetchpriority="low" href="/miners/data.js" />
+    <!-- /modules -->
     <script type="module" src="/miners/app.js"></script>
     <!-- place -->
     <script>

@@ -1,9 +1,10 @@
 // The blocks home.mjs and blog.mjs keep written into every page, inline: its fallback fonts, the craft rules, the motion
-// curves, the reader's place kept while it builds and the launch tag's app, and `answered`, each between its own markers.
+// curves, the reader's place kept while it builds, the launch tag's app, `answered`, and the modules it loads, preloaded,
+// each between its own markers.
 // One builder (`withBlocks`), so a page written by either is as the other would leave it. home.mjs writes them into every
 // page and checks them; blog.mjs writes them into the pages it makes.
 import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -256,6 +257,63 @@ const launchApp = (/** @type {string} */ page) => {
   return [`<!-- launch -->`, `<link rel="manifest" href="/manifest.webmanifest" />`, `<meta name="apple-mobile-web-app-title" content="Bitview" />`, `<meta name="apple-mobile-web-app-capable" content="yes" />`, `<!-- /launch -->`].join(`\n${launch.indent}`);
 };
 
+// ── Every module the page loads before its scripts run, preloaded in its head ──
+
+// (The browser finds a page's modules one level of imports a round trip: on a slow link /exposed/'s 45 took five, 2.4 s
+// before its first read. Listed in the head, they're asked for at once. Static imports only, so nothing is asked for that
+// the page wouldn't load anyway: an import() loads when it's called. A page that calls one at once names that module in
+// a modulepreload link of its own, and the block lists what it imports. At low priority, so the browser holds them while
+// what the first paint waits on loads: at its own, a blog post's first paint came 0.5 s later and Studio's 1.7 s; low, as
+// soon as before, which costs /exposed/'s first number 0.3 s of the 1.1 s they gain it.)
+const transpiler = new Bun.Transpiler({ loader: "js" });
+/** A site file as a page or module names it: from the site's root, or from the folder of `from`, its own file. */
+const siteFile = (/** @type {string} */ name, /** @type {string} */ from) => (name.startsWith("/") ? join(SITE, name) : resolve(dirname(from), name));
+/** The page's own modulepreload links (outside its modules block): the modules it calls import() for at once. */
+export const ownPreloads = (/** @type {string} */ page, /** @type {string} */ file) =>
+  tags(page.replace(/<!-- modules -->[\s\S]*?<!-- \/modules -->/, ""), "link").filter(({ rel }) => rel === "modulepreload").map(({ href }) => siteFile(href, file));
+/**
+ * The site's modules loaded from `roots` before they run, roots first, then what those import statically, and so on, in
+ * the order the browser finds them, each once, by path from the site's root.
+ * @param {string[]} roots files @param {string} file the page, named when one can't be read
+ */
+const loaded = (roots, file) => {
+  const found = new Set(roots);
+  // (A Set iterated while it grows: each module's imports after every module found before it.)
+  for (const at of found) {
+    let text;
+    try { text = readFileSync(at, "utf8"); }
+    catch (error) { throw new Error(`${relative(SITE, file)} loads ${relative(SITE, at)}: ${/** @type {Error} */ (error).message}`); }
+    for (const { path, kind } of transpiler.scanImports(text)) if (kind === "import-statement") found.add(siteFile(path, at));
+  }
+  const outside = [...found].find((at) => !at.startsWith(SITE + "/"));
+  if (outside) throw new Error(`${relative(SITE, file)} loads ${outside}: not a site file`);
+  return [...found].map((at) => `/${relative(SITE, at)}`);
+};
+/** The modules the page's module scripts name: each script tag's own (`src`), and what an inline one imports. */
+const scriptRoots = (/** @type {string} */ page, /** @type {string} */ file) => {
+  /** @type {string[]} */
+  const tagged = [], imported = [];
+  for (const [, inside, body] of page.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+    const { type, src } = attributes(inside);
+    if (type !== "module") continue;
+    if (src) tagged.push(siteFile(src, file));
+    else for (const { path, kind } of transpiler.scanImports(body)) if (kind === "import-statement") imported.push(siteFile(path, file));
+  }
+  return { tagged, imported };
+};
+/** The modules the page's module scripts load before they run (`file`: the page's own path, which its relative names start from). @param {string} page @param {string} file */
+export const scriptModules = (page, file) => {
+  const { tagged, imported } = scriptRoots(page, file);
+  return loaded([...tagged, ...imported], file);
+};
+/** The page's modules block: what its module scripts and its own links' modules load, but a script tag's own module (the
+ * browser finds the tag itself, and a low preload would hold it at low) and those links'. Null if none. */
+const modulesBlock = (/** @type {string} */ page, /** @type {string} */ file) => {
+  const own = ownPreloads(page, file), named = new Set([...scriptRoots(page, file).tagged, ...own].map((at) => `/${relative(SITE, at)}`));
+  const listed = [...new Set([...scriptModules(page, file), ...loaded(own, file)])].filter((href) => !named.has(href));
+  return listed.length ? [`<!-- modules -->`, ...listed.map((href) => `<link rel="modulepreload" fetchpriority="low" href="${href}" />`), `<!-- /modules -->`].join("\n    ") : null;
+};
+
 // ── The blocks home.mjs and blog.mjs write into pages ──
 
 // (Each its markers (a CSS comment unless said), its text for the page (null: nothing to write there), whether a page
@@ -281,6 +339,19 @@ const BLOCKS = [
       return page.slice(0, end) + indent + block + "\n" + page.slice(end);
     },
   },
+  {
+    // (In the head after what the first paint waits on (its stylesheets, fonts and launch block), else the charset, and as
+    // early as that: the browser asks for what it has read of the page, and at the head's end, past /exposed/'s 800 lines
+    // of style, the first number came 0.1 s later.)
+    name: "modules", marks: ["<!-- modules -->", "<!-- /modules -->"], text: modulesBlock, wanted: (/** @type {string} */ page, /** @type {string} */ file) => modulesBlock(page, file) !== null,
+    place: (/** @type {string} */ page, /** @type {string} */ block) => {
+      const after = [...page.slice(0, page.indexOf("</head>")).matchAll(/^ *(?:<!-- \/launch -->|<meta charset="utf-8" \/>|<link\b([^>]*)>)\n/gm)]
+        .filter(([, link]) => { if (link === undefined) return true; const { rel, as } = attributes(link); return rel === "stylesheet" || (rel === "preload" && as === "font"); }).at(-1);
+      if (!after) return null;
+      const end = /** @type {number} */ (after.index) + after[0].length;
+      return page.slice(0, end) + `    ${block}\n` + page.slice(end);
+    },
+  },
 ];
 
 /** The names of the blocks, in the order they're written. */
@@ -289,16 +360,20 @@ export const BLOCK_NAMES = BLOCKS.map(({ name }) => name);
 /**
  * A page with every block it holds or takes written as it is now, and what stopped one.
  * @param {string} page
+ * @param {string} file its path, which the names in it start from
  * @returns {{ page: string, problems: string[] }}
  */
-export function withBlocks(page) {
+export function withBlocks(page, file) {
   /** @type {string[]} */
   const problems = [];
   let now = page;
   for (const { name, marks: [open, close] = [`/* ${name} */`, `/* /${name} */`], text, wanted, place } of BLOCKS) {
-    const from = now.indexOf(open), to = now.indexOf(close), block = text(now);
+    const from = now.indexOf(open), to = now.indexOf(close);
+    let block, wants;
+    try { (block = text(now, file)), (wants = wanted(now, file)); }
+    catch (error) { problems.push(`its ${name}: ${/** @type {Error} */ (error).message}`); continue; }
     if (from < 0 && to < 0) {
-      if (wanted(now)) now = (block !== null && place(now, block)) || (problems.push(`nowhere to write its ${name}`), now);
+      if (wants) now = (block !== null && place(now, block)) || (problems.push(`nowhere to write its ${name}`), now);
     } else if (from < 0 || to < from || now.split(open).length !== 2 || now.split(close).length !== 2) {
       problems.push(`needs exactly one "${open}" and one "${close}" after it`);
     } else if (block === null) problems.push(`holds "${open}" with nothing to write there`);

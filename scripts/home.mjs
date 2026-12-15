@@ -10,7 +10,7 @@
 // featured app's banner with Bitview's mark and name; Bitview's icon (the touch icons at /apple-touch-icon.png and its
 // -precomposed twin, the installed app's, and the MCP server's) and the favicon at /favicon.ico; and every page's share card (assets/cards/NAME.jpg, as website/assets/cards.json makes it). Each
 // page's head checked as a link to it previews and a search engine reads it, the sitemap (sitemap.xml) written from
-// the rows, every preloaded file there, fallback fonts kept inline in every page that uses them and the craft rules (balanced headings, pretty text, equal-width digits, a place kept while it builds) in every page, the motion curves in every page that moves on one, the reader's place put right once built in every page that builds after it loads, answered() (a fetch given up when no answer begins) in every page that holds its markers, and the stars on GitHub written into every page that counts them. Run it after changing an app, and
+// the rows, every preloaded file there, every module a page's scripts import preloaded in its head (none twice), fallback fonts kept inline in every page that uses them and the craft rules (balanced headings, pretty text, equal-width digits, a place kept while it builds) in every page, the motion curves in every page that moves on one, the reader's place put right once built in every page that builds after it loads, answered() (a fetch given up when no answer begins) in every page that holds its markers, and the stars on GitHub written into every page that counts them. Run it after changing an app, and
 // before a release:
 //
 //   bun scripts/home.mjs [server]              writes FROM_APPS, Bottoms' stored ranking and Exposed's Who'd be first room (by the server's data), then checks
@@ -31,7 +31,7 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import RECIPE from "../website/assets/cards.json" with { type: "json" };
 import { told as bottomsTold, weekOf } from "../website/bottoms/study.js";
 import { told as midlinesTold, described } from "../website/midlines/study.js";
-import { BLOCK_NAMES, FALLBACKS, REMAKE, launchOf, pageFaces, tags, withBlocks, withoutFallbacks } from "./page-blocks.mjs";
+import { BLOCK_NAMES, FALLBACKS, REMAKE, launchOf, ownPreloads, pageFaces, scriptModules, tags, withBlocks, withoutFallbacks } from "./page-blocks.mjs";
 import { ROOM_PAGE, withRoom } from "./exposed-room.mjs";
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -263,9 +263,15 @@ const label = (/** @type {string} */ at) => (inSite(at) ? relative(SITE, at) : a
 
 // ── Every file a page preloads, there (a font or module renamed would leave the hint asking for nothing) ──
 
-for (const [at, page] of sources)
+for (const [at, page] of sources) {
   for (const { rel, href } of tags(page, "link"))
     if ((rel === "preload" || rel === "modulepreload") && href?.startsWith("/") && !existsSync(join(SITE, href.split("?")[0]))) problems.push(`${label(at)}: preloads ${href}, no such file`);
+  // (A module its scripts load is its script tag's or its modules block's: a link of the page's own for it would be a second list.)
+  // (A module it can't read is said where its blocks are written, below.)
+  let reached;
+  try { reached = new Set(scriptModules(page, at).map((href) => join(SITE, href))); } catch { continue; }
+  for (const file of ownPreloads(page, at)) if (reached.has(file)) problems.push(`${label(at)}: preloads /${relative(SITE, file)} itself, which its scripts load: delete that link (its script tag or its modules block asks for it)`);
+}
 // ── Every face a page declares, against scripts/fallback-fonts.json (page-blocks.mjs writes them into the pages' fallback fonts) ──
 
 const sha256 = new Map();
@@ -286,7 +292,7 @@ for (const [at, page] of sources) {
 }
 
 for (const [at, was] of sources) {
-  const { page: now, problems: stopped } = withBlocks(was);
+  const { page: now, problems: stopped } = withBlocks(was, at);
   problems.push(...stopped.map((what) => `${label(at)}: ${what}`));
   if (now === was) continue;
   if (check) problems.push(`${label(at)}: its inline blocks (${BLOCK_NAMES.join(", ")}) are stale: run bun scripts/home.mjs`);
