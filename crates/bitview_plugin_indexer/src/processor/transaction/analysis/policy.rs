@@ -2,7 +2,7 @@ use bitcoin::{
     Amount, Script, Transaction, TxIn, TxOut, WitnessVersion, constants::WITNESS_SCALE_FACTOR,
     policy::MAX_STANDARD_TX_SIGOPS_COST, taproot::LeafVersion,
 };
-use brk_types::{Height, OutputType, is_valid_pubkey_size};
+use brk_types::{Height, OutputType};
 
 use super::{super::ComputedTx, input, sigops::ComputedSigOps};
 use crate::{
@@ -65,20 +65,16 @@ impl Accumulator {
 
     pub fn scan_output(&mut self, txout: &TxOut, output: &ProcessedOutput) {
         let script = &txout.script_pubkey;
+        if output.output_type == OutputType::OpReturn {
+            self.op_return_count += 1;
+            self.op_return_script_bytes += script.len();
+        }
         self.nonstandard |= match output.output_type {
             OutputType::EmptyScript => true,
             OutputType::UnknownScript => !is_standard_unknown_witness(script),
             // Its type holds Core's key rule; the sigop cost holds the standard limit of 3 keys.
             OutputType::P2MS => {
                 u32::from(output.legacy_sigop_cost) > MAX_STANDARD_BARE_MULTISIG_SIGOP_COST
-            }
-            OutputType::P2PK33 | OutputType::P2PK65 => {
-                !is_valid_pubkey_size(&script.as_bytes()[1..script.len() - 1])
-            }
-            OutputType::OpReturn => {
-                self.op_return_count += 1;
-                self.op_return_script_bytes += script.len();
-                !Script::from_bytes(&script.as_bytes()[1..]).is_push_only()
             }
             _ => false,
         };
@@ -146,7 +142,7 @@ pub fn is_dust(value: Amount, output_type: OutputType, script: &Script) -> bool 
         OutputType::P2PKH => 546,
         // Core's dust threshold is zero for an unspendable output.
         OutputType::P2MS | OutputType::UnknownScript => {
-            return !is_unspendable(output_type, script) && value < script.minimal_non_dust();
+            return !is_unspendable(script) && value < script.minimal_non_dust();
         }
         OutputType::P2SH => 540,
         OutputType::OpReturn => return false,

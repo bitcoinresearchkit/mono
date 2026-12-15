@@ -12,7 +12,7 @@ pub enum Skip {
     Coinbase,
     /// Its transaction has more outputs than the fan-out cap: a batch payout.
     FanOut,
-    /// Its transaction carries an OP_RETURN output: data, not a payment.
+    /// Its transaction carries an `op_return` output: data, not a payment.
     OpReturn,
     /// A taproot output: protocol traffic drowns the signal.
     Taproot,
@@ -137,7 +137,7 @@ impl PaymentFilter {
 
     /// The transaction-level half of the round-dollar payment filter: a whole transaction is
     /// skipped when it has more outputs than this filter's fan-out cap, or when it carries any
-    /// OP_RETURN output (data carriers, not payments).
+    /// `op_return` output, `OP_RETURN` and then only pushes (data carriers, not payments).
     #[inline(always)]
     fn skips_tx(
         self,

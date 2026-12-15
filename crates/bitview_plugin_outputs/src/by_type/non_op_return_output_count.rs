@@ -6,9 +6,9 @@ use bitview_vecs::{
 use brk_types::{Height, Version};
 use vecdb::ReadableCloneableVec;
 
-/// Outputs other than `OP_RETURN` ones: every output count minus theirs. The other outputs that
-/// can never be spent (genesis, the BIP30-overwritten coinbase outputs, scripts over 10,000 bytes)
-/// stay counted.
+/// Outputs other than `op_return` ones: every output count minus theirs. The other outputs that
+/// can never be spent (genesis, the BIP30-overwritten coinbase outputs, unknown scripts opening
+/// with `OP_RETURN`, scripts over 10,000 bytes) stay counted.
 pub fn non_op_return_output_count(
     version: Version,
     op_return_count: &impl ReadableCloneableVec<Height, Count>,

@@ -10,7 +10,8 @@ pub struct DetailedSpends {
 impl DetailedSpends {
     pub fn add(&mut self, value: Sats, ty: OutputType, previous: Cents, current: Cents) {
         // Inputs never spend an OP_RETURN output: it never enters the UTXO set. (The type alone
-        // can't rule out an oversized script, which never does either.)
+        // can't rule out the unknown scripts that never do either: oversized, or opening with
+        // OP_RETURN.)
         debug_assert!(ty != OutputType::OpReturn);
         let delta = SpendDelta::new(value, previous, current);
         *self.by_type.get_mut(ty) += delta;

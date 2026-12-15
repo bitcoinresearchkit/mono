@@ -10,11 +10,12 @@ use bitcoin::{
     Opcode, Script,
     opcodes::all::{
         OP_CHECKMULTISIG, OP_CHECKMULTISIGVERIFY, OP_CHECKSIG, OP_CHECKSIGVERIFY, OP_CODESEPARATOR,
-        OP_EQUALVERIFY, OP_HASH160, OP_HASH256, OP_OVER, OP_PICK, OP_PUSHNUM_1, OP_PUSHNUM_16,
-        OP_RETURN, OP_RIPEMD160, OP_SHA1, OP_SHA256, OP_SIZE,
+        OP_EQUALVERIFY, OP_HASH160, OP_HASH256, OP_OVER, OP_PICK, OP_PUSHNUM_1,
+        OP_RIPEMD160, OP_SHA1, OP_SHA256, OP_SIZE,
     },
     script::Instruction,
 };
+use brk_types::decode_op_n;
 use memchr::memmem::Finder;
 
 const MIN_POOL: usize = 50;
@@ -53,7 +54,7 @@ const PQSB_MIN_COMMITMENTS: usize = 20;
 /// Whether a script is built to a post-quantum scheme.
 pub fn is_post_quantum_script(script: &Script) -> bool {
     let bytes = script.as_bytes();
-    if bytes.len() < PQSB_ROUND.len() || bytes[0] == OP_RETURN.to_u8() {
+    if bytes.len() < PQSB_ROUND.len() || script.is_op_return() {
         return false;
     }
     // Most scripts a spend reveals are short, too short for the Binohash or the structural shape:
@@ -170,12 +171,7 @@ fn is_dummy_signature(bytes: &[u8]) -> bool {
 /// OP_1..OP_16, or a push of 1 to `max_push` bytes read little-endian and unsigned (as mempool).
 fn small_number(op: Option<&Instruction>, max_push: usize) -> Option<u32> {
     match *op? {
-        Instruction::Op(code) => {
-            let (code, first) = (code.to_u8(), OP_PUSHNUM_1.to_u8());
-            (first..=OP_PUSHNUM_16.to_u8())
-                .contains(&code)
-                .then(|| u32::from(code - first + 1))
-        }
+        Instruction::Op(code) => decode_op_n(code).map(u32::from),
         Instruction::PushBytes(bytes) => {
             let bytes = bytes.as_bytes();
             (1..=max_push)

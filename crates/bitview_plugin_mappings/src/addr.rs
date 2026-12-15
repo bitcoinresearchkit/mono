@@ -18,11 +18,11 @@ use crate::identity::IdentityVecs;
 /// Address types: each address index and its textual address.
 #[derive(Clone, Traversable)]
 pub struct Vecs {
-    /// P2PK-shaped outputs containing a 65-byte key field; the field is not
-    /// required to be a valid uncompressed public key.
+    /// P2PK outputs with a 65-byte key (first byte 0x04, 0x06 or 0x07), which need not be a
+    /// point on the curve.
     pub p2pk65: AddressVecs<P2PK65AddressIndex, P2PK65Bytes>,
-    /// P2PK-shaped outputs containing a 33-byte key field; the field is not
-    /// required to be a valid compressed public key.
+    /// P2PK outputs with a 33-byte key (first byte 0x02 or 0x03), which need not be a point on
+    /// the curve.
     pub p2pk33: AddressVecs<P2PK33AddressIndex, P2PK33Bytes>,
     /// Pay-to-public-key-hash outputs.
     pub p2pkh: AddressVecs<P2PKHAddressIndex, P2PKHBytes>,
@@ -50,7 +50,7 @@ pub struct ScriptVecs {
     /// Outputs not matching another recognized locking-script type.
     /// Zero-based type-specific output index assigned in canonical chain order.
     pub unknown_script: IdentityVecs<UnknownScriptOutputIndex, TxIndex>,
-    /// Outputs whose locking script begins with `OP_RETURN`.
+    /// Outputs of type `op_return`: `OP_RETURN` and then only pushes, Core's nulldata.
     /// Zero-based type-specific output index assigned in canonical chain order.
     pub op_return: IdentityVecs<OpReturnOutputIndex, TxIndex>,
 }

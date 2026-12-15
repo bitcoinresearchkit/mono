@@ -2,8 +2,8 @@ macro_rules! with_transaction_features {
     ($macro:ident) => {
         $macro! {
             features {
-                /// Transactions that create or, outside coinbase, spend at least one P2PK-shaped output with a 33- or
-                /// 65-byte key field.
+                /// Transactions that create or, outside coinbase, spend at least one P2PK output: a key of a
+                /// size its first byte says, then `OP_CHECKSIG`.
                 #[traversable(lead = "Transactions with pay-to-public-key (P2PK) outputs, made or spent.")]
                 p2pk: has_p2pk, P2PK = 0;
                 /// Transactions that create or, outside coinbase, spend at least one pay-to-public-key-hash output.
@@ -46,10 +46,11 @@ macro_rules! with_transaction_features {
                 /// scheme, not that its coins are safe.
                 #[traversable(lead = "Transactions with post-quantum scripts, meant to be quantum safe: bare ones made or spent, wrapped ones spent.")]
                 post_quantum_script: has_post_quantum_script, POST_QUANTUM_SCRIPT = 24;
-                /// Transactions that create at least one output whose locking script begins with `OP_RETURN`.
+                /// Transactions that create at least one `op_return` output: `OP_RETURN` and then only
+                /// pushes, Core's nulldata.
                 #[traversable(lead = "Transactions with OP_RETURN outputs: data written on the chain.")]
                 op_return: has_op_return, OP_RETURN = 8;
-                /// Transactions that create a P2PK output whose shaped public key is invalid, or an output
+                /// Transactions that create an output shaped as a P2PK whose public key is invalid, or one
                 /// shaped as a bare multisig containing an invalid or recognized burn public key.
                 #[traversable(lead = "Transactions with invalid or burn public keys, often data written as keys.")]
                 fake_pubkey: has_fake_pubkey, FAKE_PUBKEY = 11;

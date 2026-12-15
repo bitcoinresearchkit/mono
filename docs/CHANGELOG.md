@@ -17,7 +17,7 @@ advisories. 1,826 series ids are new, 90 renamed ones answer as aliases and 12 a
 
 #### Upgrading
 
-- The first start indexes again from the first block (indexer version 56, was 53) and every plugin computes again
+- The first start indexes again from the first block (indexer version 57, was 53) and every plugin computes again
   from it: about as long as a first sync (about an hour and a quarter on a 16 GB Mac mini with a fast SSD). The server
   starts once that is done. Nothing needs deleting.
 - `--auditfrom` and `--checkaudits` are gone with the audit copier: a `config.toml` naming either stops at start
@@ -335,6 +335,32 @@ advisories. 1,826 series ids are new, 90 renamed ones answer as aliases and 12 a
   The `p2ms_*` and `unknown_script_*` series move with them, and the `nonstandard_tx_*` ones gain 6,890 transactions,
   net, that spend such an output. `fake_pubkey` and the public key counts read the keys written in these outputs as
   before; `uncompressed_pubkey_in_output_count` gains the 20 keys of the one 20-of-20, now multisig.
+- P2PK outputs, `OP_RETURN` outputs and wrapped multisig are now typed by Bitcoin Core's rules too. At block
+  980,186:
+  - A P2PK output's key is of the size its first byte says. 440 outputs with other bytes there, holding 0.00043473 BTC
+    and never spent, are `unknown_script`, not `p2pk`, and their 440 "addresses" are gone.
+    `p2pk_output_count_cumulative` is 3,580,356, not 3,580,796; `p2pk_utxo_count` 44,157, not 44,597; `p2pk_supply`
+    0.00043473 BTC lower; `p2pk_total_address_count` and `p2pk_funded_address_count` 440 lower each, as are the
+    all-type and exposed address counts, and `exposed_address_supply` 0.00043473 BTC lower.
+    `p2pk_output_tx_count_cumulative` loses 15 transactions.
+  - `OP_RETURN` followed by other than pushes is `unknown_script`, not `op_return`: 367 outputs, 353 of them in
+    coinbases, holding 600 sats, still unspendable. `op_return_output_count_cumulative` is 298,570,549, not
+    298,570,916 (`empty` 354 fewer, `unknown` 8, `bare_hash` 3, `komodo` and `text` 1 each);
+    `op_return_data_bytes_cumulative` 10,537 lower, `op_return_value_cumulative` 0.000006 BTC lower,
+    `op_return_tx_count_cumulative` 89 lower and `payment_count_cumulative` 22 higher.
+  - The other `op_return` series lose the same outputs: 12 fewer over 42 bytes; 7 outputs and transactions fewer
+    within the old relay limits and 7 beyond them (all oversized); and the transaction sizes and fees of the totals and
+    of each protocol fall with them (the total: 13,913 vbytes and 0.00805407 BTC of fees).
+  - Together the two add 807 outputs to `unknown_script_output_count_cumulative`, 440 unspent ones to
+    `unknown_script_utxo_count`, 0.00043473 BTC to `unknown_script_supply` and 376 transactions to
+    `unknown_script_output_tx_count_cumulative`.
+  - A witness or redeem script is multisig by the rule for bare ones: up to 20 keys, each of a valid size.
+    `p2wsh_multisig_input_count_cumulative` is 52,266,491, not 52,266,470, and
+    `p2sh_multisig_input_count_cumulative` 129,893,581, not 129,893,608. `p2sh_p2wsh_multisig_input_count_cumulative`
+    is unchanged.
+- The API types those 807 outputs `unknown` in `scriptpubkey_type`, as Core does; Esplora calls them `p2pk` and
+  `op_return`.
+- The address API answers "invalid address" to a P2PK key in hex whose first byte doesn't match its length.
 - Pools whose coinbase tag isn't ASCII are now matched. 30 blocks tagged `七彩神仙鱼` or `🐟` are F2Pool's (28 were
   Unknown, one Bixin's, one EMCDPool's), and no other block changes. mempool.space still credits them as before. The
   pool series are computed again once, on the first start.

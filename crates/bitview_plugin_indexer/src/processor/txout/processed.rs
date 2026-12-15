@@ -45,9 +45,9 @@ impl ProcessedOutput {
     pub fn script_legacy_sigops(&self) -> usize {
         match self.data {
             ProcessedOutputData::Address(_) => usize::from(is_single_sig(self.output_type)),
-            ProcessedOutputData::OpReturn(facts) => facts.legacy_sigops as usize,
             ProcessedOutputData::Script { legacy_sigops } => legacy_sigops as usize,
-            ProcessedOutputData::None => 0,
+            // `OP_RETURN` and then only pushes: no signature opcode.
+            ProcessedOutputData::OpReturn(_) | ProcessedOutputData::None => 0,
             ProcessedOutputData::Resolved(_) => unreachable!(),
         }
     }
