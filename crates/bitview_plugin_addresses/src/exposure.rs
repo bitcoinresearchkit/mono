@@ -34,9 +34,10 @@ pub fn aliases() -> Vec<SeriesAlias> {
 #[derive(Traversable)]
 pub struct Exposure<M: StorageMode = Rw> {
     /// Bitcoin paid in each block to addresses already exposed when paid: every pay-to-key and
-    /// Taproot output, and outputs to a hashed address that has spent. The two coinbase outputs
-    /// BIP30 duplicates overwrote at heights 91,842 and 91,880 leave as a negative inflow, netted
-    /// within their blocks.
+    /// Taproot output, and outputs to a hashed address that has spent, its first spending
+    /// transaction included (the change back from it). The two coinbase outputs BIP30 duplicates
+    /// overwrote at heights 91,842 and 91,880 leave as a negative inflow, netted within their
+    /// blocks.
     /// Counted per address: a key made public by another address of the same key isn't counted;
     /// the exposed supply that left out was 2,832 BTC (0.04% more exposed) at block 979,786.
     #[traversable(
@@ -45,18 +46,18 @@ pub struct Exposure<M: StorageMode = Rw> {
         lead = "Exposed inflow: bitcoin paid to addresses already exposed."
     )]
     pub inflow: CumulativeValue<M>,
-    /// Bitcoin left at hashed addresses by the spends that exposed them: what an address keeps
-    /// after its first spending block's spends. Inflow plus revealed minus outflow is each
-    /// block's change in the exposed supply.
+    /// Bitcoin left unspent at hashed addresses by the spends that exposed them: what an address
+    /// holds after its first spending transaction's spends, that transaction's change apart (it is
+    /// inflow). Inflow plus revealed minus outflow is each block's change in the exposed supply.
     /// Counted per address: a key made public by another address of the same key isn't counted;
     /// the exposed supply that left out was 2,832 BTC (0.04% more exposed) at block 979,786.
     #[traversable(
         wrap = "exposed",
         rename = "revealed",
-        lead = "Exposed revealed: bitcoin newly exposed, left at addresses by the spend that revealed their keys."
+        lead = "Exposed revealed: bitcoin newly exposed, left unspent at addresses by the spend that revealed their keys."
     )]
     pub revealed: CumulativeValue<M>,
-    /// Bitcoin spent in each block from addresses exposed before the block.
+    /// Bitcoin spent in each block from addresses exposed before the spending transaction.
     /// Counted per address: a key made public by another address of the same key isn't counted;
     /// the exposed supply that left out was 2,832 BTC (0.04% more exposed) at block 979,786.
     #[traversable(
@@ -66,9 +67,9 @@ pub struct Exposure<M: StorageMode = Rw> {
     )]
     pub outflow: CumulativeValue<M>,
     /// Bitcoin spent in each block from hashed addresses (P2PKH, P2SH, P2WPKH, P2WSH) whose public
-    /// key or script was hidden before the block: spends that show it. With the exposed outflow,
-    /// everything addresses spent. Spends of outputs that are no address, such as bare multisig,
-    /// are in neither.
+    /// key or script was hidden before the spending transaction: spends that show it. With the
+    /// exposed outflow, everything addresses spent. Spends of outputs that are no address, such as
+    /// bare multisig, are in neither.
     /// Counted per address: an address whose key another address of the same key made public
     /// counts as hidden; the exposed supply that left out was 2,832 BTC (0.04% more exposed) at
     /// block 979,786.

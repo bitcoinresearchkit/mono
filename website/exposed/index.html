@@ -1175,13 +1175,13 @@
         <div class="key" id="turnkey" role="group" aria-label="Shown"><button type="button" data-of="inflow" style="--c:var(--exposed)">Paid in <b></b></button><button type="button" data-of="outflow" style="--c:var(--out)">Moved out <b></b></button></div>
         <div class="plot mid" id="turnplot" role="img" aria-label="Each day of the past year: bitcoin paid to exposed addresses above the line, bitcoin moved out of them below it"></div>
         <p class="data"><a id="flowcsv" download="exposed-flows-daily.csv">Download data</a></p>
-        <h2 id="newly">How fast do hidden coins become exposed?</h2>
+        <h2 id="newly">How fast do hidden coins become exposed in place?</h2>
         <p class="live" id="newlylive">&nbsp;</p>
         <p class="read" id="newlyread">&nbsp;</p>
-        <div class="plot low" id="newlyplot" role="img" aria-label="Each day of the past year: bitcoin newly exposed by an address's first spend"></div>
+        <div class="plot low" id="newlyplot" role="img" aria-label="Each day of the past year: bitcoin exposed in place by an address's first spend"></div>
         <h2 id="reuse">How many outputs are exposed on arrival?</h2>
         <p class="live" id="reuselive">&nbsp;</p>
-        <p class="sub">Taproot, pay to key, or an address that spent in an earlier block. Change back to an address that had spent before counts, but change from its very first spend doesn't.</p>
+        <p class="sub">Taproot, pay to key, or an address that has spent before. Change back to the sender counts too.</p>
         <p class="read" id="reuseread">&nbsp;</p>
         <div class="plot low" id="reuseplot" role="img" aria-label="Each day of the past year: the share of the week's outputs exposed on arrival"></div>
       </section>
@@ -2028,7 +2028,7 @@
         if (!perBlock) return;
         const f = perBlock, w = whyOf(whyDays), N = w.b - w.a, at = kept(whyChart), box = $("whyplot");
         $("whylive").textContent = whySays(w, whyDays), ($("whyof").textContent = `Exposed BTC ${overWords(whyDays)}, by where it went`), ($("whysize").innerHTML = sizeSays(w));
-        const rows = /** @type {[string, number, string][]} */ ([["Moved to hidden addresses", -w.hidden, "var(--hidden)"], ["Paid in from elsewhere, less fees", w.other, "var(--exposed)"], ["Newly exposed by a first spend", w.revealed, "var(--exposed)"], ["Together", w.net, "var(--ink)"]]);
+        const rows = /** @type {[string, number, string][]} */ ([["Moved to hidden addresses", -w.hidden, "var(--hidden)"], ["Paid in from coins not yet exposed, less fees", w.other, "var(--exposed)"], ["Exposed in place by a first spend", w.revealed, "var(--exposed)"], ["Together", w.net, "var(--ink)"]]);
         diverge("whyrows", rows.map(([name, v, color]) => ({ name, v, say: `<b>${signed(Math.round(v))}</b>`, color })));
         // (The change added up from the window's first block, a step a block, zero always in view: its horizon. Its values
         // unsigned, as on the page's other seas, the horizon telling the side: a sign took the axis past a sixth of the
@@ -2386,7 +2386,7 @@
         $("flowcsv").setAttribute("href", flow.csv);
         const median = (/** @type {Float64Array} */ v) => Float64Array.from(v.subarray(0, -1)).sort()[(v.length - 1) >> 1];
         $("turnlive").textContent = `On a typical day about ${short(median(flow.inflow))} BTC is paid in and ${short(median(flow.outflow))} moved out`;
-        $("newlylive").textContent = `On a typical day ${short(median(flow.revealed))} BTC is newly exposed, by an address's first spend`;
+        $("newlylive").textContent = `On a typical day ${short(median(flow.revealed))} BTC is exposed in place, by an address's first spend`;
         const lastShare = flow.reused.findLast((v) => v === v) ?? NaN;
         $("reuselive").textContent = `${Math.round(lastShare)}% of the past week's outputs were exposed on arrival`;
       }
@@ -2395,7 +2395,7 @@
         const f = flow, day = i === null ? "" : `<b>${dayMonth(f.date[i])}${running(f.date[i]) ? ", so far" : ""}</b>`;
         $("turnread").innerHTML = day || "BTC to and from exposed addresses, a day";
         keyValues("turnkey", (k) => (i === null ? "" : short(f[/** @type {"inflow" | "outflow"} */ (k)][i])));
-        $("newlyread").innerHTML = i === null ? "Newly exposed BTC a day" : `${day}: ${short(f.revealed[i])} BTC newly exposed`;
+        $("newlyread").innerHTML = i === null ? "BTC exposed in place a day" : `${day}: ${short(f.revealed[i])} BTC exposed in place`;
         $("reuseread").innerHTML = i === null ? "Share of a week's outputs" : `<b>Week to ${dayMonth(f.date[i])}</b>: ${share(f.reused[i] / 100, f.reused[i] / 100, 1)} of outputs`;
       }
       const turnOff = switches(["turnkey"], () => turnDraw(looks()));

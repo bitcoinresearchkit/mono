@@ -6,21 +6,31 @@ use super::TxIndexes;
 pub struct Received {
     pub total_value: Sats,
     pub output_count: u32,
+    /// Of those, the outputs paid by the address's first spending transaction of the block or a
+    /// later one, which show its key before they arrive, and their value.
+    pub after_spend_count: u32,
+    pub after_spend_value: Sats,
     pub tx_indexes: TxIndexes,
 }
 
 impl Received {
-    pub fn new(value: Sats, tx_index: TxIndex) -> Self {
+    pub fn new(value: Sats, tx_index: TxIndex, after_spend: bool) -> Self {
         Self {
             total_value: value,
             output_count: 1,
+            after_spend_count: u32::from(after_spend),
+            after_spend_value: if after_spend { value } else { Sats::ZERO },
             tx_indexes: TxIndexes::new(tx_index),
         }
     }
 
-    pub fn add(&mut self, value: Sats, tx_index: TxIndex) {
+    pub fn add(&mut self, value: Sats, tx_index: TxIndex, after_spend: bool) {
         self.total_value += value;
         self.output_count += 1;
+        if after_spend {
+            self.after_spend_count += 1;
+            self.after_spend_value += value;
+        }
         self.tx_indexes.push(tx_index);
     }
 }

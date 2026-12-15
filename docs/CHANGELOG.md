@@ -155,8 +155,9 @@ advisories. 1,826 series ids are new, 93 renamed ones answer as aliases and none
   from their funding, any other once it spent), counted per address (a
   key made public by another address of the same key isn't counted: 2,832 BTC, 0.04% more exposed, at block 979,786).
   Their count, supply and bands are for all addresses and for each address type; their flows, for all addresses together, in BTC and dollars, per block, cumulative and over 24 hours, a week, a month and a year:
-  `exposed_address_inflow` (paid to addresses already exposed), `exposed_address_outflow` (spent from them) and
-  `exposed_address_revealed` (left at addresses by the spend that revealed their keys). Their activity per block:
+  `exposed_address_inflow` (paid to addresses already exposed, the change of an address's first spend among them),
+  `exposed_address_outflow` (spent from them) and `exposed_address_revealed` (left unspent at addresses by the spend
+  that revealed their keys). Their activity per block:
   `active_exposed_address_count` (with `_avg_*`), `input_from_exposed_address_count` and
   `output_to_exposed_address_count`, each with its share, cumulative and window sums. Their balance bands, from
   `balance_1_to_10_sats_…` to `balance_over_100k_btc_…`: count, supply, `_usd`,
@@ -168,7 +169,7 @@ advisories. 1,826 series ids are new, 93 renamed ones answer as aliases and none
   `newly_exposed_address_supply`, whose 12 ids (`_usd`, `_cumulative`, `_sum_24h` …) answer as aliases of
   `exposed_address_revealed`'s on the server only (no released client had them), and 18.9% higher, the outflow 0.3%:
   when an address first spent several outputs in one block, some of those first spends counted as coins newly exposed
-  and then as coins leaving an exposed address. Only addresses exposed before the block count as outflow.
+  and then as coins leaving an exposed address. Only addresses exposed before the spending transaction count as outflow.
 - Where the exposed bitcoin goes: of what leaves addresses whose public key is shown on the chain, the part paid to
   addresses whose key is still hidden (hashed addresses that never spent), as
   `exposed_address_outflow_to_hidden_address`, and the same for pay-to-public-key outputs alone, a part of

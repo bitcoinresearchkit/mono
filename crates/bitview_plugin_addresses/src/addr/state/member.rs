@@ -50,7 +50,8 @@ pub struct ReuseState {
 /// Per block, what each shard sees of the exposed supply's moves; the rest is in `Outflow`.
 #[derive(Default, Clone, Copy, AddAssign)]
 pub struct ExposureFlows {
-    /// Paid to addresses already exposed; a forgotten BIP30 output takes its value back out.
+    /// Paid to addresses already exposed, or exposed by an earlier spend in the paying
+    /// transaction or before it; a forgotten BIP30 output takes its value back out.
     pub inflow: Sats,
     /// The change in the exposed supply of addresses that never spent, by first-funding year.
     pub never_spent: YearSats<i64>,

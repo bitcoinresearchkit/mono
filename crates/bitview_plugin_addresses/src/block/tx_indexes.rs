@@ -21,6 +21,12 @@ impl TxIndexes {
         }
     }
 
+    /// The earliest.
+    #[inline]
+    pub fn first(&self) -> TxIndex {
+        self.0[0]
+    }
+
     #[inline]
     pub fn contains(&self, tx_index: TxIndex) -> bool {
         self.0.binary_search(&tx_index).is_ok()

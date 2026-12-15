@@ -24,12 +24,14 @@ not depend on it, while a spend counts in the band of its address's balance just
 (after all the block's receipts and its spends at earlier inputs), and an address that spends
 everything and receives again in one block is never empty. Strict transaction order would make
 a transaction that spends all of an address's outputs and sends change back to it an emptying
-and a reactivation.
+and a reactivation. Exposure on arrival is read in transaction order too: what a hashed
+address's first spending transaction and later ones in its block pay it arrives exposed, the
+change back from that spend included.
 
-Where the exposed coins go is the one thing read in transaction order, over each batch of blocks
-once its receipts and spends are applied. A spend leaves an exposed address when the address was
-exposed before the block, and it lands on a hidden one when the paid address is hashed and had not
-spent, in that transaction included: a chain of payments within a block counts at its first step
-alone.
+Where the exposed coins go is read in transaction order too, over each batch of blocks once its
+receipts and spends are applied. A spend leaves an exposed address when the address was exposed
+before the spending transaction, and it lands on a hidden one when the paid address is hashed and
+had not spent, in that transaction included: a chain of payments within a block counts at its
+first step alone.
 
 This plugin stores its records and scalar checkpoints in `addresses`.

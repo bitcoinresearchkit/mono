@@ -8,9 +8,10 @@ use crate::{
     block::{Received, ShardBlocks},
 };
 
-/// Group received value, output count and unique transaction uses per typed address, by shard.
-/// Returns how many outputs pay an address an input of the same transaction spends from: `blocks`
-/// must already hold the block's spends.
+/// Group received value, output count and unique transaction uses per typed address, by shard,
+/// with the part paid from the address's first spend in the block on. Returns how many outputs pay
+/// an address an input of the same transaction spends from: `blocks` must already hold the block's
+/// spends.
 pub fn process_outputs(
     blocks: &mut ShardBlocks,
     mut txs: impl Iterator<Item = TxIndex>,
@@ -31,20 +32,17 @@ pub fn process_outputs(
         }
 
         let block = blocks[shard_of(type_index)].get_mut_unwrap(output_type);
+        let sent = block.sent_txs.get(&type_index);
+        let after_spend = sent.is_some_and(|txs| txs.first() <= tx_index);
+        direct_reuse += u64::from(sent.is_some_and(|txs| txs.contains(tx_index)));
         match block.received.entry(type_index) {
             Entry::Occupied(mut entry) => {
-                entry.get_mut().add(value, tx_index);
+                entry.get_mut().add(value, tx_index, after_spend);
             }
             Entry::Vacant(entry) => {
-                entry.insert(Received::new(value, tx_index));
+                entry.insert(Received::new(value, tx_index, after_spend));
             }
         }
-        direct_reuse += u64::from(
-            block
-                .sent_txs
-                .get(&type_index)
-                .is_some_and(|txs| txs.contains(tx_index)),
-        );
     }
 
     debug_assert!(txs.next().is_none(), "excess output transaction ranges");

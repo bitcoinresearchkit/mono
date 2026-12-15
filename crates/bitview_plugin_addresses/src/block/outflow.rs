@@ -5,10 +5,11 @@ use vecdb::VecIndex;
 
 use super::{AddrCache, TxCounts};
 
-/// What a block spent from addresses exposed before it, and the parts of it that landed on
-/// addresses whose key was still hidden. A transaction's outputs belong to all its inputs alike, so
-/// the part is its exposed inputs' share, by value, of what it pays to hidden addresses. Also what
-/// it spent from addresses still hidden before it, the rest of what addresses spent.
+/// What a block spent from addresses exposed before the spending transaction, and the parts of it
+/// that landed on addresses whose key was still hidden. A transaction's outputs belong to all its
+/// inputs alike, so the part is its exposed inputs' share, by value, of what it pays to hidden
+/// addresses. Also what it spent from addresses still hidden before the spending transaction, the
+/// rest of what addresses spent.
 #[derive(Default, Clone, Copy)]
 pub struct Outflow {
     pub total: Sats,
@@ -47,7 +48,7 @@ impl Outflow {
             let values = &columns.input_values[inputs];
             for ((&output_type, &type_index), &value) in types.iter().zip(indexes).zip(values) {
                 spent += value;
-                if addresses.was_exposed_before(output_type, type_index, txs.first) {
+                if addresses.was_exposed_before(output_type, type_index, tx_index.into()) {
                     exposed += value;
                 } else if output_type.pubkey_exposed_by_spending() {
                     from_hidden += value;
