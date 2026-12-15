@@ -3102,7 +3102,7 @@ body[data-home] #charts-nav[aria-current="page"] {
 
   .home-start {
     position: relative;
-    margin-top: max(96px, calc(38dvh - var(--home-top) - 24px));
+    margin-top: max(96px, calc(38svh - var(--home-top) - 24px));
     text-align: center;
   }
 
@@ -3818,7 +3818,7 @@ svg.plot {
     right: 0;
     bottom: 0;
     left: 0;
-    max-height: 70dvh;
+    max-height: 70svh;
     border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
     padding: 7px calc(6px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(6px + env(safe-area-inset-left));
     transition: transform var(--sheet);

@@ -105,7 +105,7 @@ export async function finish(recipe, markup) {
   // is shot.)
   const canvas = document.createElement("canvas");
   canvas.width = CARD.WIDTH * RECIPE.density, canvas.height = H * RECIPE.density;
-  Object.assign(canvas.style, { position: "fixed", inset: 0, width: "100vw", height: "100vh", zIndex: 2147483647, pointerEvents: "none" });
+  Object.assign(canvas.style, { position: "fixed", inset: 0, width: "100vw", height: "100vh", zIndex: 2147483647, pointerEvents: "none" }); // A card is shot in a window of its own size, with no toolbar to resize it.
   const dated = getComputedStyle(document.documentElement).getPropertyValue("--card-dated").trim() === "yes";
   const mark = await drawMark(/** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d")), RECIPE.density, dated ? today() : undefined);
   /** @type {(e: Element) => string} */
