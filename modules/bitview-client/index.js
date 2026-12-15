@@ -8152,7 +8152,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.14.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "5c100d905c7cb8903f18b3a9a9a59fba083b289c3cfc8159ad21ef4fed035d59";
+  static HASH = "82c620c0a8ac5dd4fc2ce83ee5b488ac6e3d3c5889c9194eda9cb60762350d96";
 
   INDEXES = /** @type {const} */ ([
     "minute10",
@@ -10224,7 +10224,31 @@ class BitviewClient extends BitviewClientBase {
   /**
    * Transactions a block left out of or added to its expected template
    *
-   * The block's health and which transactions it left out of, or added to, the block template expected from the mempool: `missingTxs` (expected at 1 sat/vB or more, not mined, and not displaced by better-paying extras), `freshTxs` (expected, their package first seen within 3 minutes of the block, so not counted), `fullrbfTxs` (expected ones the block double-spent, with their descendants, and the mined ones that did it), `addedTxs` (mined, known but not expected) and `unseenTxs` (mined, not in the mempool before); `prioritizedTxs`, `sigopTxs` and `acceleratedTxs` are always empty here. A block with no audit answers 204 with no body, as mempool.space does, which Bitview's clients and MCP tool read as `null`.
+   * The block's health and which transactions it left out of, or added to, the block template expected from the mempool: `missingTxs` (expected at 1 sat/vB or more, not mined, and not displaced by better-paying extras), `freshTxs` (expected, their package first seen within 3 minutes of the block, so not counted), `fullrbfTxs` (expected ones the block double-spent, with their descendants, and the mined ones that did it), `addedTxs` (mined, known but not expected) and `unseenTxs` (mined, not in the mempool before); `prioritizedTxs`, `sigopTxs` and `acceleratedTxs` are always empty here. A block with no audit answers 204 with no body, as mempool.space does, which the MCP tool reads as `null`.
+   *
+   * A 204 (no content) fails; the same name ending in "or null" reads it as null.
+   *
+   * Endpoint: `GET /api/v1/mining/blocks/audit/{hash}`
+   *
+   * @param {BlockHash} hash
+   * @param {object} [options]
+   * @param {AbortSignal} [options.signal]
+   * @param {(value: Frozen<AuditDetail>) => void} [options.onValue]
+   * @param {boolean} [options.cache]
+   * @param {boolean} [options.memCache]
+   * @returns {Promise<Frozen<AuditDetail>>}
+   */
+  async getBlockAudit(hash, { signal, onValue, cache, memCache } = {}) {
+    const path = `/api/v1/mining/blocks/audit/${encodeURIComponent(hash)}`;
+    return this.getJson(path, { signal, onValue, cache, memCache });
+  }
+
+  /**
+   * Transactions a block left out of or added to its expected template
+   *
+   * The block's health and which transactions it left out of, or added to, the block template expected from the mempool: `missingTxs` (expected at 1 sat/vB or more, not mined, and not displaced by better-paying extras), `freshTxs` (expected, their package first seen within 3 minutes of the block, so not counted), `fullrbfTxs` (expected ones the block double-spent, with their descendants, and the mined ones that did it), `addedTxs` (mined, known but not expected) and `unseenTxs` (mined, not in the mempool before); `prioritizedTxs`, `sigopTxs` and `acceleratedTxs` are always empty here. A block with no audit answers 204 with no body, as mempool.space does, which the MCP tool reads as `null`.
+   *
+   * A 204 (no content) reads as null.
    *
    * Endpoint: `GET /api/v1/mining/blocks/audit/{hash}`
    *
@@ -10236,9 +10260,9 @@ class BitviewClient extends BitviewClientBase {
    * @param {boolean} [options.memCache]
    * @returns {Promise<Frozen<?AuditDetail>>}
    */
-  async getBlockAudit(hash, { signal, onValue, cache, memCache } = {}) {
+  async getBlockAuditOrNull(hash, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/v1/mining/blocks/audit/${encodeURIComponent(hash)}`;
-    return this.getJson(path, { signal, onValue, cache, memCache });
+    return this.getJsonOrNull(path, { signal, onValue, cache, memCache });
   }
 
   /**

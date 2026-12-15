@@ -173,7 +173,12 @@ impl BitviewClientBase {
     }
 
     pub fn get_json<T: DeserializeOwned>(&self, path: &str) -> Result<T> {
-        parse_json(self.get(path, read_json)?)
+        parse_json(self.get(path, read_json)?.ok_or_else(|| no_content(path))?)
+    }
+
+    /// `get_json` reading a 204 (no content) as `None`.
+    pub fn get_json_or_none<T: DeserializeOwned>(&self, path: &str) -> Result<Option<T>> {
+        self.get(path, read_json)?.map(parse_json).transpose()
     }
 
     pub fn get_text(&self, path: &str) -> Result<String> {
@@ -191,7 +196,7 @@ impl BitviewClientBase {
         body: &str,
         content_type: &str,
     ) -> Result<T> {
-        parse_json(self.post(path, body, content_type, read_json)?)
+        parse_json(self.post(path, body, content_type, read_json)?.ok_or_else(|| no_content(path))?)
     }
 
     /// POSTs `body` as `content_type`, reading the text answer.
@@ -279,12 +284,24 @@ fn from_server(response: &Response<Body>) -> bool {
         || response.status().is_success() && cache_keeps(headers)
 }
 
-/// A JSON answer's bytes. A 204 has none: it reads as `null`, which a nullable type takes as `None`.
-fn read_json(status: StatusCode, body: BodyWithConfig<'_>) -> std::result::Result<Vec<u8>, ureq::Error> {
+/// A JSON answer's bytes; none for a 204 (no content).
+fn read_json(
+    status: StatusCode,
+    body: BodyWithConfig<'_>,
+) -> std::result::Result<Option<Vec<u8>>, ureq::Error> {
     if status == StatusCode::NO_CONTENT {
-        Ok(b"null".to_vec())
+        Ok(None)
     } else {
-        body.read_to_vec()
+        body.read_to_vec().map(Some)
+    }
+}
+
+/// A 204 (no content) where the method reads a JSON answer.
+fn no_content(path: &str) -> BitviewError {
+    BitviewError {
+        status: Some(204),
+        code: None,
+        message: format!("{path}: 204, no content"),
     }
 }
 

@@ -517,7 +517,7 @@
       "tool": {
         "name": "get_block_audit",
         "title": "Transactions a block left out of or added to its expected template",
-        "description": "Bitcoin: The block's health and which transactions it left out of, or added to, the block template expected from the mempool: `missingTxs` (expected at 1 sat/vB or more, not mined, and not displaced by better-paying extras), `freshTxs` (expected, their package first seen within 3 minutes of the block, so not counted), `fullrbfTxs` (expected ones the block double-spent, with their descendants, and the mined ones that did it), `addedTxs` (mined, known but not expected) and `unseenTxs` (mined, not in the mempool before); `prioritizedTxs`, `sigopTxs` and `acceleratedTxs` are always empty here. A block with no audit answers 204 with no body, as mempool.space does, which Bitview's clients and MCP tool read as `null`.",
+        "description": "Bitcoin: The block's health and which transactions it left out of, or added to, the block template expected from the mempool: `missingTxs` (expected at 1 sat/vB or more, not mined, and not displaced by better-paying extras), `freshTxs` (expected, their package first seen within 3 minutes of the block, so not counted), `fullrbfTxs` (expected ones the block double-spent, with their descendants, and the mined ones that did it), `addedTxs` (mined, known but not expected) and `unseenTxs` (mined, not in the mempool before); `prioritizedTxs`, `sigopTxs` and `acceleratedTxs` are always empty here. A block with no audit answers 204 with no body, as mempool.space does, which the MCP tool reads as `null`.",
         "inputSchema": {
           "type": "object",
           "properties": {

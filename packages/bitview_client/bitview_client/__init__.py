@@ -2123,9 +2123,13 @@ def _response_error(status: int, data: bytes, url: str) -> BitviewError:
     )
 
 
-def _json(status: int, data: bytes) -> Any:
-    """The decoded JSON, or `None` for a 204, an answer with no content."""
-    return None if status == 204 else json.loads(data)
+def _json(status: int, data: bytes, path: str, or_none: bool = False) -> Any:
+    """The decoded JSON. A 204 (no content) raises, or reads as `None` if `or_none`."""
+    if status != 204:
+        return json.loads(data)
+    if or_none:
+        return None
+    raise BitviewError(f"{path}: 204, no content", status)
 
 
 def _segment(value: Any) -> str:
@@ -2237,7 +2241,11 @@ class BitviewClientBase:
         return self._request("GET", path)[1]
 
     def get_json(self, path: str) -> Any:
-        return _json(*self._request("GET", path))
+        return _json(*self._request("GET", path), path)
+
+    def get_json_or_none(self, path: str) -> Any:
+        """`get_json` reading a 204 (no content) as `None`."""
+        return _json(*self._request("GET", path), path, or_none=True)
 
     def get_text(self, path: str) -> str:
         return self.get(path).decode()
@@ -2246,7 +2254,7 @@ class BitviewClientBase:
         return self._request("POST", path, body, content_type)[1]
 
     def post_json(self, path: str, body: str = "", content_type: Optional[str] = None) -> Any:
-        return _json(*self._request("POST", path, body, content_type))
+        return _json(*self._request("POST", path, body, content_type), path)
 
     def post_text(self, path: str, body: str = "", content_type: Optional[str] = None) -> str:
         return self.post(path, body, content_type).decode()
@@ -7460,13 +7468,25 @@ class BitviewClient(BitviewClientBase):
         Endpoint: `GET /api/v1/block/{hash}/audit-summary`"""
         return self.get_json(f'/api/v1/block/{_segment(hash)}/audit-summary')
 
-    def get_block_audit(self, hash: BlockHash) -> Optional[AuditDetail]:
+    def get_block_audit(self, hash: BlockHash) -> AuditDetail:
         """Transactions a block left out of or added to its expected template.
 
-        The block's health and which transactions it left out of, or added to, the block template expected from the mempool: `missingTxs` (expected at 1 sat/vB or more, not mined, and not displaced by better-paying extras), `freshTxs` (expected, their package first seen within 3 minutes of the block, so not counted), `fullrbfTxs` (expected ones the block double-spent, with their descendants, and the mined ones that did it), `addedTxs` (mined, known but not expected) and `unseenTxs` (mined, not in the mempool before); `prioritizedTxs`, `sigopTxs` and `acceleratedTxs` are always empty here. A block with no audit answers 204 with no body, as mempool.space does, which Bitview's clients and MCP tool read as `null`.
+        The block's health and which transactions it left out of, or added to, the block template expected from the mempool: `missingTxs` (expected at 1 sat/vB or more, not mined, and not displaced by better-paying extras), `freshTxs` (expected, their package first seen within 3 minutes of the block, so not counted), `fullrbfTxs` (expected ones the block double-spent, with their descendants, and the mined ones that did it), `addedTxs` (mined, known but not expected) and `unseenTxs` (mined, not in the mempool before); `prioritizedTxs`, `sigopTxs` and `acceleratedTxs` are always empty here. A block with no audit answers 204 with no body, as mempool.space does, which the MCP tool reads as `null`.
+
+        A 204 (no content) fails; the same name ending in "or none" reads it as null.
 
         Endpoint: `GET /api/v1/mining/blocks/audit/{hash}`"""
         return self.get_json(f'/api/v1/mining/blocks/audit/{_segment(hash)}')
+
+    def get_block_audit_or_none(self, hash: BlockHash) -> Optional[AuditDetail]:
+        """Transactions a block left out of or added to its expected template.
+
+        The block's health and which transactions it left out of, or added to, the block template expected from the mempool: `missingTxs` (expected at 1 sat/vB or more, not mined, and not displaced by better-paying extras), `freshTxs` (expected, their package first seen within 3 minutes of the block, so not counted), `fullrbfTxs` (expected ones the block double-spent, with their descendants, and the mined ones that did it), `addedTxs` (mined, known but not expected) and `unseenTxs` (mined, not in the mempool before); `prioritizedTxs`, `sigopTxs` and `acceleratedTxs` are always empty here. A block with no audit answers 204 with no body, as mempool.space does, which the MCP tool reads as `null`.
+
+        A 204 (no content) reads as null.
+
+        Endpoint: `GET /api/v1/mining/blocks/audit/{hash}`"""
+        return self.get_json_or_none(f'/api/v1/mining/blocks/audit/{_segment(hash)}')
 
     def get_block_audit_score(self, hash: BlockHash) -> AuditScoreResponse:
         """Block health score of a block.

@@ -3937,11 +3937,27 @@ impl BitviewClient {
 
     /// Transactions a block left out of or added to its expected template
     ///
-    /// The block's health and which transactions it left out of, or added to, the block template expected from the mempool: `missingTxs` (expected at 1 sat/vB or more, not mined, and not displaced by better-paying extras), `freshTxs` (expected, their package first seen within 3 minutes of the block, so not counted), `fullrbfTxs` (expected ones the block double-spent, with their descendants, and the mined ones that did it), `addedTxs` (mined, known but not expected) and `unseenTxs` (mined, not in the mempool before); `prioritizedTxs`, `sigopTxs` and `acceleratedTxs` are always empty here. A block with no audit answers 204 with no body, as mempool.space does, which Bitview's clients and MCP tool read as `null`.
+    /// The block's health and which transactions it left out of, or added to, the block template expected from the mempool: `missingTxs` (expected at 1 sat/vB or more, not mined, and not displaced by better-paying extras), `freshTxs` (expected, their package first seen within 3 minutes of the block, so not counted), `fullrbfTxs` (expected ones the block double-spent, with their descendants, and the mined ones that did it), `addedTxs` (mined, known but not expected) and `unseenTxs` (mined, not in the mempool before); `prioritizedTxs`, `sigopTxs` and `acceleratedTxs` are always empty here. A block with no audit answers 204 with no body, as mempool.space does, which the MCP tool reads as `null`.
+    ///
+    /// A 204 (no content) fails; the same name ending in "or none" reads it as null.
     ///
     /// Endpoint: `GET /api/v1/mining/blocks/audit/{hash}`
-    pub fn get_block_audit(&self, hash: BlockHash) -> Result<Option<AuditDetail>> {
+    pub fn get_block_audit(&self, hash: BlockHash) -> Result<AuditDetail> {
         self.base.get_json(&format!(
+            "/api/v1/mining/blocks/audit/{}",
+            path_segment(hash)
+        ))
+    }
+
+    /// Transactions a block left out of or added to its expected template
+    ///
+    /// The block's health and which transactions it left out of, or added to, the block template expected from the mempool: `missingTxs` (expected at 1 sat/vB or more, not mined, and not displaced by better-paying extras), `freshTxs` (expected, their package first seen within 3 minutes of the block, so not counted), `fullrbfTxs` (expected ones the block double-spent, with their descendants, and the mined ones that did it), `addedTxs` (mined, known but not expected) and `unseenTxs` (mined, not in the mempool before); `prioritizedTxs`, `sigopTxs` and `acceleratedTxs` are always empty here. A block with no audit answers 204 with no body, as mempool.space does, which the MCP tool reads as `null`.
+    ///
+    /// A 204 (no content) reads as null.
+    ///
+    /// Endpoint: `GET /api/v1/mining/blocks/audit/{hash}`
+    pub fn get_block_audit_or_none(&self, hash: BlockHash) -> Result<Option<AuditDetail>> {
+        self.base.get_json_or_none(&format!(
             "/api/v1/mining/blocks/audit/{}",
             path_segment(hash)
         ))

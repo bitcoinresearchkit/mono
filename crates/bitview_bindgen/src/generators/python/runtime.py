@@ -25,9 +25,13 @@ def _response_error(status: int, data: bytes, url: str) -> BitviewError:
     )
 
 
-def _json(status: int, data: bytes) -> Any:
-    """The decoded JSON, or `None` for a 204, an answer with no content."""
-    return None if status == 204 else json.loads(data)
+def _json(status: int, data: bytes, path: str, or_none: bool = False) -> Any:
+    """The decoded JSON. A 204 (no content) raises, or reads as `None` if `or_none`."""
+    if status != 204:
+        return json.loads(data)
+    if or_none:
+        return None
+    raise BitviewError(f"{path}: 204, no content", status)
 
 
 def _segment(value: Any) -> str:
@@ -139,7 +143,11 @@ class BitviewClientBase:
         return self._request("GET", path)[1]
 
     def get_json(self, path: str) -> Any:
-        return _json(*self._request("GET", path))
+        return _json(*self._request("GET", path), path)
+
+    def get_json_or_none(self, path: str) -> Any:
+        """`get_json` reading a 204 (no content) as `None`."""
+        return _json(*self._request("GET", path), path, or_none=True)
 
     def get_text(self, path: str) -> str:
         return self.get(path).decode()
@@ -148,7 +156,7 @@ class BitviewClientBase:
         return self._request("POST", path, body, content_type)[1]
 
     def post_json(self, path: str, body: str = "", content_type: Optional[str] = None) -> Any:
-        return _json(*self._request("POST", path, body, content_type))
+        return _json(*self._request("POST", path, body, content_type), path)
 
     def post_text(self, path: str, body: str = "", content_type: Optional[str] = None) -> str:
         return self.post(path, body, content_type).decode()

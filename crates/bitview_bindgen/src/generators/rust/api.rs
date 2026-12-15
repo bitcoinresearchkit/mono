@@ -1,6 +1,9 @@
 use std::fmt::Write;
 
-use crate::{Endpoint, ResponseKind, Ty, VERSION, generators::write_description, to_snake_case};
+use crate::{
+    Endpoint, ResponseKind, Ty, VERSION, client_methods, generators::write_description,
+    to_snake_case,
+};
 
 use super::types::{rust_param_type, rust_type};
 
@@ -78,10 +81,7 @@ impl BitviewClient {{
 }
 
 fn generate_api_methods(output: &mut String, endpoints: &[Endpoint]) {
-    for endpoint in endpoints
-        .iter()
-        .filter(|endpoint| endpoint.should_generate())
-    {
+    for endpoint in &client_methods(endpoints, "none") {
         generate_method(output, endpoint);
     }
 }
@@ -151,6 +151,8 @@ fn generate_method(output: &mut String, endpoint: &Endpoint) {
 fn fetch(verb: &str, endpoint: &Endpoint) -> (String, &'static str) {
     let (kind, decode) = if endpoint.returns_binary() {
         ("bytes", "")
+    } else if endpoint.no_content {
+        ("json_or_none", "")
     } else if endpoint.returns_json() || endpoint.response_kind.text_is_numeric() {
         ("json", "")
     } else if matches!(
