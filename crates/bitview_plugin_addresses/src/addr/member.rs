@@ -179,8 +179,9 @@ pub struct ReuseEvents<M: StorageMode = Rw> {
     /// Received outputs that leave their address meeting the predicate: for reuse, every output
     /// after an address's first lifetime output; for respending, outputs to an address that had
     /// already spent more than one output when the receive was applied; for exposure, outputs to
-    /// an address exposed once the receive is applied (every pay-to-key and Taproot output, and
-    /// outputs to a hashed address that has spent). Multiple qualifying outputs to one address
+    /// an address exposed when paid, in transaction order (every pay-to-key and Taproot output,
+    /// and outputs to a hashed address that has spent, the paying transaction included, so the
+    /// change back from its first spend counts). Multiple qualifying outputs to one address
     /// count separately. Shares are of the outputs the addresses received; undefined (null) when
     /// there are none.
     pub outputs: EventCount<M>,

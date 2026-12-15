@@ -5,7 +5,7 @@ use std::{
 
 use bitview_cohort::{AddressType, AddressTypeId, AmountRange};
 use bitview_distribution::readers::{BatchColumns, BlockBounds, index_range};
-use bitview_plugin_indexer::{Indexer, overwritten_output};
+use bitview_plugin_indexer::{Indexer, genesis_output, overwritten_output};
 use bitview_plugin_mappings::Vecs as MappingsVecs;
 use bitview_primitives::{AddrTypeId, ByAddrType, Count, TypeIndex};
 use bitview_vecs::PerBlockCumulativeRolling;
@@ -484,7 +484,7 @@ fn process_shard(
             starts: year_starts,
         };
         let TypeBlock {
-            received,
+            mut received,
             spends,
             sent_txs,
         } = mem::take(block);
@@ -492,6 +492,12 @@ fn process_shard(
             member.reset_per_block();
         }
         lookup.update_tx_counts(&received, sent_txs);
+        // The genesis output never enters the UTXO set: its address is seen in the block and paid
+        // nothing, after the counts give it the record every new address takes. Only the address
+        // API adds the output back (`Query::addr`).
+        if genesis_output(calendar.height).is_some() {
+            received.clear();
+        }
         transfers.prepare(received.keys().copied());
         let mut cohorts = CohortLog::with_capacity(received.len() + spends.len());
         process_received(

@@ -1,5 +1,6 @@
 use std::{thread, time::Instant};
 
+use bitview_cohort::SpendableTypeId;
 use bitview_distribution::metrics::ShareTotals;
 use bitview_plugin::{ImportContext, Plugin};
 use bitview_plugin_addresses::{ID as ADDRESSES_ID, Vecs as Addresses};
@@ -157,7 +158,14 @@ impl DefaultPlugins {
         })?;
 
         let addresses = timed_import(ADDRESSES_ID, || {
-            Addresses::import(context, &mappings, &window_starts, &price, totals)
+            Addresses::import(
+                context,
+                &mappings,
+                &window_starts,
+                &price,
+                totals,
+                utxos.type_supply(SpendableTypeId::P2MS),
+            )
         })?;
 
         // Holders derives from the cost bases Profitability computes.

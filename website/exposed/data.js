@@ -53,8 +53,7 @@ const exposedId = (k) => (DESIGN.includes(/** @type {any} */ (k)) ? `${k}_supply
 
 /** Where every bitcoin's key stands, week by week since 2009 (a day is under a pixel across 17 years, and its noise drew
  * as jitter): each band's amount, each kind's coins and its exposed part, and each week's date and supply. Only coins
- * that can be spent: each kind's whole is the UTXO set's (`*_supply`; pay to key's leaves out the genesis block's 50 BTC
- * that `p2pk_exposed_address_supply` counts), so the bands add up to circulating supply. */
+ * that can be spent: each kind's whole is the UTXO set's (`*_supply`), so the bands add up to circulating supply. */
 export async function history() {
   const ids = ["date", "circulating_supply", "unknown_script_supply", ...KINDS.map((k) => `${k}_supply`), ...HASHED.map((k) => `${k}_exposed_address_supply`)];
   const got = Object.fromEntries((await bulk(ids, "week1", 0)).map((g, j) => [ids[j], g.data]));
@@ -141,13 +140,12 @@ export async function year() {
 }
 
 /** The exposed total of each day since 2009-01-01, `year()`'s from its first day on: before it, the addresses' coins and
- * bare multisig's, which has no address, less the genesis block's 50 BTC, which nobody can spend (the same sum as the
- * kinds'). NaN on the days before any block. @param {Awaited<ReturnType<typeof year>>} y */
+ * bare multisig's, which has no address (the same sum as the kinds'). NaN on the days before any block. @param {Awaited<ReturnType<typeof year>>} y */
 export async function totals(y) {
   const ids = ["exposed_address_supply", "p2ms_supply"], [addresses, multisig] = (await bulk(ids, "day1", 0, y.start)).map((g) => g.data);
   if (addresses.length !== y.start || multisig.length !== y.start) throw new Error(`exposed: the total has ${addresses.length} and ${multisig.length} of the ${y.start} days before the year`);
   const all = new Float64Array(y.start + y.total.length);
-  addresses.forEach((v, i) => (all[i] = v === null ? NaN : v + multisig[i] - 50));
+  addresses.forEach((v, i) => (all[i] = v === null ? NaN : v + multisig[i]));
   all.set(y.total, y.start);
   return { date: Array.from(all, (_, i) => iso(i)), total: all, /** Bare multisig's, before the year. */ multisig: /** @type {(number | null)[]} */ (multisig), csv: csv(["date", ...ids], "day1", 0) };
 }

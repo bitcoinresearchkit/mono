@@ -8,7 +8,7 @@ use bitview_plugin_mappings::Vecs as MappingsVecs;
 use bitview_plugin_price::Vecs as PriceVecs;
 use bitview_vecs::{LazyWindowStartVec, PerBlockCumulativeRolling, shapes::Windows};
 use brk_error::Result;
-use brk_types::Version;
+use brk_types::{Height, Sats, Version};
 use vecdb::ReadableCloneableVec;
 
 use crate::{
@@ -25,9 +25,10 @@ impl Vecs {
         windows: &Windows<&LazyWindowStartVec>,
         prices: &PriceVecs,
         totals: ShareTotals<'_>,
+        p2ms_supply: &impl ReadableCloneableVec<Height, Sats>,
     ) -> Result<Self> {
         STORAGE.import_with_recovery(context, || {
-            Self::import_inner(context, mappings, windows, prices, totals)
+            Self::import_inner(context, mappings, windows, prices, totals, p2ms_supply)
         })
     }
 
@@ -37,6 +38,7 @@ impl Vecs {
         windows: &Windows<&LazyWindowStartVec>,
         prices: &PriceVecs,
         totals: ShareTotals<'_>,
+        p2ms_supply: &impl ReadableCloneableVec<Height, Sats>,
     ) -> Result<Self> {
         let db = STORAGE.open_database(context, 20_000_000)?;
         let caps = RealizedCaps::import_caps(&db, SAVED_CHECKPOINTS)?;
@@ -55,7 +57,12 @@ impl Vecs {
         let types = Box::new(AddressType::try_from_fn(|id| {
             AddressVecs::import(&ctx, &format!("{}_", id.key()))
         })?);
-        let exposure = Box::new(Exposure::import(&ctx, &all.exposed.supply.value.stored)?);
+        let exposure = Box::new(Exposure::import(
+            &ctx,
+            &all.exposed.supply.value.stored,
+            p2ms_supply,
+            totals.supply,
+        )?);
         let address_supply = all.supply.read_only_boxed_clone();
         let balances = Box::new(Balances::import(&ctx, &address_supply)?);
         let supply = SupplyViews::new(

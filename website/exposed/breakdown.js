@@ -25,8 +25,6 @@ import { NAMES, label, addressBreakdown, description, atBlock } from "./data.js"
 const PER_DECADE = 4;
 /** One satoshi, in BTC. */
 const SAT = 1e-8;
-/** The genesis block's reward, which nothing can spend, in BTC. */
-const GENESIS = 50;
 
 /**
  * @typedef {{ btc: number, count: number }} Amount
@@ -116,8 +114,8 @@ async function notes(breakdown) {
       return said[0];
     })).then((rule) => say("rule", rule)),
     served("Bare multisig's bitcoin", atBlock("p2ms_supply", breakdown.height).then((held) => {
-      if (!(held > GENESIS)) throw new Error(`p2ms_supply at block ${breakdown.height} is ${held}`);
-      return `The page's opening number adds its ${coins(held)} and leaves out the genesis block's ${coins(GENESIS)}, which can't be spent: it is ${coins(held - GENESIS)} over this block's exposed total.`;
+      if (!(held > 0)) throw new Error(`p2ms_supply at block ${breakdown.height} is ${held}`);
+      return `The page's opening number adds its ${coins(held)} to this block's exposed total.`;
     })).then((multisig) => say("multisig", multisig)),
   ]);
 }
