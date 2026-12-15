@@ -1,7 +1,7 @@
 use std::fmt::Write;
 
 use crate::{
-    Endpoint, Parameter, Ty, TypeSchemas,
+    Endpoint, Parameter, Ty, TypeSchemas, client_methods,
     generators::{
         javascript::{keep::keep_expr, types::js_type},
         jsdoc_continued, normalize_return_type, write_description,
@@ -18,10 +18,7 @@ const REQUEST_OPTIONS: &[(&str, &str)] = &[
 ];
 
 pub fn generate_api_methods(output: &mut String, endpoints: &[Endpoint], schemas: &TypeSchemas) {
-    for endpoint in endpoints
-        .iter()
-        .filter(|endpoint| endpoint.should_generate())
-    {
+    for endpoint in &client_methods(endpoints, "null") {
         generate_method(output, endpoint, schemas);
     }
 }
@@ -168,10 +165,11 @@ fn generate_method(output: &mut String, endpoint: &Endpoint, schemas: &TypeSchem
             )
         )
     } else if endpoint.returns_json() {
+        let reader = if endpoint.no_content { "JsonOrNull" } else { "Json" };
         // Map keys are data: they stay as sent while field names are camelCased.
         match response.and_then(|ty| keep_expr(ty, schemas)) {
-            Some(keep) => format!("this.{verb}Json({args}, {keep})"),
-            None => format!("this.{verb}Json({args})"),
+            Some(keep) => format!("this.{verb}{reader}({args}, {keep})"),
+            None => format!("this.{verb}{reader}({args})"),
         }
     } else if endpoint.response_kind.text_is_numeric() && post {
         format!("Number(await this.postText({args}))")

@@ -9,7 +9,7 @@ mod parameter;
 mod request_body;
 mod response_kind;
 
-pub(crate) use endpoint::Endpoint;
+pub(crate) use endpoint::{Endpoint, client_methods};
 pub(crate) use parameter::Parameter;
 pub(crate) use request_body::RequestBody;
 pub(crate) use response_kind::ResponseKind;
@@ -182,16 +182,15 @@ fn extract_endpoint(
         .and_then(|responses| object(responses.get("200")?))
         .map(media_types);
     let content = content.as_ref();
-    let mut response_kind = extract_response_kind(content, schemas);
-    // A declared 204 is an answer too, with no body. Every client reads it as null.
-    if responses.is_some_and(|responses| responses.get("204").is_some()) {
-        let ResponseKind::Json(ty) = response_kind else {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                format!("{method} {path} answers 204 beside a body that isn't JSON, which no client can type"),
-            ));
-        };
-        response_kind = ResponseKind::Json(Ty::Nullable(Box::new(ty)));
+    let response_kind = extract_response_kind(content, schemas);
+    // A declared 204 is an answer too, with no body: the clients' nullable twins (`_or_null`,
+    // `_or_none`) read it as null (`client_methods`).
+    let no_content = responses.is_some_and(|responses| responses.get("204").is_some());
+    if no_content && (method != "GET" || !matches!(response_kind, ResponseKind::Json(_))) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!("{method} {path} answers 204 but isn't a GET of JSON, which no client reads as null"),
+        ));
     }
     // The complete JSON response schema, for MCP output schemas.
     let json_response_schema = content
@@ -211,6 +210,7 @@ fn extract_endpoint(
         query_params,
         request_body,
         response_kind,
+        no_content,
         json_response_schema,
         deprecated: flag(operation, "deprecated"),
         mcp_ignored: operation.get("x-mcp-ignore") == Some(&Value::Bool(true)),

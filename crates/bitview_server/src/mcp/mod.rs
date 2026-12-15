@@ -33,7 +33,7 @@ mod protocol;
 mod tools;
 mod transport;
 
-pub use discovery::DESCRIPTION;
+pub use discovery::{DESCRIPTION, ROUTE_ALIASES};
 pub use protocol::SUPPORTED_PROTOCOL_VERSIONS;
 
 /// Where the server is mounted. `/mcp/` is not a second spelling: it redirects here.
@@ -150,7 +150,8 @@ impl AppState {
             }));
         }
         let is_json = content_type == "application/json" || content_type.ends_with("+json");
-        // A 204 has no content: the tool answers JSON `null`, as the clients do.
+        // A 204 has no content: the tool answers JSON `null`, as the clients' `OrNull` and
+        // `_or_none` methods do.
         let content = if status == StatusCode::NO_CONTENT {
             json!([{ "type": "text", "text": "null" }])
         // Pass JSON through unparsed so every number stays exact.

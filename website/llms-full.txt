@@ -11,7 +11,7 @@
 - Privacy policy: https://bitview.space/privacy/
 - Support: https://bitview.space/support/
 - Data and charts: CC BY 4.0; republishing charts or substantial data needs credit to "Bitview (bitview.space)", quoting a few numbers doesn't; third-party parts are excluded. Code: MIT.
-- Metrics: 33568
+- Metrics: 33577
 - Operations: 122
 
 For machine-readable tool construction, use [https://bitview.space/openapi.json](https://bitview.space/openapi.json).
@@ -102,7 +102,7 @@ Returns: JSON `ServerVersion`
 
 Series catalog
 
-The available series as a tree of categories and subcategories.
+The available series as a tree of categories and subcategories. A series renamed since a release sits at its released place too, under its released id, which answers as an alias.
 
 Returns: JSON `TreeNode`
 
@@ -656,12 +656,12 @@ Returns: JSON `AuditScore[]`
 
 Transactions a block left out of or added to its expected template
 
-The block's health and which transactions it left out of, or added to, the block template expected from the mempool: `missingTxs` (expected at 1 sat/vB or more, not mined, and not displaced by better-paying extras), `freshTxs` (expected, their package first seen within 3 minutes of the block, so not counted), `fullrbfTxs` (expected ones the block double-spent, with their descendants, and the mined ones that did it), `addedTxs` (mined, known but not expected) and `unseenTxs` (mined, not in the mempool before); `prioritizedTxs`, `sigopTxs` and `acceleratedTxs` are always empty here. A block with no audit answers 204 with no body, as mempool.space does, which Bitview's clients and MCP tool read as `null`.
+The block's health and which transactions it left out of, or added to, the block template expected from the mempool: `missingTxs` (expected at 1 sat/vB or more, not mined, and not displaced by better-paying extras), `freshTxs` (expected, their package first seen within 3 minutes of the block, so not counted), `fullrbfTxs` (expected ones the block double-spent, with their descendants, and the mined ones that did it), `addedTxs` (mined, known but not expected) and `unseenTxs` (mined, not in the mempool before); `prioritizedTxs`, `sigopTxs` and `acceleratedTxs` are always empty here. A block with no audit answers 204 with no body, as mempool.space does, which the MCP tool reads as `null`.
 
 Parameters:
 - `hash` (path, BlockHash, required)
 
-Returns: JSON `AuditDetail | null`
+Returns: JSON `AuditDetail`
 
 #### GET `/api/v1/mining/blocks/fee-rates/{time_period}`
 
@@ -1332,7 +1332,7 @@ Returns: JSON `BlindbitUtxo[]`
 
 ### `AddressBreakdownGroup`
 
-- `type`: `AddressType` (required)
+- `type`: `AddressTypeId` (required)
 - `exposed`: `boolean` (required) — Whether their public key is exposed: shown on the chain, as a pay-to-key or Taproot address's always is and any other's is once it spent.
 - `last_signed_year`: `integer` (required) — UTC calendar year, of the block's monotonic time, the address last signed: its last spend, or its first funding if it never spent. Funding an address more keeps its year; one emptied and funded again counts from that funding.
 - `count`: `integer` (required) — Number of addresses in the group.
@@ -1378,7 +1378,7 @@ Returns: JSON `BlindbitUtxo[]`
 - `mempool_stats`: `AddressMempoolStats` (required) — Statistics for unconfirmed transactions in the mempool
 - `balance`: `Sats` (required) — Total current balance in satoshis, including pending (unconfirmed) mempool changes
 
-### `AddressType`
+### `AddressTypeId`
 
 `p2pk | p2pkh | p2sh | p2wpkh | p2wsh | p2tr`
 

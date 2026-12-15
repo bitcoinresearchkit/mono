@@ -1,7 +1,7 @@
 use std::fmt::Write;
 
 use crate::{
-    Endpoint, Parameter, Ty, escape_python_keyword,
+    Endpoint, Parameter, Ty, client_methods, escape_python_keyword,
     generators::{normalize_return_type, write_description},
     to_snake_case,
 };
@@ -96,11 +96,7 @@ pub(crate) fn generate_main_client(output: &mut String, endpoints: &[Endpoint]) 
 }
 
 fn generate_api_methods(output: &mut String, endpoints: &[Endpoint]) {
-    for endpoint in endpoints {
-        if !endpoint.should_generate() {
-            continue;
-        }
-
+    for endpoint in &client_methods(endpoints, "none") {
         let method_name = to_snake_case(&endpoint.operation_id);
         let response = endpoint.response_kind.ty();
         let base_return_type = response.map_or_else(
@@ -161,6 +157,7 @@ fn generate_api_methods(output: &mut String, endpoints: &[Endpoint]) {
         let is_post = endpoint.method == "POST";
         let fetch_method = match (is_post, &endpoint.response_kind) {
             (false, _) if endpoint.returns_binary() => "get",
+            (false, _) if endpoint.no_content => "get_json_or_none",
             (false, _) if endpoint.returns_json() => "get_json",
             (false, _) => "get_text",
             (true, _) if endpoint.returns_binary() => "post",

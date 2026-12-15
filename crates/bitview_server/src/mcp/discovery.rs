@@ -6,16 +6,23 @@ use axum::{Router, body::Bytes, routing::MethodRouter};
 use serde_json::{Value, json, to_vec};
 
 use super::{PATH, SUPPORTED_PROTOCOL_VERSIONS, page};
+use crate::route_alias::RouteAlias;
 
 const SERVER_CARD_MEDIA_TYPE: &str = "application/mcp-server-card+json";
 const AI_CATALOG_MEDIA_TYPE: &str = "application/ai-catalog+json";
 const CACHE_CONTROL: &str = "public, max-age=3600";
+/// The catalog, at the one place a client looks (RFC 8615).
+const CATALOG_PATH: &str = "/.well-known/ai-catalog.json";
+/// v0.14.0 served the catalog under the MCP server's path.
+pub const ROUTE_ALIASES: &[RouteAlias] = &[RouteAlias {
+    earlier: "/mcp/.well-known/ai-catalog.json",
+    current: CATALOG_PATH,
+}];
 /// The server's one line, in its card and in the MCP Registry's server.json, which bindgen writes from it.
 pub const DESCRIPTION: &str =
     "Read-only Bitcoin chain, mempool, mining, market and on-chain analytics, with a skill; no API key.";
 
-/// The card at `/mcp/server-card` and the catalog naming it at the origin's `/.well-known/ai-catalog.json`, the one
-/// place a client looks (RFC 8615).
+/// The card at `/mcp/server-card` and the catalog naming it at the origin's `/.well-known/ai-catalog.json`.
 pub fn router(display_name: &str, site_url: &str, public_url: &str, logo_url: &str) -> Router {
     let card_url = format!("{public_url}/server-card");
     let card = json!({
@@ -42,7 +49,7 @@ pub fn router(display_name: &str, site_url: &str, public_url: &str, logo_url: &s
     });
     Router::new()
         .route(&format!("{PATH}/server-card"), document(&card, SERVER_CARD_MEDIA_TYPE))
-        .route("/.well-known/ai-catalog.json", document(&catalog, AI_CATALOG_MEDIA_TYPE))
+        .route(CATALOG_PATH, document(&catalog, AI_CATALOG_MEDIA_TYPE))
 }
 
 /// The server's shared identity in the card and at runtime, in reverse-DNS form.

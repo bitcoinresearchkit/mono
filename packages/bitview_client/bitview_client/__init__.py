@@ -334,7 +334,7 @@ BlindbitFilterKind = Union[Literal["new-utxos"], Literal["spent"]]
 # An amount in bitcoin, as a decimal number (1 BTC = 100,000,000 satoshis).
 Bitcoin = float
 # An address type: P2PK counts its 33- and 65-byte keys together.
-AddressType = Literal["p2pk", "p2pkh", "p2sh", "p2wpkh", "p2wsh", "p2tr"]
+AddressTypeId = Literal["p2pk", "p2pkh", "p2sh", "p2wpkh", "p2wsh", "p2tr"]
 # The output type of an address: any output type but `p2ms`, `op_return`, `empty_script` and `unknown_script`.
 AddressOutputType = Literal["p2pk65", "p2pk33", "p2pkh", "p2sh", "p2wpkh", "p2wsh", "p2tr", "p2a"]
 # Bitcoin address, or the hex public key of a P2PK output.
@@ -1723,7 +1723,7 @@ class AddressBreakdownGroup(TypedDict):
         supply: BTC they hold.
         bins: The bins holding any of them, as columns from the lowest balances.
     """
-    type: AddressType
+    type: AddressTypeId
     exposed: bool
     last_signed_year: int
     count: int
@@ -2123,9 +2123,13 @@ def _response_error(status: int, data: bytes, url: str) -> BitviewError:
     )
 
 
-def _json(status: int, data: bytes) -> Any:
-    """The decoded JSON, or `None` for a 204, an answer with no content."""
-    return None if status == 204 else json.loads(data)
+def _json(status: int, data: bytes, path: str, or_none: bool = False) -> Any:
+    """The decoded JSON. A 204 (no content) raises, or reads as `None` if `or_none`."""
+    if status != 204:
+        return json.loads(data)
+    if or_none:
+        return None
+    raise BitviewError(f"{path}: 204, no content", status)
 
 
 def _segment(value: Any) -> str:
@@ -2237,7 +2241,11 @@ class BitviewClientBase:
         return self._request("GET", path)[1]
 
     def get_json(self, path: str) -> Any:
-        return _json(*self._request("GET", path))
+        return _json(*self._request("GET", path), path)
+
+    def get_json_or_none(self, path: str) -> Any:
+        """`get_json` reading a 204 (no content) as `None`."""
+        return _json(*self._request("GET", path), path, or_none=True)
 
     def get_text(self, path: str) -> str:
         return self.get(path).decode()
@@ -2246,7 +2254,7 @@ class BitviewClientBase:
         return self._request("POST", path, body, content_type)[1]
 
     def post_json(self, path: str, body: str = "", content_type: Optional[str] = None) -> Any:
-        return _json(*self._request("POST", path, body, content_type))
+        return _json(*self._request("POST", path, body, content_type), path)
 
     def post_text(self, path: str, body: str = "", content_type: Optional[str] = None) -> str:
         return self.post(path, body, content_type).decode()
@@ -3558,26 +3566,6 @@ class MobileEntrySupplyBetweenP95AndP98Floors(_Node):
     market_cap: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, 'bedrock_mobile_entry_market_cap_*')
 
 
-class AwakeEntryCapital(_Node):
-    between_p95_and_p98_floors: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_p95_and_p98_floors')
-    between_p98_and_p99_floors: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_p98_and_p99_floors')
-    between_p99_and_p99_5_floors: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_p99_and_p99_5_floors')
-    between_p99_5_and_p99_9_floors: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_p99_5_and_p99_9_floors')
-
-
-class AwakeEntrySupplyBetweenP95AndP98Floors(_Node):
-    btc: SeriesPattern1[Optional[Bitcoin]] = _at(SeriesPattern1, 'bedrock_awake_entry_supply_*')
-    usd: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, 'bedrock_awake_entry_supply_*_usd')
-    market_cap: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, 'bedrock_awake_entry_market_cap_*')
-
-
-class EntrySupply(_Node, Generic[A]):
-    between_p95_and_p98_floors: A = _at(0, '*_p95_and_p98_floors')
-    between_p98_and_p99_floors: A = _at(0, '*_p98_and_p99_floors')
-    between_p99_and_p99_5_floors: A = _at(0, '*_p99_and_p99_5_floors')
-    between_p99_5_and_p99_9_floors: A = _at(0, '*_p99_5_and_p99_9_floors')
-
-
 class Floor(_Node, Generic[A]):
     p95: SeriesPattern1[A] = _at(SeriesPattern1, '*_p95')
     p98: SeriesPattern1[A] = _at(SeriesPattern1, '*_p98')
@@ -3592,6 +3580,34 @@ class SupplyInProfitShareThreshold(_Node):
     p1: SeriesPattern1[Optional[Percent]] = _at(SeriesPattern1, '*_p1')
     p0_5: SeriesPattern1[Optional[Percent]] = _at(SeriesPattern1, '*_p0_5')
     p0_1: SeriesPattern1[Optional[Percent]] = _at(SeriesPattern1, '*_p0_1')
+
+
+class AwakeEntryCapital(_Node):
+    below_p99_9_floor: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_below_p99_9_floor')
+    between_p95_and_p98_floors: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_between_p95_and_p98_floors', "Use `../supply.entry_capital.between_p95_and_p98_floors`: the same series, by their current ids.")
+    between_p98_and_p99_floors: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_between_p98_and_p99_floors', "Use `../supply.entry_capital.between_p98_and_p99_floors`: the same series, by their current ids.")
+    between_p99_and_p99_5_floors: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_between_p99_and_p99_5_floors', "Use `../supply.entry_capital.between_p99_and_p99_5_floors`: the same series, by their current ids.")
+    between_p99_5_and_p99_9_floors: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_between_p99_5_and_p99_9_floors', "Use `../supply.entry_capital.between_p99_5_and_p99_9_floors`: the same series, by their current ids.")
+
+
+class AwakeEntrySupplyBetweenP95AndP98Floors(_Node):
+    btc: SeriesPattern1[Optional[Bitcoin]] = _at(SeriesPattern1, 'bedrock_awake_entry_supply_*')
+    usd: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, 'bedrock_awake_entry_supply_*_usd')
+    market_cap: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, 'bedrock_awake_entry_market_cap_*')
+
+
+class BelowP99_9Floor(_Node):
+    btc: SeriesPattern1[Optional[Bitcoin]] = _at(SeriesPattern1, '*_supply_below_p99_9_floor')
+    usd: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_supply_below_p99_9_floor_usd')
+    market_cap: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_market_cap_below_p99_9_floor', "Use `usd`: the same series, by their current ids.")
+
+
+class AwakeEntrySupply(_Node, Generic[A]):
+    below_p99_9_floor: BelowP99_9Floor = _at(BelowP99_9Floor, '*')
+    between_p95_and_p98_floors: A = _at(0, 'between_p95_and_p98_floors', "Use `../supply.entry_supply.between_p95_and_p98_floors`: the same series, by their current ids.")
+    between_p98_and_p99_floors: A = _at(0, 'between_p98_and_p99_floors', "Use `../supply.entry_supply.between_p98_and_p99_floors`: the same series, by their current ids.")
+    between_p99_and_p99_5_floors: A = _at(0, 'between_p99_and_p99_5_floors', "Use `../supply.entry_supply.between_p99_and_p99_5_floors`: the same series, by their current ids.")
+    between_p99_5_and_p99_9_floors: A = _at(0, 'between_p99_5_and_p99_9_floors', "Use `../supply.entry_supply.between_p99_5_and_p99_9_floors`: the same series, by their current ids.")
 
 
 class EntryLayers(_Node):
@@ -3615,7 +3631,7 @@ class EntryLayers(_Node):
     before_floors: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_before_capital_floors')
 
 
-class EntryCapital(_Node):
+class SupplyEntryCapital(_Node):
     cost_basis_above_p95_floor_above_p90: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_cost_basis_above_p95_supply_floor_above_p90')
     cost_basis_above_p95_floor_between_p80_and_p90: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_cost_basis_above_p95_supply_floor_between_p80_and_p90')
     cost_basis_above_p95_floor_between_p70_and_p80: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_cost_basis_above_p95_supply_floor_between_p70_and_p80')
@@ -4246,19 +4262,19 @@ class BedrockSupply(_Node):
     floor: Percentiles[Optional[Dollars]] = _at(Percentiles, '*_supply_floor')
     cost_basis_above_p95_floor: Levels = _at(Levels, '*_cost_basis_above_p95_supply_floor')
     entry_supply: SupplyEntrySupply = _at(SupplyEntrySupply, '*_entry_supply')
-    entry_capital: EntryCapital = _at(EntryCapital, '*_entry_capital')
+    entry_capital: SupplyEntryCapital = _at(SupplyEntryCapital, '*_entry_capital')
 
 
 class Mode(_Node, Generic[A]):
     supply: BedrockSupply = _at(BedrockSupply, '*')
     capital: BedrockCapital = _at(BedrockCapital, '*')
+    entry_supply: AwakeEntrySupply[A] = _at((AwakeEntrySupply, 0), '*_entry')
+    entry_capital: AwakeEntryCapital = _at(AwakeEntryCapital, '*_entry_capital')
     supply_in_profit_share_threshold: SupplyInProfitShareThreshold = _at(SupplyInProfitShareThreshold, '*_supply_in_profit_share_threshold', "Use `supply.in_profit_share_threshold`: the same series, by their current ids.")
     supply_in_loss_share_threshold: Floor[Optional[Percent]] = _at(Floor, '*_supply_in_loss_share_threshold', "Use `supply.in_loss_share_threshold`: the same series, by their current ids.")
     supply_in_profit_share_rank: SeriesPattern9[Optional[Ratio]] = _at(SeriesPattern9, '*_supply_in_profit_share_rank', "Use `supply.in_profit_share_rank`: the same series, by their current ids.")
     floor: Floor[Optional[Dollars]] = _at(Floor, '*_floor', "Use `supply.floor`: the same series, by their current ids.")
     cost_basis_above_p95_floor: Levels = _at(Levels, '*_cost_basis_above_p95_floor', "Use `supply.cost_basis_above_p95_floor`: the same series, by their current ids.")
-    entry_supply: EntrySupply[A] = _at((EntrySupply, 0), 'between', "Use `supply.entry_supply`: the same series, by their current ids.")
-    entry_capital: AwakeEntryCapital = _at(AwakeEntryCapital, '*_entry_capital_between', "Use `supply.entry_capital`: the same series, by their current ids.")
 
 
 class Bedrock(_Node):
@@ -5323,7 +5339,7 @@ class AddressSeries(_Node):
     exposed: AddressesReuse = _at(AddressesReuse, '*')
 
 
-class AddressTypeSeries(_Node):
+class AddressType(_Node):
     p2pk: AddressSeries = _at(AddressSeries, '*')
     p2pkh: AddressSeries = _at(AddressSeries, 'p2pkh')
     p2sh: AddressSeries = _at(AddressSeries, 'p2sh')
@@ -5344,7 +5360,7 @@ class Addresses(_Node):
     exposed: Reuse = _at(Reuse, 'exposed')
     supply: CohortSupply = _at(CohortSupply, '*')
     capital: CapitalViews = _at(CapitalViews, '*')
-    types: AddressTypeSeries = _at(AddressTypeSeries, 'p2pk')
+    types: AddressType = _at(AddressType, 'p2pk')
     hidden: Hidden = _at(Hidden, 'hidden_*_outflow')
     balances: AmountRange[ZeroBalance, Balance] = _at((AmountRange, ZeroBalance, Balance), 'balance')
 
@@ -6044,10 +6060,20 @@ class SeriesTree(_Node):
 if TYPE_CHECKING:
     Exposed = Reuse
     AddressesReuseEvents = ReusedEvents
+    EntrySupply = AwakeEntrySupply
+    EntryCapital = AwakeEntryCapital
+    AwakeEntrySupplyBelowP99_9Floor = AwakeEntrySupplyBetweenP95AndP98Floors
+    MobileEntrySupplyBelowP99_9Floor = MobileEntrySupplyBetweenP95AndP98Floors
+    UnweightedEntrySupplyBelowP99_9Floor = UnweightedEntrySupplyBetweenP95AndP98Floors
 
 _RELEASED_TYPES = {
     'Exposed': ('Reuse', "Use `Reuse`: the same type under its current name, with every field it had."),
     'AddressesReuseEvents': ('ReusedEvents', "Use `ReusedEvents`: the same type under its current name, with every field it had."),
+    'EntrySupply': ('AwakeEntrySupply', "Use `AwakeEntrySupply`: the same type under its current name, with every field it had."),
+    'EntryCapital': ('AwakeEntryCapital', "Use `AwakeEntryCapital`: the same type under its current name, with every field it had."),
+    'AwakeEntrySupplyBelowP99_9Floor': ('AwakeEntrySupplyBetweenP95AndP98Floors', "Use `AwakeEntrySupplyBetweenP95AndP98Floors`: the same type under its current name, with every field it had."),
+    'MobileEntrySupplyBelowP99_9Floor': ('MobileEntrySupplyBetweenP95AndP98Floors', "Use `MobileEntrySupplyBetweenP95AndP98Floors`: the same type under its current name, with every field it had."),
+    'UnweightedEntrySupplyBelowP99_9Floor': ('UnweightedEntrySupplyBetweenP95AndP98Floors', "Use `UnweightedEntrySupplyBetweenP95AndP98Floors`: the same type under its current name, with every field it had."),
 }
 
 
@@ -6913,7 +6939,7 @@ class BitviewClient(BitviewClientBase):
     def get_series_tree(self) -> TreeNode:
         """Series catalog.
 
-        The available series as a tree of categories and subcategories.
+        The available series as a tree of categories and subcategories. A series renamed since a release sits at its released place too, under its released id, which answers as an alias.
 
         Endpoint: `GET /api/series`"""
         return self.get_json('/api/series')
@@ -7442,13 +7468,25 @@ class BitviewClient(BitviewClientBase):
         Endpoint: `GET /api/v1/block/{hash}/audit-summary`"""
         return self.get_json(f'/api/v1/block/{_segment(hash)}/audit-summary')
 
-    def get_block_audit(self, hash: BlockHash) -> Optional[AuditDetail]:
+    def get_block_audit(self, hash: BlockHash) -> AuditDetail:
         """Transactions a block left out of or added to its expected template.
 
-        The block's health and which transactions it left out of, or added to, the block template expected from the mempool: `missingTxs` (expected at 1 sat/vB or more, not mined, and not displaced by better-paying extras), `freshTxs` (expected, their package first seen within 3 minutes of the block, so not counted), `fullrbfTxs` (expected ones the block double-spent, with their descendants, and the mined ones that did it), `addedTxs` (mined, known but not expected) and `unseenTxs` (mined, not in the mempool before); `prioritizedTxs`, `sigopTxs` and `acceleratedTxs` are always empty here. A block with no audit answers 204 with no body, as mempool.space does, which Bitview's clients and MCP tool read as `null`.
+        The block's health and which transactions it left out of, or added to, the block template expected from the mempool: `missingTxs` (expected at 1 sat/vB or more, not mined, and not displaced by better-paying extras), `freshTxs` (expected, their package first seen within 3 minutes of the block, so not counted), `fullrbfTxs` (expected ones the block double-spent, with their descendants, and the mined ones that did it), `addedTxs` (mined, known but not expected) and `unseenTxs` (mined, not in the mempool before); `prioritizedTxs`, `sigopTxs` and `acceleratedTxs` are always empty here. A block with no audit answers 204 with no body, as mempool.space does, which the MCP tool reads as `null`.
+
+        A 204 (no content) fails; the same name ending in "or none" reads it as null.
 
         Endpoint: `GET /api/v1/mining/blocks/audit/{hash}`"""
         return self.get_json(f'/api/v1/mining/blocks/audit/{_segment(hash)}')
+
+    def get_block_audit_or_none(self, hash: BlockHash) -> Optional[AuditDetail]:
+        """Transactions a block left out of or added to its expected template.
+
+        The block's health and which transactions it left out of, or added to, the block template expected from the mempool: `missingTxs` (expected at 1 sat/vB or more, not mined, and not displaced by better-paying extras), `freshTxs` (expected, their package first seen within 3 minutes of the block, so not counted), `fullrbfTxs` (expected ones the block double-spent, with their descendants, and the mined ones that did it), `addedTxs` (mined, known but not expected) and `unseenTxs` (mined, not in the mempool before); `prioritizedTxs`, `sigopTxs` and `acceleratedTxs` are always empty here. A block with no audit answers 204 with no body, as mempool.space does, which the MCP tool reads as `null`.
+
+        A 204 (no content) reads as null.
+
+        Endpoint: `GET /api/v1/mining/blocks/audit/{hash}`"""
+        return self.get_json_or_none(f'/api/v1/mining/blocks/audit/{_segment(hash)}')
 
     def get_block_audit_score(self, hash: BlockHash) -> AuditScoreResponse:
         """Block health score of a block.

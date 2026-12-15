@@ -264,11 +264,16 @@ pub fn generate_clients(
 /// Client type names a release published that now name no type, each with the current type that
 /// has every field it had (and maybe more). The clients keep each as a deprecated alias of it, as
 /// the series aliases keep released ids, so code naming it still compiles. Renaming the current
-/// type re-points its released names here; a released name whose fields went away or changed type
-/// isn't kept (that break goes in the changelog).
+/// type re-points its released names here. A released name whose fields went away isn't kept, and
+/// one kept whose field changed type keeps its other fields: either break goes in the changelog.
 const RELEASED_TYPES: &[(&str, &str)] = &[
     ("Exposed", "Reuse"),
     ("AddressesReuseEvents", "ReusedEvents"),
+    ("EntrySupply", "AwakeEntrySupply"),
+    ("EntryCapital", "AwakeEntryCapital"),
+    ("AwakeEntrySupplyBelowP99_9Floor", "AwakeEntrySupplyBetweenP95AndP98Floors"),
+    ("MobileEntrySupplyBelowP99_9Floor", "MobileEntrySupplyBetweenP95AndP98Floors"),
+    ("UnweightedEntrySupplyBelowP99_9Floor", "UnweightedEntrySupplyBetweenP95AndP98Floors"),
 ];
 
 /// Each released type name with its current shape, checked: the current one is a shape's name and

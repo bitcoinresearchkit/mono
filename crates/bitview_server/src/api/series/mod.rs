@@ -25,6 +25,7 @@ use crate::{
     AppState, Error,
     answer::{Answer, Content, JSON},
     api::tags,
+    canonical_url::{canonical, linked},
     error::Result,
     extended::TransformResponseExtended,
     params::Empty,
@@ -99,8 +100,7 @@ fn canonical_link(state: &AppState, uri: &Uri, names: &[SeriesName]) -> Option<H
     let url = uri.path_and_query().map_or(uri.path(), |url| url.as_str());
     let bytes = url.as_bytes();
     let is_word = |byte: u8| byte.is_ascii_alphanumeric() || byte == b'_';
-    let mut link = String::with_capacity(url.len() + 32);
-    link.push('<');
+    let mut link = String::with_capacity(url.len() + 16);
     let mut at = 0;
     while at < url.len() {
         let start = at;
@@ -125,20 +125,7 @@ fn canonical_link(state: &AppState, uri: &Uri, names: &[SeriesName]) -> Option<H
             link.push_str(&url[start..at]);
         }
     }
-    link.push_str(">; rel=\"canonical\"");
-    Some(HeaderValue::try_from(link).expect("a URL that parsed is a header value"))
-}
-
-/// An error names no canonical URL: only an answer about the series does, its 304 included.
-fn linked(mut response: Response, link: Option<HeaderValue>) -> Response {
-    let status = response.status();
-    if let Some(link) = link
-        && !status.is_client_error()
-        && !status.is_server_error()
-    {
-        response.headers_mut().insert(header::LINK, link);
-    }
-    response
+    Some(canonical(&link))
 }
 
 fn validate_name(series: &SeriesName) -> Result<()> {
@@ -297,7 +284,7 @@ pub(super) fn add_routes(router: ApiRouter<AppState>) -> ApiRouter<AppState> {
             state.respond_now(&headers, state.series_bodies.catalog.answer())
         },
         |op| op.id("get_series_tree").tag(tags::SERIES).mcp_ignore().summary("Series catalog")
-            .description("The available series as a tree of categories and subcategories.")
+            .description("The available series as a tree of categories and subcategories. A series renamed since a release sits at its released place too, under its released id, which answers as an alias.")
             .json_response::<TreeNode>().not_modified(),
     )).api_route("/api/series/count", get_with(
         async |headers: HeaderMap, _: Empty, RequestState(state): RequestState| {

@@ -695,23 +695,6 @@ pub mod tree {
         usd: SeriesPattern1<Option<Dollars>> = "bedrock_mobile_entry_supply_*_usd",
         market_cap: SeriesPattern1<Option<Dollars>> = "bedrock_mobile_entry_market_cap_*",
     } }
-    shape! { AwakeEntryCapital at "series().bedrock.awake.entry_capital" {
-        between_p95_and_p98_floors: SeriesPattern1<Option<Dollars>> = "*_p95_and_p98_floors",
-        between_p98_and_p99_floors: SeriesPattern1<Option<Dollars>> = "*_p98_and_p99_floors",
-        between_p99_and_p99_5_floors: SeriesPattern1<Option<Dollars>> = "*_p99_and_p99_5_floors",
-        between_p99_5_and_p99_9_floors: SeriesPattern1<Option<Dollars>> = "*_p99_5_and_p99_9_floors",
-    } }
-    shape! { AwakeEntrySupplyBetweenP95AndP98Floors at "series().bedrock.awake.entry_supply.between_p95_and_p98_floors" {
-        btc: SeriesPattern1<Option<Bitcoin>> = "bedrock_awake_entry_supply_*",
-        usd: SeriesPattern1<Option<Dollars>> = "bedrock_awake_entry_supply_*_usd",
-        market_cap: SeriesPattern1<Option<Dollars>> = "bedrock_awake_entry_market_cap_*",
-    } }
-    shape! { EntrySupply<A> at "series().bedrock.awake.entry_supply" {
-        between_p95_and_p98_floors: A = "*_p95_and_p98_floors",
-        between_p98_and_p99_floors: A = "*_p98_and_p99_floors",
-        between_p99_and_p99_5_floors: A = "*_p99_and_p99_5_floors",
-        between_p99_5_and_p99_9_floors: A = "*_p99_5_and_p99_9_floors",
-    } }
     shape! { Floor<A> at "series().bedrock.awake.floor" {
         p95: SeriesPattern1<A> = "*_p95",
         p98: SeriesPattern1<A> = "*_p98",
@@ -725,6 +708,39 @@ pub mod tree {
         p1: SeriesPattern1<Option<Percent>> = "*_p1",
         p0_5: SeriesPattern1<Option<Percent>> = "*_p0_5",
         p0_1: SeriesPattern1<Option<Percent>> = "*_p0_1",
+    } }
+    shape! { AwakeEntryCapital at "series().bedrock.awake.entry_capital" {
+        below_p99_9_floor: SeriesPattern1<Option<Dollars>> = "*_below_p99_9_floor",
+        #[deprecated(note = "Use `../supply.entry_capital.between_p95_and_p98_floors`: the same series, by their current ids.")]
+        between_p95_and_p98_floors: SeriesPattern1<Option<Dollars>> = "*_between_p95_and_p98_floors",
+        #[deprecated(note = "Use `../supply.entry_capital.between_p98_and_p99_floors`: the same series, by their current ids.")]
+        between_p98_and_p99_floors: SeriesPattern1<Option<Dollars>> = "*_between_p98_and_p99_floors",
+        #[deprecated(note = "Use `../supply.entry_capital.between_p99_and_p99_5_floors`: the same series, by their current ids.")]
+        between_p99_and_p99_5_floors: SeriesPattern1<Option<Dollars>> = "*_between_p99_and_p99_5_floors",
+        #[deprecated(note = "Use `../supply.entry_capital.between_p99_5_and_p99_9_floors`: the same series, by their current ids.")]
+        between_p99_5_and_p99_9_floors: SeriesPattern1<Option<Dollars>> = "*_between_p99_5_and_p99_9_floors",
+    } }
+    shape! { AwakeEntrySupplyBetweenP95AndP98Floors at "series().bedrock.awake.entry_supply.between_p95_and_p98_floors" {
+        btc: SeriesPattern1<Option<Bitcoin>> = "bedrock_awake_entry_supply_*",
+        usd: SeriesPattern1<Option<Dollars>> = "bedrock_awake_entry_supply_*_usd",
+        market_cap: SeriesPattern1<Option<Dollars>> = "bedrock_awake_entry_market_cap_*",
+    } }
+    shape! { BelowP99_9Floor at "series().bedrock.awake.entry_supply.below_p99_9_floor" {
+        btc: SeriesPattern1<Option<Bitcoin>> = "*_supply_below_p99_9_floor",
+        usd: SeriesPattern1<Option<Dollars>> = "*_supply_below_p99_9_floor_usd",
+        #[deprecated(note = "Use `usd`: the same series, by their current ids.")]
+        market_cap: SeriesPattern1<Option<Dollars>> = "*_market_cap_below_p99_9_floor",
+    } }
+    shape! { AwakeEntrySupply<A> at "series().bedrock.awake.entry_supply" {
+        below_p99_9_floor: BelowP99_9Floor = "*",
+        #[deprecated(note = "Use `../supply.entry_supply.between_p95_and_p98_floors`: the same series, by their current ids.")]
+        between_p95_and_p98_floors: A = "between_p95_and_p98_floors",
+        #[deprecated(note = "Use `../supply.entry_supply.between_p98_and_p99_floors`: the same series, by their current ids.")]
+        between_p98_and_p99_floors: A = "between_p98_and_p99_floors",
+        #[deprecated(note = "Use `../supply.entry_supply.between_p99_and_p99_5_floors`: the same series, by their current ids.")]
+        between_p99_and_p99_5_floors: A = "between_p99_and_p99_5_floors",
+        #[deprecated(note = "Use `../supply.entry_supply.between_p99_5_and_p99_9_floors`: the same series, by their current ids.")]
+        between_p99_5_and_p99_9_floors: A = "between_p99_5_and_p99_9_floors",
     } }
     shape! { EntryLayers at "series().bedrock.awake.capital.entry_capital" {
         cost_basis_above_p95_floor_above_p90: SeriesPattern1<Option<Dollars>> = "*_cost_basis_above_p95_capital_floor_above_p90",
@@ -746,7 +762,7 @@ pub mod tree {
         below_p99_999_floor: SeriesPattern1<Option<Dollars>> = "*_below_p99_999_capital_floor",
         before_floors: SeriesPattern1<Option<Dollars>> = "*_before_capital_floors",
     } }
-    shape! { EntryCapital at "series().bedrock.awake.supply.entry_capital" {
+    shape! { SupplyEntryCapital at "series().bedrock.awake.supply.entry_capital" {
         cost_basis_above_p95_floor_above_p90: SeriesPattern1<Option<Dollars>> = "*_cost_basis_above_p95_supply_floor_above_p90",
         cost_basis_above_p95_floor_between_p80_and_p90: SeriesPattern1<Option<Dollars>> = "*_cost_basis_above_p95_supply_floor_between_p80_and_p90",
         cost_basis_above_p95_floor_between_p70_and_p80: SeriesPattern1<Option<Dollars>> = "*_cost_basis_above_p95_supply_floor_between_p70_and_p80",
@@ -1310,11 +1326,13 @@ pub mod tree {
         floor: Percentiles<Option<Dollars>> = "*_supply_floor",
         cost_basis_above_p95_floor: Levels = "*_cost_basis_above_p95_supply_floor",
         entry_supply: SupplyEntrySupply = "*_entry_supply",
-        entry_capital: EntryCapital = "*_entry_capital",
+        entry_capital: SupplyEntryCapital = "*_entry_capital",
     } }
     shape! { Mode<A> at "series().bedrock.awake" {
         supply: BedrockSupply = "*",
         capital: BedrockCapital = "*",
+        entry_supply: AwakeEntrySupply<A> = "*_entry",
+        entry_capital: AwakeEntryCapital = "*_entry_capital",
         #[deprecated(note = "Use `supply.in_profit_share_threshold`: the same series, by their current ids.")]
         supply_in_profit_share_threshold: SupplyInProfitShareThreshold = "*_supply_in_profit_share_threshold",
         #[deprecated(note = "Use `supply.in_loss_share_threshold`: the same series, by their current ids.")]
@@ -1325,10 +1343,6 @@ pub mod tree {
         floor: Floor<Option<Dollars>> = "*_floor",
         #[deprecated(note = "Use `supply.cost_basis_above_p95_floor`: the same series, by their current ids.")]
         cost_basis_above_p95_floor: Levels = "*_cost_basis_above_p95_floor",
-        #[deprecated(note = "Use `supply.entry_supply`: the same series, by their current ids.")]
-        entry_supply: EntrySupply<A> = "between",
-        #[deprecated(note = "Use `supply.entry_capital`: the same series, by their current ids.")]
-        entry_capital: AwakeEntryCapital = "*_entry_capital_between",
     } }
     shape! { Bedrock at "series().bedrock" {
         awake: Mode<AwakeEntrySupplyBetweenP95AndP98Floors> = "*_awake",
@@ -2268,7 +2282,7 @@ pub mod tree {
         respent: Respent = "*",
         exposed: AddressesReuse = "*",
     } }
-    shape! { AddressTypeSeries at "series().addresses.types" {
+    shape! { AddressType at "series().addresses.types" {
         p2pk: AddressSeries = "*",
         p2pkh: AddressSeries = "p2pkh",
         p2sh: AddressSeries = "p2sh",
@@ -2288,7 +2302,7 @@ pub mod tree {
         exposed: Reuse = "exposed",
         supply: CohortSupply = "*",
         capital: CapitalViews = "*",
-        types: AddressTypeSeries = "p2pk",
+        types: AddressType = "p2pk",
         hidden: Hidden = "hidden_*_outflow",
         balances: AmountRange<ZeroBalance, Balance> = "balance",
     } }
@@ -2921,6 +2935,26 @@ pub mod tree {
         note = "Use `ReusedEvents`: the same type under its current name, with every field it had."
     )]
     pub type AddressesReuseEvents = ReusedEvents;
+    #[deprecated(
+        note = "Use `AwakeEntrySupply`: the same type under its current name, with every field it had."
+    )]
+    pub type EntrySupply<A> = AwakeEntrySupply<A>;
+    #[deprecated(
+        note = "Use `AwakeEntryCapital`: the same type under its current name, with every field it had."
+    )]
+    pub type EntryCapital = AwakeEntryCapital;
+    #[deprecated(
+        note = "Use `AwakeEntrySupplyBetweenP95AndP98Floors`: the same type under its current name, with every field it had."
+    )]
+    pub type AwakeEntrySupplyBelowP99_9Floor = AwakeEntrySupplyBetweenP95AndP98Floors;
+    #[deprecated(
+        note = "Use `MobileEntrySupplyBetweenP95AndP98Floors`: the same type under its current name, with every field it had."
+    )]
+    pub type MobileEntrySupplyBelowP99_9Floor = MobileEntrySupplyBetweenP95AndP98Floors;
+    #[deprecated(
+        note = "Use `UnweightedEntrySupplyBetweenP95AndP98Floors`: the same type under its current name, with every field it had."
+    )]
+    pub type UnweightedEntrySupplyBelowP99_9Floor = UnweightedEntrySupplyBetweenP95AndP98Floors;
 }
 pub use tree::SeriesTree;
 /// A method per API endpoint, and the typed series tree.
@@ -3060,7 +3094,7 @@ impl BitviewClient {
 
     /// Series catalog
     ///
-    /// The available series as a tree of categories and subcategories.
+    /// The available series as a tree of categories and subcategories. A series renamed since a release sits at its released place too, under its released id, which answers as an alias.
     ///
     /// Endpoint: `GET /api/series`
     pub fn get_series_tree(&self) -> Result<TreeNode> {
@@ -3903,11 +3937,27 @@ impl BitviewClient {
 
     /// Transactions a block left out of or added to its expected template
     ///
-    /// The block's health and which transactions it left out of, or added to, the block template expected from the mempool: `missingTxs` (expected at 1 sat/vB or more, not mined, and not displaced by better-paying extras), `freshTxs` (expected, their package first seen within 3 minutes of the block, so not counted), `fullrbfTxs` (expected ones the block double-spent, with their descendants, and the mined ones that did it), `addedTxs` (mined, known but not expected) and `unseenTxs` (mined, not in the mempool before); `prioritizedTxs`, `sigopTxs` and `acceleratedTxs` are always empty here. A block with no audit answers 204 with no body, as mempool.space does, which Bitview's clients and MCP tool read as `null`.
+    /// The block's health and which transactions it left out of, or added to, the block template expected from the mempool: `missingTxs` (expected at 1 sat/vB or more, not mined, and not displaced by better-paying extras), `freshTxs` (expected, their package first seen within 3 minutes of the block, so not counted), `fullrbfTxs` (expected ones the block double-spent, with their descendants, and the mined ones that did it), `addedTxs` (mined, known but not expected) and `unseenTxs` (mined, not in the mempool before); `prioritizedTxs`, `sigopTxs` and `acceleratedTxs` are always empty here. A block with no audit answers 204 with no body, as mempool.space does, which the MCP tool reads as `null`.
+    ///
+    /// A 204 (no content) fails; the same name ending in "or none" reads it as null.
     ///
     /// Endpoint: `GET /api/v1/mining/blocks/audit/{hash}`
-    pub fn get_block_audit(&self, hash: BlockHash) -> Result<Option<AuditDetail>> {
+    pub fn get_block_audit(&self, hash: BlockHash) -> Result<AuditDetail> {
         self.base.get_json(&format!(
+            "/api/v1/mining/blocks/audit/{}",
+            path_segment(hash)
+        ))
+    }
+
+    /// Transactions a block left out of or added to its expected template
+    ///
+    /// The block's health and which transactions it left out of, or added to, the block template expected from the mempool: `missingTxs` (expected at 1 sat/vB or more, not mined, and not displaced by better-paying extras), `freshTxs` (expected, their package first seen within 3 minutes of the block, so not counted), `fullrbfTxs` (expected ones the block double-spent, with their descendants, and the mined ones that did it), `addedTxs` (mined, known but not expected) and `unseenTxs` (mined, not in the mempool before); `prioritizedTxs`, `sigopTxs` and `acceleratedTxs` are always empty here. A block with no audit answers 204 with no body, as mempool.space does, which the MCP tool reads as `null`.
+    ///
+    /// A 204 (no content) reads as null.
+    ///
+    /// Endpoint: `GET /api/v1/mining/blocks/audit/{hash}`
+    pub fn get_block_audit_or_none(&self, hash: BlockHash) -> Result<Option<AuditDetail>> {
+        self.base.get_json_or_none(&format!(
             "/api/v1/mining/blocks/audit/{}",
             path_segment(hash)
         ))

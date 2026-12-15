@@ -103,7 +103,7 @@ pub(super) fn add_routes(router: ApiRouter<AppState>) -> ApiRouter<AppState> {
                 not counted), `fullrbfTxs` (expected ones the block double-spent, with their descendants, and the mined \
                 ones that did it), `addedTxs` (mined, known but not expected) and `unseenTxs` (mined, not in the mempool \
                 before); `prioritizedTxs`, `sigopTxs` and `acceleratedTxs` are always empty here. A block with no audit \
-                answers 204 with no body, as mempool.space does, which Bitview's clients and MCP tool read as `null`.")
+                answers 204 with no body, as mempool.space does, which the MCP tool reads as `null`.")
             .json_response::<AuditDetail>()
             .response_with::<204, (), _>(|response| response.description("No audit was recorded on this server"))
             .not_found().not_modified(),

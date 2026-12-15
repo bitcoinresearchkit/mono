@@ -8,7 +8,7 @@ use brk_error::Result;
 use brk_types::{Bitcoin, Cents, Dollars, Height, Sats, Version};
 use vecdb::{
     Database, Ident, ReadableBoxedVec, ReadableCloneableVec, Rw, StorageMode, UnaryTransform,
-    WritableVec,
+    PcoVecValue, WritableVec,
 };
 
 use super::{EntryLayerId, EntryLayers, Holding, MeasureId};
@@ -85,6 +85,38 @@ impl EntryVecs {
         })
     }
 
+    /// The `layers` as one: their entry supply and capital summed, null where any is, under
+    /// `layer` in the ids; views over their stored series. `name` is the mode's, `version` as
+    /// [`Self::import`] had it.
+    pub(crate) fn sum(
+        &self,
+        name: &str,
+        layer: &str,
+        layers: &[EntryLayerId],
+        version: Version,
+        mappings: &IndexSources,
+        spot_price: &ReadableBoxedVec<Height, Cents>,
+    ) -> (LazySpotValuePerBlock, LazyFiatPerBlock<Cents>) {
+        let version = version + ENTRY_VERSION;
+        let sats = sum(
+            &format!("{}_sum", supply_id(name, layer)),
+            version,
+            layers.iter().map(|&id| self.supply_stored.select(id)),
+            |a, b| if a == UNCOUNTED || b == UNCOUNTED { UNCOUNTED } else { a + b },
+        );
+        // Cents::NAN, where nothing is counted, carries through the sum.
+        let cents = sum(
+            &format!("{name}_entry_capital_{layer}_sum"),
+            version,
+            layers.iter().map(|&id| self.capital_stored.select(id)),
+            |a, b| a + b,
+        );
+        (
+            supply_view(name, layer, version, &sats, mappings, spot_price),
+            capital_view(name, layer, version, &cents, mappings),
+        )
+    }
+
     /// Pushes a block's holdings, None for a layer before a coin can be placed in it.
     pub(crate) fn push(&mut self, held: &EntryLayers<Option<Holding>>) {
         for (held, (supply, capital)) in held
@@ -98,6 +130,22 @@ impl EntryVecs {
             capital.push(cents);
         }
     }
+}
+
+/// The `parts` added up by `add`, a view over them.
+fn sum<'a, T: PcoVecValue>(
+    name: &str,
+    version: Version,
+    parts: impl Iterator<Item = &'a (impl ReadableCloneableVec<Height, T> + 'a)>,
+    add: fn(T, T) -> T,
+) -> ReadableBoxedVec<Height, T> {
+    parts
+        .map(|part| part.read_only_boxed_clone())
+        .reduce(|sum, part| {
+            LazyIndexedVec::new(name, version, &sum, &part, move |_, a, b| add(a, b))
+                .read_only_boxed_clone()
+        })
+        .expect("parts to sum")
 }
 
 /// Bitcoin, null where nothing is counted yet.

@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
-use bitview_catalog::{SeriesAlias, SeriesLeafWithSchema, TreeBranch, TreeNode};
+use bitview_catalog::{SeriesAlias, TreeNode};
 
 use crate::{Access, to_pascal_case, topological::topological};
 
@@ -53,7 +53,8 @@ pub(crate) struct Child {
     pub(crate) key: String,
     pub(crate) kind: ChildKind,
     /// For a child holding only series aliases, kept at its released place: the keys from its
-    /// parent to where those series are now. Clients mark it deprecated, pointing there.
+    /// parent to where those series are now, [`UP`] for each step up. Clients mark it deprecated,
+    /// pointing there.
     moved_to: Option<Vec<String>>,
 }
 
@@ -61,18 +62,23 @@ impl Child {
     /// A child kept at its released place: the clients' deprecation note, with the keys to its
     /// series' place in the client's own case.
     pub(crate) fn deprecation(&self, case: impl Fn(&str) -> String) -> Option<String> {
-        let keys: Vec<String> = self
-            .moved_to
-            .as_ref()?
-            .iter()
-            .map(|key| case(key))
-            .collect();
-        Some(format!(
-            "Use `{}`: the same series, by their current ids.",
-            keys.join(".")
-        ))
+        let mut place = String::new();
+        for key in self.moved_to.as_ref()? {
+            if key == UP {
+                place.push_str("../");
+            } else {
+                if !(place.is_empty() || place.ends_with('/')) {
+                    place.push('.');
+                }
+                place.push_str(&case(key));
+            }
+        }
+        Some(format!("Use `{place}`: the same series, by their current ids."))
     }
 }
+
+/// A step up in a [`Child`]'s way to its series' place.
+const UP: &str = "..";
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub(crate) enum ChildKind {
@@ -211,7 +217,7 @@ impl Model {
     /// Builds the model of the catalog with each series alias at its released place; debug builds
     /// check that composing every leaf's name from the root reproduces the catalog exactly.
     pub(crate) fn build(catalog: &TreeNode, aliases: &[SeriesAlias]) -> Self {
-        let (tree, moved) = with_aliases(catalog, aliases);
+        let (tree, moved) = catalog.with_aliases(aliases);
         let mut names: Vec<String> = Vec::new();
         let mut kinds: Vec<Option<String>> = Vec::new();
         let mut flats: Vec<Option<Flat>> = Vec::new();
@@ -808,67 +814,6 @@ impl Model {
     }
 }
 
-/// The catalog with a copy of each alias's target leaf, named as the alias, at the alias's place;
-/// and each such place with its target's.
-fn with_aliases(
-    catalog: &TreeNode,
-    aliases: &[SeriesAlias],
-) -> (TreeNode, HashMap<Vec<String>, Vec<String>>) {
-    fn places<'a>(
-        node: &'a TreeNode,
-        path: &mut Vec<String>,
-        out: &mut HashMap<&'a str, (Vec<String>, &'a SeriesLeafWithSchema)>,
-    ) {
-        match node {
-            TreeNode::Leaf(leaf) => {
-                out.insert(&leaf.leaf.name, (path.clone(), leaf));
-            }
-            TreeNode::Branch(branch) => {
-                for (key, child) in &branch.children {
-                    path.push(key.clone());
-                    places(child, path, out);
-                    path.pop();
-                }
-            }
-        }
-    }
-    let mut targets = HashMap::new();
-    places(catalog, &mut Vec::new(), &mut targets);
-    let mut tree = catalog.clone();
-    let mut moved = HashMap::new();
-    for alias in aliases {
-        let place = alias.path.join(".");
-        let (target_path, target) = targets
-            .get(alias.target.as_str())
-            .unwrap_or_else(|| panic!("series alias at {place}: no series {}", alias.target));
-        let (last, keys) = alias.path.split_last().expect("an alias has a place");
-        let mut node = &mut tree;
-        for key in keys {
-            let TreeNode::Branch(branch) = node else {
-                panic!("series alias at {place}: a series sits on its way");
-            };
-            node = branch
-                .children
-                .entry(key.clone())
-                .or_insert_with(|| TreeNode::Branch(TreeBranch::default()));
-        }
-        let TreeNode::Branch(branch) = node else {
-            panic!("series alias at {place}: a series sits on its way");
-        };
-        let mut leaf = (*target).clone();
-        leaf.leaf.name = alias.name.clone();
-        assert!(
-            branch
-                .children
-                .insert(last.clone(), TreeNode::Leaf(leaf))
-                .is_none(),
-            "series alias at {place}: the place is taken"
-        );
-        moved.insert(alias.path.clone(), target_path.clone());
-    }
-    (tree, moved)
-}
-
 /// Flattens `node` at `path`; returns its id and, when every series under it is an alias, the
 /// longest common prefix of their targets' places.
 fn flatten(
@@ -939,18 +884,16 @@ fn flatten(
             } else {
                 for (child, target) in signature.iter_mut().zip(targets) {
                     child.moved_to = target.map(|target| {
-                        let rest = target
-                            .strip_prefix(path.as_slice())
-                            .filter(|rest| !rest.is_empty());
-                        rest.unwrap_or_else(|| {
-                            panic!(
-                                "series aliases at {}.{}: their series are not below {}",
-                                path.join("."),
-                                child.key,
-                                path.join(".")
-                            )
-                        })
-                        .to_vec()
+                        let shared = path.iter().zip(&target).take_while(|(a, b)| a == b).count();
+                        assert!(
+                            shared < target.len(),
+                            "series aliases at {}.{}: their series hold them",
+                            path.join("."),
+                            child.key
+                        );
+                        let mut keys = vec![UP.to_owned(); path.len() - shared];
+                        keys.extend_from_slice(&target[shared..]);
+                        keys
                     });
                 }
                 None

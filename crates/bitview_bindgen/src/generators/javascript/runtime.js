@@ -49,12 +49,16 @@ const _camelName = (key) => {
 };
 
 /**
- * `getJson`'s body reader: the JSON, its field names camelCased (map keys as `keep` says), or `null`
- * for a 204, an answer with no content.
+ * `getJson`'s body reader: the JSON, its field names camelCased (map keys as `keep` says). A 204
+ * (no content) fails, or reads as `null` if `orNull`.
  * @param {*} keep
+ * @param {boolean} [orNull]
  */
-const _readJson = (keep) => async (/** @type {Response} */ res) =>
-  res.status === 204 ? null : _camelKeys(await res.json(), keep);
+const _readJson = (keep, orNull) => async (/** @type {Response} */ res) => {
+  if (res.status !== 204) return _camelKeys(await res.json(), keep);
+  if (orNull) return null;
+  throw new BitviewError(`${res.url}: 204, no content`, 204);
+};
 
 /**
  * Freezes a parsed value and everything in it, once, before the memory cache shares it: every
@@ -503,7 +507,7 @@ class BitviewClientBase {
    *
    * @template T
    * @param {string} path
-   * @param {'json' | 'text' | 'bytes'} kind - The body reader, part of the memCache key
+   * @param {'json' | 'json?' | 'text' | 'bytes'} kind - The body reader, part of the memCache key
    * @param {(res: Response) => Promise<T>} parse - Response body reader
    * @param {ClientFetchOptions<T>} [options]
    * @param {*} [schema] - JSON key-preservation schema used by the body reader
@@ -608,6 +612,18 @@ class BitviewClientBase {
    */
   getJson(path, options, keep) {
     return this._getCached(path, 'json', _readJson(keep), options, keep);
+  }
+
+  /**
+   * `getJson` reading a 204 (no content) as `null`.
+   * @template [T=unknown]
+   * @param {string} path
+   * @param {ClientFetchOptions<Frozen<T> | null>} [options]
+   * @param {*} [keep] Where the response has maps, as `_camelKeys` takes it
+   * @returns {Promise<Frozen<T> | null>}
+   */
+  getJsonOrNull(path, options, keep) {
+    return this._getCached(path, 'json?', _readJson(keep, true), options, keep);
   }
 
   /**
