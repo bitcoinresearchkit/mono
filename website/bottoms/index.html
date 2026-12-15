@@ -1612,14 +1612,16 @@
         align-items: center;
       }
 
+      /* Stuck below the strip Safari's collapsed top bar takes, its ground (the shadow) filling the strip. */
       .cols {
         position: sticky;
-        top: 0;
+        top: env(safe-area-inset-top);
         z-index: 1;
         align-items: end;
         padding-block: 10px 7px;
         border-bottom: 2px solid var(--ink);
         background: var(--paper);
+        box-shadow: 0 calc(-1 * env(safe-area-inset-top)) var(--paper);
         color: var(--soft);
 
         > * {
