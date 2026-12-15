@@ -1,5 +1,6 @@
 use std::{thread, time::Instant};
 
+use bitview_cohort::SpendableTypeId;
 use bitview_distribution::metrics::ShareTotals;
 use bitview_plugin::{ImportContext, Plugin};
 use bitview_plugin_addresses::{ID as ADDRESSES_ID, Vecs as Addresses};
@@ -29,7 +30,6 @@ use bitview_plugin_utxos::{ID as UTXOS_ID, Vecs as Utxos};
 use bitview_vecs::{OpenDayBook, shapes::Windows};
 use brk_error::Result;
 use brk_reader::Reader;
-use brk_types::OutputType;
 use tracing::info;
 use vecdb::ReadableCloneableVec;
 
@@ -164,7 +164,7 @@ impl DefaultPlugins {
                 &window_starts,
                 &price,
                 totals,
-                utxos.type_supply(OutputType::P2MS),
+                utxos.type_supply(SpendableTypeId::P2MS),
             )
         })?;
 

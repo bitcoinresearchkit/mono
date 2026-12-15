@@ -929,7 +929,7 @@ pub mod tree {
     shape! { ExposedCount at "series().addresses.balances._0_sats.exposed" {
         count: SeriesPattern1<Count> = "*",
     } }
-    shape! { ExposedSupply at "series().addresses.exposed.with_multisig" {
+    shape! { ExposedSupply at "series().addresses.exposed.all" {
         btc: SeriesPattern1<Option<Bitcoin>> = "*_supply",
         usd: SeriesPattern1<Option<Dollars>> = "*_supply_usd",
         market_cap: SeriesPattern1<Option<Dollars>> = "*_market_cap",
@@ -2235,12 +2235,12 @@ pub mod tree {
         supply: PredicateSupply = "*_address",
         events: ReuseEvents = "",
         last_signed: LastSigned = "last_signed",
-        with_multisig: ExposedSupply = "*",
+        all: ExposedSupply = "*",
         inflow: ValueFlow = "*_address_inflow",
         revealed: ValueFlow = "*_address_revealed",
         outflow: ValueFlow = "*_address_outflow",
         top: TopExposed = "*_address",
-        half_address_count: SeriesPattern1<Count> = "*_supply_half_address_count",
+        half_address_count: SeriesPattern1<Count> = "*_address_supply_half_address_count",
         outflow_to_hidden_address: ValueFlow = "*_address_outflow_to_hidden_address",
         p2pk_outflow_to_hidden_address: ValueFlow = "p2pk_*_address_outflow_to_hidden_address",
         never_spent: NeverSpent = "never_spent_*_address",

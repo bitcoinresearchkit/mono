@@ -24,9 +24,12 @@ not depend on it, while a spend counts in the band of its address's balance just
 (after all the block's receipts and its spends at earlier inputs), and an address that spends
 everything and receives again in one block is never empty. Strict transaction order would make
 a transaction that spends all of an address's outputs and sends change back to it an emptying
-and a reactivation. Exposure on arrival is read in transaction order too: what a hashed
-address's first spending transaction and later ones in its block pay it arrives exposed, the
-change back from that spend included.
+and a reactivation. Exposure on arrival is read in transaction order: what a hashed address's
+first spending transaction and later ones in its block pay it arrives exposed, the change back
+from that spend included. Reuse, respending and emptying are states at the block's
+end, which transaction order would change only by that false emptying; the exposed flows split
+each coin between inflow (paid to a shown key) and revealed (shown by a spend), and block order
+would count a first spend's change, paid to the key that spend just showed, as revealed.
 
 The genesis output, which Bitcoin Core never adds to the UTXO set, is in no supply or count here;
 only the address API (`Query::addr`) adds it back to its address, as explorers do.

@@ -14,7 +14,7 @@ use bitview_distribution::{RealizedCaps, replay::LiveState};
 use bitview_plugin::{Plugin, PluginId, PluginStorage};
 use bitview_traversable::Traversable;
 use bitview_vecs::CachedSeries;
-use brk_types::{OutputType, Sats, Version};
+use brk_types::{Sats, Version};
 use vecdb::{Database, Rw, StorageMode};
 
 use gini::AmountGini;
@@ -41,7 +41,7 @@ pub struct Vecs<M: StorageMode = Rw> {
 
 impl<M: StorageMode> Vecs<M> {
     /// The supply of one spendable output type, in sats.
-    pub fn type_supply(&self, output_type: OutputType) -> &CachedSeries<Sats, M> {
-        &self.cohorts.types.get(output_type).supply.total.stored
+    pub fn type_supply(&self, id: SpendableTypeId) -> &CachedSeries<Sats, M> {
+        &id.select(&self.cohorts.types).supply.total.stored
     }
 }

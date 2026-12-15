@@ -6476,7 +6476,7 @@ const _AddressesReuse = _s({
  *   supply: PredicateSupply,
  *   events: ReuseEvents,
  *   lastSigned: LastSigned,
- *   withMultisig: ExposedSupply,
+ *   all: ExposedSupply,
  *   inflow: ValueFlow,
  *   revealed: ValueFlow,
  *   outflow: ValueFlow,
@@ -6492,12 +6492,12 @@ const _Reuse = _s({
   supply: [_PredicateSupply, '*_address'],
   events: [_ReuseEvents, ''],
   lastSigned: [_LastSigned, 'last_signed'],
-  withMultisig: [_ExposedSupply, '*'],
+  all: [_ExposedSupply, '*'],
   inflow: [_ValueFlow, '*_address_inflow'],
   revealed: [_ValueFlow, '*_address_revealed'],
   outflow: [_ValueFlow, '*_address_outflow'],
   top: [_TopExposed, '*_address'],
-  halfAddressCount: [_i1, '*_supply_half_address_count'],
+  halfAddressCount: [_i1, '*_address_supply_half_address_count'],
   outflowToHiddenAddress: [_ValueFlow, '*_address_outflow_to_hidden_address'],
   p2pkOutflowToHiddenAddress: [_ValueFlow, 'p2pk_*_address_outflow_to_hidden_address'],
   neverSpent: [_NeverSpent, 'never_spent_*_address'],
@@ -8169,7 +8169,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.14.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "51052f5147c4253edeff7dabaa3180c435e221fda7a2b78df1f36d5350abd8bd";
+  static HASH = "c9068ffab3b7eb13efa55d3737e0ec8189b40226eef0ab3b324cb754fc77f865";
 
   INDEXES = /** @type {const} */ ([
     "minute10",

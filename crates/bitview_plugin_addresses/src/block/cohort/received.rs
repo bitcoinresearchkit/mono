@@ -58,20 +58,7 @@ pub fn process_received(
         if let Some(metrics) = metrics.as_deref_mut() {
             metrics.supply += recv.total_value;
             metrics.outputs += u64::from(recv.output_count);
-            // What the address's first spending transaction and later ones pay it arrives with its
-            // key shown, that spend's change among it.
-            if !exposed {
-                metrics.exposed.output_events += u64::from(recv.after_spend_count);
-                metrics.flows.inflow += recv.after_spend_value;
-            }
-            metrics.on_receive_applied(
-                output_type,
-                status,
-                addr_data,
-                &pre,
-                recv.output_count,
-                calendar,
-            );
+            metrics.on_receive_applied(output_type, status, addr_data, &pre, &recv, calendar);
         }
         cohorts.moved(
             pre.was_funded.then(|| pre.place(calendar)),

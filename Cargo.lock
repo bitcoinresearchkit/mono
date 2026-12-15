@@ -321,6 +321,7 @@ dependencies = [
 name = "bitview_default"
 version = "0.14.0"
 dependencies = [
+ "bitview_cohort",
  "bitview_distribution",
  "bitview_plugin",
  "bitview_plugin_addresses",

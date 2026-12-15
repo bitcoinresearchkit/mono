@@ -16,9 +16,13 @@ use crate::{
     state::{ExposedRanking, RANKS},
 };
 
-/// The revealed flow's ids as bitview.space served them before any release, under its first
-/// name (a `_supply` name read as a stock): they answer as its current ids, outside the clients,
-/// as no released client had them. The served words are written out.
+/// How few of the largest exposed addresses hold half the exposed address supply.
+const HALF_ADDRESS_COUNT: &str = "exposed_address_supply_half_address_count";
+
+/// Ids bitview.space served before any release under an earlier name: they answer as their
+/// current ids, outside the clients, as no released client had them. The served words are written
+/// out. The revealed flow's first name was a `_supply` name, read as a stock. The half count's
+/// began with `exposed_supply`, which now names the exposed addresses' supply with bare multisig's.
 pub fn aliases() -> Vec<SeriesAlias> {
     ["", "_cumulative", "_sum_24h", "_sum_1w", "_sum_1m", "_sum_1y"]
         .into_iter()
@@ -29,6 +33,10 @@ pub fn aliases() -> Vec<SeriesAlias> {
                 format!("exposed_address_revealed{suffix}"),
             )
         })
+        .chain([SeriesAlias::server_only(
+            "exposed_supply_half_address_count".to_owned(),
+            HALF_ADDRESS_COUNT.to_owned(),
+        )])
         .collect()
 }
 
@@ -42,10 +50,10 @@ pub struct Exposure<M: StorageMode = Rw> {
     /// outputs. Read from the two when asked, never stored.
     #[traversable(
         wrap = "exposed",
-        rename = "with_multisig",
+        rename = "all",
         lead = "Exposed supply: all the bitcoin whose public key is on the chain, at exposed addresses and in bare multisig."
     )]
-    pub with_multisig: ExposedSupply,
+    pub all: ExposedSupply,
     /// Bitcoin paid in each block to addresses already exposed when paid: every pay-to-key and
     /// Taproot output, and outputs to a hashed address that has spent, its first spending
     /// transaction included (the change back from it). The two coinbase outputs BIP30 duplicates
@@ -111,7 +119,7 @@ pub struct Exposure<M: StorageMode = Rw> {
     #[traversable(
         wrap = "exposed",
         rename = "half_address_count",
-        lead = "Exposed addresses holding half: how few of the largest exposed addresses hold half the exposed bitcoin."
+        lead = "Exposed addresses holding half: how few of the largest exposed addresses hold half the bitcoin at exposed addresses."
     )]
     pub half_address_count: StoredCount<M>,
     /// The part of the exposed outflow paid to addresses whose public key isn't shown yet, which a
@@ -157,8 +165,6 @@ pub struct Exposure<M: StorageMode = Rw> {
     pub never_spent: Box<Vintage<Supply<M>>>,
 }
 
-/// `exposed_supply` (with `_usd` and `exposed_market_cap`) and its share of all unspent outputs,
-/// `exposed_supply_share`.
 #[derive(Clone, Traversable)]
 pub struct ExposedSupply {
     #[traversable(flatten)]
@@ -267,7 +273,7 @@ impl Exposure {
         let flow =
             |name: &str| CumulativeValue::import(ctx.db, name, version, ctx.mappings, ctx.windows);
         Ok(Self {
-            with_multisig: ExposedSupply::new(
+            all: ExposedSupply::new(
                 ctx,
                 version,
                 exposed_address_supply,
@@ -279,11 +285,7 @@ impl Exposure {
             outflow: flow("exposed_address_outflow")?,
             hidden_outflow: flow("hidden_address_outflow")?,
             top: TopExposed::import(ctx, exposed_address_supply)?,
-            half_address_count: StoredCount::import(
-                ctx,
-                "exposed_supply_half_address_count",
-                version,
-            )?,
+            half_address_count: StoredCount::import(ctx, HALF_ADDRESS_COUNT, version)?,
             outflow_to_hidden: flow("exposed_address_outflow_to_hidden_address")?,
             p2pk_outflow_to_hidden: flow("p2pk_exposed_address_outflow_to_hidden_address")?,
             never_spent: Box::new(Vintage::try_from_fn(|id| {

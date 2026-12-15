@@ -21,7 +21,6 @@ impl TxIndexes {
         }
     }
 
-    /// The earliest.
     #[inline]
     pub fn first(&self) -> TxIndex {
         self.0[0]

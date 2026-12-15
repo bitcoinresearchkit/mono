@@ -15,13 +15,15 @@ pub struct Received {
 
 impl Received {
     pub fn new(value: Sats, tx_index: TxIndex, after_spend: bool) -> Self {
-        Self {
-            total_value: value,
-            output_count: 1,
-            after_spend_count: u32::from(after_spend),
-            after_spend_value: if after_spend { value } else { Sats::ZERO },
+        let mut received = Self {
+            total_value: Sats::ZERO,
+            output_count: 0,
+            after_spend_count: 0,
+            after_spend_value: Sats::ZERO,
             tx_indexes: TxIndexes::new(tx_index),
-        }
+        };
+        received.add(value, tx_index, after_spend);
+        received
     }
 
     pub fn add(&mut self, value: Sats, tx_index: TxIndex, after_spend: bool) {

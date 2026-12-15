@@ -193,8 +193,9 @@ advisories. 1,830 series ids are new, 93 renamed ones answer as aliases and none
   in bins 1/64 of a decade wide (3.7%) from 1 satoshi to the 21M BTC cap: each bin's lowest and next balance,
   address count and BTC, built once a block.
   New series rank them: `top_{1,10,100,1k,10k,100k,1m}_exposed_address_supply` (with `_share` and `_usd`, and
-  `top_…_exposed_address_market_cap`) is what the largest exposed addresses hold, `exposed_supply_half_address_count` how few hold half
-  the exposed supply.
+  `top_…_exposed_address_market_cap`) is what the largest exposed addresses hold, `exposed_address_supply_half_address_count` how few hold half
+  the exposed address supply. bitview.space served it ahead of this release as `exposed_supply_half_address_count`,
+  which answers as its alias on the server only (no released client had it).
 - 2028 is listed among the years: `vintage_2028` (93 series) and, for all addresses and for each of the six address
   types, `last_signed_2028_exposed_address_supply` (4 series each), all zero until the first block of 2028. Addresses
   and Age compute again from the first block, with the same values for every earlier year.
