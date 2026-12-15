@@ -50,4 +50,17 @@ pub struct GetBlockchainInfo {
     pub headers: i64,
     /// The node's estimate of its block and undo files' bytes.
     pub size_on_disk: u64,
+    /// Core's own word on whether it is still in its initial block download: true while its best chain's work is below
+    /// the minimum or its tip is older than `-maxtipage` (a day), and so through its headers presync, where `headers`
+    /// and `blocks` are both 0. Once false it stays false until Core restarts.
+    pub initialblockdownload: bool,
+}
+
+impl GetBlockchainInfo {
+    /// What `wait_for_synced_node` waits for: every header the node knows validated, and out of its initial block
+    /// download. A regtest node has no peers to download from, and Core keeps it in that download at genesis and
+    /// whenever its tip is over a day old, so there only the headers count.
+    pub(super) fn synced(&self) -> bool {
+        self.headers == self.blocks && (!self.initialblockdownload || self.chain == "regtest")
+    }
 }
