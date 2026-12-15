@@ -45,6 +45,8 @@ export const yearOf = (p) => Math.floor(365 * perDay(p));
 export const RATES = [...PAPERS.keys()].filter((i) => PAPERS[i].rate);
 /** By time's axis, in days: an hour to ten years, a fiftieth of a power of ten a step of its curve. */
 export const T0 = Math.log10(1 / 24), T1 = Math.log10(3650), TSTEP = 0.02;
+/** Its curve's steps, in days. */
+export const STEPS = Array.from({ length: Math.round((T1 - T0) / TSTEP) + 1 }, (_, i) => 10 ** (T0 + i * TSTEP));
 /** Bits of work left, what-ifs only; an elliptic-curve step priced at about 30 hashes (a guess between 10 and 100). */
 export const BITS = [60, 70, 80, 90, 100], STEP = Math.sqrt(10 * 100);
 /** The sizes drawn, as powers of ten of a bitcoin: 10,000 sats (under the 60-bit what-if) to a million BTC. */
@@ -118,10 +120,10 @@ export function firstWords({ ex, hash, price, supply }) {
     const length = (/** @type {string} */ says) => says.replace(/<\/?b>/g, "").length;
     const longest = (/** @type {string[]} */ says) => says.map(zeroed).reduce((a, b) => (length(b) > length(a) ? b : a));
     const bins = Array.from({ length: 64 * (E1 - E0) }, (_, i) => 10 ** (E0 + (i + 0.5) / 64));
-    const rates = RATES.map((i) => PAPERS[i]), steps = Array.from({ length: Math.round((T1 - T0) / TSTEP) + 1 }, (_, i) => 10 ** (T0 + i * TSTEP));
+    const rates = RATES.map((i) => PAPERS[i]);
     return {
       atktlive: longest(rates.map(timeLine)),
-      atktread: longest(rates.flatMap((p) => [timeRead(p, null), ...steps.map((d) => timeRead(p, d))])),
+      atktread: longest(rates.flatMap((p) => [timeRead(p, null), ...STEPS.map((d) => timeRead(p, d))])),
       atklive: zeroed(headline()),
       atkread: longest(bins.map((x) => lineRead(x).read)),
       atkpaper: longest([null, ...PAPERS.keys()].map(caption)),
