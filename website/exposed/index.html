@@ -952,7 +952,7 @@
         </section>
         <div class="lead"><span class="kick" id="leadkick">Most unusual now</span><a id="lead" href="#now"><strong id="leadsay"></strong><span class="to" id="leadto"></span></a><a class="more" id="more-past" href="#now" hidden></a></div>
       </div>
-      <!-- The journey's four chapters, to jump to; each opens on its own heading below. -->
+      <!-- The journey's chapters, to jump to; each opens on its own heading below. -->
       <nav class="chapters" aria-label="Chapters"><a href="#issue">The issue</a><a href="#first">Who'd be first</a><a href="#sleeping">Sleeping coins</a><a href="#way-out">The way out</a><a href="#moving">How it's moving</a><a href="#means">What it means</a></nav>
 
       <!-- The story, one question a section, one layer deeper each: who holds it and of which kinds, how they got here,
@@ -2436,7 +2436,8 @@
       function atkDraw() {
         if (!atk) return;
         const { ex, bitsCost, bitsAt, lineRead } = atk, box = $("atkplot"), W = box.clientWidth, narrow = W < 500;
-        // (Not laid out, as on the share card, which hides the section: nothing to draw into, and no mark would fit to lay out.)
+        // (Not laid out, as behind By time or on the share card, which hides the section: nothing to draw into, and no mark
+        // would fit to lay out.)
         if (!W) return;
         const H = narrow ? 416 : 456, L = 2, R = 40, T = 100, B = 88, NS = "http://www.w3.org/2000/svg";
         const sx = (/** @type {number} */ x) => L + ((Math.log10(x) - E0) / (E1 - E0)) * (W - L - R), sy = (/** @type {number} */ v) => T + (1 - v) * (H - T - B);

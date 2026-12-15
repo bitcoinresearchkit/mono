@@ -52,7 +52,7 @@ const exposedId = (k) => (DESIGN.includes(/** @type {any} */ (k)) ? `${k}_supply
 
 /** Where every bitcoin's key stands, week by week since 2009 (a day is under a pixel across 17 years, and its noise drew
  * as jitter): each band's amount, each kind's coins and its exposed part, and each week's date and supply. Only coins
- * that can be spent, up to the block at `height`: each kind's whole is the UTXO set's (`*_supply`; pay to key's leaves out the genesis block's 50 BTC
+ * that can be spent: each kind's whole is the UTXO set's (`*_supply`; pay to key's leaves out the genesis block's 50 BTC
  * that `p2pk_exposed_address_supply` counts), so the bands add up to circulating supply. */
 export async function history() {
   const ids = ["date", "circulating_supply", "unknown_script_supply", ...KINDS.map((k) => `${k}_supply`), ...HASHED.map((k) => `${k}_exposed_address_supply`)];

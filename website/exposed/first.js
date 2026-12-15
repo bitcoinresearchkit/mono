@@ -2,7 +2,7 @@
 // Who'd be first, in words: the papers and the what-ifs that set the line, and all the section says of what it read (by
 // time, its headline and read at each paper's rate; by cost, the headline, the line's read, a paper's caption), each
 // text's room with them. No DOM: the page says them, and scripts/home.mjs writes their room into the page from the
-// server's data, so it's kept before the data lands.
+// server's data (scripts/exposed-room.mjs), so it's kept before the data lands.
 import { coins, share, usd, worthAt } from "../modules/bitcoin-amount/index.js";
 import { btc } from "./data.js";
 
@@ -39,7 +39,7 @@ export const tagged = (p) => machinesOf(p) > 1 || PAPERS.some((q) => q !== p && 
 export const paperName = (p) => p.who + (tagged(p) ? `, ${machinesSay(p)}` : "");
 /** How many keys a paper's machines break in a day. @param {Paper} p */
 export const perDay = (p) => 86400 / p.s;
-/** How many keys one machine breaks in a year at a paper's time per key. @param {Paper} p */
+/** How many keys a paper's machines break in a year. @param {Paper} p */
 export const yearOf = (p) => Math.floor(365 * perDay(p));
 /** The papers By time offers as rates, as their places in PAPERS. */
 export const RATES = [...PAPERS.keys()].filter((i) => PAPERS[i].rate);
