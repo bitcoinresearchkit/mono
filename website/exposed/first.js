@@ -8,13 +8,13 @@ import { btc } from "./data.js";
 
 /** Each paper's time per key, on one machine unless `machines` says more, as the paper states it (its own average where it gives a range), in seconds: never dollars or a date.
  * `ours`: the figure is our arithmetic from the paper's gate count. `primed`: the time is after the key is known, from a machine primed ahead.
- * `link`: what joins the machines, as the paper says. */
+ * `link`: what joins the machines, as the paper says. `rate`: By time offers it as a rate. */
 export const PAPERS = [
   // Roetteler et al. 2017 (arXiv 1706.06752, abstract): "at most 448n³ log₂(n) + 4090n³ Toffoli gates". Our arithmetic, n = 256, 15 µs a
   // Toffoli (Khattar et al., Table I): 256³ × (448 × 8 + 4090) × 15 µs = 1.29×10¹¹ × 15 µs = 1.93×10⁶ s = 22.4 days.
   { who: "Roetteler et al. 2017", s: 22 * 86400, say: "22 d", per: "22 days", ours: true },
   // Webber et al. 2022 (arXiv 2108.12371, abstract): "within one day it would require 13 million physical qubits".
-  { who: "Webber et al. 2022", s: 86400, say: "1 d", per: "a day" },
+  { who: "Webber et al. 2022", s: 86400, say: "1 d", per: "a day", rate: true },
   // Gouzien et al. 2023 (arXiv 2302.06639, abstract): "9 h with 126 133 cat qubits".
   { who: "Gouzien et al. 2023", s: 9 * 3600, say: "9 h", per: "9 hours" },
   // Google Quantum AI 2026 (Babbush et al., arXiv 2603.28846, p. 8): from a primed machine, the time after "the public key is learned to be
@@ -25,8 +25,8 @@ export const PAPERS = [
   // (Fig. 1a caption); abstract: "at most 13 quantumly networked machines or at most 37 classically networked machines are sufficient
   // to cut the private-key recovery time down to ∼ 21 seconds": the fewer, the headline's. Both are the time after the key is known,
   // for machines primed ahead.
-  { who: "Khattar et al. 2026", s: 272, say: "4.5 min", per: "4.5 minutes", primed: true },
-  { who: "Khattar et al. 2026", s: 21, say: "21 s", per: "21 seconds", machines: 13, link: "quantum", primed: true },
+  { who: "Khattar et al. 2026", s: 272, say: "4.5 min", per: "4.5 minutes", primed: true, rate: true },
+  { who: "Khattar et al. 2026", s: 21, say: "21 s", per: "21 seconds", machines: 13, link: "quantum", primed: true, rate: true },
 ];
 /** @typedef {(typeof PAPERS)[number]} Paper */
 /** How many machines a row needs. @param {Paper} p */
@@ -41,9 +41,8 @@ export const paperName = (p) => p.who + (tagged(p) ? `, ${machinesSay(p)}` : "")
 export const perDay = (p) => 86400 / p.s;
 /** How many keys one machine breaks in a year at a paper's time per key. @param {Paper} p */
 export const yearOf = (p) => Math.floor(365 * perDay(p));
-/** The papers By time offers as rates, in PAPERS: a key a day (Webber et al. 2022), one primed machine and the linked
- * ones (Khattar et al. 2026). */
-export const RATES = [1, 4, 5];
+/** The papers By time offers as rates, as their places in PAPERS. */
+export const RATES = [...PAPERS.keys()].filter((i) => PAPERS[i].rate);
 /** By time's axis, in days: an hour to ten years, a fiftieth of a power of ten a step of its curve. */
 export const T0 = Math.log10(1 / 24), T1 = Math.log10(3650), TSTEP = 0.02;
 /** Bits of work left, what-ifs only; an elliptic-curve step priced at about 30 hashes (a guess between 10 and 100). */
