@@ -1,11 +1,11 @@
-use bitview_plugin_indexer::overwritten_output;
+use bitview_plugin_indexer::{genesis_output, overwritten_output};
 use brk_types::{Cents, Height, OutputType};
 
 use crate::state::{ReceivedOutputs, UTXOStates};
 
-/// The genesis output never enters the set.
+/// The genesis output, its block's only one, never enters the set.
 pub fn normalize_supply(height: Height, received: &mut ReceivedOutputs) {
-    if height.is_zero() {
+    if genesis_output(height).is_some() {
         *received = ReceivedOutputs::default();
     }
 }

@@ -367,12 +367,12 @@ advisories. 1,830 series ids are new, 93 renamed ones answer as aliases and none
 - Pools whose coinbase tag isn't ASCII are now matched. 30 blocks tagged `七彩神仙鱼` or `🐟` are F2Pool's (28 were
   Unknown, one Bixin's, one EMCDPool's), and no other block changes. mempool.space still credits them as before. The
   pool series are computed again once, on the first start.
-- The genesis block's 50 BTC are in no address, as Bitcoin Core leaves its output out of the UTXO set. v0.14 counted
-  them, so `address_supply` read 50 BTC above all unspent outputs and its share 200% at block 1. `address_supply`,
-  `exposed_address_supply`, P2PK65's and every series that held the genesis output are 50 BTC lower, and the share
-  never passes 100%. At block 980,266 `address_supply` is Core's `gettxoutsetinfo` total (20,125,604.19589224 BTC)
-  less bare multisig and `unknown` outputs, to the satoshi. The genesis address keeps its record and transaction
-  count. Computed again with the addresses replay.
+- The genesis block's 50 BTC are in no address series, as Bitcoin Core leaves its output out of the UTXO set. v0.14
+  counted them, so `address_supply` read 50 BTC above all unspent outputs and its share 200% at block 1.
+  `address_supply`, `exposed_address_supply`, P2PK65's and every series that held the genesis output are 50 BTC lower,
+  and the share never passes 100%. At block 980,266 `address_supply` is Core's `gettxoutsetinfo` total
+  (20,125,604.19589224 BTC) less bare multisig and `unknown` outputs, to the satoshi. `/api/address` still counts the
+  output as its address's, as Esplora does and as its `/utxo` lists it. Computed again with the addresses replay.
 
 #### API and clients
 

@@ -28,6 +28,9 @@ and a reactivation. Exposure on arrival is read in transaction order too: what a
 address's first spending transaction and later ones in its block pay it arrives exposed, the
 change back from that spend included.
 
+The genesis output, which Bitcoin Core never adds to the UTXO set, is in no supply or count here;
+only the address API (`Query::addr`) adds it back to its address, as explorers do.
+
 Where the exposed coins go is read in transaction order too, over each batch of blocks once its
 receipts and spends are applied. A spend leaves an exposed address when the address was exposed
 before the spending transaction, and it lands on a hidden one when the paid address is hashed and

@@ -10,6 +10,12 @@ pub const VERSION: Version = Version::new(57);
 /// (about hourly) again, in the order it comes back.
 pub const RECHECKED_BLOCKS: usize = 144;
 
+/// The value of `height`'s output that Bitcoin Core never adds to the UTXO set: the genesis
+/// block's only one, at height 0 alone, 50 BTC on every network.
+pub fn genesis_output(height: Height) -> Option<Sats> {
+    height.is_zero().then_some(Sats::FIFTY_BTC)
+}
+
 /// A BIP30 duplicate coinbase (https://github.com/bitcoin/bips/blob/master/bip-0030.mediawiki): it re-created
 /// an earlier coinbase's txid and overwrote that coinbase's unspent outputs, as in Bitcoin Core.
 /// The txid store keeps mapping the shared txid to the original.

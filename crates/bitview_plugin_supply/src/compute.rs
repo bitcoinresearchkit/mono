@@ -1,8 +1,7 @@
 use bitview_plugin::{ComputePlugin, UpdateContext, compute_items};
-use bitview_plugin_indexer::overwritten_output;
+use bitview_plugin_indexer::{genesis_output, overwritten_output};
 use brk_error::Result;
 use brk_types::Sats;
-use vecdb::VecIndex;
 
 use crate::{Dependencies, Vecs};
 
@@ -27,11 +26,7 @@ impl ComputePlugin for Vecs {
             &outputs.unspendable_value,
             &mining.rewards.unclaimed.block.sats,
             |height, unspendable, unclaimed| {
-                let genesis = if height.to_usize() == 0 {
-                    Sats::FIFTY_BTC
-                } else {
-                    Sats::ZERO
-                };
+                let genesis = genesis_output(height).unwrap_or(Sats::ZERO);
                 // A BIP30 duplicate coinbase made the output it overwrote unspendable.
                 let overwritten =
                     overwritten_output(height).map_or(Sats::ZERO, |(_, lost)| lost.value);

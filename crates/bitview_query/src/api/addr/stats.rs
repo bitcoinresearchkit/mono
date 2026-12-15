@@ -1,10 +1,11 @@
 use bitview_plugin_addresses::FundedAddressData;
-use bitview_primitives::TypeIndex;
+use bitview_primitives::{TxOutIndex, TypeIndex};
 use bitview_types::{AddressChainStats, AddressStats};
-use brk_types::{Address, Dollars, OutputType, Sats};
+use brk_types::{Address, Cents, Dollars, OutputType, Sats};
+use vecdb::ReadableVec;
 
 use super::parse_addr;
-use crate::{Error, Query, Result};
+use crate::{Error, OptionData, Query, Result};
 
 impl Query {
     pub fn addr(&self, addr: Address) -> Result<AddressStats> {
@@ -25,7 +26,14 @@ impl Query {
         }
         let (type_index, data, funded) = match self.find_addr_bytes(&bytes, &pin)? {
             Some((output_type, index)) => {
-                let (data, funded) = state.addr_data(output_type, index)?;
+                let (mut data, mut funded) = state.addr_data(output_type, index)?;
+                // The genesis output, which the address's record and every supply leave out as
+                // Bitcoin Core does, counted as its address's as explorers (Esplora) count it and
+                // as its UTXOs list it; at no price, so no realized cap.
+                if let Some(value) = self.genesis_output_of(output_type, index)? {
+                    data.receive_outputs(value, Cents::ZERO, 1);
+                    funded = true;
+                }
                 (Some(index), data, funded)
             }
             // Never confirmed: zeroed counters, as Esplora answers.
@@ -48,6 +56,25 @@ impl Query {
             mempool_stats,
             balance,
         })
+    }
+}
+
+impl Query {
+    /// The genesis output's value, when it pays this address: the chain's first output, as the
+    /// indexer stored it (its key differs by network, and on testnet4 it is no address).
+    fn genesis_output_of(
+        &self,
+        output_type: OutputType,
+        type_index: TypeIndex,
+    ) -> Result<Option<Sats>> {
+        let outputs = &self.indexer().vecs().outputs;
+        let first = TxOutIndex::ZERO;
+        if outputs.output_type.collect_one(first).data()? != output_type
+            || outputs.type_index.collect_one(first).data()? != type_index
+        {
+            return Ok(None);
+        }
+        Ok(Some(outputs.value.collect_one(first).data()?))
     }
 }
 
