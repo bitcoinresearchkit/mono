@@ -444,7 +444,7 @@
       .room > span { grid-area: 1 / 1; }
       .room > span + span { visibility: hidden; }
       .live + .sub { margin-top: 8px; color: var(--text); }
-      .top { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "lede" "sea" "keyx" "keyh" "data" "pace" "why" "lead"; }
+      .top { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "lede" "sea" "keyx" "keyh" "data" "pace" "lead" "why"; }
       /* (Under a wide screen the key follows the chart, both halves together: the chart comes right after the headline.) */
       @media (max-width: 1099px) { #keyx { margin-top: 10px; } #keyh { margin-top: 6px; } }
       #keyx { grid-area: keyx; }
@@ -932,6 +932,7 @@
           <p class="read" id="paceof">&nbsp;</p>
           <div class="diverge slim" id="pacerows"></div>
         </section>
+        <div class="lead"><span class="kick" id="leadkick">Most unusual now</span><a id="lead" href="#now"><strong id="leadsay"></strong><span class="to" id="leadto"></span></a><a class="more" id="more-past" href="#now" hidden></a></div>
         <!-- What moved it: the change "Is it growing" tells over a day, a week or 30 days, block by block from each block's
              served flows, which add up to it: where it went, what the biggest addresses held of it, the change added up, and
              the blocks that moved it most. -->
@@ -950,7 +951,6 @@
           <ol class="blocks" id="whyblocks"></ol>
           <p class="note">A block's change: what its transactions paid into exposed addresses or newly exposed, less what they moved out. An address counts among those holding 1,000 BTC or more as it stood each day: one that drops under takes all its coins out of the group. The chain says where coins went, never who moved them.</p>
         </section>
-        <div class="lead"><span class="kick" id="leadkick">Most unusual now</span><a id="lead" href="#now"><strong id="leadsay"></strong><span class="to" id="leadto"></span></a><a class="more" id="more-past" href="#now" hidden></a></div>
       </div>
       <!-- The journey's chapters, to jump to; each opens on its own heading below. -->
       <nav class="chapters" aria-label="Chapters"><a href="#issue">The issue</a><a href="#first">Who'd be first</a><a href="#sleeping">Sleeping coins</a><a href="#way-out">The way out</a><a href="#moving">How it's moving</a><a href="#means">What it means</a></nav>
