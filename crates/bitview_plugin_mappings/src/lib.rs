@@ -17,7 +17,7 @@ mod views;
 
 pub use dependencies::Dependencies;
 pub use has::HasMappings;
-pub use height_lookup::{HeightLookup, HeightMap};
+pub use height_lookup::HeightMap;
 pub use lookback::LookbackVecs;
 pub use views::{HeightOfVec, LazyCumulativeIndexVec, LazyIndexCountVec, RangeMapLookupVec};
 
@@ -36,6 +36,7 @@ use vecdb::{Database, Rw, StorageMode};
 use addr::{ScriptVecs, Vecs as AddressesVecs};
 use chain_counts::ChainCounts;
 use height::Vecs as HeightVecs;
+use height_lookup::HeightLookup;
 use identity::IdentityVecs;
 use resolution::{DatedResolutionVecs, ResolutionVecs};
 use timestamp::Timestamps;

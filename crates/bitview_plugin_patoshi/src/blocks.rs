@@ -17,11 +17,13 @@ pub(crate) const VERSION: Version = Version::new({
     hash
 });
 
-/// Indexed by height: whether the list names it.
-static LISTED: LazyLock<Box<[bool]>> = LazyLock::new(|| {
+/// Indexed by height: whether the list names it. Forced at import, so a bad line fails the start.
+pub(crate) static LISTED: LazyLock<Box<[bool]>> = LazyLock::new(|| {
     let mut listed = Vec::new();
     for (line, text) in LIST.lines().enumerate() {
-        let height = (text.parse::<usize>().ok())
+        let height = text
+            .parse::<usize>()
+            .ok()
             .filter(|&height| height >= listed.len())
             .unwrap_or_else(|| {
                 panic!("blocks.txt line {}: {text:?} isn't a height above the line before", line + 1)

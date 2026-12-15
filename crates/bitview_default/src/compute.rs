@@ -382,13 +382,12 @@ impl DefaultPlugins {
                 context,
             )?;
             let outputs: &_ = outputs;
-            // Patoshi reads the spends Outputs just wrote: 0.16 ms a block, ahead of the history chain.
+            // Patoshi reads the spends Outputs just wrote, ahead of the history chain.
             timed_compute(
                 patoshi,
                 PatoshiDependencies {
                     indexer,
-                    input_heights: &mappings.input_heights,
-                    spends: &outputs.spent.spending_txin_index,
+                    spend_heights: &outputs.spent.spending_txin_height,
                     prices: &price.spot.cents.height,
                 },
                 context,

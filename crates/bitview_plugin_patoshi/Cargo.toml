@@ -13,7 +13,6 @@ bitview_distribution = { workspace = true }
 bitview_plugin = { workspace = true }
 bitview_plugin_indexer = { workspace = true }
 bitview_plugin_mappings = { workspace = true }
-bitview_plugin_outputs = { workspace = true }
 bitview_plugin_price = { workspace = true }
 bitview_primitives = { workspace = true, features = ["storage"] }
 bitview_traversable = { workspace = true }

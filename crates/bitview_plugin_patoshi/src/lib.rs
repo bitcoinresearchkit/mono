@@ -35,14 +35,17 @@ pub struct Vecs<M: StorageMode = Rw> {
     /// every listed block, so that test removes none of them. Lerner and Lopp attribute the pattern
     /// to Satoshi Nakamoto; that is their claim, as the chain shows a way of mining, not who mined.
     /// The list is an estimate read from the whole pattern, so a block's value isn't point in time.
+    /// It agrees with GPoet's published attribution on 89.6% of the blocks either names (2,054 only
+    /// on the list, 266 only in GPoet's); of the listed blocks GPoet doesn't attribute, five have
+    /// coinbase outputs spent since 2017 (30150, 30169, 30178, 30250 and 34813).
     #[traversable(lead = "Patoshi blocks: blocks on Jameson Lopp's published list of Sergio Lerner's coinbase extra-nonce pattern ('Patoshi'); an estimate.")]
     is_patoshi: IndexVec<Height, Boolean, ReadableBoxedVec<Height, Timestamp>>,
     /// The bitcoin the coinbase outputs of the blocks `is_patoshi` lists hold unspent at the end
     /// of each block: an output counts from the block that mined it until the block that spends
     /// it, so each value reads the chain only up to its block; which blocks are listed is fixed.
-    #[traversable(lead = "Patoshi supply: the bitcoin mined in blocks on Jameson Lopp's published list of Sergio Lerner's coinbase extra-nonce pattern ('Patoshi'), unspent at each block; an estimate.")]
+    #[traversable(lead = "Patoshi supply: the bitcoin the blocks is_patoshi lists mined, unspent at each block; an estimate.")]
     supply: Supply<M>,
     /// Bitcoin spent in each block from the coinbase outputs of the blocks `is_patoshi` lists.
-    #[traversable(lead = "Patoshi outflow: the bitcoin spent in each block from blocks on Jameson Lopp's published list of Sergio Lerner's coinbase extra-nonce pattern ('Patoshi'); an estimate.")]
+    #[traversable(lead = "Patoshi outflow: the bitcoin spent in each block from what the blocks is_patoshi lists mined; an estimate.")]
     outflow: CumulativeValue<M>,
 }

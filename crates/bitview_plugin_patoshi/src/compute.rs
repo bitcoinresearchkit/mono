@@ -1,9 +1,8 @@
 use bitview_compute::{Inputs, write_chunks, write_locked};
 use bitview_plugin::{ComputePlugin, UpdateContext, compute_items};
 use bitview_plugin_indexer::Indexer;
-use bitview_plugin_mappings::HeightLookup;
-use bitview_plugin_outputs::Spends;
-use bitview_primitives::TxInIndex;
+use bitview_plugin_mappings::HeightOfVec;
+use bitview_primitives::{TxInIndex, TxOutIndex};
 use bitview_traversable::Traversable;
 use brk_error::Result;
 use brk_types::{Sats, Version};
@@ -28,8 +27,7 @@ impl ComputePlugin for Vecs {
     ) -> Result<()> {
         let Dependencies {
             indexer,
-            input_heights,
-            spends,
+            spend_heights,
             prices,
         } = dependencies;
         let exit = context.exit();
@@ -37,7 +35,7 @@ impl ComputePlugin for Vecs {
 
         // Read by output or input, not by height: their versions only.
         let by_row = [
-            spends.version(),
+            spend_heights.version(),
             vecs.outputs.value.version(),
             vecs.transactions.first_txout_index.version(),
             vecs.inputs.first_txin_index.version(),
@@ -55,7 +53,7 @@ impl ComputePlugin for Vecs {
             return Ok(());
         }
 
-        let (mined, moved) = events(indexer, input_heights, spends, range.end);
+        let (mined, moved) = events(indexer, spend_heights, range.end);
         // The total through the block before `range`, then each block's events in turn.
         let before = |events: &Events| events.partition_point(|&(height, _)| height < range.start);
         let (mut next_mined, mut next_moved) = (before(&mined), before(&moved));
@@ -84,12 +82,18 @@ impl ComputePlugin for Vecs {
 }
 
 /// The coinbase outputs of the listed blocks below `end`, as they're mined and as they're spent,
-/// each spend at the block of the input that spends it. Spends past `end` are kept: the caller
-/// reads events only up to `end`.
+/// each spend at the block Outputs' `spending_txin_height` gives. Spends past `end` are kept: the
+/// caller reads events only up to `end`.
+///
+/// At the tip, the spends of the block being computed are read in the update that indexes them:
+/// Mappings, which Outputs depends on, has already extended its input heights to every indexed
+/// input; Outputs, which runs before this plugin in its branch, has written their spends; and a
+/// compute reads outside any request's read scope, so `spending_txin_height` serves every spend
+/// written (its published-spend rule bounds only requests). This plugin's rows publish with the
+/// rest of the update, so no request sees them ahead of those spends.
 fn events(
     indexer: &Indexer,
-    input_heights: &HeightLookup<TxInIndex>,
-    spends: &Spends,
+    spend_heights: &HeightOfVec<TxOutIndex, TxInIndex>,
     end: usize,
 ) -> (Events, Events) {
     let vecs = indexer.vecs();
@@ -98,36 +102,32 @@ fn events(
         return (Vec::new(), Vec::new());
     };
     let coinbases = vecs.transactions.first_tx_index.collect_range_at(0, last + 1);
-    // A coinbase's outputs end where the next transaction's start, or at the last output.
     let first_txout = &vecs.transactions.first_txout_index;
-    let tx_end = (coinbases[last].to_usize() + 2).min(first_txout.len());
-    let first_outputs = first_txout.collect_range_at(0, tx_end);
-    let first_output = |tx: usize| first_outputs.get(tx).map(|output| output.get().to_usize());
-    let outputs_end = first_output(coinbases[last].to_usize() + 1)
-        .unwrap_or_else(|| vecs.outputs.value.len());
-    let outputs_start = first_output(coinbases[heights[0]].to_usize())
-        .expect("a listed block's coinbase has its first output indexed");
-    let values = vecs.outputs.value.collect_range_at(outputs_start, outputs_end);
-    let spent = spends.collect_range_at(outputs_start, outputs_end);
+    let first_outputs =
+        first_txout.collect_range_at(0, (coinbases[last].to_usize() + 2).min(first_txout.len()));
+    // A coinbase's outputs end where the next transaction's start, or at the last output.
+    let outputs = |height: usize| {
+        let coinbase = coinbases[height].to_usize();
+        let next = first_outputs.get(coinbase + 1);
+        first_outputs[coinbase].get().to_usize()
+            ..next.map_or_else(|| vecs.outputs.value.len(), |output| output.get().to_usize())
+    };
+    let listed = heights
+        .iter()
+        .flat_map(|&height| outputs(height).map(move |output| (height, output)))
+        .collect::<Vec<_>>();
+    let indices = listed.iter().map(|&(_, output)| output).collect::<Vec<_>>();
+    let values = vecs.outputs.value.read_sorted_at(&indices);
+    // Only the listed outputs: their range holds every early output, mostly spent, each a lookup.
+    let spent_at = spend_heights.read_sorted_at(&indices);
+    if let Some(output) = indices.get(spent_at.len()) {
+        panic!("no spends row for output {output}: Outputs computes first");
+    }
 
     let (mut mined, mut moved) = (Vec::new(), Vec::new());
-    for height in heights {
-        let coinbase = coinbases[height].to_usize();
-        let outputs = first_output(coinbase).expect("a listed block's coinbase has its first output indexed")
-            ..first_output(coinbase + 1).unwrap_or(outputs_end);
-        for output in outputs {
-            let value = values[output - outputs_start];
-            mined.push((height, value));
-            let txin = spent
-                .get(output - outputs_start)
-                .unwrap_or_else(|| panic!("no spends row for output {output}: Outputs computes first"))
-                .get();
-            if txin.is_unspent() {
-                continue;
-            }
-            let spent_at = input_heights
-                .get(txin)
-                .unwrap_or_else(|| panic!("input {txin:?} of output {output} has no block"));
+    for ((&(height, _), value), spent_at) in listed.iter().zip(values).zip(spent_at) {
+        mined.push((height, value));
+        if let Some(spent_at) = spent_at {
             moved.push((spent_at.to_usize(), value));
         }
     }

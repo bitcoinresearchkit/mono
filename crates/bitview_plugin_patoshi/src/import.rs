@@ -1,3 +1,5 @@
+use std::sync::LazyLock;
+
 use bitview_distribution::families::{CumulativeValue, Supply};
 use bitview_plugin::ImportContext;
 use bitview_plugin_indexer::Indexer;
@@ -20,6 +22,7 @@ impl Vecs {
         window_starts: &WindowStarts<'_>,
         price: &PriceVecs,
     ) -> Result<Self> {
+        LazyLock::force(&blocks::LISTED);
         let db = STORAGE.open_database(context, 100_000)?;
         let version = STORAGE.schema_version() + blocks::VERSION;
         let spot = price.spot.cents.height.read_only_boxed_clone();
