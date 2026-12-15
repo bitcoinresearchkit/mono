@@ -533,7 +533,8 @@
         z-index: -1;
         width: 100%;
         background: var(--ground);
-        height: 100lvh; /* The large viewport: the ground carries on under Safari's toolbars, never resized by them. */
+        /* (The large viewport: the ground carries on under Safari's toolbars as they come and go.) */
+        height: 100lvh;
       }
       /* The card: two slots, each a fixed label over an amount's line; the lines trade slots on a swap. */
       .card {

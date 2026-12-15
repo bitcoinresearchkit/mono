@@ -431,14 +431,14 @@
         --stage-foot-height: 44px;
         --row-value-size: 12px;
         --row-change-size: 11px;
-        --tablet-panel: 44svh;
+        --tablet-panel: 44dvh;
         --sheet-whole: 0.88;
         --safe-top: env(safe-area-inset-top);
         --sheet-half: 0.56;
         /* (Their heights on whole pixels: a sheet's top between two, Safari can leave a pixel's row of it unpainted, the
            page behind showing through under its handle.) */
-        --sheet-half-height: round(calc(var(--sheet-half) * 100svh), 1px);
-        --sheet-whole-height: round(calc(var(--sheet-whole) * 100svh), 1px);
+        --sheet-half-height: round(calc(var(--sheet-half) * 100dvh), 1px);
+        --sheet-whole-height: round(calc(var(--sheet-whole) * 100dvh), 1px);
         --app: light-dark(#f6f6f7, #08090a);
         --surface: light-dark(#ffffff, #0e0f11);
         --raise: light-dark(#ffffff, #17181b);
@@ -807,7 +807,7 @@
 
           img {
             max-width: 100%;
-            max-height: calc(100svh - 32px);
+            max-height: calc(100dvh - 32px);
           }
 
           #picture-note:not([data-shown]) {
@@ -1101,7 +1101,7 @@
         inset: 0;
         display: grid;
         grid-template-columns: auto minmax(0, 1fr);
-        height: 100svh;
+        height: 100dvh;
         padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
       }
 
@@ -1859,7 +1859,7 @@
       #quick {
         inset: 0;
         width: min(1180px, calc(100vw - 96px));
-        height: min(780px, calc(100svh - 96px));
+        height: min(780px, calc(100dvh - 96px));
         margin: auto;
         overflow: hidden;
         border: 0;
@@ -3415,8 +3415,8 @@
       .palette {
         overflow: clip;
         width: min(820px, calc(100vw - 32px));
-        height: min(520px, calc(100svh - 64px));
-        margin-top: 12svh;
+        height: min(520px, calc(100dvh - 64px));
+        margin-top: 12dvh;
         background: var(--raise);
         transition: background var(--quick);
         --dim: var(--backdrop);
@@ -4035,7 +4035,7 @@
       .shortcuts {
         inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
         width: min(780px, calc(100vw - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)));
-        max-height: min(760px, calc(100svh - 96px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+        max-height: min(760px, calc(100dvh - 96px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
 
         .dialog-head {
           position: sticky;
@@ -4119,7 +4119,7 @@
         position: fixed;
         z-index: 20;
         min-width: 196px;
-        max-height: calc(100svh - 16px);
+        max-height: calc(100dvh - 16px);
         overflow-y: auto;
         border-radius: calc(var(--radius-md) + 4px);
         padding: 4px;
