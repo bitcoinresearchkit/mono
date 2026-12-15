@@ -46,6 +46,9 @@ if (!/^https?:\/\//.test(DATA ?? "")) throw new Error(`--data ${DATA ?? ""}: not
 const SERVER = args.find((arg, i) => !arg.startsWith("--") && !["--page", "--only", "--data"].includes(args[i - 1])) ?? "http://127.0.0.1:3110";
 
 let html = readFileSync(PAGE, "utf8");
+/** How long a shot waits for its page to say drawn, and for one that threw to say it anyway (from its load). */
+const DRAW_LIMIT = 60_000, DRAW_GRACE = 5_000;
+
 /** What's wrong, all of it, said at the end. @type {string[]} */
 const problems = [];
 
@@ -805,36 +808,20 @@ async function makePictures() {
       writeFileSync(join(SITE, "favicon.ico"), ico(sizes, pngs));
       console.log("made favicon.ico");
     }
-    // (Every page's share card: its own screen, as it opens, finished by card.js as bitviewd's are.)
-    for (const [name, recipe] of Object.entries(pictures ? CARDS : {})) {
-      if (ONLY && name !== ONLY) continue;
-      const tab = await screen(port, `${origin}${recipe.url}`, [RECIPE.width, RECIPE.height], RECIPE.density, { card: true }).catch((error) => (problems.push(`${name}'s card: ${error.message}`), null));
-      if (!tab) continue;
+    // (Every page's share card: its own screen, as it opens, finished by card.js as bitviewd's are. One that isn't made keeps its
+    // old picture, and is said by name: its reason a problem, the run failing, the cards after it still made.)
+    const shot = Object.entries(pictures ? CARDS : {}).filter(([name]) => !ONLY || name === ONLY), missed = [], started = performance.now();
+    for (const [name, recipe] of shot) {
       try {
-        // (Its name: its folder's head's title, before " · Bitview".)
-        const head = readFileSync(join(SITE, name, "index.html"), "utf8");
-        const title = /<title>([^<]*?)(?: · Bitview)?<\/title>/.exec(head)?.[1] ?? "";
-        const read = await tab.send("Runtime.evaluate", { expression: `import("/assets/card.js").then((card) => card.finish(${JSON.stringify(recipe)}, ${JSON.stringify(title)}))`, awaitPromise: true, returnByValue: true });
-        if (read.exceptionDetails) throw new Error(`its finish failed: ${read.exceptionDetails.exception?.description ?? read.exceptionDetails.text}`);
-        const { jpeg, own, broken = [] } = read.result.value;
-        if (own === false) {
-          problems.push(`${name}'s card: its page's card style isn't on (no --card: own under [data-card]), so it would be the plain crop: not made`);
-          continue;
-        }
-        if ("draws" in recipe && !String(jpeg).startsWith("data:image/jpeg;base64,")) {
-          problems.push(`${name}'s card wasn't drawn: it isn't a JPEG (${String(jpeg).slice(0, 32)})`);
-          continue;
-        }
         // (Made all the same, to be seen: the run fails.)
-        for (const word of broken) problems.push(`${name}'s card: ${word}`);
-        const data = jpeg ? jpeg.slice(jpeg.indexOf(",") + 1) : (await tab.send("Page.captureScreenshot", { format: "jpeg", quality: RECIPE.quality, clip: { x: 0, y: 0, width: RECIPE.width, height: RECIPE.height, scale: 1 / RECIPE.density } })).data;
-        mkdirSync(dirname(join(SITE, "assets", "cards", `${name}.jpg`)), { recursive: true });
-        writeFileSync(join(SITE, "assets", "cards", `${name}.jpg`), Buffer.from(data, "base64"));
+        for (const word of await makeCard(port, origin, name, recipe)) problems.push(`${name}'s card: ${word}`);
         console.log(`made cards/${name}.jpg`);
-      } finally {
-        await tab.close();
+      } catch (error) {
+        missed.push(name);
+        problems.push(`${name}'s card: ${/** @type {Error} */ (error).message}`);
       }
     }
+    if (shot.length) console.log(`cards: ${shot.length - missed.length} of ${shot.length} made in ${((performance.now() - started) / 1000).toFixed(1)} s${missed.length ? `; NOT made, their old picture kept: ${missed.join(", ")}` : ""}`);
     // (The share card: the billboard's first picture, Bitview's mark and name over it, set as the page is.)
     if (!pictures || (ONLY && ONLY !== featured[0])) return;
     const card = await screen(port, `${origin}/_pictures/share-card.html`, [1200, 630], 2);
@@ -852,6 +839,29 @@ async function makePictures() {
     await browser?.exited;
     await site.stop(true);
     rmSync(profile, { recursive: true, force: true });
+  }
+}
+
+/** One page's share card made and written (assets/cards/NAME.jpg): its own screen as it opens, finished by card.js as bitviewd's are.
+ * Returns the words of it that break the card's rules (it is written all the same, to be seen). Throws why it isn't made. */
+async function makeCard(/** @type {string} */ port, /** @type {string} */ origin, /** @type {string} */ name, /** @type {{ url: string, draws?: string, own?: boolean }} */ recipe) {
+  const tab = await screen(port, `${origin}${recipe.url}`, [RECIPE.width, RECIPE.height], RECIPE.density, { card: true });
+  try {
+    // (Its name: its folder's head's title, before " · Bitview".)
+    const head = readFileSync(join(SITE, name, "index.html"), "utf8");
+    const title = /<title>([^<]*?)(?: · Bitview)?<\/title>/.exec(head)?.[1] ?? "";
+    const read = await tab.send("Runtime.evaluate", { expression: `import("/assets/card.js").then((card) => card.finish(${JSON.stringify(recipe)}, ${JSON.stringify(title)}))`, awaitPromise: true, returnByValue: true });
+    if (read.exceptionDetails) throw new Error(`its finish failed: ${thrownBy(read.exceptionDetails)}`);
+    const { jpeg, own, broken = [] } = read.result.value;
+    if (own === false) throw new Error("its page's card style isn't on (no --card: own under [data-card]), so it would be the plain crop: not made");
+    if ("draws" in recipe && !String(jpeg).startsWith("data:image/jpeg;base64,")) throw new Error(`wasn't drawn: it isn't a JPEG (${String(jpeg).slice(0, 32)})`);
+    const data = jpeg ? jpeg.slice(jpeg.indexOf(",") + 1) : (await tab.send("Page.captureScreenshot", { format: "jpeg", quality: RECIPE.quality, clip: { x: 0, y: 0, width: RECIPE.width, height: RECIPE.height, scale: 1 / RECIPE.density } })).data;
+    const file = join(SITE, "assets", "cards", `${name}.jpg`);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, Buffer.from(data, "base64"));
+    return broken;
+  } finally {
+    await tab.close();
   }
 }
 
@@ -913,8 +923,19 @@ function safeArea(/** @type {(method: string, params?: object) => Promise<any>} 
 /** What `expression` gives in the tab whose commands `send` is, once its page is drawn again (a layout change redraws a canvas); a throw fails. */
 async function inDrawn(/** @type {(method: string, params?: object) => Promise<any>} */ send, /** @type {string} */ expression) {
   const done = await send("Runtime.evaluate", { awaitPromise: true, returnByValue: true, expression: `import("/assets/card.js").then((card) => card.drawn()).then(() => ${expression})` });
-  if (done.exceptionDetails) throw new Error(done.exceptionDetails.exception?.description ?? done.exceptionDetails.text);
+  if (done.exceptionDetails) throw new Error(thrownBy(done.exceptionDetails));
   return done.result.value;
+}
+
+/** What a page threw, as the inspector says it (`Runtime.exceptionThrown`, or a failed evaluate): its description, or the value thrown if it
+ * wasn't an Error, and where. */
+function thrownBy(/** @type {{ exception?: { description?: string, value?: unknown }, text: string, url?: string, lineNumber?: number }} */ { exception, text, url, lineNumber }) {
+  return `${exception?.description ?? (exception && "value" in exception ? JSON.stringify(exception.value) : text)}${url ? ` (${url}:${(lineNumber ?? 0) + 1})` : ""}`;
+}
+
+/** A promise that rejects with what `error` makes after `ms`; its timer holds nothing open (a pending Bun.sleep keeps a finished run alive for its whole length). */
+function giveUp(/** @type {number} */ ms, /** @type {() => Error} */ error) {
+  return new Promise((_, no) => setTimeout(() => no(error()), ms).unref());
 }
 
 /** A page in a new tab, as a phone-free desk sees it, dark, less motion; its words or all but its scene hidden (a
@@ -923,29 +944,35 @@ async function inDrawn(/** @type {(method: string, params?: object) => Promise<a
  * `inset` points of safe area (what a phone's notch or a tile's crop leaves, left and right: a Chromium from 136 on). Handed
  * over as it's drawn, a frame later: loaded, then its root without `data-drawing` (which a page that builds after it
  * loads has from its markup until all it shows is final, as the network's quiet doesn't see what a worker reads or a
- * page computes; one without it is drawn as it loads), then its fonts in. One not there after a minute fails, loudly. */
+ * page computes; one without it is drawn as it loads), then its fonts in. One not there after a minute, or five seconds after it threw, fails, loudly, with what it threw. */
 async function screen(/** @type {string} */ port, /** @type {string} */ url, /** @type {number[]} */ [width, height], /** @type {number} */ density, /** @type {{ hide?: string, keep?: string[], inset?: number, card?: boolean }} */ { hide, keep, inset, card = false } = {}) {
   const target = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: "PUT" })).json();
   const ws = new WebSocket(target.webSocketDebuggerUrl);
   const close = () => (ws.close(), fetch(`http://127.0.0.1:${port}/json/close/${target.id}`));
   // (A target made is closed again if anything after it fails: the browser keeps no tab of a failed run.)
   try {
-    const deadline = (/** @type {Promise<any>} */ promise, /** @type {string} */ what, ms = 30_000) => Promise.race([promise, Bun.sleep(ms).then(() => Promise.reject(new Error(`${what}: no answer in ${ms / 1000} s`)))]);
+    const deadline = (/** @type {Promise<any>} */ promise, /** @type {string} */ what, ms = 30_000) => Promise.race([promise, giveUp(ms, () => new Error(`${what}: no answer in ${ms / 1000} s`))]);
     await deadline(new Promise((ok, no) => (ws.addEventListener("open", ok, { once: true }), ws.addEventListener("error", () => no(new Error("its inspector refused")), { once: true }))), "its inspector");
     let id = 0;
     /** Each command waiting: its answer's and its failure's. @type {Map<number, [(value: any) => void, (error: Error) => void]>} */
     const waiting = new Map();
-    const loaded = Promise.withResolvers();
+    const loaded = Promise.withResolvers(), crashed = Promise.withResolvers();
+    /** What the page threw, uncaught, as it built (a section's draw that throws leaves its page never drawn). @type {string[]} */
+    const thrown = [];
     ws.addEventListener("message", (event) => {
       const message = JSON.parse(String(event.data)), pending = message.id && waiting.get(message.id);
       if (message.method === "Page.loadEventFired") loaded.resolve(undefined);
+      if (message.method === "Runtime.exceptionThrown") {
+        thrown.push(thrownBy(message.params.exceptionDetails).split("\n")[0]);
+        crashed.resolve(undefined);
+      }
       if (!pending) return;
       waiting.delete(message.id);
       if (message.error) pending[1](new Error(message.error.message));
       else pending[0](message.result ?? {});
     });
     ws.addEventListener("close", () => {
-      for (const [, [, no]] of waiting) no(new Error("its inspector closed"));
+      for (const [, [, no]] of waiting) no(new Error(`${url}: its inspector closed`));
       waiting.clear();
     });
     const send = (/** @type {string} */ method, params = {}, ms = 30_000) => deadline(new Promise((ok, no) => {
@@ -957,18 +984,26 @@ async function screen(/** @type {string} */ port, /** @type {string} */ url, /**
     if (inset) await safeArea(send, inset);
     await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: card ? RECIPE.theme : "dark" }, { name: "prefers-reduced-motion", value: "reduce" }] });
     await send("Page.enable");
+    await send("Runtime.enable");
     // (A canvas's words: not drawn; a scene's tags, its rounded boxes, too.)
     if (hide) await send("Page.addScriptToEvaluateOnNewDocument", { source: `const P = CanvasRenderingContext2D.prototype; P.fillText = P.strokeText = ${hide === "scene" ? "P.roundRect = " : ""}function () {};` });
     // (A card: data-card on its root as the parser makes it, before the page's first script or paint.)
     if (card) await send("Page.addScriptToEvaluateOnNewDocument", { source: RECIPE.mark });
     const went = await send("Page.navigate", { url });
     if (went.errorText) throw new Error(`${url}: ${went.errorText}`);
-    const drawn = await deadline(loaded.promise.then(() => send("Runtime.evaluate", { awaitPromise: true, returnByValue: true, expression: `import("/assets/card.js").then(async (card) => {
+    // (Drawn within DRAW_LIMIT, or said why not: a page that threw has DRAW_GRACE, from its load, to draw anyway, then is named with what it threw.)
+    let stage = "load";
+    const why = (/** @type {string} */ what) => new Error(`${url}: ${what}${thrown.length ? `; its page threw: ${thrown[0]}${thrown.length > 1 ? ` (and ${thrown.length - 1} more)` : ""}` : ""}`);
+    const drawn = await Promise.race([
+      loaded.promise.then(() => (stage = "draw", send("Runtime.evaluate", { awaitPromise: true, returnByValue: true, expression: `import("/assets/card.js").then(async (card) => {
       ${hide === "scene" ? `await card.drawn(); for (const e of document.querySelectorAll("body *")) e.style.visibility = "hidden"; for (const c of document.querySelectorAll("canvas")) c.style.visibility = "visible";` : ""}
       await card.drawn();
       ${keep ? `(${keepOnly})(${JSON.stringify(keep)}); await card.drawn(); return (${rectOf})(${JSON.stringify(keep)});` : ""}
-    })` }, 61_000)), `${url}: not drawn (still loading?)`, 60_000);
-    if (drawn.exceptionDetails) throw new Error(`${url}: its drawn check failed: ${drawn.exceptionDetails.exception?.description ?? drawn.exceptionDetails.text}`);
+    })` }, DRAW_LIMIT + 1000))),
+      giveUp(DRAW_LIMIT, () => why(`not drawn in ${DRAW_LIMIT / 1000} s (${stage === "load" ? "its load never finished" : "its drawn check never finished"})`)),
+      Promise.all([loaded.promise, crashed.promise]).then(() => giveUp(DRAW_GRACE, () => why(`not drawn ${DRAW_GRACE / 1000} s after it threw`))),
+    ]);
+    if (drawn.exceptionDetails) throw why(`its drawn check failed: ${thrownBy(drawn.exceptionDetails)}`);
     return { send, close, kept: /** @type {{ left: number, top: number, right: number, bottom: number } | undefined} */ (drawn.result.value) };
   } catch (error) {
     await close().catch(() => {});

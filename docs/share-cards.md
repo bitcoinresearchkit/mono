@@ -25,6 +25,12 @@ A page's card mode is that card's only definition.
 `bun scripts/home.mjs --pictures` writes `assets/cards/NAME.jpg` at 1200×630 from each page's card mode, with the data of
 the day the release is made. This is the stock card, and it stays the fallback when the live path is off or fails.
 
+A card the run can't make keeps its old picture and fails the run by name, never silently: its reason is a line of the list
+`home.mjs` ends with, and its `cards: N of M made in S s` line names every card not made. One card failing doesn't stop the cards
+after it. Every shot of a page (cards, covers, banners) waits 60 s for it to say drawn, and a page that threw, from its load, 5 s
+more; it is then named with what it threw and where. A page says drawn by clearing `data-drawing`; one that knows it can't says
+why in it instead.
+
 ## Live (later)
 
 Some cards go stale between releases: Bedrock's floor, Oracle's price, Studio's last value. For those, the card URL
