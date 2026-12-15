@@ -33,12 +33,11 @@ impl ComputePlugin for Vecs {
         let exit = context.exit();
         let vecs = indexer.vecs();
 
-        // Read by output or input, not by height: their versions only.
+        // Read by output or transaction, not by height: their versions only.
         let by_row = [
             spend_heights.version(),
             vecs.outputs.value.version(),
             vecs.transactions.first_txout_index.version(),
-            vecs.inputs.first_txin_index.version(),
         ];
         let range = Inputs::new(
             by_row.into_iter().sum::<Version>(),

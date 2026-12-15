@@ -101,7 +101,6 @@ impl DefaultPlugins {
     /// worker to come free, out of reach of other workers' waits: Inputs, Outputs, Transactions
     /// (after Blocks, then Mining, OP_RETURN and Pools), Addresses, UTXOs and Silent payments.
     /// Market runs on the caller, which then takes branches too.
-    /// Patoshi follows Outputs in its branch, as it reads the spends Outputs writes.
     /// The second of Inputs and Outputs to complete goes on with the UTXO set, the walk of its
     /// history (the URPD history, Age and Profitability), Holders, Coinflow and Entry; the second
     /// of that chain and Mining's to complete goes on with Supply, Cointime, Bedrock and the Rarity
@@ -387,7 +386,7 @@ impl DefaultPlugins {
                 patoshi,
                 PatoshiDependencies {
                     indexer,
-                    spend_heights: &outputs.spent.spending_txin_height,
+                    spend_heights: outputs.spent.spending_txin_height(),
                     prices: &price.spot.cents.height,
                 },
                 context,

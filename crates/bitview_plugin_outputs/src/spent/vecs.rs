@@ -22,5 +22,11 @@ pub struct Vecs<M: StorageMode = Rw> {
     /// Height of the spending block, the one holding the input that spends the output; null while the
     /// output is unspent.
     #[traversable(lead = "The block each output was spent in.")]
-    pub spending_txin_height: HeightOfVec<TxOutIndex, TxInIndex>,
+    pub(super) spending_txin_height: HeightOfVec<TxOutIndex, TxInIndex>,
+}
+
+impl<M: StorageMode> Vecs<M> {
+    pub fn spending_txin_height(&self) -> &HeightOfVec<TxOutIndex, TxInIndex> {
+        &self.spending_txin_height
+    }
 }
