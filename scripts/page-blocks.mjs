@@ -270,9 +270,10 @@ const launchApp = (/** @type {string} */ page) => {
 const transpiler = new Bun.Transpiler({ loader: "js" });
 /** A site file as a page or module names it: from the site's root, or from the folder of `from`, its own file. */
 const siteFile = (/** @type {string} */ name, /** @type {string} */ from) => {
-  if (!/^\.{0,2}\//.test(name)) throw new Error(`loads ${name}: not a site file`);
-  const path = name.split(/[?#]/)[0];
-  return path.startsWith("/") ? join(SITE, path) : resolve(dirname(from), path);
+  if (/^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(name)) throw new Error(`loads ${name}: not a site file`);
+  // (A query or hash would make it another module than the file's: the browser would load both.)
+  if (/[?#]/.test(name)) throw new Error(`loads ${name}: a module named with a query or hash`);
+  return name.startsWith("/") ? join(SITE, name) : resolve(dirname(from), name);
 };
 /** The page's own modulepreload links (outside its modules block): the modules it calls import() for at once. */
 const ownPreloads = (/** @type {string} */ page, /** @type {string} */ file) =>
