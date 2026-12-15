@@ -2139,11 +2139,12 @@ _REFUSE_SECONDS = 600.0
 
 
 class BitviewClientBase:
-    """When several servers answer one URL, each names itself in `bitview-origin` and the requests
-    after go to it, so what one server minted (a diff's `since`) stays with it. Whatever such an
-    answer says, 5xx included, is the server's own and goes to the caller; a server that fails to
-    answer (network, timeout) or answers without the header is gone: it is passed over and a GET
-    goes through the configured URL again. A POST is never sent twice."""
+    """When several servers answer one URL, each names itself in `bitview-origin` on what no cache
+    keeps and the requests after go to it, so what one server minted (a diff's `since`) stays with
+    it. A success a cache keeps (`immutable`), or whatever a named answer says, 5xx included, is
+    the server's own and goes to the caller; a server that fails to answer (network, timeout) or
+    answers anything else without the header is gone: it is passed over and a GET goes through the
+    configured URL again. A POST is never sent twice."""
 
     def __init__(self, base_url: str, timeout: float = 30.0):
         self._base = base_url.rstrip('/')
@@ -2160,8 +2161,9 @@ class BitviewClientBase:
         path: str,
         body: Optional[str],
         content_type: Optional[str],
-    ) -> Tuple[int, bytes, Optional[str]]:
-        """One request to `server`. A failed exchange closes the connection, which `http.client`
+    ) -> Tuple[int, bytes, Optional[str], bool]:
+        """One request to `server`: its status, body, the server it names and whether a cache
+        keeps it. A failed exchange closes the connection, which `http.client`
         would otherwise leave mid-request for every later call. A GET goes on the kept connection;
         one the server has since closed fails without the server being down, so that failure (the
         peer's reset or close) is retried once on a fresh connection. A POST takes a fresh
@@ -2183,7 +2185,8 @@ class BitviewClientBase:
                 data = res.read()
                 if res.getheader("Content-Encoding") == "gzip":
                     data = gzip.decompress(data)
-                return res.status, data, res.getheader("bitview-origin")
+                policy = res.getheader("CDN-Cache-Control") or res.getheader("Cache-Control") or ""
+                return res.status, data, res.getheader("bitview-origin"), "immutable" in policy
             except (HTTPException, OSError) as e:
                 self.close()
                 if not (reused and isinstance(e, (ConnectionResetError, BrokenPipeError))):
@@ -2201,20 +2204,22 @@ class BitviewClientBase:
         server = pinned or self._base
         failure = None
         try:
-            status, data, origin = self._exchange(server, method, path, body, content_type)
+            status, data, origin, kept = self._exchange(server, method, path, body, content_type)
         except BitviewError as e:
             if not pinned:
                 raise
             failure = e
-        if pinned and (failure or not origin):
+        ok = not failure and 200 <= status < 300
+        if pinned and (failure or not (origin or (ok and kept))):
             self._refused[pinned] = monotonic() + _REFUSE_SECONDS
             self._pinned = None
             if method == "GET":
                 return self._request(method, path, body, content_type)
             if failure:
                 raise failure
-        self._follow(origin)
-        if not 200 <= status < 300:
+        # A name a cache kept may be of a server that has since left.
+        self._follow(None if kept else origin)
+        if not ok:
             raise _response_error(status, data, server + path)
         return status, data
 

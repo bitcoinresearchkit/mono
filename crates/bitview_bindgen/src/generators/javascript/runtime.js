@@ -7,6 +7,9 @@ const _DEFAULT_MEM_CACHE_SIZE = 1000;
 /** How long a server that is gone is passed over: a misconfigured `bitview-origin` costs at most
  * one retried request per period, and a restarted server is taken back after it. */
 const _REFUSE_MS = 600_000;
+/** A cache may reuse an `immutable` answer unasked: its server's name is neither followed nor expected. */
+const _cacheKeeps = (/** @type {Headers} */ headers) =>
+  !!(headers.get('CDN-Cache-Control') ?? headers.get('Cache-Control'))?.includes('immutable');
 /** A failed GET's first wait before it's asked again (doubling after), and how long after the call a retry may start. */
 const _RETRY_FIRST_MS = 1_000;
 const _RETRY_WITHIN_MS = 60_000;
@@ -351,11 +354,12 @@ class BitviewClientBase {
 
   /**
    * Fetch `path` from the pinned server, else the configured URL. When several servers answer
-   * one URL, each names itself in `bitview-origin` and the requests after go to it, so what one
-   * server minted (a diff's `since`) stays with it. Whatever such an answer says, 5xx included, is
-   * the server's own and goes to the caller; a server that fails to answer (network, timeout) or
-   * answers without the header is gone: it is passed over and a GET goes through the configured
-   * URL again. A POST is never sent twice.
+   * one URL, each names itself in `bitview-origin` on what no cache keeps and the requests after
+   * go to it, so what one server minted (a diff's `since`) stays with it. A success a cache
+   * keeps, or whatever a named answer says, 5xx included, is the server's own and goes to the
+   * caller; a server that fails to answer (network, timeout) or answers anything else without
+   * the header is gone: it is passed over and a GET goes through the configured URL again. A
+   * POST is never sent twice.
    * @param {string} path
    * @param {RequestInit} init
    * @param {AbortSignal} [signal]
@@ -373,12 +377,12 @@ class BitviewClientBase {
         if (signal?.aborted) throw e;
         failure = e;
       }
-      const named = res?.headers.has('bitview-origin');
-      if (!named) {
+      const own = !!res && (res.headers.has('bitview-origin') || ((res.ok || res.status === 304) && _cacheKeeps(res.headers)));
+      if (!own) {
         this._refused.set(pinned, Date.now() + _REFUSE_MS);
         if (this._pinned === pinned) this._pinned = null;
       }
-      if (named || init.method === 'POST') {
+      if (own || init.method === 'POST') {
         if (!res) throw failure;
         return this._follow(res);
       }
@@ -392,7 +396,7 @@ class BitviewClientBase {
    * @param {Response} res
    */
   _follow(res) {
-    const origin = res.headers.get('bitview-origin')?.replace(/\/+$/, '');
+    const origin = !_cacheKeeps(res.headers) && res.headers.get('bitview-origin')?.replace(/\/+$/, '');
     if (origin && /^https?:\/\//.test(origin)) {
       if (origin === this.url) this._pinned = null;
       else if (!((this._refused.get(origin) ?? 0) > Date.now())) this._pinned = origin;

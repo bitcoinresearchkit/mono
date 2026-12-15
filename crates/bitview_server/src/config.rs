@@ -71,8 +71,8 @@ impl Default for ServerConfig {
 }
 
 /// The URL that reaches this server alone (`--publicurl`), sent as `bitview-origin` on every
-/// answer. Only for several servers behind one URL with no affinity: clients then stay on the
-/// one that answered.
+/// answer no cache keeps. Only for several servers behind one URL with no affinity: clients then
+/// stay on the one that answered.
 #[derive(Debug, Clone)]
 pub struct PublicUrl(pub(crate) HeaderValue);
 

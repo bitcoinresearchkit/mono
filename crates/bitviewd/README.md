@@ -105,12 +105,16 @@ each server its own reachable URL and set it:
 publicurl = "https://a.example.com"
 ```
 
-Each answer then names its server in a `bitview-origin` header. The Bitview clients (and
-the pages they serve) send what follows to that server, so the forming block's diffs
-come from the server that holds the client's copy. Users still configure only the shared
-URL. A server that fails is skipped for ten minutes and the request goes through the
-shared URL again, so a wrong or unreachable `publicurl` costs one retried request at
-most every ten minutes. It never causes an error or a loop. Each server's own URL also
+Each answer no cache keeps (the forming block's diffs among them, and errors) then names
+its server in a `bitview-origin` header. An answer a cache keeps (`immutable`) names none:
+the copy would go on naming a server that has since left. The Bitview clients (and the pages
+they serve) send what follows to the named server, so the forming block's diffs come from
+the server that holds the client's copy. Users still configure only the shared URL.
+
+Set `publicurl` to the server's own address, on every server behind the shared URL. A server
+that fails to answer, or whose answer neither names it nor is one a cache keeps, is skipped
+for ten minutes and the request goes through the shared URL again, so a wrong or unreachable
+`publicurl` costs one retried request at most every ten minutes. Each server's own URL also
 gets its own cache, if a CDN sits in front.
 
 ## Block audits from your other servers
