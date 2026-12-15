@@ -484,7 +484,7 @@ fn process_shard(
             starts: year_starts,
         };
         let TypeBlock {
-            received,
+            mut received,
             spends,
             sent_txs,
         } = mem::take(block);
@@ -492,6 +492,11 @@ fn process_shard(
             member.reset_per_block();
         }
         lookup.update_tx_counts(&received, sent_txs);
+        // The genesis output never enters the UTXO set, as in Bitcoin Core: its address is seen in
+        // the block and paid nothing, after the counts give it the record every new address takes.
+        if height == 0 {
+            received.clear();
+        }
         transfers.prepare(received.keys().copied());
         let mut cohorts = CohortLog::with_capacity(received.len() + spends.len());
         process_received(

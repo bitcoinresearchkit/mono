@@ -151,9 +151,8 @@ pub(super) fn add_routes(router: ApiRouter<AppState>) -> ApiRouter<AppState> {
         |op| op.id("get_address_breakdown").tag(tags::ADDRESSES).summary("Funded addresses by type, exposure, last signed year and balance")
             .description("Every address holding unspent outputs after the latest published block, by address type, \
                 exposure, the calendar year it last signed and balance: each cell's address count and the BTC \
-                they hold. Summed, the cells give the funded address count and the bitcoin addresses hold (the \
-                genesis output included, which Bitcoin Core leaves out of the UTXO set), overall or along any \
-                of these. Returns `{ height, hash, date, count, supply, edges, groups }`. \
+                they hold. Summed, the cells give the funded address count and the bitcoin addresses hold, \
+                overall or along any of these. Returns `{ height, hash, date, count, supply, edges, groups }`. \
                 `edges` are the balance bins' edges: bin `i` holds balances from `edges[i]` up to, not \
                 including, `edges[i + 1]`; bin 0 is a zero balance (only zero-value outputs held), the others \
                 cover 1 satoshi to the 21M BTC cap, 16 a decade: edges at 10^(k/16) satoshis rounded, each \
