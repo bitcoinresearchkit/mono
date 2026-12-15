@@ -10,7 +10,7 @@ The composition runs plugins after their dependencies and publishes reads only
 after the entire graph succeeds.
 
 Inputs and Outputs finish their contributions before UTXO Set updates the
-canonical origin state. UTXOs and Addresses run alongside each other and alongside
+canonical origin state; Patoshi runs right after Outputs, whose spends it reads. UTXOs and Addresses run alongside each other and alongside
 Outputs, UTXO Set and Age: both read only the Indexer, Mappings and Price.
 One walk of the UTXO Set's history then computes everything that follows the coins
 block by block: the URPD history, Age, and Profitability, which splits all,

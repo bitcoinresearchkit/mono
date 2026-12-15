@@ -1,5 +1,6 @@
-//! The blocks of the Patoshi mining pattern, and the bitcoin their rewards still hold and have
-//! moved: an estimate, from a published list each release carries ([`blocks`]).
+//! The blocks of the Patoshi mining pattern, and the bitcoin their coinbases hold unspent and have
+//! moved: an estimate, from a published list each release carries (`blocks.txt`; its source and
+//! licence in `blocks.LICENSE`).
 
 mod blocks;
 mod compute;
@@ -15,9 +16,8 @@ use bitview_traversable::Traversable;
 use brk_types::{Height, Timestamp, Version};
 use vecdb::{Database, IndexVec, ReadableBoxedVec, Rw, StorageMode};
 
-use blocks::Coin;
-
-/// Mainnet only: the list names mainnet blocks.
+/// Mainnet only, as the list names mainnet blocks: on another chain the plugin computes nothing
+/// and its series answer as unavailable.
 pub const STORAGE: PluginStorage =
     PluginStorage::new(PluginId::new("patoshi"), Version::new(1)).mainnet_only();
 pub const ID: PluginId = STORAGE.id();
@@ -27,26 +27,22 @@ pub const ID: PluginId = STORAGE.id();
 pub struct Vecs<M: StorageMode = Rw> {
     #[traversable(skip)]
     db: Database,
-    /// Every listed block's coinbase outputs, read once the chain holds them all.
-    #[traversable(skip)]
-    coins: M::WriteOnly<Option<Box<[Coin]>>>,
 
-    /// Whether Jameson Lopp's published list of Patoshi blocks names the block
-    /// (github.com/jlopp/bitcoin-utils, `findPatoshiMiningStreaks.php`, 2022, MIT): 21,953 blocks
-    /// from 3 to 49,973, each release carrying the list unchanged. The pattern is Sergio Demian Lerner's (bitslog.com, 2013): one
-    /// miner's coinbase extra nonce (`coinbase_extra_nonce`) climbs in steep lines, and the low
-    /// byte of its header nonce stays in five ranges, as it does in every listed block. Those
-    /// studies credit the pattern to Satoshi Nakamoto; the chain shows a way of mining, not who
-    /// mined. The list is an estimate read from the whole pattern, so a block's value isn't point
-    /// in time.
-    #[traversable(lead = "Patoshi blocks: early blocks one miner's coinbase pattern marks, an estimate credited to Satoshi Nakamoto.")]
+    /// Whether the block is on Jameson Lopp's published list (github.com/jlopp/bitcoin-utils,
+    /// carried unchanged) of the blocks that show Sergio Demian Lerner's coinbase extra-nonce
+    /// pattern, "Patoshi" (bitslog.com, 2013): the extra nonce (`coinbase_extra_nonce`) climbs in
+    /// steep lines, and the low byte of the header nonce stays within 0-9 or 19-58, as it does in
+    /// every listed block, so that test removes none of them. Lerner and Lopp attribute the pattern
+    /// to Satoshi Nakamoto; that is their claim, as the chain shows a way of mining, not who mined.
+    /// The list is an estimate read from the whole pattern, so a block's value isn't point in time.
+    #[traversable(lead = "Patoshi blocks: blocks on Jameson Lopp's published list of Sergio Lerner's coinbase extra-nonce pattern ('Patoshi'); an estimate.")]
     is_patoshi: IndexVec<Height, Boolean, ReadableBoxedVec<Height, Timestamp>>,
     /// The bitcoin the coinbase outputs of the blocks `is_patoshi` lists hold unspent at the end
-    /// of the block: an output counts from the block that mined it until the block that spends
+    /// of each block: an output counts from the block that mined it until the block that spends
     /// it, so each value reads the chain only up to its block; which blocks are listed is fixed.
-    #[traversable(lead = "Patoshi supply: the bitcoin mined in Patoshi blocks and never moved, an estimate.")]
+    #[traversable(lead = "Patoshi supply: the bitcoin mined in blocks on Jameson Lopp's published list of Sergio Lerner's coinbase extra-nonce pattern ('Patoshi'), unspent at each block; an estimate.")]
     supply: Supply<M>,
     /// Bitcoin spent in each block from the coinbase outputs of the blocks `is_patoshi` lists.
-    #[traversable(lead = "Patoshi outflow: bitcoin mined in Patoshi blocks and moved, an estimate.")]
+    #[traversable(lead = "Patoshi outflow: the bitcoin spent in each block from blocks on Jameson Lopp's published list of Sergio Lerner's coinbase extra-nonce pattern ('Patoshi'); an estimate.")]
     outflow: CumulativeValue<M>,
 }

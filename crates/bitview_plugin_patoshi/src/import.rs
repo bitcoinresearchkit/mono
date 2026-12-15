@@ -7,7 +7,10 @@ use bitview_vecs::WindowStarts;
 use brk_error::Result;
 use vecdb::{IndexVec, ReadableCloneableVec};
 
-use crate::{STORAGE, Vecs, blocks::is_patoshi};
+use crate::{
+    STORAGE, Vecs,
+    blocks::{self, is_patoshi},
+};
 
 impl Vecs {
     pub fn import(
@@ -18,11 +21,10 @@ impl Vecs {
         price: &PriceVecs,
     ) -> Result<Self> {
         let db = STORAGE.open_database(context, 100_000)?;
-        let version = STORAGE.schema_version();
+        let version = STORAGE.schema_version() + blocks::VERSION;
         let spot = price.spot.cents.height.read_only_boxed_clone();
 
         let this = Self {
-            coins: None,
             is_patoshi: IndexVec::new(
                 "is_patoshi",
                 version,

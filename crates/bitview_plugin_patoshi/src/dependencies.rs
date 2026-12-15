@@ -1,11 +1,13 @@
 use bitview_plugin_indexer::Indexer;
-use bitview_plugin_mappings::Vecs as MappingsVecs;
-use bitview_plugin_outputs::Vecs as OutputsVecs;
-use bitview_plugin_price::Vecs as PriceVecs;
+use bitview_plugin_mappings::HeightLookup;
+use bitview_plugin_outputs::Spends;
+use bitview_primitives::TxInIndex;
+use bitview_vecs::CachedSeries;
+use brk_types::Cents;
 
 pub struct Dependencies<'a> {
     pub indexer: &'a Indexer,
-    pub mappings: &'a MappingsVecs,
-    pub outputs: &'a OutputsVecs,
-    pub price: &'a PriceVecs,
+    pub input_heights: &'a HeightLookup<TxInIndex>,
+    pub spends: &'a Spends,
+    pub prices: &'a CachedSeries<Cents>,
 }

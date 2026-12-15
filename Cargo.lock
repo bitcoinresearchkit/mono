@@ -507,6 +507,7 @@ dependencies = [
 name = "bitview_plugin_blocks"
 version = "0.14.0"
 dependencies = [
+ "bitcoin",
  "bitview_compute",
  "bitview_plugin",
  "bitview_plugin_indexer",

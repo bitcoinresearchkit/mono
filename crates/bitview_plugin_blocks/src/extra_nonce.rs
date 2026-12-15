@@ -1,15 +1,23 @@
-use bitview_primitives::Count;
+use bitcoin::{CompactTarget, Target};
+use bitview_primitives::{Count, Difficulty};
+use brk_types::{CoinbaseTag, Height};
 
-/// The extra nonce after the coinbase's 4-byte `nBits` push: one push of 1 to 8 bytes, read as a
-/// little-endian script number, none when the top byte sets the sign bit.
-pub(crate) fn read(script_sig: &[u8]) -> Option<Count> {
-    let [4, _, _, _, _, len @ 1..=8, rest @ ..] = script_sig else {
+/// `coinbase_extra_nonce` (its rule: `Vecs::coinbase_extra_nonce`). The indexer keeps each block's
+/// difficulty, not its `nBits`, so the first push is matched through the difficulty it encodes:
+/// distinct canonical targets have distinct difficulties (a 24-bit mantissa fits an f64 exactly).
+pub(crate) fn read(_: Height, tag: CoinbaseTag, difficulty: Difficulty) -> Option<Count> {
+    let [4, b0, b1, b2, b3, len @ 1..=8, rest @ ..] = tag.as_bytes() else {
         return None;
     };
+    let bits = CompactTarget::from_consensus(u32::from_le_bytes([*b0, *b1, *b2, *b3]));
+    if Target::from_compact(bits).difficulty_float() != f64::from(difficulty) {
+        return None;
+    }
     let number = rest.get(..usize::from(*len))?;
-    (number.last()? & 0x80 == 0).then(|| {
-        let mut bytes = [0; 8];
-        bytes[..number.len()].copy_from_slice(number);
-        Count::from(u64::from_le_bytes(bytes))
-    })
+    if number.last()? & 0x80 != 0 {
+        return None;
+    }
+    let mut bytes = [0; 8];
+    bytes[..number.len()].copy_from_slice(number);
+    Some(Count::from(u64::from_le_bytes(bytes)))
 }

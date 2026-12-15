@@ -101,6 +101,7 @@ impl DefaultPlugins {
     /// worker to come free, out of reach of other workers' waits: Inputs, Outputs, Transactions
     /// (after Blocks, then Mining, OP_RETURN and Pools), Addresses, UTXOs and Silent payments.
     /// Market runs on the caller, which then takes branches too.
+    /// Patoshi follows Outputs in its branch, as it reads the spends Outputs writes.
     /// The second of Inputs and Outputs to complete goes on with the UTXO set, the walk of its
     /// history (the URPD history, Age and Profitability), Holders, Coinflow and Entry; the second
     /// of that chain and Mining's to complete goes on with Supply, Cointime, Bedrock and the Rarity
@@ -381,14 +382,14 @@ impl DefaultPlugins {
                 context,
             )?;
             let outputs: &_ = outputs;
-            // Patoshi reads the spends Outputs just wrote: milliseconds, ahead of the history chain.
+            // Patoshi reads the spends Outputs just wrote: 0.16 ms a block, ahead of the history chain.
             timed_compute(
                 patoshi,
                 PatoshiDependencies {
                     indexer,
-                    mappings,
-                    outputs,
-                    price,
+                    input_heights: &mappings.input_heights,
+                    spends: &outputs.spent.spending_txin_index,
+                    prices: &price.spot.cents.height,
                 },
                 context,
             )?;

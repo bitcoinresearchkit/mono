@@ -3,4 +3,4 @@ mod compute;
 mod import;
 mod vecs;
 
-pub use vecs::{Vecs, published_spend};
+pub use vecs::{Spends, Vecs, published_spend};
