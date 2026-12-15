@@ -726,7 +726,7 @@
         display: grid;
         grid-template-columns: 272px minmax(0, 1fr);
         align-content: start;
-        min-height: calc(100dvh - var(--bar));
+        min-height: calc(100svh - var(--bar));
 
         @media (max-width: 999px) {
           grid-template-columns: minmax(0, 1fr);
@@ -737,7 +737,7 @@
         position: sticky;
         top: var(--bar);
         align-self: start;
-        height: calc(100dvh - var(--bar));
+        height: calc(100svh - var(--bar));
         overflow-y: auto;
         overscroll-behavior: contain;
         border-right: 1px solid var(--line);
@@ -986,7 +986,7 @@
         > .try {
           position: sticky;
           top: calc(var(--bar) + 24px);
-          max-height: calc(100dvh - var(--bar) - 48px);
+          max-height: calc(100svh - var(--bar) - 48px);
           overflow-y: auto;
           margin: -6px;
           padding: 6px;
