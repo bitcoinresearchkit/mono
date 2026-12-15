@@ -44,22 +44,22 @@ pub struct Vecs<M: StorageMode = Rw> {
     /// Transaction-output rate, including coinbase outputs.
     #[traversable(lead = "Outputs per second.")]
     per_second: LazyPerSecondWindows,
-    /// Number of transaction outputs excluding `OP_RETURN` outputs, which are
+    /// Number of transaction outputs excluding `op_return` outputs, which are
     /// provably unspendable. It still counts the other outputs that can never be
     /// spent: the genesis coinbase output, the two earlier coinbase outputs the
-    /// BIP30 duplicate coinbases overwrote, and any locking script over 10,000
-    /// bytes (none on chain), which Bitcoin Core leaves out of its UTXO set.
+    /// BIP30 duplicate coinbases overwrote, a script opening with `OP_RETURN`
+    /// that pushes don't fill (an unknown script), and any locking script over
+    /// 10,000 bytes (none on chain).
     #[traversable(lead = "Outputs other than OP_RETURN's.")]
     non_op_return_count: LazyPerBlockCumulativeRolling<Count>,
-    /// The value sent to provably unspendable outputs (`OP_RETURN`, or a locking
-    /// script over 10,000 bytes) in each block: the burned value's share of outputs.
+    /// The value sent to provably unspendable outputs (a script opening with
+    /// `OP_RETURN`, or one over 10,000 bytes) in each block: the burned value's share of outputs.
     #[traversable(hidden)]
     pub unspendable_value: CachedSeries<Sats, M>,
     /// Transaction outputs by locking-script type, including coinbase outputs
     /// and coinbase transactions.
     types: TypesVecs<M>,
-    /// Total bitcoin value assigned to provably unspendable `OP_RETURN`
-    /// outputs.
+    /// Total bitcoin value assigned to `op_return` outputs, which are provably unspendable.
     #[traversable(lead = "Bitcoin burned in OP_RETURN outputs.")]
     pub op_return_value: ValuePerBlockCumulativeRolling<M>,
     /// Outputs of coinbase transactions, in all and by type.

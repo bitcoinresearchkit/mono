@@ -65,8 +65,8 @@ pub struct Vecs<M: StorageMode = Rw> {
 /// Features of the locking scripts a transaction creates or spends.
 #[derive(Traversable)]
 pub struct Scripts<M: StorageMode = Rw> {
-    /// Transactions that create or, outside coinbase, spend at least one P2PK-shaped output with a 33- or 65-byte key
-    /// field.
+    /// Transactions that create or, outside coinbase, spend at least one P2PK output: a key of a size
+    /// its first byte says, then `OP_CHECKSIG`.
     #[traversable(lead = "Transactions with pay-to-public-key (P2PK) outputs, made or spent.")]
     pub p2pk: Flagged<FlagView, Windowed<M>>,
     /// Transactions that create or, outside coinbase, spend at least one pay-to-public-key-hash output.
@@ -110,8 +110,8 @@ pub struct Scripts<M: StorageMode = Rw> {
         lead = "Transactions with post-quantum scripts, meant to be quantum safe: bare ones made or spent, wrapped ones spent."
     )]
     pub post_quantum_script: Flagged<FlagView, Windowed<M>>,
-    /// Transactions that create a P2PK output whose shaped public key is invalid, or an output shaped as a
-    /// bare multisig containing an invalid or recognized burn public key.
+    /// Transactions that create an output shaped as a P2PK whose public key is invalid, or one
+    /// shaped as a bare multisig containing an invalid or recognized burn public key.
     #[traversable(
         lead = "Transactions with invalid or burn public keys, often data written as keys."
     )]

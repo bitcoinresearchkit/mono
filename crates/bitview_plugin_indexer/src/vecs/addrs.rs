@@ -18,11 +18,11 @@ pub use addr_type::AddrTypeVecs;
 
 #[derive(Traversable)]
 pub struct AddrsVecs<M: StorageMode = Rw> {
-    /// P2PK-shaped outputs containing a 65-byte key field; the field is not
-    /// required to be a valid uncompressed public key.
+    /// P2PK outputs with a 65-byte key (first byte 0x04, 0x06 or 0x07), which need not be a
+    /// point on the curve.
     pub p2pk65: AddrTypeVecs<P2PK65AddressIndex, P2PK65Bytes, M>,
-    /// P2PK-shaped outputs containing a 33-byte key field; the field is not
-    /// required to be a valid compressed public key.
+    /// P2PK outputs with a 33-byte key (first byte 0x02 or 0x03), which need not be a point on
+    /// the curve.
     pub p2pk33: AddrTypeVecs<P2PK33AddressIndex, P2PK33Bytes, M>,
     /// Pay-to-public-key-hash outputs.
     pub p2pkh: AddrTypeVecs<P2PKHAddressIndex, P2PKHBytes, M>,

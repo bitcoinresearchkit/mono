@@ -204,7 +204,9 @@ counter_group! {
     }
 
     struct Multisig {
-        /// P2SH inputs whose redeem script is `OP_n <m keys> OP_m OP_CHECKMULTISIG`.
+        /// P2SH inputs whose redeem script is a multisig as Bitcoin Core reads one: `m`, then `n`
+        /// keys, then `n` and `OP_CHECKMULTISIG`, with 1 <= `m` <= `n` <= 20 and every key of a
+        /// size its first byte says.
         #[traversable(lead = "Multisig P2SH inputs.")]
         p2sh: Count => p2sh_multisig_input_count,
         /// Nested P2WSH inputs whose witness script has that form.

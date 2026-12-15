@@ -1,5 +1,5 @@
 use bitcoin::{TxOut, secp256k1::PublicKey};
-use brk_types::{OutputType, multisig_pushes};
+use brk_types::{OutputType, multisig_pushes, p2pk_push};
 
 use crate::{TxFeatureFlags, processor::txout::ProcessedOutput};
 
@@ -50,20 +50,22 @@ impl Scanner {
         let mut keys = Keys::default();
 
         match output.output_type {
-            OutputType::P2PK33 | OutputType::P2PK65 => {
-                // The key's one push, then OP_CHECKSIG.
-                let script = txout.script_pubkey.as_bytes();
-                if !keys.add(&script[1..script.len() - 1]) {
-                    flags.insert(TxFeatureFlags::FAKE_PUBKEY);
-                }
-                self.p2wsh_count = 0;
-            }
-            // Keys written in a script shaped as a multisig count whether or not Core reads it as
-            // one.
-            OutputType::P2MS | OutputType::UnknownScript => {
-                for key in multisig_pushes(&txout.script_pubkey).into_iter().flatten() {
-                    if !keys.add(key) || is_burn_key(key) {
+            // Keys written in a script shaped as a P2PK or a multisig count whether or not Core
+            // reads it as one.
+            OutputType::P2PK33
+            | OutputType::P2PK65
+            | OutputType::P2MS
+            | OutputType::UnknownScript => {
+                let script = &txout.script_pubkey;
+                if let Some(key) = p2pk_push(script) {
+                    if !keys.add(key) {
                         flags.insert(TxFeatureFlags::FAKE_PUBKEY);
+                    }
+                } else {
+                    for key in multisig_pushes(script).into_iter().flatten() {
+                        if !keys.add(key) || is_burn_key(key) {
+                            flags.insert(TxFeatureFlags::FAKE_PUBKEY);
+                        }
                     }
                 }
                 self.p2wsh_count = 0;

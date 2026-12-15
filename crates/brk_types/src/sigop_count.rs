@@ -4,6 +4,8 @@ use bitcoin::{
     script::Instruction,
 };
 
+use crate::decode_op_n;
+
 /// Bitcoin Core's `CScript::GetSigOpCount`, both modes in one walk: legacy counts every
 /// CHECKMULTISIG as 20, accurate as the `OP_n` right before it (20 without one). Every instruction
 /// sets that preceding opcode, signature opcodes included (rust-bitcoin's accurate count keeps a
@@ -46,9 +48,6 @@ impl SigOpCount {
             }
             _ => {}
         }
-        let opcode = opcode.to_u8();
-        self.pushnum = (0x51..=0x60)
-            .contains(&opcode)
-            .then(|| usize::from(opcode - 0x50));
+        self.pushnum = decode_op_n(opcode).map(usize::from);
     }
 }

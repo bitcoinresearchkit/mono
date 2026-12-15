@@ -7,13 +7,12 @@ use vecdb::Error as VecdbError;
 use vecdb::Result as VecdbResult;
 
 use bitcoin::{
-    AddressType, Script, ScriptBuf,
+    AddressType, Opcode, Script, ScriptBuf,
     opcodes::all::{
         OP_CHECKMULTISIG, OP_CHECKSIG, OP_DUP, OP_EQUAL, OP_EQUALVERIFY, OP_HASH160,
         OP_PUSHBYTES_0, OP_PUSHBYTES_1, OP_PUSHBYTES_2, OP_PUSHBYTES_20, OP_PUSHBYTES_32,
-        OP_PUSHBYTES_33, OP_PUSHBYTES_65, OP_PUSHNUM_1, OP_RETURN,
+        OP_PUSHNUM_1, OP_PUSHNUM_16, OP_RETURN,
     },
-    opcodes::{Class, ClassifyContext},
     script::Instruction,
 };
 use brk_error::Error;
@@ -191,6 +190,9 @@ impl OutputType {
     }
 }
 
+/// Bitcoin Core's `Solver` (`src/script/solver.cpp`), with its `WITNESS_UNKNOWN` and
+/// `NONSTANDARD` both `UnknownScript`, and the empty script, nonstandard to Core, apart as
+/// `EmptyScript`.
 impl From<&ScriptBuf> for OutputType {
     #[inline]
     fn from(script: &ScriptBuf) -> Self {
@@ -222,22 +224,48 @@ impl From<&ScriptBuf> for OutputType {
             34 if bytes[0] == OP_PUSHNUM_1.to_u8() && bytes[1] == OP_PUSHBYTES_32.to_u8() => {
                 Self::P2TR
             }
-            35 if bytes[0] == OP_PUSHBYTES_33.to_u8() && bytes[34] == OP_CHECKSIG.to_u8() => {
-                Self::P2PK33
+            35 if p2pk_push(script).is_some_and(is_valid_pubkey_size) => Self::P2PK33,
+            67 if p2pk_push(script).is_some_and(is_valid_pubkey_size) => Self::P2PK65,
+            // Core's `TX_NULL_DATA`: after `OP_RETURN`, only what Core's `IsPushOnly` takes (opcodes
+            // up to `OP_16`, pushes whole).
+            _ if bytes[0] == OP_RETURN.to_u8()
+                && Script::from_bytes(&bytes[1..]).is_push_only() =>
+            {
+                Self::OpReturn
             }
-            67 if bytes[0] == OP_PUSHBYTES_65.to_u8() && bytes[66] == OP_CHECKSIG.to_u8() => {
-                Self::P2PK65
-            }
-            _ if bytes[0] == OP_RETURN.to_u8() => Self::OpReturn,
             _ if is_multisig(script) => Self::P2MS,
             _ => Self::UnknownScript,
         }
     }
 }
 
+/// The number `OP_1` to `OP_16` pushes (Core's `CScript::DecodeOP_N`), `None` for another opcode.
+#[inline]
+pub fn decode_op_n(opcode: Opcode) -> Option<u8> {
+    let (code, one) = (opcode.to_u8(), OP_PUSHNUM_1.to_u8());
+    (one..=OP_PUSHNUM_16.to_u8())
+        .contains(&code)
+        .then(|| code - one + 1)
+}
+
+/// The push where a P2PK output's key goes, when `script` is shaped as one: a 33- or 65-byte push,
+/// then `OP_CHECKSIG`. Whether it is a key is not asked.
+pub fn p2pk_push(script: &Script) -> Option<&[u8]> {
+    match script.as_bytes() {
+        [first, key @ .., last]
+            if *last == OP_CHECKSIG.to_u8()
+                && matches!(key.len(), 33 | 65)
+                && usize::from(*first) == key.len() =>
+        {
+            Some(key)
+        }
+        _ => None,
+    }
+}
+
 /// Core's `CPubKey::ValidSize` (`src/pubkey.h`): a compressed (0x02, 0x03) or uncompressed
 /// (0x04, 0x06, 0x07) key of the length its first byte says. Not a curve check.
-pub fn is_valid_pubkey_size(key: &[u8]) -> bool {
+fn is_valid_pubkey_size(key: &[u8]) -> bool {
     match key.first() {
         Some(0x02 | 0x03) => key.len() == 33,
         Some(0x04 | 0x06 | 0x07) => key.len() == 65,
@@ -255,10 +283,7 @@ fn walk_multisig<'a>(script: &'a Script, mut push: impl FnMut(&'a [u8])) -> Opti
     }
     // Core's `GetScriptNumber`: `OP_1` to `OP_16`, or 17 to 20 as a one-byte push, the minimal one.
     let number = |at: usize, instruction: Instruction| match instruction {
-        Instruction::Op(op) => match op.classify(ClassifyContext::Legacy) {
-            Class::PushNum(n @ 1..=16) => Some(n as usize),
-            _ => None,
-        },
+        Instruction::Op(op) => decode_op_n(op).map(usize::from),
         Instruction::PushBytes(data) => match data.as_bytes() {
             &[n @ 17..=20] if bytes[at] == OP_PUSHBYTES_1.to_u8() => Some(usize::from(n)),
             _ => None,
@@ -302,10 +327,10 @@ pub fn multisig_pushes(script: &Script) -> Option<impl Iterator<Item = &[u8]>> {
     )
 }
 
-/// Bare multisig as Core's `MatchMultisig` (`src/script/solver.cpp`) reads it: the
-/// [shape](walk_multisig), every push a key [of a valid size](is_valid_pubkey_size).
-/// rust-bitcoin's `Script::is_multisig` checks no key and takes no `m` or `n` over 16.
-fn is_multisig(script: &Script) -> bool {
+/// Multisig as Core's `MatchMultisig` reads it, bare or in a revealed script: `m`, keys, `n`
+/// counting them and `OP_CHECKMULTISIG`, every key of a size its first byte says. rust-bitcoin's
+/// `Script::is_multisig` checks no key and takes no `m` or `n` over 16.
+pub fn is_multisig(script: &Script) -> bool {
     let mut keys = true;
     walk_multisig(script, |push| keys &= is_valid_pubkey_size(push)).is_some() && keys
 }

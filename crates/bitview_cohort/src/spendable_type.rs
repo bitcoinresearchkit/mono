@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use super::{CohortId, CohortName};
 
 impl SpendableTypeId {
-    /// `None` for OP_RETURN, the one unspendable type.
+    /// `None` for OP_RETURN, the one type that is unspendable as a whole.
     #[inline]
     pub const fn from_output_type(value: OutputType) -> Option<Self> {
         match value {

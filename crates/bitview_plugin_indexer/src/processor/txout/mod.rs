@@ -27,11 +27,12 @@ use crate::{
 /// Consensus's script size limit: Core treats a larger locking script as unspendable.
 const MAX_SCRIPT_SIZE: usize = 10_000;
 
-/// Core's `CScript::IsUnspendable`: an OP_RETURN output, or a locking script past the size
-/// limit. Core leaves such an output out of its UTXO set, and so does the indexer.
+/// Core's `CScript::IsUnspendable`: a locking script that opens with OP_RETURN, whatever follows
+/// (its type is then `OpReturn` or `UnknownScript`), or that is past the size limit. Core leaves
+/// such an output out of its UTXO set, and so does the indexer.
 #[inline]
-pub fn is_unspendable(output_type: OutputType, script: &Script) -> bool {
-    output_type == OutputType::OpReturn || script.len() > MAX_SCRIPT_SIZE
+pub fn is_unspendable(script: &Script) -> bool {
+    script.is_op_return() || script.len() > MAX_SCRIPT_SIZE
 }
 
 impl<'a> BlockProcessor<'a> {
@@ -68,7 +69,7 @@ impl<'a> BlockProcessor<'a> {
 
             ProcessedOutput {
                 output_type,
-                is_unspendable: is_unspendable(output_type, script),
+                is_unspendable: is_unspendable(script),
                 legacy_sigop_cost: SigOps32::from(executed * WITNESS_SCALE_FACTOR),
                 is_post_quantum: output_type == OutputType::UnknownScript
                     && post_quantum::is_post_quantum_script(script),

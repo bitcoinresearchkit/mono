@@ -96,8 +96,8 @@ impl AddressBytes {
         }
     }
 
-    /// Parse an address string to a ScriptBuf. A P2PK "address" is its 33- or 65-byte key field
-    /// in hex, as the index keeps it: P2PK-shaped, not necessarily a valid public key.
+    /// Parse an address string to a ScriptBuf. A P2PK "address" is its 33- or 65-byte key in hex,
+    /// as the index keeps it: of the size its first byte says, not necessarily a point on the curve.
     pub fn addr_to_script(addr: &str) -> Result<ScriptBuf, Error> {
         Self::parse_script(addr, Some(crate::chain().network))
     }
@@ -157,12 +157,18 @@ impl FromStr for AddressBytes {
     }
 }
 
-/// `PUSH<len> <key field> OP_CHECKSIG` for a 33- or 65-byte key field in hex.
+/// `PUSH<len> <key> OP_CHECKSIG` for a P2PK key in hex, `None` unless it is 33 or 65 bytes, as its
+/// first byte says.
 fn p2pk_script(hex: &str) -> Option<ScriptBuf> {
     let builder = match hex.len() {
         66 => Builder::new().push_slice(parse_hex::<33>(hex)?),
         130 => Builder::new().push_slice(parse_hex::<65>(hex)?),
         _ => return None,
     };
-    Some(builder.push_opcode(opcodes::all::OP_CHECKSIG).into_script())
+    let script = builder.push_opcode(opcodes::all::OP_CHECKSIG).into_script();
+    matches!(
+        OutputType::from(&script),
+        OutputType::P2PK33 | OutputType::P2PK65
+    )
+    .then_some(script)
 }

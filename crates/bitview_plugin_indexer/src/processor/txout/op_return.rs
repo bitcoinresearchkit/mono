@@ -1,13 +1,10 @@
 use bitcoin::{Script, opcodes::all::OP_PUSHNUM_13, script::Instruction};
 use bitview_primitives::{Bytes32, OpReturnKind};
-use brk_types::{Height, SigOpCount};
+use brk_types::Height;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Facts {
     pub kind: OpReturnKind,
-    /// Signature opcodes outside a push (0xac/0xae in the payload), which never execute but count
-    /// in the transaction's legacy total.
-    pub legacy_sigops: u32,
     pub post_op_return_bytes: Bytes32,
 }
 
@@ -17,17 +14,15 @@ const FIRST_RUNE_HEIGHT: Height = Height::new(840_000);
 
 pub fn analyze(script: &Script, height: Height) -> Facts {
     let data = &script.as_bytes()[1..];
-    let (kind, legacy_sigops) = if height >= FIRST_RUNE_HEIGHT
+    let kind = if height >= FIRST_RUNE_HEIGHT
         && data.first().copied() == Some(OP_PUSHNUM_13.to_u8())
     {
-        (OpReturnKind::Runes, SigOpCount::of(&script[1..]).legacy)
+        OpReturnKind::Runes
     } else {
-        let (prefix, legacy_sigops) = scan(script);
-        (classify(data, prefix), legacy_sigops)
+        classify(data, first_push(script))
     };
     Facts {
         kind,
-        legacy_sigops: legacy_sigops as u32,
         post_op_return_bytes: Bytes32::from(data.len()),
     }
 }
@@ -86,24 +81,12 @@ fn classify(data: &[u8], prefix: Option<&[u8]>) -> OpReturnKind {
     }
 }
 
-fn scan(script: &Script) -> (Option<&[u8]>, usize) {
-    let mut first_push = None;
-    let mut sigops = SigOpCount::default();
-
-    for instruction in script.instructions().skip(1) {
-        let Ok(instruction) = instruction else {
-            break;
-        };
-        if let Instruction::PushBytes(bytes) = instruction
-            && first_push.is_none()
-            && !bytes.is_empty()
-        {
-            first_push = Some(bytes.as_bytes());
-        }
-        sigops.step(instruction);
-    }
-
-    (first_push, sigops.legacy)
+/// The first push after `OP_RETURN` that holds any bytes.
+fn first_push(script: &Script) -> Option<&[u8]> {
+    script.instructions().skip(1).find_map(|instruction| match instruction {
+        Ok(Instruction::PushBytes(bytes)) if !bytes.is_empty() => Some(bytes.as_bytes()),
+        _ => None,
+    })
 }
 
 /// A Stampery anchor (its BTA whitepaper): `S`, a version digit, an optional 2-byte server
