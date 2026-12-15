@@ -262,31 +262,40 @@ const launchApp = (/** @type {string} */ page) => {
 // (The browser finds a page's modules one level of imports a round trip: on a slow link /exposed/'s 45 took five, 2.4 s
 // before its first read. Listed in the head, they're asked for at once. Static imports only, so nothing is asked for that
 // the page wouldn't load anyway: an import() loads when it's called. A page that calls one at once names that module in
-// a modulepreload link of its own, and the block lists what it imports. At low priority, so the browser holds them while
-// what the first paint waits on loads: at its own, a blog post's first paint came 0.5 s later and Studio's 1.7 s; low, as
-// soon as before, which costs /exposed/'s first number 0.3 s of the 1.1 s they gain it.)
+// a modulepreload link of its own, and the block lists what it imports. At low priority, so over HTTP/2 the browser holds
+// them while what the first paint waits on loads: at their own, a blog post's first paint came 0.5 s later and Studio's
+// 1.7 s; low, as soon as before, which costs /exposed/'s first number 0.3 s of the 1.1 s they gain it. HTTP/1.1 has no
+// priority, so there they share the line with it: on a 3G iPhone Studio's first paint went 4.8 -> 9.7 s, its chart no
+// sooner; over HTTP/2 the same phone drew its chart 12.7 -> 8.6 s, first paint unchanged.)
 const transpiler = new Bun.Transpiler({ loader: "js" });
 /** A site file as a page or module names it: from the site's root, or from the folder of `from`, its own file. */
-const siteFile = (/** @type {string} */ name, /** @type {string} */ from) => (name.startsWith("/") ? join(SITE, name) : resolve(dirname(from), name));
+const siteFile = (/** @type {string} */ name, /** @type {string} */ from) => {
+  if (!/^\.{0,2}\//.test(name)) throw new Error(`loads ${name}: not a site file`);
+  const path = name.split(/[?#]/)[0];
+  return path.startsWith("/") ? join(SITE, path) : resolve(dirname(from), path);
+};
 /** The page's own modulepreload links (outside its modules block): the modules it calls import() for at once. */
-export const ownPreloads = (/** @type {string} */ page, /** @type {string} */ file) =>
-  tags(page.replace(/<!-- modules -->[\s\S]*?<!-- \/modules -->/, ""), "link").filter(({ rel }) => rel === "modulepreload").map(({ href }) => siteFile(href, file));
+const ownPreloads = (/** @type {string} */ page, /** @type {string} */ file) =>
+  tags(page.replace(/<!-- modules -->[\s\S]*?<!-- \/modules -->/, ""), "link").filter(({ rel }) => rel === "modulepreload").map(({ href }) => {
+    if (!href) throw new Error("has a modulepreload link with no href");
+    return siteFile(href, file);
+  });
 /**
  * The site's modules loaded from `roots` before they run, roots first, then what those import statically, and so on, in
  * the order the browser finds them, each once, by path from the site's root.
- * @param {string[]} roots files @param {string} file the page, named when one can't be read
+ * @param {string[]} roots files
  */
-const loaded = (roots, file) => {
+const loaded = (roots) => {
   const found = new Set(roots);
   // (A Set iterated while it grows: each module's imports after every module found before it.)
   for (const at of found) {
     let text;
     try { text = readFileSync(at, "utf8"); }
-    catch (error) { throw new Error(`${relative(SITE, file)} loads ${relative(SITE, at)}: ${/** @type {Error} */ (error).message}`); }
+    catch (error) { throw new Error(`loads ${relative(SITE, at)}: ${/** @type {Error} */ (error).message}`); }
     for (const { path, kind } of transpiler.scanImports(text)) if (kind === "import-statement") found.add(siteFile(path, at));
   }
   const outside = [...found].find((at) => !at.startsWith(SITE + "/"));
-  if (outside) throw new Error(`${relative(SITE, file)} loads ${outside}: not a site file`);
+  if (outside) throw new Error(`loads ${outside}: not a site file`);
   return [...found].map((at) => `/${relative(SITE, at)}`);
 };
 /** The modules the page's module scripts name: each script tag's own (`src`), and what an inline one imports. */
@@ -301,16 +310,15 @@ const scriptRoots = (/** @type {string} */ page, /** @type {string} */ file) => 
   }
   return { tagged, imported };
 };
-/** The modules the page's module scripts load before they run (`file`: the page's own path, which its relative names start from). @param {string} page @param {string} file */
-export const scriptModules = (page, file) => {
-  const { tagged, imported } = scriptRoots(page, file);
-  return loaded([...tagged, ...imported], file);
-};
 /** The page's modules block: what its module scripts and its own links' modules load, but a script tag's own module (the
- * browser finds the tag itself, and a low preload would hold it at low) and those links'. Null if none. */
+ * browser finds the tag itself, and a low preload would hold it at low) and those links'. Null if none. A link of the
+ * page's own for a module its scripts load would be a second list of it: an error. */
 const modulesBlock = (/** @type {string} */ page, /** @type {string} */ file) => {
-  const own = ownPreloads(page, file), named = new Set([...scriptRoots(page, file).tagged, ...own].map((at) => `/${relative(SITE, at)}`));
-  const listed = [...new Set([...scriptModules(page, file), ...loaded(own, file)])].filter((href) => !named.has(href));
+  const { tagged, imported } = scriptRoots(page, file), own = ownPreloads(page, file), path = (/** @type {string} */ at) => `/${relative(SITE, at)}`;
+  const reached = loaded([...tagged, ...imported]), twice = own.map(path).find((href) => reached.includes(href));
+  if (twice) throw new Error(`preloads ${twice} itself, which its scripts load: delete that link (its script tag or its modules block asks for it)`);
+  const named = new Set([...tagged, ...own].map(path));
+  const listed = [...new Set([...reached, ...loaded(own)])].filter((href) => !named.has(href));
   return listed.length ? [`<!-- modules -->`, ...listed.map((href) => `<link rel="modulepreload" fetchpriority="low" href="${href}" />`), `<!-- /modules -->`].join("\n    ") : null;
 };
 
@@ -342,7 +350,8 @@ const BLOCKS = [
   {
     // (In the head after what the first paint waits on (its stylesheets, fonts and launch block), else the charset, and as
     // early as that: the browser asks for what it has read of the page, and at the head's end, past /exposed/'s 800 lines
-    // of style, the first number came 0.1 s later.)
+    // of style, the first number came 0.1 s later. Past launch.js, which WebKit's parser waits on before it reads a link
+    // past it: one small script's round trip, measured in Studio's numbers above, against holding launch.js behind them.)
     name: "modules", marks: ["<!-- modules -->", "<!-- /modules -->"], text: modulesBlock, wanted: (/** @type {string} */ page, /** @type {string} */ file) => modulesBlock(page, file) !== null,
     place: (/** @type {string} */ page, /** @type {string} */ block) => {
       const after = [...page.slice(0, page.indexOf("</head>")).matchAll(/^ *(?:<!-- \/launch -->|<meta charset="utf-8" \/>|<link\b([^>]*)>)\n/gm)]
@@ -370,7 +379,10 @@ export function withBlocks(page, file) {
   for (const { name, marks: [open, close] = [`/* ${name} */`, `/* /${name} */`], text, wanted, place } of BLOCKS) {
     const from = now.indexOf(open), to = now.indexOf(close);
     let block, wants;
-    try { (block = text(now, file)), (wants = wanted(now, file)); }
+    try {
+      block = text(now, file);
+      wants = wanted(now, file);
+    }
     catch (error) { problems.push(`its ${name}: ${/** @type {Error} */ (error).message}`); continue; }
     if (from < 0 && to < 0) {
       if (wants) now = (block !== null && place(now, block)) || (problems.push(`nowhere to write its ${name}`), now);

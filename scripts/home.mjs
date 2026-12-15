@@ -31,7 +31,7 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import RECIPE from "../website/assets/cards.json" with { type: "json" };
 import { told as bottomsTold, weekOf } from "../website/bottoms/study.js";
 import { told as midlinesTold, described } from "../website/midlines/study.js";
-import { BLOCK_NAMES, FALLBACKS, REMAKE, launchOf, ownPreloads, pageFaces, scriptModules, tags, withBlocks, withoutFallbacks } from "./page-blocks.mjs";
+import { BLOCK_NAMES, FALLBACKS, REMAKE, launchOf, pageFaces, tags, withBlocks, withoutFallbacks } from "./page-blocks.mjs";
 import { ROOM_PAGE, withRoom } from "./exposed-room.mjs";
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -266,11 +266,6 @@ const label = (/** @type {string} */ at) => (inSite(at) ? relative(SITE, at) : a
 for (const [at, page] of sources) {
   for (const { rel, href } of tags(page, "link"))
     if ((rel === "preload" || rel === "modulepreload") && href?.startsWith("/") && !existsSync(join(SITE, href.split("?")[0]))) problems.push(`${label(at)}: preloads ${href}, no such file`);
-  // (A module its scripts load is its script tag's or its modules block's: a link of the page's own for it would be a second list.)
-  // (A module it can't read is said where its blocks are written, below.)
-  let reached;
-  try { reached = new Set(scriptModules(page, at).map((href) => join(SITE, href))); } catch { continue; }
-  for (const file of ownPreloads(page, at)) if (reached.has(file)) problems.push(`${label(at)}: preloads /${relative(SITE, file)} itself, which its scripts load: delete that link (its script tag or its modules block asks for it)`);
 }
 // ── Every face a page declares, against scripts/fallback-fonts.json (page-blocks.mjs writes them into the pages' fallback fonts) ──
 
