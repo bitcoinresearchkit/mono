@@ -40,11 +40,12 @@ impl Default for BitviewClientOptions {
 const REFUSE: Duration = Duration::from_secs(600);
 
 /// Reuses connections through `ureq::Agent`. When several servers answer one URL, each names
-/// itself in `bitview-origin` and the requests after go to it, so what one server minted (a
-/// diff's `since`) stays with it. Whatever such an answer says, 5xx included, is the server's own
-/// and goes to the caller; a server that fails to answer (network, timeout) or answers without the
-/// header is gone: it is passed over and a GET goes through the configured URL again. POSTs
-/// dispatch once. Clones share the server.
+/// itself in `bitview-origin` on what no cache keeps and the requests after go to it, so what one
+/// server minted (a diff's `since`) stays with it. A success a cache keeps (`immutable`), or
+/// whatever a named answer says, 5xx included, is the server's own and goes to the caller; a
+/// server that fails to answer (network, timeout) or answers anything else without the header is
+/// gone: it is passed over and a GET goes through the configured URL again. POSTs dispatch once.
+/// Clones share the server.
 #[derive(Debug, Clone)]
 pub struct BitviewClientBase {
     agent: Agent,
@@ -102,24 +103,24 @@ impl BitviewClientBase {
     }
 
     /// Reads the `response` to a request. A pinned `server` keeps its pin only when the answer
-    /// names it and reads as an answer (an HTTP error included), which `true` says; any other
-    /// outcome refuses it. The one place the rule lives: a GET goes on through the configured
-    /// URL after a refusal, a POST returns what it got.
+    /// is the server's own ([`from_server`]) and reads as an answer (an HTTP error included),
+    /// which `true` says; any other outcome refuses it. The one place the rule lives:
+    /// a GET goes on through the configured URL after a refusal, a POST returns what it got.
     fn answer<T>(
         &self,
         pinned: Option<&str>,
         response: std::result::Result<Response<Body>, ureq::Error>,
         read: impl FnOnce(StatusCode, BodyWithConfig<'_>) -> std::result::Result<T, ureq::Error>,
     ) -> (bool, Attempt<T>) {
-        let named = response.as_ref().is_ok_and(names_server);
+        let own = response.as_ref().is_ok_and(from_server);
         let attempt = response.and_then(|response| self.read(response, read));
-        let kept = named && attempt.is_ok();
+        let pin_holds = own && attempt.is_ok();
         if let Some(server) = pinned
-            && !kept
+            && !pin_holds
         {
             self.refuse(server);
         }
-        (kept, attempt)
+        (pin_holds, attempt)
     }
 
     fn refuse(&self, server: &str) {
@@ -131,8 +132,12 @@ impl BitviewClientBase {
         }
     }
 
-    /// Pins the server the answer names, unless it's the configured URL or refused.
+    /// Pins the server the answer names, unless it's the configured URL or refused. A name a
+    /// cache kept may be of a server that has since left.
     fn follow(&self, headers: &HeaderMap) {
+        if cache_keeps(headers) {
+            return;
+        }
         let origin = headers
             .get("bitview-origin")
             .and_then(|value| value.to_str().ok())
@@ -256,9 +261,22 @@ impl BitviewClientBase {
     }
 }
 
-/// An answer carrying `bitview-origin` came from the server itself, whatever its status.
-fn names_server(response: &Response<Body>) -> bool {
-    response.headers().contains_key("bitview-origin")
+/// Whether a cache may reuse an answer without asking again, so its server's name is neither
+/// followed nor expected: its CDN policy, else the browser's, says `immutable`.
+fn cache_keeps(headers: &HeaderMap) -> bool {
+    headers
+        .get("cdn-cache-control")
+        .or_else(|| headers.get("cache-control"))
+        .and_then(|policy| policy.to_str().ok())
+        .is_some_and(|policy| policy.contains("immutable"))
+}
+
+/// Whether an answer is the server's own: one carrying `bitview-origin`, as its errors do, or a
+/// success a cache keeps, which names no server.
+fn from_server(response: &Response<Body>) -> bool {
+    let headers = response.headers();
+    headers.contains_key("bitview-origin")
+        || response.status().is_success() && cache_keeps(headers)
 }
 
 /// A JSON answer's bytes. A 204 has none: it reads as `null`, which a nullable type takes as `None`.

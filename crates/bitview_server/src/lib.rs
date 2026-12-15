@@ -227,10 +227,12 @@ pub async fn app(query: &AsyncQuery, config: ServerConfig) -> Result<Router> {
         // Outside the panic catcher, so its 500 reaches browsers too; preflights hold a day.
         .layer(CorsLayer::permissive().max_age(PREFLIGHT_MAX_AGE))
         .layer(from_fn(response_time::respond));
-    // Outermost: every answer names this server, errors and preflights too.
+    // Outermost, past every policy: every answer no cache keeps names this server, errors too.
     let router = match config.public_url {
         Some(PublicUrl(url)) => router.layer(map_response(move |mut response: Response| {
-            response.headers_mut().insert(bitview_http::BITVIEW_ORIGIN, url.clone());
+            if !bitview_http::is_kept(response.headers()) {
+                response.headers_mut().insert(bitview_http::BITVIEW_ORIGIN, url.clone());
+            }
             async { response }
         })),
         None => router,

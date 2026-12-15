@@ -341,6 +341,11 @@ advisories. 1,826 series ids are new, 90 renamed ones answer as aliases and 12 a
 
 #### API and clients
 
+- `bitview-origin` (`--publicurl`) is no longer on an answer a CDN or browser keeps (`immutable`): such a copy went on
+  naming its server after that server had left the fleet, and a page loaded then sent requests to it and failed them.
+  The JavaScript, Python and Rust clients no longer follow a name from a kept answer, and pass over a pinned server
+  whose answer neither names it nor is kept. Upgrade the clients: an older one passes a server over for ten minutes on
+  reading a kept answer from it.
 - `GET /api/v1/mining/difficulty-adjustments` and `GET /api/v1/mining/hashrate` take each retarget's difficulty from its
   first block, not its epoch's last. On testnet3 and testnet4 that last block can be a 20-minute minimum-difficulty
   one, which showed the retarget at 1.0, skewed the next ratio and dropped real retargets. Mainnet answers are the same.

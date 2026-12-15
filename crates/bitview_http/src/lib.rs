@@ -19,7 +19,8 @@ use http_body::Frame;
 pub const CDN_CACHE_CONTROL: HeaderName = HeaderName::from_static("cdn-cache-control");
 
 /// The URL that reaches the answering server alone, when several answer one URL: clients send
-/// what follows there, so state one server minted (a diff's `since`) stays with it.
+/// what follows there, so state one server minted (a diff's `since`) stays with it. Not on an
+/// answer a cache keeps ([`is_kept`]).
 pub const BITVIEW_ORIGIN: HeaderName = HeaderName::from_static("bitview-origin");
 
 /// Reused for a second, then asked again, never served stale: a browser's and a CDN's policy for
@@ -65,6 +66,17 @@ impl CachePolicy {
 pub fn insert_cache_policy(headers: &mut HeaderMap, browser: &'static str, cdn: &'static str) {
     headers.insert(CACHE_CONTROL, HeaderValue::from_static(browser));
     headers.insert(CDN_CACHE_CONTROL, HeaderValue::from_static(cdn));
+}
+
+/// Whether a cache keeps this answer, so may serve it without asking again: its CDN policy, else
+/// the browser's, is [`IMMUTABLE`]. Such an answer never names its server ([`BITVIEW_ORIGIN`]):
+/// the copy would go on naming it after it has left. What one server mints (a diff's `since`) is
+/// never in one.
+pub fn is_kept(headers: &HeaderMap) -> bool {
+    headers
+        .get(CDN_CACHE_CONTROL)
+        .or_else(|| headers.get(CACHE_CONTROL))
+        .is_some_and(|policy| policy == IMMUTABLE)
 }
 
 /// A media type without its parameters (`; charset=utf-8`): what a `Content-Type`, or one range of
