@@ -29,6 +29,7 @@ use bitview_plugin_utxos::{ID as UTXOS_ID, Vecs as Utxos};
 use bitview_vecs::{OpenDayBook, shapes::Windows};
 use brk_error::Result;
 use brk_reader::Reader;
+use brk_types::OutputType;
 use tracing::info;
 use vecdb::ReadableCloneableVec;
 
@@ -157,7 +158,14 @@ impl DefaultPlugins {
         })?;
 
         let addresses = timed_import(ADDRESSES_ID, || {
-            Addresses::import(context, &mappings, &window_starts, &price, totals)
+            Addresses::import(
+                context,
+                &mappings,
+                &window_starts,
+                &price,
+                totals,
+                utxos.type_supply(OutputType::P2MS),
+            )
         })?;
 
         // Holders derives from the cost bases Profitability computes.

@@ -3819,6 +3819,13 @@ class ExposedCount(_Node):
     count: SeriesPattern1[Count] = _at(SeriesPattern1, '*')
 
 
+class ExposedSupply(_Node):
+    btc: SeriesPattern1[Optional[Bitcoin]] = _at(SeriesPattern1, '*_supply')
+    usd: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_supply_usd')
+    market_cap: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_market_cap')
+    share: SeriesPattern1[Optional[Percent]] = _at(SeriesPattern1, '*_supply_share')
+
+
 class FundedTotal(_Node):
     funded: SeriesPattern1[Count] = _at(SeriesPattern1, '*_funded_exposed_address_count')
     total: SeriesPattern1[Count] = _at(SeriesPattern1, '*_total_exposed_address_count')
@@ -5278,6 +5285,7 @@ class Reuse(_Node):
     supply: PredicateSupply = _at(PredicateSupply, '*_address')
     events: ReuseEvents = _at(ReuseEvents, '')
     last_signed: LastSigned = _at(LastSigned, 'last_signed')
+    with_multisig: ExposedSupply = _at(ExposedSupply, '*')
     inflow: ValueFlow = _at(ValueFlow, '*_address_inflow')
     revealed: ValueFlow = _at(ValueFlow, '*_address_revealed')
     outflow: ValueFlow = _at(ValueFlow, '*_address_outflow')

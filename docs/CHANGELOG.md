@@ -11,7 +11,7 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 Since v0.14.0: the exposed bitcoin (addresses whose public key the chain shows) as series, two API routes and a page;
 Bedrock in two versions with deeper floors; renamed series ids answering for good as aliases; transactions of a kind
 over the API; block audits shared between servers; share cards made on demand; serde_json 1.0.157 for three
-advisories. 1,826 series ids are new, 93 renamed ones answer as aliases and none is removed.
+advisories. 1,830 series ids are new, 93 renamed ones answer as aliases and none is removed.
 
 ### Breaking Changes
 
@@ -165,11 +165,14 @@ advisories. 1,826 series ids are new, 93 renamed ones answer as aliases and none
   if it never spent), 2009 to 2028: `last_signed_2015_exposed_address_supply` (with `_usd` and `_share`, and
   `last_signed_2015_exposed_address_market_cap`), for all addresses and each type (`p2tr_last_signed_2015_exposed_address_supply`); 2028 reads zero
   until its first block, and a later year's coins are in no year's series until it's added. With the notes below,
-  1,051 new ids under `addresses`. bitview.space served the revealed flow ahead of this release, first as
+  1,055 new ids under `addresses`. bitview.space served the revealed flow ahead of this release, first as
   `newly_exposed_address_supply`, whose 12 ids (`_usd`, `_cumulative`, `_sum_24h` …) answer as aliases of
   `exposed_address_revealed`'s on the server only (no released client had them), and 18.9% higher, the outflow 0.3%:
   when an address first spent several outputs in one block, some of those first spends counted as coins newly exposed
   and then as coins leaving an exposed address. Only addresses exposed before the spending transaction count as outflow.
+- The exposed bitcoin at addresses and in bare multisig together: `exposed_supply`, the exposed addresses'
+  (`exposed_address_supply`) and bare multisig's (`p2ms_supply`), whose keys its script holds, with `exposed_supply_usd`, `exposed_market_cap` and `exposed_supply_share`, its share of all
+  unspent outputs (`circulating_supply`). Read from the two when asked, never stored.
 - Where the exposed bitcoin goes: of what leaves addresses whose public key is shown on the chain, the part paid to
   addresses whose key is still hidden (hashed addresses that never spent), as
   `exposed_address_outflow_to_hidden_address`, and the same for pay-to-public-key outputs alone, a part of

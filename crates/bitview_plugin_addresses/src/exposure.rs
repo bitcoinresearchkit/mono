@@ -1,11 +1,14 @@
 use bitview_cohort::Vintage;
 use bitview_distribution::families::{CumulativeValue, Supply};
 use bitview_plugin::SeriesAlias;
+use bitview_primitives::PartsPerMillion32;
 use bitview_traversable::Traversable;
-use bitview_vecs::CachedSeries;
+use bitview_vecs::{
+    CachedSeries, LazyIndexedVec, LazyPercentPerBlock, LazySpotValuePerBlock, ops::Quotient,
+};
 use brk_error::Result;
-use brk_types::{Cents, Sats, Version};
-use vecdb::{ReadableVec, Rw, StorageMode};
+use brk_types::{Cents, Height, Sats, Version};
+use vecdb::{BinaryTransform, ReadableCloneableVec, ReadableVec, Rw, StorageMode};
 
 use crate::{
     addr::{ImportContext, MemberState, PredicateSupply, StoredCount},
@@ -30,9 +33,19 @@ pub fn aliases() -> Vec<SeriesAlias> {
 }
 
 /// The exposed supply's flows and its part at addresses that never spent, for every address type
-/// together alone, under the root's `exposed`. P2A, no address type, is not in them.
+/// together alone, under the root's `exposed`, and every exposed coin, bare multisig's with the
+/// addresses'. P2A, no address type, is not in them.
 #[derive(Traversable)]
 pub struct Exposure<M: StorageMode = Rw> {
+    /// Every spendable coin whose public key is on the chain: the exposed addresses' and bare
+    /// multisig's (`p2ms_supply`), whose keys its script holds. Its share is of all unspent
+    /// outputs. Read from the two when asked, never stored.
+    #[traversable(
+        wrap = "exposed",
+        rename = "with_multisig",
+        lead = "Exposed supply: all the bitcoin whose public key is on the chain, at exposed addresses and in bare multisig."
+    )]
+    pub with_multisig: ExposedSupply,
     /// Bitcoin paid in each block to addresses already exposed when paid: every pay-to-key and
     /// Taproot output, and outputs to a hashed address that has spent, its first spending
     /// transaction included (the change back from it). The two coinbase outputs BIP30 duplicates
@@ -80,7 +93,7 @@ pub struct Exposure<M: StorageMode = Rw> {
     )]
     pub hidden_outflow: CumulativeValue<M>,
     /// The bitcoin the largest exposed addresses hold, ranked by balance at the end of each block;
-    /// the share is of the exposed supply. Within the 3.7% balance bin a rank falls in, the
+    /// the share is of the exposed address supply. Within the 3.7% balance bin a rank falls in, the
     /// addresses count at the bin's average.
     /// Counted per address: a key made public by another address of the same key isn't counted;
     /// that was 2,832 BTC (0.04% more exposed) at block 979,786.
@@ -90,9 +103,9 @@ pub struct Exposure<M: StorageMode = Rw> {
         lead = "Top exposed address supply: the bitcoin the largest exposed addresses hold."
     )]
     pub top: TopExposed<M>,
-    /// The fewest exposed addresses that together hold at least half the exposed supply: the
-    /// largest first. Within the 3.7% balance bin the half falls in, the addresses count at the
-    /// bin's average.
+    /// The fewest exposed addresses that together hold at least half the exposed address supply:
+    /// the largest first. Within the 3.7% balance bin the half falls in, the addresses count at
+    /// the bin's average.
     /// Counted per address: a key made public by another address of the same key isn't counted;
     /// that was 2,832 BTC (0.04% more exposed) at block 979,786.
     #[traversable(
@@ -144,6 +157,54 @@ pub struct Exposure<M: StorageMode = Rw> {
     pub never_spent: Box<Vintage<Supply<M>>>,
 }
 
+/// `exposed_supply` (with `_usd` and `exposed_market_cap`) and its share of all unspent outputs,
+/// `exposed_supply_share`.
+#[derive(Clone, Traversable)]
+pub struct ExposedSupply {
+    #[traversable(flatten)]
+    pub value: LazySpotValuePerBlock,
+    pub share: LazyPercentPerBlock<PartsPerMillion32>,
+}
+
+impl ExposedSupply {
+    fn new(
+        ctx: &ImportContext<'_>,
+        version: Version,
+        exposed_address_supply: &CachedSeries<Sats>,
+        p2ms_supply: &impl ReadableCloneableVec<Height, Sats>,
+        all_supply: &impl ReadableCloneableVec<Height, Sats>,
+    ) -> Self {
+        let sats = LazyIndexedVec::new(
+            "exposed_supply_sats_source",
+            version,
+            exposed_address_supply,
+            p2ms_supply,
+            |_, addresses: Sats, multisig: Sats| addresses + multisig,
+        );
+        let value = LazySpotValuePerBlock::from_sats_source(
+            "exposed_supply",
+            version,
+            &sats,
+            ctx.mappings,
+            ctx.spot,
+        );
+        let share = LazyIndexedVec::new(
+            "exposed_supply_share_ppm",
+            version,
+            &value.sats.height,
+            all_supply,
+            |_, part, total| Quotient::<PartsPerMillion32>::apply(part, total),
+        );
+        let share = LazyPercentPerBlock::from_height_source(
+            "exposed_supply_share",
+            version,
+            &share,
+            ctx.mappings,
+        );
+        Self { value, share }
+    }
+}
+
 /// The bitcoin the largest 1, 10, … 1M exposed addresses hold, ids `top_<n>_exposed_address_supply`.
 #[derive(Traversable)]
 pub struct TopExposed<M: StorageMode = Rw> {
@@ -157,12 +218,15 @@ pub struct TopExposed<M: StorageMode = Rw> {
 }
 
 impl TopExposed {
-    fn import(ctx: &ImportContext<'_>, exposed_supply: &CachedSeries<Sats>) -> Result<Self> {
+    fn import(
+        ctx: &ImportContext<'_>,
+        exposed_address_supply: &CachedSeries<Sats>,
+    ) -> Result<Self> {
         let top = |rank: &str| {
             PredicateSupply::import(
                 ctx,
                 &format!("top_{rank}_exposed_address_supply"),
-                exposed_supply,
+                exposed_address_supply,
             )
         };
         Ok(Self {
@@ -191,17 +255,30 @@ impl TopExposed {
 }
 
 impl Exposure {
-    /// `exposed_supply` is the root's, the top addresses' share denominator.
-    pub fn import(ctx: &ImportContext<'_>, exposed_supply: &CachedSeries<Sats>) -> Result<Self> {
+    /// `exposed_address_supply` is the root's, the top addresses' share denominator; `all_supply`
+    /// is all unspent outputs'.
+    pub fn import(
+        ctx: &ImportContext<'_>,
+        exposed_address_supply: &CachedSeries<Sats>,
+        p2ms_supply: &impl ReadableCloneableVec<Height, Sats>,
+        all_supply: &impl ReadableCloneableVec<Height, Sats>,
+    ) -> Result<Self> {
         let version = ctx.version + Version::ONE;
         let flow =
             |name: &str| CumulativeValue::import(ctx.db, name, version, ctx.mappings, ctx.windows);
         Ok(Self {
+            with_multisig: ExposedSupply::new(
+                ctx,
+                version,
+                exposed_address_supply,
+                p2ms_supply,
+                all_supply,
+            ),
             inflow: flow("exposed_address_inflow")?,
             revealed: flow("exposed_address_revealed")?,
             outflow: flow("exposed_address_outflow")?,
             hidden_outflow: flow("hidden_address_outflow")?,
-            top: TopExposed::import(ctx, exposed_supply)?,
+            top: TopExposed::import(ctx, exposed_address_supply)?,
             half_address_count: StoredCount::import(
                 ctx,
                 "exposed_supply_half_address_count",

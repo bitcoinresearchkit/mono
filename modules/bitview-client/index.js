@@ -3354,6 +3354,21 @@ const _ExposedCount = _s({
 
 /**
  * @typedef {{
+ *   btc: SeriesPattern1<?Bitcoin>,
+ *   usd: SeriesPattern1<?Dollars>,
+ *   marketCap: SeriesPattern1<?Dollars>,
+ *   share: SeriesPattern1<?Percent>,
+ * }} ExposedSupply
+ */
+const _ExposedSupply = _s({
+  btc: [_i1, '*_supply'],
+  usd: [_i1, '*_supply_usd'],
+  marketCap: [_i1, '*_market_cap'],
+  share: [_i1, '*_supply_share'],
+});
+
+/**
+ * @typedef {{
  *   funded: SeriesPattern1<Count>,
  *   total: SeriesPattern1<Count>,
  * }} FundedTotal
@@ -6461,6 +6476,7 @@ const _AddressesReuse = _s({
  *   supply: PredicateSupply,
  *   events: ReuseEvents,
  *   lastSigned: LastSigned,
+ *   withMultisig: ExposedSupply,
  *   inflow: ValueFlow,
  *   revealed: ValueFlow,
  *   outflow: ValueFlow,
@@ -6476,6 +6492,7 @@ const _Reuse = _s({
   supply: [_PredicateSupply, '*_address'],
   events: [_ReuseEvents, ''],
   lastSigned: [_LastSigned, 'last_signed'],
+  withMultisig: [_ExposedSupply, '*'],
   inflow: [_ValueFlow, '*_address_inflow'],
   revealed: [_ValueFlow, '*_address_revealed'],
   outflow: [_ValueFlow, '*_address_outflow'],
@@ -8152,7 +8169,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.14.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "8d2ba0275ad4543c943e23be942619b5a2ef7cb1f16392833497b4080619e4ae";
+  static HASH = "51052f5147c4253edeff7dabaa3180c435e221fda7a2b78df1f36d5350abd8bd";
 
   INDEXES = /** @type {const} */ ([
     "minute10",
