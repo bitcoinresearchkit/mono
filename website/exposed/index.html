@@ -947,7 +947,7 @@
           <div class="sea" id="whysea"><div class="plot mid" id="whyplot" role="img" aria-label="The exposed bitcoin's change over the window, block by block, added up"></div></div>
           <p class="data"><a id="whycsv" download="exposed-blocks.csv">Download data</a></p>
           <h3>The blocks that moved it most</h3>
-          <div class="row head" aria-hidden="true"><span class="h">Block</span><span class="when">Mined</span><span class="meter"></span><span class="btc">Change</span><span class="y9">To hidden</span><span class="outs">Moved out</span></div>
+          <div class="row head" aria-hidden="true"><span class="h">Block</span><span class="when zone">Mined</span><span class="meter"></span><span class="btc">Change</span><span class="y9">To hidden</span><span class="outs">Moved out</span></div>
           <ol class="blocks" id="whyblocks"></ol>
           <p class="note">A block's change: what its transactions paid into exposed addresses or newly exposed, less what they moved out. An address counts among those holding 1,000 BTC or more as it stood each day: one that drops under takes all its coins out of the group. The chain says where coins went, never who moved them.</p>
         </section>
@@ -1080,7 +1080,7 @@
         <p class="read">BTC woken a block, four weeks, square-root scale</p>
         <div class="key" id="chainkey" role="group" aria-label="Shown"><button type="button" data-of="9" style="--c:var(--y9)">From 2009</button><button type="button" data-of="10" style="--c:var(--y10)">From 2010</button><button type="button" data-of="key" style="--c:var(--x-p2pk)">Pay to key <small>P2PK</small></button></div>
         <div class="sea" id="chainsea"><svg class="chain" id="chain" role="img" aria-label="Each block of the past four weeks: the coins last moved in 2009 and 2010 it spent, and whether it held a pay-to-key transaction"></svg></div>
-        <div class="row head" id="blockhead" aria-hidden="true"><span class="h">Block</span><span class="when" id="zone">Mined</span><span class="meter"></span><span class="btc">Woke</span><span class="y9">From 2009</span><span class="outs">Outputs</span></div>
+        <div class="row head" id="blockhead" aria-hidden="true"><span class="h">Block</span><span class="when zone">Mined</span><span class="meter"></span><span class="btc">Woke</span><span class="y9">From 2009</span><span class="outs">Outputs</span></div>
         <ol class="blocks" id="blocks"></ol>
         <p class="more" id="more" hidden></p>
         <button type="button" class="next" id="blocksnext" hidden>Load more</button>
@@ -1306,6 +1306,9 @@
         const day = d.toDateString() === now.toDateString() ? "Today" : (d.getFullYear() === now.getFullYear() ? date : dateYear).format(d);
         return `${day}, ${time.format(d)}`;
       };
+      // (A table of times says whose.)
+      const zone = new Intl.DateTimeFormat(undefined, { timeZoneName: "short" }).formatToParts(now).find((p) => p.type === "timeZoneName")?.value ?? "";
+      for (const head of document.querySelectorAll(".zone")) head.textContent = `Mined (${zone})`;
 
       // The hero: exposed bitcoin since 2009 kind by kind above the line, and each hashed kind's hidden rest under it in
       // its pale, in BTC or as a share of all bitcoin. The hashed kinds hug the line on both sides in the order they came
@@ -1607,8 +1610,6 @@
       const moves = (chain) => {
         const rows = chain.rows, woke = (/** @type {typeof rows[number]} */ r) => r.btc[0] + r.btc[1];
         {
-          const zone = new Intl.DateTimeFormat(undefined, { timeZoneName: "short" }).formatToParts(new Date()).find((p) => p.type === "timeZoneName")?.value ?? "";
-          $("zone").textContent = `Mined (${zone})`;
           // (A bar's scale is all four weeks', so rows added later don't rescale the ones there.)
           const most = Math.max(...rows.map(woke));
           /** A block's row, its pay-to-key transactions under it: `txs`, or room for them. @param {typeof rows[number]} r @param {string} [txs] */
@@ -1973,7 +1974,7 @@
       /** The block a hand is on, or what the chart draws. @param {number | null} i in perBlock's */
       const whyRead = (i) => {
         const f = /** @type {NonNullable<typeof perBlock>} */ (perBlock);
-        $("whyread").innerHTML = i === null ? "The change added up, block by block" : `<b>Block ${btc.format(f.from + i)}</b>, ${when(f.time[i] * 1000)}: ${signed(Math.round(f.net[i]))} BTC`;
+        $("whyread").innerHTML = i === null ? "The change added up, block by block" : `<b>Block ${btc.format(f.from + i)}</b>: ${signed(Math.round(f.net[i]))} BTC`;
       };
       // (Their room from the first paint, as the locks line keeps its own: each window's line at its widest, a change of
       // six figures and a quarter over 144 blocks a day, each digit a 0.)
