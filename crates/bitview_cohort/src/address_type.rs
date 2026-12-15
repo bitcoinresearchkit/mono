@@ -101,7 +101,7 @@ impl<'de> Deserialize<'de> for AddressTypeId {
 
 impl JsonSchema for AddressTypeId {
     fn schema_name() -> std::borrow::Cow<'static, str> {
-        "AddressType".into()
+        "AddressTypeId".into()
     }
 
     fn json_schema(_: &mut schemars::SchemaGenerator) -> schemars::Schema {

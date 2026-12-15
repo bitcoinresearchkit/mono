@@ -41,7 +41,7 @@
  * The funded addresses of one type, exposure and last-signed year, by balance bin.
  *
  * @typedef {Object} AddressBreakdownGroup
- * @property {AddressType} type
+ * @property {AddressTypeId} type
  * @property {boolean} exposed - Whether their public key is exposed: shown on the chain, as a pay-to-key or Taproot
  *   address's always is and any other's is once it spent.
  * @property {number} lastSignedYear - UTC calendar year, of the block's monotonic time, the address last signed: its last spend,
@@ -103,7 +103,7 @@
 /**
  * An address type: P2PK counts its 33- and 65-byte keys together.
  *
- * @typedef {("p2pk"|"p2pkh"|"p2sh"|"p2wpkh"|"p2wsh"|"p2tr")} AddressType
+ * @typedef {("p2pk"|"p2pkh"|"p2sh"|"p2wpkh"|"p2wsh"|"p2tr")} AddressTypeId
  */
 /**
  * @typedef {Object} AddressValidation
@@ -6603,9 +6603,9 @@ const _AddressSeries = _s({
  *   p2wpkh: AddressSeries,
  *   p2wsh: AddressSeries,
  *   p2tr: AddressSeries,
- * }} AddressTypeSeries
+ * }} AddressType
  */
-const _AddressTypeSeries = _s({
+const _AddressType = _s({
   p2pk: [_AddressSeries, '*'],
   p2pkh: [_AddressSeries, 'p2pkh'],
   p2sh: [_AddressSeries, 'p2sh'],
@@ -6627,7 +6627,7 @@ const _AddressTypeSeries = _s({
  *   exposed: Reuse,
  *   supply: CohortSupply,
  *   capital: CapitalViews,
- *   types: AddressTypeSeries,
+ *   types: AddressType,
  *   hidden: Hidden,
  *   balances: AmountRange<ZeroBalance, Balance>,
  * }} Addresses
@@ -6644,7 +6644,7 @@ const _Addresses = _s({
   exposed: [_Reuse, 'exposed'],
   supply: [_CohortSupply, '*'],
   capital: [_CapitalViews, '*'],
-  types: [_AddressTypeSeries, 'p2pk'],
+  types: [_AddressType, 'p2pk'],
   hidden: [_Hidden, 'hidden_*_outflow'],
   balances: [(c, b) => _AmountRange(c, b, _ZeroBalance, _Balance), 'balance'],
 });
@@ -8119,6 +8119,32 @@ const _SeriesTree = _s({
  */
 
 /**
+ * Deprecated. Use `AwakeEntrySupply`: the same type under its current name, with every field it had.
+ * @template A
+ * @typedef {AwakeEntrySupply<A>} EntrySupply
+ */
+
+/**
+ * Deprecated. Use `AwakeEntryCapital`: the same type under its current name, with every field it had.
+ * @typedef {AwakeEntryCapital} EntryCapital
+ */
+
+/**
+ * Deprecated. Use `AwakeEntrySupplyBetweenP95AndP98Floors`: the same type under its current name, with every field it had.
+ * @typedef {AwakeEntrySupplyBetweenP95AndP98Floors} AwakeEntrySupplyBelowP99_9Floor
+ */
+
+/**
+ * Deprecated. Use `MobileEntrySupplyBetweenP95AndP98Floors`: the same type under its current name, with every field it had.
+ * @typedef {MobileEntrySupplyBetweenP95AndP98Floors} MobileEntrySupplyBelowP99_9Floor
+ */
+
+/**
+ * Deprecated. Use `UnweightedEntrySupplyBetweenP95AndP98Floors`: the same type under its current name, with every field it had.
+ * @typedef {UnweightedEntrySupplyBetweenP95AndP98Floors} UnweightedEntrySupplyBelowP99_9Floor
+ */
+
+/**
  * A method per API endpoint, and the typed series tree.
  * @extends BitviewClientBase
  */
@@ -8126,7 +8152,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.14.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "cf8e7e68fba290b8213322b2ff9a8e53a626805a9eddbce514cff11a4e7c48b6";
+  static HASH = "5c100d905c7cb8903f18b3a9a9a59fba083b289c3cfc8159ad21ef4fed035d59";
 
   INDEXES = /** @type {const} */ ([
     "minute10",

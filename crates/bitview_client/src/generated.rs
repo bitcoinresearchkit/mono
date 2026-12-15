@@ -2282,7 +2282,7 @@ pub mod tree {
         respent: Respent = "*",
         exposed: AddressesReuse = "*",
     } }
-    shape! { AddressTypeSeries at "series().addresses.types" {
+    shape! { AddressType at "series().addresses.types" {
         p2pk: AddressSeries = "*",
         p2pkh: AddressSeries = "p2pkh",
         p2sh: AddressSeries = "p2sh",
@@ -2302,7 +2302,7 @@ pub mod tree {
         exposed: Reuse = "exposed",
         supply: CohortSupply = "*",
         capital: CapitalViews = "*",
-        types: AddressTypeSeries = "p2pk",
+        types: AddressType = "p2pk",
         hidden: Hidden = "hidden_*_outflow",
         balances: AmountRange<ZeroBalance, Balance> = "balance",
     } }
@@ -2935,6 +2935,26 @@ pub mod tree {
         note = "Use `ReusedEvents`: the same type under its current name, with every field it had."
     )]
     pub type AddressesReuseEvents = ReusedEvents;
+    #[deprecated(
+        note = "Use `AwakeEntrySupply`: the same type under its current name, with every field it had."
+    )]
+    pub type EntrySupply<A> = AwakeEntrySupply<A>;
+    #[deprecated(
+        note = "Use `AwakeEntryCapital`: the same type under its current name, with every field it had."
+    )]
+    pub type EntryCapital = AwakeEntryCapital;
+    #[deprecated(
+        note = "Use `AwakeEntrySupplyBetweenP95AndP98Floors`: the same type under its current name, with every field it had."
+    )]
+    pub type AwakeEntrySupplyBelowP99_9Floor = AwakeEntrySupplyBetweenP95AndP98Floors;
+    #[deprecated(
+        note = "Use `MobileEntrySupplyBetweenP95AndP98Floors`: the same type under its current name, with every field it had."
+    )]
+    pub type MobileEntrySupplyBelowP99_9Floor = MobileEntrySupplyBetweenP95AndP98Floors;
+    #[deprecated(
+        note = "Use `UnweightedEntrySupplyBetweenP95AndP98Floors`: the same type under its current name, with every field it had."
+    )]
+    pub type UnweightedEntrySupplyBelowP99_9Floor = UnweightedEntrySupplyBetweenP95AndP98Floors;
 }
 pub use tree::SeriesTree;
 /// A method per API endpoint, and the typed series tree.

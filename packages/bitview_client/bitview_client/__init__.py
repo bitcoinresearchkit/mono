@@ -334,7 +334,7 @@ BlindbitFilterKind = Union[Literal["new-utxos"], Literal["spent"]]
 # An amount in bitcoin, as a decimal number (1 BTC = 100,000,000 satoshis).
 Bitcoin = float
 # An address type: P2PK counts its 33- and 65-byte keys together.
-AddressType = Literal["p2pk", "p2pkh", "p2sh", "p2wpkh", "p2wsh", "p2tr"]
+AddressTypeId = Literal["p2pk", "p2pkh", "p2sh", "p2wpkh", "p2wsh", "p2tr"]
 # The output type of an address: any output type but `p2ms`, `op_return`, `empty_script` and `unknown_script`.
 AddressOutputType = Literal["p2pk65", "p2pk33", "p2pkh", "p2sh", "p2wpkh", "p2wsh", "p2tr", "p2a"]
 # Bitcoin address, or the hex public key of a P2PK output.
@@ -1723,7 +1723,7 @@ class AddressBreakdownGroup(TypedDict):
         supply: BTC they hold.
         bins: The bins holding any of them, as columns from the lowest balances.
     """
-    type: AddressType
+    type: AddressTypeId
     exposed: bool
     last_signed_year: int
     count: int
@@ -5331,7 +5331,7 @@ class AddressSeries(_Node):
     exposed: AddressesReuse = _at(AddressesReuse, '*')
 
 
-class AddressTypeSeries(_Node):
+class AddressType(_Node):
     p2pk: AddressSeries = _at(AddressSeries, '*')
     p2pkh: AddressSeries = _at(AddressSeries, 'p2pkh')
     p2sh: AddressSeries = _at(AddressSeries, 'p2sh')
@@ -5352,7 +5352,7 @@ class Addresses(_Node):
     exposed: Reuse = _at(Reuse, 'exposed')
     supply: CohortSupply = _at(CohortSupply, '*')
     capital: CapitalViews = _at(CapitalViews, '*')
-    types: AddressTypeSeries = _at(AddressTypeSeries, 'p2pk')
+    types: AddressType = _at(AddressType, 'p2pk')
     hidden: Hidden = _at(Hidden, 'hidden_*_outflow')
     balances: AmountRange[ZeroBalance, Balance] = _at((AmountRange, ZeroBalance, Balance), 'balance')
 
@@ -6052,10 +6052,20 @@ class SeriesTree(_Node):
 if TYPE_CHECKING:
     Exposed = Reuse
     AddressesReuseEvents = ReusedEvents
+    EntrySupply = AwakeEntrySupply
+    EntryCapital = AwakeEntryCapital
+    AwakeEntrySupplyBelowP99_9Floor = AwakeEntrySupplyBetweenP95AndP98Floors
+    MobileEntrySupplyBelowP99_9Floor = MobileEntrySupplyBetweenP95AndP98Floors
+    UnweightedEntrySupplyBelowP99_9Floor = UnweightedEntrySupplyBetweenP95AndP98Floors
 
 _RELEASED_TYPES = {
     'Exposed': ('Reuse', "Use `Reuse`: the same type under its current name, with every field it had."),
     'AddressesReuseEvents': ('ReusedEvents', "Use `ReusedEvents`: the same type under its current name, with every field it had."),
+    'EntrySupply': ('AwakeEntrySupply', "Use `AwakeEntrySupply`: the same type under its current name, with every field it had."),
+    'EntryCapital': ('AwakeEntryCapital', "Use `AwakeEntryCapital`: the same type under its current name, with every field it had."),
+    'AwakeEntrySupplyBelowP99_9Floor': ('AwakeEntrySupplyBetweenP95AndP98Floors', "Use `AwakeEntrySupplyBetweenP95AndP98Floors`: the same type under its current name, with every field it had."),
+    'MobileEntrySupplyBelowP99_9Floor': ('MobileEntrySupplyBetweenP95AndP98Floors', "Use `MobileEntrySupplyBetweenP95AndP98Floors`: the same type under its current name, with every field it had."),
+    'UnweightedEntrySupplyBelowP99_9Floor': ('UnweightedEntrySupplyBetweenP95AndP98Floors', "Use `UnweightedEntrySupplyBetweenP95AndP98Floors`: the same type under its current name, with every field it had."),
 }
 
 

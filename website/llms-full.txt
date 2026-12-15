@@ -1332,7 +1332,7 @@ Returns: JSON `BlindbitUtxo[]`
 
 ### `AddressBreakdownGroup`
 
-- `type`: `AddressType` (required)
+- `type`: `AddressTypeId` (required)
 - `exposed`: `boolean` (required) — Whether their public key is exposed: shown on the chain, as a pay-to-key or Taproot address's always is and any other's is once it spent.
 - `last_signed_year`: `integer` (required) — UTC calendar year, of the block's monotonic time, the address last signed: its last spend, or its first funding if it never spent. Funding an address more keeps its year; one emptied and funded again counts from that funding.
 - `count`: `integer` (required) — Number of addresses in the group.
@@ -1378,7 +1378,7 @@ Returns: JSON `BlindbitUtxo[]`
 - `mempool_stats`: `AddressMempoolStats` (required) — Statistics for unconfirmed transactions in the mempool
 - `balance`: `Sats` (required) — Total current balance in satoshis, including pending (unconfirmed) mempool changes
 
-### `AddressType`
+### `AddressTypeId`
 
 `p2pk | p2pkh | p2sh | p2wpkh | p2wsh | p2tr`
 
