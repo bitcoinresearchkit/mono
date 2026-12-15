@@ -8,25 +8,26 @@ use brk_types::{Cents, Height, Version};
 use vecdb::{Database, Ident, ReadableBoxedVec, ReadableCloneableVec};
 
 use crate::{
-    EntryVecs, MeasureId, MeasureVecs, Measures, ModeVecs, Modes, Percentiles,
+    Earlier, EntryVecs, MeasureId, MeasureVecs, Measures, ModeId, ModeVecs, Modes, Percentiles,
     PriceBands, ProfitPercentiles, STORAGE, Vecs,
 };
 
 impl ModeVecs {
-    /// `name` is the mode's (`bedrock_awake`).
     pub fn import(
         db: &Database,
-        name: &str,
+        mode: ModeId,
         version: Version,
         mappings: &IndexSources,
         spot_price: &ReadableBoxedVec<Height, Cents>,
         open_days: &OpenDayBook,
     ) -> Result<Self> {
         let version = version + Version::new(4);
+        let name = &mode.id();
         let measures = Measures::try_from_fn(|measure| {
             MeasureVecs::import(db, name, measure, version, mappings, spot_price, open_days)
         })?;
-        Ok(Self { measures })
+        let earlier = Earlier::import(mode, &measures.supply.entry, version, mappings, spot_price);
+        Ok(Self { measures, earlier })
     }
 }
 
@@ -151,7 +152,7 @@ impl Vecs {
         let modes = Modes::try_from_fn(|mode| {
             ModeVecs::import(
                 &db,
-                &mode.id(),
+                mode,
                 version,
                 mappings,
                 spot_price,

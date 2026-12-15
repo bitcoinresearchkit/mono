@@ -1,8 +1,81 @@
 use bitview_plugin::SeriesAlias;
+use bitview_traversable::Traversable;
+use bitview_vecs::{IndexSources, LazyFiatPerBlock, LazySpotValuePerBlock};
+use brk_types::{Cents, Height, Version};
+use vecdb::ReadableBoxedVec;
 
 use super::{
-    EntryLayerId, LevelId, LossPercentileId, MeasureId, ModeId, PriceBandId, ProfitPercentileId,
+    EntryLayerId, EntryVecs, LevelId, LossPercentileId, MeasureId, ModeId, PriceBandId,
+    ProfitPercentileId,
 };
+
+/// The key of v0.14.0's lowest entry band, which v0.15.0 split in three.
+const BELOW_P99_9_FLOOR: &str = "below_p99_9_floor";
+
+/// The mode's word in v0.14.0's ids and places; a new mode has none to keep and needs its own arm.
+fn released_word(mode: ModeId) -> &'static str {
+    match mode {
+        ModeId::Awake => "awake",
+        ModeId::Mobile => "mobile",
+        ModeId::Unweighted => "unweighted",
+    }
+}
+
+/// v0.14.0's lowest entry band, below the 99.9th-percentile floor, at its released place and
+/// ids: the sum of the supply version's three bands it split into (v0.14.0 had only that version).
+/// A coin is in one of them when its creation block's share in loss was at or beyond the
+/// 99.9th-percentile threshold (v0.14.0 counted only a share past it); views over their stored
+/// series.
+#[derive(Clone, Traversable)]
+pub struct Earlier {
+    /// Supply created at a block whose share in loss was at or beyond the version's
+    /// 99.9th-percentile threshold, less what has been spent since, each age range of it weighted
+    /// as the mode weighs it: the supply version's three deepest rock bands together. Null until a
+    /// coin can be placed in them.
+    #[traversable(
+        wrap = "entry_supply",
+        rename = "below_p99_9_floor",
+        lead = "Entry supply: the bitcoin that last moved while the price sat below the 99.9th-percentile floor."
+    )]
+    pub entry_supply_below_p99_9_floor: LazySpotValuePerBlock,
+    /// Capital of that supply: each unspent output at its creation price, each age range of it
+    /// weighted as the mode weighs it. Null until a coin can be placed in the bands.
+    #[traversable(
+        wrap = "entry_capital",
+        rename = "below_p99_9_floor",
+        lead = "Entry capital: what that bitcoin cost."
+    )]
+    pub entry_capital_below_p99_9_floor: LazyFiatPerBlock<Cents>,
+}
+
+impl Earlier {
+    /// `supply` is the mode's supply version's entry vecs, imported at `version`. The ids are
+    /// built from the mode's released word, as its aliases are.
+    pub fn import(
+        mode: ModeId,
+        supply: &EntryVecs,
+        version: Version,
+        mappings: &IndexSources,
+        spot_price: &ReadableBoxedVec<Height, Cents>,
+    ) -> Self {
+        let (entry_supply_below_p99_9_floor, entry_capital_below_p99_9_floor) = supply.sum(
+            &format!("bedrock_{}", released_word(mode)),
+            BELOW_P99_9_FLOOR,
+            &[
+                EntryLayerId::BetweenP99_9AndP99_99Floors,
+                EntryLayerId::BetweenP99_99AndP99_999Floors,
+                EntryLayerId::BelowP99_999Floor,
+            ],
+            version,
+            mappings,
+            spot_price,
+        );
+        Self {
+            entry_supply_below_p99_9_floor,
+            entry_capital_below_p99_9_floor,
+        }
+    }
+}
 
 /// The places and ids v0.14.0 served each mode's model by, before the capital version: the same
 /// series as the supply version's now. Its floors, the cost-basis levels above the 95th-percentile
@@ -13,11 +86,6 @@ use super::{
 /// from, so renaming a field re-points its aliases. The registry stops the start if a target is
 /// missing.
 pub fn aliases() -> Vec<SeriesAlias> {
-    const MODES: [(&str, ModeId); 3] = [
-        ("awake", ModeId::Awake),
-        ("mobile", ModeId::Mobile),
-        ("unweighted", ModeId::Unweighted),
-    ];
     const PROFIT_THRESHOLDS: [(&str, ProfitPercentileId); 5] = [
         ("p5", ProfitPercentileId::P5),
         ("p2", ProfitPercentileId::P2),
@@ -63,7 +131,8 @@ pub fn aliases() -> Vec<SeriesAlias> {
     ];
     let supply = MeasureId::Supply;
     let mut aliases = Vec::new();
-    for (mode_key, mode) in MODES {
+    for &mode in ModeId::ALL {
+        let mode_key = released_word(mode);
         let released = format!("bedrock_{mode_key}");
         let current = mode.id();
         let current_supply = format!("{current}_{}", supply.name());
@@ -136,6 +205,13 @@ pub fn aliases() -> Vec<SeriesAlias> {
                 format!("{current}_entry_capital_{layer}"),
             );
         }
+        // The band itself is served at its place again under its released ids (`Earlier`), its
+        // market cap as its dollars.
+        alias(
+            &["entry_supply", BELOW_P99_9_FLOOR, "market_cap"],
+            format!("{released}_entry_market_cap_{BELOW_P99_9_FLOOR}"),
+            format!("{released}_entry_supply_{BELOW_P99_9_FLOOR}_usd"),
+        );
     }
     aliases
 }

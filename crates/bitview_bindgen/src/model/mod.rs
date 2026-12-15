@@ -53,7 +53,8 @@ pub(crate) struct Child {
     pub(crate) key: String,
     pub(crate) kind: ChildKind,
     /// For a child holding only series aliases, kept at its released place: the keys from its
-    /// parent to where those series are now. Clients mark it deprecated, pointing there.
+    /// parent to where those series are now, [`UP`] for each step up. Clients mark it deprecated,
+    /// pointing there.
     moved_to: Option<Vec<String>>,
 }
 
@@ -61,18 +62,23 @@ impl Child {
     /// A child kept at its released place: the clients' deprecation note, with the keys to its
     /// series' place in the client's own case.
     pub(crate) fn deprecation(&self, case: impl Fn(&str) -> String) -> Option<String> {
-        let keys: Vec<String> = self
-            .moved_to
-            .as_ref()?
-            .iter()
-            .map(|key| case(key))
-            .collect();
-        Some(format!(
-            "Use `{}`: the same series, by their current ids.",
-            keys.join(".")
-        ))
+        let mut place = String::new();
+        for key in self.moved_to.as_ref()? {
+            if key == UP {
+                place.push_str("../");
+            } else {
+                if !(place.is_empty() || place.ends_with('/')) {
+                    place.push('.');
+                }
+                place.push_str(&case(key));
+            }
+        }
+        Some(format!("Use `{place}`: the same series, by their current ids."))
     }
 }
+
+/// A step up in a [`Child`]'s way to its series' place.
+const UP: &str = "..";
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub(crate) enum ChildKind {
@@ -878,18 +884,16 @@ fn flatten(
             } else {
                 for (child, target) in signature.iter_mut().zip(targets) {
                     child.moved_to = target.map(|target| {
-                        let rest = target
-                            .strip_prefix(path.as_slice())
-                            .filter(|rest| !rest.is_empty());
-                        rest.unwrap_or_else(|| {
-                            panic!(
-                                "series aliases at {}.{}: their series are not below {}",
-                                path.join("."),
-                                child.key,
-                                path.join(".")
-                            )
-                        })
-                        .to_vec()
+                        let shared = path.iter().zip(&target).take_while(|(a, b)| a == b).count();
+                        assert!(
+                            shared < target.len(),
+                            "series aliases at {}.{}: their series hold them",
+                            path.join("."),
+                            child.key
+                        );
+                        let mut keys = vec![UP.to_owned(); path.len() - shared];
+                        keys.extend_from_slice(&target[shared..]);
+                        keys
                     });
                 }
                 None

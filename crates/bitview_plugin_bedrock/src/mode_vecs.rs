@@ -5,7 +5,7 @@ use brk_types::Cents;
 use vecdb::{AnyStoredVec, Rw, StorageMode, WritableVec};
 
 use super::{
-    Calibrated, EntryLayers, EntryVecs, Evaluated, Holding, Measures, Percentiles,
+    Calibrated, Earlier, EntryLayers, EntryVecs, Evaluated, Holding, Measures, Percentiles,
     PriceBands, ProfitPercentiles,
 };
 
@@ -13,6 +13,8 @@ use super::{
 pub struct ModeVecs<M: StorageMode = Rw> {
     #[traversable(flatten)]
     pub measures: Measures<MeasureVecs<M>>,
+    #[traversable(flatten)]
+    pub earlier: Earlier,
 }
 
 #[derive(Traversable)]

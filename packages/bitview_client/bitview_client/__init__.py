@@ -3558,26 +3558,6 @@ class MobileEntrySupplyBetweenP95AndP98Floors(_Node):
     market_cap: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, 'bedrock_mobile_entry_market_cap_*')
 
 
-class AwakeEntryCapital(_Node):
-    between_p95_and_p98_floors: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_p95_and_p98_floors')
-    between_p98_and_p99_floors: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_p98_and_p99_floors')
-    between_p99_and_p99_5_floors: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_p99_and_p99_5_floors')
-    between_p99_5_and_p99_9_floors: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_p99_5_and_p99_9_floors')
-
-
-class AwakeEntrySupplyBetweenP95AndP98Floors(_Node):
-    btc: SeriesPattern1[Optional[Bitcoin]] = _at(SeriesPattern1, 'bedrock_awake_entry_supply_*')
-    usd: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, 'bedrock_awake_entry_supply_*_usd')
-    market_cap: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, 'bedrock_awake_entry_market_cap_*')
-
-
-class EntrySupply(_Node, Generic[A]):
-    between_p95_and_p98_floors: A = _at(0, '*_p95_and_p98_floors')
-    between_p98_and_p99_floors: A = _at(0, '*_p98_and_p99_floors')
-    between_p99_and_p99_5_floors: A = _at(0, '*_p99_and_p99_5_floors')
-    between_p99_5_and_p99_9_floors: A = _at(0, '*_p99_5_and_p99_9_floors')
-
-
 class Floor(_Node, Generic[A]):
     p95: SeriesPattern1[A] = _at(SeriesPattern1, '*_p95')
     p98: SeriesPattern1[A] = _at(SeriesPattern1, '*_p98')
@@ -3592,6 +3572,34 @@ class SupplyInProfitShareThreshold(_Node):
     p1: SeriesPattern1[Optional[Percent]] = _at(SeriesPattern1, '*_p1')
     p0_5: SeriesPattern1[Optional[Percent]] = _at(SeriesPattern1, '*_p0_5')
     p0_1: SeriesPattern1[Optional[Percent]] = _at(SeriesPattern1, '*_p0_1')
+
+
+class AwakeEntryCapital(_Node):
+    below_p99_9_floor: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_below_p99_9_floor')
+    between_p95_and_p98_floors: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_between_p95_and_p98_floors', "Use `../supply.entry_capital.between_p95_and_p98_floors`: the same series, by their current ids.")
+    between_p98_and_p99_floors: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_between_p98_and_p99_floors', "Use `../supply.entry_capital.between_p98_and_p99_floors`: the same series, by their current ids.")
+    between_p99_and_p99_5_floors: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_between_p99_and_p99_5_floors', "Use `../supply.entry_capital.between_p99_and_p99_5_floors`: the same series, by their current ids.")
+    between_p99_5_and_p99_9_floors: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_between_p99_5_and_p99_9_floors', "Use `../supply.entry_capital.between_p99_5_and_p99_9_floors`: the same series, by their current ids.")
+
+
+class AwakeEntrySupplyBetweenP95AndP98Floors(_Node):
+    btc: SeriesPattern1[Optional[Bitcoin]] = _at(SeriesPattern1, 'bedrock_awake_entry_supply_*')
+    usd: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, 'bedrock_awake_entry_supply_*_usd')
+    market_cap: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, 'bedrock_awake_entry_market_cap_*')
+
+
+class BelowP99_9Floor(_Node):
+    btc: SeriesPattern1[Optional[Bitcoin]] = _at(SeriesPattern1, '*_supply_below_p99_9_floor')
+    usd: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_supply_below_p99_9_floor_usd')
+    market_cap: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_market_cap_below_p99_9_floor', "Use `usd`: the same series, by their current ids.")
+
+
+class AwakeEntrySupply(_Node, Generic[A]):
+    below_p99_9_floor: BelowP99_9Floor = _at(BelowP99_9Floor, '*')
+    between_p95_and_p98_floors: A = _at(0, 'between_p95_and_p98_floors', "Use `../supply.entry_supply.between_p95_and_p98_floors`: the same series, by their current ids.")
+    between_p98_and_p99_floors: A = _at(0, 'between_p98_and_p99_floors', "Use `../supply.entry_supply.between_p98_and_p99_floors`: the same series, by their current ids.")
+    between_p99_and_p99_5_floors: A = _at(0, 'between_p99_and_p99_5_floors', "Use `../supply.entry_supply.between_p99_and_p99_5_floors`: the same series, by their current ids.")
+    between_p99_5_and_p99_9_floors: A = _at(0, 'between_p99_5_and_p99_9_floors', "Use `../supply.entry_supply.between_p99_5_and_p99_9_floors`: the same series, by their current ids.")
 
 
 class EntryLayers(_Node):
@@ -3615,7 +3623,7 @@ class EntryLayers(_Node):
     before_floors: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_before_capital_floors')
 
 
-class EntryCapital(_Node):
+class SupplyEntryCapital(_Node):
     cost_basis_above_p95_floor_above_p90: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_cost_basis_above_p95_supply_floor_above_p90')
     cost_basis_above_p95_floor_between_p80_and_p90: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_cost_basis_above_p95_supply_floor_between_p80_and_p90')
     cost_basis_above_p95_floor_between_p70_and_p80: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_cost_basis_above_p95_supply_floor_between_p70_and_p80')
@@ -4246,19 +4254,19 @@ class BedrockSupply(_Node):
     floor: Percentiles[Optional[Dollars]] = _at(Percentiles, '*_supply_floor')
     cost_basis_above_p95_floor: Levels = _at(Levels, '*_cost_basis_above_p95_supply_floor')
     entry_supply: SupplyEntrySupply = _at(SupplyEntrySupply, '*_entry_supply')
-    entry_capital: EntryCapital = _at(EntryCapital, '*_entry_capital')
+    entry_capital: SupplyEntryCapital = _at(SupplyEntryCapital, '*_entry_capital')
 
 
 class Mode(_Node, Generic[A]):
     supply: BedrockSupply = _at(BedrockSupply, '*')
     capital: BedrockCapital = _at(BedrockCapital, '*')
+    entry_supply: AwakeEntrySupply[A] = _at((AwakeEntrySupply, 0), '*_entry')
+    entry_capital: AwakeEntryCapital = _at(AwakeEntryCapital, '*_entry_capital')
     supply_in_profit_share_threshold: SupplyInProfitShareThreshold = _at(SupplyInProfitShareThreshold, '*_supply_in_profit_share_threshold', "Use `supply.in_profit_share_threshold`: the same series, by their current ids.")
     supply_in_loss_share_threshold: Floor[Optional[Percent]] = _at(Floor, '*_supply_in_loss_share_threshold', "Use `supply.in_loss_share_threshold`: the same series, by their current ids.")
     supply_in_profit_share_rank: SeriesPattern9[Optional[Ratio]] = _at(SeriesPattern9, '*_supply_in_profit_share_rank', "Use `supply.in_profit_share_rank`: the same series, by their current ids.")
     floor: Floor[Optional[Dollars]] = _at(Floor, '*_floor', "Use `supply.floor`: the same series, by their current ids.")
     cost_basis_above_p95_floor: Levels = _at(Levels, '*_cost_basis_above_p95_floor', "Use `supply.cost_basis_above_p95_floor`: the same series, by their current ids.")
-    entry_supply: EntrySupply[A] = _at((EntrySupply, 0), 'between', "Use `supply.entry_supply`: the same series, by their current ids.")
-    entry_capital: AwakeEntryCapital = _at(AwakeEntryCapital, '*_entry_capital_between', "Use `supply.entry_capital`: the same series, by their current ids.")
 
 
 class Bedrock(_Node):

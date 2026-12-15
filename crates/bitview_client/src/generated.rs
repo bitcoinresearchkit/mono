@@ -695,23 +695,6 @@ pub mod tree {
         usd: SeriesPattern1<Option<Dollars>> = "bedrock_mobile_entry_supply_*_usd",
         market_cap: SeriesPattern1<Option<Dollars>> = "bedrock_mobile_entry_market_cap_*",
     } }
-    shape! { AwakeEntryCapital at "series().bedrock.awake.entry_capital" {
-        between_p95_and_p98_floors: SeriesPattern1<Option<Dollars>> = "*_p95_and_p98_floors",
-        between_p98_and_p99_floors: SeriesPattern1<Option<Dollars>> = "*_p98_and_p99_floors",
-        between_p99_and_p99_5_floors: SeriesPattern1<Option<Dollars>> = "*_p99_and_p99_5_floors",
-        between_p99_5_and_p99_9_floors: SeriesPattern1<Option<Dollars>> = "*_p99_5_and_p99_9_floors",
-    } }
-    shape! { AwakeEntrySupplyBetweenP95AndP98Floors at "series().bedrock.awake.entry_supply.between_p95_and_p98_floors" {
-        btc: SeriesPattern1<Option<Bitcoin>> = "bedrock_awake_entry_supply_*",
-        usd: SeriesPattern1<Option<Dollars>> = "bedrock_awake_entry_supply_*_usd",
-        market_cap: SeriesPattern1<Option<Dollars>> = "bedrock_awake_entry_market_cap_*",
-    } }
-    shape! { EntrySupply<A> at "series().bedrock.awake.entry_supply" {
-        between_p95_and_p98_floors: A = "*_p95_and_p98_floors",
-        between_p98_and_p99_floors: A = "*_p98_and_p99_floors",
-        between_p99_and_p99_5_floors: A = "*_p99_and_p99_5_floors",
-        between_p99_5_and_p99_9_floors: A = "*_p99_5_and_p99_9_floors",
-    } }
     shape! { Floor<A> at "series().bedrock.awake.floor" {
         p95: SeriesPattern1<A> = "*_p95",
         p98: SeriesPattern1<A> = "*_p98",
@@ -725,6 +708,39 @@ pub mod tree {
         p1: SeriesPattern1<Option<Percent>> = "*_p1",
         p0_5: SeriesPattern1<Option<Percent>> = "*_p0_5",
         p0_1: SeriesPattern1<Option<Percent>> = "*_p0_1",
+    } }
+    shape! { AwakeEntryCapital at "series().bedrock.awake.entry_capital" {
+        below_p99_9_floor: SeriesPattern1<Option<Dollars>> = "*_below_p99_9_floor",
+        #[deprecated(note = "Use `../supply.entry_capital.between_p95_and_p98_floors`: the same series, by their current ids.")]
+        between_p95_and_p98_floors: SeriesPattern1<Option<Dollars>> = "*_between_p95_and_p98_floors",
+        #[deprecated(note = "Use `../supply.entry_capital.between_p98_and_p99_floors`: the same series, by their current ids.")]
+        between_p98_and_p99_floors: SeriesPattern1<Option<Dollars>> = "*_between_p98_and_p99_floors",
+        #[deprecated(note = "Use `../supply.entry_capital.between_p99_and_p99_5_floors`: the same series, by their current ids.")]
+        between_p99_and_p99_5_floors: SeriesPattern1<Option<Dollars>> = "*_between_p99_and_p99_5_floors",
+        #[deprecated(note = "Use `../supply.entry_capital.between_p99_5_and_p99_9_floors`: the same series, by their current ids.")]
+        between_p99_5_and_p99_9_floors: SeriesPattern1<Option<Dollars>> = "*_between_p99_5_and_p99_9_floors",
+    } }
+    shape! { AwakeEntrySupplyBetweenP95AndP98Floors at "series().bedrock.awake.entry_supply.between_p95_and_p98_floors" {
+        btc: SeriesPattern1<Option<Bitcoin>> = "bedrock_awake_entry_supply_*",
+        usd: SeriesPattern1<Option<Dollars>> = "bedrock_awake_entry_supply_*_usd",
+        market_cap: SeriesPattern1<Option<Dollars>> = "bedrock_awake_entry_market_cap_*",
+    } }
+    shape! { BelowP99_9Floor at "series().bedrock.awake.entry_supply.below_p99_9_floor" {
+        btc: SeriesPattern1<Option<Bitcoin>> = "*_supply_below_p99_9_floor",
+        usd: SeriesPattern1<Option<Dollars>> = "*_supply_below_p99_9_floor_usd",
+        #[deprecated(note = "Use `usd`: the same series, by their current ids.")]
+        market_cap: SeriesPattern1<Option<Dollars>> = "*_market_cap_below_p99_9_floor",
+    } }
+    shape! { AwakeEntrySupply<A> at "series().bedrock.awake.entry_supply" {
+        below_p99_9_floor: BelowP99_9Floor = "*",
+        #[deprecated(note = "Use `../supply.entry_supply.between_p95_and_p98_floors`: the same series, by their current ids.")]
+        between_p95_and_p98_floors: A = "between_p95_and_p98_floors",
+        #[deprecated(note = "Use `../supply.entry_supply.between_p98_and_p99_floors`: the same series, by their current ids.")]
+        between_p98_and_p99_floors: A = "between_p98_and_p99_floors",
+        #[deprecated(note = "Use `../supply.entry_supply.between_p99_and_p99_5_floors`: the same series, by their current ids.")]
+        between_p99_and_p99_5_floors: A = "between_p99_and_p99_5_floors",
+        #[deprecated(note = "Use `../supply.entry_supply.between_p99_5_and_p99_9_floors`: the same series, by their current ids.")]
+        between_p99_5_and_p99_9_floors: A = "between_p99_5_and_p99_9_floors",
     } }
     shape! { EntryLayers at "series().bedrock.awake.capital.entry_capital" {
         cost_basis_above_p95_floor_above_p90: SeriesPattern1<Option<Dollars>> = "*_cost_basis_above_p95_capital_floor_above_p90",
@@ -746,7 +762,7 @@ pub mod tree {
         below_p99_999_floor: SeriesPattern1<Option<Dollars>> = "*_below_p99_999_capital_floor",
         before_floors: SeriesPattern1<Option<Dollars>> = "*_before_capital_floors",
     } }
-    shape! { EntryCapital at "series().bedrock.awake.supply.entry_capital" {
+    shape! { SupplyEntryCapital at "series().bedrock.awake.supply.entry_capital" {
         cost_basis_above_p95_floor_above_p90: SeriesPattern1<Option<Dollars>> = "*_cost_basis_above_p95_supply_floor_above_p90",
         cost_basis_above_p95_floor_between_p80_and_p90: SeriesPattern1<Option<Dollars>> = "*_cost_basis_above_p95_supply_floor_between_p80_and_p90",
         cost_basis_above_p95_floor_between_p70_and_p80: SeriesPattern1<Option<Dollars>> = "*_cost_basis_above_p95_supply_floor_between_p70_and_p80",
@@ -1310,11 +1326,13 @@ pub mod tree {
         floor: Percentiles<Option<Dollars>> = "*_supply_floor",
         cost_basis_above_p95_floor: Levels = "*_cost_basis_above_p95_supply_floor",
         entry_supply: SupplyEntrySupply = "*_entry_supply",
-        entry_capital: EntryCapital = "*_entry_capital",
+        entry_capital: SupplyEntryCapital = "*_entry_capital",
     } }
     shape! { Mode<A> at "series().bedrock.awake" {
         supply: BedrockSupply = "*",
         capital: BedrockCapital = "*",
+        entry_supply: AwakeEntrySupply<A> = "*_entry",
+        entry_capital: AwakeEntryCapital = "*_entry_capital",
         #[deprecated(note = "Use `supply.in_profit_share_threshold`: the same series, by their current ids.")]
         supply_in_profit_share_threshold: SupplyInProfitShareThreshold = "*_supply_in_profit_share_threshold",
         #[deprecated(note = "Use `supply.in_loss_share_threshold`: the same series, by their current ids.")]
@@ -1325,10 +1343,6 @@ pub mod tree {
         floor: Floor<Option<Dollars>> = "*_floor",
         #[deprecated(note = "Use `supply.cost_basis_above_p95_floor`: the same series, by their current ids.")]
         cost_basis_above_p95_floor: Levels = "*_cost_basis_above_p95_floor",
-        #[deprecated(note = "Use `supply.entry_supply`: the same series, by their current ids.")]
-        entry_supply: EntrySupply<A> = "between",
-        #[deprecated(note = "Use `supply.entry_capital`: the same series, by their current ids.")]
-        entry_capital: AwakeEntryCapital = "*_entry_capital_between",
     } }
     shape! { Bedrock at "series().bedrock" {
         awake: Mode<AwakeEntrySupplyBetweenP95AndP98Floors> = "*_awake",
