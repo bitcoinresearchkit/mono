@@ -1987,13 +1987,15 @@
         $("whylive").textContent = whySays(w, whyDays), ($("whyof").textContent = `Exposed BTC ${overWords(whyDays)}, by where it went`), ($("whysize").innerHTML = sizeSays(w));
         const rows = /** @type {[string, number, string][]} */ ([["Moved to hidden addresses", -w.hidden, "var(--hidden)"], ["Paid in from elsewhere, less fees", w.other, "var(--exposed)"], ["Newly exposed by a first spend", w.revealed, "var(--exposed)"], ["Together", w.net, "var(--ink)"]]);
         diverge("whyrows", rows.map(([name, v, color]) => ({ name, v, say: `<b>${signed(Math.round(v))}</b>`, color })));
-        // (The change added up from the window's first block, a step a block, zero always in view: its horizon.)
+        // (The change added up from the window's first block, a step a block, zero always in view: its horizon. Its values
+        // unsigned, as on the page's other seas, the horizon telling the side: a sign took the axis past a sixth of the
+        // chart at 382 px.)
         whyChart?.destroy(), box.replaceChildren(), whyRead(null);
         const run = new Float64Array(N);
         for (let i = 0, s = 0; i < N; i++) run[i] = s += f.net[w.a + i];
         const c = (whyChart = pageChart(box, look, { axis: labelSize(box) * 3 }));
         c.setTimes(Float64Array.from(f.time.subarray(w.a, w.b)));
-        const pane = c.addPane({ scale: { mode: "linear", top: 0.16, bottom: 0.06 }, format: (v) => (!v ? "0" : v < 0 ? `−${compact(-v)}` : compact(v)) });
+        const pane = c.addPane({ scale: { mode: "linear", top: 0.16, bottom: 0.06 }, format: (v) => compact(Math.abs(v)) });
         const line = pane.addLine({ values: run, color: w.net < 0 ? look.fell : look.exposed, marker: 0, steps: true });
         line.fit = (a, b, positive, out) => { (out[0] = Math.min(out[0], 0)), (out[1] = Math.max(out[1], 0)), line.extent(a, b, positive, out); };
         pane.add(new Marks({ series: line, marks: w.ranked.slice(0, 3).toSorted((p, q) => p - q).map((i) => ({ at: i - w.a, position: w.net < 0 ? "below" : "above", color: look.ink, text: signed(Math.round(f.net[i]), short) })) }));
