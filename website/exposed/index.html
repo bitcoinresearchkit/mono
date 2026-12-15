@@ -1857,14 +1857,15 @@
        * @param {number} days @param {string} [today] */
       const overWords = (days, today = "today so far") => (days === 1 ? (dayAt === yLast ? today : `on ${dayMonth(y.date[dayAt])}`) : days === YEAR ? "in a year" : `in ${days} days`);
       /** The line under the total: of its changes over a day, 7 days, 30 days and a year, the one whose last as large lies
-       * furthest back (the shorter on a tie), in the unit it holds in, and since when: ever, its year a year or more back,
-       * else its day. A link to the section that tells it: What moved it up to 30 days, Is it growing over a year.
+       * furthest back (the shorter on a tie), in the unit it holds in, and since when: on record, its year a year or more
+       * back, else its day. Its figure says the unit, so the words name the change ("the most BTC ever" read as the total's
+       * own high). A link to the section that tells it: What moved it up to 30 days, Is it growing over a year.
        * @param {NonNullable<typeof pace>} got */
       const heroLine = ({ date, total }) => {
         const told = /** @type {const} */ ([1, 7, 30, 365]).map((days) => lastAsLarge(total, days)).reduce((a, b) => (b.back > a.back ? b : a)), { days, at, v, j, unit } = told;
         const fig = unit === "share" ? `${signed(told.share * 100, (s) => s.toFixed(1))}%` : `${signed(v, short)} BTC`;
-        const since = j < 0 ? "ever" : `since ${at - j >= YEAR ? date[j].slice(0, 4) : dayMonth(date[j])}`;
-        $("trend").innerHTML = `<a ${days > MONTH ? `href="#pace" data-days="${days}"` : `href="#why" data-why="${days}"`}><b>${fig}</b> ${overWords(days, "today")}, ${unit === "BTC" ? "the most BTC" : `the biggest ${v < 0 ? "fall" : "rise"}`} ${since}</a>`;
+        const since = j < 0 ? "on record" : `since ${at - j >= YEAR ? date[j].slice(0, 4) : dayMonth(date[j])}`;
+        $("trend").innerHTML = `<a ${days > MONTH ? `href="#pace" data-days="${days}"` : `href="#why" data-why="${days}"`}><b>${fig}</b> ${overWords(days, "today")}, the biggest ${v < 0 ? "fall" : "rise"} ${since}</a>`;
       };
       /** Each span's finding. @type {Record<keyof typeof SPANS, string>} */
       let paceFindings;
