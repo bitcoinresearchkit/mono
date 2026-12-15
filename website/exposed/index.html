@@ -372,7 +372,6 @@
       html { background: var(--paper); -webkit-text-size-adjust: 100%; overflow-x: clip; }
       body { margin: 0; color: var(--text); font: 15px/1.5 Inter, "Inter Fallback", system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: clip; }
       header, main { max-width: 1120px; margin: 0 auto; padding: 0 var(--gutter); }
-      header { padding-top: env(safe-area-inset-top); }
       .brand { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--ink); font-weight: 600; text-decoration: none; img { width: 20px; height: 20px; } }
       main { padding-bottom: 96px; }
       a { color: inherit; }
@@ -401,7 +400,7 @@
       @media (min-width: 620px) { .way-of { font-size: 13px; } }
       .plot { height: 330px; margin-top: 16px; }
       /* (The hero's chart takes about what the headline and its key leave of the first screen; on a short phone its years fall just under it, for its bands to keep their names and its axis its steps.) */
-      .top #env { height: clamp(248px, 100svh - 200px - env(safe-area-inset-top), 380px); }
+      .top #env { height: clamp(248px, 100svh - 200px, 380px); }
       .share b { color: var(--ink); font-weight: 600; }
       /* The total's change gone longest unmatched, one line at every width (it lands after the first draw): a link to the
          section that tells it, its tap reaching up over the gap above it, and on touch over the share's last line too, to
@@ -797,7 +796,7 @@
         .hundred { gap: 3px; i { border-radius: 2px; } }
         .landed { display: grid; grid-template-rows: minmax(0, 1fr) 0; margin: 8px -12px; padding: 0 12px; div { height: auto; gap: 3px; } p { font-size: 13px; } }
         #pqtx { min-height: 189px; } #whyblocks { min-height: 236.5px; } :has(> #whysize) { min-height: 1lh; } #wherepair:empty { height: min(98px + 21.75vw, 342px); } #blocks:empty { height: 480px; }
-        .top #env { height: clamp(272px, 100svh - 398px - env(safe-area-inset-top), 420px); }
+        .top #env { height: clamp(272px, 100svh - 398px, 420px); }
         .live { font-size: 25px; }
         .lead strong { font-size: 19px; }
         .chain { height: 160px; }

@@ -453,9 +453,10 @@
         text-decoration-color: currentColor;
       }
 
+      /* Stuck below the strip Safari's collapsed top bar takes, its ground (the shadow) filling the strip. */
       .bar {
         position: sticky;
-        top: 0;
+        top: env(safe-area-inset-top);
         z-index: 5;
         display: grid;
         grid-template-columns: 1fr minmax(0, 520px) 1fr;
@@ -465,6 +466,7 @@
         padding: 0 max(var(--gutter), env(safe-area-inset-right)) 0 max(var(--gutter), env(safe-area-inset-left));
         background: var(--bg);
         border-bottom: 1px solid var(--hair);
+        box-shadow: 0 calc(-1 * env(safe-area-inset-top)) var(--bg);
       }
       .brand {
         justify-self: start;
@@ -1249,7 +1251,7 @@
       }
       .lead {
         position: sticky;
-        top: 84px;
+        top: calc(84px + env(safe-area-inset-top));
         container-type: inline-size;
       }
       .lead-kicker {

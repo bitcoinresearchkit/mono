@@ -845,12 +845,12 @@
           display: grid;
           grid-template: 1fr repeat(3, auto) / 100%;
           min-height: min(540px, 72svh);
-          padding-top: calc(110px + var(--bar-top));
+          padding-top: 110px;
         }
 
         @media (min-width: 720px) {
           min-height: clamp(420px, min(56.25vw, 78svh), 1080px);
-          padding-top: calc(96px + var(--bar-top));
+          padding-top: 96px;
           padding-bottom: clamp(36px, 7svh, 88px);
 
           @media (prefers-color-scheme: dark) {
