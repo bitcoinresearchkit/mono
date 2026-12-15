@@ -511,13 +511,14 @@ export const moved = (tx, type) => ({
   spent: tx.vin.reduce((/** @type {number} */ s, /** @type {any} */ i) => s + (i.prevout?.scriptpubkeyType === type ? i.prevout.value : 0), 0),
 });
 
-/** The week `days` days before `today` (an ISO day), as an index into `dates`; -1 if none. A week is dated by its
+/** The week `days` days before `today` (an ISO day), as an index into `dates`; it throws if none. A week is dated by its
  * Monday and holds its Sunday's value (the latest, today's), so this is the latest week whose value is of that day or
  * before. @param {string[]} dates @param {string} today @param {number} days */
 export const weekAgo = (dates, today, days) => {
   const monday = Date.parse(today) - (days + 6) * 864e5;
   let i = dates.length - 1;
   while (i >= 0 && Date.parse(dates[i]) > monday) i--;
+  if (i < 0) throw new Error(`exposed: no week ends ${days} days or more before ${today}`);
   return i;
 };
 

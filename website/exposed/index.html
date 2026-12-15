@@ -2165,7 +2165,7 @@
       const idleSays = (left, change) => `${short(left)} BTC idle since ${YEARS[lastYear - 6]} or before, ${change <= 0 ? "down" : "up"} ${short(Math.abs(change))} in a year`;
       keepRoom("idlelive", [idleSays(exposed[last], -exposed[last])]);
       /** The week a year before today. */
-      const yearAgo = () => (signed9 ? Math.max(0, weekAgo(signed9.date, y.date[yLast], YEAR)) : 0);
+      const yearAgo = () => (signed9 ? weekAgo(signed9.date, y.date[yLast], YEAR) : 0);
       /** The groups' key in the week read, or now. @param {number | null} i */
       function wavesRead(i) {
         if (!signed9) return;
