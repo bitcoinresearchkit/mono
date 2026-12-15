@@ -1962,9 +1962,10 @@
         for (let made = 0; half < ranked.length && made * side < (net * side) / 2; ) made += f.net[ranked[half++]];
         return { a, b, net, hidden, revealed, other: net + hidden - revealed, ranked, half, big: f.big[end] - f.big[end - days] };
       };
-      /** @param {ReturnType<typeof whyOf>} w @param {number} days */
+      /** @param {{ net: number, half: number, a: number, b: number }} w @param {number} days */
       const whySays = (w, days) => `${signed(Math.round(w.net))} BTC ${overWords(days)}: ${btc.format(w.half)} of ${count(w.b - w.a, "block")} made half of it`;
-      /** The coins at the biggest addresses, and their part of the change where they went its way. @param {ReturnType<typeof whyOf>} w */
+      /** The coins at the biggest addresses, and their part of the change where they went its way.
+       * @param {{ big: number, net: number }} w */
       const sizeSays = (w) => {
         const part = w.big / w.net;
         return `Addresses holding 1,000 BTC or more: <b>${signed(Math.round(w.big))} BTC</b>${part > 0 && part <= 1 ? `, ${Math.round(part * 100)}% of the change` : ""}`;
@@ -1974,10 +1975,10 @@
         const f = /** @type {NonNullable<typeof perBlock>} */ (perBlock);
         $("whyread").innerHTML = i === null ? "The change added up, block by block" : `<b>Block ${btc.format(f.from + i)}</b>, ${when(f.time[i] * 1000)}: ${signed(Math.round(f.net[i]))} BTC`;
       };
-      const whyInit = () => {
-        const f = /** @type {NonNullable<typeof perBlock>} */ (perBlock);
-        keepRoom("whylive", WHY.map((d) => whySays(whyOf(d), d))), keepRoom("whysize", WHY.map((d) => sizeSays(whyOf(d)))), $("whycsv").setAttribute("href", f.csv);
-      };
+      // (Their room from the first paint, as the locks line keeps its own: each window's line at its widest, a change of
+      // six figures and a quarter over 144 blocks a day, each digit a 0.)
+      keepRoom("whylive", WHY.map((d) => whySays({ net: -999999, half: 180 * d, a: 0, b: 180 * d }, d).replace(/\d/g, "0")));
+      keepRoom("whysize", [sizeSays({ big: -999999, net: -999999 }).replace(/\d/g, "0")]);
       function whyDraw(/** @type {Record<string, string>} */ look) {
         if (!perBlock) return;
         const f = perBlock, w = whyOf(whyDays), N = w.b - w.a, at = kept(whyChart), box = $("whyplot");
@@ -2587,7 +2588,7 @@
       const landing = [totals(y).then(paceInit, paceFailed), land(years, "idlesec", (got) => ((signed9 = got), idleInit(), signedDraw(looks()), drawings.push(signedDraw))),
         years.catch(failed("waves", "This chart")), // (drawn with the one above, from the same read)
         land(neverSpent(2008 + YEARS.length), "neversec", (got) => ((unspent = got), neverRows(), neverDraw(looks()), drawings.push(neverDraw))),
-        land(blockFlows(), "whysec", (got) => ((perBlock = got), whyInit(), whyDraw(looks()), drawings.push(whyDraw))),
+        land(blockFlows(), "whysec", (got) => ((perBlock = got), $("whycsv").setAttribute("href", got.csv), whyDraw(looks()), drawings.push(whyDraw))),
         land(flows(), "flowsec", (got) => ((flow = got), flowInit(), flowDraw(looks()), drawings.push(flowDraw))),
         land(landings(), "wheresec", whereInit),
         land(breakdown.read(), "balsec", breakdown.show),
