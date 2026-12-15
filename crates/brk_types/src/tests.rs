@@ -195,3 +195,34 @@ fn transaction_json_round_trip() {
         );
     }
 }
+
+/// Bitcoin Core's `Solver` is the referee for [`OutputType`], on the edges of every rule: it catches a
+/// classifier drift that no page check would. A row of `core_solver.tsv` is a script's hex, a tab and
+/// the `type` Core 32.1's `decodescript` gives it.
+#[test]
+fn types_scripts_as_core_does() {
+    use bitcoin::ScriptBuf;
+
+    for (index, row) in include_str!("core_solver.tsv").lines().enumerate() {
+        let at = format!("core_solver.tsv:{}", index + 1);
+        let (hex, core) = row.split_once('\t').expect(&at);
+        let expected = match core {
+            "pubkey" if hex.len() == 2 * 35 => OutputType::P2PK33,
+            "pubkey" => OutputType::P2PK65,
+            "pubkeyhash" => OutputType::P2PKH,
+            "multisig" => OutputType::P2MS,
+            "scripthash" => OutputType::P2SH,
+            "nulldata" => OutputType::OpReturn,
+            "witness_v0_keyhash" => OutputType::P2WPKH,
+            "witness_v0_scripthash" => OutputType::P2WSH,
+            "witness_v1_taproot" => OutputType::P2TR,
+            "anchor" => OutputType::P2A,
+            "nonstandard" if hex.is_empty() => OutputType::EmptyScript,
+            // Core names apart the witness versions it has no rule for; here they are unknown scripts.
+            "nonstandard" | "witness_unknown" => OutputType::UnknownScript,
+            _ => panic!("{at}: unknown type {core}"),
+        };
+        let script = ScriptBuf::from_hex(hex).expect(&at);
+        assert_eq!(OutputType::from(&script), expected, "{at}");
+    }
+}
