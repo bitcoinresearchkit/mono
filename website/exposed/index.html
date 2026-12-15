@@ -334,9 +334,9 @@
       .brand { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--ink); font-weight: 600; text-decoration: none; img { width: 20px; height: 20px; } }
       main { padding-bottom: 96px; }
       a { color: inherit; }
-      .title { display: flex; align-items: baseline; gap: 12px; margin: 6px 0 0; }
+      .title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin: 6px 0 0; }
       h1 { margin: 0; color: var(--ink); font: 600 17px/1 var(--unbounded); }
-      /* (The block the page's total is of.) */
+      /* (When the page's total is of: the date and time on the visitor's clock, then the block.) */
       #block { margin: 0; color: var(--soft); font-size: 12px; line-height: 1; white-space: nowrap; }
       /* (Sized to its column, so the unit never wraps under the figure: 7,181,668 BTC runs about 6.5 of its em.) */
       .lede { container-type: inline-size; }
@@ -359,9 +359,16 @@
       /* (The hero's chart takes about what the headline and its key leave of the first screen; on a short phone its years fall just under it, for its bands to keep their names and its axis its steps.) */
       .top #env { height: clamp(248px, 100svh - 200px - env(safe-area-inset-top), 380px); }
       .share b { color: var(--ink); font-weight: 600; }
-      /* (One line at every width: it lands after the first draw.) */
+      /* The total's change gone longest unmatched, one line at every width (it lands after the first draw): a link to the
+         section that tells it, its tap reaching up over the gap above it, and on touch over the share's last line too, to
+         44 px in all. Never down: on a wide screen the key starts right under it. */
       .trend { min-height: 1lh; margin: 6px 0 0; color: var(--soft); font-size: min(13px, 3.4vw); white-space: nowrap; }
+      .trend a { position: relative; display: block; color: inherit; text-decoration: none; }
+      .trend a::before { content: ""; position: absolute; inset: -6px 0 0; }
+      @media (pointer: coarse) { .trend a::before { top: calc(1lh - 44px); } }
+      .trend a::after { content: " ↓"; }
       .trend b { color: var(--ink); font-weight: 600; }
+      @media (hover: hover) { .trend a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; } }
       /* Over a chart: what it draws, or the day or week read. */
       .read { margin: 22px 0 0; color: var(--soft); font-size: 13px; }
       .read b { color: var(--ink); font-weight: 600; }
@@ -437,21 +444,26 @@
       .room > span { grid-area: 1 / 1; }
       .room > span + span { visibility: hidden; }
       .live + .sub { margin-top: 8px; color: var(--text); }
-      .top { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "lede" "sea" "keyx" "keyh" "pace" "lead"; }
+      .top { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "lede" "sea" "keyx" "keyh" "data" "pace" "lead" "why"; }
       /* (Under a wide screen the key follows the chart, both halves together: the chart comes right after the headline.) */
       @media (max-width: 1099px) { #keyx { margin-top: 10px; } #keyh { margin-top: 6px; } }
       #keyx { grid-area: keyx; }
       #keyh { grid-area: keyh; }
       .lede { grid-area: lede; }
       #pacesec { grid-area: pace; }
-      #pacespan { margin: 8px 0 0 -9px; button { padding: 0 9px; } }
+      #whysec { grid-area: why; }
+      #herodata { grid-area: data; }
+      /* (A switch's first word on the text's margin, each word its tap's padding either side.) */
+      :is(#pacespan, #whyspan, #atkview, #atkrate) { margin: 8px 0 0 -9px; button { padding: 0 9px; } }
+      /* (Its rates land with the page's script, not its data: a row's height kept for them.) */
+      #atkrate { min-height: 44px; }
       #paceread { margin-top: 2px; }
       /* (The plot's gap sits on the sea: a grid item's margin doesn't pass through it, and the horizon is placed from its top.) */
       .top > .sea { grid-area: sea; margin-top: 4px; }
       .top .plot { margin-top: 0; }
-      /* (Where the page's margin is the screen's, the top chart runs on to the screen's edge, as its waterline does: a pan
-         carries the bands past the text's margin, and the whole history still starts on it.) */
-      @media (max-width: 1120px) { .top .plot { margin-left: calc(-1 * var(--gutter)); } }
+      /* (Where the page's margin is the screen's, the charts of every year run on to the screen's edge, as their waterline
+         does: a pan carries the bands past the text's margin, and the whole history still starts on it.) */
+      @media (max-width: 1120px) { :is(#env, #paceplot) { margin-left: calc(-1 * var(--gutter)); } }
       /* The one move most unusual now, as a pointer: its finding in words and the section that tells it. */
       .lead { grid-area: lead; margin: 28px 0 0; padding-top: 12px; border-top: 2px solid var(--ink); color: var(--text); }
       .chapters { display: grid; grid-template-columns: 1fr 1fr; margin: 28px 0 0; border-top: 1px solid var(--rule); }
@@ -591,17 +603,24 @@
       .landed .on { outline: 2px solid var(--ink); }
       .landed p { display: flex; justify-content: space-between; margin-top: 4px; font-size: 11px; }
       /* (Room kept for what's read after the rest is drawn, so it lands without moving what's under it.) */
-      #neverrows { min-height: 224px; } #fall { min-height: 152px; } #pqtx { min-height: 253px; }
+      #neverrows { min-height: 224px; } #pqtx { min-height: 253px; } #whyrows { min-height: 206px; } #whyblocks { min-height: 316.5px; } :has(> #whysize) { min-height: 2lh; }
       /* (And for what's drawn first, while it's empty: its usual height, the blocks' with the two lines under them.) */
       #kindrows:empty { height: 793px; } #signedkey:empty { height: 88px; } #idlekey:empty { height: 44px; } #years:empty { height: 349px; } #wherepair:empty { height: 715px; } #blocks:empty { height: 550px; }
       #pqweeks:empty { height: 234px; } #pacerows:empty { height: 188px; } #addrrows:empty { height: 315px; } #figures:empty { height: 960px; }
       /* (Who'd be first, before its data lands, keeps the plot's drawn height; its three texts keep theirs by their unseen wordings.) */
-      #atkplot:empty { height: 416px; }
-      @media (min-width: 540px) { #atkplot:empty { height: 456px; } }
+      #atkplot:empty { height: 416px; } #atktime:empty { height: 280px; }
+      @media (min-width: 540px) { #atkplot:empty { height: 456px; } #atktime:empty { height: 320px; } }
       /* (Where only some years' amounts would fit beside their words, each has its own line.) */
-      @media (width < 375px) { .half .went b { display: block; } #wherepair:empty { height: 751px; } }
+      @media (width < 375px) { .half .went b { display: block; } #wherepair:empty { height: 751px; } #whyrows { min-height: 271px; } }
       @media (min-width: 640px) { #kindrows:empty { height: 942px; } #years:empty { height: 471px; } }
       .note { margin: 10px 0 0; color: var(--soft); font-size: 13px; max-width: 34em; p { margin: 0; } p + p { margin-top: 8px; } }
+      /* A chart's served series, to download: a quiet link under it, a finger's height. */
+      .data { margin: 0; font-size: 13px; }
+      .data a { display: inline-flex; align-items: center; min-height: 44px; color: var(--soft); text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
+      @media (hover: hover) { .data a:hover { color: var(--ink); text-decoration-color: currentColor; } }
+      /* What it means: a question, then its answer. */
+      .faq h3 { margin: 28px 0 0; font: 600 16px/1.3 Inter, "Inter Fallback", system-ui, sans-serif; }
+      .faq p { margin: 6px 0 0; max-width: 36em; color: var(--text); }
       /* Who holds it: the whole's answer, always, in one sentence, its number the only bold. */
       .answer { margin: 10px 0 0; color: var(--ink); font: 500 25px/1.18 Inter, "Inter Fallback", system-ui, sans-serif; letter-spacing: -0.02em; text-wrap: balance; font-variant-numeric: tabular-nums; }
       #balsec :is(.answer, .asked) b { color: var(--exposed-ink); font-weight: 700; }
@@ -683,24 +702,28 @@
         .ruler h3, .legend { font-size: 14px; }
         #again { font-size: 15px; }
       }
-      /* Who'd be first: the curve, its line moved by hand (a tap, a sideways drag, arrows); a vertical swipe stays the page's. */
-      #atkplot { margin-top: 8px; }
-      #atkplot svg { display: block; overflow: visible; touch-action: pan-y; user-select: none; -webkit-user-select: none; font: 500 11px Inter, "Inter Fallback", sans-serif; font-variant-numeric: tabular-nums; }
-      #atkplot .grid { stroke: var(--rule); } #atkplot .base { stroke: var(--ink); }
-      #atkplot .tick { fill: var(--soft); }
-      #atkplot .mid { text-anchor: middle; }
-      #atkplot .say { paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; } #atkplot .end { text-anchor: end; }
-      #atkplot .curve { fill: var(--exposed); stroke: var(--exposed); stroke-width: 2.5px; stroke-linejoin: round; }
+      /* Who'd be first's two curves: by time, a hand reads any time on it; by cost, its line moved by hand (a tap, a
+         sideways drag, arrows). A vertical swipe stays the page's. */
+      :is(#atkplot, #atktime) { margin-top: 8px; }
+      :is(#atkplot, #atktime) svg { display: block; overflow: visible; touch-action: pan-y; user-select: none; -webkit-user-select: none; font: 500 11px Inter, "Inter Fallback", sans-serif; font-variant-numeric: tabular-nums; }
+      :is(#atkplot, #atktime) .grid { stroke: var(--rule); } :is(#atkplot, #atktime) .base { stroke: var(--ink); }
+      :is(#atkplot, #atktime) .tick { fill: var(--soft); }
+      :is(#atkplot, #atktime) .mid { text-anchor: middle; } :is(#atkplot, #atktime) .end { text-anchor: end; }
+      :is(#atkplot, #atktime) .curve { fill: var(--exposed); stroke: var(--exposed); stroke-width: 2.5px; stroke-linejoin: round; }
+      :is(#atkplot, #atktime) .mark { fill: none; stroke: var(--soft); stroke-dasharray: 2 3; }
+      :is(#atkplot, #atktime) .rule { stroke: var(--ink); stroke-width: 1.5; }
+      :is(#atkplot, #atktime) .dot { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }
+      #atktime svg { cursor: crosshair; }
+      #atkplot .say { paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; }
       #atkplot .hit { fill: transparent; } #atkplot .grip { stroke: transparent; stroke-width: 44px; }
-      #atkplot .mark { fill: none; }
       #atkplot :is(.paper, .bits) { cursor: pointer; outline: none; }
-      #atkplot .mark { stroke: var(--soft); stroke-dasharray: 2 3; } #atkplot .paper .say { fill: var(--text); }
+      #atkplot .paper .say { fill: var(--text); }
       #atkplot .paper.on .mark { stroke: var(--ink); stroke-dasharray: none; } #atkplot .paper.on .say { fill: var(--ink); font-weight: 700; }
       #atkplot .bits .say { fill: var(--ink); font-weight: 600; } #atkplot .tick-mark { stroke: var(--ink); stroke-width: 2; }
       #atkplot :is(.paper, .bits):focus-visible .say { text-decoration: underline 2px; }
       #atkplot .cost { cursor: ew-resize; outline: none; }
-      #atkplot .rule { stroke: var(--ink); stroke-width: 1.5; } #atkplot .knob { fill: var(--ink); }
-      #atkplot .knob-t { fill: var(--paper); font-size: 12px; font-weight: 600; } #atkplot .dot { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }
+      #atkplot .knob { fill: var(--ink); }
+      #atkplot .knob-t { fill: var(--paper); font-size: 12px; font-weight: 600; }
       #atkplot .cost:focus-visible .knob { stroke: var(--exposed); stroke-width: 3; }
       #atkpaper b, #atkbits b { color: var(--ink); font-weight: 600; }
       @media (min-width: 900px) {
@@ -729,7 +752,7 @@
         .got { gap: 2px; }
         .hundred { gap: 3px; i { border-radius: 2px; } }
         .landed { display: grid; grid-template-rows: minmax(0, 1fr) 0; margin: 8px -12px; padding: 0 12px; div { height: auto; gap: 3px; } p { font-size: 13px; } }
-        #pqtx { min-height: 189px; } #wherepair:empty { height: min(98px + 21.75vw, 342px); } #blocks:empty { height: 480px; }
+        #pqtx { min-height: 189px; } #whyblocks { min-height: 236.5px; } :has(> #whysize) { min-height: 1lh; } #wherepair:empty { height: min(98px + 21.75vw, 342px); } #blocks:empty { height: 480px; }
         .top #env { height: clamp(272px, 100svh - 398px - env(safe-area-inset-top), 420px); }
         .live { font-size: 25px; }
         .lead strong { font-size: 19px; }
@@ -749,7 +772,7 @@
         .row .when { font-size: 14px; }
         .row .of { display: contents; }
         .row .y9 { grid-area: y9; text-align: right; color: var(--text); }
-        .row .y9::after, .row .y9 em { display: none; }
+        .row .y9::after, .row :is(.y9, .outs) em { display: none; }
         .row .outs { grid-area: outs; text-align: right; }
         .row .meter { grid-area: meter; display: flex; height: 10px; margin-left: 16px; }
         .row .meter i { display: block; height: 100%; }
@@ -763,7 +786,7 @@
       }
       /* The lead beside the headline only where both fit, the figure at full size. */
       @media (min-width: 1100px) {
-        .top { grid-template-columns: minmax(0, 1fr) minmax(0, 420px); column-gap: 64px; grid-template-areas: "lede lead" "keyx keyx" "sea sea" "keyh keyh" "pace pace"; }
+        .top { grid-template-columns: minmax(0, 1fr) minmax(0, 420px); column-gap: 64px; grid-template-areas: "lede lead" "keyx keyx" "sea sea" "keyh keyh" "data data" "pace pace" "why why"; }
         /* (Across the headline's row and the chart's: its words fill in after the data, and a row of its own would move the
            chart down when they do; what runs past the headline lands on the chart's empty top right, the share far under it.) */
         .lead { grid-row: 1; align-self: start; position: relative; margin: 6px 0 0; }
@@ -779,8 +802,8 @@
         .hk .v, .dv .v { grid-column: 3; text-align: right; }
         .dv .n em { display: block; }
         .dv .n em::before { content: none; }
-        #neverrows { min-height: 132px; } #neverkey { grid-template-columns: 276px auto; justify-content: start; } #fall { min-height: 92px; }
-        #kindrows:empty { height: 739px; } #addrrows:empty { height: 218px; }
+        #neverrows { min-height: 132px; } #neverkey { grid-template-columns: 276px auto; justify-content: start; }
+        #kindrows:empty { height: 739px; } #addrrows:empty { height: 218px; } #whyrows { min-height: 126px; }
       }
 
       /* Its share card (scripts/home.mjs sets data-card): its name, the figure and what it means over the sea of exposed and
@@ -789,7 +812,7 @@
         --card: own;
         --card-dated: yes;
         /* (Named by id where the page gives one a display of its own, which a :not() list can't outrank.) */
-        header, #block, #trend, .sides, #pacesec, #balsec, .lead, main > :not(.top) { display: none; }
+        header, #block, #trend, .sides, .data, #pacesec, #whysec, #balsec, .lead, main > :not(.top) { display: none; }
         main { max-width: none; padding: 40px 60px 0; }
         .top { display: block; }
         h1 { font-size: 64px; }
@@ -898,19 +921,39 @@
           <button type="button" class="side" data-of="hp2pkh hp2sh hp2wpkh hp2wsh hunknown">Hidden<span>, key not shown yet</span> <b></b></button>
           <button type="button" data-of="hp2pkh" style="--c:var(--h-p2pkh)"><i>Key hash</i> P2PKH <b></b></button><button type="button" data-of="hp2sh" style="--c:var(--h-p2sh)"><i>Script hash</i> P2SH <b></b></button><button type="button" data-of="hp2wpkh" style="--c:var(--h-p2wpkh)"><i>SegWit key hash</i> P2WPKH <b></b></button><button type="button" data-of="hp2wsh" style="--c:var(--h-p2wsh)"><i>SegWit script hash</i> P2WSH <b></b></button><button type="button" data-of="hunknown" style="--c:var(--h-unknown)"><i>No known kind</i> Other <b></b></button>
         </div>
+        <p class="data" id="herodata"><a id="herocsv" download="exposed-by-kind-weekly.csv">Download data</a></p>
         <section id="pacesec">
           <h2 id="pace">Is it growing or shrinking?</h2>
           <p class="live room"><span id="pacelive">&nbsp;</span></p>
           <div class="unit" id="pacespan" role="group" aria-label="Change over"><button type="button" data-days="1" aria-pressed="false">1 day</button><button type="button" data-days="7" aria-pressed="false">1 week</button><button type="button" data-days="30" aria-pressed="true">1 month</button><button type="button" data-days="365" aria-pressed="false">1 year</button></div>
           <p class="read" id="paceread">&nbsp;</p>
           <div class="sea both" id="pacesea"><div class="plot mid" id="paceplot" role="img" aria-label="How much the exposed bitcoin grew or shrank over the days before each day since 2009"></div><p class="way-of up" aria-hidden="true">grew</p><p class="way-of" aria-hidden="true">shrank</p></div>
+          <p class="data"><a id="pacecsv" download="exposed-daily.csv">Download data</a></p>
           <p class="read" id="paceof">&nbsp;</p>
           <div class="diverge slim" id="pacerows"></div>
         </section>
         <div class="lead"><span class="kick" id="leadkick">Most unusual now</span><a id="lead" href="#now"><strong id="leadsay"></strong><span class="to" id="leadto"></span></a><a class="more" id="more-past" href="#now" hidden></a></div>
+        <!-- What moved it: the change "Is it growing" tells over a day, a week or 30 days, block by block from each block's
+             served flows, which add up to it: where it went, what the biggest addresses held of it, the change added up, and
+             the blocks that moved it most. -->
+        <section id="whysec">
+          <h2 id="why">What moved it?</h2>
+          <p class="live room"><span id="whylive">&nbsp;</span></p>
+          <div class="unit" id="whyspan" role="group" aria-label="Over"><button type="button" data-why="1" aria-pressed="false">1 day</button><button type="button" data-why="7" aria-pressed="false">1 week</button><button type="button" data-why="30" aria-pressed="true">1 month</button></div>
+          <p class="read" id="whyof">&nbsp;</p>
+          <div class="diverge" id="whyrows"></div>
+          <p class="sub room"><span id="whysize">&nbsp;</span></p>
+          <p class="read" id="whyread">&nbsp;</p>
+          <div class="sea" id="whysea"><div class="plot mid" id="whyplot" role="img" aria-label="The exposed bitcoin's change over the window, block by block, added up"></div></div>
+          <p class="data"><a id="whycsv" download="exposed-blocks.csv">Download data</a></p>
+          <h3>The blocks that moved it most</h3>
+          <div class="row head" aria-hidden="true"><span class="h">Block</span><span class="when zone">Mined</span><span class="meter"></span><span class="btc">Change</span><span class="y9">To hidden</span><span class="outs">Moved out</span></div>
+          <ol class="blocks" id="whyblocks"></ol>
+          <p class="note">A block's change: what its transactions paid into exposed addresses or newly exposed, less what they moved out. An address counts among those holding 1,000 BTC or more as it stood each day: one that drops under takes all its coins out of the group. The chain says where coins went, never who moved them.</p>
+        </section>
       </div>
-      <!-- The journey's four chapters, to jump to; each opens on its own heading below. -->
-      <nav class="chapters" aria-label="Chapters"><a href="#issue">The issue</a><a href="#first">Who'd be first</a><a href="#sleeping">Sleeping coins</a><a href="#way-out">The way out</a><a href="#moving">How it's moving</a></nav>
+      <!-- The journey's chapters, to jump to; each opens on its own heading below. -->
+      <nav class="chapters" aria-label="Chapters"><a href="#issue">The issue</a><a href="#first">Who'd be first</a><a href="#sleeping">Sleeping coins</a><a href="#way-out">The way out</a><a href="#moving">How it's moving</a><a href="#means">What it means</a></nav>
 
       <!-- The story, one question a section, one layer deeper each: who holds it and of which kinds, how they got here,
            whether they're still around, the oldest coins waking, the way out, then how it's moving; the reference and the
@@ -967,15 +1010,29 @@
       <!-- Who'd be first: the exposed coins by the size of their address, biggest first, and a cost a hand moves. -->
       <p class="chapter" id="first">Who'd be first</p>
       <section id="atksec">
-        <h2 id="atk">Which coins would be worth breaking first?</h2>
+        <h2 id="atk">How fast would they go, biggest first?</h2>
+        <div class="unit" id="atkview" role="group" aria-label="Told by"><button type="button" data-view="time" aria-pressed="true">By time</button><button type="button" data-view="cost" aria-pressed="false">By cost</button></div>
         <!-- (Each text lies over the longest it may say, unseen, so its room is kept from the first paint: scripts/home.mjs
              writes it between its room markers from the section's own words (first.js, room) of the server's data at release,
              and the page lays its own data's beside it once that lands.) -->
-        <p class="live room"><span id="atklive">&nbsp;</span><!-- room --><span>0.0M BTC ($000B), half the exposed bitcoin and 00% of all, sits on at most 0,000 of 00.0 million addresses</span><!-- /room --></p>
-        <p class="read room"><span id="atkread">&nbsp;</span><!-- room --><span>At <b>000K BTC ($0.0B)</b> per further key (00 bits), breaking any address that holds more would pay. Those addresses hold <b>&lt;0% to 0%</b> of the exposed bitcoin: 0.00–000K BTC ($0.00–0.0B), &lt;0% to 0% of all bitcoin. Breaking all of them would still pay after a one-time cost of up to <b>$00M</b>.</span><!-- /room --></p>
-        <div class="curve" id="atkplot"></div>
-        <p class="note" id="atkbits">Under the axis: what each further key would cost if that many bits of work were left, once any one-time cost is paid. Today's best published attack needs about 128. Pick one to move the line there.</p>
-        <p class="note room"><span id="atkpaper">&nbsp;</span><!-- room --><span><b>Khattar et al. 0000, up to 00 linked machines</b>: 00 seconds a key once primed. Running a year, they'd break the 0,000,000 biggest addresses. Those hold <b>>00%</b> of the exposed bitcoin: 0.0M BTC ($000B), 00% of all bitcoin.</span><!-- /room --></p>
+        <!-- By time: how much of the exposed bitcoin a machine would have broken as time runs, the biggest address first, at
+             the keys a day a paper's time gives. -->
+        <div id="atktimeview">
+          <p class="live room"><span id="atktlive">&nbsp;</span><!-- room --><span>At 0,000 keys a day, biggest first: 00% of the exposed bitcoin in a day, 00% in a week, >00% in a year</span><!-- /room --></p>
+          <div class="unit" id="atkrate" role="group" aria-label="Keys broken a day"></div>
+          <p class="read room"><span id="atktread">&nbsp;</span><!-- room --><span>Exposed bitcoin broken over time: <b>Khattar et al. 0000, up to 00 quantum-linked machines</b>, 00 seconds a key once primed</span><!-- /room --></p>
+          <div class="curve" id="atktime"></div>
+          <p class="note">Once a machine is built and primed: one key after another, the biggest address first. Counted per address, so a multisig counts once though it needs several keys; a range where addresses of one size bin split.</p>
+        </div>
+        <!-- By cost: the exposed coins by the size of their address, and a cost a hand moves. -->
+        <div id="atkcost" hidden>
+          <p class="live room"><span id="atklive">&nbsp;</span><!-- room --><span>0.0M BTC ($000B), half the exposed bitcoin and 00% of all, sits on at most 0,000 of 00.0 million addresses</span><!-- /room --></p>
+          <p class="read room"><span id="atkread">&nbsp;</span><!-- room --><span>At <b>000K BTC ($0.0B)</b> per further key (00 bits), breaking any address that holds more would pay. Those addresses hold <b>&lt;0% to 0%</b> of the exposed bitcoin: 0.00–000K BTC ($0.00–0.0B), &lt;0% to 0% of all bitcoin. Breaking all of them would still pay after a one-time cost of up to <b>$00M</b>.</span><!-- /room --></p>
+          <div class="curve" id="atkplot"></div>
+          <p class="note" id="atkbits">Under the axis: what each further key would cost if that many bits of work were left, once any one-time cost is paid. Today's best published attack needs about 128. Pick one to move the line there.</p>
+          <p class="note room"><span id="atkpaper">&nbsp;</span><!-- room --><span><b>Khattar et al. 0000, up to 00 quantum-linked machines</b>: 00 seconds a key once primed. Running a year, they'd break the 0,000,000 biggest addresses. Those hold <b>>00%</b> of the exposed bitcoin: 0.0M BTC ($000B), 00% of all bitcoin.</span><!-- /room --></p>
+        </div>
+        <p class="data"><a id="atkjson" download="exposed-balances.json">Download data</a></p>
       </section>
 
       <!-- Exposed coins by the year their address last spent, or was first paid if it never spent: how much of it never
@@ -1023,7 +1080,7 @@
         <p class="read">BTC woken a block, four weeks, square-root scale</p>
         <div class="key" id="chainkey" role="group" aria-label="Shown"><button type="button" data-of="9" style="--c:var(--y9)">From 2009</button><button type="button" data-of="10" style="--c:var(--y10)">From 2010</button><button type="button" data-of="key" style="--c:var(--x-p2pk)">Pay to key <small>P2PK</small></button></div>
         <div class="sea" id="chainsea"><svg class="chain" id="chain" role="img" aria-label="Each block of the past four weeks: the coins last moved in 2009 and 2010 it spent, and whether it held a pay-to-key transaction"></svg></div>
-        <div class="row head" id="blockhead" aria-hidden="true"><span class="h">Block</span><span class="when" id="zone">Mined</span><span class="meter"></span><span class="btc">Woke</span><span class="y9">From 2009</span><span class="outs">Outputs</span></div>
+        <div class="row head" id="blockhead" aria-hidden="true"><span class="h">Block</span><span class="when zone">Mined</span><span class="meter"></span><span class="btc">Woke</span><span class="y9">From 2009</span><span class="outs">Outputs</span></div>
         <ol class="blocks" id="blocks"></ol>
         <p class="more" id="more" hidden></p>
         <button type="button" class="next" id="blocksnext" hidden>Load more</button>
@@ -1051,6 +1108,7 @@
         <h2 id="pqh">Is anyone locking coins against quantum?</h2>
         <p class="live" id="pq">&nbsp;</p>
         <p class="sub" id="pqsub">&nbsp;</p>
+        <p class="sub room"><span id="pqspent">&nbsp;</span></p>
         <p class="read">Post-quantum locks, 7 days a row, to today</p>
         <div class="key wk" id="pqkey" role="group" aria-label="Shown"><button type="button" data-of="made" style="--c:var(--ink)">Made</button><button type="button" data-of="opened" style="--c:var(--soft)">Opened</button></div>
         <div class="weeks" id="pqweeks"></div>
@@ -1065,26 +1123,41 @@
       <p class="read">Exposed addresses, change in 30 days</p>
       <div class="diverge" id="addrrows"></div>
 
-      <!-- What the change is made of: coins paid in, newly exposed, moved out; then the habit behind the inflow. -->
+      <!-- The flows day by day over the year: coins paid in and moved out, the newly exposed, then the habit behind the
+           inflow. (Their past days, block by block, are What moved it's.) -->
       <section id="flowsec">
-        <h2 id="flows">What drove the past 30 days?</h2>
-        <p class="live" id="flowlive">&nbsp;</p>
-        <p class="read">Exposed BTC, change in 30 days</p>
-        <div class="diverge" id="fall"></div>
         <h2 id="turn">How much is paid in and moved out?</h2>
         <p class="live" id="turnlive">&nbsp;</p>
         <p class="read" id="turnread">&nbsp;</p>
         <div class="key" id="turnkey" role="group" aria-label="Shown"><button type="button" data-of="inflow" style="--c:var(--exposed)">Paid in <b></b></button><button type="button" data-of="outflow" style="--c:var(--out)">Moved out <b></b></button></div>
         <div class="plot mid" id="turnplot" role="img" aria-label="Each day of the past year: bitcoin paid to exposed addresses above the line, bitcoin moved out of them below it"></div>
+        <p class="data"><a id="flowcsv" download="exposed-flows-daily.csv">Download data</a></p>
         <h2 id="newly">How fast do hidden coins become exposed?</h2>
         <p class="live" id="newlylive">&nbsp;</p>
         <p class="read" id="newlyread">&nbsp;</p>
         <div class="plot low" id="newlyplot" role="img" aria-label="Each day of the past year: bitcoin newly exposed by an address's first spend"></div>
         <h2 id="reuse">How many outputs are exposed on arrival?</h2>
         <p class="live" id="reuselive">&nbsp;</p>
-        <p class="sub">Taproot, pay to key, or an address that has spent before. Change back to the sender counts too.</p>
+        <p class="sub">Taproot, pay to key, or an address that spent in an earlier block. Change back to an address that had spent before counts, but change from its very first spend doesn't.</p>
         <p class="read" id="reuseread">&nbsp;</p>
         <div class="plot low" id="reuseplot" role="img" aria-label="Each day of the past year: the share of the week's outputs exposed on arrival"></div>
+      </section>
+
+      <!-- What it means: what the figures say and don't, and what's proposed. Each line rests on a published text: BIP-360
+           (version 0.13.0) and BIP-361 as read on 14 Dec 2026, and the developers' statement on the bitcoindev list of
+           3 Dec 2026. -->
+      <p class="chapter" id="means">What it means</p>
+      <section class="faq" id="faq">
+        <h3>Can these coins be taken today?</h3>
+        <p>Not that anyone has shown. The papers under Who'd be first are for machines not yet built; this page makes no call on when one will be.</p>
+        <h3>Coins at rest, coins on the move</h3>
+        <p>Exposed coins sit on a key the chain already shows: a machine could work on them at any time, for as long as it takes. Hidden coins show their key only as they're spent, from broadcast until the spend confirms: a machine would have to break it in that window.</p>
+        <h3>Why is all of Taproot exposed?</h3>
+        <p>By design: a Taproot output is a public key, shown from the first payment, spent or not. Pay to key and bare multisig too.</p>
+        <h3>How does an address become exposed?</h3>
+        <p>By its first spend: the spend shows the key, and whatever the address still holds, or is paid later, sits on it. Coins sent on to a fresh address are hidden again.</p>
+        <h3>What is bitcoin doing about it?</h3>
+        <p><a href="https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki">BIP-360</a>, pay to Merkle root, would add an output like Taproot's without the key path, so no key shows until a spend: it guards coins at rest, not a spend in flight. <a href="https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki">BIP-361</a> would allow payments only to post-quantum outputs about three years after it activates, and two years later let old signatures spend only with a rescue proof; none is known for pay to key. On 3 Dec 2026 nine developers, signing as individuals, made post-quantum signatures their top priority, intending to draft proposals by the end of January 2027. Locks built to hold against a quantum computer are already in use: <a href="#pqh">see The way out</a>.</p>
       </section>
 
       <!-- The reference under the pointers: every figure the page follows, each against its year. -->
@@ -1096,16 +1169,18 @@
       <p class="note">Exposed: coins on a public key (pay to key, bare multisig, Taproot) or on a hashed address that has spent before. Per address, spendable coins only: a lower bound.</p>
       <p class="note">Post-quantum locks: hash-based schemes (QSB, PQB, PQSB and kin) by mempool.space's rule, not proven safe. Most show only when opened, so made and still holding count bare locks alone; opened, at least the transactions beyond those made.</p>
       <p class="note">Stayed exposed: all that moved but didn't go to a hidden key. Fees and outputs of no known kind are in it, under 0.001% of 2026's.</p>
-      <p class="note">Last active: an address emptied and later paid counts from that payment.</p>
+      <p class="note">Last active: an address emptied and later paid counts from that payment. It isn't the year the key was first shown: an address that showed its key in 2013 and spent again this year counts in this year, so by the year first shown, more would sit in old years.</p>
       <p class="note">The oldest coins count in the year they last moved.</p>
       <div class="note" id="firstnote"><p>Who'd be first: counted by address, from the exposed balances in 64 bins a decade, so exact at each bin's edge and a range inside one, under 2 px wide except at 50 BTC, where the early rewards sit. The bits are what-ifs, not forecasts: the best published attack today takes about 2¹²⁸ steps. Each is the cost of each further key if that much work were left, priced like mining's hashes at about 30 hashes a step (a guess, within 3 times either way). A weaker curve lowers every key at once: the line moves, nothing else.</p><p>Not counted: the one-time cost before the first key. For a quantum computer that cost is building it, which no paper prices; the 2026 times are for a machine primed once and reused key after key, for as long as its primed state holds; the year counts hold if it does. Bitcoin's keys all share one curve, so classical work carries over too. Today each key broken makes the next cheaper: after a thousand, the next costs about 1/56 of the first (Kuhn and Struik 2001). A one-time table of about 2¹⁷⁰ steps would bring each key to about 2⁸⁶ steps<span id="cost86"></span>, but costs more than breaking every exposed key one by one (Bernstein and Lange 2013).</p><p>A multisig address needs several keys, so it costs that many times one (not yet counted). Times per key, one machine unless said, as each paper states them: <span id="papers"></span>.</p></div>
       <p class="note">Keys on the move: all BTC sent, less what left exposed addresses.</p>
+      <p class="note">Every number comes from series Bitview's API serves, as served or worked out from them; a Download data link gives the series its chart is drawn from.</p>
+      <p class="note">The line under the total: of its changes over a day, 7 days, 30 days and a year, the one whose last as large lies furthest back, the shorter on a tie. Each is judged in BTC and as a share of the exposed total, and named in the one that reaches further back.</p>
       <p class="note">Days are UTC, today so far. A range: the same change on each day of the year before. Most unusual: past its range, with its last move as large furthest back: since 2009 for all exposed coins, 2012 for the oldest, a year for each kind.</p>
     </main>
     <script type="module">
       import { createChart, Levels, Marks, compact, press, rightBlank } from "../modules/bitview-charts/index.js";
-      import { history, blockTime, days, blocks, year, totals, kindDays, normal, ofYear, running, locks, lastSigned, neverSpent, flows, landings, exposedBalances, exposure, hashCost, hiddenSpent, locked, latest, inBlock, moved, lastReached, KINDS, NAMES, label, ADDRESSED, YEAR, MONTH, btc, amount, outputs, millions, signed, dated, dayMonth } from "./data.js";
-      import { PAPERS, BITS, E0, E1, machinesOf, machinesSay, tagged, paperName, yearOf, firstWords } from "./first.js";
+      import { history, days, blocks, year, totals, kindDays, normal, ofYear, running, locks, lastSigned, neverSpent, flows, blockFlows, lockBlocks, landings, exposedBalances, BALANCES, exposure, hashCost, hiddenSpent, locked, latest, inBlock, moved, lastReached, weekAgo, KINDS, NAMES, label, ADDRESSED, YEAR, MONTH, btc, amount, outputs, millions, signed, dated, dayMonth } from "./data.js";
+      import { PAPERS, BITS, E0, E1, T0, T1, TSTEP, STEPS, RATES, machinesOf, machinesSay, tagged, paperName, perDay, yearOf, firstWords } from "./first.js";
       import { usd, coins, share, worthAt } from "../modules/bitcoin-amount/index.js";
       import * as breakdown from "./breakdown.js";
       const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -1220,6 +1295,21 @@
       /** The view to keep when a chart is drawn again, where a hand has moved it. @param {ReturnType<typeof createChart> | undefined} c */
       const kept = (c) => (c?.corner.querySelector(".back:not([hidden])") ? { from: c.time.from, to: c.time.to } : null);
 
+      // A time on the visitor's clock: "Today, 14:43", "5 Dec, 14:43", the year when it isn't this one.
+      const time = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+      // (Day before month, as the page writes every date: "5 Dec"; still the visitor's own time zone.)
+      const date = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
+      const dateYear = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
+      const now = new Date();
+      const when = (/** @type {number} */ t) => {
+        const d = new Date(t);
+        const day = d.toDateString() === now.toDateString() ? "Today" : (d.getFullYear() === now.getFullYear() ? date : dateYear).format(d);
+        return `${day}, ${time.format(d)}`;
+      };
+      // (A table of times says whose.)
+      const zone = new Intl.DateTimeFormat(undefined, { timeZoneName: "short" }).formatToParts(now).find((p) => p.type === "timeZoneName")?.value ?? "";
+      for (const head of document.querySelectorAll(".zone")) head.textContent = `Mined (${zone})`;
+
       // The hero: exposed bitcoin since 2009 kind by kind above the line, and each hashed kind's hidden rest under it in
       // its pale, in BTC or as a share of all bitcoin. The hashed kinds hug the line on both sides in the order they came
       // (so a kind sits level with itself across it), the kinds whose output shows the key stacked on them.
@@ -1231,8 +1321,9 @@
       const lowWhen = monthYear.format(Date.parse(h.date[low])).replace(/^(\w{3})\w*/, "$1");
       const dollars = usd(KINDS.reduce((s, k) => s + y.usd[k], 0));
       $("big").innerHTML = `${btc.format(exposed[last])}<small> BTC</small>`;
-      $("block").textContent = `Block ${btc.format(h.height)}`;
-      $("share").innerHTML = `<b>${share(shares[last], shares[last], 1)}</b> of all bitcoin, ${dollars}, has shown its public key: first in line for a quantum computer.`;
+      $("block").textContent = `${dateYear.format(y.block.time)}, ${time.format(y.block.time)} · block ${btc.format(y.block.height)}`;
+      $("share").innerHTML = `<b>${share(shares[last], shares[last], 1)}</b> of all bitcoin, ${dollars}, has shown its public key: it would be vulnerable first if a capable quantum computer is built.`;
+      $("herocsv").setAttribute("href", h.csv);
       /** A kind's coins under the line: its hashed rest, or the coins of scripts of no known kind. @param {string} k */
       const under = (k) => (k === "unknown" ? h.bands.unknown : Float64Array.from(h.whole[/** @type {import("./data.js").Kind} */ (k)], (v, i) => v - h.exposed[/** @type {import("./data.js").Kind} */ (k)][i]));
       const belowOf = Object.fromEntries(DOWN.map((k) => [k, under(k)]));
@@ -1487,21 +1578,6 @@
         }
       };
 
-      // A row's time on the visitor's clock: "Today, 14:43", "5 Dec, 14:43", the year when it isn't this one.
-      const time = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-      // (Day before month, as the page writes every date: "5 Dec"; still the visitor's own time zone.)
-      const date = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
-      const dateYear = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
-      const now = new Date();
-      const when = (/** @type {number} */ t) => {
-        const d = new Date(t);
-        const day = d.toDateString() === now.toDateString() ? "Today" : (d.getFullYear() === now.getFullYear() ? date : dateYear).format(d);
-        return `${day}, ${time.format(d)}`;
-      };
-
-      // The block the total runs to. (Its time is read after the rest; without it, the height stands alone.)
-      late.push(blockTime(h.height).then((t) => { $("block").textContent += ` · ${when(t).replace("Today, ", "")}`; }, console.error));
-
       // What moved: the latest blocks, each with its pay-to-key transactions, then what the rest of the window held.
       /** Blocks shown at first, and pay-to-key transactions shown under each; the rest are counted. */
       const SHOWN = 3, TXS = 3;
@@ -1534,8 +1610,6 @@
       const moves = (chain) => {
         const rows = chain.rows, woke = (/** @type {typeof rows[number]} */ r) => r.btc[0] + r.btc[1];
         {
-          const zone = new Intl.DateTimeFormat(undefined, { timeZoneName: "short" }).formatToParts(new Date()).find((p) => p.type === "timeZoneName")?.value ?? "";
-          $("zone").textContent = `Mined (${zone})`;
           // (A bar's scale is all four weeks', so rows added later don't rescale the ones there.)
           const most = Math.max(...rows.map(woke));
           /** A block's row, its pay-to-key transactions under it: `txs`, or room for them. @param {typeof rows[number]} r @param {string} [txs] */
@@ -1608,10 +1682,10 @@
             out += `<line x1="0" x2="${W}" y1="${yy}" y2="${yy}" stroke="${look.soft}" stroke-opacity="0.35" stroke-dasharray="2 4"/><text x="0" y="${(+yy - 4).toFixed(1)}" font-size="${small}" font-weight="500" fill="${look.soft}">${amount(v)} BTC</text>`;
           }
           out += `<path d="${woke}" fill="${look.y10}"/><path d="${y9}" fill="${look.y9}"/><path d="${keys}" fill="${look["x-p2pk"]}"/>`;
-          // Each week back from the latest block, at its height: 2,016 blocks a fortnight, about 1,008 a week.
-          for (let k = 0; k * 1008 < all; k++) {
-            const xx = W - (k * 1008 / all) * W;
-            out += `<text x="${Math.min(W, Math.max(0, xx)).toFixed(1)}" y="${H - 2}" text-anchor="${k ? "middle" : "end"}" font-size="${small}" font-weight="${k ? 500 : 600}" fill="${k ? look.soft : look.ink}">${k ? `${k} week${k > 1 ? "s" : ""} ago` : "latest"}</text>`;
+          // Each week back from today, named by its day at that day's first block.
+          for (let k = 0; 7 * k < chain.days.length; k++) {
+            const day = chain.days[chain.days.length - 1 - 7 * k], xx = k ? x(day.height) : W;
+            out += `<text x="${Math.min(W, Math.max(0, xx)).toFixed(1)}" y="${H - 2}" text-anchor="${k ? "middle" : "end"}" font-size="${small}" font-weight="${k ? 500 : 600}" fill="${k ? look.soft : look.ink}">${k ? dayMonth(day.date) : "latest"}</text>`;
           }
           svg.setAttribute("viewBox", `0 0 ${W} ${H}`), (svg.innerHTML = out);
           horizon("chainsea", line, foot);
@@ -1755,17 +1829,43 @@
       };
       /** The change to a day, or at rest the one told. @param {number | null} i */
       const paceTell = (i) => { (heldDay = i), paceRead(i), paceRows(); };
+      /** The change over `days` days to the day told, and how far back one as large lies, among the changes that share no
+       * day with it (one a day older is the same move): judged in BTC and as a share of the exposed total at its start, a
+       * record named in the unit it holds in. `j`: the day the last as large ends in the unit that reaches further back (-1:
+       * never); `unit`: that unit, "" where both reach as far; `back`: the days between the two, Infinity for a record;
+       * `changes`: every day's change over as many days.
+       * @param {Float64Array} total @param {keyof typeof SPANS} days */
+      const lastAsLarge = (total, days) => {
+        const at = y.start + toldAt(days), changes = changesOver(total, days), shares = changes.map((c, i) => c / total[i - days]), v = changes[at];
+        const inBtc = lastReached(changes, at - days + 1, v, v < 0), inShare = lastReached(shares, at - days + 1, shares[at], v < 0), j = Math.min(inBtc, inShare);
+        return { days, at, v, changes, share: shares[at], j, unit: inBtc === inShare ? "" : inBtc < inShare ? "BTC" : "share", back: j < 0 ? Infinity : at - days - j };
+      };
       /** What the chart adds to the latest change: the last one as large, where a year or more lies between the two, else
-       * how it compares with most. Only changes that share no day with it: one a day older is the same move.
-       * @param {NonNullable<typeof pace>} got @param {keyof typeof SPANS} days */
+       * how it compares with most. @param {NonNullable<typeof pace>} got @param {keyof typeof SPANS} days */
       const paceSays = ({ date, total }, days) => {
-        const changes = changesOver(total, days), at = y.start + toldAt(days), v = changes[at], one = SPANS[days], whole = days === 1 && !running(date[at]);
+        const { at, v, changes, j, unit, back } = lastAsLarge(total, days), one = SPANS[days], whole = days === 1 && !running(date[at]);
         const sizes = changes.map(Math.abs).filter((s) => s === s).sort(), usual = sizes[sizes.length >> 1], size = Math.abs(v);
         const is = size < usual / 10 ? ["Hardly moving", "Hardly moved"] : v > 0 ? ["Growing", "Grew"] : ["Shrinking", "Shrank"];
-        const says = whole ? `${is[1]} on ${dayMonth(date[at])}` : days === 1 ? `${is[0]} so far today` : is[0], j = lastReached(changes, at - days + 1, v, v < 0), far = v > 0 ? "rose" : "fell";
-        return j < 0 ? `${says}: it never ${far} this much in a ${one} before`
-          : at - days - j >= YEAR ? `${says}: it last ${far} this much ${days === 1 ? "on" : `in the ${one} to`} ${dated(date[j])}`
-          : `${says}, ${size < usual ? "less" : "more"} than ${days === 1 ? "on" : "in"} most ${one}s since 2009`;
+        const says = whole ? `${is[1]} on ${dayMonth(date[at])}` : days === 1 ? `${is[0]} so far today` : is[0], far = v > 0 ? "rose" : "fell";
+        const much = `this much${unit === "BTC" ? " in BTC" : unit === "share" ? " as a share" : ""}`;
+        return j < 0 ? `${says}: it never ${far} ${much} in a ${one} before`
+          : back >= YEAR ? `${says}: it last ${far} ${much} ${days === 1 ? "on" : `in the ${one} to`} ${dated(date[j])}`
+          : `${says}, by ${size < usual ? "less" : "more"} BTC than ${days === 1 ? "on" : "in"} most ${one}s since 2009`;
+      };
+      /** A window to the day told, in words: "today so far", "on 13 Dec", "in 7 days", "in a year". (The line under the
+       * total says today plainly, the time over it: so its longest wording fits one line at 320 px.)
+       * @param {number} days @param {string} [today] */
+      const overWords = (days, today = "today so far") => (days === 1 ? (dayAt === yLast ? today : `on ${dayMonth(y.date[dayAt])}`) : days === YEAR ? "in a year" : `in ${days} days`);
+      /** The line under the total: of its changes over a day, 7 days, 30 days and a year, the one whose last as large lies
+       * furthest back (the shorter on a tie), in the unit it holds in, and since when: on record, its year a year or more
+       * back, else its day. Its figure says the unit, so the words name the change ("the most BTC ever" read as the total's
+       * own high). A link to the section that tells it: What moved it up to 30 days, Is it growing over a year.
+       * @param {NonNullable<typeof pace>} got */
+      const heroLine = ({ date, total }) => {
+        const told = /** @type {const} */ ([1, 7, 30, 365]).map((days) => lastAsLarge(total, days)).reduce((a, b) => (b.back > a.back ? b : a)), { days, at, v, j, unit } = told;
+        const fig = unit === "share" ? `${signed(told.share * 100, (s) => s.toFixed(1))}%` : `${signed(v, short)} BTC`;
+        const since = j < 0 ? "on record" : `since ${at - j >= YEAR ? date[j].slice(0, 4) : dayMonth(date[j])}`;
+        $("trend").innerHTML = `<a ${days > MONTH ? `href="#pace" data-days="${days}"` : `href="#why" data-why="${days}"`}><b>${fig}</b> ${overWords(days, "today")}, the biggest ${v < 0 ? "fall" : "rise"} ${since}</a>`;
       };
       /** Each span's finding. @type {Record<keyof typeof SPANS, string>} */
       let paceFindings;
@@ -1813,19 +1913,12 @@
         paceDraw(looks());
       };
       // (Its switch, and the links that tell a change it draws.)
-      for (const id of ["pacespan", "lead", "figures"])
+      for (const id of ["pacespan", "lead", "figures", "trend"])
         $(id).addEventListener("click", (e) => { const days = Number(/** @type {Element} */ (e.target).closest("[data-days]")?.getAttribute("data-days")); if (days) paceOver(days); });
-      const inYear = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
       /** @param {NonNullable<typeof pace>} got */
       const paceInit = (got) => {
         (pace = got), (paceFindings = { 1: paceSays(got, 1), 7: paceSays(got, 7), 30: paceSays(got, 30), 365: paceSays(got, 365) });
-        keepRoom("pacelive", Object.values(paceFindings));
-        // The headline's line: how far it stands from its highest day.
-        const { date, total } = got, end = total.length - 1;
-        let peak = end;
-        for (let i = 0; i < end; i++) if (total[i] > total[peak]) peak = i;
-        const off = Math.round(exposed[last] - total[peak]);
-        $("trend").innerHTML = peak === end || off >= 0 ? "<b>Its highest ever</b>" : `<b>${signed(off)} BTC</b> since its highest ever, on ${date[peak].slice(0, 4) === date[end].slice(0, 4) ? inYear.format(Date.parse(date[peak])) : dated(date[peak])}`;
+        keepRoom("pacelive", Object.values(paceFindings)), $("pacecsv").setAttribute("href", got.csv), heroLine(got);
         dayTrack(got, y.start + dayAt, true), paceDraw(looks());
       };
       /** Without the days before the year, its finding says so and the day told is judged over the year. @param {unknown} error */
@@ -1844,6 +1937,90 @@
         }, ever);
         renderNow();
       };
+
+      // What moved it: the change "Is it growing" tells over a day, 7 or 30 days, block by block from each block's served
+      // flows, which add up to it: where it went, what the coins at the biggest addresses did, the change added up, and the
+      // blocks that moved it most.
+      /** @type {Awaited<ReturnType<typeof blockFlows>> | undefined} */
+      let perBlock;
+      /** @type {ReturnType<typeof createChart> | undefined} */
+      let whyChart;
+      /** The windows it tells, in days. */
+      const WHY = /** @type {const} */ ([1, 7, MONTH]);
+      /** @type {(typeof WHY)[number]} */
+      let whyDays = MONTH;
+      /** The blocks listed: always as many, so the list keeps its height in every window. */
+      const WHY_BLOCKS = 5;
+      /** A window's change, its blocks [a, b) in perBlock's ranked the way it went (the most first), how many of them made
+       * half of it, where it went, and what the coins at addresses of 1,000 BTC or more did: a day is the day told (today
+       * so far, or yesterday whole), else the days to now. @param {number} days */
+      const whyOf = (days) => {
+        const f = /** @type {NonNullable<typeof perBlock>} */ (perBlock), today = f.days.length - 1, end = days === 1 && dayAt !== yLast ? today - 1 : today;
+        const a = f.days[end - days + 1].height - f.from, b = end === today ? f.net.length : f.days[end + 1].height - f.from;
+        const at = Array.from({ length: b - a }, (_, i) => a + i), sumOf = (/** @type {Float64Array} */ s) => at.reduce((t, i) => t + s[i], 0);
+        const net = sumOf(f.net), hidden = sumOf(f.hidden), revealed = sumOf(f.revealed), side = Math.sign(net) || -1;
+        const ranked = at.toSorted((p, q) => side * (f.net[q] - f.net[p]));
+        let half = 0;
+        for (let made = 0; half < ranked.length && made * side < (net * side) / 2; ) made += f.net[ranked[half++]];
+        return { a, b, net, hidden, revealed, other: net + hidden - revealed, ranked, half, big: f.big[end] - f.big[end - days] };
+      };
+      /** @param {{ net: number, half: number, a: number, b: number }} w @param {number} days */
+      const whySays = (w, days) => `${signed(Math.round(w.net))} BTC ${overWords(days)}: ${btc.format(w.half)} of ${count(w.b - w.a, "block")} made half of it`;
+      /** The coins at the biggest addresses, and their part of the change where they went its way.
+       * @param {{ big: number, net: number }} w */
+      const sizeSays = (w) => {
+        const part = w.big / w.net;
+        return `Addresses holding 1,000 BTC or more: <b>${signed(Math.round(w.big))} BTC</b>${part > 0 && part <= 1 ? `, ${Math.round(part * 100)}% of the change` : ""}`;
+      };
+      /** The block a hand is on, or what the chart draws. @param {number | null} i in perBlock's */
+      const whyRead = (i) => {
+        const f = /** @type {NonNullable<typeof perBlock>} */ (perBlock);
+        $("whyread").innerHTML = i === null ? "The change added up, block by block" : `<b>Block ${btc.format(f.from + i)}</b>: ${signed(Math.round(f.net[i]))} BTC`;
+      };
+      // (Their room from the first paint, as the locks line keeps its own: each window's line at its widest, a change of
+      // six figures and a quarter over 144 blocks a day, each digit a 0.)
+      keepRoom("whylive", WHY.map((d) => whySays({ net: -999999, half: 180 * d, a: 0, b: 180 * d }, d).replace(/\d/g, "0")));
+      keepRoom("whysize", [sizeSays({ big: -999999, net: -999999 }).replace(/\d/g, "0")]);
+      function whyDraw(/** @type {Record<string, string>} */ look) {
+        if (!perBlock) return;
+        const f = perBlock, w = whyOf(whyDays), N = w.b - w.a, at = kept(whyChart), box = $("whyplot");
+        $("whylive").textContent = whySays(w, whyDays), ($("whyof").textContent = `Exposed BTC ${overWords(whyDays)}, by where it went`), ($("whysize").innerHTML = sizeSays(w));
+        const rows = /** @type {[string, number, string][]} */ ([["Moved to hidden addresses", -w.hidden, "var(--hidden)"], ["Paid in from elsewhere, less fees", w.other, "var(--exposed)"], ["Newly exposed by a first spend", w.revealed, "var(--exposed)"], ["Together", w.net, "var(--ink)"]]);
+        diverge("whyrows", rows.map(([name, v, color]) => ({ name, v, say: `<b>${signed(Math.round(v))}</b>`, color })));
+        // (The change added up from the window's first block, a step a block, zero always in view: its horizon. Its values
+        // unsigned, as on the page's other seas, the horizon telling the side: a sign took the axis past a sixth of the
+        // chart at 382 px.)
+        whyChart?.destroy(), box.replaceChildren(), whyRead(null);
+        const run = new Float64Array(N);
+        for (let i = 0, s = 0; i < N; i++) run[i] = s += f.net[w.a + i];
+        const c = (whyChart = pageChart(box, look, { axis: labelSize(box) * 3 }));
+        c.setTimes(Float64Array.from(f.time.subarray(w.a, w.b)));
+        const pane = c.addPane({ scale: { mode: "linear", top: 0.16, bottom: 0.06 }, format: (v) => compact(Math.abs(v)) });
+        const line = pane.addLine({ values: run, color: w.net < 0 ? look.fell : look.exposed, marker: 0, steps: true });
+        line.fit = (a, b, positive, out) => { (out[0] = Math.min(out[0], 0)), (out[1] = Math.max(out[1], 0)), line.extent(a, b, positive, out); };
+        pane.add(new Marks({ series: line, marks: w.ranked.slice(0, 3).toSorted((p, q) => p - q).map((i) => ({ at: i - w.a, position: w.net < 0 ? "below" : "above", color: look.ink, text: signed(Math.round(f.net[i]), short) })) }));
+        c.onLayout(() => {
+          pane.fit(c.time);
+          const z = c.y(line, 0);
+          if (z === z) horizon("whysea", z - 0.5, 0);
+        });
+        c.onCrosshair((index, _p, _y, input) => input && whyRead(Number.isNaN(index) ? null : w.a + index));
+        settle(c, "Whole window", () => c.time.shown(N), at);
+        // The blocks that moved it most, each opening in Explorer; a bar of its change against the biggest's.
+        const most = Math.abs(f.net[w.ranked[0]]) || 1;
+        $("whyblocks").innerHTML = w.ranked.slice(0, WHY_BLOCKS).map((i) => `<li><a class="row" href="/explorer/block/${f.from + i}"><span class="h">${btc.format(f.from + i)}</span><span class="when">${when(f.time[i] * 1000)}</span>`
+          + `<span class="meter" aria-hidden="true"><i style="width:${((Math.abs(f.net[i]) / most) * 100).toFixed(1)}%;background:var(--${f.net[i] < 0 ? "fell" : "exposed"})"></i></span>`
+          + `<span class="btc">${signed(Math.round(f.net[i]))}</span><span class="of"><span class="y9">${short(f.hidden[i])}<em> to hidden</em></span><span class="outs">${short(f.out[i])}<em> out</em></span></span></a></li>`).join("");
+      }
+      /** The section over `days` days: a new window, so the chart starts on its whole. @param {(typeof WHY)[number]} days */
+      const whyOver = (days) => {
+        whyDays = days;
+        for (const b of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll("#whyspan button"))) b.setAttribute("aria-pressed", String(Number(b.dataset.why) === days));
+        whyChart?.destroy(), (whyChart = undefined), whyDraw(looks());
+      };
+      // (Its switch, and the line under the total that tells one of its windows.)
+      for (const id of ["whyspan", "trend"])
+        $(id).addEventListener("click", (e) => { const days = Number(/** @type {Element} */ (e.target).closest("[data-why]")?.getAttribute("data-why")); if (WHY.includes(/** @type {any} */ (days))) whyOver(/** @type {(typeof WHY)[number]} */ (days)); });
 
       // How each kind got here, a row each in the order of what it added since the share's low: its waterline since 2009,
       // every row on one scale (a kind as tall as its coins), and what it added or took away since, on one scale and one
@@ -1898,6 +2075,10 @@
         $("drovelive").textContent = `${label(top.k)} ${side > 0 ? "added" : "shed"} ${short(Math.abs(top.v))} BTC since ${lowWhen}, when the exposed share was lowest`;
       }
 
+      /** The week's post-quantum transactions block by block, in words: what their inputs spent, and how few of its blocks
+       * held half of them. @param {Awaited<ReturnType<typeof lockBlocks>>} l */
+      const spentSays = (l) => !l.total ? `No post-quantum transaction in the week's ${count(l.blocks, "block")}.`
+        : `The week's ${count(l.total, "post-quantum transaction")} spent inputs of ${amount(l.btc)} BTC in all. Half of them came in ${btc.format(l.half)} of its ${count(l.blocks, "block")}, ${btc.format(l.most.count)} in block <a href="/explorer/block/${l.most.height}">${btc.format(l.most.height)}</a> alone, on ${date.format(l.most.time)}.`;
       // Locked against quantum: the locks made and opened, 7 days a row back from today, so the first is the headline's;
       // then the locks still holding coins and the latest transactions.
       section(pqGot, "pqbody", ({ date, total, made, opened }) => {
@@ -1932,13 +2113,20 @@
         const said = "A lock: a script built to hold against a quantum computer. Most show only once opened, so made is a floor", sub = $("pqsub");
         sub.textContent = `${said}.`;
         late.push(locked().then((l) => (sub.textContent = `${said}; of ${btc.format(l.made)} seen made since ${dated(date[0])}, ${btc.format(l.unspent)} still hold${l.unspent === 1 ? "s" : ""} ${btc.format(Math.round(l.btc * 1e8))} sats.`), (e) => (sub.textContent = `${said}. The locks didn't load (${e instanceof Error ? e.message : e}).`)));
+        // (Its room: the line at its widest numbers, each digit a 0.)
+        keepRoom("pqspent", [spentSays({ total: 99999, btc: 0.0099, blocks: 9999, half: 999, most: { height: 9999999, count: 99999, time: Date.UTC(2026, 8, 30, 12) } }).replace(/\d/g, "0")]);
+        late.push(lockBlocks(7).then((l) => ($("pqspent").innerHTML = spentSays(l)), (e) => ($("pqspent").textContent = `The week's transactions block by block didn't load (${e instanceof Error ? e.message : e}).`)));
         // A row a transaction: a bare lock made or spent, or else (the flag's other case) a lock kept inside a script hash
-        // or a Taproot leaf, seen only as it's spent: what those inputs held.
-        const WRAPPED = ["p2sh", "v0_p2wsh", "v1_p2tr"];
+        // or a Taproot leaf, seen only as it's spent: what the inputs that opened one held. (The server flags the
+        // transaction, not the input: an input is a lock by the rule's PQSB round, its one shape under 450 bytes and every
+        // wrapped lock's so far; the others, such as a Taproot key paying the fee, held none. A wrapped lock of the rule's
+        // other shapes matches no input: its row says "?", not 0.)
+        const small = String.raw`(?:OP_PUSHNUM_\d+|OP_PUSH(?:BYTES_[12]|DATA[124]) [0-9a-f]{2,4})`;
+        const ROUND = new RegExp(`OP_OVER ${small} OP_PICK OP_CHECKSIGVERIFY ${small} OP_PICK OP_SIZE ${small} OP_EQUALVERIFY OP_OVER OP_CHECKSIGVERIFY OP_CODESEPARATOR OP_CHECKSIGVERIFY OP_CHECKSIGVERIFY`);
         const row = (/** @type {any} */ tx) => {
-          const m = moved(tx, "unknown"), held = m.made || m.spent || tx.vin.reduce((/** @type {number} */ s, /** @type {any} */ i) => s + (WRAPPED.includes(i.prevout?.scriptpubkeyType) ? i.prevout.value : 0), 0);
+          const m = moved(tx, "unknown"), held = m.made || m.spent || tx.vin.reduce((/** @type {number} */ s, /** @type {any} */ i) => s + (ROUND.test(i.innerWitnessscriptAsm ?? i.innerRedeemscriptAsm ?? "") ? i.prevout.value : 0), 0);
           return `<li><a class="row" href="/explorer/tx/${tx.txid}"><span class="h">${shortId(tx.txid)}</span><span class="when">${when(tx.status.blockTime * 1000)}</span>`
-            + `<span class="btc">${btc.format(held)} sats</span><span class="of"><span class="outs">${m.spent && m.made ? "moved lock to lock" : m.made ? "made" : "opened"}</span></span></a></li>`;
+            + `${held ? `<span class="btc">${btc.format(held)}` : `<span class="btc none">?`} sats</span><span class="of"><span class="outs">${m.spent && m.made ? "moved lock to lock" : m.made ? "made" : "opened"}</span></span></a></li>`;
         };
         const next = latest("post_quantum_script");
         let asked = 4;
@@ -1981,7 +2169,8 @@
       /** The idle coins, and their change in a year. @param {number} left @param {number} change */
       const idleSays = (left, change) => `${short(left)} BTC idle since ${YEARS[lastYear - 6]} or before, ${change <= 0 ? "down" : "up"} ${short(Math.abs(change))} in a year`;
       keepRoom("idlelive", [idleSays(exposed[last], -exposed[last])]);
-      const weekSpan = () => Math.max(0, (signed9?.date.length ?? 0) - 1 - 52);
+      /** The week a year before today. */
+      const yearAgo = () => (signed9 ? weekAgo(signed9.date, y.date[yLast], YEAR) : 0);
       /** The groups' key in the week read, or now. @param {number | null} i */
       function wavesRead(i) {
         if (!signed9) return;
@@ -1992,7 +2181,7 @@
       /** What each idle group lost since a year ago, to now or to the week read. @param {number | null} i */
       function idleRead(i) {
         if (!signed9) return;
-        const { weekly, now, date } = signed9, from = weekSpan();
+        const { weekly, now, date } = signed9, from = yearAgo();
         $("idleread").innerHTML = i === null ? "Idle BTC, change since a year ago" : `<b>Week of ${dated(date[i])}</b>`;
         keyValues("idlekey", (j) => signed(inGroup(+j, (k) => (i === null ? now[k] : weekly[k][i]) - weekly[k][from]), short));
       }
@@ -2001,7 +2190,7 @@
       function idleInit() {
         if (!signed9) return;
         const { now, weekly } = signed9, part = (/** @type {(k: number) => number} */ at) => IDLE.reduce((s, j) => s + inGroup(j, at), 0), left = part((k) => now[k]);
-        $("idlelive").textContent = idleSays(left, left - part((k) => weekly[k][weekSpan()]));
+        $("idlelive").textContent = idleSays(left, left - part((k) => weekly[k][yearAgo()]));
       }
       /** Bands stacked out from the line over `weeks`, a hairline of the ground between neighbours, the page's horizon on
        * the chart's. @param {string} id @param {Record<string, string>} look @param {string[]} dates @param {{ values: Float64Array, color: string, label?: string, parts?: Float64Array[] }[]} bands `parts`, what a band adds up, each edge a fainter hairline
@@ -2042,7 +2231,7 @@
       }
       function idleDraw(/** @type {Record<string, string>} */ look) {
         if (!signed9) return;
-        const { date, weekly } = signed9, from = weekSpan(), at = kept(idleChart);
+        const { date, weekly } = signed9, from = yearAgo(), at = kept(idleChart);
         idleChart?.destroy(), $("idleplot").replaceChildren();
         // What each group has less of than a year ago, stacked down from the line: a wake is a step down.
         const bands = IDLE.filter((j) => !idleOff.has(String(j))).map((j) => ({ values: Float64Array.from({ length: date.length - from }, (_, w) => inGroup(j, (k) => weekly[k][from + w] - weekly[k][from])), color: GROUPS[j].color }));
@@ -2079,19 +2268,13 @@
         neverChart = stacked("never", look, date, bands, neverRead, "All years", at, { top: 0.04, bottom: 0 });
       }
 
-      // What moves the exposed coins: the past 30 days (what payments in and out left, the newly exposed, both together), then each flow day by day over the year, each its own chart; today so far the last day.
+      // What moves the exposed coins: each flow day by day over the year, each its own chart; today so far the last day.
+      // (Their past 30 days, block by block, are What moved it's.)
       /** @type {Map<string, ReturnType<typeof createChart>>} */
       const flowCharts = new Map();
-      /** The 30 days to now of a flow. @param {Float64Array} v */
-      const month30 = (v) => v.subarray(-MONTH).reduce((a, b) => a + b, 0);
       function flowInit() {
         if (!flow) return;
-        const inflow = month30(flow.inflow), revealed = month30(flow.revealed), outflow = month30(flow.outflow), net = inflow + revealed - outflow;
-        const traded = inflow - outflow;
-        $("flowlive").textContent = `Exposed coins ${net >= 0 ? "grew" : "shrank"} ${short(Math.abs(net))} BTC: ${net >= 0 ? "more was paid in or newly exposed than moved out" : "more moved out than was paid in or newly exposed"}`;
-        // (What payments in and out left, the newly exposed, and the change the two add up to, each from zero. The turnover
-        // itself, tens of millions a month, is the next section's.)
-        diverge("fall", [[traded < 0 ? "Net moved out" : "Net paid in", traded], ["Newly exposed", revealed], ["Both together", net]].map(([name, v], j) => ({ name: String(name), v: +v, say: `<b>${signed(+v, short)}</b>`, color: j === 2 ? "var(--ink)" : "var(--exposed)" })));
+        $("flowcsv").setAttribute("href", flow.csv);
         const median = (/** @type {Float64Array} */ v) => Float64Array.from(v.subarray(0, -1)).sort()[(v.length - 1) >> 1];
         $("turnlive").textContent = `On a typical day about ${short(median(flow.inflow))} BTC is paid in and ${short(median(flow.outflow))} moved out`;
         $("newlylive").textContent = `On a typical day ${short(median(flow.revealed))} BTC is newly exposed, by an address's first spend`;
@@ -2196,11 +2379,70 @@
       function paperSay() {
         if (atk) $("atkpaper").innerHTML = atk.caption(atkPaper);
       }
+      // By time: what a machine would have broken as time runs, the biggest address first, at the keys a day a paper's time
+      // gives: the n biggest addresses' share of the exposed bitcoin (the curve is the chain's; the rate only sets how long
+      // n takes). A hand reads a step of the curve, so every read is one the room was kept for.
+      /** The paper whose rate it runs at, in PAPERS. */
+      let atkRate = RATES[1];
+      $("atkrate").innerHTML = RATES.map((i) => `<button type="button" data-rate="${i}" aria-pressed="${i === atkRate}">${btc.format(Math.floor(perDay(PAPERS[i])))} a day</button>`).join("");
+      $("atkjson").setAttribute("href", BALANCES);
+      function atkTimeDraw() {
+        if (!atk) return;
+        const { broken, timeLine, timeRead } = atk, p = PAPERS[atkRate], box = $("atktime"), W = box.clientWidth;
+        $("atktlive").textContent = timeLine(p), ($("atktread").innerHTML = timeRead(p, null));
+        // (Not laid out, as on the share card or behind By cost: nothing to draw into.)
+        if (!W) return;
+        const narrow = W < 500, H = narrow ? 280 : 320, L = 2, R = 40, T = 10, B = 30, NS = "http://www.w3.org/2000/svg";
+        const sx = (/** @type {number} */ d) => L + ((Math.log10(d) - T0) / (T1 - T0)) * (W - L - R), sy = (/** @type {number} */ v) => T + (1 - v) * (H - T - B);
+        /** @param {string} tag @param {Record<string, string | number>} at @param {Element} into */
+        const el = (tag, at, into) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, String(at[k])); into.append(e); return e; };
+        const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Share of the exposed bitcoin broken over time, the biggest address first" }, box);
+        box.replaceChildren(svg);
+        for (const v of [0, 0.25, 0.5, 0.75, 1]) {
+          el("line", { x1: L, x2: W - R, y1: sy(v), y2: sy(v), class: v ? "grid" : "base" }, svg);
+          el("text", { x: W, y: sy(v) + 4, class: "tick end" }, svg).textContent = `${v * 100}%`;
+        }
+        for (const [d, name] of /** @type {[number, string][]} */ ([[1 / 24, narrow ? "1 h" : "1 hour"], [1, "day"], [7, "week"], [30, "month"], [365, "year"], [3650, narrow ? "10 y" : "10 years"]])) {
+          const x = sx(d);
+          if (d >= 1 && d <= 365) el("line", { x1: x, x2: x, y1: T, y2: sy(0), class: "mark" }, svg);
+          el("text", { x, y: H - B + 18, class: `tick ${d < 1 ? "" : d > 365 ? "end" : "mid"}` }, svg).textContent = name;
+        }
+        const got = STEPS.map((d) => broken(p, d));
+        const edge = (/** @type {"lo" | "hi"} */ side) => STEPS.map((d, i) => `${sx(d).toFixed(1)},${sy(got[i][side]).toFixed(1)}`);
+        el("polygon", { points: [...edge("hi"), ...edge("lo").reverse()].join(" "), class: "curve" }, svg);
+        // (A hand on it reads the step under it; off it, with a mouse, the rate's line again.)
+        const hand = el("line", { y1: T, y2: sy(0), class: "rule", visibility: "hidden" }, svg), dot = el("circle", { r: 4.5, class: "dot", visibility: "hidden" }, svg);
+        const read = (/** @type {PointerEvent} */ e) => {
+          const i = Math.min(STEPS.length - 1, Math.max(0, Math.round((((e.clientX - svg.getBoundingClientRect().left - L) / (W - L - R)) * (T1 - T0)) / TSTEP))), x = sx(STEPS[i]).toFixed(1);
+          for (const m of [hand, dot]) m.setAttribute("visibility", "visible");
+          hand.setAttribute("x1", x), hand.setAttribute("x2", x), dot.setAttribute("cx", x), dot.setAttribute("cy", sy((got[i].lo + got[i].hi) / 2).toFixed(1));
+          $("atktread").innerHTML = timeRead(p, STEPS[i]);
+        };
+        svg.addEventListener("pointermove", read), svg.addEventListener("pointerdown", read);
+        svg.addEventListener("pointerleave", (e) => { if (e.pointerType !== "mouse") return; for (const m of [hand, dot]) m.setAttribute("visibility", "hidden"); $("atktread").innerHTML = timeRead(p, null); });
+      }
+      /** Both views: the one shown draws, the hidden one has no width to draw into. */
+      const atkDraws = () => (atkTimeDraw(), atkDraw());
+      $("atkrate").addEventListener("click", (e) => {
+        const b = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest("[data-rate]"));
+        if (!b) return;
+        atkRate = Number(b.dataset.rate);
+        for (const o of $("atkrate").querySelectorAll("button")) o.setAttribute("aria-pressed", String(o === b));
+        atkTimeDraw();
+      });
+      $("atkview").addEventListener("click", (e) => {
+        const b = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest("[data-view]"));
+        if (!b) return;
+        const cost = b.dataset.view === "cost";
+        for (const o of $("atkview").querySelectorAll("button")) o.setAttribute("aria-pressed", String(o === b));
+        ($("atkcost").hidden = !cost), ($("atktimeview").hidden = cost), atkDraws();
+      });
       /** (Its colours are the page's tokens, so a theme needs no look of its own.) */
       function atkDraw() {
         if (!atk) return;
         const { ex, bitsCost, bitsAt, lineRead } = atk, box = $("atkplot"), W = box.clientWidth, narrow = W < 500;
-        // (Not laid out, as on the share card, which hides the section: nothing to draw into, and no mark would fit to lay out.)
+        // (Not laid out, as behind By time or on the share card, which hides the section: nothing to draw into, and no mark
+        // would fit to lay out.)
         if (!W) return;
         const H = narrow ? 416 : 456, L = 2, R = 40, T = 100, B = 88, NS = "http://www.w3.org/2000/svg";
         const sx = (/** @type {number} */ x) => L + ((Math.log10(x) - E0) / (E1 - E0)) * (W - L - R), sy = (/** @type {number} */ v) => T + (1 - v) * (H - T - B);
@@ -2350,10 +2592,11 @@
       const landing = [totals(y).then(paceInit, paceFailed), land(years, "idlesec", (got) => ((signed9 = got), idleInit(), signedDraw(looks()), drawings.push(signedDraw))),
         years.catch(failed("waves", "This chart")), // (drawn with the one above, from the same read)
         land(neverSpent(2008 + YEARS.length), "neversec", (got) => ((unspent = got), neverRows(), neverDraw(looks()), drawings.push(neverDraw))),
+        land(blockFlows(), "whysec", (got) => ((perBlock = got), $("whycsv").setAttribute("href", got.csv), whyDraw(looks()), drawings.push(whyDraw))),
         land(flows(), "flowsec", (got) => ((flow = got), flowInit(), flowDraw(looks()), drawings.push(flowDraw))),
         land(landings(), "wheresec", whereInit),
         land(breakdown.read(), "balsec", breakdown.show),
-        land(Promise.all([exposedBalances(), hashCost()]), "atksec", (got) => (atkInit(got), atkDraw(looks()), drawings.push(() => atkDraw()))),
+        land(Promise.all([exposedBalances(), hashCost()]), "atksec", (got) => (atkInit(got), atkDraws(), drawings.push(atkDraws))),
         land(hiddenSpent(), "spendsec", (got) => (spendInit(got), spendDraw(looks()), drawings.push(spendDraw))), ...late];
       matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
       // Drawn again at a new width (a rotation, a window resized): every drawing is laid out in px for the width it had.
