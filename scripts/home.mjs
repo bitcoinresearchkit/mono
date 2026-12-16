@@ -100,12 +100,12 @@ if (written !== html) {
 }
 
 // ── The sitemap: every public page (the front page, its rows and every page its footer links to), and the pool pages
-// Miners keeps a profile for (miners/pools.json: its keys that are pool slugs, as the page reads them); Studio's places in
+// Miners keeps a profile for (miners/pools.json: its keys); Studio's places in
 // its own, studio/sitemap.xml ──
 
 const ORIGIN = "https://bitview.space";
 const SITEMAP = join(SITE, "sitemap.xml");
-const poolPages = Object.keys(JSON.parse(readFileSync(join(SITE, "miners", "pools.json"), "utf8"))).filter((slug) => /^[a-z0-9]+$/.test(slug) && slug !== "unknown").map((slug) => `/miners/${slug}/`);
+const poolPages = Object.keys(JSON.parse(readFileSync(join(SITE, "miners", "pools.json"), "utf8"))).filter((slug) => slug !== "unknown").map((slug) => `/miners/${slug}/`);
 // (On it: in its rows, APPS or DEV, or linked from its footer; or unlisted, in UNLISTED: served at its address,
 // with its icon, but off the front page and the sitemap, until it's ready to be listed.)
 const footer = tags(/<footer\b[^>]*>([\s\S]*?)<\/footer>/i.exec(html)?.[1] ?? "", "a").map((tag) => tag.href);
