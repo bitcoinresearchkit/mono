@@ -24,7 +24,7 @@ const DEFINITION: &str = "Bitview is a free, open-source Bitcoin data server: on
 const SCOPE: &str = "on-chain metrics (MVRV, realized price, SOPR, holder cohorts, supply by age), blocks, transactions, addresses, mempool and fees, mining and difficulty, and the BTC/USD price, computed from the chain since 2015";
 const ACCESS: &str = "Free and read-only, with no API key.";
 /// What anyone may do with the data and the code, in one line; the terms page says it in full.
-const LICENSES: &str = "Data and charts: CC BY 4.0; republishing charts or substantial data needs credit to \"Bitview (bitview.space)\", quoting a few numbers doesn't; third-party parts are excluded. Code: MIT.";
+const LICENSES: &str = "Data and charts: CC BY 4.0; republishing charts or substantial data needs credit to \"Bitview (bitview.space)\", quoting a few numbers doesn't. Code: MIT.";
 /// The series flow, written once: each step and the operations it calls, named for each
 /// [`Surface`].
 const SERIES_FLOW: [(&str, &[&str]); 3] = [

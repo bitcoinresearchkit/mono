@@ -10,7 +10,7 @@
 - Terms of use: https://bitview.space/terms/
 - Privacy policy: https://bitview.space/privacy/
 - Support: https://bitview.space/support/
-- Data and charts: CC BY 4.0; republishing charts or substantial data needs credit to "Bitview (bitview.space)", quoting a few numbers doesn't; third-party parts are excluded. Code: MIT.
+- Data and charts: CC BY 4.0; republishing charts or substantial data needs credit to "Bitview (bitview.space)", quoting a few numbers doesn't. Code: MIT.
 - Metrics: 33598
 - Operations: 122
 
