@@ -148,7 +148,7 @@
       <a class="home" href="/"><img src="/assets/logo/logo.svg" alt="" />Bitview</a>
 
       <h1>Terms</h1>
-      <p class="updated">Last updated December 7, 2026</p>
+      <p class="updated">Last updated December 16, 2026</p>
 
       <p>
         By using the services below, you agree to these terms. If you don't agree, please don't use them. Here,
@@ -189,24 +189,10 @@
 
       <h2 id="sources">Where the data comes from</h2>
       <p>
-        Bitview's own code computes it from Bitview's own Bitcoin node: the blocks, and the pending transactions in
-        its mempool. Some of the data comes from elsewhere:
+        Bitview's own code computes it from Bitview's own Bitcoin node (its blocks and mempool) and from a price
+        history kept with that code. Mining pools are recognized with the public
+        <a href="https://github.com/mempool/mining-pools">list of pools</a> kept by the mempool.space project.
       </p>
-      <ul>
-        <li>
-          Before August 2010 (block 74,641), there is no price, and it reads zero. Through 2011, it is the last Mt. Gox
-          trade at or before each block's time, from Bitcoincharts' archive of Mt. Gox trades as the Internet Archive
-          captured it. From 2012 until January 5, 2015, it comes from an older record of exchange prices, kept as it
-          was; its original source isn't documented, and by its end it followed Bitstamp. From January 5, 2015, it is
-          the last Bitfinex trade at or before each block's time. From block 340,000 (later in January 2015) on, it's
-          estimated from the chain itself, not read from an exchange.
-        </li>
-        <li>
-          Mining pools are recognized with the public
-          <a href="https://github.com/mempool/mining-pools">list of pools</a> kept by the mempool.space project, and
-          their logos are copied from mempool.space.
-        </li>
-      </ul>
 
       <h2 id="as-is">No warranty</h2>
       <p>
@@ -222,6 +208,11 @@
         Any of the data can be wrong, late or incomplete, and it can change after the fact: when recent blocks are
         replaced in a chain reorganization, when the method behind a series is improved, or when a mistake is fixed.
         Check anything important against another source before relying on it, and please report errors to
+        <a href="mailto:support@bitview.space">support@bitview.space</a>.
+      </p>
+      <p>
+        Raw transactions can carry text and images people wrote into the blockchain. Bitview doesn't review that content
+        and can't remove it from the blockchain; report anything unlawful to
         <a href="mailto:support@bitview.space">support@bitview.space</a>.
       </p>
 
@@ -251,19 +242,17 @@
       <h2 id="licenses">Licenses</h2>
       <p>
         The code is MIT; the data and charts are CC BY 4.0, so republishing charts or substantial parts of the data
-        needs credit, and less needs none; a few pieces from others are under their own terms.
+        needs credit, and less needs none.
       </p>
       <p>
         The code is open source under the MIT license, in the
-        <a href="https://github.com/bitcoinresearchkit/mono">repository</a>: the server, the website, the MCP server,
+        <a href="https://github.com/bitcoinresearchkit/mono">repository</a>: the server, the website's code, the MCP server,
         the client libraries, the API descriptions, the llms files, the skill and the plugin. You can use, change and
         share it, keeping its copyright and license notice, as that license says.
       </p>
       <p>
         The data the services return, series descriptions included, and the charts they draw are under
-        <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0</a> (CC BY 4.0), as
-        far as Bitview holds rights in them. The software's own files stay under MIT, and the pieces from others below
-        are under neither license.
+        <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0</a> (CC BY 4.0).
       </p>
       <p>
         You can copy, publish, change and build on the data and charts, for any purpose, commercial included, without
@@ -277,38 +266,9 @@
       <p>
         As an extra permission on top of CC BY 4.0, anything short of republishing charts or substantial parts of the
         data needs no credit, such as an AI assistant answering a question, or a person citing a few values in a post
-        or a conversation. Single facts like a block's height or a day's price aren't Bitview's to license anyway.
+        or a conversation. Single facts like a block's height aren't Bitview's to license anyway.
         Credit in answers is still welcome, and this permission isn't taken back for use made before a change.
       </p>
-      <p>
-        These pieces come from others: neither license covers them, Bitview claims no rights in them, and it can't
-        give you rights that others hold. For each, check its own terms where it has any.
-      </p>
-      <ul>
-        <li>
-          the exchange prices before block 340,000: the Mt. Gox trades (from Bitcoincharts' archive, via the Internet
-          Archive) and the Bitfinex trades are under their own terms, and the older record in between has no documented
-          source or terms. What Bitview computes from them is under CC BY 4.0 only as far as Bitview holds rights in it;
-        </li>
-        <li>
-          the list of mining pools, under <a href="https://github.com/mempool/mining-pools">its own license</a>, and
-          the pools' names and logos, which belong to their owners;
-        </li>
-        <li>
-          text, images and other content people have written into the blockchain, which raw transactions carry.
-          Bitview doesn't review it, and it may be offensive or unlawful. Bitview can't remove anything from the
-          blockchain, but you can report content to
-          <a href="mailto:support@bitview.space">support@bitview.space</a>;
-        </li>
-        <li>
-          the fonts, named in the <a href="https://github.com/bitcoinresearchkit/mono/blob/next/website/assets/fonts/NOTICE.md">NOTICE</a> files in the repository, under the
-          <a href="https://openfontlicense.org/">SIL Open Font License 1.1</a>;
-        </li>
-        <li>
-          the Globe's map, from <a href="https://github.com/topojson/world-atlas">world-atlas</a>, under its ISC
-          license.
-        </li>
-      </ul>
       <p>
         Neither license covers the Bitview name and logo as a brand: use them to credit Bitview as above, not to
         suggest Bitview endorses you.

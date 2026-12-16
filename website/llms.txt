@@ -49,4 +49,4 @@ The MCP server is stateless and read-only, with a tool for most of these operati
 ## Source and licenses
 
 - [GitHub](https://github.com/bitcoinresearchkit/mono)
-- Data and charts: CC BY 4.0; republishing charts or substantial data needs credit to "Bitview (bitview.space)", quoting a few numbers doesn't; third-party parts are excluded. Code: MIT.
+- Data and charts: CC BY 4.0; republishing charts or substantial data needs credit to "Bitview (bitview.space)", quoting a few numbers doesn't. Code: MIT.
