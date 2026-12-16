@@ -1,4 +1,4 @@
-use crate::addr::FundedAddressData;
+use crate::{addr::FundedAddressData, block::Received};
 use brk_types::{OutputType, Sats};
 use derive_more::AddAssign;
 
@@ -50,7 +50,8 @@ pub struct ReuseState {
 /// Per block, what each shard sees of the exposed supply's moves; the rest is in `Outflow`.
 #[derive(Default, Clone, Copy, AddAssign)]
 pub struct ExposureFlows {
-    /// Paid to addresses already exposed; a forgotten BIP30 output takes its value back out.
+    /// Paid to addresses already exposed, or exposed by an earlier spend in the paying
+    /// transaction or before it; a forgotten BIP30 output takes its value back out.
     pub inflow: Sats,
     /// The change in the exposed supply of addresses that never spent, by first-funding year.
     pub never_spent: YearSats<i64>,
@@ -75,9 +76,10 @@ impl MemberState {
         status: AddrReceiveStatus,
         addr_data: &FundedAddressData,
         pre: &AddrReceivePreState,
-        output_count: u32,
+        received: &Received,
         calendar: &Calendar,
     ) {
+        let output_count = received.output_count;
         self.activity.receiving += 1;
         match status {
             AddrReceiveStatus::New => self.funded += 1,
@@ -109,8 +111,13 @@ impl MemberState {
         if output_type.pubkey_exposed_at_funding() && matches!(status, AddrReceiveStatus::New) {
             self.exposed.total += 1;
         }
+        // Paid exposed: everything, to an address exposed before the block; else what its first
+        // spending transaction of the block and later ones pay it, that spend's change among it.
         if pre.was_pubkey_exposed {
-            self.flows.inflow += exposed - pre.exposed_contribution;
+            self.flows.inflow += received.total_value;
+        } else {
+            self.exposed.output_events += u64::from(received.after_spend_count);
+            self.flows.inflow += received.after_spend_value;
         }
         self.move_last_signed(pre, addr_data, exposed, calendar);
     }

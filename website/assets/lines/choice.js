@@ -84,8 +84,8 @@ export function chooser(changed, own = () => null) {
     }
     if (!stay) view();
   });
-  // (A step back the page took runs its `then` a frame later: the browser puts back the step's scroll right after
-  // popstate, in the same task (HTML: fire popstate, then restore persisted state), so a view any sooner is undone.)
+  // (A step back the page took runs its `then` a frame later: the place block puts back the step's scroll in the frame
+  // after popstate, so a view any sooner is undone.)
   addEventListener("popstate", () => {
     const then = back;
     (back = null), (me.id = asked()), changed();

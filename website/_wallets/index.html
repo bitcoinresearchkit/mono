@@ -32,9 +32,9 @@
         -webkit-user-select: none;
         user-select: none;
       }
-      /* While a page builds (data-drawing on its root, until what it reads is drawn), the place the browser put back on
-         a reload or a Back holds by the pixel: what lands above it a moment later would carry it down the page through
-         scroll anchoring, and the built page is laid out as the one the reader left, so the same pixel is the same place. */
+      /* While a page builds (data-drawing on its root, until what it reads is drawn), the place put back on a reload or a
+         Back holds by the pixel: what lands above it a moment later would carry it down the page through scroll anchoring,
+         and the built page is laid out as the one the reader left, so the same pixel is the same place. */
       html[data-drawing] {
         overflow-anchor: none;
       }
@@ -170,7 +170,7 @@
       }
 
       body {
-        min-height: 100dvh;
+        min-height: 100svh;
         color: var(--white);
         background: var(--black);
         line-height: 1.5;
@@ -579,7 +579,7 @@
         gap: 4rem;
         align-items: center;
         width: min(100%, 68rem);
-        min-height: calc(100dvh - 2 * var(--offset));
+        min-height: calc(100svh - 2 * var(--offset));
         margin-inline: auto;
 
         @media (max-width: 56rem) {
@@ -736,7 +736,7 @@
         display: grid;
         gap: 1rem;
         place-content: center;
-        min-height: calc(100dvh - 2 * var(--offset));
+        min-height: calc(100svh - 2 * var(--offset));
         text-align: center;
 
         h1 {

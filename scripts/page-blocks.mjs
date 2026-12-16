@@ -118,9 +118,9 @@ const craftRules = `/* craft rules */
         -webkit-user-select: none;
         user-select: none;
       }
-      /* While a page builds (data-drawing on its root, until what it reads is drawn), the place the browser put back on
-         a reload or a Back holds by the pixel: what lands above it a moment later would carry it down the page through
-         scroll anchoring, and the built page is laid out as the one the reader left, so the same pixel is the same place. */
+      /* While a page builds (data-drawing on its root, until what it reads is drawn), the place put back on a reload or a
+         Back holds by the pixel: what lands above it a moment later would carry it down the page through scroll anchoring,
+         and the built page is laid out as the one the reader left, so the same pixel is the same place. */
       html[data-drawing] {
         overflow-anchor: none;
       }
@@ -149,82 +149,88 @@ const answeredFetch = `/* answered */
       /* /answered */`;
 // ── The reader's place, or the section a link names, kept on a page that builds after it loads, inline in each one (data-drawing on its root) ──
 
-// (The browser puts the place back once, while the page is still short of the rows that land later, and stops at the
-// load event: a place past the page's first height comes back cut short. Kept in the entry's history state, the
-// browser's own restore keeps everything else: same-page steps, a page from the back-forward cache. WebKit's Back to a page it
-// loads again hands it no history state, or only later, whenever the place was written: so it's kept under the entry's own
-// key too (`navigation.currentEntry.key`, the same after a Back: measured), read only where the state has none. The
-// entries a page makes itself, and the rebuilt view a Back to one shows, go through `entryPlace`, so both stores are
-// written and read in one place.)
+// (The browser's own restore can't keep it: it puts the place back once, early, while the page is still short of the rows
+// that land later, and it never waits for a view a page draws again after a step Back. So the page restores it itself
+// (`scrollRestoration = "manual"`, which history entries the page makes inherit), kept in one store: sessionStorage under the
+// entry's key, which a reload and a Back keep (WebKit's Back to a page it loads again can hand the page no history state,
+// measured in 2046042d5). The key is the Navigation API's, else (Firefox ESR, which Mullvad Browser is built on) one in the
+// entry's state. Where storage is refused, the place goes in the entry's state too, with the browser's restore left on for
+// the Back that state misses: a reload on a growing page still lands where the reader was. Pages make entries and redraw
+// on a Back through `entryPlace`. Not the Navigation API's intercept({ scroll: "manual" }) and scroll(): it restores once,
+// when told, so a page growing after would still need the hold, and Firefox ESR has no Navigation API.)
 const placeKept = `<!-- place -->
     <script>
-      // Written into the page by home.mjs. While the page builds it stays on its place: where the reader was, on a reload
-      // or a Back, else the section its address names. What lands above would push that down the page: the page goes with
-      // it before the frame is painted, until the reader moves.
+      // Written into the page by home.mjs. The page puts the reader's place back itself, kept for each history entry as a
+      // scroll ends and as the page is hidden. While it builds it holds that place (else the section its address names) on
+      // each change of its size, until the reader moves or the page, built, has stood still.
       {
+        // (Storage refused, as Chromium does when site data is blocked: the place is kept in the entry's own state, and the
+        // browser's own restore stays on beside the hold, for a Back WebKit gives no state at first.)
+        let store;
+        try { store = sessionStorage; history.scrollRestoration = "manual"; } catch {}
         const root = document.documentElement, building = () => root.hasAttribute("data-drawing"), nav = window.navigation;
-        // (The entry's key: where a Back finds the place with no state. Storage can be refused, and a browser without the Navigation API has no key.)
-        const entryKey = () => nav?.currentEntry?.key;
-        const storedPlace = () => { try { const n = entryKey() && sessionStorage.getItem("place " + entryKey()); return n ? +n : undefined; } catch {} };
-        const storePlace = (top) => { try { entryKey() && sessionStorage.setItem("place " + entryKey(), top); } catch {} };
-        // (Written into the entry's state with the place, so what the page leaves is told from the entry a Back goes to: a key where there is one, else
-        // the one its state holds, else a new one.)
-        const tokenOfEntry = () => entryKey() ?? history.state?.entry ?? String(Math.random());
-        let heldAt = history.state?.place ?? storedPlace(), readerMoved = false, token = tokenOfEntry(), quiet;
-        nav?.addEventListener("currententrychange", () => (token = tokenOfEntry()));
-        // (A step Back is told here too: it is the only word of one a browser without the Navigation API gives.)
-        addEventListener("popstate", () => (token = tokenOfEntry()));
-        const hold = () => (heldAt === undefined ? document.querySelector(":target")?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: heldAt, behavior: "instant" }));
-        // Held on each change of the page's size until the reader moves, or until the page, once built, has stood still: a
-        // second at its place, or 30 s short of it (a read that's slow).
-        const release = () => (clearTimeout(quiet), holding.disconnect());
-        const settle = () => {
-          clearTimeout(quiet);
-          if (!building()) quiet = setTimeout(release, heldAt === undefined || Math.abs(scrollY - heldAt) < 1 ? 1000 : 30_000);
+        const newKey = () => String(Math.random()), keyInState = !store || !nav;
+        const entryKey = () => (!keyInState && nav.currentEntry?.key) || history.state?.placeKey || (history.replaceState({ ...history.state, placeKey: newKey() }, ""), history.state.placeKey);
+        // (The entry last arrived at, not the one current when hidden: WebKit hides a page a Back leaves with the next one current.)
+        let key = entryKey(), heldAt, holding, quiet;
+        const kept = () => { const n = store ? store.getItem("place " + key) : history.state?.place; return n == null ? undefined : +n; };
+        const keep = (top) => (store ? store.setItem("place " + key, top) : history.state?.place === top || history.replaceState({ ...history.state, place: top }, ""));
+        const aim = () => (heldAt === undefined ? document.querySelector(":target")?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: heldAt, behavior: "instant" }));
+        const release = () => { holding?.abort(); holding = undefined; sized.disconnect(); clearTimeout(quiet); };
+        // (Let go once built and a second at its place with no change of size, or 30 s short of it: a read that's slow.)
+        const settle = () => { clearTimeout(quiet); quiet = setTimeout(() => (building() ? settle() : release()), heldAt === undefined || Math.abs(scrollY - heldAt) < 1 ? 1000 : 30_000); };
+        const sized = new ResizeObserver(() => (aim(), settle()));
+        const hold = (at) => {
+          release();
+          heldAt = at;
+          if (at === undefined && !location.hash) return;
+          holding = new AbortController();
+          for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, release, { passive: true, signal: holding.signal });
+          sized.observe(root);
         };
-        const holding = new ResizeObserver(() => (hold(), settle()));
-        holding.observe(root);
-        const stamp = (top = history.state?.place) => (history.state?.place !== top || history.state?.entry !== token) && history.replaceState({ ...history.state, place: top, entry: token }, "");
-        const moved = () => ((readerMoved = true), release(), stamp());
-        for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, moved, { passive: true });
-        // (Shown again from the back-forward cache: the reader hasn't moved on this showing yet.)
-        addEventListener("pageshow", (event) => event.persisted && (readerMoved = false));
-        // (A link of the page's own, followed while it builds.)
-        addEventListener("hashchange", () => building() && ((heldAt = undefined), (readerMoved = false), holding.observe(root)));
-        // (A frame after it's built, held once more as it lets go: the last to land is laid out in the frame that says so, and
-        // a resize is told after the frame's callbacks, past the one that lets go.)
-        new MutationObserver(() => building() || requestAnimationFrame(() => readerMoved || (hold(), settle()))).observe(root, { attributeFilter: ["data-drawing"] });
-        const keepPlace = () => (stamp(scrollY), storePlace(scrollY));
-        // (Kept as each scroll ends: a reload drops what pagehide writes in Chromium and Firefox; pagehide for a scroll
-        // still moving. Only once the reader moved on this showing: the browser's own scrolls are its restore, cut short
-        // by a page still building, and the 0 iOS reads for a moment on a reload or a page from the back-forward cache.
-        // Not at pagehide while it builds either: WebKit fires it after failing its cancelled reads.)
-        addEventListener("scrollend", () => readerMoved && keepPlace());
-        // (Only while the state is this page's entry's: WebKit fires pagehide of the page a Back leaves with the entry it
-        // goes to already current, its state first and then its key, and what's written then is the destination's.)
-        addEventListener("pagehide", () => readerMoved && !building() && history.state?.entry === token && keepPlace());
+        // (A link to the address the page has, or to the section it names already, replaces its entry and keeps its key and
+        // state: the place kept is the replaced one's.)
+        const forget = () => (store ? store.removeItem("place " + key) : history.replaceState({ ...history.state, place: undefined }, ""));
+        if (nav?.activation?.navigationType === "replace") forget();
+        hold(kept());
+        // An entry arrived at, by a step or a link of the page's own (popstate is fired for both): its place, else its section,
+        // else its top (nothing kept: it was never scrolled). Held while the page builds; else put back once, in the frame after
+        // its listeners drew it, as the browser would, so a page's own frame after that still wins (choice.js).
+        addEventListener("popstate", () => {
+          // (The same key: a replace, as above. A step always arrives at another entry.)
+          const left = key;
+          key = entryKey();
+          if (key === left) forget();
+          const at = kept() ?? (location.hash ? undefined : 0);
+          if (building()) return hold(at);
+          heldAt = at;
+          requestAnimationFrame(aim);
+        });
+        // (Shown again from the back-forward cache: held too, so the scroll end iOS fires then, reading 0 for a moment, keeps nothing.)
+        addEventListener("pageshow", (event) => event.persisted && hold(kept()));
+        // (Not while it holds: what it holds is the place. Nor hidden while it builds: WebKit hides it after failing its cancelled
+        // reads; nor, storage refused, into the next entry's state, current in WebKit's hide above.)
+        addEventListener("scrollend", () => holding || keep(scrollY));
+        document.addEventListener("visibilitychange", () => document.hidden && !holding && !building() && (store || history.state?.placeKey === key) && keep(scrollY));
         window.entryPlace = {
-          // An entry the page makes (at url, else the address it has) that starts at the place top, pushed, or with replace the current one's, its state kept
-          // and state added: a reload before the next scroll ends holds it, and a Back to it finds it.
+          // An entry the page makes (at url, else the address it has) that starts at the place top, pushed, or with replace the
+          // current one, its state kept, and state added.
           start(url, top, { replace = false, state = {} } = {}) {
+            // (The entry left keeps where the reader is: a scroll stopped by the page's end can end with no scrollend.)
+            if (!replace && !holding) keep(scrollY);
             release();
-            // (The entry being left keeps where the reader is: a scroll stopped by the page's end can end with no scrollend.)
-            if (!replace && readerMoved) keepPlace();
-            // (With no Navigation API there's no key to wait for: the token is made first, so the one write holds it.)
-            const entry = replace ? token : nav ? undefined : String(Math.random());
-            history[replace ? "replaceState" : "pushState"]({ ...(replace && history.state), ...state, place: top, entry }, "", url);
-            if (!replace) token = tokenOfEntry();
-            stamp(top);
-            storePlace(top);
+            // (Storage refused, the place goes in the state the one write makes.)
+            history[replace ? "replaceState" : "pushState"]({ ...(replace && history.state), ...state, ...(keyInState && !replace && { placeKey: newKey() }), ...(!store && { place: top }) }, "", url);
+            key = entryKey();
+            store?.setItem("place " + key, top);
           },
-          // A step Back to a view the page builds again: the page is building again, so it is held at the place its entry kept as on a
-          // first build, and the page takes data-drawing off once the view is drawn. (The browser put the place back right after popstate,
-          // in the same task, before the view was there: a view read slowly then moves it, by clamping and by scroll anchoring.)
+          // A step Back to a view the page draws again, called from its popstate listener: the page is building again, held at
+          // the entry's place as on a first build until the page takes data-drawing off. The place, 0 for an entry never
+          // scrolled, or undefined for the section its address names.
           back() {
-            release();
-            readerMoved = false;
-            heldAt = history.state?.place ?? storedPlace();
-            if (heldAt !== undefined) (root.setAttribute("data-drawing", ""), holding.observe(root));
+            hold(heldAt);
+            if (heldAt !== undefined) root.setAttribute("data-drawing", "");
+            return heldAt;
           },
         };
       }
@@ -334,7 +340,7 @@ const modulesBlock = (/** @type {string} */ page, /** @type {string} */ file) =>
 // page holds exactly one opening marker and one closing marker after it, or the run stops at it rather than cut what
 // lies between.)
 const atFirstStyle = (/** @type {string} */ page, /** @type {string} */ block) => (/<style>/.test(page) ? page.replace(/<style>\n?/, (tag) => `${tag}      ${block}\n`) : null);
-// (A page that builds after it loads, unless it keeps its own place: Studio's gallery's, in the same history.state.place.)
+// (A page that builds after it loads, unless it keeps its own place: Studio's gallery's.)
 const keepsPlace = (/** @type {string} */ page) => /<html[^>]*\sdata-drawing[\s>]/.test(page) && !/<html[^>]*\sdata-own-place[\s>]/.test(page);
 const BLOCKS = [
   { name: "fallback fonts", text: fallbackFonts, wanted: (/** @type {string} */ page) => fallbackFonts(page) !== null, place: atFirstStyle },

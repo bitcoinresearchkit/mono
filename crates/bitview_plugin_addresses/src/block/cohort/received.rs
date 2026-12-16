@@ -24,7 +24,7 @@ pub fn process_received(
     for (type_index, recv) in received {
         let (addr_data, status) = lookup.for_receive(type_index);
         let pre = AddrReceivePreState::capture(addr_data, output_type);
-        // A receive changes no exposure.
+        // A receive changes no exposure: the block's spends, applied after, do.
         let exposed = pre.was_pubkey_exposed;
 
         if matches!(status, AddrReceiveStatus::New | AddrReceiveStatus::WasEmpty) {
@@ -58,14 +58,7 @@ pub fn process_received(
         if let Some(metrics) = metrics.as_deref_mut() {
             metrics.supply += recv.total_value;
             metrics.outputs += u64::from(recv.output_count);
-            metrics.on_receive_applied(
-                output_type,
-                status,
-                addr_data,
-                &pre,
-                recv.output_count,
-                calendar,
-            );
+            metrics.on_receive_applied(output_type, status, addr_data, &pre, &recv, calendar);
         }
         cohorts.moved(
             pre.was_funded.then(|| pre.place(calendar)),

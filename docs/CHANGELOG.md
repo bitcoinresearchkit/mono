@@ -11,7 +11,7 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 Since v0.14.0: the exposed bitcoin (addresses whose public key the chain shows) as series, two API routes and a page;
 Bedrock in two versions with deeper floors; renamed series ids answering for good as aliases; transactions of a kind
 over the API; block audits shared between servers; share cards made on demand; serde_json 1.0.157 for three
-advisories. 1,843 series ids are new, 93 renamed ones answer as aliases and none is removed.
+advisories. 1,847 series ids are new, 93 renamed ones answer as aliases and none is removed.
 
 ### Breaking Changes
 
@@ -155,8 +155,9 @@ advisories. 1,843 series ids are new, 93 renamed ones answer as aliases and none
   from their funding, any other once it spent), counted per address (a
   key made public by another address of the same key isn't counted: 2,832 BTC, 0.04% more exposed, at block 979,786).
   Their count, supply and bands are for all addresses and for each address type; their flows, for all addresses together, in BTC and dollars, per block, cumulative and over 24 hours, a week, a month and a year:
-  `exposed_address_inflow` (paid to addresses already exposed), `exposed_address_outflow` (spent from them) and
-  `exposed_address_revealed` (left at addresses by the spend that revealed their keys). Their activity per block:
+  `exposed_address_inflow` (paid to addresses already exposed, the change of an address's first spend among them),
+  `exposed_address_outflow` (spent from them) and `exposed_address_revealed` (left unspent at addresses by the spend
+  that revealed their keys). Their activity per block:
   `active_exposed_address_count` (with `_avg_*`), `input_from_exposed_address_count` and
   `output_to_exposed_address_count`, each with its share, cumulative and window sums. Their balance bands, from
   `balance_1_to_10_sats_…` to `balance_over_100k_btc_…`: count, supply, `_usd`,
@@ -164,11 +165,14 @@ advisories. 1,843 series ids are new, 93 renamed ones answer as aliases and none
   if it never spent), 2009 to 2028: `last_signed_2015_exposed_address_supply` (with `_usd` and `_share`, and
   `last_signed_2015_exposed_address_market_cap`), for all addresses and each type (`p2tr_last_signed_2015_exposed_address_supply`); 2028 reads zero
   until its first block, and a later year's coins are in no year's series until it's added. With the notes below,
-  1,051 new ids under `addresses`. bitview.space served the revealed flow ahead of this release, first as
+  1,055 new ids under `addresses`. bitview.space served the revealed flow ahead of this release, first as
   `newly_exposed_address_supply`, whose 12 ids (`_usd`, `_cumulative`, `_sum_24h` …) answer as aliases of
   `exposed_address_revealed`'s on the server only (no released client had them), and 18.9% higher, the outflow 0.3%:
   when an address first spent several outputs in one block, some of those first spends counted as coins newly exposed
-  and then as coins leaving an exposed address. Only addresses exposed before the block count as outflow.
+  and then as coins leaving an exposed address. Only addresses exposed before the spending transaction count as outflow.
+- The exposed bitcoin at addresses and in bare multisig together: `exposed_supply`, the exposed addresses'
+  (`exposed_address_supply`) and bare multisig's (`p2ms_supply`), whose keys its script holds, with `exposed_supply_usd`, `exposed_market_cap` and `exposed_supply_share`, its share of all
+  unspent outputs (`circulating_supply`). Read from the two when asked, never stored.
 - Where the exposed bitcoin goes: of what leaves addresses whose public key is shown on the chain, the part paid to
   addresses whose key is still hidden (hashed addresses that never spent), as
   `exposed_address_outflow_to_hidden_address`, and the same for pay-to-public-key outputs alone, a part of
@@ -189,8 +193,9 @@ advisories. 1,843 series ids are new, 93 renamed ones answer as aliases and none
   in bins 1/64 of a decade wide (3.7%) from 1 satoshi to the 21M BTC cap: each bin's lowest and next balance,
   address count and BTC, built once a block.
   New series rank them: `top_{1,10,100,1k,10k,100k,1m}_exposed_address_supply` (with `_share` and `_usd`, and
-  `top_…_exposed_address_market_cap`) is what the largest exposed addresses hold, `exposed_supply_half_address_count` how few hold half
-  the exposed supply.
+  `top_…_exposed_address_market_cap`) is what the largest exposed addresses hold, `exposed_address_supply_half_address_count` how few hold half
+  the exposed address supply. bitview.space served it ahead of this release as `exposed_supply_half_address_count`,
+  which answers as its alias on the server only (no released client had it).
 - 2028 is listed among the years: `vintage_2028` (93 series) and, for all addresses and for each of the six address
   types, `last_signed_2028_exposed_address_supply` (4 series each), all zero until the first block of 2028. Addresses
   and Age compute again from the first block, with the same values for every earlier year.
@@ -375,6 +380,12 @@ advisories. 1,843 series ids are new, 93 renamed ones answer as aliases and none
 - Pools whose coinbase tag isn't ASCII are now matched. 30 blocks tagged `七彩神仙鱼` or `🐟` are F2Pool's (28 were
   Unknown, one Bixin's, one EMCDPool's), and no other block changes. mempool.space still credits them as before. The
   pool series are computed again once, on the first start.
+- The genesis block's 50 BTC are in no address series, as Bitcoin Core leaves its output out of the UTXO set. v0.14
+  counted them, so `address_supply` read 50 BTC above all unspent outputs and its share 200% at block 1.
+  `address_supply`, `exposed_address_supply`, P2PK65's and every series that held the genesis output are 50 BTC lower,
+  and the share never passes 100%. At block 980,266 `address_supply` is Core's `gettxoutsetinfo` total
+  (20,125,604.19589224 BTC) less bare multisig and `unknown` outputs, to the satoshi. `/api/address` still counts the
+  output as its address's, as Esplora does and as its `/utxo` lists it. Computed again with the addresses replay.
 
 #### API and clients
 

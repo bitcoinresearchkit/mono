@@ -35,7 +35,7 @@ use compute::UnpublishedState;
 use exposure::Exposure;
 use state::AddrStates;
 
-const STORAGE: PluginStorage = PluginStorage::new(PluginId::new("addresses"), Version::new(53));
+const STORAGE: PluginStorage = PluginStorage::new(PluginId::new("addresses"), Version::new(54));
 pub const ID: PluginId = STORAGE.id();
 const SAVED_CHECKPOINTS: u16 = 10;
 const CAP_COUNT: usize = AmountRangeId::ALL.len();
@@ -53,8 +53,8 @@ pub struct Vecs<M: StorageMode = Rw> {
     tables: M::WriteOnly<StampedArray<u64, { state::TABLE_VALUES }>>,
     #[traversable(flatten)]
     all: Box<AddressVecs<M>>,
-    /// All addresses together, the genesis output included, which Bitcoin Core leaves out of
-    /// the UTXO set: their share of all unspent outputs can exceed 100% in the earliest blocks.
+    /// All addresses together. The genesis output, which Bitcoin Core leaves out of the UTXO set,
+    /// is in no address.
     supply: SupplyViews,
     /// All addresses together.
     capital: CapitalViews,
