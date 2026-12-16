@@ -1,9 +1,8 @@
 //! The blocks of the Patoshi mining pattern, and the bitcoin their coinbases hold unspent and have
-//! moved: an estimate, from a published list each release carries (`blocks.txt`; its source and
-//! licence in `blocks.LICENSE`).
+//! moved: an estimate, read from the chain (`detect`).
 
-mod blocks;
 mod compute;
+mod detect;
 mod dependencies;
 mod import;
 
@@ -14,13 +13,13 @@ use bitview_distribution::families::{CumulativeValue, Supply};
 use bitview_plugin::{Plugin, PluginId, PluginStorage};
 use bitview_primitives::Boolean;
 use bitview_traversable::Traversable;
-use brk_types::{Height, Timestamp, Version};
-use vecdb::{Database, IndexVec, ReadableBoxedVec, Rw, StorageMode};
+use brk_types::{Height, Version};
+use vecdb::{Database, PcoVec, Rw, StorageMode};
 
-/// Mainnet only, as the list names mainnet blocks: on another chain the plugin computes nothing
-/// and its series, the lazy `is_patoshi` too, serve no rows.
+/// Mainnet only, as the pattern is a mainnet miner's: on another chain the plugin computes
+/// nothing and its series serve no rows. Its version moves with any change to `detect`.
 const STORAGE: PluginStorage =
-    PluginStorage::new(PluginId::new("patoshi"), Version::new(1)).mainnet_only();
+    PluginStorage::new(PluginId::new("patoshi"), Version::new(2)).mainnet_only();
 pub const ID: PluginId = STORAGE.id();
 
 #[derive(Traversable, Plugin)]
@@ -30,25 +29,29 @@ pub struct Vecs<M: StorageMode = Rw> {
     db: Database,
     coinbases: M::WriteOnly<Option<Coinbases>>,
 
-    /// Whether the block is on Jameson Lopp's published list (github.com/jlopp/bitcoin-utils,
-    /// carried unchanged) of the blocks that show Sergio Demian Lerner's coinbase extra-nonce
-    /// pattern, "Patoshi" (bitslog.com, 2013): the extra nonce (`coinbase_extra_nonce`) climbs in
-    /// steep lines, and Lerner's rule has the low byte of the header nonce within 0-9 or 19-58;
-    /// checked against the node's headers, that rule drops none of the listed blocks. Lerner and
-    /// Lopp attribute the pattern to Satoshi Nakamoto; that is their claim, as the chain shows a
-    /// way of mining, not who mined. The list is an estimate read from the whole pattern, so a
-    /// block's value isn't point in time. It agrees with GPoet's published attribution on 89.6% of
-    /// the blocks either names (2,054 only on the list, 266 only in GPoet's). Eleven listed blocks
-    /// have coinbase outputs spent since 2017, five of them outside GPoet's attribution (30150,
-    /// 30169, 30178, 30250 and 34813).
-    #[traversable(lead = "Patoshi blocks: blocks on Jameson Lopp's published list of Sergio Lerner's coinbase extra-nonce pattern ('Patoshi'); an estimate.")]
-    is_patoshi: IndexVec<Height, Boolean, ReadableBoxedVec<Height, Timestamp>>,
-    /// The bitcoin the coinbase outputs of the blocks `is_patoshi` lists hold unspent at the end
+    /// Whether the block shows Sergio Demian Lerner's "Patoshi" mining pattern (bitslog.com,
+    /// 2013), as Bitview reads it from the chain (`detect`): the coinbase counter
+    /// (`coinbase_extra_nonce`) climbs in steep lanes, the header nonce keeps its low byte within
+    /// 0-9 or 19-58 and spreads its top byte where other miners' stay low. Lerner and others
+    /// attribute the pattern to Satoshi Nakamoto; that is their claim, as the chain shows a way of
+    /// mining, not who mined. An estimate, decided with hindsight up to block 70,000, since a
+    /// miner's pattern only shows across many blocks: a block's value reads the blocks after it,
+    /// so it isn't point in time. No row exists until the chain holds block 70,000, and none
+    /// changes after it is served. Its thresholds hold the other miners' blocks it marks to about
+    /// 7, by a null built from their own blocks; that leaves out about 860 of the pattern's
+    /// blocks to keep out about 230 of theirs, so the pattern's totals read about 4% low. It marks
+    /// 21,448 blocks: 95.8% of Jameson Lopp's published list and 97.0% of GPoet's attribution,
+    /// and 98.1% and 91.2% of what it marks is on them.
+    #[traversable(lead = "Patoshi blocks: blocks with Sergio Lerner's coinbase extra-nonce pattern ('Patoshi'), as Bitview reads it from the chain, decided with hindsight up to block 70,000; an estimate.")]
+    is_patoshi: M::Stored<PcoVec<Height, Boolean>>,
+    /// The bitcoin the coinbase outputs of the blocks `is_patoshi` marks hold unspent at the end
     /// of each block: an output counts from the block that mined it until the block that spends
-    /// it, so each value reads the chain only up to its block; which blocks are listed is fixed.
-    #[traversable(lead = "Patoshi supply: the bitcoin the blocks is_patoshi lists mined, unspent at each block; an estimate.")]
+    /// it, so each value reads the chain only up to its block; which blocks are marked is fixed,
+    /// decided with hindsight up to block 70,000.
+    #[traversable(lead = "Patoshi supply: the bitcoin the blocks is_patoshi marks mined, unspent at each block; an estimate.")]
     supply: Supply<M>,
-    /// Bitcoin spent in each block from the coinbase outputs of the blocks `is_patoshi` lists.
-    #[traversable(lead = "Patoshi outflow: the bitcoin spent in each block from what the blocks is_patoshi lists mined; an estimate.")]
+    /// Bitcoin spent in each block from the coinbase outputs of the blocks `is_patoshi` marks
+    /// (a fixed set, decided with hindsight up to block 70,000).
+    #[traversable(lead = "Patoshi outflow: the bitcoin spent in each block from what the blocks is_patoshi marks mined; an estimate.")]
     outflow: CumulativeValue<M>,
 }

@@ -5,7 +5,7 @@ use brk_types::{CoinbaseTag, Height};
 /// `coinbase_extra_nonce` (its rule: `Vecs::coinbase_extra_nonce`). The indexer keeps each block's
 /// difficulty, not its `nBits`, so the first push is matched through the difficulty it encodes:
 /// distinct canonical targets have distinct difficulties (a 24-bit mantissa fits an f64 exactly).
-pub(crate) fn read(_: Height, tag: CoinbaseTag, difficulty: Difficulty) -> Option<Count> {
+pub fn read(_: Height, tag: CoinbaseTag, difficulty: Difficulty) -> Option<Count> {
     let [4, b0, b1, b2, b3, len @ 1..=8, rest @ ..] = tag.as_bytes() else {
         return None;
     };
