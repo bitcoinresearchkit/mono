@@ -18,7 +18,7 @@ use vecdb::{Database, IndexVec, ReadableBoxedVec, Rw, StorageMode};
 
 /// Mainnet only, as the list names mainnet blocks: on another chain the plugin computes nothing
 /// and its series, the lazy `is_patoshi` too, serve no rows.
-pub const STORAGE: PluginStorage =
+const STORAGE: PluginStorage =
     PluginStorage::new(PluginId::new("patoshi"), Version::new(1)).mainnet_only();
 pub const ID: PluginId = STORAGE.id();
 
