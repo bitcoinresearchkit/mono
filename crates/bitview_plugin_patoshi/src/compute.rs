@@ -7,22 +7,25 @@ use bitview_plugin_mappings::HeightOfVec;
 use bitview_primitives::{TxInIndex, TxOutIndex};
 use bitview_traversable::Traversable;
 use brk_error::Result;
+use bitview_primitives::Boolean;
 use brk_types::{Sats, Version};
-use vecdb::{AnyVec, ReadableVec, VecIndex};
+use vecdb::{AnyVec, ReadableVec, VecIndex, WritableVec};
 
-use crate::{Dependencies, Vecs, blocks};
+use crate::{Dependencies, Vecs, detect};
 
-/// Sats entering or leaving the listed outputs, by the block they do it in, ascending.
+/// Sats entering or leaving the Patoshi blocks' coinbase outputs, by the block they do it in, ascending.
 type Events = Vec<(usize, Sats)>;
 
 impl ComputePlugin for Vecs {
     compute_items!(Dependencies, db);
 
-    /// Each block's unspent total and outflow, from the listed coinbase outputs and the blocks
-    /// that spend them. The outputs are read once the chain holds every listed block and kept, as
-    /// mined blocks don't change; every update rereads their spends (one sorted read) and carries
-    /// the supply on from the row before `range`, so a resume, a reorg or a dependency that lags
-    /// (it stops at the shortest of the chain and the price) recomputes from the rows kept.
+    /// Each block's classification, and the unspent total and outflow of the Patoshi blocks'
+    /// coinbase outputs. No row is written until the chain holds every block below `detect::END`:
+    /// the classification reads them all at once. The blocks and their outputs are then read once
+    /// and kept, as mined blocks don't change; every update rereads the outputs' spends (one
+    /// sorted read) and carries the supply on from the row before `range`, so a resume, a reorg
+    /// or a dependency that lags (it stops at the shortest of the chain and the price) recomputes
+    /// from the rows kept.
     fn compute_state(
         &mut self,
         dependencies: Self::Dependencies<'_>,
@@ -42,29 +45,33 @@ impl ComputePlugin for Vecs {
             vecs.outputs.value.version(),
             vecs.transactions.first_txout_index.version(),
         ];
+        let blocks = &vecs.blocks;
         let range = Inputs::new(
             by_row.into_iter().sum::<Version>(),
-            [&vecs.transactions.first_tx_index as &dyn AnyVec, prices],
+            [
+                &vecs.transactions.first_tx_index as &dyn AnyVec,
+                &blocks.coinbase_tag,
+                &blocks.difficulty,
+                &blocks.position,
+                &blocks.blockhash,
+                prices,
+            ],
         )
         .prepare(
             self.iter_any_stored_mut().collect::<Vec<_>>(),
             indexer.compute_start().height.to_usize(),
             exit,
         )?;
-        if range.is_empty() {
+        if range.is_empty() || range.end < detect::END {
             return Ok(());
         }
 
-        // A kept list covers every listed block; a rewind below them rebuilds it.
-        let coinbases = self
-            .coinbases
-            .take()
-            .filter(|_| range.end >= blocks::LISTED.len())
-            .unwrap_or_else(|| Coinbases::below(indexer, range.end));
+        let coinbases = match self.coinbases.take() {
+            Some(coinbases) => coinbases,
+            None => Coinbases::new(indexer, &detect::patoshi_heights(indexer)?),
+        };
         let (mined, moved) = coinbases.events(spend_heights, &range);
-        if range.end >= blocks::LISTED.len() {
-            self.coinbases = Some(coinbases);
-        }
+        self.coinbases = Some(coinbases);
 
         let mut supply = range.start.checked_sub(1).map_or(Sats::ZERO, |before| {
             self.supply.stored.collect_one_at(before).expect("prepare keeps the rows before range")
@@ -79,7 +86,10 @@ impl ComputePlugin for Vecs {
         for chunk in write_chunks(range) {
             let chunk_prices = prices.collect_range_at(chunk.start, chunk.end);
             for (height, price) in chunk.zip(chunk_prices) {
+                let first_mined = next_mined;
                 supply += take(&mined, &mut next_mined, height);
+                // A Patoshi block's coinbase has an output (every transaction does), so an event.
+                self.is_patoshi.push(Boolean::from(next_mined > first_mined));
                 let out = take(&moved, &mut next_moved, height);
                 supply -= out;
                 self.supply.push(supply);
@@ -91,18 +101,16 @@ impl ComputePlugin for Vecs {
     }
 }
 
-/// The coinbase outputs of the listed blocks below some height, ascending: each output's index,
-/// and the block that mined it with its value. Kept once it holds every listed block: they're
-/// far below any reorg.
+/// The coinbase outputs of the Patoshi blocks, ascending: each output's index, and the block
+/// that mined it with its value. Kept: they're far below any reorg.
 pub(crate) struct Coinbases {
     outputs: Vec<usize>,
     mined: Events,
 }
 
 impl Coinbases {
-    fn below(indexer: &Indexer, end: usize) -> Self {
+    fn new(indexer: &Indexer, heights: &[usize]) -> Self {
         let vecs = indexer.vecs();
-        let heights = blocks::listed_below(end).collect::<Vec<_>>();
         let Some(&last) = heights.last() else {
             return Self { outputs: Vec::new(), mined: Vec::new() };
         };
@@ -139,7 +147,7 @@ impl Coinbases {
         spend_heights: &HeightOfVec<TxOutIndex, TxInIndex>,
         range: &Range<usize>,
     ) -> (Events, Events) {
-        // Only the listed outputs: their range holds every early output, mostly spent, each a lookup.
+        // Only the Patoshi outputs: their range holds every early output, mostly spent, each a lookup.
         let spent_at = spend_heights.read_sorted_at(&self.outputs);
         if let Some(output) = self.outputs.get(spent_at.len()) {
             panic!("no spends row for output {output}: Outputs computes first");

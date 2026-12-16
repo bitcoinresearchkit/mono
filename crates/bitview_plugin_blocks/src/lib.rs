@@ -14,6 +14,7 @@ mod version_signals;
 
 pub use dependencies::Dependencies;
 pub use difficulty::Vecs as DifficultyVecs;
+pub use extra_nonce::read as read_extra_nonce;
 pub use has::HasBlocks;
 
 use bitview_plugin::{Plugin, PluginId, PluginStorage};

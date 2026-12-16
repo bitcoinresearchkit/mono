@@ -777,9 +777,11 @@ dependencies = [
 name = "bitview_plugin_patoshi"
 version = "0.14.0"
 dependencies = [
+ "bitcoin",
  "bitview_compute",
  "bitview_distribution",
  "bitview_plugin",
+ "bitview_plugin_blocks",
  "bitview_plugin_indexer",
  "bitview_plugin_mappings",
  "bitview_plugin_price",

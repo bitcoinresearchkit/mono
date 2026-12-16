@@ -199,13 +199,18 @@ advisories. 1,847 series ids are new, 93 renamed ones answer as aliases and none
 - 2028 is listed among the years: `vintage_2028` (93 series) and, for all addresses and for each of the six address
   types, `last_signed_2028_exposed_address_supply` (4 series each), all zero until the first block of 2028. Addresses
   and Age compute again from the first block, with the same values for every earlier year.
-- The Patoshi blocks, an estimate: `is_patoshi` per block is whether the block is on Jameson Lopp's published list of
-  Sergio Lerner's coinbase extra-nonce pattern ('Patoshi'), carried unchanged by each release (its source and licence:
-  `crates/bitview_plugin_patoshi/blocks.LICENSE`, served at `/assets/patoshi-blocks-LICENSE.txt`), so it isn't point
-  in time. The bitcoin those blocks' coinbases hold unspent at each block, `patoshi_supply` (with `_usd` and
-  `patoshi_market_cap`), and spent from them, `patoshi_outflow` with its running total and windows in BTC and dollars,
-  each block's value reading the chain only up to it: 16 new ids, in a new plugin computed in full at first start
-  (25 ms on a Mac mini) and on every block after (0.34 ms; about 0.1 MB on disk).
+- The Patoshi blocks, an estimate: `is_patoshi` per block is whether the block shows Sergio Lerner's coinbase
+  extra-nonce pattern ('Patoshi'), as Bitview reads it from the chain alone: the coinbase counter's steep lanes, the
+  header nonce's low byte within 0-9 or 19-58, and its top byte, which other miners' original client kept low. It is
+  decided with hindsight up to block 70,000, since a miner's pattern only shows across many blocks, so it isn't point
+  in time; no row exists until the chain holds block 70,000, and none changes after. Its thresholds hold the other
+  miners' blocks it marks to about 7, by a null built from their own blocks; that leaves out about 860 of the
+  pattern's blocks to keep out about 230 of theirs, so the pattern's totals read about 4% low. It marks 21,448
+  blocks: 95.8% of Jameson Lopp's published list and 97.0% of GPoet's attribution. The bitcoin those blocks' coinbases hold unspent at each block, `patoshi_supply` (with
+  `_usd` and `patoshi_market_cap`), and spent from them, `patoshi_outflow` with its running total and windows in
+  BTC and dollars, each block's value reading the chain only up to it: 16 new ids, in a new plugin computed in full
+  at first start (0.2 s on a Mac mini, 0.18 s of it the classification, once per start) and on every block after
+  (0.12 ms; about 0.2 MB on disk).
 - `coinbase_extra_nonce` per block: the counter the original client put after the block's own `nBits` in the
   coinbase, which the Patoshi pattern is read from; null where a coinbase isn't laid out that way (set at every block
   below 84,661; from 145,592 null where the time is pushed first, and from 227,066 on, where miners push the height

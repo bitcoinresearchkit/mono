@@ -120,7 +120,7 @@ impl DefaultPlugins {
             })?;
 
         let patoshi = timed_import(PATOSHI_ID, || {
-            Patoshi::import(context, &indexer, &mappings, &window_starts, &price)
+            Patoshi::import(context, &mappings, &window_starts, &price)
         })?;
 
         let utxo_set = timed_import(UTXO_SET_ID, || {
