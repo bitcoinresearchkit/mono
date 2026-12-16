@@ -335,24 +335,24 @@ const modulesBlock = (/** @type {string} */ page, /** @type {string} */ file) =>
 
 // ── The blocks home.mjs and blog.mjs write into pages ──
 
-// (Each its markers (a CSS comment unless said), its text for the page (null: nothing to write there), whether a page
-// without it takes it, and where it goes then (null: nowhere to). Each replaced whole wherever its markers are, so a
+// (Each its markers (a CSS comment unless said), its text for the page (null: nothing to write there, and a page without
+// the block takes none), `adds: false` for one only kept current where a page holds it, and where it goes (null: nowhere to). Each replaced whole wherever its markers are, so a
 // page holds exactly one opening marker and one closing marker after it, or the run stops at it rather than cut what
 // lies between.)
 const atFirstStyle = (/** @type {string} */ page, /** @type {string} */ block) => (/<style>/.test(page) ? page.replace(/<style>\n?/, (tag) => `${tag}      ${block}\n`) : null);
 // (A page that builds after it loads, unless it keeps its own place: Studio's gallery's.)
 const keepsPlace = (/** @type {string} */ page) => /<html[^>]*\sdata-drawing[\s>]/.test(page) && !/<html[^>]*\sdata-own-place[\s>]/.test(page);
 const BLOCKS = [
-  { name: "fallback fonts", text: fallbackFonts, wanted: (/** @type {string} */ page) => fallbackFonts(page) !== null, place: atFirstStyle },
-  { name: "craft rules", text: () => craftRules, wanted: () => true, place: atFirstStyle },
-  { name: "motion curves", text: motionCurves, wanted: (/** @type {string} */ page) => motionCurves(page) !== null, place: atFirstStyle },
-  { name: "answered", text: () => answeredFetch, wanted: () => false, place: atFirstStyle },
+  { name: "fallback fonts", text: fallbackFonts, place: atFirstStyle },
+  { name: "craft rules", text: () => craftRules, place: atFirstStyle },
+  { name: "motion curves", text: motionCurves, place: atFirstStyle },
+  { name: "answered", text: () => answeredFetch, adds: false, place: atFirstStyle },
   {
-    name: "place", marks: ["<!-- place -->", "<!-- /place -->"], text: (/** @type {string} */ page) => (keepsPlace(page) ? placeKept : null), wanted: keepsPlace,
+    name: "place", marks: ["<!-- place -->", "<!-- /place -->"], text: (/** @type {string} */ page) => (keepsPlace(page) ? placeKept : null),
     place: (/** @type {string} */ page, /** @type {string} */ block) => (/\n {2}<\/head>/.test(page) ? page.replace(/\n {2}<\/head>/, `\n    ${block}\n  </head>`) : null),
   },
   {
-    name: "launch", marks: ["<!-- launch -->", "<!-- /launch -->"], text: launchApp, wanted: (/** @type {string} */ page) => !!launchOf(page),
+    name: "launch", marks: ["<!-- launch -->", "<!-- /launch -->"], text: launchApp,
     place: (/** @type {string} */ page, /** @type {string} */ block) => {
       const { indent, end } = /** @type {NonNullable<ReturnType<typeof launchOf>>} */ (launchOf(page));
       return page.slice(0, end) + indent + block + "\n" + page.slice(end);
@@ -363,7 +363,7 @@ const BLOCKS = [
     // early as that: the browser asks for what it has read of the page, and at the head's end, past /exposed/'s 800 lines
     // of style, the first number came 0.1 s later. Past launch.js, which WebKit's parser waits on before it reads a link
     // past it: one small script's round trip, measured in Studio's numbers above, against holding launch.js behind them.)
-    name: "modules", marks: ["<!-- modules -->", "<!-- /modules -->"], text: modulesBlock, wanted: (/** @type {string} */ page, /** @type {string} */ file) => modulesBlock(page, file) !== null,
+    name: "modules", marks: ["<!-- modules -->", "<!-- /modules -->"], text: modulesBlock,
     place: (/** @type {string} */ page, /** @type {string} */ block) => {
       const after = [...page.slice(0, page.indexOf("</head>")).matchAll(/^ *(?:<!-- \/launch -->|<meta charset="utf-8" \/>|<link\b([^>]*)>)\n/gm)]
         .filter(([, link]) => { if (link === undefined) return true; const { rel, as } = attributes(link); return rel === "stylesheet" || (rel === "preload" && as === "font"); }).at(-1);
@@ -387,16 +387,13 @@ export function withBlocks(page, file) {
   /** @type {string[]} */
   const problems = [];
   let now = page;
-  for (const { name, marks: [open, close] = [`/* ${name} */`, `/* /${name} */`], text, wanted, place } of BLOCKS) {
+  for (const { name, marks: [open, close] = [`/* ${name} */`, `/* /${name} */`], text, adds, place } of BLOCKS) {
     const from = now.indexOf(open), to = now.indexOf(close);
-    let block, wants;
-    try {
-      block = text(now, file);
-      wants = wanted(now, file);
-    }
+    let block;
+    try { block = text(now, file); }
     catch (error) { problems.push(`its ${name}: ${/** @type {Error} */ (error).message}`); continue; }
     if (from < 0 && to < 0) {
-      if (wants) now = (block !== null && place(now, block)) || (problems.push(`nowhere to write its ${name}`), now);
+      if (adds !== false && block !== null) now = place(now, block) || (problems.push(`nowhere to write its ${name}`), now);
     } else if (from < 0 || to < from || now.split(open).length !== 2 || now.split(close).length !== 2) {
       problems.push(`needs exactly one "${open}" and one "${close}" after it`);
     } else if (block === null) problems.push(`holds "${open}" with nothing to write there`);
