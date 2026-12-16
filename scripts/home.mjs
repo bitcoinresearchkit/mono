@@ -308,7 +308,8 @@ for (const name of folders)
 // (How many have starred the repository, as GitHub says now, written into every page's count, a link's
 // <b class="stars-count">: pages never ask GitHub themselves, so nothing waits on it, moves as it answers or fails, and no
 // node tells it who reads them. Two figures and a "+", rounded down, so a count stays true as more star it. When GitHub
-// doesn't answer the build stops, never writing a stale or empty count; never checked, as it moves on its own.)
+// doesn't answer it's a problem the run reports and fails on, and no count is written, stale or empty; never checked,
+// as it moves on its own.)
 /** A count as two figures and a "+", rounded down: 176 "170+", 1,234 "1.2k+", 47,321 "47k+", 1,250,000 "1.2M+". */
 const atLeast = (/** @type {number} */ n) => {
   const power = n >= 1e6 ? 2 : n >= 1e3 ? 1 : 0, value = n / 1000 ** power;
@@ -317,18 +318,18 @@ const atLeast = (/** @type {number} */ n) => {
 };
 if (!check) {
   const url = "https://api.github.com/repos/bitcoinresearchkit/mono";
-  const res = await fetch(url, { signal: AbortSignal.timeout(10_000) }).catch((error) => {
-    throw new Error(`home.mjs, the stars on GitHub: fetching ${url} failed: ${error.message}`);
-  });
-  if (!res.ok) throw new Error(`home.mjs, the stars on GitHub: ${url} answered ${res.status}`);
-  const repo = await res.json();
-  if (typeof repo.stargazers_count !== "number") throw new Error(`home.mjs, the stars on GitHub: ${url} answered without a stargazers_count`);
-  const count = `<b class="stars-count">${atLeast(repo.stargazers_count)}</b>`, written = [];
-  for (const [at, was] of sources) {
-    const now = was.replace(/<b class="stars-count">[^<]*<\/b>/g, count);
-    if (now !== was) (writeFileSync(at, now), sources.set(at, now), written.push(label(at)), at === resolve(PAGE) && (html = now));
+  const stars = await fetch(url, { signal: AbortSignal.timeout(10_000) })
+    .then(async (res) => (res.ok ? (await res.json())?.stargazers_count : Promise.reject(new Error(`answered ${res.status}`))))
+    .then((n) => (typeof n === "number" ? n : Promise.reject(new Error("answered without a stargazers_count"))))
+    .catch((/** @type {Error} */ error) => (problems.push(`the stars on GitHub: ${url}: ${error.message}; no page's count written`), null));
+  if (stars !== null) {
+    const shown = atLeast(stars), count = `<b class="stars-count">${shown}</b>`, written = [];
+    for (const [at, was] of sources) {
+      const now = was.replace(/<b class="stars-count">[^<]*<\/b>/g, count);
+      if (now !== was) (writeFileSync(at, now), sources.set(at, now), written.push(label(at)), at === resolve(PAGE) && (html = now));
+    }
+    console.log(`The stars on GitHub: ${stars}, written as ${shown}${written.length ? ` into ${written.join(", ")}` : ", as every page has it"}`);
   }
-  console.log(`The stars on GitHub: ${repo.stargazers_count}, written as ${atLeast(repo.stargazers_count)}${written.length ? ` into ${written.join(", ")}` : ", as every page has it"}`);
 }
 
 // ── Every app's icon ──
