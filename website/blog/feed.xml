@@ -5,8 +5,16 @@
 <id>https://bitview.space/blog/</id>
 <link rel="alternate" type="text/html" href="https://bitview.space/blog/" />
 <link rel="self" type="application/atom+xml" href="https://bitview.space/blog/feed.xml" />
-<updated>2026-12-13T00:00:00Z</updated>
+<updated>2026-12-15T00:00:00Z</updated>
 <author><name>Bitview</name></author>
+<entry>
+<title>Coins last moved this year took 64% of the losses realized since Dec 1</title>
+<id>https://bitview.space/blog/losses-this-years-coins/</id>
+<link rel="alternate" type="text/html" href="https://bitview.space/blog/losses-this-years-coins/" />
+<published>2026-12-15T00:00:00Z</published>
+<updated>2026-12-15T00:00:00Z</updated>
+<summary>From Dec 1 to 15, coins spent below what they last moved at realized $57.0B in losses, $36.5B of it on coins last moved in 2026.</summary>
+</entry>
 <entry>
 <title>Exposed bitcoin just had its biggest fall on record</title>
 <id>https://bitview.space/blog/exposed-record-fall/</id>
