@@ -1,16 +1,4 @@
 {
-  "_context": {
-    "hashrateMap": {
-      "value": "Cambridge's country estimate for January 2022: United States 37.8%, China 21.1%, Kazakhstan 13.2%, Canada 6.5%, Russia 4.7%.",
-      "source": "https://www.jbs.cam.ac.uk/2022/bitcoin-mining-new-data-reveal-a-surprising-resurgence/",
-      "date": "2026-11-30"
-    },
-    "hashrateMapCaveat": {
-      "value": "It rests on location data reported by partner mining pools, which miners can hide.",
-      "source": "https://www.jbs.cam.ac.uk/2022/bitcoin-mining-new-data-reveal-a-surprising-resurgence/",
-      "date": "2026-11-30"
-    }
-  },
   "foundryusa": {
     "operator": {
       "value": "Foundry Digital LLC, a DCG subsidiary.",

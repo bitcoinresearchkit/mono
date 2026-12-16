@@ -100,12 +100,12 @@ if (written !== html) {
 }
 
 // ── The sitemap: every public page (the front page, its rows and every page its footer links to), and the pool pages
-// Miners keeps a profile for (miners/pools.json: its keys that are pool slugs, as the page reads them); Studio's places in
+// Miners keeps a profile for (miners/pools.json: its keys); Studio's places in
 // its own, studio/sitemap.xml ──
 
 const ORIGIN = "https://bitview.space";
 const SITEMAP = join(SITE, "sitemap.xml");
-const poolPages = Object.keys(JSON.parse(readFileSync(join(SITE, "miners", "pools.json"), "utf8"))).filter((slug) => /^[a-z0-9]+$/.test(slug) && slug !== "unknown").map((slug) => `/miners/${slug}/`);
+const poolPages = Object.keys(JSON.parse(readFileSync(join(SITE, "miners", "pools.json"), "utf8"))).filter((slug) => slug !== "unknown").map((slug) => `/miners/${slug}/`);
 // (On it: in its rows, APPS or DEV, or linked from its footer; or unlisted, in UNLISTED: served at its address,
 // with its icon, but off the front page and the sitemap, until it's ready to be listed.)
 const footer = tags(/<footer\b[^>]*>([\s\S]*?)<\/footer>/i.exec(html)?.[1] ?? "", "a").map((tag) => tag.href);
@@ -307,8 +307,9 @@ for (const name of folders)
 
 // (How many have starred the repository, as GitHub says now, written into every page's count, a link's
 // <b class="stars-count">: pages never ask GitHub themselves, so nothing waits on it, moves as it answers or fails, and no
-// node tells it who reads them. Two figures and a "+", rounded down, so a count stays true as more star it. Left as it
-// is when GitHub doesn't answer; never checked, as it moves on its own.)
+// node tells it who reads them. Two figures and a "+", rounded down, so a count stays true as more star it. When GitHub
+// doesn't answer it's a problem the run reports and fails on, and no count is written, stale or empty; never checked,
+// as it moves on its own.)
 /** A count as two figures and a "+", rounded down: 176 "170+", 1,234 "1.2k+", 47,321 "47k+", 1,250,000 "1.2M+". */
 const atLeast = (/** @type {number} */ n) => {
   const power = n >= 1e6 ? 2 : n >= 1e3 ? 1 : 0, value = n / 1000 ** power;
@@ -316,15 +317,18 @@ const atLeast = (/** @type {number} */ n) => {
   return `${+(Math.floor(value / step + 1e-9) * step).toFixed(1)}${["", "k", "M"][power]}+`;
 };
 if (!check) {
-  const repo = await fetch("https://api.github.com/repos/bitcoinresearchkit/mono", { signal: AbortSignal.timeout(10_000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  if (typeof repo?.stargazers_count !== "number") console.log("The stars on GitHub: GitHub didn't answer, every page's count left as it is");
-  else {
-    const count = `<b class="stars-count">${atLeast(repo.stargazers_count)}</b>`, written = [];
+  const url = "https://api.github.com/repos/bitcoinresearchkit/mono";
+  const stars = await fetch(url, { signal: AbortSignal.timeout(10_000) })
+    .then(async (res) => (res.ok ? (await res.json())?.stargazers_count : Promise.reject(new Error(`answered ${res.status}`))))
+    .then((n) => (typeof n === "number" ? n : Promise.reject(new Error("answered without a stargazers_count"))))
+    .catch((/** @type {Error} */ error) => (problems.push(`the stars on GitHub: ${url}: ${error.message}; no page's count written`), null));
+  if (stars !== null) {
+    const shown = atLeast(stars), count = `<b class="stars-count">${shown}</b>`, written = [];
     for (const [at, was] of sources) {
       const now = was.replace(/<b class="stars-count">[^<]*<\/b>/g, count);
       if (now !== was) (writeFileSync(at, now), sources.set(at, now), written.push(label(at)), at === resolve(PAGE) && (html = now));
     }
-    console.log(`The stars on GitHub: ${repo.stargazers_count}, written as ${atLeast(repo.stargazers_count)}${written.length ? ` into ${written.join(", ")}` : ", as every page has it"}`);
+    console.log(`The stars on GitHub: ${stars}, written as ${shown}${written.length ? ` into ${written.join(", ")}` : ", as every page has it"}`);
   }
 }
 
