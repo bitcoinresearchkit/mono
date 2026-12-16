@@ -46,8 +46,8 @@ pub fn aliases() -> Vec<SeriesAlias> {
 #[derive(Traversable)]
 pub struct Exposure<M: StorageMode = Rw> {
     /// Every spendable coin whose public key is on the chain: the exposed addresses' and bare
-    /// multisig's (`p2ms_supply`), whose keys its script holds. Its share is of all unspent
-    /// outputs. Read from the two when asked, never stored.
+    /// multisig's, whose keys its script holds, summed and stored by the exposed plugin. Its share is of all unspent
+    /// outputs.
     #[traversable(
         wrap = "exposed",
         rename = "all",
@@ -176,21 +176,13 @@ impl ExposedSupply {
     fn new(
         ctx: &ImportContext<'_>,
         version: Version,
-        exposed_address_supply: &CachedSeries<Sats>,
-        p2ms_supply: &impl ReadableCloneableVec<Height, Sats>,
+        exposed_supply: &impl ReadableCloneableVec<Height, Sats>,
         all_supply: &impl ReadableCloneableVec<Height, Sats>,
     ) -> Self {
-        let sats = LazyIndexedVec::new(
-            "exposed_supply_sats_source",
-            version,
-            exposed_address_supply,
-            p2ms_supply,
-            |_, addresses: Sats, multisig: Sats| addresses + multisig,
-        );
         let value = LazySpotValuePerBlock::from_sats_source(
             "exposed_supply",
             version,
-            &sats,
+            exposed_supply,
             ctx.mappings,
             ctx.spot,
         );
@@ -261,12 +253,13 @@ impl TopExposed {
 }
 
 impl Exposure {
-    /// `exposed_address_supply` is the root's, the top addresses' share denominator; `all_supply`
-    /// is all unspent outputs'.
+    /// `exposed_address_supply` is the root's, the top addresses' share denominator;
+    /// `exposed_supply` is the exposed plugin's stored sum of it and bare multisig's;
+    /// `all_supply` is all unspent outputs'.
     pub fn import(
         ctx: &ImportContext<'_>,
         exposed_address_supply: &CachedSeries<Sats>,
-        p2ms_supply: &impl ReadableCloneableVec<Height, Sats>,
+        exposed_supply: &impl ReadableCloneableVec<Height, Sats>,
         all_supply: &impl ReadableCloneableVec<Height, Sats>,
     ) -> Result<Self> {
         let version = ctx.version + Version::ONE;
@@ -276,8 +269,7 @@ impl Exposure {
             all: ExposedSupply::new(
                 ctx,
                 version,
-                exposed_address_supply,
-                p2ms_supply,
+                exposed_supply,
                 all_supply,
             ),
             inflow: flow("exposed_address_inflow")?,

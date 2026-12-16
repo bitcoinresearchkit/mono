@@ -27,6 +27,7 @@ bitview_plugin_blocks = { workspace = true }
 bitview_plugin_coinflow = { workspace = true }
 bitview_plugin_cointime = { workspace = true }
 bitview_plugin_entry = { workspace = true }
+bitview_plugin_exposed = { workspace = true }
 bitview_plugin_holders = { workspace = true }
 bitview_plugin_indexer = { workspace = true }
 bitview_plugin_inputs = { workspace = true }

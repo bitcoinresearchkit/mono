@@ -25,10 +25,10 @@ impl Vecs {
         windows: &Windows<&LazyWindowStartVec>,
         prices: &PriceVecs,
         totals: ShareTotals<'_>,
-        p2ms_supply: &impl ReadableCloneableVec<Height, Sats>,
+        exposed_supply: &impl ReadableCloneableVec<Height, Sats>,
     ) -> Result<Self> {
         STORAGE.import_with_recovery(context, || {
-            Self::import_inner(context, mappings, windows, prices, totals, p2ms_supply)
+            Self::import_inner(context, mappings, windows, prices, totals, exposed_supply)
         })
     }
 
@@ -38,7 +38,7 @@ impl Vecs {
         windows: &Windows<&LazyWindowStartVec>,
         prices: &PriceVecs,
         totals: ShareTotals<'_>,
-        p2ms_supply: &impl ReadableCloneableVec<Height, Sats>,
+        exposed_supply: &impl ReadableCloneableVec<Height, Sats>,
     ) -> Result<Self> {
         let db = STORAGE.open_database(context, 20_000_000)?;
         let caps = RealizedCaps::import_caps(&db, SAVED_CHECKPOINTS)?;
@@ -60,7 +60,7 @@ impl Vecs {
         let exposure = Box::new(Exposure::import(
             &ctx,
             &all.exposed.supply.value.stored,
-            p2ms_supply,
+            exposed_supply,
             totals.supply,
         )?);
         let address_supply = all.supply.read_only_boxed_clone();

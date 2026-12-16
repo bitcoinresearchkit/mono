@@ -8,6 +8,7 @@ use bitview_plugin_blocks::Vecs as Blocks;
 use bitview_plugin_coinflow::Vecs as Coinflow;
 use bitview_plugin_cointime::Vecs as Cointime;
 use bitview_plugin_entry::Vecs as Entry;
+use bitview_plugin_exposed::Vecs as Exposed;
 use bitview_plugin_holders::Vecs as Holders;
 use bitview_plugin_indexer::Indexer;
 use bitview_plugin_inputs::Vecs as Inputs;
@@ -84,6 +85,9 @@ pub struct DefaultPlugins<M: StorageMode = Rw> {
     #[plugin_set(has = bitview_plugin_pools::HasPools<M>)]
     pools: Box<Pools<M>>,
     patoshi: Box<Patoshi<M>>,
+    // A stored input of the addresses' exposed series, not a series of its own: off the tree.
+    #[traversable(hidden)]
+    exposed: Box<Exposed<M>>,
     #[plugin_set(has = bitview_plugin_utxo_set::HasUtxoSet<M>)]
     utxo_set: Box<UtxoSet<M>>,
     market: Box<Market<M>>,

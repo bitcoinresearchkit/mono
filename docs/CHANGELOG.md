@@ -172,7 +172,7 @@ advisories. 1,847 series ids are new, 93 renamed ones answer as aliases and none
   and then as coins leaving an exposed address. Only addresses exposed before the spending transaction count as outflow.
 - The exposed bitcoin at addresses and in bare multisig together: `exposed_supply`, the exposed addresses'
   (`exposed_address_supply`) and bare multisig's (`p2ms_supply`), whose keys its script holds, with `exposed_supply_usd`, `exposed_market_cap` and `exposed_supply_share`, its share of all
-  unspent outputs (`circulating_supply`). Read from the two when asked, never stored.
+  unspent outputs (`circulating_supply`). The sum is stored per block.
 - Where the exposed bitcoin goes: of what leaves addresses whose public key is shown on the chain, the part paid to
   addresses whose key is still hidden (hashed addresses that never spent), as
   `exposed_address_outflow_to_hidden_address`, and the same for pay-to-public-key outputs alone, a part of
