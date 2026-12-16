@@ -3356,6 +3356,21 @@ const _ExposedCount = _s({
 
 /**
  * @typedef {{
+ *   btc: SeriesPattern1<?Bitcoin>,
+ *   usd: SeriesPattern1<?Dollars>,
+ *   marketCap: SeriesPattern1<?Dollars>,
+ *   share: SeriesPattern1<?Percent>,
+ * }} ExposedSupply
+ */
+const _ExposedSupply = _s({
+  btc: [_i1, '*_supply'],
+  usd: [_i1, '*_supply_usd'],
+  marketCap: [_i1, '*_market_cap'],
+  share: [_i1, '*_supply_share'],
+});
+
+/**
+ * @typedef {{
  *   funded: SeriesPattern1<Count>,
  *   total: SeriesPattern1<Count>,
  * }} FundedTotal
@@ -6476,6 +6491,7 @@ const _AddressesReuse = _s({
  *   supply: PredicateSupply,
  *   events: ReuseEvents,
  *   lastSigned: LastSigned,
+ *   all: ExposedSupply,
  *   inflow: ValueFlow,
  *   revealed: ValueFlow,
  *   outflow: ValueFlow,
@@ -6491,11 +6507,12 @@ const _Reuse = _s({
   supply: [_PredicateSupply, '*_address'],
   events: [_ReuseEvents, ''],
   lastSigned: [_LastSigned, 'last_signed'],
+  all: [_ExposedSupply, '*'],
   inflow: [_ValueFlow, '*_address_inflow'],
   revealed: [_ValueFlow, '*_address_revealed'],
   outflow: [_ValueFlow, '*_address_outflow'],
   top: [_TopExposed, '*_address'],
-  halfAddressCount: [_i1, '*_supply_half_address_count'],
+  halfAddressCount: [_i1, '*_address_supply_half_address_count'],
   outflowToHiddenAddress: [_ValueFlow, '*_address_outflow_to_hidden_address'],
   p2pkOutflowToHiddenAddress: [_ValueFlow, 'p2pk_*_address_outflow_to_hidden_address'],
   neverSpent: [_NeverSpent, 'never_spent_*_address'],
@@ -8171,7 +8188,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.14.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "99435d21cd8ec03f6dc159c851948b962fc33e35bb11c60d7f656d3a3ba84d0c";
+  static HASH = "8e09bdc781af30ee0f0d68d87d07a06d35394e8079f985069777427eb872bf49";
 
   INDEXES = /** @type {const} */ ([
     "minute10",
@@ -9528,7 +9545,7 @@ class BitviewClient extends BitviewClientBase {
   /**
    * Funded addresses by type, exposure, last signed year and balance
    *
-   * Every address holding unspent outputs after the latest published block, by address type, exposure, the calendar year it last signed and balance: each cell's address count and the BTC they hold. Summed, the cells give the funded address count and the bitcoin addresses hold (the genesis output included, which Bitcoin Core leaves out of the UTXO set), overall or along any of these. Returns `{ height, hash, date, count, supply, edges, groups }`. `edges` are the balance bins' edges: bin `i` holds balances from `edges[i]` up to, not including, `edges[i + 1]`; bin 0 is a zero balance (only zero-value outputs held), the others cover 1 satoshi to the 21M BTC cap, 16 a decade: edges at 10^(k/16) satoshis rounded, each listed once, so every power of ten is one and the lowest bins are a satoshi or two wide. `groups` has one entry per type, exposure and year holding any address, `{ type, exposed, last_signed_year, count, supply, bins }`, its `bins` columns `{ bin, count, supply }` from the lowest balances. Types are p2pk (33- and 65-byte keys together), p2pkh, p2sh, p2wpkh, p2wsh and p2tr. An address is exposed once the chain shows its public key: a pay-to-key or Taproot address from its funding, any other once it spent. Counted per address: a key made public by another address of the same key isn't counted; that was 2,832 BTC (0.04% more exposed) at block 979,786. The last-signed year is the UTC calendar year of the address's last spend, or of its first funding if it never spent: funding it more keeps the year, and an address emptied and funded again counts from that funding. Amounts are BTC.
+   * Every address holding unspent outputs after the latest published block, by address type, exposure, the calendar year it last signed and balance: each cell's address count and the BTC they hold. Summed, the cells give the funded address count and the bitcoin addresses hold, overall or along any of these. Returns `{ height, hash, date, count, supply, edges, groups }`. `edges` are the balance bins' edges: bin `i` holds balances from `edges[i]` up to, not including, `edges[i + 1]`; bin 0 is a zero balance (only zero-value outputs held), the others cover 1 satoshi to the 21M BTC cap, 16 a decade: edges at 10^(k/16) satoshis rounded, each listed once, so every power of ten is one and the lowest bins are a satoshi or two wide. `groups` has one entry per type, exposure and year holding any address, `{ type, exposed, last_signed_year, count, supply, bins }`, its `bins` columns `{ bin, count, supply }` from the lowest balances. Types are p2pk (33- and 65-byte keys together), p2pkh, p2sh, p2wpkh, p2wsh and p2tr. An address is exposed once the chain shows its public key: a pay-to-key or Taproot address from its funding, any other once it spent. Counted per address: a key made public by another address of the same key isn't counted; that was 2,832 BTC (0.04% more exposed) at block 979,786. The last-signed year is the UTC calendar year of the address's last spend, or of its first funding if it never spent: funding it more keeps the year, and an address emptied and funded again counts from that funding. Amounts are BTC.
    *
    * Endpoint: `GET /api/address/breakdown`
    * @param {object} [options]

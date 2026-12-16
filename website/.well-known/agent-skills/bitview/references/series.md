@@ -1,6 +1,6 @@
 # Bitview series by topic
 
-33594 series. Find one with `GET https://bitview.space/api/series/search?q=<plain words>`; this map is for browsing. Each branch lists its series count and first ids; a family's later members are left out of the branches, as they repeat the first one's series.
+33598 series. Find one with `GET https://bitview.space/api/series/search?q=<plain words>`; this map is for browsing. Each branch lists its series count and first ids; a family's later members are left out of the branches, as they repeat the first one's series.
 
 ## Branches
 
@@ -183,7 +183,7 @@
 - `addresses.avg_balance` (2): `address_balance_avg`, `address_balance_avg_usd`
 - `addresses.reused` (49): `funded_reused_address_count`, `total_reused_address_count`, `reused_address_supply`, `reused_address_supply_usd`, `reused_address_market_cap`
 - `addresses.respent` (43): `funded_respent_address_count`, `total_respent_address_count`, `respent_address_supply`, `respent_address_supply_usd`, `respent_address_market_cap`
-- `addresses.exposed` (272): `funded_exposed_address_count`, `total_exposed_address_count`, `exposed_address_supply`, `exposed_address_supply_usd`, `exposed_address_market_cap`
+- `addresses.exposed` (276): `funded_exposed_address_count`, `total_exposed_address_count`, `exposed_address_supply`, `exposed_address_supply_usd`, `exposed_address_market_cap`
 - `addresses.supply` (12): `address_supply`, `address_supply_usd`, `address_market_cap`, `address_supply_delta_24h`, `address_supply_delta_1w`
 - `addresses.capital` (11): `address_capital`, `address_realized_cap`, `address_capital_delta_24h`, `address_capital_delta_1w`, `address_capital_delta_1m`
 - `addresses.types` (1662): `p2pk_funded_address_count`, `p2pk_funded_address_count_delta_24h`, `p2pk_funded_address_count_delta_1w`, `p2pk_funded_address_count_delta_1m`, `p2pk_funded_address_count_delta_1y`
