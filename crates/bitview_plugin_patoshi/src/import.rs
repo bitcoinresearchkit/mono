@@ -36,6 +36,7 @@ impl Vecs {
             ),
             supply: Supply::import(&db, "patoshi_supply", version, mappings, &spot)?,
             outflow: CumulativeValue::import(&db, "patoshi_outflow", version, mappings, window_starts)?,
+            coinbases: None,
             db,
         };
         STORAGE.finalize_database(&this.db)?;

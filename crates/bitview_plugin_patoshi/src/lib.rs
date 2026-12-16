@@ -7,6 +7,7 @@ mod compute;
 mod dependencies;
 mod import;
 
+use compute::Coinbases;
 pub use dependencies::Dependencies;
 
 use bitview_distribution::families::{CumulativeValue, Supply};
@@ -27,6 +28,7 @@ pub const ID: PluginId = STORAGE.id();
 pub struct Vecs<M: StorageMode = Rw> {
     #[traversable(skip)]
     db: Database,
+    coinbases: M::WriteOnly<Option<Coinbases>>,
 
     /// Whether the block is on Jameson Lopp's published list (github.com/jlopp/bitcoin-utils,
     /// carried unchanged) of the blocks that show Sergio Demian Lerner's coinbase extra-nonce
