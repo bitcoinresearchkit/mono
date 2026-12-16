@@ -75,6 +75,7 @@ bitview_plugin_market = { version = "0.14.0", path = "crates/bitview_plugin_mark
 bitview_plugin_mining = { version = "0.14.0", path = "crates/bitview_plugin_mining" }
 bitview_plugin_op_return = { version = "0.14.0", path = "crates/bitview_plugin_op_return" }
 bitview_plugin_outputs = { version = "0.14.0", path = "crates/bitview_plugin_outputs" }
+bitview_plugin_patoshi = { version = "0.14.0", path = "crates/bitview_plugin_patoshi" }
 bitview_plugin_pools = { version = "0.14.0", path = "crates/bitview_plugin_pools" }
 bitview_plugin_price = { version = "0.14.0", path = "crates/bitview_plugin_price" }
 bitview_plugin_profitability = { version = "0.14.0", path = "crates/bitview_plugin_profitability" }

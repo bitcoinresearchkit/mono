@@ -1,12 +1,12 @@
 use bitview_plugin::ImportContext;
 use bitview_plugin_indexer::Indexer;
 use bitview_plugin_mappings::Vecs as MappingsVecs;
-use bitview_vecs::{CumulativeRolling, PerBlockCumulativeRolling};
+use bitview_vecs::{CumulativeRolling, LazyIndexedVec, PerBlockCumulativeRolling};
 use brk_error::Result;
 
 use super::{
     BlockRolling, CoinbaseLocktime, DifficultyVecs, Fullness, HalvingVecs, IntervalVecs, STORAGE,
-    Vecs, VersionSignals, count,
+    Vecs, VersionSignals, count, extra_nonce,
 };
 
 impl Vecs {
@@ -73,6 +73,13 @@ impl Vecs {
             )?,
             version_signals: VersionSignals::import(&db, version, mappings, &window_starts)?,
             coinbase_locktime: CoinbaseLocktime::import(&db, version, mappings, &window_starts)?,
+            coinbase_extra_nonce: LazyIndexedVec::new(
+                "coinbase_extra_nonce",
+                version,
+                &blocks.coinbase_tag,
+                &blocks.difficulty,
+                extra_nonce::read,
+            ),
             db,
         };
         STORAGE.finalize_database(&this.db)?;

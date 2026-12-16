@@ -2082,23 +2082,24 @@ const _i16 = /** @type {const} */ (["year10"]);
 const _i17 = /** @type {const} */ (["halving_epoch"]);
 const _i18 = /** @type {const} */ (["difficulty_epoch"]);
 const _i19 = /** @type {const} */ (["height"]);
-const _i20 = /** @type {const} */ (["tx_index"]);
-const _i21 = /** @type {const} */ (["txin_index"]);
+const _i20 = /** @type {const} */ (["height"]);
+const _i21 = /** @type {const} */ (["tx_index"]);
 const _i22 = /** @type {const} */ (["txin_index"]);
-const _i23 = /** @type {const} */ (["txout_index"]);
+const _i23 = /** @type {const} */ (["txin_index"]);
 const _i24 = /** @type {const} */ (["txout_index"]);
-const _i25 = /** @type {const} */ (["empty_script_output_index"]);
-const _i26 = /** @type {const} */ (["op_return_output_index"]);
-const _i27 = /** @type {const} */ (["p2a_address_index"]);
-const _i28 = /** @type {const} */ (["p2ms_output_index"]);
-const _i29 = /** @type {const} */ (["p2pk33_address_index"]);
-const _i30 = /** @type {const} */ (["p2pk65_address_index"]);
-const _i31 = /** @type {const} */ (["p2pkh_address_index"]);
-const _i32 = /** @type {const} */ (["p2sh_address_index"]);
-const _i33 = /** @type {const} */ (["p2tr_address_index"]);
-const _i34 = /** @type {const} */ (["p2wpkh_address_index"]);
-const _i35 = /** @type {const} */ (["p2wsh_address_index"]);
-const _i36 = /** @type {const} */ (["unknown_script_output_index"]);
+const _i25 = /** @type {const} */ (["txout_index"]);
+const _i26 = /** @type {const} */ (["empty_script_output_index"]);
+const _i27 = /** @type {const} */ (["op_return_output_index"]);
+const _i28 = /** @type {const} */ (["p2a_address_index"]);
+const _i29 = /** @type {const} */ (["p2ms_output_index"]);
+const _i30 = /** @type {const} */ (["p2pk33_address_index"]);
+const _i31 = /** @type {const} */ (["p2pk65_address_index"]);
+const _i32 = /** @type {const} */ (["p2pkh_address_index"]);
+const _i33 = /** @type {const} */ (["p2sh_address_index"]);
+const _i34 = /** @type {const} */ (["p2tr_address_index"]);
+const _i35 = /** @type {const} */ (["p2wpkh_address_index"]);
+const _i36 = /** @type {const} */ (["p2wsh_address_index"]);
+const _i37 = /** @type {const} */ (["unknown_script_output_index"]);
 
 /**
  * @template T
@@ -2147,23 +2148,24 @@ function _seriesPattern(client, name, indexes) {
 /** @template T @typedef {{ name: string, by: { readonly halving_epoch: SeriesEndpoint<T> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T>|undefined }} SeriesPattern17 */
 /** @template T @typedef {{ name: string, by: { readonly difficulty_epoch: SeriesEndpoint<T> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T>|undefined }} SeriesPattern18 */
 /** @template T @typedef {{ name: string, by: { readonly height: SeriesEndpoint<T> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T>|undefined }} SeriesPattern19 */
-/** @template T @typedef {{ name: string, by: { readonly tx_index: SeriesEndpoint<T> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T>|undefined }} SeriesPattern20 */
-/** @template T @typedef {{ name: string, by: { readonly txin_index: SeriesEndpoint<T> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T>|undefined }} SeriesPattern21 */
-/** @template T @typedef {{ name: string, by: { readonly txin_index: SeriesEndpoint<T | null> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T | null>|undefined }} SeriesPattern22 */
-/** @template T @typedef {{ name: string, by: { readonly txout_index: SeriesEndpoint<T> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T>|undefined }} SeriesPattern23 */
-/** @template T @typedef {{ name: string, by: { readonly txout_index: SeriesEndpoint<T | null> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T | null>|undefined }} SeriesPattern24 */
-/** @template T @typedef {{ name: string, by: { readonly empty_script_output_index: SeriesEndpoint<T> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T>|undefined }} SeriesPattern25 */
-/** @template T @typedef {{ name: string, by: { readonly op_return_output_index: SeriesEndpoint<T> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T>|undefined }} SeriesPattern26 */
-/** @template T @typedef {{ name: string, by: { readonly p2a_address_index: SeriesEndpoint<T> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T>|undefined }} SeriesPattern27 */
-/** @template T @typedef {{ name: string, by: { readonly p2ms_output_index: SeriesEndpoint<T> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T>|undefined }} SeriesPattern28 */
-/** @template T @typedef {{ name: string, by: { readonly p2pk33_address_index: SeriesEndpoint<T> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T>|undefined }} SeriesPattern29 */
-/** @template T @typedef {{ name: string, by: { readonly p2pk65_address_index: SeriesEndpoint<T> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T>|undefined }} SeriesPattern30 */
-/** @template T @typedef {{ name: string, by: { readonly p2pkh_address_index: SeriesEndpoint<T> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T>|undefined }} SeriesPattern31 */
-/** @template T @typedef {{ name: string, by: { readonly p2sh_address_index: SeriesEndpoint<T> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T>|undefined }} SeriesPattern32 */
-/** @template T @typedef {{ name: string, by: { readonly p2tr_address_index: SeriesEndpoint<T> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T>|undefined }} SeriesPattern33 */
-/** @template T @typedef {{ name: string, by: { readonly p2wpkh_address_index: SeriesEndpoint<T> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T>|undefined }} SeriesPattern34 */
-/** @template T @typedef {{ name: string, by: { readonly p2wsh_address_index: SeriesEndpoint<T> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T>|undefined }} SeriesPattern35 */
-/** @template T @typedef {{ name: string, by: { readonly unknown_script_output_index: SeriesEndpoint<T> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T>|undefined }} SeriesPattern36 */
+/** @template T @typedef {{ name: string, by: { readonly height: SeriesEndpoint<T | null> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T | null>|undefined }} SeriesPattern20 */
+/** @template T @typedef {{ name: string, by: { readonly tx_index: SeriesEndpoint<T> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T>|undefined }} SeriesPattern21 */
+/** @template T @typedef {{ name: string, by: { readonly txin_index: SeriesEndpoint<T> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T>|undefined }} SeriesPattern22 */
+/** @template T @typedef {{ name: string, by: { readonly txin_index: SeriesEndpoint<T | null> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T | null>|undefined }} SeriesPattern23 */
+/** @template T @typedef {{ name: string, by: { readonly txout_index: SeriesEndpoint<T> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T>|undefined }} SeriesPattern24 */
+/** @template T @typedef {{ name: string, by: { readonly txout_index: SeriesEndpoint<T | null> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T | null>|undefined }} SeriesPattern25 */
+/** @template T @typedef {{ name: string, by: { readonly empty_script_output_index: SeriesEndpoint<T> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T>|undefined }} SeriesPattern26 */
+/** @template T @typedef {{ name: string, by: { readonly op_return_output_index: SeriesEndpoint<T> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T>|undefined }} SeriesPattern27 */
+/** @template T @typedef {{ name: string, by: { readonly p2a_address_index: SeriesEndpoint<T> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T>|undefined }} SeriesPattern28 */
+/** @template T @typedef {{ name: string, by: { readonly p2ms_output_index: SeriesEndpoint<T> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T>|undefined }} SeriesPattern29 */
+/** @template T @typedef {{ name: string, by: { readonly p2pk33_address_index: SeriesEndpoint<T> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T>|undefined }} SeriesPattern30 */
+/** @template T @typedef {{ name: string, by: { readonly p2pk65_address_index: SeriesEndpoint<T> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T>|undefined }} SeriesPattern31 */
+/** @template T @typedef {{ name: string, by: { readonly p2pkh_address_index: SeriesEndpoint<T> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T>|undefined }} SeriesPattern32 */
+/** @template T @typedef {{ name: string, by: { readonly p2sh_address_index: SeriesEndpoint<T> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T>|undefined }} SeriesPattern33 */
+/** @template T @typedef {{ name: string, by: { readonly p2tr_address_index: SeriesEndpoint<T> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T>|undefined }} SeriesPattern34 */
+/** @template T @typedef {{ name: string, by: { readonly p2wpkh_address_index: SeriesEndpoint<T> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T>|undefined }} SeriesPattern35 */
+/** @template T @typedef {{ name: string, by: { readonly p2wsh_address_index: SeriesEndpoint<T> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T>|undefined }} SeriesPattern36 */
+/** @template T @typedef {{ name: string, by: { readonly unknown_script_output_index: SeriesEndpoint<T> }, indexes: () => readonly Index[], get: (index: Index) => SeriesEndpoint<T>|undefined }} SeriesPattern37 */
 
 /**
  * Builds a series-tree node, or a leaf, from its base or series name.
@@ -3570,197 +3572,6 @@ const _AddressesWindows = _s({
 
 /**
  * @typedef {{
- *   btc: SeriesPattern1<?Bitcoin>,
- *   usd: SeriesPattern1<?Dollars>,
- *   marketCap: SeriesPattern1<?Dollars>,
- * }} SpotValue
- */
-const _SpotValue = _s({
-  btc: [_i1, '*_supply'],
-  usd: [_i1, '*_supply_usd'],
-  marketCap: [_i1, '*_market_cap'],
-});
-
-/**
- * @typedef {{
- *   vaulted: SpotValue,
- *   hodledOrLost: SpotValue,
- *   active: SpotValue,
- * }} CointimeSupply
- */
-const _CointimeSupply = _s({
-  vaulted: [_SpotValue, '*'],
-  hodledOrLost: [_SpotValue, 'hodled_or_lost'],
-  active: [_SpotValue, 'active'],
-});
-
-/**
- * @typedef {{
- *   supply: SpotValue,
- * }} Side
- */
-const _Side = _s({
-  supply: [_SpotValue, '*'],
-});
-
-/**
- * @typedef {{
- *   spendingRate: SeriesPattern1<?PerDay>,
- *   spendingExposure: SeriesPattern1<?Float>,
- *   mobility: SeriesPattern1<?Ratio>,
- *   mobile: Side,
- *   immobile: Side,
- * }} Range
- */
-const _Range = _s({
-  spendingRate: [_i1, '*_spending_rate'],
-  spendingExposure: [_i1, '*_spending_exposure'],
-  mobility: [_i1, '*_mobility'],
-  mobile: [_Side, '*_mobile'],
-  immobile: [_Side, '*_immobile'],
-});
-
-/**
- * @typedef {{
- *   total: SpotValue,
- *   share: SeriesPattern1<?Percent>,
- * }} BandSupply
- */
-const _BandSupply = _s({
-  total: [_SpotValue, '*'],
-  share: [_i1, '*_supply_share'],
-});
-
-/**
- * @typedef {{
- *   supply: BandSupply,
- *   capital: BandCapital,
- * }} Band
- */
-const _Band = _s({
-  supply: [_BandSupply, '*'],
-  capital: [_BandCapital, '*'],
-});
-
-/**
- * @typedef {{
- *   profitOver1000Percent: Band,
- *   profit500To1000Percent: Band,
- *   profit300To500Percent: Band,
- *   profit200To300Percent: Band,
- *   profit100To200Percent: Band,
- *   profit90To100Percent: Band,
- *   profit80To90Percent: Band,
- *   profit70To80Percent: Band,
- *   profit60To70Percent: Band,
- *   profit50To60Percent: Band,
- *   profit40To50Percent: Band,
- *   profit30To40Percent: Band,
- *   profit20To30Percent: Band,
- *   profit10To20Percent: Band,
- *   profit0To10Percent: Band,
- *   loss0To10Percent: Band,
- *   loss10To20Percent: Band,
- *   loss20To30Percent: Band,
- *   loss30To40Percent: Band,
- *   loss40To50Percent: Band,
- *   loss50To60Percent: Band,
- *   loss60To70Percent: Band,
- *   loss70To80Percent: Band,
- *   loss80To90Percent: Band,
- *   loss90To100Percent: Band,
- * }} ProfitabilityRange
- */
-const _ProfitabilityRange = _s({
-  profitOver1000Percent: [_Band, '*_profit_over_1000_percent'],
-  profit500To1000Percent: [_Band, '*_profit_500_to_1000_percent'],
-  profit300To500Percent: [_Band, '*_profit_300_to_500_percent'],
-  profit200To300Percent: [_Band, '*_profit_200_to_300_percent'],
-  profit100To200Percent: [_Band, '*_profit_100_to_200_percent'],
-  profit90To100Percent: [_Band, '*_profit_90_to_100_percent'],
-  profit80To90Percent: [_Band, '*_profit_80_to_90_percent'],
-  profit70To80Percent: [_Band, '*_profit_70_to_80_percent'],
-  profit60To70Percent: [_Band, '*_profit_60_to_70_percent'],
-  profit50To60Percent: [_Band, '*_profit_50_to_60_percent'],
-  profit40To50Percent: [_Band, '*_profit_40_to_50_percent'],
-  profit30To40Percent: [_Band, '*_profit_30_to_40_percent'],
-  profit20To30Percent: [_Band, '*_profit_20_to_30_percent'],
-  profit10To20Percent: [_Band, '*_profit_10_to_20_percent'],
-  profit0To10Percent: [_Band, '*_profit_0_to_10_percent'],
-  loss0To10Percent: [_Band, '*_loss_0_to_10_percent'],
-  loss10To20Percent: [_Band, '*_loss_10_to_20_percent'],
-  loss20To30Percent: [_Band, '*_loss_20_to_30_percent'],
-  loss30To40Percent: [_Band, '*_loss_30_to_40_percent'],
-  loss40To50Percent: [_Band, '*_loss_40_to_50_percent'],
-  loss50To60Percent: [_Band, '*_loss_50_to_60_percent'],
-  loss60To70Percent: [_Band, '*_loss_60_to_70_percent'],
-  loss70To80Percent: [_Band, '*_loss_70_to_80_percent'],
-  loss80To90Percent: [_Band, '*_loss_80_to_90_percent'],
-  loss90To100Percent: [_Band, '*_loss_90_to_100_percent'],
-});
-
-/**
- * @typedef {{
- *   all: ProfitabilityRange,
- *   sth: ProfitabilityRange,
- *   lth: ProfitabilityRange,
- * }} Profitability
- */
-const _Profitability = _s({
-  all: [_ProfitabilityRange, ''],
-  sth: [_ProfitabilityRange, '*'],
-  lth: [_ProfitabilityRange, 'lth'],
-});
-
-/**
- * @typedef {{
- *   _2009: SpotValue,
- *   _2010: SpotValue,
- *   _2011: SpotValue,
- *   _2012: SpotValue,
- *   _2013: SpotValue,
- *   _2014: SpotValue,
- *   _2015: SpotValue,
- *   _2016: SpotValue,
- *   _2017: SpotValue,
- *   _2018: SpotValue,
- *   _2019: SpotValue,
- *   _2020: SpotValue,
- *   _2021: SpotValue,
- *   _2022: SpotValue,
- *   _2023: SpotValue,
- *   _2024: SpotValue,
- *   _2025: SpotValue,
- *   _2026: SpotValue,
- *   _2027: SpotValue,
- *   _2028: SpotValue,
- * }} NeverSpent
- */
-const _NeverSpent = _s({
-  _2009: [_SpotValue, 'first_funded_2009_*'],
-  _2010: [_SpotValue, 'first_funded_2010_*'],
-  _2011: [_SpotValue, 'first_funded_2011_*'],
-  _2012: [_SpotValue, 'first_funded_2012_*'],
-  _2013: [_SpotValue, 'first_funded_2013_*'],
-  _2014: [_SpotValue, 'first_funded_2014_*'],
-  _2015: [_SpotValue, 'first_funded_2015_*'],
-  _2016: [_SpotValue, 'first_funded_2016_*'],
-  _2017: [_SpotValue, 'first_funded_2017_*'],
-  _2018: [_SpotValue, 'first_funded_2018_*'],
-  _2019: [_SpotValue, 'first_funded_2019_*'],
-  _2020: [_SpotValue, 'first_funded_2020_*'],
-  _2021: [_SpotValue, 'first_funded_2021_*'],
-  _2022: [_SpotValue, 'first_funded_2022_*'],
-  _2023: [_SpotValue, 'first_funded_2023_*'],
-  _2024: [_SpotValue, 'first_funded_2024_*'],
-  _2025: [_SpotValue, 'first_funded_2025_*'],
-  _2026: [_SpotValue, 'first_funded_2026_*'],
-  _2027: [_SpotValue, 'first_funded_2027_*'],
-  _2028: [_SpotValue, 'first_funded_2028_*'],
-});
-
-/**
- * @typedef {{
  *   burger: SeriesPattern1<?Dollars>,
  *   burgerFloor: SeriesPattern1<?Dollars>,
  *   mooijFloor: SeriesPattern1<?Dollars>,
@@ -4049,6 +3860,197 @@ const _UtxoSetSeries = _s({
 
 /**
  * @typedef {{
+ *   btc: SeriesPattern1<?Bitcoin>,
+ *   usd: SeriesPattern1<?Dollars>,
+ *   marketCap: SeriesPattern1<?Dollars>,
+ * }} SpotValue
+ */
+const _SpotValue = _s({
+  btc: [_i1, '*_supply'],
+  usd: [_i1, '*_supply_usd'],
+  marketCap: [_i1, '*_market_cap'],
+});
+
+/**
+ * @typedef {{
+ *   vaulted: SpotValue,
+ *   hodledOrLost: SpotValue,
+ *   active: SpotValue,
+ * }} CointimeSupply
+ */
+const _CointimeSupply = _s({
+  vaulted: [_SpotValue, '*'],
+  hodledOrLost: [_SpotValue, 'hodled_or_lost'],
+  active: [_SpotValue, 'active'],
+});
+
+/**
+ * @typedef {{
+ *   supply: SpotValue,
+ * }} Side
+ */
+const _Side = _s({
+  supply: [_SpotValue, '*'],
+});
+
+/**
+ * @typedef {{
+ *   spendingRate: SeriesPattern1<?PerDay>,
+ *   spendingExposure: SeriesPattern1<?Float>,
+ *   mobility: SeriesPattern1<?Ratio>,
+ *   mobile: Side,
+ *   immobile: Side,
+ * }} Range
+ */
+const _Range = _s({
+  spendingRate: [_i1, '*_spending_rate'],
+  spendingExposure: [_i1, '*_spending_exposure'],
+  mobility: [_i1, '*_mobility'],
+  mobile: [_Side, '*_mobile'],
+  immobile: [_Side, '*_immobile'],
+});
+
+/**
+ * @typedef {{
+ *   total: SpotValue,
+ *   share: SeriesPattern1<?Percent>,
+ * }} BandSupply
+ */
+const _BandSupply = _s({
+  total: [_SpotValue, '*'],
+  share: [_i1, '*_supply_share'],
+});
+
+/**
+ * @typedef {{
+ *   supply: BandSupply,
+ *   capital: BandCapital,
+ * }} Band
+ */
+const _Band = _s({
+  supply: [_BandSupply, '*'],
+  capital: [_BandCapital, '*'],
+});
+
+/**
+ * @typedef {{
+ *   profitOver1000Percent: Band,
+ *   profit500To1000Percent: Band,
+ *   profit300To500Percent: Band,
+ *   profit200To300Percent: Band,
+ *   profit100To200Percent: Band,
+ *   profit90To100Percent: Band,
+ *   profit80To90Percent: Band,
+ *   profit70To80Percent: Band,
+ *   profit60To70Percent: Band,
+ *   profit50To60Percent: Band,
+ *   profit40To50Percent: Band,
+ *   profit30To40Percent: Band,
+ *   profit20To30Percent: Band,
+ *   profit10To20Percent: Band,
+ *   profit0To10Percent: Band,
+ *   loss0To10Percent: Band,
+ *   loss10To20Percent: Band,
+ *   loss20To30Percent: Band,
+ *   loss30To40Percent: Band,
+ *   loss40To50Percent: Band,
+ *   loss50To60Percent: Band,
+ *   loss60To70Percent: Band,
+ *   loss70To80Percent: Band,
+ *   loss80To90Percent: Band,
+ *   loss90To100Percent: Band,
+ * }} ProfitabilityRange
+ */
+const _ProfitabilityRange = _s({
+  profitOver1000Percent: [_Band, '*_profit_over_1000_percent'],
+  profit500To1000Percent: [_Band, '*_profit_500_to_1000_percent'],
+  profit300To500Percent: [_Band, '*_profit_300_to_500_percent'],
+  profit200To300Percent: [_Band, '*_profit_200_to_300_percent'],
+  profit100To200Percent: [_Band, '*_profit_100_to_200_percent'],
+  profit90To100Percent: [_Band, '*_profit_90_to_100_percent'],
+  profit80To90Percent: [_Band, '*_profit_80_to_90_percent'],
+  profit70To80Percent: [_Band, '*_profit_70_to_80_percent'],
+  profit60To70Percent: [_Band, '*_profit_60_to_70_percent'],
+  profit50To60Percent: [_Band, '*_profit_50_to_60_percent'],
+  profit40To50Percent: [_Band, '*_profit_40_to_50_percent'],
+  profit30To40Percent: [_Band, '*_profit_30_to_40_percent'],
+  profit20To30Percent: [_Band, '*_profit_20_to_30_percent'],
+  profit10To20Percent: [_Band, '*_profit_10_to_20_percent'],
+  profit0To10Percent: [_Band, '*_profit_0_to_10_percent'],
+  loss0To10Percent: [_Band, '*_loss_0_to_10_percent'],
+  loss10To20Percent: [_Band, '*_loss_10_to_20_percent'],
+  loss20To30Percent: [_Band, '*_loss_20_to_30_percent'],
+  loss30To40Percent: [_Band, '*_loss_30_to_40_percent'],
+  loss40To50Percent: [_Band, '*_loss_40_to_50_percent'],
+  loss50To60Percent: [_Band, '*_loss_50_to_60_percent'],
+  loss60To70Percent: [_Band, '*_loss_60_to_70_percent'],
+  loss70To80Percent: [_Band, '*_loss_70_to_80_percent'],
+  loss80To90Percent: [_Band, '*_loss_80_to_90_percent'],
+  loss90To100Percent: [_Band, '*_loss_90_to_100_percent'],
+});
+
+/**
+ * @typedef {{
+ *   all: ProfitabilityRange,
+ *   sth: ProfitabilityRange,
+ *   lth: ProfitabilityRange,
+ * }} Profitability
+ */
+const _Profitability = _s({
+  all: [_ProfitabilityRange, ''],
+  sth: [_ProfitabilityRange, '*'],
+  lth: [_ProfitabilityRange, 'lth'],
+});
+
+/**
+ * @typedef {{
+ *   _2009: SpotValue,
+ *   _2010: SpotValue,
+ *   _2011: SpotValue,
+ *   _2012: SpotValue,
+ *   _2013: SpotValue,
+ *   _2014: SpotValue,
+ *   _2015: SpotValue,
+ *   _2016: SpotValue,
+ *   _2017: SpotValue,
+ *   _2018: SpotValue,
+ *   _2019: SpotValue,
+ *   _2020: SpotValue,
+ *   _2021: SpotValue,
+ *   _2022: SpotValue,
+ *   _2023: SpotValue,
+ *   _2024: SpotValue,
+ *   _2025: SpotValue,
+ *   _2026: SpotValue,
+ *   _2027: SpotValue,
+ *   _2028: SpotValue,
+ * }} NeverSpent
+ */
+const _NeverSpent = _s({
+  _2009: [_SpotValue, 'first_funded_2009_*'],
+  _2010: [_SpotValue, 'first_funded_2010_*'],
+  _2011: [_SpotValue, 'first_funded_2011_*'],
+  _2012: [_SpotValue, 'first_funded_2012_*'],
+  _2013: [_SpotValue, 'first_funded_2013_*'],
+  _2014: [_SpotValue, 'first_funded_2014_*'],
+  _2015: [_SpotValue, 'first_funded_2015_*'],
+  _2016: [_SpotValue, 'first_funded_2016_*'],
+  _2017: [_SpotValue, 'first_funded_2017_*'],
+  _2018: [_SpotValue, 'first_funded_2018_*'],
+  _2019: [_SpotValue, 'first_funded_2019_*'],
+  _2020: [_SpotValue, 'first_funded_2020_*'],
+  _2021: [_SpotValue, 'first_funded_2021_*'],
+  _2022: [_SpotValue, 'first_funded_2022_*'],
+  _2023: [_SpotValue, 'first_funded_2023_*'],
+  _2024: [_SpotValue, 'first_funded_2024_*'],
+  _2025: [_SpotValue, 'first_funded_2025_*'],
+  _2026: [_SpotValue, 'first_funded_2026_*'],
+  _2027: [_SpotValue, 'first_funded_2027_*'],
+  _2028: [_SpotValue, 'first_funded_2028_*'],
+});
+
+/**
+ * @typedef {{
  *   top2: SeriesPattern9<Count32>,
  *   top3: SeriesPattern9<Count32>,
  *   top4: SeriesPattern9<Count32>,
@@ -4110,7 +4112,7 @@ const _Rate = _s({
 
 /**
  * @typedef {{
- *   tx: SeriesPattern20<?FeeRate>,
+ *   tx: SeriesPattern21<?FeeRate>,
  *   min: SeriesPattern1<?FeeRate>,
  *   max: SeriesPattern1<?FeeRate>,
  *   p10: SeriesPattern1<?FeeRate>,
@@ -4121,7 +4123,7 @@ const _Rate = _s({
  * }} EffectiveFeeRate
  */
 const _EffectiveFeeRate = _s({
-  tx: [_i20, '*'],
+  tx: [_i21, '*'],
   min: [_i1, '*_low_estimate'],
   max: [_i1, '*_high_estimate'],
   p10: [_i1, '*_p10'],
@@ -4133,7 +4135,7 @@ const _EffectiveFeeRate = _s({
 
 /**
  * @typedef {{
- *   tx: SeriesPattern20<Sats>,
+ *   tx: SeriesPattern21<Sats>,
  *   min: SeriesPattern1<Sats>,
  *   max: SeriesPattern1<Sats>,
  *   p10: SeriesPattern1<Sats>,
@@ -4144,7 +4146,7 @@ const _EffectiveFeeRate = _s({
  * }} Fee
  */
 const _Fee = _s({
-  tx: [_i20, '*'],
+  tx: [_i21, '*'],
   min: [_i1, '*_min'],
   max: [_i1, '*_max'],
   p10: [_i1, '*_p10'],
@@ -4455,6 +4457,19 @@ const _HoldersValueFlow = _s({
   sum: [_OpReturnWindows, '*_sum'],
   inProfit: [_ValueFlow, '*_in_profit'],
   inLoss: [_ValueFlow, '*_in_loss'],
+});
+
+/**
+ * @typedef {{
+ *   isPatoshi: SeriesPattern19<Boolean>,
+ *   supply: SpotValue,
+ *   outflow: ValueFlow,
+ * }} Patoshi
+ */
+const _Patoshi = _s({
+  isPatoshi: [_i19, 'is_*'],
+  supply: [_SpotValue, '*'],
+  outflow: [_ValueFlow, '*_outflow'],
 });
 
 /**
@@ -4938,7 +4953,7 @@ const _DataBytesSeries = _s({
 
 /**
  * @typedef {{
- *   flag: SeriesPattern20<Boolean>,
+ *   flag: SeriesPattern21<Boolean>,
  *   block: SeriesPattern19<Count>,
  *   cumulative: SeriesPattern1<Count>,
  *   sum: Windows<Count>,
@@ -4948,7 +4963,7 @@ const _DataBytesSeries = _s({
  * }} Inscription
  */
 const _Inscription = _s({
-  flag: [_i20, 'has_*'],
+  flag: [_i21, 'has_*'],
   block: [_i19, '*_tx_count'],
   cumulative: [_i1, '*_tx_count_cumulative'],
   sum: [_Windows, '*_tx_count_sum'],
@@ -4959,7 +4974,7 @@ const _Inscription = _s({
 
 /**
  * @typedef {{
- *   tx: SeriesPattern20<VSize>,
+ *   tx: SeriesPattern21<VSize>,
  *   min: SeriesPattern1<VSize>,
  *   max: SeriesPattern1<VSize>,
  *   p10: SeriesPattern1<VSize>,
@@ -4972,7 +4987,7 @@ const _Inscription = _s({
  * }} Vsize
  */
 const _Vsize = _s({
-  tx: [_i20, '*'],
+  tx: [_i21, '*'],
   min: [_i1, '*_min'],
   max: [_i1, '*_max'],
   p10: [_i1, '*_p10'],
@@ -4986,7 +5001,7 @@ const _Vsize = _s({
 
 /**
  * @typedef {{
- *   flag: SeriesPattern20<Boolean>,
+ *   flag: SeriesPattern21<Boolean>,
  *   block: SeriesPattern19<Count>,
  *   cumulative: SeriesPattern1<Count>,
  *   sum: Windows<Count>,
@@ -4995,7 +5010,7 @@ const _Vsize = _s({
  * }} TransactionsFlagged
  */
 const _TransactionsFlagged = _s({
-  flag: [_i20, 'is_*'],
+  flag: [_i21, 'is_*'],
   block: [_i19, '*_tx_count'],
   cumulative: [_i1, '*_tx_count_cumulative'],
   sum: [_Windows, '*_tx_count_sum'],
@@ -5035,7 +5050,7 @@ const _TxCount = _s({
 
 /**
  * @typedef {{
- *   flag: SeriesPattern20<Boolean>,
+ *   flag: SeriesPattern21<Boolean>,
  *   block: SeriesPattern19<Count>,
  *   cumulative: SeriesPattern1<Count>,
  *   sum: Windows<Count>,
@@ -5044,7 +5059,7 @@ const _TxCount = _s({
  * }} Flagged
  */
 const _Flagged = _s({
-  flag: [_i20, 'has_*'],
+  flag: [_i21, 'has_*'],
   block: [_i19, '*_tx_count'],
   cumulative: [_i1, '*_tx_count_cumulative'],
   sum: [_Windows, '*_tx_count_sum'],
@@ -5869,7 +5884,7 @@ const _ByKind = _s({
 
 /**
  * @typedef {{
- *   flag: SeriesPattern20<Boolean>,
+ *   flag: SeriesPattern21<Boolean>,
  *   outputCount: Flow<Count>,
  *   dataBytes: DataBytesSeries,
  *   txCount: Flow<Count>,
@@ -5882,7 +5897,7 @@ const _ByKind = _s({
  * }} OpReturn
  */
 const _OpReturn = _s({
-  flag: [_i20, 'has_*'],
+  flag: [_i21, 'has_*'],
   outputCount: [_Flow, '*_output_count'],
   dataBytes: [_DataBytesSeries, '*_data'],
   txCount: [_Flow, '*_tx_count'],
@@ -6019,7 +6034,7 @@ const _ZeroFee = _s({
 /**
  * @typedef {{
  *   fee: Fee,
- *   feeRate: SeriesPattern20<?FeeRate>,
+ *   feeRate: SeriesPattern21<?FeeRate>,
  *   effectiveFeeRate: EffectiveFeeRate,
  *   cpfpParent: TransactionsFlagged,
  *   cpfpChild: TransactionsFlagged,
@@ -6030,7 +6045,7 @@ const _ZeroFee = _s({
  */
 const _Fees = _s({
   fee: [_Fee, '*_fee'],
-  feeRate: [_i20, '*_fee_rate'],
+  feeRate: [_i21, '*_fee_rate'],
   effectiveFeeRate: [_EffectiveFeeRate, '*_effective_fee_rate'],
   cpfpParent: [_TransactionsFlagged, 'cpfp_parent'],
   cpfpChild: [_TransactionsFlagged, 'cpfp_child'],
@@ -6390,8 +6405,8 @@ const _FlowStats = _s({
 
 /**
  * @typedef {{
- *   spendingTxinIndex: SeriesPattern24<TxInIndex>,
- *   spendingTxinHeight: SeriesPattern24<Height>,
+ *   spendingTxinIndex: SeriesPattern25<TxInIndex>,
+ *   spendingTxinHeight: SeriesPattern25<Height>,
  *   count: FlowStats<Count, ?CountFract>,
  *   perSecond: Windows<?PerSecond>,
  *   nonOpReturnCount: Flow<Count>,
@@ -6402,8 +6417,8 @@ const _FlowStats = _s({
  * }} Outputs
  */
 const _Outputs = _s({
-  spendingTxinIndex: [_i24, 'spending_txin_index'],
-  spendingTxinHeight: [_i24, 'spending_txin_height'],
+  spendingTxinIndex: [_i25, 'spending_txin_index'],
+  spendingTxinHeight: [_i25, 'spending_txin_height'],
   count: [_FlowStats, '*_count'],
   perSecond: [_Windows, 'outputs_per_second'],
   nonOpReturnCount: [_Flow, 'non_op_return_*_count'],
@@ -7088,7 +7103,7 @@ const _Pools = _s({
  *   spentWithin: SpentWithin,
  *   sameBlock: Flow<Count>,
  *   coinbaseWitness: CumulativeFlow,
- *   spentTxoutHeight: SeriesPattern22<Height>,
+ *   spentTxoutHeight: SeriesPattern23<Height>,
  * }} Inputs
  */
 const _Inputs = _s({
@@ -7105,7 +7120,7 @@ const _Inputs = _s({
   spentWithin: [_SpentWithin, 'spent_utxo_*'],
   sameBlock: [_Flow, 'same_block_spent_utxo_*'],
   coinbaseWitness: [_CumulativeFlow, 'coinbase_witness_block_*'],
-  spentTxoutHeight: [_i22, 'spent_txout_height'],
+  spentTxoutHeight: [_i23, 'spent_txout_height'],
 });
 
 /**
@@ -7180,6 +7195,7 @@ const _VersionBits = _s({
  *   versionBits: VersionBits,
  *   versionNumbers: VersionNumbers,
  *   coinbaseLocktime: CoinbaseLocktime,
+ *   coinbaseExtraNonce: SeriesPattern20<Count>,
  * }} Blocks
  */
 const _Blocks = _s({
@@ -7196,6 +7212,7 @@ const _Blocks = _s({
   versionBits: [_VersionBits, 'version_bit'],
   versionNumbers: [_VersionNumbers, 'or_higher_*_count'],
   coinbaseLocktime: [_CoinbaseLocktime, 'coinbase_locktime_*_count'],
+  coinbaseExtraNonce: [_i20, 'coinbase_extra_nonce'],
 });
 
 /**
@@ -7232,33 +7249,33 @@ const _Timestamps = _s({
 
 /**
  * @typedef {{
- *   identity: SeriesPattern23<TxOutIndex>,
+ *   identity: SeriesPattern24<TxOutIndex>,
  * }} TxoutIndex
  */
 const _TxoutIndex = _s({
-  identity: [_i23, '*'],
+  identity: [_i24, '*'],
 });
 
 /**
  * @typedef {{
- *   identity: SeriesPattern21<TxInIndex>,
+ *   identity: SeriesPattern22<TxInIndex>,
  * }} TxinIndex
  */
 const _TxinIndex = _s({
-  identity: [_i21, '*'],
+  identity: [_i22, '*'],
 });
 
 /**
  * @typedef {{
- *   identity: SeriesPattern20<TxIndex>,
- *   inputCount: SeriesPattern20<Count>,
- *   outputCount: SeriesPattern20<Count>,
+ *   identity: SeriesPattern21<TxIndex>,
+ *   inputCount: SeriesPattern21<Count>,
+ *   outputCount: SeriesPattern21<Count>,
  * }} MappingsTxIndex
  */
 const _MappingsTxIndex = _s({
-  identity: [_i20, '*_index'],
-  inputCount: [_i20, '*_input_count'],
-  outputCount: [_i20, '*_output_count'],
+  identity: [_i21, '*_index'],
+  inputCount: [_i21, '*_input_count'],
+  outputCount: [_i21, '*_output_count'],
 });
 
 /**
@@ -7451,38 +7468,38 @@ const _MappingsHeight = _s({
 
 /**
  * @typedef {{
- *   identity: SeriesPattern26<OpReturnOutputIndex>,
+ *   identity: SeriesPattern27<OpReturnOutputIndex>,
  * }} MappingsOpReturn
  */
 const _MappingsOpReturn = _s({
+  identity: [_i27, '*'],
+});
+
+/**
+ * @typedef {{
+ *   identity: SeriesPattern37<UnknownScriptOutputIndex>,
+ * }} MappingsUnknownScript
+ */
+const _MappingsUnknownScript = _s({
+  identity: [_i37, '*'],
+});
+
+/**
+ * @typedef {{
+ *   identity: SeriesPattern26<EmptyScriptOutputIndex>,
+ * }} EmptyScript
+ */
+const _EmptyScript = _s({
   identity: [_i26, '*'],
 });
 
 /**
  * @typedef {{
- *   identity: SeriesPattern36<UnknownScriptOutputIndex>,
- * }} MappingsUnknownScript
- */
-const _MappingsUnknownScript = _s({
-  identity: [_i36, '*'],
-});
-
-/**
- * @typedef {{
- *   identity: SeriesPattern25<EmptyScriptOutputIndex>,
- * }} EmptyScript
- */
-const _EmptyScript = _s({
-  identity: [_i25, '*'],
-});
-
-/**
- * @typedef {{
- *   identity: SeriesPattern28<P2MSOutputIndex>,
+ *   identity: SeriesPattern29<P2MSOutputIndex>,
  * }} MappingsP2ms
  */
 const _MappingsP2ms = _s({
-  identity: [_i28, '*'],
+  identity: [_i29, '*'],
 });
 
 /**
@@ -7502,142 +7519,142 @@ const _Script = _s({
 
 /**
  * @typedef {{
- *   identity: SeriesPattern27<P2AAddressIndex>,
- *   address: SeriesPattern27<Address>,
+ *   identity: SeriesPattern28<P2AAddressIndex>,
+ *   address: SeriesPattern28<Address>,
  * }} MappingsP2a
  */
 const _MappingsP2a = _s({
-  identity: [_i27, '*_index'],
-  address: [_i27, '*'],
+  identity: [_i28, '*_index'],
+  address: [_i28, '*'],
 });
 
 /**
  * @typedef {{
- *   identity: SeriesPattern33<P2TRAddressIndex>,
- *   address: SeriesPattern33<Address>,
+ *   identity: SeriesPattern34<P2TRAddressIndex>,
+ *   address: SeriesPattern34<Address>,
  * }} MappingsP2tr
  */
 const _MappingsP2tr = _s({
-  identity: [_i33, '*_index'],
-  address: [_i33, '*'],
-});
-
-/**
- * @typedef {{
- *   identity: SeriesPattern35<P2WSHAddressIndex>,
- *   address: SeriesPattern35<Address>,
- * }} MappingsP2wsh
- */
-const _MappingsP2wsh = _s({
-  identity: [_i35, '*_index'],
-  address: [_i35, '*'],
-});
-
-/**
- * @typedef {{
- *   identity: SeriesPattern34<P2WPKHAddressIndex>,
- *   address: SeriesPattern34<Address>,
- * }} MappingsP2wpkh
- */
-const _MappingsP2wpkh = _s({
   identity: [_i34, '*_index'],
   address: [_i34, '*'],
 });
 
 /**
  * @typedef {{
- *   identity: SeriesPattern32<P2SHAddressIndex>,
- *   address: SeriesPattern32<Address>,
+ *   identity: SeriesPattern36<P2WSHAddressIndex>,
+ *   address: SeriesPattern36<Address>,
+ * }} MappingsP2wsh
+ */
+const _MappingsP2wsh = _s({
+  identity: [_i36, '*_index'],
+  address: [_i36, '*'],
+});
+
+/**
+ * @typedef {{
+ *   identity: SeriesPattern35<P2WPKHAddressIndex>,
+ *   address: SeriesPattern35<Address>,
+ * }} MappingsP2wpkh
+ */
+const _MappingsP2wpkh = _s({
+  identity: [_i35, '*_index'],
+  address: [_i35, '*'],
+});
+
+/**
+ * @typedef {{
+ *   identity: SeriesPattern33<P2SHAddressIndex>,
+ *   address: SeriesPattern33<Address>,
  * }} MappingsP2sh
  */
 const _MappingsP2sh = _s({
+  identity: [_i33, '*_index'],
+  address: [_i33, '*'],
+});
+
+/**
+ * @typedef {{
+ *   identity: SeriesPattern32<P2PKHAddressIndex>,
+ *   address: SeriesPattern32<Address>,
+ * }} MappingsP2pkh
+ */
+const _MappingsP2pkh = _s({
   identity: [_i32, '*_index'],
   address: [_i32, '*'],
 });
 
 /**
  * @typedef {{
- *   identity: SeriesPattern31<P2PKHAddressIndex>,
- *   address: SeriesPattern31<Address>,
- * }} MappingsP2pkh
- */
-const _MappingsP2pkh = _s({
-  identity: [_i31, '*_index'],
-  address: [_i31, '*'],
-});
-
-/**
- * @typedef {{
- *   identity: SeriesPattern29<P2PK33AddressIndex>,
- *   address: SeriesPattern29<Address>,
+ *   identity: SeriesPattern30<P2PK33AddressIndex>,
+ *   address: SeriesPattern30<Address>,
  * }} MappingsP2pk33
  */
 const _MappingsP2pk33 = _s({
-  identity: [_i29, '*_index'],
-  address: [_i29, '*'],
-});
-
-/**
- * @typedef {{
- *   identity: SeriesPattern30<P2PK65AddressIndex>,
- *   address: SeriesPattern30<Address>,
- * }} MappingsP2pk65
- */
-const _MappingsP2pk65 = _s({
   identity: [_i30, '*_index'],
   address: [_i30, '*'],
 });
 
 /**
  * @typedef {{
+ *   identity: SeriesPattern31<P2PK65AddressIndex>,
+ *   address: SeriesPattern31<Address>,
+ * }} MappingsP2pk65
+ */
+const _MappingsP2pk65 = _s({
+  identity: [_i31, '*_index'],
+  address: [_i31, '*'],
+});
+
+/**
+ * @typedef {{
  *   firstIndex: SeriesPattern19<OpReturnOutputIndex>,
- *   txIndex: SeriesPattern26<TxIndex>,
- *   protocol: SeriesPattern26<OpReturnKind>,
- *   postOpReturnBytes: SeriesPattern26<Bytes>,
+ *   txIndex: SeriesPattern27<TxIndex>,
+ *   protocol: SeriesPattern27<OpReturnKind>,
+ *   postOpReturnBytes: SeriesPattern27<Bytes>,
  * }} IndexerOpReturn
  */
 const _IndexerOpReturn = _s({
   firstIndex: [_i19, 'first_*_output_index'],
-  txIndex: [_i26, '*_output_tx_index'],
-  protocol: [_i26, '*_protocol'],
-  postOpReturnBytes: [_i26, 'post_*_bytes'],
+  txIndex: [_i27, '*_output_tx_index'],
+  protocol: [_i27, '*_protocol'],
+  postOpReturnBytes: [_i27, 'post_*_bytes'],
 });
 
 /**
  * @typedef {{
  *   firstIndex: SeriesPattern19<UnknownScriptOutputIndex>,
- *   txIndex: SeriesPattern36<TxIndex>,
- *   legacySigopCost: SeriesPattern36<SigOps>,
+ *   txIndex: SeriesPattern37<TxIndex>,
+ *   legacySigopCost: SeriesPattern37<SigOps>,
  * }} IndexerUnknownScript
  */
 const _IndexerUnknownScript = _s({
   firstIndex: [_i19, 'first_*_output_index'],
-  txIndex: [_i36, '*_output_tx_index'],
-  legacySigopCost: [_i36, '*_legacy_sigop_cost'],
+  txIndex: [_i37, '*_output_tx_index'],
+  legacySigopCost: [_i37, '*_legacy_sigop_cost'],
 });
 
 /**
  * @typedef {{
  *   firstIndex: SeriesPattern19<EmptyScriptOutputIndex>,
- *   txIndex: SeriesPattern25<TxIndex>,
+ *   txIndex: SeriesPattern26<TxIndex>,
  * }} ScriptType
  */
 const _ScriptType = _s({
   firstIndex: [_i19, 'first_*_index'],
-  txIndex: [_i25, '*_tx_index'],
+  txIndex: [_i26, '*_tx_index'],
 });
 
 /**
  * @typedef {{
  *   firstIndex: SeriesPattern19<P2MSOutputIndex>,
- *   txIndex: SeriesPattern28<TxIndex>,
- *   legacySigopCost: SeriesPattern28<SigOps>,
+ *   txIndex: SeriesPattern29<TxIndex>,
+ *   legacySigopCost: SeriesPattern29<SigOps>,
  * }} IndexerP2ms
  */
 const _IndexerP2ms = _s({
   firstIndex: [_i19, 'first_*_output_index'],
-  txIndex: [_i28, '*_output_tx_index'],
-  legacySigopCost: [_i28, '*_legacy_sigop_cost'],
+  txIndex: [_i29, '*_output_tx_index'],
+  legacySigopCost: [_i29, '*_legacy_sigop_cost'],
 });
 
 /**
@@ -7656,89 +7673,89 @@ const _Scripts = _s({
 /**
  * @typedef {{
  *   firstIndex: SeriesPattern19<P2AAddressIndex>,
- *   bytes: SeriesPattern27<P2ABytes>,
+ *   bytes: SeriesPattern28<P2ABytes>,
  * }} IndexerP2a
  */
 const _IndexerP2a = _s({
   firstIndex: [_i19, 'first_*_address_index'],
-  bytes: [_i27, '*_bytes'],
+  bytes: [_i28, '*_bytes'],
 });
 
 /**
  * @typedef {{
  *   firstIndex: SeriesPattern19<P2TRAddressIndex>,
- *   bytes: SeriesPattern33<P2TRBytes>,
+ *   bytes: SeriesPattern34<P2TRBytes>,
  * }} IndexerP2tr
  */
 const _IndexerP2tr = _s({
-  firstIndex: [_i19, 'first_*_address_index'],
-  bytes: [_i33, '*_bytes'],
-});
-
-/**
- * @typedef {{
- *   firstIndex: SeriesPattern19<P2WSHAddressIndex>,
- *   bytes: SeriesPattern35<P2WSHBytes>,
- * }} IndexerP2wsh
- */
-const _IndexerP2wsh = _s({
-  firstIndex: [_i19, 'first_*_address_index'],
-  bytes: [_i35, '*_bytes'],
-});
-
-/**
- * @typedef {{
- *   firstIndex: SeriesPattern19<P2WPKHAddressIndex>,
- *   bytes: SeriesPattern34<P2WPKHBytes>,
- * }} IndexerP2wpkh
- */
-const _IndexerP2wpkh = _s({
   firstIndex: [_i19, 'first_*_address_index'],
   bytes: [_i34, '*_bytes'],
 });
 
 /**
  * @typedef {{
+ *   firstIndex: SeriesPattern19<P2WSHAddressIndex>,
+ *   bytes: SeriesPattern36<P2WSHBytes>,
+ * }} IndexerP2wsh
+ */
+const _IndexerP2wsh = _s({
+  firstIndex: [_i19, 'first_*_address_index'],
+  bytes: [_i36, '*_bytes'],
+});
+
+/**
+ * @typedef {{
+ *   firstIndex: SeriesPattern19<P2WPKHAddressIndex>,
+ *   bytes: SeriesPattern35<P2WPKHBytes>,
+ * }} IndexerP2wpkh
+ */
+const _IndexerP2wpkh = _s({
+  firstIndex: [_i19, 'first_*_address_index'],
+  bytes: [_i35, '*_bytes'],
+});
+
+/**
+ * @typedef {{
  *   firstIndex: SeriesPattern19<P2SHAddressIndex>,
- *   bytes: SeriesPattern32<P2SHBytes>,
+ *   bytes: SeriesPattern33<P2SHBytes>,
  * }} IndexerP2sh
  */
 const _IndexerP2sh = _s({
+  firstIndex: [_i19, 'first_*_address_index'],
+  bytes: [_i33, '*_bytes'],
+});
+
+/**
+ * @typedef {{
+ *   firstIndex: SeriesPattern19<P2PKHAddressIndex>,
+ *   bytes: SeriesPattern32<P2PKHBytes>,
+ * }} IndexerP2pkh
+ */
+const _IndexerP2pkh = _s({
   firstIndex: [_i19, 'first_*_address_index'],
   bytes: [_i32, '*_bytes'],
 });
 
 /**
  * @typedef {{
- *   firstIndex: SeriesPattern19<P2PKHAddressIndex>,
- *   bytes: SeriesPattern31<P2PKHBytes>,
- * }} IndexerP2pkh
- */
-const _IndexerP2pkh = _s({
-  firstIndex: [_i19, 'first_*_address_index'],
-  bytes: [_i31, '*_bytes'],
-});
-
-/**
- * @typedef {{
  *   firstIndex: SeriesPattern19<P2PK33AddressIndex>,
- *   bytes: SeriesPattern29<P2PK33Bytes>,
+ *   bytes: SeriesPattern30<P2PK33Bytes>,
  * }} IndexerP2pk33
  */
 const _IndexerP2pk33 = _s({
   firstIndex: [_i19, 'first_*_address_index'],
-  bytes: [_i29, '*_bytes'],
+  bytes: [_i30, '*_bytes'],
 });
 
 /**
  * @typedef {{
  *   firstIndex: SeriesPattern19<P2PK65AddressIndex>,
- *   bytes: SeriesPattern30<P2PK65Bytes>,
+ *   bytes: SeriesPattern31<P2PK65Bytes>,
  * }} IndexerP2pk65
  */
 const _IndexerP2pk65 = _s({
   firstIndex: [_i19, 'first_*_address_index'],
-  bytes: [_i30, '*_bytes'],
+  bytes: [_i31, '*_bytes'],
 });
 
 /**
@@ -7820,37 +7837,37 @@ const _Mappings = _s({
 /**
  * @typedef {{
  *   firstTxoutIndex: SeriesPattern19<TxOutIndex>,
- *   value: SeriesPattern23<Sats>,
- *   outputType: SeriesPattern23<OutputType>,
- *   typeIndex: SeriesPattern23<TypeIndex>,
+ *   value: SeriesPattern24<Sats>,
+ *   outputType: SeriesPattern24<OutputType>,
+ *   typeIndex: SeriesPattern24<TypeIndex>,
  * }} IndexerOutputs
  */
 const _IndexerOutputs = _s({
   firstTxoutIndex: [_i19, 'first_txout_index'],
-  value: [_i23, '*_value'],
-  outputType: [_i23, '*_type'],
-  typeIndex: [_i23, 'type_index'],
+  value: [_i24, '*_value'],
+  outputType: [_i24, '*_type'],
+  typeIndex: [_i24, 'type_index'],
 });
 
 /**
  * @typedef {{
  *   firstTxinIndex: SeriesPattern19<TxInIndex>,
- *   outpoint: SeriesPattern22<OutPoint>,
- *   txoutIndex: SeriesPattern22<TxOutIndex>,
- *   txIndex: SeriesPattern21<TxIndex>,
- *   outputType: SeriesPattern21<OutputType>,
- *   typeIndex: SeriesPattern22<TypeIndex>,
- *   value: SeriesPattern21<Sats>,
+ *   outpoint: SeriesPattern23<OutPoint>,
+ *   txoutIndex: SeriesPattern23<TxOutIndex>,
+ *   txIndex: SeriesPattern22<TxIndex>,
+ *   outputType: SeriesPattern22<OutputType>,
+ *   typeIndex: SeriesPattern23<TypeIndex>,
+ *   value: SeriesPattern22<Sats>,
  * }} IndexerInputs
  */
 const _IndexerInputs = _s({
   firstTxinIndex: [_i19, 'first_txin_*'],
-  outpoint: [_i22, 'outpoint'],
-  txoutIndex: [_i22, 'spent_txout_*'],
-  txIndex: [_i21, 'input_tx_*'],
-  outputType: [_i21, 'output_type'],
-  typeIndex: [_i22, 'type_*'],
-  value: [_i21, 'input_value'],
+  outpoint: [_i23, 'outpoint'],
+  txoutIndex: [_i23, 'spent_txout_*'],
+  txIndex: [_i22, 'input_tx_*'],
+  outputType: [_i22, 'output_type'],
+  typeIndex: [_i23, 'type_*'],
+  value: [_i22, 'input_value'],
 });
 
 /**
@@ -7918,23 +7935,23 @@ const _Transactions = _s({
 
 /**
  * @typedef {{
- *   flag: SeriesPattern20<Boolean>,
+ *   flag: SeriesPattern21<Boolean>,
  *   block: SeriesPattern19<Count>,
  * }} IndexerFeature
  */
 const _IndexerFeature = _s({
-  flag: [_i20, 'is_*'],
+  flag: [_i21, 'is_*'],
   block: [_i19, '*_tx_count'],
 });
 
 /**
  * @typedef {{
- *   flag: SeriesPattern20<Boolean>,
+ *   flag: SeriesPattern21<Boolean>,
  *   block: SeriesPattern19<Count>,
  * }} Feature
  */
 const _Feature = _s({
-  flag: [_i20, 'has_*'],
+  flag: [_i21, 'has_*'],
   block: [_i19, '*_tx_count'],
 });
 
@@ -8000,28 +8017,28 @@ const _TransactionFeatures = _s({
 /**
  * @typedef {{
  *   firstTxIndex: SeriesPattern19<TxIndex>,
- *   txid: SeriesPattern20<Txid>,
- *   version: SeriesPattern20<TxVersion>,
- *   locktime: SeriesPattern20<RawLockTime>,
- *   weight: SeriesPattern20<Weight>,
- *   size: SeriesPattern20<Bytes>,
- *   sigopCost: SeriesPattern20<SigOps>,
- *   firstTxinIndex: SeriesPattern20<TxInIndex>,
- *   firstTxoutIndex: SeriesPattern20<TxOutIndex>,
+ *   txid: SeriesPattern21<Txid>,
+ *   version: SeriesPattern21<TxVersion>,
+ *   locktime: SeriesPattern21<RawLockTime>,
+ *   weight: SeriesPattern21<Weight>,
+ *   size: SeriesPattern21<Bytes>,
+ *   sigopCost: SeriesPattern21<SigOps>,
+ *   firstTxinIndex: SeriesPattern21<TxInIndex>,
+ *   firstTxoutIndex: SeriesPattern21<TxOutIndex>,
  *   features: TransactionFeatures,
  *   versions: VersionCount<CountSeries>,
  * }} IndexerTransactions
  */
 const _IndexerTransactions = _s({
   firstTxIndex: [_i19, 'first_*_index'],
-  txid: [_i20, 'txid'],
-  version: [_i20, '*_version'],
-  locktime: [_i20, '*_locktime'],
-  weight: [_i20, '*_weight'],
-  size: [_i20, '*_size'],
-  sigopCost: [_i20, '*_sigop_cost'],
-  firstTxinIndex: [_i20, 'first_txin_index'],
-  firstTxoutIndex: [_i20, 'first_txout_index'],
+  txid: [_i21, 'txid'],
+  version: [_i21, '*_version'],
+  locktime: [_i21, '*_locktime'],
+  weight: [_i21, '*_weight'],
+  size: [_i21, '*_size'],
+  sigopCost: [_i21, '*_sigop_cost'],
+  firstTxinIndex: [_i21, 'first_txin_index'],
+  firstTxoutIndex: [_i21, 'first_txout_index'],
   features: [_TransactionFeatures, 'sighash'],
   versions: [(c, b) => _VersionCount(c, b, _CountSeries), '*_count'],
 });
@@ -8084,6 +8101,7 @@ const _Indexer = _s({
  *   mining: Mining,
  *   opReturn: OpReturn,
  *   pools: Pools,
+ *   patoshi: Patoshi,
  *   utxoSet: UtxoSetSeries,
  *   market: Market,
  *   age: Age,
@@ -8110,6 +8128,7 @@ const _SeriesTree = _s({
   mining: [_Mining, 'hash'],
   opReturn: [_OpReturn, 'op_return'],
   pools: [_Pools, 'pool'],
+  patoshi: [_Patoshi, 'patoshi'],
   utxoSet: [_UtxoSetSeries, 'circulating_supply'],
   market: [_Market, 'price'],
   age: [_Age, 'age'],
@@ -8169,7 +8188,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.14.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "c9068ffab3b7eb13efa55d3737e0ec8189b40226eef0ab3b324cb754fc77f865";
+  static HASH = "8e09bdc781af30ee0f0d68d87d07a06d35394e8079f985069777427eb872bf49";
 
   INDEXES = /** @type {const} */ ([
     "minute10",

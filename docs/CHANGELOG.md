@@ -11,7 +11,7 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 Since v0.14.0: the exposed bitcoin (addresses whose public key the chain shows) as series, two API routes and a page;
 Bedrock in two versions with deeper floors; renamed series ids answering for good as aliases; transactions of a kind
 over the API; block audits shared between servers; share cards made on demand; serde_json 1.0.157 for three
-advisories. 1,830 series ids are new, 93 renamed ones answer as aliases and none is removed.
+advisories. 1,847 series ids are new, 93 renamed ones answer as aliases and none is removed.
 
 ### Breaking Changes
 
@@ -199,6 +199,18 @@ advisories. 1,830 series ids are new, 93 renamed ones answer as aliases and none
 - 2028 is listed among the years: `vintage_2028` (93 series) and, for all addresses and for each of the six address
   types, `last_signed_2028_exposed_address_supply` (4 series each), all zero until the first block of 2028. Addresses
   and Age compute again from the first block, with the same values for every earlier year.
+- The Patoshi blocks, an estimate: `is_patoshi` per block is whether the block is on Jameson Lopp's published list of
+  Sergio Lerner's coinbase extra-nonce pattern ('Patoshi'), carried unchanged by each release (its source and licence:
+  `crates/bitview_plugin_patoshi/blocks.LICENSE`, served at `/assets/patoshi-blocks-LICENSE.txt`), so it isn't point
+  in time. The bitcoin those blocks' coinbases hold unspent at each block, `patoshi_supply` (with `_usd` and
+  `patoshi_market_cap`), and spent from them, `patoshi_outflow` with its running total and windows in BTC and dollars,
+  each block's value reading the chain only up to it: 16 new ids, in a new plugin computed in full at first start
+  (25 ms on a Mac mini) and on every block after (0.34 ms; about 0.1 MB on disk).
+- `coinbase_extra_nonce` per block: the counter the original client put after the block's own `nBits` in the
+  coinbase, which the Patoshi pattern is read from; null where a coinbase isn't laid out that way (set at every block
+  below 84,661; from 145,592 null where the time is pushed first, and from 227,066 on, where miners push the height
+  first). It matches four published extractions on every block they cover, and is read from `coinbase_tag` and the
+  difficulty, so nothing is stored.
 
 #### Bedrock
 

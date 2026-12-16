@@ -18,6 +18,7 @@ use bitview_plugin_market::{ID as MARKET_ID, Vecs as Market};
 use bitview_plugin_mining::{ID as MINING_ID, Vecs as Mining};
 use bitview_plugin_op_return::{ID as OP_RETURN_ID, Vecs as OpReturn};
 use bitview_plugin_outputs::{ID as OUTPUTS_ID, Vecs as Outputs};
+use bitview_plugin_patoshi::{ID as PATOSHI_ID, Vecs as Patoshi};
 use bitview_plugin_pools::{ID as POOLS_ID, Vecs as Pools};
 use bitview_plugin_price::{ID as PRICE_ID, Vecs as Price};
 use bitview_plugin_profitability::{ID as PROFITABILITY_ID, Vecs as Profitability};
@@ -117,6 +118,10 @@ impl DefaultPlugins {
 
                 Ok((inputs, outputs, mining, transactions, pools, op_return))
             })?;
+
+        let patoshi = timed_import(PATOSHI_ID, || {
+            Patoshi::import(context, &indexer, &mappings, &window_starts, &price)
+        })?;
 
         let utxo_set = timed_import(UTXO_SET_ID, || {
             UtxoSet::import(
@@ -293,6 +298,7 @@ impl DefaultPlugins {
             addresses,
             supply,
             pools,
+            patoshi,
             cointime,
             coinflow,
             bedrock,

@@ -4,6 +4,7 @@ mod count;
 mod counts;
 mod dependencies;
 mod difficulty;
+mod extra_nonce;
 mod fullness;
 mod halving;
 mod has;
@@ -16,10 +17,12 @@ pub use difficulty::Vecs as DifficultyVecs;
 pub use has::HasBlocks;
 
 use bitview_plugin::{Plugin, PluginId, PluginStorage};
-use bitview_primitives::{Bytes32, Count, Work};
+use bitview_primitives::{Bytes32, Count, Difficulty, Work};
 use bitview_traversable::Traversable;
-use bitview_vecs::{CumulativeRolling, LazyCumulativeRolling, PerBlockCumulativeRolling};
-use brk_types::{SigOps, Version, Weight32};
+use bitview_vecs::{
+    CumulativeRolling, LazyCumulativeRolling, LazyIndexedVec, PerBlockCumulativeRolling,
+};
+use brk_types::{CoinbaseTag, Height, SigOps, Version, Weight32};
 use vecdb::{Database, Rw, StorageMode};
 
 use block_rolling::BlockRolling;
@@ -31,6 +34,14 @@ use version_signals::VersionSignals;
 
 const STORAGE: PluginStorage = PluginStorage::new(PluginId::new("blocks"), Version::new(10));
 pub const ID: PluginId = STORAGE.id();
+
+type ExtraNonce = LazyIndexedVec<
+    Height,
+    CoinbaseTag,
+    Difficulty,
+    Option<Count>,
+    fn(Height, CoinbaseTag, Difficulty) -> Option<Count>,
+>;
 
 #[derive(Traversable, Plugin)]
 #[plugin(storage = STORAGE)]
@@ -74,4 +85,16 @@ pub struct Vecs<M: StorageMode = Rw> {
     #[traversable(flatten)]
     version_signals: VersionSignals<M>,
     pub coinbase_locktime: CoinbaseLocktime<M>,
+    /// The extra nonce in the coinbase `scriptSig`, where the original client put it: after a
+    /// 4-byte push of the block's own `nBits`, one push of 1 to 8 bytes read as a little-endian
+    /// non-negative number (`scriptSig << nBits << ++bnExtraNonce`). Miners on that client
+    /// counted it up each time the header nonce ran out, so its lines over many blocks show how
+    /// a miner worked; the Patoshi pattern (`is_patoshi`) is read from them. Null where the
+    /// coinbase isn't laid out that way: set at every block below 84,661; from 145,592 to
+    /// 227,065 also null where a coinbase pushes its time (`nTime`) first, its counter after it
+    /// unread; and null from 227,066 on, as miners came to push the height first. It matches
+    /// four published extractions on every block they cover (Lerner's of 2013 and three since,
+    /// up to block 70,000).
+    #[traversable(lead = "Coinbase extra nonce: the counter the original client raised in the coinbase after the block's nBits; null in other layouts.")]
+    coinbase_extra_nonce: ExtraNonce,
 }

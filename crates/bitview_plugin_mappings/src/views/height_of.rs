@@ -57,7 +57,7 @@ impl<I: VecIndex, K: VecIndex + VecValue> HeightOfVec<I, K> {
 
 impl<I: VecIndex, K: VecIndex + VecValue> AnyVec for HeightOfVec<I, K> {
     fn version(&self) -> Version {
-        self.source.version()
+        self.source.version() + self.heights.version()
     }
 
     fn name(&self) -> &str {
