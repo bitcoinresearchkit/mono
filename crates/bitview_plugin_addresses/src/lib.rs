@@ -24,8 +24,8 @@ use bitview_distribution::{RealizedCaps, StampedArray, replay::LiveState};
 use bitview_plugin::{Plugin, PluginId, PluginStorage};
 use bitview_primitives::{Count, TypeIndex};
 use bitview_traversable::Traversable;
-use bitview_vecs::PerBlockCumulativeRolling;
-use brk_types::{OutputType, Version};
+use bitview_vecs::{CachedSeries, PerBlockCumulativeRolling};
+use brk_types::{OutputType, Sats, Version};
 use rayon::prelude::*;
 use vecdb::{Database, Rw, StorageMode};
 
@@ -77,6 +77,11 @@ pub struct Vecs<M: StorageMode = Rw> {
 }
 
 impl<M: StorageMode> Vecs<M> {
+    /// The exposed addresses' supply, in sats.
+    pub fn exposed_address_supply(&self) -> &CachedSeries<Sats, M> {
+        &self.all.exposed.supply.value.stored
+    }
+
     /// The address state of the latest publication, under its lock: take it before pinning the
     /// lengths, and compare [`AddrStateRead::written`] with the pin's height. `None` while a
     /// catch-up's or a rollback's write holds the lock.

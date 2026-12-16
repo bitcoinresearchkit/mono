@@ -1,6 +1,5 @@
 use std::{thread, time::Instant};
 
-use bitview_cohort::SpendableTypeId;
 use bitview_distribution::metrics::ShareTotals;
 use bitview_plugin::{ImportContext, Plugin};
 use bitview_plugin_addresses::{ID as ADDRESSES_ID, Vecs as Addresses};
@@ -10,6 +9,7 @@ use bitview_plugin_blocks::{ID as BLOCKS_ID, Vecs as Blocks};
 use bitview_plugin_coinflow::{ID as COINFLOW_ID, Vecs as Coinflow};
 use bitview_plugin_cointime::{ID as COINTIME_ID, Vecs as Cointime};
 use bitview_plugin_entry::{ID as ENTRY_ID, Vecs as Entry};
+use bitview_plugin_exposed::{ID as EXPOSED_ID, Vecs as Exposed};
 use bitview_plugin_holders::{ID as HOLDERS_ID, Vecs as Holders};
 use bitview_plugin_indexer::{ID as INDEXER_ID, Indexer};
 use bitview_plugin_inputs::{ID as INPUTS_ID, Vecs as Inputs};
@@ -123,6 +123,8 @@ impl DefaultPlugins {
             Patoshi::import(context, &mappings, &window_starts, &price)
         })?;
 
+        let exposed = timed_import(EXPOSED_ID, || Exposed::import(context, &mappings))?;
+
         let utxo_set = timed_import(UTXO_SET_ID, || {
             UtxoSet::import(
                 context,
@@ -169,7 +171,7 @@ impl DefaultPlugins {
                 &window_starts,
                 &price,
                 totals,
-                utxos.type_supply(SpendableTypeId::P2MS),
+                exposed.supply(),
             )
         })?;
 
@@ -299,6 +301,7 @@ impl DefaultPlugins {
             supply,
             pools,
             patoshi,
+            exposed,
             cointime,
             coinflow,
             bedrock,

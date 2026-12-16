@@ -2,8 +2,9 @@ use std::{sync::Arc, time::Instant};
 
 use bitview_distribution::walk::{Reader, Sources};
 
+use bitview_cohort::SpendableTypeId;
 use bitview_plugin::{BootstrapAction, ComputePlugin, ComputePluginSet, PluginId, UpdateContext};
-use bitview_plugin_addresses::Dependencies as AddressesDependencies;
+use bitview_plugin_addresses::{Dependencies as AddressesDependencies, Vecs as Addresses};
 use bitview_plugin_age::Vecs as Age;
 use bitview_plugin_coinflow::Vecs as Coinflow;
 use bitview_plugin_holders::Vecs as Holders;
@@ -18,6 +19,7 @@ use bitview_plugin_blocks::Dependencies as BlocksDependencies;
 use bitview_plugin_coinflow::Dependencies as CoinflowDependencies;
 use bitview_plugin_cointime::Dependencies as CointimeDependencies;
 use bitview_plugin_entry::Dependencies as EntryDependencies;
+use bitview_plugin_exposed::Dependencies as ExposedDependencies;
 use bitview_plugin_holders::Dependencies as HoldersDependencies;
 use bitview_plugin_inputs::Dependencies as InputsDependencies;
 use bitview_plugin_mappings::Dependencies as MappingsDependencies;
@@ -34,7 +36,7 @@ use bitview_plugin_silent_payments::Dependencies as SilentPaymentsDependencies;
 use bitview_plugin_supply::Dependencies as SupplyDependencies;
 use bitview_plugin_transactions::Dependencies as TransactionsDependencies;
 use bitview_plugin_utxo_set::{Dependencies as UtxoSetDependencies, UrpdConsumer};
-use bitview_plugin_utxos::Dependencies as UtxosDependencies;
+use bitview_plugin_utxos::{Dependencies as UtxosDependencies, Vecs as Utxos};
 use bitview_traversable::Traversable;
 use brk_error::Result;
 use brk_types::Transaction;
@@ -104,7 +106,8 @@ impl DefaultPlugins {
     /// The second of Inputs and Outputs to complete goes on with the UTXO set, the walk of its
     /// history (the URPD history, Age and Profitability), Holders, Coinflow and Entry; the second
     /// of that chain and Mining's to complete goes on with Supply, Cointime, Bedrock and the Rarity
-    /// meter, one after another. The scope ends once every plugin has.
+    /// meter, one after another. The second of Addresses and UTXOs to complete computes Exposed.
+    /// The scope ends once every plugin has.
     fn compute_dependents(&mut self, context: UpdateContext<'_>) -> Result<()> {
         brk_alloc::collect();
         let failed = Failed::default();
@@ -393,32 +396,51 @@ impl DefaultPlugins {
             )?;
             history_chain.right(outputs)
         });
-        let (addresses, utxos, silent_payments) = (
+        let (addresses, utxos, silent_payments, exposed) = (
             &mut *self.addresses,
             &mut *self.utxos,
             &mut *self.silent_payments,
+            &mut *self.exposed,
         );
+        // Exposed sums the exposed addresses' supply (Addresses) and bare multisig's (UTXOs), two
+        // roots that run apart: whichever finishes second computes it, in place.
+        let exposed_meet = Arc::new(Meet::new(
+            move |addresses: &'s Addresses, utxos: &'s Utxos| {
+                timed_compute(
+                    exposed,
+                    ExposedDependencies {
+                        exposed_address_supply: addresses.exposed_address_supply(),
+                        p2ms_supply: utxos.type_supply(SpendableTypeId::P2MS),
+                        from,
+                    },
+                    context,
+                )
+            },
+        ));
+        let addresses_meet = exposed_meet.clone();
         let addresses: Root<'s> = Box::new(move || {
             timed_compute(
-                addresses,
+                &mut *addresses,
                 AddressesDependencies {
                     indexer,
                     mappings,
                     price,
                 },
                 context,
-            )
+            )?;
+            addresses_meet.left(addresses)
         });
         let utxos: Root<'s> = Box::new(move || {
             timed_compute(
-                utxos,
+                &mut *utxos,
                 UtxosDependencies {
                     indexer,
                     mappings,
                     price,
                 },
                 context,
-            )
+            )?;
+            exposed_meet.right(utxos)
         });
         // Silent payments read only the indexer and Core's block files.
         let silent_payments: Root<'s> = Box::new(move || {
