@@ -1,14 +1,14 @@
 use bitview_cohort::Vintage;
-use bitview_distribution::families::{CumulativeValue, Supply};
-use bitview_plugin::SeriesAlias;
-use bitview_primitives::PartsPerMillion32;
-use bitview_traversable::Traversable;
-use bitview_vecs::{
-    CachedSeries, LazyIndexedVec, LazyPercentPerBlock, LazySpotValuePerBlock, ops::Quotient,
+use bitview_distribution::{
+    families::{CumulativeValue, Supply},
+    metrics::SupplyViews,
 };
+use bitview_plugin::SeriesAlias;
+use bitview_traversable::Traversable;
+use bitview_vecs::CachedSeries;
 use brk_error::Result;
 use brk_types::{Cents, Height, Sats, Version};
-use vecdb::{BinaryTransform, ReadableCloneableVec, ReadableVec, Rw, StorageMode};
+use vecdb::{ReadableCloneableVec, ReadableVec, Rw, StorageMode};
 
 use crate::{
     addr::{ImportContext, MemberState, PredicateSupply, StoredCount},
@@ -47,13 +47,13 @@ pub fn aliases() -> Vec<SeriesAlias> {
 pub struct Exposure<M: StorageMode = Rw> {
     /// Every spendable coin whose public key is on the chain: the exposed addresses' and bare
     /// multisig's, whose keys its script holds, summed and stored by the exposed plugin. Its share is of all unspent
-    /// outputs.
+    /// outputs; its change is over each trailing window.
     #[traversable(
         wrap = "exposed",
         rename = "all",
         lead = "Exposed supply: all the bitcoin whose public key is on the chain, at exposed addresses and in bare multisig."
     )]
-    pub all: ExposedSupply,
+    pub all: SupplyViews,
     /// Bitcoin paid in each block to addresses already exposed when paid: every pay-to-key and
     /// Taproot output, and outputs to a hashed address that has spent, its first spending
     /// transaction included (the change back from it). The two coinbase outputs BIP30 duplicates
@@ -165,44 +165,6 @@ pub struct Exposure<M: StorageMode = Rw> {
     pub never_spent: Box<Vintage<Supply<M>>>,
 }
 
-#[derive(Clone, Traversable)]
-pub struct ExposedSupply {
-    #[traversable(flatten)]
-    pub value: LazySpotValuePerBlock,
-    pub share: LazyPercentPerBlock<PartsPerMillion32>,
-}
-
-impl ExposedSupply {
-    fn new(
-        ctx: &ImportContext<'_>,
-        version: Version,
-        exposed_supply: &impl ReadableCloneableVec<Height, Sats>,
-        all_supply: &impl ReadableCloneableVec<Height, Sats>,
-    ) -> Self {
-        let value = LazySpotValuePerBlock::from_sats_source(
-            "exposed_supply",
-            version,
-            exposed_supply,
-            ctx.mappings,
-            ctx.spot,
-        );
-        let share = LazyIndexedVec::new(
-            "exposed_supply_share_ppm",
-            version,
-            &value.sats.height,
-            all_supply,
-            |_, part, total| Quotient::<PartsPerMillion32>::apply(part, total),
-        );
-        let share = LazyPercentPerBlock::from_height_source(
-            "exposed_supply_share",
-            version,
-            &share,
-            ctx.mappings,
-        );
-        Self { value, share }
-    }
-}
-
 /// The bitcoin the largest 1, 10, … 1M exposed addresses hold, ids `top_<n>_exposed_address_supply`.
 #[derive(Traversable)]
 pub struct TopExposed<M: StorageMode = Rw> {
@@ -266,11 +228,14 @@ impl Exposure {
         let flow =
             |name: &str| CumulativeValue::import(ctx.db, name, version, ctx.mappings, ctx.windows);
         Ok(Self {
-            all: ExposedSupply::new(
-                ctx,
+            all: SupplyViews::new(
+                "exposed_supply",
                 version,
                 exposed_supply,
                 all_supply,
+                ctx.spot,
+                ctx.mappings,
+                ctx.windows,
             ),
             inflow: flow("exposed_address_inflow")?,
             revealed: flow("exposed_address_revealed")?,

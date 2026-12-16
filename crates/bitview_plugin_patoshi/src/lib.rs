@@ -13,8 +13,9 @@ use bitview_distribution::families::{CumulativeValue, Supply};
 use bitview_plugin::{Plugin, PluginId, PluginStorage};
 use bitview_primitives::Boolean;
 use bitview_traversable::Traversable;
+use bitview_vecs::LazyPerBlock;
 use brk_types::{Height, Version};
-use vecdb::{Database, PcoVec, Rw, StorageMode};
+use vecdb::{Database, PcoVec, Rw, StorageMode, UnaryTransform};
 
 /// Mainnet only, as the pattern is a mainnet miner's: on another chain the plugin computes
 /// nothing and its series serve no rows. Its version moves with any change to `detect`.
@@ -48,10 +49,31 @@ pub struct Vecs<M: StorageMode = Rw> {
     /// of each block: an output counts from the block that mined it until the block that spends
     /// it, so each value reads the chain only up to its block; which blocks are marked is fixed,
     /// decided with hindsight up to block 70,000.
+    /// Every one of those outputs pays to a public key (pay-to-public-key), so all of this
+    /// supply is exposed: part of `exposed_supply`.
     #[traversable(lead = "Patoshi supply: the bitcoin the blocks is_patoshi marks mined, unspent at each block; an estimate.")]
     supply: Supply<M>,
     /// Bitcoin spent in each block from the coinbase outputs of the blocks `is_patoshi` marks
     /// (a fixed set, decided with hindsight up to block 70,000).
     #[traversable(lead = "Patoshi outflow: the bitcoin spent in each block from what the blocks is_patoshi marks mined; an estimate.")]
     outflow: CumulativeValue<M>,
+    /// `last_outflow_height` as stored, zero until the first outflow: no outflow can be at block
+    /// 0, which spends nothing.
+    #[traversable(hidden)]
+    last_outflow_height_or_zero: M::Stored<PcoVec<Height, Height>>,
+    /// The height of the latest block, at or before the represented one, that spent from the
+    /// coinbase outputs of the blocks `is_patoshi` marks (`patoshi_outflow` above zero): until
+    /// then, the last time any of that bitcoin moved. Null before the first such spend.
+    #[traversable(lead = "Patoshi last outflow height: the last block, so far, that spent bitcoin the blocks is_patoshi marks mined; an estimate.")]
+    last_outflow_height: LazyPerBlock<Option<Height>, Height>,
+}
+
+/// Reads the stored zero, never an outflow height, as none.
+struct NoneAtZero;
+
+impl UnaryTransform<Height, Option<Height>> for NoneAtZero {
+    #[inline]
+    fn apply(height: Height) -> Option<Height> {
+        (!height.is_zero()).then_some(height)
+    }
 }

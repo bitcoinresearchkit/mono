@@ -11,7 +11,7 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 Since v0.14.0: the exposed bitcoin (addresses whose public key the chain shows) as series, two API routes and a page;
 Bedrock in two versions with deeper floors; renamed series ids answering for good as aliases; transactions of a kind
 over the API; block audits shared between servers; share cards made on demand; serde_json 1.0.157 for three
-advisories. 1,847 series ids are new, 93 renamed ones answer as aliases and none is removed.
+advisories. 1,857 series ids are new, 93 renamed ones answer as aliases and none is removed.
 
 ### Breaking Changes
 
@@ -165,14 +165,16 @@ advisories. 1,847 series ids are new, 93 renamed ones answer as aliases and none
   if it never spent), 2009 to 2028: `last_signed_2015_exposed_address_supply` (with `_usd` and `_share`, and
   `last_signed_2015_exposed_address_market_cap`), for all addresses and each type (`p2tr_last_signed_2015_exposed_address_supply`); 2028 reads zero
   until its first block, and a later year's coins are in no year's series until it's added. With the notes below,
-  1,055 new ids under `addresses`. bitview.space served the revealed flow ahead of this release, first as
+  1,063 new ids under `addresses`. bitview.space served the revealed flow ahead of this release, first as
   `newly_exposed_address_supply`, whose 12 ids (`_usd`, `_cumulative`, `_sum_24h` …) answer as aliases of
   `exposed_address_revealed`'s on the server only (no released client had them), and 18.9% higher, the outflow 0.3%:
   when an address first spent several outputs in one block, some of those first spends counted as coins newly exposed
   and then as coins leaving an exposed address. Only addresses exposed before the spending transaction count as outflow.
 - The exposed bitcoin at addresses and in bare multisig together: `exposed_supply`, the exposed addresses'
   (`exposed_address_supply`) and bare multisig's (`p2ms_supply`), whose keys its script holds, with `exposed_supply_usd`, `exposed_market_cap` and `exposed_supply_share`, its share of all
-  unspent outputs (`circulating_supply`). The sum is stored per block.
+  unspent outputs (`circulating_supply`), and its change over 24 hours, a week, a month and a year,
+  `exposed_supply_delta_{24h,1w,1m,1y}` with `_percent`, as every other supply has (8 new ids). The sum is stored per
+  block.
 - Where the exposed bitcoin goes: of what leaves addresses whose public key is shown on the chain, the part paid to
   addresses whose key is still hidden (hashed addresses that never spent), as
   `exposed_address_outflow_to_hidden_address`, and the same for pay-to-public-key outputs alone, a part of
@@ -208,9 +210,11 @@ advisories. 1,847 series ids are new, 93 renamed ones answer as aliases and none
   pattern's blocks to keep out about 230 of theirs, so the pattern's totals read about 4% low. It marks 21,448
   blocks: 95.8% of Jameson Lopp's published list and 97.0% of GPoet's attribution. The bitcoin those blocks' coinbases hold unspent at each block, `patoshi_supply` (with
   `_usd` and `patoshi_market_cap`), and spent from them, `patoshi_outflow` with its running total and windows in
-  BTC and dollars, each block's value reading the chain only up to it: 16 new ids, in a new plugin computed in full
+  BTC and dollars, and `patoshi_last_outflow_height`, the latest block so far that spent from them (null before the
+  first), each block's value reading the chain only up to it: 17 new ids, in a new plugin computed in full
   at first start (0.2 s on a Mac mini, 0.18 s of it the classification, once per start) and on every block after
-  (0.12 ms; about 0.2 MB on disk).
+  (0.12 ms; about 0.2 MB on disk). Every one of those coinbase outputs pays to a public key, so all of `patoshi_supply`
+  is exposed, a part of `exposed_supply`.
 - `coinbase_extra_nonce` per block: the counter the original client put after the block's own `nBits` in the
   coinbase, which the Patoshi pattern is read from; null where a coinbase isn't laid out that way (set at every block
   below 84,661; from 145,592 null where the time is pushed first, and from 227,066 on, where miners push the height
@@ -232,6 +236,9 @@ advisories. 1,847 series ids are new, 93 renamed ones answer as aliases and none
 
 #### Other series
 
+- `unmined_supply`: the bitcoin the issuance schedule has yet to create after each block, the rest of its halving
+  epoch's subsidies and every later epoch's. With `circulating_supply` and `burned_cumulative` it adds up to the
+  schedule's 20,999,999.9769 BTC on mainnet at every block. Read from the height, so nothing is stored.
 - Version signals for every bit a deployment can use, not only bit 4: blocks signalling each BIP-9 bit from 0 to 12
   (`version_bit_{bit}_block_count_*`; bits 13 to 28 are left to version rolling by BIP-320), and blocks at or above
   each version number the upgrades before BIP-9 used, 2 to 4, counted as Bitcoin Core's `IsSuperMajority` did

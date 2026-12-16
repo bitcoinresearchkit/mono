@@ -8,7 +8,7 @@ use bitview_primitives::{TxInIndex, TxOutIndex};
 use bitview_traversable::Traversable;
 use brk_error::Result;
 use bitview_primitives::Boolean;
-use brk_types::{Sats, Version};
+use brk_types::{Height, OutputType, Sats, Version};
 use vecdb::{AnyVec, ReadableVec, VecIndex, WritableVec};
 
 use crate::{Dependencies, Vecs, detect};
@@ -73,8 +73,12 @@ impl ComputePlugin for Vecs {
         let (mined, moved) = coinbases.events(spend_heights, &range);
         self.coinbases = Some(coinbases);
 
-        let mut supply = range.start.checked_sub(1).map_or(Sats::ZERO, |before| {
+        let before = range.start.checked_sub(1);
+        let mut supply = before.map_or(Sats::ZERO, |before| {
             self.supply.stored.collect_one_at(before).expect("prepare keeps the rows before range")
+        });
+        let mut last_outflow = before.map_or(Height::ZERO, |before| {
+            self.last_outflow_height_or_zero.collect_one_at(before).expect("prepare keeps the rows before range")
         });
         let (mut next_mined, mut next_moved) = (0, 0);
         let take = |events: &Events, next: &mut usize, height: usize| {
@@ -92,8 +96,12 @@ impl ComputePlugin for Vecs {
                 self.is_patoshi.push(Boolean::from(next_mined > first_mined));
                 let out = take(&moved, &mut next_moved, height);
                 supply -= out;
+                if out > Sats::ZERO {
+                    last_outflow = Height::from(height);
+                }
                 self.supply.push(supply);
                 self.outflow.push_block(out, out.value_at(price));
+                self.last_outflow_height_or_zero.push(last_outflow);
             }
             write_locked(self.iter_any_stored_mut(), exit)?;
         }
@@ -129,6 +137,19 @@ impl Coinbases {
             .iter()
             .flat_map(|&height| outputs(height).map(move |output| (height, output)))
             .unzip();
+        // `patoshi_supply` counts all of it as exposed, which holds only while every one of these
+        // outputs pays to a key: fixed history, proved by the debug build's run from genesis.
+        if cfg!(debug_assertions) {
+            let types = vecs.outputs.output_type.read_sorted_at(&outputs);
+            let other = outputs
+                .iter()
+                .zip(types)
+                .find(|(_, kind)| !matches!(kind, OutputType::P2PK65 | OutputType::P2PK33));
+            debug_assert!(
+                other.is_none(),
+                "Patoshi coinbase output, not pay to public key: {other:?}"
+            );
+        }
         let values = vecs.outputs.value.read_sorted_at(&outputs);
         Self { mined: heights.into_iter().zip(values).collect(), outputs }
     }

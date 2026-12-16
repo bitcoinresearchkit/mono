@@ -933,12 +933,6 @@ pub mod tree {
     shape! { ExposedCount at "series().addresses.balances._0_sats.exposed" {
         count: SeriesPattern1<Count> = "*",
     } }
-    shape! { ExposedSupply at "series().addresses.exposed.all" {
-        btc: SeriesPattern1<Option<Bitcoin>> = "*_supply",
-        usd: SeriesPattern1<Option<Dollars>> = "*_supply_usd",
-        market_cap: SeriesPattern1<Option<Dollars>> = "*_market_cap",
-        share: SeriesPattern1<Option<Percent>> = "*_supply_share",
-    } }
     shape! { FundedTotal at "series().addresses.exposed.count" {
         funded: SeriesPattern1<Count> = "*_funded_exposed_address_count",
         total: SeriesPattern1<Count> = "*_total_exposed_address_count",
@@ -1400,6 +1394,7 @@ pub mod tree {
         is_patoshi: SeriesPattern19<Boolean> = "is_*",
         supply: SpotValue = "*",
         outflow: ValueFlow = "*_outflow",
+        last_outflow_height: SeriesPattern2<Height> = "*_last_outflow_height",
     } }
     shape! { Share at "series().op_return.tx_share" {
         cumulative: SeriesPattern1<Option<Percent>> = "*_cumulative",
@@ -1558,6 +1553,7 @@ pub mod tree {
         circulating: SeriesPattern1<Option<Bitcoin>> = "circulating_supply",
         burned: ValueFlow = "burned",
         inflation_rate: SeriesPattern1<Option<Percent>> = "inflation_rate",
+        unmined: SeriesPattern1<Option<Bitcoin>> = "unmined_supply",
         velocity: Velocity = "velocity",
         market_cap: WithDelta<Option<Dollars>, Option<Dollars>> = "market_cap",
         nvt: SeriesPattern1<Option<Multiple>> = "*",
@@ -2244,7 +2240,7 @@ pub mod tree {
         supply: PredicateSupply = "*_address",
         events: ReuseEvents = "",
         last_signed: LastSigned = "last_signed",
-        all: ExposedSupply = "*",
+        all: CohortSupply = "*",
         inflow: ValueFlow = "*_address_inflow",
         revealed: ValueFlow = "*_address_revealed",
         outflow: ValueFlow = "*_address_outflow",
