@@ -1,6 +1,6 @@
 # Bitview series by topic
 
-33598 series. Find one with `GET https://bitview.space/api/series/search?q=<plain words>`; this map is for browsing. Each branch lists its series count and first ids; a family's later members are left out of the branches, as they repeat the first one's series.
+33608 series. Find one with `GET https://bitview.space/api/series/search?q=<plain words>`; this map is for browsing. Each branch lists its series count and first ids; a family's later members are left out of the branches, as they repeat the first one's series.
 
 ## Branches
 
@@ -143,6 +143,7 @@
 - `patoshi.is_patoshi` (1): `is_patoshi`
 - `patoshi.supply` (3): `patoshi_supply`, `patoshi_supply_usd`, `patoshi_market_cap`
 - `patoshi.outflow` (12): `patoshi_outflow`, `patoshi_outflow_usd`, `patoshi_outflow_cumulative`, `patoshi_outflow_cumulative_usd`, `patoshi_outflow_sum_24h`
+- `patoshi.last_outflow_height` (1): `patoshi_last_outflow_height`
 
 ### utxo_set
 
@@ -183,7 +184,7 @@
 - `addresses.avg_balance` (2): `address_balance_avg`, `address_balance_avg_usd`
 - `addresses.reused` (49): `funded_reused_address_count`, `total_reused_address_count`, `reused_address_supply`, `reused_address_supply_usd`, `reused_address_market_cap`
 - `addresses.respent` (43): `funded_respent_address_count`, `total_respent_address_count`, `respent_address_supply`, `respent_address_supply_usd`, `respent_address_market_cap`
-- `addresses.exposed` (276): `funded_exposed_address_count`, `total_exposed_address_count`, `exposed_address_supply`, `exposed_address_supply_usd`, `exposed_address_market_cap`
+- `addresses.exposed` (284): `funded_exposed_address_count`, `total_exposed_address_count`, `exposed_address_supply`, `exposed_address_supply_usd`, `exposed_address_market_cap`
 - `addresses.supply` (12): `address_supply`, `address_supply_usd`, `address_market_cap`, `address_supply_delta_24h`, `address_supply_delta_1w`
 - `addresses.capital` (11): `address_capital`, `address_realized_cap`, `address_capital_delta_24h`, `address_capital_delta_1w`, `address_capital_delta_1m`
 - `addresses.types` (1662): `p2pk_funded_address_count`, `p2pk_funded_address_count_delta_24h`, `p2pk_funded_address_count_delta_1w`, `p2pk_funded_address_count_delta_1m`, `p2pk_funded_address_count_delta_1y`
@@ -211,6 +212,7 @@
 - `supply.circulating` (1): `circulating_supply`
 - `supply.burned` (12): `burned`, `burned_usd`, `burned_cumulative`, `burned_cumulative_usd`, `burned_sum_24h`
 - `supply.inflation_rate` (1): `inflation_rate`
+- `supply.unmined` (1): `unmined_supply`
 - `supply.velocity` (2): `velocity_btc`, `velocity_usd`
 - `supply.market_cap` (9): `market_cap`, `market_cap_delta_24h`, `market_cap_delta_1w`, `market_cap_delta_1m`, `market_cap_delta_1y`
 - `supply.nvt` (1): `nvt`

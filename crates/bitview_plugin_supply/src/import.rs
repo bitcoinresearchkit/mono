@@ -1,3 +1,5 @@
+use std::sync::LazyLock;
+
 use bitview_distribution::AllChainSources;
 use bitview_plugin::ImportContext;
 use bitview_plugin_holders::Vecs as HoldersVecs;
@@ -11,7 +13,10 @@ use bitview_vecs::{
 };
 use brk_error::Result;
 use brk_types::{Cents, Height, Sats, Version};
-use vecdb::{BinaryTransform, Ident, LazyDeltaVec, LazyVec, ReadableCloneableVec};
+use vecdb::{
+    BinaryTransform, Convert, Ident, IndexVec, LazyDeltaVec, LazyVec, ReadOnlyClone,
+    ReadableCloneableVec,
+};
 
 use crate::{STORAGE, Vecs, velocity};
 
@@ -59,6 +64,19 @@ impl Vecs {
             "inflation_rate",
             inflation_version,
             &inflation_source,
+            mappings,
+        );
+
+        let unmined_source = IndexVec::new(
+            "unmined_supply_sats",
+            version,
+            supply_metrics.sats.height.read_only_clone(),
+            unmined,
+        );
+        let unmined = LazyPerBlock::from_height_source::<Convert>(
+            "unmined_supply",
+            version,
+            &unmined_source,
             mappings,
         );
 
@@ -118,6 +136,7 @@ impl Vecs {
             circulating,
             burned,
             inflation_rate,
+            unmined,
             velocity,
             market_cap,
             market_cap_delta,
@@ -127,4 +146,29 @@ impl Vecs {
         STORAGE.finalize_database(&this.db)?;
         Ok(this)
     }
+}
+
+/// The sats the schedule creates after each halving epoch, by epoch: the table ends at the last
+/// epoch with a subsidy (the 33rd halving, 50 BTC shifted right 33 times, is zero) and later
+/// epochs add nothing. Read once, at the first request, when the chain is set.
+static AFTER_EPOCH: LazyLock<Vec<u64>> = LazyLock::new(|| {
+    let interval = brk_types::chain().halving_interval;
+    let subsidies: Vec<u64> = (0..)
+        .map(|epoch| u64::from(Height::from(epoch * interval).subsidy()))
+        .take_while(|&subsidy| subsidy > 0)
+        .collect();
+    let mut after = vec![0; subsidies.len()];
+    for epoch in (0..subsidies.len().saturating_sub(1)).rev() {
+        after[epoch] = after[epoch + 1] + subsidies[epoch + 1] * u64::from(interval);
+    }
+    after
+});
+
+/// The subsidies Bitcoin's schedule sets after `height`: the rest of its halving epoch's, then
+/// every later epoch's in full.
+fn unmined(height: Height) -> Sats {
+    let epoch = (*height / brk_types::chain().halving_interval) as usize;
+    let later = AFTER_EPOCH.get(epoch).copied().unwrap_or(0);
+    let epoch_rest = u64::from(height.left_before_next_halving()) - 1;
+    Sats::from(epoch_rest * u64::from(height.subsidy()) + later)
 }

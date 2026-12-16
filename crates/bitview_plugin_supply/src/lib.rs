@@ -12,7 +12,7 @@ use bitview_vecs::{
     LazyFiatPerBlock, LazyPerBlock, LazyPercentPerBlock, LazyRollingDeltasFiatFromHeight,
     ValuePerBlockCumulativeRolling,
 };
-use brk_types::{Bitcoin, Cents, CentsSigned, Version};
+use brk_types::{Bitcoin, Cents, CentsSigned, Sats, Version};
 use vecdb::{Database, Rw, StorageMode};
 
 const STORAGE: PluginStorage = PluginStorage::new(PluginId::new("supply"), Version::new(10));
@@ -39,6 +39,12 @@ pub struct Vecs<M: StorageMode = Rw> {
     /// without supply (block 0, whose output is unspendable).
     #[traversable(lead = "Inflation rate: the new bitcoin a year brings, against the supply.")]
     pub inflation_rate: LazyPercentPerBlock<PartsPerMillionSigned64>,
+    /// Bitcoin the issuance schedule has yet to create after the represented block: the
+    /// subsidies of the rest of its halving epoch and of every later epoch. On mainnet the schedule
+    /// creates 20,999,999.9769 BTC in all, so at every block this, the circulating supply and the
+    /// cumulative burned bitcoin add up to it.
+    #[traversable(lead = "Unmined supply: the bitcoin still to be mined.")]
+    unmined: LazyPerBlock<Bitcoin, Sats>,
     velocity: velocity::Vecs,
     /// Circulating supply valued at the represented block's Bitcoin spot price.
     #[traversable(wrap = "market_cap", rename = "value")]

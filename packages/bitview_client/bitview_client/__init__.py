@@ -3832,13 +3832,6 @@ class ExposedCount(_Node):
     count: SeriesPattern1[Count] = _at(SeriesPattern1, '*')
 
 
-class ExposedSupply(_Node):
-    btc: SeriesPattern1[Optional[Bitcoin]] = _at(SeriesPattern1, '*_supply')
-    usd: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_supply_usd')
-    market_cap: SeriesPattern1[Optional[Dollars]] = _at(SeriesPattern1, '*_market_cap')
-    share: SeriesPattern1[Optional[Percent]] = _at(SeriesPattern1, '*_supply_share')
-
-
 class FundedTotal(_Node):
     funded: SeriesPattern1[Count] = _at(SeriesPattern1, '*_funded_exposed_address_count')
     total: SeriesPattern1[Count] = _at(SeriesPattern1, '*_total_exposed_address_count')
@@ -4352,6 +4345,7 @@ class Patoshi(_Node):
     is_patoshi: SeriesPattern19[Boolean] = _at(SeriesPattern19, 'is_*')
     supply: SpotValue = _at(SpotValue, '*')
     outflow: ValueFlow = _at(ValueFlow, '*_outflow')
+    last_outflow_height: SeriesPattern2[Height] = _at(SeriesPattern2, '*_last_outflow_height')
 
 
 class Share(_Node):
@@ -4535,6 +4529,7 @@ class Supply(_Node):
     circulating: SeriesPattern1[Optional[Bitcoin]] = _at(SeriesPattern1, 'circulating_supply')
     burned: ValueFlow = _at(ValueFlow, 'burned')
     inflation_rate: SeriesPattern1[Optional[Percent]] = _at(SeriesPattern1, 'inflation_rate')
+    unmined: SeriesPattern1[Optional[Bitcoin]] = _at(SeriesPattern1, 'unmined_supply')
     velocity: Velocity = _at(Velocity, 'velocity')
     market_cap: WithDelta[Optional[Dollars], Optional[Dollars]] = _at(WithDelta, 'market_cap')
     nvt: SeriesPattern1[Optional[Multiple]] = _at(SeriesPattern1, '*')
@@ -5304,7 +5299,7 @@ class Reuse(_Node):
     supply: PredicateSupply = _at(PredicateSupply, '*_address')
     events: ReuseEvents = _at(ReuseEvents, '')
     last_signed: LastSigned = _at(LastSigned, 'last_signed')
-    all: ExposedSupply = _at(ExposedSupply, '*')
+    all: CohortSupply = _at(CohortSupply, '*')
     inflow: ValueFlow = _at(ValueFlow, '*_address_inflow')
     revealed: ValueFlow = _at(ValueFlow, '*_address_revealed')
     outflow: ValueFlow = _at(ValueFlow, '*_address_outflow')

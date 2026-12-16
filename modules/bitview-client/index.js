@@ -3356,21 +3356,6 @@ const _ExposedCount = _s({
 
 /**
  * @typedef {{
- *   btc: SeriesPattern1<?Bitcoin>,
- *   usd: SeriesPattern1<?Dollars>,
- *   marketCap: SeriesPattern1<?Dollars>,
- *   share: SeriesPattern1<?Percent>,
- * }} ExposedSupply
- */
-const _ExposedSupply = _s({
-  btc: [_i1, '*_supply'],
-  usd: [_i1, '*_supply_usd'],
-  marketCap: [_i1, '*_market_cap'],
-  share: [_i1, '*_supply_share'],
-});
-
-/**
- * @typedef {{
  *   funded: SeriesPattern1<Count>,
  *   total: SeriesPattern1<Count>,
  * }} FundedTotal
@@ -4464,12 +4449,14 @@ const _HoldersValueFlow = _s({
  *   isPatoshi: SeriesPattern19<Boolean>,
  *   supply: SpotValue,
  *   outflow: ValueFlow,
+ *   lastOutflowHeight: SeriesPattern2<Height>,
  * }} Patoshi
  */
 const _Patoshi = _s({
   isPatoshi: [_i19, 'is_*'],
   supply: [_SpotValue, '*'],
   outflow: [_ValueFlow, '*_outflow'],
+  lastOutflowHeight: [_i2, '*_last_outflow_height'],
 });
 
 /**
@@ -4860,6 +4847,7 @@ const _WithDelta = _s({
  *   circulating: SeriesPattern1<?Bitcoin>,
  *   burned: ValueFlow,
  *   inflationRate: SeriesPattern1<?Percent>,
+ *   unmined: SeriesPattern1<?Bitcoin>,
  *   velocity: Velocity,
  *   marketCap: WithDelta<?Dollars, ?Dollars>,
  *   nvt: SeriesPattern1<?Multiple>,
@@ -4870,6 +4858,7 @@ const _Supply = _s({
   circulating: [_i1, 'circulating_supply'],
   burned: [_ValueFlow, 'burned'],
   inflationRate: [_i1, 'inflation_rate'],
+  unmined: [_i1, 'unmined_supply'],
   velocity: [_Velocity, 'velocity'],
   marketCap: [_WithDelta, 'market_cap'],
   nvt: [_i1, '*'],
@@ -6491,7 +6480,7 @@ const _AddressesReuse = _s({
  *   supply: PredicateSupply,
  *   events: ReuseEvents,
  *   lastSigned: LastSigned,
- *   all: ExposedSupply,
+ *   all: CohortSupply,
  *   inflow: ValueFlow,
  *   revealed: ValueFlow,
  *   outflow: ValueFlow,
@@ -6507,7 +6496,7 @@ const _Reuse = _s({
   supply: [_PredicateSupply, '*_address'],
   events: [_ReuseEvents, ''],
   lastSigned: [_LastSigned, 'last_signed'],
-  all: [_ExposedSupply, '*'],
+  all: [_CohortSupply, '*'],
   inflow: [_ValueFlow, '*_address_inflow'],
   revealed: [_ValueFlow, '*_address_revealed'],
   outflow: [_ValueFlow, '*_address_outflow'],
@@ -8188,7 +8177,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.14.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "8e09bdc781af30ee0f0d68d87d07a06d35394e8079f985069777427eb872bf49";
+  static HASH = "bb4278de51ace5b08fc5704bd8e1d500d570fcf948194585506a709526df882a";
 
   INDEXES = /** @type {const} */ ([
     "minute10",
