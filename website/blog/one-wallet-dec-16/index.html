@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en" data-drawing>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0d0e11" media="(prefers-color-scheme: dark)" />
+    <title>One wallet's moves made up $5.7B of Dec 16's $7.93B in realized losses · Bitview</title>
+    <meta name="description" content="It moved about 190,000 BTC to new addresses in some 430 moves, 258 of them exactly 300 BTC, and kept going the next morning." />
+    <link rel="canonical" href="https://bitview.space/blog/one-wallet-dec-16/" />
+    <link rel="alternate" type="application/atom+xml" title="Bitview blog" href="/blog/feed.xml" />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://bitview.space/blog/one-wallet-dec-16/" />
+    <meta property="og:site_name" content="Bitview" />
+    <meta property="og:title" content="One wallet's moves made up $5.7B of Dec 16's $7.93B in realized losses" />
+    <meta property="og:description" content="It moved about 190,000 BTC to new addresses in some 430 moves, 258 of them exactly 300 BTC, and kept going the next morning." />
+    <meta property="og:image" content="https://bitview.space/assets/cards/blog/one-wallet-dec-16.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:alt" content="Losses realized each day, since Nov 20" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="article:published_time" content="2026-12-16" />
+    <meta property="article:modified_time" content="2026-12-16" />
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg" />
+    <link rel="modulepreload" href="/modules/bitview-client/core.js" />
+    <link rel="modulepreload" href="/modules/bitview-charts/index.js" />
+    <link rel="preload" href="/assets/fonts/Literata.blog.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/Fraunces.blog.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/Literata-Italic.blog.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/blog/style.css" />
+    <style>
+      /* craft rules */
+      /* Written into every page by home.mjs: headings balance their lines and text pretties its last, so no one-word last
+         lines (zero specificity, a page's own text-wrap wins); digits are equal width, so a number that changes never
+         shifts what sits beside it (a face without equal-width digits, like Instrument Serif, can't: its box is fixed). */
+      :where(h1, h2, h3, h4, h5, h6) {
+        text-wrap: balance;
+      }
+      :where(p, li, dd, blockquote, figcaption) {
+        text-wrap: pretty;
+      }
+      html body {
+        font-variant-numeric: tabular-nums;
+      }
+      :where(button, [role="button"], [role="tab"], [role="slider"], [role="switch"], summary, select) {
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      /* While a page builds (data-drawing on its root, until what it reads is drawn), the place the browser put back on
+         a reload or a Back holds by the pixel: what lands above it a moment later would carry it down the page through
+         scroll anchoring, and the built page is laid out as the one the reader left, so the same pixel is the same place. */
+      html[data-drawing] {
+        overflow-anchor: none;
+      }
+      /* /craft rules */
+      /* fallback fonts */
+      /* Written by home.mjs from scripts/fallback-fonts.json: local faces given each web face's room while it loads, digits their own. */
+      @font-face {
+        font-family: "Fraunces Fallback";
+        src: local("Georgia-Bold"), local("Georgia Bold");
+        font-weight: 600;
+        size-adjust: 76.63%;
+        ascent-override: 127.63%;
+        descent-override: 33.28%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Fraunces Fallback";
+        src: local("Georgia-Bold"), local("Georgia Bold");
+        font-weight: 600;
+        unicode-range: U+30-39;
+        size-adjust: 85.71%;
+        ascent-override: 114.10%;
+        descent-override: 29.75%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 340 375;
+        size-adjust: 116.23%;
+        ascent-override: 101.26%;
+        descent-override: 26.50%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 340 375;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 376 425;
+        size-adjust: 118.58%;
+        ascent-override: 99.26%;
+        descent-override: 25.97%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 376 425;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 426 475;
+        size-adjust: 119.84%;
+        ascent-override: 98.21%;
+        descent-override: 25.70%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 426 475;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 476 525;
+        size-adjust: 121.10%;
+        ascent-override: 97.19%;
+        descent-override: 25.43%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 476 525;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 526 575;
+        size-adjust: 122.21%;
+        ascent-override: 96.31%;
+        descent-override: 25.20%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPSMT"), local("Times New Roman");
+        font-weight: 526 575;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-BoldMT"), local("Times New Roman Bold");
+        font-weight: 576 625;
+        size-adjust: 115.70%;
+        ascent-override: 101.73%;
+        descent-override: 26.62%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-BoldMT"), local("Times New Roman Bold");
+        font-weight: 576 625;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-BoldMT"), local("Times New Roman Bold");
+        font-weight: 626 650;
+        size-adjust: 117.18%;
+        ascent-override: 100.44%;
+        descent-override: 26.28%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-BoldMT"), local("Times New Roman Bold");
+        font-weight: 626 650;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 340 375;
+        font-style: italic;
+        size-adjust: 109.76%;
+        ascent-override: 107.23%;
+        descent-override: 28.06%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 340 375;
+        font-style: italic;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 376 425;
+        font-style: italic;
+        size-adjust: 111.11%;
+        ascent-override: 105.93%;
+        descent-override: 27.72%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 376 425;
+        font-style: italic;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 426 475;
+        font-style: italic;
+        size-adjust: 112.69%;
+        ascent-override: 104.44%;
+        descent-override: 27.33%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 426 475;
+        font-style: italic;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 476 525;
+        font-style: italic;
+        size-adjust: 114.27%;
+        ascent-override: 103.00%;
+        descent-override: 26.95%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 476 525;
+        font-style: italic;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 526 575;
+        font-style: italic;
+        size-adjust: 115.66%;
+        ascent-override: 101.76%;
+        descent-override: 26.63%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic");
+        font-weight: 526 575;
+        font-style: italic;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-BoldItalicMT"), local("Times New Roman Bold Italic");
+        font-weight: 576 625;
+        font-style: italic;
+        size-adjust: 114.13%;
+        ascent-override: 103.13%;
+        descent-override: 26.99%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-BoldItalicMT"), local("Times New Roman Bold Italic");
+        font-weight: 576 625;
+        font-style: italic;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-BoldItalicMT"), local("Times New Roman Bold Italic");
+        font-weight: 626 650;
+        font-style: italic;
+        size-adjust: 116.06%;
+        ascent-override: 101.41%;
+        descent-override: 26.54%;
+        line-gap-override: 0.00%;
+      }
+      @font-face {
+        font-family: "Literata Fallback";
+        src: local("TimesNewRomanPS-BoldItalicMT"), local("Times New Roman Bold Italic");
+        font-weight: 626 650;
+        font-style: italic;
+        unicode-range: U+30-39;
+        size-adjust: 116.40%;
+        ascent-override: 101.12%;
+        descent-override: 26.46%;
+        line-gap-override: 0.00%;
+      }
+      /* /fallback fonts */
+    </style>
+    <!-- place -->
+    <script>
+      // Written into the page by home.mjs. While the page builds it stays on its place: where the reader was, on a reload
+      // or a Back, else the section its address names. What lands above would push that down the page: the page goes with
+      // it before the frame is painted, until the reader moves.
+      {
+        const root = document.documentElement, building = () => root.hasAttribute("data-drawing");
+        let place = history.state?.place, moved = false;
+        const stay = new ResizeObserver(() => (place === undefined ? document.querySelector(":target")?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: place, behavior: "instant" })));
+        stay.observe(root);
+        for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => ((moved = true), stay.disconnect()), { passive: true });
+        // (Shown again from the back-forward cache: the reader hasn't moved on this showing yet.)
+        addEventListener("pageshow", (event) => event.persisted && (moved = false));
+        // (A link of the page's own, followed while it builds.)
+        addEventListener("hashchange", () => building() && ((place = undefined), stay.observe(root)));
+        // (A frame after it's built: the last to land is laid out in the frame that says so.)
+        new MutationObserver(() => building() || requestAnimationFrame(() => stay.disconnect())).observe(root, { attributeFilter: ["data-drawing"] });
+        const keep = () => history.state?.place !== scrollY && history.replaceState({ ...history.state, place: scrollY }, "");
+        // (Kept as each scroll ends: a reload drops what pagehide writes in Chromium and Firefox; pagehide for a scroll
+        // still moving. Only once the reader moved on this showing: the browser's own scrolls are its restore, cut short
+        // by a page still building, and the 0 iOS reads for a moment on a reload or a page from the back-forward cache.
+        // Not at pagehide while it builds either: WebKit fires it after failing its cancelled reads.)
+        addEventListener("scrollend", () => moved && keep());
+        addEventListener("pagehide", () => moved && !building() && keep());
+      }
+    </script>
+    <!-- /place -->
+  </head>
+  <body>
+    <div class="page">
+      <header><a href="/"><img src="/assets/logo/logo.svg" alt="" />Bitview</a><a class="blog" href="/blog/">Blog</a></header>
+      <main>
+        <article id="post">
+          <section class="part lead"><h1>One wallet's moves made up $5.7B of Dec 16's $7.93B in realized losses</h1><p class="since" data-id="realized_loss_sum_24h" data-format="usd" data-then="7933001333.96" data-hold="All coins: $7.93B at the close of Dec 16 · now $0.00B, −$0.00B"><span>All coins: <data value-of="realized_loss_sum_24h@2026-12-16" format="usd">$7.93B</data> at the close of Dec 16<span class="now"></span></span></p><p class="summary">It moved about 190,000 BTC to new addresses in some 430 moves, 258 of them exactly 300 BTC, and kept going the next morning.</p><figure class="chart" data-series="realized_loss_sum_24h" data-from="2026-11-20" data-format="usd" data-names="All coins"><div class="plot" role="img" aria-label="Losses realized each day, since Nov 20"></div><figcaption>Losses realized each day, since Nov 20</figcaption></figure><p class="meta"><time datetime="2026-12-16">Dec 16, 2026</time> · 3 min</p></section>
+          <section class="part"><div class="words"><p>Bitcoin closed Dec 16 at <data value-of="price@2026-12-16" format="usd">$43.9K</data>, a little below the <data value-of="price@2026-12-15" format="usd">$44.5K</data> of the day before. The price barely moved, but <data value-of="realized_loss_cumulative@2026-12-15..2026-12-16" format="usd">$7.93B</data> in losses were realized on the chain. That's about $33 million short of the record, <data value-of="realized_loss_cumulative@2026-12-02..2026-12-03" format="usd">$7.96B</data> on Dec 3.</p><p>Bitview counts a realized loss whenever a coin moves at a lower price than when it last moved. If you move coins between your own addresses, Bitview counts the loss just as if you had sold. On Dec 16, most of the day's loss came from one wallet moving coins to new addresses.</p></div></section>
+          <section class="part"><h2>300 BTC at a time</h2><div class="words"><p>The wallet started around 04:30 UTC and made most of its moves between 06:00 and 10:00. Each time, it took the coins sitting at one old address, often exactly 300 BTC, and moved them all to a new address. Just before each move, in the same block or the one before, the wallet sent a tiny amount to the old address to pay the fee. That money came from one address, 3J7cUjBZxvGRCwFBz3q23zAsnhFfZrDSSU, and each move sent the change back to that address. That address shows up in more than 150,000 transactions.</p><p>By the end of the day there were some 430 of these moves of 100 BTC or more, plus about 120 smaller ones, for about 190,000 BTC in total. Of these, 258 were exactly 300 BTC, and a few were much bigger, up to 10,400 BTC. Almost all of the new addresses had never been used before.</p><p>About 164,000 BTC of the coins had last moved in 2026 and about 23,000 BTC in 2025, and on average they had last moved at about $74K. So the moves realized about $5.7B in losses, about 72% of the day's total. Leave them out and Dec 16's losses come to about $2.2B. Take this wallet's moves out of Dec 15 as well and that day comes to about $2.3B.</p><p>Since Dec 1 the wallet had made moves like these on most days, often into one address it kept reusing, but they never came to more than about $0.6B a day. On some days its other transactions, which paid coins out to other addresses, realized more. On Dec 3 they realized about $2.4B, nearly 30% of that record day.</p><p>By the next morning, about 184,000 of the 190,000 BTC were still sitting in the new addresses. A wallet this busy looks like a big exchange or custodian moving coins to new addresses, and nothing in the moves points to a sale. If its customers sold on the exchange itself, the chain wouldn't show it.</p></div></section>
+          <section class="part"><h2>Coins leaving addresses whose public keys are known</h2><figure class="chart" data-series="exposed_address_supply" data-from="2026-11-20" data-format="btc" data-names="Exposed"><p class="claim"><data value-of="exposed_address_supply@2026-12-15..2026-12-16" format="movebtc">down 196,000 BTC</data> on Dec 16</p><div class="plot" role="img" aria-label="Bitcoin on addresses whose public key is already on the chain, since Nov 20"></div><figcaption>Bitcoin on addresses whose public key is already on the chain, since Nov 20</figcaption></figure><div class="words"><p>Every time an address sends, its public key goes onto the chain for anyone to read. Nearly all the old addresses had sent coins before. Between them they held about 184,000 BTC of the coins that moved. Bitview calls coins on such addresses <a href="/exposed/">exposed</a>, as they'd be the first ones open to a quantum computer able to break Bitcoin's signatures. Nearly all the new addresses have never sent anything, so their keys are still hidden. Exposed bitcoin went <data value-of="exposed_address_supply@2026-12-15..2026-12-16" format="movebtc">down 196,000 BTC</data> on Dec 16, and this wallet's moves account for most of that. The chain doesn't show whether hiding the keys was why the wallet moved its coins.</p></div></section>
+          <section class="part"><h2>The next morning</h2><div class="words"><p>The wallet kept going after midnight. By 06:11 UTC on Dec 17 it had moved about 138,000 BTC more the same way, realizing about $4.1B more in losses. That brought losses over the 24 hours to 06:11 UTC to $11.6B, more than in any 24 hours Bitview has on record. More than $9.5B of it came from this wallet's moves.</p><p>It isn't the first time one holder has moved this much in a few hours. On Dec 6, eight transactions, probably from one holder, moved 23,000 to 66,000 BTC each, mostly coins last moved in 2021, each to an address of its own. That was <a href="/blog/losses-this-years-coins/">nearly all of that day's loss on 2021 coins</a>.</p></div></section>
+        </article>
+        <p class="ids">Every chart above is drawn live from served series; underlined numbers point their chart at their day.</p>
+        <p class="back"><a href="/blog/#one-wallet-dec-16"><span aria-hidden="true">←</span> All posts</a></p>
+      </main>
+      <footer><details class="follow"><summary>Feed</summary><p>Paste this address into a feed reader:</p><p class="row"><code>https://bitview.space/blog/feed.xml</code><button type="button">Copy</button></p></details><p><a href="/">Bitview</a>, open source: code MIT, data CC&nbsp;BY&nbsp;4.0</p></footer><script type="module" src="/blog/foot.js"></script>
+    </div>
+    <script type="module">
+      import { article } from "/blog/blog.js";
+      await article();
+    </script>
+  </body>
+</html>
