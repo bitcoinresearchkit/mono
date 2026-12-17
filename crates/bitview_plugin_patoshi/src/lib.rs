@@ -40,13 +40,15 @@ pub struct Vecs<M: StorageMode = Rw> {
     /// row exists until the chain holds block 70,000, and none changes after it is served unless a
     /// release changes the method. It leaves out any block whose counter less height equals that of
     /// a block within 30 heights whose nonce low byte is outside the pattern's (another miner's
-    /// counter line, which rises by 1 a block). Its thresholds and that rule aim to keep the other
-    /// miners' blocks it marks few: a null test built from their own blocks counts about 3 such
-    /// blocks, and may undercount them until a later release rechecks it. That leaves out about 930
-    /// of the pattern's blocks to keep out about 240 of theirs, so the pattern's totals read about
-    /// 4% low (slightly less low, if it marks more of theirs). It marks 21,373 blocks: 95.5% of
-    /// Jameson Lopp's published list and 96.8% of GPoet's attribution, and 98.1% and 91.3% of what
-    /// it marks is on them.
+    /// counter line, which rises by 1 a block). A null test built from their own blocks puts the
+    /// other miners' blocks it marks at about 2.5 on average over 192 runs. The coins that moved
+    /// agree, though counts this small can't rule out a few more: a miner spends only its own
+    /// coinbases, so a marked block spent in a transaction that also spends another miner's
+    /// coinbase is likely theirs; the test's rate predicts 2.1 such blocks, and there are 2, left
+    /// marked since the method is set against the null, never against spends. That leaves out about
+    /// 930 of the pattern's blocks to keep out about 240 of theirs, so the pattern's totals read
+    /// about 4% low. It marks 21,373 blocks: 95.5% of Jameson Lopp's published list and 96.8% of
+    /// GPoet's attribution, and 98.1% and 91.3% of what it marks is on them.
     #[traversable(lead = "Patoshi blocks: blocks with Sergio Lerner's coinbase extra-nonce pattern ('Patoshi'), as Bitview reads it from the chain, decided with hindsight up to block 70,000; an estimate.")]
     is_patoshi: M::Stored<PcoVec<Height, Boolean>>,
     /// The bitcoin the coinbase outputs of the blocks `is_patoshi` marks hold unspent at the end
