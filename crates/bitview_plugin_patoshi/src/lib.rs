@@ -30,22 +30,23 @@ pub struct Vecs<M: StorageMode = Rw> {
     db: Database,
     coinbases: M::WriteOnly<Option<Coinbases>>,
 
-    /// Whether the block shows Sergio Demian Lerner's "Patoshi" mining pattern (bitslog.com,
-    /// 2013), as Bitview reads it from the chain (`detect`): the coinbase counter
-    /// (`coinbase_extra_nonce`) climbs in steep lanes, the header nonce keeps its low byte within
-    /// 0-9 or 19-58 and spreads its top byte where other miners' stay low. Lerner and others
-    /// attribute the pattern to Satoshi Nakamoto; that is their claim, as the chain shows a way of
-    /// mining, not who mined. An estimate, decided with hindsight up to block 70,000, since a
-    /// miner's pattern only shows across many blocks: a block's value reads the blocks after it,
-    /// so it isn't point in time. No row exists until the chain holds block 70,000, and none
-    /// changes after it is served unless a release changes the method. It leaves out any block
-    /// whose counter less height equals that of a block within 30 heights whose nonce low byte is
-    /// outside the pattern's (another miner's counter line, which rises by 1 a block). Its
-    /// thresholds and that rule hold the other miners' blocks it marks to about 3, by a null built
-    /// from their own blocks; that leaves out about 930 of the pattern's blocks to keep out about
-    /// 240 of theirs, so the pattern's totals read about 4% low. It marks 21,373 blocks: 95.5% of
-    /// Jameson Lopp's published list and 96.8% of GPoet's attribution, and 98.1% and 91.3% of
-    /// what it marks is on them.
+    /// Whether the block shows Sergio Demian Lerner's "Patoshi" mining pattern (bitslog.com, 2013),
+    /// as Bitview reads it from the chain (`detect`): the coinbase counter (`coinbase_extra_nonce`)
+    /// climbs in steep lanes, the header nonce keeps its low byte within 0-9 or 19-58 and spreads
+    /// its top byte where other miners' stay low. Lerner and others attribute the pattern to
+    /// Satoshi Nakamoto; that is their claim, as the chain shows a way of mining, not who mined. An
+    /// estimate, decided with hindsight up to block 70,000, since a miner's pattern only shows
+    /// across many blocks: a block's value reads the blocks after it, so it isn't point in time. No
+    /// row exists until the chain holds block 70,000, and none changes after it is served unless a
+    /// release changes the method. It leaves out any block whose counter less height equals that of
+    /// a block within 30 heights whose nonce low byte is outside the pattern's (another miner's
+    /// counter line, which rises by 1 a block). Its thresholds and that rule aim to keep the other
+    /// miners' blocks it marks few: a null test built from their own blocks counts about 3 such
+    /// blocks, and may undercount them until a later release rechecks it. That leaves out about 930
+    /// of the pattern's blocks to keep out about 240 of theirs, so the pattern's totals read about
+    /// 4% low (slightly less low, if it marks more of theirs). It marks 21,373 blocks: 95.5% of
+    /// Jameson Lopp's published list and 96.8% of GPoet's attribution, and 98.1% and 91.3% of what
+    /// it marks is on them.
     #[traversable(lead = "Patoshi blocks: blocks with Sergio Lerner's coinbase extra-nonce pattern ('Patoshi'), as Bitview reads it from the chain, decided with hindsight up to block 70,000; an estimate.")]
     is_patoshi: M::Stored<PcoVec<Height, Boolean>>,
     /// The bitcoin the coinbase outputs of the blocks `is_patoshi` marks hold unspent at the end
