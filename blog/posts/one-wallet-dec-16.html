@@ -1,0 +1,26 @@
+<article>
+<h1>One wallet's moves made up $5.7B of Dec 16's $7.93B in realized losses</h1>
+<time datetime="2026-12-16" class="published">Dec 16, 2026</time>
+<p class="summary">It moved about 190,000 BTC to new addresses in some 430 moves, 258 of them exactly 300 BTC, and kept going the next morning.</p>
+
+<bitview-chart series="realized_loss_sum_24h" from="2026-11-20" format="usd" names="All coins" label="Losses realized each day, since Nov 20"><data value-of="realized_loss_sum_24h@2026-12-16" format="usd">$7.93B</data> realized on Dec 16, most of it from one wallet's moves</bitview-chart>
+
+<p>Bitcoin closed Dec 16 at <data value-of="price@2026-12-16" format="usd">$43.9K</data>, a little below the <data value-of="price@2026-12-15" format="usd">$44.5K</data> of the day before. The price barely moved, but <data value-of="realized_loss_cumulative@2026-12-15..2026-12-16" format="usd">$7.93B</data> in losses were realized on the chain. That's about $33 million short of the record, <data value-of="realized_loss_cumulative@2026-12-02..2026-12-03" format="usd">$7.96B</data> on Dec 3.</p>
+
+<p>Bitview counts a realized loss whenever a coin moves at a lower price than when it last moved. If you move coins between your own addresses, Bitview counts the loss just as if you had sold. On Dec 16, most of the day's loss came from one wallet moving coins to new addresses.</p>
+
+<h2>300 BTC at a time</h2>
+<p>The wallet started around 04:30 UTC and made most of its moves between 06:00 and 10:00. Each time, it took the coins sitting at one old address, often exactly 300 BTC, and moved them all to a new address. Just before each move, in the same block or the one before, the wallet sent a tiny amount to the old address to pay the fee. That money came from one address, 3J7cUjBZxvGRCwFBz3q23zAsnhFfZrDSSU, and each move sent the change back to that address. That address shows up in more than 150,000 transactions.</p>
+<p>By the end of the day there were some 430 of these moves of 100 BTC or more, plus about 120 smaller ones, for about 190,000 BTC in total. Of these, 258 were exactly 300 BTC, and a few were much bigger, up to 10,400 BTC. Almost all of the new addresses had never been used before.</p>
+<p>About 164,000 BTC of the coins had last moved in 2026 and about 23,000 BTC in 2025, and on average they had last moved at about $74K. So the moves realized about $5.7B in losses, about 72% of the day's total. Leave them out and Dec 16's losses come to about $2.2B. Take this wallet's moves out of Dec 15 as well and that day comes to about $2.3B.</p>
+<p>Since Dec 1 the wallet had made moves like these on most days, often into one address it kept reusing, but they never came to more than about $0.6B a day. On some days its other transactions, which paid coins out to other addresses, realized more. On Dec 3 they realized about $2.4B, nearly 30% of that record day.</p>
+<p>By the next morning, about 184,000 of the 190,000 BTC were still sitting in the new addresses. A wallet this busy looks like a big exchange or custodian moving coins to new addresses, and nothing in the moves points to a sale. If its customers sold on the exchange itself, the chain wouldn't show it.</p>
+
+<h2>Coins leaving addresses whose public keys are known</h2>
+<bitview-chart series="exposed_address_supply" from="2026-11-20" format="btc" names="Exposed" label="Bitcoin on addresses whose public key is already on the chain, since Nov 20"><data value-of="exposed_address_supply@2026-12-15..2026-12-16" format="movebtc">down 196,000 BTC</data> on Dec 16</bitview-chart>
+<p>Every time an address sends, its public key goes onto the chain for anyone to read. Nearly all the old addresses had sent coins before. Between them they held about 184,000 BTC of the coins that moved. Bitview calls coins on such addresses <a href="/exposed/">exposed</a>, as they'd be the first ones open to a quantum computer able to break Bitcoin's signatures. Nearly all the new addresses have never sent anything, so their keys are still hidden. Exposed bitcoin went <data value-of="exposed_address_supply@2026-12-15..2026-12-16" format="movebtc">down 196,000 BTC</data> on Dec 16, and this wallet's moves account for most of that. The chain doesn't show whether hiding the keys was why the wallet moved its coins.</p>
+
+<h2>The next morning</h2>
+<p>The wallet kept going after midnight. By 06:11 UTC on Dec 17 it had moved about 138,000 BTC more the same way, realizing about $4.1B more in losses. That brought losses over the 24 hours to 06:11 UTC to $11.6B, more than in any 24 hours Bitview has on record. More than $9.5B of it came from this wallet's moves.</p>
+<p>It isn't the first time one holder has moved this much in a few hours. On Dec 6, eight transactions, probably from one holder, moved 23,000 to 66,000 BTC each, mostly coins last moved in 2021, each to an address of its own. That was <a href="/blog/losses-this-years-coins/">nearly all of that day's loss on 2021 coins</a>.</p>
+</article>
