@@ -204,20 +204,21 @@ advisories. 1,857 series ids are new, 93 renamed ones answer as aliases and none
 - The Patoshi blocks, an estimate: `is_patoshi` per block is whether the block shows Sergio Lerner's coinbase
   extra-nonce pattern ('Patoshi'), as Bitview reads it from the chain alone: the coinbase counter's steep lanes, the
   header nonce's low byte within 0-9 or 19-58, and its top byte, which other miners' original client kept low. It is
-  decided with hindsight up to block 70,000, since a miner's pattern only shows across many blocks, so it isn't point
-  in time; no row exists until the chain holds block 70,000, and none changes after it is served unless a release
-  changes the method. It leaves out any block whose counter less height equals that of a block within 30 heights whose
-  nonce low byte is outside the pattern's (another miner's counter line, which rises by 1 a block). Its thresholds and
-  that rule hold the other miners' blocks it marks to about 3, by a null built from their own blocks; that leaves out
-  about 930 of the pattern's blocks to keep out about 240 of theirs, so the pattern's totals read about 4% low. It
-  marks 21,373 blocks: 95.5% of Jameson Lopp's published list and 96.8% of GPoet's attribution, and 98.1% and 91.3% of
-  what it marks is on them. The bitcoin those blocks' coinbases hold unspent at each block, `patoshi_supply` (with
-  `_usd` and `patoshi_market_cap`), and spent from them, `patoshi_outflow` with its running total and windows in
-  BTC and dollars, and `patoshi_last_outflow_height`, the latest block so far that spent from them (null before the
-  first), each block's value reading the chain only up to it: 17 new ids, in a new plugin computed in full
-  at first start (0.2 s on a Mac mini, 0.18 s of it the classification, once per start) and on every block after
-  (0.12 ms; about 0.2 MB on disk). Every one of those coinbase outputs pays to a public key, so all of `patoshi_supply`
-  is exposed, a part of `exposed_supply`.
+  decided with hindsight up to block 70,000, since a miner's pattern only shows across many blocks: a block's value
+  reads the blocks after it, so it isn't point in time; no row exists until the chain holds block 70,000, and none
+  changes after it is served unless a release changes the method. It leaves out any block whose counter less height
+  equals that of a block within 30 heights whose nonce low byte is outside the pattern's (another miner's counter line,
+  which rises by 1 a block). Its thresholds and that rule aim to keep the other miners' blocks it marks few: a null test
+  built from their own blocks counts about 3 such blocks, and may undercount them until a later release rechecks it.
+  That leaves out about 930 of the pattern's blocks to keep out about 240 of theirs, so the pattern's totals read about
+  4% low (slightly less low, if it marks more of theirs). It marks 21,373 blocks: 95.5% of Jameson Lopp's published list
+  and 96.8% of GPoet's attribution, and 98.1% and 91.3% of what it marks is on them. The bitcoin those blocks' coinbases
+  hold unspent at each block, `patoshi_supply` (with `_usd` and `patoshi_market_cap`), and spent from them,
+  `patoshi_outflow` with its running total and windows in BTC and dollars, and `patoshi_last_outflow_height`, the latest
+  block so far that spent from them (null before the first), each block's value reading the chain only up to it: 17 new
+  ids, in a new plugin computed in full at first start (0.2 s on a Mac mini, 0.18 s of it the classification, once per
+  start) and on every block after (0.12 ms; about 0.2 MB on disk). Every one of those coinbase outputs pays to a public
+  key, so all of `patoshi_supply` is exposed, a part of `exposed_supply`.
 - `coinbase_extra_nonce` per block: the counter the original client put after the block's own `nBits` in the
   coinbase, which the Patoshi pattern is read from; null where a coinbase isn't laid out that way (set at every block
   below 84,661; from 145,592 null where the time is pushed first, and from 227,066 on, where miners push the height
