@@ -167,9 +167,11 @@ advisories. 1,857 series ids are new, 93 renamed ones answer as aliases and none
   until its first block, and a later year's coins are in no year's series until it's added. With the notes below,
   1,063 new ids under `addresses`. bitview.space served the revealed flow ahead of this release, first as
   `newly_exposed_address_supply`, whose 12 ids (`_usd`, `_cumulative`, `_sum_24h` …) answer as aliases of
-  `exposed_address_revealed`'s on the server only (no released client had them), and 18.9% higher, the outflow 0.3%:
-  when an address first spent several outputs in one block, some of those first spends counted as coins newly exposed
-  and then as coins leaving an exposed address. Only addresses exposed before the spending transaction count as outflow.
+  `exposed_address_revealed`'s on the server only (no released client had them), and 15.2% higher than this release's
+  at block 980,588, the outflow 0.6% lower: an address's first spend shows its key, so the change it paid back to the
+  address counted as paid to a hidden address and then as coins newly exposed, and what a later transaction of that
+  block spent of it didn't count as leaving an exposed address. Now that change is inflow to an exposed address, and
+  only addresses exposed before the spending transaction count as outflow.
 - The exposed bitcoin at addresses and in bare multisig together: `exposed_supply`, the exposed addresses'
   (`exposed_address_supply`) and bare multisig's (`p2ms_supply`), whose keys its script holds, with `exposed_supply_usd`, `exposed_market_cap` and `exposed_supply_share`, its share of all
   unspent outputs (`circulating_supply`), and its change over 24 hours, a week, a month and a year,
