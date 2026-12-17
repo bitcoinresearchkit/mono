@@ -5,8 +5,16 @@
 <id>https://bitview.space/blog/</id>
 <link rel="alternate" type="text/html" href="https://bitview.space/blog/" />
 <link rel="self" type="application/atom+xml" href="https://bitview.space/blog/feed.xml" />
-<updated>2026-12-15T00:00:00Z</updated>
+<updated>2026-12-16T00:00:00Z</updated>
 <author><name>Bitview</name></author>
+<entry>
+<title>5,949 transactions have used scripts meant to be quantum-safe, up from 105 on Dec 5</title>
+<id>https://bitview.space/blog/quantum-safe-scripts-dec-16/</id>
+<link rel="alternate" type="text/html" href="https://bitview.space/blog/quantum-safe-scripts-dec-16/" />
+<published>2026-12-16T00:00:00Z</published>
+<updated>2026-12-16T00:00:00Z</updated>
+<summary>Nearly all used PQSB, a scheme announced Dec 4. Under a quarter of a bitcoin has come out of such scripts.</summary>
+</entry>
 <entry>
 <title>Realized losses hit a record $57.0B from Dec 1 to 15, 64% of it on coins last moved this year</title>
 <id>https://bitview.space/blog/losses-this-years-coins/</id>
