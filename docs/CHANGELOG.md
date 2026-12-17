@@ -205,10 +205,13 @@ advisories. 1,857 series ids are new, 93 renamed ones answer as aliases and none
   extra-nonce pattern ('Patoshi'), as Bitview reads it from the chain alone: the coinbase counter's steep lanes, the
   header nonce's low byte within 0-9 or 19-58, and its top byte, which other miners' original client kept low. It is
   decided with hindsight up to block 70,000, since a miner's pattern only shows across many blocks, so it isn't point
-  in time; no row exists until the chain holds block 70,000, and none changes after. Its thresholds hold the other
-  miners' blocks it marks to about 7, by a null built from their own blocks; that leaves out about 860 of the
-  pattern's blocks to keep out about 230 of theirs, so the pattern's totals read about 4% low. It marks 21,448
-  blocks: 95.8% of Jameson Lopp's published list and 97.0% of GPoet's attribution. The bitcoin those blocks' coinbases hold unspent at each block, `patoshi_supply` (with
+  in time; no row exists until the chain holds block 70,000, and none changes after it is served unless a release
+  changes the method. It leaves out any block whose counter less height equals that of a block within 30 heights whose
+  nonce low byte is outside the pattern's (another miner's counter line, which rises by 1 a block). Its thresholds and
+  that rule hold the other miners' blocks it marks to about 3, by a null built from their own blocks; that leaves out
+  about 930 of the pattern's blocks to keep out about 240 of theirs, so the pattern's totals read about 4% low. It
+  marks 21,373 blocks: 95.5% of Jameson Lopp's published list and 96.8% of GPoet's attribution, and 98.1% and 91.3% of
+  what it marks is on them. The bitcoin those blocks' coinbases hold unspent at each block, `patoshi_supply` (with
   `_usd` and `patoshi_market_cap`), and spent from them, `patoshi_outflow` with its running total and windows in
   BTC and dollars, and `patoshi_last_outflow_height`, the latest block so far that spent from them (null before the
   first), each block's value reading the chain only up to it: 17 new ids, in a new plugin computed in full

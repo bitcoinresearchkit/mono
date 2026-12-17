@@ -25,6 +25,16 @@
 //!    likelihood ratios of its top byte, of its low byte's subrange among the lane's within
 //!    `SUBRANGE_REACH`, and of its place between its neighbours. Members whose chance of being
 //!    another miner's block passes `DROP` are dropped, `ROUNDS` times, neighbours recomputed.
+//! 6. A mark is dropped when it sits on another miner's counter line: a block within
+//!    `LINE_REACH` heights, its low byte outside the 50 values, has exactly the same counter
+//!    less height. The stock client adds 1 to its counter each time it rebuilds its block
+//!    template, and it rebuilds when a new block reaches it (also when its nonce runs out, or
+//!    new transactions arrive after a minute: rare in 2009-10). So its counter rises by 1 a
+//!    block and counter less height holds steady along its run until it restarts (constant over
+//!    60-90 blocks on runs whose coinbases were later spent together); the pattern's lanes climb
+//!    faster. Bitview counts a coin as the pattern's only from blocks no other miner's line
+//!    crosses. Last, so it removes exactly the crossed marks and moves no other. A wider reach or
+//!    an off-by-one match drops more marks, mostly the pattern's own by chance.
 //!
 //! Decided with hindsight up to block 70,000 (`END`), since a miner's pattern only shows across
 //! many blocks: a block's value reads the blocks after it. Bitview's rule that a value uses only
@@ -33,8 +43,9 @@
 //! Don't copy the exception to a live signal, and never use a value below `END` as a
 //! point-in-time input: supply and outflow take the marked blocks as a fixed set. The
 //! classification is computed once the chain holds `END`, no row before it exists until then,
-//! and no served value is ever revised. `END` is where the null stops holding (other miners' low
-//! bytes skew from 70,000); the last lane found ends at 54,316.
+//! and no served value changes after it is served unless a release changes the method. `END`
+//! is where the null stops holding (other miners' low bytes skew from 70,000); the last lane
+//! found ends at 54,316.
 //!
 //! A change to any of this resets the plugin's rows through `STORAGE`'s version.
 
@@ -58,6 +69,7 @@ const FDR: f64 = 0.01;
 const SUBRANGE_REACH: usize = 100;
 const DROP: f64 = 0.01;
 const ROUNDS: usize = 3;
+const LINE_REACH: usize = 30;
 
 const HEADER_SIZE: usize = 80;
 
@@ -250,6 +262,14 @@ fn detect(counters: &[u64], nonces: &[u32]) -> Vec<usize> {
         lanes.retain(|lane| !lane.is_empty());
     }
     let mut patoshi = lanes.concat();
+    let line = |height: usize| counters[height] as i64 - height as i64;
+    patoshi.retain(|&height| {
+        let (from, to) = (height.saturating_sub(LINE_REACH), height + LINE_REACH);
+        !outside[outside.partition_point(|&h| h < from)..]
+            .iter()
+            .take_while(|&&h| h <= to)
+            .any(|&h| line(h) == line(height))
+    });
     patoshi.sort_unstable();
     patoshi
 }
