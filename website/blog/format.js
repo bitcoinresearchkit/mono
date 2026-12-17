@@ -24,6 +24,8 @@ export const FORMATS = {
   movebtc: (v) => `${v < 0 ? "down" : "up"} ${FORMATS.btc(Math.abs(v))}`,
   /** A count, whole: 46,953 */
   count: (v) => minus(thousands(v)),
+  /** A change in a count, signed: +4,654, −12 */
+  dcount: (v) => minus(`${v > 0 ? "+" : ""}${thousands(v)}`),
   /** A plain ratio, to two places: 1.23 */
   ratio: (v) => minus(v.toFixed(2)),
   /** A change in a share, in points: +0.3 pt */
