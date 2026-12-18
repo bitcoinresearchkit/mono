@@ -8,9 +8,10 @@ use brk_types::{OutputType, Sats};
 use rayon::prelude::*;
 use vecdb::{AnyVec, ReadableVec, StorageMode, VecIndex};
 
-/// Heights per batch: large range reads (memory-mapped small reads stall on page faults), and
-/// blocks read in parallel.
-const BATCH_HEIGHTS: usize = 1_000;
+/// Heights per batch: large range reads (memory-mapped small reads stall on page faults),
+/// small enough that a parallel window of `current_num_threads()` batches stays bounded in RAM
+/// while keeping NVMe reads deep enough to saturate the SSD.
+const BATCH_HEIGHTS: usize = 250;
 
 /// An oracle ready for block `end`: seeded at `seed_bin`, the reference bin before it, and warmed
 /// by replaying its window's blocks ending there, never below the oracle's first block. `cap` keeps
@@ -190,27 +191,17 @@ fn read_blocks<IM: StorageMode, R: ReadBlock>(
     };
     let out_at = |idx: usize| out_firsts.get(idx).map_or(total_outputs, |i| i.to_usize());
 
-    // Reused across batches: each batch's per-tx first outputs and output columns, read in large
-    // range reads, then each block read in parallel and handed over in block order.
-    let mut first_outputs: Vec<Index40<TxOutIndex>> = Vec::new();
-    let mut values: Vec<Sats> = Vec::new();
-    let mut output_types: Vec<OutputType> = Vec::new();
+    let first_txout_index = &vecs.transactions.first_txout_index;
+    let output_values = &vecs.outputs.value;
+    let output_types_vec = &vecs.outputs.output_type;
 
-    for batch_start in (0..range.len()).step_by(BATCH_HEIGHTS) {
-        let batch_end = (batch_start + BATCH_HEIGHTS).min(range.len());
-        let (tx_base, tx_end) = (tx_at(batch_start), tx_at(batch_end));
-        let (out_base, out_end) = (out_at(batch_start), out_at(batch_end));
-        vecs.transactions.first_txout_index.collect_range_into_at(
-            tx_base,
-            tx_end,
-            &mut first_outputs,
-        );
-        vecs.outputs
-            .value
-            .collect_range_into_at(out_base, out_end, &mut values);
-        vecs.outputs
-            .output_type
-            .collect_range_into_at(out_base, out_end, &mut output_types);
+    let read_batch = |batch: Range<usize>| {
+        let (tx_base, tx_end) = (tx_at(batch.start), tx_at(batch.end));
+        let (out_base, out_end) = (out_at(batch.start), out_at(batch.end));
+        let first_outputs: Vec<Index40<TxOutIndex>> =
+            first_txout_index.collect_range_at(tx_base, tx_end);
+        let values: Vec<Sats> = output_values.collect_range_at(out_base, out_end);
+        let output_types: Vec<OutputType> = output_types_vec.collect_range_at(out_base, out_end);
         debug_assert!(
             first_outputs.len() == tx_end - tx_base
                 && values.len() == out_end - out_base
@@ -219,7 +210,7 @@ fn read_blocks<IM: StorageMode, R: ReadBlock>(
         );
         let first_output = |tx: usize| first_outputs[tx - tx_base].get().to_usize();
 
-        let blocks = (batch_start..batch_end)
+        batch
             .into_par_iter()
             .map(|idx| {
                 // Skip each block's coinbase: the oracle models payments, not issuance.
@@ -251,10 +242,24 @@ fn read_blocks<IM: StorageMode, R: ReadBlock>(
                     tx_outputs,
                 )
             })
-            .collect::<Vec<_>>();
+            .collect::<Vec<_>>()
+    };
 
-        for (offset, block) in blocks.into_iter().enumerate() {
-            each(range.start + batch_start + offset, block);
+    // Read and fold a window of batches in parallel so cold storage reads run at full queue depth
+    // instead of stalling one column at a time, then hand blocks over in ascending height order.
+    let batches: Vec<Range<usize>> = (0..range.len())
+        .step_by(BATCH_HEIGHTS)
+        .map(|start| start..(start + BATCH_HEIGHTS).min(range.len()))
+        .collect();
+    for window in batches.chunks(rayon::current_num_threads()) {
+        let results: Vec<Vec<R::Out>> = window
+            .par_iter()
+            .map(|batch| read_batch(batch.clone()))
+            .collect();
+        for (batch, blocks) in window.iter().zip(results) {
+            for (offset, block) in blocks.into_iter().enumerate() {
+                each(range.start + batch.start + offset, block);
+            }
         }
     }
     Ok(())
