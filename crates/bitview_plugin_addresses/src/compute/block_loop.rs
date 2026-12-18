@@ -14,7 +14,7 @@ use brk_error::{OptionData, Result};
 use brk_exit::Exit;
 use brk_types::{Cents, Height, OutputType, Sats, TxIndex};
 use rayon::prelude::*;
-use tracing::info;
+use tracing::{info, warn};
 use vecdb::{AnyVec, ReadableVec, Stamp, VecIndex, unlikely};
 
 use super::{AddrReaders, Workspace};
@@ -590,19 +590,20 @@ pub fn process_chunk(
 /// From-zero bulk pass over `0..end_usize`: keeps all currently funded addresses and 1-bit
 /// multi-TXO flags in RAM, spools emptied addresses to per-stripe unlinked tempfiles (~17 GB
 /// transient headroom in `plugins/addresses`), flushes only the per-block series every
-/// `WRITE_INTERVAL`, and writes `vecs.state` sequentially once at `end_usize`. Clean exit mid-pass
-/// leaves `checkpoint_len() == 0` (restarting addresses from 0 on next launch, up to ~274 s
-/// isolated / ~815 s in full compute) and unlinks all tempfiles automatically.
+/// `WRITE_INTERVAL`, and writes `vecs.state` sequentially once at `end_usize`. Returns `Ok(true)`
+/// if the bulk pass ran, or `Ok(false)` if any address type exceeds `BulkAddrCache::MAX_TYPE_COUNT`
+/// so the caller falls back to the incremental path. Clean exit mid-pass leaves
+/// `checkpoint_len() == 0` (restarting addresses from 0 on next launch, up to ~274 s isolated /
+/// ~815 s in full compute) and unlinks all tempfiles automatically.
 pub fn process_bulk_from_zero(
     vecs: &mut Vecs,
     addr_states: &mut AddrStates,
     env: ReplayEnv<'_>,
     columns: &mut ColumnReaders<'_, true>,
     end_usize: usize,
-) -> Result<()> {
+) -> Result<bool> {
     let ReplayEnv { indexer, exit, .. } = env;
     debug_assert!(end_usize > 0);
-    info!("Addresses bulk from zero: 0..{end_usize}");
 
     let addrs = &indexer.vecs().addrs;
     macro_rules! end_totals {
@@ -617,6 +618,14 @@ pub fn process_bulk_from_zero(
         };
     }
     let totals = bitview_primitives::with_address_storage_types!(end_totals);
+    if let Some((addr_type, count)) = BulkAddrCache::exceeding_limit(&totals) {
+        warn!(
+            "Addresses bulk from zero skipped: {addr_type:?} count {count} exceeds {}; using incremental path",
+            BulkAddrCache::MAX_TYPE_COUNT
+        );
+        return Ok(false);
+    }
+    info!("Addresses bulk from zero: 0..{end_usize}");
     let genesis_addr = indexer
         .vecs()
         .outputs
@@ -662,7 +671,7 @@ pub fn process_bulk_from_zero(
     write(vecs, addr_states, last_height, false, false)?;
     vecs.db.flush();
     info!("Addresses bulk from zero: flushed final state at {end_usize}");
-    Ok(())
+    Ok(true)
 }
 
 /// Apply one shard of an address type's blocks in order: per block its transaction counts,

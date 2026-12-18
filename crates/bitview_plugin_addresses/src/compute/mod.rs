@@ -34,9 +34,9 @@ impl ComputePlugin for Vecs {
                 let output_heights = mappings.output_heights.load_full();
                 let mut workspace = Workspace::new(indexer, &output_heights);
                 // The bulk, then the protected tail, written with its undo: an ordinary update is
-                // the tail alone. From genesis, the bulk keeps funded addresses in RAM and writes
-                // the final state sequentially once at `tail`; incremental catch-ups use the
-                // bounded cache and flush every `WRITE_INTERVAL` blocks.
+                // the tail alone. From genesis (while every type fits 30-bit keys), the bulk keeps
+                // funded addresses in RAM and writes the final state sequentially once at `tail`;
+                // incremental catch-ups use the bounded cache and flush every `WRITE_INTERVAL` blocks.
                 let env = ReplayEnv {
                     indexer,
                     mappings,
@@ -44,8 +44,10 @@ impl ComputePlugin for Vecs {
                     exit,
                 };
                 let tail = undo_tail_start(&heights);
-                let bulk_start = if heights.start == 0 && tail > 0 {
-                    process_bulk_from_zero(vecs, addrs, env, &mut workspace.columns, tail)?;
+                let bulk_start = if heights.start == 0
+                    && tail > 0
+                    && process_bulk_from_zero(vecs, addrs, env, &mut workspace.columns, tail)?
+                {
                     tail
                 } else {
                     heights.start

@@ -555,11 +555,27 @@ pub(crate) struct BulkAddrCache {
 }
 
 impl BulkAddrCache {
+    /// Maximum address count per type representable in the 30-bit key field without colliding
+    /// with `EMPTY_KEY` (`u32::MAX`, i.e. `INDEX_MASK | EVER_EMPTY_BIT | MULTI_TXO_BIT`).
+    /// Indices `0..INDEX_MASK` (`2^30 - 1` addresses) are valid; past this, callers fall back.
+    pub(crate) const MAX_TYPE_COUNT: usize = INDEX_MASK as usize;
+
+    /// Returns the first `(output_type, count)` exceeding [`Self::MAX_TYPE_COUNT`], if any.
+    pub(crate) fn exceeding_limit(totals: &ByAddrType<usize>) -> Option<(OutputType, usize)> {
+        totals
+            .iter()
+            .find_map(|(addr_type, &count)| (count > Self::MAX_TYPE_COUNT).then_some((addr_type, count)))
+    }
+
     pub(crate) fn new(
         spool_dir: &Path,
         totals: ByAddrType<usize>,
         genesis_addr: Option<OutputType>,
     ) -> Result<Self> {
+        debug_assert!(
+            Self::exceeding_limit(&totals).is_none(),
+            "caller must check BulkAddrCache::exceeding_limit before BulkAddrCache::new"
+        );
         let mut stripe_bases = ByAddrType::<usize>::default();
         let mut stripe_counts = ByAddrType::<usize>::default();
         let mut total_stripes = 0usize;
@@ -744,7 +760,7 @@ impl BulkAddrCache {
                     let table = id.select(shard);
                     debug_assert!(
                         table.keys.len() < (1 << 29),
-                        "funded shard exceeds 29-bit slot tag"
+                        "funded shard exceeds 29-bit slot tag (<=2^27 keys per lane, cap < 2*len)"
                     );
                     let shard_tag = (shard_idx as u32) << 29;
                     for (slot, &key) in table.keys.iter().enumerate() {
