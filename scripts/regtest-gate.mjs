@@ -744,6 +744,12 @@ async function run() {
 
   // The walk again, round after round until two blocks have arrived on the restored state (the first with the pending
   // payment), so reads meet blocks being applied and published, and the restart's restore is computed on and checked.
+  const seriesVersion = async (/** @type {string} */ name) => {
+    const url = `/api/series/${name}/height?limit=1`;
+    const res = await get(url);
+    return res.status === 200 ? parsed(url, res.body)?.version : undefined;
+  };
+  const hodlVersionBefore = await seriesVersion("hodl_bank");
   let arrived = false;
   const arrive = (async () => {
     for (let i = 0; i < 2; i++) {
@@ -757,6 +763,9 @@ async function run() {
   do await ask(`walk while blocks arrive, round ${++rounds}`, urls, false);
   while (!arrived && !exited(server));
   await arrive;
+  const hodlVersionAfter = await seriesVersion("hodl_bank");
+  if (hodlVersionBefore === undefined || hodlVersionAfter !== hodlVersionBefore)
+    failures.add(`hodl_bank version changed across block arrivals: ${hodlVersionBefore} -> ${hodlVersionAfter}`);
   await agreed("after blocks on the restored state", addresses);
   await stop(/** @type {Bun.Subprocess} */ (server), "bitviewd");
   if (failures.size || panics().length) return fail(`${failures.size} failures, ${panics().length} panics`);

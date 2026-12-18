@@ -44,8 +44,11 @@ where
         A: VecValue + Copy,
         f64: From<A>,
     {
-        let version =
-            window_starts.version() + values.version() + Version::TWO + Version::new(first as u32);
+        // Do not fold `first` into `version`: before `first` is reached, rows are NaN regardless
+        // of whether `first` is `usize::MAX` or the later first wholly-priced height, so varying
+        // `first` with chain length caused `validate_computed_version_or_reset` to reset the
+        // vector live on every block arrival while readers held a pin.
+        let version = window_starts.version() + values.version() + Version::new(3);
         self.compute_to(
             max_from,
             window_starts.len().min(values.len()),
@@ -55,6 +58,9 @@ where
                 let windowed = range.start.max(first.min(range.end));
                 for _ in range.start..windowed {
                     this.push(T::from(f64::NAN));
+                }
+                if windowed == range.end {
+                    return Ok(());
                 }
                 let mut window = retained
                     .take(windowed, version)

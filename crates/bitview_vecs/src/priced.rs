@@ -46,10 +46,10 @@ pub fn priced_range(heights: Range<usize>) -> Range<usize> {
 }
 
 /// The first height whose window (`starts`, never decreasing) starts at or after the first price:
-/// the first a dollar sum over it has a value (their length when none does yet).
+/// the first a dollar sum over it has a value (`usize::MAX` when none does yet).
 pub fn first_wholly_priced(starts: &impl ReadableVec<Height, Height>) -> usize {
     let Some(first) = first_price_height() else {
-        return starts.len();
+        return usize::MAX;
     };
     let (mut low, mut high) = (0, starts.len());
     while low < high {
@@ -60,7 +60,7 @@ pub fn first_wholly_priced(starts: &impl ReadableVec<Height, Height>) -> usize {
             low = middle + 1;
         }
     }
-    low
+    if low == starts.len() { usize::MAX } else { low }
 }
 
 /// `Op` over a priced window: its blocks, and with `BEFORE` the value just before it too (a
