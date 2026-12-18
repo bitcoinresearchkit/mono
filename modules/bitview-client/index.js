@@ -8213,7 +8213,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.14.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "3e02017c17cc1c12d95dfed308cf435b32a1369018bb4763dfd9687ff6881201";
+  static HASH = "a112fe426b87789ba607b20849d6be1a2bbfaad795b96b7ccf933289b6fae39b";
 
   INDEXES = /** @type {const} */ ([
     "minute10",
@@ -9629,6 +9629,8 @@ class BitviewClient extends BitviewClientBase {
    * Address information
    *
    * Balance and transaction counts. Supports P2PKH, P2SH, P2WPKH, P2WSH, P2TR and P2A addresses, and P2PK public keys in hex (33 or 65 bytes).
+   *
+   * An address's public key is on the chain (exposed) if its type is `p2pk33`, `p2pk65` or `p2tr`, or, for `p2pkh`, `p2sh`, `p2wpkh` and `p2wsh`, once `chain_stats.spent_txo_count` is above 0 (a `p2a` address has no key). Counted per address: a key made public through another address isn't seen.
    *
    * *[Mempool.space docs](https://mempool.space/docs/api/rest#get-address)*
    *

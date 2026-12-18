@@ -304,7 +304,7 @@ Returns: JSON `AddressHashPrefixMatches`
 
 Address information
 
-Balance and transaction counts. Supports P2PKH, P2SH, P2WPKH, P2WSH, P2TR and P2A addresses, and P2PK public keys in hex (33 or 65 bytes). *[Mempool.space docs](https://mempool.space/docs/api/rest#get-address)*
+Balance and transaction counts. Supports P2PKH, P2SH, P2WPKH, P2WSH, P2TR and P2A addresses, and P2PK public keys in hex (33 or 65 bytes). An address's public key is on the chain (exposed) if its type is `p2pk33`, `p2pk65` or `p2tr`, or, for `p2pkh`, `p2sh`, `p2wpkh` and `p2wsh`, once `chain_stats.spent_txo_count` is above 0 (a `p2a` address has no key). Counted per address: a key made public through another address isn't seen. *[Mempool.space docs](https://mempool.space/docs/api/rest#get-address)*
 
 Parameters:
 - `address` (path, Address, required)
