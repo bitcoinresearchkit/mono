@@ -5,7 +5,7 @@
 <id>https://bitview.space/blog/</id>
 <link rel="alternate" type="text/html" href="https://bitview.space/blog/" />
 <link rel="self" type="application/atom+xml" href="https://bitview.space/blog/feed.xml" />
-<updated>2026-12-16T00:00:00Z</updated>
+<updated>2026-12-18T00:00:00Z</updated>
 <author><name>Bitview</name></author>
 <entry>
 <title>5,949 transactions have used scripts meant to be quantum-safe, up from 105 on Dec 5</title>
@@ -28,8 +28,8 @@
 <id>https://bitview.space/blog/exposed-record-fall/</id>
 <link rel="alternate" type="text/html" href="https://bitview.space/blog/exposed-record-fall/" />
 <published>2026-12-13T00:00:00Z</published>
-<updated>2026-12-13T00:00:00Z</updated>
-<summary>Coins whose key is on the chain went down 885,000 BTC in the 12 days to Dec 13. Most left in 15 blocks, for addresses whose key is still hidden.</summary>
+<updated>2026-12-18T00:00:00Z</updated>
+<summary>Coins whose key is on the chain went down 885,000 BTC in the 12 days to Dec 13. Most left in 15 blocks, for addresses whose key is still hidden. Updated 2026-12-18: Corrected by a recount that counts an address as exposed from the transaction after its first spend, not from the next block: a typical 12 days in the year before saw about 310,000 BTC, not 307,000.</summary>
 </entry>
 <entry>
 <title>Short-term holders' average cost fell 14.9% in two weeks, the fastest since 2011</title>
@@ -44,7 +44,7 @@
 <id>https://bitview.space/blog/exposed-third/</id>
 <link rel="alternate" type="text/html" href="https://bitview.space/blog/exposed-third/" />
 <published>2026-12-12T00:00:00Z</published>
-<updated>2026-12-12T00:00:00Z</updated>
-<summary>That's 6.36M BTC ($302B), down 831,000 BTC in the seven days to Dec 12, the largest seven-day fall since the chain began.</summary>
+<updated>2026-12-18T00:00:00Z</updated>
+<summary>That's 6.36M BTC ($302B), down 831,000 BTC in the seven days to Dec 12, the largest seven-day fall since the chain began. Updated 2026-12-18: Corrected by a recount that counts an address as exposed from the transaction after its first spend, not from the next block: a typical nine days in the year before saw about 234,000 BTC, not 230,000.</summary>
 </entry>
 </feed>
