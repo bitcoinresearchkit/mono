@@ -8,7 +8,7 @@
 
 > **CointimeSupply** = `object`
 
-Defined in: [modules/bitview-client/index.js:3216](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L3216)
+Defined in: [modules/bitview-client/index.js:3216](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L3216)
 
 ## Type Parameters
 

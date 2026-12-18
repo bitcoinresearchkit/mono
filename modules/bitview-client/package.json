@@ -1,6 +1,6 @@
 {
   "bugs": {
-    "url": "https://github.com/bitcoinresearchkit/mono/issues"
+    "url": "https://github.com/bitvieworg/bitview/issues"
   },
   "description": "JavaScript and TypeScript client for Bitview. Bitview is a free, open-source Bitcoin data server: on-chain metrics, blocks, mempool and mining data, with charts and an API, at bitview.space or beside your own Bitcoin Core node.",
   "engines": {
@@ -18,7 +18,7 @@
     "index.js",
     "index.d.ts"
   ],
-  "homepage": "https://github.com/bitcoinresearchkit/mono/tree/main/modules/bitview-client",
+  "homepage": "https://github.com/bitvieworg/bitview/tree/main/modules/bitview-client",
   "keywords": [
     "brk",
     "bitcoin",
@@ -37,7 +37,7 @@
   "repository": {
     "directory": "modules/bitview-client",
     "type": "git",
-    "url": "git+https://github.com/bitcoinresearchkit/mono.git"
+    "url": "git+https://github.com/bitvieworg/bitview.git"
   },
   "type": "module",
   "types": "index.d.ts",

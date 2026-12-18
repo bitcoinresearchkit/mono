@@ -529,7 +529,7 @@ const atLeast = (/** @type {number} */ n) => {
   return `${+(Math.floor(value / step + 1e-9) * step).toFixed(1)}${["", "k", "M"][power]}+`;
 };
 if (!check) {
-  const url = "https://api.github.com/repos/bitcoinresearchkit/mono";
+  const url = "https://api.github.com/repos/bitvieworg/bitview";
   const stars = await fetch(url, { signal: AbortSignal.timeout(10_000) })
     .then(async (res) => (res.ok ? (await res.json())?.stargazers_count : Promise.reject(new Error(`answered ${res.status}`))))
     .then((n) => (typeof n === "number" ? n : Promise.reject(new Error("answered without a stargazers_count"))))

@@ -1,8 +1,7 @@
 # Bitview
 
-Bitview is a free, open-source Bitcoin data server: on-chain metrics, blocks, mempool and mining data, with charts and an API, at [bitview.space](https://bitview.space) or beside your own Bitcoin Core node. It is built on the
-[Bitcoin Research Kit](https://bitcoinresearchkit.org). Learn more at
-[bitview.dev](https://bitview.dev).
+Bitview is a free, open-source Bitcoin data server: on-chain metrics, blocks, mempool and mining data, with charts and an API, at [bitview.space](https://bitview.space) or beside your own Bitcoin Core node. Learn more at
+[bitview.space/dev](https://bitview.space/dev/).
 
 This package provides the `bitviewd` executable: the official plugin composition
 (`bitview_default`) run by the `bitview` daemon runtime, which owns command-line
@@ -168,7 +167,7 @@ plugin APIs are experimental.
 
 ## Custom plugins
 
-The [custom plugin example](https://github.com/bitcoinresearchkit/mono/tree/main/examples/custom_plugin)
+The [custom plugin example](https://github.com/bitvieworg/bitview/tree/main/examples/custom_plugin)
 is a complete, runnable template. Custom binaries call
 [`bitview::run`](https://crates.io/crates/bitview) with their own composition
 (extending `bitview_default` or not); see the `bitview` README for features.

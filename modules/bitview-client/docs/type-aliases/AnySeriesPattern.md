@@ -8,6 +8,6 @@
 
 > **AnySeriesPattern** = [`SeriesPattern`](../interfaces/SeriesPattern.md)\<`any`\>
 
-Defined in: [modules/bitview-client/index.js:1936](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1936)
+Defined in: [modules/bitview-client/index.js:1936](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1936)
 
 ## Type Parameters

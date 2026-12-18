@@ -6,7 +6,7 @@
 
 # Interface: OracleFit
 
-Defined in: [modules/bitview-client/index.js:1068](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1068)
+Defined in: [modules/bitview-client/index.js:1068](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1068)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:1068](https://github.com/bitcoinres
 
 > **firstBin**: `number`
 
-Defined in: [modules/bitview-client/index.js:1069](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1069)
+Defined in: [modules/bitview-client/index.js:1069](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1069)
 
 The first bin scored.
 
@@ -24,6 +24,6 @@ The first bin scored.
 
 > **scores**: `number`[]
 
-Defined in: [modules/bitview-client/index.js:1070](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1070)
+Defined in: [modules/bitview-client/index.js:1070](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1070)
 
 Each bin's score, from `first_bin` on, unitless.

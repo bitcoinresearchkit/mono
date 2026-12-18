@@ -6,7 +6,7 @@
 
 # Interface: AddressHashPrefixMatches
 
-Defined in: [modules/bitview-client/index.js:31](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L31)
+Defined in: [modules/bitview-client/index.js:31](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L31)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:31](https://github.com/bitcoinresea
 
 > **addresses**: `string`[]
 
-Defined in: [modules/bitview-client/index.js:35](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L35)
+Defined in: [modules/bitview-client/index.js:35](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L35)
 
 ***
 
@@ -22,7 +22,7 @@ Defined in: [modules/bitview-client/index.js:35](https://github.com/bitcoinresea
 
 > **addressType**: [`AddressOutputType`](../type-aliases/AddressOutputType.md)
 
-Defined in: [modules/bitview-client/index.js:32](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L32)
+Defined in: [modules/bitview-client/index.js:32](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L32)
 
 ***
 
@@ -30,7 +30,7 @@ Defined in: [modules/bitview-client/index.js:32](https://github.com/bitcoinresea
 
 > **prefix**: `string`
 
-Defined in: [modules/bitview-client/index.js:33](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L33)
+Defined in: [modules/bitview-client/index.js:33](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L33)
 
 The requested prefix, lowercased.
 
@@ -40,4 +40,4 @@ The requested prefix, lowercased.
 
 > **truncated**: `boolean`
 
-Defined in: [modules/bitview-client/index.js:34](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L34)
+Defined in: [modules/bitview-client/index.js:34](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L34)

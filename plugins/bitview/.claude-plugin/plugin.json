@@ -7,12 +7,12 @@
     "name": "Bitview"
   },
   "homepage": "https://bitview.space",
-  "repository": "https://github.com/bitcoinresearchkit/mono",
+  "repository": "https://github.com/bitvieworg/bitview",
   "license": "MIT",
   "privacyPolicyUrl": "https://bitview.space/privacy/",
   "termsOfServiceUrl": "https://bitview.space/terms/",
   "supportUrl": "https://bitview.space/support/",
-  "documentationUrl": "https://github.com/bitcoinresearchkit/mono/tree/prod/plugins/bitview",
+  "documentationUrl": "https://github.com/bitvieworg/bitview/tree/prod/plugins/bitview",
   "keywords": [
     "bitcoin",
     "blockchain",

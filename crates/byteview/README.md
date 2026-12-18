@@ -9,4 +9,4 @@ table blocks to expose cheap owned subslices.
 
 This is a specialized fork of
 [`byteview`](https://github.com/fjall-rs/byteview), maintained for the
-[Bitcoin Research Kit](https://bitcoinresearchkit.org).
+[Bitview](https://bitview.space).

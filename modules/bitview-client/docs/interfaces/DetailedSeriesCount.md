@@ -6,7 +6,7 @@
 
 # Interface: DetailedSeriesCount
 
-Defined in: [modules/bitview-client/index.js:592](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L592)
+Defined in: [modules/bitview-client/index.js:592](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L592)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:592](https://github.com/bitcoinrese
 
 > **byDb**: `object`
 
-Defined in: [modules/bitview-client/index.js:597](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L597)
+Defined in: [modules/bitview-client/index.js:597](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L597)
 
 #### Index Signature
 
@@ -26,7 +26,7 @@ Defined in: [modules/bitview-client/index.js:597](https://github.com/bitcoinrese
 
 > **distinct**: `number`
 
-Defined in: [modules/bitview-client/index.js:593](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L593)
+Defined in: [modules/bitview-client/index.js:593](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L593)
 
 Number of unique series available (e.g., realized_price, market_cap)
 
@@ -36,7 +36,7 @@ Number of unique series available (e.g., realized_price, market_cap)
 
 > **lazy**: `number`
 
-Defined in: [modules/bitview-client/index.js:595](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L595)
+Defined in: [modules/bitview-client/index.js:595](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L595)
 
 Number of lazy (computed on-the-fly) series-index combinations
 
@@ -46,7 +46,7 @@ Number of lazy (computed on-the-fly) series-index combinations
 
 > **stored**: `number`
 
-Defined in: [modules/bitview-client/index.js:596](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L596)
+Defined in: [modules/bitview-client/index.js:596](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L596)
 
 Number of eager (stored on disk) series-index combinations
 
@@ -56,6 +56,6 @@ Number of eager (stored on disk) series-index combinations
 
 > **total**: `number`
 
-Defined in: [modules/bitview-client/index.js:594](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L594)
+Defined in: [modules/bitview-client/index.js:594](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L594)
 
 Total number of series-index combinations across all timeframes

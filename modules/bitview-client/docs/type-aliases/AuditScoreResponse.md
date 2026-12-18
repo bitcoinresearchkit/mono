@@ -8,6 +8,6 @@
 
 > **AuditScoreResponse** = [`AuditScore`](../interfaces/AuditScore.md) \| `string`
 
-Defined in: [modules/bitview-client/index.js:106](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L106)
+Defined in: [modules/bitview-client/index.js:106](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L106)
 
 ## Type Parameters

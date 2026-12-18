@@ -8,7 +8,7 @@
 
 > **EcdsaSighashes** = `object`
 
-Defined in: [modules/bitview-client/index.js:5556](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5556)
+Defined in: [modules/bitview-client/index.js:5556](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L5556)
 
 ## Type Parameters
 

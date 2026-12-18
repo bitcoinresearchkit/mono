@@ -6,7 +6,7 @@
 
 # Interface: RecommendedFees
 
-Defined in: [modules/bitview-client/index.js:1376](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1376)
+Defined in: [modules/bitview-client/index.js:1376](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1376)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:1376](https://github.com/bitcoinres
 
 > **economyFee**: `number`
 
-Defined in: [modules/bitview-client/index.js:1380](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1380)
+Defined in: [modules/bitview-client/index.js:1380](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1380)
 
 Smoothed, fullness-adjusted third-block fee estimate, bounded by `minimumFee` and twice
   it; `minimumFee` when no third projected block exists
@@ -25,7 +25,7 @@ Smoothed, fullness-adjusted third-block fee estimate, bounded by `minimumFee` an
 
 > **fastestFee**: `number`
 
-Defined in: [modules/bitview-client/index.js:1377](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1377)
+Defined in: [modules/bitview-client/index.js:1377](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1377)
 
 Fee rate for fastest confirmation (next block)
 
@@ -35,7 +35,7 @@ Fee rate for fastest confirmation (next block)
 
 > **halfHourFee**: `number`
 
-Defined in: [modules/bitview-client/index.js:1378](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1378)
+Defined in: [modules/bitview-client/index.js:1378](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1378)
 
 Fee rate for confirmation within ~30 minutes (second projected block)
 
@@ -45,7 +45,7 @@ Fee rate for confirmation within ~30 minutes (second projected block)
 
 > **hourFee**: `number`
 
-Defined in: [modules/bitview-client/index.js:1379](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1379)
+Defined in: [modules/bitview-client/index.js:1379](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1379)
 
 Fee rate for confirmation within ~1 hour (third projected block)
 
@@ -55,6 +55,6 @@ Fee rate for confirmation within ~1 hour (third projected block)
 
 > **minimumFee**: `number`
 
-Defined in: [modules/bitview-client/index.js:1382](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1382)
+Defined in: [modules/bitview-client/index.js:1382](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1382)
 
 The node's current mempool minimum fee rate, rounded up to a whole sat/vB (at least 1)

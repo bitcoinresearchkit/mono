@@ -6,7 +6,7 @@
 
 # Interface: SeriesDataBase\<T\>
 
-Defined in: [modules/bitview-client/index.js:1825](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1825)
+Defined in: [modules/bitview-client/index.js:1825](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1825)
 
 ## Type Parameters
 
@@ -20,7 +20,7 @@ Defined in: [modules/bitview-client/index.js:1825](https://github.com/bitcoinres
 
 > **data**: readonly [`Frozen`](../type-aliases/Frozen.md)\<`T`\>[]
 
-Defined in: [modules/bitview-client/index.js:1831](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1831)
+Defined in: [modules/bitview-client/index.js:1831](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1831)
 
 The series data (`null` where a value is missing or undefined), frozen when the memory cache shares it
 
@@ -30,7 +30,7 @@ The series data (`null` where a value is missing or undefined), frozen when the 
 
 > **end**: `number`
 
-Defined in: [modules/bitview-client/index.js:1830](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1830)
+Defined in: [modules/bitview-client/index.js:1830](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1830)
 
 End index (exclusive)
 
@@ -40,7 +40,7 @@ End index (exclusive)
 
 > **entries**: () => \[`number`, [`Frozen`](../type-aliases/Frozen.md)\<`T`\>\][]
 
-Defined in: [modules/bitview-client/index.js:1835](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1835)
+Defined in: [modules/bitview-client/index.js:1835](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1835)
 
 Get [index, value] pairs
 
@@ -54,7 +54,7 @@ Get [index, value] pairs
 
 > **index**: [`Index`](../type-aliases/Index.md)
 
-Defined in: [modules/bitview-client/index.js:1827](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1827)
+Defined in: [modules/bitview-client/index.js:1827](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1827)
 
 ***
 
@@ -62,7 +62,7 @@ Defined in: [modules/bitview-client/index.js:1827](https://github.com/bitcoinres
 
 > **indexes**: () => `number`[]
 
-Defined in: [modules/bitview-client/index.js:1833](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1833)
+Defined in: [modules/bitview-client/index.js:1833](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1833)
 
 #### Returns
 
@@ -74,7 +74,7 @@ Defined in: [modules/bitview-client/index.js:1833](https://github.com/bitcoinres
 
 > **isDateBased**: `boolean`
 
-Defined in: [modules/bitview-client/index.js:1832](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1832)
+Defined in: [modules/bitview-client/index.js:1832](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1832)
 
 ***
 
@@ -82,7 +82,7 @@ Defined in: [modules/bitview-client/index.js:1832](https://github.com/bitcoinres
 
 > **keys**: () => `number`[]
 
-Defined in: [modules/bitview-client/index.js:1834](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1834)
+Defined in: [modules/bitview-client/index.js:1834](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1834)
 
 Alias for indexes
 
@@ -96,7 +96,7 @@ Alias for indexes
 
 > **start**: `number`
 
-Defined in: [modules/bitview-client/index.js:1829](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1829)
+Defined in: [modules/bitview-client/index.js:1829](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1829)
 
 Start index (inclusive)
 
@@ -106,7 +106,7 @@ Start index (inclusive)
 
 > **toMap**: () => `Map`\<`number`, [`Frozen`](../type-aliases/Frozen.md)\<`T`\>\>
 
-Defined in: [modules/bitview-client/index.js:1836](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1836)
+Defined in: [modules/bitview-client/index.js:1836](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1836)
 
 Convert to Map<index, value>
 
@@ -120,7 +120,7 @@ Convert to Map<index, value>
 
 > **type**: `string`
 
-Defined in: [modules/bitview-client/index.js:1828](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1828)
+Defined in: [modules/bitview-client/index.js:1828](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1828)
 
 Value type (e.g. "Ratio", "Sats", "Cents")
 
@@ -130,4 +130,4 @@ Value type (e.g. "Ratio", "Sats", "Cents")
 
 > **version**: `number`
 
-Defined in: [modules/bitview-client/index.js:1826](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1826)
+Defined in: [modules/bitview-client/index.js:1826](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1826)

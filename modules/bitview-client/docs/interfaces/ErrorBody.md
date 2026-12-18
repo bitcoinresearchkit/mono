@@ -6,7 +6,7 @@
 
 # Interface: ErrorBody
 
-Defined in: [modules/bitview-client/index.js:682](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L682)
+Defined in: [modules/bitview-client/index.js:682](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L682)
 
 ## Properties
 
@@ -14,4 +14,4 @@ Defined in: [modules/bitview-client/index.js:682](https://github.com/bitcoinrese
 
 > **error**: [`ErrorDetail`](ErrorDetail.md)
 
-Defined in: [modules/bitview-client/index.js:683](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L683)
+Defined in: [modules/bitview-client/index.js:683](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L683)

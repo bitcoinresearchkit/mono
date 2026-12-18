@@ -25,11 +25,14 @@ for COMMAND in curl jq mcp-publisher; do
     fi
 done
 
-# A GitHub token with read:org access: gh's, unless MCP_GITHUB_TOKEN is set. Checked first (a release's --check, run
-# before its version is set, stops here), and before anything is validated.
-MCP_GITHUB_TOKEN="${MCP_GITHUB_TOKEN:-$(gh auth token)}" || true
-if [ -z "$MCP_GITHUB_TOKEN" ]; then
-    echo "No GitHub token: set MCP_GITHUB_TOKEN or sign in with gh"
+# The registry name space.bitview/* is the reverse of the domain it is proved with: a DNS TXT record on bitview.space's
+# apex holds the public half of an Ed25519 key, and the private half (hex, one file) signs the login. No GitHub name or
+# token is in it, so renaming the GitHub org or repo never touches it. Checked first (a release's --check, run before
+# its version is set, stops here), and before anything is validated.
+DOMAIN="bitview.space"
+MCP_PRIVATE_KEY_FILE="${MCP_PRIVATE_KEY_FILE:-$HOME/.config/bitview/mcp-registry-key.hex}"
+if [ ! -r "$MCP_PRIVATE_KEY_FILE" ]; then
+    echo "No registry key at $MCP_PRIVATE_KEY_FILE: set MCP_PRIVATE_KEY_FILE to the hex private key whose public half is the TXT record on the apex of $DOMAIN"
     exit 1
 fi
 if [ -z "$VERSION" ]; then
@@ -95,7 +98,8 @@ cleanup() {
 trap cleanup EXIT
 
 mcp-publisher logout >/dev/null 2>&1 || true
-mcp-publisher login github --token "$MCP_GITHUB_TOKEN"
+# (The publisher takes the key only as a value, no file flag: it is in argv for the login's second.)
+mcp-publisher login dns --domain "$DOMAIN" --private-key "$(cat "$MCP_PRIVATE_KEY_FILE")"
 mcp-publisher publish "$MANIFEST"
 
 VERIFY_STATUS=$(curl -sS -o "$LOOKUP_RESPONSE" -w "%{http_code}" "$LOOKUP_URL")

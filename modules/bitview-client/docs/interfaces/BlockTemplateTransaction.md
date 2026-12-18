@@ -6,7 +6,7 @@
 
 # Interface: BlockTemplateTransaction
 
-Defined in: [modules/bitview-client/index.js:398](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L398)
+Defined in: [modules/bitview-client/index.js:398](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L398)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:398](https://github.com/bitcoinrese
 
 > **data**: `string`
 
-Defined in: [modules/bitview-client/index.js:399](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L399)
+Defined in: [modules/bitview-client/index.js:399](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L399)
 
 The transaction serialized with its witness, as hex.
 
@@ -24,7 +24,7 @@ The transaction serialized with its witness, as hex.
 
 > **depends**: `number`[]
 
-Defined in: [modules/bitview-client/index.js:402](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L402)
+Defined in: [modules/bitview-client/index.js:402](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L402)
 
 The 1-based positions in `transactions` of the ones it spends.
 
@@ -34,7 +34,7 @@ The 1-based positions in `transactions` of the ones it spends.
 
 > **fee**: `number`
 
-Defined in: [modules/bitview-client/index.js:403](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L403)
+Defined in: [modules/bitview-client/index.js:403](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L403)
 
 Its fee (sats).
 
@@ -44,7 +44,7 @@ Its fee (sats).
 
 > **hash**: `string`
 
-Defined in: [modules/bitview-client/index.js:401](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L401)
+Defined in: [modules/bitview-client/index.js:401](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L401)
 
 The witness transaction id.
 
@@ -54,7 +54,7 @@ The witness transaction id.
 
 > **sigops**: `number`
 
-Defined in: [modules/bitview-client/index.js:404](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L404)
+Defined in: [modules/bitview-client/index.js:404](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L404)
 
 Its signature-operation cost.
 
@@ -64,7 +64,7 @@ Its signature-operation cost.
 
 > **txid**: `string`
 
-Defined in: [modules/bitview-client/index.js:400](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L400)
+Defined in: [modules/bitview-client/index.js:400](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L400)
 
 ***
 
@@ -72,4 +72,4 @@ Defined in: [modules/bitview-client/index.js:400](https://github.com/bitcoinrese
 
 > **weight**: `number`
 
-Defined in: [modules/bitview-client/index.js:405](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L405)
+Defined in: [modules/bitview-client/index.js:405](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L405)

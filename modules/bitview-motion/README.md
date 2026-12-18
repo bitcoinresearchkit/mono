@@ -5,7 +5,7 @@ frame clock that stays steady when the browser rounds its timers, and `prefers-r
 dependencies, no build, typed by JSDoc. It is what [bitview-charts](https://www.npmjs.com/package/bitview-charts) pans
 and flicks with, and what the pages of [bitview.space](https://bitview.space) move with.
 
-[npm](https://www.npmjs.com/package/bitview-motion) | [Source](https://github.com/bitcoinresearchkit/mono/tree/main/modules/bitview-motion)
+[npm](https://www.npmjs.com/package/bitview-motion) | [Source](https://github.com/bitvieworg/bitview/tree/main/modules/bitview-motion)
 
 ```sh
 npm install bitview-motion

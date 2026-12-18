@@ -6,7 +6,7 @@
 
 # Interface: MempoolBlockContent
 
-Defined in: [modules/bitview-client/index.js:874](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L874)
+Defined in: [modules/bitview-client/index.js:874](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L874)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:874](https://github.com/bitcoinrese
 
 > **hash**: `string`
 
-Defined in: [modules/bitview-client/index.js:875](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L875)
+Defined in: [modules/bitview-client/index.js:875](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L875)
 
 Pass as `since` to `GET /api/mempool-blocks/{index}/diff/{since}` to follow changes.
 
@@ -24,7 +24,7 @@ Pass as `since` to `GET /api/mempool-blocks/{index}/diff/{since}` to follow chan
 
 > **stats**: [`MempoolBlock`](MempoolBlock.md)
 
-Defined in: [modules/bitview-client/index.js:876](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L876)
+Defined in: [modules/bitview-client/index.js:876](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L876)
 
 ***
 
@@ -32,7 +32,7 @@ Defined in: [modules/bitview-client/index.js:876](https://github.com/bitcoinrese
 
 > **transactions**: [`MempoolTxSummary`](MempoolTxSummary.md)[]
 
-Defined in: [modules/bitview-client/index.js:877](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L877)
+Defined in: [modules/bitview-client/index.js:877](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L877)
 
 The transactions in block order, each in its light shape: the whole body is at
   `GET /api/tx/{txid}`.

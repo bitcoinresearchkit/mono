@@ -6,7 +6,7 @@
 
 # Interface: Utxo
 
-Defined in: [modules/bitview-client/index.js:1694](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1694)
+Defined in: [modules/bitview-client/index.js:1694](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1694)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:1694](https://github.com/bitcoinres
 
 > **status**: [`TxStatus`](TxStatus.md)
 
-Defined in: [modules/bitview-client/index.js:1697](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1697)
+Defined in: [modules/bitview-client/index.js:1697](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1697)
 
 ***
 
@@ -22,7 +22,7 @@ Defined in: [modules/bitview-client/index.js:1697](https://github.com/bitcoinres
 
 > **txid**: `string`
 
-Defined in: [modules/bitview-client/index.js:1695](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1695)
+Defined in: [modules/bitview-client/index.js:1695](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1695)
 
 ***
 
@@ -30,7 +30,7 @@ Defined in: [modules/bitview-client/index.js:1695](https://github.com/bitcoinres
 
 > **value**: `number`
 
-Defined in: [modules/bitview-client/index.js:1698](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1698)
+Defined in: [modules/bitview-client/index.js:1698](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1698)
 
 Output value in satoshis
 
@@ -40,4 +40,4 @@ Output value in satoshis
 
 > **vout**: `number`
 
-Defined in: [modules/bitview-client/index.js:1696](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1696)
+Defined in: [modules/bitview-client/index.js:1696](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1696)

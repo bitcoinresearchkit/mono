@@ -4,8 +4,8 @@ members = ["crates/*", "examples/custom_plugin"]
 package.license = "MIT"
 package.edition = "2024"
 package.version = "0.14.0"
-package.homepage = "https://bitcoinresearchkit.org"
-package.repository = "https://github.com/bitcoinresearchkit/mono"
+package.homepage = "https://bitview.space/dev/"
+package.repository = "https://github.com/bitvieworg/bitview"
 
 [profile.dev]
 # No cross-crate LTO, default codegen units: on macOS, cross-crate ThinLTO with unpacked debuginfo keeps per-binary

@@ -6,7 +6,7 @@
 
 # Interface: OracleBlock
 
-Defined in: [modules/bitview-client/index.js:1029](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1029)
+Defined in: [modules/bitview-client/index.js:1029](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1029)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:1029](https://github.com/bitcoinres
 
 > **bin**: `number`
 
-Defined in: [modules/bitview-client/index.js:1036](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1036)
+Defined in: [modules/bitview-client/index.js:1036](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1036)
 
 The bin it picked, refined between bins by a parabola through its score and its neighbours'
   when it's their local maximum.
@@ -25,7 +25,7 @@ The bin it picked, refined between bins by a parabola through its score and its 
 
 > **firstBin**: `number`
 
-Defined in: [modules/bitview-client/index.js:1038](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1038)
+Defined in: [modules/bitview-client/index.js:1038](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1038)
 
 The search window's first candidate bin: 12 below the block before's answer, rounded, 24
   candidates in all.
@@ -36,7 +36,7 @@ The search window's first candidate bin: 12 below the block before's answer, rou
 
 > **fit**: [`OracleFit`](OracleFit.md)
 
-Defined in: [modules/bitview-client/index.js:1050](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1050)
+Defined in: [modules/bitview-client/index.js:1050](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1050)
 
 How well the stencil fits around the answer: every bin within 120 of `bin` (rounded),
   scored as `scores` scores a candidate, with each amount's peak taken over this wider
@@ -49,7 +49,7 @@ How well the stencil fits around the answer: every bin within 120 of `bin` (roun
 
 > **hash**: `string`
 
-Defined in: [modules/bitview-client/index.js:1031](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1031)
+Defined in: [modules/bitview-client/index.js:1031](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1031)
 
 The confirmed block it was read at: this block's hash; live with the mempool, the tip's
   (block `height - 1`), the one the mempool is blended onto.
@@ -60,7 +60,7 @@ The confirmed block it was read at: this block's hash; live with the mempool, th
 
 > **height**: `number`
 
-Defined in: [modules/bitview-client/index.js:1030](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1030)
+Defined in: [modules/bitview-client/index.js:1030](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1030)
 
 The block's height; live with the mempool, the next block's.
 
@@ -70,7 +70,7 @@ The block's height; live with the mempool, the next block's.
 
 > **histogram**: `number`[]
 
-Defined in: [modules/bitview-client/index.js:1046](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1046)
+Defined in: [modules/bitview-client/index.js:1046](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1046)
 
 The smoothed histogram it scored, 2,400 bins: the block's payments and the 11 blocks'
   before it (live, the mempool's as the next block's), each block's counts weighted
@@ -82,7 +82,7 @@ The smoothed histogram it scored, 2,400 bins: the block's payments and the 11 bl
 
 > **mempool**: `boolean`
 
-Defined in: [modules/bitview-client/index.js:1033](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1033)
+Defined in: [modules/bitview-client/index.js:1033](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1033)
 
 Whether it's the live reading with the mempool blended in as the next block (`outputs` the
   mempool's), rather than a confirmed block's.
@@ -93,7 +93,7 @@ Whether it's the live reading with the mempool blended in as the next block (`ou
 
 > **outputs**: [`OracleOutputs`](OracleOutputs.md)
 
-Defined in: [modules/bitview-client/index.js:1049](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1049)
+Defined in: [modules/bitview-client/index.js:1049](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1049)
 
 The block's own outputs (live, the mempool's) as the oracle's filter judged them.
 
@@ -103,7 +103,7 @@ The block's own outputs (live, the mempool's) as the oracle's filter judged them
 
 > **price**: `number`
 
-Defined in: [modules/bitview-client/index.js:1035](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1035)
+Defined in: [modules/bitview-client/index.js:1035](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1035)
 
 The price it found, in dollars: `bin` as a price, to the cent.
 
@@ -113,7 +113,7 @@ The price it found, in dollars: `bin` as a price, to the cent.
 
 > **scores**: `number`[]
 
-Defined in: [modules/bitview-client/index.js:1040](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1040)
+Defined in: [modules/bitview-client/index.js:1040](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1040)
 
 Each candidate's score, from `first_bin` on, unitless: for each of the 19 round-dollar
   amounts ($1, 2, 3, 5, 10, 15, 20, 25, 30, 50, 100, 150, 200, 300, 500, 1k, 2k, 5k, 10k),
@@ -128,6 +128,6 @@ Each candidate's score, from `first_bin` on, unitless: for each of the 19 round-
 
 > **stencil**: [`OracleAmount`](OracleAmount.md)[]
 
-Defined in: [modules/bitview-client/index.js:1054](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1054)
+Defined in: [modules/bitview-client/index.js:1054](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1054)
 
 The stencil it scores with: each round-dollar amount and where it lands from $100's bin.

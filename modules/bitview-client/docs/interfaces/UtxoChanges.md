@@ -6,7 +6,7 @@
 
 # Interface: UtxoChanges
 
-Defined in: [modules/bitview-client/index.js:1703](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1703)
+Defined in: [modules/bitview-client/index.js:1703](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1703)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:1703](https://github.com/bitcoinres
 
 > **count**: `number`[]
 
-Defined in: [modules/bitview-client/index.js:1705](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1705)
+Defined in: [modules/bitview-client/index.js:1705](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1705)
 
 Number of outputs in each row.
 
@@ -24,7 +24,7 @@ Number of outputs in each row.
 
 > **height**: `number`[]
 
-Defined in: [modules/bitview-client/index.js:1704](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1704)
+Defined in: [modules/bitview-client/index.js:1704](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1704)
 
 Creation height of each row.
 
@@ -34,6 +34,6 @@ Creation height of each row.
 
 > **supply**: `number`[]
 
-Defined in: [modules/bitview-client/index.js:1706](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1706)
+Defined in: [modules/bitview-client/index.js:1706](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1706)
 
 BTC held by the outputs in each row.

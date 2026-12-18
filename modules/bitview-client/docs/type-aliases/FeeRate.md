@@ -8,6 +8,6 @@
 
 > **FeeRate** = `number`
 
-Defined in: [modules/bitview-client/index.js:713](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L713)
+Defined in: [modules/bitview-client/index.js:713](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L713)
 
 ## Type Parameters

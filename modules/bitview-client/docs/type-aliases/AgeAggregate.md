@@ -8,7 +8,7 @@
 
 > **AgeAggregate**\<`A`\> = `object`
 
-Defined in: [modules/bitview-client/index.js:4105](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L4105)
+Defined in: [modules/bitview-client/index.js:4105](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L4105)
 
 ## Type Parameters
 

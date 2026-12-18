@@ -6,7 +6,7 @@
 
 # Interface: TxOutspend
 
-Defined in: [modules/bitview-client/index.js:1596](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1596)
+Defined in: [modules/bitview-client/index.js:1596](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1596)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:1596](https://github.com/bitcoinres
 
 > **spent**: `boolean`
 
-Defined in: [modules/bitview-client/index.js:1597](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1597)
+Defined in: [modules/bitview-client/index.js:1597](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1597)
 
 ***
 
@@ -22,7 +22,7 @@ Defined in: [modules/bitview-client/index.js:1597](https://github.com/bitcoinres
 
 > `optional` **status?**: [`TxStatus`](TxStatus.md) \| `null`
 
-Defined in: [modules/bitview-client/index.js:1600](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1600)
+Defined in: [modules/bitview-client/index.js:1600](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1600)
 
 Status of the spending transaction (only present if spent)
 
@@ -32,7 +32,7 @@ Status of the spending transaction (only present if spent)
 
 > `optional` **txid?**: `string` \| `null`
 
-Defined in: [modules/bitview-client/index.js:1598](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1598)
+Defined in: [modules/bitview-client/index.js:1598](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1598)
 
 Transaction ID of the spending transaction (only present if spent)
 
@@ -42,6 +42,6 @@ Transaction ID of the spending transaction (only present if spent)
 
 > `optional` **vin?**: `number` \| `null`
 
-Defined in: [modules/bitview-client/index.js:1599](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1599)
+Defined in: [modules/bitview-client/index.js:1599](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1599)
 
 Input index in the spending transaction (only present if spent)

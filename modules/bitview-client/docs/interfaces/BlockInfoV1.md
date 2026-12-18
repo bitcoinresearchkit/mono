@@ -6,7 +6,7 @@
 
 # Interface: BlockInfoV1
 
-Defined in: [modules/bitview-client/index.js:298](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L298)
+Defined in: [modules/bitview-client/index.js:298](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L298)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:298](https://github.com/bitcoinrese
 
 > **bits**: `number`
 
-Defined in: [modules/bitview-client/index.js:303](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L303)
+Defined in: [modules/bitview-client/index.js:303](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L303)
 
 Compact target (bits)
 
@@ -24,7 +24,7 @@ Compact target (bits)
 
 > **difficulty**: `number`
 
-Defined in: [modules/bitview-client/index.js:305](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L305)
+Defined in: [modules/bitview-client/index.js:305](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L305)
 
 ***
 
@@ -32,7 +32,7 @@ Defined in: [modules/bitview-client/index.js:305](https://github.com/bitcoinrese
 
 > **extras**: [`BlockExtras`](BlockExtras.md)
 
-Defined in: [modules/bitview-client/index.js:313](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L313)
+Defined in: [modules/bitview-client/index.js:313](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L313)
 
 ***
 
@@ -40,7 +40,7 @@ Defined in: [modules/bitview-client/index.js:313](https://github.com/bitcoinrese
 
 > **height**: `number`
 
-Defined in: [modules/bitview-client/index.js:300](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L300)
+Defined in: [modules/bitview-client/index.js:300](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L300)
 
 ***
 
@@ -48,7 +48,7 @@ Defined in: [modules/bitview-client/index.js:300](https://github.com/bitcoinrese
 
 > **id**: `string`
 
-Defined in: [modules/bitview-client/index.js:299](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L299)
+Defined in: [modules/bitview-client/index.js:299](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L299)
 
 Block hash
 
@@ -58,7 +58,7 @@ Block hash
 
 > **mediantime**: `number`
 
-Defined in: [modules/bitview-client/index.js:311](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L311)
+Defined in: [modules/bitview-client/index.js:311](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L311)
 
 Median time of the last 11 blocks
 
@@ -68,7 +68,7 @@ Median time of the last 11 blocks
 
 > **merkleRoot**: `string`
 
-Defined in: [modules/bitview-client/index.js:306](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L306)
+Defined in: [modules/bitview-client/index.js:306](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L306)
 
 ***
 
@@ -76,7 +76,7 @@ Defined in: [modules/bitview-client/index.js:306](https://github.com/bitcoinrese
 
 > **nonce**: `number`
 
-Defined in: [modules/bitview-client/index.js:304](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L304)
+Defined in: [modules/bitview-client/index.js:304](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L304)
 
 ***
 
@@ -84,7 +84,7 @@ Defined in: [modules/bitview-client/index.js:304](https://github.com/bitcoinrese
 
 > `optional` **previousblockhash?**: `string` \| `null`
 
-Defined in: [modules/bitview-client/index.js:310](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L310)
+Defined in: [modules/bitview-client/index.js:310](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L310)
 
 Hash of the previous block (null for the genesis block)
 
@@ -94,7 +94,7 @@ Hash of the previous block (null for the genesis block)
 
 > **size**: `number`
 
-Defined in: [modules/bitview-client/index.js:308](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L308)
+Defined in: [modules/bitview-client/index.js:308](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L308)
 
 Block size in bytes
 
@@ -104,7 +104,7 @@ Block size in bytes
 
 > `optional` **stale?**: `boolean`
 
-Defined in: [modules/bitview-client/index.js:312](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L312)
+Defined in: [modules/bitview-client/index.js:312](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L312)
 
 Whether this block has been replaced by a longer chain
 
@@ -114,7 +114,7 @@ Whether this block has been replaced by a longer chain
 
 > **timestamp**: `number`
 
-Defined in: [modules/bitview-client/index.js:302](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L302)
+Defined in: [modules/bitview-client/index.js:302](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L302)
 
 Block timestamp (Unix time)
 
@@ -124,7 +124,7 @@ Block timestamp (Unix time)
 
 > **txCount**: `number`
 
-Defined in: [modules/bitview-client/index.js:307](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L307)
+Defined in: [modules/bitview-client/index.js:307](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L307)
 
 ***
 
@@ -132,7 +132,7 @@ Defined in: [modules/bitview-client/index.js:307](https://github.com/bitcoinrese
 
 > **version**: `number`
 
-Defined in: [modules/bitview-client/index.js:301](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L301)
+Defined in: [modules/bitview-client/index.js:301](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L301)
 
 ***
 
@@ -140,6 +140,6 @@ Defined in: [modules/bitview-client/index.js:301](https://github.com/bitcoinrese
 
 > **weight**: `number`
 
-Defined in: [modules/bitview-client/index.js:309](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L309)
+Defined in: [modules/bitview-client/index.js:309](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L309)
 
 Block weight in weight units

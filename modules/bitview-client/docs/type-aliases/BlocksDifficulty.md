@@ -8,7 +8,7 @@
 
 > **BlocksDifficulty** = `object`
 
-Defined in: [modules/bitview-client/index.js:3972](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L3972)
+Defined in: [modules/bitview-client/index.js:3972](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L3972)
 
 ## Type Parameters
 

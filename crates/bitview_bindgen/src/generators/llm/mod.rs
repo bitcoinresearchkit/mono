@@ -58,7 +58,8 @@ fn skill_pointer() -> String {
 }
 /// Where a site serves its skills: the agent-skills discovery RFC's convention (v0.2.0).
 const SKILLS_PATH: &str = ".well-known/agent-skills";
-const REPOSITORY: &str = "https://github.com/bitcoinresearchkit/mono";
+/// The workspace's `package.repository`, read from Cargo, not copied.
+const REPOSITORY: &str = env!("CARGO_PKG_REPOSITORY");
 
 pub(crate) fn generate_llm_clients(
     catalog: &TreeNode,

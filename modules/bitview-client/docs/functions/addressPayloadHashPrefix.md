@@ -8,7 +8,7 @@
 
 > **addressPayloadHashPrefix**(`payload`, `nibbles`): `string`
 
-Defined in: [modules/bitview-client/core.js:882](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/core.js#L882)
+Defined in: [modules/bitview-client/core.js:882](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/core.js#L882)
 
 Compute the RapidHash v3 hash-prefix used by `/api/address/hash-prefix/{address_type}/{prefix}`.
 

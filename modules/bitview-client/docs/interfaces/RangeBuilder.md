@@ -6,7 +6,7 @@
 
 # Interface: RangeBuilder\<T\>
 
-Defined in: [modules/bitview-client/index.js:1915](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1915)
+Defined in: [modules/bitview-client/index.js:1915](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1915)
 
 ## Type Parameters
 
@@ -20,7 +20,7 @@ Defined in: [modules/bitview-client/index.js:1915](https://github.com/bitcoinres
 
 > **fetch**: (`arg?`, `options?`) => `Promise`\<[`SeriesData`](../type-aliases/SeriesData.md)\<`T`\>\>
 
-Defined in: [modules/bitview-client/index.js:1916](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1916)
+Defined in: [modules/bitview-client/index.js:1916](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1916)
 
 Fetch the selection (one item or a range)
 
@@ -44,7 +44,7 @@ Fetch the selection (one item or a range)
 
 > **fetchCsv**: (`options?`) => `Promise`\<`string`\>
 
-Defined in: [modules/bitview-client/index.js:1917](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1917)
+Defined in: [modules/bitview-client/index.js:1917](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1917)
 
 #### Parameters
 
@@ -62,7 +62,7 @@ Defined in: [modules/bitview-client/index.js:1917](https://github.com/bitcoinres
 
 > **then**: \<`TResult1`, `TResult2`\>(`onfulfilled?`, `onrejected?`) => `PromiseLike`\<`TResult1` \| `TResult2`\>
 
-Defined in: [modules/bitview-client/index.js:1918](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1918)
+Defined in: [modules/bitview-client/index.js:1918](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1918)
 
 Attaches callbacks for the resolution and/or rejection of the Promise.
 

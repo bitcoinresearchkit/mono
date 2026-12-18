@@ -8,7 +8,7 @@
 
 > **CointimePriceWithMvrv** = `object`
 
-Defined in: [modules/bitview-client/index.js:2828](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L2828)
+Defined in: [modules/bitview-client/index.js:2828](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L2828)
 
 ## Type Parameters
 

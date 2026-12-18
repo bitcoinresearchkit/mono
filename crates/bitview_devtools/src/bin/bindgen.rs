@@ -185,7 +185,7 @@ fn output_paths(root: &Path, scope: OutputScope) -> ClientOutputPaths {
 fn generate_registry_manifest(root: &Path) -> Result<()> {
     let mut contents = to_string_pretty(&json!({
         "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-        "name": "io.github.bitcoinresearchkit/bitview",
+        "name": "space.bitview/bitview",
         "title": "Bitview",
         "description": MCP_DESCRIPTION,
         "version": env!("CARGO_PKG_VERSION"),

@@ -8,6 +8,6 @@
 
 > **RawLockTime** = `number`
 
-Defined in: [modules/bitview-client/index.js:1345](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1345)
+Defined in: [modules/bitview-client/index.js:1345](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1345)
 
 ## Type Parameters

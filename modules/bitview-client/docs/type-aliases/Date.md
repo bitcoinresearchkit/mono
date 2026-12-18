@@ -8,6 +8,6 @@
 
 > **Date** = `string`
 
-Defined in: [modules/bitview-client/index.js:572](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L572)
+Defined in: [modules/bitview-client/index.js:572](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L572)
 
 ## Type Parameters

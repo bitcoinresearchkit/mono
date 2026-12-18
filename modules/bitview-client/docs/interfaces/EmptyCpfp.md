@@ -6,7 +6,7 @@
 
 # Interface: EmptyCpfp
 
-Defined in: [modules/bitview-client/index.js:671](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L671)
+Defined in: [modules/bitview-client/index.js:671](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L671)
 
 ## Properties
 
@@ -14,6 +14,6 @@ Defined in: [modules/bitview-client/index.js:671](https://github.com/bitcoinrese
 
 > **ancestors**: [`CpfpEntry`](CpfpEntry.md)[]
 
-Defined in: [modules/bitview-client/index.js:672](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L672)
+Defined in: [modules/bitview-client/index.js:672](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L672)
 
 Always empty.

@@ -8,7 +8,7 @@
 
 > **AgeCreationActivity** = `object`
 
-Defined in: [modules/bitview-client/index.js:4717](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L4717)
+Defined in: [modules/bitview-client/index.js:4717](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L4717)
 
 ## Type Parameters
 
