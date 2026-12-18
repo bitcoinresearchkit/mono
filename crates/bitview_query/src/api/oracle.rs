@@ -204,6 +204,47 @@ impl Query {
         Ok(payments)
     }
 
+    /// Warms the live oracle cache for the published tip before the HTTP server binds, so
+    /// the first `/api/oracle/price` or `/api/oracle/live` request hits cache immediately.
+    pub fn warm_live_oracle(&self) -> Result<()> {
+        if bitview_vecs::first_price_height().is_none() {
+            return Ok(());
+        }
+        let pin = self.pin_safe_lengths()?;
+        if pin.lengths().height.to_usize() == 0 {
+            return Ok(());
+        }
+        self.tip_oracle(&pin).map(drop)
+    }
+
+    fn tip_oracle(&self, pin: &ReadPin) -> Result<(usize, Oracle)> {
+        let safe = pin.lengths();
+        let height = safe.height.to_usize();
+        let last = height.checked_sub(1).ok_or_else(no_oracle_prices)?;
+        let oracle = self.0.live_oracle.get_or_try_init(pin.revision(), || {
+            self.build_live_oracle(height, last, &safe)
+        })?;
+        Ok((height, oracle))
+    }
+
+    fn build_live_oracle(
+        &self,
+        height: usize,
+        last: usize,
+        cap: &Lengths,
+    ) -> Result<Oracle> {
+        if let Some(oracle) = self.plugins().price.oracle_at(height) {
+            debug_assert_eq!(
+                oracle.ref_bin().to_bits(),
+                self.seed_bin_at(last)?.to_bits(),
+                "retained oracle ref_bin disagreed with stored oracle_bin"
+            );
+            return Ok(oracle);
+        }
+        let seed_bin = self.seed_bin_at(last)?;
+        Ok(warm_oracle(self.indexer(), seed_bin, height, Some(cap))?)
+    }
+
     /// The oracle now, from the live oracle the server keeps warm (no replay): with the mempool's
     /// outputs blended in as the next block, its reading of it from the tip's answer; without a
     /// mempool publication at this tip, the tip block's own. One snapshot. After
@@ -212,7 +253,12 @@ impl Query {
         let live = self.live_oracle()?;
         let (oracle, height, prev) = match live.blended_from {
             Some(prev) => (live.oracle, live.next, prev),
-            None => (live.oracle, live.next - 1, live.tip_prev),
+            None => {
+                let last = live.next - 1;
+                // (Under the same pin as the oracle: a reorganization can't put another fork's answer here.)
+                let tip_prev = self.seed_bin_at(last.saturating_sub(1))?;
+                (live.oracle, last, tip_prev)
+            }
         };
         // (The mempool's outputs, from the same publication as its histogram; without it, the tip's.)
         let tally = match live.mempool {
@@ -272,16 +318,8 @@ impl Query {
             None | Some(Err(brk_error::Error::StateUpdating(_))) => None,
             Some(Err(error)) => return Err(error.into()),
         };
-        let safe = pin.lengths();
-        let height = safe.height.to_usize();
-        let last = height.checked_sub(1).ok_or_else(no_oracle_prices)?;
-        let seed_bin = self.seed_bin_at(last)?;
-        let mut oracle = self
-            .0
-            .live_oracle
-            .get_or_try_init(pin.revision(), || {
-                Ok(warm_oracle(self.indexer(), seed_bin, height, Some(&safe))?)
-            })?;
+        let (height, mut oracle) = self.tip_oracle(&pin)?;
+        let last = height - 1;
         let time = match &live {
             Some((_, _, published)) => *published,
             None => self
@@ -299,15 +337,12 @@ impl Query {
                 (from, tally)
             })
             .unzip();
-        // (Under the same pin as the oracle: a reorganization can't put another fork's answer here.)
-        let tip_prev = self.seed_bin_at(last.saturating_sub(1))?;
         Ok(LiveOracle {
             oracle,
             blended_from,
             mempool,
             time,
             next: height,
-            tip_prev,
             pin,
         })
     }
@@ -404,8 +439,6 @@ struct LiveOracle {
     time: Timestamp,
     /// The next block's height.
     next: usize,
-    /// The tip block's previous answer: where its own search started.
-    tip_prev: f64,
     /// The pin it was read under, held while it's used: no reorganization between its parts.
     pin: ReadPin,
 }

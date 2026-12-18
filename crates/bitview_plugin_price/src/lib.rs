@@ -11,11 +11,15 @@ pub use dependencies::Dependencies;
 pub use has::HasPrice;
 pub use oracle_feed::{block_payments, block_tally, feed_blocks_with, warm_oracle};
 
+use std::sync::Arc;
+
+use arc_swap::ArcSwapOption;
+
 use bitview_plugin::{Plugin, PluginId, PluginStorage};
 use bitview_primitives::Float64;
 use bitview_traversable::Traversable;
 use bitview_vecs::{LazyPerBlock, PerBlock, Price};
-use brk_oracle::{Oracle, VERSION as ORACLE_VERSION};
+use brk_oracle::{Oracle, START_HEIGHT_FAST, VERSION as ORACLE_VERSION};
 use brk_types::{Cents, Height, Sats, Version};
 use vecdb::{Database, PcoVec, Rw, StorageMode};
 
@@ -67,4 +71,23 @@ pub struct Vecs<M: StorageMode = Rw> {
     /// The oracle after the last computed height (the length it continues at): the next update
     /// resumes it instead of rebuilding it from the stored bin and its warmup blocks.
     oracle: M::WriteOnly<Option<(usize, Oracle)>>,
+    /// A copy of `oracle` for readers: the live oracle's cache miss clones it instead of
+    /// replaying the warmup blocks.
+    #[traversable(skip)]
+    published_oracle: Arc<ArcSwapOption<(usize, Oracle)>>,
+}
+
+impl<M: StorageMode> Vecs<M> {
+    /// Clones the retained oracle when it sits at `height` in the fast regime (where the
+    /// retained state is bit-identical to `warm_oracle`, with no adaptive shape profile).
+    pub fn oracle_at(&self, height: usize) -> Option<Oracle> {
+        if height < START_HEIGHT_FAST {
+            return None;
+        }
+        self.published_oracle
+            .load()
+            .as_ref()
+            .filter(|entry| entry.0 == height)
+            .map(|entry| entry.1.clone())
+    }
 }

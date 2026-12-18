@@ -184,12 +184,16 @@ where
     let (data_path, logs_path) = (server.data_path.clone(), server.logs_path());
     record_data_bytes(&query, &data_path, &logs_path)?;
 
-    // Before the server answers: the pay-to-key hashes `/exposed` reads, so no request builds them.
+    // Before the server answers: the pay-to-key hashes `/exposed` reads and the live oracle
+    // `/api/oracle/price` and `/api/oracle/live` read, so startup requests hit cache immediately.
     #[cfg(feature = "full-api")]
     {
         let start = Instant::now();
         let hashes = query.sync(bitview_query::Query::warm_p2pk_keys)?;
         info!("Pay-to-key hashes built: {hashes} in {:.2?}", start.elapsed());
+        let start = Instant::now();
+        query.sync(bitview_query::Query::warm_live_oracle)?;
+        info!("Live oracle warmed in {:.2?}", start.elapsed());
     }
 
     let runtime = Builder::new_multi_thread().enable_all().build()?;
@@ -268,8 +272,6 @@ where
                 record_node(&client, &query)?;
             }
             let start = Instant::now();
-            // One that moves nothing (a block the reader can't read yet, or ever: it logged why)
-            // retries after the idle wait.
             // The moment readers see the new tip: the pool is woken to follow it, and its view at
             // this tip, which hides what the block settled until the pool follows a cycle later,
             // is built here rather than by the first reader in between.
@@ -285,6 +287,8 @@ where
                     }
                 }
             };
+            // One that moves nothing (a block the reader can't read yet, or ever: it logged why)
+            // retries after the idle wait.
             if update(&mut plugins, update_context, on_publish)? {
                 let (height, hash) = query
                     .sync(|q| q.tip_block())
