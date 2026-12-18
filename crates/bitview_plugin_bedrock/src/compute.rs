@@ -17,7 +17,7 @@ use brk_exit::Exit;
 use brk_types::{Cents, Height, Sats, Version};
 use log::info;
 use statedb::Reader;
-use vecdb::{AnyStoredVec, AnyVec, Cursor, ReadableVec, VecIndex, VecValue};
+use vecdb::{AnyStoredVec, AnyVec, Cursor, ReadableVec, VecIndex};
 
 use crate::{
     BlockResult, CALIBRATION_VERSION, Calibration, DayRank, Dependencies, LossShares, Measures,
@@ -377,19 +377,15 @@ fn day_vecs(modes: &mut Modes<ModeVecs>) -> Vec<&mut dyn AnyStoredVec> {
 
 /// A mode's weight of each age range at `height`, read the same way by every pass: 0 for a range
 /// with none yet (rule 9b).
-fn weights<T, V>(
+fn weights<V: ReadableVec<Height, BoundedRatio>>(
     height: usize,
-    cursors: &mut AgeRange<Cursor<'_, Height, T, V>>,
+    cursors: &mut AgeRange<Cursor<'_, Height, BoundedRatio, V>>,
     supplies: &AgeRange<Sats>,
-) -> AgeRange<f64>
-where
-    T: VecValue,
-    V: ReadableVec<Height, T>,
-    f64: From<T>,
-{
+) -> AgeRange<f64> {
     AgeRange::from_fn(|age| {
         let weight = age.select_mut(cursors).get(height);
-        resolve_cohort_weight(weight, *age.select(supplies)).unwrap_or(0.0)
+        resolve_cohort_weight(weight, *age.select(supplies))
+            .map_or(0.0, f64::from)
     })
 }
 

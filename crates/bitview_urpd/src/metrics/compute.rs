@@ -2,12 +2,12 @@ use std::{array, iter};
 
 use bitview_cohort::{AgeAggregate, AgeAggregateId, AgeRange};
 use bitview_compute::{Inputs, WRITE_INTERVAL, collect_cohort_weights, write_locked};
-use bitview_primitives::CostBasisByPercentile;
+use bitview_primitives::{BoundedRatio, CostBasisByPercentile};
 use bitview_vecs::Density;
 use brk_error::Result;
 use brk_exit::Exit;
 use brk_types::{Cents, Height, Sats, Version};
-use vecdb::{AnyStoredVec, AnyVec, ReadableVec, VecValue};
+use vecdb::{AnyStoredVec, AnyVec, ReadableVec};
 
 use super::{
     CostBasisVecs,
@@ -23,20 +23,17 @@ pub type CostBasisWalk = UrpdWalk<MetricBuckets>;
 /// Walks the weighted URPD over `recompute_from..` and pushes every cohort's cost basis,
 /// `cohorts` in `AgeAggregateId::ALL` order, then stores `spot` divided by each mean price.
 #[allow(clippy::too_many_arguments)]
-pub fn compute_cost_basis<W: VecValue>(
+pub fn compute_cost_basis(
     walk: &mut CostBasisWalk,
     mut cohorts: [&mut CostBasisVecs; COHORTS],
     version: Version,
     recompute_from: usize,
     urpd: &UrpdHistory,
-    weights: &AgeRange<&(impl ReadableVec<Height, W> + Sync)>,
+    weights: &AgeRange<&(impl ReadableVec<Height, BoundedRatio> + Sync)>,
     supplies: &AgeRange<&(impl ReadableVec<Height, Sats> + Sync)>,
     spot: &(impl ReadableVec<Height, Cents> + Sync),
     exit: &Exit,
-) -> Result<()>
-where
-    f64: From<W>,
-{
+) -> Result<()> {
     let mut inputs = Inputs::new(
         version + COMPUTE_VERSION + urpd.version(),
         iter::once(spot as &dyn AnyVec)
@@ -51,7 +48,7 @@ where
     )?;
     let end = rows.end;
     let age_ranges: [_; COHORTS] = array::from_fn(|i| AgeAggregateId::ALL[i].age_range_ids());
-    walk.map(
+    walk.map_tiled(
         rows,
         urpd,
         |blocks| Worker {
@@ -65,7 +62,7 @@ where
                     .bounded_cursor_at(blocks.start, blocks.end)
             }),
         },
-        |worker, buckets, height, cells| {
+        |worker, buckets, height, cells, tiles| {
             let close = worker.spot.get(usize::from(height)).expect("validated spot range");
             let supplies = AgeRange::try_from_fn(|age| {
                 age.select_mut(&mut worker.supplies)
@@ -79,8 +76,7 @@ where
             else {
                 return Ok(None);
             };
-            buckets.update(cells.project(&[Some(&weights)], age_ranges), close);
-            Ok(Some(buckets.block()))
+            Ok(Some(buckets.compute(cells, tiles, &weights, age_ranges, close)))
         },
         |height, block| {
             push_block(&mut cohorts, block.as_ref());
