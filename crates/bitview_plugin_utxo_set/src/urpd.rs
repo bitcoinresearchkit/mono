@@ -45,7 +45,7 @@ impl Consumer for UrpdConsumer<'_> {
     fn restore(&mut self, origins: &Origins<'_>) -> Result<()> {
         let _lock = self.exit.lock();
         self.urpd
-            .restore(self.start, origins.hash, &origins.prices[..self.start])
+            .restore(self.start, origins.state.hash(), &origins.prices[..self.start])
     }
 
     fn apply(&mut self, block: &Block<'_>) -> Result<()> {

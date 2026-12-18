@@ -381,11 +381,10 @@ impl Model {
         };
         let differs = state
             .amounts()
-            .iter()
             .zip(amounts)
-            .position(|(a, b)| a != b);
+            .position(|(a, &b)| a != b);
         assert!(
-            state.amounts() == amounts.as_slice(),
+            state.len() == amounts.len() && differs.is_none(),
             "state of {} blocks: {} amounts, first difference at {differs:?}",
             chain.len(),
             state.len()
@@ -439,7 +438,7 @@ impl Model {
         assert_eq!(height, end);
         self.assert_state(cursor.state(), chain);
         // A match cached for consumers resuming from one prefix never vouches for another.
-        let forged = State::new(state.amounts().to_vec(), [!0; 32])?;
+        let forged = State::new(state.sats().to_vec(), state.counts().to_vec(), [!0; 32])?;
         assert!(reader.matches(&state)? && reader.matches(&forged)? == state.is_empty());
         if !self.rng.chance(10) {
             self.resident = Some(state);
@@ -501,7 +500,7 @@ fn model() -> Result<()> {
     ] {
         let mut snapshots = Snapshots::open(&root.join(format!("layout-{len}")), true)?;
         for &h in heights {
-            snapshots.retain(&State::new(vec![Amount::default(); h], [0; 32])?, (0, 0))?;
+            snapshots.retain(&State::new(vec![0; h], vec![0; h], [0; 32])?, (0, 0))?;
         }
         assert_eq!(snapshots.laid_out_through(i, len), from, "{heights:?} through {len}");
     }

@@ -87,10 +87,8 @@ impl PriceOrder {
 /// The origins before a consumer's first block, which it restores its state from. Prices and
 /// times cover the whole walk, by height.
 pub struct Origins<'a> {
-    /// What each origin holds.
-    pub amounts: &'a [Amount],
-    /// The hash of the last block applied, zero before the first.
-    pub hash: [u8; 32],
+    /// What each origin holds (sats and output count), and the last block's hash.
+    pub state: &'a State,
     pub prices: &'a [Cents],
     pub timestamps: &'a [Timestamp],
     /// The first origin younger than each boundary, at the last block applied.
@@ -123,8 +121,8 @@ pub struct Block<'a> {
     pub age_positions: &'a [usize; AGE_RANGE_COUNT - 1],
     /// What the block created and removed.
     pub diff: BlockDiff<'a>,
-    /// What each origin holds after the block.
-    pub amounts: &'a [Amount],
+    /// What each origin holds after the block (sats).
+    pub sats: &'a [u64],
 }
 
 impl Block<'_> {
@@ -281,8 +279,7 @@ impl Walk {
             for consumer in consumers.iter_mut().filter(|c| c.start() == height) {
                 if !(consumer.kept() && kept == Some((height, state.hash()))) {
                     consumer.restore(&Origins {
-                        amounts: state.amounts(),
-                        hash: state.hash(),
+                        state,
                         prices,
                         timestamps,
                         age_positions: positions,
@@ -303,7 +300,7 @@ impl Walk {
                         younger,
                         older,
                         at,
-                        amount: state.amounts()[origin],
+                        amount: state.amount(origin),
                     });
                 },
             );
@@ -319,7 +316,7 @@ impl Walk {
                 crossings,
                 age_positions: positions,
                 diff,
-                amounts: state.amounts(),
+                sats: state.sats(),
             };
             let saves = (height + 1).is_multiple_of(WRITE_INTERVAL) || height + 1 == end;
             for consumer in consumers.iter_mut().filter(|c| c.start() <= height) {

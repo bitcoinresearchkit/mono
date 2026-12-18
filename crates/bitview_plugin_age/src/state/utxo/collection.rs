@@ -28,11 +28,11 @@ impl UTXOStates {
     /// block activity, so the states stay ready for the next block, whose spot every restored
     /// coin priced under it then crosses.
     pub fn restore_origins(&mut self, origins: &Origins<'_>) {
-        let Some(last) = origins.amounts.len().checked_sub(1) else {
+        let Some(last) = origins.state.len().checked_sub(1) else {
             return;
         };
         let timestamp = origins.timestamps[last];
-        for (h, &amount) in origins.amounts.iter().enumerate() {
+        for (h, amount) in origins.state.amounts().enumerate() {
             let origin_timestamp = origins.timestamps[h];
             let snapshot = CostBasisSnapshot::from_utxo(origins.prices[h], &supply(amount));
             self.age_range
@@ -54,10 +54,10 @@ impl UTXOStates {
         let timestamp = block.timestamp();
         for (price, origin) in block.order.passed(self.spot, spot) {
             // An origin past this block holds nothing yet.
-            let Some(sats) = (block.amounts.get(origin)).map(|amount| Sats::new(amount.sats))
-            else {
+            let Some(&sats) = block.sats.get(origin) else {
                 continue;
             };
+            let sats = Sats::new(sats);
             if sats == Sats::ZERO {
                 continue;
             }

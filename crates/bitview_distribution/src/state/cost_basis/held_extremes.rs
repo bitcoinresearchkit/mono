@@ -1,6 +1,5 @@
 use bitview_primitives::CentsCompact;
 use brk_types::Cents;
-use statedb::Amount;
 
 use super::BucketedPrice;
 
@@ -20,11 +19,11 @@ impl HeldExtremes {
         self.tree.reserve(len);
     }
 
-    /// Every origin of `amounts` holding coins, at its price.
-    pub(crate) fn restore(&mut self, amounts: &[Amount], prices: &[BucketedPrice]) {
+    /// Every origin of `sats` holding coins, at its price.
+    pub(crate) fn restore(&mut self, sats: &[u64], prices: &[BucketedPrice]) {
         self.tree.reset();
-        for (h, amount) in amounts.iter().enumerate() {
-            if amount.sats != 0 {
+        for (h, &sats) in sats.iter().enumerate() {
+            if sats != 0 {
                 self.tree.set_leaf(h, u32::from(prices[h].price()));
             }
         }

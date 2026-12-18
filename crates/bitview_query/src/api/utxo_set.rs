@@ -25,11 +25,12 @@ fn append_changes(body: &mut Vec<u8>, rows: &[(u32, u64, u64)]) {
 }
 
 /// The published blocks a point covers: one block, or a UTC day's blocks. It keeps the pin it was
-/// resolved under and the history opened under it, which its bodies read: the tag and the body
-/// come from one publication, and no file is opened twice.
+/// resolved under and, unless the publication-cached latest body already proves the history
+/// covers every published block, the history opened under it: the tag and the body come from one
+/// publication, and no file is opened twice (or at all on a cached latest hit).
 pub struct UtxoSetPoint {
     pin: SafeLengths,
-    view: View,
+    view: Option<View>,
     first: Height,
     last: Height,
     hash: BlockHash,
@@ -49,47 +50,57 @@ impl UtxoSetPoint {
     }
 
     /// A reader of the point's history through the blocks its pin publishes: the point lies
-    /// within them.
-    fn reader(&self) -> Result<Reader<'_>> {
-        Ok(self.view.reader(usize::from(self.pin.lengths().height))?)
+    /// within them. Opens the view into `slot` when resolving deferred it.
+    fn reader<'a>(&'a self, query: &Query, slot: &'a mut Option<View>) -> Result<Reader<'a>> {
+        let view: &'a View = match &self.view {
+            Some(view) => view,
+            None => slot.insert(query.plugins().utxo_set.view()?),
+        };
+        Ok(view.reader(usize::from(self.pin.lengths().height))?)
     }
 
     /// The set after block `last`, as the JSON of `UtxoSet`. For the latest published block the
     /// body is cached per publication and shared across requests without copying.
     pub fn set_json(&self, query: &Query) -> Result<Bytes> {
+        // Only cache when utxo_set reaches the published height: if it ever trailed,
+        // spends/creations could advance without changing `pin.revision()`, so a
+        // revision-keyed entry would serve a stale body under a newer ETag.
         if usize::from(self.last) + 1 == usize::from(self.pin.lengths().height) {
             return query
                 .0
                 .latest_utxo_set
                 .get_or_try_init(self.pin.revision(), || {
-                    Ok(Bytes::from(self.build_set_json()?))
+                    Ok(Bytes::from(self.build_set_json(query)?))
                 });
         }
-        Ok(Bytes::from(self.build_set_json()?))
+        Ok(Bytes::from(self.build_set_json(query)?))
     }
 
-    fn build_set_json(&self) -> Result<Vec<u8>> {
-        // Borrows the producer's live Arc<State> rather than cloning 15.7 MB at the tip; the
-        // producer pays one 15.7 MB copy-on-write only if it advances during a borrow
-        // (intentionally reversing da9fa36a66).
-        let state = self.reader()?.state_shared_at(usize::from(self.last) + 1)?;
+    fn build_set_json(&self, query: &Query) -> Result<Vec<u8>> {
+        // Borrows the producer's live Arc<State> rather than cloning at the tip; the producer
+        // pays one copy-on-write only if it advances during a borrow (intentionally reversing
+        // da9fa36a66).
+        let mut view = None;
+        let state = self
+            .reader(query, &mut view)?
+            .state_shared_at(usize::from(self.last) + 1)?;
         if state.hash() != *self.hash {
             return Err(Error::updating());
         }
-        let (amounts, total) = (state.amounts(), state.total());
-        let mut body = Vec::with_capacity(256 + 16 * amounts.len());
+        let (sats, counts, total) = (state.sats(), state.counts(), state.total());
+        let mut body = Vec::with_capacity(256 + 16 * sats.len());
         json::open(&mut body, self.last, &self.hash, &self.date)?;
         json::key(&mut body, "count");
         json::append(&mut body, total.count, json::int);
         json::key(&mut body, "supply");
         json::append(&mut body, total.sats, json::decimal::<8>);
         body.extend_from_slice(b",\"origins\":{\"count\":");
-        json::append_array(&mut body, amounts, |out, amount| {
-            json::int(out, 0, amount.count)
+        json::append_array(&mut body, counts, |out, &count| {
+            json::int(out, 0, u64::from(count))
         });
         json::key(&mut body, "supply");
-        json::append_array(&mut body, amounts, |out, amount| {
-            json::decimal::<8>(out, 0, amount.sats)
+        json::append_array(&mut body, sats, |out, &sats| {
+            json::decimal::<8>(out, 0, sats)
         });
         body.extend_from_slice(b"}}");
         debug_assert!(
@@ -100,8 +111,8 @@ impl UtxoSetPoint {
                 count: total.count,
                 supply: btc(total.sats),
                 origins: UtxoOrigins {
-                    count: amounts.iter().map(|amount| amount.count).collect(),
-                    supply: amounts.iter().map(|amount| btc(amount.sats)).collect(),
+                    count: counts.iter().map(|&count| u64::from(count)).collect(),
+                    supply: sats.iter().map(|&sats| btc(sats)).collect(),
                 },
             })?,
             "the UTXO set body is its schema's JSON"
@@ -111,8 +122,9 @@ impl UtxoSetPoint {
 
     /// What blocks `first` through `last` changed, read from their journals alone, as the JSON
     /// of `UtxoSetDiff`.
-    pub fn diff_json(&self) -> Result<Bytes> {
-        let reader = self.reader()?;
+    pub fn diff_json(&self, query: &Query) -> Result<Bytes> {
+        let mut view = None;
+        let reader = self.reader(query, &mut view)?;
         let first = usize::from(self.first);
         let last = usize::from(self.last);
         let mut diffs = reader.diffs(first)?;
@@ -209,17 +221,22 @@ impl Query {
     }
 
     /// The UTXO set's history, opened once for a request, and the blocks both it and the chain
-    /// publish under `pin`.
-    fn utxo_set_view(&self, pin: &ReadPin) -> Result<(View, usize)> {
+    /// publish under `pin`. A cached latest body for this publication proves the history covers
+    /// every published block, so opening the view is deferred until a body needs it.
+    fn utxo_set_view(&self, pin: &ReadPin) -> Result<(Option<View>, usize)> {
+        let published = usize::from(pin.lengths().height);
+        if self.0.latest_utxo_set.get(pin.revision()).is_some() {
+            return Ok((None, published));
+        }
         let view = self.plugins().utxo_set.view()?;
-        let end = view.len_within(usize::from(pin.lengths().height));
-        Ok((view, end))
+        let end = view.len_within(published);
+        Ok((Some(view), end))
     }
 
     fn utxo_set_point(
         &self,
         pin: ReadPin,
-        view: View,
+        view: Option<View>,
         first: Height,
         last: Height,
         settled: bool,

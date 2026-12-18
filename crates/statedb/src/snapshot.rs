@@ -1,5 +1,8 @@
 use crate::{Amount, State, columns::config, util::invalid};
-use pco::standalone::{simple_compress, simple_decompress_into};
+use pco::{
+    FULL_BATCH_N,
+    standalone::{DecompressorItem, FileDecompressor, simple_compress, simple_decompress_into},
+};
 use std::{fs::File, io::Result, os::unix::fs::FileExt, sync::Arc};
 use zerocopy::IntoBytes;
 /// A retained checkpoint: both columns pco-compressed, appended to the retained data.
@@ -65,11 +68,9 @@ pub(crate) fn write_packed(
     versions: (u64, u64),
 ) -> Result<u64> {
     let config = config().with_compression_level(PACKED_LEVEL);
-    // One column buffer: sats, then refilled with counts.
-    let mut column: Vec<_> = state.amounts().iter().map(|v| v.sats).collect();
-    let sats = simple_compress(&column, &config).map_err(|_| invalid("sats compression failed"))?;
-    column.clear();
-    column.extend(state.amounts().iter().map(|v| v.count));
+    let sats =
+        simple_compress(state.sats(), &config).map_err(|_| invalid("sats compression failed"))?;
+    let column: Vec<u64> = state.counts().iter().map(|&c| u64::from(c)).collect();
     let counts =
         simple_compress(&column, &config).map_err(|_| invalid("counts compression failed"))?;
     let bytes = (HEADER + sats.len() + counts.len()) as u64;
@@ -190,17 +191,19 @@ impl Snapshot {
         }
     }
     pub fn state(&self) -> Result<State> {
-        let amounts = match &self.body {
+        let (sats, counts) = match &self.body {
             Body::Live(state) => return Ok(State::clone(state)),
             Body::Paged { dir, pages } => {
                 let slots = read_slots(dir, self.len)?;
                 let page_len = |page: usize| PAGE.min(self.len - page * PAGE);
-                let mut amounts = vec![Amount::default(); self.len];
+                let mut sats = vec![0u64; self.len];
+                let mut counts = vec![0u32; self.len];
                 // Scattered updates fragment the directory: read the pages in file order, in
                 // bounded spans across small runs of garbage slots, then put each in its place.
                 let mut order: Vec<usize> = (0..slots.len()).collect();
                 order.sort_unstable_by_key(|&page| slots[page]);
                 let mut span = Vec::new();
+                let mut overflow = 0u64;
                 let mut i = 0;
                 while i < order.len() {
                     let first = slots[order[i]];
@@ -220,11 +223,21 @@ impl Snapshot {
                     for &page in &order[i..j] {
                         let at = (slots[page] - first) as usize * PAGE;
                         let n = page_len(page);
-                        amounts[page * PAGE..page * PAGE + n].copy_from_slice(&span[at..at + n]);
+                        let dst = page * PAGE;
+                        for ((dst_sats, dst_count), amount) in sats[dst..dst + n]
+                            .iter_mut()
+                            .zip(&mut counts[dst..dst + n])
+                            .zip(&span[at..at + n])
+                        {
+                            *dst_sats = amount.sats;
+                            *dst_count = amount.count as u32;
+                            overflow |= amount.count;
+                        }
                     }
                     i = j;
                 }
-                amounts
+                check_counts_u32(overflow)?;
+                (sats, counts)
             }
             Body::Packed {
                 file,
@@ -238,20 +251,56 @@ impl Snapshot {
                     .filter(|&n| n <= bytes.len())
                     .ok_or_else(|| invalid("invalid snapshot sections"))?;
                 let mut sats = vec![0u64; self.len];
-                let mut counts = vec![0u64; self.len];
-                for (input, target) in [(&bytes[..end], &mut sats), (&bytes[end..], &mut counts)] {
-                    let progress = simple_decompress_into(input, target)
-                        .map_err(|_| invalid("invalid snapshot compression"))?;
-                    if progress.n_processed != self.len || !progress.finished {
-                        return Err(invalid("invalid snapshot length"));
-                    }
+                let progress = simple_decompress_into(&bytes[..end], &mut sats)
+                    .map_err(|_| invalid("invalid snapshot compression"))?;
+                if progress.n_processed != self.len || !progress.finished {
+                    return Err(invalid("invalid snapshot length"));
                 }
-                sats.into_iter()
-                    .zip(counts)
-                    .map(|(sats, count)| Amount { sats, count })
-                    .collect()
+                let counts = decompress_counts(&bytes[end..], self.len)?;
+                (sats, counts)
             }
         };
-        State::new(amounts, self.hash())
+        State::new(sats, counts, self.hash())
     }
+}
+
+/// Rejects a batch of `u64` counts whose bitwise OR exceeds `u32::MAX`.
+fn check_counts_u32(or: u64) -> Result<()> {
+    if or > u64::from(u32::MAX) {
+        return Err(invalid("count overflow"));
+    }
+    Ok(())
+}
+
+/// Decompresses a `u64` PCO counts stream straight into `Vec<u32>` through a small stack batch,
+/// avoiding a full-length `Vec<u64>` while keeping the `STATEP04` on-disk format unchanged.
+fn decompress_counts(input: &[u8], len: usize) -> Result<Vec<u32>> {
+    let (file, mut src) =
+        FileDecompressor::new(input).map_err(|_| invalid("invalid snapshot compression"))?;
+    let mut counts = Vec::with_capacity(len);
+    let mut batch = [0u64; FULL_BATCH_N * 4];
+    while let DecompressorItem::Chunk(mut chunk) = file
+        .chunk_decompressor::<u64, _>(src)
+        .map_err(|_| invalid("invalid snapshot compression"))?
+    {
+        loop {
+            let progress = chunk
+                .read(&mut batch)
+                .map_err(|_| invalid("invalid snapshot compression"))?;
+            let slice = &batch[..progress.n_processed];
+            if counts.len() + slice.len() > len {
+                return Err(invalid("invalid snapshot length"));
+            }
+            check_counts_u32(slice.iter().fold(0u64, |acc, &c| acc | c))?;
+            counts.extend(slice.iter().map(|&c| c as u32));
+            if progress.finished {
+                break;
+            }
+        }
+        src = chunk.into_src();
+    }
+    if counts.len() != len {
+        return Err(invalid("invalid snapshot length"));
+    }
+    Ok(counts)
 }

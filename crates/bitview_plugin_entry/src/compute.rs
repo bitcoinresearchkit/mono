@@ -89,7 +89,7 @@ impl ComputePlugin for Vecs {
         }));
         if !reuse {
             let origins = history.state_at(start)?;
-            for (h, &amount) in origins.amounts().iter().enumerate() {
+            for (h, amount) in origins.amounts().enumerate() {
                 live.cohorts
                     .get_mut(live.entries[h])
                     .increment_snapshot(&CostBasisSnapshot::from_utxo(prices[h], &supply(amount)));
