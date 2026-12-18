@@ -1222,14 +1222,19 @@
         const slugs = allTime.filter((pool) => pool.blockCount && POOL_COUNTRY.has(pool.slug)).map((pool) => pool.slug);
         const chunks = [];
         for (let i = 0; i < slugs.length; i += 30) chunks.push(slugs.slice(i, i + 30));
-        const answers = await Promise.all(chunks.map((chunk, i) => json(`/api/series/bulk?${new URLSearchParams({ series: [...(i ? [] : ["date", "block_count_cumulative"]), ...chunk.map((slug) => `pool_${slug}_block_count_cumulative`)].join(","), index: "month1" })}`)));
-        const monthly = (/** @type {number[]} */ running) => running.map((value, k) => (value ?? 0) - (k ? running[k - 1] ?? 0 : 0));
+        const answers = await Promise.all(chunks.map((chunk, i) => json(`/api/series/bulk?${new URLSearchParams({ series: [...(i ? [] : ["date", "block_count"]), ...chunk.map((slug) => `pool_${slug}_block_count`)].join(","), index: "month1" })}`)));
+        // (Every month has a total, January 2009's included: a missing one is an error, not a zero.)
         const [dates, total] = answers[0];
+        const counted = (/** @type {(number | null)[]} */ counts, /** @type {string} */ id) =>
+          counts.map((count, i) => {
+            if (count == null) throw new Error(`globe: ${id}/month1 has no total for ${dates.data[i]}`);
+            return count;
+          });
         const pools = new Map();
-        answers.forEach((answer, i) => answer.slice(i ? 0 : 2).forEach((series, j) => pools.set(chunks[i][j], monthly(series.data))));
+        answers.forEach((answer, i) => answer.slice(i ? 0 : 2).forEach((series, j) => pools.set(chunks[i][j], counted(series.data, `pool_${chunks[i][j]}_block_count`))));
         // From 2011: before, too few blocks had a known pool.
         const from = dates.data.indexOf("2011-01-01");
-        return { months: dates.data.slice(from), total: monthly(total.data).slice(from), pools: new Map([...pools].map(([slug, values]) => [slug, values.slice(from)])) };
+        return { months: dates.data.slice(from), total: counted(total.data, "block_count").slice(from), pools: new Map([...pools].map(([slug, values]) => [slug, values.slice(from)])) };
       }
       function monthLabel(/** @type {number} */ k) {
         const [year, m] = /** @type {NonNullable<typeof byMonth>} */ (byMonth).months[k].split("-").map(Number);
