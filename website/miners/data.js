@@ -58,8 +58,8 @@ export const tagText = (/** @type {string} */ raw) =>
  */
 export async function history() {
   const ids = ["top_2_pools_block_count", "top_2_pools_antpool_group_as_one_block_count"];
-  const [cumulative, ...tops] = await bulk(["block_count_cumulative", ...ids], "day1");
-  const days = cumulative.data.length, daily = cumulative.data.map((c, i) => c - (i ? cumulative.data[i - 1] : 0));
+  const [cumulative, count, ...tops] = await bulk(["block_count_cumulative", "block_count", ...ids], "day1");
+  const days = cumulative.data.length, daily = count.data.map((c) => c ?? 0);
   const rolling = (/** @type {number[]} */ v) => {
     const out = new Float64Array(days);
     for (let i = 0, sum = 0; i < days; i++) sum += v[i] - (i >= 30 ? v[i - 30] : 0), out[i] = sum;
@@ -113,18 +113,14 @@ export function lifespans(slugs, heights) {
 
 /** One pool: what the server says of it, its last hundred blocks, and its daily series from its first block, null where a day has no value. */
 export async function pool(/** @type {string} */ slug) {
-  const ids = ["block_share_1m", "block_count_cumulative", "coinbase_sum_1m", "coinbase_cumulative", "fees_cumulative", "hashrate_1m", "empty_block_count_cumulative", "bip54_coinbase_locktime_block_count_sum_1m", "block_count_sum_1m"].map((id) => `pool_${slug}_${id}`);
+  const ids = ["block_share_1m", "block_count_cumulative", "coinbase_sum_1m", "coinbase_cumulative", "fees_cumulative", "hashrate_1m", "empty_block_count_cumulative", "bip54_coinbase_locktime_block_count_sum_1m", "block_count_sum_1m", "block_count"].map((id) => `pool_${slug}_${id}`);
   // (Three asks: the bulk route's cap per ask is about three of a pool's series over the whole chain.)
-  const [about, found, ...parts] = await Promise.all([get(`/api/v1/mining/pool/${slug}`), get(`/api/v1/mining/pool/${slug}/blocks`), ...[0, 3, 6].map((i) => bulk(ids.slice(i, i + 3), "day1"))]);
+  const [about, found, ...parts] = await Promise.all([get(`/api/v1/mining/pool/${slug}`), get(`/api/v1/mining/pool/${slug}/blocks`), ...[0, 3, 6, 9].map((i) => bulk(ids.slice(i, i + 3), "day1"))]);
   const all = parts.flat();
-  const [share, count, coinbaseMonth, coinbase, fees, hashrate, empty, bip54, month] = all.map((s) => /** @type {(number | null)[]} */ (s.data));
+  const [share, count, coinbaseMonth, coinbase, fees, hashrate, empty, bip54, month, day] = all.map((s) => /** @type {(number | null)[]} */ (s.data));
   const first = count.findIndex((c) => c !== null && c > 0);
   if (first < 0) throw new Error(`${slug}: no day in its block count has a block`);
-  const cut = (/** @type {(number | null)[]} */ v) => v.slice(first), months = cut(month);
-  const daily = cut(count).map((c, i, a) => {
-    const before = i ? a[i - 1] : 0;
-    return c === null || before === null ? null : c - before;
-  });
+  const cut = (/** @type {(number | null)[]} */ v) => v.slice(first), months = cut(month), daily = cut(day);
   return {
     about, found, start: all[0].start + first,
     share: cut(share).map((v) => (v === null ? null : v / 100)), count: cut(count), daily, coinbaseMonth: cut(coinbaseMonth), coinbase: cut(coinbase), fees: cut(fees), hashrate: cut(hashrate), empty: cut(empty),
