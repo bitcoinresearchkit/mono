@@ -35,6 +35,10 @@ impl ChunkMeta {
     delta_encoding: DeltaEncoding,
     per_latent_var: PerLatentVar<ChunkLatentVarMeta>,
   ) -> PcoResult<Self> {
+    per_latent_var
+      .as_ref()
+      .map_result(|_, latent_var| latent_var.validate_weights())?;
+
     // validate the delta encoding is compatible with everything else
     match &delta_encoding {
       DeltaEncoding::NoOp | DeltaEncoding::Consecutive { .. } => (),

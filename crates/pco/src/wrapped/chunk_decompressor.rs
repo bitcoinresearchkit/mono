@@ -6,7 +6,10 @@ use crate::{
   chunk_latent_decompressor::DynChunkLatentDecompressor,
   data_types::Number,
   errors::{PcoError, PcoResult},
-  metadata::{ChunkMeta, LatentVarKey, PerLatentVar},
+  metadata::{
+    delta_encoding::LatentVarDeltaEncoding, ChunkLatentVarMeta, ChunkMeta, LatentVarKey, Mode,
+    PerLatentVar,
+  },
   wrapped::PageDecompressor,
 };
 
@@ -16,17 +19,57 @@ pub struct ChunkDecompressorInner {
   pub(crate) per_latent_var: PerLatentVar<DynChunkLatentDecompressor>,
 }
 
+fn reset_optional_latent_var(
+  slot: &mut Option<DynChunkLatentDecompressor>,
+  meta: Option<&ChunkLatentVarMeta>,
+  delta_encoding: LatentVarDeltaEncoding,
+) {
+  match (slot, meta) {
+    (Some(existing), Some(latent_var)) => {
+      DynChunkLatentDecompressor::reset_or_create(existing, latent_var, delta_encoding);
+    }
+    (slot, Some(latent_var)) => {
+      *slot = Some(DynChunkLatentDecompressor::create(
+        latent_var,
+        delta_encoding,
+      ));
+    }
+    (slot, None) => {
+      *slot = None;
+    }
+  }
+}
+
 impl ChunkDecompressorInner {
-  fn new(meta: ChunkMeta) -> PcoResult<Self> {
-    let per_latent_var = meta.per_latent_var.as_ref().map_result(|key, latent_var| {
+  fn new(meta: ChunkMeta) -> Self {
+    let per_latent_var = meta.per_latent_var.as_ref().map(|key, latent_var| {
       let delta_encoding = meta.delta_encoding.for_latent_var(key);
       DynChunkLatentDecompressor::create(latent_var, delta_encoding)
-    })?;
+    });
 
-    Ok(Self {
+    Self {
       meta,
       per_latent_var,
-    })
+    }
+  }
+
+  fn reset(&mut self, meta: ChunkMeta) {
+    reset_optional_latent_var(
+      &mut self.per_latent_var.delta,
+      meta.per_latent_var.delta.as_ref(),
+      meta.delta_encoding.for_latent_var(LatentVarKey::Delta),
+    );
+    DynChunkLatentDecompressor::reset_or_create(
+      &mut self.per_latent_var.primary,
+      &meta.per_latent_var.primary,
+      meta.delta_encoding.for_latent_var(LatentVarKey::Primary),
+    );
+    reset_optional_latent_var(
+      &mut self.per_latent_var.secondary,
+      meta.per_latent_var.secondary.as_ref(),
+      meta.delta_encoding.for_latent_var(LatentVarKey::Secondary),
+    );
+    self.meta = meta;
   }
 
   pub fn n_latents_per_delta_state(&self) -> usize {
@@ -46,19 +89,31 @@ pub struct ChunkDecompressor<T: Number> {
 }
 
 impl<T: Number> ChunkDecompressor<T> {
-  pub(crate) fn new(meta: ChunkMeta) -> PcoResult<Self> {
-    if !T::mode_is_valid(&meta.mode) {
+  fn validate_mode(mode: &Mode) -> PcoResult<()> {
+    if !T::mode_is_valid(mode) {
       return Err(PcoError::corruption(format!(
         "invalid mode for {} number type: {:?}",
         any::type_name::<T>(),
-        meta.mode
+        mode
       )));
     }
+    Ok(())
+  }
 
-    ChunkDecompressorInner::new(meta).map(|cd| Self {
-      inner: cd,
+  pub(crate) fn new(meta: ChunkMeta) -> PcoResult<Self> {
+    Self::validate_mode(&meta.mode)?;
+
+    Ok(Self {
+      inner: ChunkDecompressorInner::new(meta),
       phantom: PhantomData,
     })
+  }
+
+  pub(crate) fn reset(&mut self, meta: ChunkMeta) -> PcoResult<()> {
+    Self::validate_mode(&meta.mode)?;
+
+    self.inner.reset(meta);
+    Ok(())
   }
 
   /// Reads metadata for a page and returns a `PageDecompressor` and the

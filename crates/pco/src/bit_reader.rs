@@ -1,9 +1,10 @@
-use std::io;
+use std::mem::MaybeUninit;
+use std::{ptr, slice};
 
 use better_io::BetterBufRead;
 
 use crate::bits;
-use crate::constants::Bitlen;
+use crate::constants::{Bitlen, MAX_BATCH_LATENT_VAR_SIZE};
 use crate::errors::{PcoError, PcoResult};
 use crate::read_write_uint::ReadWriteUint;
 
@@ -247,14 +248,14 @@ impl<'a> BitReader<'a> {
   }
 }
 
+const STACK_EOF_BUFFER_SIZE: usize = MAX_BATCH_LATENT_VAR_SIZE;
+
 // High level idea behind a BitReaderBuilder: without fail, produce BitReaders
-// with at least the requested number of bytes available. The user's provided
-// BetterBufRead might not have enough capacity, so when we get to the end, we
-// populate an eof_buffer with the last bit of data and some extra padding.
+// with at least the requested number of bytes available. When the user's
+// BetterBufRead hits EOF before n_bytes, we zero-pad on the stack (or heap for
+// rare reads larger than STACK_EOF_BUFFER_SIZE).
 pub struct BitReaderBuilder<R: BetterBufRead> {
   inner: R,
-  eof_buffer: Vec<u8>,
-  bytes_into_eof_buffer: usize,
   bits_past_byte: Bitlen,
 }
 
@@ -262,41 +263,8 @@ impl<R: BetterBufRead> BitReaderBuilder<R> {
   pub fn new(inner: R) -> Self {
     Self {
       inner,
-      eof_buffer: vec![],
-      bytes_into_eof_buffer: 0,
       bits_past_byte: 0,
     }
-  }
-
-  fn build<'a>(&'a mut self, n_bytes: usize) -> io::Result<BitReader<'a>> {
-    ensure_buf_read_capacity(&mut self.inner, n_bytes);
-
-    let inner_src = self.inner.fill_or_eof(n_bytes)?;
-    let src = if inner_src.len() >= n_bytes {
-      // first, try to use the inner BetterBufRead if it has enough data left
-      inner_src
-    } else if self
-      .eof_buffer
-      .len()
-      .saturating_sub(self.bytes_into_eof_buffer)
-      >= n_bytes
-    {
-      // if not, try to use the current eof_buffer if it has enough data left
-      &self.eof_buffer[self.bytes_into_eof_buffer..]
-    } else {
-      // if neither has enough capacity, make a new eof buffer with at 2x the
-      // requested bytes for amortized linear behavior with antagonistic reads
-      self.eof_buffer = vec![0; 2 * n_bytes];
-      self.eof_buffer[..inner_src.len()].copy_from_slice(inner_src);
-      self.bytes_into_eof_buffer = 0;
-      &self.eof_buffer
-    };
-
-    Ok(BitReader::new(
-      src,
-      inner_src.len(),
-      self.bits_past_byte,
-    ))
   }
 
   pub fn into_inner(self) -> R {
@@ -304,21 +272,43 @@ impl<R: BetterBufRead> BitReaderBuilder<R> {
   }
 
   fn update(&mut self, reader_bit_idx: usize) {
-    let bytes_consumed = reader_bit_idx / 8;
-    self.inner.consume(bytes_consumed);
-    self.bytes_into_eof_buffer += bytes_consumed;
+    self.inner.consume(reader_bit_idx / 8);
     self.bits_past_byte = reader_bit_idx as Bitlen % 8;
   }
 
   /// Makes a BitReader that is guaranteed to be able to read at least
-  /// `self.padding` bytes. Reading more than that many bytes can cause a
+  /// `n_bytes` bytes. Reading more than that many bytes can cause a
   /// segfault (very bad!).
   pub fn with_reader<Y, F: FnOnce(&mut BitReader) -> PcoResult<Y>>(
     &mut self,
     n_bytes: usize,
     f: F,
   ) -> PcoResult<Y> {
-    let mut reader = self.build(n_bytes)?;
+    ensure_buf_read_capacity(&mut self.inner, n_bytes);
+    let inner_src = self.inner.fill_or_eof(n_bytes)?;
+    let unpadded_byte_size = inner_src.len();
+    let mut stack_buf = [MaybeUninit::<u8>::uninit(); STACK_EOF_BUFFER_SIZE];
+    let heap_buf;
+    let src: &[u8] = if unpadded_byte_size >= n_bytes {
+      inner_src
+    } else if n_bytes <= STACK_EOF_BUFFER_SIZE {
+      // SAFETY: `unpadded_byte_size < n_bytes <= STACK_EOF_BUFFER_SIZE`. We copy
+      // `inner_src` into `..unpadded_byte_size` and zero-fill `unpadded_byte_size..n_bytes`,
+      // so all `n_bytes` bytes are initialized before exposing the slice.
+      unsafe {
+        let ptr = stack_buf.as_mut_ptr().cast::<u8>();
+        ptr::copy_nonoverlapping(inner_src.as_ptr(), ptr, unpadded_byte_size);
+        ptr
+          .add(unpadded_byte_size)
+          .write_bytes(0, n_bytes - unpadded_byte_size);
+        slice::from_raw_parts(ptr, n_bytes)
+      }
+    } else {
+      heap_buf = alloc_eof_buffer(inner_src, n_bytes);
+      &heap_buf
+    };
+
+    let mut reader = BitReader::new(src, unpadded_byte_size, self.bits_past_byte);
     let orig_bit_idx = reader.bit_idx();
     let res = f(&mut reader)?;
     let final_bit_idx = reader.bit_idx_safe()?;
@@ -326,6 +316,13 @@ impl<R: BetterBufRead> BitReaderBuilder<R> {
     self.update(final_bit_idx);
     Ok(res)
   }
+}
+
+#[cold]
+fn alloc_eof_buffer(inner_src: &[u8], n_bytes: usize) -> Vec<u8> {
+  let mut buf = vec![0u8; n_bytes];
+  buf[..inner_src.len()].copy_from_slice(inner_src);
+  buf
 }
 
 fn ensure_buf_read_capacity<R: BetterBufRead>(src: &mut R, required: usize) {

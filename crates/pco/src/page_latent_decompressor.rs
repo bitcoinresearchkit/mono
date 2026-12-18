@@ -3,7 +3,7 @@ use std::fmt::Debug;
 use crate::ans::AnsState;
 use crate::bit_reader::BitReader;
 use crate::chunk_latent_decompressor::ChunkLatentDecompressor;
-use crate::constants::{Bitlen, ANS_INTERLEAVING, FULL_BATCH_N};
+use crate::constants::{Bitlen, ANS_INTERLEAVING, FULL_BATCH_N, MAX_CONSECUTIVE_DELTA_ORDER};
 use crate::data_types::Latent;
 use crate::dyn_slices::DynLatentSlice;
 use crate::errors::PcoResult;
@@ -60,26 +60,87 @@ force_export!(_FORCE_EXPORT_U32_4, u32, 4);
 force_export!(_FORCE_EXPORT_U32_8, u32, 8);
 force_export!(_FORCE_EXPORT_U64_8, u64, 8);
 
+#[derive(Clone, Debug)]
+enum WorkingDeltaState<L: Latent> {
+  Inline {
+    buf: [L; MAX_CONSECUTIVE_DELTA_ORDER],
+    len: u8,
+  },
+  Heap(Vec<L>),
+}
+
+impl<L: Latent> WorkingDeltaState<L> {
+  fn as_mut_slice(&mut self) -> &mut [L] {
+    match self {
+      Self::Inline { buf, len } => &mut buf[..*len as usize],
+      Self::Heap(buf) => buf,
+    }
+  }
+}
+
 // this is entirely state - any precomputed information is in the ChunkLatentDecompressor
 #[derive(Clone, Debug)]
 pub struct PageLatentDecompressor<L: Latent> {
   ans_state_idxs: [AnsState; ANS_INTERLEAVING],
-  delta_state: Vec<L>,
+  delta_state: WorkingDeltaState<L>,
   delta_state_pos: usize,
 }
 
 impl<L: Latent> PageLatentDecompressor<L> {
-  pub fn new(
-    ans_final_state_idxs: [AnsState; ANS_INTERLEAVING],
+  pub unsafe fn read_from(
+    reader: &mut BitReader,
     delta_encoding: &LatentVarDeltaEncoding,
-    stored_delta_state: Vec<L>,
+    ans_size_log: Bitlen,
   ) -> Self {
-    let (working_delta_state, delta_state_pos) =
-      delta::new_buffer_and_pos(delta_encoding, stored_delta_state);
+    let (delta_state, delta_state_pos) = match delta_encoding {
+      LatentVarDeltaEncoding::NoOp => (
+        WorkingDeltaState::Inline {
+          buf: [L::ZERO; MAX_CONSECUTIVE_DELTA_ORDER],
+          len: 0,
+        },
+        0,
+      ),
+      LatentVarDeltaEncoding::Consecutive(order) => {
+        let mut buf = [L::ZERO; MAX_CONSECUTIVE_DELTA_ORDER];
+        for x in &mut buf[..*order] {
+          *x = reader.read_uint::<L>(L::BITS);
+        }
+        (
+          WorkingDeltaState::Inline {
+            buf,
+            len: *order as u8,
+          },
+          0,
+        )
+      }
+      LatentVarDeltaEncoding::Lookback(config) => {
+        let window_n = config.window_n();
+        let state_n = config.state_n();
+        let buffer_n = window_n.max(FULL_BATCH_N) * 2;
+        let mut buf = vec![L::ZERO; buffer_n];
+        for x in &mut buf[window_n - state_n..window_n] {
+          *x = reader.read_uint::<L>(L::BITS);
+        }
+        (WorkingDeltaState::Heap(buf), window_n)
+      }
+      LatentVarDeltaEncoding::Conv1(_) => {
+        let n = delta_encoding.n_latents_per_state();
+        let mut buf = Vec::with_capacity(n);
+        for _ in 0..n {
+          buf.push(reader.read_uint::<L>(L::BITS));
+        }
+        (WorkingDeltaState::Heap(buf), 0)
+      }
+    };
+
+    let mut ans_state_idxs = [0; ANS_INTERLEAVING];
+    for state in &mut ans_state_idxs {
+      *state = reader.read_uint::<AnsState>(ans_size_log);
+    }
 
     Self {
-      ans_state_idxs: ans_final_state_idxs,
-      delta_state: working_delta_state,
+      ans_state_idxs,
+      delta_state,
       delta_state_pos,
     }
   }
@@ -251,7 +312,7 @@ impl<L: Latent> PageLatentDecompressor<L> {
       &cld.delta_encoding,
       delta_latents,
       &mut self.delta_state_pos,
-      &mut self.delta_state,
+      self.delta_state.as_mut_slice(),
       dst,
     )
   }

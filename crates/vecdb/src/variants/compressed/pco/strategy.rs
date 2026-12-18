@@ -150,14 +150,31 @@ where
     }
 
     fn reset_decoder(decoder: &mut Self::Decoder, header: &[u8]) -> Result<()> {
-        decoder.0 = None;
-        let (file, rest) = FileDecompressor::new(header)?;
-        let (chunk, rest) = file.chunk_decompressor(rest)?;
-        if !rest.is_empty() {
-            return Err(Error::InvalidArgument("trailing PCO chunk header bytes"));
+        let (file, rest) = match FileDecompressor::new(header) {
+            Ok(v) => v,
+            Err(e) => {
+                decoder.0 = None;
+                return Err(e.into());
+            }
+        };
+        let res = match &mut decoder.0 {
+            Some(chunk) => file.reset_chunk_decompressor(rest, chunk),
+            None => file.chunk_decompressor(rest).map(|(chunk, rest)| {
+                decoder.0 = Some(chunk);
+                rest
+            }),
+        };
+        match res {
+            Ok([]) => Ok(()),
+            Ok(_) => {
+                decoder.0 = None;
+                Err(Error::InvalidArgument("trailing PCO chunk header bytes"))
+            }
+            Err(e) => {
+                decoder.0 = None;
+                Err(e.into())
+            }
         }
-        decoder.0 = Some(chunk);
-        Ok(())
     }
 
     #[inline]

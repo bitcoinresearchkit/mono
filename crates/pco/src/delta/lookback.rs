@@ -5,7 +5,6 @@ use crate::{
   constants::{Bitlen, DeltaLookback},
   data_types::Latent,
   metadata::DeltaLookbackConfig,
-  FULL_BATCH_N,
 };
 
 // there are 3 types of proposed lookbacks:
@@ -193,18 +192,6 @@ pub fn encode_in_place<L: Latent>(
   toggle_center_in_place(latents);
 
   state
-}
-
-pub fn new_window_buffer_and_pos<L: Latent>(
-  config: DeltaLookbackConfig,
-  state: &[L],
-) -> (Vec<L>, usize) {
-  let window_n = config.window_n();
-  let buffer_n = cmp::max(window_n, FULL_BATCH_N) * 2;
-  // TODO better default window
-  let mut res = vec![L::ZERO; buffer_n];
-  res[window_n - state.len()..window_n].copy_from_slice(state);
-  (res, window_n)
 }
 
 // returns whether it was corrupt

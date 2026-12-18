@@ -46,4 +46,19 @@ impl FileDecompressor {
     let cd = ChunkDecompressor::new(chunk_meta)?;
     Ok((cd, rest))
   }
+
+  /// Reads a chunk's metadata and reuses `cd`'s buffers in place, returning
+  /// the remaining input.
+  ///
+  /// Will return an error if any corruptions or insufficient data are found.
+  pub fn reset_chunk_decompressor<T: Number, R: BetterBufRead>(
+    &self,
+    src: R,
+    cd: &mut ChunkDecompressor<T>,
+  ) -> PcoResult<R> {
+    let latent_type = LatentType::new::<T::L>();
+    let (chunk_meta, rest) = ChunkMeta::read_from::<R>(src, &self.format_version, latent_type)?;
+    cd.reset(chunk_meta)?;
+    Ok(rest)
+  }
 }

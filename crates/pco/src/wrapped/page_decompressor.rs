@@ -12,7 +12,6 @@ use crate::data_types::Number;
 use crate::dyn_slices::{DynLatentSlice, DynNumberSliceMut};
 use crate::errors::{PcoError, PcoResult};
 use crate::macros::{match_latent_enum, match_number_enum};
-use crate::metadata::page::PageMeta;
 use crate::metadata::per_latent_var::{LatentVarKey, PerLatentVar};
 use crate::page_latent_decompressor::{DynPageLatentDecompressor, PageLatentDecompressor};
 use crate::progress::Progress;
@@ -31,61 +30,52 @@ pub struct PageDecompressor<'a, T: Number, R: BetterBufRead> {
   state: PageDecompressorState<R>,
 }
 
-fn make_latent_decompressors(
-  cd: &ChunkDecompressorInner,
-  page_meta: &PageMeta,
-  n: usize,
-) -> PcoResult<PerLatentVar<DynPageLatentDecompressor>> {
-  let primary_n_in_body = n.saturating_sub(cd.n_latents_per_delta_state());
-  cd.per_latent_var
-    .as_ref()
-    .zip_exact(page_meta.per_latent_var.as_ref())
-    .map_result(|key, (dyn_cld, page_latent_var_meta)| {
-      let state = match_latent_enum!(
-        &dyn_cld,
-        DynChunkLatentDecompressor<L>(cld) => {
-          let delta_state = page_latent_var_meta
-            .delta_state
-            .downcast_ref::<L>()
-            .unwrap()
-            .clone();
-
-          // BRK: each stream's body length follows its own delta encoding; delta
-          // latents line up with the primary's pre-delta length.
-          let n_in_body = match key {
-            LatentVarKey::Delta => primary_n_in_body,
-            LatentVarKey::Primary | LatentVarKey::Secondary => {
-              n.saturating_sub(cld.delta_encoding.n_latents_per_state())
-            }
-          };
-          if cld.n_bins == 0 && n_in_body > 0 {
-            return Err(PcoError::corruption(format!(
-              "unable to decompress chunk with no bins and {} latents",
-              n_in_body
-            )));
-          }
-
-          let pld = PageLatentDecompressor::new(
-            page_latent_var_meta.ans_final_state_idxs,
-            &cld.delta_encoding,
-            delta_state,
-          );
-          DynPageLatentDecompressor::new(pld)
-        }
-      );
-      Ok(state)
-    })
-}
-
 impl<R: BetterBufRead> PageDecompressorState<R> {
   pub(crate) fn new(src: R, cd: &ChunkDecompressorInner, n: usize) -> PcoResult<Self> {
     let mut reader_builder = BitReaderBuilder::new(src);
-    let page_meta = reader_builder.with_reader(
+    let primary_n_in_body = n.saturating_sub(cd.n_latents_per_delta_state());
+    let latent_decompressors = reader_builder.with_reader(
       cd.meta.exact_page_meta_size() + OVERSHOOT_PADDING,
-      |reader| unsafe { PageMeta::read_from(reader, &cd.meta) },
-    )?;
+      |reader| unsafe {
+        let latent_decompressors = cd
+          .per_latent_var
+          .as_ref()
+          .zip_exact(cd.meta.per_latent_var.as_ref())
+          .map_result(|key, (dyn_cld, chunk_latent_var_meta)| {
+            let state = match_latent_enum!(
+              &dyn_cld,
+              DynChunkLatentDecompressor<L>(cld) => {
+                let pld = PageLatentDecompressor::<L>::read_from(
+                  reader,
+                  &cld.delta_encoding,
+                  chunk_latent_var_meta.ans_size_log,
+                );
 
-    let latent_decompressors = make_latent_decompressors(cd, &page_meta, n)?;
+                // BRK: each stream's body length follows its own delta encoding; delta
+                // latents line up with the primary's pre-delta length.
+                let n_in_body = match key {
+                  LatentVarKey::Delta => primary_n_in_body,
+                  LatentVarKey::Primary | LatentVarKey::Secondary => {
+                    n.saturating_sub(cld.delta_encoding.n_latents_per_state())
+                  }
+                };
+                if cld.n_bins == 0 && n_in_body > 0 {
+                  return Err(PcoError::corruption(format!(
+                    "unable to decompress chunk with no bins and {} latents",
+                    n_in_body
+                  )));
+                }
+
+                DynPageLatentDecompressor::new(pld)
+              }
+            );
+            Ok(state)
+          })?;
+
+        reader.drain_empty_byte("non-zero bits at end of data page metadata")?;
+        Ok(latent_decompressors)
+      },
+    )?;
 
     // we don't store the whole ChunkMeta because it can get large due to bins
     Ok(Self {
@@ -103,7 +93,10 @@ fn read_primary_or_secondary<'a, R: BetterBufRead>(
   dyn_cld: &'a mut DynChunkLatentDecompressor,
   dyn_pld: &'a mut DynPageLatentDecompressor,
 ) -> PcoResult<DynLatentSlice<'a>> {
-  reader_builder.with_reader(dyn_cld.batch_read_size(), |reader| unsafe {
+  let n_pre_delta = FULL_BATCH_N.min(
+    n_remaining.saturating_sub(dyn_cld.n_latents_per_delta_state()),
+  );
+  reader_builder.with_reader(dyn_cld.batch_read_size(n_pre_delta), |reader| unsafe {
     match_latent_enum!(
       dyn_pld,
       DynPageLatentDecompressor<L>(pld) => {
@@ -117,7 +110,7 @@ fn read_primary_or_secondary<'a, R: BetterBufRead>(
       }
     )
   })?;
-  Ok(dyn_cld.latents())
+  Ok(dyn_cld.latents(n_remaining.min(FULL_BATCH_N)))
 }
 
 impl<R: BetterBufRead> PageDecompressorState<R> {
@@ -131,12 +124,13 @@ impl<R: BetterBufRead> PageDecompressorState<R> {
     let n_remaining = self.n_remaining;
 
     // DELTA LATENTS
-    if let Some(dyn_pld) = self.latent_decompressors.delta.as_mut() {
+    let delta_limit = if let Some(dyn_pld) = self.latent_decompressors.delta.as_mut() {
       let limit = min(
         n_remaining.saturating_sub(cd.n_latents_per_delta_state()),
         batch_n,
       );
-      let read_size = cd.per_latent_var.delta.as_ref().unwrap().batch_read_size();
+      let delta_cld = cd.per_latent_var.delta.as_mut().unwrap();
+      let read_size = delta_cld.batch_read_size(limit);
       self
         .reader_builder
         .with_reader(read_size, |reader| unsafe {
@@ -150,18 +144,24 @@ impl<R: BetterBufRead> PageDecompressorState<R> {
               pld.read_batch_pre_delta(
                 reader,
                 limit,
-                cd.per_latent_var.delta.as_mut().unwrap().downcast_mut::<L>().unwrap(),
+                delta_cld.downcast_mut::<L>().unwrap(),
               )
             }
           );
           Ok(())
         })?;
-    }
+      limit
+    } else {
+      0
+    };
 
     // PRIMARY AND SECONDARY LATENTS
     let primary = read_primary_or_secondary(
       &mut self.reader_builder,
-      cd.per_latent_var.delta.as_mut().map(|cld| cld.latents()),
+      cd.per_latent_var
+        .delta
+        .as_ref()
+        .map(|cld| cld.latents(delta_limit)),
       n_remaining,
       &mut cd.per_latent_var.primary,
       &mut self.latent_decompressors.primary,
@@ -170,7 +170,10 @@ impl<R: BetterBufRead> PageDecompressorState<R> {
     let secondary = match self.latent_decompressors.secondary.as_mut() {
       Some(dyn_pld) => Some(read_primary_or_secondary(
         &mut self.reader_builder,
-        cd.per_latent_var.delta.as_mut().map(|cld| cld.latents()),
+        cd.per_latent_var
+          .delta
+          .as_ref()
+          .map(|cld| cld.latents(delta_limit)),
         n_remaining,
         cd.per_latent_var.secondary.as_mut().unwrap(),
         dyn_pld,
