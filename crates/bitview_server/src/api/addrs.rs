@@ -200,7 +200,7 @@ pub(super) fn add_routes(router: ApiRouter<AppState>) -> ApiRouter<AppState> {
             }).await
         },
         |op| op.id("get_address").tag(tags::ADDRESSES).summary("Address information")
-            .description("Balance and transaction counts. Supports P2PKH, P2SH, P2WPKH, P2WSH, P2TR and P2A addresses, and P2PK public keys in hex (33 or 65 bytes).\n\n*[Mempool.space docs](https://mempool.space/docs/api/rest#get-address)*")
+            .description("Balance and transaction counts. Supports P2PKH, P2SH, P2WPKH, P2WSH, P2TR and P2A addresses, and P2PK public keys in hex (33 or 65 bytes).\n\nAn address's public key is on the chain (exposed) if its type is `p2pk33`, `p2pk65` or `p2tr`, or, for `p2pkh`, `p2sh`, `p2wpkh` and `p2wsh`, once `chain_stats.spent_txo_count` is above 0 (a `p2a` address has no key). Counted per address: a key made public through another address isn't seen.\n\n*[Mempool.space docs](https://mempool.space/docs/api/rest#get-address)*")
             .json_response::<AddressStats>().not_modified(),
     )).api_route("/api/address/{address}/txs", get_with(
         async |headers: HeaderMap, Path(path): Path<AddressParam>, Query(query): Query<AddressTxsQuery>,
