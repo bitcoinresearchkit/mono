@@ -28,6 +28,7 @@ full-api = [
     "dep:bitview_plugin_utxo_set",
     "dep:brk_cpfp",
     "dep:brk_oracle",
+    "dep:bytes",
     "dep:parking_lot",
     "dep:smallvec",
     "dep:statedb",
@@ -67,6 +68,7 @@ brk_reader = { workspace = true }
 brk_rpc = { workspace = true }
 bitview_traversable = { workspace = true }
 brk_types = { workspace = true, features = ["storage"] }
+bytes = { version = "1", optional = true }
 itoa = { workspace = true, optional = true }
 jiff = { workspace = true }
 parking_lot = { workspace = true, optional = true }

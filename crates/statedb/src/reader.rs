@@ -2,7 +2,10 @@ use crate::{
     Creations, Cursor, Diffs, History, Spends, State, history::continues, snapshot::Snapshot,
     util::invalid,
 };
-use std::{io::Result, sync::Mutex};
+use std::{
+    io::Result,
+    sync::{Arc, Mutex},
+};
 
 /// An immutable view of one published prefix. Its borrows prevent producer mutation.
 pub struct Reader<'a> {
@@ -64,6 +67,19 @@ impl Reader<'_> {
         }
         self.history
             .restore(end, self.end, self.spends, self.creations, &self.tips)
+    }
+
+    /// Like [`Self::state_at`], borrowing the live state without cloning when `end` matches it.
+    pub fn state_shared_at(&self, end: usize) -> Result<Arc<State>> {
+        match self
+            .tips
+            .iter()
+            .find(|tip| tip.len == end)
+            .and_then(Snapshot::live_state)
+        {
+            Some(live) => Ok(live),
+            None => self.state_at(end).map(Arc::new),
+        }
     }
 
     pub fn cursor<'a>(&'a self, state: &'a mut State) -> Result<Cursor<'a>> {

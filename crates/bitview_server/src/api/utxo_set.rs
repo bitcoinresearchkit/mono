@@ -1,7 +1,7 @@
 use aide::axum::{ApiRouter, routing::get_with};
-use axum::{extract::Path, http::HeaderMap, response::Response};
+use axum::{body::Bytes, extract::Path, http::HeaderMap, response::Response};
 use bitview_primitives::BlockHashPrefix;
-use bitview_query::{Result as QueryResult, UtxoSetPoint};
+use bitview_query::{Query, Result as QueryResult, UtxoSetPoint};
 use bitview_types::{HeightOrDate, UtxoSet, UtxoSetDiff};
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -28,7 +28,7 @@ impl AppState {
         &self,
         headers: &HeaderMap,
         point: Option<HeightOrDate>,
-        build: fn(&UtxoSetPoint) -> QueryResult<Vec<u8>>,
+        build: fn(&UtxoSetPoint, &Query) -> QueryResult<Bytes>,
     ) -> Response {
         self.respond(headers, self.utxo_set(), move |q| {
             let point = match point {
@@ -38,7 +38,7 @@ impl AppState {
             };
             let tag = format!("a-{:x}", *BlockHashPrefix::from(point.hash()));
             let settled = point.is_settled();
-            let answer = Answer::new(tag, move |_| Ok(Content::new(JSON, build(&point)?)));
+            let answer = Answer::new(tag, move |q| Ok(Content::new(JSON, build(&point, q)?)));
             Ok(answer.settled(settled))
         })
         .await
@@ -69,7 +69,7 @@ pub(super) fn add_routes(router: ApiRouter<AppState>) -> ApiRouter<AppState> {
     )).api_route("/api/utxo-set/{point}/diff", get_with(
         async |headers: HeaderMap, Path(path): Path<HeightOrDateParam>, _: Empty, RequestState(state): RequestState| {
             let point = path.point;
-            state.respond_utxo_set(&headers, Some(point), UtxoSetPoint::diff_json).await
+            state.respond_utxo_set(&headers, Some(point), |point, _| point.diff_json()).await
         },
         |op| op.id("get_utxo_set_diff").tag(tags::UTXO_SET).summary("UTXO set changes of a block or date")
             .description("What a block (`840000`) or a UTC day's published blocks \
