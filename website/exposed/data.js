@@ -318,12 +318,11 @@ export async function sizeWeeks() {
   return { date: /** @type {string[]} */ (got[0].data.slice(0, n)), bands: tenfold(got.slice(1).map((g) => Array.from({ length: n }, (_, i) => g.data[i] ?? 0))) };
 }
 
-/** Every address's coins, the exposed addresses' and how many addresses hold them, in the seven tenfold bands, the
- * smallest first, at the latest block. */
+/** Every address's coins and the exposed addresses', in the seven tenfold bands, the smallest first, at the latest block. */
 export async function sizeShares() {
-  const [all, exposed, addresses] = await Promise.all(["supply", "exposed_address_supply", "address_count"].map((suffix) => atTip(bandIds(suffix))));
+  const [all, exposed] = await Promise.all(["supply", "exposed_address_supply"].map((suffix) => atTip(bandIds(suffix))));
   const seven = (/** @type {number[]} */ values) => tenfold(values.map((v) => [v])).map(([v]) => v);
-  return { all: seven(all), exposed: seven(exposed), addresses: seven(addresses) };
+  return { all: seven(all), exposed: seven(exposed) };
 }
 
 /** The exposed addresses holding 1,000 BTC or more: their coins, band by band. */

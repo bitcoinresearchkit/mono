@@ -1,6 +1,6 @@
 // @ts-check
 // The few sentences the page fills from the day's read at the latest block: the line to quote, what pay to key holds, and
-// why articles differ (its section and its answer in the list of questions).
+// why articles differ.
 import { btc, millions, percent } from "./data.js";
 
 /** @typedef {Awaited<ReturnType<typeof import("./data.js").year>>} Year */
@@ -27,13 +27,12 @@ export const unmoved = (y) => ($("p2pkleft").textContent = leftSays(held(y, "p2p
 const quoteSays = (exposed, share, block) =>
   `“${btc.format(exposed)} BTC (${percent(share)} of all bitcoin) sat where its public key or spending script is on chain (addresses that have spent, Taproot, pay to key and bare multisig) at block ${btc.format(block.height)}, ${utc.format(block.time)} UTC (Bitview).”`;
 
-/** Why articles differ: the count by definition, then by date; and the list's answer, from the same three counts.
+/** Why articles differ: the count by definition, then by date.
  * @param {{ total: Float64Array }} days the total each day, today so far the last @param {Year} y */
 export function numbers({ total }, y) {
   const L = total.length - 1, p2pk = held(y, "p2pk"), p2tr = held(y, "p2tr");
   $("stairs").innerHTML = stairsSays(p2pk, p2tr, total[L]);
   $("lately").textContent = latelySays(total[L - 30], total[L - 7], total[L]);
-  $("a-numbers").textContent = answerSays(p2pk, p2tr, total[L]);
 }
 /** The count by definition, each a step on the last. @param {number} p2pk @param {number} p2tr @param {number} all */
 const stairsSays = (p2pk, p2tr, all) =>
@@ -41,8 +40,6 @@ const stairsSays = (p2pk, p2tr, all) =>
     .map(([name, v]) => `<div class="hk"><span class="n">${name}</span><span class="v">${millions(v)}</span><span class="split"><i class="x" style="width:${((v / all) * 100).toFixed(2)}%"></i></span></div>`).join("");
 /** @param {number} month @param {number} week @param {number} now */
 const latelySays = (month, week, now) => `It was ${millions(month)} BTC a month ago, ${millions(week)} a week ago and ${millions(now)} now: an article's number depends on the day it was written.`;
-/** @param {number} p2pk @param {number} p2tr @param {number} all */
-const answerSays = (p2pk, p2tr, all) => `They count different kinds of coin on different days: pay to key alone holds ${millions(p2pk)} BTC today, ${millions(p2pk + p2tr)} with Taproot's added, and every exposed coin ${millions(all)}`;
 
 /** Freeze or let them be taken: what pay to key holds. @param {number} p2pk */
 const leftSays = (p2pk) => `${millions(p2pk)} BTC`;
@@ -52,6 +49,6 @@ const leftSays = (p2pk) => `${millions(p2pk)} BTC`;
 export function rooms() {
   const n = 9999999.99999999, block = { height: 9999999, time: Date.UTC(2026, 8, 30, 23, 59) };
   /** @type {Record<string, string>} */
-  const says = { copyline: quoteSays(n, n, block), stairs: stairsSays(n, n, n * 3), lately: latelySays(n, n, n), p2pkleft: leftSays(n), "a-numbers": answerSays(n, n, n) };
+  const says = { copyline: quoteSays(n, n, block), stairs: stairsSays(n, n, n * 3), lately: latelySays(n, n, n), p2pkleft: leftSays(n) };
   return Object.entries(says).map(([id, text]) => /** @type {const} */ ([id, [text.replace(/\d/g, "0")]]));
 }

@@ -72,7 +72,7 @@ export function firstWords({ ex, fewest, hash, price, supply }) {
   /** By time's read: what it draws, at a paper's rate, or with a hand on it, what `d` days break.
    * @param {Paper} p @param {number | null} d */
   const timeRead = (p, d) => {
-    if (d === null) return `Exposed bitcoin broken over time: <b>${paperName(p)}</b>, ${p.per} a key${p.primed ? " once primed" : ""}`;
+    if (d === null) return `Exposed bitcoin broken over time: <b>${paperName(p)}</b>, ${p.per} a key${p.primed ? " once prepared" : ""}`;
     const { lo, hi, n } = broken(p, d), on = n === 1 ? "the biggest address" : `the ${btc.format(n)} biggest addresses`;
     return `<b>After ${lasted(d)}</b>: ${n ? `${share(lo, hi)} of the exposed bitcoin, on ${on}` : "not one key broken yet"}`;
   };
@@ -81,7 +81,7 @@ export function firstWords({ ex, fewest, hash, price, supply }) {
     const p = i === null ? null : PAPERS[i];
     // (The 2026 times are for a machine primed ahead; the note says for how long that holds.)
     return !p ? "Dotted: how far a year gets, biggest first, at each paper's time per key once the machine runs. Pick a time to read it."
-      : `<b>${paperName(p)}</b>: ${p.per} a key${p.primed ? " once primed" : ""}. Running a year, ${machinesOf(p) > 1 ? "they'd" : "it'd"} break the ${btc.format(yearOf(p))} biggest addresses. Those hold ${exposedSay(ex.top(yearOf(p)))}.`;
+      : `<b>${paperName(p)}</b>: ${p.per} a key${p.primed ? " once prepared" : ""}. Running a year, ${machinesOf(p) > 1 ? "they'd" : "it'd"} break the ${btc.format(yearOf(p))} biggest addresses. Those hold ${exposedSay(ex.top(yearOf(p)))}.`;
   };
   /** The room each text keeps (.room), by its element's id: the longest of all it may say, each digit a 0 (the widest):
    * by cost, the read's at every bin of the curve, the caption's of every paper, and the headline's; by time, the
