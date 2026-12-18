@@ -12,7 +12,7 @@
     "explorer": { "url": "/explorer/", "own": true },
     "globe": { "url": "/globe/", "own": true },
     "stack": { "url": "/stack/", "own": true },
-    "compass": { "url": "/compass/", "own": true },
+    "pendulum": { "url": "/pendulum/", "own": true },
     "bedrock": { "url": "/bedrock/", "own": true },
     "midlines": { "url": "/midlines/", "own": true },
     "calendar": { "url": "/calendar/", "own": true },

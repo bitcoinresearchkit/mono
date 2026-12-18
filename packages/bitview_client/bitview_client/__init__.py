@@ -185,8 +185,8 @@ NullableCount = int
 # A multiple: one value over another of its kind, 1 at parity (MVRV, SOPR, a price over its
 # average).
 Multiple = float
-# A Compass mood: 0 Optimism, 1 Calm, 2 Anxiety, 3 Hope, 4 Doubt, 5 Worry, 6 Relief, 7 Apathy,
-# 8 Fear; undefined (null) before the Compass has its inputs.
+# A Pendulum mood: 0 Optimism, 1 Calm, 2 Anxiety, 3 Hope, 4 Doubt, 5 Worry, 6 Relief, 7 Apathy,
+# 8 Fear; undefined (null) before the Pendulum has its inputs.
 Mood = int
 # Index of a half-year (6 months).
 Month6 = int
@@ -3302,10 +3302,23 @@ F = TypeVar('F')
 G = TypeVar('G')
 H = TypeVar('H')
 
-class CompassSeries(_Node):
+class Awake(_Node):
     index: SeriesPattern9[Optional[Float]] = _at(SeriesPattern9, '*_index')
     short_term_cloud_position: SeriesPattern9[Optional[Float]] = _at(SeriesPattern9, '*_short_term_cloud_position')
     long_term_cloud_position: SeriesPattern9[Optional[Float]] = _at(SeriesPattern9, '*_long_term_cloud_position')
+    mood: SeriesPattern9[Optional[Mood]] = _at(SeriesPattern9, '*_mood')
+    extreme: SeriesPattern9[Optional[Flag]] = _at(SeriesPattern9, '*_extreme')
+    mood_days: SeriesPattern9[Optional[Days]] = _at(SeriesPattern9, '*_mood_days')
+
+
+class PendulumSeries(_Node):
+    index: SeriesPattern9[Optional[Float]] = _at(SeriesPattern9, '*_index')
+    short_term_cloud_position: SeriesPattern9[Optional[Float]] = _at(SeriesPattern9, '*_short_term_cloud_position')
+    long_term_cloud_position: SeriesPattern9[Optional[Float]] = _at(SeriesPattern9, '*_long_term_cloud_position')
+    short_term_cloud_low_price: SeriesPattern9[Optional[Dollars]] = _at(SeriesPattern9, '*_short_term_cloud_low_price')
+    short_term_cloud_high_price: SeriesPattern9[Optional[Dollars]] = _at(SeriesPattern9, '*_short_term_cloud_high_price')
+    long_term_cloud_low_price: SeriesPattern9[Optional[Dollars]] = _at(SeriesPattern9, '*_long_term_cloud_low_price')
+    long_term_cloud_high_price: SeriesPattern9[Optional[Dollars]] = _at(SeriesPattern9, '*_long_term_cloud_high_price')
     mood: SeriesPattern9[Optional[Mood]] = _at(SeriesPattern9, '*_mood')
     extreme: SeriesPattern9[Optional[Flag]] = _at(SeriesPattern9, '*_extreme')
     extreme_low_price: SeriesPattern9[Optional[Dollars]] = _at(SeriesPattern9, '*_extreme_low_price')
@@ -3315,9 +3328,9 @@ class CompassSeries(_Node):
     mood_days: SeriesPattern9[Optional[Days]] = _at(SeriesPattern9, '*_mood_days')
 
 
-class Compass(_Node):
-    mobile: CompassSeries = _at(CompassSeries, 'mobile_*')
-    awake: CompassSeries = _at(CompassSeries, 'awake_*')
+class Pendulum(_Node, Generic[A]):
+    mobile: A = _at(0, 'mobile_*')
+    awake: A = _at(0, 'awake_*')
 
 
 class Meter(_Node):
@@ -3564,7 +3577,8 @@ class RarityMeter(_Node):
     full: Meter = _at(Meter, '*')
     local: Meter = _at(Meter, 'local_*')
     cycle: Meter = _at(Meter, 'cycle_*')
-    compass: Compass = _at(Compass, 'compass')
+    pendulum: Pendulum[PendulumSeries] = _at((Pendulum, PendulumSeries), 'pendulum')
+    compass: Pendulum[Awake] = _at((Pendulum, Awake), 'compass', "Use `pendulum`: the same series, by their current ids.")
 
 
 class UnweightedEntrySupplyBetweenP95AndP98Floors(_Node):

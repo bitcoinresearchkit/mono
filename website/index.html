@@ -1301,7 +1301,7 @@
           letter-spacing: -0.02em;
         }
 
-        &[data-face="compass"] {
+        &[data-face="pendulum"] {
           font-family: Instrument, "Instrument Fallback", Georgia, serif;
           font-weight: 400;
           letter-spacing: -0.01em;
@@ -1340,7 +1340,7 @@
         }
       }
 
-      .billboard .title:is([data-face="trail"], [data-face="calendar"], [data-face="compass"]) {
+      .billboard .title:is([data-face="trail"], [data-face="calendar"], [data-face="pendulum"]) {
         font-size: 50px;
         line-height: 0.92;
 
@@ -1349,12 +1349,12 @@
         }
       }
 
-      .tile .name:is([data-face="trail"], [data-face="calendar"], [data-face="compass"]) {
+      .tile .name:is([data-face="trail"], [data-face="calendar"], [data-face="pendulum"]) {
         font-size: calc(var(--name-size) * 1.3);
         line-height: 1;
       }
 
-      .about h3:is([data-face="trail"], [data-face="calendar"], [data-face="compass"]) {
+      .about h3:is([data-face="trail"], [data-face="calendar"], [data-face="pendulum"]) {
         font-size: 52px;
 
         @media (max-width: 599px) {
@@ -2659,7 +2659,7 @@
         </div>
         <div id="footer-apps">
           <h3>Apps</h3>
-          <a href="/studio/">Studio</a><a href="/oracle/">Oracle</a><a href="/rate/">Rate</a><a href="/explorer/">Explorer</a><a href="/globe/">Globe</a><a href="/trail/">The Satoshi Trail</a><a href="/stack/">Stack</a><a href="/compass/">Compass</a><a href="/bedrock/">Bedrock</a><a href="/bottoms/">Bottoms</a><a href="/midlines/">Midlines</a><a href="/never/">Never</a><a href="/growth/">Growth</a><a href="/calendar/">Calendar</a><a href="/miners/">Miners</a><a href="/exposed/">Exposed</a><a href="/blog/">Blog</a>
+          <a href="/studio/">Studio</a><a href="/oracle/">Oracle</a><a href="/rate/">Rate</a><a href="/explorer/">Explorer</a><a href="/globe/">Globe</a><a href="/trail/">The Satoshi Trail</a><a href="/stack/">Stack</a><a href="/pendulum/">Pendulum</a><a href="/bedrock/">Bedrock</a><a href="/bottoms/">Bottoms</a><a href="/midlines/">Midlines</a><a href="/never/">Never</a><a href="/growth/">Growth</a><a href="/calendar/">Calendar</a><a href="/miners/">Miners</a><a href="/exposed/">Exposed</a><a href="/blog/">Blog</a>
         </div>
         <div>
           <h3>Developers</h3>
@@ -2728,7 +2728,7 @@
         { id: "globe", kind: "Mining", line: "Where blocks are mined, live and since 2011.", href: "/globe/", live: true, made: "Each block's mining pool and its home country" },
         { id: "trail", kind: "Supply", line: "Every coin by the price it last moved at, in 3D.", href: "/trail/", made: "Every unspent coin, by the price it last moved at" },
         { id: "stack", kind: "Savings", line: "Bitcoin on a schedule, more when it's cheap.", href: "/stack/", made: "The daily price, Bedrock's floors, what young coins cost" },
-        { id: "compass", kind: "Market", line: "Where the market stands, and which way it's heading.", href: "/compass/", made: "The price, and long- and short-term holders' cost basis" },
+        { id: "pendulum", kind: "Market", line: "Where the market stands, and which way it's heading.", href: "/pendulum/", made: "The price, and long- and short-term holders' cost basis" },
         { id: "bedrock", kind: "Floors", line: "The ground under the price, and how rarely it's reached.", href: "/bedrock/", made: "Every day's share of the dollars in play that are in profit, ranked against the days before" },
         { id: "bottoms", kind: "Market", line: "Which price lines came closest to Bitcoin's bottoms.", href: "/bottoms/", made: "The daily price and the lines drawn with it, each held against Bitcoin's cycle bottoms" },
         { id: "midlines", kind: "Market", line: "The price line Bitcoin has stayed closest to, and its gap today.", href: "/midlines/", made: "The daily price and the lines drawn with it, each held against every day since 2017" },
@@ -2759,7 +2759,7 @@
         "/globe/": { "name": "Globe", "about": "Where Bitcoin's blocks are mined: every block by its mining pool's home country, live on a globe, and how that map has moved since 2011." },
         "/trail/": { "name": "The Satoshi Trail", "about": "A moving 2.5D terrain view of Bitcoin's UTXO realized price distribution." },
         "/stack/": { "name": "Stack", "about": "Dollar-cost averaging that saves from each all-time high and buys bitcoin from the cycle's floor: what any plan since 2013 would be worth, beside the plain plan buying the same each time, and how every start and length turned out." },
-        "/compass/": { "name": "Compass", "about": "Where Bitcoin's market stands, day by day since 2011: price against its long-term and short-term holders' cost basis: nine moods from Fear to Optimism, in three trends, and how long each has lasted." },
+        "/pendulum/": { "name": "Pendulum", "about": "Where Bitcoin's market stands, day by day since 2011: price against its long-term and short-term holders' cost basis: nine moods from Fear to Optimism, in three trends, and how long each has lasted." },
         "/bedrock/": { "name": "Bedrock", "about": "Where Bitcoin's price stands on the ground of dollars in profit: water, sand, or the rock, where so few are in profit that the price has rarely been there since 2012." },
         "/bottoms/": { "name": "Bottoms", "about": "Every price line, ranked by how close it came to Bitcoin's cycle bottoms." },
         "/midlines/": { "name": "Midlines", "about": "How far Bitcoin's price is from the line it has sat closest to since 2017, and how rare a gap that wide has been, among price models, the price's averages of a year or more, and cost bases of the whole supply, of its long-term, awake and mobile holders and of coins 150 days old or more." },

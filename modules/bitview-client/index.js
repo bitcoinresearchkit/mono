@@ -1094,8 +1094,8 @@
  * @typedef {number} Month6
  */
 /**
- * A Compass mood: 0 Optimism, 1 Calm, 2 Anxiety, 3 Hope, 4 Doubt, 5 Worry, 6 Relief, 7 Apathy,
- * 8 Fear; undefined (null) before the Compass has its inputs.
+ * A Pendulum mood: 0 Optimism, 1 Calm, 2 Anxiety, 3 Hope, 4 Doubt, 5 Worry, 6 Relief, 7 Apathy,
+ * 8 Fear; undefined (null) before the Pendulum has its inputs.
  *
  * @typedef {number} Mood
  */
@@ -2213,17 +2213,44 @@ const _s = (children) => (c, b) => _n(c, b, children);
  *   longTermCloudPosition: SeriesPattern9<?Float>,
  *   mood: SeriesPattern9<?Mood>,
  *   extreme: SeriesPattern9<?Flag>,
+ *   moodDays: SeriesPattern9<?Days>,
+ * }} Awake
+ */
+const _Awake = _s({
+  index: [_i9, '*_index'],
+  shortTermCloudPosition: [_i9, '*_short_term_cloud_position'],
+  longTermCloudPosition: [_i9, '*_long_term_cloud_position'],
+  mood: [_i9, '*_mood'],
+  extreme: [_i9, '*_extreme'],
+  moodDays: [_i9, '*_mood_days'],
+});
+
+/**
+ * @typedef {{
+ *   index: SeriesPattern9<?Float>,
+ *   shortTermCloudPosition: SeriesPattern9<?Float>,
+ *   longTermCloudPosition: SeriesPattern9<?Float>,
+ *   shortTermCloudLowPrice: SeriesPattern9<?Dollars>,
+ *   shortTermCloudHighPrice: SeriesPattern9<?Dollars>,
+ *   longTermCloudLowPrice: SeriesPattern9<?Dollars>,
+ *   longTermCloudHighPrice: SeriesPattern9<?Dollars>,
+ *   mood: SeriesPattern9<?Mood>,
+ *   extreme: SeriesPattern9<?Flag>,
  *   extremeLowPrice: SeriesPattern9<?Dollars>,
  *   extremeHighPrice: SeriesPattern9<?Dollars>,
  *   indexAtExtremeLow: SeriesPattern9<?Float>,
  *   indexAtExtremeHigh: SeriesPattern9<?Float>,
  *   moodDays: SeriesPattern9<?Days>,
- * }} CompassSeries
+ * }} PendulumSeries
  */
-const _CompassSeries = _s({
+const _PendulumSeries = _s({
   index: [_i9, '*_index'],
   shortTermCloudPosition: [_i9, '*_short_term_cloud_position'],
   longTermCloudPosition: [_i9, '*_long_term_cloud_position'],
+  shortTermCloudLowPrice: [_i9, '*_short_term_cloud_low_price'],
+  shortTermCloudHighPrice: [_i9, '*_short_term_cloud_high_price'],
+  longTermCloudLowPrice: [_i9, '*_long_term_cloud_low_price'],
+  longTermCloudHighPrice: [_i9, '*_long_term_cloud_high_price'],
   mood: [_i9, '*_mood'],
   extreme: [_i9, '*_extreme'],
   extremeLowPrice: [_i9, '*_extreme_low_price'],
@@ -2234,14 +2261,16 @@ const _CompassSeries = _s({
 });
 
 /**
+ * @template A
  * @typedef {{
- *   mobile: CompassSeries,
- *   awake: CompassSeries,
- * }} Compass
+ *   mobile: A,
+ *   awake: A,
+ * }} Pendulum
  */
-const _Compass = _s({
-  mobile: [_CompassSeries, 'mobile_*'],
-  awake: [_CompassSeries, 'awake_*'],
+/** @type {_Make} */
+const _Pendulum = (c, b, f0) => _n(c, b, {
+  mobile: [f0, 'mobile_*'],
+  awake: [f0, 'awake_*'],
 });
 
 /**
@@ -2750,14 +2779,20 @@ const _RarityMeterAgeAggregate = _s({
 });
 
 /**
+ */
+class _RarityMeterReleased {
+  /** @deprecated Use `pendulum`: the same series, by their current ids. @type {Pendulum<Awake>} */
+  compass = /** @type {any} */ (undefined);
+}
+/**
  * @typedef {{
  *   components: RarityMeterAgeAggregate,
  *   extremes: Extremes,
  *   full: Meter,
  *   local: Meter,
  *   cycle: Meter,
- *   compass: Compass,
- * }} RarityMeter
+ *   pendulum: Pendulum<PendulumSeries>,
+ * } & _RarityMeterReleased} RarityMeter
  */
 const _RarityMeter = _s({
   components: [_RarityMeterAgeAggregate, 'age'],
@@ -2765,7 +2800,8 @@ const _RarityMeter = _s({
   full: [_Meter, '*'],
   local: [_Meter, 'local_*'],
   cycle: [_Meter, 'cycle_*'],
-  compass: [_Compass, 'compass'],
+  pendulum: [(c, b) => _Pendulum(c, b, _PendulumSeries), 'pendulum'],
+  compass: [(c, b) => _Pendulum(c, b, _Awake), 'compass'],
 });
 
 /**
@@ -8177,7 +8213,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.14.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "bb4278de51ace5b08fc5704bd8e1d500d570fcf948194585506a709526df882a";
+  static HASH = "3e02017c17cc1c12d95dfed308cf435b32a1369018bb4763dfd9687ff6881201";
 
   INDEXES = /** @type {const} */ ([
     "minute10",

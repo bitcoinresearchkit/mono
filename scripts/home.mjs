@@ -606,7 +606,7 @@ const PICTURES = {
   globe: { url: "/globe/", hide: "text", cover: [166, 44, 720, 450], banner: [43, 64, 966, 450] },
   trail: { url: "/trail/", hide: "scene", cover: [230, 130, 960, 600], banner: [60, 80, 1360, 640] },
   stack: { url: "/stack/", cover: [192, 336, 640, 400], banner: [192, 341, 648, 300] },
-  compass: { url: "/compass/", cover: [130, 60, 1088, 680] },
+  pendulum: { url: "/pendulum/", cover: [130, 60, 1088, 680] },
   bedrock: { url: "/bedrock/", cover: [660, 110, 768, 480] },
   bottoms: { url: "/bottoms/", cover: [44, 186, 992, 620] },
   midlines: { url: "/midlines/", screen: [736, 900], cover: [0, 192, 672, 420] },

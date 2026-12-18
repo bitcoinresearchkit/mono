@@ -3,7 +3,7 @@
 <html lang="en" data-drawing>
   <head>
     <meta charset="utf-8" />
-    <script src="/assets/launch/launch.js" data-app="Compass" data-wait></script>
+    <script src="/assets/launch/launch.js" data-app="Pendulum" data-wait></script>
     <!-- launch -->
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="apple-mobile-web-app-title" content="Bitview" />
@@ -19,8 +19,8 @@
     <link rel="modulepreload" fetchpriority="low" href="/modules/bitview-charts/shade.js" />
     <link rel="modulepreload" fetchpriority="low" href="/modules/bitview-motion/reduced.js" />
     <link rel="modulepreload" fetchpriority="low" href="/modules/bitview-charts/color.js" />
-    <link rel="modulepreload" fetchpriority="low" href="/compass/market.js" />
-    <link rel="modulepreload" fetchpriority="low" href="/compass/draw.js" />
+    <link rel="modulepreload" fetchpriority="low" href="/pendulum/market.js" />
+    <link rel="modulepreload" fetchpriority="low" href="/pendulum/draw.js" />
     <link rel="modulepreload" fetchpriority="low" href="/modules/bitview-charts/controller.js" />
     <link rel="modulepreload" fetchpriority="low" href="/modules/bitview-charts/pane.js" />
     <link rel="modulepreload" fetchpriority="low" href="/modules/bitview-charts/axis.js" />
@@ -52,19 +52,19 @@
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f1ea" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0f14" />
-    <title>Compass · Bitview</title>
+    <title>Pendulum · Bitview</title>
     <meta name="description" content="Where Bitcoin's market stands, day by day since 2011: price against its long-term and short-term holders' cost basis: nine moods from Fear to Optimism, in three trends, and how long each has lasted." />
-    <link rel="canonical" href="https://bitview.space/compass/" />
+    <link rel="canonical" href="https://bitview.space/pendulum/" />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://bitview.space/compass/" />
+    <meta property="og:url" content="https://bitview.space/pendulum/" />
     <meta property="og:site_name" content="Bitview" />
-    <meta property="og:title" content="Compass · Bitview" />
+    <meta property="og:title" content="Pendulum · Bitview" />
     <meta property="og:description" content="Where Bitcoin's market stands, day by day since 2011: price against its long-term and short-term holders' cost basis: nine moods from Fear to Optimism, in three trends, and how long each has lasted." />
-    <meta property="og:image" content="https://bitview.space/assets/cards/compass.jpg" />
+    <meta property="og:image" content="https://bitview.space/assets/cards/pendulum.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:type" content="image/jpeg" />
-    <meta property="og:image:alt" content="Compass: where Bitcoin's market stands today, the state's name over years of price, each day coloured by its state" />
+    <meta property="og:image:alt" content="Pendulum: where Bitcoin's market stands today, the state's name over years of price, each day coloured by its state" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg" />
     <style>
@@ -1906,7 +1906,7 @@
         }
       }
 
-      /* Its share card (scripts/home.mjs sets data-card): "Compass", today's mood and price over the chart, large enough
+      /* Its share card (scripts/home.mjs sets data-card): "Pendulum", today's mood and price over the chart, large enough
          to read in a feed (its dates too, in the script); its brand, the controls and the page under it off. */
       [data-card] {
         --card: own;
@@ -1915,7 +1915,7 @@
         .shell { width: calc(100% - 120px); }
         .hero { padding-top: 32px; }
         .hero h1 { --named: 100px; height: auto; }
-        .hero h1::before { content: "Compass"; display: block; margin-bottom: 4px; color: var(--ink); font: 650 68px / 1 var(--sans); letter-spacing: -0.03em; -webkit-text-stroke: 0; }
+        .hero h1::before { content: "Pendulum"; display: block; margin-bottom: 4px; color: var(--ink); font: 650 68px / 1 var(--sans); letter-spacing: -0.03em; -webkit-text-stroke: 0; }
         .named > .tag { margin-left: 20px; font-size: 32px; }
         .hero .day { height: auto; font-size: 32px; line-height: 1.3; }
         /* ("Today" says what the mark's date does.) */
@@ -2012,7 +2012,7 @@
       </header>
 
       <section class="hero shell" id="hero" aria-labelledby="state">
-        <h1 class="named" id="state"><span class="sr">Compass: </span></h1>
+        <h1 class="named" id="state"><span class="sr">Pendulum: </span></h1>
         <p class="day" id="when"><b id="price"></b><span id="index-at" hidden><span class="sr"> · </span>Index <b id="index-now"></b></span><span class="sr"> · </span><span id="day"></span></p>
       </section>
 
@@ -2154,7 +2154,7 @@
     </main>
 
     <footer class="shell">
-      <p>Read from this server: <a href="/api/series/price/day1">the daily price</a> and the holders’ cost basis, as Bitview computes it from the chain. The same clouds, to explore: <a id="in-studio" href="/studio/presets/valuation/on-chain-prices/compass/mobile/clouds">Compass in Studio</a>.</p>
+      <p>Read from this server: <a href="/api/series/price/day1">the daily price</a> and the holders’ cost basis, as Bitview computes it from the chain. The same clouds, to explore: <a id="in-studio" href="/studio/presets/valuation/on-chain-prices/pendulum/mobile/clouds">Pendulum in Studio</a>.</p>
     </footer>
 
     <script type="module">
@@ -2168,7 +2168,7 @@
       import { Shade } from "/modules/bitview-charts/shade.js";
       import { reduced } from "/modules/bitview-motion/reduced.js";
       import { legible, over } from "/modules/bitview-charts/color.js";
-      import { STATES, TRENDS, DAY, EPOCH, weight, SERIES, cloudIds, answers, readAll, compute, indexedFrom, runsOf, endedBy, shareOf, medianOf, tenths, spellsOf, cellWords, lengthWords, MONTHS, dateOf, dated } from "./market.js";
+      import { STATES, TRENDS, DAY, EPOCH, weight, SERIES, edgeIds, answers, readAll, compute, indexedFrom, runsOf, endedBy, shareOf, medianOf, tenths, spellsOf, cellWords, lengthWords, MONTHS, dateOf, dated } from "./market.js";
       import { paletteOf, withAlpha, noneLit, lighting, litKey, colorsOf, fadedPalette, colorAt, heroOf, FONTS, indexOf, INDEX_TICKS, coinsWords, buildCompass, fitCompass, compassParts, drawCompassDay } from "./draw.js";
       /** @typedef {import("./market.js").Days} Days @typedef {import("./market.js").Answer} Answer @typedef {import("./market.js").Run} Run @typedef {import("./draw.js").Paint} Paint @typedef {import("./draw.js").Lit} Lit */
 
@@ -2321,6 +2321,7 @@
       });
       /** @type {import("./draw.js").ColorBy} */
       let colorBy = "mood";
+      // (Named from when the page was Compass, so a visitor's saved choice holds.)
       const COLOR_BY = "compass-colors-by";
       try {
         if (localStorage.getItem(COLOR_BY) === "trend") colorBy = "trend";
@@ -3150,7 +3151,7 @@
       function pressCoins() {
         for (const button of document.querySelectorAll("[data-coins]")) button.setAttribute("aria-pressed", String(/** @type {HTMLElement} */ (button).dataset.coins === coins));
         $("weighting").textContent = WEIGHTING[coins];
-        /** @type {HTMLAnchorElement} */ ($("in-studio")).href = `/studio/presets/valuation/on-chain-prices/compass/${coins}/clouds`;
+        /** @type {HTMLAnchorElement} */ ($("in-studio")).href = `/studio/presets/valuation/on-chain-prices/pendulum/${coins}/clouds`;
       }
       let switching = false;
       async function choose(/** @type {"mobile" | "awake"} */ nextCoins) {
@@ -3167,7 +3168,7 @@
           if (computed.first < 0) throw new Error("they have no days yet");
         } catch (error) {
           // Forgotten, so another try asks the server again.
-          for (const id of [...cloudIds("long", nextCoins), ...cloudIds("short", nextCoins)]) answers.delete(id);
+          for (const id of edgeIds(nextCoins)) answers.delete(id);
           $("coins-said").textContent = ` Those clouds’ series couldn’t be read: ${error instanceof Error ? error.message : error}.`;
           return;
         } finally {

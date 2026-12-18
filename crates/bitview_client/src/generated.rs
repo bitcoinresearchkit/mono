@@ -455,10 +455,22 @@ impl SeriesValue for Year10 {
 pub mod tree {
     use super::*;
 
-    shape! { CompassSeries at "series().rarity_meter.compass.awake" {
+    shape! { Awake at "series().rarity_meter.compass.awake" {
         index: SeriesPattern9<Option<Float>> = "*_index",
         short_term_cloud_position: SeriesPattern9<Option<Float>> = "*_short_term_cloud_position",
         long_term_cloud_position: SeriesPattern9<Option<Float>> = "*_long_term_cloud_position",
+        mood: SeriesPattern9<Option<Mood>> = "*_mood",
+        extreme: SeriesPattern9<Option<Flag>> = "*_extreme",
+        mood_days: SeriesPattern9<Option<Days>> = "*_mood_days",
+    } }
+    shape! { PendulumSeries at "series().rarity_meter.pendulum.awake" {
+        index: SeriesPattern9<Option<Float>> = "*_index",
+        short_term_cloud_position: SeriesPattern9<Option<Float>> = "*_short_term_cloud_position",
+        long_term_cloud_position: SeriesPattern9<Option<Float>> = "*_long_term_cloud_position",
+        short_term_cloud_low_price: SeriesPattern9<Option<Dollars>> = "*_short_term_cloud_low_price",
+        short_term_cloud_high_price: SeriesPattern9<Option<Dollars>> = "*_short_term_cloud_high_price",
+        long_term_cloud_low_price: SeriesPattern9<Option<Dollars>> = "*_long_term_cloud_low_price",
+        long_term_cloud_high_price: SeriesPattern9<Option<Dollars>> = "*_long_term_cloud_high_price",
         mood: SeriesPattern9<Option<Mood>> = "*_mood",
         extreme: SeriesPattern9<Option<Flag>> = "*_extreme",
         extreme_low_price: SeriesPattern9<Option<Dollars>> = "*_extreme_low_price",
@@ -467,9 +479,9 @@ pub mod tree {
         index_at_extreme_high: SeriesPattern9<Option<Float>> = "*_index_at_extreme_high",
         mood_days: SeriesPattern9<Option<Days>> = "*_mood_days",
     } }
-    shape! { Compass at "series().rarity_meter.compass" {
-        mobile: CompassSeries = "mobile_*",
-        awake: CompassSeries = "awake_*",
+    shape! { Pendulum<A> at "series().rarity_meter.pendulum" {
+        mobile: A = "mobile_*",
+        awake: A = "awake_*",
     } }
     shape! { Meter at "series().rarity_meter.cycle" {
         p0_1: SeriesPattern1<Option<Dollars>> = "*_p0_1",
@@ -687,7 +699,9 @@ pub mod tree {
         full: Meter = "*",
         local: Meter = "local_*",
         cycle: Meter = "cycle_*",
-        compass: Compass = "compass",
+        pendulum: Pendulum<PendulumSeries> = "pendulum",
+        #[deprecated(note = "Use `pendulum`: the same series, by their current ids.")]
+        compass: Pendulum<Awake> = "compass",
     } }
     shape! { UnweightedEntrySupplyBetweenP95AndP98Floors at "series().bedrock.unweighted.entry_supply.between_p95_and_p98_floors" {
         btc: SeriesPattern1<Option<Bitcoin>> = "bedrock_unweighted_entry_supply_*",

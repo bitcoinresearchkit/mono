@@ -2567,7 +2567,7 @@
       const themed = () => ({ background: dark.matches ? ROCK[6] : "#ffffff", text: dark.matches ? "#a9adb0" : "#6c7073", grid: "transparent", font: `500 12px ${FONT}`, crosshair: "transparent", across: "transparent", badge: dark.matches ? CREAM : NIGHT, separator: "transparent", active: "transparent" });
       /** The years' height. */
       const YEARS = 30;
-      /** The room a price's marks take past it, as Compass leaves it (its MARK): the plot starts this far under the name and ends this far over the years. */
+      /** The room a price's marks take past it, as Pendulum leaves it (its MARK): the plot starts this far under the name and ends this far over the years. */
       const ROOM = 12;
       /** The room under the lowest price in view, as a share of the picture: the ground it stands on shows under it. */
       const FOOT = 0.12;
@@ -5171,7 +5171,7 @@
         });
         $("next").replaceChildren(
           linked("The ground, day by day", `/studio/presets/valuation/bedrock/${pair.weight}/${pair.version}/floors-colored`, `In Studio, Bitview's chart tool: every floor on every day since ${monthOf(d.first)}`),
-          linked("Compass: the market's mood", "/compass/", "Day by day since 2011: the price against what recent buyers and long-time holders paid"),
+          linked("Pendulum: the market's mood", "/pendulum/", "Day by day since 2011: the price against what recent buyers and long-time holders paid"),
           linked("Bottoms: the lines drawn under the price", "/bottoms/", "Each ranked by how close it came to the lowest price of past falls"),
           linked("Never: a price bitcoin has never closed under", "/never/", "The shortest average of past prices that no day has ended below, and how far the price is from it"),
         );

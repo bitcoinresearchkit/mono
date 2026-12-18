@@ -272,6 +272,8 @@ const PLACES_WERE = [
   ["Valuation › Bedrock › * › Supply › Supply-in-loss thresholds", "Valuation › Bedrock › * › Supply › Share in profit and its thresholds"],
   ["Valuation › Bedrock › * › Capital › Capital-in-loss thresholds", "Valuation › Bedrock › * › Capital › Share in profit and its thresholds"],
   ["Network › Transactions › Features › Scripts › Post quantum script", "Network › Transactions › Features › Scripts › Post-quantum script"],
+  // The page and its presets renamed Pendulum (December 2026): everything under Compass follows.
+  ["Valuation › On-chain prices › Compass", "Valuation › On-chain prices › Pendulum"],
 ];
 
 /** @typedef {{ steps: string[], wild: number, row: number, window?: string }} Side */

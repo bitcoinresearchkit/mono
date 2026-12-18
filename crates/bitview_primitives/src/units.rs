@@ -13,8 +13,8 @@ scalar! {
 }
 
 scalar! {
-    /// A Compass mood: 0 Optimism, 1 Calm, 2 Anxiety, 3 Hope, 4 Doubt, 5 Worry, 6 Relief, 7 Apathy,
-    /// 8 Fear; undefined (null) before the Compass has its inputs.
+    /// A Pendulum mood: 0 Optimism, 1 Calm, 2 Anxiety, 3 Hope, 4 Doubt, 5 Worry, 6 Relief, 7 Apathy,
+    /// 8 Fear; undefined (null) before the Pendulum has its inputs.
     nullable int Mood(i8)
 }
 

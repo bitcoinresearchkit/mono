@@ -23,19 +23,18 @@ export const DAY = 86400e3, EPOCH = Date.UTC(2009, 0, 1);
 
 export const SERIES = { close: "price_close" };
 /** @typedef {"mobile" | "awake"} Coins */
-/** Each group's 40th and 60th percentiles and its average: the steadiest clouds, their nine moods about as even as any. */
-const STATS = ["p40", "p60", "avg"];
-export const cloudIds = (/** @type {"long" | "short"} */ cloud, /** @type {Coins} */ which) => (cloud === "long" ? ["age_over_4m", "lth", "age_over_6m"] : ["age_under_4m", "sth", "age_under_6m"]).flatMap((k) => STATS.map((stat) => `${k}_${which}_cost_basis_by_dollar_${stat}`));
-/** The served Compass of those coins: each day read from its close and the days before it (rarity_meter's compass.rs). */
+/** The clouds' edges, as served: each cloud's lowest and highest of its nine cost-basis lines, day by day (rarity_meter's pendulum.rs). */
+export const edgeIds = (/** @type {Coins} */ which) => ["short", "long"].flatMap((cloud) => ["low", "high"].map((edge) => `${which}_pendulum_${cloud}_term_cloud_${edge}_price`));
+/** The served Pendulum of those coins: each day read from its close and the days before it. */
 const METRICS = ["index", "short_term_cloud_position", "long_term_cloud_position", "mood", "extreme", "mood_days"];
-const compassIds = (/** @type {Coins} */ which) => METRICS.map((metric) => `${which}_compass_${metric}`);
+const pendulumIds = (/** @type {Coins} */ which) => METRICS.map((metric) => `${which}_pendulum_${metric}`);
 /** @type {Map<string, Promise<Answer>>} */
 export const answers = new Map();
 /** Every block moves each series' last day, so they are read together or not at all. */
 export async function readAll(/** @type {Coins} */ which) {
   // The tip is asked first: a block landing between only makes the next ask read them again.
   const tip = await (await ask("/api/blocks/tip/hash")).text();
-  const ids = [SERIES.close, ...cloudIds("long", which), ...cloudIds("short", which), ...compassIds(which)];
+  const ids = [SERIES.close, ...edgeIds(which), ...pendulumIds(which)];
   for (const id of ids) {
     const held = answers.get(id);
     answers.set(id, (held ? held.then((answer) => (answer.tip === tip ? answer : renew(id, answer, tip))) : read(id).then((answer) => ({ ...answer, tip }))).catch((error) => (answers.delete(id), Promise.reject(error))));
@@ -66,7 +65,7 @@ async function ask(/** @type {string} */ url) {
   if (!response.ok) throw new Error((await response.json().catch(() => null))?.error?.message ?? `the server answered ${response.status}`);
   return response;
 }
-/** Prices count only above zero; the Compass's own values, any. */
+/** Prices count only above zero; the Pendulum's own values, any. */
 function byDay(/** @type {Answer} */ answer, /** @type {number} */ n, price = true) {
   const out = new Float64Array(n).fill(NaN);
   answer.data.forEach((v, i) => {
@@ -92,25 +91,11 @@ export function compute(/** @type {Record<string, Answer>} */ answered, /** @typ
   const n = Math.max(...Object.values(answered).map((a) => a.start + a.data.length));
   const get = (/** @type {string} */ id) => byDay(answered[id], n);
   const close = get(SERIES.close);
-  const lines = (/** @type {string[]} */ ids) => ids.map(get);
-  const cloudOf = (/** @type {Float64Array[]} */ members) => {
-    const bottom = new Float64Array(n).fill(NaN), top = new Float64Array(n).fill(NaN);
-    for (let i = 0; i < n; i++) {
-      let low = Infinity, high = -Infinity;
-      for (const line of members) {
-        const value = line[i];
-        if (!(value > 0)) (low = NaN), (high = NaN);
-        else (low = Math.min(low, value)), (high = Math.max(high, value));
-      }
-      if (low > 0) (bottom[i] = low), (top[i] = high);
-    }
-    return /** @type {[Float64Array, Float64Array]} */ ([bottom, top]);
-  };
-  const long = cloudOf(lines(cloudIds("long", which))), short = cloudOf(lines(cloudIds("short", which)));
-  const [index, x, y, mood, extreme, moodDays] = compassIds(which).map((id) => byDay(answered[id], n, false));
+  const [shortLow, shortHigh, longLow, longHigh] = edgeIds(which).map(get);
+  const [index, x, y, mood, extreme, moodDays] = pendulumIds(which).map((id) => byDay(answered[id], n, false));
   const state = Int8Array.from(mood, (v) => (Number.isNaN(v) ? -1 : v));
   const first = state.findIndex((v) => v >= 0), last = state.findLastIndex((v) => v >= 0);
-  return { first, last, close, cloud: { long, short }, state, x: Float32Array.from(x), y: Float32Array.from(y), index, extreme: Uint8Array.from(extreme, (v) => Number(v === 1)), moodDays, indexed: index.findIndex(Number.isFinite) };
+  return { first, last, close, cloud: { long: [longLow, longHigh], short: [shortLow, shortHigh] }, state, x: Float32Array.from(x), y: Float32Array.from(y), index, extreme: Uint8Array.from(extreme, (v) => Number(v === 1)), moodDays, indexed: index.findIndex(Number.isFinite) };
 }
 
 /**
