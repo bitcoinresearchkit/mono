@@ -3,18 +3,21 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0d0e11" media="(prefers-color-scheme: dark)" />
+    <meta name="routes" content="listed" />
+    <!-- page-info-head -->
     <title>Exposed bitcoin just had its biggest fall on record · Bitview</title>
     <meta name="description" content="Coins whose key is on the chain went down 885,000 BTC in the 12 days to Dec 13. Most left in 15 blocks, for addresses whose key is still hidden." />
     <link rel="canonical" href="https://bitview.space/blog/exposed-record-fall/" />
-    <link rel="alternate" type="application/atom+xml" title="Bitview blog" href="/blog/feed.xml" />
-    <meta property="og:type" content="article" />
     <meta property="og:url" content="https://bitview.space/blog/exposed-record-fall/" />
-    <meta property="og:site_name" content="Bitview" />
     <meta property="og:title" content="Exposed bitcoin just had its biggest fall on record" />
     <meta property="og:description" content="Coins whose key is on the chain went down 885,000 BTC in the 12 days to Dec 13. Most left in 15 blocks, for addresses whose key is still hidden." />
+    <!-- /page-info-head -->
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0d0e11" media="(prefers-color-scheme: dark)" />
+    <link rel="alternate" type="application/atom+xml" title="Bitview blog" href="/blog/feed.xml" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Bitview" />
     <meta property="og:image" content="https://bitview.space/assets/cards/blog/exposed-record-fall.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -471,12 +474,28 @@
         try { store = sessionStorage; history.scrollRestoration = "manual"; } catch {}
         const root = document.documentElement, building = () => root.hasAttribute("data-drawing"), nav = window.navigation;
         const newKey = () => String(Math.random()), keyInState = !store || !nav;
+        // The page's sections, in its order, each at base + its name + "/" (home.mjs reads them from the page), and the
+        // names they had once, by the old one ("" for the page itself).
+        const base = "/blog/exposed-record-fall/", names = ["which-kinds-fell","handful-of-blocks","where-it-went"], were = new Map([]), ownHash = false;
+        // A hash the page doesn't own leaves the address while the page is still read, before the browser would scroll to
+        // it on its own: one naming a section, or a name a section had (a link from before sections had addresses), for
+        // the section's address; any other for the address alone, the page then going to the point it named itself.
+        // (Compared as written: a name is lowercase words, which no escape spells.)
+        const hashed = ownHash ? "" : location.hash.slice(1), was = names.includes(hashed) ? hashed : were.get(hashed);
+        let point;
+        if (hashed) {
+          if (was === undefined) point = hashed;
+          history.replaceState(history.state, "", (was === undefined ? location.pathname : base + (was && was + "/")) + location.search);
+        }
+        // The section the address names, if one; and what the page goes to with no place kept: the point, else that section.
+        const addressed = () => names.find((name) => location.pathname === base + name + "/"), named = () => point ?? addressed();
         const entryKey = () => (!keyInState && nav.currentEntry?.key) || history.state?.placeKey || (history.replaceState({ ...history.state, placeKey: newKey() }, ""), history.state.placeKey);
         // (The entry last arrived at, not the one current when hidden: WebKit hides a page a Back leaves with the next one current.)
         let key = entryKey(), heldAt, holding, quiet;
         const kept = () => { const n = store ? store.getItem("place " + key) : history.state?.place; return n == null ? undefined : +n; };
         const keep = (top) => (store ? store.setItem("place " + key, top) : history.state?.place === top || history.replaceState({ ...history.state, place: top }, ""));
-        const aim = () => (heldAt === undefined ? document.querySelector(":target")?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: heldAt, behavior: "instant" }));
+        const target = () => document.querySelector(":target") ?? (named() && document.getElementById(named()));
+        const aim = () => (heldAt === undefined ? target()?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: heldAt, behavior: "instant" }));
         const release = () => { holding?.abort(); holding = undefined; sized.disconnect(); clearTimeout(quiet); };
         // (Let go once built and a second at its place with no change of size, or 30 s short of it: a read that's slow.)
         const settle = () => { clearTimeout(quiet); quiet = setTimeout(() => (building() ? settle() : release()), heldAt === undefined || Math.abs(scrollY - heldAt) < 1 ? 1000 : 30_000); };
@@ -484,7 +503,7 @@
         const hold = (at) => {
           release();
           heldAt = at;
-          if (at === undefined && !location.hash) return;
+          if (at === undefined && !location.hash && !named()) return;
           holding = new AbortController();
           for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, release, { passive: true, signal: holding.signal });
           sized.observe(root);
@@ -498,11 +517,12 @@
         // else its top (nothing kept: it was never scrolled). Held while the page builds; else put back once, in the frame after
         // its listeners drew it, as the browser would, so a page's own frame after that still wins (choice.js).
         addEventListener("popstate", () => {
-          // (The same key: a replace, as above. A step always arrives at another entry.)
+          // (The same key: a replace, as above. A step always arrives at another entry, and the point was the first one's.)
           const left = key;
+          point = undefined;
           key = entryKey();
           if (key === left) forget();
-          const at = kept() ?? (location.hash ? undefined : 0);
+          const at = kept() ?? (location.hash || addressed() ? undefined : 0);
           if (building()) return hold(at);
           heldAt = at;
           requestAnimationFrame(aim);
@@ -511,8 +531,37 @@
         addEventListener("pageshow", (event) => event.persisted && hold(kept()));
         // (Not while it holds: what it holds is the place. Nor hidden while it builds: WebKit hides it after failing its cancelled
         // reads; nor, storage refused, into the next entry's state, current in WebKit's hide above.)
-        addEventListener("scrollend", () => holding || keep(scrollY));
+        // The address follows the section read, as a scroll ends: the last whose heading is in the window's top third or
+        // above (at the page's end, anywhere in the window: a short last section's never reaches the top third), else the
+        // page's own, above the first; a section not shown (hidden, so no box) is none. Written only when it changes
+        // (Safari limits how often), into the same entry: its key and state, so its kept place, stay.
+        const follow = () => {
+          const line = scrollY + innerHeight < root.scrollHeight - 1 ? innerHeight / 3 : innerHeight;
+          let at = base;
+          for (const name of names) {
+            const top = document.getElementById(name)?.getClientRects()[0]?.top;
+            if (top > line) break;
+            if (top !== undefined) at = base + name + "/";
+          }
+          if (at !== location.pathname) history.replaceState(history.state, "", at + location.search);
+        };
+        addEventListener("scrollend", () => holding || (keep(scrollY), names.length && follow()));
         document.addEventListener("visibilitychange", () => document.hidden && !holding && !building() && (store || history.state?.placeKey === key) && keep(scrollY));
+        // A link to one of the page's sections, or to the page, from the page: a step within it, as a hash link's was, with
+        // no load; to the address it has, no step. A link to a point in it that's no section (#id) is the browser's, its
+        // hash then taken off the address, unless the page owns it.
+        addEventListener("click", (event) => {
+          const link = event.target.closest?.("a[href]");
+          if (!names.length || !link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || ![null, "", "_self"].includes(link.getAttribute("target"))) return;
+          // (Its attributes: an SVG link's href and target are no strings.)
+          const url = new URL(link.getAttribute("href"), location.href), name = names.find((name) => url.pathname === base + name + "/");
+          if (url.origin !== location.origin || url.search !== location.search || url.hash || (url.pathname !== base && !name)) return;
+          event.preventDefault();
+          const section = name && document.getElementById(name);
+          if (url.pathname !== location.pathname) window.entryPlace.start(url.pathname + url.search, section ? Math.round(section.getBoundingClientRect().top + scrollY) : 0);
+          section ? section.scrollIntoView() : scrollTo({ top: 0 });
+        });
+        addEventListener("hashchange", () => ownHash || history.replaceState(history.state, "", location.pathname + location.search));
         window.entryPlace = {
           // An entry the page makes (at url, else the address it has) that starts at the place top, pushed, or with replace the
           // current one, its state kept, and state added.
@@ -545,9 +594,9 @@
         <article id="post">
           <section class="part lead"><h1>Exposed bitcoin just had its biggest fall on record</h1><p class="since" data-id="exposed_address_supply" data-format="btc" data-then="6350629.04962251" data-hold="Exposed bitcoin: 6.35M BTC at the close of Dec 13 · now 0.00M BTC, −0.00M BTC"><span>Exposed bitcoin: <data value-of="exposed_address_supply@2026-12-13" format="btc">6.35M BTC</data> at the close of Dec 13<span class="now"></span></span></p><p class="summary">Coins whose key is on the chain went <data value-of="exposed_address_supply@2026-12-01..2026-12-13" format="movebtc">down 885,000 BTC</data> in the 12 days to Dec 13. Most left in 15 blocks, for addresses whose key is still hidden.</p><figure class="chart" data-series="exposed_address_supply" data-from="2026-11-01" data-format="btc" data-names="Exposed bitcoin" data-note="−885k BTC in 12 days" data-note-from="2026-12-01" data-note-day="2026-12-13"><div class="plot" role="img" aria-label="Bitcoin whose public key is on the chain, by day, since Nov 1"></div><figcaption>Bitcoin whose public key is on the chain, by day, since Nov 1</figcaption></figure><p class="meta"><time datetime="2026-12-13">Dec 13, 2026</time> · 2 min · <a href="https://x.com/_bitview_/status/2132801704114389449">On X</a> · <a class="to-update" href="#update">Updated Dec 18</a></p></section>
           <section class="part"><div class="words"><p>Every bitcoin is locked to a key. Most addresses lock it to a hash of the key, or of a script holding the keys, so the keys only show up on the chain when the coins are spent. Some kinds of output carry the key itself, and once an address has spent, its key is public for anything still sent to it. Those coins are exposed. They stop being exposed when they're sent on to an address that hasn't shown its key yet.</p><p>Exposed coins ended Dec 1 at <data value-of="exposed_address_supply@2026-12-01" format="btc">7.24M BTC</data> and Dec 13 at <data value-of="exposed_address_supply@2026-12-13" format="btc">6.35M BTC</data>, <data value-of="exposed_address_supply@2026-12-01..2026-12-13" format="movebtc">down 885,000 BTC</data>. The deepest 12 days before this, in June 2011, were <data value-of="exposed_address_supply@2009-01-15..2026-11-30~12min" format="movebtc">down 639,000 BTC</data>. Dec 6 alone was <data value-of="exposed_address_supply@2026-12-05..2026-12-06" format="movebtc">down 300,000 BTC</data>, just past the worst single day of June 2011, <data value-of="exposed_address_supply@2009-01-04..2026-11-30~1min" format="movebtc">down 299,000 BTC</data>.</p></div></section>
-          <section class="part"><h2>Which kinds fell</h2><figure class="chart" data-series="p2sh_exposed_address_supply p2pkh_exposed_address_supply" data-from="2026-11-01" data-format="btc" data-names="Script-hash|Old key-hash"><p class="claim">Script-hash addresses that had spent before lost the most</p><div class="plot" role="img" aria-label="Exposed bitcoin in script-hash and old key-hash addresses, by day, since Nov 1"></div><figcaption>Exposed bitcoin in script-hash and old key-hash addresses, by day, since Nov 1</figcaption></figure><div class="words"><p>Most of it came out of script-hash (P2SH) addresses that had already spent once: <data value-of="p2sh_exposed_address_supply@2026-12-01..2026-12-13" format="movebtc">down 562,000 BTC</data>. Old key-hash (P2PKH) addresses were <data value-of="p2pkh_exposed_address_supply@2026-12-01..2026-12-13" format="movebtc">down 178,000 BTC</data>, Taproot <data value-of="p2tr_exposed_address_supply@2026-12-01..2026-12-13" format="movebtc">down 50,000 BTC</data>, SegWit key-hash (P2WPKH) <data value-of="p2wpkh_exposed_address_supply@2026-12-01..2026-12-13" format="movebtc">down 44,000 BTC</data>, SegWit script-hash (P2WSH) <data value-of="p2wsh_exposed_address_supply@2026-12-01..2026-12-13" format="movebtc">down 31,000 BTC</data>, and the original pay-to-key outputs from Bitcoin's first years <data value-of="p2pk_exposed_address_supply@2026-12-01..2026-12-13" format="movebtc">down 20,000 BTC</data>.</p></div></section>
-          <section class="part"><h2>A handful of blocks</h2><div class="words"><p>Counted block by block over the last 1,800 blocks, from 978,387 to 980,186 (Dec 1, 21:29 to Dec 14, 20:40 UTC), exposed coins fell 892,977 BTC, and 15 of those blocks made 737,016 BTC of it. The largest, 979,518 on Dec 10, took 87,741 BTC out of old key-hash addresses. In block 979,024 on Dec 6, a single transaction sent 66,000 BTC from one script-hash address to a SegWit address that had never been used.</p></div></section>
-          <section class="part"><h2>Where it went</h2><div class="words"><p>From Dec 2 to 13, about <data value-of="exposed_address_outflow_to_hidden_address_cumulative@2026-12-01..2026-12-13" format="btc">1.66M BTC</data> moved from exposed addresses to addresses whose key is still hidden, change included. A typical 12 days in the year before saw about <data value-of="exposed_address_outflow_to_hidden_address_cumulative@2025-12-01..2026-11-30~12" format="btc">310,000 BTC</data>. The chain shows the moves, not who made them.</p><p class="update" id="update"><time datetime="2026-12-18">Updated Dec 18</time>: Corrected by a recount that counts an address as exposed from the transaction after its first spend, not from the next block: a typical 12 days in the year before saw about 310,000 BTC, not 307,000.</p></div></section>
+          <section class="part"><h2 id="which-kinds-fell">Which kinds fell</h2><figure class="chart" data-series="p2sh_exposed_address_supply p2pkh_exposed_address_supply" data-from="2026-11-01" data-format="btc" data-names="Script-hash|Old key-hash"><p class="claim">Script-hash addresses that had spent before lost the most</p><div class="plot" role="img" aria-label="Exposed bitcoin in script-hash and old key-hash addresses, by day, since Nov 1"></div><figcaption>Exposed bitcoin in script-hash and old key-hash addresses, by day, since Nov 1</figcaption></figure><div class="words"><p>Most of it came out of script-hash (P2SH) addresses that had already spent once: <data value-of="p2sh_exposed_address_supply@2026-12-01..2026-12-13" format="movebtc">down 562,000 BTC</data>. Old key-hash (P2PKH) addresses were <data value-of="p2pkh_exposed_address_supply@2026-12-01..2026-12-13" format="movebtc">down 178,000 BTC</data>, Taproot <data value-of="p2tr_exposed_address_supply@2026-12-01..2026-12-13" format="movebtc">down 50,000 BTC</data>, SegWit key-hash (P2WPKH) <data value-of="p2wpkh_exposed_address_supply@2026-12-01..2026-12-13" format="movebtc">down 44,000 BTC</data>, SegWit script-hash (P2WSH) <data value-of="p2wsh_exposed_address_supply@2026-12-01..2026-12-13" format="movebtc">down 31,000 BTC</data>, and the original pay-to-key outputs from Bitcoin's first years <data value-of="p2pk_exposed_address_supply@2026-12-01..2026-12-13" format="movebtc">down 20,000 BTC</data>.</p></div></section>
+          <section class="part"><h2 id="handful-of-blocks">A handful of blocks</h2><div class="words"><p>Counted block by block over the last 1,800 blocks, from 978,387 to 980,186 (Dec 1, 21:29 to Dec 14, 20:40 UTC), exposed coins fell 892,977 BTC, and 15 of those blocks made 737,016 BTC of it. The largest, 979,518 on Dec 10, took 87,741 BTC out of old key-hash addresses. In block 979,024 on Dec 6, a single transaction sent 66,000 BTC from one script-hash address to a SegWit address that had never been used.</p></div></section>
+          <section class="part"><h2 id="where-it-went">Where it went</h2><div class="words"><p>From Dec 2 to 13, about <data value-of="exposed_address_outflow_to_hidden_address_cumulative@2026-12-01..2026-12-13" format="btc">1.66M BTC</data> moved from exposed addresses to addresses whose key is still hidden, change included. A typical 12 days in the year before saw about <data value-of="exposed_address_outflow_to_hidden_address_cumulative@2025-12-01..2026-11-30~12" format="btc">310,000 BTC</data>. The chain shows the moves, not who made them.</p><p class="update" id="update"><time datetime="2026-12-18">Updated Dec 18</time>: Corrected by a recount that counts an address as exposed from the transaction after its first spend, not from the next block: a typical 12 days in the year before saw about 310,000 BTC, not 307,000.</p></div></section>
         </article>
         <p class="ids">Every chart above is drawn live from served series; underlined numbers point their chart at their day.</p>
         <p class="back"><a href="/blog/#exposed-record-fall"><span aria-hidden="true">←</span> All posts</a></p>
@@ -558,5 +607,6 @@
       import { article } from "/blog/blog.js";
       await article();
     </script>
+    <noscript><!-- page-info-body --><!-- /page-info-body --></noscript>
   </body>
 </html>

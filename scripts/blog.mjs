@@ -309,8 +309,9 @@ const posts = readdirSync(POSTS).filter((file) => file.endsWith(".html")).map(re
 /** @typedef {NonNullable<ReturnType<typeof read>>} Post */
 // (A post read wrong isn't checked or written: its pages would be written from what it doesn't say.)
 stopOnProblems();
-// (A post's folder holds its page and its panel: anything else is left behind.)
-const own = new Set(["index.html", "panel.html"]), slugs = new Set(posts.map((p) => p.slug));
+// (A post's folder holds its page and its panel, and, for its parts' addresses, the page info home.mjs writes and the
+// moved.txt that sends on the ones it had: anything else is left behind.)
+const own = new Set(["index.html", "panel.html", "page-info.json.gz", "moved.txt"]), slugs = new Set(posts.map((p) => p.slug));
 for (const entry of readdirSync(BLOG, { withFileTypes: true }).filter((e) => e.isDirectory())) {
   if (!slugs.has(entry.name)) problems.push(`website/blog/${entry.name}/: no post blog/posts/${entry.name}.html (a post taken away? delete its folder)`);
   else for (const f of readdirSync(join(BLOG, entry.name)).filter((f) => !own.has(f))) problems.push(`website/blog/${entry.name}/${f}: no page of its post's (delete it)`);
@@ -418,25 +419,35 @@ stopOnProblems();
 
 // ── The pages ──
 
+/** Whether a post has addresses of its own below its page: one for each of its parts (its h2s), or, with none now, the
+ * ones it had (its page info, kept by home.mjs for them). @param {Post} post */
+const listed = (post) => post.blocks.some((b) => b.tag === "h2") || existsSync(join(REPO, "website/blog", post.slug, "page-info.json.gz"));
 /**
  * A page's head: what it is, how a link to it previews, its faces and style. `image`: its share card, 1200×630.
+ * A post with addresses below it (`listed`), `/blog/<slug>/<part>/`: its head's words then sit in the slot the server
+ * writes each address's into, from the page info home.mjs writes from the page (page-blocks.mjs's sectionsOf).
  * @param {{ title: string, description: string, url: string, type: "article" | "website", image: string, alt: string, post?: Post }} page
  */
-const head = ({ title, description, url, type, image, alt, post }) => `<head>
+const head = ({ title, description, url, type, image, alt, post }) => {
+  const parts = post && listed(post);
+  return `<head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0d0e11" media="(prefers-color-scheme: dark)" />
-    <title>${escape(title)} · Bitview</title>
+${parts ? `    <meta name="routes" content="listed" />
+    <!-- page-info-head -->
+` : ""}    <title>${escape(title)} · Bitview</title>
     <meta name="description" content="${escape(description)}" />
     <link rel="canonical" href="${url}" />
-    <link rel="alternate" type="application/atom+xml" title="Bitview blog" href="/blog/feed.xml" />
-    <meta property="og:type" content="${type}" />
     <meta property="og:url" content="${url}" />
-    <meta property="og:site_name" content="Bitview" />
     <meta property="og:title" content="${escape(title)}" />
     <meta property="og:description" content="${escape(description)}" />
+${parts ? `    <!-- /page-info-head -->
+` : ""}    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0d0e11" media="(prefers-color-scheme: dark)" />
+    <link rel="alternate" type="application/atom+xml" title="Bitview blog" href="/blog/feed.xml" />
+    <meta property="og:type" content="${type}" />
+    <meta property="og:site_name" content="Bitview" />
     <meta property="og:image" content="${image}" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -453,6 +464,7 @@ ${post ? `    <link rel="preload" href="/assets/fonts/Literata-Italic.blog.woff2
     <style>
     </style>
   </head>`;
+};
 
 const masthead = (/** @type {boolean} */ onIndex) => `<header><a href="/"><img src="/assets/logo/logo.svg" alt="" />Bitview</a><a class="blog" href="/blog/"${onIndex ? ' aria-current="page"' : ""}>Blog</a></header>`;
 
@@ -535,7 +547,8 @@ ${parts.map((part) => `          <section class="part">${part.heading}${part.cha
     <script type="module">
       import { article } from "/blog/blog.js";
       await article();
-    </script>
+    </script>${listed(p) ? `
+    <noscript><!-- page-info-body --><!-- /page-info-body --></noscript>` : ""}
   </body>
 </html>
 `);
@@ -577,7 +590,7 @@ const stream = posts.flatMap((p, i) => {
 
 const indexPath = "website/blog/index.html";
 put(indexPath, `<!doctype html>
-<html lang="en" data-drawing>
+<html lang="en" data-drawing data-no-sections>
   ${head({ title: "Blog", description: ABOUT, url: `${ORIGIN}/blog/`, type: "website", image: `${ORIGIN}/assets/cards/blog.jpg`, alt: "Bitview's blog: what the chain did, and what it did since" })}
   <body>
     <div class="page index">

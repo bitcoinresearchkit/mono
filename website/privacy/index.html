@@ -3,20 +3,24 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#08090a" />
+    <meta name="routes" content="listed" />
+    <!-- (What the server writes for each address, the page's and each section's, from page-info.json.gz, which scripts/home.mjs writes from these and the page's headings.) -->
+    <!-- page-info-head -->
     <title>Privacy · Bitview</title>
     <meta
       name="description"
       content="What Bitview receives and keeps: no accounts, cookies or tracking; request logs without IP addresses or user agents; support emails kept to answer them and for nothing else. Covers bitview.space and its MCP server."
     />
     <link rel="canonical" href="https://bitview.space/privacy/" />
-    <meta property="og:type" content="website" />
     <meta property="og:url" content="https://bitview.space/privacy/" />
-    <meta property="og:site_name" content="Bitview" />
     <meta property="og:title" content="Privacy · Bitview" />
     <meta property="og:description" content="What Bitview receives and keeps: no accounts, cookies or tracking; request logs without IP addresses or user agents; support emails kept to answer them and for nothing else. Covers bitview.space and its MCP server." />
+    <!-- /page-info-head -->
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#08090a" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Bitview" />
     <meta property="og:image" content="https://bitview.space/assets/cards/privacy.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -141,6 +145,130 @@
         #nothing-asked { max-width: 820px; margin: 40px 0 0; padding: 0; border: 0; color: var(--text); font-size: 64px; line-height: 1.08; letter-spacing: -0.03em; }
       }
     </style>
+    <!-- place -->
+    <script>
+      // Written into the page by home.mjs. The page puts the reader's place back itself, kept for each history entry as a
+      // scroll ends and as the page is hidden. While it builds it holds that place (else the section its address names) on
+      // each change of its size, until the reader moves or the page, built, has stood still.
+      {
+        // (Storage refused, as Chromium does when site data is blocked: the place is kept in the entry's own state, and the
+        // browser's own restore stays on beside the hold, for a Back WebKit gives no state at first.)
+        let store;
+        try { store = sessionStorage; history.scrollRestoration = "manual"; } catch {}
+        const root = document.documentElement, building = () => root.hasAttribute("data-drawing"), nav = window.navigation;
+        const newKey = () => String(Math.random()), keyInState = !store || !nav;
+        // The page's sections, in its order, each at base + its name + "/" (home.mjs reads them from the page), and the
+        // names they had once, by the old one ("" for the page itself).
+        const base = "/privacy/", names = ["scope","nothing-asked","request-logs","mcp-server","network-providers","traffic-counts","browser","email","sharing","contact"], were = new Map([]), ownHash = false;
+        // A hash the page doesn't own leaves the address while the page is still read, before the browser would scroll to
+        // it on its own: one naming a section, or a name a section had (a link from before sections had addresses), for
+        // the section's address; any other for the address alone, the page then going to the point it named itself.
+        // (Compared as written: a name is lowercase words, which no escape spells.)
+        const hashed = ownHash ? "" : location.hash.slice(1), was = names.includes(hashed) ? hashed : were.get(hashed);
+        let point;
+        if (hashed) {
+          if (was === undefined) point = hashed;
+          history.replaceState(history.state, "", (was === undefined ? location.pathname : base + (was && was + "/")) + location.search);
+        }
+        // The section the address names, if one; and what the page goes to with no place kept: the point, else that section.
+        const addressed = () => names.find((name) => location.pathname === base + name + "/"), named = () => point ?? addressed();
+        const entryKey = () => (!keyInState && nav.currentEntry?.key) || history.state?.placeKey || (history.replaceState({ ...history.state, placeKey: newKey() }, ""), history.state.placeKey);
+        // (The entry last arrived at, not the one current when hidden: WebKit hides a page a Back leaves with the next one current.)
+        let key = entryKey(), heldAt, holding, quiet;
+        const kept = () => { const n = store ? store.getItem("place " + key) : history.state?.place; return n == null ? undefined : +n; };
+        const keep = (top) => (store ? store.setItem("place " + key, top) : history.state?.place === top || history.replaceState({ ...history.state, place: top }, ""));
+        const target = () => document.querySelector(":target") ?? (named() && document.getElementById(named()));
+        const aim = () => (heldAt === undefined ? target()?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: heldAt, behavior: "instant" }));
+        const release = () => { holding?.abort(); holding = undefined; sized.disconnect(); clearTimeout(quiet); };
+        // (Let go once built and a second at its place with no change of size, or 30 s short of it: a read that's slow.)
+        const settle = () => { clearTimeout(quiet); quiet = setTimeout(() => (building() ? settle() : release()), heldAt === undefined || Math.abs(scrollY - heldAt) < 1 ? 1000 : 30_000); };
+        const sized = new ResizeObserver(() => (aim(), settle()));
+        const hold = (at) => {
+          release();
+          heldAt = at;
+          if (at === undefined && !location.hash && !named()) return;
+          holding = new AbortController();
+          for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, release, { passive: true, signal: holding.signal });
+          sized.observe(root);
+        };
+        // (A link to the address the page has, or to the section it names already, replaces its entry and keeps its key and
+        // state: the place kept is the replaced one's.)
+        const forget = () => (store ? store.removeItem("place " + key) : history.replaceState({ ...history.state, place: undefined }, ""));
+        if (nav?.activation?.navigationType === "replace") forget();
+        hold(kept());
+        // An entry arrived at, by a step or a link of the page's own (popstate is fired for both): its place, else its section,
+        // else its top (nothing kept: it was never scrolled). Held while the page builds; else put back once, in the frame after
+        // its listeners drew it, as the browser would, so a page's own frame after that still wins (choice.js).
+        addEventListener("popstate", () => {
+          // (The same key: a replace, as above. A step always arrives at another entry, and the point was the first one's.)
+          const left = key;
+          point = undefined;
+          key = entryKey();
+          if (key === left) forget();
+          const at = kept() ?? (location.hash || addressed() ? undefined : 0);
+          if (building()) return hold(at);
+          heldAt = at;
+          requestAnimationFrame(aim);
+        });
+        // (Shown again from the back-forward cache: held too, so the scroll end iOS fires then, reading 0 for a moment, keeps nothing.)
+        addEventListener("pageshow", (event) => event.persisted && hold(kept()));
+        // (Not while it holds: what it holds is the place. Nor hidden while it builds: WebKit hides it after failing its cancelled
+        // reads; nor, storage refused, into the next entry's state, current in WebKit's hide above.)
+        // The address follows the section read, as a scroll ends: the last whose heading is in the window's top third or
+        // above (at the page's end, anywhere in the window: a short last section's never reaches the top third), else the
+        // page's own, above the first; a section not shown (hidden, so no box) is none. Written only when it changes
+        // (Safari limits how often), into the same entry: its key and state, so its kept place, stay.
+        const follow = () => {
+          const line = scrollY + innerHeight < root.scrollHeight - 1 ? innerHeight / 3 : innerHeight;
+          let at = base;
+          for (const name of names) {
+            const top = document.getElementById(name)?.getClientRects()[0]?.top;
+            if (top > line) break;
+            if (top !== undefined) at = base + name + "/";
+          }
+          if (at !== location.pathname) history.replaceState(history.state, "", at + location.search);
+        };
+        addEventListener("scrollend", () => holding || (keep(scrollY), names.length && follow()));
+        document.addEventListener("visibilitychange", () => document.hidden && !holding && !building() && (store || history.state?.placeKey === key) && keep(scrollY));
+        // A link to one of the page's sections, or to the page, from the page: a step within it, as a hash link's was, with
+        // no load; to the address it has, no step. A link to a point in it that's no section (#id) is the browser's, its
+        // hash then taken off the address, unless the page owns it.
+        addEventListener("click", (event) => {
+          const link = event.target.closest?.("a[href]");
+          if (!names.length || !link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || ![null, "", "_self"].includes(link.getAttribute("target"))) return;
+          // (Its attributes: an SVG link's href and target are no strings.)
+          const url = new URL(link.getAttribute("href"), location.href), name = names.find((name) => url.pathname === base + name + "/");
+          if (url.origin !== location.origin || url.search !== location.search || url.hash || (url.pathname !== base && !name)) return;
+          event.preventDefault();
+          const section = name && document.getElementById(name);
+          if (url.pathname !== location.pathname) window.entryPlace.start(url.pathname + url.search, section ? Math.round(section.getBoundingClientRect().top + scrollY) : 0);
+          section ? section.scrollIntoView() : scrollTo({ top: 0 });
+        });
+        addEventListener("hashchange", () => ownHash || history.replaceState(history.state, "", location.pathname + location.search));
+        window.entryPlace = {
+          // An entry the page makes (at url, else the address it has) that starts at the place top, pushed, or with replace the
+          // current one, its state kept, and state added.
+          start(url, top, { replace = false, state = {} } = {}) {
+            // (The entry left keeps where the reader is: a scroll stopped by the page's end can end with no scrollend.)
+            if (!replace && !holding) keep(scrollY);
+            release();
+            // (Storage refused, the place goes in the state the one write makes.)
+            history[replace ? "replaceState" : "pushState"]({ ...(replace && history.state), ...state, ...(keyInState && !replace && { placeKey: newKey() }), ...(!store && { place: top }) }, "", url);
+            key = entryKey();
+            store?.setItem("place " + key, top);
+          },
+          // A step Back to a view the page draws again, called from its popstate listener: the page is building again, held at
+          // the entry's place as on a first build until the page takes data-drawing off. The place, 0 for an entry never
+          // scrolled, or undefined for the section its address names.
+          back() {
+            hold(heldAt);
+            if (heldAt !== undefined) root.setAttribute("data-drawing", "");
+            return heldAt;
+          },
+        };
+      }
+    </script>
+    <!-- /place -->
   </head>
   <body>
     <main>
@@ -170,7 +298,7 @@
         for, in its path and query: series ids, ranges, block hashes, transaction ids or addresses.
       </p>
 
-      <h2 id="logs">Request logs</h2>
+      <h2 id="request-logs">Request logs</h2>
       <p>
         The bitview.space server logs one line per request: the time, the method, the status, the path with its
         query, and how long the answer took. It logs no IP address, no user agent and no other detail about who sent
@@ -182,7 +310,7 @@
         <code>/api/server/logs</code>, so anything in a path or query, an address for example, can be seen there.
       </p>
 
-      <h2 id="mcp">The MCP server</h2>
+      <h2 id="mcp-server">The MCP server</h2>
       <p>
         The MCP server is part of the bitview.space server. Each tool call is answered by the API request it names,
         which is logged as one line like any other request, as above: its path and query show on the
@@ -190,7 +318,7 @@
         no record of what was asked or answered.
       </p>
 
-      <h2 id="network">Network providers</h2>
+      <h2 id="network-providers">Network providers</h2>
       <p>
         Both addresses are served through Cloudflare, which handles every connection, under
         <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>. Cloudflare keeps a record
@@ -212,7 +340,7 @@
         Cloudflare doesn't say whether deleting it drops them.
       </p>
 
-      <h2 id="counts">Published traffic counts</h2>
+      <h2 id="traffic-counts">Published traffic counts</h2>
       <p>
         Counts of requests per day and per hour, by country, browser family, status code, route and more, are public,
         with their full history in a <a href="https://github.com/bitcoinresearchkit/stats">public repository</a>.
@@ -256,5 +384,6 @@
         <a href="/terms/">terms page</a>.
       </p>
     </main>
+    <noscript><!-- page-info-body --><!-- /page-info-body --></noscript>
   </body>
 </html>

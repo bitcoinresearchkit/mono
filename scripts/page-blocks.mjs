@@ -3,7 +3,7 @@
 // each between its own markers.
 // One builder (`withBlocks`), so a page written by either is as the other would leave it. home.mjs writes them into every
 // page and checks them; blog.mjs writes them into the pages it makes.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -147,7 +147,66 @@ const answeredFetch = `/* answered */
         }
       }
       /* /answered */`;
-// ── The reader's place, or the section a link names, kept on a page that builds after it loads, inline in each one (data-drawing on its root) ──
+// ── A page's sections, each at an address of its own, /<page>/<name>/ ──
+
+/** Whether a page's hash is its own state (Studio's charts, benchmarks' machine, the API's search), which the page
+ * keeps in its address: it has no sections either. @param {string} page */
+const ownsHash = (page) => /<html[^>]*\sdata-own-hash[\s>]/.test(page);
+/** Whether a page has no sections: its hash is its own, or its headings are no parts of it (the home's rows, the
+ * blog's posts). @param {string} page */
+const optsOut = (page) => ownsHash(page) || /<html[^>]*\sdata-no-sections[\s>]/.test(page);
+/** A section's name: lowercase words joined by hyphens. */
+export const SECTION_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/**
+ * A page's sections, in its order: each `<h2>` of its markup (not one a script writes, nor one in a template), named by
+ * its own id, else by its `<section>`'s; none on a page that opts out. Each with its heading's markup and, up to the
+ * next, what follows it. Throws on a heading with no name, a name that isn't one, or one twice.
+ * @param {string} page
+ * @returns {{ name: string, heading: string, after: string }[]}
+ */
+export function sectionsOf(page) {
+  if (optsOut(page)) return [];
+  const markup = page.replace(/<!--[\s\S]*?-->|<(script|style|template|noscript)\b[\s\S]*?<\/\1>/gi, "");
+  /** @type {(string | undefined)[]} */
+  const open = [];
+  const found = [];
+  for (const match of markup.matchAll(/<(\/?)(section|h2)\b([^>]*)>/gi)) {
+    const [whole, closing, tag, inside] = match, id = attributes(inside).id;
+    if (tag.toLowerCase() === "section") closing ? open.pop() : open.push(id);
+    else if (!closing) {
+      const start = /** @type {number} */ (match.index) + whole.length, end = markup.indexOf("</h2>", start);
+      found.push({ name: id ?? open.at(-1), heading: markup.slice(start, end), at: end });
+    }
+  }
+  const unnamed = found.filter(({ name }) => name === undefined).map(({ heading }) => `"${heading.replace(/<[^>]*>|\s+/g, " ").trim()}"`);
+  if (unnamed.length) throw new Error(`headings with no name (an id on the h2 or its section; or data-no-sections or data-own-hash on the root): ${unnamed.join(", ")}`);
+  const names = found.map(({ name }) => /** @type {string} */ (name));
+  const wrong = names.filter((name, i) => !SECTION_NAME.test(name) || names.indexOf(name) !== i);
+  if (wrong.length) throw new Error(`section names not lowercase words joined by hyphens, or twice: ${wrong.join(", ")}`);
+  return found.map(({ name, heading, at }, i) => ({ name: /** @type {string} */ (name), heading, after: markup.slice(at, found[i + 1]?.at ?? markup.length) }));
+}
+/** The rows of the moved.txt beside a page: each an address the folder had and where it opens now, both from the
+ * folder's own, tab-separated (the server reads the same file: page_info.rs). Throws on a row that isn't two.
+ * @param {string} file the page @returns {[string, string][]} */
+export const movedOf = (file) => {
+  const moved = join(dirname(file), "moved.txt");
+  if (!existsSync(moved)) return [];
+  // (Split as the server's `lines()` does: a newline ends the last row, and a blank row is no row, refused by both.)
+  const lines = readFileSync(moved, "utf8").split("\n");
+  if (lines.at(-1) === "") lines.pop();
+  return lines.map((line) => {
+    const row = line.split("\t");
+    if (row.length !== 2 || !row.every((address) => address.startsWith("/"))) throw new Error(`${relative(SITE, moved)}: not an old and a new address: ${line}`);
+    return /** @type {[string, string]} */ (row);
+  });
+};
+/** A folder's address as a page's links write it, from its page's path. @param {string} file */
+export const pageAddress = (file) => {
+  const folder = relative(SITE, dirname(file));
+  return folder ? `/${folder}/` : "/";
+};
+
+// ── The reader's place, or the section a link names, kept on a page that builds after it loads or has sections, inline in each one (data-drawing on its root) ──
 
 // (The browser's own restore can't keep it: it puts the place back once, early, while the page is still short of the rows
 // that land later, and it never waits for a view a page draws again after a step Back. So the page restores it itself
@@ -158,7 +217,14 @@ const answeredFetch = `/* answered */
 // the Back that state misses: a reload on a growing page still lands where the reader was. Pages make entries and redraw
 // on a Back through `entryPlace`. Not the Navigation API's intercept({ scroll: "manual" }) and scroll(): it restores once,
 // when told, so a page growing after would still need the hold, and Firefox ESR has no Navigation API.)
-const placeKept = `<!-- place -->
+// (A section's address is a path, not a hash, as a hash never reaches the server, so it can't have its own head and card.
+// And no address keeps a hash the page doesn't own as state: a URL with none is one the browser never scrolls on its own,
+// after the place was put back. On iOS a pull-to-refresh's finger lets go of the hold, and Safari's own scroll to the
+// hash then wrote over the kept place.)
+/** @param {string} page @param {string} file */
+const placeKept = (page, file) => {
+  const names = sectionsOf(page).map(({ name }) => name), were = movedOf(file).map(([from, to]) => [from.slice(1, -1), to.slice(1, -1)]), literal = (/** @type {unknown} */ value) => JSON.stringify(value).replaceAll("<", "\\u003c");
+  return `<!-- place -->
     <script>
       // Written into the page by home.mjs. The page puts the reader's place back itself, kept for each history entry as a
       // scroll ends and as the page is hidden. While it builds it holds that place (else the section its address names) on
@@ -170,12 +236,28 @@ const placeKept = `<!-- place -->
         try { store = sessionStorage; history.scrollRestoration = "manual"; } catch {}
         const root = document.documentElement, building = () => root.hasAttribute("data-drawing"), nav = window.navigation;
         const newKey = () => String(Math.random()), keyInState = !store || !nav;
+        // The page's sections, in its order, each at base + its name + "/" (home.mjs reads them from the page), and the
+        // names they had once, by the old one ("" for the page itself).
+        const base = ${literal(pageAddress(file))}, names = ${literal(names)}, were = new Map(${literal(were)}), ownHash = ${ownsHash(page)};
+        // A hash the page doesn't own leaves the address while the page is still read, before the browser would scroll to
+        // it on its own: one naming a section, or a name a section had (a link from before sections had addresses), for
+        // the section's address; any other for the address alone, the page then going to the point it named itself.
+        // (Compared as written: a name is lowercase words, which no escape spells.)
+        const hashed = ownHash ? "" : location.hash.slice(1), was = names.includes(hashed) ? hashed : were.get(hashed);
+        let point;
+        if (hashed) {
+          if (was === undefined) point = hashed;
+          history.replaceState(history.state, "", (was === undefined ? location.pathname : base + (was && was + "/")) + location.search);
+        }
+        // The section the address names, if one; and what the page goes to with no place kept: the point, else that section.
+        const addressed = () => names.find((name) => location.pathname === base + name + "/"), named = () => point ?? addressed();
         const entryKey = () => (!keyInState && nav.currentEntry?.key) || history.state?.placeKey || (history.replaceState({ ...history.state, placeKey: newKey() }, ""), history.state.placeKey);
         // (The entry last arrived at, not the one current when hidden: WebKit hides a page a Back leaves with the next one current.)
         let key = entryKey(), heldAt, holding, quiet;
         const kept = () => { const n = store ? store.getItem("place " + key) : history.state?.place; return n == null ? undefined : +n; };
         const keep = (top) => (store ? store.setItem("place " + key, top) : history.state?.place === top || history.replaceState({ ...history.state, place: top }, ""));
-        const aim = () => (heldAt === undefined ? document.querySelector(":target")?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: heldAt, behavior: "instant" }));
+        const target = () => document.querySelector(":target") ?? (named() && document.getElementById(named()));
+        const aim = () => (heldAt === undefined ? target()?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: heldAt, behavior: "instant" }));
         const release = () => { holding?.abort(); holding = undefined; sized.disconnect(); clearTimeout(quiet); };
         // (Let go once built and a second at its place with no change of size, or 30 s short of it: a read that's slow.)
         const settle = () => { clearTimeout(quiet); quiet = setTimeout(() => (building() ? settle() : release()), heldAt === undefined || Math.abs(scrollY - heldAt) < 1 ? 1000 : 30_000); };
@@ -183,7 +265,7 @@ const placeKept = `<!-- place -->
         const hold = (at) => {
           release();
           heldAt = at;
-          if (at === undefined && !location.hash) return;
+          if (at === undefined && !location.hash && !named()) return;
           holding = new AbortController();
           for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, release, { passive: true, signal: holding.signal });
           sized.observe(root);
@@ -197,11 +279,12 @@ const placeKept = `<!-- place -->
         // else its top (nothing kept: it was never scrolled). Held while the page builds; else put back once, in the frame after
         // its listeners drew it, as the browser would, so a page's own frame after that still wins (choice.js).
         addEventListener("popstate", () => {
-          // (The same key: a replace, as above. A step always arrives at another entry.)
+          // (The same key: a replace, as above. A step always arrives at another entry, and the point was the first one's.)
           const left = key;
+          point = undefined;
           key = entryKey();
           if (key === left) forget();
-          const at = kept() ?? (location.hash ? undefined : 0);
+          const at = kept() ?? (location.hash || addressed() ? undefined : 0);
           if (building()) return hold(at);
           heldAt = at;
           requestAnimationFrame(aim);
@@ -210,8 +293,37 @@ const placeKept = `<!-- place -->
         addEventListener("pageshow", (event) => event.persisted && hold(kept()));
         // (Not while it holds: what it holds is the place. Nor hidden while it builds: WebKit hides it after failing its cancelled
         // reads; nor, storage refused, into the next entry's state, current in WebKit's hide above.)
-        addEventListener("scrollend", () => holding || keep(scrollY));
+        // The address follows the section read, as a scroll ends: the last whose heading is in the window's top third or
+        // above (at the page's end, anywhere in the window: a short last section's never reaches the top third), else the
+        // page's own, above the first; a section not shown (hidden, so no box) is none. Written only when it changes
+        // (Safari limits how often), into the same entry: its key and state, so its kept place, stay.
+        const follow = () => {
+          const line = scrollY + innerHeight < root.scrollHeight - 1 ? innerHeight / 3 : innerHeight;
+          let at = base;
+          for (const name of names) {
+            const top = document.getElementById(name)?.getClientRects()[0]?.top;
+            if (top > line) break;
+            if (top !== undefined) at = base + name + "/";
+          }
+          if (at !== location.pathname) history.replaceState(history.state, "", at + location.search);
+        };
+        addEventListener("scrollend", () => holding || (keep(scrollY), names.length && follow()));
         document.addEventListener("visibilitychange", () => document.hidden && !holding && !building() && (store || history.state?.placeKey === key) && keep(scrollY));
+        // A link to one of the page's sections, or to the page, from the page: a step within it, as a hash link's was, with
+        // no load; to the address it has, no step. A link to a point in it that's no section (#id) is the browser's, its
+        // hash then taken off the address, unless the page owns it.
+        addEventListener("click", (event) => {
+          const link = event.target.closest?.("a[href]");
+          if (!names.length || !link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || ![null, "", "_self"].includes(link.getAttribute("target"))) return;
+          // (Its attributes: an SVG link's href and target are no strings.)
+          const url = new URL(link.getAttribute("href"), location.href), name = names.find((name) => url.pathname === base + name + "/");
+          if (url.origin !== location.origin || url.search !== location.search || url.hash || (url.pathname !== base && !name)) return;
+          event.preventDefault();
+          const section = name && document.getElementById(name);
+          if (url.pathname !== location.pathname) window.entryPlace.start(url.pathname + url.search, section ? Math.round(section.getBoundingClientRect().top + scrollY) : 0);
+          section ? section.scrollIntoView() : scrollTo({ top: 0 });
+        });
+        addEventListener("hashchange", () => ownHash || history.replaceState(history.state, "", location.pathname + location.search));
         window.entryPlace = {
           // An entry the page makes (at url, else the address it has) that starts at the place top, pushed, or with replace the
           // current one, its state kept, and state added.
@@ -236,6 +348,7 @@ const placeKept = `<!-- place -->
       }
     </script>
     <!-- /place -->`;
+};
 // ── The motion curves, each in the pages that move on it ──
 
 const CURVES = {
@@ -340,15 +453,18 @@ const modulesBlock = (/** @type {string} */ page, /** @type {string} */ file) =>
 // page holds exactly one opening marker and one closing marker after it, or the run stops at it rather than cut what
 // lies between.)
 const atFirstStyle = (/** @type {string} */ page, /** @type {string} */ block) => (/<style>/.test(page) ? page.replace(/<style>\n?/, (tag) => `${tag}      ${block}\n`) : null);
-// (A page that builds after it loads, unless it keeps its own place: Studio's gallery's.)
-const keepsPlace = (/** @type {string} */ page) => /<html[^>]*\sdata-drawing[\s>]/.test(page) && !/<html[^>]*\sdata-own-place[\s>]/.test(page);
+// (A page that builds after it loads, or has sections, unless it keeps its own place: Studio's gallery's.)
+// (Sections it can't read count: the block's own writing says why.)
+// (A page whose headings sectionsOf refuses keeps the block: home.mjs's sections step says what's wrong with them.)
+const hasSections = (/** @type {string} */ page) => { try { return sectionsOf(page).length > 0; } catch { return true; } };
+const keepsPlace = (/** @type {string} */ page) => (/<html[^>]*\sdata-drawing[\s>]/.test(page) || hasSections(page)) && !/<html[^>]*\sdata-own-place[\s>]/.test(page);
 const BLOCKS = [
   { name: "fallback fonts", text: fallbackFonts, place: atFirstStyle },
   { name: "craft rules", text: () => craftRules, place: atFirstStyle },
   { name: "motion curves", text: motionCurves, place: atFirstStyle },
   { name: "answered", text: () => answeredFetch, adds: false, place: atFirstStyle },
   {
-    name: "place", marks: ["<!-- place -->", "<!-- /place -->"], text: (/** @type {string} */ page) => (keepsPlace(page) ? placeKept : null),
+    name: "place", marks: ["<!-- place -->", "<!-- /place -->"], text: (/** @type {string} */ page, /** @type {string} */ file) => (keepsPlace(page) ? placeKept(page, file) : null),
     place: (/** @type {string} */ page, /** @type {string} */ block) => (/\n {2}<\/head>/.test(page) ? page.replace(/\n {2}<\/head>/, `\n    ${block}\n  </head>`) : null),
   },
   {

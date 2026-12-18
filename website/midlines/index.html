@@ -11,17 +11,21 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <!-- /launch -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#f4f3ef" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0e1113" media="(prefers-color-scheme: dark)" />
+    <meta name="routes" content="listed" />
+    <!-- (What the server writes for each address, the page's and each section's, from page-info.json.gz, which scripts/home.mjs writes from these and the page's headings.) -->
+    <!-- page-info-head -->
     <title>Midlines · Bitview</title>
     <meta name="description" content="How far Bitcoin's price is from the line it has sat closest to since 2017, and how rare a gap that wide has been, among price models, the price's averages of a year or more, and cost bases of the whole supply, of its long-term, awake and mobile holders and of coins 150 days old or more." />
     <link rel="canonical" href="https://bitview.space/midlines/" />
-    <meta property="og:type" content="website" />
     <meta property="og:url" content="https://bitview.space/midlines/" />
-    <meta property="og:site_name" content="Bitview" />
     <meta property="og:title" content="Midlines · Bitview" />
     <meta property="og:description" content="How far Bitcoin's price is from the line it has sat closest to since 2017, and how rare a gap that wide has been." />
+    <!-- /page-info-head -->
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f4f3ef" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0e1113" media="(prefers-color-scheme: dark)" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Bitview" />
     <meta property="og:image" content="https://bitview.space/assets/cards/midlines.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -919,12 +923,28 @@
         try { store = sessionStorage; history.scrollRestoration = "manual"; } catch {}
         const root = document.documentElement, building = () => root.hasAttribute("data-drawing"), nav = window.navigation;
         const newKey = () => String(Math.random()), keyInState = !store || !nav;
+        // The page's sections, in its order, each at base + its name + "/" (home.mjs reads them from the page), and the
+        // names they had once, by the old one ("" for the page itself).
+        const base = "/midlines/", names = ["candidates","left-out","gap","how-its-computed"], were = new Map([]), ownHash = false;
+        // A hash the page doesn't own leaves the address while the page is still read, before the browser would scroll to
+        // it on its own: one naming a section, or a name a section had (a link from before sections had addresses), for
+        // the section's address; any other for the address alone, the page then going to the point it named itself.
+        // (Compared as written: a name is lowercase words, which no escape spells.)
+        const hashed = ownHash ? "" : location.hash.slice(1), was = names.includes(hashed) ? hashed : were.get(hashed);
+        let point;
+        if (hashed) {
+          if (was === undefined) point = hashed;
+          history.replaceState(history.state, "", (was === undefined ? location.pathname : base + (was && was + "/")) + location.search);
+        }
+        // The section the address names, if one; and what the page goes to with no place kept: the point, else that section.
+        const addressed = () => names.find((name) => location.pathname === base + name + "/"), named = () => point ?? addressed();
         const entryKey = () => (!keyInState && nav.currentEntry?.key) || history.state?.placeKey || (history.replaceState({ ...history.state, placeKey: newKey() }, ""), history.state.placeKey);
         // (The entry last arrived at, not the one current when hidden: WebKit hides a page a Back leaves with the next one current.)
         let key = entryKey(), heldAt, holding, quiet;
         const kept = () => { const n = store ? store.getItem("place " + key) : history.state?.place; return n == null ? undefined : +n; };
         const keep = (top) => (store ? store.setItem("place " + key, top) : history.state?.place === top || history.replaceState({ ...history.state, place: top }, ""));
-        const aim = () => (heldAt === undefined ? document.querySelector(":target")?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: heldAt, behavior: "instant" }));
+        const target = () => document.querySelector(":target") ?? (named() && document.getElementById(named()));
+        const aim = () => (heldAt === undefined ? target()?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: heldAt, behavior: "instant" }));
         const release = () => { holding?.abort(); holding = undefined; sized.disconnect(); clearTimeout(quiet); };
         // (Let go once built and a second at its place with no change of size, or 30 s short of it: a read that's slow.)
         const settle = () => { clearTimeout(quiet); quiet = setTimeout(() => (building() ? settle() : release()), heldAt === undefined || Math.abs(scrollY - heldAt) < 1 ? 1000 : 30_000); };
@@ -932,7 +952,7 @@
         const hold = (at) => {
           release();
           heldAt = at;
-          if (at === undefined && !location.hash) return;
+          if (at === undefined && !location.hash && !named()) return;
           holding = new AbortController();
           for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, release, { passive: true, signal: holding.signal });
           sized.observe(root);
@@ -946,11 +966,12 @@
         // else its top (nothing kept: it was never scrolled). Held while the page builds; else put back once, in the frame after
         // its listeners drew it, as the browser would, so a page's own frame after that still wins (choice.js).
         addEventListener("popstate", () => {
-          // (The same key: a replace, as above. A step always arrives at another entry.)
+          // (The same key: a replace, as above. A step always arrives at another entry, and the point was the first one's.)
           const left = key;
+          point = undefined;
           key = entryKey();
           if (key === left) forget();
-          const at = kept() ?? (location.hash ? undefined : 0);
+          const at = kept() ?? (location.hash || addressed() ? undefined : 0);
           if (building()) return hold(at);
           heldAt = at;
           requestAnimationFrame(aim);
@@ -959,8 +980,37 @@
         addEventListener("pageshow", (event) => event.persisted && hold(kept()));
         // (Not while it holds: what it holds is the place. Nor hidden while it builds: WebKit hides it after failing its cancelled
         // reads; nor, storage refused, into the next entry's state, current in WebKit's hide above.)
-        addEventListener("scrollend", () => holding || keep(scrollY));
+        // The address follows the section read, as a scroll ends: the last whose heading is in the window's top third or
+        // above (at the page's end, anywhere in the window: a short last section's never reaches the top third), else the
+        // page's own, above the first; a section not shown (hidden, so no box) is none. Written only when it changes
+        // (Safari limits how often), into the same entry: its key and state, so its kept place, stay.
+        const follow = () => {
+          const line = scrollY + innerHeight < root.scrollHeight - 1 ? innerHeight / 3 : innerHeight;
+          let at = base;
+          for (const name of names) {
+            const top = document.getElementById(name)?.getClientRects()[0]?.top;
+            if (top > line) break;
+            if (top !== undefined) at = base + name + "/";
+          }
+          if (at !== location.pathname) history.replaceState(history.state, "", at + location.search);
+        };
+        addEventListener("scrollend", () => holding || (keep(scrollY), names.length && follow()));
         document.addEventListener("visibilitychange", () => document.hidden && !holding && !building() && (store || history.state?.placeKey === key) && keep(scrollY));
+        // A link to one of the page's sections, or to the page, from the page: a step within it, as a hash link's was, with
+        // no load; to the address it has, no step. A link to a point in it that's no section (#id) is the browser's, its
+        // hash then taken off the address, unless the page owns it.
+        addEventListener("click", (event) => {
+          const link = event.target.closest?.("a[href]");
+          if (!names.length || !link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || ![null, "", "_self"].includes(link.getAttribute("target"))) return;
+          // (Its attributes: an SVG link's href and target are no strings.)
+          const url = new URL(link.getAttribute("href"), location.href), name = names.find((name) => url.pathname === base + name + "/");
+          if (url.origin !== location.origin || url.search !== location.search || url.hash || (url.pathname !== base && !name)) return;
+          event.preventDefault();
+          const section = name && document.getElementById(name);
+          if (url.pathname !== location.pathname) window.entryPlace.start(url.pathname + url.search, section ? Math.round(section.getBoundingClientRect().top + scrollY) : 0);
+          section ? section.scrollIntoView() : scrollTo({ top: 0 });
+        });
+        addEventListener("hashchange", () => ownHash || history.replaceState(history.state, "", location.pathname + location.search));
         window.entryPlace = {
           // An entry the page makes (at url, else the address it has) that starts at the place top, pushed, or with replace the
           // current one, its state kept, and state added.
@@ -998,7 +1048,7 @@
           </div>
         </header>
         <div class="answer" id="answer" aria-live="polite">
-          <h1 class="reading"><span class="lead"><span id="when"></span>Bitcoin <span id="verb">is</span></span> <span class="big"><b class="num" id="gap">&nbsp;</b><span class="side" id="side"></span></span> <span class="ref"><i class="key" aria-hidden="true"></i><span class="name" id="name">&nbsp;</span></span></h1>
+          <h1 class="reading"><span class="lead"><span id="when"></span>Bitcoin <span id="verb">is</span></span> <span class="big"><b class="num" id="gap-figure">&nbsp;</b><span class="side" id="side"></span></span> <span class="ref"><i class="key" aria-hidden="true"></i><span class="name" id="name">&nbsp;</span></span></h1>
           <div class="also"><p class="further" id="further">&nbsp;</p><button type="button" class="picked" id="picked" hidden>Back to #1 ×</button></div>
         </div>
         <figure class="chart" id="chart" tabindex="0" aria-label="Above, Bitcoin's price and the line in dollars, every other candidate in grey behind them; under it, the price's gap to the line, above it or below"></figure>
@@ -1006,7 +1056,7 @@
         <div class="failed-say" id="failed" role="alert" hidden></div>
       </section>
 
-      <section class="part shell" id="ranking">
+      <section class="part shell" id="candidates">
         <h2>The candidates</h2>
         <p class="lede" id="why" hidden></p>
         <p class="meaning" id="meaning" hidden></p>
@@ -1023,12 +1073,12 @@
         <p class="note" id="checked"></p>
       </section>
 
-      <section class="part shell" id="beside" hidden>
+      <section class="part shell" id="left-out" hidden>
         <h2>What its lead leaves out</h2>
         <ol class="facts" id="facts"></ol>
       </section>
 
-      <section class="part shell" id="measured">
+      <section class="part shell" id="gap">
         <h2>How the gap is measured</h2>
         <p class="body">Each day, the price closes some distance above or below a line. A line's typical gap is the middle of those distances: on half the days since <span data-n="from"></span> the price was closer to it, on the other half further.</p>
         <p class="body">Its score is the average of the gaps, measured as ratios: a fall from $100,000 to $50,000 weighs the same as one from $1,000 to $500, and a price twice the line the same as one half of it. It's the mean of the gaps' logarithms, written as the gap it comes to: a percent, or from <span data-n="times"></span> times the line, how many times it.</p>
@@ -1037,7 +1087,7 @@
       </section>
 
 
-      <section class="part shell">
+      <section class="part shell" id="how-its-computed">
         <h2>How it's computed</h2>
         <ol class="rules">
           <li>Every line Bitview serves that is an average, a median or a published model in its own right, and the price's own averages.</li>
@@ -1061,10 +1111,10 @@
     <script type="module">
       // (The worker starts before the page's own modules load, so its reads run beside them. What it says before the
       // page can take it is kept, then taken in order.)
-      const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
+      const worker = new Worker("/midlines/worker.js", { type: "module" });
       /** @type {Event[]} */ const early = [];
       worker.onmessage = worker.onerror = (event) => void early.push(event);
-      const [{ Line, Custom, LINE_WIDTH }, { apart, fullName, inSentence, bareName, plainName, ranking, words, Unheld, NUMBERS, dated, ratioOn, further, SAME_DAY, COLUMNS, KNOWN, HOLD, FOLLOW, SHOWN, FROM }, { heroChart, priceSeries, short }, { chooser }, { missedNote }, { term, define, described }] = await Promise.all([import("/modules/bitview-charts/index.js"), import("./study.js"), import("../assets/lines/chart.js"), import("../assets/lines/choice.js"), import("../assets/lines/missed.js"), import("../assets/terms/terms.js")]);
+      const [{ Line, Custom, LINE_WIDTH }, { apart, fullName, inSentence, bareName, plainName, ranking, words, Unheld, NUMBERS, dated, ratioOn, further, SAME_DAY, COLUMNS, KNOWN, HOLD, FOLLOW, SHOWN, FROM }, { heroChart, priceSeries, short }, { chooser }, { missedNote }, { term, define, described }] = await Promise.all([import("/modules/bitview-charts/index.js"), import("/midlines/study.js"), import("/assets/lines/chart.js"), import("/assets/lines/choice.js"), import("/assets/lines/missed.js"), import("/assets/terms/terms.js")]);
 
       // (The method's numbers in the page's own words, from the study, none typed twice.)
       for (const e of document.querySelectorAll("[data-n]")) e.textContent = NUMBERS[/** @type {keyof typeof NUMBERS} */ (/** @type {HTMLElement} */ (e).dataset.n)];
@@ -1237,15 +1287,15 @@
           (retry.textContent = again ? "Trying again…" : "Try again"), retry.setAttribute("aria-disabled", String(again));
           retry.setAttribute("aria-label", `${nameOf(id)} couldn't be read: ${again ? "trying again" : "try again"}`);
           choice.id && !again ? (retry.dataset.retry = "") : delete retry.dataset.retry;
-          put("gap", "—"), put("side", ""), put("further", `${nameOf(id)} couldn't be read. `, retry);
+          put("gap-figure", "—"), put("side", ""), put("further", `${nameOf(id)} couldn't be read. `, retry);
           return;
         }
         // (A retry that goes, its line read, hands focus to the chart, where the line now is.)
         if (document.activeElement === retry) $("chart").focus({ preventScroll: true });
-        if (!line || !ratio || !(line[day] > 0)) return void (put("gap", "\u00a0"), put("side", ""), put("further", "\u00a0"));
+        if (!line || !ratio || !(line[day] > 0)) return void (put("gap-figure", "\u00a0"), put("side", ""), put("further", "\u00a0"));
         const r = ratio[day], side = r >= 1 ? "above" : "below", today = day === last, gap = sized(r);
         // (A gap said as times the line takes no side: "Bitcoin is 65× the …".)
-        put("gap", ...digits(gap)), put("side", gap.endsWith("×") ? "" : side), put("verb", today ? "is" : "was");
+        put("gap-figure", ...digits(gap)), put("side", gap.endsWith("×") ? "" : side), put("verb", today ? "is" : "was");
         put("when", today ? "" : `On ${dated(day)}, `);
         const own = id === first(), spread = own ? row?.spread : undefined;
         put("further", !row ? "\u00a0" : !own ? standing(row) : spread && today ? `Further ${side} than on ${further(spread, r)}% of days since ${NUMBERS.from}.` : "\u00a0");
@@ -1363,7 +1413,7 @@
         $("unranked").textContent = left.length ? `Not held, with no value on some days since ${NUMBERS.from}: ${left.map(fullName).join(", ")}.` : "";
         // (A board the words' facts no longer hold on, one made here from today's data, leaves them out, with
         // the method's words on them, and says so: the page never states a claim it can't stand by.)
-        for (const id of ["why", "meaning", "beside", "rule"]) $(id).hidden = !w;
+        for (const id of ["why", "meaning", "left-out", "rule"]) $(id).hidden = !w;
         $("left").textContent = w ? w.left : "The claim isn't shown for this ranking: its words were checked on another.";
         if (!w) return;
         $("facts").replaceChildren(...w.facts.map((fact) => el("li", "", fact)));
@@ -1419,5 +1469,6 @@
       (worker.onerror = (event) => fail(/** @type {ErrorEvent} */ (event).message || "its worker couldn't start")), (worker.onmessage = took);
       for (const event of early) event instanceof MessageEvent ? took(event) : fail(/** @type {ErrorEvent} */ (event).message || "its worker couldn't start");
     </script>
+    <noscript><!-- page-info-body --><!-- /page-info-body --></noscript>
   </body>
 </html>

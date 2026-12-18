@@ -10,17 +10,21 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <!-- /launch -->
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f2" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />
+    <meta name="routes" content="listed" />
+    <!-- (What the server writes for each address, the page's and each section's, from page-info.json.gz, which scripts/home.mjs writes from these and the page's headings.) -->
+    <!-- page-info-head -->
     <title>Stack · Bitview</title>
     <meta name="description" content="Dollar-cost averaging that saves from each all-time high and buys bitcoin from the cycle's floor: what any plan since 2013 would be worth, beside the plain plan buying the same each time, and how every start and length turned out." />
     <link rel="canonical" href="https://bitview.space/stack/" />
-    <meta property="og:type" content="website" />
     <meta property="og:url" content="https://bitview.space/stack/" />
-    <meta property="og:site_name" content="Bitview" />
     <meta property="og:title" content="Stack on Bitview" />
     <meta property="og:description" content="Dollar-cost averaging that saves from each all-time high and buys bitcoin from the cycle's floor: what any plan since 2013 would be worth, beside the plain plan buying the same each time, and how every start and length turned out." />
+    <!-- /page-info-head -->
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f2" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Bitview" />
     <meta property="og:image" content="https://bitview.space/assets/cards/stack.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -1651,12 +1655,28 @@
         try { store = sessionStorage; history.scrollRestoration = "manual"; } catch {}
         const root = document.documentElement, building = () => root.hasAttribute("data-drawing"), nav = window.navigation;
         const newKey = () => String(Math.random()), keyInState = !store || !nav;
+        // The page's sections, in its order, each at base + its name + "/" (home.mjs reads them from the page), and the
+        // names they had once, by the old one ("" for the page itself).
+        const base = "/stack/", names = ["plan","breakdown","today","smart-vs-plain","every-start"], were = new Map([]), ownHash = false;
+        // A hash the page doesn't own leaves the address while the page is still read, before the browser would scroll to
+        // it on its own: one naming a section, or a name a section had (a link from before sections had addresses), for
+        // the section's address; any other for the address alone, the page then going to the point it named itself.
+        // (Compared as written: a name is lowercase words, which no escape spells.)
+        const hashed = ownHash ? "" : location.hash.slice(1), was = names.includes(hashed) ? hashed : were.get(hashed);
+        let point;
+        if (hashed) {
+          if (was === undefined) point = hashed;
+          history.replaceState(history.state, "", (was === undefined ? location.pathname : base + (was && was + "/")) + location.search);
+        }
+        // The section the address names, if one; and what the page goes to with no place kept: the point, else that section.
+        const addressed = () => names.find((name) => location.pathname === base + name + "/"), named = () => point ?? addressed();
         const entryKey = () => (!keyInState && nav.currentEntry?.key) || history.state?.placeKey || (history.replaceState({ ...history.state, placeKey: newKey() }, ""), history.state.placeKey);
         // (The entry last arrived at, not the one current when hidden: WebKit hides a page a Back leaves with the next one current.)
         let key = entryKey(), heldAt, holding, quiet;
         const kept = () => { const n = store ? store.getItem("place " + key) : history.state?.place; return n == null ? undefined : +n; };
         const keep = (top) => (store ? store.setItem("place " + key, top) : history.state?.place === top || history.replaceState({ ...history.state, place: top }, ""));
-        const aim = () => (heldAt === undefined ? document.querySelector(":target")?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: heldAt, behavior: "instant" }));
+        const target = () => document.querySelector(":target") ?? (named() && document.getElementById(named()));
+        const aim = () => (heldAt === undefined ? target()?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: heldAt, behavior: "instant" }));
         const release = () => { holding?.abort(); holding = undefined; sized.disconnect(); clearTimeout(quiet); };
         // (Let go once built and a second at its place with no change of size, or 30 s short of it: a read that's slow.)
         const settle = () => { clearTimeout(quiet); quiet = setTimeout(() => (building() ? settle() : release()), heldAt === undefined || Math.abs(scrollY - heldAt) < 1 ? 1000 : 30_000); };
@@ -1664,7 +1684,7 @@
         const hold = (at) => {
           release();
           heldAt = at;
-          if (at === undefined && !location.hash) return;
+          if (at === undefined && !location.hash && !named()) return;
           holding = new AbortController();
           for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, release, { passive: true, signal: holding.signal });
           sized.observe(root);
@@ -1678,11 +1698,12 @@
         // else its top (nothing kept: it was never scrolled). Held while the page builds; else put back once, in the frame after
         // its listeners drew it, as the browser would, so a page's own frame after that still wins (choice.js).
         addEventListener("popstate", () => {
-          // (The same key: a replace, as above. A step always arrives at another entry.)
+          // (The same key: a replace, as above. A step always arrives at another entry, and the point was the first one's.)
           const left = key;
+          point = undefined;
           key = entryKey();
           if (key === left) forget();
-          const at = kept() ?? (location.hash ? undefined : 0);
+          const at = kept() ?? (location.hash || addressed() ? undefined : 0);
           if (building()) return hold(at);
           heldAt = at;
           requestAnimationFrame(aim);
@@ -1691,8 +1712,37 @@
         addEventListener("pageshow", (event) => event.persisted && hold(kept()));
         // (Not while it holds: what it holds is the place. Nor hidden while it builds: WebKit hides it after failing its cancelled
         // reads; nor, storage refused, into the next entry's state, current in WebKit's hide above.)
-        addEventListener("scrollend", () => holding || keep(scrollY));
+        // The address follows the section read, as a scroll ends: the last whose heading is in the window's top third or
+        // above (at the page's end, anywhere in the window: a short last section's never reaches the top third), else the
+        // page's own, above the first; a section not shown (hidden, so no box) is none. Written only when it changes
+        // (Safari limits how often), into the same entry: its key and state, so its kept place, stay.
+        const follow = () => {
+          const line = scrollY + innerHeight < root.scrollHeight - 1 ? innerHeight / 3 : innerHeight;
+          let at = base;
+          for (const name of names) {
+            const top = document.getElementById(name)?.getClientRects()[0]?.top;
+            if (top > line) break;
+            if (top !== undefined) at = base + name + "/";
+          }
+          if (at !== location.pathname) history.replaceState(history.state, "", at + location.search);
+        };
+        addEventListener("scrollend", () => holding || (keep(scrollY), names.length && follow()));
         document.addEventListener("visibilitychange", () => document.hidden && !holding && !building() && (store || history.state?.placeKey === key) && keep(scrollY));
+        // A link to one of the page's sections, or to the page, from the page: a step within it, as a hash link's was, with
+        // no load; to the address it has, no step. A link to a point in it that's no section (#id) is the browser's, its
+        // hash then taken off the address, unless the page owns it.
+        addEventListener("click", (event) => {
+          const link = event.target.closest?.("a[href]");
+          if (!names.length || !link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || ![null, "", "_self"].includes(link.getAttribute("target"))) return;
+          // (Its attributes: an SVG link's href and target are no strings.)
+          const url = new URL(link.getAttribute("href"), location.href), name = names.find((name) => url.pathname === base + name + "/");
+          if (url.origin !== location.origin || url.search !== location.search || url.hash || (url.pathname !== base && !name)) return;
+          event.preventDefault();
+          const section = name && document.getElementById(name);
+          if (url.pathname !== location.pathname) window.entryPlace.start(url.pathname + url.search, section ? Math.round(section.getBoundingClientRect().top + scrollY) : 0);
+          section ? section.scrollIntoView() : scrollTo({ top: 0 });
+        });
+        addEventListener("hashchange", () => ownHash || history.replaceState(history.state, "", location.pathname + location.search));
         window.entryPlace = {
           // An entry the page makes (at url, else the address it has) that starts at the place top, pushed, or with replace the
           // current one, its state kept, and state added.
@@ -1760,8 +1810,8 @@
           </section>
 
           <div class="side">
-            <section class="card plan" aria-labelledby="plan-title">
-              <h2 id="plan-title">Your plan</h2>
+            <section class="card plan" aria-labelledby="plan">
+              <h2 id="plan">Your plan</h2>
               <label class="amount">$<input id="amount" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Dollars a buy" value="100" /></label>
               <p class="each" id="note" role="status">saved each time</p>
               <div class="chips" role="group" aria-label="Quick amounts">
@@ -1782,8 +1832,8 @@
               </dl>
             </section>
 
-            <section class="card facts" aria-labelledby="facts-title">
-              <h2 id="facts-title">Breakdown</h2>
+            <section class="card facts" aria-labelledby="breakdown">
+              <h2 id="breakdown">Breakdown</h2>
               <dl class="rows">
                 <div data-fact="bought"><dt>Bitcoin bought<small>&nbsp;</small></dt><dd><span class="bone"></span></dd></div>
                 <div data-fact="spent"><dt>Put in<small>&nbsp;</small></dt><dd><span class="bone"></span></dd></div>
@@ -1795,8 +1845,8 @@
 
           </div>
 
-          <section class="card today" id="today" aria-labelledby="today-title">
-            <div class="head"><h2 id="today-title">Today</h2><span class="phase" id="today-phase"><span class="bone" style="--w: 7ch"></span></span></div>
+          <section class="card today" id="today-card" aria-labelledby="today">
+            <div class="head"><h2 id="today">Today</h2><span class="phase" id="today-phase"><span class="bone" style="--w: 7ch"></span></span></div>
             <div class="now">
               <p class="act" id="today-act"><span class="bone" style="--w: 9ch"></span> <span class="bone narrow" style="--w: 60%"></span></p>
               <p class="why" id="today-why"><span class="bone" style="--w: 100%"></span> <span class="bone narrow" style="--w: 100%"></span> <span class="bone" style="--w: 60%"></span></p>
@@ -1807,9 +1857,9 @@
             </dl>
           </section>
 
-          <section class="card smart" id="smart" aria-labelledby="smart-title">
+          <section class="card smart" id="smart" aria-labelledby="smart-vs-plain">
             <div class="words">
-              <h2 id="smart-title">Smart vs plain</h2>
+              <h2 id="smart-vs-plain">Smart vs plain</h2>
               <ol class="steps" id="steps" aria-label="The smart plan's steps, from a high to the next"></ol>
               <p class="rule">The plain plan buys the same amount every time.</p>
               <p class="verdict" id="verdict">&nbsp;</p>
@@ -1830,9 +1880,9 @@
           </section>
         </div>
 
-        <section class="card atlas" id="atlas" aria-labelledby="map-title" inert>
+        <section class="card atlas" id="atlas" aria-labelledby="every-start" inert>
           <div class="map-head">
-            <h2 id="map-title">Every start, every length</h2>
+            <h2 id="every-start">Every start, every length</h2>
             <div class="pills" role="group" aria-label="The map shows">
               <button type="button" class="pill" data-atlas="returns">Return</button>
               <button type="button" class="pill" data-atlas="edge">Smart vs plain</button>
@@ -2415,7 +2465,7 @@
 
       /** As of yesterday's close while today's day is still open. */
       function advise() {
-        $("today").hidden = !comparable;
+        $("today-card").hidden = !comparable;
         if (!comparable) return;
         const open = last >= Math.floor((Date.now() - ORIGIN) / DAY), d = open ? last - 1 : last, from = state.from;
         let cash = 0, spend = 0;
@@ -3103,7 +3153,7 @@
           if (comparable) requestAnimationFrame(() => document.documentElement.removeAttribute("data-drawing"));
         } catch (error) {
           $("sentence").textContent = "";
-          $("today").hidden = true;
+          $("today-card").hidden = true;
           for (const bone of document.querySelectorAll(".bone")) bone.replaceWith("—");
           $("failed").replaceChildren(
             error instanceof Error && error.name === "Unreached" ? "This server couldn't be reached. " : `The daily price couldn't be read: ${error instanceof Error ? error.message : error}. `,
@@ -3115,5 +3165,6 @@
 
       load();
     </script>
+    <noscript><!-- page-info-body --><!-- /page-info-body --></noscript>
   </body>
 </html>

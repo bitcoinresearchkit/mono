@@ -178,7 +178,7 @@ const yearTime = (year) => Date.UTC(year, 0, 1) / 1000;
  */
 export async function show(breakdown, sliced, opening) {
   const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
-  $("kinds").innerHTML = `<button type="button" data-kind="-1" aria-pressed="true">All</button>${breakdown.kinds.map((k, i) => `<button type="button" data-kind="${i}" aria-pressed="false" title="${NAMES[k][1]}">${label(k)}</button>`).join("")}`;
+  $("kindpick").innerHTML = `<button type="button" data-kind="-1" aria-pressed="true">All</button>${breakdown.kinds.map((k, i) => `<button type="button" data-kind="${i}" aria-pressed="false" title="${NAMES[k][1]}">${label(k)}</button>`).join("")}`;
   /** The desk's layout: larger words on the charts too. */
   const desk = matchMedia("(min-width: 900px)");
   /** The decades of the balance axis: a range's ends sit on them, the only round balances the rows' floors land on. */
@@ -311,11 +311,11 @@ export async function show(breakdown, sliced, opening) {
       for (const each of $(id).querySelectorAll("button")) each.setAttribute("aria-pressed", String(each === button));
       tell();
     });
-  choice("kinds", (data) => (asked.kind = Number(data.kind)));
+  choice("kindpick", (data) => (asked.kind = Number(data.kind)));
   choice("unit", (data) => (unit = /** @type {typeof unit} */ (data.unit)));
   $("again").onclick = () => {
     Object.assign(asked, EVERY);
-    for (const each of $("kinds").querySelectorAll("button")) each.setAttribute("aria-pressed", String(each.dataset.kind === "-1"));
+    for (const each of $("kindpick").querySelectorAll("button")) each.setAttribute("aria-pressed", String(each.dataset.kind === "-1"));
     tell();
   };
   const make = () => (years.make(), bins.make(), tell());

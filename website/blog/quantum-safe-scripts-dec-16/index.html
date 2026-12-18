@@ -3,18 +3,21 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0d0e11" media="(prefers-color-scheme: dark)" />
+    <meta name="routes" content="listed" />
+    <!-- page-info-head -->
     <title>5,949 transactions have used scripts meant to be quantum-safe, up from 105 on Dec 5 · Bitview</title>
     <meta name="description" content="Nearly all used PQSB, a scheme announced Dec 4. Under a quarter of a bitcoin has come out of such scripts." />
     <link rel="canonical" href="https://bitview.space/blog/quantum-safe-scripts-dec-16/" />
-    <link rel="alternate" type="application/atom+xml" title="Bitview blog" href="/blog/feed.xml" />
-    <meta property="og:type" content="article" />
     <meta property="og:url" content="https://bitview.space/blog/quantum-safe-scripts-dec-16/" />
-    <meta property="og:site_name" content="Bitview" />
     <meta property="og:title" content="5,949 transactions have used scripts meant to be quantum-safe, up from 105 on Dec 5" />
     <meta property="og:description" content="Nearly all used PQSB, a scheme announced Dec 4. Under a quarter of a bitcoin has come out of such scripts." />
+    <!-- /page-info-head -->
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0d0e11" media="(prefers-color-scheme: dark)" />
+    <link rel="alternate" type="application/atom+xml" title="Bitview blog" href="/blog/feed.xml" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Bitview" />
     <meta property="og:image" content="https://bitview.space/assets/cards/blog/quantum-safe-scripts-dec-16.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -471,12 +474,28 @@
         try { store = sessionStorage; history.scrollRestoration = "manual"; } catch {}
         const root = document.documentElement, building = () => root.hasAttribute("data-drawing"), nav = window.navigation;
         const newKey = () => String(Math.random()), keyInState = !store || !nav;
+        // The page's sections, in its order, each at base + its name + "/" (home.mjs reads them from the page), and the
+        // names they had once, by the old one ("" for the page itself).
+        const base = "/blog/quantum-safe-scripts-dec-16/", names = ["one-scheme"], were = new Map([]), ownHash = false;
+        // A hash the page doesn't own leaves the address while the page is still read, before the browser would scroll to
+        // it on its own: one naming a section, or a name a section had (a link from before sections had addresses), for
+        // the section's address; any other for the address alone, the page then going to the point it named itself.
+        // (Compared as written: a name is lowercase words, which no escape spells.)
+        const hashed = ownHash ? "" : location.hash.slice(1), was = names.includes(hashed) ? hashed : were.get(hashed);
+        let point;
+        if (hashed) {
+          if (was === undefined) point = hashed;
+          history.replaceState(history.state, "", (was === undefined ? location.pathname : base + (was && was + "/")) + location.search);
+        }
+        // The section the address names, if one; and what the page goes to with no place kept: the point, else that section.
+        const addressed = () => names.find((name) => location.pathname === base + name + "/"), named = () => point ?? addressed();
         const entryKey = () => (!keyInState && nav.currentEntry?.key) || history.state?.placeKey || (history.replaceState({ ...history.state, placeKey: newKey() }, ""), history.state.placeKey);
         // (The entry last arrived at, not the one current when hidden: WebKit hides a page a Back leaves with the next one current.)
         let key = entryKey(), heldAt, holding, quiet;
         const kept = () => { const n = store ? store.getItem("place " + key) : history.state?.place; return n == null ? undefined : +n; };
         const keep = (top) => (store ? store.setItem("place " + key, top) : history.state?.place === top || history.replaceState({ ...history.state, place: top }, ""));
-        const aim = () => (heldAt === undefined ? document.querySelector(":target")?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: heldAt, behavior: "instant" }));
+        const target = () => document.querySelector(":target") ?? (named() && document.getElementById(named()));
+        const aim = () => (heldAt === undefined ? target()?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: heldAt, behavior: "instant" }));
         const release = () => { holding?.abort(); holding = undefined; sized.disconnect(); clearTimeout(quiet); };
         // (Let go once built and a second at its place with no change of size, or 30 s short of it: a read that's slow.)
         const settle = () => { clearTimeout(quiet); quiet = setTimeout(() => (building() ? settle() : release()), heldAt === undefined || Math.abs(scrollY - heldAt) < 1 ? 1000 : 30_000); };
@@ -484,7 +503,7 @@
         const hold = (at) => {
           release();
           heldAt = at;
-          if (at === undefined && !location.hash) return;
+          if (at === undefined && !location.hash && !named()) return;
           holding = new AbortController();
           for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, release, { passive: true, signal: holding.signal });
           sized.observe(root);
@@ -498,11 +517,12 @@
         // else its top (nothing kept: it was never scrolled). Held while the page builds; else put back once, in the frame after
         // its listeners drew it, as the browser would, so a page's own frame after that still wins (choice.js).
         addEventListener("popstate", () => {
-          // (The same key: a replace, as above. A step always arrives at another entry.)
+          // (The same key: a replace, as above. A step always arrives at another entry, and the point was the first one's.)
           const left = key;
+          point = undefined;
           key = entryKey();
           if (key === left) forget();
-          const at = kept() ?? (location.hash ? undefined : 0);
+          const at = kept() ?? (location.hash || addressed() ? undefined : 0);
           if (building()) return hold(at);
           heldAt = at;
           requestAnimationFrame(aim);
@@ -511,8 +531,37 @@
         addEventListener("pageshow", (event) => event.persisted && hold(kept()));
         // (Not while it holds: what it holds is the place. Nor hidden while it builds: WebKit hides it after failing its cancelled
         // reads; nor, storage refused, into the next entry's state, current in WebKit's hide above.)
-        addEventListener("scrollend", () => holding || keep(scrollY));
+        // The address follows the section read, as a scroll ends: the last whose heading is in the window's top third or
+        // above (at the page's end, anywhere in the window: a short last section's never reaches the top third), else the
+        // page's own, above the first; a section not shown (hidden, so no box) is none. Written only when it changes
+        // (Safari limits how often), into the same entry: its key and state, so its kept place, stay.
+        const follow = () => {
+          const line = scrollY + innerHeight < root.scrollHeight - 1 ? innerHeight / 3 : innerHeight;
+          let at = base;
+          for (const name of names) {
+            const top = document.getElementById(name)?.getClientRects()[0]?.top;
+            if (top > line) break;
+            if (top !== undefined) at = base + name + "/";
+          }
+          if (at !== location.pathname) history.replaceState(history.state, "", at + location.search);
+        };
+        addEventListener("scrollend", () => holding || (keep(scrollY), names.length && follow()));
         document.addEventListener("visibilitychange", () => document.hidden && !holding && !building() && (store || history.state?.placeKey === key) && keep(scrollY));
+        // A link to one of the page's sections, or to the page, from the page: a step within it, as a hash link's was, with
+        // no load; to the address it has, no step. A link to a point in it that's no section (#id) is the browser's, its
+        // hash then taken off the address, unless the page owns it.
+        addEventListener("click", (event) => {
+          const link = event.target.closest?.("a[href]");
+          if (!names.length || !link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || ![null, "", "_self"].includes(link.getAttribute("target"))) return;
+          // (Its attributes: an SVG link's href and target are no strings.)
+          const url = new URL(link.getAttribute("href"), location.href), name = names.find((name) => url.pathname === base + name + "/");
+          if (url.origin !== location.origin || url.search !== location.search || url.hash || (url.pathname !== base && !name)) return;
+          event.preventDefault();
+          const section = name && document.getElementById(name);
+          if (url.pathname !== location.pathname) window.entryPlace.start(url.pathname + url.search, section ? Math.round(section.getBoundingClientRect().top + scrollY) : 0);
+          section ? section.scrollIntoView() : scrollTo({ top: 0 });
+        });
+        addEventListener("hashchange", () => ownHash || history.replaceState(history.state, "", location.pathname + location.search));
         window.entryPlace = {
           // An entry the page makes (at url, else the address it has) that starts at the place top, pushed, or with replace the
           // current one, its state kept, and state added.
@@ -545,7 +594,7 @@
         <article id="post">
           <section class="part lead"><h1>5,949 transactions have used scripts meant to be quantum-safe, up from 105 on Dec 5</h1><p class="since" data-id="post_quantum_script_tx_count_cumulative" data-format="count" data-then="5949" data-hold="Transactions: 5,949 at the close of Dec 16 · now 0,000, −0,000"><span>Transactions: <data value-of="post_quantum_script_tx_count_cumulative@2026-12-16" format="count">5,949</data> at the close of Dec 16<span class="now"></span></span></p><p class="summary">Nearly all used PQSB, a scheme announced Dec 4. Under a quarter of a bitcoin has come out of such scripts.</p><figure class="chart" data-series="post_quantum_script_tx_count_cumulative" data-from="2026-02-01" data-format="count" data-names="Transactions" data-note="4,654 in 4 days" data-note-from="2026-12-05" data-note-day="2026-12-09"><div class="plot" role="img" aria-label="Transactions that used a script meant to be quantum-safe, in all, by day, since Feb 1"></div><figcaption>Transactions that used a script meant to be quantum-safe, in all, by day, since Feb 1</figcaption></figure><p class="meta"><time datetime="2026-12-16">Dec 16, 2026</time> · 2 min · <a href="https://x.com/_bitview_/status/2133570085256343971">On X</a></p></section>
           <section class="part"><div class="words"><p>Bitcoin's signatures rely on math that a large enough quantum computer could one day break. No such machine exists yet, and nobody knows when one will. A few research teams have designed scripts meant to hold coins in a way such a machine couldn't open, using only what Bitcoin allows today, with no change to its rules. These scripts take far more room in a block than an ordinary payment.</p><p>The first transaction using one was mined on Feb 25, 2026. By the end of Dec 5 there had been <data value-of="post_quantum_script_tx_count_cumulative@2026-12-05" format="count">105</data> in all, over more than nine months. From Dec 6 to Dec 9 another <data value-of="post_quantum_script_tx_count_cumulative@2026-12-05..2026-12-09" format="count">4,654</data> came in, <data value-of="post_quantum_script_tx_count_cumulative@2026-12-07..2026-12-08" format="count">2,274</data> of them on Dec 8 alone. After that the pace dropped, to <data value-of="post_quantum_script_tx_count_sum_1w@2026-12-16" format="count">1,190</data> in the seven days to Dec 16, still far above the <data value-of="post_quantum_script_tx_count_sum_1w@2026-12-05" format="count">51</data> in the seven days to Dec 5.</p></div></section>
-          <section class="part"><h2>One scheme</h2><div class="words"><p>Of the 5,949 transactions up to Dec 16, 5,863 spent a script built to one scheme, PQSB, short for Practical Quantum Safe Bitcoin. Espresso Systems announced it on Dec 4 and called it research that hasn't been audited. Spends of PQSB scripts had already been showing up on the chain since Nov 30, and Espresso has said at least one of those early ones was its own test, while nothing on the chain shows who sent the rest.</p><p>Most of these scripts hide behind ordinary-looking addresses, which hold only a hash, a short code computed from the script. Such a script shows up on the chain only when its coins are spent, and that's when Bitview counts the transaction. Only 47 were ever written out in full on the chain, and those are counted when they're made. A typical spend from Dec 6 to Dec 9 took about 1,070 vbytes of block space (the unit fees are priced in), and a simple payment takes around 140.</p><p>In the 4,654 transactions of Dec 6 to 9, only about 0.15 BTC came out of PQSB scripts, and the typical PQSB input held 1,500 satoshis (a satoshi is a hundred-millionth of a bitcoin). Those transactions paid 0.054 BTC in fees. Since February, less than a quarter of a bitcoin has come out of scripts of this kind.</p></div></section>
+          <section class="part"><h2 id="one-scheme">One scheme</h2><div class="words"><p>Of the 5,949 transactions up to Dec 16, 5,863 spent a script built to one scheme, PQSB, short for Practical Quantum Safe Bitcoin. Espresso Systems announced it on Dec 4 and called it research that hasn't been audited. Spends of PQSB scripts had already been showing up on the chain since Nov 30, and Espresso has said at least one of those early ones was its own test, while nothing on the chain shows who sent the rest.</p><p>Most of these scripts hide behind ordinary-looking addresses, which hold only a hash, a short code computed from the script. Such a script shows up on the chain only when its coins are spent, and that's when Bitview counts the transaction. Only 47 were ever written out in full on the chain, and those are counted when they're made. A typical spend from Dec 6 to Dec 9 took about 1,070 vbytes of block space (the unit fees are priced in), and a simple payment takes around 140.</p><p>In the 4,654 transactions of Dec 6 to 9, only about 0.15 BTC came out of PQSB scripts, and the typical PQSB input held 1,500 satoshis (a satoshi is a hundred-millionth of a bitcoin). Those transactions paid 0.054 BTC in fees. Since February, less than a quarter of a bitcoin has come out of scripts of this kind.</p></div></section>
         </article>
         <p class="ids">Every chart above is drawn live from served series; underlined numbers point their chart at their day.</p>
         <p class="back"><a href="/blog/#quantum-safe-scripts-dec-16"><span aria-hidden="true">←</span> All posts</a></p>
@@ -556,5 +605,6 @@
       import { article } from "/blog/blog.js";
       await article();
     </script>
+    <noscript><!-- page-info-body --><!-- /page-info-body --></noscript>
   </body>
 </html>
