@@ -42,7 +42,7 @@ const stairsSays = (p2pk, p2tr, all) =>
 /** @param {number} month @param {number} week @param {number} now */
 const latelySays = (month, week, now) => `It was ${millions(month)} BTC a month ago, ${millions(week)} a week ago and ${millions(now)} now: an article's number depends on the day it was written.`;
 /** @param {number} p2pk @param {number} p2tr @param {number} all */
-const answerSays = (p2pk, p2tr, all) => `They count different kinds of coin on different days: pay to key alone holds ${millions(p2pk)} BTC today, with Taproot ${millions(p2pk + p2tr)}, every exposed coin ${millions(all)}`;
+const answerSays = (p2pk, p2tr, all) => `They count different kinds of coin on different days: pay to key alone holds ${millions(p2pk)} BTC today, ${millions(p2pk + p2tr)} with Taproot's added, and every exposed coin ${millions(all)}`;
 
 /** Freeze or let them be taken: what pay to key holds. @param {number} p2pk */
 const leftSays = (p2pk) => `${millions(p2pk)} BTC`;
