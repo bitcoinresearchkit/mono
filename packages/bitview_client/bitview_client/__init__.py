@@ -4211,6 +4211,7 @@ class NeverSpent(_Node):
 
 
 class Concentration(_Node):
+    top1: SeriesPattern10[Count32] = _at(SeriesPattern10, 'top_1_*')
     top2: SeriesPattern10[Count32] = _at(SeriesPattern10, 'top_2_*')
     top3: SeriesPattern10[Count32] = _at(SeriesPattern10, 'top_3_*')
     top4: SeriesPattern10[Count32] = _at(SeriesPattern10, 'top_4_*')
@@ -5652,6 +5653,7 @@ class Pools(_Node):
     _2miners: Pool = _at(Pool, '*_2miners')
     concentration: Concentration = _at(Concentration, 'pools_block_count')
     concentration_grouped: Concentration = _at(Concentration, 'pools_antpool_group_as_one_block_count')
+    top_pool: SeriesPattern10[PoolSlug] = _at(SeriesPattern10, 'top_*')
     groups: Groups = _at(Groups, '*_antpool_group_block_count')
     stratum_v2: StratumV2 = _at(StratumV2, 'stratum_v2_tagged_block_count')
 

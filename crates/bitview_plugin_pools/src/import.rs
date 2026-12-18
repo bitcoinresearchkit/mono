@@ -4,7 +4,8 @@ use bitview_plugin::ImportContext;
 use bitview_plugin_mappings::Vecs as MappingsVecs;
 use bitview_primitives::{Hashrate, POOL_ATTRIBUTION_VERSION};
 use bitview_vecs::{
-    CumulativeRolling, LazyWindowStartVec, OpenDayBook, PerBlockCumulativeRolling, shapes::Windows,
+    CumulativeRolling, DayVec, LazyWindowStartVec, OpenDayBook, PerBlockCumulativeRolling,
+    shapes::Windows,
 };
 use brk_error::Result;
 use brk_types::Height;
@@ -58,6 +59,7 @@ impl Vecs {
                 version,
                 open_days,
             )?,
+            top_pool: DayVec::import(&db, "top_pool", version, open_days)?,
             antpool_group: CumulativeRolling::import(
                 &db,
                 "pool_antpool_group_block_count",

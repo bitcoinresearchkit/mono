@@ -17,7 +17,7 @@ use std::{collections::BTreeMap, ops::Deref};
 use bitview_plugin::{Plugin, PluginId, PluginStorage};
 use bitview_primitives::{Count, PoolSlug, Pools};
 use bitview_traversable::{AnyExportableVec, AnyStoredVec, Traversable, TreeNode};
-use bitview_vecs::{CumulativeRolling, PerBlockCumulativeRolling};
+use bitview_vecs::{CumulativeRolling, DayVec, PerBlockCumulativeRolling};
 use brk_types::Height;
 use vecdb::{BytesVec, Database, Rw, StorageMode, Version};
 
@@ -60,6 +60,10 @@ pub struct Vecs<M: StorageMode = Rw> {
     /// That AntPool writes the templates is assumed. A pool only some of whose blocks match the group's
     /// jobs, as Luxor's and SECPOOL's do, stays a pool of its own: the chain doesn't show which.
     concentration_grouped: Concentration<M>,
+    /// The pool that found the most blocks each day; on a tie, the one that reached that count
+    /// first. `unknown` on a day no pool claims a block of.
+    #[traversable(lead = "Which mining pool found the most blocks each day.")]
+    top_pool: M::Stored<DayVec<PoolSlug>>,
     /// AntPool counts throughout; Binance Pool, Ultimus and Mining Squared from height 743,088 (the
     /// first block of 2022-07-01), CloverPool from 748,849, Poolin from 765,204, Braiins from 820,859
     /// to below 956,102, BitFuFu from 872,580 to below 894,246, RedRock from 910,338 and WhitePool from

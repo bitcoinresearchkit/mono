@@ -4088,6 +4088,7 @@ const _NeverSpent = _s({
 
 /**
  * @typedef {{
+ *   top1: SeriesPattern10<Count32>,
  *   top2: SeriesPattern10<Count32>,
  *   top3: SeriesPattern10<Count32>,
  *   top4: SeriesPattern10<Count32>,
@@ -4096,6 +4097,7 @@ const _NeverSpent = _s({
  * }} Concentration
  */
 const _Concentration = _s({
+  top1: [_i10, 'top_1_*'],
   top2: [_i10, 'top_2_*'],
   top3: [_i10, 'top_3_*'],
   top4: [_i10, 'top_4_*'],
@@ -6971,6 +6973,7 @@ const _Pool = _s({
  *   _2miners: Pool,
  *   concentration: Concentration,
  *   concentrationGrouped: Concentration,
+ *   topPool: SeriesPattern10<PoolSlug>,
  *   groups: Groups,
  *   stratumV2: StratumV2,
  * }} Pools
@@ -7147,6 +7150,7 @@ const _Pools = _s({
   _2miners: [_Pool, '*_2miners'],
   concentration: [_Concentration, 'pools_block_count'],
   concentrationGrouped: [_Concentration, 'pools_antpool_group_as_one_block_count'],
+  topPool: [_i10, 'top_*'],
   groups: [_Groups, '*_antpool_group_block_count'],
   stratumV2: [_StratumV2, 'stratum_v2_tagged_block_count'],
 });
@@ -8251,7 +8255,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.14.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "eaa89c9cd4a8d03915512664f39670842d5f34c25f37d6f1ab989874d4a2d49e";
+  static HASH = "46cbfcb119daeb710f8d0d7e604865c6f67484704e74a176652345abf0c1878d";
 
   INDEXES = /** @type {const} */ ([
     "minute10",

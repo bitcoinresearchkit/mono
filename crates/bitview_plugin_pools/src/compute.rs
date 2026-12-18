@@ -42,6 +42,7 @@ impl ComputePlugin for Vecs {
         crate::concentration::compute(
             &mut self.concentration,
             &mut self.concentration_grouped,
+            &mut self.top_pool,
             &self.block_pool,
             mappings,
             from,
