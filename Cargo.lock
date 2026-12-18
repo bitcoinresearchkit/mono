@@ -836,6 +836,7 @@ dependencies = [
 name = "bitview_plugin_price"
 version = "0.14.0"
 dependencies = [
+ "arc-swap",
  "bitview_compute",
  "bitview_plugin",
  "bitview_plugin_indexer",

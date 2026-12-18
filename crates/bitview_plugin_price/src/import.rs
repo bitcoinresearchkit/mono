@@ -1,3 +1,7 @@
+use std::sync::Arc;
+
+use arc_swap::ArcSwapOption;
+
 use bitview_plugin::ImportContext;
 use bitview_plugin_mappings::Vecs as MappingsVecs;
 use bitview_vecs::{LazyPerBlock, Price, ops::CentsToSatsPerDollar};
@@ -29,6 +33,7 @@ impl Vecs {
             sats_per_dollar,
             oracle_bin,
             oracle: None,
+            published_oracle: Arc::new(ArcSwapOption::empty()),
         };
         STORAGE.finalize_database(&this.db)?;
         Ok(this)

@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use bitview_compute::{WRITE_INTERVAL, prepare_computed, write_chunks, write_locked};
 use bitview_plugin::{ComputePlugin, UpdateContext, compute_items};
 use bitview_primitives::Float64;
@@ -121,6 +123,11 @@ impl Vecs {
             )?;
         }
         self.oracle = oracle.map(|oracle| (total_heights, oracle));
+        self.published_oracle.store(
+            self.oracle
+                .as_ref()
+                .map(|(next, oracle)| Arc::new((*next, oracle.clone()))),
+        );
 
         Ok(())
     }
