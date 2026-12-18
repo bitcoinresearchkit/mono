@@ -26,7 +26,7 @@ async fn serve(state: AppState, headers: HeaderMap, read: Read) -> Response {
     state.respond(&headers, state.chain(), move |query| {
         let mut count = None;
         let mut status = StatusCode::OK;
-        let (bytes, permanent) = match read {
+        let (bytes, settled) = match read {
             Read::Summary(hash) => {
                 let summary = query.audit_summary(hash)?.ok_or_else(|| bitview_query::Error::NotFound("Block audit not found".into()))?;
                 (serde_json::to_vec(&summary)?, true)
@@ -54,7 +54,7 @@ async fn serve(state: AppState, headers: HeaderMap, read: Read) -> Response {
             content = content.with(HeaderName::from_static("x-total-count"), HeaderValue::from_str(&count.to_string()).unwrap());
         }
         let answer = Answer::ready(tag, content);
-        Ok(if permanent { answer.permanent() } else { answer })
+        Ok(answer.settled(settled))
     }).await
 }
 
