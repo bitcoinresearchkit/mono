@@ -1,5 +1,6 @@
 use bitview_plugin_indexer::SafeLengths;
 use bitview_primitives::BlockHashPrefix;
+use brk_types::Height;
 use vecdb::{AnyExportableVec, BoundedVec, ReadBounds};
 
 use super::SeriesAnchor;
@@ -62,6 +63,11 @@ impl SeriesRead {
     /// Tied to the published tip: changed by every block.
     pub(super) fn tip_anchor(&self) -> SeriesAnchor {
         SeriesAnchor::Tip(BlockHashPrefix::from(&self.pin.tip()))
+    }
+
+    /// The published tip's height; none before genesis.
+    pub(super) fn tip_height(&self) -> Option<Height> {
+        self.pin.lengths().last_height()
     }
 
     pub(super) fn bind<'a>(&'a self, vec: &'a dyn AnyExportableVec) -> Result<BoundedVec<'a>> {

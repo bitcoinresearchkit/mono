@@ -162,7 +162,8 @@ pub async fn serve_latest(
     let link = canonical_link(&state, uri, slice::from_ref(&series));
     let response = state
         .respond(headers, state.series_data(), move |q| {
-            Ok(Answer::built(Content::new(JSON, q.latest_json(&series, index)?)))
+            let (value, as_of) = q.latest_json(&series, index)?;
+            Ok(Answer::built(Content::new(JSON, value)).at_height(as_of))
         })
         .await;
     Ok(linked(response, link))
@@ -256,6 +257,7 @@ pub async fn serve(
         .respond(headers, state.series_data(), move |q| {
             let resolved = q.resolve(params, max_weight)?;
             let (tag, settled) = series_tag(&resolved);
+            let as_of = resolved.as_of();
             let answer = Answer::new(tag, move |q| {
                 Ok(match resolved.format() {
                     Format::CSV => {
@@ -266,7 +268,7 @@ pub async fn serve(
                     Format::JSON => Content::new(JSON, to_bytes(q, resolved)?),
                 })
             });
-            Ok(answer.settled(settled))
+            Ok(answer.settled(settled).at_height(as_of))
         })
         .await;
     Ok(linked(response, link))

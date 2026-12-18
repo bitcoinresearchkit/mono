@@ -23,6 +23,9 @@ pub const CDN_CACHE_CONTROL: HeaderName = HeaderName::from_static("cdn-cache-con
 /// answer a cache keeps ([`is_kept`]).
 pub const BITVIEW_ORIGIN: HeaderName = HeaderName::from_static("bitview-origin");
 
+/// The height of the last block a series answer holds data of: what a citation names it by.
+pub const BITVIEW_HEIGHT: HeaderName = HeaderName::from_static("bitview-height");
+
 /// Reused for a second, then asked again, never served stale: a browser's and a CDN's policy for
 /// what may change at any time (an error's verdict included, with a release; browsers are never
 /// purged).

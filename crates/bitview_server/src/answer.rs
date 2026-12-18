@@ -9,11 +9,11 @@ use axum::{
     http::{HeaderMap, HeaderName, HeaderValue, StatusCode, header},
     response::{IntoResponse, Response},
 };
-use bitview_http::{IMMUTABLE, REVALIDATE};
+use bitview_http::{BITVIEW_HEIGHT, IMMUTABLE, REVALIDATE};
 #[cfg(feature = "full-api")]
 use bitview_query::RepresentationId;
 use bitview_query::{Error as QueryError, Query, Result};
-use brk_types::{Transaction, tag_hash, txs_json};
+use brk_types::{Height, Transaction, tag_hash, txs_json};
 use serde::Serialize;
 use serde_json::to_vec;
 use tokio::{
@@ -33,6 +33,9 @@ pub struct Answer {
     tag: Etag,
     kind: Kind,
     build: Build,
+    /// The last block the answer holds data of, sent as `Bitview-Height` with the `304` too, so a
+    /// cache revalidating a body that didn't change learns the block it is now as of.
+    as_of: Option<Height>,
 }
 
 /// Runs on the worker that resolved the answer, so it may hold what that pinned.
@@ -96,6 +99,7 @@ impl Answer {
             tag: tag.into(),
             kind: Kind::Live,
             build: Box::new(build),
+            as_of: None,
         }
     }
 
@@ -152,6 +156,12 @@ impl Answer {
     /// A server-local observation whose first committed bytes are kept permanently.
     pub fn permanent(mut self) -> Self {
         self.kind = Kind::Immutable;
+        self
+    }
+
+    /// The last block the answer holds data of.
+    pub fn at_height(mut self, height: Option<Height>) -> Self {
+        self.as_of = height;
         self
     }
 }
@@ -227,7 +237,7 @@ impl Asked {
         answer: Answer,
         content: impl FnOnce(Build) -> std::result::Result<Content, E>,
     ) -> std::result::Result<Response, E> {
-        let Answer { tag, kind, build } = answer;
+        let Answer { tag, kind, build, as_of } = answer;
         let mut response = if tag.matches(&self.validators) {
             bitview_http::not_modified()
         } else {
@@ -248,6 +258,9 @@ impl Asked {
         };
         let headers = response.headers_mut();
         tag.insert(headers);
+        if let Some(height) = as_of {
+            headers.insert(BITVIEW_HEIGHT, HeaderValue::from(u32::from(height)));
+        }
         let (browser, cdn) = kind.policies(self.cdn_cache_mode);
         bitview_http::insert_cache_policy(headers, browser, cdn);
         Ok(response)

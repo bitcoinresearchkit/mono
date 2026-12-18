@@ -16,7 +16,7 @@ use axum::{
 use base64::{Engine as _, prelude::BASE64_STANDARD};
 use sha2::{Digest, Sha256};
 
-use super::{SUPPORTED_PROTOCOL_VERSIONS, catalog::Catalog};
+use super::{SUPPORTED_PROTOCOL_VERSIONS, catalog::Catalog, designed};
 
 const HTML: &str = include_str!("../../mcp/index.html");
 
@@ -70,6 +70,7 @@ fn tool_index(catalog: &Catalog, openapi: &OpenApi) -> String {
             .unwrap_or_else(|| panic!("{path}: OpenAPI tag {tag} is declared"));
         titles.push(escape_html(&operation.title));
     }
+    groups.insert(0, ("Search", designed::TOOLS.iter().map(|tool| escape_html(tool.title)).collect()));
     groups
         .into_iter()
         .filter(|(_, titles)| !titles.is_empty())

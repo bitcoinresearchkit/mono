@@ -226,6 +226,10 @@ Errors use `application/problem+json`:
 - **`type`**: Error category, following the status — `invalid_request` (4xx other than 404), `not_found` (404), `unavailable` (503), `timeout` (504), or `internal` (other 5xx); see the `ErrorType` schema
 - **`code`**: Machine-readable error code (e.g. `invalid_address`, `series_not_found`, `weight_exceeded`); see the `ErrorCode` schema
 
+### Citing
+
+A series answer (values, bulk values or the latest value) carries a `Bitview-Height` header: the height of the last block its values hold data of. Cite a value by its series id and that block: "Bitview (bitview.space), series `mvrv`, block 980,000".
+
 ### Stability
 
 From v0.15.0, a series renamed in a release keeps answering at its earlier id, with a `Link: <…>; rel="canonical"` header naming the same request by its current id; a series removed in a release is listed in [/changes/](/changes/) as no longer served.
