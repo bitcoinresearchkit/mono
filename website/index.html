@@ -923,7 +923,8 @@
             bottom: auto;
             height: calc(100% / var(--art-top, 1) - var(--art-drop, 0px));
 
-            /* Installed on iOS the page runs under the status bar: the picture's top, mirrored, fills the strip. */
+            /* Installed on iOS the page sits below an opaque status bar (safe-area top 0): the picture's top, mirrored,
+               fills only the gap a dropped picture (Studio's --art-drop) leaves above it, up to the band's edge. */
             @supports (-webkit-touch-callout: none) {
               @media (display-mode: standalone) {
                 top: var(--art-drop, env(safe-area-inset-top));
