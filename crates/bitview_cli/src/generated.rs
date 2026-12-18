@@ -788,8 +788,8 @@ pub static COMMANDS: &[Command] = &[
             Parameter { api_name: "kind", name: "kind", required: true, value_name: "string", repeatable: false, description: Some("Kind of transaction") },
         ],
         query_parameters: &[
-            Parameter { api_name: "start", name: "start", required: false, value_name: "integer", repeatable: false, description: Some("Inclusive start: a number from 0, the oldest. Negative numbers count from the end. Omitted, 25 before `end`.") },
-            Parameter { api_name: "end", name: "end", required: false, value_name: "integer", repeatable: false, description: Some("Exclusive end. Negative numbers count from the end. Omitted, 25 after `start`, or the latest without one.") },
+            Parameter { api_name: "start", name: "start", required: false, value_name: "integer", repeatable: false, description: Some("Inclusive start: a number from 0, the oldest. Negative numbers count from the end. Omitted, `kind_txs_per_request` of `x-limits` (in `/openapi.json`) before `end`.") },
+            Parameter { api_name: "end", name: "end", required: false, value_name: "integer", repeatable: false, description: Some("Exclusive end. Negative numbers count from the end. Omitted, `kind_txs_per_request` after `start`, or the latest of them without one.") },
         ],
         request_body: None,
     },
@@ -1312,7 +1312,7 @@ pub static COMMANDS: &[Command] = &[
         path_parameters: &[
         ],
         query_parameters: &[
-            Parameter { api_name: "txId[]", name: "tx-id", required: true, value_name: "Txid[]", repeatable: true, description: Some("Transaction IDs to look up (max 100 per request).") },
+            Parameter { api_name: "txId[]", name: "tx-id", required: true, value_name: "Txid[]", repeatable: true, description: Some("Transaction IDs to look up (at most `txids_per_request` of `x-limits` in `/openapi.json`).") },
         ],
         request_body: None,
     },
@@ -1584,7 +1584,7 @@ pub static COMMANDS: &[Command] = &[
         method: "POST",
         path: "/api/tx",
         summary: "Broadcast transaction",
-        description: "Submit a raw transaction as hexadecimal text (at most 800,000 request bytes, including whitespace: a standard transaction's largest size). Returns its txid as plain text. No responses are cached. Cancellation or a transport error after dispatch may leave the submission outcome unknown; do not automatically retry.\n\n*[Mempool.space docs](https://mempool.space/docs/api/rest#post-transaction)*",
+        description: "Submit a raw transaction as hexadecimal text (at most 800000 request bytes, including whitespace: a standard transaction's largest size). Returns its txid as plain text. No responses are cached. Cancellation or a transport error after dispatch may leave the submission outcome unknown; do not automatically retry.\n\n*[Mempool.space docs](https://mempool.space/docs/api/rest#post-transaction)*",
         path_parameters: &[
         ],
         query_parameters: &[

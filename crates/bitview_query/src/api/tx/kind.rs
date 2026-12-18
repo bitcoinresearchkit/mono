@@ -10,8 +10,8 @@ use crate::{
     series::SeriesEntryLookup,
 };
 
-/// The most transactions one answer holds, as a block's and an address's pages.
-const PAGE: usize = 25;
+/// The most transactions one answer holds; served as `x-limits.kind_txs_per_request`.
+pub const KIND_TXS_PER_REQUEST: usize = 25;
 
 /// A kind of transaction: whether each transaction is one, and how many there are through a block.
 #[derive(Clone, Copy)]
@@ -92,7 +92,7 @@ pub struct ResolvedKindTxs {
 
 impl Query {
     /// The transactions of a kind numbered `start..end` from the oldest, a negative bound counted
-    /// from the end. Without one bound, the [`PAGE`] transactions from the other; without both,
+    /// from the end. Without one bound, the [`KIND_TXS_PER_REQUEST`] transactions from the other; without both,
     /// the latest.
     pub fn resolve_kind_txs(
         &self,
@@ -112,11 +112,13 @@ impl Query {
             check_bound(&pin.pin, start, total)?;
         }
         let [from, to] = [start, end].map(|bound| bound.map(|bound| i64_to_usize(bound, total)));
-        let to = to.unwrap_or_else(|| from.map_or(total, |from| (from + PAGE).min(total)));
-        let from = from.unwrap_or_else(|| to.saturating_sub(PAGE));
+        let to = to.unwrap_or_else(|| from.map_or(total, |from| (from + KIND_TXS_PER_REQUEST).min(total)));
+        let from = from.unwrap_or_else(|| to.saturating_sub(KIND_TXS_PER_REQUEST));
         let range = from..to.max(from);
-        if range.len() > PAGE {
-            return Err(Error::LimitExceeded("At most 25 transactions per request"));
+        if range.len() > KIND_TXS_PER_REQUEST {
+            return Err(Error::LimitExceeded(
+                format!("At most {KIND_TXS_PER_REQUEST} transactions per request").into(),
+            ));
         }
 
         let mut tag = format!("kind-{}-{}", range.start, range.end);

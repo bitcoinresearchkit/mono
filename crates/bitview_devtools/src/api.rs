@@ -7,7 +7,7 @@ use aide::axum::ApiRouter;
 use bitview_bindgen::client_paths;
 use bitview_catalog::{TreeNode, extract_json_type};
 use bitview_query::SeriesRegistry;
-use bitview_server::{ApiRoutes, DEFAULT_MAX_WEIGHT, finish_openapi};
+use bitview_server::{ApiRoutes, DEFAULT_MAX_UTXOS, DEFAULT_MAX_WEIGHT, finish_openapi};
 use brk_error::{Error, Result};
 
 use crate::{Imported, Snapshot, errors::render_errors};
@@ -70,7 +70,7 @@ pub fn render_api(imported: &Imported) -> Result<Vec<Snapshot>> {
             .map(|(id, schema)| format!("{id}\t{schema}")),
     );
 
-    let (_, openapi) = finish_openapi(ApiRouter::new().add_api_routes(), DEFAULT_MAX_WEIGHT);
+    let (_, openapi) = finish_openapi(ApiRouter::new().add_api_routes(), DEFAULT_MAX_WEIGHT, DEFAULT_MAX_UTXOS);
     let mut openapi = serde_json::to_string_pretty(&openapi)?;
     openapi.push('\n');
 

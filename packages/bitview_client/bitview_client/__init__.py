@@ -119,8 +119,9 @@ ServerVersion = str
 SeriesName = str
 # Comma-separated list of series names
 #
-# Deserialization permits at most 32 names, each exact, and 2,048 decoded input
-# string bytes. Array members must all be strings and share the byte budget.
+# Deserialization permits at most `bulk_series` names, each exact, and `bulk_name_bytes`
+# decoded input string bytes (both in `x-limits` of `/openapi.json`). Array members must all
+# be strings and share the byte budget.
 SeriesList = str
 # A mean duration in seconds.
 SecondsFract = float
@@ -2058,7 +2059,7 @@ class SeriesInfo(_SeriesInfoRequired, total=False):
         type: Value type (e.g. "Ratio", "Sats", "Cents")
         unit: What the values measure, when documented: the series' own unit, else its value type's (e.g. "A duration in days.")
         accumulation: How values combine over time: a `flow` sums over a window, a `level` is read at a point, and a `cumulative` series is already a running total, its flow the difference.
-        aliases: Earlier ids of this series, each answering as it does, with the same meaning and unit, for good
+        aliases: The series' earlier ids, from renames: each answers as this id does (the same series, so the same meaning and unit)
     """
     description: Optional[str]
     unit: Optional[str]
@@ -8000,7 +8001,7 @@ class BitviewClient(BitviewClientBase):
     def post_tx(self, body: str) -> Txid:
         """Broadcast transaction.
 
-        Submit a raw transaction as hexadecimal text (at most 800,000 request bytes, including whitespace: a standard transaction's largest size). Returns its txid as plain text. No responses are cached. Cancellation or a transport error after dispatch may leave the submission outcome unknown; do not automatically retry.
+        Submit a raw transaction as hexadecimal text (at most 800000 request bytes, including whitespace: a standard transaction's largest size). Returns its txid as plain text. No responses are cached. Cancellation or a transport error after dispatch may leave the submission outcome unknown; do not automatically retry.
 
         *[Mempool.space docs](https://mempool.space/docs/api/rest#post-transaction)*
 

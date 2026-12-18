@@ -12,7 +12,7 @@ use bitview_bindgen::{ClientOutputPaths, fill_site_pages, generate_clients, writ
 use bitview_devtools::{import, workspace_root};
 use bitview_plugin_pools::MEMBERS;
 use bitview_query::SeriesRegistry;
-use bitview_server::{ApiRoutes, DEFAULT_MAX_WEIGHT, MCP_DESCRIPTION, finish_openapi};
+use bitview_server::{ApiRoutes, DEFAULT_MAX_UTXOS, DEFAULT_MAX_WEIGHT, MCP_DESCRIPTION, finish_openapi};
 use serde_json::{json, to_string, to_string_pretty};
 
 #[cfg(unix)]
@@ -116,7 +116,7 @@ fn generate(check: bool, scope: OutputScope) -> Result<()> {
     let imported = import()?;
     let registry = SeriesRegistry::build(&imported.plugins);
 
-    let (_, openapi) = finish_openapi(ApiRouter::new().add_api_routes(), DEFAULT_MAX_WEIGHT);
+    let (_, openapi) = finish_openapi(ApiRouter::new().add_api_routes(), DEFAULT_MAX_WEIGHT, DEFAULT_MAX_UTXOS);
 
     let workspace_root = workspace_root();
 

@@ -18,6 +18,21 @@
 
 Build tools from the full OpenAPI document; the compact summary is a smaller custom (non-OpenAPI) overview. Use `llms-full.txt` only when a complete readable reference is needed.
 
+## Limits and stability
+
+Caps a request is refused over, at their defaults (a server serves its own in `x-limits` of [/openapi.json](https://bitview.space/openapi.json)):
+
+- `series_value_bytes`: 320000
+- `bulk_series`: 32
+- `bulk_name_bytes`: 2048
+- `series_name_bytes`: 1024
+- `address_unspent_outputs`: 500
+- `txids_per_request`: 100
+- `kind_txs_per_request`: 25
+- `broadcast_body_bytes`: 800000
+
+From v0.15.0, a series renamed in a release keeps answering at its earlier id, with a `Link: <…>; rel="canonical"` header naming the same request by its current id; a series removed in a release is listed in [/changes/](https://bitview.space/changes/) as no longer served.
+
 ## Series workflow
 
 1. `GET /api/series/search?q=<q>`: search by meaning with plain words; it returns series ids.

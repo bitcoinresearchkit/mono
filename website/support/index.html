@@ -230,17 +230,28 @@
       </ul>
 
       <h2 id="limits">Are there limits?</h2>
-      <p>There's no API key, no payment and no rate limit. Single responses have size caps you may meet:</p>
+      <p>
+        There's no API key, no payment and no rate limit. A request has size caps you may meet. Each is listed, in the
+        unit its name gives, under <code>x-limits</code> in <a href="/openapi.json">/openapi.json</a>, and a call past
+        one is refused with an error:
+      </p>
       <ul>
         <li>
-          <code>weight_exceeded</code>: a series request asked for too much at once. Ask for a shorter range
-          (<code>start</code>, <code>end</code>) or a less detailed index, such as daily (<code>day1</code>).
+          <code>weight_exceeded</code>: a series request asked for more than <code>series_value_bytes</code> at once.
+          Ask for a shorter range (<code>start</code>, <code>end</code>) or a less detailed index, such as daily
+          (<code>day1</code>). On your own server, the cap is a setting (<code>maxweight</code>).
         </li>
         <li>
-          <code>too_many_utxos</code>: the address has more than 500 unspent outputs to list. On your own server, the
-          cap is a setting (<code>maxutxos</code>).
+          <code>too_many_utxos</code>: the address has more than <code>address_unspent_outputs</code> unspent outputs to
+          list. On your own server, the cap is a setting (<code>maxutxos</code>).
         </li>
-        <li>Through the MCP server, an answer over 2 MiB fails: ask for a shorter range.</li>
+        <li>
+          A list of series names over <code>bulk_series</code> or <code>bulk_name_bytes</code>, a name over
+          <code>series_name_bytes</code>, more than <code>txids_per_request</code> transaction ids or
+          <code>kind_txs_per_request</code> transactions of a kind, or a transaction over
+          <code>broadcast_body_bytes</code>: send fewer or shorter. Those caps are fixed.
+        </li>
+        <li>Through the MCP server, an answer past its size cap fails with the cap in the message: ask for a shorter range.</li>
       </ul>
       <p>
         If you'd rather not depend on this server, you can <a href="/dev/">run your own</a>.

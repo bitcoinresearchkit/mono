@@ -4627,7 +4627,7 @@ impl BitviewClient {
 
     /// Broadcast transaction
     ///
-    /// Submit a raw transaction as hexadecimal text (at most 800,000 request bytes, including whitespace: a standard transaction's largest size). Returns its txid as plain text. No responses are cached. Cancellation or a transport error after dispatch may leave the submission outcome unknown; do not automatically retry.
+    /// Submit a raw transaction as hexadecimal text (at most 800000 request bytes, including whitespace: a standard transaction's largest size). Returns its txid as plain text. No responses are cached. Cancellation or a transport error after dispatch may leave the submission outcome unknown; do not automatically retry.
     ///
     /// *[Mempool.space docs](https://mempool.space/docs/api/rest#post-transaction)*
     ///

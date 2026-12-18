@@ -321,7 +321,7 @@ fn errors() -> Vec<(&'static str, ServerError)> {
         ),
         query(
             "limit exceeded",
-            QueryError::LimitExceeded("RBF history exceeds its depth limit"),
+            QueryError::LimitExceeded("RBF history exceeds its depth limit".into()),
         ),
         query("query read timeout", QueryError::ReadTimeout),
         // Built by the server itself.

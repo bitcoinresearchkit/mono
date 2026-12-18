@@ -9,7 +9,8 @@ use axum::{
     response::Response,
 };
 use bitview_query::{
-    Query, RepresentationId, ResolvedConfirmedTx, ResolvedTransaction, Result as QueryResult,
+    KIND_TXS_PER_REQUEST, Query, RepresentationId, ResolvedConfirmedTx, ResolvedTransaction,
+    Result as QueryResult,
 };
 use bitview_types::{KindTxs, MerkleProof, RbfResponse};
 use brk_types::{Cpfp, Hex, Timestamp, Transaction, TxIndex, TxOutspend, TxStatus, Txid, Vout};
@@ -62,10 +63,10 @@ struct TxKindParam {
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct KindTxsQuery {
-    /// Inclusive start: a number from 0, the oldest. Negative numbers count from the end. Omitted, 25 before `end`.
+    /// Inclusive start: a number from 0, the oldest. Negative numbers count from the end. Omitted, `kind_txs_per_request` of `x-limits` (in `/openapi.json`) before `end`.
     #[serde(default, deserialize_with = "bitview_types::de_plain")]
     start: Option<i64>,
-    /// Exclusive end. Negative numbers count from the end. Omitted, 25 after `start`, or the latest without one.
+    /// Exclusive end. Negative numbers count from the end. Omitted, `kind_txs_per_request` after `start`, or the latest of them without one.
     #[serde(default, deserialize_with = "bitview_types::de_plain")]
     end: Option<i64>,
 }
@@ -156,7 +157,7 @@ pub(super) fn add_routes(router: ApiRouter<AppState>) -> ApiRouter<AppState> {
             }).await
         },
         |op| op.id("get_kind_txs").tag(tags::TRANSACTIONS).summary("Transactions of a kind")
-            .description("Full details of the confirmed transactions of one kind, numbered from the oldest, 25 at most: `start` to `end` as in a series, the latest 25 without them. A kind is any the series both flag on each transaction (`has_{kind}` or `is_{kind}`, by `tx_index`) and count (`{kind}_tx_count_cumulative`, by `height`), such as `post_quantum_script`, `p2pk`, `inscription` or `coinjoin`; an unknown one answers with them all. That count is also each block's place in the list: a block's transactions are numbered from the count through the block before it to its own.")
+            .description(&format!("Full details of the confirmed transactions of one kind, numbered from the oldest, {KIND_TXS_PER_REQUEST} at most: `start` to `end` as in a series, the latest {KIND_TXS_PER_REQUEST} without them. A kind is any the series both flag on each transaction (`has_{{kind}}` or `is_{{kind}}`, by `tx_index`) and count (`{{kind}}_tx_count_cumulative`, by `height`), such as `post_quantum_script`, `p2pk`, `inscription` or `coinjoin`; an unknown one answers with them all. That count is also each block's place in the list: a block's transactions are numbered from the count through the block before it to its own."))
             .json_response::<KindTxs>().not_modified().not_found(),
     )).api_route("/api/v1/cpfp/{txid}", get_with(
         async |headers: HeaderMap, Path(param): Path<TxidParam>, _: Empty, RequestState(state): RequestState| {
@@ -272,7 +273,7 @@ pub(super) fn add_routes(router: ApiRouter<AppState>) -> ApiRouter<AppState> {
                     .tag(tags::TRANSACTIONS)
                     .mcp_ignore()
                     .summary("Broadcast transaction")
-                    .description("Submit a raw transaction as hexadecimal text (at most 800,000 request bytes, including whitespace: a standard transaction's largest size). Returns its txid as plain text. No responses are cached. Cancellation or a transport error after dispatch may leave the submission outcome unknown; do not automatically retry.\n\n*[Mempool.space docs](https://mempool.space/docs/api/rest#post-transaction)*")
+                    .description(&format!("Submit a raw transaction as hexadecimal text (at most {} request bytes, including whitespace: a standard transaction's largest size). Returns its txid as plain text. No responses are cached. Cancellation or a transport error after dispatch may leave the submission outcome unknown; do not automatically retry.\n\n*[Mempool.space docs](https://mempool.space/docs/api/rest#post-transaction)*", broadcast::MAX_BODY_BYTES))
                     .text_response::<Txid>()
                     .error_response::<413>("Request body too large")
             },

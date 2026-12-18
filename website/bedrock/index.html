@@ -2339,7 +2339,7 @@
           return ask.promise;
         };
       };
-      /** The API's limits on one bulk read: so many series, so many bytes of their names, and so much weight, two for each byte of the values asked. */
+      /** This page's own batch sizes, each the API's cap (`x-limits` of `/openapi.json`): `BULK` is `bulk_series`, `NAMES` is `bulk_name_bytes`, `WEIGHT` is `series_value_bytes`, the bytes of values one read may ask for: its rows times its series times each value's size in bytes. */
       const BULK = 32, NAMES = 2048, WEIGHT = 320000;
       /** `ids` in groups the API takes in one read each, in order. */
       const grouped = (/** @type {string[]} */ ids) => {
@@ -2355,7 +2355,7 @@
       const weekOf = (/** @type {number} */ day) => Math.floor((day + 3) / 7), dayOfWeek = (/** @type {number} */ week) => week * 7 - 3;
       /** Where a full read starts: by day, the ranking's start, before which there's nothing on this page; by week, the count's. */
       const STARTS = /** @type {Record<string, number>} */ ({ day1: RANKED, week1: weekOf(FROM) });
-      /** What a value of a series weighs: 16 for a number (8 bytes), more for one of several. */
+      /** What a value of a series weighs in that count, its size in bytes: 32 for the price's four numbers; any other is taken as 16, twice a number's 8, so a span stays under the cap. */
       const weights = /** @type {Map<string, number>} */ (new Map());
       /**
        * Whole series, each as one column per number of a value (the price's four: open, high, low, close), by day or

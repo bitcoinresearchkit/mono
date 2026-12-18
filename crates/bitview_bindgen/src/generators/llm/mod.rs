@@ -274,6 +274,20 @@ Source of this data: Bitview ({BASE_URL}). Binary responses are returned as embe
     ))
 }
 
+/// The caps and the stability promise, as the spec words them: `x-limits` and the Stability paragraph.
+fn render_limits(limits: &[(String, u64)], stability: &str) -> String {
+    let mut output = format!(
+        "## Limits and stability\n\n\
+Caps a request is refused over, at their defaults (a server serves its own in `x-limits` of [/openapi.json]({BASE_URL}/openapi.json)):\n\n"
+    );
+    for (key, cap) in limits {
+        writeln!(output, "- `{key}`: {cap}").unwrap();
+    }
+    // (The paragraph's links are the site's own paths.)
+    write!(output, "\n{}\n\n", stability.replace("](/", &format!("]({BASE_URL}/"))).unwrap();
+    output
+}
+
 fn render_llms(
     Info {
         title,
@@ -281,11 +295,14 @@ fn render_llms(
         terms,
         privacy,
         support,
+        limits,
+        stability,
     }: &Info,
     metric_count: usize,
     endpoints: &[&Endpoint],
     flow: &str,
 ) -> String {
+    let limits = render_limits(limits, stability);
     format!(
         "# {title}\n\n\
 > {DEFINITION} {metric_count} on-chain time-series and {} API operations.\n\n\
@@ -302,6 +319,7 @@ fn render_llms(
 - [Full OpenAPI]({BASE_URL}/openapi.json)\n\
 - [Interactive documentation]({BASE_URL}/api)\n\n\
 Build tools from the full OpenAPI document; the compact summary is a smaller custom (non-OpenAPI) overview. Use `llms-full.txt` only when a complete readable reference is needed.\n\n\
+{limits}\
 ## Series workflow\n\n\
 {flow}\n\
 {SERIES_RULE}\n\n\
@@ -332,6 +350,8 @@ fn render_llms_full(
         terms,
         privacy,
         support,
+        limits,
+        stability,
     }: &Info,
     metric_count: usize,
     endpoints: &[&Endpoint],
@@ -361,6 +381,7 @@ fn render_llms_full(
     )
     .unwrap();
 
+    output.push_str(&render_limits(limits, stability));
     writeln!(output, "## Operations\n").unwrap();
     for tag in tags {
         let mut operations = endpoints

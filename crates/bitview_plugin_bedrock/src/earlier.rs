@@ -81,7 +81,7 @@ impl Earlier {
 /// series as the supply version's now. Its floors, the cost-basis levels above the 95th-percentile
 /// floor and the entry bands between the five floors it had were named without a measure (the
 /// entry supply's dollars also as a market cap); its thresholds and rank keep their ids and moved
-/// under `supply`. The released words are written out, since they answer for good whatever the
+/// under `supply`. The released words are written out, since they keep answering as aliases whatever the
 /// fields are called later; each is paired with the id whose current name the target is built
 /// from, so renaming a field re-points its aliases. The registry stops the start if a target is
 /// missing.

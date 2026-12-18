@@ -34,7 +34,7 @@ pub enum Error {
     #[error("Too many unspent transaction outputs (more than {max})")]
     TooManyUtxos { max: usize },
     #[error("{0}")]
-    LimitExceeded(&'static str),
+    LimitExceeded(Cow<'static, str>),
     #[error("after_txid not found")]
     UnknownAfterTxid,
 

@@ -576,7 +576,7 @@ const ofKind = async (kind, range) => {
   return { txs: txs.reverse(), left: start };
 };
 
-/** The transactions of a kind, newest first, a page a call: the next `n`, 25 at most, and how many are `left` after them.
+/** The transactions of a kind, newest first, a page a call: the next `n`, `kind_txs_per_request` (`x-limits`) at most, and how many are `left` after them.
  * They're numbered from the oldest, so a block landing between two calls only adds higher numbers, and a call that fails
  * leaves its page to the next. @param {string} kind */
 export function latest(kind) {

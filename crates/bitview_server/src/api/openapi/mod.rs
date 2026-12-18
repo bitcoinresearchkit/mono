@@ -4,7 +4,7 @@ mod compact;
 
 use aide::openapi::{Contact, Info, License, OpenApi, Tag};
 use axum::body::Bytes;
-use serde_json::{to_value, to_vec};
+use serde_json::{Map, Value, to_value, to_vec};
 
 use crate::prepared_json::PreparedJson;
 
@@ -51,8 +51,8 @@ const TAGS: [(&str, &str); 13] = [
         "Thousands of historical Bitcoin series across calendar, block and entity indexes, as JSON \
         or CSV. An alias, a renamed series' earlier id, answers with the series' current values, \
         corrections included; the series' info lists its aliases. A request may read at most \
-        `x-max-series-value-bytes` (see `info`) of values, counted as rows times series times each \
-        value's size in bytes, before any formatting: past it the request is refused with 400 \
+        `series_value_bytes` of values (`x-limits` in `info`), counted as rows times series times \
+        each value's size in bytes, before any formatting: past it the request is refused with 400 \
         `weight_exceeded`.",
     ),
     (
@@ -156,8 +156,34 @@ const TAGS: [(&str, &str); 13] = [
     ),
 ];
 
-/// `max_series_value_bytes`: the cap on the values one series request may read, served as `x-max-series-value-bytes`.
-pub fn create_openapi(max_series_value_bytes: usize) -> OpenApi {
+/// Every cap a request is refused over, as `info["x-limits"]`: each read from the setting or
+/// constant its refusal reads, so a self-hosted node reports its own. The unit is in the name.
+fn limits(max_weight: usize, max_utxos: usize) -> Map<String, Value> {
+    #[allow(unused_mut)]
+    let mut limits = Map::new();
+    #[cfg(feature = "series")]
+    for (key, cap) in [
+        ("series_value_bytes", max_weight),
+        ("bulk_series", bitview_types::MAX_BULK_SERIES),
+        ("bulk_name_bytes", bitview_types::MAX_BULK_NAME_BYTES),
+        ("series_name_bytes", super::series::MAX_INPUT_BYTES),
+    ] {
+        limits.insert(key.to_owned(), cap.into());
+    }
+    #[cfg(feature = "full-api")]
+    for (key, cap) in [
+        ("address_unspent_outputs", max_utxos),
+        ("txids_per_request", crate::params::MAX_TXIDS),
+        ("kind_txs_per_request", bitview_query::KIND_TXS_PER_REQUEST),
+        ("broadcast_body_bytes", super::broadcast::MAX_BODY_BYTES),
+    ] {
+        limits.insert(key.to_owned(), cap.into());
+    }
+    limits
+}
+
+/// `max_weight` and `max_utxos`: the server's settings, whose caps the document serves in `x-limits`.
+pub fn create_openapi(max_weight: usize, max_utxos: usize) -> OpenApi {
     let info = Info {
         title: "Bitview".to_string(),
         description: Some(
@@ -204,6 +230,10 @@ Errors use `application/problem+json`:
 
 From v0.15.0, a series renamed in a release keeps answering at its earlier id, with a `Link: <…>; rel="canonical"` header naming the same request by its current id; a series removed in a release is listed in [/changes/](/changes/) as no longer served.
 
+### Limits
+
+A request past one of these caps is refused with a 400, and `x-limits` (in this `info`) lists each cap's value on the server answering, its unit in the key. On your own server, `series_value_bytes` is the setting `maxweight` and `address_unspent_outputs` is `maxutxos`; the others are fixed.
+
 ### Client Libraries
 
 - [JavaScript](https://www.npmjs.com/package/bitview-client)
@@ -223,7 +253,7 @@ From v0.15.0, a series renamed in a release keeps answering at its earlier id, w
         // (OpenAPI has fields for terms and contact but none for a privacy policy.)
         extensions: [
             ("x-privacy-policy".to_string(), "https://bitview.space/privacy/".into()),
-            ("x-max-series-value-bytes".to_string(), max_series_value_bytes.into()),
+            ("x-limits".to_string(), limits(max_weight, max_utxos).into()),
         ]
         .into_iter()
         .collect(),

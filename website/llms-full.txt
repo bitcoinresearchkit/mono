@@ -16,6 +16,21 @@
 
 For machine-readable tool construction, use [https://bitview.space/openapi.json](https://bitview.space/openapi.json).
 
+## Limits and stability
+
+Caps a request is refused over, at their defaults (a server serves its own in `x-limits` of [/openapi.json](https://bitview.space/openapi.json)):
+
+- `series_value_bytes`: 320000
+- `bulk_series`: 32
+- `bulk_name_bytes`: 2048
+- `series_name_bytes`: 1024
+- `address_unspent_outputs`: 500
+- `txids_per_request`: 100
+- `kind_txs_per_request`: 25
+- `broadcast_body_bytes`: 800000
+
+From v0.15.0, a series renamed in a release keeps answering at its earlier id, with a `Link: <…>; rel="canonical"` header naming the same request by its current id; a series removed in a release is listed in [/changes/](https://bitview.space/changes/) as no longer served.
+
 ## Operations
 
 ### Server
@@ -1070,8 +1085,8 @@ Full details of the confirmed transactions of one kind, numbered from the oldest
 
 Parameters:
 - `kind` (path, string, required): Kind of transaction
-- `start` (query, integer, optional): Inclusive start: a number from 0, the oldest. Negative numbers count from the end. Omitted, 25 before `end`.
-- `end` (query, integer, optional): Exclusive end. Negative numbers count from the end. Omitted, 25 after `start`, or the latest without one.
+- `start` (query, integer, optional): Inclusive start: a number from 0, the oldest. Negative numbers count from the end. Omitted, `kind_txs_per_request` of `x-limits` (in `/openapi.json`) before `end`.
+- `end` (query, integer, optional): Exclusive end. Negative numbers count from the end. Omitted, `kind_txs_per_request` after `start`, or the latest of them without one.
 
 Returns: JSON `KindTxs`
 
@@ -1093,7 +1108,7 @@ Transaction first-seen times
 First-seen UNIX timestamps in seconds, in request order, of transactions in the mempool or that recently left it other than by replacement (mined ones included); 0 otherwise. *[Mempool.space docs](https://mempool.space/docs/api/rest#get-transaction-times)*
 
 Parameters:
-- `txId[]` (query, Txid[], required): Transaction IDs to look up (max 100 per request).
+- `txId[]` (query, Txid[], required): Transaction IDs to look up (at most `txids_per_request` of `x-limits` in `/openapi.json`).
 
 Returns: JSON `Timestamp[]`
 
@@ -2215,7 +2230,7 @@ Returns: JSON `BlindbitUtxo[]`
 - `type`: `string` (required) — Value type (e.g. "Ratio", "Sats", "Cents")
 - `unit`: `string | null` — What the values measure, when documented: the series' own unit, else its value type's (e.g. "A duration in days.")
 - `accumulation`: `Accumulation` (required) — How values combine over time: a `flow` sums over a window, a `level` is read at a point, and a `cumulative` series is already a running total, its flow the difference.
-- `aliases`: `SeriesName[]` — Earlier ids of this series, each answering as it does, with the same meaning and unit, for good
+- `aliases`: `SeriesName[]` — The series' earlier ids, from renames: each answers as this id does (the same series, so the same meaning and unit)
 
 ### `SeriesLeafWithSchema`
 

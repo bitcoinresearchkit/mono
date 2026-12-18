@@ -1,4 +1,4 @@
-//! A renamed route answers at its released path for good: the same request to its current path,
+//! A renamed route keeps answering at its released path: the same request to its current path,
 //! the same answer, plus `Link: <current>; rel="canonical"`, as a series alias does. The module
 //! owning a route declares its aliases beside it; `app` answers each module's table in one call,
 //! over every router (API, site and MCP), so every layer of the current path runs once.
