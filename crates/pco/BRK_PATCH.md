@@ -1,37 +1,53 @@
 # BRK PCO fork
 
-This crate is copied from PCO `v1.0.3-1` at commit
-`0491110a7356fa59e35e9f38e5bb631bf35fa05c`.
+This crate is a Bitview-only fork of PCO `v1.0.3-1` at commit
+`0491110a7356fa59e35e9f38e5bb631bf35fa05c`. Upstream API and wire-feature
+compatibility outside what Bitview reads and writes is not preserved; upstream
+fixes are ported selectively by hand.
 
-BRK's patch threads `MaybeUninit<T>` through decompression and exposes
-`read_uninit`. This lets `vecdb` decode transparent values directly into a
-destination `Vec`'s spare capacity without first initializing or copying the
-output buffer. The existing initialized `read` API remains available and uses
-the same decoder.
+BRK's decompression patch threads `MaybeUninit<T>` through decompression and
+exposes `read_uninit`. This lets `vecdb` decode transparent values directly
+into a destination `Vec`'s spare capacity without first initializing or copying
+the output buffer. The existing initialized `read` API remains available and
+uses the same decoder.
 
-Keep unrelated upstream code unchanged so future upstream comparisons and
-updates remain mechanical.
+Encoder and wire-format changes for Bitview:
 
-A second patch makes the encoder's page dissection sound
-(`chunk_latent_compressor.rs`): the four per-page buffers (`ans_vals`,
-`ans_bits`, `offsets`, `offset_bits`) are filled through their spare capacity
-as `MaybeUninit` and get their length only once every element is written,
-instead of `set_len` before initialization. The ANS buffers stay empty when the
-latent variable needs no ANS (they were left uninitialized and never read).
-Output bytes are unchanged.
-
-`describers.rs` is deleted, with `Number::get_latent_describers`: nothing in
-Bitview describes chunks. `Number` is now implemented for every `NumberPriv`.
+- **Sound & reusable page dissection (`chunk_latent_compressor.rs`):** the four
+  per-page buffers (`ans_vals`, `ans_bits`, `offsets`, `offset_bits`) live in a
+  reused `wrapped::EncodeScratch` (`PageDissectedVar`) and are filled through
+  their spare capacity as `MaybeUninit` in `dissect_page_into`, calling
+  `set_len` only once every element is written. The ANS buffers stay empty when
+  the latent variable needs no ANS.
+- **`EncodeScratch` and `*_with_scratch` API (`wrapped::EncodeScratch`):**
+  exposes `FileCompressor::chunk_compressor_with_scratch`,
+  `ChunkCompressor::{n_pages, size_hint, write_meta_with_scratch,
+  write_page_with_scratch}` so `vecdb` reuses training, ANS, dissection, and
+  zero-maintained `BitWriter` buffers across chunks and pages without per-chunk
+  allocation churn.
+- **Removed unused `Dict` mode and `Conv1` delta encoding:** deleted
+  `mode/dict.rs`, `delta/conv1.rs`, and public items `ModeSpec::TryDict`,
+  `DeltaSpec::TryConv1`, `DeltaConv1Config`, `Mode::Dict`, and
+  `DeltaEncoding::Conv1`. Bitview never writes them; wire tags `4` (`Dict`) and
+  `3` (`Conv1`) are now rejected as corruption, so upstream PCO files using
+  those modes no longer decode.
+- **Flat `ans::Encoder` (`ans/encoding.rs`):** replaced the per-symbol nested
+  `Vec<Vec<...>>` table with one flat `next_states` table reusing the decoder's
+  `choose_stride` helper. Output bytes are identical.
+- **`read_usize`/`write_usize` via `u32` (`bit_reader.rs`, `bit_writer.rs`):**
+  every wire field read or written as `usize` is at most 24 bits; delegating to
+  `u32` (8-byte I/O instead of 15-byte read / multi-`u64` write) keeps header
+  accesses within `OVERSHOOT_PADDING` now that removing `Conv1` tightened
+  `DeltaEncoding::MAX_BIT_SIZE` from `1102` to `14` bits.
+- **Direct sample cost bidding (`wrapped/chunk_compressor.rs`):**
+  sample bidding estimates meta and page byte costs directly from trained bins
+  instead of constructing a full `ChunkCompressor` per candidate.
+- **`describers.rs` deleted** along with `Number::get_latent_describers`:
+  nothing in Bitview describes chunks. `Number` is implemented for every
+  `NumberPriv`.
 
 Upstream fixes kept small and local:
 
-- `mode/dict.rs`: dictionary indices are validated and joined over the batch
-  only (`[..dst.len()]`), not the stale tail of the 256-entry scratch, which
-  made valid short dictionary pages fail as corrupt.
-- `delta/conv1.rs`: a page shorter than the conv1 order pads its delta state
-  with zeros (as consecutive deltas do) instead of panicking, and a final
-  encoding batch shorter than the order predicts nothing (the previous batch
-  already did) instead of panicking.
 - `macros.rs`: `define_number_enum!` is no longer exported: dtype_dispatch's
   reference-enum constructors do not tie the input lifetime to the enum's, so
   outside code could keep a reference past its storage. The match macros stay

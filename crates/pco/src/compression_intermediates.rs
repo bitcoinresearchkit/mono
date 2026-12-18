@@ -27,7 +27,7 @@ impl PageInfo {
 
 #[derive(Clone, Debug)]
 pub struct PageDissectedVar {
-  // These vecs should have the same length.
+  // These vecs have the same length (ans_* stay empty when `!needs_ans`).
   pub ans_vals: Vec<AnsState>,
   pub ans_bits: Vec<Bitlen>,
   pub offsets: DynLatents,
@@ -36,10 +36,16 @@ pub struct PageDissectedVar {
   pub ans_final_states: [AnsState; ANS_INTERLEAVING],
 }
 
-#[derive(Clone, Debug)]
-pub struct DissectedPage {
-  pub page_n: usize,
-  pub per_latent_var: PerLatentVar<PageDissectedVar>,
+impl Default for PageDissectedVar {
+  fn default() -> Self {
+    Self {
+      ans_vals: Vec::new(),
+      ans_bits: Vec::new(),
+      offsets: DynLatents::U64(Vec::new()),
+      offset_bits: Vec::new(),
+      ans_final_states: [0; ANS_INTERLEAVING],
+    }
+  }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

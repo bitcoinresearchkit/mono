@@ -3,17 +3,15 @@ use better_io::BetterBufRead;
 use crate::bit_reader::BitReaderBuilder;
 use crate::bit_writer::BitWriter;
 use crate::constants::{
-  Bitlen, BITS_TO_ENCODE_DICT_LEN, BITS_TO_ENCODE_MODE_VARIANT, BITS_TO_ENCODE_QUANTIZE_K,
-  MAX_SUPPORTED_PRECISION_BYTES, OVERSHOOT_PADDING,
+  Bitlen, BITS_TO_ENCODE_MODE_VARIANT, BITS_TO_ENCODE_QUANTIZE_K, MAX_SUPPORTED_PRECISION_BYTES,
+  OVERSHOOT_PADDING,
 };
 use crate::data_types::float::Float;
-use crate::data_types::latent_priv::LatentPriv;
 use crate::data_types::{Latent, LatentType};
 use crate::errors::{PcoError, PcoResult};
 use crate::macros::match_latent_enum;
 use crate::metadata::dyn_latent::DynLatent;
 use crate::metadata::format_version::FormatVersion;
-use crate::metadata::DynLatents;
 use crate::metadata::Mode::*;
 use std::fmt::Debug;
 use std::io::Write;
@@ -41,9 +39,6 @@ const FIXED_READ_SIZE: usize = BITS_TO_ENCODE_MODE_VARIANT.div_ceil(8) as usize
 //   less-significant bits drawn from a second, very low-entropy distribution
 //   (e.g. in the common case, one that always produces zeros).
 //
-// Dict: The data is drawn from a relatively large (but still substantially
-//   smaller than n) set of unique values.
-//
 // Note the differences between int mult and float mult,
 // which have equivalent formulas.
 
@@ -60,7 +55,7 @@ const FIXED_READ_SIZE: usize = BITS_TO_ENCODE_MODE_VARIANT.div_ceil(8) as usize
 /// convey the correct intuition without dealing with implementation
 /// complexities.
 /// Slightly more rigorous formulas are in format.md.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Mode {
   /// Represents each number as a single latent: itself.
@@ -91,11 +86,6 @@ pub enum Mode {
   /// Formula: `num = from_bits(quantums << k + adjustment)`
   /// (warning: this formula is especially simplified)
   FloatQuant(Bitlen),
-  /// Contains a "dictionary" of unique values as metadata, and represents each
-  /// number as an index into that dictionary.
-  ///
-  /// Formula: `num = dictionary[index]`
-  Dict(DynLatents),
 }
 
 impl Mode {
@@ -104,7 +94,7 @@ impl Mode {
     version: &FormatVersion,
     latent_type: LatentType,
   ) -> PcoResult<Self> {
-    let mut mode = reader_builder.with_reader(FIXED_READ_SIZE, |reader| unsafe {
+    reader_builder.with_reader(FIXED_READ_SIZE, |reader| unsafe {
       let read_latent = |reader| {
         match_latent_enum!(
           latent_type,
@@ -134,19 +124,6 @@ impl Mode {
           let k = reader.read_bitlen(BITS_TO_ENCODE_QUANTIZE_K);
           FloatQuant(k)
         }
-        4 => {
-          let n_unique = reader.read_usize(BITS_TO_ENCODE_DICT_LEN);
-          // we byte align so that future implementations might read the raw
-          // values faster
-          reader.drain_empty_byte("expected zeros between dict mode length and values")?;
-          // leave dictionary uninitialized for now because our reader might not
-          // be long enough
-          let dict = match_latent_enum!(
-            latent_type,
-            LatentType<L> => { DynLatents::new::<L>(vec![L::ZERO; n_unique]) }
-          );
-          Dict(dict)
-        }
         value => {
           return Err(PcoError::corruption(format!(
             "unknown mode variant {}",
@@ -156,14 +133,7 @@ impl Mode {
       };
 
       Ok(mode)
-    })?;
-
-    if let Mode::Dict(dict) = &mut mode {
-      // initialize the dictionary for real
-      dict.read_long_uncompressed_in_place(reader_builder)?;
-    }
-
-    Ok(mode)
+    })
   }
 
   pub(crate) unsafe fn write_to<W: Write>(&self, writer: &mut BitWriter<W>) {
@@ -172,7 +142,6 @@ impl Mode {
       IntMult(_) => 1,
       FloatMult(_) => 2,
       FloatQuant(_) => 3,
-      Dict(_) => 4,
     };
     writer.write_bitlen(mode_value, BITS_TO_ENCODE_MODE_VARIANT);
     match self {
@@ -186,24 +155,12 @@ impl Mode {
       &FloatQuant(k) => {
         writer.write_uint(k, BITS_TO_ENCODE_QUANTIZE_K);
       }
-      Dict(dict) => {
-        writer.write_usize(dict.len(), BITS_TO_ENCODE_DICT_LEN);
-        writer.finish_byte();
-        dict.write_uncompressed_to(writer);
-      }
     };
-  }
-
-  pub(crate) fn primary_latent_type(&self, number_latent_type: LatentType) -> LatentType {
-    match self {
-      Classic | FloatMult(_) | FloatQuant(_) | IntMult(_) => number_latent_type,
-      Dict(_) => LatentType::U32,
-    }
   }
 
   pub(crate) fn secondary_latent_type(&self, number_latent_type: LatentType) -> Option<LatentType> {
     match self {
-      Classic | Dict(_) => None,
+      Classic => None,
       FloatMult(_) | FloatQuant(_) | IntMult(_) => Some(number_latent_type),
     }
   }
@@ -219,8 +176,6 @@ impl Mode {
   pub(crate) fn max_bit_size(&self) -> usize {
     let payload_bits = match self {
       Mode::Classic => 0,
-      // dict may take up to 7 extra bits to reach byte alignment
-      Mode::Dict(dict) => BITS_TO_ENCODE_DICT_LEN as usize + 7 + dict.exact_bit_size(),
       Mode::FloatMult(base) => base.exact_bit_size() as usize,
       Mode::FloatQuant(_) => BITS_TO_ENCODE_QUANTIZE_K as usize,
       Mode::IntMult(base) => base.exact_bit_size() as usize,

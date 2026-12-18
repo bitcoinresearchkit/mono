@@ -3,7 +3,6 @@ use std::hash::Hash;
 use std::ops::*;
 
 use crate::constants::Bitlen;
-use crate::data_types::signed::Signed;
 use crate::data_types::Number;
 
 pub trait LatentPriv:
@@ -38,8 +37,6 @@ pub trait LatentPriv:
   const MAX: Self;
   const BITS: Bitlen;
 
-  type Conv: Signed;
-
   /// Converts a `u32` into this type. Panics if the conversion is
   /// impossible.
   fn from_u32(x: u32) -> Self;
@@ -52,9 +49,6 @@ pub trait LatentPriv:
 
   /// Converts the latent to a `u64`, truncating higher bits if necessary.
   fn to_u64(self) -> u64;
-
-  fn from_conv(x: Self::Conv) -> Self;
-  fn to_conv(self) -> Self::Conv;
 
   fn wrapping_add(self, other: Self) -> Self;
   fn wrapping_sub(self, other: Self) -> Self;

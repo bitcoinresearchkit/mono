@@ -78,6 +78,7 @@ fn case<T: Sample>(
   i: usize,
   rng: &mut Rng,
   seen: &mut BTreeSet<&'static str>,
+  encode_scratch: &mut wrapped::EncodeScratch,
   decoder_slot: &mut Option<wrapped::ChunkDecompressor<T>>,
 ) {
   // the rare long chunk has pages past lookback's largest window (2^15)
@@ -138,22 +139,18 @@ fn case<T: Sample>(
     });
   }
 
-  let mode = match rng.below(4) {
+  let mode = match rng.below(3) {
     0 => ModeSpec::Auto,
     1 => ModeSpec::Classic,
-    2 => ModeSpec::TryDict,
     _ if !is_float => ModeSpec::TryIntMult(base as u64),
     _ if rng.coin() => ModeSpec::TryFloatMult(base),
     _ => ModeSpec::TryFloatQuant(bits),
   };
-  let delta = match rng.below(5) {
+  let delta = match rng.below(4) {
     0 => DeltaSpec::Auto,
     1 => DeltaSpec::NoOp,
     2 => DeltaSpec::TryConsecutive(rng.below(8)),
-    3 => DeltaSpec::TryLookback,
-    // conv1 only exists for latents of up to 32 bits
-    _ if T::L::BITS > 32 => DeltaSpec::TryConsecutive(1),
-    _ => DeltaSpec::TryConv1(if rng.coin() { 6 } else { rng.below(33) }),
+    _ => DeltaSpec::TryLookback,
   };
   let paging = if rng.coin() {
     PagingSpec::EqualPagesUpTo(n.div_ceil(1 + rng.below(8)).max(1))
@@ -187,28 +184,39 @@ fn case<T: Sample>(
       );
     } else {
       let mut bytes = file.write_header(Vec::new())?;
-      let mut chunk = file.chunk_compressor(&nums, &config)?;
+      let use_scratch = !i.is_multiple_of(4);
+      let mut chunk = if use_scratch {
+        file.chunk_compressor_with_scratch(&nums, &config, encode_scratch)?
+      } else {
+        file.chunk_compressor(&nums, &config)?
+      };
       let meta = chunk.meta();
       seen.insert(match meta.mode {
         Mode::Classic => "Classic",
         Mode::IntMult(_) => "IntMult",
         Mode::FloatMult(_) => "FloatMult",
         Mode::FloatQuant(_) => "FloatQuant",
-        Mode::Dict(_) => "Dict",
       });
       seen.insert(match meta.delta_encoding {
         DeltaEncoding::NoOp => "NoOp",
         DeltaEncoding::Consecutive { .. } => "Consecutive",
         DeltaEncoding::Lookback { .. } => "Lookback",
-        DeltaEncoding::Conv1(_) => "Conv1",
       });
-      bytes = chunk.write_meta(bytes)?;
+      bytes = if use_scratch {
+        chunk.write_meta_with_scratch(bytes, encode_scratch)?
+      } else {
+        chunk.write_meta(bytes)?
+      };
       let meta_end = bytes.len();
       let mut pages = Vec::new();
       let mut start = 0;
       for (p, page_n) in chunk.n_per_page().into_iter().enumerate() {
         let from = bytes.len();
-        bytes = chunk.write_page(p, bytes)?;
+        bytes = if use_scratch {
+          chunk.write_page_with_scratch(p, bytes, encode_scratch)?
+        } else {
+          chunk.write_page(p, bytes)?
+        };
         pages.push((start..start + page_n, from..bytes.len()));
         start += page_n;
       }
@@ -316,21 +324,23 @@ fn case<T: Sample>(
 fn round_trips_match_the_input() {
   let mut rng = Rng(0x9e37_79b9_7f4a_7c15);
   let mut seen = BTreeSet::new();
+  let mut encode_scratch = wrapped::EncodeScratch::default();
   let mut decoders = (None, None, None, None, None, None, None, None, None, None);
   for i in 0..10_000 {
     let rng = &mut rng;
     let seen = &mut seen;
+    let encode_scratch = &mut encode_scratch;
     match rng.below(10) {
-      0 => case::<u8>(i, rng, seen, &mut decoders.0),
-      1 => case::<u16>(i, rng, seen, &mut decoders.1),
-      2 => case::<u32>(i, rng, seen, &mut decoders.2),
-      3 => case::<u64>(i, rng, seen, &mut decoders.3),
-      4 => case::<i8>(i, rng, seen, &mut decoders.4),
-      5 => case::<i16>(i, rng, seen, &mut decoders.5),
-      6 => case::<i32>(i, rng, seen, &mut decoders.6),
-      7 => case::<i64>(i, rng, seen, &mut decoders.7),
-      8 => case::<f32>(i, rng, seen, &mut decoders.8),
-      _ => case::<f64>(i, rng, seen, &mut decoders.9),
+      0 => case::<u8>(i, rng, seen, encode_scratch, &mut decoders.0),
+      1 => case::<u16>(i, rng, seen, encode_scratch, &mut decoders.1),
+      2 => case::<u32>(i, rng, seen, encode_scratch, &mut decoders.2),
+      3 => case::<u64>(i, rng, seen, encode_scratch, &mut decoders.3),
+      4 => case::<i8>(i, rng, seen, encode_scratch, &mut decoders.4),
+      5 => case::<i16>(i, rng, seen, encode_scratch, &mut decoders.5),
+      6 => case::<i32>(i, rng, seen, encode_scratch, &mut decoders.6),
+      7 => case::<i64>(i, rng, seen, encode_scratch, &mut decoders.7),
+      8 => case::<f32>(i, rng, seen, encode_scratch, &mut decoders.8),
+      _ => case::<f64>(i, rng, seen, encode_scratch, &mut decoders.9),
     }
   }
   // every mode and delta encoding was actually chosen at least once
@@ -339,11 +349,9 @@ fn round_trips_match_the_input() {
     "IntMult",
     "FloatMult",
     "FloatQuant",
-    "Dict",
     "NoOp",
     "Consecutive",
     "Lookback",
-    "Conv1",
   ];
   assert_eq!(seen, BTreeSet::from(all));
 }

@@ -6,7 +6,7 @@ use std::{
 
 use pco::{
     ChunkConfig, PagingSpec,
-    wrapped::{ChunkDecompressor, FileCompressor, FileDecompressor},
+    wrapped::{ChunkCompressor, ChunkDecompressor, EncodeScratch, FileCompressor, FileDecompressor},
 };
 
 use super::{super::inner::CompressionStrategy, value::PcoVecValue};
@@ -102,10 +102,40 @@ where
     }
 }
 
+fn encode_pco_chunk(
+    file: &FileCompressor,
+    chunk: &mut ChunkCompressor,
+    scratch: &mut EncodeScratch,
+) -> Result<EncodedChunk> {
+    let n_pages = chunk.n_pages();
+    let mut bytes = Vec::with_capacity(
+        pco::wrapped::guarantee::header_size() + chunk.size_hint() + n_pages,
+    );
+    bytes = file.write_header(bytes)?;
+    bytes = chunk.write_meta_with_scratch(bytes, scratch)?;
+    let header_len = bytes.len();
+    let mut page_ends = Vec::with_capacity(n_pages);
+    for page_index in 0..n_pages {
+        let page_start = bytes.len();
+        bytes = chunk.write_page_with_scratch(page_index, bytes, scratch)?;
+        // VecDB reserves a zero-length body for unused page records.
+        // PCO can encode constant pages entirely in the chunk header, so
+        // give those valid pages one ignored padding byte.
+        if bytes.len() == page_start {
+            bytes.push(0);
+        }
+        page_ends.push(u32::try_from(bytes.len()).map_err(|_| Error::Overflow)?);
+    }
+    EncodedChunk::new(bytes, header_len, page_ends)
+}
+
 impl<T> CompressionStrategy<T> for PcodecStrategy<T>
 where
     T: PcoVecValue,
 {
+    /// Reusable PCO encode scratch and converted-number buffer per worker.
+    type Encoder = (EncodeScratch, Vec<T::NumberType>);
+
     /// The current chunk's decompressor and a number scratch buffer.
     type Decoder = (Option<ChunkDecompressor<T::NumberType>>, Vec<T::NumberType>);
 
@@ -113,14 +143,16 @@ where
 
     const MAX_UNCOMPRESSED_CHUNK_SIZE: usize = 128 * 1024;
 
-    fn compress_chunk(values: &[T], values_per_page: usize) -> Result<EncodedChunk> {
+    fn compress_chunk(
+        (scratch, converted): &mut Self::Encoder,
+        values: &[T],
+        values_per_page: usize,
+    ) -> Result<EncodedChunk> {
         let config = ChunkConfig::default()
             .with_compression_level(LEVEL)
             .with_enable_8_bit(true)
             .with_paging_spec(PagingSpec::EqualPagesUpTo(values_per_page));
         let file = FileCompressor::default();
-        let mut bytes = file.write_header(Vec::new())?;
-        let converted;
         let numbers = if T::IS_TRANSPARENT {
             debug_assert_eq!(size_of::<T>(), size_of::<T::NumberType>());
             debug_assert_eq!(align_of::<T>(), align_of::<T::NumberType>());
@@ -128,25 +160,12 @@ where
             // bit patterns when IS_TRANSPARENT is true.
             unsafe { slice::from_raw_parts(values.as_ptr().cast::<T::NumberType>(), values.len()) }
         } else {
-            converted = values.iter().copied().map(T::to_number).collect::<Vec<_>>();
-            &converted
+            converted.clear();
+            converted.extend(values.iter().copied().map(T::to_number));
+            converted.as_slice()
         };
-        let mut chunk = file.chunk_compressor(numbers, &config)?;
-        bytes = chunk.write_meta(bytes)?;
-        let header_len = bytes.len();
-        let mut page_ends = Vec::with_capacity(chunk.n_per_page().len());
-        for page_index in 0..chunk.n_per_page().len() {
-            let page_start = bytes.len();
-            bytes = chunk.write_page(page_index, bytes)?;
-            // VecDB reserves a zero-length body for unused page records.
-            // PCO can encode constant pages entirely in the chunk header, so
-            // give those valid pages one ignored padding byte.
-            if bytes.len() == page_start {
-                bytes.push(0);
-            }
-            page_ends.push(u32::try_from(bytes.len()).map_err(|_| Error::Overflow)?);
-        }
-        EncodedChunk::new(bytes, header_len, page_ends)
+        let mut chunk = file.chunk_compressor_with_scratch(numbers, &config, scratch)?;
+        encode_pco_chunk(&file, &mut chunk, scratch)
     }
 
     fn reset_decoder(decoder: &mut Self::Decoder, header: &[u8]) -> Result<()> {

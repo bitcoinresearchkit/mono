@@ -173,11 +173,11 @@ pub fn choose_lookbacks<L: Latent>(
 // Using the front instead of the back is preferable because it means we don't
 // need an extra copy of the latents in this case.
 #[inline(never)]
-pub fn encode_in_place<L: Latent>(
+pub fn encode_deltas_in_place<L: Latent>(
   config: DeltaLookbackConfig,
   lookbacks: &[DeltaLookback],
   latents: &mut [L],
-) -> Vec<L> {
+) {
   let state_n = config.state_n();
   let real_state_n = cmp::min(latents.len(), state_n);
   // TODO make this fast
@@ -186,11 +186,20 @@ pub fn encode_in_place<L: Latent>(
     latents[i] = latents[i].wrapping_sub(latents[i - lookback])
   }
 
+  toggle_center_in_place(&mut latents[real_state_n..]);
+}
+
+pub fn encode_in_place<L: Latent>(
+  config: DeltaLookbackConfig,
+  lookbacks: &[DeltaLookback],
+  latents: &mut [L],
+) -> Vec<L> {
+  let state_n = config.state_n();
+  let real_state_n = cmp::min(latents.len(), state_n);
   let mut state = vec![L::ZERO; state_n];
   state[state_n - real_state_n..].copy_from_slice(&latents[..real_state_n]);
 
-  toggle_center_in_place(latents);
-
+  encode_deltas_in_place(config, lookbacks, latents);
   state
 }
 

@@ -6,7 +6,7 @@ use crate::data_types::{Latent, LatentPriv, Number, NumberPriv};
 use crate::dyn_slices::DynLatentSlice;
 use crate::errors::{PcoError, PcoResult};
 use crate::metadata::Mode;
-use crate::mode::{classic, dict, int_mult};
+use crate::mode::{classic, int_mult};
 use crate::{ChunkConfig, ModeSpec};
 
 fn classic_bid<T: Number>() -> Bid<T> {
@@ -40,7 +40,6 @@ pub fn choose_mode_bids<T: Number>(nums: &[T], config: &ChunkConfig) -> PcoResul
       ))
     }
     ModeSpec::TryIntMult(base_u64) => vec![int_mult_bid(T::L::from_u64(base_u64))],
-    ModeSpec::TryDict => vec![dict::compute_bid(nums)],
   };
 
   Ok(bids)
@@ -54,7 +53,6 @@ pub fn join_latents<T: Number>(
 ) -> PcoResult<()> {
   match mode {
     Mode::Classic => classic::join_latents(primary, dst),
-    Mode::Dict(dict) => dict::join_latents(dict, primary, dst),
     Mode::IntMult(base) => int_mult::join_latents(*base, primary, secondary, dst),
     Mode::FloatMult(_) | Mode::FloatQuant(_) => {
       unreachable!("impossible mode for unsigned ints")
@@ -64,22 +62,20 @@ pub fn join_latents<T: Number>(
 
 pub fn mode_is_valid<L: Latent>(mode: &Mode) -> bool {
   match mode {
-    Mode::Classic | Mode::Dict(_) => true,
+    Mode::Classic => true,
     Mode::FloatMult(_) | Mode::FloatQuant(_) => false,
     Mode::IntMult(base) => *base.downcast_ref::<L>().unwrap() > L::ZERO,
   }
 }
 
 macro_rules! impl_latent {
-  ($t: ty, $conv: ty) => {
+  ($t: ty) => {
     impl LatentPriv for $t {
       const ZERO: Self = 0;
       const ONE: Self = 1;
       const MID: Self = 1 << (Self::BITS - 1);
       const MAX: Self = Self::MAX;
       const BITS: Bitlen = Self::BITS as Bitlen;
-
-      type Conv = $conv;
 
       #[inline]
       fn from_u32(x: u32) -> Self {
@@ -102,16 +98,6 @@ macro_rules! impl_latent {
       }
 
       #[inline]
-      fn from_conv(x: Self::Conv) -> Self {
-        x as Self
-      }
-
-      #[inline]
-      fn to_conv(self) -> Self::Conv {
-        self as Self::Conv
-      }
-
-      #[inline]
       fn wrapping_add(self, other: Self) -> Self {
         self.wrapping_add(other)
       }
@@ -129,13 +115,10 @@ macro_rules! impl_latent {
   };
 }
 
-impl_latent!(u8, i16);
-impl_latent!(u16, i32);
-impl_latent!(u32, i64);
-// 64-bit convolutions can't safely be done in any efficient type without risk
-// of overflow, so this i64 is a misnomer; we have runtime checks to prevent
-// attempting this
-impl_latent!(u64, i64);
+impl_latent!(u8);
+impl_latent!(u16);
+impl_latent!(u32);
+impl_latent!(u64);
 
 macro_rules! impl_unsigned_number {
   ($t: ty, $header_byte: expr) => {

@@ -52,26 +52,6 @@ pub trait ReadWriteUint:
   fn to_u64(self) -> u64;
 }
 
-impl ReadWriteUint for usize {
-  const ONE: Self = 1;
-  const BITS: Bitlen = usize::BITS;
-
-  #[inline]
-  fn from_u32(x: u32) -> Self {
-    x as Self
-  }
-
-  #[inline]
-  fn from_u64(x: u64) -> Self {
-    x as Self
-  }
-
-  #[inline]
-  fn to_u64(self) -> u64 {
-    self as u64
-  }
-}
-
 impl<L: Latent> ReadWriteUint for L {
   const ONE: Self = <Self as LatentPriv>::ONE;
   const BITS: Bitlen = <Self as LatentPriv>::BITS;

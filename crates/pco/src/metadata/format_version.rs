@@ -5,7 +5,6 @@ use std::{
 
 use crate::{
   bit_reader::BitReader,
-  bit_writer::BitWriter,
   errors::{PcoError, PcoResult},
 };
 
@@ -88,10 +87,10 @@ impl FormatVersion {
     Ok(file_version)
   }
 
-  pub(crate) fn write_to<W: Write>(&self, writer: &mut BitWriter<W>) -> PcoResult<usize> {
+  pub(crate) fn write_to<W: Write>(&self, mut dst: W) -> PcoResult<W> {
     assert!(self.major >= 4);
-    writer.write_aligned_bytes(&[self.major, self.minor])?;
-    Ok(2)
+    dst.write_all(&[self.major, self.minor])?;
+    Ok(dst)
   }
 
   pub(crate) fn used_old_gcds(&self) -> bool {

@@ -40,6 +40,8 @@ impl<T> CompressionStrategy<T> for ZstdStrategy<T>
 where
     T: BytesVecValue,
 {
+    type Encoder = ();
+
     /// A decompression context and a byte scratch buffer, both created once.
     type Decoder = (Option<Decompressor<'static>>, Vec<u8>);
 
@@ -47,7 +49,11 @@ where
 
     const MAX_UNCOMPRESSED_CHUNK_SIZE: usize = 8 * 1024;
 
-    fn compress_chunk(values: &[T], _values_per_page: usize) -> Result<EncodedChunk> {
+    fn compress_chunk(
+        _encoder: &mut Self::Encoder,
+        values: &[T],
+        _values_per_page: usize,
+    ) -> Result<EncodedChunk> {
         let bytes = Self::values_bytes(values);
         EncodedChunk::single_page(encode_all(&*bytes, ZSTD_COMPRESSION_LEVEL)?)
     }

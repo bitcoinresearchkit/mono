@@ -1,4 +1,5 @@
-use crate::constants::{Bitlen, Weight};
+use crate::compression_intermediates::BinCompressionInfo;
+use crate::constants::Bitlen;
 use crate::data_types::Latent;
 use crate::metadata::Bin;
 
@@ -16,17 +17,16 @@ pub fn max_offset_bits<L: Latent>(bins: &[Bin<L>]) -> Bitlen {
     .unwrap_or_default()
 }
 
-pub fn weights<L: Latent>(bins: &[Bin<L>]) -> Vec<Weight> {
-  bins.iter().map(|bin| bin.weight).collect()
-}
-
-pub fn avg_bits_per_latent<L: Latent>(bins: &[Bin<L>], ans_size_log: Bitlen) -> f64 {
+pub fn avg_bits_per_latent<L: Latent>(
+  infos: &[BinCompressionInfo<L>],
+  ans_size_log: Bitlen,
+) -> f64 {
   let total_weight = (1 << ans_size_log) as f64;
-  bins
+  infos
     .iter()
-    .map(|bin| {
-      let ans_bits = ans_size_log as f64 - (bin.weight as f64).log2();
-      (ans_bits + bin.offset_bits as f64) * bin.weight as f64 / total_weight
+    .map(|info| {
+      let ans_bits = ans_size_log as f64 - (info.weight as f64).log2();
+      (ans_bits + info.offset_bits as f64) * info.weight as f64 / total_weight
     })
     .sum()
 }

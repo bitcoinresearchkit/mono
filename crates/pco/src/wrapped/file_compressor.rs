@@ -1,11 +1,10 @@
 use std::io::Write;
 
-use crate::bit_writer::BitWriter;
 use crate::data_types::Number;
 use crate::dyn_slices::DynNumberSlice;
 use crate::errors::PcoResult;
 use crate::metadata::format_version::FormatVersion;
-use crate::wrapped::chunk_compressor::ChunkCompressor;
+use crate::wrapped::chunk_compressor::{ChunkCompressor, EncodeScratch};
 use crate::ChunkConfig;
 
 /// The top-level struct for compressing wrapped pco files.
@@ -52,10 +51,7 @@ impl FileCompressor {
   ///
   /// Will return an error if the provided `Write` errors.
   pub fn write_header<W: Write>(&self, dst: W) -> PcoResult<W> {
-    let mut writer = BitWriter::new(dst, FormatVersion::MAX_ENCODED_SIZE);
-    self.format_version.write_to(&mut writer)?;
-    writer.flush()?;
-    Ok(writer.into_inner())
+    self.format_version.write_to(dst)
   }
 
   /// Creates a `ChunkCompressor` that can be used to write chunk metadata
@@ -70,6 +66,17 @@ impl FileCompressor {
     src: &[T],
     config: &ChunkConfig,
   ) -> PcoResult<ChunkCompressor> {
-    ChunkCompressor::new(DynNumberSlice::new(src), config)
+    let mut scratch = EncodeScratch::default();
+    ChunkCompressor::new(DynNumberSlice::new(src), config, &mut scratch)
+  }
+
+  /// Like [`Self::chunk_compressor`], reusing scratch buffers across chunks.
+  pub fn chunk_compressor_with_scratch<T: Number>(
+    &self,
+    src: &[T],
+    config: &ChunkConfig,
+    scratch: &mut EncodeScratch,
+  ) -> PcoResult<ChunkCompressor> {
+    ChunkCompressor::new(DynNumberSlice::new(src), config, scratch)
   }
 }

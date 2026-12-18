@@ -1,8 +1,8 @@
 use crate::ans::{AnsState, Symbol};
 use crate::bit_writer::BitWriter;
-use crate::compression_intermediates::{PageDissectedVar, TrainedBins};
+use crate::compression_intermediates::{BinCompressionInfo, PageDissectedVar};
 use crate::compression_table::CompressionTable;
-use crate::constants::{Bitlen, ANS_INTERLEAVING, MAX_BATCH_LATENT_VAR_SIZE};
+use crate::constants::{Bitlen, Weight, ANS_INTERLEAVING, MAX_BATCH_LATENT_VAR_SIZE};
 use crate::data_types::Latent;
 use crate::errors::PcoResult;
 use crate::macros::define_latent_enum;
@@ -70,59 +70,6 @@ unsafe fn write_uints<U: ReadWriteUint, const MAX_U64S: usize>(
   (stale_byte_idx, bits_past_byte)
 }
 
-// Page buffers filled through their spare capacity (len 0) and only
-// exposed as initialized vecs once every element is written. ANS buffers stay
-// empty when the latent var doesn't need ANS: they are never written.
-struct UninitPageDissectedVar<L: Latent> {
-  ans_vals: Vec<AnsState>,
-  ans_bits: Vec<Bitlen>,
-  offsets: Vec<L>,
-  offset_bits: Vec<Bitlen>,
-  ans_final_states: [AnsState; ANS_INTERLEAVING],
-  needs_ans: bool,
-}
-
-impl<L: Latent> UninitPageDissectedVar<L> {
-  fn with_capacity(
-    n: usize,
-    needs_ans: bool,
-    ans_final_states: [AnsState; ANS_INTERLEAVING],
-  ) -> Self {
-    let ans_n = if needs_ans { n } else { 0 };
-    Self {
-      ans_vals: Vec::with_capacity(ans_n),
-      ans_bits: Vec::with_capacity(ans_n),
-      offsets: Vec::with_capacity(n),
-      offset_bits: Vec::with_capacity(n),
-      ans_final_states,
-      needs_ans,
-    }
-  }
-
-  // `n` must be the number of elements dissect_batch wrote to each buffer's
-  // spare capacity: its batches cover 0..n.
-  fn into_init(mut self, n: usize) -> PageDissectedVar {
-    debug_assert!(self.offsets.capacity() >= n && self.offset_bits.capacity() >= n);
-    // Safety: dissect_batch initialized every element below `n` (the ANS ones
-    // only when needed), within capacity.
-    unsafe {
-      self.offsets.set_len(n);
-      self.offset_bits.set_len(n);
-      if self.needs_ans {
-        self.ans_vals.set_len(n);
-        self.ans_bits.set_len(n);
-      }
-    }
-    PageDissectedVar {
-      ans_vals: self.ans_vals,
-      ans_bits: self.ans_bits,
-      offsets: DynLatents::new(self.offsets),
-      offset_bits: self.offset_bits,
-      ans_final_states: self.ans_final_states,
-    }
-  }
-}
-
 #[derive(Clone, Debug)]
 pub struct ChunkLatentCompressor<L: Latent> {
   table: CompressionTable<L>,
@@ -177,13 +124,21 @@ fn encode_ans_in_reverse(
 }
 
 impl<L: Latent> ChunkLatentCompressor<L> {
-  pub fn new(trained: TrainedBins<L>, bins: &[Bin<L>], latents: Vec<L>) -> PcoResult<Box<Self>> {
+  pub fn new(
+    infos: Vec<BinCompressionInfo<L>>,
+    ans_size_log: Bitlen,
+    bins: &[Bin<L>],
+    latents: Vec<L>,
+    ans_weights: &mut Vec<Weight>,
+    ans_state_symbols: &mut Vec<u16>,
+  ) -> PcoResult<Box<Self>> {
     let needs_ans = bins.len() != 1;
+    let avg_bits_per_latent = bins::avg_bits_per_latent(&infos, ans_size_log);
 
-    let table = CompressionTable::from(trained.infos);
-    let weights = bins::weights(bins);
-    let ans_spec = ans::Spec::from_weights(trained.ans_size_log, weights)?;
-    let encoder = ans::Encoder::new(&ans_spec);
+    let table = CompressionTable::from(infos);
+    ans_weights.clear();
+    ans_weights.extend(bins.iter().map(|bin| bin.weight));
+    let encoder = ans::Encoder::from_weights(ans_size_log, ans_weights, ans_state_symbols)?;
 
     let max_bits_per_offset = bins::max_offset_bits(bins);
     let max_u64s_per_offset = read_write_uint::calc_max_u64s_for_writing(max_bits_per_offset);
@@ -192,7 +147,7 @@ impl<L: Latent> ChunkLatentCompressor<L> {
     Ok(Box::new(ChunkLatentCompressor {
       table,
       encoder,
-      avg_bits_per_latent: bins::avg_bits_per_latent(bins, trained.ans_size_log),
+      avg_bits_per_latent,
       is_trivial: bins::are_trivial(bins),
       needs_ans,
       max_u64s_per_offset,
@@ -243,17 +198,8 @@ impl<L: Latent> ChunkLatentCompressor<L> {
     &mut self,
     page_start: usize,
     relative_batch_range: Range<usize>,
-    dst: &mut UninitPageDissectedVar<L>,
+    dst: &mut PageDissectedVar,
   ) {
-    let UninitPageDissectedVar {
-      ans_vals,
-      ans_bits,
-      offsets,
-      offset_bits,
-      ans_final_states,
-      needs_ans,
-    } = dst;
-
     let absolute_batch_range =
       page_start + relative_batch_range.start..page_start + relative_batch_range.end;
     let batch_n = relative_batch_range.len();
@@ -263,50 +209,73 @@ impl<L: Latent> ChunkLatentCompressor<L> {
 
     self.dissect_bins(
       &search_idxs[..batch_n],
-      &mut offset_bits.spare_capacity_mut()[relative_batch_range.clone()],
+      &mut dst.offset_bits.spare_capacity_mut()[relative_batch_range.clone()],
     );
 
+    let offsets = dst.offsets.downcast_mut::<L>().unwrap();
     self.set_offsets(
       &self.latents[absolute_batch_range],
       &mut offsets.spare_capacity_mut()[relative_batch_range.clone()],
     );
 
-    if *needs_ans {
+    if self.needs_ans {
       encode_ans_in_reverse(
         &self.encoder,
-        &mut ans_vals.spare_capacity_mut()[relative_batch_range.clone()],
-        &mut ans_bits.spare_capacity_mut()[relative_batch_range],
-        ans_final_states,
+        &mut dst.ans_vals.spare_capacity_mut()[relative_batch_range.clone()],
+        &mut dst.ans_bits.spare_capacity_mut()[relative_batch_range],
+        &mut dst.ans_final_states,
         &mut self.scratch.symbols.0,
       );
     }
   }
 
-  pub fn dissect_page(&mut self, page_range: Range<usize>) -> PageDissectedVar {
-    let ans_final_states = [self.encoder.default_state(); ANS_INTERLEAVING];
+  pub fn dissect_page_into(&mut self, page_range: Range<usize>, dst: &mut PageDissectedVar) {
+    dst.ans_final_states = [self.encoder.default_state(); ANS_INTERLEAVING];
+    dst.ans_vals.clear();
+    dst.ans_bits.clear();
+    dst.offset_bits.clear();
+    if dst.offsets.downcast_ref::<L>().is_none() {
+      dst.offsets = DynLatents::new(Vec::<L>::new());
+    }
+    let offsets = dst.offsets.downcast_mut::<L>().unwrap();
+    offsets.clear();
+
     if self.is_trivial {
-      return UninitPageDissectedVar::<L>::with_capacity(0, false, ans_final_states).into_init(0);
+      return;
     }
 
     let page_n = page_range.len();
-    let mut page_dissected_var =
-      UninitPageDissectedVar::<L>::with_capacity(page_n, self.needs_ans, ans_final_states);
+    offsets.reserve(page_n);
+    dst.offset_bits.reserve(page_n);
+    if self.needs_ans {
+      dst.ans_vals.reserve(page_n);
+      dst.ans_bits.reserve(page_n);
+    }
 
     // We go through in reverse for ANS!
-    // Here page_dissected_var is indexed from 0..page_n, whereas latents are
+    // Here dst is indexed from 0..page_n, whereas latents are
     // indexed from 0..chunk_n, so we need both an absolute page start index and
     // a relative range for the batch within the page.
     let n_batches = page_n.div_ceil(FULL_BATCH_N);
     for batch_idx in (0..n_batches).rev() {
       let relative_batch_range =
         batch_idx * FULL_BATCH_N..((batch_idx + 1) * FULL_BATCH_N).min(page_n);
-      self.dissect_batch(
-        page_range.start,
-        relative_batch_range,
-        &mut page_dissected_var,
-      )
+      self.dissect_batch(page_range.start, relative_batch_range, dst);
     }
-    page_dissected_var.into_init(page_n)
+
+    let offsets = dst.offsets.downcast_mut::<L>().unwrap();
+    debug_assert!(offsets.capacity() >= page_n && dst.offset_bits.capacity() >= page_n);
+    // SAFETY: dissect_batch initialized every element in `0..page_n`
+    // (and the ANS buffers when `self.needs_ans`), within reserved capacity.
+    unsafe {
+      offsets.set_len(page_n);
+      dst.offset_bits.set_len(page_n);
+      if self.needs_ans {
+        debug_assert!(dst.ans_vals.capacity() >= page_n && dst.ans_bits.capacity() >= page_n);
+        dst.ans_vals.set_len(page_n);
+        dst.ans_bits.set_len(page_n);
+      }
+    }
   }
 
   pub fn write_dissected_batch<W: Write>(

@@ -14,13 +14,18 @@ impl<T> CompressionStrategy<T> for LZ4Strategy<T>
 where
     T: BytesVecValue,
 {
+    type Encoder = ();
     type Decoder = ();
 
     const FORMAT: Format = Format::LZ4;
 
     const MAX_UNCOMPRESSED_CHUNK_SIZE: usize = 8 * 1024;
 
-    fn compress_chunk(values: &[T], _values_per_page: usize) -> Result<EncodedChunk> {
+    fn compress_chunk(
+        _encoder: &mut Self::Encoder,
+        values: &[T],
+        _values_per_page: usize,
+    ) -> Result<EncodedChunk> {
         EncodedChunk::single_page(compress_prepend_size(&Self::values_bytes(values)))
     }
 

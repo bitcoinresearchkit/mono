@@ -16,7 +16,6 @@ pub enum ModeSpec {
   ///
   /// This works well most of the time, but costs some compression time and can
   /// select a bad mode in adversarial cases.
-  /// At present, this does not consider `Dict` mode.
   #[default]
   Auto,
   /// Only uses `Classic` mode.
@@ -38,15 +37,6 @@ pub enum ModeSpec {
   /// `base`.
   /// Only applies to integer types.
   TryIntMult(u64),
-  /// Tries using `Dict` mode.
-  ///
-  /// This may be beneficial when the data consists of IDs, i.e. a large number
-  /// of discrete values over a very wide range that often occur multiple times
-  /// each.
-  /// At present, this requires substantially more compression time than others.
-  /// When using Dict mode, it is often advantageous to use very large chunks
-  /// (>1M values) to reuse the large dictionary metadata as much as possible.
-  TryDict,
 }
 
 /// Specifies how Pco should choose a
@@ -64,8 +54,6 @@ pub enum DeltaSpec {
   ///
   /// This works well most of the time, but costs some compression time and can
   /// select a bad delta encoding in adversarial cases.
-  /// At present, this does not consider `Conv1` delta encoding due to
-  /// decompression performance costs.
   #[default]
   Auto,
   /// Never uses delta encoding.
@@ -91,20 +79,6 @@ pub enum DeltaSpec {
   /// This can improve compression ratio when there are nontrivial patterns in
   /// your numbers, but reduces compression speed substantially.
   TryLookback,
-  /// Tries delta encoding by subtracting a convolution of the previous `order`
-  /// elements.
-  ///
-  /// This is best if your numbers have local trends that aren't captured by
-  /// simply taking differences, and you are willing to accept noticeably
-  /// reduced decompression speeds.
-  /// We highly recommend using order 6 if possible, since pco v1.0.2 and later
-  /// have a relatively fast decoding implementation for it (but still
-  /// substantially slower than other delta encodings).
-  /// Supports order up to 32.
-  /// In practice, the weights for the convolution are chosen via linear
-  /// regression.
-  /// It is legal to use 0th order, but it is identical to `NoOp`.
-  TryConv1(usize),
 }
 
 /// `PagingSpec` specifies how a chunk is split into pages.
@@ -282,22 +256,6 @@ impl ChunkConfig {
             "consecutive delta order may not exceed {} (was {})",
             MAX_CONSECUTIVE_DELTA_ORDER, order,
           )));
-        }
-      }
-      DeltaSpec::TryConv1(order) => {
-        if order > MAX_CONV1_DELTA_ORDER {
-          return Err(PcoError::invalid_argument(format!(
-            "conv1 delta order may not exceed {} (was {})",
-            MAX_CONV1_DELTA_ORDER, order,
-          )));
-        }
-        if !matches!(
-          latent_type,
-          LatentType::U8 | LatentType::U16 | LatentType::U32
-        ) {
-          return Err(PcoError::invalid_argument(
-            "Conv1 delta encoding is only supported for types with 32 or fewer bits",
-          ));
         }
       }
     }
