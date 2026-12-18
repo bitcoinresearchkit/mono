@@ -11,6 +11,7 @@ mod import;
 mod inner;
 mod lazy_component;
 mod pendulum;
+mod power_law;
 
 pub use dependencies::Dependencies;
 
@@ -21,11 +22,12 @@ use vecdb::{Database, Rw, StorageMode};
 
 use band::Band;
 use block_decay_percentiles::{BlockDecayPercentiles, START_HEIGHT};
-use pendulum::Pendulum;
 use component::Component;
 use components::Components;
 use extremes::Extremes;
 use inner::RarityMeterInner;
+use pendulum::Pendulum;
+use power_law::PowerLaw;
 
 const STORAGE: PluginStorage = PluginStorage::new(PluginId::new("rarity_meter"), Version::new(19));
 pub const ID: PluginId = STORAGE.id();
@@ -63,4 +65,7 @@ pub struct Vecs<M: StorageMode = Rw> {
     /// Pendulum (bitview.space/pendulum): the price against what young and old coins cost.
     #[traversable(lead = "Pendulum: where the price sits against what young and old coins cost.")]
     pendulum: Pendulum<M>,
+    // Growth (bitview.space/growth) draws these, over the floor line Bottoms ranks first.
+    #[traversable(flatten)]
+    power_law: PowerLaw<M>,
 }

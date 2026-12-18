@@ -1,4 +1,5 @@
 use bitview_plugin::{ComputePlugin, UpdateContext, compute_items};
+use bitview_primitives::RarityPercentileId;
 use brk_error::Result;
 use rayon::{join, prelude::*};
 
@@ -38,6 +39,18 @@ impl ComputePlugin for Vecs {
         jobs.into_par_iter().try_for_each(|(inner, components)| {
             inner.compute(components, spot, starting_height, exit)
         })?;
+        self.power_law.compute(
+            &self
+                .components
+                .active_price()
+                .bands
+                .get(RarityPercentileId::P5)
+                .band
+                .usd
+                .day1,
+            starting_height,
+            exit,
+        )?;
         self.pendulum.compute(starting_height, exit)
     }
 }

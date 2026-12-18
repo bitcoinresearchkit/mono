@@ -260,6 +260,11 @@ impl Components {
             ])
     }
 
+    /// The active price, whose 5% band the power law fits.
+    pub(crate) fn active_price(&self) -> &Component {
+        &self.cohorts.all.active_price
+    }
+
     pub(crate) fn local(&self) -> [&Component; 6] {
         let sth = &self.cohorts.sth.raw;
         let under_6m = &self.cohorts.under_6m.raw;

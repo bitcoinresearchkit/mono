@@ -1,6 +1,6 @@
 # Bitview series by topic
 
-34481 series. Find one with `GET https://bitview.space/api/series/search?q=<plain words>`; this map is for browsing. Each branch lists its series count and first ids; a family's later members are left out of the branches, as they repeat the first one's series.
+34484 series. Find one with `GET https://bitview.space/api/series/search?q=<plain words>`; this map is for browsing. Each branch lists its series count and first ids; a family's later members are left out of the branches, as they repeat the first one's series.
 
 ## Branches
 
@@ -246,6 +246,9 @@
 - `rarity_meter.extremes` (100): `supply_in_loss`, `supply_in_loss_rarity_p0_1`, `supply_in_loss_rarity_p0_5`, `supply_in_loss_rarity_p1`, `supply_in_loss_rarity_p2`
 - `rarity_meter.full` (21): `rarity_meter_p0_1`, `rarity_meter_p0_5`, `rarity_meter_p1`, `rarity_meter_p2`, `rarity_meter_p5`
 - `rarity_meter.pendulum` (28): `mobile_pendulum_index`, `mobile_pendulum_short_term_cloud_position`, `mobile_pendulum_long_term_cloud_position`, `mobile_pendulum_short_term_cloud_low_price`, `mobile_pendulum_short_term_cloud_high_price`
+- `rarity_meter.trend` (1): `active_price_rarity_p5_power_law`
+- `rarity_meter.low` (1): `active_price_rarity_p5_power_law_low`
+- `rarity_meter.high` (1): `active_price_rarity_p5_power_law_high`
 
 ## Families
 
