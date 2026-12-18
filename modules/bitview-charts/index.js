@@ -145,11 +145,13 @@ export class Chart {
 
   /**
    * @param {HTMLElement} element
-   * @param {{ theme?: import("./pane.js").Theme, axis?: number, leftAxis?: number, axisLeast?: number, timeHeight?: number, maxSpacing?: number, dateFormat?: (t: number) => string, embedded?: boolean, ahead?: boolean, timeAxis?: TimeAxis }} [options]
+   * @param {{ theme?: import("./pane.js").Theme, axis?: number, leftAxis?: number, axisLeast?: number, timeHeight?: number, maxSpacing?: number, dateFormat?: (t: number) => string, embedded?: boolean, fixed?: boolean, ahead?: boolean, timeAxis?: TimeAxis }} [options]
    */
-  constructor(element, { theme = DARK, axis = 64, leftAxis = axis, axisLeast = AXIS_LEAST, timeHeight = 26, maxSpacing, dateFormat, embedded = false, ahead = false, timeAxis = new TimeAxis() } = {}) {
+  constructor(element, { theme = DARK, axis = 64, leftAxis = axis, axisLeast = AXIS_LEAST, timeHeight = 26, maxSpacing, dateFormat, embedded = false, fixed = false, ahead = false, timeAxis = new TimeAxis() } = {}) {
     this.element = element;
     this.embedded = embedded;
+    /** The whole of its points always in view (a small chart of a whole): a pointer reads it, none moves it. @readonly */
+    this.fixed = fixed;
     this.theme = theme;
     this.axis = axis;
     this.ahead = ahead;
@@ -163,7 +165,7 @@ export class Chart {
     this.listening = new AbortController();
     /** A page's control taking every press, hover and wheel (its `Ends`): no hand moves the view. @type {{ down: (event: PointerEvent) => void } | null} */
     this.hand = null;
-    this.controller = new Controller(element, this.time, { move: () => this.invalidate(), left: () => this.left, held: () => this.hand !== null, signal: this.listening.signal, embedded });
+    this.controller = new Controller(element, this.time, { move: () => this.invalidate(), left: () => this.left, held: () => this.hand !== null || this.fixed, signal: this.listening.signal, embedded });
     this.timeAxis = timeAxis;
     this.crosshair = new Crosshair();
     if (dateFormat) this.crosshair.setFormat(dateFormat);
@@ -212,7 +214,7 @@ export class Chart {
     this.holding = 0;
     this.letting = 0;
     if (getComputedStyle(element).position === "static") element.style.position = "relative";
-    Object.assign(element.style, { overflow: "hidden", touchAction: embedded ? "pan-y" : "none", userSelect: "none", webkitUserSelect: "none" });
+    Object.assign(element.style, { overflow: "hidden", touchAction: embedded ? (fixed ? "pan-y pinch-zoom" : "pan-y") : "none", userSelect: "none", webkitUserSelect: "none" });
     this.corner = document.createElement("div");
     this.corner.style.cssText = "position: absolute; display: block";
     element.append(this.timeAxis.canvas, this.crosshair.canvas, this.corner);
@@ -265,6 +267,7 @@ export class Chart {
      */
   setTimes(times) {
     this.time.setTimes(times);
+    if (this.fixed) this.time.show(times.length);
     this.#recross();
     this.invalidate(true);
   }
@@ -477,6 +480,7 @@ export class Chart {
     Object.assign(this.corner.style, { left: `${axis ? left + plot : 0}px`, top: `${room}px`, width: `${cornerWidth}px`, height: `${this.timeHeight}px`, display: cornerWidth ? "block" : "none" });
     this.crosshair.place(box.width, box.height, dpr);
     this.time.resize(plot);
+    if (this.fixed) this.time.show(this.time.length);
     this.#recross();
     this.invalidate(true);
     const listeners = this.layoutListeners;
@@ -595,6 +599,7 @@ export class Chart {
     let foundPane = /** @type {Pane | null} */ (null), foundSide = /** @type {"right" | "left"} */ ("right");
     /** @param {number} x @param {number} y */
     const findAxis = (x, y) => {
+      if (this.fixed) return false;
       if (y >= this.height - this.timeHeight) return (foundPane = null), x >= this.left && x <= this.left + time.width;
       for (const pane of this.panes) {
         if (y < pane.top || y >= pane.top + pane.height) continue;
@@ -742,11 +747,12 @@ export class Chart {
         this.controller.forget();
         return void this.invalidate();
       }
-      if (down.size === 1) {
+      // (Fixed, a press only reads: none moves the view.)
+      if (!this.fixed && down.size === 1) {
         if (!at.page) this.controller.drag(event.clientX - at.x, event.clientX, event.timeStamp);
         // (Embedded, the vertical part of a drag is the page's: it never shifts the values.)
         if (at.pane && !this.embedded) slide(at.pane, event.clientY - at.y);
-      } else if (down.size === 2) {
+      } else if (!this.fixed && down.size === 2) {
         let other = at;
         for (const each of down.values()) if (each !== at) other = each;
         this.controller.pinch(plotX((at.x + other.x) / 2), Math.abs(at.x - other.x), Math.abs(event.clientX - other.x), (event.clientX - at.x) / 2, event.timeStamp);
@@ -792,8 +798,9 @@ export class Chart {
       this.controller.letGo(event.timeStamp, pinched);
     };
     // (Embedded, touch-action can't say "vertical unless held": touchmove is cancelled while a finger holds the crosshair
-    // or two of the chart's fingers pinch; one joining a running scroll is the browser's.)
-    if (this.embedded) element.addEventListener("touchmove", (event) => (held !== -1 || down.size > 1) && event.cancelable && event.preventDefault(), { passive: false, signal });
+    // or two of the chart's fingers pinch it; one joining a running scroll is the browser's. (Fixed, a pinch moves nothing
+    // of the chart's, so it stays the page's zoom.)
+    if (this.embedded) element.addEventListener("touchmove", (event) => (held !== -1 || (!this.fixed && down.size > 1)) && event.cancelable && event.preventDefault(), { passive: false, signal });
     const recover = () => {
       let error, failed = false;
       for (const [id, at] of [...down]) if (at.beside && touchesDown.has(id) && touchesNew.has(id)) {

@@ -241,6 +241,8 @@ class Columns {
  */
 const TRAIL = 128, XS = new Float64Array(TRAIL + 3), YS = new Float64Array(TRAIL + 3), IDS = new Int32Array(TRAIL + 3);
 let ORDER = new Int32Array(0), STARTS = new Int32Array(0);
+/** drawDots' device pixels holding a dot of pass SEEN_PASS. */
+let SEEN = new Uint8Array(0), SEEN_PASS = 0;
 /** #walk's vertices, a color and a cut each: every pass of a stroke draws from them. */
 let WX = new Float64Array(1024), WY = new Float64Array(1024), WID = new Int32Array(1024), WC = new Uint16Array(1024), WCUT = new Uint8Array(1024);
 /**
@@ -558,7 +560,7 @@ export class Line {
   draw(g, time, scale, x0, x1, dpr) {
     if (!this.values.length) return;
     if (this.stroke) this.#stroke(g, time, scale, x0, x1, dpr);
-    this.drawDots(g, time, scale, x0, x1);
+    this.drawDots(g, time, scale, x0, x1, dpr);
   }
 
   /**
@@ -679,25 +681,39 @@ export class Line {
   /**
    * Drawn again over the crosshair's lines too.
    * @param {CanvasRenderingContext2D} g @param {import("./timeline.js").Timeline} time @param {import("./scale.js").Scale} scale
-   * @param {number} x0 @param {number} x1
+   * @param {number} x0 @param {number} x1 @param {number} [dpr]
    */
-  drawDots(g, time, scale, x0, x1) {
+  drawDots(g, time, scale, x0, x1, dpr = 1) {
     if (!this.dots || !this.values.length) return;
     const values = this.values, r = this.dots, ring = this.outline ? r + (this.outlineWidth ?? Math.max(1, this.width)) : 0, reach = Math.max(r, ring);
     const a = Math.max(0, Math.floor(time.index(x0 - reach))), b = Math.min(values.length - 1, Math.ceil(time.index(x1 + reach)));
     const zones = this.zones, colors = zones ? null : this.pointColors(), palette = this.pointPalette();
     if (colors) byColor(colors, palette.length, a, b);
+    // A dense scatter (more points than device columns) draws a pass's dots once a device pixel: a 70,000-point pan
+    // frame on a phone, 250 ms drawn whole.
+    const left = x0 - reach, cols = Math.ceil((x1 + reach - left) * dpr) + 1, rows = Math.ceil(scale.height * dpr) + 1, dense = b - a + 1 > cols;
+    if (dense && SEEN.length < cols * rows) (SEEN = new Uint8Array(cols * rows)), (SEEN_PASS = 0);
     for (let pass = ring ? -2 : colors || zones ? 0 : -1; pass < (colors ? palette.length : zones ? zones.length + 1 : 0); pass++) {
       if (pass === -1 && (colors || zones)) continue;
       g.fillStyle = pass === -2 ? /** @type {string} */ (this.outline) : zones ? (pass ? zones[pass - 1].color : this.color) : pass < 0 ? this.color : palette[pass];
       g.beginPath();
+      if (dense && ++SEEN_PASS === 256) SEEN.fill(0), (SEEN_PASS = 1);
       const own = colors !== null && pass >= 0;
       for (let k = own ? STARTS[pass] : a, end = own ? STARTS[pass + 1] : b + 1; k < end; k++) {
         const i = own ? ORDER[k] : k, v = values[i];
         if (v !== v || (pass >= 0 && zones && zoneIndex(zones, v) + 1 !== pass)) continue;
         const x = time.x(i), y = scale.y(v), size = pass === -2 ? ring : r;
-        g.moveTo(x + size, y);
-        g.arc(x, y, size, 0, 2 * Math.PI);
+        if (dense) {
+          const cx = Math.round((x - left) * dpr), cy = Math.round(y * dpr), cell = cy * cols + cx;
+          if (cx >= 0 && cx < cols && cy >= 0 && cy < rows) {
+            if (SEEN[cell] === SEEN_PASS) continue;
+            SEEN[cell] = SEEN_PASS;
+          }
+        }
+        // (A dot 2px across or less looks the same as its square, which fills faster: 67 ms a frame to 33. A hit is
+        // measured to its circle.)
+        if (size <= 1 && !measuring) g.rect(x - size, y - size, 2 * size, 2 * size);
+        else g.moveTo(x + size, y), g.arc(x, y, size, 0, 2 * Math.PI);
       }
       g.fill();
     }

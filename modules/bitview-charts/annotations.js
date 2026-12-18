@@ -12,20 +12,22 @@ import { DOT } from "./marks.js";
  * @typedef {import("./timeline.js").Timeline} Timeline
  */
 
-// (Over the crosshair's lines, z-index 1 and earlier in the chart, under a pane's dots, 2.)
+// (Over the crosshair's lines, z-index 1 and earlier in the chart, under a pane's dots, 2. What is keyed by no colour, the
+// row's "N more", takes the chart's text colour.)
 const CSS = `
-  :where(.bc-annotation) { position: absolute; z-index: 1; font: var(--bc-font); color: var(--bc-color); white-space: nowrap; pointer-events: none }
+  :where(.bc-annotation) { position: absolute; z-index: 1; font: var(--bc-font); color: var(--bc-color, currentColor); white-space: nowrap; pointer-events: none }
   :where(.bc-leaders) { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; overflow: visible; pointer-events: none }
-  :where(.bc-leaders line) { stroke: var(--bc-color); stroke-width: 1 }
-  :where(.bc-leaders circle) { fill: var(--bc-color) }
+  :where(.bc-leaders line) { stroke: var(--bc-color, currentColor); stroke-width: 1 }
+  :where(.bc-leaders circle) { fill: var(--bc-color, currentColor) }
 `;
 /** Pixels: a name's gap from its line; the step its search moves by; how clear of a line it keeps while searching; how many steps out from its line it tries. */
 const GAP = 5, STEP = 4, CLEAR = 2, OUT = 3;
 /** A name this near its line, above or under it, reads as beside it: no leader. */
 const REACH = GAP + OUT * STEP + 1;
 /** Pixels: a note's gap from its line (one with `at`), so the leader to its point always shows, as a chart desk hangs a
- * date's note on a rule; and how far short of its point (or past it) its words end, off that rule. */
-const LEAD = 16, SHORT = 12;
+ * date's note on a rule; and how far short of its point (or past it) its words end: beside that rule, which runs up
+ * their whole height, so they read as hung on it. */
+const LEAD = 16, SHORT = 4;
 /** An annotation's gap from its line. @param {Annotation} label */
 const gapOf = ({ at }) => (at === undefined ? GAP : LEAD);
 /** Pixels between two names. */
@@ -52,6 +54,12 @@ const show = (el, on) => {
  * @param {number} x @param {number} w @param {number} width
  */
 const noteStart = (x, w, width) => (x - SHORT - w >= 0 ? x - SHORT - w : x + SHORT + w < width ? x + SHORT : NaN);
+
+/**
+ * The point a note's rule marks and its words hang on: its span's first while that's in view (a change's start), else
+ * its own. @param {Annotation & { at: number }} note @param {Timeline} time
+ */
+const ruleAt = ({ series, at, from }, time) => (from !== undefined && Number.isFinite(series.values[from]) && time.x(from) >= 0 ? from : at);
 
 /**
  * Words on a pane's lines, over its plot: a line's name at its end in its colour (as the Economist's chart style guide
@@ -255,18 +263,18 @@ export class Annotations {
 
   /**
    * For the pane's fit of `scale`: whether `k` is a note on one of its series with its point in view, not in the row,
-   * then the highest value under its words and its rule to that point in `out[0]` and the pixels it asks over that value
-   * in `out[1]`, its height and LEAD. The values are the ones its search reads at its first start (noteStart, #columns): the points from
-   * its words to its point's pixel column, either side, and the one each side, as the line runs to them.
+   * then the highest value under its words and its rule in `out[0]` and the pixels it asks over that value in `out[1]`,
+   * its height and LEAD. The values are the ones its search reads at its first start (noteStart, #columns): the points
+   * from its words to its rule's pixel column (ruleAt), either side, and the one each side, as the line runs to them.
    * @param {number} k @param {Timeline} time @param {import("./scale.js").Scale} scale @param {Float64Array} out
    */
   under(k, time, scale, out) {
     const { series, at } = this.annotations[k], pane = this.pane;
     if (at === undefined || this.#inRow[k] === JOINED || series.hidden || pane.scaleOf(pane.series.indexOf(series)) !== scale) return false;
-    const x = time.x(at), v = series.values;
-    if (!(Number.isFinite(v[at]) && x >= 0 && x < time.width)) return false;
+    const v = series.values;
+    if (!(Number.isFinite(v[at]) && time.x(at) >= 0 && time.x(at) <= time.width)) return false;
     this.#measure();
-    const w = this.#sizes[2 * k], l = noteStart(x, w, time.width);
+    const x = time.x(ruleAt(/** @type {Annotation & { at: number }} */ (this.annotations[k]), time)), w = this.#sizes[2 * k], l = noteStart(x, w, time.width);
     if (l !== l) return false;
     const range = this.#range, a = Math.max(0, Math.floor(time.index(Math.floor(Math.min(l, x))))), b = Math.min(v.length - 1, Math.ceil(time.index(Math.floor(Math.max(l + w, x)) + 1)));
     (range[0] = Infinity), (range[1] = -Infinity);
@@ -409,15 +417,15 @@ export class Annotations {
 
   /**
    * Takes each clear spot for `k`'s words from `l`, above or under its line from `l0` to `r0`, nearest the line first,
-   * till #take says stop; true, it did.
-   * @param {number} k @param {number} l @param {number} w @param {number} h @param {boolean} gridded @param {number} l0 @param {number} r0
+   * up to `outs` steps further out, till #take says stop; true, it did.
+   * @param {number} k @param {number} l @param {number} w @param {number} h @param {boolean} gridded @param {number} l0 @param {number} r0 @param {number} outs
    */
-  #beside(k, l, w, h, gridded, l0, r0) {
+  #beside(k, l, w, h, gridded, l0, r0, outs) {
     this.#along(k, l0, r0);
     const top = this.#span[0], bottom = this.#span[1], gap = gapOf(this.annotations[k]);
     if (!Number.isFinite(top)) return false;
     const columns = this.#spansOver(l, w);
-    for (let out = 0; out <= OUT; out++) {
+    for (let out = 0; out <= outs; out++) {
       const above = top - gap - out * STEP - h, under = bottom + gap + out * STEP;
       if (this.#clear(l, above, w, h, CLEAR, gridded, columns) && this.#take(l, above)) return true;
       if (this.#clear(l, under, w, h, CLEAR, gridded, columns) && this.#take(l, under)) return true;
@@ -428,30 +436,34 @@ export class Annotations {
   /**
    * Whether `l` is a start `k`'s words may take (before `ends`, or a note's from `past`), and a spot there was taken: a
    * name's clear of its line under its words, a note's from its words to its point, under its rule too.
-   * @param {number} k @param {number} l @param {number} w @param {number} h @param {boolean} gridded @param {number} ends @param {number} past @param {number} x its point's
+   * @param {number} k @param {number} l @param {number} w @param {number} h @param {boolean} gridded @param {number} ends @param {number} past @param {number} x its rule's (a name's: its point's)
+   * @param {number} [outs] steps out from its line it tries
    */
-  #at(k, l, w, h, gridded, ends, past, x) {
-    if (l >= 0 && l <= ends) return (this.#inside = true), this.#beside(k, l, w, h, gridded, l, past === Infinity ? l + w : x);
+  #at(k, l, w, h, gridded, ends, past, x, outs = OUT) {
+    if (l >= 0 && l <= ends) return (this.#inside = true), this.#beside(k, l, w, h, gridded, l, past === Infinity ? l + w : x, outs);
     // (Past its point, beside the line from its point on: past the line's end, that's its point alone.)
-    if (l >= past && l + w < this.#time.width) return (this.#inside = true), this.#beside(k, l, w, h, gridded, x, l + w);
+    if (l >= past && l + w < this.#time.width) return (this.#inside = true), this.#beside(k, l, w, h, gridded, x, l + w, outs);
     return false;
   }
 
   /**
    * A clear spot for `k`'s words, in #spotLeft and #spotTop; false, none. Its words start left of `ends`, so they end at
-   * its point (its line's end in view: the plot's or the line's), or a note's SHORT of it, so they never touch the
-   * rule to it; a note's may start SHORT past its point instead. Near a place before (#nearLeft, #nearTop; NaN, none),
-   * the spot nearest it, a move sideways ranked behind one up or down (each STEP out from it along its own row, so a
+   * its point (its line's end in view: the plot's or the line's), or a note's SHORT of its rule (ruleAt), so they hang
+   * beside it, never on it; a note's may start SHORT past its rule instead. A note tries right beside its rule first, at
+   * any height, then as a name does. Near a place before (#nearLeft, #nearTop; NaN, none), the spot nearest it, a move sideways ranked behind one up or down (each STEP out from it along its own row, so a
    * name that must move keeps its column while any spot there is clear); with none, the first ending at its point,
    * then further left, else, a note's, starting past it, then further right.
    * @param {number} k @param {number} w @param {number} h @param {boolean} gridded
    */
   #search(k, w, h, gridded) {
-    const time = this.#time, note = this.annotations[k].at !== undefined, x = time.x(this.#points[k]);
+    const time = this.#time, note = this.annotations[k].at !== undefined, x = time.x(note ? ruleAt(/** @type {Annotation & { at: number }} */ (this.annotations[k]), time) : this.#points[k]);
     const ends = (note ? x - SHORT : this.#edge - 1) - w, past = note ? x + SHORT : Infinity, near = this.#nearLeft;
     (this.#spotLeft = NaN), (this.#across = Infinity), (this.#upDown = Infinity);
     if (near !== near) {
-      // (A note's first start is noteStart's, the one its room was kept over: before its point, else past it.)
+      // (A note beside its rule first, at any height: a chart desk lengthens the rule before it moves the words off it.)
+      const tall = Math.ceil(this.#foot / STEP);
+      if (note && (this.#at(k, ends, w, h, gridded, ends, past, x, tall) || this.#at(k, past, w, h, gridded, ends, past, x, tall))) return true;
+      // (Then from noteStart's start, the one its room was kept over: before its rule, else past it.)
       const first = note ? noteStart(x, w, time.width) : ends;
       if (first <= ends) for (let l = first; l >= 0; l -= STEP) if (this.#at(k, l, w, h, gridded, ends, past, x)) return true;
       for (let l = past; l + w < time.width; l += STEP) if (this.#at(k, l, w, h, gridded, ends, past, x)) return true;
@@ -476,7 +488,8 @@ export class Annotations {
   #pointOf(k) {
     const time = this.#time, { series, at } = this.annotations[k], v = series.values, edge = this.#edge;
     if (series.hidden) return -1;
-    if (at !== undefined) return Number.isFinite(v[at]) && time.x(at) >= 0 && time.x(at) < edge ? at : -1;
+    // (A note's point on the plot's right edge is in view: a chart drawn edge to edge ends its latest point there.)
+    if (at !== undefined) return Number.isFinite(v[at]) && time.x(at) >= 0 && time.x(at) <= time.width ? at : -1;
     for (let i = Math.min(this.#lastIn, v.length - 1, Math.ceil(time.index(edge))); i >= this.#firstIn; i--) {
       const x = time.x(i);
       if (x < 0) break;
@@ -555,19 +568,23 @@ export class Annotations {
       (anchors[3 * k] = i), (anchors[3 * k + 1] = left - time.x(i)), (anchors[3 * k + 2] = top - this.#y(k, i));
       // (A note's leader marks its point, a span's start, always; a name's leads to its point only from words not beside
       // their line.)
-      const note = label.at !== undefined, start = label.from ?? end;
+      const note = label.at !== undefined, start = note ? ruleAt(/** @type {Annotation & { at: number }} */ (label), time) : end;
       if (!note) {
         this.#along(k, left, left + w);
         if (this.#span[0] - (top + h) <= REACH && top - this.#span[1] <= REACH) continue;
-      } else if (!Number.isFinite(v[start]) || time.x(start) < 0) continue;
-      // (A name's from the words' edge nearest its point; a note's straight down or up at its point, its words beside the
-      // rule's top, as a chart desk hangs a date's note. A straight one on whole device pixels, so it's crisp.)
+      }
+      // (A name's from the words' edge nearest its point; a note's straight down or up at its point, past its words' far
+      // edge so they hang beside it, as a chart desk hangs a date's note. A straight one on whole device pixels, so it's
+      // crisp.)
       let x = time.x(start);
-      const ye = this.#y(k, start), y1 = Math.max(top, Math.min(ye, top + h));
+      const ye = this.#y(k, start), y1 = note ? (ye > top + h / 2 ? top : top + h) : Math.max(top, Math.min(ye, top + h));
       if (note || (x >= left && x <= left + w)) x = (Math.round(x * dpr - dpr / 2) + dpr / 2) / dpr;
       const x1 = note ? x : Math.max(left, Math.min(x, left + w));
       if (Math.hypot(x - x1, ye - y1) < GAP) continue;
       leader.setAttribute("x1", `${x1}`), leader.setAttribute("y1", `${y1}`), leader.setAttribute("x2", `${x}`), leader.setAttribute("y2", `${ye}`);
+      // (A note's rule is taken as words are, so words placed after never sit on it; a name's leader runs aslant, so a box
+      // round it would take room it doesn't cover.)
+      if (note) this.#addBox(x, Math.min(ye, y1), x, Math.max(ye, y1));
       show(leader, true);
     }
     if (grow) this.#pack();

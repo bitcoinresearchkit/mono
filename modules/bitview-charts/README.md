@@ -67,7 +67,7 @@ chart.show(365);                                 // the last 365 points in view
 
 ## Chart
 
-- `createChart(element, { theme, axis, leftAxis, axisLeast, timeHeight, maxSpacing, dateFormat, embedded, ahead, timeAxis })`: `theme` is `DARK`
+- `createChart(element, { theme, axis, leftAxis, axisLeast, timeHeight, maxSpacing, dateFormat, embedded, fixed, ahead, timeAxis })`: `theme` is `DARK`
   (default) or `LIGHT`, or your own (`background`, any CSS color, a page's `var(--…)` too: set on `element` as given, read back as it resolves there for the canvases, so the element is in the document; the canvases hold resolved colours, so a page whose colours are `light-dark()` sets the theme again when the colour scheme flips; `text`, `grid`, `font`, `crosshair` and `across`, its lines down
   and across, `cased`, true: half a pixel of the background each side of them, so they show on a fill of their own colour too; `badge`, `separator`; its `font`, every word on the chart in one face and one size: axes, tags, marks,
   the crosshair's, its legends', as `--bc-font` on `element`; `DARK` and `LIGHT`: `12px system-ui, sans-serif`);
@@ -84,6 +84,9 @@ chart.show(365);                                 // the last 365 points in view
   words are the page's (a heading, its legends).
   `ahead`, the time after the last point is the chart's too (false by default): the crosshair reads on into it and the
   time axis names it; without, the crosshair stops on the last point and the axis names no date past it.
+  `fixed`, the whole of its points always in view, at any width (false by default; a small chart of a whole): a
+  pointer still reads it (embedded, a finger held still, as on any chart there); no drag, pinch, wheel or press on an
+  axis moves it (embedded, a pinch on it zooms the page), and a range the page sets lasts only till its next layout.
   `embedded`, a chart in a page that scrolls: a finger's mostly vertical swipe scrolls the page (the browser deciding:
   `touch-action: pan-y`), a sideways one pans, a pinch zooms, a finger held still for 150 ms reads, its crosshair
   holding the page still till it lifts; a finger takes no separator or price axis there (their drags are vertical; a mouse's still do). A pinch starts with both
@@ -134,7 +137,7 @@ chart.show(365);                                 // the last 365 points in view
   the last place in view; the last point with `ahead: false`); a finger pans once it's moved 6 pixels; none over a page's own element over the chart (a
   legend); its level across at the pointer, or on the line the pointer's on at its value
   there (a `Custom`'s `reading`), its value's badge over its axis' tags (each still read beside it), its date's
-  covering the time axis' labels it touches (none shows cut beside it); a dot on each line at its point, the line
+  on the time axis' middle, level with its dates, covering the time axis' labels it touches (none shows cut beside it); a dot on each line at its point, the line
   pointed at's larger, ringed in its color (`crosshair.pointed`: a page's line, null none; left undefined, the one a
   pointer's on, as its listeners are told). Lines first, dots over them: its lines, a page's own that go with it (a
   `Custom`'s `crosshair`), then the dots its line down crosses (a mark's, a line's own, drawn again over it) and its
@@ -201,8 +204,9 @@ clears); avoid reflecting programmatic calls. A programmatic
 
 ## Panes
 
-- `addPane({ share, scale: { mode, top, bottom, head, mirror, cap }, left, format })` (`mirror`: zero at mid height, as far down as
-  up, the larger of `top` and `bottom` on both sides, linear only; `cap`: a `BrokenBars` bar more than `cap` times the next farthest of the scale's bars left out of the fit, drawn broken: a
+- `addPane({ share, scale: { mode, top, bottom, head, mirror, cap, bounds }, left, format })` (`mirror`: zero at mid height, as far down as
+  up, the larger of `top` and `bottom` on both sides, linear only; `bounds`, `[least, most]` its series can be, in its
+  ticks' values (a share's `[0, 1]`): no tick or gridline past them, so the room kept over a share's 100% never reads 120%; `cap`: a `BrokenBars` bar more than `cap` times the next farthest of the scale's bars left out of the fit, drawn broken: a
   zigzag tear of the ground across its head, its value in a pill beside the head, clear of it, drawn over all the rest, so it
   covers what it touches; no pill where it fits on neither side of the head between the first and last bars; `setScale` takes both too): `share`, its part of the height (0: no height, no
   separator, nothing drawn, the panes either side of it one's neighbours; `chart.shownPanes`: those with a height, as last
@@ -220,7 +224,7 @@ clears); avoid reflecting programmatic calls. A programmatic
   its axis at the chart's left), `add(series, side)`, `remove(series)`, `order(list)` (its series drawn in that order,
   the last on top), `setRange(lo, hi, side)` (no range: fitted), `fittedRange(time, side)` (the range a real fit gives
   that side's scale, a held one left held at its range: the fit's margins, bases, other side and overlays stay as it
-  left them; nothing to fit, the range as it is), `setScale(side, { mode, top, bottom, head })` (a side's
+  left them; nothing to fit, the range as it is), `setScale(side, { mode, top, bottom, head, bounds })` (a side's
   scale's look, now and a left one made later), `hit(time, index, x, y)` (the series nearest a point, within 6 pixels).
 - `setLegend()`: its legend, over its plot's top left (made once, returned): `set(items, summary?)`, each
   `{ id, series, label, elements, hidden }` (the page's own `elements`, the first its key and name, the rest beside it;
@@ -239,12 +243,13 @@ clears); avoid reflecting programmatic calls. A programmatic
     in view (a line's name); `from`, with `at`, a span's first point (a change's start); `className`, the page's for its
     look. Thrown on, a point not one of its series'. Shown from the next drawn frame: after it, the chart's
     `invalidate()`, as for its other parts.
-  - Where: each ends at its point (a name, at its line's end in view; a note, one with `at`, 12 px short of it, off its
-    rule), above or under its line (a name 5 px off it, a note 16, so its leader always shows; a step or three further
-    out first; a note that can't end before its point starts 12 px past it), moved left (a note past its point,
-    right) till it crosses no series the pane shows, named or not, no gridline (a name's: a note sits
-    over them, the page giving it a background), no mark's dot or words and none placed before it; a note clear of its
-    line from its words to its point.
+  - Where: each ends at its point (a name, at its line's end in view; a note, one with `at`, 4 px short of its rule:
+    the rule marks a span's first point while that's in view, else its point, and runs up past the words' far edge so
+    they hang on it), above or under its line (a name 5 px off it, a note 16, so its leader always shows; a step or three
+    further out first; a note first right beside its rule at any height, the rule lengthened to reach it; one that can't
+    end before its rule starts 4 px past it), moved left (a note past its rule, right) till it crosses no series the
+    pane shows, named or not, no gridline (a name's: a note sits over them, the page giving it a background), no mark's
+    dot or words and none placed before it; a note clear of its line from its words to its rule.
   - Room: while a note's point is in view (one not in the row), the pane's fit raises its scale's head by what the
     note lacks over the highest value under it (half the room at most), so it ends at its point above its line.
   - The row: words with no clear spot (crossing only gridlines, for a name) are never laid over a line. At rest they go
@@ -301,7 +306,7 @@ clears); avoid reflecting programmatic calls. A programmatic
   `gradientFade`'s there (a gradient as long) as far down the pane as it is (not a baseline's: its sides' colors
   say which side it's on). `label`, given at its making: its name written inside it near the view's right end (a stack's member
   named on it, as the FT and Our World in Data do): at the right end where it keeps room for the words under their
-  whole width, else the nearest such place left of it within a quarter of the plot, centred in that room, in `inkOn` of
+  whole width, 2 px clear of each edge so they never sit on its edge's line, else the nearest such place left of it within a quarter of the plot (`labelWithin`, a part of the plot: 1, wherever in view it fits), centred in that room, in `inkOn` of
   its `color` (a band of one color), in the theme's `label` font (its `font` without one); left out where there's none (a member too thin there: the legend names it).
 - `Bars({ values, base, color, colors, palette, gradient, radius, partial, edge })` (`gradient`: each bar by its value) (`partial`: its last bar at `PARTIAL` of its opacity) (`edge`: hollow, a 1px edge in it around `color`, open at the base; zoomed out to a pixel a bar, solid in `edge`); `BrokenBars({ ...Bars', format })` (from `broken.js`, not `index.js`: only a page that draws them loads it; `pane.add(new BrokenBars(...))`), bars a scale's `cap` may break (`format`: the broken bar's value, else `compact`), `Candles({ open, high, low, close, up, down, upWick,
   downWick, upBorder, downBorder, color, width, tag, priceLine, format, marker })` (a part's own color, else its body's: a hollow candle, its body the ground's):
