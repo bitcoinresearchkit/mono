@@ -267,34 +267,28 @@ export async function neverSpent(last) {
   };
 }
 
-/** What each running total `ids` added each day, from a day read with "date" first and the totals after it, the day
- * before the first one told included: `n` days, their dates, and each total's additions in the order asked.
- * @param {{ data: any[] }[]} got @param {string[]} ids */
-const addedByDay = (got, ids) => {
-  const n = Math.min(...got.map((g) => g.data.length)) - 1;
-  const added = ids.map((id, j) => Float64Array.from({ length: n }, (_, i) => {
-    const [a, b] = [got[j + 1].data[i], got[j + 1].data[i + 1]];
-    if (typeof a !== "number" || typeof b !== "number") throw new Error(`exposed: ${id}/day1 has a gap at ${got[0].data[i + 1]}`);
-    return b - a;
-  }));
-  return { n, date: /** @type {string[]} */ (got[0].data.slice(1, n + 1)), added };
-};
+/** A flow's served period totals as read, failing on a period without one. @param {{ start: number, data: any[] }} run
+ * @param {string} id @param {string} index */
+export const totalsOf = (run, id, index) => Float64Array.from(run.data, (v, i) => {
+  if (typeof v !== "number") throw new Error(`exposed: ${id}/${index} has no total at ${index === "day1" ? iso(run.start + i) : `${index} ${run.start + i}`}`);
+  return v;
+});
 
 /** The flow of coins newly exposed: each block's coins left at hashed addresses by their first spend. */
 const REVEALED = "exposed_address_revealed";
 
-/** What moved the exposed coins each day of the past year, from the running totals (a day is the difference of
- * two days' totals, so the three add up to the day's change in `exposed_address_supply`): coins paid to addresses
- * already exposed, coins newly exposed, coins spent from exposed addresses. The last day is today so far. */
+/** What moved the exposed coins each day of the past year, the served day totals (the three add up to the day's change
+ * in `exposed_address_supply`): coins paid to addresses already exposed, coins newly exposed, coins spent from exposed
+ * addresses. The last day is today so far. */
 export async function flows() {
-  const ids = ["exposed_address_inflow", REVEALED, "exposed_address_outflow"].map((id) => `${id}_cumulative`), REUSED = "output_to_exposed_address_share_1w";
-  const got = await bulk(["date", ...ids, REUSED], "day1", -(YEAR + 2));
-  const { n, date, added: [inflow, revealed, outflow] } = addedByDay(got, ids);
+  const ids = ["exposed_address_inflow", REVEALED, "exposed_address_outflow"], REUSED = "output_to_exposed_address_share_1w";
+  const [date, ...got] = await bulk(["date", ...ids, REUSED], "day1", -(YEAR + 1));
+  const [inflow, revealed, outflow] = ids.map((id, j) => totalsOf(got[j], id, "day1"));
   return {
-    date, inflow, revealed, outflow,
+    date: /** @type {string[]} */ (date.data), inflow, revealed, outflow,
     /** The share of the week's outputs paid to an address already exposed (Taproot's and pay to key's every one), in percent. */
-    reused: Float64Array.from({ length: n }, (_, i) => got[4].data[i + 1] ?? NaN),
-    csv: csv(["date", ...ids, REUSED], "day1", -(YEAR + 2)),
+    reused: Float64Array.from(got[3].data, (v) => v ?? NaN),
+    csv: csv(["date", ...ids, REUSED], "day1", -(YEAR + 1)),
   };
 }
 
@@ -365,13 +359,10 @@ export async function lockBlocks(days) {
 /** What left exposed addresses each year since 2009, this one so far, and the part of it that landed on a hidden key: of
  * all exposed coins, and of pay to key, all of whose coins are exposed. */
 export async function landings() {
-  const ids = ["exposed_address_outflow", "exposed_address_outflow_to_hidden_address", "p2pk_transfer_volume", "p2pk_exposed_address_outflow_to_hidden_address"].map((id) => `${id}_cumulative`);
-  const [date, ...runs] = (await bulk(["date", ...ids], "year1", 0)).map((g) => g.data);
-  const [left, hidden, keyLeft, keyHidden] = runs.map((run, k) => Float64Array.from(date, (iso, i) => {
-    if (typeof run[i] !== "number") throw new Error(`exposed: ${ids[k]}/year1 has a gap at ${iso}`);
-    return run[i] - (i ? run[i - 1] : 0);
-  }));
-  return { years: date.map((iso) => iso.slice(0, 4)), all: { left, hidden }, key: { left: keyLeft, hidden: keyHidden } };
+  const ids = ["exposed_address_outflow", "exposed_address_outflow_to_hidden_address", "p2pk_transfer_volume", "p2pk_exposed_address_outflow_to_hidden_address"];
+  const [date, ...runs] = await bulk(["date", ...ids], "year1", 0);
+  const [left, hidden, keyLeft, keyHidden] = runs.map((run, k) => totalsOf(run, ids[k], "year1"));
+  return { years: date.data.map((/** @type {string} */ iso) => iso.slice(0, 4)), all: { left, hidden }, key: { left: keyLeft, hidden: keyHidden } };
 }
 
 /** The exposed balances' route, also Who'd be first's Download data link (JSON: the route serves no CSV). */
@@ -437,15 +428,10 @@ export async function hashCost() {
   return perDay / 1e15 / 86400;
 }
 
-/** What a running total added on each day of the past year, today so far the last. @param {string} id */
-const yearByDay = async (id) => {
-  const { date, added: [added] } = addedByDay(await bulk(["date", id], "day1", -(YEAR + 1)), [id]);
-  return { date, added };
-};
-/** Each day of the past year, BTC sent from addresses whose key was hidden till that spend, from its running total. */
+/** Each day of the past year, today so far the last, BTC sent from addresses whose key was hidden till that spend. */
 export async function hiddenSpent() {
-  const { date, added } = await yearByDay("hidden_address_outflow_cumulative");
-  return { date, hidden: added };
+  const [date, run] = await bulk(["date", "hidden_address_outflow"], "day1", -YEAR);
+  return { date: /** @type {string[]} */ (date.data), hidden: totalsOf(run, "hidden_address_outflow", "day1") };
 }
 
 /** The blocks the Satoshi section draws, from the genesis block: to mid 2010, past the list's last block (49,973). */
@@ -456,15 +442,15 @@ const PATTERN_BLOCKS = 60_000;
  * moved on each of that year's days. */
 export async function pattern() {
   const N = PATTERN_BLOCKS, PART = N / 4, at = (/** @type {number} */ h) => `exposed: the pattern's blocks have a gap at ${h}`;
-  const [[flags, times], parts, [unspent, moved], { date, added }, [days, spent]] = await Promise.all([
+  const [[flags, times], parts, [unspent, moved], [days, spent]] = await Promise.all([
     bulk(["is_patoshi", "timestamp"], "height", 0, N),
     Promise.all([0, 1, 2, 3].map((i) => bulk(["coinbase_extra_nonce"], "height", i * PART, (i + 1) * PART))),
     atTip(["patoshi_supply", "patoshi_outflow_cumulative"]),
-    yearByDay("patoshi_outflow_cumulative"),
-    bulk(["date", "patoshi_outflow_cumulative"], "day1", 0),
+    bulk(["date", "patoshi_outflow"], "day1", 0),
   ]);
+  const yearFrom = spent.data.length - YEAR;
   /** The last day anything of the pattern's moved, or null if nothing ever has. */
-  const last = spent.data.findLastIndex((v, i) => v > (spent.data[i - 1] ?? 0));
+  const last = spent.data.findLastIndex((v) => v > 0);
   const counts = parts.flatMap(([g]) => g.data);
   for (let h = 0; h < N; h++) if (typeof counts[h] !== "number" || typeof flags.data[h] !== "boolean" || typeof times.data[h] !== "number") throw new Error(at(h));
   const counter = Float64Array.from(counts), listed = Uint8Array.from(flags.data, Number);
@@ -475,27 +461,20 @@ export async function pattern() {
     counter, listed, early, blocks: listed.reduce((n, on) => n + on, 0), unspent, moved, lastMoved: last < 0 ? null : /** @type {string} */ (days.data[last]),
     /** The day a block was mined, as an ISO day. @param {number} h */
     date: (h) => new Date(times.data[h] * 1000).toISOString().slice(0, 10),
-    days: { date, btc: added },
+    days: { date: /** @type {string[]} */ (days.data.slice(yearFrom)), btc: totalsOf({ start: spent.start + yearFrom, data: spent.data.slice(yearFrom) }, "patoshi_outflow", "day1") },
   };
 }
 
-/** Post-quantum locks day by day since the first transaction that made or opened one, from the running totals: the
+/** Post-quantum locks day by day since the first transaction that made or opened one: the transactions so far, the
  * locks made (bare ones: a lock wrapped in a script hash is only a hash until it's opened), and the transactions that
  * only opened one. Those are the day's transactions less its locks made, since a transaction that makes none opens one:
  * at least that many, as one may make several. */
 export async function locks() {
-  const ids = ["post_quantum_script_tx_count_cumulative", "post_quantum_script_output_count_cumulative"];
+  const ids = ["post_quantum_script_tx_count_cumulative", "post_quantum_script_tx_count", "post_quantum_script_output_count"];
   const runs = await bulk(ids, "day1", 0), first = runs[0].data.findIndex((v) => (v ?? 0) > 0);
   if (first < 0) throw new Error(`exposed: ${ids[0]}/day1 has no transaction`);
-  const n = Math.min(...runs.map((r) => r.data.length)) - first;
-  const total = (/** @type {number} */ j) => Float64Array.from({ length: n }, (_, i) => {
-    const v = runs[j].data[first + i];
-    if (typeof v !== "number") throw new Error(`exposed: ${ids[j]}/day1 has a gap at ${iso(runs[j].start + first + i)}`);
-    return v;
-  });
-  const day = (/** @type {Float64Array} */ t) => t.map((v, i) => v - (i ? t[i - 1] : 0));
-  const txs = total(0), made = day(total(1));
-  return { date: Array.from(txs, (_, i) => iso(runs[0].start + first + i)), total: txs, made, opened: day(txs).map((v, i) => Math.max(0, v - made[i])) };
+  const [total, txs, made] = runs.map((run, j) => totalsOf({ start: run.start + first, data: run.data.slice(first) }, ids[j], "day1"));
+  return { date: Array.from(total, (_, i) => iso(runs[0].start + first + i)), total, made, opened: txs.map((v, i) => Math.max(0, v - made[i])) };
 }
 
 /** The two oldest cohorts, as served: a coin counts in the year it last moved (every output created then, change
@@ -511,30 +490,23 @@ const iso = (i) => new Date(Date.parse("2009-01-01") + i * 864e5).toISOString().
 /** Per day since 1 Jan 2012 (the last day so far): what woke from each year and what pay to key's spent outputs held;
  * how many outputs those were over the past 30 days; each year's coins left now. */
 export async function days() {
-  const totals = [...YEARS.map((y) => `vintage_${y}_transfer_volume_cumulative`), "p2pk_transfer_volume_cumulative"];
-  const counts = ["p2pk_spent_utxo_count_cumulative", ...YEARS.map((y) => `vintage_${y}_spent_utxo_count_cumulative`)];
+  const totals = [...YEARS.map((y) => `vintage_${y}_transfer_volume`), "p2pk_transfer_volume"];
+  const counts = ["p2pk_spent_utxo_count", ...YEARS.map((y) => `vintage_${y}_spent_utxo_count`)];
   const live = YEARS.map((y) => `vintage_${y}_supply`);
-  // (A running total from the day before the first, so each day is a difference.)
-  const [now, recent, ...runs] = await Promise.all([bulk(live, "height", -1), bulk(counts, "day1", -31), ...totals.map((id) => get(`${id}/day1?start=${FROM - 1}`))]);
-  const n = Math.min(...runs.map((/** @type {{ data: any[] }} */ r) => r.data.length)) - 1;
+  const [now, recent, runs] = await Promise.all([bulk(live, "height", -1), bulk(counts, "day1", -30), bulk(totals, "day1", FROM)]);
+  const n = Math.min(...runs.map((r) => r.data.length));
   if (n < 1) throw new Error(`exposed: ${totals[0]}/day1 has no day from 2012`);
-  /** Each day's part of a running total, in whole sats: the totals run to ~3e7 BTC (pay to key), so their differences carry
-   * ~4e-9 float noise, and rounding makes equal days compare equal. A gap would read as a false wake, so it fails instead. */
-  const step = (/** @type {{ start: number, data: any[] }} */ run, /** @type {string} */ id, /** @type {number} */ length) =>
-    Float64Array.from({ length }, (_, i) => {
-      const [a, b] = [run.data[i], run.data[i + 1]];
-      if (typeof a !== "number" || typeof b !== "number") throw new Error(`exposed: ${id}/day1 has a gap at ${iso(run.start + i)} or the day after`);
-      return Math.round((b - a) * 1e8) / 1e8;
-    });
+  // (Each served day's total is exact in sats, so equal days compare equal.)
+  const perDay = runs.map((run, k) => totalsOf(run, totals[k], "day1").subarray(0, n));
   const at = (/** @type {string} */ id) => /** @type {number} */ (now[live.indexOf(id)].data[0] ?? 0);
-  const first = runs[0].start + 1, r = recent[0].data.length - 1, from = recent[0].start + 1 - first;
-  if (from + r !== n) throw new Error(`exposed: ${counts[0]}/day1 ends on ${iso(recent[0].start + r)}, ${totals[0]} on ${iso(first + n - 1)}`);
+  const first = runs[0].start, r = recent[0].data.length, from = recent[0].start - first;
+  if (from + r !== n) throw new Error(`exposed: ${counts[0]}/day1 ends on ${iso(recent[0].start + r - 1)}, ${totals[0]} on ${iso(first + n - 1)}`);
   return {
     date: Array.from({ length: n }, (_, i) => iso(first + i)),
-    years: YEARS.map((y, k) => ({ year: y, woke: step(runs[k], totals[k], n), left: at(`vintage_${y}_supply`) })),
-    key: { spent: step(runs[2], totals[2], n) },
+    years: YEARS.map((y, k) => ({ year: y, woke: perDay[k], left: at(`vintage_${y}_supply`) })),
+    key: { spent: perDay[YEARS.length] },
     /** Spent outputs over the past 30 days, from day `from` of `date` to its end: pay to key, 2009, 2010. */
-    from, recent: recent.map((g, j) => step(g, counts[j], r)),
+    from, recent: recent.map((g, j) => totalsOf(g, counts[j], "day1")),
   };
 }
 
