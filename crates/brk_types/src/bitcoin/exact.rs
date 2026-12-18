@@ -45,14 +45,6 @@ impl Formattable for Bitcoin {
 
     /// A decimal with a fraction, `.0` for a whole amount, as [`FloatBitcoin`] writes one.
     fn write_to(&self, buf: &mut Vec<u8>) {
-        let sats = u64::from(self.0);
-        let mut whole = itoa::Buffer::new();
-        buf.extend_from_slice(whole.format(sats / Sats::ONE_BTC_U64).as_bytes());
-        buf.push(b'.');
-        // One BTC plus the fraction keeps the fraction's leading zeros: drop the leading 1.
-        let mut fraction = itoa::Buffer::new();
-        let digits = fraction.format(Sats::ONE_BTC_U64 + sats % Sats::ONE_BTC_U64)[1..]
-            .trim_end_matches('0');
-        buf.extend_from_slice(if digits.is_empty() { b"0" } else { digits.as_bytes() });
+        vecdb::write_fixed_8(u64::from(self.0), buf);
     }
 }

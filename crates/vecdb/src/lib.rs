@@ -57,6 +57,7 @@ pub use traits::{
     READ_CHUNK_SIZE, ReadOnlyClone, ReadableBoxedVec, ReadableCloneableVec, ReadableVec, Ro, Rw,
     StorageMode, StoredVec, TypedVec, ValueStrategy, VecIndex, VecValue, WritableVec,
     chunk_folds::read_batches, escape_csv_cell, i64_to_usize, nullable, short_type_name,
+    write_fixed_8,
 };
 
 pub use variants::{
