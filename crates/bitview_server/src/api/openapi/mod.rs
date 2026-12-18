@@ -49,12 +49,11 @@ const TAGS: [(&str, &str); 13] = [
     (
         tags::SERIES,
         "Thousands of historical Bitcoin series across calendar, block and entity indexes, as JSON \
-        or CSV. Series are renamed only in releases, each rename listed in the changelog. A renamed \
-        series keeps answering by its earlier id for good, with the same meaning and unit. An alias \
-        answers with its series' current values, corrections included. The series' info lists the \
-        id under `aliases`, and a response by it links the current id with \
-        `Link: <...>; rel=\"canonical\"`. Only a change of meaning or unit retires an id, announced \
-        in the changelog.",
+        or CSV. An alias, a renamed series' earlier id, answers with the series' current values, \
+        corrections included; the series' info lists its aliases. A request may read at most \
+        `x-max-series-value-bytes` (see `info`) of values, counted as rows times series times each \
+        value's size in bytes, before any formatting: past it the request is refused with 400 \
+        `weight_exceeded`.",
     ),
     (
         tags::GENERAL,
@@ -157,7 +156,8 @@ const TAGS: [(&str, &str); 13] = [
     ),
 ];
 
-pub fn create_openapi() -> OpenApi {
+/// `max_series_value_bytes`: the cap on the values one series request may read, served as `x-max-series-value-bytes`.
+pub fn create_openapi(max_series_value_bytes: usize) -> OpenApi {
     let info = Info {
         title: "Bitview".to_string(),
         description: Some(
@@ -200,6 +200,10 @@ Errors use `application/problem+json`:
 - **`type`**: Error category, following the status — `invalid_request` (4xx other than 404), `not_found` (404), `unavailable` (503), `timeout` (504), or `internal` (other 5xx); see the `ErrorType` schema
 - **`code`**: Machine-readable error code (e.g. `invalid_address`, `series_not_found`, `weight_exceeded`); see the `ErrorCode` schema
 
+### Stability
+
+From v0.15.0, a series renamed in a release keeps answering at its earlier id, with a `Link: <…>; rel="canonical"` header naming the same request by its current id; a series removed in a release is listed in [/changes/](/changes/) as no longer served.
+
 ### Client Libraries
 
 - [JavaScript](https://www.npmjs.com/package/bitview-client)
@@ -217,9 +221,12 @@ Errors use `application/problem+json`:
         version: format!("v{}", env!("CARGO_PKG_VERSION")),
         terms_of_service: Some("https://bitview.space/terms/".to_string()),
         // (OpenAPI has fields for terms and contact but none for a privacy policy.)
-        extensions: [("x-privacy-policy".to_string(), "https://bitview.space/privacy/".into())]
-            .into_iter()
-            .collect(),
+        extensions: [
+            ("x-privacy-policy".to_string(), "https://bitview.space/privacy/".into()),
+            ("x-max-series-value-bytes".to_string(), max_series_value_bytes.into()),
+        ]
+        .into_iter()
+        .collect(),
         contact: Some(Contact {
             name: Some("Bitview".to_string()),
             url: Some("https://bitview.space/support/".to_string()),
