@@ -66,7 +66,8 @@ pub async fn serve_search(state: AppState, headers: &HeaderMap, search: SearchQu
         .await
 }
 
-const MAX_INPUT_BYTES: usize = 1024;
+/// The most decoded bytes of one series name, a search query or a list filter, served as `x-limits.series_name_bytes`.
+pub(crate) const MAX_INPUT_BYTES: usize = 1024;
 
 pub async fn serve_series_info(
     state: AppState,

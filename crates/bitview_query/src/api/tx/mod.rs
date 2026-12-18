@@ -22,7 +22,7 @@ pub mod outspend;
 
 pub use confirmed::ResolvedConfirmedTx;
 pub use info::ResolvedTransaction;
-pub use kind::ResolvedKindTxs;
+pub use kind::{KIND_TXS_PER_REQUEST, ResolvedKindTxs};
 
 impl Query {
     /// The txid at `index`, and whether its block lies below the reorg window.

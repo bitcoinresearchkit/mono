@@ -9,7 +9,7 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 ## [v0.15.0](https://github.com/bitcoinresearchkit/mono/releases/tag/v0.15.0) - Unreleased
 
 Since v0.14.0: the exposed bitcoin (addresses whose public key the chain shows) as series, two API routes and a page;
-Bedrock in two versions with deeper floors; renamed series ids answering for good as aliases; transactions of a kind
+Bedrock in two versions with deeper floors; renamed series ids kept as aliases; transactions of a kind
 over the API; block audits shared between servers; share cards made on demand; serde_json 1.0.157 for three
 advisories. 1,877 series ids are new, 105 renamed ones answer as aliases and none is removed.
 
@@ -25,7 +25,7 @@ advisories. 1,877 series ids are new, 105 renamed ones answer as aliases and non
   starts and logs once that it is ignored; `--checkaudits` says so and exits 1, as it checks nothing. Remove them.
   `bitviewd-sync` isn't on crates.io or in the Docker image: install it from a checkout of the repository with
   `cargo install --locked --path crates/bitviewd_sync`.
-- Series ids: of the 31,844 in v0.14.0's clients, 105 renamed ones answer for good as aliases (93 Bedrock's and 12
+- Series ids: of the 31,844 in v0.14.0's clients, 105 renamed ones keep answering as aliases (93 Bedrock's and 12
   Pendulum's, listed below). The other 31,739 keep their ids, some of Bedrock's with another meaning (below).
 - Clients: the types `Compass` and `CompassSeries` are gone with the rename, in JavaScript, Python and Rust. The new
   ones are `Pendulum` and `PendulumSeries`; the old `compass` paths (`rarityMeter.compass`, `rarity_meter.compass`)
@@ -67,7 +67,7 @@ advisories. 1,877 series ids are new, 105 renamed ones answer as aliases and non
   two deeper floors and thresholds, the 99.99th and 99.999th percentiles; the entry bands stay between the five floors
   from the 95th to the 99.9th. The supply version's thresholds and rank keep their ids. The 78 floor, cost-basis and
   entry-band ids v0.14.0 served are no longer listed (series list, search and count; the catalog, `GET /api/series`,
-  keeps each at its v0.14.0 place) and answer for good as aliases of the supply version's (`bedrock_awake_floor_p95` of `bedrock_awake_supply_floor_p95`). In the clients each
+  keeps each at its v0.14.0 place) and keep answering as aliases of the supply version's (`bedrock_awake_floor_p95` of `bedrock_awake_supply_floor_p95`). In the clients each
   version is a node of its mode, the thresholds and rank too (`bedrock.awake.supplyInLossShareThreshold` is now
   `bedrock.awake.supply.inLossShareThreshold`), and so are `.floor`, `.costBasisAboveP95Floor`, `.entrySupply` and
   `.entryCapital` (with no `marketCap` in an entry band). v0.14.0's paths stay, deprecated, each pointing to its
@@ -100,7 +100,7 @@ advisories. 1,877 series ids are new, 105 renamed ones answer as aliases and non
   bands change values in the supply version. The entry supply has no market-cap ids, as each repeated its `_usd`
   id: the 15 that v0.14.0 published,
   `bedrock_{mode}_entry_market_cap_between_{p95_and_p98,p98_and_p99,p99_and_p99_5,p99_5_and_p99_9}_floors` and
-  `bedrock_{mode}_entry_market_cap_below_p99_9_floor`, are listed only in the catalog and answer for good as aliases of their
+  `bedrock_{mode}_entry_market_cap_below_p99_9_floor`, are listed only in the catalog and keep answering as aliases of their
   band's `_usd` id. The other 108
   entry market-cap ids bitview.space served ahead of this release answer the same way, on the server only (no released
   client had them), as does `post_quantum_script_market_cap` of `post_quantum_script_supply_usd`. Bedrock is computed
@@ -142,7 +142,7 @@ advisories. 1,877 series ids are new, 105 renamed ones answer as aliases and non
 
 #### Series aliases
 
-- A renamed series answers by its earlier id for good, as an alias: the same series, with the same meaning and unit.
+- A renamed series keeps answering at its earlier id, as an alias: the same series, with the same meaning and unit.
   An alias answers with its series' current values, corrections included. Responses name the series as asked (a CSV's
   header and file name, which named the current id), carry a `Link: </api/series/…>; rel="canonical"` header to the
   same request by the current id (on answers that succeed), and `GET /api/series/{series}` lists a series' earlier ids
@@ -270,7 +270,7 @@ advisories. 1,877 series ids are new, 105 renamed ones answer as aliases and non
   the flag and the cohort count the same bare outputs.
 - Compass is renamed Pendulum, page and series: `/compass/` is `/pendulum/` (the old address redirects, its query
   kept), and `{weighting}_compass_*` (`mobile` and `awake`) is `{weighting}_pendulum_*`, the same series. All 20 old ids
-  answer for good as aliases of the new ones, `{weighting}_compass_{index,short_term_cloud_position,
+  keep answering as aliases of the new ones, `{weighting}_compass_{index,short_term_cloud_position,
   long_term_cloud_position,mood,extreme,mood_days}` (12) in the clients at their v0.14.0 places, deprecated
   (`rarityMeter.compass.mobile.index` is `rarityMeter.pendulum.mobile.index`), and `…_extreme_low_price`,
   `…_extreme_high_price`, `…_index_at_extreme_low` and `…_index_at_extreme_high` (8) on the server alone, as no release
@@ -316,6 +316,11 @@ advisories. 1,877 series ids are new, 105 renamed ones answer as aliases and non
   first block at or after it by the running maximum of block times (a date is midnight UTC; a block in range can be
   stamped a little before `start`), and on the epochs the epoch holding that block. The `end` row is left out: on
   `month1`, `start=2025-02-01&end=2025-02-28` returns nothing, `end=2025-03-01` returns February.
+- `/openapi.json` lists every cap a request is refused over in `info["x-limits"]`, each value in its unit's key
+  (`series_value_bytes`, `bulk_series`, `bulk_name_bytes`, `series_name_bytes`, `address_unspent_outputs`,
+  `txids_per_request`, `kind_txs_per_request`, `broadcast_body_bytes`), read from the same setting or constant the refusal reads, so a server
+  with `--maxweight` or `--maxutxos` set reports its own. Its description says what renames and removals promise
+  (Stability), and `llms.txt` and `llms-full.txt` repeat the caps and that sentence from it.
 
 #### MCP, CLI and clients
 

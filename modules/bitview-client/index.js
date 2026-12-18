@@ -1575,7 +1575,7 @@
  * @property {?string=} unit - What the values measure, when documented: the series' own unit, else its value type's
  *   (e.g. "A duration in days.")
  * @property {Accumulation} accumulation - How values combine over time: a `flow` sums over a window, a `level` is read at a point, and a `cumulative` series is already a running total, its flow the difference.
- * @property {SeriesName[]=} aliases - Earlier ids of this series, each answering as it does, with the same meaning and unit, for good
+ * @property {SeriesName[]=} aliases - The series' earlier ids, from renames: each answers as this id does (the same series, so the same meaning and unit)
  */
 /**
  * Series leaf with JSON Schema for client generation.
@@ -1596,8 +1596,9 @@
 /**
  * Comma-separated list of series names
  *
- * Deserialization permits at most 32 names, each exact, and 2,048 decoded input
- * string bytes. Array members must all be strings and share the byte budget.
+ * Deserialization permits at most `bulk_series` names, each exact, and `bulk_name_bytes`
+ * decoded input string bytes (both in `x-limits` of `/openapi.json`). Array members must all
+ * be strings and share the byte budget.
  *
  * @typedef {string} SeriesList
  */
@@ -8213,7 +8214,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.14.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "a112fe426b87789ba607b20849d6be1a2bbfaad795b96b7ccf933289b6fae39b";
+  static HASH = "c245b7011942fa56ea3b47377b50155fd3391b9c6a4a4a8aa999f5db60dc185b";
 
   INDEXES = /** @type {const} */ ([
     "minute10",
@@ -11084,8 +11085,8 @@ class BitviewClient extends BitviewClientBase {
    *
    * @param {string} kind - Kind of transaction
    * @param {object} [options]
-   * @param {number} [options.start] - Inclusive start: a number from 0, the oldest. Negative numbers count from the end. Omitted, 25 before `end`.
-   * @param {number} [options.end] - Exclusive end. Negative numbers count from the end. Omitted, 25 after `start`, or the latest without one.
+   * @param {number} [options.start] - Inclusive start: a number from 0, the oldest. Negative numbers count from the end. Omitted, `kind_txs_per_request` of `x-limits` (in `/openapi.json`) before `end`.
+   * @param {number} [options.end] - Exclusive end. Negative numbers count from the end. Omitted, `kind_txs_per_request` after `start`, or the latest of them without one.
    * @param {AbortSignal} [options.signal]
    * @param {(value: Frozen<KindTxs>) => void} [options.onValue]
    * @param {boolean} [options.cache]
@@ -11332,7 +11333,7 @@ class BitviewClient extends BitviewClientBase {
    * Endpoint: `GET /api/v1/transaction-times`
    *
    * @param {object} options
-   * @param {Txid[]} options.txids - Transaction IDs to look up (max 100 per request).
+   * @param {Txid[]} options.txids - Transaction IDs to look up (at most `txids_per_request` of `x-limits` in `/openapi.json`).
    * @param {AbortSignal} [options.signal]
    * @param {(value: Frozen<Timestamp[]>) => void} [options.onValue]
    * @param {boolean} [options.cache]
@@ -11352,7 +11353,7 @@ class BitviewClient extends BitviewClientBase {
   /**
    * Broadcast transaction
    *
-   * Submit a raw transaction as hexadecimal text (at most 800,000 request bytes, including whitespace: a standard transaction's largest size). Returns its txid as plain text. No responses are cached. Cancellation or a transport error after dispatch may leave the submission outcome unknown; do not automatically retry.
+   * Submit a raw transaction as hexadecimal text (at most 800000 request bytes, including whitespace: a standard transaction's largest size). Returns its txid as plain text. No responses are cached. Cancellation or a transport error after dispatch may leave the submission outcome unknown; do not automatically retry.
    *
    * *[Mempool.space docs](https://mempool.space/docs/api/rest#post-transaction)*
    *

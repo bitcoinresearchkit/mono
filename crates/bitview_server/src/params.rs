@@ -64,15 +64,15 @@ pub struct TimePeriodParam {
     pub time_period: TimePeriod,
 }
 
-/// mempool.space's `MAX_TRANSACTION_TIMES`.
+/// mempool.space's `MAX_TRANSACTION_TIMES`; served as `x-limits.txids_per_request`.
 #[cfg(feature = "full-api")]
-const MAX_TXIDS: usize = 100;
+pub(crate) const MAX_TXIDS: usize = 100;
 
 /// Transaction IDs as repeated `txId[]` query parameters.
 #[cfg(feature = "full-api")]
 #[derive(JsonSchema)]
 pub struct TxidsParam {
-    /// Transaction IDs to look up (max 100 per request).
+    /// Transaction IDs to look up (at most `txids_per_request` of `x-limits` in `/openapi.json`).
     #[serde(rename = "txId[]")]
     #[schemars(length(min = 1, max = MAX_TXIDS))]
     pub txids: Vec<Txid>,

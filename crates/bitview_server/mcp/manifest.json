@@ -1578,11 +1578,11 @@
               ]
             },
             "start": {
-              "description": "Inclusive start: a number from 0, the oldest. Negative numbers count from the end. Omitted, 25 before `end`.",
+              "description": "Inclusive start: a number from 0, the oldest. Negative numbers count from the end. Omitted, `kind_txs_per_request` of `x-limits` (in `/openapi.json`) before `end`.",
               "type": "integer"
             },
             "end": {
-              "description": "Exclusive end. Negative numbers count from the end. Omitted, 25 after `start`, or the latest without one.",
+              "description": "Exclusive end. Negative numbers count from the end. Omitted, `kind_txs_per_request` after `start`, or the latest of them without one.",
               "type": "integer"
             }
           },
@@ -2254,7 +2254,7 @@
           "type": "object",
           "properties": {
             "series": {
-              "description": "Comma-separated list of series names\n\nDeserialization permits at most 32 names, each exact, and 2,048 decoded input\nstring bytes. Array members must all be strings and share the byte budget.",
+              "description": "Comma-separated list of series names\n\nDeserialization permits at most `bulk_series` names, each exact, and `bulk_name_bytes`\ndecoded input string bytes (both in `x-limits` of `/openapi.json`). Array members must all\nbe strings and share the byte budget.",
               "type": "string",
               "examples": [
                 "date,price_close"
@@ -2871,7 +2871,7 @@
           "type": "object",
           "properties": {
             "txids": {
-              "description": "Transaction IDs to look up (max 100 per request).",
+              "description": "Transaction IDs to look up (at most `txids_per_request` of `x-limits` in `/openapi.json`).",
               "type": "array",
               "items": {
                 "$ref": "#/$defs/Txid"

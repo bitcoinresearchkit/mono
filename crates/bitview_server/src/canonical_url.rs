@@ -1,8 +1,8 @@
 //! One spelling per answer. A CDN keys on a URL's text, so a respelling that changes nothing
 //! would reach the server every time. Refused before any work: a `?` or `&` with nothing to
 //! separate, a `%XX` written where it needn't be or in lowercase, and a hash or key that isn't
-//! in lowercase. Numbers and lists hold to one spelling in their own types. A released name kept
-//! for good (a series alias, a route alias) answers as the current one and links it.
+//! in lowercase. Numbers and lists hold to one spelling in their own types. A released name that keeps
+//! answering (a series alias, a route alias) answers as the current one and links it.
 
 use std::iter;
 

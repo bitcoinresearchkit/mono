@@ -39,7 +39,7 @@ fn series_id(weighting: &str, metric: &str) -> String {
 }
 
 /// The ids the Pendulum's series answer to besides their own, as they were called when the page
-/// was the Compass: the same series, so each answers for good as its current id. Those in v0.14.0
+/// was the Compass: the same series, so each keeps answering as its current id. Those in v0.14.0
 /// keep their place in the clients; the extreme prices and the indexes at them were served
 /// (bitview.space did) before any release had them, so theirs answer on the server alone.
 pub(crate) fn aliases() -> Vec<SeriesAlias> {
