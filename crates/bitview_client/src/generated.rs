@@ -1507,11 +1507,6 @@ pub mod tree {
         _1m: SeriesPattern1<A> = "*_1m",
         _1y: SeriesPattern1<A> = "*_1y",
     } }
-    shape! { CointimeFlow at "series().cointime.activity.coinblocks_created" {
-        block: SeriesPattern20<Option<CoinBlocks>> = "*",
-        cumulative: SeriesPattern1<Option<CoinBlocks>> = "*_cumulative",
-        sum: Windows<Option<CoinBlocks>> = "*_sum",
-    } }
     shape! { NewAddressCount at "series().addresses.new" {
         block: SeriesPattern1<Count> = "*",
         sum: Windows<Count> = "*_sum",
@@ -1759,7 +1754,7 @@ pub mod tree {
         dormant: Side = "*_dormant",
     } }
     shape! { CointimeActivity at "series().cointime.activity" {
-        coinblocks_created: CointimeFlow = "*_created",
+        coinblocks_created: Flow<Option<CoinBlocks>> = "*_created",
         coinblocks_destroyed: Flow<Option<CoinBlocks>> = "*_destroyed",
         coinblocks_stored: Flow<Option<CoinBlocks>> = "*_stored",
         liveliness: SeriesPattern1<Option<Ratio>> = "liveliness",

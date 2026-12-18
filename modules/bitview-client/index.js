@@ -4664,19 +4664,6 @@ const _Windows = _s({
 
 /**
  * @typedef {{
- *   block: SeriesPattern20<?CoinBlocks>,
- *   cumulative: SeriesPattern1<?CoinBlocks>,
- *   sum: Windows<?CoinBlocks>,
- * }} CointimeFlow
- */
-const _CointimeFlow = _s({
-  block: [_i20, '*'],
-  cumulative: [_i1, '*_cumulative'],
-  sum: [_Windows, '*_sum'],
-});
-
-/**
- * @typedef {{
  *   block: SeriesPattern1<Count>,
  *   sum: Windows<Count>,
  * }} NewAddressCount
@@ -5279,7 +5266,7 @@ const _CointimeRange = _s({
 
 /**
  * @typedef {{
- *   coinblocksCreated: CointimeFlow,
+ *   coinblocksCreated: Flow<?CoinBlocks>,
  *   coinblocksDestroyed: Flow<?CoinBlocks>,
  *   coinblocksStored: Flow<?CoinBlocks>,
  *   liveliness: SeriesPattern1<?Ratio>,
@@ -5289,7 +5276,7 @@ const _CointimeRange = _s({
  * }} CointimeActivity
  */
 const _CointimeActivity = _s({
-  coinblocksCreated: [_CointimeFlow, '*_created'],
+  coinblocksCreated: [_Flow, '*_created'],
   coinblocksDestroyed: [_Flow, '*_destroyed'],
   coinblocksStored: [_Flow, '*_stored'],
   liveliness: [_i1, 'liveliness'],
@@ -8264,7 +8251,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.14.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "db438de458e83e974664088dea8db66e99c95aa3f00f4fdee55806ea68c87cca";
+  static HASH = "eaa89c9cd4a8d03915512664f39670842d5f34c25f37d6f1ab989874d4a2d49e";
 
   INDEXES = /** @type {const} */ ([
     "minute10",
