@@ -1,7 +1,7 @@
 // @ts-check
 // A pane: drawn whole when a scale or its size changed; else its picture shifts by whole pixels, new strip drawn.
 
-import { Scale, EVERY_POWER } from "./scale.js";
+import { Scale, EVERY_POWER, UNBOUNDED } from "./scale.js";
 import { Line, FAINT } from "./line.js";
 import { Band } from "./band.js";
 import { Bars } from "./bars.js";
@@ -392,6 +392,7 @@ export class Pane {
     if (look.head !== undefined) scale.head = look.head;
     if (look.inside !== undefined) scale.inside = look.inside;
     if (look.mirror !== undefined) scale.mirror = look.mirror;
+    if (look.bounds !== undefined) scale.bounds = look.bounds ?? UNBOUNDED;
     if (look.cap !== undefined) (scale.cap = look.cap) || uncut(scale);
     this.annotations?.rescaled();
   }

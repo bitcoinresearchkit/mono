@@ -3,32 +3,47 @@
 // moved in 2009 and in 2010) and pay to key day by day since 2012 and block by block. Every
 // number is a served series; sums, differences, rankings and comparisons over them are the page's own composition.
 //
-// Requests, each under the bulk read's weight cap (320,000): the weekly history (about 115,000); the three running
+// Requests, each under the bulk read's weight cap (320,000): the weekly history (about 221,000, 236 more a week); the three running
 // totals since 2012, one each (about 87,000 each: a running total weighs 16 a day, so in one request they'd pass the cap
 // within about three years); the past 31 days' spent outputs (1,500); the latest block's supplies (under 100); the past
-// 28 days' blocks, read as the latest 5,040 (262,000) beside each day's first block, then one read for each block shown
-// with a pay-to-key transaction; one per page of the
+// 28 or 30 days' blocks (the page says which), read as the latest 5,040 or 5,400 (262,000 or 281,000) beside each day's
+// first block, then one read for each block shown with a pay-to-key transaction; one per page of the
 // post-quantum transactions; the past 396 days per kind (about 70,000) beside the dollars, price and time at the latest
 // block; post-quantum transactions' and locks' running totals since 2009 (about 64,000); then, read after the rest is
-// drawn: the exposed total of every day before those 396 (about 100,000), the years last signed weekly since 2009
+// drawn: the exposed total of every day before those 396, its dates with it (about 131,000), the years last signed weekly since 2009
 // (about 160,000, as much for the never spent) and at the latest block, the three flows' running totals for the past
 // year (about 18,000), what left by year (about 1,200), each block's flows over the past 30 days (six series over about
 // 4,400 blocks, after each day's first block and its coins at addresses of 1,000 BTC or more), the past 7 days'
 // post-quantum transactions block by block (three series over about 1,000 blocks, after each day's first block); and at
-// the first touch of the change chart, each kind's exposed coins of those earlier days (two reads, about 250,000 each).
-// Who'd be first reads the exposed balances (about 30 KB) and the hash price; on-spend the past year's two running
-// totals (about 6,000). The address breakdown reads its route (about 300 KB), then, for its notes, the exposed supply's
-// description (about 1 KB) and bare multisig's supply at the breakdown's block (under 100); a kind it picks, that
-// kind's years last signed as all kinds' are read (about 160,000, once a kind).
+// the first touch of the change chart, each kind's exposed coins of those earlier days (a read a kind, about 99,000
+// each: a series weighs 16 a day).
+// Who'd be first reads the exposed balances (about 30 KB), the hash price and how few addresses hold half; on-spend
+// the past year's running total (about 3,000). The address breakdown reads its route (about 300 KB), then, for its
+// notes, the exposed supply's description (about 1 KB) and bare multisig's supply at the breakdown's block (under
+// 100); a kind it picks, that kind's years last signed as all kinds' are read (about 160,000, once a kind).
+// The Satoshi section's (`pattern`): blocks 0 to 59,999, their counters in four reads (240,000 each: a counter weighs
+// 16 a block) and the list with their times in one (300,000: 1 and 4 a block), the list's coins at the latest block
+// (under 100) and what they moved over the past year, day by day (under 10,000).
 // (Modules named by their path from here, so scripts/home.mjs can import this file and read Who'd be first as the page does.)
 import { BitviewClientBase } from "../modules/bitview-client/core.js";
+import { share } from "../modules/bitcoin-amount/index.js";
 
 const client = new BitviewClientBase({ baseUrl: location.origin, memCache: false, browserCache: false });
 const get = (/** @type {string} */ path) => /** @type {Promise<any>} */ (client.getJson(`/api/series/${path}`));
-/** Several series in one request, each `{ start, data }`, in the order asked.
- * @param {string[]} ids @param {string} index @param {number} start @param {number} [end] */
-const bulk = (ids, index, start, end) =>
+/** Several series in one request, each `{ start, data }`, in the order asked (a block index takes an ISO day too: its
+ * first block). @param {string[]} ids @param {string} index @param {number | string} start @param {number | string} [end] */
+export const bulk = (ids, index, start, end) =>
   /** @type {Promise<{ start: number, data: any[] }[]>} */ (get(`bulk?series=${ids}&index=${index}&start=${start}${end === undefined ? "" : `&end=${end}`}`));
+
+/** Series week by week since 2009, `ids` "date" first. Each week is dated by its first day but holds its last day's
+ * values: the last, still running, holds the latest block's, so it's dated by that day (a point read on it says the day
+ * it shows). @param {string[]} ids */
+const weekly = async (ids) => {
+  if (ids[0] !== "date") throw new Error(`exposed: a weekly read starts with "date", not ${ids[0]}`);
+  const [got, [day]] = await Promise.all([bulk(ids, "week1", 0), bulk(["date"], "day1", -1)]);
+  got[0].data[got[0].data.length - 1] = day.data[0];
+  return got;
+};
 
 /** Where the series a chart draws download, a row a day, week or block: its Download data link. (With "date" first on a
  * day's or week's index, a block's time first on a block's: the CSV has no index column of its own.)
@@ -51,29 +66,49 @@ export const label = (k) => NAMES[k][0].charAt(0).toUpperCase() + NAMES[k][0].sl
 /** The series of a kind's exposed coins. @param {Kind} k */
 const exposedId = (k) => (DESIGN.includes(/** @type {any} */ (k)) ? `${k}_supply` : `${k}_exposed_address_supply`);
 
+/** Every exposed coin, as served: the exposed addresses' and bare multisig's. With `_share`, its percent of all unspent
+ * bitcoin, and `_usd`. */
+const TOTAL = "exposed_supply";
+/** A served percent as a part of 1, as the page's shares are told. */
+const part = (/** @type {Float64Array} */ percents) => percents.map((v) => v / 100);
+
 /** Where every bitcoin's key stands, week by week since 2009 (a day is under a pixel across 17 years, and its noise drew
- * as jitter): each band's amount, each kind's coins and its exposed part, and each week's date and supply. Only coins
- * that can be spent: each kind's whole is the UTXO set's (`*_supply`), so the bands add up to circulating supply. */
+ * as jitter): the exposed total and its share of all bitcoin, each kind's coins and its exposed part, the coins of
+ * scripts of no known kind, and each week's date and supply. Only coins that can be spent: each kind's whole is the
+ * UTXO set's (`*_supply`), so the kinds and the unknown add up to circulating supply. */
 export async function history() {
-  const ids = ["date", "circulating_supply", "unknown_script_supply", ...KINDS.map((k) => `${k}_supply`), ...HASHED.map((k) => `${k}_exposed_address_supply`)];
-  const got = Object.fromEntries((await bulk(ids, "week1", 0)).map((g, j) => [ids[j], g.data]));
+  const ids = ["date", "circulating_supply", "unknown_script_supply", TOTAL, `${TOTAL}_share`, ...KINDS.map((k) => `${k}_supply`), ...HASHED.map((k) => `${k}_exposed_address_supply`)];
+  const got = Object.fromEntries((await weekly(ids)).map((g, j) => [ids[j], g.data]));
   // (The weeks before the first block's have no supply: the timeline starts at the first week with any.)
   const all = Math.min(...ids.map((id) => got[id].length)), first = got.circulating_supply.findIndex((/** @type {number | null} */ v) => v > 0);
   if (first < 0) throw new Error("exposed: circulating_supply/week1 has no week with supply");
-  const n = all - first, col = (/** @type {string} */ id) => Float64Array.from({ length: n }, (_, i) => got[id][first + i] ?? 0);
+  /** A column from the first week with supply; a week without a value is 0 (a kind before its first coin), or with
+   * `whole` an error: a gap in the total or its share would draw as a week at zero and be marked the low. */
+  const n = all - first, col = (/** @type {string} */ id, whole = false) => Float64Array.from({ length: n }, (_, i) => {
+    const v = got[id][first + i];
+    if (whole && typeof v !== "number") throw new Error(`exposed: ${id}/week1 has no value for the week of ${got.date[first + i]}`);
+    return v ?? 0;
+  });
   const whole = /** @type {Record<Kind, Float64Array>} */ (Object.fromEntries(KINDS.map((k) => [k, col(`${k}_supply`)])));
   const exposed = /** @type {Record<Kind, Float64Array>} */ ({ ...whole, ...Object.fromEntries(HASHED.map((k) => [k, col(`${k}_exposed_address_supply`)])) });
-  const sum = (/** @type {readonly Kind[]} */ kinds, /** @type {(k: Kind, i: number) => number} */ f) => Float64Array.from({ length: n }, (_, i) => kinds.reduce((s, k) => s + f(k, i), 0));
   return {
     date: /** @type {string[]} */ (got.date.slice(first, all)), circulating: col("circulating_supply"), whole, exposed, csv: csv(ids, "week1", 0),
-    bands: {
-      output: sum(DESIGN, (k, i) => whole[k][i]), spent: sum(HASHED, (k, i) => exposed[k][i]), unknown: col("unknown_script_supply"),
-    },
+    total: col(TOTAL, true), share: part(col(`${TOTAL}_share`, true)), unknown: col("unknown_script_supply"),
   };
 }
 
 /** A series' value at one block. @param {string} id @param {number} height */
 export const atBlock = async (id, height) => /** @type {number} */ ((await bulk([id], "height", height, height + 1))[0].data[0]);
+/** The groups of years last active, newest first, as indices into the years from 2009 (`last`, the latest year's): this
+ * year and the one before (so January, whose new year has almost nothing yet, reads as December did), the four before,
+ * back to 2011, then 2009 and 2010. @param {number} last */
+export const ageGroups = (last) => [{ from: last - 1, to: last }, { from: last - 5, to: last - 2 }, { from: 2, to: last - 6 }, { from: 0, to: 1 }];
+/** Series' values at the latest block, in the order asked. @param {string[]} ids */
+const atTip = async (ids) =>
+  (await bulk(ids, "height", -1)).map(({ data: [v] }, j) => {
+    if (typeof v !== "number") throw new Error(`exposed: ${ids[j]} has no value at the latest block`);
+    return v;
+  });
 /** Height series from block `from` to the latest block all of them reach, as columns; a gap throws.
  * @param {string[]} ids @param {number} from */
 const heights = async (ids, from) => {
@@ -104,12 +139,11 @@ export const MONTH = 30;
 export const YEAR = 365;
 
 /** Day by day over the past year and a month (so every day of the year has its month before it): each kind's exposed
- * coins and exposed addresses, the exposed total and its share; and, at the latest block, each kind's exposed coins in
- * dollars, the price, and the block's height and time. The last day runs to the latest block. */
+ * coins and exposed addresses, the exposed total and its share of all bitcoin; and, at the latest block, the exposed
+ * total in dollars, the price, and the block's height and time. The last day runs to the latest block. */
 export async function year() {
-  const ids = ["date", "circulating_supply", ...DESIGN.map((k) => `${k}_supply`), ...HASHED.map((k) => `${k}_exposed_address_supply`), ...ADDRESSED.map((k) => `${k}_funded_exposed_address_count`)];
-  const usd = [...DESIGN.map((k) => `${k}_supply_usd`), ...HASHED.map((k) => `${k}_exposed_address_supply_usd`)];
-  const tips = [...usd, "price", "timestamp"];
+  const ids = ["date", TOTAL, `${TOTAL}_share`, ...DESIGN.map((k) => `${k}_supply`), ...HASHED.map((k) => `${k}_exposed_address_supply`), ...ADDRESSED.map((k) => `${k}_funded_exposed_address_count`)];
+  const tips = [`${TOTAL}_usd`, "price", "timestamp"];
   const [days, tip] = await Promise.all([bulk(ids, "day1", -(YEAR + MONTH + 1)), bulk(tips, "height", -1)]);
   if (days.some((g) => g.start !== days[0].start)) throw new Error(`exposed: the year's series start on different days (${days.map((g) => g.start)})`);
   const got = Object.fromEntries(days.map((g, j) => [ids[j], g.data]));
@@ -120,7 +154,6 @@ export async function year() {
     return v;
   });
   const exposed = /** @type {Record<Kind, Float64Array>} */ (Object.fromEntries(KINDS.map((k) => [k, col(exposedId(k))])));
-  const total = Float64Array.from({ length: n }, (_, i) => KINDS.reduce((s, k) => s + exposed[k][i], 0)), circulating = col("circulating_supply");
   /** The latest block's value of the tip's `j`th series. @param {number} j */
   const atTip = (j) => {
     const v = tip[j].data[0];
@@ -129,34 +162,33 @@ export async function year() {
   };
   return {
     /** The first day's `day1` index. */
-    start: days[0].start, date: /** @type {string[]} */ (got.date.slice(0, n)), exposed, total, share: Float64Array.from(total, (v, i) => v / circulating[i]),
+    start: days[0].start, date: /** @type {string[]} */ (got.date.slice(0, n)), exposed, total: col(TOTAL), share: part(col(`${TOTAL}_share`)),
     addresses: /** @type {Record<(typeof ADDRESSED)[number], Float64Array>} */ (Object.fromEntries(ADDRESSED.map((k) => [k, col(`${k}_funded_exposed_address_count`)]))),
-    usd: /** @type {Record<Kind, number>} */ (Object.fromEntries(KINDS.map((k, j) => [k, atTip(j)]))),
+    /** The exposed total at the latest block, in dollars. */
+    usd: atTip(0),
     /** Dollars a bitcoin at the latest block. */
-    price: atTip(usd.length),
+    price: atTip(1),
     /** The latest block: its height, and its time in ms. */
-    block: { height: tip[0].start, time: atTip(usd.length + 1) * 1000 },
+    block: { height: tip[0].start, time: atTip(2) * 1000 },
   };
 }
 
-/** The exposed total of each day since 2009-01-01, `year()`'s from its first day on: before it, the addresses' coins and
- * bare multisig's, which has no address (the same sum as the kinds'). NaN on the days before any block. @param {Awaited<ReturnType<typeof year>>} y */
+/** The exposed total of each day since 2009-01-01, `year()`'s from its first day on. NaN on the days before any block.
+ * @param {Awaited<ReturnType<typeof year>>} y */
 export async function totals(y) {
-  const ids = ["exposed_address_supply", "p2ms_supply"], [addresses, multisig] = (await bulk(ids, "day1", 0, y.start)).map((g) => g.data);
-  if (addresses.length !== y.start || multisig.length !== y.start) throw new Error(`exposed: the total has ${addresses.length} and ${multisig.length} of the ${y.start} days before the year`);
+  const [{ data }] = await bulk([TOTAL], "day1", 0, y.start);
+  if (data.length !== y.start) throw new Error(`exposed: the total has ${data.length} of the ${y.start} days before the year`);
   const all = new Float64Array(y.start + y.total.length);
-  addresses.forEach((v, i) => (all[i] = v === null ? NaN : v + multisig[i]));
+  data.forEach((v, i) => (all[i] = v ?? NaN));
   all.set(y.total, y.start);
-  return { date: Array.from(all, (_, i) => iso(i)), total: all, /** Bare multisig's, before the year. */ multisig: /** @type {(number | null)[]} */ (multisig), csv: csv(["date", ...ids], "day1", 0) };
+  return { date: Array.from(all, (_, i) => iso(i)), total: all, csv: csv(["date", TOTAL], "day1", 0) };
 }
 
-/** Each kind's exposed coins on each of `totals()`'s days, `year()`'s from its first day on. (Bare multisig's was read
- * with the total; the others in two requests, as one would pass the weight cap.)
- * @param {Awaited<ReturnType<typeof year>>} y @param {(number | null)[]} multisig */
-export async function kindDays(y, multisig) {
-  const asks = /** @type {Kind[][]} */ ([["p2pkh", "p2sh", "p2pk"], ["p2wpkh", "p2wsh", "p2tr"]]);
-  const got = await Promise.all(asks.map((kinds) => bulk(kinds.map(exposedId), "day1", 0, y.start)));
-  const before = /** @type {[Kind, (number | null)[]][]} */ ([["p2ms", multisig], ...asks.flatMap((kinds, j) => kinds.map((k, i) => [k, got[j][i].data]))]);
+/** Each kind's exposed coins on each of `totals()`'s days, `year()`'s from its first day on. (A request a kind: a
+ * series of every day weighs 99,000 of the cap's 320,000 and 16 more a day, so three in one would pass it within two
+ * years.) @param {Awaited<ReturnType<typeof year>>} y */
+export async function kindDays(y) {
+  const before = await Promise.all(KINDS.map(async (k) => /** @type {[Kind, (number | null)[]]} */ ([k, (await bulk([exposedId(k)], "day1", 0, y.start))[0].data])));
   return /** @type {Record<Kind, Float64Array>} */ (Object.fromEntries(before.map(([k, data]) => {
     if (data.length !== y.start) throw new Error(`exposed: ${exposedId(k)} has ${data.length} of the ${y.start} days before the year`);
     const all = new Float64Array(y.start + y.total.length);
@@ -200,14 +232,9 @@ const yearReads = new Map();
 const byYear = (ids) => {
   let read = yearReads.get(ids[0]);
   if (!read) {
-    read = Promise.all([bulk(["date", ...ids], "week1", 0), bulk(ids, "height", -1)]).then(([weeks, tip]) => {
+    read = Promise.all([weekly(["date", ...ids]), atTip(ids)]).then(([weeks, now]) => {
       const n = Math.min(...weeks.map((w) => w.data.length)), [date, ...years] = weeks.map((w) => w.data.slice(0, n));
-      return {
-        date, weeks: years, now: tip.map(({ data: [v] }, k) => {
-          if (typeof v !== "number") throw new Error(`exposed: ${ids[k]} has no value at the latest block`);
-          return v;
-        }),
-      };
+      return { date, weeks: years, now };
     });
     yearReads.set(ids[0], read);
     read.catch(() => yearReads.delete(ids[0])); // (a failed read is asked again)
@@ -240,6 +267,19 @@ export async function neverSpent(last) {
   };
 }
 
+/** What each running total `ids` added each day, from a day read with "date" first and the totals after it, the day
+ * before the first one told included: `n` days, their dates, and each total's additions in the order asked.
+ * @param {{ data: any[] }[]} got @param {string[]} ids */
+const addedByDay = (got, ids) => {
+  const n = Math.min(...got.map((g) => g.data.length)) - 1;
+  const added = ids.map((id, j) => Float64Array.from({ length: n }, (_, i) => {
+    const [a, b] = [got[j + 1].data[i], got[j + 1].data[i + 1]];
+    if (typeof a !== "number" || typeof b !== "number") throw new Error(`exposed: ${id}/day1 has a gap at ${got[0].data[i + 1]}`);
+    return b - a;
+  }));
+  return { n, date: /** @type {string[]} */ (got[0].data.slice(1, n + 1)), added };
+};
+
 /** The flow of coins newly exposed: each block's coins left at hashed addresses by their first spend. */
 const REVEALED = "exposed_address_revealed";
 
@@ -249,17 +289,41 @@ const REVEALED = "exposed_address_revealed";
 export async function flows() {
   const ids = ["exposed_address_inflow", REVEALED, "exposed_address_outflow"].map((id) => `${id}_cumulative`), REUSED = "output_to_exposed_address_share_1w";
   const got = await bulk(["date", ...ids, REUSED], "day1", -(YEAR + 2));
-  const n = Math.min(...got.map((g) => g.data.length)) - 1, day = (/** @type {number} */ k) => Float64Array.from({ length: n }, (_, i) => {
-    const [a, b] = [got[k].data[i], got[k].data[i + 1]];
-    if (typeof a !== "number" || typeof b !== "number") throw new Error(`exposed: ${ids[k - 1]}/day1 has a gap at ${got[0].data[i + 1]}`);
-    return b - a;
-  });
+  const { n, date, added: [inflow, revealed, outflow] } = addedByDay(got, ids);
   return {
-    date: /** @type {string[]} */ (got[0].data.slice(1, n + 1)), inflow: day(1), revealed: day(2), outflow: day(3),
+    date, inflow, revealed, outflow,
     /** The share of the week's outputs paid to an address already exposed (Taproot's and pay to key's every one), in percent. */
     reused: Float64Array.from({ length: n }, (_, i) => got[4].data[i + 1] ?? NaN),
     csv: csv(["date", ...ids, REUSED], "day1", -(YEAR + 2)),
   };
+}
+
+/** The served balance bands, in sats then BTC: a family of series a band, `balance_<band>_<suffix>`. Under 1 BTC is told
+ * as one band, its eight bands of sats added, so there are seven tenfold bands: under 1 BTC, 1 to 10, ... 100,000 BTC or more. */
+const SATS_BANDS = ["1_to_10", "10_to_100", "100_to_1k", "1k_to_10k", "10k_to_100k", "100k_to_1m", "1m_to_10m", "10m_to_100m"].map((b) => `${b}_sats`);
+const BANDS = [...SATS_BANDS, ...["1_to_10", "10_to_100", "100_to_1k", "1k_to_10k", "10k_to_100k", "over_100k"].map((b) => `${b}_btc`)];
+const bandIds = (/** @type {string} */ suffix) => BANDS.map((b) => `balance_${b}_${suffix}`);
+/** The served bands' values as the seven tenfold bands. @template {number[] | Float64Array} T @param {T[]} bands */
+const tenfold = (bands) => {
+  const under = Float64Array.from(bands[0]);
+  for (const band of bands.slice(1, SATS_BANDS.length)) band.forEach((v, i) => (under[i] += v));
+  return [under, ...bands.slice(SATS_BANDS.length).map((band) => Float64Array.from(band))];
+};
+
+/** The coins at exposed addresses by what each address holds, week by week since 2009, in the seven tenfold bands, the
+ * smallest first. */
+export async function sizeWeeks() {
+  const got = await weekly(["date", ...bandIds("exposed_address_supply")]);
+  const n = Math.min(...got.map((g) => g.data.length));
+  return { date: /** @type {string[]} */ (got[0].data.slice(0, n)), bands: tenfold(got.slice(1).map((g) => Array.from({ length: n }, (_, i) => g.data[i] ?? 0))) };
+}
+
+/** Every address's coins, the exposed addresses' and how many addresses hold them, in the seven tenfold bands, the
+ * smallest first, at the latest block. */
+export async function sizeShares() {
+  const [all, exposed, addresses] = await Promise.all(["supply", "exposed_address_supply", "address_count"].map((suffix) => atTip(bandIds(suffix))));
+  const seven = (/** @type {number[]} */ values) => tenfold(values.map((v) => [v])).map(([v]) => v);
+  return { all: seven(all), exposed: seven(exposed), addresses: seven(addresses) };
 }
 
 /** The exposed addresses holding 1,000 BTC or more: their coins, band by band. */
@@ -267,8 +331,8 @@ const BIG = ["1k_to_10k", "10k_to_100k", "over_100k"].map((b) => `balance_${b}_b
 
 /** Each block of the past 30 days (the days "Is it growing" tells a change over: 1, 7 and 30, today so far the last) and
  * what it did to the exposed total: coins moved out of exposed addresses and the part of them sent to hidden ones, coins
- * paid in, coins newly exposed by a first spend, and bare multisig's change (the total's part with no address); so a
- * window's blocks add up to the total's change over its days. With each block's time, and the first block of each day and
+ * paid in, coins newly exposed by a first spend, and the total's own change from the block before; so a window's
+ * blocks add up to the total's change over its days. With each block's time, and the first block of each day and
  * the coins at exposed addresses of 1,000 BTC or more as it ended, the day before the window first and today so far last.
  * One request for the blocks: six series over about 4,400 blocks is under the weight cap (nine would be near it). */
 export async function blockFlows() {
@@ -277,13 +341,13 @@ export async function blockFlows() {
     if (typeof v !== "number") throw new Error(`exposed: ${BIG[k]}/day1 has a gap at ${date}`);
     return s + v;
   }, 0));
-  // (From the block before the window: bare multisig's change in its first block.)
-  const from = days[1].height - 1, ids = ["timestamp_monotonic", "exposed_address_outflow", "exposed_address_outflow_to_hidden_address", "exposed_address_inflow", REVEALED, "p2ms_supply"];
-  const cols = await heights(ids, from), [time, out, hidden, inflow, revealed, multisig] = cols.map((c) => c.subarray(1)), before = cols[5].subarray(0, -1);
+  // (From the block before the window: the total's change in its first block.)
+  const from = days[1].height - 1, ids = ["timestamp_monotonic", "exposed_address_outflow", "exposed_address_outflow_to_hidden_address", "exposed_address_inflow", REVEALED, TOTAL];
+  const cols = await heights(ids, from), [time, out, hidden, inflow, revealed, total] = cols.map((c) => c.subarray(1)), before = cols[5].subarray(0, -1);
   return {
     /** The first block's height. */
     from: from + 1, time, out, hidden, inflow, revealed,
-    net: Float64Array.from(time, (_, i) => inflow[i] + revealed[i] - out[i] + multisig[i] - before[i]),
+    net: total.map((v, i) => v - before[i]),
     days, big, csv: csv(ids, "height", from),
   };
 }
@@ -358,14 +422,13 @@ export function exposure({ count: addresses, supply: total, bins: { min, max, co
     }
     return [lo / total, Math.min(hi, total) / total];
   };
-  /** The fewest addresses whose share reaches `part` at the most and at the least. @param {number} part */
-  const holding = (part) => [0, 1].map((j) => {
-    let a = 1, z = addresses;
-    while (a < z) { const m = Math.floor((a + z) / 2); top(m)[1 - j] >= part ? (z = m) : (a = m + 1); }
-    return a;
-  });
-  return { at, top, holding, total, addresses };
+  return { at, top, total, addresses };
 }
+
+/** How few of the largest exposed addresses hold half the exposed addresses' bitcoin, at the latest block. At most that
+ * many: in the balance bin the half falls in, the server counts the addresses at the bin's average, and its largest
+ * hold more than that. */
+export const halfAddresses = async () => (await atTip(["exposed_address_supply_half_address_count"]))[0];
 
 /** What one SHA-256d hash costs in dollars, from mining's latest whole day (hash price: dollars a petahash a second for
  * a day), what a what-if's key is priced from. */
@@ -375,18 +438,45 @@ export async function hashCost() {
   return perDay / 1e15 / 86400;
 }
 
-/** Each day of the past year, BTC sent from addresses whose key was hidden till that spend: today so far the last.
- * (All BTC sent less what left exposed addresses, until the hidden outflow is served.) */
+/** What a running total added on each day of the past year, today so far the last. @param {string} id */
+const yearByDay = async (id) => {
+  const { date, added: [added] } = addedByDay(await bulk(["date", id], "day1", -(YEAR + 1)), [id]);
+  return { date, added };
+};
+/** Each day of the past year, BTC sent from addresses whose key was hidden till that spend, from its running total. */
 export async function hiddenSpent() {
-  const ids = ["transfer_volume_cumulative", "exposed_address_outflow_cumulative"], got = await bulk(["date", ...ids], "day1", -(YEAR + 1));
-  const n = Math.min(...got.map((g) => g.data.length)) - 1;
+  const { date, added } = await yearByDay("hidden_address_outflow_cumulative");
+  return { date, hidden: added };
+}
+
+/** The blocks the Satoshi section draws, from the genesis block: to mid 2010, past the list's last block (49,973). */
+const PATTERN_BLOCKS = 60_000;
+/** The early-mining pattern. Each block drawn: the counter its miner left in its first transaction
+ * (`coinbase_extra_nonce`) and whether it's on the published list of the pattern's blocks (`is_patoshi`). Then the
+ * list's blocks, the bitcoin their rewards hold unspent, have ever moved and moved over the past year, in BTC, and what
+ * moved on each of that year's days. */
+export async function pattern() {
+  const N = PATTERN_BLOCKS, PART = N / 4, at = (/** @type {number} */ h) => `exposed: the pattern's blocks have a gap at ${h}`;
+  const [[flags, times], parts, [unspent, moved], { date, added }, [days, spent]] = await Promise.all([
+    bulk(["is_patoshi", "timestamp"], "height", 0, N),
+    Promise.all([0, 1, 2, 3].map((i) => bulk(["coinbase_extra_nonce"], "height", i * PART, (i + 1) * PART))),
+    atTip(["patoshi_supply", "patoshi_outflow_cumulative"]),
+    yearByDay("patoshi_outflow_cumulative"),
+    bulk(["date", "patoshi_outflow_cumulative"], "day1", 0),
+  ]);
+  /** The last day anything of the pattern's moved, or null if nothing ever has. */
+  const last = spent.data.findLastIndex((v, i) => v > (spent.data[i - 1] ?? 0));
+  const counts = parts.flatMap(([g]) => g.data);
+  for (let h = 0; h < N; h++) if (typeof counts[h] !== "number" || typeof flags.data[h] !== "boolean" || typeof times.data[h] !== "number") throw new Error(at(h));
+  const counter = Float64Array.from(counts), listed = Uint8Array.from(flags.data, Number);
+  /** The list's block with the highest counter in the first sixth of the blocks: the top of an early line. */
+  const early = listed.subarray(0, N / 6).reduce((top, on, h) => (on && (top < 0 || counter[h] > counter[top]) ? h : top), -1);
+  if (early < 0) throw new Error("exposed: no block of the pattern's list among the early ones");
   return {
-    date: /** @type {string[]} */ (got[0].data.slice(1, n + 1)),
-    hidden: Float64Array.from({ length: n }, (_, i) => {
-      const [s0, s1, x0, x1] = [got[1].data[i], got[1].data[i + 1], got[2].data[i], got[2].data[i + 1]];
-      if ([s0, s1, x0, x1].some((v) => typeof v !== "number")) throw new Error(`exposed: ${ids}/day1 has a gap at ${got[0].data[i + 1]}`);
-      return s1 - s0 - (x1 - x0);
-    }),
+    counter, listed, early, blocks: listed.reduce((n, on) => n + on, 0), unspent, moved, lastMoved: last < 0 ? null : /** @type {string} */ (days.data[last]),
+    /** The day a block was mined, as an ISO day. @param {number} h */
+    date: (h) => new Date(times.data[h] * 1000).toISOString().slice(0, 10),
+    days: { date, btc: added },
   };
 }
 
@@ -449,25 +539,29 @@ export async function days() {
   };
 }
 
-/** The past four weeks of blocks, today so far the 28th day, from `start` to the latest, `end`: those that spent coins
+/** What tells the old coins a block woke: its time, then each year's bitcoin and outputs spent. */
+const WOKEN = ["timestamp", ...YEARS.flatMap((y) => [`vintage_${y}_transfer_volume`, `vintage_${y}_spent_utxo_count`])];
+/** Block `i` of those series as read: its height, its time in ms, each year's bitcoin and the outputs spent.
+ * @param {{ start: number, data: any[] }[]} got @param {number} i */
+const wokenAt = (got, i) => ({ height: got[0].start + i, time: got[0].data[i] * 1000, btc: [got[1].data[i] ?? 0, got[3].data[i] ?? 0], outputs: (got[2].data[i] ?? 0) + (got[4].data[i] ?? 0) });
+
+/** The past `days` days of blocks, today so far the last, from `start` to the latest, `end`: those that spent coins
  * last moved in 2009 or 2010 or held a pay-to-key transaction, newest first: height, time, each year's bitcoin, the
  * outputs spent and the pay-to-key transactions it holds, with how many there are through it; and each day's first block.
  * (Read beside the days, not after them, as the first paint waits on it: the latest blocks at a quarter over 144 a day,
- * cut at the window's first.) */
-export async function blocks() {
-  const ids = ["timestamp", ...YEARS.flatMap((y) => [`vintage_${y}_transfer_volume`, `vintage_${y}_spent_utxo_count`]), "p2pk_tx_count", "p2pk_tx_count_cumulative"];
-  const [days, got] = await Promise.all([dayStarts(28), bulk(ids, "height", -Math.ceil(28 * 144 * 1.25))]), col = (/** @type {number} */ j) => got[j].data;
-  const start = days[0].height, skip = start - got[0].start;
-  if (skip < 0) throw new Error(`exposed: the past 28 days start at block ${start}, before the ${col(0).length} blocks read`);
+ * cut at the window's first.) @param {number} days */
+export async function blocks(days) {
+  const ids = [...WOKEN, "p2pk_tx_count", "p2pk_tx_count_cumulative"];
+  const [starts, got] = await Promise.all([dayStarts(days), bulk(ids, "height", -Math.ceil(days * 144 * 1.25))]), col = (/** @type {number} */ j) => got[j].data;
+  const start = starts[0].height, skip = start - got[0].start;
+  if (skip < 0) throw new Error(`exposed: the past ${days} days start at block ${start}, before the ${col(0).length} blocks read`);
   const rows = [];
   for (let i = col(0).length - 1; i >= skip; i--) {
-    const btc = [col(1)[i] ?? 0, col(3)[i] ?? 0], keys = col(5)[i] ?? 0;
-    if (btc[0] + btc[1] > 0 || keys > 0)
-      rows.push({ height: got[0].start + i, time: col(0)[i] * 1000, btc, outputs: (col(2)[i] ?? 0) + (col(4)[i] ?? 0), keys, keysEnd: /** @type {number} */ (col(6)[i]) });
+    const row = wokenAt(got, i), keys = col(5)[i] ?? 0;
+    if (row.btc[0] + row.btc[1] > 0 || keys > 0) rows.push({ ...row, keys, keysEnd: /** @type {number} */ (col(6)[i]) });
   }
-  return { start, end: got[0].start + col(0).length - 1, rows, days };
+  return { start, end: got[0].start + col(0).length - 1, rows, days: starts };
 }
-
 /** Outputs locked by a script built to a post-quantum scheme: the bitcoin they hold, how many still hold coins, how
  * many were made. */
 export async function locked() {
@@ -534,7 +628,15 @@ const dust = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 2 });
 /** Bitcoin whole from 1 up, two significant digits below it, so dust never reads "0". */
 export const amount = (/** @type {number} */ v) => (v >= 1 ? btc : dust).format(v);
 export const outputs = (/** @type {number} */ n) => `${btc.format(n)} output${n === 1 ? "" : "s"}`;
-export const millions = (/** @type {number} */ v) => `${(v / 1e6).toFixed(2)}M`;
+const mega = (/** @type {number} */ v, /** @type {number} */ more) => `${(v / 1e6).toFixed(2 + more)}M`;
+export const millions = (/** @type {number} */ v) => mega(v, 0);
+/** A share (0.0123) as words say it: 1.2%. */
+export const percent = (/** @type {number} */ v) => share(v, v, 1);
+/** Amounts one way down a column or in words: 465, 9.8K, 181K, 2.21M; from 1,000 up, `more` digits finer.
+ * @param {number} v @param {number} more */
+export const shortBy = (v, more) => (v < 1e3 ? btc.format(v) : v < 1e6 ? `${(v / 1e3).toFixed((v < 1e4 ? 1 : 0) + more)}K` : mega(v, more));
+/** (One argument only: a chart takes it as a format and calls it with a scale's step too.) */
+export const short = (/** @type {number} */ v) => shortBy(v, 0);
 /** A change with its sign, a true minus: +9,380, −13,200. @param {number} v @param {(v: number) => string} [f] */
 export const signed = (v, f = btc.format) => {
   const size = f(Math.abs(v));
@@ -545,3 +647,6 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 export const dayMonth = (/** @type {string} */ iso) => `${+iso.slice(8, 10)} ${MONTHS[+iso.slice(5, 7) - 1]}`;
 /** An ISO day as "27 Nov 2026". */
 export const dated = (/** @type {string} */ iso) => `${dayMonth(iso)} ${iso.slice(0, 4)}`;
+/** A weekly point's name: "Week of" its first day, or, for the week still running (dated by its latest day), that day "so far".
+ * @param {string} iso @param {(iso: string) => string} [say] */
+export const weekOf = (iso, say = dated) => (running(iso) ? `${say(iso)}, so far` : `Week of ${say(iso)}`);

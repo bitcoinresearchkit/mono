@@ -182,7 +182,7 @@ export class Crosshair {
         const at = axis.drawnX[n], reach = axis.drawnHalf[n] + 2;
         if (Math.abs(at - middle) < half + reach) g.fillRect(at - reach, room + (axis.height - PILL) / 2, 2 * reach, PILL);
       }
-      pill(g, words, theme.badge, inkOn(theme.badge), middle, room + 13, "center");
+      pill(g, words, theme.badge, inkOn(theme.badge), middle, room + axis.height / 2, "center");
     }
   }
 }

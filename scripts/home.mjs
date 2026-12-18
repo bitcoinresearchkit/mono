@@ -32,7 +32,7 @@ import RECIPE from "../website/assets/cards.json" with { type: "json" };
 import { told as bottomsTold, weekOf } from "../website/bottoms/study.js";
 import { told as midlinesTold, described } from "../website/midlines/study.js";
 import { BLOCK_NAMES, FALLBACKS, REMAKE, launchOf, pageFaces, tags, withBlocks, withoutFallbacks } from "./page-blocks.mjs";
-import { ROOM_PAGE, withRoom } from "./exposed-room.mjs";
+import { ROOM_PAGE, withPapers, withRoom } from "./exposed-room.mjs";
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SITE = join(REPO, "website");
@@ -115,6 +115,16 @@ const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http:
 if ((existsSync(SITEMAP) ? readFileSync(SITEMAP, "utf8") : "") !== sitemapXml) {
   if (check) problems.push("sitemap.xml isn't the public pages and Miners' pool pages now: run bun scripts/home.mjs");
   else (writeFileSync(SITEMAP, sitemapXml), console.log(`sitemap.xml written: ${sitemapPages.length} pages`));
+}
+
+// ── Exposed's Sources: each paper's line from its row in papers.js (exposed-room.mjs) ──
+
+{
+  const was = readFileSync(ROOM_PAGE, "utf8"), now = await withPapers(was);
+  if (now !== was) {
+    if (check) problems.push("exposed/index.html: the papers' Sources aren't what papers.js's rows say: run bun scripts/home.mjs");
+    else (writeFileSync(ROOM_PAGE, now), console.log("exposed/index.html: the papers' Sources written"));
+  }
 }
 
 // ── Miners' page info (miners/page-info.json.gz): bitviewd writes each address's own head and words into the page it

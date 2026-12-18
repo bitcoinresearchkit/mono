@@ -9,8 +9,9 @@
  * at mid height, as far down as up (bars either side of a line, on one scale, the line never moving), the larger of
  * `top` and `bottom` kept on both sides; linear only. `cap`: a bar
  * more than this many times the next farthest from its base, of all the bars on the scale, is left out of the fit and
- * drawn broken, its value written beside its head (0: none).
- * @typedef {{ mode?: ScaleMode, top?: number, bottom?: number, head?: number, inside?: boolean, every?: number, mirror?: boolean, cap?: number }} Look
+ * drawn broken, its value written beside its head (0: none). `bounds`: the least and most its series can be (a share's
+ * 0 and 1), in its ticks' values: no tick past them, so the room kept over a share's 100% never reads 120% (null: none).
+ * @typedef {{ mode?: ScaleMode, top?: number, bottom?: number, head?: number, inside?: boolean, every?: number, mirror?: boolean, cap?: number, bounds?: readonly [number, number] | null }} Look
  */
 
 /** From 100 whatever the base's sign. @param {number} percent */
@@ -22,6 +23,7 @@ export const EVERY_POWER = EVERY / 2;
 const DECADE = [[1], [1, 3], [1, 2, 5], [1, 2, 3, 5], [1, 2, 3, 4, 5, 6, 8], [1, 2, 3, 4, 5, 6, 7, 8, 9]];
 const DECADE_GAP = DECADE.map((set) => Math.min(...set.map((v, i) => Math.log10((set[i + 1] ?? 10) / v))));
 let ROUND = new Float64Array(24);
+export const UNBOUNDED = /** @type {const} */ ([-Infinity, Infinity]);
 
 export class Scale {
   #mode = /** @type {ScaleMode} */ ("linear");
@@ -46,9 +48,10 @@ export class Scale {
   #mirror = false;
 
   /** @param {Look} [look] */
-  constructor({ mode = "linear", top = 0.1, bottom = 0.08, head = 0, inside = false, every = EVERY, mirror = false, cap = 0 } = {}) {
+  constructor({ mode = "linear", top = 0.1, bottom = 0.08, head = 0, inside = false, every = EVERY, mirror = false, cap = 0, bounds = UNBOUNDED } = {}) {
     (this.#mode = mode), (this.#top = top), (this.#bottom = bottom), (this.#inside = inside), (this.#every = every), (this.#mirror = mirror);
     this.head = head;
+    this.bounds = bounds ?? UNBOUNDED;
     this.cap = cap;
     this.askedAbove = 0;
     this.askedBelow = 0;
@@ -66,6 +69,8 @@ export class Scale {
     this.drawnInside = false;
     this.drawnMode = "";
     this.drawnEmpty = false;
+    /** @type {readonly [number, number] | null} */
+    this.drawnBounds = null;
   }
 
   get mode() {
@@ -185,17 +190,29 @@ export class Scale {
   }
 
   get unchanged() {
-    return this.drawnLo === this.lo && this.drawnHi === this.hi && this.drawnHeight === this.height && this.drawnTop === this.top && this.drawnBottom === this.bottom && this.drawnAbove === this.above && this.drawnBelow === this.below && this.drawnInside === this.inside && this.drawnMode === this.mode && this.drawnEmpty === this.empty;
+    return this.drawnBounds === this.bounds && this.drawnLo === this.lo && this.drawnHi === this.hi && this.drawnHeight === this.height && this.drawnTop === this.top && this.drawnBottom === this.bottom && this.drawnAbove === this.above && this.drawnBelow === this.below && this.drawnInside === this.inside && this.drawnMode === this.mode && this.drawnEmpty === this.empty;
   }
 
   drawnNow() {
-    (this.drawnLo = this.lo), (this.drawnHi = this.hi), (this.drawnHeight = this.height), (this.drawnTop = this.top), (this.drawnBottom = this.bottom), (this.drawnAbove = this.above), (this.drawnBelow = this.below), (this.drawnInside = this.inside), (this.drawnMode = this.mode), (this.drawnEmpty = this.empty);
+    (this.drawnBounds = this.bounds), (this.drawnLo = this.lo), (this.drawnHi = this.hi), (this.drawnHeight = this.height), (this.drawnTop = this.top), (this.drawnBottom = this.bottom), (this.drawnAbove = this.above), (this.drawnBelow = this.below), (this.drawnInside = this.inside), (this.drawnMode = this.mode), (this.drawnEmpty = this.empty);
   }
 
   /**
+   * Its ticks, in `out`, within its bounds; how many.
    * @param {Float64Array} out
    */
   ticks(out) {
+    const count = this.#ticks(out), [least, most] = this.bounds;
+    if (least === -Infinity && most === Infinity) return count;
+    let kept = 0;
+    // (A tick a rounding error past a bound, 1.0000000000000002 for 1, is on it.)
+    const low = least - 1e-9 * Math.max(1, Math.abs(least)), high = most + 1e-9 * Math.max(1, Math.abs(most));
+    for (let k = 0; k < count; k++) if (out[k] >= low && out[k] <= high) out[kept++] = out[k];
+    return kept;
+  }
+
+  /** @param {Float64Array} out */
+  #ticks(out) {
     if (this.empty) return 0;
     const every = this.#every;
     if (this.#stale) this.#remap();
