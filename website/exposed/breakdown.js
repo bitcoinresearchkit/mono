@@ -172,9 +172,9 @@ const yearTime = (year) => Date.UTC(year, 0, 1) / 1000;
 /**
  * The section drawn from its breakdown, in the page's #balsec: the sentences, the kinds, the two rulers, the switch
  * between bitcoin and addresses, and the notes, which it reads before it's done.
- * The whole's exposed bitcoin is `opening`, the page's opening number: that served figure also counts the coins no
- * address holds (bare multisig's), so the whole reads as the page does.
- * @param {Breakdown} breakdown @param {(slice: Slice) => void} sliced told the slice asked at each change @param {number} opening
+ * The whole's exposed and hidden bitcoin are `opening`, the page's opening figures: those also count the coins no
+ * address holds (bare multisig's, and scripts of no known kind), so the whole reads as the page does.
+ * @param {Breakdown} breakdown @param {(slice: Slice) => void} sliced told the slice asked at each change @param {{ x: number, h: number }} opening
  */
 export async function show(breakdown, sliced, opening) {
   const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -261,7 +261,8 @@ export async function show(breakdown, sliced, opening) {
 
   /** The whole's answer, said once: it never changes. */
   const whole = breakdown.sum();
-  whole.x.btc = opening;
+  whole.x.btc = opening.x;
+  whole.h.btc = opening.h;
   $("answer").innerHTML = `<b>${percent(whole.x.btc, whole.x.btc + whole.h.btc)}</b> of all bitcoin is exposed.`;
 
   /** The slice's sentence and what it holds, as asked now; the rulers after it. */
@@ -273,7 +274,10 @@ export async function show(breakdown, sliced, opening) {
     const low = balance(breakdown.floor(d0 * PER_DECADE)), high = balance(breakdown.floor(d1 * PER_DECADE));
     const size = !d0 && d1 === DECADES ? "" : `${when ? " and" : ""} holding ${!d0 ? `under ${high}` : d1 === DECADES ? `${low} or more` : `${low} to ${high}`}`;
     const of = breakdown.sum(kinds(), y0, y1 - 1, d0 * PER_DECADE, d1 * PER_DECADE - 1);
-    if (every) of.x.btc = opening;
+    if (every) {
+      of.x.btc = opening.x;
+      of.h.btc = opening.h;
+    }
     const all = of.x.btc + of.h.btc;
     // (Till a slice is asked, the line says how to ask one; a slice with no address at all is said, not counted.)
     const said = $("asked");

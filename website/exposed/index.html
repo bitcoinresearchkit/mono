@@ -786,13 +786,6 @@
       /* (A 44 px target that leaves its line as tall as the words.) */
       :is(.tracks a, .jump, .tolist a) { display: inline-flex; align-items: center; min-height: 44px; margin-block: calc((1lh - 44px) / 2); }
       :is(.note, .sub, .story p, .tracks) a { color: var(--ink); }
-      /* The page as it stands now: a line a chapter, its question over its state, each a link a thumb can take. */
-      .nowlines { display: grid; margin: 36px 0 0; border-top: 2px solid var(--ink); }
-      .nowlines a { display: grid; align-content: center; gap: 2px; min-height: 64px; padding: 9px 0; border-bottom: 1px solid var(--rule); color: var(--soft); font-size: 13px; line-height: 1.3; text-decoration: none; }
-      .nowlines a > span::after { content: " ↓"; }
-      .nowlines a b { min-height: 2lh; color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.3; text-wrap: balance; }
-      @media (hover: hover) { .nowlines a:hover > span { text-decoration: underline; text-underline-offset: 3px; } }
-      @media (min-width: 700px) { .nowlines { grid-template-columns: 1fr 1fr; column-gap: 48px; } }
       /* An act: a heavy rule across the screen, its number, its name large. Each opens on a drawing of its own. */
       .act { margin: 64px calc(-1 * var(--gutter)) 0; padding: 26px var(--gutter) 0; border-top: 8px solid var(--ink); scroll-margin-top: 0; }
       .act p { margin: 0; color: var(--soft); font: 600 12px/1 Inter, "Inter Fallback", system-ui, sans-serif; }
@@ -819,7 +812,7 @@
       /* Is Bitcoin fixing it, one drawing: a track a need, the four steps an upgrade takes across, each track filled as
          far as it has come; the first needs no upgrade, its rail whole and dashed (in use, unproven). */
       .tracks { max-width: 36em; margin: 22px 0 0; }
-      .stages, .rail { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; }
+      .stages, .rail { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; }
       .stages { color: var(--soft); font-size: 11px; font-weight: 600; line-height: 1.25; text-align: center; }
       .step { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--rule); }
       .step h3 { margin: 0; font: 600 15px/1.3 Inter, "Inter Fallback", system-ui, sans-serif; }
@@ -828,14 +821,14 @@
       /* (The experiments' state: one mark of its own, off the upgrades' four stops.) */
       .usable { display: flex; gap: 8px; margin: 8px 0 0; color: var(--ink); font-size: 13px; font-weight: 600; i { flex: none; width: 14px; height: 14px; margin-top: 0.2em; border-radius: 50%; background: var(--ink); } }
       .asof { margin: 2px 0 12px; color: var(--soft); font-size: 12px; }
-      .rail { height: 36px; margin-top: 8px; }
+      .rail { height: 46px; margin-top: 8px; }
       .rail i { position: relative; }
       .rail i::before { content: ""; position: absolute; left: 50%; width: 100%; top: 6px; height: 2px; background: var(--rule); }
       .rail i:last-child::before { content: none; }
       .rail i.done:has(+ .done)::before { background: var(--ink); }
       .rail i::after { content: ""; position: absolute; left: calc(50% - 7px); top: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--paper); box-shadow: inset 0 0 0 2px var(--soft); }
       .rail i.done::after { background: var(--ink); box-shadow: none; }
-      .rail b { position: absolute; left: 0; right: 0; top: 19px; color: var(--ink); font-size: 11px; font-weight: 600; font-style: normal; line-height: 1.2; text-align: center; white-space: nowrap; }
+      .rail b { position: absolute; left: 3px; right: 3px; top: 19px; color: var(--ink); font-size: 11px; font-weight: 600; font-style: normal; line-height: 1.2; text-align: center; text-wrap: balance; }
       /* (One date for two stops reached together: under the line between them.) */
       .about { margin-top: 14px; padding: 12px 0 0; border-top: 1px solid var(--rule); list-style: none; li + li { margin-top: 8px; } }
       /* BIP‑361's countdown, one bar to scale from the day it starts: payments as usual, then none in, then the freeze. */
@@ -847,26 +840,8 @@
       .clock i { border-left: 2px solid var(--ink); background: var(--wash); }
       .clock li:nth-child(2) i { background: color-mix(in oklab, var(--ink) 30%, var(--paper)); }
       .clock li:nth-child(3) i { background: linear-gradient(90deg, var(--ink) 60%, transparent); }
-      /* The board: a tile a figure, two across on a phone. Its name (a link where a section tells more), its value now
-         (ringed past its year's range), its past year drawn small, then what a held day reads. */
-      /* The board in three groups, a small heading each; a group's odd last tile takes the row, so none stands beside a hole. */
-      .bhead { margin: 26px 0 0; color: var(--ink); font: 600 13px/1.3 Inter, "Inter Fallback", system-ui, sans-serif; }
-      .board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 18px; margin-top: 8px; }
-      @media (max-width: 1099.9px) { .board > .tile:last-child:nth-child(odd) { grid-column: 1 / -1; } }
-      .tile { display: grid; grid-template-rows: 44px auto 44px auto; min-width: 0; border-top: 1px solid var(--rule); scroll-margin-top: calc(20px + env(safe-area-inset-top)); }
-      .tile p { margin: 0; }
-      .tn { display: flex; align-items: end; padding-bottom: 2px; color: var(--soft); font-size: 12px; font-weight: 600; line-height: 1.3; }
-      .tn a { display: flex; align-items: end; min-height: 44px; color: var(--soft); text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 3px; }
-      .tv { color: var(--ink); font-size: 19px; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; white-space: nowrap; }
-      .tr { min-height: 2lh; margin-top: 6px; color: var(--soft); font-size: 11px; line-height: 1.35; }
-      .tile.unusual .tv b::after { content: ""; display: inline-block; width: 10px; height: 10px; margin-left: 8px; border: 1.5px solid var(--ink); border-radius: 50%; }
-      .tile.unusual .tr { color: var(--ink); }
-      @media (min-width: 700px) { .board { gap: 28px 32px; } .tile { grid-template-rows: 44px auto 56px auto; } }
-      @media (min-width: 1100px) { .board { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } } /* (A group a row, its tiles equal.) */
       /* The kinds' table, the waterline's key: a row a kind and its switch, its past drawn small, its coins either side,
          its month and its addresses. On a phone the figures sit two deep. */
-      .kunit { align-items: center; margin-top: 4px; }
-      .kunit .room { flex: 1; color: var(--ink); font-size: 12px; font-weight: 600; }
       /* (Their room as measured at each width, kept from the first paint: rows written by the script.) */
       .ktable { margin-top: 8px; min-height: 538px; font-size: 13px; }
       @media (max-width: 359px) { .ktable { min-height: 726px; } }
@@ -1011,21 +986,6 @@
       .pr > span:first-child { color: var(--soft); }
       /* What a freeze would catch: a row a group by year last moved, one scale; its never-spent part solid, the rest pale. */
       #agerows { --after: 40px; min-height: 236px; margin: 14px 0 0; .o { background: var(--spent); } .n i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; } .split small { color: var(--ink); } }
-      /* Of every 100 BTC that moved: one bar, its two parts named under its ends. */
-      .cents { display: grid; gap: 30px; max-width: 36em; min-height: 199px; margin-top: 20px; }
-      .cent h3 { margin: 0; color: var(--ink); font: 600 15px/1.3 Inter, "Inter Fallback", system-ui, sans-serif; small { color: var(--soft); font-size: 13px; font-weight: 500; } }
-      .cent .bar { display: flex; gap: 2px; height: 30px; margin-top: 8px; i { min-width: 3px; } .x { background: var(--exposed); } .o { background: var(--hidden); } }
-      .cent p { display: flex; justify-content: space-between; gap: 12px; margin: 6px 0 0; font-size: 14px; font-weight: 600; .x { color: var(--exposed-ink); } .h { color: var(--hidden-ink); } }
-      /* The month's change as steps: where it stood, what left, what came, where it stands, each bar starting where the
-         one before ended. */
-      .falls { display: grid; gap: 13px; max-width: 36em; margin-top: 18px; }
-      .wf { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline; color: var(--text); font-size: 14px; line-height: 1.3; }
-      .wf b { color: var(--ink); font-weight: 600; white-space: nowrap; }
-      .wf .wt { grid-column: 1 / -1; position: relative; height: 18px; border-left: 1px solid var(--ink); }
-      .wf .wt i { position: absolute; top: 0; bottom: 0; min-width: 2px; background: var(--c); }
-      .wf.total .n { color: var(--ink); font-weight: 600; }
-      /* (Where the steps are too small to see from zero, the scale starts later: the totals' bars fade in from the left.) */
-      .falls.cut .wt { border-left-color: transparent; } .falls.cut .total .wt i { mask-image: linear-gradient(90deg, transparent, #000 28px); }
       /* The figures: a row each, its name (marked at a one-year high or low), its value now, its past year. */
       .figs { max-width: 760px; margin-top: 14px; border-top: 1px solid var(--ink); }
       .fr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "fn fv" "fn fy"; column-gap: 12px; align-items: center; min-height: 69px; padding: 7px 0; border-bottom: 1px solid var(--rule); font-size: 14px; line-height: 1.3; scroll-margin-top: calc(20px + env(safe-area-inset-top)); }
@@ -1056,7 +1016,7 @@
       /* The kept heights by width, where a row's words wrap (measured built at 47 widths from 320 to 1920; the figures, with their years drawn, at 22): each a
          least height taken from its band's narrowest width, so a part may leave room in a band and never moves what's under it. */
       @media (width < 381px) { #agerows { min-height: 244.5px; } }
-      @media (width < 374px) { #agerows { min-height: 306px; } .cents { min-height: 218.5px; } }
+      @media (width < 374px) { #agerows { min-height: 306px; } }
       @media (width < 370px) { #papers3 { min-height: 379.5px; } }
       @media (width < 414px) { #figures { min-height: 1208px; } }
       @media (width < 382px) { #figures { min-height: 1243.5px; } }
@@ -1175,7 +1135,6 @@
       .landed .on { outline: 2px solid var(--ink); }
       .landed p { display: flex; justify-content: space-between; margin-top: 4px; font-size: 11px; }
       .lead { margin: 40px 0 0; padding-top: 12px; border-top: 2px solid var(--ink); color: var(--text); }
-      .chapters + .chapter { margin-top: 56px; }
       .lead a { display: block; color: inherit; text-decoration: none; }
       .lead .kick { display: block; color: var(--ink); font: 600 12px/1.2 var(--unbounded); letter-spacing: 0.02em; }
       .lead strong { display: block; min-height: 2lh; margin-top: 8px; color: var(--ink); font: 600 17px/1.3 Inter, "Inter Fallback", system-ui, sans-serif; letter-spacing: -0.01em; text-wrap: balance; }
@@ -1415,7 +1374,7 @@
 
       <section class="story" id="grewsec">
         <h2 id="grew">How did each kind get here?</h2>
-        <p class="live room"><span id="grewlive">&nbsp;</span><span>SegWit script hash shed 0.00M BTC since Sep 0000, when the exposed share was lowest</span></p>
+        <p class="live room"><span id="grewlive">&nbsp;</span><span>SegWit script hash shed 0.00M BTC since Sep 0000, when the exposed share was lowest until this month</span></p>
         <p class="read">BTC of each kind, since 2009</p>
         <div class="key" id="grewkey" role="group" aria-label="Shown"><button type="button" data-of="x" style="--c:var(--exposed)">Exposed</button><button type="button" data-of="o" style="--c:var(--hidden)">Hidden</button><span id="ruler"></span></div>
         <div class="kinds" id="kindrows"></div>
@@ -1550,7 +1509,7 @@
       <nav class="index" aria-labelledby="onpage">
         <p id="onpage">What people ask, answered at the latest block</p>
         <ol>
-          <li><a href="#mine"><span class="q">Are my coins exposed?</span><span class="a">Only if your address has ever sent coins, or starts with bc1p</span></a></li>
+          <li><a href="#mine"><span class="q">Are my coins exposed?</span><span class="a">Only if your address has ever sent coins, or starts with bc1p (or its key was shown elsewhere)</span></a></li>
           <li><a href="#taproot"><span class="q">Why is all of Taproot exposed?</span><span class="a">By design: a Taproot address is a public key, shown from the first payment</span></a></li>
           <li><a href="#todo"><span class="q">What should I do?</span><span class="a">If they're exposed, move them to a new address that has never sent and doesn't start with bc1p</span></a></li>
           <li><a href="#when"><span class="q">Could someone take them, and when?</span><span class="a">Nobody can today, and nobody can say when: every estimate is for a machine not yet built</span></a><ol>
@@ -1577,7 +1536,7 @@
 
       <section class="story" id="mine">
         <h2>Are my coins exposed?</h2>
-        <p class="live">Only if your address has ever sent coins out, or starts with bc1p.</p>
+        <p class="live">Only if your address has ever sent coins out, or starts with bc1p, or its key was shown elsewhere <a href="#elsewhere">↓</a>.</p>
         <!-- Yours: how it starts and whether it has sent, answered in one sentence over the rule's timeline. Nothing tapped
              leaves the page. -->
         <div class="ask">
@@ -1598,7 +1557,7 @@
           </ol>
         </figure>
         <p class="sub">To check an address, paste it into <a href="/explorer/">Bitview's block explorer</a>: it's marked “Key exposed” once its key is shown.</p>
-        <p class="sub">One exception: if you gave an app your wallet's master public key (an “xpub”), for example to track your balance, that app can see the keys of every address in that account, so to that app all of those coins are exposed.</p>
+        <p class="sub" id="elsewhere">A key can be shown outside its address too. If the same key is behind another address that has spent, the key is public, though this page counts the address that hasn't spent as hidden. And if you gave an app your wallet's master public key (an “xpub”), for example to track your balance, that app can see the keys of every address in that account, so to that app all of those coins are exposed.</p>
       </section>
 
       <section class="story" id="taproot">
@@ -1627,7 +1586,7 @@
         <p class="read">How long one key would take to break, as each research paper estimates it. The scale stretches so a second and a month fit on one line</p>
         <div class="papers" id="papers3" role="img" aria-label="Six published estimates of the time to break one key, from 22 days in 2017 to 21 seconds in December 2026, against the 10 minutes a block takes"></div>
         <p class="sub">Left of the line is faster than a block. <a href="#moves">Is a key safe while it moves ↓</a></p>
-        <p class="sub">The 2026 papers assume a quantum computer over 80 times the size of the largest built so far. The newest hasn't been checked by other researchers yet.</p>
+        <p class="sub">Google's 2026 paper assumes a machine up to about 80 times the size of the largest built so far. The newest hasn't been checked by other researchers yet.</p>
       </section>
 
       <!-- What one such machine would reach as time runs, taking the biggest address first: one curve, at the fastest
@@ -1687,9 +1646,9 @@
         <ol class="clock">
           <li><b>It starts</b><i></i><span>When quantum-safe signatures are active in Bitcoin: no date set</span></li>
           <li><b>3 years on</b><i></i><span>No more payments to today's kinds of address</span></li>
-          <li><b>5 years on</b><i></i><span>Its freeze: every coin still there, exposed or hidden</span></li>
+          <li><b>5 years on</b><i></i><span>Today's signatures stop working: coins still there, exposed or hidden, can move only with a rescue proof, not yet specified</span></li>
         </ol>
-        <p class="sub room"><span><b>Under BIP‑361, hidden coins are caught too:</b> to stay out, a coin must first move to a quantum-safe address. The proposal hopes owners could later prove a frozen coin is theirs, though no way is specified yet; for the <span id="p2pkleft">&nbsp;</span> at pay to key, nobody knows one.</span><span><b>Under BIP‑361, hidden coins are caught too:</b> to stay out, a coin must first move to a quantum-safe address. The proposal hopes owners could later prove a frozen coin is theirs, though no way is specified yet; for the 0.00M BTC at pay to key, nobody knows one.</span></p>
+        <p class="sub room"><span><b>Under BIP‑361, hidden coins are caught too:</b> to stay out, a coin must first move to a quantum-safe address. Its rescue proof would let an owner show a coin is theirs in a way a quantum thief couldn't fake; none is specified yet, and for the <span id="p2pkleft">&nbsp;</span> at pay to key, nobody knows one.</span><span><b>Under BIP‑361, hidden coins are caught too:</b> to stay out, a coin must first move to a quantum-safe address. Its rescue proof would let an owner show a coin is theirs in a way a quantum thief couldn't fake; none is specified yet, and for the 0.00M BTC at pay to key, nobody knows one.</span></p>
       </section>
 
       <!-- What a freeze would catch: the coins nobody moves. All the exposed coins as one bar by when their address last
@@ -1714,7 +1673,7 @@
            never a fact about a person; then how the pattern's blocks are told apart, the chart that shows it. -->
       <section class="story" id="satoshi">
         <h2>What about Satoshi's coins?</h2>
-        <p class="live room"><span id="patmoved">&nbsp;</span><span>About 0.0M BTC were mined in 2009 and 2010 by one early miner, often taken to be Satoshi. Only 00,000 BTC of it has ever moved, the last of it in 0000</span></p>
+        <p class="live room"><span id="patmoved">&nbsp;</span><span>About 0.0M BTC mined in 2009 and 2010 fit one early miner's pattern, often taken to be Satoshi. Only 00,000 BTC of it has ever moved, the last of it in 0000</span></p>
         <ul class="lines">
           <li class="room"><span id="patlive">&nbsp;</span><span>Nobody can prove which are Satoshi's. Bitview picks them out by a pattern in the blocks themselves; a stricter published count, GPoet's, comes to 0.00M BTC. <a href="#tellh">How ↓</a></span></li>
           <li>What's left is all exposed: those blocks were paid as pay to key, so each key has been on the chain from the start. BIP‑361 would freeze it with the rest, and for pay to key no way back is known; Hourglass V2 would only slow its spending.</li>
@@ -1755,14 +1714,14 @@
           </section>
           <section class="step">
             <h3>Needs an upgrade: BIP‑360, BIP‑363 and BIP‑361</h3>
-            <p class="asof">As of <time datetime="2026-12-15">15 Dec 2026</time>. A filled dot is a step reached; “numbered” means accepted as a formal draft. Coins are protected only once a proposal is active.</p>
-            <p class="stages" aria-hidden="true"><span>Proposed</span><span>Numbered</span><span>In the software</span><span>Active</span></p>
+            <p class="asof">As of <time datetime="2026-12-18">18 Dec 2026</time>. A filled dot is a step reached: proposed to the BIPs repository, given a number by its editors, merged into it as a draft. Coins are protected only once a proposal is active.</p>
+            <p class="stages" aria-hidden="true"><span>Proposed</span><span>Numbered</span><span>Merged</span><span>In the software</span><span>Active</span></p>
             <h4>Keys kept hidden <small><a href="https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki">BIP‑360</a></small></h4>
-            <p class="rail" role="img" aria-label="Proposed and numbered BIP‑360 on 18 Dec 2024; not in Bitcoin Core; not active"><i class="done"><b>18 Dec 2024</b></i><i class="done"><b>18 Dec 2024</b></i><i></i><i></i></p>
-            <h4>Signatures a quantum computer can't forge <small><a href="https://github.com/bitcoin/bips/pull/2407#issuecomment-7722432012">BIP‑363</a></small></h4>
-            <p class="rail" role="img" aria-label="Proposed on 7 Dec 2026 and numbered BIP‑363 on 15 Dec 2026; not in Bitcoin Core; not active"><i class="done"><b>7 Dec 2026</b></i><i class="done"><b>15 Dec 2026</b></i><i></i><i></i></p>
+            <p class="rail" role="img" aria-label="BIP‑360 proposed on 27 Sep 2024, numbered on 18 Dec 2024, merged on 11 Feb 2026; not in Bitcoin Core; not active"><i class="done"><b>27 Sep 2024</b></i><i class="done"><b>18 Dec 2024</b></i><i class="done"><b>11 Feb 2026</b></i><i></i><i></i></p>
+            <h4>Signatures a quantum computer can't forge <small><a href="https://github.com/bitcoin/bips/pull/2407">BIP‑363</a></small></h4>
+            <p class="rail" role="img" aria-label="BIP‑363 proposed on 10 Dec 2026, numbered on 15 Dec 2026; not merged; not in Bitcoin Core; not active"><i class="done"><b>10 Dec 2026</b></i><i class="done"><b>15 Dec 2026</b></i><i></i><i></i><i></i></p>
             <h4>A freeze of coins left behind <small><a href="https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki">BIP‑361</a> · <a href="#bip361">its countdown ↑</a></small></h4>
-            <p class="rail" role="img" aria-label="Proposed and numbered BIP‑361 on 11 Feb 2026; not in Bitcoin Core; not active"><i class="done"><b>11 Feb 2026</b></i><i class="done"><b>11 Feb 2026</b></i><i></i><i></i></p>
+            <p class="rail" role="img" aria-label="BIP‑361 proposed on 15 Jul 2025, numbered on 11 Feb 2026, merged on 14 Apr 2026; not in Bitcoin Core; not active"><i class="done"><b>15 Jul 2025</b></i><i class="done"><b>11 Feb 2026</b></i><i class="done"><b>14 Apr 2026</b></i><i></i><i></i></p>
           </section>
         </div>
         <p class="sub">Banks and websites use breakable keys too, but can change theirs. No upgrade can move coins for their owners: each fix is a new kind of address, and every owner moving into it.</p>
@@ -1798,19 +1757,19 @@
       <h3>The words</h3>
       <p class="note"><b class="x">Exposed</b>: the chain already shows the address's public key or its spending script. Pay to key, bare multisig and Taproot show a key from the first payment, so they can be exposed with no spend at all; the four other kinds show their key or script once they spend. A script kind's coins count once their script shows, whether or not it holds a key a quantum computer could break. It's counted address by address, and only for coins that can be spent, so it's a minimum. All bitcoin means the coins that can be spent: coins nobody can spend, the genesis block's 50 BTC among them, are left out of both the count and the total.</p>
       <p class="note"><b class="h">Hidden</b>: every other coin, all bitcoin less the exposed.</p>
-      <p class="note"><b>Kinds of address</b>: Bitcoin has seven. This page calls each by a plain name and gives the short code (P2PKH and so on) that wallets and block explorers use. An address's first characters tell most of them apart: 1, 3, bc1q or bc1p.</p>
+      <p class="note"><b>Kinds of address</b>: Bitcoin has seven kinds of output that hold a key or a script; five have an address, and pay to key and bare multisig have none. This page calls each by a plain name and gives the short code (P2PKH and so on) that wallets and block explorers use. An address's first characters tell most of them apart: 1, 3, bc1q or bc1p.</p>
       <p class="note"><b>Last active</b>: as told <a href="#bal">under the age and size rulers</a>. It isn't the year the key was first shown, and exposed doesn't mean lost: whether the oldest groups' owners still have their keys, the chain can't say.</p>
       <p class="note"><b>Your coins</b>: whether a coin is exposed depends only on the address it sits at; at an exchange or a fund, that is the exchange's or fund's address. Some articles say “reused addresses”: being paid twice at one address reveals nothing; spending from it once does.</p>
       <h3>What counts once, or not at all</h3>
       <p class="note">Counted per address: if one key is behind two addresses and only one has spent, the other still counts as hidden, though its key is public (how much, the note under the age and size rulers says). Bare multisig is in the count and among the kinds, not in the charts by size or by year last moved (it has no address).</p>
-      <p class="note">The top chart draws a point a week, each at the week's last block, so a peak inside a week doesn't show on it; a band is labelled when it holds at least 4% of all bitcoin and there's room, with its short code when its name doesn't fit; the key under the chart names every one. Two other trackers agree with this count: Project Eleven's at block 980,116 is within 0.007% of ours, and Glassnode's three published figures on 13 Dec match ours.</p>
+      <p class="note">The top chart draws a point a week, each at the week's last block, so a peak inside a week doesn't show on it; a band is labelled when it holds at least 4% of all bitcoin and there's room, with its short code when its name doesn't fit; the key under the chart names every one. Two other trackers agree with this count: Project Eleven's at block 980,116 (14 Dec 2026) is within 0.007% of ours, and Glassnode's three published figures, read on 13 Dec 2026, match ours.</p>
       <h3>What one machine could take</h3>
       <div class="note" id="firstnote"><p><a href="#atk">How much could one machine take</a>: keys a day are 86,400 seconds divided by a paper's time for one key (4.5 minutes, rounded from 272 seconds, gives 317). It breaks one key after another, the biggest address first, once such a machine exists and has done the part of the work that doesn't need the key (papers call this “primed”). Addresses are grouped by balance into 64 sizes between each power of ten and the next, so each result is exact at a group's edge and a narrow range in between. A multisig address counts once, though it needs several keys. Not counted: building the machine, which no paper prices.</p><p class="room said"><span id="atkrates">&nbsp;</span><span>At the other papers' times: a day a key (Webber et al. 2022); 21 seconds a key (Khattar et al. 2026, up to 13 quantum computers linked together), 4,114 keys a day.</span></p><p class="room said"><span id="atkhalf">&nbsp;</span><span>3.2M BTC ($140B), half the exposed bitcoin and 16% of all, sits on at most 1,196 of 14.1 million addresses.</span></p><p class="room"><span id="papers">&nbsp;</span><span>Times per key, one machine unless said, as each paper states them: Roetteler et al. 2017 (our arithmetic), Webber et al. 2022, Gouzien et al. 2023, Google Quantum AI 2026, Khattar et al. 2026 (one machine, and up to 13 quantum computers linked together).</span></p></div>
       <!-- The answer first, then a what-if in two steps, then why a table doesn't help with no shortcut. -->
       <h3>Could ordinary computers break a key?</h3>
-      <div class="note"><p><b>Not with today's computers.</b> The best published method needs about 340 billion billion billion billion steps for one key, and no shortcut is known.</p><p>What if one were found? A what-if, not a forecast, in two steps:</p><ol><li>Suppose a shortcut cut that to about a million billion billion steps (in cryptographers' terms, 80 bits of security).</li><li><span class="room"><span>Say each step costs as much as 30 of the guesses miners make to find a block. That's our own estimate, and it could be 3 times too high or too low. <span id="atkcostsay">&nbsp;</span></span><span>Say each step costs as much as 30 of the guesses miners make to find a block. That's our own estimate, and it could be 3 times too high or too low. A key would then cost <b>000 BTC ($0.0M)</b>: breaking any address that holds more would pay, and those hold <b>00% to 00%</b> of the exposed bitcoin.</span></span></li></ol><p class="room said"><span id="table86">&nbsp;</span><span>Without a shortcut, a big table computed once in advance would bring the cost of each key after it down to 00K BTC ($000M) at that price, but the table itself costs more than breaking every exposed key one by one (Bernstein and Lange 2013).</span></p><p>Breaking many keys is cheaper per key, because every Bitcoin key uses the same mathematical curve: after a thousand, the next costs about 1/56 of the first (Kuhn and Struik 2001).</p></div>
+      <div class="note"><p><b>Not with today's computers.</b> The best published method needs about 300 billion billion billion billion steps for one key, and no shortcut is known.</p><p>What if one were found? A what-if, not a forecast, in two steps:</p><ol><li>Suppose a shortcut cut that to about a million billion billion steps (in cryptographers' terms, 80 bits of security).</li><li><span class="room"><span>Say each step costs as much as 30 of the guesses miners make to find a block. That's our own estimate, and it could be 3 times too high or too low. <span id="atkcostsay">&nbsp;</span></span><span>Say each step costs as much as 30 of the guesses miners make to find a block. That's our own estimate, and it could be 3 times too high or too low. A key would then cost <b>000 BTC ($0.0M)</b>: breaking any address that holds more would pay, and those hold <b>00% to 00%</b> of the exposed bitcoin.</span></span></li></ol><p class="room said"><span id="table86">&nbsp;</span><span>Without a shortcut, a big table computed once in advance would bring the cost of each key after it down to 00K BTC ($000M) at that price, but the table itself costs more than breaking every exposed key one by one (Bernstein and Lange 2013).</span></p><p>Breaking many keys is cheaper per key, because every Bitcoin key uses the same mathematical curve: after a thousand, the next costs about 1/56 of the first (Kuhn and Struik 2001).</p></div>
       <h3>The charts and lines</h3>
-      <p class="note"><b>Is Bitcoin fixing it</b>: Bitcoin's rules have no quantum-safe address yet. The experiments are scripts built on hash functions, which a quantum computer isn't known to break (such as QSB, PQB and Espresso's PQSB), counted by mempool.space's rule (<a href="https://github.com/mempool/mempool/pull/7035">its pull request 7035</a>); its FAQ calls them “experimental research constructions”, and none is proven safe. Most are wrapped in a hash and show only when spent, so the scripts made are a minimum; a transaction is counted if it made or spent one. BIP‑360 guards coins at rest, not while a payment waits for its block; BIP‑363's signatures hold then too, at 9 to 90 times the size of today's. “In the software” is Bitcoin Core, which most of the network runs. Nine developers made BIP‑363's signatures <a href="https://groups.google.com/g/bitcoindev/c/5f2hUqD60ic">their top priority</a> on 3 Dec 2026; <a href="https://hashcover.org">a version</a> runs on a test network. BIP‑361 hopes for a way out (for pay to key coins none is known) for coins left behind, a proof a quantum thief couldn't fake; the other two take no stance on coins nobody moves.</p>
+      <p class="note"><b>Is Bitcoin fixing it</b>: Bitcoin's rules have no quantum-safe address yet. The experiments are scripts built on hash functions, which a quantum computer isn't known to break (such as QSB, PQB and Espresso's PQSB), counted by mempool.space's rule (<a href="https://github.com/mempool/mempool/pull/7035">its pull request 7035</a>); its FAQ calls them “experimental research constructions”, and none is proven safe. Most are wrapped in a hash and show only when spent, so the scripts made are a minimum; a transaction is counted if it made or spent one. BIP‑360 guards coins at rest, not while a payment waits for its block; BIP‑363's signatures hold then too, at 9 to 90 times the size of today's. “In the software” is Bitcoin Core, which most of the network runs. Nine developers made post-quantum signatures <a href="https://delvingbitcoin.org/t/3166">their top priority</a> on 3 Dec 2026, and BIP‑363's authors include one of them; a version of its signatures runs on <a href="https://hashcover.org">SHRINCSnet</a>, a test network. BIP‑361 leaves coins nobody moves a way out only by a rescue proof, a proof a quantum thief couldn't fake, not yet specified (for pay to key coins none is known); the other two take no stance on them.</p>
       <p class="note"><b>Satoshi's coins</b>: the counter is a number (the “extra nonce”) in each block's first transaction, the one that pays the miner (the “coinbase”); mining software raises it each time it starts a fresh batch of tries. Every miner's climbs, so other blocks draw lines too; one miner's kept a slope of its own from block to block, which is how its blocks are picked out. Counted here: the blocks Bitview marks by reading this pattern, which Sergio Lerner found (he named the miner “Patoshi”), from the chain; an estimate. Only the blocks are read: the counter and the nonce, never which coins later moved. Checked against two published lists, it finds 95.5% of Jameson Lopp's. Where the lines run thin it leaves out about 930 of the miner's blocks, about 4%, to keep out about 240 of other miners'; a block whose counter less its height matches a block within 30 heights mined outside the pattern is left out too (since December 2026). A test built from other miners' own blocks marks about 2.5 of them on average over 192 runs, and the moved coins agree: its rate predicts 2.1 marked blocks spent alongside another miner's coinbase, and 2 are; counts this small can't rule out a few more. Each block is judged with hindsight, against all the blocks up to number 70,000 (mid 2010), since the pattern only shows across many. Of Lopp's 11 blocks whose coins moved since 2017, it marks none, nor does GPoet's count. What it has ever spent includes block 9's reward, which Satoshi spent in block 170 (12 January 2009) to pay Hal Finney. A second published count (GPoet, December 2026) is stricter and lower. The chain shows a way of mining, not who mined. Rewards then were paid straight to a public key, which is why these coins are exposed.</p>
       <p class="note"><b>Are people moving their coins</b>: every move out of an exposed address counts each time, so a year's sum can pass all the bitcoin there is. Counted as going to exposed: everything that moved but didn't reach a hidden key, so fees and payments of no known kind are in it too, under 0.001% of 2026's. To hidden: went to an address that hasn't shown its key, as any payment can; the chain doesn't say who moved a coin or why.</p>
       <p class="note said room"><span id="whereyears">&nbsp;</span><span>Of all exposed coins moved in each year since 2017, at least 90 of 100 BTC went to exposed addresses (the fewest in 2017); of pay to key's, most went to hidden ones in 9 of the 10 years any moved.</span></p>
@@ -1828,10 +1787,10 @@
         <li>T. Khattar et al., “Quantum attacks on elliptic curve cryptography within the block times of most cryptocurrencies”, 8 December 2026, <a href="https://arxiv.org/abs/2612.13694">arXiv:2612.13694</a>.</li>
         <!-- /papers -->
         <li>H. J. Manetsch et al., “A tweezer array with 6100 highly coherent atomic qubits”, Nature, 2025.</li>
-        <li><a href="https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki">BIP‑360</a>, Pay-to-Merkle-Root (version 0.13.0); <a href="https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki">BIP‑361</a>, Post Quantum Migration and Legacy Signature Sunset; both as read on 15 Dec 2026, with <a href="https://github.com/bitcoin/bips/pull/2407">SHRINCS's BIP pull request</a> (its sizes from version 0.2.0). The developers' statement on the bitcoindev list, 3 Dec 2026; <a href="https://delvingbitcoin.org/t/3338">their design</a>, 7 Dec 2026, and <a href="https://delvingbitcoin.org/t/3559">Hashcover</a>, 11 Dec 2026, on Delving Bitcoin, and <a href="https://hashcover.org">hashcover.org</a>.</li>
+        <li><a href="https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki">BIP‑360</a>, Pay-to-Merkle-Root (version 0.13.0); <a href="https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki">BIP‑361</a>, Post Quantum Migration and Legacy Signature Sunset; both as read on 15 Dec 2026, with <a href="https://github.com/bitcoin/bips/pull/2407">SHRINCS's BIP pull request</a> (its sizes from version 0.2.0). The developers' <a href="https://delvingbitcoin.org/t/3166">joint statement on post-quantum signature prioritization</a>, 3 Dec 2026; <a href="https://delvingbitcoin.org/t/3338">their design</a>, 7 Dec 2026, and <a href="https://delvingbitcoin.org/t/3559">Hashcover</a>, 11 Dec 2026, on Delving Bitcoin, and <a href="https://hashcover.org">hashcover.org</a>.</li>
         <li>S. D. Lerner, “The Well Deserved Fortune of Satoshi Nakamoto”, 2013, and “The Return of the Deniers and the Revenge of Patoshi”, 2019, bitslog.com: the early-mining pattern.</li>
         <li>J. Lopp's list of the pattern's blocks, in jlopp/bitcoin-utils, and GPoet's count, in GPoet/patoshi-check (20,165 blocks and 1,008,252 BTC, as read on 15 Dec 2026), both on github.com: cross-checks for Bitview's own reading.</li>
-        <li>Project Eleven's and Glassnode's published counts of exposed bitcoin, as read on 13 Dec 2026.</li>
+        <li>Project Eleven's published count of exposed bitcoin, at block 980,116 (mined 14 Dec 2026), and Glassnode's, as read on 13 Dec 2026.</li>
         <li>Everything else: data from Bitview's API, used as served or calculated from it, read at the block shown at the top. Each chart's Download data link gives its data.</li>
       </ul>
       </section>
@@ -2075,8 +2034,12 @@
       const kept = (c) => (c?.corner.querySelector(".back:not([hidden])") ? { from: c.time.from, to: c.time.to } : null);
       const n = h.date.length, last = n - 1;
       const exposed = h.total, shares = h.share, supply = h.circulating[last];
+      // The share's low: the lowest week before the past 30 days, so a share falling now still has a low to be told
+      // against; `lowNow` where the share is lower than that today (the week in progress counts).
+      const lowBy = Date.parse(h.date[last]) - MONTH * 864e5;
       let low = 0;
-      for (let i = 1; i < last; i++) if (shares[i] < shares[low]) low = i; // (the week in progress is never the low)
+      for (let i = 1; Date.parse(h.date[i]) <= lowBy; i++) if (shares[i] < shares[low]) low = i;
+      const lowNow = shares.subarray(low).some((v) => v < shares[low]);
       const lowWhen = monthYear.format(Date.parse(h.date[low])).replace(/^(\w{3})\w*/, "$1");
       const dollars = usd(y.usd);
       /** The 30 days' change to the latest block. */
@@ -2189,7 +2152,7 @@
           };
           // As a part of all bitcoin, its low marked on the top edge: the turn the share has risen from since. (In BTC that
           // week is one dip among others: no mark.)
-          if (marked) pane.add(new Marks({ series: hairlines[UP.length - 1], room: false, marks: [{ at: low, position: "above", color: look.ink, text: `${percent(shares[low])}, the low, ${lowWhen}` }] }));
+          if (marked) pane.add(new Marks({ series: hairlines[UP.length - 1], room: false, marks: [{ at: low, position: "above", color: look.ink, text: `${percent(shares[low])}, the low${lowNow ? " until this month" : ""}, ${lowWhen}` }] }));
           // (The page's horizon and the sides' names on the chart's zero, in the frame that draws it: it moves with the years on
           // screen. On the device pixel zero lies in, so the line covers where the two colours blend.)
           let drawn = NaN;
@@ -2845,7 +2808,7 @@
       // How each kind got here: the one that added (or shed) the most since the share's low.
       {
         const side = Math.sign(net) || 1, top = sinceLow.reduce((a, b) => (b.v * side > a.v * side ? b : a));
-        $("grewlive").textContent = `${label(top.k)} ${side > 0 ? "added" : "shed"} ${short(Math.abs(top.v))} BTC since ${lowWhen}, when the exposed share was lowest`;
+        $("grewlive").textContent = `${label(top.k)} ${side > 0 ? "added" : "shed"} ${short(Math.abs(top.v))} BTC since ${lowWhen}, when the exposed share was lowest${lowNow ? " until this month" : ""}`;
       }
 
       // Which kinds hold it: each kind's part of the exposed bitcoin week by week, stacked to the whole; under it a row a
@@ -3334,7 +3297,7 @@
         // (The line under the bars squares "most stay exposed" with a fall at the top: unsaid where there's nothing to square, its room kept.)
         if (!stays(all) || monthChange >= 0) $("wherewhy").style.visibility = "hidden";
         // (The method's line: the past ten years, each as the bar tells this one.)
-        const decade = years.map((_, i) => i).slice(-10).filter((i) => all.left[i] > 0), most = decade.reduce((a, i) => (hid(all, i) > hid(all, a) ? i : a), decade[0]);
+        const decade = years.map((_, i) => i).slice(-10).filter((i) => all.left[i] > 0), most = decade.reduce((a, i) => (all.hidden[i] / all.left[i] > all.hidden[a] / all.left[a] ? i : a), decade[0]); // (exact: two years can round alike)
         const keyYears = decade.filter((i) => key.left[i] > 0), keyHid = keyYears.filter((i) => hid(key, i) >= 50).length;
         $("whereyears").textContent = `Of all exposed coins moved in each year since ${years[decade[0]]}, at least ${100 - hid(all, most)} of 100 BTC went to exposed addresses (the fewest in ${years[most]}); of pay to key's, most went to hidden ones in ${keyHid} of the ${count(keyYears.length, "year")} any moved.`;
 
@@ -3685,7 +3648,7 @@
       const spreadSays = () => `Nobody can prove which are Satoshi's. Bitview picks them out by a pattern in the blocks themselves; a stricter published count, GPoet's, comes to ${short(STRICTER.btc)} BTC. <a href="#tellh">How ↓</a>`;
       /** What the pattern's blocks mined (unspent and moved), what of it ever moved, and the year it last did.
        * @param {number} moved @param {string | null} last @param {number} all */
-      const movedSays = (moved, last, all) => `About ${(all / 1e6).toPrecision(2)}M BTC were mined in 2009 and 2010 by one early miner, often taken to be Satoshi. ${last ? `Only ${btc.format(moved)} BTC of it has ever moved, the last of it in ${last.slice(0, 4)}` : "None of it has ever moved"}`;
+      const movedSays = (moved, last, all) => `About ${(all / 1e6).toPrecision(2)}M BTC mined in 2009 and 2010 fit one early miner's pattern, often taken to be Satoshi. ${last ? `Only ${btc.format(moved)} BTC of it has ever moved, the last of it in ${last.slice(0, 4)}` : "None of it has ever moved"}`;
       /** The list's answer, from the same counts. @param {number} moved @param {string | null} last @param {number} all */
       const satoshiSays = (moved, last, all) => `About ${(all / 1e6).toPrecision(2)}M BTC fit one early miner's pattern, often taken to be Satoshi; ${last ? `only ${btc.format(moved)} BTC of it has ever moved, the last in ${last.slice(0, 4)}` : "none of it has ever moved"}`;
       keepRoom("patmoved", [zeros(movedSays(99999, "2000-01-01", 9.9e6))]), keepRoom("a-satoshi", [zeros(satoshiSays(99999, "2000-01-01", 9.9e6))]);
@@ -3750,7 +3713,7 @@
         daily.then((got) => story.numbers(got, y), (e) => ["stairs", "lately"].forEach((id) => unsaid(id, "The days since 2009")(e))),
         land(blockMoves, "whysec", (got) => ((perBlock = got), heroReads(), $("whycsv").setAttribute("href", got.csv), whyDraw(looks()), drawings.push(whyDraw)), "The past 30 days' blocks"),
         signedRead.catch(unfigured(["idle"], "The years last active")), land(signedRead, "idlesec", (got) => ((signed9 = got), idleInit(), idleDraw(looks()), drawings.push(idleDraw)), "The years last active"),
-        land(breakdown.read(), "balsec", (got) => breakdown.show(got, wavesAsk, exposed[last]), "The addresses by age and size"),
+        land(breakdown.read(), "balsec", (got) => breakdown.show(got, wavesAsk, { x: exposed[last], h: supply - exposed[last] }), "The addresses by age and size"),
         land(neverSpent(2008 + YEARS.length), "neversec", (got) => (catchInit(got), (unspent = got), neverRows(), neverDraw(looks()), drawings.push(neverDraw)), "The years last active"),
         flowsRead.catch(unfigured(["inflow", "outflow", "revealed", "reused"], "The year's flows")), land(flowsRead, "flowsec", flowInit, "The year's flows"),
         land(landings(), "wheresec", whereInit, "Where the moved coins went"),

@@ -26,9 +26,10 @@ export const PAPERS = [
   { who: "Google Quantum AI 2026", on: "2026-03-30", s: 9 * 60, say: "9 min", per: "9 minutes", primed: true,
     cite: { by: "R. Babbush et al.", title: "Securing Elliptic Curve Cryptocurrencies against Quantum Vulnerabilities", arxiv: "2603.28846" } },
   // Khattar et al. 2026 (arXiv 2612.13694): one machine, its own 13 sequential post-key windowed point additions (Table II), "∼ 272 s"
-  // (Fig. 1a caption); abstract: "at most 13 quantumly networked machines or at most 37 classically networked machines are sufficient
-  // to cut the private-key recovery time down to ∼ 21 seconds": the fewer, the headline's. Both are the time after the key is known,
-  // for machines primed ahead.
+  // (Fig. 1a caption; its dashed 14th, "∼ 292 s", is the prior work's, which Table I quotes as "14 WPAs post-key (t = 292 s) [4]");
+  // abstract: "at most 13 quantumly networked machines or at most 37 classically networked machines are sufficient to cut the
+  // private-key recovery time down to ∼ 21 seconds": the fewer, the headline's. Both are the time after the key is known, for machines
+  // primed ahead.
   { who: "Khattar et al. 2026", on: "2026-12-08", s: 272, say: "4.5 min", per: "4.5 minutes", primed: true, rate: true,
     cite: { by: "T. Khattar et al.", title: "Quantum attacks on elliptic curve cryptography within the block times of most cryptocurrencies", arxiv: "2612.13694" } },
   { who: "Khattar et al. 2026", on: "2026-12-08", s: 21, say: "21 s", per: "21 seconds", machines: 13, link: "quantum", primed: true, rate: true },
