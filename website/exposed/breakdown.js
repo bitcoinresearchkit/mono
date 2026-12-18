@@ -114,8 +114,8 @@ async function notes(breakdown) {
       return said[0];
     })).then((rule) => say("rule", rule)),
     served("Bare multisig's bitcoin", atBlock("p2ms_supply", breakdown.height).then((held) => {
-      if (!(held > 0)) throw new Error(`p2ms_supply at block ${breakdown.height} is ${held}`);
-      return `The page's opening number adds its ${coins(held)} to this block's exposed total.`;
+      if (typeof held !== "number") throw new Error(`p2ms_supply at block ${breakdown.height} is ${held}`);
+      return `Its ${coins(held)} are in the whole, and in no kind, year or balance.`;
     })).then((multisig) => say("multisig", multisig)),
   ]);
 }
@@ -172,11 +172,13 @@ const yearTime = (year) => Date.UTC(year, 0, 1) / 1000;
 /**
  * The section drawn from its breakdown, in the page's #balsec: the sentences, the kinds, the two rulers, the switch
  * between bitcoin and addresses, and the notes, which it reads before it's done.
- * @param {Breakdown} breakdown @param {(slice: Slice) => void} sliced told the slice asked at each change
+ * The whole's exposed bitcoin is `opening`, the page's opening number: that served figure also counts the coins no
+ * address holds (bare multisig's), so the whole reads as the page does.
+ * @param {Breakdown} breakdown @param {(slice: Slice) => void} sliced told the slice asked at each change @param {number} opening
  */
-export async function show(breakdown, sliced) {
+export async function show(breakdown, sliced, opening) {
   const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
-  $("kinds").innerHTML = `<button type="button" data-kind="-1" aria-pressed="true">All</button>${breakdown.kinds.map((k, i) => `<button type="button" data-kind="${i}" aria-pressed="false" title="${label(k)}">${NAMES[k][1]}</button>`).join("")}`;
+  $("kinds").innerHTML = `<button type="button" data-kind="-1" aria-pressed="true">All</button>${breakdown.kinds.map((k, i) => `<button type="button" data-kind="${i}" aria-pressed="false" title="${NAMES[k][1]}">${label(k)}</button>`).join("")}`;
   /** The desk's layout: larger words on the charts too. */
   const desk = matchMedia("(min-width: 900px)");
   /** The decades of the balance axis: a range's ends sit on them, the only round balances the rows' floors land on. */
@@ -259,7 +261,8 @@ export async function show(breakdown, sliced) {
 
   /** The whole's answer, said once: it never changes. */
   const whole = breakdown.sum();
-  $("answer").innerHTML = `<b>${percent(whole.x.btc, whole.x.btc + whole.h.btc)}</b> of the bitcoin in addresses is exposed.`;
+  whole.x.btc = opening;
+  $("answer").innerHTML = `<b>${percent(whole.x.btc, whole.x.btc + whole.h.btc)}</b> of all bitcoin is exposed.`;
 
   /** The slice's sentence and what it holds, as asked now; the rulers after it. */
   function tell() {
@@ -269,7 +272,9 @@ export async function show(breakdown, sliced) {
     const when = !y0 && y1 === breakdown.yearCount ? "" : ` last active in ${y1 - y0 === 1 ? `${breakdown.first + y0}` : !y0 ? `${breakdown.first + y1 - 1} or before` : y1 === breakdown.yearCount ? `${breakdown.first + y0} or later` : `${breakdown.first + y0}–${breakdown.first + y1 - 1}`}`;
     const low = balance(breakdown.floor(d0 * PER_DECADE)), high = balance(breakdown.floor(d1 * PER_DECADE));
     const size = !d0 && d1 === DECADES ? "" : `${when ? " and" : ""} holding ${!d0 ? `under ${high}` : d1 === DECADES ? `${low} or more` : `${low} to ${high}`}`;
-    const of = breakdown.sum(kinds(), y0, y1 - 1, d0 * PER_DECADE, d1 * PER_DECADE - 1), all = of.x.btc + of.h.btc;
+    const of = breakdown.sum(kinds(), y0, y1 - 1, d0 * PER_DECADE, d1 * PER_DECADE - 1);
+    if (every) of.x.btc = opening;
+    const all = of.x.btc + of.h.btc;
     // (Till a slice is asked, the line says how to ask one; a slice with no address at all is said, not counted.)
     const said = $("asked");
     said.classList.toggle("ask", every);
