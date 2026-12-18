@@ -3532,9 +3532,7 @@ impl BitviewClient {
 
     /// Address information
     ///
-    /// Balance and transaction counts. Supports P2PKH, P2SH, P2WPKH, P2WSH, P2TR and P2A addresses, and P2PK public keys in hex (33 or 65 bytes).
-    ///
-    /// An address's public key is on the chain (exposed) if its type is `p2pk33`, `p2pk65` or `p2tr`, or, for `p2pkh`, `p2sh`, `p2wpkh` and `p2wsh`, once `chain_stats.spent_txo_count` is above 0 (a `p2a` address has no key). Counted per address: a key made public through another address isn't seen.
+    /// Balance and transaction counts. Supports P2PKH, P2SH, P2WPKH, P2WSH, P2TR and P2A addresses, and P2PK public keys in hex (33 or 65 bytes). Whether the address's public key is on show: `GET /api/address/{address}/exposed`.
     ///
     /// *[Mempool.space docs](https://mempool.space/docs/api/rest#get-address)*
     ///
@@ -3542,6 +3540,16 @@ impl BitviewClient {
     pub fn get_address(&self, address: Address) -> Result<AddressStats> {
         self.base
             .get_json(&format!("/api/address/{}", path_segment(address)))
+    }
+
+    /// Address exposure
+    ///
+    /// Whether the address's public key is on the chain or in the mempool: `{"exposed": true, "by": "type"}`, or `{"exposed": false, "by": null}`. `by` is the first reason that applies, in this order: `type`, the address holds the key (`p2pk33`, `p2pk65` and `p2tr`); `spent`, a confirmed transaction spent from it (`p2pkh`, `p2sh`, `p2wpkh` and `p2wsh` show their key, or script, when they spend); `pending`, a transaction in the mempool spends from it; `sibling`, another address of the same key shows it. A `p2pkh` and a `p2wpkh` address of one compressed key share their 20 bytes, so a spend from either, confirmed or pending, shows both; and either is shown by a confirmed `p2pk33` or `p2pk65` output of that key (in its compressed or its uncompressed form). A `p2a` address has no key. `exposed: false` says only that the chain and the mempool don't show the key, never that it is safe. An address that isn't valid answers as it does for `GET /api/address/{address}`.
+    ///
+    /// Endpoint: `GET /api/address/{address}/exposed`
+    pub fn get_address_exposed(&self, address: Address) -> Result<AddressExposed> {
+        self.base
+            .get_json(&format!("/api/address/{}/exposed", path_segment(address)))
     }
 
     /// Address transactions

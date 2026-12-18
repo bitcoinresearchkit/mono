@@ -29,6 +29,7 @@ Base URL: https://bitview.space. Every operation, with its query parameters (`*`
 - `GET /api/address/exposed-balances` Exposed addresses by balance
 - `GET /api/address/hash-prefix/{address_type}/{prefix}` Address hash-prefix matches
 - `GET /api/address/{address}` Address information
+- `GET /api/address/{address}/exposed` Address exposure
 - `GET /api/address/{address}/txs` Address transactions. Query: `after_txid`, `max_txs`
 - `GET /api/address/{address}/txs/chain` Address confirmed transactions. Query: `max_txs`
 - `GET /api/address/{address}/txs/chain/{after_txid}` Address confirmed transactions (paginated). Query: `max_txs`

@@ -184,6 +184,14 @@ where
     let (data_path, logs_path) = (server.data_path.clone(), server.logs_path());
     record_data_bytes(&query, &data_path, &logs_path)?;
 
+    // Before the server answers: the pay-to-key hashes `/exposed` reads, so no request builds them.
+    #[cfg(feature = "full-api")]
+    {
+        let start = Instant::now();
+        let hashes = query.sync(bitview_query::Query::warm_p2pk_keys)?;
+        info!("Pay-to-key hashes built: {hashes} in {:.2?}", start.elapsed());
+    }
+
     let runtime = Builder::new_multi_thread().enable_all().build()?;
     let server = runtime.block_on(Server::bind(&query, server))?;
     let server_handle = runtime.spawn(server.serve());

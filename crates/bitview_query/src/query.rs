@@ -24,11 +24,14 @@ use brk_types::{BlockHash, Height, TxOut, Txid, Vout};
 use rapidhash::RapidHashMap;
 use vecdb::{ReadOnlyClone, ReadableVec, Ro};
 
-use crate::{Error, OptionData, QueryPluginSet, Result, disk, plugins::QueryPlugins};
+use crate::{
+    Error, OptionData, QueryPluginSet, Result, disk,
+    plugins::QueryPlugins,
+};
 #[cfg(feature = "full-api")]
 use crate::{
     PublicationCache, ReadPin, RepresentationId,
-    api::{StaleBlocks, oracle::OracleChunks},
+    api::{P2pkKeys, StaleBlocks, oracle::OracleChunks},
 };
 #[cfg(feature = "series")]
 use crate::{SeriesRegistry, pin::PublishedBounds};
@@ -53,6 +56,8 @@ pub(crate) struct QueryInner<'a> {
     pub(crate) live_oracle: PublicationCache<brk_oracle::Oracle>,
     #[cfg(feature = "full-api")]
     pub(crate) exposed_balances: PublicationCache<(Arc<[u8]>, RepresentationId)>,
+    #[cfg(feature = "full-api")]
+    pub(crate) p2pk_keys: PublicationCache<Arc<P2pkKeys>>,
     #[cfg(feature = "full-api")]
     pub(crate) address_breakdown: PublicationCache<(Arc<[u8]>, RepresentationId)>,
     #[cfg(feature = "full-api")]
@@ -115,6 +120,8 @@ impl Query {
                 live_oracle: Default::default(),
                 #[cfg(feature = "full-api")]
                 exposed_balances: Default::default(),
+                #[cfg(feature = "full-api")]
+                p2pk_keys: Default::default(),
                 #[cfg(feature = "full-api")]
                 address_breakdown: Default::default(),
                 #[cfg(feature = "full-api")]

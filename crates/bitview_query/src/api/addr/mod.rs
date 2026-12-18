@@ -1,4 +1,5 @@
 mod tables;
+pub mod exposed;
 pub mod hash_prefix;
 pub mod mempool;
 pub mod resolve;

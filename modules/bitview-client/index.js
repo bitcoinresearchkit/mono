@@ -68,6 +68,14 @@
  * @property {?Dollars} realizedPrice - Realized price (average cost basis) in USD
  */
 /**
+ * Whether an address's public key is on show, and the first reason it is.
+ *
+ * @typedef {Object} AddressExposed
+ * @property {boolean} exposed - `true` when the chain or the mempool shows the key. `false` says only that they don't: not
+ *   that the key is safe, which no address can promise.
+ * @property {?ExposedBy=} by - The first reason that applies, `null` when not exposed.
+ */
+/**
  * @typedef {Object} AddressHashPrefixMatches
  * @property {AddressOutputType} addressType
  * @property {string} prefix - The requested prefix, lowercased.
@@ -808,6 +816,11 @@
  * @property {number} count - Number of exposed addresses holding more than zero.
  * @property {Bitcoin} supply - BTC they hold.
  * @property {ExposedBalanceBins} bins - The balance bins holding any of them, from the lowest balances.
+ */
+/**
+ * Why an address's public key is on show, in the order the reasons are tried.
+ *
+ * @typedef {(("type")|("spent")|("pending")|("sibling"))} ExposedBy
  */
 /**
  * Fee rate stored in milli-sat/vB and exposed as sat/vB.
@@ -8214,7 +8227,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.14.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "c245b7011942fa56ea3b47377b50155fd3391b9c6a4a4a8aa999f5db60dc185b";
+  static HASH = "42d3252ff4f88f1335a0e61f4baf372ed36d33f0dd77237ac33e567cd7ee94de";
 
   INDEXES = /** @type {const} */ ([
     "minute10",
@@ -9629,9 +9642,7 @@ class BitviewClient extends BitviewClientBase {
   /**
    * Address information
    *
-   * Balance and transaction counts. Supports P2PKH, P2SH, P2WPKH, P2WSH, P2TR and P2A addresses, and P2PK public keys in hex (33 or 65 bytes).
-   *
-   * An address's public key is on the chain (exposed) if its type is `p2pk33`, `p2pk65` or `p2tr`, or, for `p2pkh`, `p2sh`, `p2wpkh` and `p2wsh`, once `chain_stats.spent_txo_count` is above 0 (a `p2a` address has no key). Counted per address: a key made public through another address isn't seen.
+   * Balance and transaction counts. Supports P2PKH, P2SH, P2WPKH, P2WSH, P2TR and P2A addresses, and P2PK public keys in hex (33 or 65 bytes). Whether the address's public key is on show: `GET /api/address/{address}/exposed`.
    *
    * *[Mempool.space docs](https://mempool.space/docs/api/rest#get-address)*
    *
@@ -9647,6 +9658,26 @@ class BitviewClient extends BitviewClientBase {
    */
   async getAddress(address, { signal, onValue, cache, memCache } = {}) {
     const path = `/api/address/${encodeURIComponent(address)}`;
+    return this.getJson(path, { signal, onValue, cache, memCache });
+  }
+
+  /**
+   * Address exposure
+   *
+   * Whether the address's public key is on the chain or in the mempool: `{"exposed": true, "by": "type"}`, or `{"exposed": false, "by": null}`. `by` is the first reason that applies, in this order: `type`, the address holds the key (`p2pk33`, `p2pk65` and `p2tr`); `spent`, a confirmed transaction spent from it (`p2pkh`, `p2sh`, `p2wpkh` and `p2wsh` show their key, or script, when they spend); `pending`, a transaction in the mempool spends from it; `sibling`, another address of the same key shows it. A `p2pkh` and a `p2wpkh` address of one compressed key share their 20 bytes, so a spend from either, confirmed or pending, shows both; and either is shown by a confirmed `p2pk33` or `p2pk65` output of that key (in its compressed or its uncompressed form). A `p2a` address has no key. `exposed: false` says only that the chain and the mempool don't show the key, never that it is safe. An address that isn't valid answers as it does for `GET /api/address/{address}`.
+   *
+   * Endpoint: `GET /api/address/{address}/exposed`
+   *
+   * @param {Address} address
+   * @param {object} [options]
+   * @param {AbortSignal} [options.signal]
+   * @param {(value: Frozen<AddressExposed>) => void} [options.onValue]
+   * @param {boolean} [options.cache]
+   * @param {boolean} [options.memCache]
+   * @returns {Promise<Frozen<AddressExposed>>}
+   */
+  async getAddressExposed(address, { signal, onValue, cache, memCache } = {}) {
+    const path = `/api/address/${encodeURIComponent(address)}/exposed`;
     return this.getJson(path, { signal, onValue, cache, memCache });
   }
 
