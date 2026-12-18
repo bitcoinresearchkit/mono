@@ -77,7 +77,7 @@ impl Vecs {
                 self.prices.compute_sums(
                     from,
                     &prices.spot.usd.height,
-                    &holders.cohorts.all.activity.coindays_destroyed.block,
+                    &holders.cohorts.all.activity.coindays_destroyed.block.height,
                     &all_chain.market_cap,
                     &mappings.timestamp.monotonic,
                     exit,

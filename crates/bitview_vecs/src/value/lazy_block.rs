@@ -1,31 +1,28 @@
-use brk_types::{Cents, Dollars, ExactBitcoin, Height, Sats, Version};
-use vecdb::{Convert, LazyVec, ReadableCloneableVec};
+use brk_types::{Cents, Dollars, ExactBitcoin, Sats, Version};
+use vecdb::Convert;
 
-use crate::{LazyPreviousDeltaVec, Value};
+use crate::{LazyFlow, LazyPerBlock, Resolutions, Value};
 
-/// Per-block values derived from cumulative sats and cents.
+/// Per-block values and period totals derived from cumulative sats and cents.
 pub type LazyValueBlock = Value<
-    LazyPreviousDeltaVec<Height, Sats>,
-    LazyPreviousDeltaVec<Height, Cents>,
-    LazyVec<Height, ExactBitcoin, Sats>,
-    LazyVec<Height, Dollars, Cents>,
+    LazyFlow<Sats>,
+    LazyFlow<Cents>,
+    LazyPerBlock<ExactBitcoin, Sats>,
+    LazyPerBlock<Dollars, Cents>,
 >;
 
 impl LazyValueBlock {
-    pub(crate) fn from_cumulative_sources(
+    /// Over the running totals' period views, shared with their other readers.
+    pub(crate) fn from_cumulative(
         name: &str,
         version: Version,
-        cumulative_sats: &impl ReadableCloneableVec<Height, Sats>,
-        cumulative_cents: &impl ReadableCloneableVec<Height, Cents>,
+        cumulative_sats: &Resolutions<Sats>,
+        cumulative_cents: &Resolutions<Cents>,
     ) -> Self {
-        let sats = LazyPreviousDeltaVec::new(&format!("{name}_sats"), version, cumulative_sats);
-        let btc = LazyVec::transformed::<Convert>(name, version, sats.read_only_boxed_clone());
-        let cents = LazyPreviousDeltaVec::new(&format!("{name}_cents"), version, cumulative_cents);
-        let usd = LazyVec::transformed::<Convert>(
-            &format!("{name}_usd"),
-            version,
-            cents.read_only_boxed_clone(),
-        );
+        let sats = LazyFlow::new(&format!("{name}_sats"), version, cumulative_sats);
+        let btc = LazyPerBlock::from_flow::<Convert>(name, version, &sats);
+        let cents = LazyFlow::new(&format!("{name}_cents"), version, cumulative_cents);
+        let usd = LazyPerBlock::from_flow::<Convert>(&format!("{name}_usd"), version, &cents);
 
         Self {
             btc,

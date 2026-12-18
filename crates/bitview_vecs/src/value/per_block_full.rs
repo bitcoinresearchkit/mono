@@ -38,8 +38,8 @@ impl ValuePerBlockFull {
         self.distribution.compute(
             max_from,
             windows,
-            &self.inner.block.sats,
-            &self.inner.block.cents,
+            &self.inner.block.sats.height,
+            &self.inner.block.cents.height,
             exit,
         )
     }

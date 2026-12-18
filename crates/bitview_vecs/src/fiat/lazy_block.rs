@@ -1,20 +1,20 @@
-use brk_types::{Dollars, Height, Version};
-use vecdb::{Convert, LazyVec, ReadableCloneableVec};
+use brk_types::{Dollars, Version};
+use vecdb::Convert;
 
-use crate::{Fiat, FiatType, LazyPerBlock, LazyPreviousDeltaVec};
+use crate::{Fiat, FiatType, LazyFlow, LazyPerBlock, Resolutions};
 
-/// Per-block fiat values derived from cumulative cents.
-pub type LazyFiatBlock<C> = Fiat<LazyPreviousDeltaVec<Height, C>, LazyVec<Height, Dollars, C>>;
+/// Per-block fiat values and period totals derived from cumulative cents.
+pub type LazyFiatBlock<C> = Fiat<LazyFlow<C>, LazyPerBlock<Dollars, C>>;
 
 impl<C: FiatType> LazyFiatBlock<C> {
-    pub(crate) fn from_cumulative_source(
+    /// Over the running total's period views, shared with its other readers.
+    pub(crate) fn from_cumulative(
         name: &str,
         version: Version,
-        cumulative: &LazyPerBlock<C>,
+        cumulative: &Resolutions<C>,
     ) -> Self {
-        let cents =
-            LazyPreviousDeltaVec::new(&format!("{name}_cents"), version, &cumulative.height);
-        let usd = LazyVec::transformed::<Convert>(name, version, cents.read_only_boxed_clone());
+        let cents = LazyFlow::new(&format!("{name}_cents"), version, cumulative);
+        let usd = LazyPerBlock::from_flow::<Convert>(name, version, &cents);
         Self { usd, cents }
     }
 }

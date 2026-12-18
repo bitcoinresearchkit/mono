@@ -24,7 +24,7 @@ impl Vecs {
             &mut self.destroyed.cumulative.height,
             starting_height,
             price,
-            &age.coinblocks_destroyed.block,
+            &age.coinblocks_destroyed.block.height,
             exit,
         )?;
         compute_priced(
@@ -38,7 +38,7 @@ impl Vecs {
             &mut self.stored.cumulative.height,
             starting_height,
             price,
-            &activity.coinblocks_stored.block,
+            &activity.coinblocks_stored.block.height,
             exit,
         )
     }

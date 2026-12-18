@@ -58,8 +58,8 @@ impl Vecs {
         self.subsidy.compute_from_pair(
             starting_height,
             &prices.spot.cents.height,
-            &self.coinbase.block.sats,
-            &self.fees.block.sats,
+            &self.coinbase.block.sats.height,
+            &self.fees.block.sats.height,
             claimed_subsidy,
             exit,
         )?;
@@ -67,8 +67,8 @@ impl Vecs {
         self.unclaimed.compute_from_pair(
             starting_height,
             &prices.spot.cents.height,
-            &self.coinbase.block.sats,
-            &self.fees.block.sats,
+            &self.coinbase.block.sats.height,
+            &self.fees.block.sats.height,
             unclaimed_rewards,
             exit,
         )?;

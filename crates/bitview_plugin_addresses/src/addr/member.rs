@@ -4,10 +4,11 @@ use bitview_plugin_mappings::Vecs as MappingsVecs;
 use bitview_primitives::{Count, PartsPerMillion32};
 use bitview_traversable::Traversable;
 use bitview_vecs::{
-    CachedSeries, CumulativeSource, LazyIndexedVec, LazyPerBlock, LazyPercentCumulativeRolling,
-    LazyPercentPerBlock, LazyPreviousDeltaVec, LazyRollingSumsFromHeight, LazyWindowStartVec,
-    PerBlockCumulativeAverage, PerBlockCumulativeRolling, import_cached, ops::Quotient,
-    shapes::Windows,
+    CachedSeries, CumulativeSource, LazyFlow, LazyIndexedVec, LazyPerBlock,
+    LazyPercentCumulativeRolling, LazyPercentPerBlock, LazyRollingSumsFromHeight,
+    LazyWindowStartVec, PerBlockCumulativeAverage, PerBlockCumulativeRolling, Resolutions,
+    import_cached,
+    ops::Quotient, shapes::Windows,
 };
 use brk_error::Result;
 use brk_types::{Bitcoin, Cents, Dollars, Height, Sats, Version};
@@ -98,9 +99,9 @@ pub struct StoredCount<M: StorageMode = Rw> {
 
 #[derive(Clone, Traversable)]
 pub struct NewAddressCount {
-    /// Value for the represented block.
+    /// Value for the represented block. At time-period indexes, the total over the period.
     #[traversable(accumulation = Flow)]
-    pub block: LazyPreviousDeltaVec<Height, Count>,
+    pub block: LazyFlow<Count>,
     /// The running total of new addresses is the address count of the same kind
     /// (`total_address_count`), not a `_cumulative` series.
     pub sum: LazyRollingSumsFromHeight<Count>,
@@ -248,13 +249,16 @@ impl AddressVecs {
             &empty.stored,
             |_, funded, empty| funded + empty,
         );
-        let total = LazyPerBlock::from_height_source::<Ident>(
-            &total_name,
-            count_version,
+        let total_periods =
+            Resolutions::from_source(&total_name, &total_source, count_version, ctx.mappings);
+        let total =
+            LazyPerBlock::from_resolutions::<Ident>(&total_name, count_version, &total_periods);
+        let new = NewAddressCount::new(
+            ctx,
+            &name("new_address_count"),
             &total_source,
-            ctx.mappings,
+            &total_periods,
         );
-        let new = NewAddressCount::new(ctx, &name("new_address_count"), &total_source);
         let activity = ActivityVecs::import(ctx, prefix)?;
         let avg_balance =
             AvgBalance::new(ctx, &name("address_balance_avg"), &supply, &funded.stored);
@@ -372,9 +376,10 @@ impl NewAddressCount {
         ctx: &ImportContext<'_>,
         name: &str,
         total: &impl ReadableCloneableVec<Height, Count>,
+        total_periods: &Resolutions<Count>,
     ) -> Self {
         Self {
-            block: LazyPreviousDeltaVec::new(name, ctx.version, total),
+            block: LazyFlow::new(name, ctx.version, total_periods),
             sum: LazyRollingSumsFromHeight::new(
                 &format!("{name}_sum"),
                 ctx.version,

@@ -7,7 +7,7 @@ use schemars::JsonSchema;
 use vecdb::{Database, Ident, ReadableCloneableVec, Rw, StorageMode};
 
 use crate::{
-    IndexSources, LazyPerBlock, LazyPreviousDeltaVec, RollingComplete, WindowStarts,
+    IndexSources, LazyFlow, LazyPerBlock, Resolutions, RollingComplete, WindowStarts,
     shapes::Windows,
 };
 
@@ -18,9 +18,9 @@ pub struct PerBlockFullFromCumulative<T, M: StorageMode = Rw>
 where
     T: NumericValue + JsonSchema + Quantity,
 {
-    /// Value for the represented block.
+    /// Value for the represented block. At time-period indexes, the total over the period.
     #[traversable(accumulation = Flow)]
-    pub block: LazyPreviousDeltaVec<Height, T::Sum>,
+    pub block: LazyFlow<T::Sum>,
     /// Cumulative value through the represented block. At time-period indexes,
     /// the value is taken at the last block at or before the period's end.
     #[traversable(accumulation = Cumulative)]
@@ -44,13 +44,12 @@ where
     where
         V: ReadableCloneableVec<Height, T::Sum> + ?Sized,
     {
-        let block = LazyPreviousDeltaVec::new(name, version, cumulative_source);
-        let cumulative = LazyPerBlock::from_height_source::<Ident>(
-            &format!("{name}_cumulative"),
-            version,
-            cumulative_source,
-            indexes,
-        );
+        let cumulative_name = format!("{name}_cumulative");
+        let resolutions =
+            Resolutions::from_source(&cumulative_name, cumulative_source, version, indexes);
+        let block = LazyFlow::new(name, version, &resolutions);
+        let cumulative =
+            LazyPerBlock::from_resolutions::<Ident>(&cumulative_name, version, &resolutions);
         let rolling = RollingComplete::import(
             db,
             name,
@@ -76,6 +75,7 @@ where
     where
         f64: From<T::Sum>,
     {
-        self.rolling.compute(max_from, windows, &self.block, exit)
+        self.rolling
+            .compute(max_from, windows, &self.block.height, exit)
     }
 }

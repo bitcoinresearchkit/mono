@@ -4,13 +4,13 @@ use vecdb::ReadableCloneableVec;
 
 use crate::{
     IndexSources, LazyCumulativeValuePerBlock, LazyRollingSumsAmountFromHeight, LazyValueBlock,
-    shapes::Windows,
+    Resolutions, shapes::Windows,
 };
 
 #[derive(Clone, Traversable)]
 #[traversable(client = "ValueFlow")]
 pub struct LazyValuePerBlockCumulativeRolling {
-    /// Value for the represented block.
+    /// Value for the represented block. At time-period indexes, the total over the period.
     #[traversable(accumulation = Flow)]
     pub block: LazyValueBlock,
     /// Cumulative value through the represented block. At time-period indexes,
@@ -29,19 +29,22 @@ impl LazyValuePerBlockCumulativeRolling {
         indexes: &IndexSources,
         window_starts: &Windows<&impl ReadableCloneableVec<Height, Height>>,
     ) -> Self {
-        let cumulative = LazyCumulativeValuePerBlock::from_sources(
-            &format!("{name}_cumulative"),
-            version,
+        let cumulative_name = format!("{name}_cumulative");
+        let sats = Resolutions::from_source(
+            &format!("{cumulative_name}_sats"),
             cumulative_sats,
-            cumulative_cents,
+            version,
             indexes,
         );
-        let block = LazyValueBlock::from_cumulative_sources(
-            name,
+        let cents = Resolutions::from_source(
+            &format!("{cumulative_name}_cents"),
+            cumulative_cents,
             version,
-            &cumulative.sats.height,
-            &cumulative.cents.height,
+            indexes,
         );
+        let cumulative =
+            LazyCumulativeValuePerBlock::from_resolutions(&cumulative_name, version, &sats, &cents);
+        let block = LazyValueBlock::from_cumulative(name, version, &sats, &cents);
         let sum = LazyRollingSumsAmountFromHeight::new(
             &format!("{name}_sum"),
             version,

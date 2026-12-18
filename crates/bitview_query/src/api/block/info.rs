@@ -191,14 +191,18 @@ impl Query {
         let segwit_weights =
             read_heights(&*indexer.vecs().blocks.segwit_tx_weight, heights, contiguous);
 
-        let fee_sats = read_heights(&plugins.mining.rewards.fees.block.sats, heights, contiguous);
+        let fee_sats =
+            read_heights(&plugins.mining.rewards.fees.block.sats.height, heights, contiguous);
         let coinbase_sats =
-            read_heights(&plugins.mining.rewards.coinbase.block.sats, heights, contiguous);
-        let input_counts = read_heights(&plugins.inputs.count.block, heights, contiguous);
-        let output_counts = read_heights(&plugins.outputs.count.block, heights, contiguous);
+            read_heights(&plugins.mining.rewards.coinbase.block.sats.height, heights, contiguous);
+        let input_counts = read_heights(&plugins.inputs.count.block.height, heights, contiguous);
+        let output_counts = read_heights(&plugins.outputs.count.block.height, heights, contiguous);
         let utxo_set_sizes = read_heights(&plugins.utxo_set.count.height, heights, contiguous);
-        let input_volumes =
-            read_heights(&plugins.transactions.transfer_volume.block.sats, heights, contiguous);
+        let input_volumes = read_heights(
+            &plugins.transactions.transfer_volume.block.sats.height,
+            heights,
+            contiguous,
+        );
 
         // Effective fee rates: CPFP-adjusted.
         let mut fr = plugins
