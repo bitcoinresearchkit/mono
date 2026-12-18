@@ -260,13 +260,21 @@ fn pretty(value: &Value) -> io::Result<String> {
     Ok(content)
 }
 
+/// The MCP instructions' opening, which clients keep when they cut the rest (OpenAI reads 512 characters): the two
+/// tools the server designs for any question (`search` and `fetch`, beside the generated ones), and how to cite.
+const MCP_START: &str = "Bitview: Bitcoin data read from a full node. `search` finds metrics by plain words, or a block, \
+transaction or address by its height, hash, txid or address; `fetch` reads a result by its id: a series' meaning, unit and \
+latest value, or the block, transaction or address. Every answer ends with a `Cite:` line: give each value with its unit, \
+series id and the block it is as of, and link the page the line names.";
+
 /// The MCP server's instructions: the skill's pointer, with tools in place of routes.
 fn render_mcp_instructions(tools: &[&Endpoint], terms_and_help: &str) -> io::Result<String> {
     let traps = render_traps();
     let flow = render_series_flow(tools, Surface::Mcp)?;
     Ok(format!(
-        "Live and historical Bitcoin data from Bitview, read from a full node: {SCOPE}. {ACCESS} {terms_and_help}\n\n\
-For a series:\n\n\
+        "{MCP_START}\n\n\
+It covers live and historical data: {SCOPE}. {ACCESS} {terms_and_help}\n\n\
+For a series' history:\n\n\
 {flow}\n\
 {SERIES_RULE}\n\n\
 {traps}\n\

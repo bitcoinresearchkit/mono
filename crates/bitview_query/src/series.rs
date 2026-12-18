@@ -163,7 +163,8 @@ impl Query {
     }
 
     /// Latest value, written as range responses write their values.
-    pub fn latest_json(&self, series: &SeriesName, index: Index) -> Result<Vec<u8>> {
+    /// With it, the block it is as of: the published tip it was read at.
+    pub fn latest_json(&self, series: &SeriesName, index: Index) -> Result<(Vec<u8>, Option<Height>)> {
         let entry = self.get_entry(series, index)?;
         let read = SeriesRead::new(self, vec![entry])?;
         let rows = read.rows()?;
@@ -175,7 +176,7 @@ impl Query {
         if value.is_empty() {
             return Err(Error::NoData);
         }
-        Ok(value)
+        Ok((value, read.tip_height()))
     }
 
     pub fn len(&self, series: &SeriesName, index: Index) -> Result<usize> {
@@ -274,6 +275,7 @@ impl Query {
         } else {
             read.tip_anchor()
         };
+        let as_of = self.as_of(&read, index, start, end, total);
 
         Ok(ResolvedQuery {
             read,
@@ -284,6 +286,7 @@ impl Query {
             start,
             end,
             anchor,
+            as_of,
         })
     }
 
@@ -322,6 +325,19 @@ impl Query {
             .and_then(|height| self.indexer().vecs().blocks.blockhash.collect_one(height))
             .unwrap_or_default();
         SeriesAnchor::Historical(BlockHashPrefix::from(&hash))
+    }
+
+    /// The last block rows `start..end` hold data of: none for no rows; the published tip for rows
+    /// reaching it, or rewritten as the chain grows; else the last block of row `end - 1`.
+    fn as_of(&self, read: &SeriesRead, index: Index, start: usize, end: usize, total: usize) -> Option<Height> {
+        let tip = read.tip_height()?;
+        if start == end {
+            None
+        } else if end >= total || read.is_mutable() {
+            Some(tip)
+        } else {
+            self.last_height_through(index, end - 1, tip.incremented())
+        }
     }
 
     /// The row of `index` holding block `height`: its period, or its first entity.
@@ -375,8 +391,8 @@ impl Query {
         let mappings = &self.plugins().mappings;
         match index {
             Index::Height => Some(Height::from(row)),
-            // Their periods are fixed block counts: the block before the next one's first.
-            Index::DifficultyEpoch | Index::HalvingEpoch => {
+            // Periods: the block before the next one's first (a date's by monotonic timestamp).
+            _ if index.is_date_based() || matches!(index, Index::DifficultyEpoch | Index::HalvingEpoch) => {
                 mappings.first_height_at(index, row + 1)?.decremented()
             }
             // Every block has transactions, inputs and outputs: the block holding `row`.
@@ -641,6 +657,7 @@ pub struct ResolvedQuery {
     start: usize,
     end: usize,
     anchor: SeriesAnchor,
+    as_of: Option<Height>,
 }
 
 impl ResolvedQuery {
@@ -660,6 +677,11 @@ impl ResolvedQuery {
 
     pub fn anchor(&self) -> SeriesAnchor {
         self.anchor
+    }
+
+    /// The last block the rows hold data of; none for no rows.
+    pub fn as_of(&self) -> Option<Height> {
+        self.as_of
     }
 
     pub fn csv_filename(&self) -> String {

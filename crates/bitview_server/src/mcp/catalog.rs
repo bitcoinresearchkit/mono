@@ -11,6 +11,8 @@ pub use http_operation::HttpOperation;
 pub use operation::Operation;
 pub use parameter::{Parameter, ParameterLocation};
 
+use super::designed;
+
 const MANIFEST_JSON: &str = include_str!("../../mcp/manifest.json");
 
 #[derive(Debug, Deserialize)]
@@ -71,13 +73,16 @@ impl Catalog {
             .map(|operation| operation.tool["name"].as_str().expect("a tool has a name"))
             .collect::<Vec<_>>();
         debug_assert!(names.is_sorted(), "generated tools are sorted by name");
-        let tools = manifest
+        // The designed tools join the generated ones, the list kept in name order.
+        let mut tools = manifest
             .operations
             .iter()
-            .map(|operation| &operation.tool)
+            .map(|operation| Value::Object(operation.tool.clone()))
+            .chain(designed::TOOLS.iter().map(designed::Tool::json))
             .collect::<Vec<_>>();
+        tools.sort_by(|a, b| a["name"].as_str().cmp(&b["name"].as_str()));
         let tools_json = to_string(&tools).expect("a JSON value serializes");
-        let tool_count = tools.len();
+        let tool_count = tools.len() - designed::TOOLS.len();
         let operations = manifest
             .operations
             .into_iter()
@@ -88,6 +93,10 @@ impl Catalog {
             })
             .collect::<BTreeMap<_, _>>();
         debug_assert_eq!(operations.len(), tool_count, "duplicate generated tool name");
+        debug_assert!(
+            designed::TOOLS.iter().all(|tool| !operations.contains_key(tool.name)),
+            "a designed tool shares a generated tool's name"
+        );
 
         Self {
             instructions: manifest.instructions,
@@ -110,8 +119,9 @@ impl Catalog {
         &self.tools_json
     }
 
+    /// Generated and designed.
     pub fn tool_count(&self) -> usize {
-        self.operations.len()
+        self.operations.len() + designed::TOOLS.len()
     }
 
     pub fn operation(&self, name: &str) -> Option<&Operation> {

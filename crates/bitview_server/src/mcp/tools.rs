@@ -91,6 +91,6 @@ const ESCAPED: &AsciiSet = &NON_ALPHANUMERIC
     .remove(b'_')
     .remove(b'~');
 
-fn encode_component(value: &str) -> PercentEncode<'_> {
+pub(super) fn encode_component(value: &str) -> PercentEncode<'_> {
     utf8_percent_encode(value, ESCAPED)
 }
