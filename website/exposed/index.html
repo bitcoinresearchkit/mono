@@ -444,7 +444,7 @@
       .big { margin: 12px 0 0; color: var(--ink); font: 600 clamp(32px, min(9.6vw, 14.5cqi), 76px)/1 var(--unbounded); letter-spacing: -0.03em; white-space: nowrap; }
       .big small { font-size: 0.4em; letter-spacing: 0; }
       .share { margin: 8px 0 0; color: var(--text); font-size: 14px; line-height: 1.35; max-width: 38em; text-wrap: balance; }
-      /* (Its sentence lands with the data: on a phone it takes three lines, kept for it.) */
+      /* (Its sentence lands with the data: on a phone it takes two lines, kept for it.) */
       /* The horizon: the one line the whole page hangs from, run past both edges of the screen; under it, the sea. */
       .sea { position: relative; isolation: isolate; }
       .sea::after { content: ""; position: absolute; left: -100vw; right: -100vw; top: var(--line, 50%); height: 1px; background: var(--ink); box-shadow: 0 1px 0 var(--glint); pointer-events: none; }
@@ -456,8 +456,8 @@
       /* Each side's name where the value axis leaves its zero: one over the line, one under it, on one left edge (the
          axis's numbers'), each as clear of the line as the other. */
       .ways { position: absolute; right: 0; top: calc(var(--line) + 0.5px); translate: 0 -50%; display: grid; row-gap: 8px; margin: 0; color: var(--ink); font: 600 11px/14px Inter, "Inter Fallback", sans-serif; pointer-events: none; }
-      /* (The waterline's two, in their sides' colours, as the sentence over it says them.) */
-      #sea .way-of:first-child, #weeksea .ways > :first-child, .share .x { color: var(--exposed-ink); } #sea .way-of:last-child, #weeksea .ways > :last-child, .share .h { color: var(--hidden-ink); }
+      /* (The waterline's two, in their sides' colours, as the words under it say them.) */
+      #sea .way-of:first-child, #weeksea .ways > :first-child, :is(.share, .after) .x { color: var(--exposed-ink); } #sea .way-of:last-child, #weeksea .ways > :last-child, :is(.share, .after) .h { color: var(--hidden-ink); }
       #weeksea { max-width: calc(14 * 60px + 64px); }
       /* (From the width where the axis's labels are 13 px too: labelSize.) */
       @media (min-width: 620px) { .ways { font-size: 13px; line-height: 16px; } }
@@ -621,10 +621,9 @@
       .note .said, .note.said { margin-top: 0; }
       /* A chart's served series, to download: a quiet link under it, a finger's height. */
       .data { margin: 0; font-size: 13px; }
-      /* Under the chart: what the number is and isn't, and a line to quote. */
+      /* Under the chart: what exposed and hidden mean, and the links down. */
       .after { max-width: 40em; margin-top: 18px; color: var(--text); font-size: 15px; }
       .after p { margin: 10px 0 0; }
-      .after .not { color: var(--soft); }
       .copy { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; background: color-mix(in oklab, var(--ink) 5%, var(--paper)); font-size: 13px; }
       .copy span { flex: 1; min-width: 0; }
       /* (As wide as its longest word, "Copy failed", from the start: a word that swaps in never rewraps the quote beside it.) */
@@ -929,7 +928,7 @@
 
       /* Every screen one idea. The number, its one sentence and the waterline with its key; a list of
          the questions; then a question a section: its finding as the headline, one drawing, two lines at most. */
-      .top { grid-template-areas: "first" "key" "after"; }
+      .top { grid-template-areas: "first" "after" "key"; }
       /* The first screen: the number and its sentence, then the waterline, its years included, in what they leave of
          it: never under 248 px, and on a tall screen the two take 600 px. The sentence's room is kept from the first
          paint (.room), so the chart's height is too. The sea is what's sized (244 px and its 4 px margin are the 248);
@@ -945,15 +944,14 @@
       /* Which way the count is going, a line of its own under the sentence: a link in the sentence's own weight, its
          tap reaching up over the line above it. */
       .share a { position: relative; display: block; width: fit-content; margin-top: 4px; color: var(--ink); text-decoration-color: var(--faint); text-underline-offset: 3px; }
+      /* (The ranking on a line of its own, so no line breaks inside "30 days ago".) */
+      .share .rank { display: block; }
       .share a::after { content: ""; position: absolute; inset: -18px 0 -6px; min-height: 44px; }
-      /* (Under the change, where its coins went, read from the blocks of What moved it: in the link's colour but a line of
-         its own, not underlined: an inline block takes no part in its link's underline.) */
       /* The waterline's colours, named under it on the first screen (the table under it, with the values, is the key to
          touch): a swatch a kind, its exposed colour and, where it has a hidden side, its blue in the other half. Two rows' room kept. */
       .hue { display: flex; flex-wrap: wrap; gap: 1px 12px; flex: none; min-height: 31px; margin: 4px 0 0; color: var(--text); font-size: 11px; line-height: 15px; }
       .hue span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
       .hue i { width: 11px; height: 11px; border-radius: 2px; background: linear-gradient(90deg, var(--c) 50%, var(--d, var(--c)) 0); }
-      .share .reading { display: block; width: fit-content; margin-top: 2px; color: var(--text); font-size: 13px; }
       /* The waterline's key, each value a switch reading now or the week a hand is on. Under the chart a table: a kind a
          row at text height, its name and code said once, a side a column. (A value's box keeps its widest figure's
          room, so no week read moves a neighbour.) */
@@ -1095,7 +1093,7 @@
       }
       /* Where it fits: the number's sentence beside the number; the chart, then its key under it, as on a phone. */
       @media (min-width: 1100px) {
-        .top { grid-template-areas: "title title" "big share" "sea sea" "key key" "after after"; }
+        .top { grid-template-areas: "title title" "big share" "sea sea" "after after" "key key"; }
         .first { display: contents; }
         .top .sea { grid-area: sea; height: clamp(264px, 100svh - 330px, 420px); }
       }
@@ -1105,15 +1103,18 @@
         --card: own;
         --card-dated: yes;
         /* (Named by id where the page gives one a display of its own, which a :not() list can't outrank.) */
-        header, #block, .herokey, .data, .after, main > :not(.top) { display: none; }
+        header, #block, #hue, .herokey, .data, .after, main > :not(.top) { display: none; }
         main { max-width: none; padding: 40px 60px 0; }
         .top { display: block; }
         h1 { font-size: 64px; }
         .big { margin-top: 20px; font-size: 100px; }
         .share { min-height: 0; max-width: none; margin-top: 16px; font-size: 32px; line-height: 1.2; }
+        /* (The change under the sentence plain text, nothing on a card is clicked.) */
+        .share a { text-decoration: none; }
+        .share .down { display: none; }
         .ways { font-size: 32px; line-height: 40px; }
         .first { display: block; min-height: 0; }
-        .top .sea { margin-top: 24px; height: 220px; }
+        .top .sea { margin-top: 24px; height: 200px; }
       }
       /* The tracked charts' rows and lists. */
       .chain { height: 130px; margin-top: 4px; overflow: visible; user-select: none; -webkit-user-select: none; }
@@ -1204,7 +1205,7 @@
       /* (A kind picked names itself in the Last active chart's caption: two lines on a phone, kept from the first paint.) */
       @media (width < 620px) { #wavesread { min-height: 2lh; } }
       /* The top's link down to the questions, a full 44 px to tap. */
-      .tolist { margin: 12px 0 0; color: var(--ink); font-size: 15px; line-height: 1.45; b { font-weight: 600; } .go { display: inline-flex; flex-wrap: wrap; column-gap: 16px; } a { color: var(--ink); font-weight: 600; text-underline-offset: 3px; } }
+      .tolist { margin: 12px 0 0; color: var(--ink); font-size: 15px; line-height: 1.45; .go { display: inline-flex; flex-wrap: wrap; column-gap: 16px; } a { color: var(--ink); font-weight: 600; text-underline-offset: 3px; } }
       /* The top's key: each switch a 44 px target, drawn as before (its tap reaches over the gap around it). */
       .herokey button::after { content: ""; position: absolute; top: min(0px, calc(50% - 22px)); bottom: min(0px, calc(50% - 22px)); left: min(0px, calc(50% - 22px)); right: min(0px, calc(50% - 22px)); }
 </style>
@@ -1299,17 +1300,16 @@
         <div class="lede">
           <div class="title"><h1 id="top">Exposed</h1><p id="block" class="room"><span id="blocksays">&nbsp;</span><span>00 Sep 0000, 00:00 UTC · block 000,000</span></p></div>
           <p class="big" id="big">&nbsp;</p>
-          <p class="share room"><span id="share">&nbsp;</span><span><b>00.0%</b> of all bitcoin, $000B, is <b class="x">exposed</b>: the chain shows its public key or spending script, from which a future quantum computer could work out the private key and spend the coins. The rest is <b class="h">hidden</b> behind a fingerprint of its key or script. <a><span>0.00M fewer BTC exposed than 30 days ago, the biggest 30-day fall since 0000</span><span class="reading">0.00M went to hidden addresses, 0.00M came in ↓</span></a></span></p>
+          <p class="share room"><span id="share">&nbsp;</span><span><b>00.0%</b> of all bitcoin, $000B, is <b class="x">exposed</b> to a future quantum computer. <a><span>0.00M fewer BTC exposed than 30 days ago, <span class="rank">the biggest 30-day fall since 0000<span class="down">&nbsp;↓</span></span></span></a></span></p>
         </div>
         <div class="sea" id="sea"><div class="plot" id="env" role="img" aria-label="Every bitcoin week by week since January 2009: the bitcoin whose key or script is on the chain above the line, by kind of address, and the hidden rest below it"></div><p class="ways" aria-hidden="true"><span class="way-of">exposed</span><span class="way-of">hidden</span></p></div>
         <p class="hue" id="hue" aria-hidden="true">&nbsp;</p>
         </div>
+        <div class="after"><p class="not"><b class="x">Exposed</b> means the chain shows the coins' public key or spending script; <b class="h">hidden</b>, only a fingerprint of it. Exposed doesn't mean lost or stolen, and no machine can break a key today.</p><p class="tolist"><span class="go"><a href="#todo">What to do ↓</a><a href="#onpage">All questions ↓</a></span></p></div>
         <!-- The chart's key under it: a kind a row, a side a column, each value a switch, now or in the week a hand reads
              at every width. -->
         <div class="herokey" id="herokey" role="group" aria-label="Kinds of address shown on the chart"></div>
-        <div class="after"><p class="not">Exposed doesn't mean lost or stolen, and this is a count, not a forecast.</p></div>
       </div>
-      <p class="tolist"><b>No machine can break a Bitcoin key today</b>, and nobody knows when one will. Your coins are exposed if their address has ever sent, or starts with bc1p; moving them to a fresh address hides them again. The lasting fix, a quantum-safe kind of address, isn't in Bitcoin yet. <span class="go"><a href="#todo">What to do ↓</a><a href="#onpage">All questions ↓</a></span></p>
 
       <section class="story" id="pacesec">
         <h2 id="pace">Is it growing or shrinking?</h2>
@@ -1791,7 +1791,7 @@
 
       <section class="story" id="method">
       <h3>The words</h3>
-      <p class="note"><b class="x">Exposed</b>: the chain already shows the address's public key or its spending script: some kinds from the first payment, the others once they spend (<a href="#taproot">which ↑</a>). A script kind's coins count once their script shows, whether or not it holds a key a quantum computer could break. It's counted address by address, and only for coins that can be spent, so it's a minimum. All bitcoin means the coins that can be spent: coins nobody can spend, the genesis block's 50 BTC among them, are left out of both the count and the total.</p>
+      <p class="note"><b class="x">Exposed</b>: some kinds show their key or script from the first payment, the others from the address's first spend (<a href="#taproot">which ↑</a>). A script kind's coins count once their script shows, whether or not it holds a key a quantum computer could break. It's counted address by address, and only for coins that can be spent, so it's a minimum. All bitcoin means the coins that can be spent: coins nobody can spend, the genesis block's 50 BTC among them, are left out of both the count and the total.</p>
       <p class="note"><b class="h">Hidden</b>: every other coin, all bitcoin less the exposed.</p>
       <p class="note"><b>Kinds of address</b>: Bitcoin has seven kinds of output that hold a key or a script; five have an address, and pay to key and bare multisig have none. This page calls each by a plain name and gives the short code (P2PKH and so on) that wallets and block explorers use. An address's first characters tell most of them apart: 1, 3, bc1q or bc1p.</p>
       <p class="note"><b>Last active</b>: as told <a href="#bal">under the age and size rulers</a>. It isn't the year the key was first shown.</p>
@@ -2080,16 +2080,17 @@
       const monthChange = y.total[y.total.length - 1] - y.total[y.total.length - 1 - MONTH];
       $("catchlive").textContent = `Under BIP‑361, up to all ${millions(supply)} BTC, hidden ones included: every coin not moved in time`;
       /** The hero, written once so nothing in it changes under a reader: the number, the block it's of, and its one
-       * sentence: what exposed means, why it matters, that nobody can today, and what hidden means, each word in its
-       * side's colour; then, on its own line, which way the count is going, a link to where it went. `rank`: since
-       * when a change was as large, where the days since 2009 were read. @param {string} [rank] */
-      let heroRank = "", heroWent = "";
+       * sentence, then which way the count is going, a link to where it went. `rank`: since when a change was as
+       * large, where the days since 2009 were read, said without the comma it follows "ago" with. @param {string} [rank] */
+      let heroRank = "";
+      // (The arrow tied to the word before it; a card has no use for it.)
+      const GO_DOWN = `<span class="down">&nbsp;↓</span>`;
       const heroWrite = (rank = heroRank) => {
         heroRank = rank;
         $("big").innerHTML = `${btc.format(exposed[last])}<small> BTC</small>`;
         $("blocksays").textContent = blockSays(y.block.time, y.block.height);
-        $("share").innerHTML = `<b>${share(shares[last], shares[last], 1)}</b> of all bitcoin, ${dollars}, is <b class="x">exposed</b>: the chain shows its public key or spending script, from which a future quantum computer could work out the private key and spend the coins. The rest is <b class="h">hidden</b> behind a fingerprint of its key or script. `
-          + `<a href="#why"><span>${short(Math.abs(monthChange))} ${monthChange < 0 ? "fewer" : "more"} BTC exposed than 30 days ago${rank}${heroWent ? "" : " ↓"}</span>${heroWent && `<span class="reading">${heroWent} ↓</span>`}</a>`;
+        $("share").innerHTML = `<b>${share(shares[last], shares[last], 1)}</b> of all bitcoin, ${dollars}, is <b class="x">exposed</b> to a future quantum computer. `
+          + `<a href="#why"><span>${short(Math.abs(monthChange))} ${monthChange < 0 ? "fewer" : "more"} BTC exposed than 30 days ago${rank ? `, <span class="rank">${rank}${GO_DOWN}</span>` : GO_DOWN}</span></a>`;
       };
       $("herocsv").setAttribute("href", h.csv);
       /** A kind's coins under the line: its hashed rest, or the coins of scripts of no known kind. @param {string} k */
@@ -2716,7 +2717,7 @@
           : under);
         // (The top's change among every 30 days since 2009 that share no day with it.)
         const changes = changesOver(total, MONTH), j = lastReached(changes, at - MONTH + 1, changes[at], month < 0), way = month < 0 ? "fall" : "rise";
-        heroWrite(j < 0 ? `, the biggest 30-day ${way} since ${date[0].slice(0, 4)}` : at - j >= YEAR ? `, the most since ${date[j].slice(0, 4)}` : "");
+        heroWrite(j < 0 ? `the biggest 30-day ${way} since ${date[0].slice(0, 4)}` : at - j >= YEAR ? `the most since ${date[j].slice(0, 4)}` : "");
         paceDraw(looks());
       };
       /** @param {unknown} error */
@@ -2750,12 +2751,6 @@
       };
       /** @param {{ half: number, a: number, b: number }} w */
       const whySays = (w) => `${btc.format(w.half)} of ${count(w.b - w.a, "block")} made half the change`;
-      /** The hero's line under its change: where the 30 days' coins went, as What moved it counts them (the link's target). */
-      const heroReads = () => {
-        const w = whyOf(MONTH);
-        heroWent = `${short(w.hidden)} went to hidden addresses, ${short(w.hidden + w.net)} came in`;
-        heroWrite();
-      };
       /** The coins at the biggest addresses, and their part of the change where they went its way.
        * @param {{ big: number, net: number }} w */
       const sizeSays = (w) => {
@@ -3727,7 +3722,7 @@
       const daily = totals(y), blockMoves = blockFlows(), patRead9 = pattern(), balances = Promise.all([exposedBalances(), hashCost(), halfAddresses()]), signedRead = lastSigned(2008 + YEARS.length), flowsRead = flows(), sentRead = hiddenSpent();
       const landing = [daily.then(paceInit, paceFailed), Promise.try(() => story.cite(y)).catch(unsaid("copyline", "The latest block's figures")), Promise.try(() => story.unmoved(y)).catch(unsaid("p2pkleft", "Pay to key's coins")),
         daily.then((got) => story.numbers(got, y), (e) => ["stairs", "lately"].forEach((id) => unsaid(id, "The days since 2009")(e))),
-        land(blockMoves, "whysec", (got) => ((perBlock = got), heroReads(), $("whycsv").setAttribute("href", got.csv), whyDraw(looks()), drawings.push(whyDraw)), "The past 30 days' blocks"),
+        land(blockMoves, "whysec", (got) => ((perBlock = got), $("whycsv").setAttribute("href", got.csv), whyDraw(looks()), drawings.push(whyDraw)), "The past 30 days' blocks"),
         signedRead.catch(unfigured(["idle"], "The years last active")), land(signedRead, "idlesec", (got) => ((signed9 = got), idleInit(), idleDraw(looks()), drawings.push(idleDraw)), "The years last active"),
         land(breakdown.read(), "balsec", (got) => breakdown.show(got, wavesAsk, { x: exposed[last], h: supply - exposed[last] }), "The addresses by age and size"),
         land(neverSpent(2008 + YEARS.length), "neversec", (got) => ((unspent = got), neverRows(), neverDraw(looks()), drawings.push(neverDraw)), "The years last active"),
