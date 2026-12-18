@@ -137,7 +137,7 @@ impl Query {
         lengths: Lengths,
     ) -> Result<Vec<Sats>> {
         let ranges = self.indexer().output_ranges(lengths);
-        ranges.prefetch(outpoints.iter().map(|&(tx, ..)| tx));
+        ranges.prefetch_all(outpoints.iter().map(|&(tx, ..)| tx));
         let rows = outpoints
             .iter()
             .map(|&(tx, _, vout)| {

@@ -78,6 +78,10 @@ where
         VecReader::<usize, T, S>::from_region(self.region, stored).prefetch(indices);
     }
 
+    fn prefetch_all(&self, stored: usize, indices: impl Iterator<Item = usize>) {
+        VecReader::<usize, T, S>::from_region(self.region, stored).prefetch_all(indices);
+    }
+
     fn for_each_chunk(
         &self,
         stored: usize,

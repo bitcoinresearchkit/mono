@@ -231,13 +231,15 @@ pub struct OutputRanges {
 }
 
 impl OutputRanges {
-    /// Starts reading both boundaries of each transaction in a sorted batch.
-    pub fn prefetch(&self, transactions: impl IntoIterator<Item = TxIndex>) {
-        self.first_txout.prefetch(
+    /// Starts reading both boundaries of each transaction in a sorted batch, including a lone
+    /// page run for cross-column prefetching.
+    pub fn prefetch_all(&self, transactions: impl IntoIterator<Item = TxIndex>) {
+        let limit = self.safe.tx_index;
+        self.first_txout.prefetch_all(
             transactions
                 .into_iter()
                 .flat_map(|tx| [tx, tx.incremented()])
-                .filter(|&tx| tx < self.safe.tx_index),
+                .filter(move |&tx| tx < limit),
         );
     }
 
@@ -304,6 +306,15 @@ pub struct OutputScripts<'a> {
 }
 
 impl OutputScripts<'_> {
+    /// Advises the address files for a batch of `(output_type, type_index)` lookups sorted by
+    /// `(output_type, type_index)`.
+    pub fn prefetch(&self, lookups: &[(OutputType, TypeIndex)]) {
+        for group in lookups.chunk_by(|a, b| a.0 == b.0) {
+            self.addrs
+                .prefetch_all(group[0].0, group.iter().map(|&(_, index)| index));
+        }
+    }
+
     pub fn get(
         &mut self,
         tx_index: TxIndex,

@@ -119,6 +119,14 @@ where
             .map(|compact| self.decode(compact))
     }
 
+    #[inline]
+    fn prefetch_all_at(&self, indices: &[usize]) {
+        let _guard = self.gate.read_recursive();
+        let len = self.visible_len.get();
+        let end = indices.partition_point(|&i| i < len);
+        self.compact.prefetch_all_at(&indices[..end]);
+    }
+
     fn read_sorted_into_at(&self, indices: &[usize], out: &mut Vec<T>) {
         let _guard = self.gate.read_recursive();
         let len = self.visible_len.get();

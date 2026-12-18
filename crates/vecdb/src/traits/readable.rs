@@ -239,6 +239,11 @@ pub trait ReadableVec<I: VecIndex, T: VecValue>: AnyVec {
         }
     }
 
+    /// Starts reading the stored pages of sorted `indices`, including a lone page run, for
+    /// callers issuing cross-column advisories before reading any column. Default no-op for
+    /// computed/in-memory vecs with no persisted pages to advise.
+    fn prefetch_all_at(&self, _indices: &[usize]) {}
+
     /// Reads values at specific sorted indices (ascending), skipping holes.
     ///
     /// Default uses a forward-only [`Cursor`] — each underlying page is read

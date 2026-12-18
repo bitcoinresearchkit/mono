@@ -92,6 +92,26 @@ impl Reader {
         Ok(())
     }
 
+    /// Advises the kernel to start reading `hint_len` bytes at each position in `positions`,
+    /// merging adjacent or overlapping spans in the same blk file. Advises even a single position
+    /// so callers reading multiple blocks or columns overlap their I/O.
+    pub fn advise_positions(&self, positions: &[BlkPosition], hint_len: usize) {
+        if positions.is_empty() || hint_len == 0 {
+            return;
+        }
+        let spans = merge_blk_spans(
+            positions
+                .iter()
+                .map(|&pos| (pos.blk_index(), u64::from(pos.offset()), hint_len)),
+        );
+        for (blk_index, start, end) in spans {
+            // Advisory only: ignore open errors so the subsequent read path reports any missing blk file.
+            if let Ok(file) = self.0.open_blk(blk_index) {
+                rawdb::advise_read(&file, start, (end - start) as usize);
+            }
+        }
+    }
+
     pub fn read_raw_bytes(&self, position: BlkPosition, size: usize) -> Result<Vec<u8>> {
         let file = self.0.open_blk(position.blk_index())?;
         self.read_raw_in(&file, position, size)
@@ -106,24 +126,16 @@ impl Reader {
             .iter()
             .map(|&(position, _)| self.0.open_blk(position.blk_index()))
             .collect::<Result<Vec<_>>>()?;
-        // (first place, start, end) of each run.
-        let mut runs: Vec<(usize, u64, u64)> = Vec::new();
-        for (k, &(position, size)) in places.iter().enumerate() {
-            let start = u64::from(position.offset());
-            let end = start + size as u64;
-            match runs.last_mut() {
-                Some((first, run_start, run_end))
-                    if places[*first].0.blk_index() == position.blk_index()
-                        && (*run_start..=*run_end).contains(&start) =>
-                {
-                    *run_end = (*run_end).max(end);
-                }
-                _ => runs.push((k, start, end)),
-            }
-        }
         if places.len() > 1 {
-            for (first, start, end) in runs {
-                rawdb::advise_read(&files[first], start, (end - start) as usize);
+            let spans = merge_blk_spans(
+                places
+                    .iter()
+                    .map(|&(pos, size)| (pos.blk_index(), u64::from(pos.offset()), size)),
+            );
+            for (blk_index, start, end) in spans {
+                if let Some(pos) = places.iter().position(|&(p, _)| p.blk_index() == blk_index) {
+                    rawdb::advise_read(&files[pos], start, (end - start) as usize);
+                }
             }
         }
         places
@@ -150,4 +162,19 @@ impl Reader {
             },
         )
     }
+}
+
+fn merge_blk_spans(spans: impl Iterator<Item = (u16, u64, usize)>) -> Vec<(u16, u64, u64)> {
+    let mut merged: Vec<(u16, u64, u64)> = spans
+        .map(|(blk_index, start, len)| (blk_index, start, start.saturating_add(len as u64)))
+        .collect();
+    merged.sort_unstable();
+    merged.dedup_by(|next, run| {
+        let joins = next.0 == run.0 && next.1 <= run.2;
+        if joins {
+            run.2 = run.2.max(next.2);
+        }
+        joins
+    });
+    merged
 }

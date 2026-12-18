@@ -63,44 +63,110 @@ impl Reader {
     }
 
     /// Starts reading a batch of byte ranges, so the device serves their pages together rather
-    /// than one fault at a time. Ranges on the same or adjacent VM pages share one advisory. A
+    /// than one fault at a time. Ranges on the same or adjacent VM pages share one advisory, and a
     /// lone run gets none (one fault reads it as fast).
     pub fn prefetch(&self, ranges: impl IntoIterator<Item = Range<usize>>) {
-        #[cfg(unix)]
-        {
-            use super::residency::vm_page_size;
+        self.prefetch_runs(ranges, false);
+    }
 
-            let Some(page_size) = vm_page_size() else { return; };
-            let data = &self._db.inner.data;
-            let mapping = data.mapping();
-            let base = self.base.addr() - mapping.as_ptr().addr();
-            let mut runs: Vec<Range<usize>> = ranges
-                .into_iter()
-                .filter(|range| !range.is_empty() && range.end <= self.len)
-                .map(|range| {
-                    (base + range.start) / page_size * page_size
-                        ..(base + range.end).next_multiple_of(page_size)
-                })
-                .collect();
-            // Linear on input that is already sorted, as most batches are.
-            runs.sort_unstable_by_key(|run| run.start);
-            runs.dedup_by(|next, run| {
-                let joins = next.start <= run.end;
-                if joins {
-                    run.end = run.end.max(next.end);
-                }
-                joins
-            });
-            if runs.len() < 2 {
+    /// Starts reading even a lone page run when not already resident in memory, for callers
+    /// issuing advisories across multiple independent columns before reading any of them.
+    pub fn prefetch_all(&self, ranges: impl IntoIterator<Item = Range<usize>>) {
+        self.prefetch_runs(ranges, true);
+    }
+
+    fn prefetch_runs(&self, ranges: impl IntoIterator<Item = Range<usize>>, include_lone: bool) {
+        #[cfg(unix)]
+        self.visit_page_runs(ranges, |runs| {
+            if !include_lone && runs.len() < 2 {
                 return;
             }
+            let data = &self._db.inner.data;
+            let mapping = data.mapping();
+            let mut states = Vec::new();
             for run in runs {
-                data.advise_read(run.start, run.len());
+                if !include_lone
+                    || !super::residency::is_fully_resident(
+                        mapping,
+                        run.start,
+                        run.len(),
+                        &mut states,
+                    )
+                {
+                    data.advise_read(run.start, run.len());
+                }
+            }
+        });
+        #[cfg(not(unix))]
+        let _ = (ranges, include_lone);
+    }
+
+    /// Coalesces page-aligned runs for `ranges` in a small stack buffer (spilling to a `Vec` only
+    /// past 8 runs) and passes the sorted, disjoint slice to `f`.
+    #[cfg(unix)]
+    fn visit_page_runs(
+        &self,
+        ranges: impl IntoIterator<Item = Range<usize>>,
+        f: impl FnOnce(&[Range<usize>]),
+    ) {
+        let Some(page_size) = super::residency::vm_page_size() else {
+            return;
+        };
+        let mapping = self._db.inner.data.mapping();
+        let base = self.base.addr() - mapping.as_ptr().addr();
+        let mut inline: [Range<usize>; 8] = std::array::from_fn(|_| 0..0);
+        let mut inline_len = 0usize;
+        let mut spill: Vec<Range<usize>> = Vec::new();
+        for range in ranges {
+            if range.is_empty() || range.end > self.len {
+                continue;
+            }
+            let run = (base + range.start) / page_size * page_size
+                ..(base + range.end).next_multiple_of(page_size);
+            if spill.is_empty() {
+                if inline_len > 0
+                    && run.start >= inline[inline_len - 1].start
+                    && run.start <= inline[inline_len - 1].end
+                {
+                    inline[inline_len - 1].end = inline[inline_len - 1].end.max(run.end);
+                } else if inline_len < inline.len() {
+                    inline[inline_len] = run;
+                    inline_len += 1;
+                } else {
+                    spill.reserve(16);
+                    spill.extend_from_slice(&inline);
+                    spill.push(run);
+                }
+            } else {
+                spill.push(run);
             }
         }
-        #[cfg(not(unix))]
-        let _ = ranges;
+        if spill.is_empty() {
+            let len = coalesce_runs(&mut inline[..inline_len]);
+            f(&inline[..len]);
+        } else {
+            let len = coalesce_runs(&mut spill);
+            f(&spill[..len]);
+        }
     }
+}
+
+#[cfg(unix)]
+fn coalesce_runs(runs: &mut [Range<usize>]) -> usize {
+    if runs.len() <= 1 || runs.windows(2).all(|w| w[0].end < w[1].start) {
+        return runs.len();
+    }
+    runs.sort_unstable_by_key(|run| run.start);
+    let mut write = 0;
+    for read in 1..runs.len() {
+        if runs[read].start <= runs[write].end {
+            runs[write].end = runs[write].end.max(runs[read].end);
+        } else {
+            write += 1;
+            runs[write] = runs[read].clone();
+        }
+    }
+    write + 1
 }
 
 // SAFETY: the pointed-to bytes stay in place and unchanged while the reader holds its region's

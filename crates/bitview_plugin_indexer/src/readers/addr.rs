@@ -19,6 +19,20 @@ macro_rules! addr_readers {
                     _ => None,
                 }
             }
+
+            pub fn prefetch_all(
+                &self,
+                output_type: OutputType,
+                indexes: impl IntoIterator<Item = TypeIndex>,
+            ) {
+                match output_type {
+                    $(OutputType::$variant => {
+                        self.$field
+                            .prefetch_all(indexes.into_iter().map(<$index>::from));
+                    })+
+                    _ => {}
+                }
+            }
         }
 
         impl AddrsVecs<Rw> {

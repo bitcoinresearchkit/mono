@@ -301,6 +301,11 @@ macro_rules! per_block_reads {
         fn collect_one_at(&self, index: usize) -> Option<T> {
             self.height.collect_one_at(index)
         }
+
+        #[inline]
+        fn prefetch_all_at(&self, indices: &[usize]) {
+            self.height.prefetch_all_at(indices);
+        }
     };
 }
 

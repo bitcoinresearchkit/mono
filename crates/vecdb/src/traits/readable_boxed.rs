@@ -153,6 +153,11 @@ where
     }
 
     #[inline(always)]
+    fn prefetch_all_at(&self, indices: &[usize]) {
+        self.0.prefetch_all_at(indices);
+    }
+
+    #[inline(always)]
     fn read_sorted_into_at(&self, indices: &[usize], out: &mut Vec<T>) {
         self.0.read_sorted_into_at(indices, out);
     }
