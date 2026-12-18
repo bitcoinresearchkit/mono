@@ -183,6 +183,12 @@ impl Snapshot {
     pub fn hash(&self) -> [u8; 32] {
         hash(&self.header)
     }
+    pub fn live_state(&self) -> Option<Arc<State>> {
+        match &self.body {
+            Body::Live(state) => Some(Arc::clone(state)),
+            _ => None,
+        }
+    }
     pub fn state(&self) -> Result<State> {
         let amounts = match &self.body {
             Body::Live(state) => return Ok(State::clone(state)),

@@ -1,9 +1,9 @@
-use std::collections::BTreeMap;
-
 use bitview_plugin_indexer::SafeLengths;
 use bitview_primitives::{Date, Day1};
 use bitview_types::{UtxoChanges, UtxoOrigins, UtxoSet, UtxoSetDiff};
 use brk_types::{Bitcoin, BlockHash, Height, Sats};
+use bytes::Bytes;
+use rustc_hash::FxHashMap;
 use statedb::{Reader, View};
 use vecdb::ReadableVec;
 
@@ -12,6 +12,16 @@ use crate::{Error, OptionData, Query, ReadPin, Result, check_bound};
 
 fn btc(sats: u64) -> Bitcoin {
     Bitcoin::from(Sats::new(sats))
+}
+
+fn append_changes(body: &mut Vec<u8>, rows: &[(u32, u64, u64)]) {
+    body.extend_from_slice(b"{\"height\":");
+    json::append_array(body, rows, |out, row| json::int(out, 0, u64::from(row.0)));
+    json::key(body, "count");
+    json::append_array(body, rows, |out, row| json::int(out, 0, row.1));
+    json::key(body, "supply");
+    json::append_array(body, rows, |out, row| json::decimal::<8>(out, 0, row.2));
+    body.push(b'}');
 }
 
 /// The published blocks a point covers: one block, or a UTC day's blocks. It keeps the pin it was
@@ -44,11 +54,25 @@ impl UtxoSetPoint {
         Ok(self.view.reader(usize::from(self.pin.lengths().height))?)
     }
 
-    /// The set after block `last`, as the JSON of `UtxoSet`, written straight from its amounts.
-    pub fn set_json(&self) -> Result<Vec<u8>> {
-        // The reader goes before the body is written: it may share the updater's live state,
-        // which the next block then would have to copy.
-        let state = self.reader()?.state_at(usize::from(self.last) + 1)?;
+    /// The set after block `last`, as the JSON of `UtxoSet`. For the latest published block the
+    /// body is cached per publication and shared across requests without copying.
+    pub fn set_json(&self, query: &Query) -> Result<Bytes> {
+        if usize::from(self.last) + 1 == usize::from(self.pin.lengths().height) {
+            return query
+                .0
+                .latest_utxo_set
+                .get_or_try_init(self.pin.revision(), || {
+                    Ok(Bytes::from(self.build_set_json()?))
+                });
+        }
+        Ok(Bytes::from(self.build_set_json()?))
+    }
+
+    fn build_set_json(&self) -> Result<Vec<u8>> {
+        // Borrows the producer's live Arc<State> rather than cloning 15.7 MB at the tip; the
+        // producer pays one 15.7 MB copy-on-write only if it advances during a borrow
+        // (intentionally reversing da9fa36a66).
+        let state = self.reader()?.state_shared_at(usize::from(self.last) + 1)?;
         if state.hash() != *self.hash {
             return Err(Error::updating());
         }
@@ -60,9 +84,13 @@ impl UtxoSetPoint {
         json::key(&mut body, "supply");
         json::append(&mut body, total.sats, json::decimal::<8>);
         body.extend_from_slice(b",\"origins\":{\"count\":");
-        json::append_array(&mut body, amounts, |out, amount| json::int(out, 0, amount.count));
+        json::append_array(&mut body, amounts, |out, amount| {
+            json::int(out, 0, amount.count)
+        });
         json::key(&mut body, "supply");
-        json::append_array(&mut body, amounts, |out, amount| json::decimal::<8>(out, 0, amount.sats));
+        json::append_array(&mut body, amounts, |out, amount| {
+            json::decimal::<8>(out, 0, amount.sats)
+        });
         body.extend_from_slice(b"}}");
         debug_assert!(
             body == serde_json::to_vec(&UtxoSet {
@@ -83,19 +111,18 @@ impl UtxoSetPoint {
 
     /// What blocks `first` through `last` changed, read from their journals alone, as the JSON
     /// of `UtxoSetDiff`.
-    pub fn diff_json(&self) -> Result<Vec<u8>> {
+    pub fn diff_json(&self) -> Result<Bytes> {
         let reader = self.reader()?;
         let first = usize::from(self.first);
+        let last = usize::from(self.last);
         let mut diffs = reader.diffs(first)?;
-        let mut created = UtxoChanges::default();
-        let mut spent = BTreeMap::<u32, (u64, u64)>::new();
-        for height in first..=usize::from(self.last) {
+        let mut created: Vec<(u32, u64, u64)> = Vec::with_capacity(last - first + 1);
+        let mut spent_map = FxHashMap::<u32, (u64, u64)>::default();
+        for height in first..=last {
             let diff = diffs.advance()?.data()?;
-            created.height.push(Height::from(height));
-            created.count.push(diff.created.count);
-            created.supply.push(btc(diff.created.sats));
+            created.push((height as u32, diff.created.count, diff.created.sats));
             for (origin, amount) in diff.removed() {
-                let (count, sats) = spent.entry(origin).or_default();
+                let (count, sats) = spent_map.entry(origin).or_default();
                 *count += amount.count;
                 *sats += amount.sats;
             }
@@ -103,20 +130,45 @@ impl UtxoSetPoint {
         if diffs.hash() != Some(*self.hash) {
             return Err(Error::updating());
         }
-        let mut removed = UtxoChanges::default();
-        for (origin, (count, sats)) in spent {
-            removed.height.push(Height::from(origin));
-            removed.count.push(count);
-            removed.supply.push(btc(sats));
-        }
-        Ok(serde_json::to_vec(&UtxoSetDiff {
-            first: self.first,
-            last: self.last,
-            hash: self.hash,
-            date: self.date,
-            created,
-            spent: removed,
-        })?)
+        let mut spent: Vec<(u32, u64, u64)> = spent_map
+            .into_iter()
+            .map(|(origin, (count, sats))| (origin, count, sats))
+            .collect();
+        spent.sort_unstable_by_key(|&(origin, _, _)| origin);
+
+        let mut body = Vec::with_capacity(256 + (created.len() + spent.len()) * 24);
+        body.extend_from_slice(b"{\"first\":");
+        json::append(&mut body, u64::from(self.first), json::int);
+        json::key(&mut body, "last");
+        json::append(&mut body, u64::from(self.last), json::int);
+        json::field(&mut body, "hash", &self.hash)?;
+        json::field(&mut body, "date", &self.date)?;
+        json::key(&mut body, "created");
+        append_changes(&mut body, &created);
+        json::key(&mut body, "spent");
+        append_changes(&mut body, &spent);
+        body.push(b'}');
+
+        debug_assert!(
+            body == serde_json::to_vec(&UtxoSetDiff {
+                first: self.first,
+                last: self.last,
+                hash: self.hash,
+                date: self.date,
+                created: UtxoChanges {
+                    height: created.iter().map(|row| Height::from(row.0)).collect(),
+                    count: created.iter().map(|row| row.1).collect(),
+                    supply: created.iter().map(|row| btc(row.2)).collect(),
+                },
+                spent: UtxoChanges {
+                    height: spent.iter().map(|row| Height::from(row.0)).collect(),
+                    count: spent.iter().map(|row| row.1).collect(),
+                    supply: spent.iter().map(|row| btc(row.2)).collect(),
+                },
+            })?,
+            "the UTXO set diff body is its schema's JSON"
+        );
+        Ok(Bytes::from(body))
     }
 }
 

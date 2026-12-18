@@ -1058,6 +1058,7 @@ dependencies = [
  "brk_reader",
  "brk_rpc",
  "brk_types",
+ "bytes",
  "itoa",
  "jiff",
  "parking_lot",
