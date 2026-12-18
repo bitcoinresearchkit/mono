@@ -1,7 +1,7 @@
 use crate::{ReadPin, block_span, check_bound};
 use bitcoin::Transaction as BitcoinTransaction;
 use bitview_plugin_indexer::{SafeLengths, revealed_script};
-use bitview_primitives::{Bytes32, TxInIndex, TypeIndex};
+use bitview_primitives::{Bytes32, TypeIndex};
 use bitview_types::BlockTxIndex;
 use brk_types::{
     Height, OutPoint, OutputType, RawLockTime, Sats, SigOps32, Transaction, TxIn, TxIndex, TxOut,
@@ -92,10 +92,6 @@ impl Query {
 
         let indexer = self.indexer();
 
-        // The transactions are scattered over years of blocks. Advise every independent column
-        // before blocking on any so the device serves all 7 columns together in Wave 1. Also read
-        // `first_txin_index[row + 1]` so Wave 2 can prefetch `inputs.{output_type,value}` before
-        // blocking on the raw `.blk` reads.
         let sorted: Vec<TxIndex> = order.iter().map(|&pos| indices[pos]).collect();
         let rows: Vec<usize> = sorted.iter().map(|tx| tx.to_usize()).collect();
 
@@ -110,8 +106,12 @@ impl Query {
 
         let first_input_rows = AdjacentRows::new(&rows, safe.tx_index.to_usize());
 
+        // Wave 1: advise every independent column before blocking on any so the device serves all
+        // 5 columns together. Also read `first_txin_index[row + 1]` so Wave 2 can prefetch
+        // `inputs.{output_type,value}` before blocking on the raw `.blk` reads. `txid` is derived
+        // from the raw `.blk` transaction bytes in Wave 2 via hardware SHA-256 instead of faulting
+        // the 48 GB txid file.
         let columns = &indexer.vecs().transactions;
-        columns.txid.prefetch_all_at(&rows);
         columns.total_size.prefetch_all_at(&rows);
         columns.total_sigop_cost.prefetch_all_at(&rows);
         columns
@@ -120,22 +120,21 @@ impl Query {
         columns.position.prefetch_all_at(&rows);
         self.prefetch_confirmed_statuses(&heights);
 
-        let txids = read_sorted(&columns.txid, &rows)?;
         let sizes = read_sorted(&*columns.total_size, &rows)?;
         let sigops = read_sorted(&*columns.total_sigop_cost, &rows)?;
         let first_input_vals = read_sorted(&columns.first_txin_index, first_input_rows.as_slice())?;
         let positions = read_sorted(&columns.position, &rows)?;
         let statuses = self.confirmed_statuses_bounded(&heights, safe)?;
 
-        let mut first_inputs = Vec::with_capacity(len);
-        let mut prefetch_input_rows = Vec::new();
+        // Every transaction (coinbase included) occupies `tx.input.len()` slots in
+        // `inputs.{output_type,value}`, so `first_txin_index` already fixes the exact `input_rows`
+        // before `.blk` reads start. That lets Wave 2 overlap raw `.blk` reads + tx decoding +
+        // `hash_raw_tx` with `inputs.output_type` and `inputs.value`.
+        let mut input_offsets = Vec::with_capacity(len);
+        let mut input_rows = Vec::new();
         for (first, next) in first_input_rows.spans(&rows, &first_input_vals, safe.txin_index) {
-            first_inputs.push(first);
-            let remaining = vecdb::READ_CHUNK_SIZE.saturating_sub(prefetch_input_rows.len());
-            if remaining > 0 {
-                let start = first.to_usize();
-                prefetch_input_rows.extend(start..next.to_usize().min(start + remaining));
-            }
+            input_offsets.push((input_rows.len(), next.to_usize() - first.to_usize()));
+            input_rows.extend(first.to_usize()..next.to_usize());
         }
 
         struct DecodedTx {
@@ -146,16 +145,16 @@ impl Query {
             total_sigop_cost: SigOps32,
             status: TxStatus,
             decoded: BitcoinTransaction,
-            first_txin_index: TxInIndex,
             /// Per input; `None` for the coinbase's.
             prevouts: Vec<Option<TxOut>>,
         }
 
         // Wave 2: advise `inputs.{output_type,value}` before reading the raw `.blk` transactions
-        // so the device fetches raw `.blk` spans and both input columns simultaneously.
+        // so the kernel prefetches input columns concurrently with `.blk` I/O.
         let inputs = &indexer.vecs().inputs;
-        inputs.output_type.prefetch_all_at(&prefetch_input_rows);
-        inputs.value.prefetch_all_at(&prefetch_input_rows);
+        let prefetch_end = input_rows.len().min(vecdb::READ_CHUNK_SIZE);
+        inputs.output_type.prefetch_all_at(&input_rows[..prefetch_end]);
+        inputs.value.prefetch_all_at(&input_rows[..prefetch_end]);
 
         let places: Vec<_> = positions
             .iter()
@@ -163,45 +162,39 @@ impl Query {
             .map(|(&position, size)| (position, **size as usize))
             .collect();
         let decoded = indexer.read_txs_at(&places)?;
+        let output_types = read_sorted(&inputs.output_type, &input_rows)?;
+        let values = read_sorted(&*inputs.value, &input_rows)?;
+
         let mut decoded_txs: Vec<DecodedTx> = Vec::with_capacity(len);
-        for (k, (((&pos, &tx_index), status), decoded)) in
+        for (k, (((&pos, &tx_index), status), (txid, decoded))) in
             order.iter().zip(&sorted).zip(statuses).zip(decoded).enumerate()
         {
+            if input_offsets[k].1 != decoded.input.len() {
+                return Err(Error::Internal(
+                    "input count differs from first_txin_index",
+                ));
+            }
             decoded_txs.push(DecodedTx {
                 pos,
                 tx_index,
-                txid: txids[k],
+                txid,
                 total_size: sizes[k],
                 total_sigop_cost: sigops[k],
                 status,
                 decoded,
-                first_txin_index: first_inputs[k],
                 prevouts: Vec::new(),
             });
         }
 
-        // Round 2: every input's output type and value, read from the input vecs rather than at
-        // random in the output vecs. A coinbase has no prevout to read.
-        let input_rows: Vec<usize> = decoded_txs
-            .iter()
-            .filter(|dtx| !dtx.decoded.is_coinbase())
-            .flat_map(|dtx| {
-                let start = usize::from(dtx.first_txin_index);
-                start..start + dtx.decoded.input.len()
-            })
-            .collect();
-        let output_types = read_sorted(&inputs.output_type, &input_rows)?;
-        let values = read_sorted(&*inputs.value, &input_rows)?;
-
         // A prevout's script is rebuilt from the spending input where the spend reveals it; the
         // rest are read in round 3: (tx, input, position in `input_rows`).
-        let mut unrevealed: Vec<(usize, usize, usize)> = Vec::new();
-        let mut at = 0;
+        let mut unrevealed = Vec::new();
         for (t, dtx) in decoded_txs.iter_mut().enumerate() {
             if dtx.decoded.is_coinbase() {
                 dtx.prevouts = vec![None];
                 continue;
             }
+            let at = input_offsets[t].0;
             dtx.prevouts = dtx
                 .decoded
                 .input
@@ -216,7 +209,6 @@ impl Query {
                     script.map(|script| TxOut::from((script, values[k])))
                 })
                 .collect();
-            at += dtx.decoded.input.len();
         }
 
         // Round 3: advise both `inputs.outpoint` and `inputs.type_index` together before reading.

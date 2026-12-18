@@ -79,21 +79,42 @@ where
     #[inline(always)]
     pub fn decoded_page(&mut self, page_index: usize) -> Option<&[T]> {
         if unlikely(self.decoded_page != page_index) {
-            self.decode_page(page_index)?;
+            self.decode_page(page_index, usize::MAX)?;
         }
         Some(&self.decoded)
     }
 
-    fn decode_page(&mut self, page_index: usize) -> Option<()> {
+    /// Decodes at least `needed_len` values from the start of `page_index`, allowing batch-aligned
+    /// early stop for sparse point reads.
+    #[inline]
+    pub fn decoded_page_prefix(&mut self, page_index: usize, needed_len: usize) -> Option<&[T]> {
+        if self.decoded_page != page_index {
+            self.decode_page(page_index, needed_len)?;
+        }
+        Some(&self.decoded)
+    }
+
+    fn decode_page(&mut self, page_index: usize, needed_len: usize) -> Option<()> {
         let page = self.pages.get(page_index)?;
         let last_page = self.last_page();
         let (header, body) = self.bytes.page(&self.pages, page_index, page, last_page)?;
         let values_count = page.values_count(Self::PER_PAGE, Self::SIZE_OF_T);
         // Our own data: a decode failure is corruption, never the end of the range.
         self.decoder
-            .decode_into(page, header, body, values_count, &mut self.decoded)
+            .decode_into(
+                page,
+                header,
+                body,
+                values_count,
+                needed_len,
+                &mut self.decoded,
+            )
             .expect("compressed page decode failed");
-        self.decoded_page = page_index;
+        self.decoded_page = if self.decoded.len() == values_count {
+            page_index
+        } else {
+            Self::NO_PAGE
+        };
         Some(())
     }
 

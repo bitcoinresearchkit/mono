@@ -1,8 +1,8 @@
-use crate::ans::{self, Spec};
-use crate::constants::{Bitlen, MAX_BATCH_LATENT_VAR_SIZE};
+use crate::ans::{self, AnsState, Symbol};
+use crate::constants::{Bitlen, Weight, MAX_BATCH_LATENT_VAR_SIZE};
 use crate::data_types::Latent;
 use crate::dyn_slices::DynLatentSlice;
-use crate::errors::PcoResult;
+use crate::errors::{PcoError, PcoResult};
 use crate::macros::{define_latent_enum, match_latent_enum};
 use crate::metadata::delta_encoding::LatentVarDeltaEncoding;
 use crate::metadata::{bins, Bin, ChunkLatentVarMeta, DynBins};
@@ -33,15 +33,70 @@ impl<L: Latent> ChunkLatentDecompressor<L> {
     delta_encoding: LatentVarDeltaEncoding,
   ) -> PcoResult<Box<Self>> {
     let bytes_per_offset = read_write_uint::calc_max_bytes(bins::max_offset_bits(bins));
-    let bin_offset_bits = bins.iter().map(|bin| bin.offset_bits).collect::<Vec<_>>();
-    let weights = bins::weights(bins);
-    let ans_spec = Spec::from_weights(ans_size_log, weights)?;
-    let state_lowers = ans_spec
-      .state_symbols
-      .iter()
-      .map(|&s| bins.get(s as usize).map_or(L::ZERO, |b| b.lower))
-      .collect();
-    let decoder = ans::Decoder::new(&ans_spec, &bin_offset_bits);
+    let table_size = 1usize << ans_size_log;
+
+    let (state_lowers, nodes) = if bins.is_empty() {
+      if table_size != 1 {
+        return Err(PcoError::corruption(format!(
+          "table size log of {} does not agree with total weight of 1",
+          ans_size_log,
+        )));
+      }
+      (
+        vec![L::ZERO],
+        vec![ans::Node {
+          next_state_idx_base: 0,
+          offset_bits: 0,
+          bits_to_read: 0,
+        }],
+      )
+    } else {
+      // At vecdb's compression level 6, tables have <= 256 states and <= 64 bins, so safe
+      // zeroed stack scratch handles every vecdb chunk without heap allocation.
+      const STACK_STATES: usize = 256;
+      let mut stack_syms = [0 as Symbol; STACK_STATES];
+      let mut heap_syms = Vec::new();
+      let state_symbols: &mut [Symbol] = if table_size <= STACK_STATES {
+        &mut stack_syms[..table_size]
+      } else {
+        heap_syms.resize(table_size, 0);
+        &mut heap_syms
+      };
+      ans::spread_state_symbols_into(ans_size_log, bins.iter().map(|b| b.weight), state_symbols)?;
+
+      const STACK_BINS: usize = 256;
+      let mut stack_xs = [0 as Weight; STACK_BINS];
+      let mut heap_xs = Vec::new();
+      let symbol_x_s: &mut [Weight] = if bins.len() <= STACK_BINS {
+        &mut stack_xs[..bins.len()]
+      } else {
+        heap_xs.resize(bins.len(), 0);
+        &mut heap_xs
+      };
+      for (dst, bin) in symbol_x_s.iter_mut().zip(bins.iter()) {
+        *dst = bin.weight;
+      }
+
+      let mut state_lowers = Vec::with_capacity(table_size);
+      let mut nodes = Vec::with_capacity(table_size);
+      let table_lz = (table_size as AnsState).leading_zeros();
+      for &symbol in state_symbols.iter() {
+        let sym = symbol as usize;
+        let bin = &bins[sym];
+        state_lowers.push(bin.lower);
+        let next_state_base = symbol_x_s[sym] as AnsState;
+        let bits_to_read = next_state_base.leading_zeros() - table_lz;
+        let next_state_base = next_state_base << bits_to_read;
+        nodes.push(ans::Node {
+          next_state_idx_base: (next_state_base - table_size as AnsState) as u16,
+          offset_bits: bin.offset_bits as u8,
+          bits_to_read: bits_to_read as u8,
+        });
+        symbol_x_s[sym] += 1;
+      }
+      (state_lowers, nodes)
+    };
+    let decoder = ans::Decoder { nodes };
 
     let only_bin = if bins.len() == 1 { Some(bins[0]) } else { None };
 

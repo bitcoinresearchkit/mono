@@ -32,6 +32,7 @@ where
         _decoder: &mut Self::Decoder,
         body: &[u8],
         expected_len: usize,
+        _needed_len: usize,
         dst: &mut Vec<T>,
     ) -> Result<()> {
         let decompressed = decompress_size_prepended(body)?;

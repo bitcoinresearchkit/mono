@@ -60,6 +60,7 @@ where
         decoder: &mut Self::Decoder,
         body: &[u8],
         expected_len: usize,
+        _needed_len: usize,
         dst: &mut Vec<T>,
     ) -> Result<()> {
         let bytes = Self::decompress_bytes(decoder, body, expected_len)?;

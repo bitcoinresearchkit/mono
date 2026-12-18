@@ -1,12 +1,12 @@
 use bitcoin::{
     PubkeyHash, Script, ScriptBuf, ScriptHash, Transaction, TxIn, WPubkeyHash, WScriptHash, Weight,
-    consensus::deserialize,
-    hashes::Hash,
+    consensus::deserialize, hashes::Hash,
 };
 use bitview_primitives::{Index40, Lengths, TxOutIndex, TypeIndex};
 use brk_error::{Error, Result};
 use brk_types::{
-    BlkPosition, OutputType, Sats, TxIndex, TxOut, Txid, TxidPrefix, Vout, hash160, sha256,
+    BlkPosition, OutputType, ReadBlock, Sats, TxIndex, TxOut, Txid, TxidPrefix, Vout, hash160,
+    sha256,
 };
 use rapidhash::RapidHashMap;
 use vecdb::{BytesVecReader, ReadableVec, Ro, StorageMode};
@@ -35,19 +35,26 @@ impl<M: StorageMode> Indexer<M> {
         decode_tx(&self.read_tx_bytes_at(position, size)?)
     }
 
-    /// Indexed transactions, decoded, from the positions and sizes the caller read: their bytes
-    /// are read as one batch ([`brk_reader::Reader::read_raw_batch`]).
-    pub fn read_txs_at(&self, places: &[(BlkPosition, usize)]) -> Result<Vec<Transaction>> {
+    /// Indexed transactions, decoded with their txids, from the positions and sizes the caller
+    /// read: their bytes are read as one batch ([`brk_reader::Reader::read_raw_batch`]) and each
+    /// txid is hashed directly from the raw consensus bytes via hardware SHA-256 without
+    /// re-serializing the decoded transaction.
+    pub fn read_txs_at(&self, places: &[(BlkPosition, usize)]) -> Result<Vec<(Txid, Transaction)>> {
         debug_assert!(
             places
                 .iter()
                 .all(|&(_, size)| size as u64 <= Weight::MAX_BLOCK.to_wu()),
             "a transaction larger than a block is a corrupt column"
         );
-        self.reader()
-            .read_raw_batch(places)?
-            .iter()
-            .map(|bytes| decode_tx(bytes))
+        let raw = self.reader().read_raw_batch(places)?;
+        raw.iter()
+            .map(|bytes| {
+                let tx = decode_tx(bytes)?;
+                let (txid, _) = ReadBlock::hash_raw_tx(bytes, &tx);
+                let txid = Txid::from(txid);
+                debug_assert_eq!(txid, Txid::from(tx.compute_txid()));
+                Ok((txid, tx))
+            })
             .collect()
     }
 

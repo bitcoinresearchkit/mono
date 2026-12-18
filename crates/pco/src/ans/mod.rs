@@ -1,6 +1,6 @@
-pub use decoding::Decoder;
+pub use decoding::{Decoder, Node};
 pub use encoding::{quantize_weights, Encoder};
-pub use spec::Spec;
+pub use spec::{spread_state_symbols_into, Spec};
 
 mod decoding;
 mod encoding;

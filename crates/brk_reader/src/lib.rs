@@ -117,25 +117,44 @@ impl Reader {
         self.read_raw_in(&file, position, size)
     }
 
-    /// The bytes at each of `places`, in order. Their ranges are advised together before any is
-    /// read, so the device serves them as one batch rather than one read at a time, and each
-    /// read uses the handle its advice opened. Ranges back to back in one file (a block's
-    /// transactions) share one advice; a lone read gets none (it gains nothing from it).
+    /// The bytes at each of `places`, in order. A single item reads directly; a single contiguous
+    /// span (e.g. a block's transactions) issues one `pread`; multiple spans are advised together
+    /// via `F_RDADVISE` before reading on the caller thread (async kernel queue depth with zero
+    /// worker-thread wakeups).
     pub fn read_raw_batch(&self, places: &[(BlkPosition, usize)]) -> Result<Vec<Vec<u8>>> {
         let files = places
             .iter()
             .map(|&(position, _)| self.0.open_blk(position.blk_index()))
             .collect::<Result<Vec<_>>>()?;
-        if places.len() > 1 {
-            let spans = merge_blk_spans(
-                places
-                    .iter()
-                    .map(|&(pos, size)| (pos.blk_index(), u64::from(pos.offset()), size)),
-            );
-            for (blk_index, start, end) in spans {
-                if let Some(pos) = places.iter().position(|&(p, _)| p.blk_index() == blk_index) {
-                    rawdb::advise_read(&files[pos], start, (end - start) as usize);
-                }
+        if places.len() <= 1 {
+            return places
+                .iter()
+                .zip(&files)
+                .map(|(&(position, size), file)| self.read_raw_in(file, position, size))
+                .collect();
+        }
+        let spans = merge_blk_spans(
+            places
+                .iter()
+                .map(|&(pos, size)| (pos.blk_index(), u64::from(pos.offset()), size)),
+        );
+        if spans.len() == 1 {
+            let (_, start, end) = spans[0];
+            let span_len = (end - start) as usize;
+            let mut bulk = vec![0u8; span_len];
+            files[0].read_exact_at(&mut bulk, start)?;
+            XORIndex::at_offset(start as usize).bytes(&mut bulk, self.0.xor_bytes);
+            return Ok(places
+                .iter()
+                .map(|&(position, size)| {
+                    let rel = (u64::from(position.offset()) - start) as usize;
+                    bulk[rel..rel + size].to_vec()
+                })
+                .collect());
+        }
+        for (blk_index, start, end) in spans {
+            if let Some(pos) = places.iter().position(|&(p, _)| p.blk_index() == blk_index) {
+                rawdb::advise_read(&files[pos], start, (end - start) as usize);
             }
         }
         places

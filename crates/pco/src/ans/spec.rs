@@ -29,32 +29,42 @@ fn choose_stride(table_size: Weight) -> Weight {
   res
 }
 
+// This needs to remain backward compatible.
+// The general idea is to spread the symbols out as much as possible,
+// deterministically, and ensuring each one gets at least one state.
+// Long runs of symbols are generally bad.
+pub fn spread_state_symbols_into(
+  size_log: Bitlen,
+  symbol_weights: impl Iterator<Item = Weight> + Clone,
+  out: &mut [Symbol],
+) -> PcoResult<()> {
+  let table_size = symbol_weights.clone().sum::<Weight>();
+  if table_size != (1 << size_log) {
+    return Err(PcoError::corruption(format!(
+      "table size log of {} does not agree with total weight of {}",
+      size_log, table_size,
+    )));
+  }
+
+  debug_assert_eq!(out.len(), table_size as usize);
+  let mut step = 0;
+  let stride = choose_stride(table_size);
+  let mod_table_size = Weight::MAX >> 1 >> (Weight::BITS as Bitlen - 1 - size_log);
+  for (symbol, weight) in symbol_weights.enumerate() {
+    for _ in 0..weight {
+      let state_idx = (stride * step) & mod_table_size;
+      out[state_idx as usize] = symbol as Symbol;
+      step += 1;
+    }
+  }
+
+  Ok(())
+}
+
 impl Spec {
-  // This needs to remain backward compatible.
-  // The general idea is to spread the symbols out as much as possible,
-  // deterministically, and ensuring each one gets as least one state.
-  // Long runs of symbols are generally bad.
   fn spread_state_symbols(size_log: Bitlen, symbol_weights: &[Weight]) -> PcoResult<Vec<Symbol>> {
-    let table_size = symbol_weights.iter().sum::<Weight>();
-    if table_size != (1 << size_log) {
-      return Err(PcoError::corruption(format!(
-        "table size log of {} does not agree with total weight of {}",
-        size_log, table_size,
-      )));
-    }
-
-    let mut res = vec![0; table_size as usize];
-    let mut step = 0;
-    let stride = choose_stride(table_size);
-    let mod_table_size = Weight::MAX >> 1 >> (Weight::BITS as Bitlen - 1 - size_log);
-    for (symbol, &weight) in symbol_weights.iter().enumerate() {
-      for _ in 0..weight {
-        let state_idx = (stride * step) & mod_table_size;
-        res[state_idx as usize] = symbol as Symbol;
-        step += 1;
-      }
-    }
-
+    let mut res = vec![0; 1usize << size_log];
+    spread_state_symbols_into(size_log, symbol_weights.iter().copied(), &mut res)?;
     Ok(res)
   }
 

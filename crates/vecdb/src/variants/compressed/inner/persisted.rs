@@ -120,30 +120,34 @@ where
         values.pop()
     }
 
-    /// Batches adjacent requested pages. Disjoint runs are separated before choosing mmap
-    /// versus buffered I/O, so sparse reads do not prefetch unused gaps.
-    fn read_sorted(&self, stored: usize, mut indices: &[usize], out: &mut Vec<T>) {
-        while let Some(&first) = indices.first() {
-            let mut count = 1;
-            let mut last_page = first / Self::PER_PAGE;
-            while count < indices.len() {
-                let page = indices[count] / Self::PER_PAGE;
-                if page > last_page + 1 {
-                    break;
-                }
-                last_page = page;
-                count += 1;
-            }
-            let (run, rest) = indices.split_at(count);
-            CompressedRangeCursor::<T, S>::new(
+    /// Reads values at sorted `indices`. A single contiguous page run goes through
+    /// `CompressedRangeCursor::new` so a cold sequential scan above rawdb's residency threshold
+    /// can pick buffered I/O; multi-run scattered reads reuse one
+    /// `CompressedRangeCursor::new_mmap` (one lock, one reader, one decoder, zero gap reads).
+    fn read_sorted(&self, stored: usize, indices: &[usize], out: &mut Vec<T>) {
+        let Some(&first) = indices.first() else {
+            return;
+        };
+        let last = *indices.last().unwrap();
+        let mut prev_page = first / Self::PER_PAGE;
+        let single_run = indices[1..].iter().all(|&i| {
+            let page = i / Self::PER_PAGE;
+            let contiguous = page <= prev_page + 1;
+            prev_page = page;
+            contiguous
+        });
+        if single_run {
+            CompressedRangeCursor::<T, S>::new(self.region, self.pages, stored, first, last + 1)
+                .read_sorted_into(indices, out);
+        } else {
+            CompressedRangeCursor::<T, S>::new_mmap(
                 self.region,
                 self.pages,
                 stored,
                 first,
-                run[count - 1] + 1,
+                last + 1,
             )
-            .read_sorted_into(run, out);
-            indices = rest;
+            .read_sorted_into(indices, out);
         }
     }
 

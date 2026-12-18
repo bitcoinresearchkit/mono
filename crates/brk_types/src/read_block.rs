@@ -73,13 +73,7 @@ impl ReadBlock {
         let tx = &self.txdata[index];
         let raw = self.tx_bytes(index);
         let total_size = raw.len() as u32;
-        let is_segwit = raw[4] == 0x00;
-        let base_size = if is_segwit {
-            tx.base_size() as u32
-        } else {
-            total_size
-        };
-        let txid = Self::hash_raw_tx(raw, base_size);
+        let (txid, base_size) = Self::hash_raw_tx(raw, tx);
         debug_assert_eq!(txid, tx.compute_txid(), "raw txid mismatch at tx {index}");
         (txid, base_size, total_size)
     }
@@ -93,24 +87,31 @@ impl ReadBlock {
         &self.bytes[start..end]
     }
 
-    /// Hash raw transaction bytes directly (SHA256d), avoiding re-serialization.
+    /// Hash raw transaction bytes directly (SHA256d), avoiding re-serialization, and return
+    /// `(txid, base_size)`.
     ///
     /// For segwit (`raw[4] == 0x00`): hashes version + inputs/outputs + locktime,
     /// skipping marker, flag, and witness data.
     /// For legacy: hashes entire raw bytes.
     /// Double SHA-256 through `sha2`, which uses the CPU's SHA instructions when present (about
     /// 6x `bitcoin_hashes` on Apple silicon, where the latter has no hardware path).
-    fn hash_raw_tx(raw: &[u8], base_size: u32) -> Txid {
+    pub fn hash_raw_tx(raw: &[u8], tx: &bitcoin::Transaction) -> (Txid, u32) {
         let mut engine = Sha256::new();
-        if raw[4] == 0x00 {
+        let base_size = if raw[4] == 0x00 {
+            let base_size = tx.base_size() as u32;
             let io_len = base_size as usize - 8;
             engine.update(&raw[..4]);
             engine.update(&raw[6..6 + io_len]);
             engine.update(&raw[raw.len() - 4..]);
+            base_size
         } else {
             engine.update(raw);
-        }
-        Txid::from_byte_array(Sha256::digest(engine.finalize()).into())
+            raw.len() as u32
+        };
+        (
+            Txid::from_byte_array(Sha256::digest(engine.finalize()).into()),
+            base_size,
+        )
     }
 
     pub fn coinbase_tag(&self) -> CoinbaseTag {

@@ -20,10 +20,14 @@ pub trait CompressionStrategy<T>: ValueStrategy<T> + 'static {
     /// decoded only after a successful reset for their chunk.
     fn reset_decoder(decoder: &mut Self::Decoder, header: &[u8]) -> Result<()>;
 
+    /// Appends at least `needed_len.min(expected_len)` values from the start of one page (and at
+    /// most `expected_len`). Strategies that support batch-granularity early stop (PCO) decode
+    /// only through `needed_len`; others decode the full page.
     fn decompress_page_append(
         decoder: &mut Self::Decoder,
         body: &[u8],
         expected_len: usize,
+        needed_len: usize,
         dst: &mut Vec<T>,
     ) -> Result<()>;
 
