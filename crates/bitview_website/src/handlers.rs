@@ -23,8 +23,9 @@ use crate::{
 const MOVED: &[(&str, To)] = &[
     ("series", To::Page("catalog")),
     ("api-changes", To::Page("changes")),
-    // The page's first name (29 October to 18 December 2026); its query (`?coins=awake`) goes along.
-    ("compass", To::Page("pendulum")),
+    // The page's first name (29 October to 18 December 2026); its sections' addresses and its query (`?coins=awake`)
+    // go along.
+    ("compass", To::Under("pendulum")),
     // The explorer's places (its routes, `parse()` in website/explorer/index.html), at the root on mempool.space and
     // the explorers that copy its addresses.
     ("address", To::Under("explorer/address")),
