@@ -27,9 +27,18 @@ pub struct PendingUtxos {
     pub token: u64,
     /// The publication read, as the reader sees it: what spends an outpoint.
     pool: Option<(Arc<Pool>, Arc<PendingView>)>,
+    /// Upper bound on how many of this address's confirmed outputs can be spent by pending
+    /// transactions in `pool` (resolved spends on this address + all unresolved mempool inputs).
+    max_confirmed_spends: usize,
 }
 
 impl PendingUtxos {
+    /// Upper bound on confirmed outputs of this address spent by pending transactions.
+    #[inline]
+    pub fn max_confirmed_spends(&self) -> usize {
+        self.max_confirmed_spends
+    }
+
     /// What pending transactions spend of the address's confirmed outputs, asked one outpoint at
     /// a time.
     pub fn spends(&self) -> Spends<'_> {
@@ -152,13 +161,16 @@ impl ReadOnlyState {
         let mut pending = PendingUtxos {
             token: view.identity(),
             pool: Some((pool.clone(), view.clone())),
+            max_confirmed_spends: state.unresolved_inputs,
             ..PendingUtxos::default()
         };
         let Some(entry) = state.addrs.get(addr) else {
             return Ok(pending);
         };
+        let spent_bound = entry.stats.spent_txo_count as usize;
+        pending.max_confirmed_spends = pending.max_confirmed_spends.saturating_add(spent_bound);
         let pays = |txout: &TxOut| txout.addr_bytes().as_ref() == Some(addr);
-        let enough = max.saturating_add(entry.stats.spent_txo_count as usize);
+        let enough = max.saturating_add(spent_bound);
         for at in entry.txs.iter().filter(|tx| view.pending(&tx.txid)) {
             if pending.created.len() > enough {
                 break;
