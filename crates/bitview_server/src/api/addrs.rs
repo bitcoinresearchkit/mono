@@ -6,7 +6,7 @@ use axum::{
 };
 use bitview_primitives::BlockHashPrefix;
 use bitview_types::{
-    AddressBreakdown, AddressHashPrefixMatches, AddressStats, AddressValidation, ErrorCode,
+    AddressBreakdown, AddressExposed, AddressHashPrefixMatches, AddressStats, AddressValidation, ErrorCode,
     ExposedBalances, Utxo,
 };
 use brk_types::{Address, AddressOutputType, Transaction, Txid, txs_json};
@@ -200,8 +200,17 @@ pub(super) fn add_routes(router: ApiRouter<AppState>) -> ApiRouter<AppState> {
             }).await
         },
         |op| op.id("get_address").tag(tags::ADDRESSES).summary("Address information")
-            .description("Balance and transaction counts. Supports P2PKH, P2SH, P2WPKH, P2WSH, P2TR and P2A addresses, and P2PK public keys in hex (33 or 65 bytes).\n\nAn address's public key is on the chain (exposed) if its type is `p2pk33`, `p2pk65` or `p2tr`, or, for `p2pkh`, `p2sh`, `p2wpkh` and `p2wsh`, once `chain_stats.spent_txo_count` is above 0 (a `p2a` address has no key). Counted per address: a key made public through another address isn't seen.\n\n*[Mempool.space docs](https://mempool.space/docs/api/rest#get-address)*")
+            .description("Balance and transaction counts. Supports P2PKH, P2SH, P2WPKH, P2WSH, P2TR and P2A addresses, and P2PK public keys in hex (33 or 65 bytes). Whether the address's public key is on show: `GET /api/address/{address}/exposed`.\n\n*[Mempool.space docs](https://mempool.space/docs/api/rest#get-address)*")
             .json_response::<AddressStats>().not_modified(),
+    )).api_route("/api/address/{address}/exposed", get_with(
+        async |headers: HeaderMap, Path(path): Path<AddressParam>, _: Empty, RequestState(state): RequestState| {
+            state.respond(&headers, state.chain(), move |q| {
+                Ok(Answer::built(Content::json(&q.addr_exposed(path.addr)?)?))
+            }).await
+        },
+        |op| op.id("get_address_exposed").tag(tags::ADDRESSES).summary("Address exposure")
+            .description("Whether the address's public key is on the chain or in the mempool: `{\"exposed\": true, \"by\": \"type\"}`, or `{\"exposed\": false, \"by\": null}`. `by` is the first reason that applies, in this order: `type`, the address holds the key (`p2pk33`, `p2pk65` and `p2tr`); `spent`, a confirmed transaction spent from it (`p2pkh`, `p2sh`, `p2wpkh` and `p2wsh` show their key, or script, when they spend); `pending`, a transaction in the mempool spends from it; `sibling`, another address of the same key shows it. A `p2pkh` and a `p2wpkh` address of one compressed key share their 20 bytes, so a spend from either, confirmed or pending, shows both; and either is shown by a confirmed `p2pk33` or `p2pk65` output of that key (in its compressed or its uncompressed form). A `p2a` address has no key. `exposed: false` says only that the chain and the mempool don't show the key, never that it is safe. An address that isn't valid answers as it does for `GET /api/address/{address}`.")
+            .json_response::<AddressExposed>().not_modified(),
     )).api_route("/api/address/{address}/txs", get_with(
         async |headers: HeaderMap, Path(path): Path<AddressParam>, Query(query): Query<AddressTxsQuery>,
                RequestState(state): RequestState| {

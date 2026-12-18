@@ -13,6 +13,7 @@ mod tx;
 mod urpd;
 mod utxo_set;
 
+pub(crate) use addr::exposed::P2pkKeys;
 pub use addr::{ResolvedAddrChainTxs, ResolvedAddrMempoolTxs, ResolvedAddrTxs, ResolvedAddrUtxos};
 pub use bitview_plugin_pools::pools;
 pub use bitview_types::{AuditDetail, AuditScore, AuditSummary, TxAudit};

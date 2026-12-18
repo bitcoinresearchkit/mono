@@ -245,6 +245,8 @@ Float = float
 Flag = int
 # Fee rate stored in milli-sat/vB and exposed as sat/vB.
 FeeRate = float
+# Why an address's public key is on show, in the order the reasons are tried.
+ExposedBy = Union[Literal["type"], Literal["spent"], Literal["pending"], Literal["sibling"]]
 # A number of things expected from chance: a sum of probabilities.
 ExpectedCount = float
 # Always empty: prices are quoted in USD only.
@@ -1082,6 +1084,19 @@ class BlockFeeRatesPreciseEntry(TypedDict):
     avgFee_75: FeeRate
     avgFee_90: FeeRate
     avgFee_100: FeeRate
+
+class _AddressExposedRequired(TypedDict):
+    exposed: bool
+
+class AddressExposed(_AddressExposedRequired, total=False):
+    """
+    Whether an address's public key is on show, and the first reason it is.
+
+    Attributes:
+        exposed: `true` when the chain or the mempool shows the key. `false` says only that they don't: not that the key is safe, which no address can promise.
+        by: The first reason that applies, `null` when not exposed.
+    """
+    by: Optional[ExposedBy]
 
 class ErrorDetail(TypedDict):
     """
@@ -7205,14 +7220,20 @@ class BitviewClient(BitviewClientBase):
     def get_address(self, address: Address) -> AddressStats:
         """Address information.
 
-        Balance and transaction counts. Supports P2PKH, P2SH, P2WPKH, P2WSH, P2TR and P2A addresses, and P2PK public keys in hex (33 or 65 bytes).
-
-        An address's public key is on the chain (exposed) if its type is `p2pk33`, `p2pk65` or `p2tr`, or, for `p2pkh`, `p2sh`, `p2wpkh` and `p2wsh`, once `chain_stats.spent_txo_count` is above 0 (a `p2a` address has no key). Counted per address: a key made public through another address isn't seen.
+        Balance and transaction counts. Supports P2PKH, P2SH, P2WPKH, P2WSH, P2TR and P2A addresses, and P2PK public keys in hex (33 or 65 bytes). Whether the address's public key is on show: `GET /api/address/{address}/exposed`.
 
         *[Mempool.space docs](https://mempool.space/docs/api/rest#get-address)*
 
         Endpoint: `GET /api/address/{address}`"""
         return self.get_json(f'/api/address/{_segment(address)}')
+
+    def get_address_exposed(self, address: Address) -> AddressExposed:
+        """Address exposure.
+
+        Whether the address's public key is on the chain or in the mempool: `{"exposed": true, "by": "type"}`, or `{"exposed": false, "by": null}`. `by` is the first reason that applies, in this order: `type`, the address holds the key (`p2pk33`, `p2pk65` and `p2tr`); `spent`, a confirmed transaction spent from it (`p2pkh`, `p2sh`, `p2wpkh` and `p2wsh` show their key, or script, when they spend); `pending`, a transaction in the mempool spends from it; `sibling`, another address of the same key shows it. A `p2pkh` and a `p2wpkh` address of one compressed key share their 20 bytes, so a spend from either, confirmed or pending, shows both; and either is shown by a confirmed `p2pk33` or `p2pk65` output of that key (in its compressed or its uncompressed form). A `p2a` address has no key. `exposed: false` says only that the chain and the mempool don't show the key, never that it is safe. An address that isn't valid answers as it does for `GET /api/address/{address}`.
+
+        Endpoint: `GET /api/address/{address}/exposed`"""
+        return self.get_json(f'/api/address/{_segment(address)}/exposed')
 
     def get_address_txs(self, address: Address, *, after_txid: Optional[Txid] = None, max_txs: Optional[int] = None) -> List[Transaction]:
         """Address transactions.

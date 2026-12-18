@@ -8,6 +8,7 @@ mod tests;
 mod with_range_format;
 mod emitted;
 mod addr_chain_stats;
+mod addr_exposed;
 mod addr_hash_prefix_matches;
 mod addr_stats;
 mod addr_validation;
@@ -86,6 +87,7 @@ mod utxo;
 mod utxo_set;
 
 pub use addr_chain_stats::*;
+pub use addr_exposed::*;
 pub use addr_hash_prefix_matches::*;
 pub use addr_stats::*;
 pub use addr_validation::*;

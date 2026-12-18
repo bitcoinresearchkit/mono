@@ -321,6 +321,11 @@ advisories. 1,877 series ids are new, 105 renamed ones answer as aliases and non
   `txids_per_request`, `kind_txs_per_request`, `broadcast_body_bytes`), read from the same setting or constant the refusal reads, so a server
   with `--maxweight` or `--maxutxos` set reports its own. Its description says what renames and removals promise
   (Stability), and `llms.txt` and `llms-full.txt` repeat the caps and that sentence from it.
+- `GET /api/address/{address}/exposed`: whether an address's public key is on the chain or in the mempool, as
+  `{"exposed": true, "by": "spent"}` (`by` is `type`, `spent`, `pending` or `sibling`, the first that applies, `null`
+  when not exposed). It sees what one address object can't: a spend still in the mempool, and the same key under
+  another address (a `p2pkh` and a `p2wpkh` address of one compressed key, or a pay-to-key output of it). Not exposed
+  means only that the chain and the mempool don't show the key. The address reply's description points to it.
 
 #### MCP, CLI and clients
 
