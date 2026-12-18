@@ -38,19 +38,6 @@ where
         (unsafe { self.reader.data.add(byte_position) }, byte_len)
     }
 
-    /// Appends the stored range, copying native-layout values in bulk.
-    pub fn read_into(self, output: &mut Vec<T>) {
-        if let Some(values) = self.as_slice() {
-            output.extend_from_slice(values);
-        } else {
-            output.reserve(self.end - self.pos);
-            let Ok(()) = self.try_fold((), |(), value| {
-                output.push(value);
-                Ok::<_, !>(())
-            });
-        }
-    }
-
     /// Visit resident native-layout values without a staging buffer.
     /// Returns false without visiting anything when decoding or file I/O is needed.
     pub(crate) fn try_for_each_chunk(

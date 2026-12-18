@@ -56,12 +56,13 @@ where
         self.base.mut_pushed().reserve(additional);
     }
 
-    fn write_updates(&mut self, updated: BTreeMap<usize, T>) -> Result<()> {
+    fn write_updates(&mut self, updated: BTreeMap<usize, T>, unread: bool) -> Result<()> {
         let guard = self.header().begin_write()?;
         let region = self.region();
-        let result = if self.base.unread_updates {
-            // SAFETY: the importer vouched for its readers (`ImportOptions::with_unread_updates`),
-            // whose one-value reads borrow only that value.
+        let result = if self.base.unread_updates || unread {
+            // SAFETY: either the importer vouched for its readers
+            // (`ImportOptions::with_unread_updates`), or `MutableVec::publish_pending`
+            // installed `PublishedPending` so concurrent readers never touch updated slots.
             unsafe {
                 region.write_indexed_unread(
                     updated,

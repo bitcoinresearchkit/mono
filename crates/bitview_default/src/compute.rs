@@ -384,7 +384,8 @@ impl DefaultPlugins {
                 context,
             )?;
             let outputs: &_ = outputs;
-            // Patoshi reads the spends Outputs just wrote, ahead of the history chain.
+            // Patoshi reads the spends Outputs just staged (served from the read-only clone's
+            // overlay until written after publish), ahead of the history chain.
             timed_compute(
                 patoshi,
                 PatoshiDependencies {
@@ -524,10 +525,18 @@ impl ComputePluginSet for DefaultPlugins {
     }
 
     fn write_published(&mut self) -> Result<()> {
-        {
-            let _step = serial::step(bitview_plugin_addresses::ID);
-            self.addresses.write_published_state()?;
-        }
+        let (addresses, outputs) = serial::join(
+            || {
+                let _step = serial::step(bitview_plugin_addresses::ID);
+                self.addresses.write_published_state()
+            },
+            || {
+                let _step = serial::step(bitview_plugin_outputs::ID);
+                self.outputs.write_published_state()
+            },
+        );
+        addresses?;
+        outputs?;
         // What the update's writes held back until it was published (a day's closes).
         let start = Instant::now();
         let mut wrote = false;

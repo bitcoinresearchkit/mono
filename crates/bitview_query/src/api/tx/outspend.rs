@@ -113,20 +113,23 @@ impl Query {
         bound: Lengths,
     ) -> Result<Vec<TxOutspend>> {
         let indexer = self.indexer();
-        let txin_index_reader = self.plugins().outputs.spent.spending_txin_index.reader();
+        let first = first_txout.to_usize();
+        let spends = self
+            .plugins()
+            .outputs
+            .spent
+            .spending_txin_index
+            .collect_range_at(first, first + output_count);
+        if spends.len() < output_count {
+            return Err(Error::Internal("data unavailable"));
+        }
         let mut requested = Vec::new();
-        for index in 0..output_count {
-            let Some(txin_index) = published_spend(
-                txin_index_reader
-                    .try_get(first_txout + Vout::from(index))
-                    .data()?,
-                bound,
-            ) else {
+        for (index, raw_spend) in spends.into_iter().enumerate() {
+            let Some(txin_index) = published_spend(raw_spend, bound) else {
                 continue;
             };
             requested.push((txin_index.to_usize(), index));
         }
-        drop(txin_index_reader);
 
         let mut outspends = vec![TxOutspend::UNSPENT; output_count];
         if requested.is_empty() {

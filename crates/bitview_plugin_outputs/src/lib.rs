@@ -66,3 +66,10 @@ pub struct Vecs<M: StorageMode = Rw> {
     coinbase: Coinbase<M>,
     pubkeys: Pubkeys<M>,
 }
+
+impl Vecs {
+    /// Persists spent-output updates staged during `compute`, after the update has published.
+    pub fn write_published_state(&mut self) -> brk_error::Result<()> {
+        self.spent.write_published_state()
+    }
+}

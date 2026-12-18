@@ -1,14 +1,14 @@
 use bitview_plugin_mappings::HeightOfVec;
 use bitview_primitives::{Index40, Lengths, TxInIndex, TxOutIndex};
 use bitview_traversable::{Compact, Traversable};
-use vecdb::{BytesVec, MutableVec, Rw, StorageMode};
+use vecdb::{BytesVec, MutableVec, Rw, Stamp, StorageMode};
 
 /// Each output's spending input, 5 bytes per output (`TxInIndex::UNSPENT` while unspent).
 pub type Spends = MutableVec<BytesVec<TxOutIndex, Index40<TxInIndex>>>;
 
-/// The spend a stored row records, as `safe` publishes it: spends are written in place before the
-/// update that indexes their inputs publishes, so a spend past the published inputs reads as none,
-/// as does the sentinel of an output no input spends.
+/// The spend a stored row records, as `safe` publishes it: spends are staged before the update
+/// that indexes their inputs publishes, so a read bounded below them sees the output unspent
+/// (null), as does the sentinel of an output no input spends.
 #[inline]
 pub fn published_spend(stored: Index40<TxInIndex>, safe: Lengths) -> Option<TxInIndex> {
     let spend = stored.get();
@@ -17,6 +17,8 @@ pub fn published_spend(stored: Index40<TxInIndex>, safe: Lengths) -> Option<TxIn
 
 #[derive(Traversable)]
 pub struct Vecs<M: StorageMode = Rw> {
+    #[traversable(skip)]
+    pub(super) unpublished: M::WriteOnly<Option<Stamp>>,
     /// The transaction input that spends the output; null while the output is unspent.
     pub spending_txin_index: Compact<Spends, Option<TxInIndex>, M>,
     /// Height of the spending block, the one holding the input that spends the output; null while the

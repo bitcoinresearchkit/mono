@@ -35,8 +35,8 @@ where
         overflow: &ReadOnlyMutableVec<ReadOnlyRawVec<usize, T, BytesStrategy<T>>>,
     ) -> Self {
         Self {
-            compact: compact.reader(),
-            overflow: overflow.reader(),
+            compact: compact.inner().reader(),
+            overflow: overflow.inner().reader(),
         }
     }
 

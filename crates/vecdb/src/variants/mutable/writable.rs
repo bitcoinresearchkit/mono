@@ -5,6 +5,7 @@ use crate::{AnyStoredVec, Result, Stamp, WritableVec};
 
 impl<V: MutableRawVec> Extend<V::T> for MutableVec<V> {
     fn extend<T: IntoIterator<Item = V::T>>(&mut self, values: T) {
+        self.debug_assert_not_published();
         self.vec.pushed_mut().extend(values);
     }
 }
@@ -15,6 +16,7 @@ where
 {
     #[inline]
     fn push(&mut self, value: V::T) {
+        self.debug_assert_not_published();
         self.vec.push(value)
     }
 
@@ -24,12 +26,14 @@ where
     }
 
     fn truncate_if_needed_at(&mut self, index: usize) -> Result<()> {
+        self.debug_assert_not_published();
         self.header().check_writable()?;
         self.truncate_mutations_at(index);
         self.vec.truncate_if_needed_at(index)
     }
 
     fn reset(&mut self) -> Result<()> {
+        self.debug_assert_not_published();
         let guard = self.header().begin_write()?;
         self.holes.clear();
         self.updated.clear();
@@ -38,13 +42,14 @@ where
     }
 
     fn reset_unsaved(&mut self) {
+        self.clear_pending();
         if self.vec.unwritten_baseline() {
             // Back to what the rollback restored (saved as the undo baseline), or to a reset's
             // empty state.
             self.holes.restore();
             self.updated.restore();
         } else {
-            self.holes.current = Arc::clone(&self.published_holes.read());
+            self.holes.current = Arc::clone(&self.published.read().holes);
             self.updated.current.clear();
         }
         self.vec.reset_unsaved();
@@ -56,6 +61,7 @@ where
     }
 
     fn rollback(&mut self) -> Result<()> {
+        self.debug_assert_not_published();
         self.header().check_writable()?;
         let bytes = self.vec.read_current_change_file()?;
         let (change, modifications, previous_holes) = V::parse_mutable_changes(&bytes)?;

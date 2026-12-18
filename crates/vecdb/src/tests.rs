@@ -711,7 +711,7 @@ impl Variant for MutableVec<BytesVec<usize, u64>> {
 
     /// The raw reader sees what a hole's slot holds: holes are skipped.
     fn check_clone(clone: &Self::ReadOnly, expect: &[Option<u64>], rng: &mut Rng) {
-        let reader = clone.reader();
+        let reader = clone.inner().reader();
         for _ in 0..4 {
             let i = rng.below(expect.len() + 2);
             if expect.get(i).is_none_or(Option::is_some) {

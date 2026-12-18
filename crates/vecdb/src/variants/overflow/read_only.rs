@@ -55,7 +55,7 @@ where
 
     /// Reads overflow values through one reader of the persisted sidecar.
     fn sidecar(&self) -> impl Fn(usize) -> T {
-        let overflow = self.overflow.reader();
+        let overflow = self.overflow.inner().reader();
         move |index| {
             overflow
                 .try_get_at(index)

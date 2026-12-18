@@ -1,4 +1,4 @@
-use std::iter::repeat_n;
+use std::{iter::repeat_n, time::Instant};
 
 use bitview_plugin_indexer::Indexer;
 use bitview_plugin_mappings::Vecs as MappingsVecs;
@@ -120,8 +120,8 @@ impl Vecs {
             } else {
                 first_txout(blocks.end)
             };
-            // Staged in memory only: the chunk's one write below is stamped, after the rollback
-            // data for a reorg truncation is saved.
+            // Staged in memory only: written stamped once all spends in the chunk are collected
+            // (immediately for bulk chunks, or in `write_published_state` for the tip).
             let len = self.spending_txin_index.len();
             self.spending_txin_index
                 .extend(repeat_n(Index40::new(TxInIndex::UNSPENT), txout_end - len));
@@ -156,6 +156,19 @@ impl Vecs {
             );
 
             stored_updates.sort_unstable_by_key(|(txout_index, _)| *txout_index);
+            let stamp = Stamp::from(Height::from(blocks.end));
+
+            // Tip writes (including post-reorg) defer the scattered in-place write until after
+            // publish; `publish_pending` exposes both restored rollback slots and new spends to
+            // read-only clones from RAM while the post-publish checkpoint runs.
+            if blocks.end == end && with_changes {
+                self.spending_txin_index
+                    .update_many_with_previous(stored_updates, Index40::new(TxInIndex::UNSPENT))?;
+                self.spending_txin_index.publish_pending()?;
+                self.unpublished = Some(stamp);
+                continue;
+            }
+
             let _lock = exit.lock();
             if with_changes {
                 // Each stored output an appended block spends was unspent: its undo record
@@ -167,10 +180,8 @@ impl Vecs {
             }
             // The bulk advances the baseline without undo; the protected tail saves its undo
             // before changing stored outputs.
-            self.spending_txin_index.stamped_write_maybe_with_changes(
-                Stamp::from(Height::from(blocks.end)),
-                with_changes,
-            )?;
+            self.spending_txin_index
+                .stamped_write_maybe_with_changes(stamp, with_changes)?;
             self.spending_txin_index.flush()?;
             if !with_changes {
                 info!(
@@ -179,6 +190,18 @@ impl Vecs {
                 );
             }
         }
+        Ok(())
+    }
+
+    /// Writes the tip spends staged during `compute`, after the update has published.
+    pub(crate) fn write_published_state(&mut self) -> Result<()> {
+        let Some(stamp) = self.unpublished.take() else {
+            return Ok(());
+        };
+        let start = Instant::now();
+        self.spending_txin_index.stamped_write_with_changes(stamp)?;
+        self.spending_txin_index.flush()?;
+        info!("Wrote spent outputs in {:.2?}", start.elapsed());
         Ok(())
     }
 }

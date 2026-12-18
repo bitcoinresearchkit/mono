@@ -159,10 +159,11 @@ impl Coinbases {
     ///
     /// At the tip, the spends of the block being computed are read in the update that indexes them:
     /// Mappings, which Outputs depends on, has already extended its input heights to every indexed
-    /// input; Outputs, which runs before this plugin in its branch, has written their spends; and a
-    /// compute reads outside any request's read scope, so `spending_txin_height` serves every spend
-    /// written (its published-spend rule bounds only requests). This plugin's rows publish with the
-    /// rest of the update, so no request sees them ahead of those spends.
+    /// input; Outputs, which runs before this plugin in its branch, has staged their spends into
+    /// its read-only overlay; and a compute reads outside any request's read scope, so
+    /// `spending_txin_height` serves every staged spend (its published-spend rule bounds only
+    /// requests). This plugin's rows publish with the rest of the update, so no request sees them
+    /// ahead of those spends.
     fn events(
         &self,
         spend_heights: &HeightOfVec<TxOutIndex, TxInIndex>,

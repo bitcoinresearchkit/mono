@@ -48,7 +48,30 @@ where
         let offset = HEADER_OFFSET + from * size_of::<T>();
         let bytes = (to - from) * size_of::<T>();
         if self.region.prefers_mmap(offset, bytes) {
-            RawMmapSource::<T, S>::new_from_parts(self.region, stored, from, to).read_into(out);
+            // Borrows only `[from, to)` under `region.access` (never a full-region `Reader`
+            // slice), keeping gap reads sound alongside `write_indexed_unread`.
+            let found = self.region.with_read_range(offset, bytes, |slice| {
+                let count = to - from;
+                let ptr = slice.as_ptr();
+                if S::IS_NATIVE_LAYOUT && (ptr as usize).is_multiple_of(align_of::<T>()) {
+                    // SAFETY: `slice` is `count * size_of::<T>()` bytes from `with_read_range`,
+                    // aligned for `T`, and `S::IS_NATIVE_LAYOUT` guarantees `T`'s layout.
+                    out.extend_from_slice(unsafe {
+                        std::slice::from_raw_parts(ptr.cast::<T>(), count)
+                    });
+                } else {
+                    out.reserve(count);
+                    for i in 0..count {
+                        // SAFETY: `slice` is `count * size_of::<T>()` bytes from `with_read_range`,
+                        // so `ptr.add(i * size_of::<T>())` covers a valid `size_of::<T>()`-byte read.
+                        out.push(unsafe { S::read_from_ptr(ptr, i * size_of::<T>()) });
+                    }
+                }
+            });
+            debug_assert!(
+                found.is_some(),
+                "RawPersisted::read range [{from}..{to}) past region len"
+            );
         } else {
             RawIoSource::<T, S>::new_from_parts(self.region, stored, from, to).read_into(out);
         }
