@@ -233,7 +233,7 @@ impl Pages {
                 // (Only a page that makes the addresses under its folder is served at them.)
                 let own = format!("{prefix}/");
                 if let Some(below) = pages.keys().filter(|address| **address != own).min()
-                    && !template.routes
+                    && template.routes.is_none()
                 {
                     return Err(format!(
                         "{below} is under a page that doesn't make it: its head needs {}",

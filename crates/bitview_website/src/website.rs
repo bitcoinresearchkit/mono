@@ -1,5 +1,5 @@
 use std::{
-    collections::{BTreeMap, BTreeSet, HashMap, HashSet},
+    collections::{BTreeMap, BTreeSet, HashMap},
     fmt::Write,
     path::{Path, PathBuf},
     sync::OnceLock,
@@ -24,12 +24,21 @@ struct Served {
 }
 
 /// A file as served: its bytes (its scripts, styles and pages minified), their hash, and a page's `policy` and
-/// whether it makes the addresses under its folder (`ROUTES`).
+/// how it answers the addresses under its folder (`ROUTES`).
 struct Entry {
     contents: Bytes,
     hash: String,
     policy: Option<HeaderValue>,
-    routes: bool,
+    routes: Option<Routes>,
+}
+
+/// How a page answers the addresses under its folder, as its head declares (`ROUTES`).
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Routes {
+    /// It reads its own address and says what's there, or that nothing is (Explorer's blocks, Studio's presets).
+    Client,
+    /// Only the addresses its page info lists are its own (a page's sections); any other is the site's 404.
+    Listed,
 }
 
 static SERVED: OnceLock<Served> = OnceLock::new();
@@ -52,8 +61,8 @@ pub(crate) struct File {
     pub(crate) content_type: &'static str,
     /// A page's `policy`.
     pub(crate) policy: Option<HeaderValue>,
-    /// Whether it's a page that makes the addresses under its folder (`ROUTES`).
-    pub(crate) routes: bool,
+    /// How a page answers the addresses under its folder (`ROUTES`), if it does.
+    pub(crate) routes: Option<Routes>,
 }
 
 impl File {
@@ -146,7 +155,7 @@ pub(crate) fn get_file(path: &str) -> Result<File, Error> {
             .skip(1)
             .take_while(|folder| !folder.as_os_str().is_empty())
             .find_map(|folder| files.get_key_value(folder.join("index.html").as_path()))?;
-        entry.routes.then(|| File::new(page, entry))
+        entry.routes.is_some().then(|| File::new(page, entry))
     };
     [path.to_path_buf(), path.join("index.html")]
         .iter()
@@ -155,38 +164,48 @@ pub(crate) fn get_file(path: &str) -> Result<File, Error> {
         .ok_or_else(Error::not_found)
 }
 
-/// How a page declares, in its head, that it makes the addresses under its folder: it reads its own address, and the
-/// server answers each with it. Its page info, if it has one, lists which exist; else every one does. A `<meta>`'s
-/// attributes, exactly these in this order (`routes_tag`).
-const ROUTES: [(&str, &str); 2] = [("name", "routes"), ("content", "client")];
+/// How a page declares, in its head, that the server answers the addresses under its folder with it: `client`, it
+/// reads its own address (its page info, if it has one, lists which exist; else every one does); `listed`, its page
+/// info lists them all (`Routes`). A `<meta>`'s attributes, exactly these in this order, the content one of the two
+/// (`routes_tag`).
+const ROUTES: (&str, &str, [(&str, Routes); 2]) = ("name", "routes", [("client", Routes::Client), ("listed", Routes::Listed)]);
 
 /// `ROUTES` as a page writes it.
 pub(crate) fn routes_tag() -> String {
-    let attributes: Vec<String> = ROUTES.iter().map(|(name, value)| format!("{name}=\"{value}\"")).collect();
-    format!("<meta {} />", attributes.join(" "))
+    let (key, name, contents) = ROUTES;
+    let contents: Vec<&str> = contents.iter().map(|(content, _)| *content).collect();
+    format!("<meta {key}=\"{name}\" content=\"{}\" />", contents.join("|"))
 }
 
-/// Whether the page at `path` declares `ROUTES`. Any other `<meta>` of its name is an error, as is one after `<body>`
+/// What the page at `path` declares of `ROUTES`. Any other `<meta>` of its name is an error, as is one after `<body>`
 /// (every page has one) or a declaration where no address reaches it: on the root's page, or a page not a folder's.
-fn routes(path: &Path, page: &str) -> Result<bool, String> {
-    let [(key, name), _] = ROUTES;
-    let (mut routes, mut in_body) = (false, false);
+fn routes(path: &Path, page: &str) -> Result<Option<Routes>, String> {
+    let (key, name, contents) = ROUTES;
+    let (mut routes, mut in_body) = (None, false);
     minify::tags(page, |tag, attributes, _, at| {
         in_body |= tag == "body";
         if tag == "meta" && minify::attribute(attributes, key).is_some_and(|written| written.eq_ignore_ascii_case(name)) {
-            if routes || in_body || *attributes != ROUTES {
-                return Err(format!(
-                    "Declare routes once, in the head, exactly as {}: line {}",
-                    routes_tag(),
-                    minify::line(page, at)
-                ));
+            let declared = match attributes {
+                [(k, n), ("content", content)] if *k == key && *n == name => {
+                    contents.iter().find(|(written, _)| written == content).map(|(_, routes)| *routes)
+                }
+                _ => None,
+            };
+            match declared {
+                Some(declared) if routes.is_none() && !in_body => routes = Some(declared),
+                _ => {
+                    return Err(format!(
+                        "Declare routes once, in the head, exactly as {}: line {}",
+                        routes_tag(),
+                        minify::line(page, at)
+                    ));
+                }
             }
-            routes = true;
         }
         Ok(())
     })?;
     let below_root = path.parent().is_some_and(|folder| !folder.as_os_str().is_empty());
-    if routes && !(below_root && path.ends_with("index.html")) {
+    if routes.is_some() && !(below_root && path.ends_with("index.html")) {
         return Err(format!("Only a folder's page below the root answers its addresses: no {}", routes_tag()));
     }
     Ok(routes)
@@ -210,16 +229,14 @@ impl Served {
         let mut errors = Vec::new();
         // The pages that make the addresses under their folder, read as written, so an error names the line there.
         // (A page that isn't UTF-8 is reported once, by `as_served`.)
-        let routing: HashSet<&Path> = files
+        let routing: HashMap<&Path, Routes> = files
             .iter()
-            .filter(|file| {
-                let Ok(page) = std::str::from_utf8(file.contents()) else {
-                    return false;
-                };
-                content_type(file.path()) == "text/html"
-                    && kept(&mut errors, file.path(), routes(file.path(), page)).unwrap_or(false)
+            .filter_map(|file| {
+                let page = std::str::from_utf8(file.contents()).ok()?;
+                let routes = (content_type(file.path()) == "text/html")
+                    .then(|| kept(&mut errors, file.path(), routes(file.path(), page)).flatten())??;
+                Some((file.path(), routes))
             })
-            .map(|file| file.path())
             .collect();
         let files: Vec<(&Path, Bytes)> = files
             .into_iter()
@@ -284,7 +301,7 @@ impl Served {
             .zip(&hashes)
             .filter_map(|((path, contents), file_hash)| {
                 let result = if content_type(path) == "text/html" {
-                    let routes = routing.contains(path);
+                    let routes = routing.get(path).copied();
                     std::str::from_utf8(&contents)
                         .map_err(|e| e.to_string())
                         .and_then(|html| {
@@ -315,7 +332,7 @@ impl Served {
                         contents,
                         hash: file_hash.clone(),
                         policy: None,
-                        routes: false,
+                        routes: None,
                     })
                 };
                 kept(&mut errors, path, result).map(|served| (path, served))

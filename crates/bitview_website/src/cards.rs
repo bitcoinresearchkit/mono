@@ -197,7 +197,7 @@ pub(crate) fn admit(pages: &Pages) {
             for address in pages.carded(&index) {
                 addresses.insert(address.to_owned(), name.clone());
             }
-            if website::get_file(&index).is_ok_and(|page| page.routes) && !pages.has_info(Path::new(&index)) {
+            if website::get_file(&index).is_ok_and(|page| page.routes.is_some()) && !pages.has_info(Path::new(&index)) {
                 places.insert(name.as_str());
             }
         }
