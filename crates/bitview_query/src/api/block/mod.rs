@@ -22,6 +22,59 @@ pub use range_v1::ResolvedBlocksV1;
 pub(crate) use stale::StaleBlocks;
 pub use timestamp::ResolvedBlockTimestamp;
 
+/// Sorted unique row indexes expanded with each row's successor (`row + 1 < len`) so a monotonic
+/// `first_*_index` column yields every requested `(first, next)` span in one sorted batch read.
+struct AdjacentRows {
+    rows: Vec<usize>,
+    len: usize,
+}
+
+impl AdjacentRows {
+    fn new(indices: &[usize], len: usize) -> Self {
+        debug_assert!(
+            indices.windows(2).all(|w| w[0] < w[1]),
+            "AdjacentRows requires strictly ascending indices"
+        );
+        let mut rows = Vec::with_capacity(indices.len() * 2);
+        for &row in indices {
+            if rows.last() != Some(&row) {
+                rows.push(row);
+            }
+            if row + 1 < len {
+                rows.push(row + 1);
+            }
+        }
+        Self { rows, len }
+    }
+
+    fn as_slice(&self) -> &[usize] {
+        &self.rows
+    }
+
+    /// Pairs each requested `row` (the sorted slice passed to [`Self::new`]) with
+    /// `(values[row], values[row + 1] or end)`.
+    fn spans<'a, T: Copy>(
+        &'a self,
+        indices: &'a [usize],
+        values: &'a [T],
+        end: T,
+    ) -> impl Iterator<Item = (T, T)> + 'a {
+        let mut pos = 0;
+        indices.iter().map(move |&row| {
+            while self.rows[pos] < row {
+                pos += 1;
+            }
+            let first = values[pos];
+            let next = if row + 1 < self.len {
+                values[pos + 1]
+            } else {
+                end
+            };
+            (first, next)
+        })
+    }
+}
+
 impl Query {
     pub(crate) fn height_by_hash_at(&self, hash: &BlockHash, guard: &ReadPin) -> Result<Height> {
         let height = self
