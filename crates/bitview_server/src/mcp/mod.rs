@@ -159,7 +159,7 @@ impl AppState {
                 "type": "text",
                 "text": format!(
                     "A series id in this call is an earlier id, answering as the series it names now, \
-                     with the same meaning and unit; by its current id this call is {canonical}"
+                     with the same meaning and unit; by its current id this call is `GET {canonical}`"
                 ),
             }));
         }
@@ -269,5 +269,5 @@ impl Got {
 fn canonical_request(headers: &HeaderMap) -> Option<String> {
     let link = headers.get(LINK)?.to_str().ok()?;
     let url = link.strip_suffix(r#">; rel="canonical""#)?.strip_prefix('<')?;
-    Some(format!("`GET {url}`"))
+    Some(url.to_owned())
 }
