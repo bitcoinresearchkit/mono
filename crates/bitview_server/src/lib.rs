@@ -240,7 +240,7 @@ pub async fn app(query: &AsyncQuery, config: ServerConfig) -> Result<Router> {
         None => router,
     };
 
-    let (router, openapi) = finish_openapi(router);
+    let (router, openapi) = finish_openapi(router, config.max_weight);
     let router = router.layer(Extension(Arc::new(OpenApiBodies::new(&openapi))));
     // Beside the API's layers, not under them: a tool call's API request is the one line it logs.
     #[cfg(feature = "full-api")]
@@ -253,8 +253,9 @@ pub async fn app(query: &AsyncQuery, config: ServerConfig) -> Result<Router> {
 
 pub fn finish_openapi<S: Clone + Send + Sync + 'static>(
     router: ApiRouter<S>,
+    max_series_value_bytes: usize,
 ) -> (Router<S>, OpenApi) {
-    let mut openapi = create_openapi();
+    let mut openapi = create_openapi(max_series_value_bytes);
     let router = router.finish_api(&mut openapi);
     (router, openapi)
 }
