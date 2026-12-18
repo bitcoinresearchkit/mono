@@ -3,7 +3,7 @@ use bitview_primitives::Count;
 use brk_types::{OutputType, Sats};
 use vecdb::VecIndex;
 
-use super::{AddrCache, TxCounts};
+use super::{ExposedLookup, TxCounts};
 
 /// What a block spent from addresses exposed before the spending transaction, and the parts of it
 /// that landed on addresses whose key was still hidden. A transaction's outputs belong to all its
@@ -21,12 +21,12 @@ pub struct Outflow {
 impl Outflow {
     /// Walks the transactions of block `height` once the batch's receipts and spends are applied to
     /// `addresses`.
-    pub fn of_block(
+    pub(crate) fn of_block(
         height: usize,
         batch: &Batch<'_>,
         columns: &BatchColumns,
         txs: &TxCounts,
-        addresses: &AddrCache,
+        addresses: &impl ExposedLookup,
     ) -> Self {
         let mut outflow = Self::default();
         let len = |count: Count| u64::from(count) as usize;

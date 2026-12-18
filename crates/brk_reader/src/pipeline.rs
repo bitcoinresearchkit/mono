@@ -2,8 +2,6 @@
 //! frame, and read the bodies in chain order. Core writes blocks out of height order, so a block
 //! found before its turn waits as a position (its file, offset and header), never as bytes.
 
-#[cfg(target_os = "macos")]
-use std::os::fd::AsRawFd;
 use std::{fs::File, io, mem, os::unix::fs::FileExt, path::Path, sync::Arc, thread};
 
 use bitcoin::block::Header;
@@ -333,10 +331,6 @@ fn read_block(
 /// also drop the tip's block, which its other readers want next.
 fn open_past_cache(path: &Path) -> io::Result<File> {
     let file = File::open(path)?;
-    // SAFETY: an advisory flag on an open descriptor; a failure only leaves caching on.
-    #[cfg(target_os = "macos")]
-    unsafe {
-        libc::fcntl(file.as_raw_fd(), libc::F_NOCACHE, 1);
-    }
+    rawdb::set_page_cache(&file, false);
     Ok(file)
 }

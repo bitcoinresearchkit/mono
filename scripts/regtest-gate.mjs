@@ -91,9 +91,11 @@ function unlistedYear() {
 
 const btcDir = join(work, "bitcoind");
 const bvDir = join(work, "bitview");
+const bvTwoLegDir = join(work, "bitview-two-leg");
 const bvLogPath = join(work, "bitviewd.log");
 mkdirSync(btcDir, { recursive: true });
 mkdirSync(bvDir, { recursive: true });
+mkdirSync(bvTwoLegDir, { recursive: true });
 const [rpcPort, serverPort] = freePorts(2);
 const base = `http://127.0.0.1:${serverPort}`;
 
@@ -259,13 +261,13 @@ async function json(/** @type {string} */ path) {
   failures.add(`${res.status} ${path} ${res.body.slice(0, 200)}`);
 }
 
-function startServer() {
+function startServer(dir = bvDir) {
   // Both streams in one log the gate reads for panics, appended: the restart keeps the first run's lines.
   const out = openSync(bvLogPath, "a");
   // bitviewd reads the blocks and the cookie bitcoind wrote and writes its own dir; it serves its port and connects to
   // bitcoind's RPC, logging in as real users' bitviewd does (bitcoind writes the cookie whatever -rpcauth says).
   server = Bun.spawn(
-    [...confined(bitviewd, { rw: bvDir, ro: btcDir, serve: serverPort, connect: rpcPort }), "--bitviewdir", bvDir,
+    [...confined(bitviewd, { rw: dir, ro: btcDir, serve: serverPort, connect: rpcPort }), "--bitviewdir", dir,
       "--serverbind", "127.0.0.1", "--serverport", String(serverPort), "--bitcoindir", btcDir,
       "--blocksdir", join(btcDir, "regtest/blocks"), "--rpcconnect", "127.0.0.1", "--rpcport", String(rpcPort), "--rpccookiefile", join(btcDir, "regtest/.cookie")],
     { stdout: out, stderr: out, env: daemonEnv },
@@ -625,26 +627,105 @@ async function run() {
     return /** @type {string} */ (await rpc("sendrawtransaction", [signed.hex]));
   };
 
-  for (let i = 0; i < BLOCKS; i++) {
-    if (i > 110 && i % 3 === 0) await spend();
+  // Two-leg incremental sync vs from-zero bulk sync parity: leg 1 stops at block 10 (before any spend), so leg 2
+  // replays every spend, single-TXO empty/re-fund (bias 1), multi-TXO empty/re-fund (bias 2) and multi-cycle empty
+  // through the incremental path, while the main dir syncs 0..BLOCKS from zero through the bulk path.
+  const SPLIT = 10;
+  for (let i = 0; i < SPLIT; i++) await mine(addresses[i % addresses.length]);
+  startServer(bvTwoLegDir);
+  await until("two-leg bitviewd's /health (leg 1)", SYNC_SECONDS, () => ok("/health"));
+  await synced();
+  await stop(/** @type {Bun.Subprocess} */ (server), "bitviewd (two-leg leg 1)");
+
+  const reuseSingle = await walletRpc("getnewaddress", ["", "bech32"]);
+  const reuseMulti = await walletRpc("getnewaddress", ["", "legacy"]);
+  const reuseEmpty = await walletRpc("getnewaddress", ["", "p2sh-segwit"]);
+  const reuseAddresses = [reuseSingle, reuseMulti, reuseEmpty];
+
+  /** Sweeps every confirmed UTXO currently held by `addr` back to `miner`, emptying `addr`. */
+  const emptyAddress = async (/** @type {string} */ addr) => {
+    const utxos = /** @type {Array<{txid: string, vout: number, amount: number}>} */ (
+      await walletRpc("listunspent", [1, 9999999, [addr]])
+    );
+    if (utxos.length === 0) throw new Error(`expected UTXOs on ${addr} to empty`);
+    const total = utxos.reduce((sum, u) => sum + u.amount, 0);
+    const inputs = utxos.map(({ txid, vout }) => ({ txid, vout }));
+    const raw = await walletRpc("createrawtransaction", [inputs, { [miner]: Number((total - 0.0001).toFixed(8)) }]);
+    const signed = await walletRpc("signrawtransactionwithwallet", [raw]);
+    await rpc("sendrawtransaction", [signed.hex]);
+  };
+
+  for (let i = SPLIT; i < BLOCKS; i++) {
+    if (i > 110 && i % 3 === 0 && (i < 120 || i > 128)) await spend();
+    // Exercise BulkAddrCache's WasEmpty bias=1 (1 TXO -> empty -> re-fund), bias=2 (2 TXOs -> empty -> re-fund),
+    // and multi-cycle empty ending empty so bulk-vs-two-leg parity guards every bias transition.
+    if (i === 120) {
+      await walletRpc("sendtoaddress", [reuseSingle, "0.50000000"]);
+      await walletRpc("sendtoaddress", [reuseMulti, "0.25000000"]);
+      await walletRpc("sendtoaddress", [reuseMulti, "0.35000000"]);
+      await walletRpc("sendtoaddress", [reuseEmpty, "0.20000000"]);
+      await walletRpc("sendtoaddress", [reuseEmpty, "0.30000000"]);
+    } else if (i === 122) {
+      await emptyAddress(reuseSingle);
+      await emptyAddress(reuseMulti);
+      await emptyAddress(reuseEmpty);
+    } else if (i === 124) {
+      await walletRpc("sendtoaddress", [reuseSingle, "0.40000000"]);
+      await walletRpc("sendtoaddress", [reuseMulti, "0.45000000"]);
+      await walletRpc("sendtoaddress", [reuseEmpty, "0.15000000"]);
+    } else if (i === 126) {
+      await emptyAddress(reuseSingle);
+      await emptyAddress(reuseEmpty);
+    } else if (i === 128) {
+      await walletRpc("sendtoaddress", [reuseSingle, "0.30000000"]);
+    }
     await mine(addresses[i % addresses.length]);
   }
   log(`mined ${BLOCKS} blocks, the last dated ${new Date(clock * 1000).toISOString().slice(0, 16)}`);
+
+  const iso = async (/** @type {number} */ at) =>
+    new Date((await rpc("getblockheader", [await rpc("getblockhash", [at])])).time * 1000).toISOString().replace(".000Z", "Z");
+  const times = { genesis: await iso(0), first: await iso(1) };
+
+  startServer(bvTwoLegDir);
+  await until("two-leg bitviewd's /health (leg 2)", SYNC_SECONDS, () => ok("/health"));
+  await synced();
+  const heightLeaves = (await seriesLeaves())
+    .filter(({ indexes }) => indexes.includes("height"))
+    .map(({ name }) => ({ name, indexes: ["height"] }));
+  const checkedAddresses = [...addresses, ...reuseAddresses];
+  /** @type {Request[]} */
+  const parityUrls = [
+    ...(await bulkRequests(heightLeaves, times)).map((url) => /** @type {Request} */ (["/api/series/bulk", url, true])),
+    ...checkedAddresses.map((addr) => /** @type {Request} */ (["/api/address/{address}", `/api/address/${addr}`, true])),
+  ];
+  const twoLeg = await ask("two-leg incremental walk", parityUrls, true);
+  await stop(/** @type {Bun.Subprocess} */ (server), "bitviewd (two-leg leg 2)");
+  rmSync(bvTwoLegDir, { recursive: true, force: true });
 
   startServer();
   await until("bitviewd's /health", SYNC_SECONDS, () => ok("/health"));
   await synced();
   log("bitviewd synced from zero");
+  const fromZero = await ask("from-zero bulk walk", parityUrls, true);
+  let parityDiffs = 0;
+  for (const url of new Set([...twoLeg.keys(), ...fromZero.keys()])) {
+    if (twoLeg.get(url) !== fromZero.get(url)) {
+      failures.add(`from-zero bulk differs from two-leg incremental: ${url}`);
+      parityDiffs++;
+    }
+  }
+  log(`${fromZero.size} bulk-vs-two-leg answers compared, ${parityDiffs} differ`);
 
-  // A reorg: the last 3 blocks replaced by 4 others, with payments of their own.
+  // A reorg: the last 6 blocks replaced by 7 others, with payments of their own.
   const height = await rpc("getblockcount");
-  const orphan = await rpc("getblockhash", [height - 2]);
+  const orphan = await rpc("getblockhash", [height - 5]);
   await rpc("invalidateblock", [orphan]);
   await spend();
-  for (let i = 0; i < 4; i++) await mine();
+  for (let i = 0; i < 7; i++) await mine();
   await synced();
-  await agreed("after the reorg", addresses);
-  log(`followed a reorg replacing 3 blocks from ${height - 2}`);
+  await agreed("after the reorg", checkedAddresses);
+  log(`followed a reorg replacing 6 blocks from ${height - 5}`);
   await settleWallet();
 
   // One block mined with the mempool published, in a call of its own (two in one call make no audit), and its audit
@@ -663,9 +744,6 @@ async function run() {
   const paid = tipBlock.tx.find((/** @type {any} */ tx) => tx.vin[0].txid);
   if (!paid) throw new Error(`tip ${tip} holds no payment, only its coinbase: the Txid values need one`);
   const genesis = await rpc("getblockhash", [0]);
-  const iso = async (/** @type {number} */ at) =>
-    new Date((await rpc("getblockheader", [await rpc("getblockhash", [at])])).time * 1000).toISOString().replace(".000Z", "Z");
-  const times = { genesis: await iso(0), first: await iso(1) };
   const day = new Date(tipBlock.time * 1000).toISOString().slice(0, 10);
 
   const specText = (await get("/openapi.json")).body;

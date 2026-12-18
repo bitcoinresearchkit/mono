@@ -7,6 +7,7 @@ mod region;
 
 #[cfg(unix)]
 pub use database::data_file::advise_read;
+pub use database::data_file::set_page_cache;
 pub use database::Database;
 pub use error::{Error, Result};
 pub use region::{Reader, Region, RegionMetadata};

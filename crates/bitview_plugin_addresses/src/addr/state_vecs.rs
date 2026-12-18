@@ -3,8 +3,12 @@ use std::{
     time::{Duration, Instant},
 };
 
-use bitview_primitives::{ByAddrType, ExtendedEmptyAddressIndex, FundedAddressIndex, TypeIndex};
-use crate::addr::{AddressState, DecodedAddrState, EmptyAddressData, FundedAddressData};
+use bitview_primitives::{
+    AddrTypeId, ByAddrType, ExtendedEmptyAddressIndex, FundedAddressIndex, TypeIndex,
+};
+use crate::addr::{
+    AddressState, DecodedAddrState, EmptyAddressData, FundedAddressData, FundedAddressDataCompact,
+};
 use bitview_traversable::{IndexMap, Traversable, TreeNode};
 use brk_error::{Error, OptionData, Result};
 use brk_types::{Height, OutputType, Version};
@@ -173,6 +177,67 @@ macro_rules! addr_state_vecs {
                     )+
                 });
                 results.into_iter().try_for_each(|(_, result)| result)
+            }
+
+            #[inline]
+            pub(crate) fn push_bulk_funded(&mut self, data: FundedAddressData) -> FundedAddressIndex {
+                let idx = FundedAddressIndex::from(self.funded.len());
+                self.funded.push(data);
+                idx
+            }
+
+            #[inline]
+            pub(crate) fn push_bulk_extended_empty(
+                &mut self,
+                data: EmptyAddressData,
+            ) -> ExtendedEmptyAddressIndex {
+                let idx = ExtendedEmptyAddressIndex::from(self.extended_empty.len());
+                self.extended_empty.push(data);
+                idx
+            }
+
+            /// Reserves region capacity ahead of a from-zero sequential bulk fill.
+            pub(crate) fn reserve_bulk(
+                &mut self,
+                totals: &ByAddrType<usize>,
+                total_funded: usize,
+            ) -> Result<()> {
+                debug_assert_eq!(self.funded.len(), 0);
+                debug_assert_eq!(self.extended_empty.len(), 0);
+                if total_funded > 0 {
+                    self.funded.region().reserve_capacity(
+                        total_funded * size_of::<FundedAddressDataCompact>() + 4096,
+                    )?;
+                }
+                $(
+                    debug_assert_eq!(self.$field.len(), 0);
+                    if totals.$field > 0 {
+                        self.$field.region().reserve_capacity(
+                            totals.$field * size_of::<AddressState>() + 4096,
+                        )?;
+                    }
+                )+
+                Ok(())
+            }
+
+            /// Appends one reduced stripe of primary records and flushes it alongside any new
+            /// funded/extended-empty payloads so memory stays bounded across stripes.
+            pub(crate) fn write_bulk_stripe(
+                &mut self,
+                id: AddrTypeId,
+                primaries: &[AddressState],
+            ) -> Result<()> {
+                match id {
+                    $(
+                        AddrTypeId::$variant => {
+                            self.$field.extend(primaries.iter().copied());
+                            self.$field.write()?;
+                        }
+                    )+
+                }
+                self.funded.write()?;
+                self.extended_empty.write()?;
+                Ok(())
             }
         }
 

@@ -11,4 +11,4 @@ pub use addr_state::AddressState;
 pub use decoded_addr_state::DecodedAddrState;
 pub use empty_addr_data::EmptyAddressData;
 pub use funded_addr_data::FundedAddressData;
-use funded_addr_data_compact::FundedAddressDataCompact;
+pub(crate) use funded_addr_data_compact::FundedAddressDataCompact;

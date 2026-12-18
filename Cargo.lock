@@ -453,6 +453,7 @@ dependencies = [
  "schemars",
  "serde",
  "smallvec",
+ "tempfile",
  "tracing",
  "vecdb",
 ]
@@ -1398,7 +1399,6 @@ dependencies = [
  "brk_types",
  "crossbeam-channel",
  "derive_more",
- "libc",
  "parking_lot",
  "rawdb",
  "rustc-hash",

@@ -43,8 +43,7 @@ impl DataFile {
         #[cfg(target_os = "macos")]
         let uncached = {
             let uncached = File::options().read(true).write(true).open(path)?;
-            // SAFETY: an advisory flag on an open descriptor; a failure only leaves caching on.
-            unsafe { libc::fcntl(uncached.as_raw_fd(), libc::F_NOCACHE, 1) };
+            set_page_cache(&uncached, false);
             uncached
         };
         Ok(Self {
@@ -177,6 +176,19 @@ impl DataFile {
     pub(crate) fn punch_hole(&self, start: usize, len: usize) -> Result<()> {
         punch_hole(&self.file, start, len)
     }
+}
+
+/// Toggles OS page caching on `file` (`F_NOCACHE` on macOS; no-op elsewhere). Passing `false`
+/// prevents large sequential scans or temporary spills from evicting warm working-set pages;
+/// pages already cached are still served from the cache.
+pub fn set_page_cache(file: &File, cached: bool) {
+    #[cfg(target_os = "macos")]
+    // SAFETY: an advisory flag on an open descriptor; a failure only leaves caching unchanged.
+    unsafe {
+        libc::fcntl(file.as_raw_fd(), libc::F_NOCACHE, i32::from(!cached));
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = (file, cached);
 }
 
 /// Asks the kernel to start reading a range of `file` into the page cache, without waiting for

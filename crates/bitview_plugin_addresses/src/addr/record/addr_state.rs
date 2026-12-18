@@ -110,6 +110,16 @@ impl AddressState {
     }
 
     #[inline(always)]
+    pub(crate) fn raw(self) -> u32 {
+        self.0
+    }
+
+    #[inline(always)]
+    pub(crate) fn from_raw(raw: u32) -> Self {
+        Self(raw)
+    }
+
+    #[inline(always)]
     pub fn decode(self) -> DecodedAddrState {
         let payload = self.0 & PAYLOAD_MASK;
         match self.0 & TAG_MASK {

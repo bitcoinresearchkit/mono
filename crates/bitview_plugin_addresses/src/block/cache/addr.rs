@@ -12,6 +12,8 @@ use crate::{
     compute::AddrReaders,
 };
 
+use super::lookup::ExposedLookup;
+
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(transparent)]
 struct AddressKey(u64);
@@ -175,46 +177,6 @@ impl AddrCache {
             .map(|((output_type, addrs), exposed_by)| (output_type, addrs, exposed_by))
     }
 
-    /// Once the batch is applied, whether an address it touches had its key shown before
-    /// transaction `tx_index`. P2A has no key to show or hide.
-    #[inline]
-    pub fn was_exposed_before(
-        &self,
-        output_type: OutputType,
-        type_index: TypeIndex,
-        tx_index: TxIndex,
-    ) -> bool {
-        output_type.pubkey_exposed_at_funding()
-            || output_type.pubkey_exposed_by_spending()
-                && self
-                    .exposing_tx(output_type, type_index)
-                    .is_none_or(|exposing| exposing < tx_index)
-    }
-
-    /// Once the batch is applied, whether an address it touches had its key still hidden after
-    /// transaction `tx_index`.
-    #[inline]
-    pub fn was_hidden_after(
-        &self,
-        output_type: OutputType,
-        type_index: TypeIndex,
-        tx_index: TxIndex,
-    ) -> bool {
-        output_type.pubkey_exposed_by_spending()
-            && self
-                .exposing_tx(output_type, type_index)
-                .is_some_and(|exposing| exposing > tx_index)
-    }
-
-    /// The transaction of the batch that exposed the address, `None` if an earlier batch's did.
-    #[inline]
-    fn exposing_tx(&self, output_type: OutputType, type_index: TypeIndex) -> Option<TxIndex> {
-        self.exposed_by[shard_of(type_index)]
-            .get_unwrap(output_type)
-            .get(&type_index)
-            .copied()
-    }
-
     /// Persist pending address states. Each table keeps room for as many addresses as it just
     /// held, so a type the chain moved away from stops holding its peak.
     /// Records each address's final data in `changed` too, when given.
@@ -234,5 +196,15 @@ impl AddrCache {
             }
         }
         Ok(())
+    }
+}
+
+impl ExposedLookup for AddrCache {
+    #[inline]
+    fn exposing_tx(&self, output_type: OutputType, type_index: TypeIndex) -> Option<TxIndex> {
+        self.exposed_by[shard_of(type_index)]
+            .get_unwrap(output_type)
+            .get(&type_index)
+            .copied()
     }
 }
