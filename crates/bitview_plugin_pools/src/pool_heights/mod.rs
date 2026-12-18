@@ -138,19 +138,33 @@ impl PoolHeights {
         self.0.store(Arc::new(snapshot));
     }
 
-    pub fn block_numbers(&self, slugs: &[PoolSlug], first_height: Height) -> Vec<u64> {
+    fn block_numbers_iter<'a>(
+        &self,
+        pairs: impl IntoIterator<Item = (&'a PoolSlug, usize)>,
+    ) -> Vec<u64> {
         let snapshot = self.0.load();
-        let first_height = first_height.to_usize();
-
-        slugs
-            .iter()
-            .enumerate()
-            .map(|(offset, slug)| {
+        pairs
+            .into_iter()
+            .map(|(slug, height)| {
                 snapshot.by_pool.get(slug).map_or(0, |record| {
-                    Self::cumulative_count(&record.heights, first_height + offset) as u64
+                    Self::cumulative_count(&record.heights, height) as u64
                 })
             })
             .collect()
+    }
+
+    pub fn block_numbers(&self, slugs: &[PoolSlug], first_height: Height) -> Vec<u64> {
+        let first = first_height.to_usize();
+        self.block_numbers_iter(
+            slugs
+                .iter()
+                .enumerate()
+                .map(|(offset, slug)| (slug, first + offset)),
+        )
+    }
+
+    pub fn block_numbers_at(&self, slugs: &[PoolSlug], heights: &[usize]) -> Vec<u64> {
+        self.block_numbers_iter(slugs.iter().zip(heights.iter().copied()))
     }
 
     pub fn latest_heights(

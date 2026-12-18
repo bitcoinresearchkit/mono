@@ -51,21 +51,53 @@ impl Query {
     pub(crate) fn audit_range(&self, begin: usize, end: usize, pin: &ReadPin) -> Result<Vec<Option<Summary>>> {
         debug_assert!(end <= usize::from(pin.lengths().height), "audit range past the pin");
         let all = self.0.audits.load();
-        if all.is_empty() { return Ok(vec![None; end - begin]); }
-        let hashes = self.block_hashes(begin, end)?;
-        Ok(hashes.into_iter().enumerate().map(|(i, hash)| audit_of(&all, begin + i, hash)).collect())
+        let Some(first) = all.first().map(|s| usize::from(s.height)) else {
+            return Ok(vec![None; end - begin]);
+        };
+        if end <= first {
+            return Ok(vec![None; end - begin]);
+        }
+        let read_begin = begin.max(first);
+        let hashes = self.block_hashes(read_begin, end)?;
+        let mut out = vec![None; read_begin - begin];
+        out.extend(
+            hashes
+                .into_iter()
+                .enumerate()
+                .map(|(i, hash)| audit_of(&all, read_begin + i, hash)),
+        );
+        Ok(out)
     }
 
     /// The committed audits of the blocks at `heights` (descending) under `pin`, in that order.
     pub(crate) fn audits_at_heights(&self, heights: &[Height], pin: &ReadPin) -> Result<Vec<Option<Summary>>> {
         debug_assert!(heights.first().is_none_or(|h| *h < pin.lengths().height), "audit height past the pin");
+        debug_assert!(heights.windows(2).all(|pair| pair[0] >= pair[1]), "audit heights out of order");
         let all = self.0.audits.load();
-        if all.is_empty() { return Ok(vec![None; heights.len()]); }
-        let ascending: Vec<_> = heights.iter().rev().map(|h| usize::from(*h)).collect();
+        let Some(first) = all.first().map(|s| s.height) else {
+            return Ok(vec![None; heights.len()]);
+        };
+        let audited_prefix = heights.partition_point(|&h| h >= first);
+        if audited_prefix == 0 {
+            return Ok(vec![None; heights.len()]);
+        }
+        let ascending: Vec<_> = heights[..audited_prefix]
+            .iter()
+            .rev()
+            .map(|h| usize::from(*h))
+            .collect();
         let mut hashes = Vec::with_capacity(ascending.len());
         self.indexer().vecs().blocks.blockhash.read_sorted_into_at(&ascending, &mut hashes);
-        if hashes.len() != ascending.len() { return Err(Error::Internal("Incomplete audit block hashes")); }
-        Ok(heights.iter().zip(hashes.into_iter().rev()).map(|(height, hash)| audit_of(&all, usize::from(*height), hash)).collect())
+        if hashes.len() != ascending.len() {
+            return Err(Error::Internal("Incomplete audit block hashes"));
+        }
+        let mut out: Vec<Option<Summary>> = heights[..audited_prefix]
+            .iter()
+            .zip(hashes.into_iter().rev())
+            .map(|(height, hash)| audit_of(&all, usize::from(*height), hash))
+            .collect();
+        out.resize(heights.len(), None);
+        Ok(out)
     }
 
     pub fn audit_summary(&self, hash: BlockHash) -> Result<Option<AuditSummary>> {

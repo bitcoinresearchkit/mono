@@ -5,8 +5,13 @@ use brk_mempool::audit::Summary;
 use brk_types::{BlockHash, Dollars, Height, TagHasher};
 use vecdb::{ReadableVec, VecIndex};
 
-use super::{ResolvedBlocks, StaleBlocks};
-use crate::{Error, Query, Result};
+use super::{ResolvedBlocks, StaleBlocks, info::overlay_block_v1};
+use crate::{Error, Query, ReadPin, Result};
+
+/// Recent extended block rows kept in RAM per publication, matching mempool's 32-block hot window
+/// so tip requests (`/api/v1/blocks`, `/api/v1/blocks/{height}`, `/api/v1/block/{hash}`) never
+/// re-decode ~32 PCO columns or re-parse headers and coinbases.
+const RECENT_V1_BLOCKS: usize = 32;
 
 /// Blocks and their published prices, held by the blocks' pin.
 pub struct ResolvedBlocksV1 {
@@ -57,7 +62,13 @@ pub(crate) fn blocks_v1_identity<'a>(
 }
 
 impl ResolvedBlocksV1 {
-    fn new(blocks: ResolvedBlocks, prices: Vec<Dollars>, stale: Arc<StaleBlocks>, audits: Vec<Option<Summary>>, audits_final: bool) -> Result<Self> {
+    fn new(
+        blocks: ResolvedBlocks,
+        prices: Vec<Dollars>,
+        stale: Arc<StaleBlocks>,
+        audits: Vec<Option<Summary>>,
+        audits_final: bool,
+    ) -> Result<Self> {
         let (begin, end) = blocks.range();
         if prices.len() != end - begin {
             return Err(Error::Internal("Incomplete block prices"));
@@ -96,7 +107,25 @@ impl ResolvedBlocksV1 {
     pub fn build(self, query: &Query) -> Result<Vec<BlockInfoV1>> {
         let (begin, end) = self.blocks.range();
         let pin = self.blocks.read_pin(query);
-        let build = query.capture_blocks_v1_range(begin, end, &pin, self.prices, self.stale, self.audits)?;
+        let tip_end = pin.lengths().height.to_usize();
+        let recent_start = tip_end.saturating_sub(RECENT_V1_BLOCKS);
+        if begin < end && begin >= recent_start && end <= tip_end {
+            let cached = query.recent_blocks_v1(pin, self.blocks)?;
+            let slice_start = tip_end - end;
+            let slice_end = tip_end - begin;
+            let mut rows = cached[slice_start..slice_end].to_vec();
+            for (row, &audit) in rows.iter_mut().zip(self.audits.iter().rev()) {
+                overlay_block_v1(row, &self.stale, audit);
+            }
+            return Ok(rows);
+        }
+        let heights: Vec<usize> = (begin..end).collect();
+        let build = query.capture_blocks_v1_heights(
+            heights,
+            &pin,
+            self.prices,
+            Some((self.stale, self.audits)),
+        )?;
         drop(pin);
         drop(self.blocks);
         build()
@@ -104,6 +133,30 @@ impl ResolvedBlocksV1 {
 }
 
 impl Query {
+    fn recent_blocks_v1(&self, pin: ReadPin, blocks: ResolvedBlocks) -> Result<Arc<[BlockInfoV1]>> {
+        let revision = pin.revision();
+        let end = pin.lengths().height.to_usize();
+        let mut pin = Some(pin);
+        let mut blocks = Some(blocks);
+        self.0.recent_blocks_v1.get_or_try_init(revision, || {
+            let pin = pin.take().expect("recent_blocks_v1 builder runs once");
+            let blocks = blocks.take().expect("recent_blocks_v1 builder runs once");
+            let start = end.saturating_sub(RECENT_V1_BLOCKS);
+            let mut prices = Vec::with_capacity(end - start);
+            self.plugins()
+                .price
+                .spot
+                .cents
+                .height
+                .for_each_range_dyn_at(start, end, &mut |cents| prices.push(Dollars::from(cents)));
+            let heights: Vec<usize> = (start..end).collect();
+            let build = self.capture_blocks_v1_heights(heights, &pin, prices, None)?;
+            drop(pin);
+            drop(blocks);
+            Ok(build()?.into())
+        })
+    }
+
     /// Resolve on a worker without materializing or retaining the price history.
     pub fn resolve_blocks_v1(
         &self,
@@ -136,8 +189,8 @@ impl Query {
 }
 
 impl ResolvedBlocks {
-    /// Capture sparse descending V1 rows, then build them without read guards.
-    /// Adjacent heights share a bulk read; supplied prices are never re-read.
+    /// Capture sparse descending V1 rows in one cross-column batch, then build them without read
+    /// guards. Supplied prices are never re-read.
     pub(crate) fn build_v1_heights(
         self,
         query: &Query,
@@ -150,32 +203,17 @@ impl ResolvedBlocks {
         debug_assert_eq!(heights.len(), prices.len());
         debug_assert!(heights.iter().all(|height| *height < pin.lengths().height));
         debug_assert!(heights.windows(2).all(|pair| pair[0] > pair[1]));
-        let mut builders = Vec::new();
-        let mut begin = 0;
-        while begin < heights.len() {
-            let mut end = begin + 1;
-            while end < heights.len() && heights[end].to_usize() + 1 == heights[end - 1].to_usize()
-            {
-                end += 1;
-            }
-            let ascending_prices = prices[begin..end].iter().rev().copied().collect();
-            let ascending_audits = audits[begin..end].iter().rev().copied().collect();
-            builders.push(query.capture_blocks_v1_range(
-                heights[end - 1].to_usize(),
-                heights[begin].to_usize() + 1,
-                &pin,
-                ascending_prices,
-                stale.clone(),
-                ascending_audits,
-            )?);
-            begin = end;
-        }
+        let ascending_heights: Vec<usize> = heights.iter().rev().map(|h| h.to_usize()).collect();
+        let ascending_prices: Vec<Dollars> = prices.iter().rev().copied().collect();
+        let ascending_audits: Vec<Option<Summary>> = audits.iter().rev().copied().collect();
+        let build = query.capture_blocks_v1_heights(
+            ascending_heights,
+            &pin,
+            ascending_prices,
+            Some((stale, ascending_audits)),
+        )?;
         drop(pin);
         drop(self);
-        let mut blocks = Vec::with_capacity(heights.len());
-        for build in builders {
-            blocks.extend(build()?);
-        }
-        Ok(blocks)
+        build()
     }
 }

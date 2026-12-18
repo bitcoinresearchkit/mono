@@ -13,10 +13,56 @@ use brk_types::{
     BlkPosition, BlockHash, CheckedSub, Dollars, FeeRate, Height, Hex, Sats, Timestamp, TxIndex,
     Weight32,
 };
-use vecdb::{ReadableVec, VecIndex};
+use vecdb::{ReadableVec, VecIndex, VecValue};
 
-use super::{StaleBlocks, coinbase::Coinbase, header::HEADER_SIZE};
+use super::{AdjacentRows, StaleBlocks, coinbase::Coinbase, header::HEADER_SIZE};
 use crate::{Error, OptionData, Query, Result, api::mempool_fee_rate};
+
+/// Reads strictly ascending `rows`: uses the contiguous range path when every row is consecutive
+/// (`v1_blocks_height`), falling back to `read_sorted_at` for sparse sets (`pool_blocks`).
+#[inline]
+fn read_heights<I: VecIndex, T: VecValue>(
+    vec: &impl ReadableVec<I, T>,
+    rows: &[usize],
+    contiguous: bool,
+) -> Vec<T> {
+    if rows.is_empty() {
+        Vec::new()
+    } else if contiguous {
+        vec.collect_range_at(rows[0], rows[rows.len() - 1] + 1)
+    } else {
+        vec.read_sorted_at(rows)
+    }
+}
+
+#[inline]
+fn is_contiguous(rows: &[usize]) -> bool {
+    rows.len() <= 1 || rows[rows.len() - 1] - rows[0] + 1 == rows.len()
+}
+
+/// Covers the 80-byte block header, transaction-count varint, and coinbase transaction start.
+const HEADER_AND_COINBASE_BYTES: usize = 4096;
+
+/// Applies per-request mutable overlays (stale-block orphans and block audit summary) onto a
+/// built V1 block row. Used by both the cached recent-rows path and the uncached builder.
+pub(super) fn overlay_block_v1(
+    row: &mut BlockInfoV1,
+    stale: &StaleBlocks,
+    audit: Option<brk_mempool::audit::Summary>,
+) {
+    let id = row.info.id;
+    // Until the list's next read, a reorg can leave a row's own block on it.
+    row.extras.orphans = stale
+        .at(row.info.height)
+        .iter()
+        .filter(|orphan| orphan.hash != id)
+        .cloned()
+        .collect();
+    row.extras.match_rate = audit.map(|s| s.match_percent());
+    row.extras.expected_fees = audit.map(|s| s.expected_fees);
+    row.extras.expected_weight = audit.map(|s| s.expected_weight);
+    row.extras.similarity = audit.map(|s| s.similarity);
+}
 
 impl Query {
     /// The canonical hash at `height` in one published chain view, and whether it lies below
@@ -55,43 +101,82 @@ impl Query {
         end: usize,
         guard: &ReadPin,
     ) -> Result<Vec<BlockInfo>> {
-        let columns = BlockColumns::capture(self, begin, end, guard.lengths())?;
-        let reader = self.reader();
-        // Fixed-size hashes can be read directly without materializing history
-        // or allocating a second array. Taken last: a held reader must not wait
-        // on another vector's writer.
-        let blockhashes = self.indexer().vecs().blocks.blockhash.reader();
+        let heights: Vec<usize> = (begin..end).collect();
+        let tx_rows = AdjacentRows::new(&heights, guard.lengths().height.to_usize());
+        BlockColumns::prefetch(self, &heights, &tx_rows);
+        self.indexer().vecs().blocks.blockhash.prefetch_all_at(&heights);
+        let columns = BlockColumns::capture_heights(self, heights, &tx_rows, guard.lengths())?;
+        let blockhashes = self.indexer().vecs().blocks.blockhash.collect_range_at(begin, end);
+        if blockhashes.len() != columns.len() {
+            return Err(Error::Internal("Incomplete block data"));
+        }
+        let places: Vec<_> = columns
+            .positions
+            .iter()
+            .map(|&position| (position, HEADER_SIZE))
+            .collect();
+        let raw_headers = self.reader().read_raw_batch(&places)?;
         let mut blocks = Vec::with_capacity(columns.len());
         for i in (0..columns.len()).rev() {
-            let id = blockhashes.try_get_at(columns.begin + i).data()?;
-            let raw_header = reader.read_raw_bytes(columns.positions[i], HEADER_SIZE)?;
-            let header = Self::decode_header(&raw_header, &id)?;
-            blocks.push(columns.info(i, id, header, columns.tx_count(i)?));
+            let id = blockhashes[i];
+            let header = Self::decode_header(&raw_headers[i], &id)?;
+            blocks.push(columns.info(i, id, header, columns.tx_counts[i]));
         }
         Ok(blocks)
     }
-    /// Capture every column under one pin, reusing selected prices.
-    /// The returned builder uses only owned values and immutable block files.
-    pub(super) fn capture_blocks_v1_range(
+    /// Capture every column for strictly ascending `heights` under one pin, reusing selected
+    /// prices. All columns are advised together before any is read so the device serves them as
+    /// one batch; the returned builder uses only owned values and immutable block files.
+    pub(super) fn capture_blocks_v1_heights(
         &self,
-        begin: usize,
-        end: usize,
+        heights: Vec<usize>,
         pin: &ReadPin,
         prices: Vec<Dollars>,
-        stale: Arc<StaleBlocks>,
-        audits: Vec<Option<brk_mempool::audit::Summary>>,
+        overlay: Option<(Arc<StaleBlocks>, Vec<Option<brk_mempool::audit::Summary>>)>,
     ) -> Result<impl FnOnce() -> Result<Vec<BlockInfoV1>> + '_> {
-        let columns = BlockColumns::capture(self, begin, end, pin.lengths())?;
-        let (begin, count) = (columns.begin, columns.len());
-        let end = begin + count;
+        let count = heights.len();
         let indexer = self.indexer();
         let plugins = self.plugins();
         let reader = self.reader();
         let all_pools = pools();
 
-        let blockhashes = indexer.vecs().blocks.blockhash.collect_range_at(begin, end);
+        let tx_rows = AdjacentRows::new(&heights, pin.lengths().height.to_usize());
+        if count > 0 {
+            let blocks_vecs = &indexer.vecs().blocks;
+            BlockColumns::prefetch(self, &heights, &tx_rows);
+            blocks_vecs.blockhash.prefetch_all_at(&heights);
+            if bitview_plugin_pools::STORAGE.available() {
+                plugins.pools.block_pool.prefetch_all_at(&heights);
+            }
+            blocks_vecs.segwit_tx_count.prefetch_all_at(&heights);
+            blocks_vecs.segwit_tx_size.prefetch_all_at(&heights);
+            blocks_vecs.segwit_tx_weight.prefetch_all_at(&heights);
+            plugins.mining.rewards.fees.block.sats.prefetch_all_at(&heights);
+            plugins.mining.rewards.coinbase.block.sats.prefetch_all_at(&heights);
+            plugins.inputs.count.block.prefetch_all_at(&heights);
+            plugins.outputs.count.block.prefetch_all_at(&heights);
+            plugins.utxo_set.count.height.prefetch_all_at(&heights);
+            plugins.transactions.transfer_volume.block.sats.prefetch_all_at(&heights);
+            plugins
+                .transactions
+                .fees
+                .effective_fee_rate
+                .distribution
+                .map_with_suffix(|_, v| v.height.prefetch_all_at(&heights));
+            plugins
+                .transactions
+                .fees
+                .fee
+                .distribution
+                .map_with_suffix(|_, v| v.height.prefetch_all_at(&heights));
+        }
+
+        let columns = BlockColumns::capture_heights(self, heights, &tx_rows, pin.lengths())?;
+        let heights = &columns.heights;
+        let contiguous = is_contiguous(heights);
+        let blockhashes = read_heights(&indexer.vecs().blocks.blockhash, heights, contiguous);
         let pool_slugs = if bitview_plugin_pools::STORAGE.available() {
-            let slugs = plugins.pools.block_pool.collect_range_at(begin, end);
+            let slugs = read_heights(&plugins.pools.block_pool, heights, contiguous);
             if slugs.len() != count {
                 return Err(Error::Internal("Incomplete block pool data"));
             }
@@ -99,50 +184,21 @@ impl Query {
         } else {
             Vec::new()
         };
-        let pool_block_numbers = plugins
-            .pools
-            .heights
-            .block_numbers(&pool_slugs, Height::from(begin));
+        let pool_block_numbers = plugins.pools.heights.block_numbers_at(&pool_slugs, heights);
 
-        let segwit_txs = indexer
-            .vecs()
-            .blocks
-            .segwit_tx_count
-            .collect_range_at(begin, end);
-        let segwit_sizes = indexer
-            .vecs()
-            .blocks
-            .segwit_tx_size
-            .collect_range_at(begin, end);
-        let segwit_weights = indexer
-            .vecs()
-            .blocks
-            .segwit_tx_weight
-            .collect_range_at(begin, end);
+        let segwit_txs = read_heights(&*indexer.vecs().blocks.segwit_tx_count, heights, contiguous);
+        let segwit_sizes = read_heights(&*indexer.vecs().blocks.segwit_tx_size, heights, contiguous);
+        let segwit_weights =
+            read_heights(&*indexer.vecs().blocks.segwit_tx_weight, heights, contiguous);
 
-        let fee_sats = plugins
-            .mining
-            .rewards
-            .fees
-            .block
-            .sats
-            .collect_range_at(begin, end);
-        let coinbase_sats = plugins
-            .mining
-            .rewards
-            .coinbase
-            .block
-            .sats
-            .collect_range_at(begin, end);
-        let input_counts = plugins.inputs.count.block.collect_range_at(begin, end);
-        let output_counts = plugins.outputs.count.block.collect_range_at(begin, end);
-        let utxo_set_sizes = plugins.utxo_set.count.height.collect_range_at(begin, end);
-        let input_volumes = plugins
-            .transactions
-            .transfer_volume
-            .block
-            .sats
-            .collect_range_at(begin, end);
+        let fee_sats = read_heights(&plugins.mining.rewards.fees.block.sats, heights, contiguous);
+        let coinbase_sats =
+            read_heights(&plugins.mining.rewards.coinbase.block.sats, heights, contiguous);
+        let input_counts = read_heights(&plugins.inputs.count.block, heights, contiguous);
+        let output_counts = read_heights(&plugins.outputs.count.block, heights, contiguous);
+        let utxo_set_sizes = read_heights(&plugins.utxo_set.count.height, heights, contiguous);
+        let input_volumes =
+            read_heights(&plugins.transactions.transfer_volume.block.sats, heights, contiguous);
 
         // Effective fee rates: CPFP-adjusted.
         let mut fr = plugins
@@ -150,14 +206,14 @@ impl Query {
             .fees
             .effective_fee_rate
             .distribution
-            .map_with_suffix(|_, v| v.height.collect_range_at(begin, end));
+            .map_with_suffix(|_, v| read_heights(&v.height, heights, contiguous));
         // Fee amounts, in sats.
         let mut fa = plugins
             .transactions
             .fees
             .fee
             .distribution
-            .map_with_suffix(|_, v| v.height.collect_range_at(begin, end));
+            .map_with_suffix(|_, v| read_heights(&v.height, heights, contiguous));
 
         if [
             blockhashes.len(),
@@ -181,10 +237,13 @@ impl Query {
         }
 
         Ok(move || {
+            // Always advise `.blk` header + coinbase spans on the uncached path: small per-height
+            // columns are usually resident in production while the ~700 GB `.blk` files are cold.
+            reader.advise_positions(&columns.positions, HEADER_AND_COINBASE_BYTES);
             let mut blocks = Vec::with_capacity(count);
 
             for i in (0..count).rev() {
-                let tx_count = columns.tx_count(i)?;
+                let tx_count = columns.tx_counts[i];
 
                 // Single reader for header + coinbase (adjacent in blk file).
                 // Read failures must not produce partial block data.
@@ -303,25 +362,23 @@ impl Query {
                         coinbase_sequence,
                     ),
                     first_seen: None,
-                    // Until the list's next read, a reorg can leave a row's own block on it.
-                    orphans: stale
-                        .at(info.height)
-                        .iter()
-                        .filter(|orphan| orphan.hash != id)
-                        .cloned()
-                        .collect(),
-                    match_rate: audits[i].map(|s| s.match_percent()),
-                    expected_fees: audits[i].map(|s| s.expected_fees),
-                    expected_weight: audits[i].map(|s| s.expected_weight),
-                    similarity: audits[i].map(|s| s.similarity),
+                    orphans: Vec::new(),
+                    match_rate: None,
+                    expected_fees: None,
+                    expected_weight: None,
+                    similarity: None,
                     price: prices[i].is_finite().then_some(prices[i]),
                 };
 
-                blocks.push(BlockInfoV1 {
+                let mut row = BlockInfoV1 {
                     info,
                     stale: false,
                     extras,
-                });
+                };
+                if let Some((stale, audits)) = &overlay {
+                    overlay_block_v1(&mut row, stale, audits[i]);
+                }
+                blocks.push(row);
             }
 
             Ok(blocks)
@@ -359,83 +416,102 @@ impl Query {
     }
 }
 
-/// The columns of blocks `begin..`, which every block row reads, captured complete under one pin.
+/// The columns of blocks at strictly ascending `heights`, captured complete under one pin.
 struct BlockColumns {
-    begin: usize,
+    heights: Vec<usize>,
     difficulties: Vec<Difficulty>,
     sizes: Vec<Bytes32>,
     weights: Vec<Weight32>,
     positions: Vec<BlkPosition>,
-    /// Also the next block's while it is published: the last block ends there.
-    first_tx_indexes: Vec<TxIndex>,
-    /// The published transaction length, where the tip block ends.
-    tx_index_len: TxIndex,
+    tx_counts: Vec<u32>,
     timestamps: Vec<Timestamp>,
     median_times: Vec<Timestamp>,
 }
 
 impl BlockColumns {
-    /// Blocks `begin..end` within the published heights of `safe`.
-    fn capture(query: &Query, begin: usize, end: usize, safe: Lengths) -> Result<Self> {
-        let height_len = safe.height.to_usize();
-        debug_assert!(begin <= end && end <= height_len);
-        let count = end - begin;
-        let first_tx_index_end = if count == 0 {
-            end
-        } else {
-            (end + 1).min(height_len)
-        };
+    fn prefetch(query: &Query, heights: &[usize], tx_rows: &AdjacentRows) {
+        if heights.is_empty() {
+            return;
+        }
         let vecs = query.indexer().vecs();
         let blocks = &vecs.blocks;
-        let columns = Self {
-            begin,
-            difficulties: blocks.difficulty.collect_range_at(begin, end),
-            sizes: blocks.size.collect_range_at(begin, end),
-            weights: blocks.weight.collect_range_at(begin, end),
-            positions: blocks.position.collect_range_at(begin, end),
-            first_tx_indexes: vecs
-                .transactions
-                .first_tx_index
-                .collect_range_at(begin, first_tx_index_end),
-            tx_index_len: safe.tx_index,
-            timestamps: blocks.timestamp.collect_range_at(begin, end),
-            median_times: blocks.median_time.collect_range_at(begin, end),
-        };
+        blocks.difficulty.prefetch_all_at(heights);
+        blocks.size.prefetch_all_at(heights);
+        blocks.weight.prefetch_all_at(heights);
+        blocks.position.prefetch_all_at(heights);
+        vecs.transactions
+            .first_tx_index
+            .prefetch_all_at(tx_rows.as_slice());
+        blocks.timestamp.prefetch_all_at(heights);
+        blocks.median_time.prefetch_all_at(heights);
+    }
+
+    /// Blocks at strictly ascending `heights` within the published heights of `safe`. Callers
+    /// issue [`Self::prefetch`] alongside any other columns they read.
+    fn capture_heights(
+        query: &Query,
+        heights: Vec<usize>,
+        tx_rows: &AdjacentRows,
+        safe: Lengths,
+    ) -> Result<Self> {
+        let height_len = safe.height.to_usize();
+        debug_assert!(heights.windows(2).all(|w| w[0] < w[1]));
+        debug_assert!(heights.last().is_none_or(|&h| h < height_len));
+        let count = heights.len();
+        let contiguous = is_contiguous(&heights);
+        let tx_slice = tx_rows.as_slice();
+        let tx_contiguous = is_contiguous(tx_slice);
+        let vecs = query.indexer().vecs();
+        let blocks = &vecs.blocks;
+        let difficulties = read_heights(&blocks.difficulty, &heights, contiguous);
+        let sizes = read_heights(&*blocks.size, &heights, contiguous);
+        let weights = read_heights(&*blocks.weight, &heights, contiguous);
+        let positions = read_heights(&blocks.position, &heights, contiguous);
+        let first_tx_indexes = read_heights(&vecs.transactions.first_tx_index, tx_slice, tx_contiguous);
+        let timestamps = read_heights(&blocks.timestamp, &heights, contiguous);
+        let median_times = read_heights(&blocks.median_time, &heights, contiguous);
+
         // The published bounds cover these columns; validate returned lengths
         // before indexing so incomplete local data cannot produce partial rows.
         if [
-            columns.difficulties.len(),
-            columns.sizes.len(),
-            columns.weights.len(),
-            columns.positions.len(),
-            columns.timestamps.len(),
-            columns.median_times.len(),
+            difficulties.len(),
+            sizes.len(),
+            weights.len(),
+            positions.len(),
+            timestamps.len(),
+            median_times.len(),
         ]
         .into_iter()
         .any(|len| len != count)
-            || columns.first_tx_indexes.len() != first_tx_index_end - begin
+            || first_tx_indexes.len() != tx_rows.as_slice().len()
         {
             return Err(Error::Internal("Incomplete block data"));
         }
-        Ok(columns)
+
+        let tx_counts = tx_rows
+            .spans(&heights, &first_tx_indexes, safe.tx_index)
+            .map(|(first, next)| Query::block_tx_count(first, next, safe.tx_index))
+            .collect::<Result<Vec<_>>>()?;
+
+        Ok(Self {
+            heights,
+            difficulties,
+            sizes,
+            weights,
+            positions,
+            tx_counts,
+            timestamps,
+            median_times,
+        })
     }
 
     fn len(&self) -> usize {
-        self.difficulties.len()
-    }
-
-    fn tx_count(&self, i: usize) -> Result<u32> {
-        let next = self
-            .first_tx_indexes
-            .get(i + 1)
-            .copied()
-            .unwrap_or(self.tx_index_len);
-        Query::block_tx_count(self.first_tx_indexes[i], next, self.tx_index_len)
+        self.heights.len()
     }
 
     /// Row `i` with its verified header.
     fn info(&self, i: usize, id: BlockHash, header: BlockHeader, tx_count: u32) -> BlockInfo {
-        let height = Height::from(self.begin + i);
+        let height = Height::from(self.heights[i]);
         BlockInfo {
             id,
             height,

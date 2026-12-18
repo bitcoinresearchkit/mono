@@ -62,6 +62,8 @@ pub(crate) struct QueryInner<'a> {
     #[cfg(feature = "full-api")]
     pub(crate) stale_blocks: ArcSwap<StaleBlocks>,
     #[cfg(feature = "full-api")]
+    pub(crate) recent_blocks_v1: PublicationCache<Arc<[bitview_types::BlockInfoV1]>>,
+    #[cfg(feature = "full-api")]
     /// Every committed audit summary, by height: replaced whole at each commit.
     pub(crate) audits: ArcSwap<Vec<brk_mempool::audit::Summary>>,
     /// Read bounds cached for the newest publication a pin asked for.
@@ -123,6 +125,8 @@ impl Query {
                 payment_chunks: Default::default(),
                 #[cfg(feature = "full-api")]
                 stale_blocks: Default::default(),
+                #[cfg(feature = "full-api")]
+                recent_blocks_v1: Default::default(),
                 #[cfg(feature = "full-api")]
                 audits: Default::default(),
                 #[cfg(feature = "series")]
