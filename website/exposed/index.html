@@ -2596,7 +2596,7 @@
         const { date, total } = i === null || !pace ? y : pace, at = i ?? toldAt(), v = total[at] - total[at - span];
         const said = `<b>${v === v ? `${signed(v)} BTC` : "none yet"}</b>`;
         // (At rest the line says what the chart draws, then the latest; under a hand, that day's.)
-        $("paceread").innerHTML = i === null ? `${span > 1 ? `Each bar is that day's change over the ${span} days before it, a rolling ${span}-day sum` : "Each bar is one day's change"}. ${span > 1 ? "To now" : "Today so far"}: ${said}` : `Exposed, ${windowTo(date[at])}: ${said}`;
+        $("paceread").innerHTML = i === null ? `${span > 1 ? `Each bar is that day's change over the ${span} days before it, a rolling ${span}-day sum` : "Each bar is one day's change"}. ${span > 1 ? "To now" : running(date[at]) ? "Today so far" : dated(date[at])}: ${said}` : `Exposed, ${windowTo(date[at])}: ${said}`;
       };
       const windowTo = (/** @type {string} */ iso) => (span > 1 ? `${span} days to ${running(iso) ? "now" : dated(iso)}` : running(iso) ? "today so far" : dated(iso));
       /** A change's bar, on one scale and one zero for all of `values`. @param {number[]} values @returns {(v: number) => string} */
