@@ -13,7 +13,7 @@ use crate::{
     cards,
     page_info::{self, Form, Listed, Listing},
     router::Site,
-    website::{self, File, RELEASES, WORKERS},
+    website::{self, File, RELEASES, Routes, WORKERS},
 };
 
 /// Addresses served elsewhere on the site, each old folder (a path from the root) with where its addresses go now: a
@@ -57,7 +57,7 @@ pub(crate) fn check_moved(site: &Site) {
         let (to, served, page) = match *to {
             To::Under(to) => (
                 to,
-                website::get_file(&format!("{to}/")).is_ok_and(|page| page.routes),
+                website::get_file(&format!("{to}/")).is_ok_and(|page| page.routes.is_some()),
                 "a page that makes the addresses under it",
             ),
             To::Page(to) | To::Replaced(to) => (
@@ -247,8 +247,9 @@ fn respond(site: &Site, uri: &Uri, request_headers: &HeaderMap) -> Result<Respon
         }),
         // Not one of an app's addresses. One it once had: where it opens now. One of them written the slash the other
         // way, or under a folder that moved (`MOVED`), or both: there, the folder's old addresses too, so one answer
-        // whatever the address has been through. Else a 404 for search engines; a browser still gets the app, to say
-        // what's missing there (an address that never was).
+        // whatever the address has been through. Else a 404 for search engines; a browser still gets an app that reads
+        // its own address, to say what's missing there (an address that never was), and the site's 404 for a page
+        // whose addresses are its sections.
         Listing::Unknown => {
             let rewritten = moved(uri.path(), None);
             let to = [Some(uri.path()), rewritten.as_deref()]
@@ -256,10 +257,13 @@ fn respond(site: &Site, uri: &Uri, request_headers: &HeaderMap) -> Result<Respon
                 .flatten()
                 .flat_map(|address| [address.to_owned(), other_spelling(address)])
                 .find_map(|address| site.pages.opens(&found.path, &address).map(str::to_owned));
-            Ok(match to {
-                Some(to) => permanent(&with_query(&to, uri.query())),
-                None => not_found(wants_page(request_headers).then_some(found)),
-            })
+            match to {
+                Some(to) => Ok(permanent(&with_query(&to, uri.query()))),
+                None if found.routes == Some(Routes::Client) && wants_page(request_headers) => {
+                    Ok(not_found(Some(found)))
+                }
+                None => Err(Error::not_found()),
+            }
         }
     }
 }
