@@ -4,7 +4,8 @@ use std::{
 };
 
 use bitview_cohort::{AddressType, AddressTypeId, AmountRange};
-use bitview_distribution::readers::{BatchColumns, BlockBounds, index_range};
+use bitview_compute::WRITE_INTERVAL;
+use bitview_distribution::readers::{BatchColumns, BlockBounds, ColumnReaders, index_range};
 use bitview_plugin_indexer::{Indexer, genesis_output, overwritten_output};
 use bitview_plugin_mappings::Vecs as MappingsVecs;
 use bitview_primitives::{AddrTypeId, ByAddrType, Count, TypeIndex};
@@ -13,23 +14,21 @@ use brk_error::{OptionData, Result};
 use brk_exit::Exit;
 use brk_types::{Cents, Height, OutputType, Sats, TxIndex};
 use rayon::prelude::*;
-use rustc_hash::FxHashMap;
 use tracing::info;
 use vecdb::{AnyVec, ReadableVec, Stamp, VecIndex, unlikely};
 
 use super::{AddrReaders, Workspace};
 use crate::{
     Vecs,
-    addr::{
-        AddrMetricsState, AddressVecs, Calendar, Changed, MemberState, SHARDS, SourcedAddrData,
-    },
+    addr::{AddrMetricsState, AddrStateVecs, AddressVecs, Calendar, Changed, MemberState, SHARDS},
     balance::Balances,
-    exposure::Exposure,
     block::{
-        AddrTypeLookup, Outflow, ShardBlocks, TransferAddressCache, TxCounts, TypeBlock,
-        process_inputs, process_lost, process_outputs, process_received, process_sent,
+        AddrCache, AddrStore, AddrTypeLookup, BulkAddrCache, BulkShardLookup, ExposedLookup,
+        Outflow, ShardBlocks, TransferAddressCache, TxCounts, TypeBlock, process_inputs,
+        process_lost, process_outputs, process_received, process_sent,
     },
     compute::write::{UnpublishedState, write},
+    exposure::Exposure,
     state::{AddrCohortState, AddrStates, BalanceTables, CohortLog},
 };
 
@@ -48,7 +47,10 @@ struct PendingApply {
 
 impl PendingApply {
     /// Each block in order: its cohort changes into the bands, then every series' value.
-    #[allow(clippy::too_many_arguments, reason = "disjoint borrows of `Vecs`: the next batch's shards read `vecs.state` beside it")]
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "disjoint borrows of `Vecs`: the next batch's shards read `vecs.state` beside it"
+    )]
     fn apply(
         self,
         all: &mut AddressVecs,
@@ -71,7 +73,8 @@ impl PendingApply {
         let block_count = direct_reuse.len();
         let mut metrics = base.clone();
         let mut exposed_supply = base.all().exposed.supply;
-        for (offset, (direct_reuse, outflow)) in direct_reuse.into_iter().zip(outflows).enumerate() {
+        for (offset, (direct_reuse, outflow)) in direct_reuse.into_iter().zip(outflows).enumerate()
+        {
             let height = first_height + offset;
             if unlikely(height.is_multiple_of(100)) {
                 info!("Computing address metrics at block {height}...");
@@ -124,22 +127,148 @@ struct Lost {
 /// 32M takes 552 s and 9.8 GiB, 16M 632 s and 7.2 GiB.
 const MAX_CACHED_ADDRS: usize = 24_000_000;
 
-/// Process `blocks` until the address cache is full, flush, and return the next height. The
-/// protected `tail` is written with its undo, and its address state stays staged until the
-/// update's publication: at most a few blocks' changes, while the bulk of a catch-up writes its
-/// state at once (address stats answer 503 until such an update publishes).
-#[allow(clippy::too_many_arguments)]
-pub fn process_chunk(
+/// Mode-specific store operations plugged into the single shared block driver [`run_blocks`].
+trait BatchStore: ExposedLookup + Send + Sync {
+    type Lane<'a>: AddrStore + Send
+    where
+        Self: 'a;
+
+    /// Prepares this store for the next batch of blocks starting at `first_addr_indexes`.
+    fn begin_batch(
+        &mut self,
+        columns: &BatchColumns,
+        first_addr_indexes: &ByAddrType<TypeIndex>,
+        state: &AddrStateVecs,
+    ) -> Result<()>;
+
+    /// Returns one `(output_type, lane)` per `(shard, output_type)` in shard-major order.
+    fn lanes(&mut self) -> Vec<(OutputType, Self::Lane<'_>)>;
+
+    /// Whether [`run_blocks`] should stop after the current batch completes.
+    fn should_break(&self, exit: &Exit) -> bool;
+}
+
+struct IncrementalStore<'a> {
+    cache: &'a mut AddrCache,
+    readers: AddrReaders,
+}
+
+impl ExposedLookup for IncrementalStore<'_> {
+    #[inline]
+    fn exposing_tx(&self, output_type: OutputType, type_index: TypeIndex) -> Option<TxIndex> {
+        self.cache.exposing_tx(output_type, type_index)
+    }
+}
+
+impl BatchStore for IncrementalStore<'_> {
+    type Lane<'a>
+        = AddrTypeLookup<'a>
+    where
+        Self: 'a;
+
+    fn begin_batch(
+        &mut self,
+        columns: &BatchColumns,
+        first_addr_indexes: &ByAddrType<TypeIndex>,
+        state: &AddrStateVecs,
+    ) -> Result<()> {
+        self.cache.load_addresses(
+            columns
+                .output_types
+                .iter()
+                .copied()
+                .zip(columns.output_indexes.iter().copied())
+                .chain(
+                    columns
+                        .input_types
+                        .iter()
+                        .copied()
+                        .zip(columns.input_indexes.iter().copied()),
+                ),
+            first_addr_indexes,
+            &self.readers,
+            state,
+        );
+        Ok(())
+    }
+
+    fn lanes(&mut self) -> Vec<(OutputType, Self::Lane<'_>)> {
+        self.cache
+            .shards_mut()
+            .map(|(output_type, addrs, exposed_by)| {
+                (output_type, AddrTypeLookup::new(addrs, exposed_by))
+            })
+            .collect()
+    }
+
+    fn should_break(&self, _exit: &Exit) -> bool {
+        self.cache.len() >= MAX_CACHED_ADDRS
+    }
+}
+
+struct BulkStore {
+    bulk: BulkAddrCache,
+}
+
+impl ExposedLookup for BulkStore {
+    #[inline]
+    fn exposing_tx(&self, output_type: OutputType, type_index: TypeIndex) -> Option<TxIndex> {
+        self.bulk.exposing_tx(output_type, type_index)
+    }
+}
+
+impl BatchStore for BulkStore {
+    type Lane<'a>
+        = BulkShardLookup<'a>
+    where
+        Self: 'a;
+
+    fn begin_batch(
+        &mut self,
+        _columns: &BatchColumns,
+        _first_addr_indexes: &ByAddrType<TypeIndex>,
+        _state: &AddrStateVecs,
+    ) -> Result<()> {
+        self.bulk.flush_pending_spools()?;
+        self.bulk.clear_exposed();
+        Ok(())
+    }
+
+    fn lanes(&mut self) -> Vec<(OutputType, Self::Lane<'_>)> {
+        self.bulk.shard_lookups()
+    }
+
+    fn should_break(&self, exit: &Exit) -> bool {
+        exit.is_shutting_down()
+    }
+}
+
+/// Read-only chain context shared by every batch of a replay.
+#[derive(Clone, Copy)]
+pub struct ReplayEnv<'a> {
+    pub indexer: &'a Indexer,
+    pub mappings: &'a MappingsVecs,
+    pub prices: &'a [Cents],
+    pub exit: &'a Exit,
+}
+
+/// Shared batch-pipelined block replay driver used by both [`process_chunk`] (incremental) and
+/// [`process_bulk_from_zero`] (from-zero bulk). Returns the next height after the last completed
+/// batch.
+fn run_blocks<S: BatchStore>(
     vecs: &mut Vecs,
     addr_states: &mut AddrStates,
-    indexer: &Indexer,
-    mappings: &MappingsVecs,
-    workspace: &mut Workspace<'_>,
+    env: ReplayEnv<'_>,
+    columns: &mut ColumnReaders<'_, true>,
+    store: &mut S,
     blocks: Range<usize>,
-    prices: &[Cents],
-    tail: bool,
-    exit: &Exit,
 ) -> Result<usize> {
+    let ReplayEnv {
+        indexer,
+        mappings,
+        prices,
+        exit,
+    } = env;
     let start_usize = blocks.start;
     let end_usize = blocks.end;
 
@@ -192,13 +321,6 @@ pub fn process_chunk(
         .map(VecIndex::to_usize)
         .collect::<Vec<_>>();
     let year_starts = mappings.first_height.year1.collect();
-
-    let state_readers = AddrReaders::new(&vecs.state);
-
-    let Workspace {
-        columns,
-        addresses: cache,
-    } = workspace;
     let tx_count = indexer.vecs().transactions.txid.len();
 
     // Each type's first address index per block of the range, for telling new addresses apart.
@@ -218,12 +340,12 @@ pub fn process_chunk(
     }
     let first_indexes = bitview_primitives::with_address_storage_types!(first_indexes);
 
-    // Load cold address state once for each batch of blocks.
     let bounds = BlockBounds::new(indexer, blocks);
     let mut next = end_usize;
     let mut pending: Option<PendingApply> = None;
     columns.for_each_batch(&bounds, |batch, columns| {
         let offset = batch.blocks.start - start_usize;
+        let end_offset = batch.blocks.end - start_usize;
         let BatchColumns {
             output_values,
             output_types,
@@ -237,7 +359,6 @@ pub fn process_chunk(
             unknown_spent: _,
         } = columns;
 
-        // Addresses created within this batch start at these per-type indexes.
         let first_addr_indexes = ByAddrType::from_fn(|id| id.select(&first_indexes)[offset]);
 
         let previous = pending.take();
@@ -251,7 +372,7 @@ pub fn process_chunk(
         let amount_range = &mut addr_states.amount_range;
         let tables = &mut addr_states.tables;
         let state = &vecs.state;
-        let (_, (lanes, direct_reuse, txs)) = rayon::join(
+        let (_, prepared) = rayon::join(
             || {
                 if let Some(previous) = previous {
                     previous.apply(
@@ -266,22 +387,8 @@ pub fn process_chunk(
                     );
                 }
             },
-            || {
-                cache.load_addresses(
-                    output_types
-                        .iter()
-                        .copied()
-                        .zip(output_indexes.iter().copied())
-                        .chain(
-                            input_types
-                                .iter()
-                                .copied()
-                                .zip(input_indexes.iter().copied()),
-                        ),
-                    &first_addr_indexes,
-                    &state_readers,
-                    state,
-                );
+            || -> Result<_> {
+                store.begin_batch(columns, &first_addr_indexes, state)?;
 
                 // Group each block's outputs and inputs by address, blocks in parallel.
                 let groups = batch
@@ -324,8 +431,7 @@ pub fn process_chunk(
                         (blocks, direct_reuse, txs)
                     })
                     .collect::<Vec<_>>();
-                // Every shard of every type is a lane holding its blocks side by side, lanes in
-                // `shards_mut` order.
+                // Every shard of every type is a lane holding its blocks side by side.
                 let block_count = batch.blocks.len();
                 let mut lanes = Vec::new();
                 lanes.resize_with(
@@ -342,35 +448,36 @@ pub fn process_chunk(
                     direct_reuse.push(count);
                     txs.push(counts);
                 }
-                (lanes, direct_reuse, txs)
+                Ok((lanes, direct_reuse, txs))
             },
         );
-        let mut lanes = lanes;
+        let (mut lanes, direct_reuse, txs) = prepared?;
         let block_count = batch.blocks.len();
 
         // Each address touches only its own state, so every shard of every type runs apart from
         // the same base metrics; cohort changes are logged per block and applied below in order.
         let block_prices = &prices[batch.blocks.clone()];
-        let block_years = &years[batch.blocks.start - start_usize..batch.blocks.end - start_usize];
+        let block_years = &years[offset..end_offset];
         let mut base = addr_states.metrics.clone();
         base.reset_per_block();
         let base = &base;
         let mut processed = Vec::new();
         processed.resize_with(lanes.len(), Default::default);
-        let ids = cache
-            .shards_mut()
+        let ids: Vec<Option<AddressTypeId>> = store
+            .lanes()
+            .into_iter()
             .zip(lanes.chunks_mut(block_count))
             .zip(processed.chunks_mut(block_count))
             .collect::<Vec<_>>()
             .into_par_iter()
-            .map(|(((output_type, addrs, exposed_by), blocks), processed)| {
-                // P2A is not an address type: its addresses update only their own data.
+            .map(|(((output_type, mut lookup), blocks), processed)| {
                 let id = AddressTypeId::from_output_type(output_type);
                 let member = id.map(|id| *id.select(&base.types));
+                let block_first = &first_indexes.get_unwrap(output_type)[offset..end_offset];
                 process_shard(
                     output_type,
-                    addrs,
-                    exposed_by,
+                    &mut lookup,
+                    block_first,
                     blocks,
                     batch.blocks.start,
                     block_prices,
@@ -382,7 +489,7 @@ pub fn process_chunk(
                 );
                 id
             })
-            .collect::<Vec<_>>();
+            .collect();
 
         // The transaction that exposed each address is known once every shard is done.
         let outflows = batch
@@ -390,7 +497,7 @@ pub fn process_chunk(
             .clone()
             .into_par_iter()
             .zip(&txs)
-            .map(|(height, txs)| Outflow::of_block(height, batch, columns, txs, cache))
+            .map(|(height, txs)| Outflow::of_block(height, batch, columns, txs, store))
             .collect::<Vec<_>>();
 
         // The next batch's shards start from this one's last counters: set now, from each lane's
@@ -410,12 +517,14 @@ pub fn process_chunk(
             direct_reuse,
             outflows,
         });
-        if cache.len() >= MAX_CACHED_ADDRS {
+
+        if store.should_break(exit) {
             next = batch.blocks.end;
             return Ok(ControlFlow::Break(()));
         }
         Ok(ControlFlow::Continue(()))
     })?;
+
     if let Some(pending) = pending {
         pending.apply(
             &mut vecs.all,
@@ -428,7 +537,35 @@ pub fn process_chunk(
             prices,
         );
     }
-    drop(state_readers);
+    Ok(next)
+}
+
+/// Process `blocks` until the address cache is full, flush, and return the next height. The
+/// protected `tail` is written with its undo, and its address state stays staged until the
+/// update's publication: at most a few blocks' changes, while the bulk of a catch-up writes its
+/// state at once (address stats answer 503 until such an update publishes).
+pub fn process_chunk(
+    vecs: &mut Vecs,
+    addr_states: &mut AddrStates,
+    env: ReplayEnv<'_>,
+    workspace: &mut Workspace<'_>,
+    blocks: Range<usize>,
+    tail: bool,
+) -> Result<usize> {
+    let exit = env.exit;
+    let end_usize = blocks.end;
+    let state_readers = AddrReaders::new(&vecs.state);
+    let Workspace {
+        columns,
+        addresses: cache,
+    } = workspace;
+    let next = {
+        let mut store = IncrementalStore {
+            cache,
+            readers: state_readers,
+        };
+        run_blocks(vecs, addr_states, env, columns, &mut store, blocks)?
+    };
     let last_height = Height::from(next - 1);
     let _lock = exit.lock();
     let finished = tail && next == end_usize;
@@ -450,6 +587,84 @@ pub fn process_chunk(
     Ok(next)
 }
 
+/// From-zero bulk pass over `0..end_usize`: keeps all currently funded addresses and 1-bit
+/// multi-TXO flags in RAM, spools emptied addresses to per-stripe unlinked tempfiles (~17 GB
+/// transient headroom in `plugins/addresses`), flushes only the per-block series every
+/// `WRITE_INTERVAL`, and writes `vecs.state` sequentially once at `end_usize`. Clean exit mid-pass
+/// leaves `checkpoint_len() == 0` (restarting addresses from 0 on next launch, up to ~274 s
+/// isolated / ~815 s in full compute) and unlinks all tempfiles automatically.
+pub fn process_bulk_from_zero(
+    vecs: &mut Vecs,
+    addr_states: &mut AddrStates,
+    env: ReplayEnv<'_>,
+    columns: &mut ColumnReaders<'_, true>,
+    end_usize: usize,
+) -> Result<()> {
+    let ReplayEnv { indexer, exit, .. } = env;
+    debug_assert!(end_usize > 0);
+    info!("Addresses bulk from zero: 0..{end_usize}");
+
+    let addrs = &indexer.vecs().addrs;
+    macro_rules! end_totals {
+        ($(($variant:ident, $field:ident, $length:ident, $index:path, $bytes:path)),+ $(,)?) => {
+            ByAddrType {
+                $($field: addrs
+                    .$field
+                    .first_index
+                    .collect_one_at(end_usize)
+                    .map_or_else(|| addrs.$field.bytes.len(), VecIndex::to_usize),)+
+            }
+        };
+    }
+    let totals = bitview_primitives::with_address_storage_types!(end_totals);
+    let genesis_addr = indexer
+        .vecs()
+        .outputs
+        .output_type
+        .collect_one_at(0)
+        .filter(|ot| ot.is_addr());
+
+    let mut store = BulkStore {
+        bulk: BulkAddrCache::new(vecs.db.path(), totals, genesis_addr)?,
+    };
+    let mut from = 0;
+    while from < end_usize {
+        let chunk_end = end_usize.min(from + WRITE_INTERVAL);
+        let next = run_blocks(vecs, addr_states, env, columns, &mut store, from..chunk_end)?;
+        exit.park_if_shutting_down();
+        debug_assert_eq!(next, chunk_end);
+        from = next;
+        // Keep per-block series buffers bounded; `state`/`caps`/`tables` stay stamped at 0 until
+        // the bulk finishes, so a clean exit mid-pass resets cleanly on restart.
+        if from < end_usize {
+            info!("Addresses bulk from zero: series flush at {from}");
+            {
+                let _lock = exit.lock();
+                vecs.loop_vecs_mut()
+                    .try_for_each(|v| v.write().map(drop))?;
+            }
+            exit.park_if_shutting_down();
+        }
+    }
+
+    exit.park_if_shutting_down();
+    let last_height = Height::from(end_usize - 1);
+    let _lock = exit.lock();
+    info!("Addresses bulk from zero: reducing final state at {end_usize}");
+    store.bulk.flush_into(&mut vecs.state)?;
+    vecs.unpublished_state = Some(UnpublishedState {
+        stamp: Stamp::from(last_height),
+        with_changes: false,
+        changed: None,
+        published: false,
+        tables: Some(addr_states.tables.clone()),
+    });
+    write(vecs, addr_states, last_height, false, false)?;
+    vecs.db.flush();
+    info!("Addresses bulk from zero: flushed final state at {end_usize}");
+    Ok(())
+}
+
 /// Apply one shard of an address type's blocks in order: per block its transaction counts,
 /// receives, then spends (the block-level convention the README states). `member` is the type's
 /// counters (none for P2A) the shard starts from. Writes each block's cohort changes and the
@@ -457,8 +672,8 @@ pub fn process_chunk(
 #[allow(clippy::too_many_arguments)]
 fn process_shard(
     output_type: OutputType,
-    addrs: &mut FxHashMap<TypeIndex, SourcedAddrData>,
-    exposed_by: &mut FxHashMap<TypeIndex, TxIndex>,
+    lookup: &mut impl AddrStore,
+    first_indexes: &[TypeIndex],
     blocks: &mut [TypeBlock],
     first_height: usize,
     prices: &[Cents],
@@ -473,11 +688,12 @@ fn process_shard(
     } else {
         &[]
     };
-    let mut lookup = AddrTypeLookup::new(addrs, exposed_by);
     let mut transfers = TransferAddressCache::default();
-    for (height, (((block, &price), &year), processed)) in
-        (first_height..).zip(blocks.iter_mut().zip(prices).zip(years).zip(processed))
+    for (offset, (height, (((block, &price), &year), processed))) in (first_height..)
+        .zip(blocks.iter_mut().zip(prices).zip(years).zip(processed))
+        .enumerate()
     {
+        lookup.set_block_first_index(first_indexes[offset]);
         let calendar = Calendar {
             height: Height::from(height),
             year,
@@ -497,13 +713,14 @@ fn process_shard(
         // API adds the output back (`Query::addr`).
         if genesis_output(calendar.height).is_some() {
             received.clear();
+            lookup.finish_genesis();
         }
         transfers.prepare(received.keys().copied());
         let mut cohorts = CohortLog::with_capacity(received.len() + spends.len());
         process_received(
             received,
             &mut cohorts,
-            &mut lookup,
+            lookup,
             price,
             output_type,
             member.as_mut(),
@@ -512,7 +729,7 @@ fn process_shard(
         process_sent(
             &spends,
             &mut cohorts,
-            &mut lookup,
+            lookup,
             price,
             output_type,
             member.as_mut(),
@@ -530,7 +747,7 @@ fn process_shard(
                 lost.value,
                 lost.creation_price,
                 &mut cohorts,
-                &mut lookup,
+                lookup,
                 output_type,
                 member.as_mut(),
                 &calendar,

@@ -9,7 +9,7 @@ use base::{
 };
 use variants::*;
 
-pub use rawdb::{Database, Error as RawDBError, PAGE_SIZE, Reader, Region};
+pub use rawdb::{Database, Error as RawDBError, PAGE_SIZE, Reader, Region, set_page_cache};
 
 #[cfg(feature = "derive")]
 pub use vecdb_derive::{Bytes, Pco};

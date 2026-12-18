@@ -250,6 +250,18 @@ impl FundedAddressData {
         self.realized_cap_raw.subtract(ps);
         ps
     }
+
+    /// Combines accumulated lifetime totals from prior empty cycles into a current-cycle funded
+    /// record during from-zero bulk reduction.
+    #[inline]
+    #[allow(clippy::assign_op_pattern, reason = "`+=` borrows the packed u64 field, which packed(4) forbids")]
+    pub(crate) fn add_prior_empty(&mut self, tx_count: u32, funded_txo_count: u32, transferred: Sats) {
+        self.tx_count += tx_count;
+        self.funded_txo_count += funded_txo_count;
+        self.spent_txo_count += funded_txo_count;
+        self.received = self.received + transferred;
+        self.sent = self.sent + transferred;
+    }
 }
 
 impl From<EmptyAddressData> for FundedAddressData {

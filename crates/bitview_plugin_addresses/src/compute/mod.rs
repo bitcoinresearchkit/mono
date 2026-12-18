@@ -1,7 +1,7 @@
 mod block_loop;
 mod readers;
 mod write;
-pub use block_loop::process_chunk;
+pub use block_loop::{ReplayEnv, process_bulk_from_zero, process_chunk};
 pub use readers::{AddrReaders, Workspace};
 pub(crate) use write::UnpublishedState;
 
@@ -34,12 +34,24 @@ impl ComputePlugin for Vecs {
                 let output_heights = mappings.output_heights.load_full();
                 let mut workspace = Workspace::new(indexer, &output_heights);
                 // The bulk, then the protected tail, written with its undo: an ordinary update is
-                // the tail alone. A flush rewrites most of the address state's pages however few
-                // blocks it follows, so the bulk flushes once the cache fills or `WRITE_INTERVAL`
-                // blocks after its last flush, not also at fixed boundaries.
+                // the tail alone. From genesis, the bulk keeps funded addresses in RAM and writes
+                // the final state sequentially once at `tail`; incremental catch-ups use the
+                // bounded cache and flush every `WRITE_INTERVAL` blocks.
+                let env = ReplayEnv {
+                    indexer,
+                    mappings,
+                    prices,
+                    exit,
+                };
                 let tail = undo_tail_start(&heights);
+                let bulk_start = if heights.start == 0 && tail > 0 {
+                    process_bulk_from_zero(vecs, addrs, env, &mut workspace.columns, tail)?;
+                    tail
+                } else {
+                    heights.start
+                };
                 let chunks = [
-                    (heights.start..tail, false),
+                    (bulk_start..tail, false),
                     (tail..heights.end, heights.end > 1),
                 ];
                 for (blocks, tail) in chunks {
@@ -48,13 +60,10 @@ impl ComputePlugin for Vecs {
                         from = process_chunk(
                             vecs,
                             addrs,
-                            indexer,
-                            mappings,
+                            env,
                             &mut workspace,
                             from..blocks.end.min(from + WRITE_INTERVAL),
-                            prices,
                             tail,
-                            exit,
                         )?;
                     }
                 }

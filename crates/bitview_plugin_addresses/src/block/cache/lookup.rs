@@ -1,14 +1,77 @@
 use bitview_primitives::TypeIndex;
-use brk_types::TxIndex;
+use brk_types::{OutputType, TxIndex};
 use rustc_hash::FxHashMap;
 
 use crate::{
-    addr::{AddrReceiveStatus, SourcedAddrData},
+    addr::{AddrReceiveStatus, FundedAddressData, SourcedAddrData},
     block::{Received, TxIndexes},
 };
 
 /// The exposing transaction of an address no spend has exposed: after every other.
-const NONE_YET: TxIndex = TxIndex::new(u32::MAX);
+pub(crate) const NONE_YET: TxIndex = TxIndex::new(u32::MAX);
+
+/// Batch-scoped exposure lookup shared by the incremental and bulk caches.
+pub(crate) trait ExposedLookup {
+    fn exposing_tx(&self, output_type: OutputType, type_index: TypeIndex) -> Option<TxIndex>;
+
+    #[inline]
+    fn was_exposed_before(
+        &self,
+        output_type: OutputType,
+        type_index: TypeIndex,
+        tx_index: TxIndex,
+    ) -> bool {
+        output_type.pubkey_exposed_at_funding()
+            || output_type.pubkey_exposed_by_spending()
+                && self
+                    .exposing_tx(output_type, type_index)
+                    .is_none_or(|exposing| exposing < tx_index)
+    }
+
+    #[inline]
+    fn was_hidden_after(
+        &self,
+        output_type: OutputType,
+        type_index: TypeIndex,
+        tx_index: TxIndex,
+    ) -> bool {
+        output_type.pubkey_exposed_by_spending()
+            && self
+                .exposing_tx(output_type, type_index)
+                .is_some_and(|exposing| exposing > tx_index)
+    }
+}
+
+/// Per-lane mutable address store used by `process_shard`.
+pub trait AddrStore {
+    fn set_block_first_index(&mut self, first_addr_index: TypeIndex);
+
+    fn still_hidden(&mut self, type_index: TypeIndex);
+
+    fn exposed_by(&mut self, type_index: TypeIndex, tx_index: TxIndex);
+
+    fn contains(&self, type_index: TypeIndex) -> bool;
+
+    fn update_tx_counts(
+        &mut self,
+        outputs: &FxHashMap<TypeIndex, Received>,
+        inputs: FxHashMap<TypeIndex, TxIndexes>,
+    );
+
+    fn finish_genesis(&mut self);
+
+    fn with_receive<R>(
+        &mut self,
+        type_index: TypeIndex,
+        f: impl FnOnce(&mut FundedAddressData, AddrReceiveStatus) -> R,
+    ) -> R;
+
+    fn with_send<R>(
+        &mut self,
+        type_index: TypeIndex,
+        f: impl FnOnce(&mut FundedAddressData) -> R,
+    ) -> R;
+}
 
 /// Cached address data of one output type.
 pub struct AddrTypeLookup<'a> {
@@ -24,23 +87,32 @@ impl<'a> AddrTypeLookup<'a> {
         Self { addrs, exposed_by }
     }
 
+    fn add_tx_count(&mut self, type_index: TypeIndex, tx_count: u32) {
+        self.addrs.entry(type_index).or_default().tx_count += tx_count;
+    }
+}
+
+impl AddrStore for AddrTypeLookup<'_> {
+    #[inline(always)]
+    fn set_block_first_index(&mut self, _first_addr_index: TypeIndex) {}
+
     /// A payment found the address's key hidden.
     #[inline]
-    pub fn still_hidden(&mut self, type_index: TypeIndex) {
+    fn still_hidden(&mut self, type_index: TypeIndex) {
         self.exposed_by.insert(type_index, NONE_YET);
     }
 
     /// The address first spent, in `tx_index`.
     #[inline]
-    pub fn exposed_by(&mut self, type_index: TypeIndex, tx_index: TxIndex) {
+    fn exposed_by(&mut self, type_index: TypeIndex, tx_index: TxIndex) {
         self.exposed_by.insert(type_index, tx_index);
     }
 
-    pub fn contains(&self, type_index: TypeIndex) -> bool {
+    fn contains(&self, type_index: TypeIndex) -> bool {
         self.addrs.contains_key(&type_index)
     }
 
-    pub fn update_tx_counts(
+    fn update_tx_counts(
         &mut self,
         outputs: &FxHashMap<TypeIndex, Received>,
         mut inputs: FxHashMap<TypeIndex, TxIndexes>,
@@ -57,15 +129,15 @@ impl<'a> AddrTypeLookup<'a> {
         }
     }
 
-    fn add_tx_count(&mut self, type_index: TypeIndex, tx_count: u32) {
-        self.addrs.entry(type_index).or_default().tx_count += tx_count;
-    }
+    #[inline(always)]
+    fn finish_genesis(&mut self) {}
 
     /// [`Self::update_tx_counts`] has added every address the block pays.
-    pub fn for_receive(
+    fn with_receive<R>(
         &mut self,
         type_index: TypeIndex,
-    ) -> (&mut SourcedAddrData, AddrReceiveStatus) {
+        f: impl FnOnce(&mut FundedAddressData, AddrReceiveStatus) -> R,
+    ) -> R {
         let addr_data = self
             .addrs
             .get_mut(&type_index)
@@ -77,13 +149,19 @@ impl<'a> AddrTypeLookup<'a> {
         } else {
             AddrReceiveStatus::WasEmpty
         };
-        (addr_data, status)
+        f(&mut addr_data.data, status)
     }
 
     #[inline]
-    pub fn for_send(&mut self, type_index: TypeIndex) -> &mut SourcedAddrData {
-        self.addrs
+    fn with_send<R>(
+        &mut self,
+        type_index: TypeIndex,
+        f: impl FnOnce(&mut FundedAddressData) -> R,
+    ) -> R {
+        let addr_data = self
+            .addrs
             .get_mut(&type_index)
-            .expect("Addr must exist for send")
+            .expect("Addr must exist for send");
+        f(&mut addr_data.data)
     }
 }
