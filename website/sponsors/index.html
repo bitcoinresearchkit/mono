@@ -4,20 +4,24 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f6f4" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0b0c" />
+    <meta name="routes" content="listed" />
+    <!-- (What the server writes for each address, the page's and each section's, from page-info.json.gz, which scripts/home.mjs writes from these and the page's headings.) -->
+    <!-- page-info-head -->
     <title>Sponsors · Bitview</title>
     <meta
       name="description"
       content="Bitview is free, open-source Bitcoin data, mostly grant-funded through May 2027. Where sponsorship goes, what sponsors get, and how to become one."
     />
     <link rel="canonical" href="https://bitview.space/sponsors/" />
-    <meta property="og:type" content="website" />
     <meta property="og:url" content="https://bitview.space/sponsors/" />
-    <meta property="og:site_name" content="Bitview" />
     <meta property="og:title" content="Sponsors · Bitview" />
     <meta property="og:description" content="Bitview is free, open-source Bitcoin data, mostly grant-funded through May 2027. Where sponsorship goes, what sponsors get, and how to become one." />
+    <!-- /page-info-head -->
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f6f4" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0b0c" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Bitview" />
     <meta property="og:image" content="https://bitview.space/assets/cards/sponsors.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -500,9 +504,9 @@
          sponsors, with its chart; everything else off. */
       [data-card] {
         --card: own;
-        main > :not(section[aria-labelledby="pay-h"]), section[aria-labelledby="pay-h"] > :not(#pay-h, #cols) { display: none; }
-        section[aria-labelledby="pay-h"] { margin: 0; padding-top: 46px; }
-        #pay-h { max-width: 870px; margin-bottom: 10px; font-size: 64px; line-height: 1.02; }
+        main > :not(section[aria-labelledby="funding"]), section[aria-labelledby="funding"] > :not(#funding, #cols) { display: none; }
+        section[aria-labelledby="funding"] { margin: 0; padding-top: 46px; }
+        #funding { max-width: 870px; margin-bottom: 10px; font-size: 64px; line-height: 1.02; }
       }
     </style>
     <!-- place -->
@@ -517,12 +521,28 @@
         try { store = sessionStorage; history.scrollRestoration = "manual"; } catch {}
         const root = document.documentElement, building = () => root.hasAttribute("data-drawing"), nav = window.navigation;
         const newKey = () => String(Math.random()), keyInState = !store || !nav;
+        // The page's sections, in its order, each at base + its name + "/" (home.mjs reads them from the page), and the
+        // names they had once, by the old one ("" for the page itself).
+        const base = "/sponsors/", names = ["who-builds-on-it","usage","run-your-own","funding","where-it-goes","keep-it-free"], were = new Map([]), ownHash = false;
+        // A hash the page doesn't own leaves the address while the page is still read, before the browser would scroll to
+        // it on its own: one naming a section, or a name a section had (a link from before sections had addresses), for
+        // the section's address; any other for the address alone, the page then going to the point it named itself.
+        // (Compared as written: a name is lowercase words, which no escape spells.)
+        const hashed = ownHash ? "" : location.hash.slice(1), was = names.includes(hashed) ? hashed : were.get(hashed);
+        let point;
+        if (hashed) {
+          if (was === undefined) point = hashed;
+          history.replaceState(history.state, "", (was === undefined ? location.pathname : base + (was && was + "/")) + location.search);
+        }
+        // The section the address names, if one; and what the page goes to with no place kept: the point, else that section.
+        const addressed = () => names.find((name) => location.pathname === base + name + "/"), named = () => point ?? addressed();
         const entryKey = () => (!keyInState && nav.currentEntry?.key) || history.state?.placeKey || (history.replaceState({ ...history.state, placeKey: newKey() }, ""), history.state.placeKey);
         // (The entry last arrived at, not the one current when hidden: WebKit hides a page a Back leaves with the next one current.)
         let key = entryKey(), heldAt, holding, quiet;
         const kept = () => { const n = store ? store.getItem("place " + key) : history.state?.place; return n == null ? undefined : +n; };
         const keep = (top) => (store ? store.setItem("place " + key, top) : history.state?.place === top || history.replaceState({ ...history.state, place: top }, ""));
-        const aim = () => (heldAt === undefined ? document.querySelector(":target")?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: heldAt, behavior: "instant" }));
+        const target = () => document.querySelector(":target") ?? (named() && document.getElementById(named()));
+        const aim = () => (heldAt === undefined ? target()?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: heldAt, behavior: "instant" }));
         const release = () => { holding?.abort(); holding = undefined; sized.disconnect(); clearTimeout(quiet); };
         // (Let go once built and a second at its place with no change of size, or 30 s short of it: a read that's slow.)
         const settle = () => { clearTimeout(quiet); quiet = setTimeout(() => (building() ? settle() : release()), heldAt === undefined || Math.abs(scrollY - heldAt) < 1 ? 1000 : 30_000); };
@@ -530,7 +550,7 @@
         const hold = (at) => {
           release();
           heldAt = at;
-          if (at === undefined && !location.hash) return;
+          if (at === undefined && !location.hash && !named()) return;
           holding = new AbortController();
           for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, release, { passive: true, signal: holding.signal });
           sized.observe(root);
@@ -544,11 +564,12 @@
         // else its top (nothing kept: it was never scrolled). Held while the page builds; else put back once, in the frame after
         // its listeners drew it, as the browser would, so a page's own frame after that still wins (choice.js).
         addEventListener("popstate", () => {
-          // (The same key: a replace, as above. A step always arrives at another entry.)
+          // (The same key: a replace, as above. A step always arrives at another entry, and the point was the first one's.)
           const left = key;
+          point = undefined;
           key = entryKey();
           if (key === left) forget();
-          const at = kept() ?? (location.hash ? undefined : 0);
+          const at = kept() ?? (location.hash || addressed() ? undefined : 0);
           if (building()) return hold(at);
           heldAt = at;
           requestAnimationFrame(aim);
@@ -557,8 +578,37 @@
         addEventListener("pageshow", (event) => event.persisted && hold(kept()));
         // (Not while it holds: what it holds is the place. Nor hidden while it builds: WebKit hides it after failing its cancelled
         // reads; nor, storage refused, into the next entry's state, current in WebKit's hide above.)
-        addEventListener("scrollend", () => holding || keep(scrollY));
+        // The address follows the section read, as a scroll ends: the last whose heading is in the window's top third or
+        // above (at the page's end, anywhere in the window: a short last section's never reaches the top third), else the
+        // page's own, above the first; a section not shown (hidden, so no box) is none. Written only when it changes
+        // (Safari limits how often), into the same entry: its key and state, so its kept place, stay.
+        const follow = () => {
+          const line = scrollY + innerHeight < root.scrollHeight - 1 ? innerHeight / 3 : innerHeight;
+          let at = base;
+          for (const name of names) {
+            const top = document.getElementById(name)?.getClientRects()[0]?.top;
+            if (top > line) break;
+            if (top !== undefined) at = base + name + "/";
+          }
+          if (at !== location.pathname) history.replaceState(history.state, "", at + location.search);
+        };
+        addEventListener("scrollend", () => holding || (keep(scrollY), names.length && follow()));
         document.addEventListener("visibilitychange", () => document.hidden && !holding && !building() && (store || history.state?.placeKey === key) && keep(scrollY));
+        // A link to one of the page's sections, or to the page, from the page: a step within it, as a hash link's was, with
+        // no load; to the address it has, no step. A link to a point in it that's no section (#id) is the browser's, its
+        // hash then taken off the address, unless the page owns it.
+        addEventListener("click", (event) => {
+          const link = event.target.closest?.("a[href]");
+          if (!names.length || !link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || ![null, "", "_self"].includes(link.getAttribute("target"))) return;
+          // (Its attributes: an SVG link's href and target are no strings.)
+          const url = new URL(link.getAttribute("href"), location.href), name = names.find((name) => url.pathname === base + name + "/");
+          if (url.origin !== location.origin || url.search !== location.search || url.hash || (url.pathname !== base && !name)) return;
+          event.preventDefault();
+          const section = name && document.getElementById(name);
+          if (url.pathname !== location.pathname) window.entryPlace.start(url.pathname + url.search, section ? Math.round(section.getBoundingClientRect().top + scrollY) : 0);
+          section ? section.scrollIntoView() : scrollTo({ top: 0 });
+        });
+        addEventListener("hashchange", () => ownHash || history.replaceState(history.state, "", location.pathname + location.search));
         window.entryPlace = {
           // An entry the page makes (at url, else the address it has) that starts at the place top, pushed, or with replace the
           // current one, its state kept, and state added.
@@ -593,9 +643,9 @@
         <div class="months" id="months" role="img"></div>
       </div>
 
-      <section aria-labelledby="voices-h">
+      <section aria-labelledby="who-builds-on-it">
         <p class="label">Who uses it</p>
-        <h2 id="voices-h">Wallets, analysts and newsrooms build on&nbsp;it.</h2>
+        <h2 id="who-builds-on-it">Wallets, analysts and newsrooms build on&nbsp;it.</h2>
         <div class="voices" id="voices"></div>
         <p class="more" id="old"></p>
         <!-- used by -->
@@ -604,9 +654,9 @@
         <!-- /used by -->
       </section>
 
-      <section aria-labelledby="use-h">
+      <section aria-labelledby="usage">
         <p class="label">How much it's used</p>
-        <h2 id="use-h"></h2>
+        <h2 id="usage"></h2>
         <svg class="chart" id="up" role="img"></svg>
         <ul class="facts" id="facts"></ul>
         <p class="more" id="src"></p>
@@ -621,16 +671,16 @@
         <p class="sign"><a href="/changes/">See everything that shipped →</a></p>
       </aside>
 
-      <section aria-labelledby="self-h">
+      <section aria-labelledby="run-your-own">
         <p class="label">Yours to run</p>
-        <h2 id="self-h"></h2>
+        <h2 id="run-your-own"></h2>
         <p class="more" id="self-more"></p>
         <ul class="gains" id="gains"></ul>
       </section>
 
-      <section aria-labelledby="pay-h">
+      <section aria-labelledby="funding">
         <p class="label">How it's funded today</p>
-        <h2 id="pay-h">Mostly grant-funded through May&nbsp;2027. After that, Bitview needs&nbsp;sponsors.</h2>
+        <h2 id="funding">Mostly grant-funded through May&nbsp;2027. After that, Bitview needs&nbsp;sponsors.</h2>
         <svg class="chart" id="cols" role="img"></svg>
         <p class="stops" id="stops"></p>
         <div class="after">
@@ -645,9 +695,9 @@
         </div>
       </section>
 
-      <section aria-labelledby="give-h">
+      <section aria-labelledby="where-it-goes">
         <p class="label">Where it goes</p>
-        <h2 id="give-h">You pick the part of the $10,000 a month goal your money goes&nbsp;to.</h2>
+        <h2 id="where-it-goes">You pick the part of the $10,000 a month goal your money goes&nbsp;to.</h2>
         <div class="split" id="split" role="img"></div>
         <div class="give">
           <div><h3>The goal's three parts</h3><ul class="parts" id="parts"></ul></div>
@@ -655,14 +705,14 @@
         </div>
       </section>
 
-      <section class="end" aria-labelledby="end-h">
-        <h2 id="end-h">Keep Bitview free, open and&nbsp;independent.</h2>
+      <section class="end" aria-labelledby="keep-it-free">
+        <h2 id="keep-it-free">Keep Bitview free, open and&nbsp;independent.</h2>
         <p class="ask"><a class="become" data-part="">Become a sponsor</a><span class="mail" id="mail"></span></p>
         <p class="amounts" id="amounts"></p>
       </section>
     </main>
     <script type="module">
-      import { AMOUNTS, DEVELOPER, EMAIL, END, GOAL, GOAL_TOTAL, NOTE, OLD_NAME, PERKS, PROOF, SELF, START, SUPPORT, TODAY, VOICES } from "./data.js";
+      import { AMOUNTS, DEVELOPER, EMAIL, END, GOAL, GOAL_TOTAL, NOTE, OLD_NAME, PERKS, PROOF, SELF, START, SUPPORT, TODAY, VOICES } from "/sponsors/data.js";
       import { SPONSORS } from "/assets/sponsors/list.js";
       import { USERS } from "/assets/used-by/list.js";
 
@@ -739,7 +789,7 @@
       }).join("");
       $("old").textContent = OLD_NAME;
 
-      $("use-h").textContent = `${big(latest)} IP addresses in 30 days, from ${ago} a year before.`;
+      $("usage").textContent = `${big(latest)} IP addresses in 30 days, from ${ago} a year before.`;
       const facts = [
         [count(Math.floor(PROOF.apiIPs / 1000) * 1000) + "+", `of the ${big(PROOF.visitors)} IP addresses called the API directly in the last 30 days.`],
         [big(PROOF.api), `answers from the API in 30 days, half of them in ${PROOF.p50} ms or less.`],
@@ -752,7 +802,7 @@
       $("n2").textContent = NOTE[1];
       $("sign").innerHTML = `— ${DEVELOPER.handle} · ${DEVELOPER.links.map((a) => `<a href="${a.url}">${a.name}</a>`).join(" · ")}`;
       $("built").textContent = `Apps, an API anyone can call and a connector that lets AI assistants read the same data, under the MIT licence. Every number computed from the raw chain by Bitview's own node, with the whole history since 2009, updated with every block. Commits on ${PROOF.commitDays} of the ${PROOF.days} days to ${PROOF.commitsTo}.`;
-      $("self-h").textContent = SELF.point;
+      $("run-your-own").textContent = SELF.point;
       $("self-more").textContent = SELF.detail;
       $("gains").innerHTML = SELF.gains.map((g) => `<li><b><s>${g.before} →</s> ${g.after}</b><span>${g.what}</span><small>${g.when}</small></li>`).join("");
       $("stops").textContent = `Without funding for development after ${longLabel(GRANT_END)}, work on Bitview stops.`;
@@ -890,5 +940,6 @@
           document.documentElement.removeAttribute("data-drawing");
         });
     </script>
+    <noscript><!-- page-info-body --><!-- /page-info-body --></noscript>
   </body>
 </html>

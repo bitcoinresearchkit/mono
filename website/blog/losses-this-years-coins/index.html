@@ -3,18 +3,21 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0d0e11" media="(prefers-color-scheme: dark)" />
+    <meta name="routes" content="listed" />
+    <!-- page-info-head -->
     <title>Realized losses hit a record $57.0B from Dec 1 to 15, 64% of it on coins last moved this year · Bitview</title>
     <meta name="description" content="About twice any two weeks before, and coins held over 150 days took 45%, more than in most sell-offs." />
     <link rel="canonical" href="https://bitview.space/blog/losses-this-years-coins/" />
-    <link rel="alternate" type="application/atom+xml" title="Bitview blog" href="/blog/feed.xml" />
-    <meta property="og:type" content="article" />
     <meta property="og:url" content="https://bitview.space/blog/losses-this-years-coins/" />
-    <meta property="og:site_name" content="Bitview" />
     <meta property="og:title" content="Realized losses hit a record $57.0B from Dec 1 to 15, 64% of it on coins last moved this year" />
     <meta property="og:description" content="About twice any two weeks before, and coins held over 150 days took 45%, more than in most sell-offs." />
+    <!-- /page-info-head -->
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0d0e11" media="(prefers-color-scheme: dark)" />
+    <link rel="alternate" type="application/atom+xml" title="Bitview blog" href="/blog/feed.xml" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Bitview" />
     <meta property="og:image" content="https://bitview.space/assets/cards/blog/losses-this-years-coins.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -471,12 +474,28 @@
         try { store = sessionStorage; history.scrollRestoration = "manual"; } catch {}
         const root = document.documentElement, building = () => root.hasAttribute("data-drawing"), nav = window.navigation;
         const newKey = () => String(Math.random()), keyInState = !store || !nav;
+        // The page's sections, in its order, each at base + its name + "/" (home.mjs reads them from the page), and the
+        // names they had once, by the old one ("" for the page itself).
+        const base = "/blog/losses-this-years-coins/", names = ["who-took-the-losses","day-by-day","this-years-coins","coins-from-2025","older-coins"], were = new Map([]), ownHash = false;
+        // A hash the page doesn't own leaves the address while the page is still read, before the browser would scroll to
+        // it on its own: one naming a section, or a name a section had (a link from before sections had addresses), for
+        // the section's address; any other for the address alone, the page then going to the point it named itself.
+        // (Compared as written: a name is lowercase words, which no escape spells.)
+        const hashed = ownHash ? "" : location.hash.slice(1), was = names.includes(hashed) ? hashed : were.get(hashed);
+        let point;
+        if (hashed) {
+          if (was === undefined) point = hashed;
+          history.replaceState(history.state, "", (was === undefined ? location.pathname : base + (was && was + "/")) + location.search);
+        }
+        // The section the address names, if one; and what the page goes to with no place kept: the point, else that section.
+        const addressed = () => names.find((name) => location.pathname === base + name + "/"), named = () => point ?? addressed();
         const entryKey = () => (!keyInState && nav.currentEntry?.key) || history.state?.placeKey || (history.replaceState({ ...history.state, placeKey: newKey() }, ""), history.state.placeKey);
         // (The entry last arrived at, not the one current when hidden: WebKit hides a page a Back leaves with the next one current.)
         let key = entryKey(), heldAt, holding, quiet;
         const kept = () => { const n = store ? store.getItem("place " + key) : history.state?.place; return n == null ? undefined : +n; };
         const keep = (top) => (store ? store.setItem("place " + key, top) : history.state?.place === top || history.replaceState({ ...history.state, place: top }, ""));
-        const aim = () => (heldAt === undefined ? document.querySelector(":target")?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: heldAt, behavior: "instant" }));
+        const target = () => document.querySelector(":target") ?? (named() && document.getElementById(named()));
+        const aim = () => (heldAt === undefined ? target()?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: heldAt, behavior: "instant" }));
         const release = () => { holding?.abort(); holding = undefined; sized.disconnect(); clearTimeout(quiet); };
         // (Let go once built and a second at its place with no change of size, or 30 s short of it: a read that's slow.)
         const settle = () => { clearTimeout(quiet); quiet = setTimeout(() => (building() ? settle() : release()), heldAt === undefined || Math.abs(scrollY - heldAt) < 1 ? 1000 : 30_000); };
@@ -484,7 +503,7 @@
         const hold = (at) => {
           release();
           heldAt = at;
-          if (at === undefined && !location.hash) return;
+          if (at === undefined && !location.hash && !named()) return;
           holding = new AbortController();
           for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, release, { passive: true, signal: holding.signal });
           sized.observe(root);
@@ -498,11 +517,12 @@
         // else its top (nothing kept: it was never scrolled). Held while the page builds; else put back once, in the frame after
         // its listeners drew it, as the browser would, so a page's own frame after that still wins (choice.js).
         addEventListener("popstate", () => {
-          // (The same key: a replace, as above. A step always arrives at another entry.)
+          // (The same key: a replace, as above. A step always arrives at another entry, and the point was the first one's.)
           const left = key;
+          point = undefined;
           key = entryKey();
           if (key === left) forget();
-          const at = kept() ?? (location.hash ? undefined : 0);
+          const at = kept() ?? (location.hash || addressed() ? undefined : 0);
           if (building()) return hold(at);
           heldAt = at;
           requestAnimationFrame(aim);
@@ -511,8 +531,37 @@
         addEventListener("pageshow", (event) => event.persisted && hold(kept()));
         // (Not while it holds: what it holds is the place. Nor hidden while it builds: WebKit hides it after failing its cancelled
         // reads; nor, storage refused, into the next entry's state, current in WebKit's hide above.)
-        addEventListener("scrollend", () => holding || keep(scrollY));
+        // The address follows the section read, as a scroll ends: the last whose heading is in the window's top third or
+        // above (at the page's end, anywhere in the window: a short last section's never reaches the top third), else the
+        // page's own, above the first; a section not shown (hidden, so no box) is none. Written only when it changes
+        // (Safari limits how often), into the same entry: its key and state, so its kept place, stay.
+        const follow = () => {
+          const line = scrollY + innerHeight < root.scrollHeight - 1 ? innerHeight / 3 : innerHeight;
+          let at = base;
+          for (const name of names) {
+            const top = document.getElementById(name)?.getClientRects()[0]?.top;
+            if (top > line) break;
+            if (top !== undefined) at = base + name + "/";
+          }
+          if (at !== location.pathname) history.replaceState(history.state, "", at + location.search);
+        };
+        addEventListener("scrollend", () => holding || (keep(scrollY), names.length && follow()));
         document.addEventListener("visibilitychange", () => document.hidden && !holding && !building() && (store || history.state?.placeKey === key) && keep(scrollY));
+        // A link to one of the page's sections, or to the page, from the page: a step within it, as a hash link's was, with
+        // no load; to the address it has, no step. A link to a point in it that's no section (#id) is the browser's, its
+        // hash then taken off the address, unless the page owns it.
+        addEventListener("click", (event) => {
+          const link = event.target.closest?.("a[href]");
+          if (!names.length || !link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || ![null, "", "_self"].includes(link.getAttribute("target"))) return;
+          // (Its attributes: an SVG link's href and target are no strings.)
+          const url = new URL(link.getAttribute("href"), location.href), name = names.find((name) => url.pathname === base + name + "/");
+          if (url.origin !== location.origin || url.search !== location.search || url.hash || (url.pathname !== base && !name)) return;
+          event.preventDefault();
+          const section = name && document.getElementById(name);
+          if (url.pathname !== location.pathname) window.entryPlace.start(url.pathname + url.search, section ? Math.round(section.getBoundingClientRect().top + scrollY) : 0);
+          section ? section.scrollIntoView() : scrollTo({ top: 0 });
+        });
+        addEventListener("hashchange", () => ownHash || history.replaceState(history.state, "", location.pathname + location.search));
         window.entryPlace = {
           // An entry the page makes (at url, else the address it has) that starts at the place top, pushed, or with replace the
           // current one, its state kept, and state added.
@@ -545,11 +594,11 @@
         <article id="post">
           <section class="part lead"><h1>Realized losses hit a record $57.0B from Dec 1 to 15, 64% of it on coins last moved this year</h1><p class="since" data-id="realized_loss_sum_1w" data-format="usd" data-then="22233566121.85" data-hold="All coins: $22.2B at the close of Dec 15 · now $00.0B, −$00.0B"><span>All coins: <data value-of="realized_loss_sum_1w@2026-12-15" format="usd">$22.2B</data> at the close of Dec 15<span class="now"></span></span></p><p class="summary">About twice any two weeks before, and coins held over 150 days took 45%, more than in most sell-offs.</p><figure class="chart" data-series="realized_loss_sum_1w vintage_2026_realized_loss_sum_1w" data-from="2020-01-01" data-format="usd" data-names="All coins|Last moved in 2026"><div class="plot" role="img" aria-label="Losses realized in the past week, all coins and coins last moved in 2026, since 2020"></div><figcaption>Losses realized in the past week, all coins and coins last moved in 2026, since 2020</figcaption></figure><p class="meta"><time datetime="2026-12-15">Dec 15, 2026</time> · 4 min</p></section>
           <section class="part"><div class="words"><p>Every time a coin moves, Bitview compares the price at that moment with the price when the coin last moved, and if it's lower, the difference counts as a realized loss. A move isn't always a sale, though. Someone sending coins between their own wallets books a loss the same way.</p><p>The price closed Nov 30 at <data value-of="price@2026-11-30" format="usd">$59.5K</data> and Dec 15 at <data value-of="price@2026-12-15" format="usd">$44.5K</data>, and from Dec 1 to 15 realized losses came to <data value-of="realized_loss_cumulative@2026-11-30..2026-12-15" format="usd">$57.0B</data>. The most in any two weeks before was $27.8B, in the two weeks to Feb 13 this year, when the price fell from <data value-of="price@2026-01-29" format="usd">$84.2K</data> to <data value-of="price@2026-02-13" format="usd">$68.9K</data>. Before 2026 it was $24.4B in June 2022, the month Celsius froze withdrawals and Three Arrows Capital went under.</p><p>Coins cost a lot more now than they did back then, so the dollar amount makes this look bigger next to the past than it really is. Add up what every coin cost when it last moved and you get about $1.06T on Nov 30, and this loss is 5.35% of that. That's a little below the Covid crash of March 2020 and the sell-offs of May 2021 and June 2022, all of them around 5.5%. Early 2018 went much further, to 7.93%.</p></div></section>
-          <section class="part"><h2>Who took the losses</h2><div class="words"><p>Bitview splits holders by whether their coins moved in the last 150 days. This time coins held over 150 days took <data value-of="lth_realized_loss_cumulative@2026-11-30..2026-12-15" format="usd">$25.9B</data>, 45% of the total. In May 2021 they took none of it and in June 2022 about 31%. Since 2014 only two big sell-offs saw them take more, late 2018 and November 2022, when FTX collapsed.</p><p>On Nov 30 nearly half of the coins held over 150 days, <data value-of="lth_supply_in_loss_share@2026-11-30" format="pct">46.2%</data>, were already worth less than when they last moved. In late May 2021 none were, so back then there was no loss to take on them.</p></div></section>
-          <section class="part"><h2>Day by day</h2><figure class="chart" data-series="realized_loss_sum_24h vintage_2026_realized_loss_sum_24h" data-from="2026-11-20" data-format="usd" data-names="All coins|Last moved in 2026"><p class="claim"><data value-of="realized_loss_cumulative@2026-12-02..2026-12-03" format="usd">$7.96B</data> realized on Dec 3, the most of any day on record</p><div class="plot" role="img" aria-label="Losses realized each day, all coins and coins last moved in 2026, since Nov 20"></div><figcaption>Losses realized each day, all coins and coins last moved in 2026, since Nov 20</figcaption></figure><div class="words"><p>It started on Dec 3, when the price closed at <data value-of="price@2026-12-03" format="usd">$53.5K</data>, down from <data value-of="price@2026-12-02" format="usd">$58.9K</data>, and <data value-of="realized_loss_cumulative@2026-12-02..2026-12-03" format="usd">$7.96B</data> was realized, more than on any day before. Another <data value-of="realized_loss_cumulative@2026-12-03..2026-12-05" format="usd">$13.2B</data> followed over the next two days as the price closed at <data value-of="price@2026-12-05" format="usd">$42.8K</data> on Dec 5, the low of the fortnight. Dec 11 brought a second wave, <data value-of="realized_loss_cumulative@2026-12-10..2026-12-11" format="usd">$6.00B</data>, and by Dec 14 it had calmed to <data value-of="realized_loss_cumulative@2026-12-13..2026-12-14" format="usd">$1.49B</data> before rising to <data value-of="realized_loss_cumulative@2026-12-14..2026-12-15" format="usd">$2.75B</data> on Dec 15.</p></div></section>
-          <section class="part"><h2>This year's coins</h2><div class="words"><p>Coins last moved in 2026 took <data value-of="vintage_2026_realized_loss_cumulative@2026-11-30..2026-12-15" format="usd">$36.5B</data> of it, about 64%. The ones that last moved in the first half of the year also count among the coins held over 150 days above. Bitcoin started 2026 at <data value-of="price@2025-12-31" format="usd">$87.3K</data> and closed as high as <data value-of="price@2026-01-14" format="usd">$97.1K</data> on Jan 14, and it never closed below $58K before December. By Dec 15 these coins cost <data value-of="vintage_2026_realized_price@2026-12-15" format="usd">$64.2K</data> on average, and <data value-of="vintage_2026_supply_in_loss@2026-12-15" format="btc">6.84M BTC</data> of their <data value-of="vintage_2026_supply@2026-12-15" format="btc">7.08M BTC</data> were worth less than when they last moved.</p><p>They also move far more often than older coins. Any coin that moves joins this group, and the same coins go through exchanges and wallets again and again. Over the two weeks they moved <data value-of="vintage_2026_transfer_volume_cumulative@2026-11-30..2026-12-15" format="btc">19.27M BTC</data>, about three times what the group holds, so the loss works out to only about $1.9K per coin moved.</p></div></section>
-          <section class="part"><h2>2025's coins</h2><div class="words"><p>Coins last moved in 2025 cost <data value-of="vintage_2025_realized_price@2026-12-15" format="usd">$99.9K</data> on average, and since Bitcoin never closed a day below $76K in 2025, every one of them is worth less than it last moved at. Most of them sat still, and only <data value-of="vintage_2025_transfer_volume_cumulative@2026-11-30..2026-12-15" format="btc">263,000 BTC</data> of them moved, under 7% of what the group held on Nov 30. Each of those coins moved at a big loss, about $52.8K on average, and together they came to <data value-of="vintage_2025_realized_loss_cumulative@2026-11-30..2026-12-15" format="usd">$13.9B</data>, about 24% of the total.</p></div></section>
-          <section class="part"><h2>Older coins</h2><figure class="chart" data-series="vintage_2024_realized_loss_sum_24h vintage_2021_realized_loss_sum_24h" data-from="2026-11-20" data-format="usd" data-names="Last moved in 2024|Last moved in 2021"><p class="claim"><data value-of="vintage_2021_realized_loss_cumulative@2026-12-05..2026-12-06" format="usd">$1.77B</data> realized by 2021 coins on Dec 6</p><div class="plot" role="img" aria-label="Losses realized each day by coins last moved in 2024 and in 2021, since Nov 20"></div><figcaption>Losses realized each day by coins last moved in 2024 and in 2021, since Nov 20</figcaption></figure><div class="words"><p>Coins from 2022 and 2023, which on average cost well under today's price, realized almost nothing, and coins from 2020 or earlier nothing at all.</p><p>Coins from 2024 realized <data value-of="vintage_2024_realized_loss_cumulative@2026-11-30..2026-12-15" format="usd">$4.67B</data>, and most of it came on Dec 12 and 13, when about 131,000 BTC of them moved at a loss of <data value-of="vintage_2024_realized_loss_cumulative@2026-12-11..2026-12-13" format="usd">$2.87B</data>. On Dec 12 a single block, 979,787, held 20 transactions of about 1,205 BTC each, every one taking coins out of script-hash addresses into one output of its own.</p><p>Coins from 2021 realized <data value-of="vintage_2021_realized_loss_cumulative@2026-11-30..2026-12-15" format="usd">$1.88B</data>, and <data value-of="vintage_2021_realized_loss_cumulative@2026-12-05..2026-12-06" format="usd">$1.77B</data> of that came on Dec 6. That afternoon, between 13:45 and 17:30 UTC, eight transactions moved between 23,000 and 66,000 BTC each, round amounts like 44,000 and 40,000 BTC among them, out of script-hash addresses and into one address apiece. That looks like one big holder, maybe a custodian, moving its own coins, though the chain doesn't say who. About 336,000 BTC of 2021 coins moved that day, at a loss of about $5.3K per coin. Most of the day's fall in <a href="/blog/exposed-record-fall/">exposed bitcoin</a>, <data value-of="exposed_address_supply@2026-12-05..2026-12-06" format="movebtc">down 300,000 BTC</data>, came from these same transactions.</p><p>If you take out those two episodes, Dec 6 and the 2024 coins' Dec 12 and 13, coins held over 150 days still took about 41% of the fortnight's losses, and the total, about $52.3B, would still be a record.</p></div></section>
+          <section class="part"><h2 id="who-took-the-losses">Who took the losses</h2><div class="words"><p>Bitview splits holders by whether their coins moved in the last 150 days. This time coins held over 150 days took <data value-of="lth_realized_loss_cumulative@2026-11-30..2026-12-15" format="usd">$25.9B</data>, 45% of the total. In May 2021 they took none of it and in June 2022 about 31%. Since 2014 only two big sell-offs saw them take more, late 2018 and November 2022, when FTX collapsed.</p><p>On Nov 30 nearly half of the coins held over 150 days, <data value-of="lth_supply_in_loss_share@2026-11-30" format="pct">46.2%</data>, were already worth less than when they last moved. In late May 2021 none were, so back then there was no loss to take on them.</p></div></section>
+          <section class="part"><h2 id="day-by-day">Day by day</h2><figure class="chart" data-series="realized_loss_sum_24h vintage_2026_realized_loss_sum_24h" data-from="2026-11-20" data-format="usd" data-names="All coins|Last moved in 2026"><p class="claim"><data value-of="realized_loss_cumulative@2026-12-02..2026-12-03" format="usd">$7.96B</data> realized on Dec 3, the most of any day on record</p><div class="plot" role="img" aria-label="Losses realized each day, all coins and coins last moved in 2026, since Nov 20"></div><figcaption>Losses realized each day, all coins and coins last moved in 2026, since Nov 20</figcaption></figure><div class="words"><p>It started on Dec 3, when the price closed at <data value-of="price@2026-12-03" format="usd">$53.5K</data>, down from <data value-of="price@2026-12-02" format="usd">$58.9K</data>, and <data value-of="realized_loss_cumulative@2026-12-02..2026-12-03" format="usd">$7.96B</data> was realized, more than on any day before. Another <data value-of="realized_loss_cumulative@2026-12-03..2026-12-05" format="usd">$13.2B</data> followed over the next two days as the price closed at <data value-of="price@2026-12-05" format="usd">$42.8K</data> on Dec 5, the low of the fortnight. Dec 11 brought a second wave, <data value-of="realized_loss_cumulative@2026-12-10..2026-12-11" format="usd">$6.00B</data>, and by Dec 14 it had calmed to <data value-of="realized_loss_cumulative@2026-12-13..2026-12-14" format="usd">$1.49B</data> before rising to <data value-of="realized_loss_cumulative@2026-12-14..2026-12-15" format="usd">$2.75B</data> on Dec 15.</p></div></section>
+          <section class="part"><h2 id="this-years-coins">This year's coins</h2><div class="words"><p>Coins last moved in 2026 took <data value-of="vintage_2026_realized_loss_cumulative@2026-11-30..2026-12-15" format="usd">$36.5B</data> of it, about 64%. The ones that last moved in the first half of the year also count among the coins held over 150 days above. Bitcoin started 2026 at <data value-of="price@2025-12-31" format="usd">$87.3K</data> and closed as high as <data value-of="price@2026-01-14" format="usd">$97.1K</data> on Jan 14, and it never closed below $58K before December. By Dec 15 these coins cost <data value-of="vintage_2026_realized_price@2026-12-15" format="usd">$64.2K</data> on average, and <data value-of="vintage_2026_supply_in_loss@2026-12-15" format="btc">6.84M BTC</data> of their <data value-of="vintage_2026_supply@2026-12-15" format="btc">7.08M BTC</data> were worth less than when they last moved.</p><p>They also move far more often than older coins. Any coin that moves joins this group, and the same coins go through exchanges and wallets again and again. Over the two weeks they moved <data value-of="vintage_2026_transfer_volume_cumulative@2026-11-30..2026-12-15" format="btc">19.27M BTC</data>, about three times what the group holds, so the loss works out to only about $1.9K per coin moved.</p></div></section>
+          <section class="part"><h2 id="coins-from-2025">2025's coins</h2><div class="words"><p>Coins last moved in 2025 cost <data value-of="vintage_2025_realized_price@2026-12-15" format="usd">$99.9K</data> on average, and since Bitcoin never closed a day below $76K in 2025, every one of them is worth less than it last moved at. Most of them sat still, and only <data value-of="vintage_2025_transfer_volume_cumulative@2026-11-30..2026-12-15" format="btc">263,000 BTC</data> of them moved, under 7% of what the group held on Nov 30. Each of those coins moved at a big loss, about $52.8K on average, and together they came to <data value-of="vintage_2025_realized_loss_cumulative@2026-11-30..2026-12-15" format="usd">$13.9B</data>, about 24% of the total.</p></div></section>
+          <section class="part"><h2 id="older-coins">Older coins</h2><figure class="chart" data-series="vintage_2024_realized_loss_sum_24h vintage_2021_realized_loss_sum_24h" data-from="2026-11-20" data-format="usd" data-names="Last moved in 2024|Last moved in 2021"><p class="claim"><data value-of="vintage_2021_realized_loss_cumulative@2026-12-05..2026-12-06" format="usd">$1.77B</data> realized by 2021 coins on Dec 6</p><div class="plot" role="img" aria-label="Losses realized each day by coins last moved in 2024 and in 2021, since Nov 20"></div><figcaption>Losses realized each day by coins last moved in 2024 and in 2021, since Nov 20</figcaption></figure><div class="words"><p>Coins from 2022 and 2023, which on average cost well under today's price, realized almost nothing, and coins from 2020 or earlier nothing at all.</p><p>Coins from 2024 realized <data value-of="vintage_2024_realized_loss_cumulative@2026-11-30..2026-12-15" format="usd">$4.67B</data>, and most of it came on Dec 12 and 13, when about 131,000 BTC of them moved at a loss of <data value-of="vintage_2024_realized_loss_cumulative@2026-12-11..2026-12-13" format="usd">$2.87B</data>. On Dec 12 a single block, 979,787, held 20 transactions of about 1,205 BTC each, every one taking coins out of script-hash addresses into one output of its own.</p><p>Coins from 2021 realized <data value-of="vintage_2021_realized_loss_cumulative@2026-11-30..2026-12-15" format="usd">$1.88B</data>, and <data value-of="vintage_2021_realized_loss_cumulative@2026-12-05..2026-12-06" format="usd">$1.77B</data> of that came on Dec 6. That afternoon, between 13:45 and 17:30 UTC, eight transactions moved between 23,000 and 66,000 BTC each, round amounts like 44,000 and 40,000 BTC among them, out of script-hash addresses and into one address apiece. That looks like one big holder, maybe a custodian, moving its own coins, though the chain doesn't say who. About 336,000 BTC of 2021 coins moved that day, at a loss of about $5.3K per coin. Most of the day's fall in <a href="/blog/exposed-record-fall/">exposed bitcoin</a>, <data value-of="exposed_address_supply@2026-12-05..2026-12-06" format="movebtc">down 300,000 BTC</data>, came from these same transactions.</p><p>If you take out those two episodes, Dec 6 and the 2024 coins' Dec 12 and 13, coins held over 150 days still took about 41% of the fortnight's losses, and the total, about $52.3B, would still be a record.</p></div></section>
         </article>
         <p class="ids">Every chart above is drawn live from served series; underlined numbers point their chart at their day.</p>
         <p class="back"><a href="/blog/#losses-this-years-coins"><span aria-hidden="true">←</span> All posts</a></p>
@@ -560,5 +609,6 @@
       import { article } from "/blog/blog.js";
       await article();
     </script>
+    <noscript><!-- page-info-body --><!-- /page-info-body --></noscript>
   </body>
 </html>

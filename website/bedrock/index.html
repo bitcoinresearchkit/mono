@@ -48,22 +48,26 @@
     <link rel="modulepreload" fetchpriority="low" href="/modules/bitview-charts/bar-style.js" />
     <!-- /modules -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="routes" content="listed" />
+    <!-- (What the server writes for each address, the page's and each section's, from page-info.json.gz, which scripts/home.mjs writes from these and the page's headings.) -->
+    <!-- page-info-head -->
+    <title>Bedrock · Bitview</title>
+    <meta name="description" content="Where Bitcoin's price stands on the ground of dollars in profit: water, sand, or the rock, where so few are in profit that the price has rarely been there since 2012." />
+    <link rel="canonical" href="https://bitview.space/bedrock/" />
+    <meta property="og:url" content="https://bitview.space/bedrock/" />
+    <meta property="og:title" content="Bedrock · Bitview" />
+    <meta property="og:description" content="Where Bitcoin's price stands on the ground of dollars in profit: water, sand, or the rock, where so few are in profit that the price has rarely been there since 2012." />
+    <!-- /page-info-head -->
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#58bbc4" />
-    <title>Bedrock · Bitview</title>
-    <link rel="canonical" href="https://bitview.space/bedrock/" />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://bitview.space/bedrock/" />
     <meta property="og:site_name" content="Bitview" />
-    <meta property="og:title" content="Bedrock · Bitview" />
     <meta property="og:image" content="https://bitview.space/assets/cards/bedrock.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:alt" content="Bedrock: Bitcoin's price over a landscape of water, sand and rock, the rock where so few dollars are in profit that it has rarely happened" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="description" content="Where Bitcoin's price stands on the ground of dollars in profit: water, sand, or the rock, where so few are in profit that the price has rarely been there since 2012." />
-    <meta property="og:description" content="Where Bitcoin's price stands on the ground of dollars in profit: water, sand, or the rock, where so few are in profit that the price has rarely been there since 2012." />
     <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg" />
     <link rel="modulepreload" href="/modules/bitview-charts/index.js" />
     <style>
@@ -583,7 +587,7 @@
 
         /* One line where it fits, else two, set as one headline. The longest case is the first year's: a little wider than
            "In the water: 1 day in 1,234 ended this low.", the longest count. The days counted are the chart's whole span, its start
-           said in #rare. */
+           said in #how-rare. */
         .big {
           font-size: var(--say);
           line-height: 1;
@@ -1623,12 +1627,28 @@
         try { store = sessionStorage; history.scrollRestoration = "manual"; } catch {}
         const root = document.documentElement, building = () => root.hasAttribute("data-drawing"), nav = window.navigation;
         const newKey = () => String(Math.random()), keyInState = !store || !nav;
+        // The page's sections, in its order, each at base + its name + "/" (home.mjs reads them from the page), and the
+        // names they had once, by the old one ("" for the page itself).
+        const base = "/bedrock/", names = ["days-in-the-rock","ground","paid-above-today","if-it-falls","floors","where-the-rock-starts","how-rare","visits","what-came-after","bought-in-the-rock","kept-coins","still-in-profit","ages","where-to-cut","more-every-year","weights","in-play","by-weight","two-counts","every-block","four-steps","own-rock","all-four","profit-and-loss","assumptions","today"], were = new Map([]), ownHash = false;
+        // A hash the page doesn't own leaves the address while the page is still read, before the browser would scroll to
+        // it on its own: one naming a section, or a name a section had (a link from before sections had addresses), for
+        // the section's address; any other for the address alone, the page then going to the point it named itself.
+        // (Compared as written: a name is lowercase words, which no escape spells.)
+        const hashed = ownHash ? "" : location.hash.slice(1), was = names.includes(hashed) ? hashed : were.get(hashed);
+        let point;
+        if (hashed) {
+          if (was === undefined) point = hashed;
+          history.replaceState(history.state, "", (was === undefined ? location.pathname : base + (was && was + "/")) + location.search);
+        }
+        // The section the address names, if one; and what the page goes to with no place kept: the point, else that section.
+        const addressed = () => names.find((name) => location.pathname === base + name + "/"), named = () => point ?? addressed();
         const entryKey = () => (!keyInState && nav.currentEntry?.key) || history.state?.placeKey || (history.replaceState({ ...history.state, placeKey: newKey() }, ""), history.state.placeKey);
         // (The entry last arrived at, not the one current when hidden: WebKit hides a page a Back leaves with the next one current.)
         let key = entryKey(), heldAt, holding, quiet;
         const kept = () => { const n = store ? store.getItem("place " + key) : history.state?.place; return n == null ? undefined : +n; };
         const keep = (top) => (store ? store.setItem("place " + key, top) : history.state?.place === top || history.replaceState({ ...history.state, place: top }, ""));
-        const aim = () => (heldAt === undefined ? document.querySelector(":target")?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: heldAt, behavior: "instant" }));
+        const target = () => document.querySelector(":target") ?? (named() && document.getElementById(named()));
+        const aim = () => (heldAt === undefined ? target()?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: heldAt, behavior: "instant" }));
         const release = () => { holding?.abort(); holding = undefined; sized.disconnect(); clearTimeout(quiet); };
         // (Let go once built and a second at its place with no change of size, or 30 s short of it: a read that's slow.)
         const settle = () => { clearTimeout(quiet); quiet = setTimeout(() => (building() ? settle() : release()), heldAt === undefined || Math.abs(scrollY - heldAt) < 1 ? 1000 : 30_000); };
@@ -1636,7 +1656,7 @@
         const hold = (at) => {
           release();
           heldAt = at;
-          if (at === undefined && !location.hash) return;
+          if (at === undefined && !location.hash && !named()) return;
           holding = new AbortController();
           for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, release, { passive: true, signal: holding.signal });
           sized.observe(root);
@@ -1650,11 +1670,12 @@
         // else its top (nothing kept: it was never scrolled). Held while the page builds; else put back once, in the frame after
         // its listeners drew it, as the browser would, so a page's own frame after that still wins (choice.js).
         addEventListener("popstate", () => {
-          // (The same key: a replace, as above. A step always arrives at another entry.)
+          // (The same key: a replace, as above. A step always arrives at another entry, and the point was the first one's.)
           const left = key;
+          point = undefined;
           key = entryKey();
           if (key === left) forget();
-          const at = kept() ?? (location.hash ? undefined : 0);
+          const at = kept() ?? (location.hash || addressed() ? undefined : 0);
           if (building()) return hold(at);
           heldAt = at;
           requestAnimationFrame(aim);
@@ -1663,8 +1684,37 @@
         addEventListener("pageshow", (event) => event.persisted && hold(kept()));
         // (Not while it holds: what it holds is the place. Nor hidden while it builds: WebKit hides it after failing its cancelled
         // reads; nor, storage refused, into the next entry's state, current in WebKit's hide above.)
-        addEventListener("scrollend", () => holding || keep(scrollY));
+        // The address follows the section read, as a scroll ends: the last whose heading is in the window's top third or
+        // above (at the page's end, anywhere in the window: a short last section's never reaches the top third), else the
+        // page's own, above the first; a section not shown (hidden, so no box) is none. Written only when it changes
+        // (Safari limits how often), into the same entry: its key and state, so its kept place, stay.
+        const follow = () => {
+          const line = scrollY + innerHeight < root.scrollHeight - 1 ? innerHeight / 3 : innerHeight;
+          let at = base;
+          for (const name of names) {
+            const top = document.getElementById(name)?.getClientRects()[0]?.top;
+            if (top > line) break;
+            if (top !== undefined) at = base + name + "/";
+          }
+          if (at !== location.pathname) history.replaceState(history.state, "", at + location.search);
+        };
+        addEventListener("scrollend", () => holding || (keep(scrollY), names.length && follow()));
         document.addEventListener("visibilitychange", () => document.hidden && !holding && !building() && (store || history.state?.placeKey === key) && keep(scrollY));
+        // A link to one of the page's sections, or to the page, from the page: a step within it, as a hash link's was, with
+        // no load; to the address it has, no step. A link to a point in it that's no section (#id) is the browser's, its
+        // hash then taken off the address, unless the page owns it.
+        addEventListener("click", (event) => {
+          const link = event.target.closest?.("a[href]");
+          if (!names.length || !link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || ![null, "", "_self"].includes(link.getAttribute("target"))) return;
+          // (Its attributes: an SVG link's href and target are no strings.)
+          const url = new URL(link.getAttribute("href"), location.href), name = names.find((name) => url.pathname === base + name + "/");
+          if (url.origin !== location.origin || url.search !== location.search || url.hash || (url.pathname !== base && !name)) return;
+          event.preventDefault();
+          const section = name && document.getElementById(name);
+          if (url.pathname !== location.pathname) window.entryPlace.start(url.pathname + url.search, section ? Math.round(section.getBoundingClientRect().top + scrollY) : 0);
+          section ? section.scrollIntoView() : scrollTo({ top: 0 });
+        });
+        addEventListener("hashchange", () => ownHash || history.replaceState(history.state, "", location.pathname + location.search));
         window.entryPlace = {
           // An entry the page makes (at url, else the address it has) that starts at the place top, pushed, or with replace the
           // current one, its state kept, and state added.
@@ -1716,7 +1766,7 @@
       <p class="sized" id="prices" aria-live="polite"><span><span data-say="one">&nbsp;</span> <span data-say="three"></span></span><span class="sizer" aria-hidden="true"></span><span class="sizer" aria-hidden="true"></span></p>
       <p class="failed" id="failed" hidden></p>
 
-      <section id="one">
+      <section id="days-in-the-rock">
         <p class="ask">The last fourteen months, closer</p>
         <h2 data-say="stay">&nbsp;</h2>
         <figure id="months" style="max-width: none; --tall: clamp(340px, 62svh, 560px)" role="img" aria-label="The last fourteen months of the top chart, closer: the price over the water, the sand and the rock"><p class="waiting">Reading the days…</p></figure>
@@ -1755,7 +1805,7 @@
         </div>
       </section>
 
-      <section id="spread">
+      <section id="paid-above-today">
         <p class="ask">Where do those dollars lie?</p>
         <h2 data-say="above">&nbsp;</h2>
         <p class="text">Lay the stack on its side, the cheapest coins at the left, and let each dollar go to the price it was paid at: the pile is tall where many did. The band under the pile is the same ground, lying down. From here on, prices run to the right.</p>
@@ -1768,7 +1818,7 @@
         <p class="note">Nobody has promised to buy or to sell at these prices. Dollars were paid there, that's all.</p>
       </section>
 
-      <section id="moves">
+      <section id="if-it-falls">
         <p class="ask">What would a move of the price change?</p>
         <h2 data-say="next">&nbsp;</h2>
         <p class="text">Say the price falls $5,000. Every dollar paid between there and today's price was in profit, and falls to a loss: the heading counts them. This picture makes the same count for every price. At today's price nothing has changed, so both slopes start at zero. To the left, a slope is as high at each price as the dollars that would fall to a loss if the price went down to it. To the right, as the dollars that would come back to profit if it rose to it. Pull the line to a price to read it.</p>
@@ -1780,18 +1830,18 @@
         <div class="taps" role="group" aria-label="Prices to move to"></div>
       </section>
 
-      <section id="rock">
+      <section id="floors">
         <p class="ask">What are the floors?</p>
         <h2>The rock has seven floors, each rarer than the one above.</h2>
         <p class="text">One number is ranked: the share of the dollars in play that's in profit. It's read at every block, and a block is added to the chain about every ten minutes. Each reading is compared with every block since November 28, 2012, the day the reward for a new block was first cut in half (a start that was chosen): <span data-say="ranked">&nbsp;</span>. The first floor starts where only <span data-say="rareFirst">&nbsp;</span>. Each floor down is rarer. At the seventh, <span data-say="rareLast">&nbsp;</span>.</p>
         <p class="text">Here is the bottom of the stack from near, each floor as thick as the dollars in it. On each floor: the price it starts at today, how many blocks had a lower share in profit, and how long the chain takes to add that many.</p>
-        <figure id="floors" style="max-width: none; --tall: 574px" role="img" aria-label="The rock's seven floors from near, each as thick as its dollars: the price each starts at today, how many blocks since November 2012 had a lower share in profit, and how long the chain takes to add that many"><p class="waiting">Reading the coins…</p></figure>
+        <figure id="floors-figure" style="max-width: none; --tall: 574px" role="img" aria-label="The rock's seven floors from near, each as thick as its dollars: the price each starts at today, how many blocks since November 2012 had a lower share in profit, and how long the chain takes to add that many"><p class="waiting">Reading the coins…</p></figure>
         <p class="text">The seventh floor runs on down. From here the page counts days, which anyone can check on a chart: a day counts when it ended with as few dollars in profit. <span data-say="agrees">&nbsp;</span></p>
         <p class="text">Days are counted from the first halving on, and the floors start with them: each ranks against the blocks there are so far, as an average does before its window fills, and they spread apart as blocks pile up. So in their first years the floors were still calibrating: they rested on few blocks, and those years are the least sure. <span data-say="never">&nbsp;</span></p>
         <p class="note">A floor says how rare a price would be. It doesn't hold the price up.</p>
       </section>
 
-      <section id="shift">
+      <section id="where-the-rock-starts">
         <p class="ask">Do the floors stay where they are?</p>
         <h2 data-say="shifted">&nbsp;</h2>
         <p class="text">A floor is a price worked out from where the coins lie, and coins change hands every day. When they change hands at lower prices, the floors come down; at higher prices, the floors go up. Each floor moves by itself, so one can rise on a day when another falls. Here are the seven floors day by day, with the price through them.</p>
@@ -1800,7 +1850,7 @@
         <p class="note">Wherever this page says how deep a past day went, it's by the floors of that day.</p>
       </section>
 
-      <section id="rare">
+      <section id="how-rare">
         <p class="ask">How rare is that?</p>
         <h2 data-say="rarely">&nbsp;</h2>
         <p class="text">Here is every day since November 2012, as high as the share in profit when it ended: high in good years, low after a fall. Today's stack stands at the left as a ruler, and each day is drawn in the layer its share is in today. Pull the line across: the days that dip under it are marked from the line down, and counted.</p>
@@ -1814,18 +1864,18 @@
         <p class="note">The stack's layers are today's, and each past day had its own. So this isn't a count of the days the price was in the rock: that comes next.</p>
       </section>
 
-      <section id="stays">
+      <section id="visits">
         <p class="ask">When was the price in the rock?</p>
         <h2 data-say="visited">&nbsp;</h2>
         <p class="text">A day is in the rock when the price ended it under the first floor of that same day. A visit lasts until the price makes a new all-time high: stays in the rock with no new high between them are one visit. How deep a visit went is its lowest price measured against that day's floors, so its deepest day isn't always its cheapest. Each visit from near: the closing price through its ground, the deepest day's lowest price tagged, the days in the rock marked underneath.</p>
-        <ol class="visits" id="visits"><li class="waiting">Reading the days…</li></ol>
+        <ol class="visits" id="visit-list"><li class="waiting">Reading the days…</li></ol>
         <p class="note" data-say="early">&nbsp;</p>
         <p class="note">Each picture is scaled to its own prices.</p>
         <p class="note">A day's lowest price is the lowest of the prices read block by block, not an exchange's trades, so it can sit above an exchange's low.</p>
         <p class="note" data-say="own">&nbsp;</p>
       </section>
 
-      <section id="later">
+      <section id="what-came-after">
         <p class="ask">And what came after?</p>
         <h2 data-say="after">&nbsp;</h2>
         <p class="text">The price for two years from each visit's first day in the rock. Every percentage is measured from the price of that first day. Each visit has its own picture, the other visits pale behind it.</p>
@@ -1833,7 +1883,7 @@
         <p class="text" data-say="fell">&nbsp;</p>
       </section>
 
-      <section id="hands">
+      <section id="bought-in-the-rock">
         <p class="ask">What did holders do down there?</p>
         <h2 data-say="kept">&nbsp;</h2>
         <p class="text">Every coin that moves is filed under the layer the price was in at that moment, and stays there until it moves again. <span data-say="began">&nbsp;</span></p>
@@ -1845,7 +1895,7 @@
         <p class="note">A coin that moves has been sold, or its owner has changed wallets: the chain shows that it moved, not why. So this is the most that can have been bought down there, not what was.</p>
       </section>
 
-      <section id="means">
+      <section id="kept-coins">
         <p class="ask">Why would it matter?</p>
         <h2>The coins at a loss are the ones that were kept.</h2>
         <p class="text">A coin sold on the way down takes a new, lower price. So the coins far above the price belong to people who kept them while it fell: today that's <span data-say="lost">&nbsp;</span> of the dollars in play. Whoever was ready to sell at a loss has had the time to. If that's right, once the price is in the rock, few sellers are left, and it takes little buying to stop a fall.</p>
@@ -1860,7 +1910,7 @@
         <figure id="door" class="in" style="--tall: 84px; max-width: var(--col)" role="img" aria-label="Every coin as one bar: the part the ground holds, and the part it doesn't"></figure>
       </section>
 
-      <section id="every">
+      <section id="still-in-profit">
         <p class="ask">Which coins count?</p>
         <h2 data-say="even">&nbsp;</h2>
         <p class="text">There are <span data-say="every">&nbsp;</span> coins, and the ground holds <span data-say="play">&nbsp;</span> of them. Here is why not all: <span data-say="cheap">&nbsp;</span> last moved when bitcoin cost under $1,000. That's <span data-say="low">&nbsp;</span> of every coin, in profit whatever the price does. The picture reads across: at each price, the share of the coins that would be in profit if bitcoin were there. The line counts every coin; the colours under it, the coins in play.</p>
@@ -1868,7 +1918,7 @@
         <p class="text">The price could fall by <span data-say="fall">&nbsp;</span> and those <span data-say="cheap">&nbsp;</span> would still be in profit. <span data-say="twice">&nbsp;</span> Some of those coins are lost, some are kept for good, and nobody can tell which. Counted in full, they say nothing about today, and they hide what the coins that do move are doing.</p>
       </section>
 
-      <section id="old">
+      <section id="ages">
         <p class="ask">What sets those coins apart?</p>
         <h2>Each age lies at its own prices.</h2>
         <p class="text">Every coin at the price it last moved at, in grey. The coins under $1,000 are too many to draw to scale: they stand in a column of their own at the left, cut, its count over it. Under the pile, the same coins by how long ago they last moved: the oldest at the left, the newest at the right. The ages aren't equal spans: the newest are hours and days wide, the oldest several years. Pick an age: its coins turn from grey to full ink.</p>
@@ -1883,7 +1933,7 @@
         <p class="text"><span data-say="old">&nbsp;</span> of the coins under $1,000 haven't moved in ten years. It's their age that sets them apart.</p>
       </section>
 
-      <section id="cut">
+      <section id="where-to-cut">
         <p class="ask">Why not leave the old coins out?</p>
         <h2>Leave the old coins out, and the answer depends on where the cut is made.</h2>
         <p class="text">The simple fix is a cut: count no coin older than so many years. Here is the share of the coins in profit today, with no cut and with a cut at three ages. The hollow bars, left of the cut, are the ages left out.</p>
@@ -1891,7 +1941,7 @@
         <p class="text">Nothing says which cut is the right one. And a cut is all or nothing: a coin counts in full the day before it reaches it, and not at all the day after.</p>
       </section>
 
-      <section id="drift">
+      <section id="more-every-year">
         <p class="ask">Does a cut at least stay the same?</p>
         <h2>The same cut leaves out more coins every year.</h2>
         <p class="text">Bitcoin began in January 2009, so no coin was ten years old before 2019. <span data-say="drifted">&nbsp;</span>: the same rule and a different count each time, though nobody did anything. A low in 2018 and a low in 2022 would be measured with two different rulers.</p>
@@ -1917,7 +1967,7 @@
         <p class="note">Nobody decided that old coins should count for less: it's what the chain shows. A weight estimates which coins matter to the market at a given moment. It doesn't say which coins will never move.</p>
       </section>
 
-      <section id="sum">
+      <section id="in-play">
         <p class="ask">So which coins count?</p>
         <h2><span data-say="play">&nbsp;</span> of <span data-say="every">&nbsp;</span> coins are in play.</h2>
         <p class="text">Take each age's coins by its weight and add them up: those are the coins in play, the ones the ground is made of. Each bar here is as tall as an age's coins, and filled as far as they count.</p>
@@ -1933,7 +1983,7 @@
         <p class="text">A cut gave anything from <span data-say="least">&nbsp;</span> to <span data-say="most">&nbsp;</span>. <span data-say="drawn">The ground here counts dollars instead.</span> <span data-say="plain">&nbsp;</span></p>
       </section>
 
-      <section id="solved">
+      <section id="by-weight">
         <p class="ask">And the coins under $1,000?</p>
         <h2 data-say="solved">&nbsp;</h2>
         <p class="text">Here are both piles: every coin in grey and, inside it, the coins in play in the ground's colours. The old cheap coins still count, a little: <span data-say="few">&nbsp;</span> of the <span data-say="cheap">&nbsp;</span> under $1,000.</p>
@@ -1962,7 +2012,7 @@
         </div>
       </section>
 
-      <section id="differ">
+      <section id="two-counts">
         <p class="ask">How far apart are they?</p>
         <h2 data-say="more">&nbsp;</h2>
         <p class="text">Both measure the same thing, the part of an age that's still in play: wakefulness from what its coins have done, mobility from what they're expected to do. They agree on the shape: new coins count almost in full, the oldest hardly at all. Mobility gives <span data-say="each">&nbsp;</span> a little more, the most to coins last moved <span data-say="widest">&nbsp;</span> ago.</p>
@@ -1975,7 +2025,7 @@
         <p class="text">Neither is the right one. Both read the same moves from two sides, so they can agree and still both be off.</p>
       </section>
 
-      <section id="years">
+      <section id="every-block">
         <p class="ask">Do the weights stay as they are?</p>
         <h2>The weights adjust by themselves, at every block.</h2>
         <p class="text">Nobody sets a weight, and nobody corrects it: it's worked out again at every block, from all that the coins of its age have done up to then. Pick an age.</p>
@@ -1989,7 +2039,7 @@
         <p class="note">The steps are single days when very many old coins moved.</p>
         <p class="text">In 2012 the chain was not yet four years old. Few coins had had the time to lie still for years and then move, so the old ages counted for little. They count for more now, and nobody had to change a rule. The past isn't redrawn either: each day on this page was counted with the weights of its own day.</p>
       </section>
-      <section id="model">
+      <section id="four-steps">
         <p class="ask">How is a floor worked out?</p>
         <h2>Four steps: weigh, count, rank, price it.</h2>
         <p class="text">Everything above, in the order it's done. Each step is a picture from earlier on the page.</p>
@@ -2019,7 +2069,7 @@
         <p class="note"><b class="mobile">Mobility, exactly.</b> <span data-say="definedMobile">&nbsp;</span> It's worked out age by age: how many coins this old usually move before they're a year older, how many of the rest move the year after, and so on, with an estimate for the ages Bitcoin hasn't reached yet. From Coinflow, a study of the same kind.</p>
       </section>
 
-      <section id="versions">
+      <section id="own-rock">
         <p class="ask">Count the coins, or the dollars?</p>
         <h2>Each count is ranked against its own past, so each has its own rock.</h2>
         <p class="text"><b class="supply">Supply</b> counts each coin once. <b class="capital">Capital</b> counts each coin for the dollars paid for it, so a coin bought high counts for more. Coins bought high are the first at a loss, so by dollars the share in profit is nearly always the lower of the two. That's why the two shares are never compared with each other. Each is compared with its own past: what matters isn't how low a share is, but how seldom it has been that low. So each is drawn here on a ruler of its own, the two lined up where their rocks start: left of that mark is in the rock, right of it is above.</p>
@@ -2027,7 +2077,7 @@
         <p class="text" data-say="compare">&nbsp;</p>
       </section>
 
-      <section id="four">
+      <section id="all-four">
         <p class="ask">Do the four ways agree?</p>
         <h2 data-say="agree">&nbsp;</h2>
         <p class="text">The two switches make four ways to count: <span class="capital">Capital</span> or <span class="supply">Supply</span> for dollars or coins, <span class="awake">Awake</span> or <span class="mobile">Mobile</span> for how much old coins count. Here is each way's ground today, lying down, on one scale of prices, with today's price through all four.</p>
@@ -2036,7 +2086,7 @@
         <p class="text">All four are made from the same coins and the same prices, so their agreeing proves little.</p>
       </section>
 
-      <section id="else">
+      <section id="profit-and-loss">
         <p class="ask">Is a weight only good for floors?</p>
         <h2>By weight, <span data-say="profitKept">&nbsp;</span> of the profit on paper counts, and <span data-say="lossKept">&nbsp;</span> of the loss.</h2>
         <div class="pair">
@@ -2051,7 +2101,7 @@
         </div>
       </section>
 
-      <section id="granted">
+      <section id="assumptions">
         <p class="ask">What could be wrong with it?</p>
         <h2>What it takes for granted.</h2>
         <ul class="list two">
@@ -2063,7 +2113,7 @@
           <li><b>What was chosen:</b> the start in November 2012, at the first halving (when the reward for a new block was first cut in half), the seven floors, the 23 ages, the two weights. Everything else is measured.</li>
         </ul>
       </section>
-      <section id="end">
+      <section id="today">
         <p class="ask">So where is the price today?</p>
         <h2 data-say="ending">&nbsp;</h2>
         <p class="text" data-say="plainly">&nbsp;</p>
@@ -2096,8 +2146,8 @@
           <button type="button" data-pick="version" data-value="supply">Supply</button>
         </div>
       </div>
-      <div class="choice" role="group" aria-labelledby="in-play">
-        <span class="caption" id="in-play">Coins in play</span>
+      <div class="choice" role="group" aria-labelledby="in-play-caption">
+        <span class="caption" id="in-play-caption">Coins in play</span>
         <div class="switch">
           <button type="button" data-pick="weight" data-value="awake">Awake</button>
           <button type="button" data-pick="weight" data-value="mobile">Mobile</button>
@@ -2106,7 +2156,7 @@
     </nav>
 
     <script type="module">
-      import { Ground, COLORS, OPEN, prepare } from "./ground.js";
+      import { Ground, COLORS, OPEN, prepare } from "/bedrock/ground.js";
       import { OKLCH } from "/studio/palette.js";
       import { coins as btcOf, usd as dollarsOf, share as percentOf, worthAt } from "/modules/bitcoin-amount/index.js";
       // The top chart's grain made while the first reads are on their way, at the chart's own pixel density.
@@ -2256,24 +2306,24 @@
         ["ground", "most dollars in play are in profit", "most coins in play are in profit"],
         ["ground", "more and more dollars are at a loss", "more and more coins are at a loss"],
         ["ground", "so few dollars are in profit", "so few coins are in profit"],
-        ["one", "so few dollars are in profit", "so few coins are in profit"],
-        ["spread", "Where do those dollars lie?", "Where do those coins lie?"],
-        ["spread", "let each dollar go to the price it was paid at", "let each coin go to the price it last moved at"],
-        ["spread", "of the dollars in play", "of the coins in play"],
-        ["spread", "Dollars were paid there, that's all.", "Coins last moved there, that's all."],
-        ["moves", "Every dollar paid between there and today's price", "Every coin that last moved between there and today's price"],
-        ["moves", "as the dollars that would", "as the coins that would"],
-        ["rock", "each floor as thick as the dollars in it", "each floor as thick as the coins in it"],
-        ["rock", "each as thick as its dollars", "each as thick as its coins"],
-        ["rock", "as few dollars in profit", "as few coins in profit"],
-        ["rock", "the share of the dollars in play that's in profit", "the share of the coins in play that's in profit"],
-        ["hands", "The dollars in play, by the layer the price was in when they were paid", "The coins in play, by the layer the price was in when they last moved"],
-        ["means", "of the dollars in play", "of the coins in play"],
-        ["model", "the part of the dollars in play that's in profit", "the part of the coins in play that's in profit"],
-        ["model", "today's dollars in play with that share in profit", "today's coins in play with that share in profit"],
-        ["model", "The dollars in play by price, with", "The coins in play by price, with"],
-        ["end", "the share of the dollars in play in profit there", "the share of the coins in play in profit there"],
-        ["end", "so few dollars to be in profit", "so few coins to be in profit"],
+        ["days-in-the-rock", "so few dollars are in profit", "so few coins are in profit"],
+        ["paid-above-today", "Where do those dollars lie?", "Where do those coins lie?"],
+        ["paid-above-today", "let each dollar go to the price it was paid at", "let each coin go to the price it last moved at"],
+        ["paid-above-today", "of the dollars in play", "of the coins in play"],
+        ["paid-above-today", "Dollars were paid there, that's all.", "Coins last moved there, that's all."],
+        ["if-it-falls", "Every dollar paid between there and today's price", "Every coin that last moved between there and today's price"],
+        ["if-it-falls", "as the dollars that would", "as the coins that would"],
+        ["floors", "each floor as thick as the dollars in it", "each floor as thick as the coins in it"],
+        ["floors", "each as thick as its dollars", "each as thick as its coins"],
+        ["floors", "as few dollars in profit", "as few coins in profit"],
+        ["floors", "the share of the dollars in play that's in profit", "the share of the coins in play that's in profit"],
+        ["bought-in-the-rock", "The dollars in play, by the layer the price was in when they were paid", "The coins in play, by the layer the price was in when they last moved"],
+        ["kept-coins", "of the dollars in play", "of the coins in play"],
+        ["four-steps", "the part of the dollars in play that's in profit", "the part of the coins in play that's in profit"],
+        ["four-steps", "today's dollars in play with that share in profit", "today's coins in play with that share in profit"],
+        ["four-steps", "The dollars in play by price, with", "The coins in play by price, with"],
+        ["today", "the share of the dollars in play in profit there", "the share of the coins in play in profit there"],
+        ["today", "so few dollars to be in profit", "so few coins to be in profit"],
       ];
       /** Each text and name in the markup that a row changes, with its words as written and its part's rows: a version is always said from the words as written. */
       const rewordable = (() => {
@@ -3924,7 +3974,7 @@
 
       /** The coins in play along the prices they last moved at, in the colours of the ground they lie in, on that ground lying down. One line through both is the price. */
       function pilePlate(/** @type {Model} */ m) {
-        const box = $("pile"), scope = $("spread"), { things, amount } = counting(), top = topOf(m), room = (/** @type {number} */ base) => base - 30;
+        const box = $("pile"), scope = $("paid-above-today"), { things, amount } = counting(), top = topOf(m), room = (/** @type {number} */ base) => base - 30;
         // A column of coins every two px, in the ground it lies in.
         const { frame, back, place, over } = pileFrame(box, m, inHand.price, `The price, along the ${things} in play`, columnsFrom((n, to) => m.pile.steps(0, to, n), top, room)), pressed = stepper(/** @type {HTMLElement} */ (scope.querySelector(".taps")), m);
         // Where the most stands, read at $100 and said to the $1,000, so it's the same at every width whatever the columns drawn.
@@ -3960,7 +4010,7 @@
         if (aim.get() !== aim.get()) aim.set(m.price - REACH);
         const held = m.pile.below(m.price), between = (/** @type {number} */ price) => Math.abs(m.pile.below(price) - held), most = Math.max(held, m.pile.sum - held), TOP = 34;
         const slopes = columnsFrom((n, to) => Array.from({ length: n }, (_, k) => between(((k + 0.5) / n) * to)), topOf(m), (base) => base - TOP, most, fine);
-        const box = $("walls"), scope = $("moves"), { things, unit, figure, scale } = counting(), { top, frame, back, place, over } = pileFrame(box, m, aim, "A price to move to", slopes);
+        const box = $("walls"), scope = $("if-it-falls"), { things, unit, figure, scale } = counting(), { top, frame, back, place, over } = pileFrame(box, m, aim, "A price to move to", slopes);
         const pressed = stepper(/** @type {HTMLElement} */ (scope.querySelector(".taps")), m, aim.get, aim.set), Things = capital(things);
         /** A slope's height as points of the share in profit: what it moves, of all the coins in play. */
         const points = (/** @type {number} */ coins) => (100 * coins) / m.pile.sum;
@@ -4025,7 +4075,7 @@
        * the price it starts at today and how rare that is.
        */
       function floorsPlate(/** @type {Days} */ d, /** @type {Model} */ m, /** @type {Counted} */ counted) {
-        const box = $("floors"), rock = m.marks, ground = new Ground(m.shares), rare = floorsRarity(d, counted), { top, foot } = floorsSpan(m);
+        const box = $("floors-figure"), rock = m.marks, ground = new Ground(m.shares), rare = floorsRarity(d, counted), { top, foot } = floorsSpan(m);
         drawn(box, (g, w, h, dpr) => {
           const Y = (/** @type {number} */ share) => (h * (top - share)) / (top - foot), side = w < 720 ? 16 : Math.max(24, (w - 1120) / 2);
           ground.draw(g, { y: Y, width: w, height: h, dpr, near: 2.5, still: true });
@@ -4044,7 +4094,7 @@
         // Where the two units meet: the floors are set by blocks, and the rest of the page counts days. What the first floor's days come to, and the floors no day has ended on, with how little time their blocks are.
         const first = m.low(rock[0]), none = rock.filter((share) => !m.low(share)).length, short = rare.floors.slice(7 - none).map(({ blocks, time }) => `${blocks} in all, as many as the chain adds in ${time}`);
         say(document, { ranked: `${rare.blocks} in ${rare.years} years`, rareFirst: rare.said(0), rareLast: rare.said(6) });
-        say($("rock"), {
+        say($("floors"), {
           agrees: first ? `About 1 day in ${Math.round(m.days / first)} ${SINCE} ended with a share as low as where the first floor starts today, which agrees with 1 block in ${rare.floors[0].one}.` : "",
           never: none ? `No day ${SINCE} has ended with a share as low as where the last ${none === 1 ? "floor starts" : `${COUNTED[none]} floors start`} today. The share did go that low, each time for less than a day: ${short.join(", and ")}.` : "",
         });
@@ -4077,7 +4127,7 @@
         const where = now ? `on the ${ORDINAL[now]}` : "above the rock", was = then ? `on the ${ORDINAL[then]}` : "above the rock";
         // The floor that crossed that price since: the deeper of the two, which started on one side of it then and starts on the other today.
         const crossed = Math.max(then, now) - 1;
-        say($("shift"), {
+        say($("where-the-rock-starts"), {
           shifted: `In ${d.last - from} days the rock's start has moved from ${usd(d.floors[0][from])} to ${usd(m.floors[0])}.`,
           moved: shifted ? `So a past price has two places. On ${dated(low)} the price went down to ${usd(price)}, ${then ? `on that day's ${ORDINAL[then]} floor` : "above that day's rock"}. Follow the dotted line to today's floors, at the right: by today's floors the same price is ${where}; on its own day it was ${was}. The ${ORDINAL[crossed + 1]} floor started at ${usd(d.floors[crossed][low])} that day, and starts at ${usd(d.floors[crossed][d.last])} today.` : "",
         });
@@ -4142,7 +4192,7 @@
        * from the line down to the lowest of them, and counted.
        */
       function daysPlate(/** @type {Days} */ d, /** @type {Model} */ m) {
-        const box = $("days"), scope = $("rare"), price = inHand.price, ground = new Ground(m.shares), columns = columnsOf(d, m), TOP = 14, FOOT = 36, STACK = 28;
+        const box = $("days"), scope = $("how-rare"), price = inHand.price, ground = new Ground(m.shares), columns = columnsOf(d, m), TOP = 14, FOOT = 36, STACK = 28;
         // (A paint takes the height it was given, as the stack's does.)
         const tall = (h = box.clientHeight) => h - TOP - FOOT, Ys = (/** @type {number} */ h) => (/** @type {number} */ share) => TOP + (1 - share / 100) * tall(h);
         /** Where the stack stands: at the grid's left edge. The days start where it ends. */
@@ -4242,9 +4292,9 @@
         const runs = early.reduce((all, v) => { const last = all.at(-1), [a, b] = [yearOf(v.from), yearOf(v.to)]; if (last && a <= last[1]) last[1] = Math.max(last[1], b); else all.push([a, b]); return all; }, /** @type {[number, number][]} */ ([]));
         const more = early.length === 1 ? "once more" : early.length === 2 ? "twice more" : `${COUNTED[early.length]} more times`, one = early.length === 1;
         say(document, { visited: `${visits} since ${yearOf(BEARS_FROM)}${most ? ", and this one is the longest and the deepest" : ""}.`, prove: `${visits} prove${panels.length === 1 ? "s" : ""} nothing.` });
-        // (Calibrating, as #rock names the floors' first years.)
-        say($("stays"), { early: early.length ? `Before ${yearOf(BEARS_FROM)} the floors were still calibrating: they ${CALIBRATING}. The price was in the rock ${more} then, in ${new Intl.ListFormat("en-GB").format(runs.map(([a, b]) => years(a, b)))}, and ${one ? "that visit isn't" : "those visits aren't"} compared here.` : "" });
-        $("visits").replaceChildren(...panels.map(({ v, from, to, on, roof, floor, bear, k }) => {
+        // (Calibrating, as #floors names the floors' first years.)
+        say($("visits"), { early: early.length ? `Before ${yearOf(BEARS_FROM)} the floors were still calibrating: they ${CALIBRATING}. The price was in the rock ${more} then, in ${new Intl.ListFormat("en-GB").format(runs.map(([a, b]) => years(a, b)))}, and ${one ? "that visit isn't" : "those visits aren't"} compared here.` : "" });
+        $("visit-list").replaceChildren(...panels.map(({ v, from, to, on, roof, floor, bear, k }) => {
           const item = made("li"), box = made("figure"), name = visitName(v), told = [`${v.days} days in the rock`, `down to the ${ORDINAL[v.floor]} floor`];
           // (The deepest day's price and date are its picture's tag, said once.)
           const deepest = `At today's floors, its deepest point${on ? " so far" : ""} is ${usd(bear.values[d.last])}.`;
@@ -4277,7 +4327,7 @@
         // (The listed visits' days added up, then the earlier ones' as one number: the first screen's count starts with them.)
         const days = (/** @type {Visit[]} */ list) => list.reduce((sum, v) => sum + v.days, 0), these = days(compared), before = days(early), asLow = m.low(m.today);
         const listed = compared.length === 1 ? `${WHOLE.format(these)} days in this visit` : `${compared.map((v) => v.days).join(" + ")} = ${WHOLE.format(these)} days in these ${COUNTED[compared.length]} visits`;
-        say($("stays"), { own: `${listed}${before ? `, and ${WHOLE.format(before)} in the earlier ones: ${WHOLE.format(these + before)} days in the rock` : ""}, each by the floors of its own day. The ${WHOLE.format(asLow)} days on the first screen are another count: the days that ended with as few ${counting().things} in profit as today, by today's ground. The two differ because the rock's start moves: a share that is in the rock today wasn't always, and the other way round.` });
+        say($("visits"), { own: `${listed}${before ? `, and ${WHOLE.format(before)} in the earlier ones: ${WHOLE.format(these + before)} days in the rock` : ""}, each by the floors of its own day. The ${WHOLE.format(asLow)} days on the first screen are another count: the days that ended with as few ${counting().things} in profit as today, by today's ground. The two differ because the rock's start moves: a share that is in the rock today wasn't always, and the other way round.` });
       }
 
       /** How long after a visit's first day in the rock the price is followed, in days. */
@@ -4369,7 +4419,7 @@
        * each layer: how many, what was paid for them, what they're worth.
        */
       function handsPlate(/** @type {Days} */ d, /** @type {Model} */ m, /** @type {Awaited<ReturnType<typeof readHands>>} */ { weeks, unfiled, coins: held, paid, worth, unfiledNow }) {
-        const scope = $("hands"), { amount: counted, figure, scale } = counting(), byCoins = pair.version === "supply", mine = byCoins ? held : paid;
+        const scope = $("bought-in-the-rock"), { amount: counted, figure, scale } = counting(), byCoins = pair.version === "supply", mine = byCoins ? held : paid;
         const rock = ENTERED.flatMap(([, , layer], k) => (layer > EARTH ? [k] : [])), sum = (/** @type {number[]} */ list, ks = rock) => ks.reduce((total, k) => total + list[k], 0);
         const since = Math.max(d.first, dayOfWeek(weeks[0].findIndex((v) => v === v))), began = monthOf(since), start = weekOf(since), rows = weeks.map((a) => a.subarray(start)), n = Math.min(weekOf(d.last) - start, ...rows.map((a) => a.length)), apart = unfiled.subarray(start);
         /** The count in a week from layer `top` of ENTERED down: from the first floor's, the rock's; from 0, all of it. */
@@ -4394,7 +4444,7 @@
         const share = `${Math.round((100 * today) / whole)}%`;
         say(scope, {
           kept: byCoins ? `${share} of the coins in play last changed hands with the price in the rock, and haven't moved since.` : `${share} of the dollars in play were paid with the price in the rock, for coins that haven't moved since.`,
-          // (Its rises before the compared visits, named as #stays names those years.)
+          // (Its rises before the compared visits, named as #visits names those years.)
           began: `Here's each layer's count week by week since ${began}, the rock on a scale of its own, and plain over the water what last moved before then.${early.some((v) => v.to >= since) ? ` The rock's rises before ${yearOf(BEARS_FROM)} came while the floors were still calibrating, and aren't compared here.` : ""} A part jumps when the price crosses layers in a week of heavy trading.`,
           stayed: `${peaks.map(({ v, most, months }) => `In ${spanned(v)} the rock's count rose to ${counted(most)}${months ? `, and ${months} month${months === 1 ? "" : "s"} later it had halved` : ""}.`).join(" ")}${peaks.length ? ` When the price left the rock, most of those coins moved again${left < today ? `: before this visit the count had fallen to ${counted(left)}` : ""}.` : ""} Today it's ${counted(today)}, of ${counted(whole)} in play.${alike ? ` That's close to the ${figure(inProfit)} in profit today, but another count: those are the ${counting().things} in play that last moved under today's price, wherever the price stood then.` : ""}`,
           worth: `${dollars(cost)} was paid for the coins in the rock's count. At today's price they're worth ${dollars(value)}: ${off ? `${off}% ${value < cost ? "less" : "more"}` : "about the same"}.${each[dearest] > each[floor] * 1.02 ? ` A deeper floor in this table isn't a lower price: the coins under ${said(dearest)} cost ${usd(each[dearest])} each on average, those under ${said(floor)} ${usd(each[floor])}. A coin is filed by the floors of the block it moved in, and the floors stood higher on some days than on others.` : ""}`,
@@ -4590,7 +4640,7 @@
       function everyPlate(/** @type {Model} */ m, /** @type {Aged} */ { ages, every, cheapCapital, capital: paid }) {
         const low = every.share(LOWEST), cheap = every.below(LOWEST), today = (100 * ages.reduce((sum, a) => sum + a.profit, 0)) / every.sum, fall = `${Math.round(100 * (1 - LOWEST / m.price))}%, to ${usd(LOWEST)},`;
         // (By dollars the ground is drawn from dollars: here, where coins are counted, it's the coins in play that say a share, under either version.)
-        say($("every"), {
+        say($("still-in-profit"), {
           even: `If bitcoin fell to ${usd(LOWEST)}, ${tenth(low)} of all coins would still be in profit.`, cheap: inCoins(cheap, m.price), low: tenth(low), fall,
           twice: `Count every coin, and ${tenth(today)} are in profit today, where the coins in play say ${tenth(m.coinsToday)}. The ${coins(cheap)} under ${usd(LOWEST)} are ${Math.round((100 * low) / today)}% of all the coins in profit today.${pair.version === "capital" ? ` Counted by dollars, as the ground here is, they weigh little: ${dollars(cheapCapital)} of the ${dollars(paid)} paid for every coin.` : ""}`,
         });
@@ -4665,7 +4715,7 @@
       };
       /** Every coin by price, with the coins of the age in hand in full ink among them. Three ages are a tap away: the oldest, the one the part opens on, and the one with the most of its coins at a loss. */
       function heapPlate(/** @type {Model} */ m, /** @type {Aged} */ { ages, every }) {
-        const scope = $("old"), pile = everyPile("old", m, every), old = ages.slice(20).reduce((sum, a) => sum + a.pile.below(LOWEST), 0);
+        const scope = $("ages"), pile = everyPile("old", m, every), old = ages.slice(20).reduce((sum, a) => sum + a.pile.below(LOWEST), 0);
         const places = { far: ages.length - 1, here: OPENING, worst: ages.reduce((least, a, k) => (a.profit / a.supply < ages[least].profit / ages[least].supply ? k : least), 0) };
         say(scope, { here: capital(ages[OPENING].name), old: `${Math.round((100 * old) / every.below(LOWEST))}%` });
         const pressed = taps(scope, places, inHand.age.get, inHand.age.set);
@@ -4696,7 +4746,7 @@
        * picks inked, with what it left out on the deepest day of each earlier visit to the rock.
        */
       function driftPlate(/** @type {Days} */ d, /** @type {Aged} */ { ages }, /** @type {Float64Array[]} */ read) {
-        const scope = $("drift"), oldest = OLDEST_CUT, start = weekOf(d.from), weeks = read.map((a) => a.subarray(start)), n = Math.min(weekOf(d.last) - start, ...weeks.map((a) => a.length));
+        const scope = $("more-every-year"), oldest = OLDEST_CUT, start = weekOf(d.from), weeks = read.map((a) => a.subarray(start)), n = Math.min(weekOf(d.last) - start, ...weeks.map((a) => a.length));
         /** What a cut leaves out: in a week, and today. */
         const out = (/** @type {number} */ kept, /** @type {number} */ week) => weeks.slice(kept - oldest).reduce((sum, a) => sum + (a[week] || 0), 0), now = (/** @type {number} */ kept) => ages.slice(kept).reduce((sum, a) => sum + a.supply, 0);
         const done = bottomsSplit(d).compared.filter((v) => !v.on), lows = done.map((v) => v.low), said = (/** @type {number} */ v) => (v < 500 ? "nothing" : amount(v));
@@ -4772,7 +4822,7 @@
       }
       /** The coins in play, age by age: each bar as tall as an age's coins, filled as far as they count. */
       function sumPlate(/** @type {Model} */ m, /** @type {Aged} */ { ages }, /** @type {number[]} */ [plainRock, plainLine, plainLoss]) {
-        const scope = $("sum"), lines = CUTS.map(([, kept]) => profitOf(ages, kept));
+        const scope = $("in-play"), lines = CUTS.map(([, kept]) => profitOf(ages, kept));
         // (The cuts count coins, so the share beside them does too; by dollars, the ground's own share is said after.)
         // With no weights and with them, each on its own ruler: the shares are far apart and the rocks close, and why.
         say(scope, { today: tenth(m.coinsToday), least: tenth(Math.min(...lines)), most: tenth(Math.max(...lines)), drawn: pair.version === "supply" ? "This is the share the ground is drawn from." : `The ground here counts dollars instead: ${tenth(m.today)} of the dollars in play are in profit.`, plain: `With no weights, every coin counted in full: ${ruled(100 - plainLoss, plainLine)}, at ${usd(plainRock)}. With weights: ${ruled(m.today, m.marks[0])}, at ${usd(m.floors[0])}. ${Math.abs(100 - plainLoss - m.today) > 5 ? "The two shares are far apart and the two rocks are close, because each count is ranked against its own past: the old coins lift the share on every day alike, and the share where the rock starts with it." : "Each count is ranked against its own past, so each has its own rock."}` });
@@ -4786,7 +4836,7 @@
       /** Both piles on one ground: every coin in grey and, inside it, the coins in play in the ground's colours. */
       function bothPlate(/** @type {Model} */ m, /** @type {Aged} */ { every, play }) {
         const pile = everyPile("play", m, every, play);
-        say($("solved"), { solved: `By weight, the coins under ${usd(LOWEST)} are ${tenth(play.share(LOWEST))} of the coins in play, ${inCoins(play.below(LOWEST), m.price)}. They were ${tenth(every.share(LOWEST))} of every coin, ${inCoins(every.below(LOWEST), m.price)}.`, few: amount(play.below(LOWEST)), cheap: amount(every.below(LOWEST)) });
+        say($("by-weight"), { solved: `By weight, the coins under ${usd(LOWEST)} are ${tenth(play.share(LOWEST))} of the coins in play, ${inCoins(play.below(LOWEST), m.price)}. They were ${tenth(every.share(LOWEST))} of every coin, ${inCoins(every.below(LOWEST), m.price)}.`, few: amount(play.below(LOWEST)), cheap: amount(every.below(LOWEST)) });
         drawn($("both"), (g, w, h, dpr) => {
           pile(g, w, h, dpr, play);
           boxed(g, "Every coin", w - 12, 30, { align: "right", weight: 600, color: ink(0.64) }), boxed(g, "The coins in play, inside", w - 12, 48, { align: "right", weight: 600, color: ink() });
@@ -4824,7 +4874,7 @@
 
       /** The two weights of each age as two rows of bars of 100 on one scale, Awake's over Mobile's, and the difference alone under them. Each row says the age in hand's. */
       function differPlate(/** @type {Model} */ m, /** @type {Aged} */ { ages, sides }) {
-        const scope = $("differ"), gaps = ages.map((a) => 100 * (a.mobile - a.awake)), widest = Math.max(...gaps), GAPS = 44;
+        const scope = $("two-counts"), gaps = ages.map((a) => 100 * (a.mobile - a.awake)), widest = Math.max(...gaps), GAPS = 44;
         say(scope, {
           more: `${millions(sides.awake.inPlay)} coins are in play by wakefulness, ${millions(sides.mobile.inPlay)} by mobility.`,
           each: gaps.every((gap) => gap >= 0) ? "each age" : "most ages", widest: ages[gaps.indexOf(widest)].name,
@@ -4854,7 +4904,7 @@
        */
             function sincePlate(/** @type {Days} */ d, /** @type {Aged} */ { ages }, /** @type {Float64Array[]} */ read) {
         // (A weight is never below 0: anything else is a week with none, before any coin was that old.)
-        const scope = $("years"), start = weekOf(d.from), weeks = read.map((a) => a.subarray(start)), n = Math.min(weekOf(d.last) - start, ...weeks.map((a) => a.length)), none = (/** @type {number | undefined} */ v) => !(/** @type {number} */ (v) >= 0);
+        const scope = $("every-block"), start = weekOf(d.from), weeks = read.map((a) => a.subarray(start)), n = Math.min(weekOf(d.last) - start, ...weeks.map((a) => a.length)), none = (/** @type {number | undefined} */ v) => !(/** @type {number} */ (v) >= 0);
         const marks = /** @type {number[]} */ ([]);
         // (Every four years back from three before today's, so the last mark isn't crowded by today's value.)
         // And the count's start, which the heading says, with no mark within three years after it.
@@ -4937,7 +4987,7 @@
       };
       /** The four steps, each with its small picture: the ages weighed, the pile at today's price, the days ranked, the pile at the first floor. */
       function modelPlate(/** @type {Days} */ d, /** @type {Model} */ m, /** @type {Aged} */ { ages }) {
-        say($("model"), { today: tenth(m.today), first: tenth(m.marks[0]), seventh: tenth(m.marks[6]), floor: usd(m.floors[0]), deepest: usd(m.floors[6]) });
+        say($("four-steps"), { today: tenth(m.today), first: tenth(m.marks[0]), seventh: tenth(m.marks[6]), floor: usd(m.floors[0]), deepest: usd(m.floors[6]) });
         drawn($("step-weigh"), (g, w, h) => { ageBars(g, ages, w, h - 1, h - 3, { part: (a) => a[pair.weight], plain: true }), (g.fillStyle = ink(0.3)), g.fillRect(0, h - 1, w, 1); });
         smallPile($("step-count"), m, m.price, "share"), smallPile($("step-price"), m, m.floors[0], "price");
         const ground = new Ground(m.shares), columns = columnsOf(d, m);
@@ -4978,7 +5028,7 @@
         // Each share as so many times the share its rock starts under: both rulers show the same stretch of that, wide enough for both of today's.
         const times = sides.map(({ one }) => one.today / one.marks[0]), lo = Math.min(0.5, 0.9 * Math.min(...times)), hi = Math.max(1.5, 1.1 * Math.max(...times));
         const rare = (/** @type {Model} */ one) => `${WHOLE.format(one.low(one.today))} of ${WHOLE.format(one.days)} days ${SINCE}`;
-        say($("versions"), {
+        say($("own-rock"), {
           compare: `By coins: ${ruled(m.today, m.marks[0])}. The price is ${whereIn(m, "the rock's")}, and ${rare(m)} ended with as few in profit. By dollars: ${ruled(paid.today, paid.marks[0])}. The price is ${whereIn(paid, "the rock's")}, and ${rare(paid)} ended with as few.${paid.marks[0] < m.marks[0] ? " By dollars the rock starts at a lower share, because low shares are more common by dollars. A lower share isn't a rarer one." : ""}`,
         });
         drawn($("twice"), (g, w, h, dpr) => {
@@ -5034,7 +5084,7 @@
       function fourPlate(/** @type {Way[]} */ rows) {
         const price = rows[0].price, starts = rows.map((row) => row.rock), inRock = rows.filter((row) => depthOf(row.today, row.marks) > 0).length, visits = rows.map((row) => row.visits), fewest = Math.min(...visits), mostVisits = Math.max(...visits);
         const lo = Math.min(...starts), hi = Math.max(...starts);
-        say($("four"), {
+        say($("all-four"), {
           agree: inRock === rows.length ? "All four ways put today's price in the rock." : !inRock ? "All four ways put today's price above the rock." : `${inRock === 1 ? "One of the four ways puts" : `${capital(COUNTED[inRock])} of the four ways put`} today's price in the rock.`,
           apart: `The four rocks start between ${usd(lo)} and ${usd(hi)}${inRock && inRock < rows.length ? ", and today's price is between the two: that's all the disagreement there is" : ""}. Over the years they tell one story: ${fewest === mostVisits ? `all four find the same ${COUNTED[mostVisits]} visits to the rock since ${yearOf(BEARS_FROM)}` : `they find ${COUNTED[fewest]} to ${COUNTED[mostVisits]} visits to the rock since ${yearOf(BEARS_FROM)}`}. ${sameStart(rows)}`,
         });
@@ -5070,7 +5120,7 @@
         const mine = pair.weight;
         /** What was paid for coins against what they're worth today, from their net profit on paper as a part of their worth. */
         const paid = (/** @type {number} */ net) => `${Math.round(Math.abs(100 * net))}% ${net < 0 ? "more" : "less"}`;
-        say($("else"), { profitKept: `${Math.round((100 * myProfit) / profit)}%`, lossKept: `${Math.round((100 * myLoss) / loss)}%` });
+        say($("profit-and-loss"), { profitKept: `${Math.round((100 * myProfit) / profit)}%`, lossKept: `${Math.round((100 * myLoss) / loss)}%` });
         drawn($("papers"), (g, w, h) => {
           const most = Math.max(profit, loss), row = h / 2, bar = row - 56;
           /** @type {[string, number, number][]} */ ([["Profit on paper", profit, myProfit], ["Loss on paper", loss, myLoss]]).forEach(([name, whole, weighed], i) => {
@@ -5140,7 +5190,7 @@
         });
         const days = (/** @type {number} */ share) => { const n = m.low(share); return n === m.days ? `all ${all}` : n ? `${WHOLE.format(n)} day${n === 1 ? "" : "s"}` : "no day yet"; };
         const rows = [{ name: "Water", price: m.edges[0], share: 100, layer: 4 }, { name: "Sand", price: m.edges[SAND], share: m.shares[SAND], layer: 8 }, ...m.floors.map((price, k) => ({ name: `Floor ${k + 1}`, price, share: m.marks[k], layer: EARTH + k + 1 })), { name: "Today", price: m.price, share: m.today, layer: 0 }].sort((a, b) => b.share - a.share);
-        say($("end"), {
+        say($("today"), {
           ending: edge && deep <= 1 ? `Just ${deep ? "in" : "out of"} the rock today.` : `${where} today${on ? `, ${on}` : ""}.`,
           plainly: `Bitcoin is at ${usd(m.price)}. At that price, ${tenth(m.today)} of the ${counting().things} in play are in profit. ${low < m.days / 10 ? `That's rare: of the ${all} days ${SINCE}, only ${WHOLE.format(low)} ended with as few.` : `That's common: of the ${all} days ${SINCE}, ${WHOLE.format(low)} ended with as few.`} ${deep ? "“In the rock” means that and nothing more. It doesn't mean the price must turn here." : `The rock, where that share gets rare, starts at ${usd(m.floors[0])}${edge ? ", a hair under it" : ""}.`}`,
           lowest: now && !within(m.share[bottom], m.marks[now - 1]) ? `${briefly(bottom)}, this visit's deepest day, isn't among the ${ORDINAL[now]} floor's days here, though by today's floors its close, ${usd(d.close[bottom])}, is on the ${ORDINAL[now]}: that day ended with ${tenth(m.share[bottom])} in profit, over the ${tenth(m.marks[now - 1])} where the ${ORDINAL[now]} floor starts today.` : "",
@@ -5213,38 +5263,38 @@
         const { signal } = building;
         got.four.then((rows) => { if (!signal.aborted) (fourWays = rows), retold?.(); }, () => {});
         return Promise.all([
-          piece("rock", [model, counted], (m, c) => floorsPlate(d, m, c)),
-          piece("granted", [counted], (c) => footed(d, c)),
-          piece("one", [], () => monthsPlate(d)),
+          piece("floors", [model, counted], (m, c) => floorsPlate(d, m, c)),
+          piece("assumptions", [counted], (c) => footed(d, c)),
+          piece("days-in-the-rock", [], () => monthsPlate(d)),
           piece("dashes", [], () => dashesSaid(d)),
           piece("ground", [model], (m) => { say(document, { play: millions(m.inPlay), every: millions(m.every) }), stackPlate(d, m), layersPlate(m); }),
-          piece("spread", [model], pilePlate),
-          piece("moves", [model], wallsPlate),
-          piece("rock", [model], (m) => $("floors").style.setProperty("--tall", `${floorsSpan(m).tall}px`)),
-          piece("shift", [model], (m) => shiftPlate(d, m)),
-          piece("rare", [model], (m) => daysPlate(d, m)),
-          piece("stays", [model], (m) => visitsPlate(d, m)),
-          piece("later", [], () => afterPlate(d)),
-          piece("hands", [model, got.hands], (m, hands) => handsPlate(d, m, hands)),
-          piece("means", [model], (m) => say($("means"), { lost: `${percentOf(1 - m.today / 100)}, ${inFull((1 - m.today / 100) * m.held, m.price)},` })),
+          piece("paid-above-today", [model], pilePlate),
+          piece("if-it-falls", [model], wallsPlate),
+          piece("floors", [model], (m) => $("floors-figure").style.setProperty("--tall", `${floorsSpan(m).tall}px`)),
+          piece("where-the-rock-starts", [model], (m) => shiftPlate(d, m)),
+          piece("how-rare", [model], (m) => daysPlate(d, m)),
+          piece("visits", [model], (m) => visitsPlate(d, m)),
+          piece("what-came-after", [], () => afterPlate(d)),
+          piece("bought-in-the-rock", [model, got.hands], (m, hands) => handsPlate(d, m, hands)),
+          piece("kept-coins", [model], (m) => say($("kept-coins"), { lost: `${percentOf(1 - m.today / 100)}, ${inFull((1 - m.today / 100) * m.held, m.price)},` })),
           piece("half", [model], doorPlate),
-          piece("every", [model, ages], everyPlate),
-          piece("old", [model, ages], (m, a) => { heapPlate(m, a), agesPlate($("heap-ages"), a.ages); }),
-          piece("cut", [ages], cutsPlate),
-          piece("drift", [ages, got.drift], (a, weeks) => driftPlate(d, a, weeks)),
+          piece("still-in-profit", [model, ages], everyPlate),
+          piece("ages", [model, ages], (m, a) => { heapPlate(m, a), agesPlate($("heap-ages"), a.ages); }),
+          piece("where-to-cut", [ages], cutsPlate),
+          piece("more-every-year", [ages, got.drift], (a, weeks) => driftPlate(d, a, weeks)),
           piece("weights", [ages], weightsPlate),
-          piece("sum", [model, ages, got.plain], sumPlate),
-          piece("solved", [model, ages], bothPlate),
+          piece("in-play", [model, ages, got.plain], sumPlate),
+          piece("by-weight", [model, ages], bothPlate),
           piece("ways", [ages], waysPlate),
-          piece("differ", [model, ages], differPlate),
-          piece("years", [ages, got.since], (a, weeks) => sincePlate(d, a, weeks)),
-          piece("model", [model, ages], (m, a) => modelPlate(d, m, a)),
-          piece("versions", [got.versions], versionsPlate),
-          piece("four", [got.four], fourPlate),
-          piece("else", [got.papers], papersPlate),
+          piece("two-counts", [model, ages], differPlate),
+          piece("every-block", [ages, got.since], (a, weeks) => sincePlate(d, a, weeks)),
+          piece("four-steps", [model, ages], (m, a) => modelPlate(d, m, a)),
+          piece("own-rock", [got.versions], versionsPlate),
+          piece("all-four", [got.four], fourPlate),
+          piece("profit-and-loss", [got.papers], papersPlate),
           // (The height is the one the coins by price were read at.)
-          piece("granted", [model], (m) => say(document, { asOf: `Numbers as of block ${WHOLE.format(m.height)}, ${dated(d.last)}.` })),
-          piece("end", [model, got.four], (m, rows) => endPlate(d, m, rows)),
+          piece("assumptions", [model], (m) => say(document, { asOf: `Numbers as of block ${WHOLE.format(m.height)}, ${dated(d.last)}.` })),
+          piece("today", [model, got.four], (m, rows) => endPlate(d, m, rows)),
         ]);
       }
 
@@ -5344,5 +5394,6 @@
       mark(), reword();
       show();
     </script>
+    <noscript><!-- page-info-body --><!-- /page-info-body --></noscript>
   </body>
 </html>

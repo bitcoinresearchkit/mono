@@ -49,17 +49,21 @@
     <link rel="modulepreload" fetchpriority="low" href="/modules/bitview-charts/texture.js" />
     <!-- /modules -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f1ea" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0f14" />
+    <meta name="routes" content="listed" />
+    <!-- (What the server writes for each address, the page's and each section's, from page-info.json.gz, which scripts/home.mjs writes from these and the page's headings.) -->
+    <!-- page-info-head -->
     <title>Pendulum · Bitview</title>
     <meta name="description" content="Where Bitcoin's market stands, day by day since 2011: price against its long-term and short-term holders' cost basis: nine moods from Fear to Optimism, in three trends, and how long each has lasted." />
     <link rel="canonical" href="https://bitview.space/pendulum/" />
-    <meta property="og:type" content="website" />
     <meta property="og:url" content="https://bitview.space/pendulum/" />
-    <meta property="og:site_name" content="Bitview" />
     <meta property="og:title" content="Pendulum · Bitview" />
     <meta property="og:description" content="Where Bitcoin's market stands, day by day since 2011: price against its long-term and short-term holders' cost basis: nine moods from Fear to Optimism, in three trends, and how long each has lasted." />
+    <!-- /page-info-head -->
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f1ea" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0f14" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Bitview" />
     <meta property="og:image" content="https://bitview.space/assets/cards/pendulum.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -1147,7 +1151,7 @@
         }
       }
 
-      #index {
+      #index-part {
         .low {
           color: var(--s-fear);
         }
@@ -1934,12 +1938,28 @@
         try { store = sessionStorage; history.scrollRestoration = "manual"; } catch {}
         const root = document.documentElement, building = () => root.hasAttribute("data-drawing"), nav = window.navigation;
         const newKey = () => String(Math.random()), keyInState = !store || !nav;
+        // The page's sections, in its order, each at base + its name + "/" (home.mjs reads them from the page), and the
+        // names they had once, by the old one ("" for the page itself).
+        const base = "/pendulum/", names = ["compass","index","how-its-computed"], were = new Map([["atlas","compass"]]), ownHash = false;
+        // A hash the page doesn't own leaves the address while the page is still read, before the browser would scroll to
+        // it on its own: one naming a section, or a name a section had (a link from before sections had addresses), for
+        // the section's address; any other for the address alone, the page then going to the point it named itself.
+        // (Compared as written: a name is lowercase words, which no escape spells.)
+        const hashed = ownHash ? "" : location.hash.slice(1), was = names.includes(hashed) ? hashed : were.get(hashed);
+        let point;
+        if (hashed) {
+          if (was === undefined) point = hashed;
+          history.replaceState(history.state, "", (was === undefined ? location.pathname : base + (was && was + "/")) + location.search);
+        }
+        // The section the address names, if one; and what the page goes to with no place kept: the point, else that section.
+        const addressed = () => names.find((name) => location.pathname === base + name + "/"), named = () => point ?? addressed();
         const entryKey = () => (!keyInState && nav.currentEntry?.key) || history.state?.placeKey || (history.replaceState({ ...history.state, placeKey: newKey() }, ""), history.state.placeKey);
         // (The entry last arrived at, not the one current when hidden: WebKit hides a page a Back leaves with the next one current.)
         let key = entryKey(), heldAt, holding, quiet;
         const kept = () => { const n = store ? store.getItem("place " + key) : history.state?.place; return n == null ? undefined : +n; };
         const keep = (top) => (store ? store.setItem("place " + key, top) : history.state?.place === top || history.replaceState({ ...history.state, place: top }, ""));
-        const aim = () => (heldAt === undefined ? document.querySelector(":target")?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: heldAt, behavior: "instant" }));
+        const target = () => document.querySelector(":target") ?? (named() && document.getElementById(named()));
+        const aim = () => (heldAt === undefined ? target()?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: heldAt, behavior: "instant" }));
         const release = () => { holding?.abort(); holding = undefined; sized.disconnect(); clearTimeout(quiet); };
         // (Let go once built and a second at its place with no change of size, or 30 s short of it: a read that's slow.)
         const settle = () => { clearTimeout(quiet); quiet = setTimeout(() => (building() ? settle() : release()), heldAt === undefined || Math.abs(scrollY - heldAt) < 1 ? 1000 : 30_000); };
@@ -1947,7 +1967,7 @@
         const hold = (at) => {
           release();
           heldAt = at;
-          if (at === undefined && !location.hash) return;
+          if (at === undefined && !location.hash && !named()) return;
           holding = new AbortController();
           for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, release, { passive: true, signal: holding.signal });
           sized.observe(root);
@@ -1961,11 +1981,12 @@
         // else its top (nothing kept: it was never scrolled). Held while the page builds; else put back once, in the frame after
         // its listeners drew it, as the browser would, so a page's own frame after that still wins (choice.js).
         addEventListener("popstate", () => {
-          // (The same key: a replace, as above. A step always arrives at another entry.)
+          // (The same key: a replace, as above. A step always arrives at another entry, and the point was the first one's.)
           const left = key;
+          point = undefined;
           key = entryKey();
           if (key === left) forget();
-          const at = kept() ?? (location.hash ? undefined : 0);
+          const at = kept() ?? (location.hash || addressed() ? undefined : 0);
           if (building()) return hold(at);
           heldAt = at;
           requestAnimationFrame(aim);
@@ -1974,8 +1995,37 @@
         addEventListener("pageshow", (event) => event.persisted && hold(kept()));
         // (Not while it holds: what it holds is the place. Nor hidden while it builds: WebKit hides it after failing its cancelled
         // reads; nor, storage refused, into the next entry's state, current in WebKit's hide above.)
-        addEventListener("scrollend", () => holding || keep(scrollY));
+        // The address follows the section read, as a scroll ends: the last whose heading is in the window's top third or
+        // above (at the page's end, anywhere in the window: a short last section's never reaches the top third), else the
+        // page's own, above the first; a section not shown (hidden, so no box) is none. Written only when it changes
+        // (Safari limits how often), into the same entry: its key and state, so its kept place, stay.
+        const follow = () => {
+          const line = scrollY + innerHeight < root.scrollHeight - 1 ? innerHeight / 3 : innerHeight;
+          let at = base;
+          for (const name of names) {
+            const top = document.getElementById(name)?.getClientRects()[0]?.top;
+            if (top > line) break;
+            if (top !== undefined) at = base + name + "/";
+          }
+          if (at !== location.pathname) history.replaceState(history.state, "", at + location.search);
+        };
+        addEventListener("scrollend", () => holding || (keep(scrollY), names.length && follow()));
         document.addEventListener("visibilitychange", () => document.hidden && !holding && !building() && (store || history.state?.placeKey === key) && keep(scrollY));
+        // A link to one of the page's sections, or to the page, from the page: a step within it, as a hash link's was, with
+        // no load; to the address it has, no step. A link to a point in it that's no section (#id) is the browser's, its
+        // hash then taken off the address, unless the page owns it.
+        addEventListener("click", (event) => {
+          const link = event.target.closest?.("a[href]");
+          if (!names.length || !link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || ![null, "", "_self"].includes(link.getAttribute("target"))) return;
+          // (Its attributes: an SVG link's href and target are no strings.)
+          const url = new URL(link.getAttribute("href"), location.href), name = names.find((name) => url.pathname === base + name + "/");
+          if (url.origin !== location.origin || url.search !== location.search || url.hash || (url.pathname !== base && !name)) return;
+          event.preventDefault();
+          const section = name && document.getElementById(name);
+          if (url.pathname !== location.pathname) window.entryPlace.start(url.pathname + url.search, section ? Math.round(section.getBoundingClientRect().top + scrollY) : 0);
+          section ? section.scrollIntoView() : scrollTo({ top: 0 });
+        });
+        addEventListener("hashchange", () => ownHash || history.replaceState(history.state, "", location.pathname + location.search));
         window.entryPlace = {
           // An entry the page makes (at url, else the address it has) that starts at the place top, pushed, or with replace the
           // current one, its state kept, and state added.
@@ -2029,19 +2079,19 @@
           </div>
         </div>
         <div class="choice" role="group" aria-label="Colours by"><button type="button" data-by="mood" aria-pressed="true">Mood</button><button type="button" data-by="trend" aria-pressed="false">Trend</button></div>
-        <a class="more" href="#atlas">The compass and how it reads <span aria-hidden="true">↓</span></a>
+        <a class="more" href="/pendulum/compass/">The compass and how it reads <span aria-hidden="true">↓</span></a>
       </div>
     </div>
 
     <p class="sr" id="said" aria-live="polite"></p>
 
     <main class="shell">
-      <section class="part" id="atlas" aria-labelledby="atlas-title">
-        <header><h2 id="atlas-title">The compass</h2></header>
+      <section class="part" id="atlas" aria-labelledby="compass">
+        <header><h2 id="compass">The compass</h2></header>
         <div class="atlas">
           <div>
             <div class="compass">
-              <svg id="compass" viewBox="-76 -76 676 692" role="group" aria-label="The nine moods as a compass"></svg>
+              <svg id="compass-dial" viewBox="-76 -76 676 692" role="group" aria-label="The nine moods as a compass"></svg>
             </div>
             <div class="scrub">
               <canvas id="strip" aria-hidden="true"></canvas>
@@ -2097,8 +2147,8 @@
         </div>
       </section>
 
-      <section class="part" id="index" aria-labelledby="index-title">
-        <header><h2 id="index-title">The index</h2></header>
+      <section class="part" id="index-part" aria-labelledby="index">
+        <header><h2 id="index">The index</h2></header>
         <p class="dek" id="index-read">Where the day sits on the compass.</p>
         <figure class="index-chart" id="index-chart" aria-label="The index day by day, from a year after the first day to today: point at a day to read it"></figure>
         <p class="note"><b class="low">0</b> is the compass’s Fear corner, <b class="high">100</b> its Optimism corner.</p>
@@ -2121,8 +2171,8 @@
           <p class="sr" id="distribution-help">Two-point buckets include their lower edge; the last includes 100. Cumulative shares count time below a bucket's lower edge, each day counting half as much every four years back. The days counted run up to the day shown above, as known that day. Use the arrow keys, Home and End to read buckets. Escape returns to the day shown.</p>
         </div>
       </section>
-      <section class="part" id="how" aria-labelledby="how-title">
-        <header><h2 id="how-title">How it’s computed</h2></header>
+      <section class="part" id="how" aria-labelledby="how-its-computed">
+        <header><h2 id="how-its-computed">How it’s computed</h2></header>
         <ol class="how">
           <li>
             <h3>The clouds</h3>
@@ -2168,8 +2218,8 @@
       import { Shade } from "/modules/bitview-charts/shade.js";
       import { reduced } from "/modules/bitview-motion/reduced.js";
       import { legible, over } from "/modules/bitview-charts/color.js";
-      import { STATES, TRENDS, DAY, EPOCH, weight, SERIES, edgeIds, answers, readAll, compute, indexedFrom, runsOf, endedBy, shareOf, medianOf, tenths, spellsOf, cellWords, lengthWords, MONTHS, dateOf, dated } from "./market.js";
-      import { paletteOf, withAlpha, noneLit, lighting, litKey, colorsOf, fadedPalette, colorAt, heroOf, FONTS, indexOf, INDEX_TICKS, coinsWords, buildCompass, fitCompass, compassParts, drawCompassDay } from "./draw.js";
+      import { STATES, TRENDS, DAY, EPOCH, weight, SERIES, edgeIds, answers, readAll, compute, indexedFrom, runsOf, endedBy, shareOf, medianOf, tenths, spellsOf, cellWords, lengthWords, MONTHS, dateOf, dated } from "/pendulum/market.js";
+      import { paletteOf, withAlpha, noneLit, lighting, litKey, colorsOf, fadedPalette, colorAt, heroOf, FONTS, indexOf, INDEX_TICKS, coinsWords, buildCompass, fitCompass, compassParts, drawCompassDay } from "/pendulum/draw.js";
       /** @typedef {import("./market.js").Days} Days @typedef {import("./market.js").Answer} Answer @typedef {import("./market.js").Run} Run @typedef {import("./draw.js").Paint} Paint @typedef {import("./draw.js").Lit} Lit */
 
       const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -2634,7 +2684,7 @@
       function press(/** @type {HTMLElement | SVGElement} */ at) {
         const key = /** @type {string} */ (at.dataset.light);
         light(key);
-        if (!oneColumn.matches || !at.closest("#compass") || key.includes(",") || !allLit(key)) return;
+        if (!oneColumn.matches || !at.closest("#compass-dial") || key.includes(",") || !allLit(key)) return;
         const room = 12, by = Math.min($("mood-name").getBoundingClientRect().bottom - (innerHeight - room), at.getBoundingClientRect().top - room);
         if (by > 0) scrollBy({ top: by, behavior: reduced() ? "instant" : "smooth" });
       }
@@ -2649,7 +2699,7 @@
       });
 
       const percentOf = (/** @type {string} */ key, /** @type {number[]} */ shown) => `${keyOf(key).reduce((sum, i) => sum + shown[i], 0)}%`;
-      const compass = /** @type {SVGSVGElement} */ (/** @type {unknown} */ ($("compass")));
+      const compass = /** @type {SVGSVGElement} */ (/** @type {unknown} */ ($("compass-dial")));
       /** @type {ReturnType<typeof compassParts> & { shares: [Element, string][] } | null} */
       let parts = null;
 
@@ -3291,5 +3341,6 @@
 
       load();
     </script>
+    <noscript><!-- page-info-body --><!-- /page-info-body --></noscript>
   </body>
 </html>

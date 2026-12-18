@@ -10,26 +10,30 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <!-- /launch -->
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#edefe7" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#091513" />
+    <meta name="routes" content="listed" />
+    <!-- (What the server writes for each address, the page's and each section's, from page-info.json.gz, which scripts/home.mjs writes from these and the page's headings.) -->
+    <!-- page-info-head -->
+    <title>The Satoshi Trail · Bitview</title>
     <meta
       name="description"
       content="A moving 2.5D terrain view of Bitcoin's UTXO realized price distribution."
     />
     <link rel="canonical" href="https://bitview.space/trail/" />
-    <meta property="og:type" content="website" />
     <meta property="og:url" content="https://bitview.space/trail/" />
-    <meta property="og:site_name" content="Bitview" />
     <meta property="og:title" content="The Satoshi Trail · Bitview" />
     <meta property="og:description" content="A moving 2.5D terrain view of Bitcoin's UTXO realized price distribution." />
+    <!-- /page-info-head -->
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#edefe7" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#091513" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Bitview" />
     <meta property="og:image" content="https://bitview.space/assets/cards/trail.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:alt" content="The Satoshi Trail: the realized price distribution of Bitcoin's UTXOs as a terrain across the years" />
     <meta name="twitter:card" content="summary_large_image" />
-    <title>The Satoshi Trail · Bitview</title>
     <link rel="modulepreload" href="/modules/bitview-client/core.js" />
     <style>
       /* fallback fonts */
@@ -458,7 +462,7 @@
 
       /* A finger held on it holds a range: no selection or callout takes the press first. A swipe on it scrolls the page
          to the explainer; the script keeps a drag on the date and a held range. */
-      #terrain {
+      #terrain-canvas {
         z-index: 1;
         touch-action: pan-y;
         -webkit-touch-callout: none;
@@ -759,7 +763,7 @@
       }
 
       @media (hover: hover) and (pointer: fine) {
-        #terrain {
+        #terrain-canvas {
           cursor: crosshair;
         }
 
@@ -1067,7 +1071,7 @@
         }
 
         /* Drawn on a stage of box ÷ scale and scaled back, so its labels keep their size in stage pixels. */
-        #terrain {
+        #terrain-canvas {
           inset: 0 auto auto 0;
           width: calc(100% / var(--stage-scale));
           height: calc(100% / var(--stage-scale));
@@ -1434,12 +1438,28 @@
         try { store = sessionStorage; history.scrollRestoration = "manual"; } catch {}
         const root = document.documentElement, building = () => root.hasAttribute("data-drawing"), nav = window.navigation;
         const newKey = () => String(Math.random()), keyInState = !store || !nav;
+        // The page's sections, in its order, each at base + its name + "/" (home.mjs reads them from the page), and the
+        // names they had once, by the old one ("" for the page itself).
+        const base = "/trail/", names = ["terrain","through-time","reading-it","menus","how-its-computed"], were = new Map([]), ownHash = false;
+        // A hash the page doesn't own leaves the address while the page is still read, before the browser would scroll to
+        // it on its own: one naming a section, or a name a section had (a link from before sections had addresses), for
+        // the section's address; any other for the address alone, the page then going to the point it named itself.
+        // (Compared as written: a name is lowercase words, which no escape spells.)
+        const hashed = ownHash ? "" : location.hash.slice(1), was = names.includes(hashed) ? hashed : were.get(hashed);
+        let point;
+        if (hashed) {
+          if (was === undefined) point = hashed;
+          history.replaceState(history.state, "", (was === undefined ? location.pathname : base + (was && was + "/")) + location.search);
+        }
+        // The section the address names, if one; and what the page goes to with no place kept: the point, else that section.
+        const addressed = () => names.find((name) => location.pathname === base + name + "/"), named = () => point ?? addressed();
         const entryKey = () => (!keyInState && nav.currentEntry?.key) || history.state?.placeKey || (history.replaceState({ ...history.state, placeKey: newKey() }, ""), history.state.placeKey);
         // (The entry last arrived at, not the one current when hidden: WebKit hides a page a Back leaves with the next one current.)
         let key = entryKey(), heldAt, holding, quiet;
         const kept = () => { const n = store ? store.getItem("place " + key) : history.state?.place; return n == null ? undefined : +n; };
         const keep = (top) => (store ? store.setItem("place " + key, top) : history.state?.place === top || history.replaceState({ ...history.state, place: top }, ""));
-        const aim = () => (heldAt === undefined ? document.querySelector(":target")?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: heldAt, behavior: "instant" }));
+        const target = () => document.querySelector(":target") ?? (named() && document.getElementById(named()));
+        const aim = () => (heldAt === undefined ? target()?.scrollIntoView({ behavior: "instant" }) : scrollTo({ top: heldAt, behavior: "instant" }));
         const release = () => { holding?.abort(); holding = undefined; sized.disconnect(); clearTimeout(quiet); };
         // (Let go once built and a second at its place with no change of size, or 30 s short of it: a read that's slow.)
         const settle = () => { clearTimeout(quiet); quiet = setTimeout(() => (building() ? settle() : release()), heldAt === undefined || Math.abs(scrollY - heldAt) < 1 ? 1000 : 30_000); };
@@ -1447,7 +1467,7 @@
         const hold = (at) => {
           release();
           heldAt = at;
-          if (at === undefined && !location.hash) return;
+          if (at === undefined && !location.hash && !named()) return;
           holding = new AbortController();
           for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, release, { passive: true, signal: holding.signal });
           sized.observe(root);
@@ -1461,11 +1481,12 @@
         // else its top (nothing kept: it was never scrolled). Held while the page builds; else put back once, in the frame after
         // its listeners drew it, as the browser would, so a page's own frame after that still wins (choice.js).
         addEventListener("popstate", () => {
-          // (The same key: a replace, as above. A step always arrives at another entry.)
+          // (The same key: a replace, as above. A step always arrives at another entry, and the point was the first one's.)
           const left = key;
+          point = undefined;
           key = entryKey();
           if (key === left) forget();
-          const at = kept() ?? (location.hash ? undefined : 0);
+          const at = kept() ?? (location.hash || addressed() ? undefined : 0);
           if (building()) return hold(at);
           heldAt = at;
           requestAnimationFrame(aim);
@@ -1474,8 +1495,37 @@
         addEventListener("pageshow", (event) => event.persisted && hold(kept()));
         // (Not while it holds: what it holds is the place. Nor hidden while it builds: WebKit hides it after failing its cancelled
         // reads; nor, storage refused, into the next entry's state, current in WebKit's hide above.)
-        addEventListener("scrollend", () => holding || keep(scrollY));
+        // The address follows the section read, as a scroll ends: the last whose heading is in the window's top third or
+        // above (at the page's end, anywhere in the window: a short last section's never reaches the top third), else the
+        // page's own, above the first; a section not shown (hidden, so no box) is none. Written only when it changes
+        // (Safari limits how often), into the same entry: its key and state, so its kept place, stay.
+        const follow = () => {
+          const line = scrollY + innerHeight < root.scrollHeight - 1 ? innerHeight / 3 : innerHeight;
+          let at = base;
+          for (const name of names) {
+            const top = document.getElementById(name)?.getClientRects()[0]?.top;
+            if (top > line) break;
+            if (top !== undefined) at = base + name + "/";
+          }
+          if (at !== location.pathname) history.replaceState(history.state, "", at + location.search);
+        };
+        addEventListener("scrollend", () => holding || (keep(scrollY), names.length && follow()));
         document.addEventListener("visibilitychange", () => document.hidden && !holding && !building() && (store || history.state?.placeKey === key) && keep(scrollY));
+        // A link to one of the page's sections, or to the page, from the page: a step within it, as a hash link's was, with
+        // no load; to the address it has, no step. A link to a point in it that's no section (#id) is the browser's, its
+        // hash then taken off the address, unless the page owns it.
+        addEventListener("click", (event) => {
+          const link = event.target.closest?.("a[href]");
+          if (!names.length || !link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || ![null, "", "_self"].includes(link.getAttribute("target"))) return;
+          // (Its attributes: an SVG link's href and target are no strings.)
+          const url = new URL(link.getAttribute("href"), location.href), name = names.find((name) => url.pathname === base + name + "/");
+          if (url.origin !== location.origin || url.search !== location.search || url.hash || (url.pathname !== base && !name)) return;
+          event.preventDefault();
+          const section = name && document.getElementById(name);
+          if (url.pathname !== location.pathname) window.entryPlace.start(url.pathname + url.search, section ? Math.round(section.getBoundingClientRect().top + scrollY) : 0);
+          section ? section.scrollIntoView() : scrollTo({ top: 0 });
+        });
+        addEventListener("hashchange", () => ownHash || history.replaceState(history.state, "", location.pathname + location.search));
         window.entryPlace = {
           // An entry the page makes (at url, else the address it has) that starts at the place top, pushed, or with replace the
           // current one, its state kept, and state added.
@@ -1555,7 +1605,7 @@
     <main id="app" class="app">
       <div class="terrain">
         <canvas
-          id="terrain"
+          id="terrain-canvas"
           role="img"
           aria-describedby="date-axis-hint price-axis-hint"
           aria-label="Moving terrain of Bitcoin supply by realized price and date"
@@ -1718,28 +1768,28 @@
     </div>
 
     <article class="explainer">
-      <section>
+      <section id="terrain">
         <h2>What the terrain shows</h2>
         <p>Every bitcoin last moved at some price. The terrain lines them up by that price, cheapest on the left. Where it rises, a lot of bitcoin last moved at that price.</p>
         <p>The red line marks the price. Coins that last moved below it are in profit, and coins above it are in loss.</p>
       </section>
-      <section>
+      <section id="through-time">
         <h2>Through time</h2>
         <p>Behind the chosen day stand the weeks before it, back to 2018: in 3D they run into the distance, and in 2D they stand behind it, fainter. Drag the orange date to move through time.</p>
       </section>
-      <section>
+      <section id="reading-it">
         <h2>Reading it</h2>
         <p><span class="for-touch">Touch</span><span class="for-keys">Point at</span> the terrain to read a price and the share below it (for P&amp;L in profit, the share between it and the day’s price)<span class="for-touch">; a swipe that scrolls the page clears it</span>. <span class="for-touch">Hold, then drag,</span><span class="for-keys">Drag across it</span> to measure a range: how much sits inside it, and its share of the whole. <span class="for-touch">Tap</span><span class="for-keys">Click</span> again to clear it.</p>
         <p class="for-keys">The arrow keys move the price (← →) and the day (↑ ↓).</p>
       </section>
-      <section>
+      <section id="menus">
         <h2>The menus</h2>
         <p><b>Supply</b> counts bitcoin. <b>Capital</b> counts the dollars it last moved for. <b>Unrealized P&amp;L</b> counts what it would gain or lose if sold at the day’s price.</p>
         <p><b>Amount</b> shows the day itself. A <b>change</b> shows how much rose or fell at each price over the past week, month, and so on up to four years.</p>
         <p><b>Every coin</b> counts each coin once. <b>Awake coins</b> weighs coins of each age by the share of their coin days already used, and <b>mobile coins</b> by how likely they are ever to be spent.</p>
         <p>The last menu narrows it to short- or long-term holders or to one age, or shows them together on the chosen day.</p>
       </section>
-      <section>
+      <section id="how-its-computed">
         <h2>How it’s computed</h2>
         <p>Bitview reads every unspent coin from the chain, with the price when it last moved, and adds them up in steps of $1,000. A coin is in profit when that price is at or below the day’s price.</p>
         <p>The in profit, in loss and total figures are exact for the chosen day. A touch or a range reads the $1,000 steps.</p>
@@ -1753,7 +1803,7 @@
         "use strict";
 
         const ORIGIN = location.origin;
-        const clientReady = import("../modules/bitview-client/index.js").then(
+        const clientReady = import("/modules/bitview-client/index.js").then(
           ({ BitviewClient }) => new BitviewClient({ baseUrl: ORIGIN, browserCache: false, memCache: false }),
         );
         const PRICE_TRAIL_LIFT = 6;
@@ -1967,7 +2017,7 @@
         const byId = (id) => document.getElementById(id);
         const app = byId("app");
         const screenElement = byId("screen");
-        const canvas = byId("terrain");
+        const canvas = byId("terrain-canvas");
         const context = canvas.getContext("2d");
         const cohortSelect = byId("cohort");
         const dimensionInputs = [
@@ -8689,5 +8739,6 @@
         });
       })();
     </script>
+    <noscript><!-- page-info-body --><!-- /page-info-body --></noscript>
   </body>
 </html>
