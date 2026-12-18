@@ -40,6 +40,10 @@ MONO, PROPORTIONAL = "Menlo", ["Arial", "Times New Roman", "Georgia", "Verdana",
 SYSTEM = [Path("/System/Library/Fonts"), Path("/System/Library/Fonts/Supplemental")]
 # Neighbouring bands whose sizes are this close share one face.
 SAME = 0.005
+# A glyph whose advance, at a band, misses the fallback's (sized to the rest) by more than this, in ems, takes a face of
+# its own there, sized to it: one glyph that far off moves a line's end by itself, as Times' "%" (0.28 em wide) did
+# under Literata 650. (Faces site-wide, from 148 without: 166 at 0.2, 219 at 0.15, 472 at 0.1, where capitals split off.)
+APART = 0.2
 
 
 def name(font, ids):
@@ -122,8 +126,8 @@ class Web:
         return ({c: width(self.cmap[ord(c)]) for c in self.sample},
                 {d: width(self.tnum.get(self.cmap[ord(d)], self.cmap[ord(d)])) for d in DIGITS if ord(d) in self.cmap})
 
-    def size(self, advance, face):
-        chars = [c for c in self.sample if c in face["advance"]]
+    def size(self, advance, face, apart=()):
+        chars = [c for c in self.sample if c in face["advance"] and c not in apart]
         mean = lambda a: sum(self.sample[c] * a[c] for c in chars) / sum(self.sample[c] for c in chars)
         return mean(advance) / mean(face["advance"]), chars
 
@@ -168,19 +172,31 @@ def near(a, b):
 
 
 def merged(rows):
-    """Neighbouring weights of one stretch and local face, their sizes within SAME of the first's, as one."""
+    """Neighbouring weights of one stretch and local face, their sizes (and each glyph face's) within SAME of the first's, as one."""
     out = []
     for row in rows:
         last = out[-1] if out else None
-        if last and (last["stretch"], last["local"]) == (row["stretch"], row["local"]) and near(row["size"], last["size"]) and near(row["digits"], last["digits"]):
+        if last and (last["stretch"], last["local"]) == (row["stretch"], row["local"]) and near(row["size"], last["size"]) and last["glyphs"].keys() == row["glyphs"].keys() and all(near(size, last["glyphs"][r]) for r, size in row["glyphs"].items()):
             last["weight"] = [last["weight"][0], row["weight"][1]]
         else:
             out.append(dict(row))
     return out
 
 
+def unicode_range(chars):
+    """Characters as unicode-range spans."""
+    codes, spans = sorted(map(ord, chars)), []
+    for code in codes:
+        if spans and spans[-1][1] == code - 1:
+            spans[-1][1] = code
+        else:
+            spans.append([code, code])
+    return ", ".join(f"U+{a:X}" if a == b else f"U+{a:X}-{b:X}" for a, b in spans)
+
+
 def face_bands(font, weight, stretch):
-    """A face's fallback bands across the weights and stretches it's given."""
+    """A face's fallback bands across the weights and stretches it's given, each with its glyph faces: unicode-range →
+    size, for the tabular digits and for each set of glyphs APART from the rest whose sizes go together."""
     if not font.family:
         return []  # (a subset for other scripts, Inter's rest: its text falls back as the system draws it)
     rows = []
@@ -188,12 +204,27 @@ def face_bands(font, weight, stretch):
         for w, w_lo, w_hi in bands(points(*weight, font.axes.get("wght"), 50), *weight):
             advance, digit = font.at(w or 400, s or 100)
             face = closest(font.family, font.weight(w or 400), font.italic)
+            ratio = {c: advance[c] / local for c, local in face["advance"].items() if c in advance}
+            size = font.size(advance, face)[0]
+            groups = []
+            for c in sorted((c for c, local in face["advance"].items() if c in advance and abs(advance[c] - size * local) > APART), key=ratio.get):
+                if groups and near(ratio[c], ratio[groups[-1][0]]):
+                    groups[-1] += c
+                else:
+                    groups.append(c)
+            glyphs = {unicode_range(g): sum(advance[c] for c in g) / sum(face["advance"][c] for c in g) for g in groups}
+            # (Digits by their tabular width, the same for each.)
+            if len(digit) == len(DIGITS):
+                glyphs[unicode_range(DIGITS)] = sum(digit.values()) / sum(face["advance"][d] for d in DIGITS)
             rows.append({"weight": [w_lo, w_hi], "stretch": [s_lo, s_hi] if stretch != (100, 100) else None, "local": face["local"],
-                         "size": font.size(advance, face)[0], "digits": len(digit) == len(DIGITS) and sum(digit.values()) / sum(face["advance"][d] for d in DIGITS)})
+                         "size": font.size(advance, face, "".join(groups))[0], "glyphs": glyphs})
     # (Digits take a face of their own only where they sit apart from the letters' size: not in a monospace face.)
-    if all(not r["digits"] or near(r["digits"], r["size"]) for r in rows):
-        rows = [{**r, "digits": False} for r in rows]
-    return [{k: round(v, 5) if isinstance(v, float) else v for k, v in row.items() if v} for row in merged(rows)]
+    digits = unicode_range(DIGITS)
+    if all(digits not in r["glyphs"] or near(r["glyphs"][digits], r["size"]) for r in rows):
+        for r in rows:
+            r["glyphs"].pop(digits, None)
+    rounded = lambda v: {k: rounded(x) for k, x in v.items()} if isinstance(v, dict) else round(v, 5) if isinstance(v, float) else v
+    return [{k: rounded(v) for k, v in row.items() if v} for row in merged(rows)]
 
 
 # (A tag's attributes as home.mjs reads them: any order, quoted either way or not at all.)
