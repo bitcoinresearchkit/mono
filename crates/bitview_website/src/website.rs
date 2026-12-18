@@ -16,7 +16,8 @@ use crate::{Error, cards, minify};
 pub(crate) static EMBEDDED: Dir = include_dir!("$CARGO_MANIFEST_DIR/website");
 
 /// The embedded site as served, made once before it's read (`serve`): each file as served (`Entry`), its pages with
-/// each file's version written in (`versioned`), and the release itself, one hash of every file's path and hash.
+/// each file's version written in (`versioned`; its styles' `url()`s too, `written`), and the release itself, one
+/// hash of every file's path and hash.
 struct Served {
     release: String,
     files: HashMap<&'static Path, Entry>,
@@ -227,6 +228,25 @@ impl Served {
                 Some((file.path(), contents))
             })
             .collect();
+        // A style's own files (fonts, images) at their versions, as a page's preloads of them name them: a style that
+        // names one without is a second fetch of it (`versioned`). Its hash is of the style as served, with them.
+        let assets: BTreeMap<&str, String> = files
+            .iter()
+            .filter(|(path, _)| !matches!(content_type(path), "text/html" | "text/css"))
+            .filter_map(|(path, contents)| Some((path.to_str()?, version(&hash(contents)).to_owned())))
+            .collect();
+        let files: Vec<(&Path, Bytes)> = files
+            .iter()
+            .filter_map(|(path, contents)| {
+                if content_type(path) != "text/css" {
+                    return Some((*path, contents.clone()));
+                }
+                let styled = std::str::from_utf8(contents)
+                    .map_err(|e| e.to_string())
+                    .and_then(|css| written(css, |path| assets.get(path).map(String::as_str), 0));
+                Some((*path, Bytes::from(kept(&mut errors, path, styled)?)))
+            })
+            .collect();
         let hashes: Vec<String> = files.iter().map(|(_, contents)| hash(contents)).collect();
         // (The content type too: how a file is served is part of what the release holds for good.)
         let mut every = String::new();
@@ -418,17 +438,31 @@ fn versioned<'a>(
             }
         }
     }
-    let mut page = String::with_capacity(html.len() + import_map.len() + 4096);
+    let mut page = written(html, version, import_map.len())?;
+    let head = page.find("<head>").ok_or("Page has no <head>")? + "<head>".len();
+    page.insert_str(head, import_map);
+    Ok(page)
+}
+
+/// A page's or style's `text` with each of the site's files it names written with its version, as `versioned`
+/// describes, with room for `extra` more bytes. A style's (`url()`) are its fonts and images, a page's preloads of
+/// them having the same versions.
+fn written<'a>(
+    text: &str,
+    version: impl Fn(&str) -> Option<&'a str>,
+    extra: usize,
+) -> Result<String, String> {
+    let mut page = String::with_capacity(text.len() + extra + 4096);
     let mut last = 0;
-    for (at, _) in html.match_indices('/') {
-        let before = match html[..at].strip_suffix(ORIGIN) {
+    for (at, _) in text.match_indices('/') {
+        let before = match text[..at].strip_suffix(ORIGIN) {
             Some(opened) if opened.ends_with(['"', '\'']) => opened,
-            _ => &html[..at],
+            _ => &text[..at],
         };
         if !(before.ends_with(['"', '\'', '(']) || before.ends_with(", ")) {
             continue;
         }
-        let rest = &html[at + 1..];
+        let rest = &text[at + 1..];
         let path = &rest[..rest
             .find(|c: char| matches!(c, '"' | '\'' | ')' | ',' | '?' | '#') || c.is_whitespace())
             .unwrap_or(rest.len())];
@@ -438,18 +472,16 @@ fn versioned<'a>(
             && (!is_module || matches!(attribute(before), Some("src" | "href")))
         {
             let end = at + 1 + path.len();
-            if html[end..].starts_with('?') {
+            if text[end..].starts_with('?') {
                 return Err(format!("Cannot version /{path}: it has a query"));
             }
-            page.push_str(&html[last..end]);
+            page.push_str(&text[last..end]);
             page.push_str("?v=");
             page.push_str(version);
             last = end;
         }
     }
-    page.push_str(&html[last..]);
-    let head = page.find("<head>").ok_or("Page has no <head>")? + "<head>".len();
-    page.insert_str(head, import_map);
+    page.push_str(&text[last..]);
     Ok(page)
 }
 
