@@ -2,6 +2,8 @@
 <h1>Exposed bitcoin just had its biggest fall on record</h1>
 <time datetime="2026-12-13" class="published">Dec 13, 2026</time>
 <p class="summary">Coins whose key is on the chain went <data value-of="exposed_address_supply@2026-12-01..2026-12-13" format="movebtc">down 885,000 BTC</data> in the 12 days to Dec 13. Most left in 15 blocks, for addresses whose key is still hidden.</p>
+<ul class="updates"><li><time datetime="2026-12-18">Dec 18</time> Corrected by a recount that counts an address as exposed from the transaction after its first spend, not from the next block: a typical 12 days in the year before saw about 310,000 BTC, not 307,000.</li></ul>
+
 
 <bitview-chart series="exposed_address_supply" from="2026-11-01" format="btc" note="exposed_address_supply@2026-12-01..2026-12-13" names="Exposed bitcoin" label="Bitcoin whose public key is on the chain, by day, since Nov 1"><data value-of="exposed_address_supply@2026-12-13" format="btc">6.35M BTC</data> sits where its public key is already on the chain</bitview-chart>
 
@@ -16,5 +18,5 @@
 <p>Counted block by block over the last 1,800 blocks, from 978,387 to 980,186 (Dec 1, 21:29 to Dec 14, 20:40 UTC), exposed coins fell 892,977 BTC, and 15 of those blocks made 737,016 BTC of it. The largest, 979,518 on Dec 10, took 87,741 BTC out of old key-hash addresses. In block 979,024 on Dec 6, a single transaction sent 66,000 BTC from one script-hash address to a SegWit address that had never been used.</p>
 
 <h2>Where it went</h2>
-<p>From Dec 2 to 13, about <data value-of="exposed_address_outflow_to_hidden_address_cumulative@2026-12-01..2026-12-13" format="btc">1.66M BTC</data> moved from exposed addresses to addresses whose key is still hidden, change included. A typical 12 days in the year before saw about <data value-of="exposed_address_outflow_to_hidden_address_cumulative@2025-12-01..2026-11-30~12" format="btc">307,000 BTC</data>. The chain shows the moves, not who made them.</p>
+<p>From Dec 2 to 13, about <data value-of="exposed_address_outflow_to_hidden_address_cumulative@2026-12-01..2026-12-13" format="btc">1.66M BTC</data> moved from exposed addresses to addresses whose key is still hidden, change included. A typical 12 days in the year before saw about <data value-of="exposed_address_outflow_to_hidden_address_cumulative@2025-12-01..2026-11-30~12" format="btc">310,000 BTC</data>. The chain shows the moves, not who made them.</p>
 </article>
