@@ -187,7 +187,9 @@
       "Arial"
      ],
      "size": 1.07079,
-     "digits": 1.16594
+     "glyphs": {
+      "U+30-39": 1.16594
+     }
     },
     {
      "weight": [
@@ -199,7 +201,9 @@
       "Arial"
      ],
      "size": 1.07632,
-     "digits": 1.1653
+     "glyphs": {
+      "U+30-39": 1.1653
+     }
     },
     {
      "weight": [
@@ -211,7 +215,9 @@
       "Arial"
      ],
      "size": 1.08186,
-     "digits": 1.16467
+     "glyphs": {
+      "U+30-39": 1.16467
+     }
     },
     {
      "weight": [
@@ -223,7 +229,9 @@
       "Arial"
      ],
      "size": 1.08739,
-     "digits": 1.16404
+     "glyphs": {
+      "U+30-39": 1.16404
+     }
     },
     {
      "weight": [
@@ -235,7 +243,9 @@
       "Arial Bold"
      ],
      "size": 1.01395,
-     "digits": 1.16341
+     "glyphs": {
+      "U+30-39": 1.16341
+     }
     },
     {
      "weight": [
@@ -247,7 +257,9 @@
       "Arial Bold"
      ],
      "size": 1.01908,
-     "digits": 1.16277
+     "glyphs": {
+      "U+30-39": 1.16277
+     }
     },
     {
      "weight": [
@@ -259,7 +271,9 @@
       "Arial Bold"
      ],
      "size": 1.02422,
-     "digits": 1.16214
+     "glyphs": {
+      "U+30-39": 1.16214
+     }
     },
     {
      "weight": [
@@ -271,7 +285,9 @@
       "Arial Bold"
      ],
      "size": 1.03049,
-     "digits": 1.16137
+     "glyphs": {
+      "U+30-39": 1.16137
+     }
     },
     {
      "weight": [
@@ -283,7 +299,9 @@
       "Arial Bold"
      ],
      "size": 1.03677,
-     "digits": 1.1606
+     "glyphs": {
+      "U+30-39": 1.1606
+     }
     },
     {
      "weight": [
@@ -295,7 +313,9 @@
       "Arial Bold"
      ],
      "size": 1.04361,
-     "digits": 1.15975
+     "glyphs": {
+      "U+30-39": 1.15975
+     }
     },
     {
      "weight": [
@@ -307,7 +327,9 @@
       "Arial Bold"
      ],
      "size": 1.05046,
-     "digits": 1.15891
+     "glyphs": {
+      "U+30-39": 1.15891
+     }
     }
    ]
   },
@@ -375,7 +397,9 @@
       "Georgia Italic"
      ],
      "size": 0.7923,
-     "digits": 0.71166
+     "glyphs": {
+      "U+30-39": 0.71166
+     }
     }
    ]
   },
@@ -395,7 +419,9 @@
       "Georgia"
      ],
      "size": 0.76529,
-     "digits": 0.70506
+     "glyphs": {
+      "U+30-39": 0.70506
+     }
     }
    ]
   },
@@ -460,7 +486,9 @@
       "Georgia Bold"
      ],
      "size": 0.90359,
-     "digits": 0.93601
+     "glyphs": {
+      "U+30-39": 0.93601
+     }
     }
    ]
   },
@@ -499,8 +527,11 @@
      "local": [
       "Verdana"
      ],
-     "size": 0.95644,
-     "digits": 0.97524
+     "size": 0.9565,
+     "glyphs": {
+      "U+25": 0.71085,
+      "U+30-39": 0.97524
+     }
     }
    ]
   },
@@ -521,7 +552,9 @@
       "Arial Bold"
      ],
      "size": 0.98801,
-     "digits": 1.09502
+     "glyphs": {
+      "U+30-39": 1.09502
+     }
     }
    ]
   },
@@ -541,8 +574,11 @@
       "Verdana-Bold",
       "Verdana Bold"
      ],
-     "size": 0.65689,
-     "digits": 0.62741
+     "size": 0.65693,
+     "glyphs": {
+      "U+25": 0.49962,
+      "U+30-39": 0.62741
+     }
     }
    ]
   },
@@ -563,7 +599,9 @@
       "Georgia Bold"
      ],
      "size": 0.76625,
-     "digits": 0.85711
+     "glyphs": {
+      "U+30-39": 0.85711
+     }
     }
    ]
   },
@@ -584,7 +622,9 @@
       "Times New Roman"
      ],
      "size": 1.16233,
-     "digits": 1.164
+     "glyphs": {
+      "U+30-39": 1.164
+     }
     },
     {
      "weight": [
@@ -596,7 +636,9 @@
       "Times New Roman"
      ],
      "size": 1.18581,
-     "digits": 1.164
+     "glyphs": {
+      "U+30-39": 1.164
+     }
     },
     {
      "weight": [
@@ -608,7 +650,9 @@
       "Times New Roman"
      ],
      "size": 1.19842,
-     "digits": 1.164
+     "glyphs": {
+      "U+30-39": 1.164
+     }
     },
     {
      "weight": [
@@ -620,7 +664,9 @@
       "Times New Roman"
      ],
      "size": 1.21103,
-     "digits": 1.164
+     "glyphs": {
+      "U+30-39": 1.164
+     }
     },
     {
      "weight": [
@@ -632,7 +678,9 @@
       "Times New Roman"
      ],
      "size": 1.22207,
-     "digits": 1.164
+     "glyphs": {
+      "U+30-39": 1.164
+     }
     },
     {
      "weight": [
@@ -643,8 +691,12 @@
       "TimesNewRomanPS-BoldMT",
       "Times New Roman Bold"
      ],
-     "size": 1.157,
-     "digits": 1.164
+     "size": 1.1577,
+     "glyphs": {
+      "U+22": 0.75201,
+      "U+25": 0.8855,
+      "U+30-39": 1.164
+     }
     },
     {
      "weight": [
@@ -655,8 +707,12 @@
       "TimesNewRomanPS-BoldMT",
       "Times New Roman Bold"
      ],
-     "size": 1.1718,
-     "digits": 1.164
+     "size": 1.1725,
+     "glyphs": {
+      "U+22": 0.77093,
+      "U+25": 0.897,
+      "U+30-39": 1.164
+     }
     }
    ]
   },
@@ -677,7 +733,9 @@
       "Times New Roman Italic"
      ],
      "size": 1.09763,
-     "digits": 1.164
+     "glyphs": {
+      "U+30-39": 1.164
+     }
     },
     {
      "weight": [
@@ -689,7 +747,9 @@
       "Times New Roman Italic"
      ],
      "size": 1.11113,
-     "digits": 1.164
+     "glyphs": {
+      "U+30-39": 1.164
+     }
     },
     {
      "weight": [
@@ -701,7 +761,9 @@
       "Times New Roman Italic"
      ],
      "size": 1.12694,
-     "digits": 1.164
+     "glyphs": {
+      "U+30-39": 1.164
+     }
     },
     {
      "weight": [
@@ -713,7 +775,9 @@
       "Times New Roman Italic"
      ],
      "size": 1.14275,
-     "digits": 1.164
+     "glyphs": {
+      "U+30-39": 1.164
+     }
     },
     {
      "weight": [
@@ -725,7 +789,9 @@
       "Times New Roman Italic"
      ],
      "size": 1.15659,
-     "digits": 1.164
+     "glyphs": {
+      "U+30-39": 1.164
+     }
     },
     {
      "weight": [
@@ -736,8 +802,11 @@
       "TimesNewRomanPS-BoldItalicMT",
       "Times New Roman Bold Italic"
      ],
-     "size": 1.14129,
-     "digits": 1.164
+     "size": 1.14188,
+     "glyphs": {
+      "U+22": 0.77993,
+      "U+30-39": 1.164
+     }
     },
     {
      "weight": [
@@ -748,8 +817,11 @@
       "TimesNewRomanPS-BoldItalicMT",
       "Times New Roman Bold Italic"
      ],
-     "size": 1.16058,
-     "digits": 1.164
+     "size": 1.16117,
+     "glyphs": {
+      "U+22": 0.79795,
+      "U+30-39": 1.164
+     }
     }
    ]
   },
@@ -774,7 +846,9 @@
       "Arial Bold"
      ],
      "size": 0.67007,
-     "digits": 0.75879
+     "glyphs": {
+      "U+30-39": 0.75879
+     }
     },
     {
      "weight": [
@@ -790,7 +864,9 @@
       "Arial Bold"
      ],
      "size": 0.68134,
-     "digits": 0.76553
+     "glyphs": {
+      "U+30-39": 0.76553
+     }
     },
     {
      "weight": [
@@ -806,7 +882,9 @@
       "Arial Bold"
      ],
      "size": 0.69262,
-     "digits": 0.77227
+     "glyphs": {
+      "U+30-39": 0.77227
+     }
     },
     {
      "weight": [
@@ -822,7 +900,9 @@
       "Arial Bold"
      ],
      "size": 0.7084,
-     "digits": 0.78171
+     "glyphs": {
+      "U+30-39": 0.78171
+     }
     },
     {
      "weight": [
@@ -838,7 +918,9 @@
       "Arial Bold"
      ],
      "size": 0.72419,
-     "digits": 0.79115
+     "glyphs": {
+      "U+30-39": 0.79115
+     }
     }
    ]
   },
@@ -859,7 +941,9 @@
       "Arial"
      ],
      "size": 0.94094,
-     "digits": 0.99973
+     "glyphs": {
+      "U+30-39": 0.99973
+     }
     },
     {
      "weight": [
@@ -871,7 +955,9 @@
       "Arial"
      ],
      "size": 0.94646,
-     "digits": 1.00252
+     "glyphs": {
+      "U+30-39": 1.00252
+     }
     },
     {
      "weight": [
@@ -883,7 +969,9 @@
       "Arial"
      ],
      "size": 0.95197,
-     "digits": 1.00531
+     "glyphs": {
+      "U+30-39": 1.00531
+     }
     },
     {
      "weight": [
@@ -895,7 +983,9 @@
       "Arial"
      ],
      "size": 0.9597,
-     "digits": 1.00923
+     "glyphs": {
+      "U+30-39": 1.00923
+     }
     },
     {
      "weight": [
@@ -907,7 +997,9 @@
       "Arial"
      ],
      "size": 0.96743,
-     "digits": 1.01314
+     "glyphs": {
+      "U+30-39": 1.01314
+     }
     },
     {
      "weight": [
@@ -919,7 +1011,9 @@
       "Arial"
      ],
      "size": 0.97625,
-     "digits": 1.01761
+     "glyphs": {
+      "U+30-39": 1.01761
+     }
     },
     {
      "weight": [
@@ -931,7 +1025,9 @@
       "Arial"
      ],
      "size": 0.98508,
-     "digits": 1.02208
+     "glyphs": {
+      "U+30-39": 1.02208
+     }
     },
     {
      "weight": [
@@ -943,7 +1039,9 @@
       "Arial"
      ],
      "size": 0.99391,
-     "digits": 1.02655
+     "glyphs": {
+      "U+30-39": 1.02655
+     }
     },
     {
      "weight": [
@@ -955,7 +1053,9 @@
       "Arial"
      ],
      "size": 1.00274,
-     "digits": 1.03102
+     "glyphs": {
+      "U+30-39": 1.03102
+     }
     },
     {
      "weight": [
@@ -967,7 +1067,9 @@
       "Arial"
      ],
      "size": 1.01267,
-     "digits": 1.03605
+     "glyphs": {
+      "U+30-39": 1.03605
+     }
     },
     {
      "weight": [
@@ -979,7 +1081,9 @@
       "Arial Bold"
      ],
      "size": 0.94869,
-     "digits": 1.04108
+     "glyphs": {
+      "U+30-39": 1.04108
+     }
     },
     {
      "weight": [
@@ -991,7 +1095,9 @@
       "Arial Bold"
      ],
      "size": 0.96505,
-     "digits": 1.05828
+     "glyphs": {
+      "U+30-39": 1.05828
+     }
     },
     {
      "weight": [
@@ -1003,7 +1109,9 @@
       "Arial Bold"
      ],
      "size": 0.98141,
-     "digits": 1.07549
+     "glyphs": {
+      "U+30-39": 1.07549
+     }
     },
     {
      "weight": [
@@ -1015,7 +1123,9 @@
       "Arial Bold"
      ],
      "size": 1.00595,
-     "digits": 1.10128
+     "glyphs": {
+      "U+30-39": 1.10128
+     }
     },
     {
      "weight": [
@@ -1027,7 +1137,9 @@
       "Arial Bold"
      ],
      "size": 1.03048,
-     "digits": 1.12707
+     "glyphs": {
+      "U+30-39": 1.12707
+     }
     },
     {
      "weight": [
@@ -1039,7 +1151,9 @@
       "Arial Bold"
      ],
      "size": 1.06484,
-     "digits": 1.16319
+     "glyphs": {
+      "U+30-39": 1.16319
+     }
     },
     {
      "weight": [
@@ -1051,7 +1165,9 @@
       "Arial Bold"
      ],
      "size": 1.0992,
-     "digits": 1.19931
+     "glyphs": {
+      "U+30-39": 1.19931
+     }
     }
    ]
   },
@@ -1076,7 +1192,9 @@
       "Arial Bold"
      ],
      "size": 1.11213,
-     "digits": 1.21617
+     "glyphs": {
+      "U+30-39": 1.21617
+     }
     }
    ]
   },
@@ -1101,7 +1219,9 @@
       "Arial Bold"
      ],
      "size": 1.27261,
-     "digits": 1.39091
+     "glyphs": {
+      "U+30-39": 1.39091
+     }
     }
    ]
   },
@@ -1121,7 +1241,14 @@
       "Verdana-Bold",
       "Verdana Bold"
      ],
-     "size": 1.09303
+     "size": 1.09729,
+     "glyphs": {
+      "U+7C": 0.56306,
+      "U+49": 0.61367,
+      "U+2F": 0.65269,
+      "U+28-29": 0.69187,
+      "U+3D": 0.71495
+     }
     }
    ]
   },
@@ -1142,7 +1269,9 @@
       "Georgia Bold"
      ],
      "size": 0.94266,
-     "digits": 0.98346
+     "glyphs": {
+      "U+30-39": 0.98346
+     }
     }
    ]
   },
@@ -1201,8 +1330,11 @@
      "local": [
       "Verdana"
      ],
-     "size": 0.95521,
-     "digits": 0.97524
+     "size": 0.95526,
+     "glyphs": {
+      "U+25": 0.71736,
+      "U+30-39": 0.97524
+     }
     }
    ]
   },
@@ -1222,8 +1354,14 @@
       "TrebuchetMS",
       "Trebuchet MS"
      ],
-     "size": 1.12155,
-     "digits": 1.18227
+     "size": 1.11942,
+     "glyphs": {
+      "U+57": 1.41658,
+      "U+4D": 1.46024,
+      "U+25": 1.47143,
+      "U+58": 1.53241,
+      "U+30-39": 1.18227
+     }
     }
    ]
   },
@@ -1244,7 +1382,9 @@
       "Arial"
      ],
      "size": 1.0708,
-     "digits": 1.16594
+     "glyphs": {
+      "U+30-39": 1.16594
+     }
     },
     {
      "weight": [
@@ -1256,7 +1396,9 @@
       "Arial"
      ],
      "size": 1.07633,
-     "digits": 1.1653
+     "glyphs": {
+      "U+30-39": 1.1653
+     }
     },
     {
      "weight": [
@@ -1268,7 +1410,9 @@
       "Arial"
      ],
      "size": 1.08187,
-     "digits": 1.16467
+     "glyphs": {
+      "U+30-39": 1.16467
+     }
     },
     {
      "weight": [
@@ -1280,7 +1424,9 @@
       "Arial"
      ],
      "size": 1.0874,
-     "digits": 1.16404
+     "glyphs": {
+      "U+30-39": 1.16404
+     }
     },
     {
      "weight": [
@@ -1292,7 +1438,9 @@
       "Arial Bold"
      ],
      "size": 1.01394,
-     "digits": 1.16341
+     "glyphs": {
+      "U+30-39": 1.16341
+     }
     },
     {
      "weight": [
@@ -1304,7 +1452,9 @@
       "Arial Bold"
      ],
      "size": 1.01907,
-     "digits": 1.16277
+     "glyphs": {
+      "U+30-39": 1.16277
+     }
     },
     {
      "weight": [
@@ -1316,7 +1466,9 @@
       "Arial Bold"
      ],
      "size": 1.02421,
-     "digits": 1.16214
+     "glyphs": {
+      "U+30-39": 1.16214
+     }
     },
     {
      "weight": [
@@ -1328,7 +1480,9 @@
       "Arial Bold"
      ],
      "size": 1.03049,
-     "digits": 1.16137
+     "glyphs": {
+      "U+30-39": 1.16137
+     }
     },
     {
      "weight": [
@@ -1340,7 +1494,9 @@
       "Arial Bold"
      ],
      "size": 1.03676,
-     "digits": 1.1606
+     "glyphs": {
+      "U+30-39": 1.1606
+     }
     },
     {
      "weight": [
@@ -1352,7 +1508,9 @@
       "Arial Bold"
      ],
      "size": 1.04361,
-     "digits": 1.15975
+     "glyphs": {
+      "U+30-39": 1.15975
+     }
     },
     {
      "weight": [
@@ -1364,7 +1522,9 @@
       "Arial Bold"
      ],
      "size": 1.05045,
-     "digits": 1.15891
+     "glyphs": {
+      "U+30-39": 1.15891
+     }
     }
    ]
   }

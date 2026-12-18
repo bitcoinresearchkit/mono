@@ -59,7 +59,7 @@ export const pageFaces = (/** @type {string} */ page) => {
 };
 const span = (/** @type {number[]} */ [a, b], unit = "") => (a === b ? `${a}${unit}` : `${a}${unit} ${b}${unit}`);
 const percent = (/** @type {number} */ x) => `${(x * 100).toFixed(2)}%`;
-/** The page's fallback faces (in each band, the digits' face after its letters', so it draws the digits), null if none. */
+/** The page's fallback faces (in each band, its glyph faces after its letters', so they draw their glyphs), null if none. */
 const fallbackFonts = (/** @type {string} */ page) => {
   const seen = new Set(), rules = [];
   for (const { family, key, stretched, style, cover } of pageFaces(page)) {
@@ -69,7 +69,7 @@ const fallbackFonts = (/** @type {string} */ page) => {
     seen.add(descriptors);
     const [ascent, descent, lineGap] = face.vertical;
     for (const band of face.bands)
-      for (const [size, range] of [[band.size, cover], ...(band.digits ? [[band.digits, "U+30-39"]] : [])])
+      for (const [size, range] of [[band.size, cover], ...Object.entries(band.glyphs ?? {}).map(([range, size]) => [size, range])])
         rules.push([
           `@font-face {`,
           `  font-family: "${family} Fallback";`,
