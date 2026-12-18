@@ -346,8 +346,8 @@ if (import.meta.main) {
   const jobs = /** @type {{ name: string, body: string, exempt: string[], problems: string[] }[]} */ ([]);
   for (const [name, svg] of Object.entries(ICONS)) if (!only.length || only.includes(name)) jobs.push({ name, body: bodyOf(svg), exempt: ICON_EXEMPT[name]?.rules ?? [], problems: [] });
   for (const [glyph, body] of Object.entries(KEY_GLYPHS)) if (!only.length || only.includes(glyph)) jobs.push({ name: `key ${glyph}`, body, exempt: [], problems: [] });
-  // (Compass's trend arrows: its market.js imports from the browser's paths, so its text is read, not loaded.)
-  if (!only.length) for (const [, arrow] of readFileSync(join(ROOT, "compass", "market.js"), "utf8").matchAll(/arrow: "([^"]+)"/g)) jobs.push({ name: `compass trend ${arrow}`, body: `<path d="${arrow}"/>`, exempt: [], problems: [] });
+  // (Pendulum's trend arrows: its market.js imports from the browser's paths, so its text is read, not loaded.)
+  if (!only.length) for (const [, arrow] of readFileSync(join(ROOT, "pendulum", "market.js"), "utf8").matchAll(/arrow: "([^"]+)"/g)) jobs.push({ name: `pendulum trend ${arrow}`, body: `<path d="${arrow}"/>`, exempt: [], problems: [] });
   const studio = jobs.length;
   if (!only.length) for (const file of pages(ROOT)) for (const { name, svg } of inlineIcons(file)) jobs.push(svg.startsWith("PROBLEM:") ? { name, body: "", exempt: [], problems: svg.slice(8).split("; ") } : { name, body: svg, exempt: [], problems: [] });
   let failed = 0;

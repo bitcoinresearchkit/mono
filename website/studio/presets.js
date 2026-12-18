@@ -1014,7 +1014,7 @@ export function studioPresets(client, facts, report = (problem) => console.error
         chart("Cumulative destruction", "CVDD, balanced, transferred and terminal prices", [price(), series(ct.prices.cvdd, PRICE_NAMES.cvdd, { color: PRICE_COLORS.cvdd }), series(ct.prices.balanced, "Balanced price", { color: PRICE_COLORS.balanced }), series(ct.prices.transferred, "Transferred price", { color: "gray" }), series(ct.prices.terminal, "Terminal price", { color: "red" })]),
         chart("Delta price", "Delta price and realized price", [price(), series(t.holders.all.costBasis.byCoin.realizedPrice, "Realized price", { color: PRICE_COLORS.realizedPrice }), series(ct.prices.delta, "Delta price", { color: PRICE_COLORS.delta })]),
         cloudsChart(),
-        section("Compass", compassCharts()),
+        section("Pendulum", pendulumCharts()),
         chart("Cointime caps", "Cointime capitalizations", [...[["thermo", "Thermo cap"], ["investor", "Investor cap"], ["active", "Active cap"], ["vaulted", "Vaulted cap"], ["cointime", "Cointime cap"]].map(([key, label], i) => series(ct.caps[key], label, { color: ["orange", "green", PRICE_COLORS.active, PRICE_COLORS.vaulted, PRICE_COLORS.cointime][i] }))], { log: [1] }),
         section("Cointime prices", [
           chart("Compare", "Cointime prices", [price(), ...[["vaulted", "Vaulted price"], ["active", "Active price"], ["cointime", "Cointime price"]].map(([key, label]) => series(ct.prices[key].value, label, { color: PRICE_COLORS[key] })), series(ct.prices.trueMarketMean.value, "True market mean", { color: PRICE_COLORS.trueMarketMean })]),
@@ -1474,9 +1474,9 @@ export function studioPresets(client, facts, report = (problem) => console.error
       ...groups.map(([label, , color], i) => ({ cloud: [letter(1 + 2 * i), letter(2 + 2 * i)], label, color, opacity: 0.3 })),
     ]);
   }
-  /** Compass's clouds (/compass/): each group's 40th and 60th percentiles and its average cost basis by dollar, of its mobile coins or its awake ones. */
-  function compassCharts() {
-    const modes = /** @type {[string, "mobile" | "awake", any][]} */ ([["Mobile", "mobile", t.rarityMeter.compass.mobile], ["Awake", "awake", t.rarityMeter.compass.awake]]);
+  /** Pendulum's clouds (/pendulum/): each group's 40th and 60th percentiles and its average cost basis by dollar, of its mobile coins or its awake ones. */
+  function pendulumCharts() {
+    const modes = /** @type {[string, "mobile" | "awake", any][]} */ ([["Mobile", "mobile", t.rarityMeter.pendulum.mobile], ["Awake", "awake", t.rarityMeter.pendulum.awake]]);
     /** @param {(keyof typeof HOLDER_COLORS)[]} keys @returns {[string, string, string][]} */
     const groups = (keys) => keys.map((key) => [key, holderName(key).shown, HOLDER_COLORS[key]]);
     const short = groups(["under4m", "sth", "under6m"]), long = groups(["over4m", "lth", "over6m"]);
@@ -1509,23 +1509,23 @@ export function studioPresets(client, facts, report = (problem) => console.error
     };
     return [
       section("Compare", [
-        chart("Index", "Compass index, mobile and awake coins", [price(), ...modes.map(([name, , node], i) => series(node.index, name, { pane: 2, color: ramp(modes.length)[i] }))]),
+        chart("Index", "Pendulum index, mobile and awake coins", [price(), ...modes.map(([name, , node], i) => series(node.index, name, { pane: 2, color: ramp(modes.length)[i] }))]),
       ]),
       ...modes.map(([name, coins, node]) => {
         const { index, shortTermCloudPosition, longTermCloudPosition, mood, moodDays, extreme } = node;
         return section(name, [
           of(coins),
-          chart("Index", `Compass index, ${coins} coins`, [
+          chart("Index", `Pendulum index, ${coins} coins`, [
             price(),
             series(index, "Index, 0 Fear to 100 Optimism", { pane: 2, color: "violet" }),
             { formula: `${extreme.name} > 0`, type: "signal", ref: "A", label: "Extreme", color: "red" },
           ]),
-          chart("Position", `Compass position against the short-term and long-term clouds, ${coins} coins`, [
+          chart("Position", `Pendulum position against the short-term and long-term clouds, ${coins} coins`, [
             price(),
             series(shortTermCloudPosition, "Short-term cloud, −1 to 1", { pane: 2, color: "red", levels: [{ value: -1 / 3, color: "gray", dash: 3 }, { value: 1 / 3, color: "gray", dash: 3 }] }),
             series(longTermCloudPosition, "Long-term cloud, −1 to 1", { pane: 2, color: "blue" }),
           ]),
-          chart("Mood", `Compass mood and days in it, ${coins} coins`, [
+          chart("Mood", `Pendulum mood and days in it, ${coins} coins`, [
             price(),
             series(mood, "Mood, 0 Optimism to 8 Fear", { pane: 2, color: "orange", shape: "steps" }),
             series(moodDays, "Days in the mood", { pane: 2, side: "left", color: "soft", width: 1 }),

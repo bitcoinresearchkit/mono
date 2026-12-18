@@ -11,7 +11,7 @@ import { WEEK, weekOf, dateOf, dated, WHOLE } from "./lines.js";
 const CHUNK = 64;
 /**
  * The crowd: every line by week behind everything, each stroked whole on a layer of its own, the layer laid on once at
- * `colour`'s alpha: one steady tone, however many run together (Compass's one opacity). Stroked again only when what
+ * `colour`'s alpha: one steady tone, however many run together (Pendulum's one opacity). Stroked again only when what
  * it shows moves (its days, its scale, its size, its colour, or more lines in); drawn again for anything else, it is
  * laid on as it was: hundreds of lines a frame. `changed()` on what it returns once more lines are in.
  * @param {{ pane: any, colour: () => string, last: number, crowd: () => Crowd | null }} options `colour`: the page's --crowd, resolved; `last`: the last day

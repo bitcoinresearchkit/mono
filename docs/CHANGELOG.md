@@ -11,7 +11,7 @@ All notable changes to the Bitcoin Research Kit (BRK) project will be documented
 Since v0.14.0: the exposed bitcoin (addresses whose public key the chain shows) as series, two API routes and a page;
 Bedrock in two versions with deeper floors; renamed series ids answering for good as aliases; transactions of a kind
 over the API; block audits shared between servers; share cards made on demand; serde_json 1.0.157 for three
-advisories. 1,857 series ids are new, 93 renamed ones answer as aliases and none is removed.
+advisories. 1,877 series ids are new, 105 renamed ones answer as aliases and none is removed.
 
 ### Breaking Changes
 
@@ -25,8 +25,8 @@ advisories. 1,857 series ids are new, 93 renamed ones answer as aliases and none
   starts and logs once that it is ignored; `--checkaudits` says so and exits 1, as it checks nothing. Remove them.
   `bitviewd-sync` isn't on crates.io or in the Docker image: install it from a checkout of the repository with
   `cargo install --locked --path crates/bitviewd_sync`.
-- Series ids: of the 31,844 in v0.14.0's clients, 93 renamed ones answer for good as aliases (all Bedrock's, listed
-  below). The other 31,751 keep their ids, some of Bedrock's with another meaning (below).
+- Series ids: of the 31,844 in v0.14.0's clients, 105 renamed ones answer for good as aliases (93 Bedrock's and 12
+  Pendulum's, listed below). The other 31,739 keep their ids, some of Bedrock's with another meaning (below).
 - MCP: the AI Catalog moves from `/mcp/.well-known/ai-catalog.json` to the origin's `/.well-known/ai-catalog.json`,
   where clients look for it, served as `application/ai-catalog+json` and naming the server's own card (from
   `--siteurl`). The old address answers the same, with `Link: </.well-known/ai-catalog.json>; rel="canonical"`. The
@@ -265,10 +265,21 @@ advisories. 1,857 series ids are new, 93 renamed ones answer as aliases and none
   counted) and `post_quantum_script_output_count` with its running total. Its dollar value is
   `post_quantum_script_supply_usd`, with no market-cap id. The indexer keeps one mark beside each unknown script, so
   the flag and the cohort count the same bare outputs.
-- Compass publishes, per weighting (`mobile` and `awake`), the closes at or under and at or over which the day is
-  extreme, `{weighting}_compass_extreme_low_price` and `…_extreme_high_price`, and the index at each,
+- Compass is renamed Pendulum, page and series: `/compass/` is `/pendulum/` (the old address redirects, its query
+  kept), and `{weighting}_compass_*` (`mobile` and `awake`) is `{weighting}_pendulum_*`, the same series. All 20 old ids
+  answer for good as aliases of the new ones, `{weighting}_compass_{index,short_term_cloud_position,
+  long_term_cloud_position,mood,extreme,mood_days}` (12) in the clients at their v0.14.0 places, deprecated
+  (`rarityMeter.compass.mobile.index` is `rarityMeter.pendulum.mobile.index`), and `…_extreme_low_price`,
+  `…_extreme_high_price`, `…_index_at_extreme_low` and `…_index_at_extreme_high` (8) on the server alone, as no release
+  had them. Studio's presets move from Compass to Pendulum, and the old addresses open the new ones.
+- Pendulum publishes, per weighting, the closes at or under and at or over which the day is extreme,
+  `{weighting}_pendulum_extreme_low_price` and `…_extreme_high_price`, and the index at each,
   `…_index_at_extreme_low` and `…_index_at_extreme_high`: 8 new ids. The extreme flag is read from the same edges, so
-  it equals the close crossing the lines, both sides inclusive. The Compass computes again from its first day once.
+  it equals the close crossing the lines, both sides inclusive.
+- Pendulum publishes its two clouds' edges, per weighting: the lowest and the highest of each cloud's nine cost-basis
+  lines, `{weighting}_pendulum_{short,long}_term_cloud_{low,high}_price`: 8 new ids, in dollars. The page reads them
+  and no longer the 18 lines they come from: 11 requests where there were 25, about 180 KB less. Only Pendulum computes again, from its first
+  day, once.
 - A new series, `spending_txin_height` on `txout_index`: the height of the block each output was spent in, null while
   it's unspent. It mirrors `spent_txout_height`, and is read from `spending_txin_index` and the block boundaries, so
   nothing is stored and nothing is computed again.

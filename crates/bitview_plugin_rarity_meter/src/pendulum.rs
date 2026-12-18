@@ -1,4 +1,5 @@
 use bitview_compute::{FenwickTree, Retained, prepare_days, write_locked};
+use bitview_plugin::SeriesAlias;
 use bitview_plugin_coinflow::Vecs as CoinflowVecs;
 use bitview_plugin_cointime::Vecs as CointimeVecs;
 use bitview_plugin_mappings::Vecs as MappingsVecs;
@@ -18,47 +19,93 @@ use vecdb::{
 /// would be ranked against next to nothing.
 const INDEXED_AFTER: usize = 365;
 /// A halving cycle, in days: a day's weight doubles each, so recent cycles count more. The page's
-/// run shares weigh days the same way (website/compass/market.js, `weight`).
+/// run shares weigh days the same way (website/pendulum/market.js, `weight`).
 const HALF_LIFE: f64 = 1461.0;
 /// Log distances outside a cloud, ranked by bucket.
 const BUCKETS: usize = 4096;
 const WIDTH: f64 = 0.002;
 /// An extreme day's place has under this share of the earlier places' weight below it, or above it.
 const EXTREME: f64 = 0.01;
+/// The coins' weightings, as the series' places and ids name them.
+const WEIGHTINGS: [&str; 2] = ["mobile", "awake"];
 
 fn weight(day: usize) -> f64 {
     2f64.powf(day as f64 / HALF_LIFE)
 }
 
-/// Where the price sits against what young and old coins cost (bitview.space/compass): two clouds,
+/// A series' id: `{weighting}_pendulum_{metric}`.
+fn series_id(weighting: &str, metric: &str) -> String {
+    format!("{weighting}_pendulum_{metric}")
+}
+
+/// The ids the Pendulum's series answer to besides their own, as they were called when the page
+/// was the Compass: the same series, so each answers for good as its current id. Those in v0.14.0
+/// keep their place in the clients; the extreme prices and the indexes at them were served
+/// (bitview.space did) before any release had them, so theirs answer on the server alone.
+pub(crate) fn aliases() -> Vec<SeriesAlias> {
+    const RELEASED: [&str; 6] = [
+        "index",
+        "short_term_cloud_position",
+        "long_term_cloud_position",
+        "mood",
+        "extreme",
+        "mood_days",
+    ];
+    const SERVED: [&str; 4] = [
+        "extreme_low_price",
+        "extreme_high_price",
+        "index_at_extreme_low",
+        "index_at_extreme_high",
+    ];
+    let earlier = |weighting: &str, metric: &str| format!("{weighting}_compass_{metric}");
+    let mut aliases = Vec::new();
+    for weighting in WEIGHTINGS {
+        for metric in RELEASED {
+            aliases.push(SeriesAlias {
+                path: ["compass", weighting, metric].map(str::to_owned).to_vec(),
+                name: earlier(weighting, metric),
+                target: series_id(weighting, metric),
+            });
+        }
+        for metric in SERVED {
+            aliases.push(SeriesAlias::server_only(
+                earlier(weighting, metric),
+                series_id(weighting, metric),
+            ));
+        }
+    }
+    aliases
+}
+
+/// Where the price sits against what young and old coins cost (bitview.space/pendulum): two clouds,
 /// each spanning its three holder groups' 40th and 60th percentiles and average cost basis by
 /// dollar, and the price above, inside or below each. Read at each day's close from that day and
 /// the days before it alone; the open day's moves with its blocks.
 #[derive(Traversable)]
-pub struct Compass<M: StorageMode = Rw> {
+pub struct Pendulum<M: StorageMode = Rw> {
     /// Each coin counted by how likely it is ever to be spent, so lost coins weigh little.
     #[traversable(
-        lead = "Compass, mobile coins: each coin counted by how likely it is ever to be spent."
+        lead = "Pendulum, mobile coins: each coin counted by how likely it is ever to be spent."
     )]
-    mobile: CompassSeries<M>,
+    mobile: PendulumSeries<M>,
     /// Each coin counted by how much of its holding time has been spent.
     #[traversable(
-        lead = "Compass, awake coins: each coin counted by how much of its holding time has been spent."
+        lead = "Pendulum, awake coins: each coin counted by how much of its holding time has been spent."
     )]
-    awake: CompassSeries<M>,
+    awake: PendulumSeries<M>,
     #[traversable(skip)]
     close: ReadableBoxedVec<Day1, Option<Dollars>>,
     #[traversable(skip)]
     day_of_height: ReadableBoxedVec<Height, Day1>,
 }
 
-/// One weighting's Compass.
+/// One weighting's Pendulum.
 #[derive(Traversable)]
-pub struct CompassSeries<M: StorageMode = Rw> {
+pub struct PendulumSeries<M: StorageMode = Rw> {
     /// Where the day sits on the compass, from its two cloud positions: 0 is its Fear corner, 100
     /// its Optimism corner. Null for the first year, ranked against too few days.
     #[traversable(
-        lead = "Compass index: 0 is the compass's Fear corner, 100 its Optimism corner."
+        lead = "Pendulum index: 0 is the compass's Fear corner, 100 its Optimism corner."
     )]
     index: M::Stored<DayVec<Float>>,
     /// The price against the short-term cloud (coins held under 4, 5 and 6 months), -1 to 1:
@@ -75,41 +122,66 @@ pub struct CompassSeries<M: StorageMode = Rw> {
         lead = "Position against the long-term cloud, what old coins cost: -1 far below, 1 far above."
     )]
     long_term_cloud_position: M::Stored<DayVec<Float>>,
+    /// The short-term cloud's lower edge: the lowest of its nine lines that day. Null while any
+    /// line is missing or at zero or below.
+    #[traversable(
+        lead = "Pendulum short-term cloud low price: the lowest of the nine cost-basis lines of what young coins cost.",
+        unit = "A price in US dollars per bitcoin."
+    )]
+    short_term_cloud_low_price: M::Stored<DayVec<Dollars>>,
+    /// The short-term cloud's higher edge: the highest of its nine lines that day.
+    #[traversable(
+        lead = "Pendulum short-term cloud high price: the highest of the nine cost-basis lines of what young coins cost.",
+        unit = "A price in US dollars per bitcoin."
+    )]
+    short_term_cloud_high_price: M::Stored<DayVec<Dollars>>,
+    /// The long-term cloud's lower edge, as the short-term cloud's.
+    #[traversable(
+        lead = "Pendulum long-term cloud low price: the lowest of the nine cost-basis lines of what old coins cost.",
+        unit = "A price in US dollars per bitcoin."
+    )]
+    long_term_cloud_low_price: M::Stored<DayVec<Dollars>>,
+    /// The long-term cloud's higher edge.
+    #[traversable(
+        lead = "Pendulum long-term cloud high price: the highest of the nine cost-basis lines of what old coins cost.",
+        unit = "A price in US dollars per bitcoin."
+    )]
+    long_term_cloud_high_price: M::Stored<DayVec<Dollars>>,
     /// The day's mood, the price above, inside or below each cloud: 0 Optimism, 1 Calm, 2 Anxiety
     /// (above the long-term cloud; above, inside, below the short-term one), 3 Hope, 4 Doubt,
     /// 5 Worry (inside the long-term one), 6 Relief, 7 Apathy, 8 Fear (below it). A day missing
     /// its inputs keeps the day before's.
     #[traversable(
-        lead = "Compass mood: 0 Optimism to 8 Fear, by the price above, inside or below each cloud."
+        lead = "Pendulum mood: 0 Optimism to 8 Fear, by the price above, inside or below each cloud."
     )]
     mood: M::Stored<DayVec<Mood>>,
     /// 1 when the day's position against either cloud is in the outer 1% of the earlier days'
     /// positions, either way: those below it, or those above it, hold under 1% of all their
     /// weight, days weighted as the positions weigh them. Null for the first year.
     #[traversable(
-        lead = "Compass extreme: 1 when under 1% of the earlier days, by weight, sat lower than the day, or higher, against either cloud."
+        lead = "Pendulum extreme: 1 when under 1% of the earlier days, by weight, sat lower than the day, or higher, against either cloud."
     )]
     extreme: M::Stored<DayVec<Flag>>,
     /// The highest close at or under which the day would be extreme low, with its clouds and the
     /// earlier days as they are: the higher of the two clouds' own. Null for the first year, or
     /// when no price would be. The open day's moves with its blocks, as the clouds do.
     #[traversable(
-        lead = "Compass extreme low price: the day turns extreme at or under this close.",
+        lead = "Pendulum extreme low price: the day turns extreme at or under this close.",
         unit = "A price in US dollars per bitcoin."
     )]
     extreme_low_price: M::Stored<DayVec<Dollars>>,
     /// The lowest close at or over which the day would be extreme high, as the low price: the
     /// lower of the two clouds' own.
     #[traversable(
-        lead = "Compass extreme high price: the day turns extreme at or over this close.",
+        lead = "Pendulum extreme high price: the day turns extreme at or over this close.",
         unit = "A price in US dollars per bitcoin."
     )]
     extreme_high_price: M::Stored<DayVec<Dollars>>,
     /// The index the day would read if it closed at its extreme low price.
-    #[traversable(lead = "Compass index at the extreme low price: where extreme low starts.")]
+    #[traversable(lead = "Pendulum index at the extreme low price: where extreme low starts.")]
     index_at_extreme_low: M::Stored<DayVec<Float>>,
     /// The index the day would read if it closed at its extreme high price.
-    #[traversable(lead = "Compass index at the extreme high price: where extreme high starts.")]
+    #[traversable(lead = "Pendulum index at the extreme high price: where extreme high starts.")]
     index_at_extreme_high: M::Stored<DayVec<Float>>,
     /// Days into the mood's current run so far, the day itself included; never the run's final
     /// length.
@@ -122,7 +194,7 @@ pub struct CompassSeries<M: StorageMode = Rw> {
     folded: M::WriteOnly<Retained<Folded>>,
 }
 
-impl Compass {
+impl Pendulum {
     pub(crate) fn import(
         db: &Database,
         version: Version,
@@ -143,8 +215,8 @@ impl Compass {
             [&awake.over_4m, &awake.lth, &awake.over_6m].map(|c| &c.awake.cost_basis.by_dollar),
         ];
         Ok(Self {
-            mobile: CompassSeries::import(db, "mobile", version, mobile, open_days)?,
-            awake: CompassSeries::import(db, "awake", version, awake, open_days)?,
+            mobile: PendulumSeries::import(db, "mobile", version, mobile, open_days)?,
+            awake: PendulumSeries::import(db, "awake", version, awake, open_days)?,
             close: price.spot.usd.day1.read_only_boxed_clone(),
             day_of_height: mappings.height.day1.read_only_boxed_clone(),
         })
@@ -160,7 +232,7 @@ impl Compass {
     }
 }
 
-impl CompassSeries {
+impl PendulumSeries {
     fn import(
         db: &Database,
         weighting: &str,
@@ -168,7 +240,7 @@ impl CompassSeries {
         clouds: [[&CostBasisByDollar; 3]; 2],
         open_days: &OpenDayBook,
     ) -> Result<Self> {
-        let name = |metric: &str| format!("{weighting}_compass_{metric}");
+        let name = |metric: &str| series_id(weighting, metric);
         let lines = clouds.map(|groups| {
             let mut lines = groups.iter().flat_map(|by_dollar| {
                 [
@@ -190,6 +262,30 @@ impl CompassSeries {
             long_term_cloud_position: DayVec::import(
                 db,
                 &name("long_term_cloud_position"),
+                version,
+                open_days,
+            )?,
+            short_term_cloud_low_price: DayVec::import(
+                db,
+                &name("short_term_cloud_low_price"),
+                version,
+                open_days,
+            )?,
+            short_term_cloud_high_price: DayVec::import(
+                db,
+                &name("short_term_cloud_high_price"),
+                version,
+                open_days,
+            )?,
+            long_term_cloud_low_price: DayVec::import(
+                db,
+                &name("long_term_cloud_low_price"),
+                version,
+                open_days,
+            )?,
+            long_term_cloud_high_price: DayVec::import(
+                db,
+                &name("long_term_cloud_high_price"),
                 version,
                 open_days,
             )?,
@@ -256,13 +352,14 @@ impl CompassSeries {
             .map(|line| line.collect_range_at(first, end))
             .collect::<Vec<_>>();
         for (at, day) in (first..end).enumerate() {
-            let inputs = Inputs::of(closes[at], |k| lines[k][at]);
-            let today = folded.read(day, inputs);
+            let clouds = [0, 1].map(|cloud| cloud_edges(cloud, |k| lines[k][at]));
+            let today = folded.read(day, Inputs::of(closes[at], clouds));
             // Extremes are searched for the days written only.
             if day >= start_day {
                 let open = day + 1 == end;
                 self.push(
                     today.as_ref().map(|today| (today, folded.extremes(today))),
+                    clouds,
                     open,
                 );
             }
@@ -278,8 +375,28 @@ impl CompassSeries {
         Ok(())
     }
 
-    /// Pushes the next day, `open` for the tip's.
-    fn push(&mut self, day: Option<(&Day, Option<Extremes>)>, open: bool) {
+    /// Pushes the next day, `open` for the tip's, with its clouds' edges as read: they are
+    /// published on days that have no mood too.
+    fn push(
+        &mut self,
+        day: Option<(&Day, Option<Extremes>)>,
+        clouds: [Option<[f64; 2]>; 2],
+        open: bool,
+    ) {
+        for (edges, [low, high]) in clouds.iter().zip([
+            [
+                &mut self.short_term_cloud_low_price,
+                &mut self.short_term_cloud_high_price,
+            ],
+            [
+                &mut self.long_term_cloud_low_price,
+                &mut self.long_term_cloud_high_price,
+            ],
+        ]) {
+            let [from, to] = edges.unwrap_or([f64::NAN; 2]);
+            low.push_day(Dollars::from(from), open);
+            high.push_day(Dollars::from(to), open);
+        }
         let Some((day, extremes)) = day else {
             self.index.push_day(Float::from(f64::NAN), open);
             self.short_term_cloud_position
@@ -327,11 +444,15 @@ impl CompassSeries {
             .push_day(Float::from(high.1), open);
     }
 
-    fn outputs(&mut self) -> [&mut dyn AnyStoredVec; 10] {
+    fn outputs(&mut self) -> [&mut dyn AnyStoredVec; 14] {
         [
             &mut self.index,
             &mut self.short_term_cloud_position,
             &mut self.long_term_cloud_position,
+            &mut self.short_term_cloud_low_price,
+            &mut self.short_term_cloud_high_price,
+            &mut self.long_term_cloud_low_price,
+            &mut self.long_term_cloud_high_price,
             &mut self.mood,
             &mut self.extreme,
             &mut self.extreme_low_price,
@@ -350,19 +471,24 @@ struct Inputs {
     clouds: [[f64; 2]; 2],
 }
 
+/// A cloud's edges that day, bottom then top: the lowest and the highest of its nine lines (the
+/// short-term cloud's are lines 0 to 8, the long-term's 9 to 17). `None` with a line missing or
+/// not above zero.
+fn cloud_edges(cloud: usize, line: impl Fn(usize) -> Option<Dollars>) -> Option<[f64; 2]> {
+    (0..9).try_fold([f64::INFINITY, f64::NEG_INFINITY], |[low, high], k| {
+        let value = f64::from(line(9 * cloud + k)?);
+        (value > 0.0).then_some([low.min(value), high.max(value)])
+    })
+}
+
 impl Inputs {
-    /// `None` without a price or with a line missing: no mood that day.
-    fn of(close: Option<Dollars>, line: impl Fn(usize) -> Option<Dollars>) -> Option<Self> {
+    /// `None` without a price or with a cloud missing: no mood that day.
+    fn of(close: Option<Dollars>, clouds: [Option<[f64; 2]>; 2]) -> Option<Self> {
         let close = Some(f64::from(close?)).filter(|&close| close > 0.0)?;
-        let cloud = |c: usize| {
-            (0..9).try_fold([f64::INFINITY, f64::NEG_INFINITY], |[low, high], k| {
-                let value = f64::from(line(9 * c + k)?);
-                (value > 0.0).then_some([low.min(value), high.max(value)])
-            })
-        };
+        let [short, long] = clouds;
         Some(Self {
             close,
-            clouds: [cloud(0)?, cloud(1)?],
+            clouds: [short?, long?],
         })
     }
 
@@ -474,7 +600,7 @@ fn edge<'a>(places: impl Iterator<Item = &'a (f32, f64)>, mass: f64) -> f32 {
     edge
 }
 
-/// What the Compass keeps of the closed days before the next one it reads.
+/// What the Pendulum keeps of the closed days before the next one it reads.
 #[derive(Clone)]
 struct Folded {
     /// The first day with a mood.

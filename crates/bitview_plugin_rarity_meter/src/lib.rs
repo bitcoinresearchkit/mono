@@ -1,6 +1,5 @@
 mod band;
 mod block_decay_percentiles;
-mod compass;
 mod component;
 mod component_price;
 mod components;
@@ -11,6 +10,7 @@ mod extremes;
 mod import;
 mod inner;
 mod lazy_component;
+mod pendulum;
 
 pub use dependencies::Dependencies;
 
@@ -21,7 +21,7 @@ use vecdb::{Database, Rw, StorageMode};
 
 use band::Band;
 use block_decay_percentiles::{BlockDecayPercentiles, START_HEIGHT};
-use compass::Compass;
+use pendulum::Pendulum;
 use component::Component;
 use components::Components;
 use extremes::Extremes;
@@ -31,7 +31,7 @@ const STORAGE: PluginStorage = PluginStorage::new(PluginId::new("rarity_meter"),
 pub const ID: PluginId = STORAGE.id();
 
 #[derive(Traversable, Plugin)]
-#[plugin(storage = STORAGE)]
+#[plugin(storage = STORAGE, aliases = pendulum::aliases)]
 pub struct Vecs<M: StorageMode = Rw> {
     #[traversable(skip)]
     db: Database,
@@ -60,7 +60,7 @@ pub struct Vecs<M: StorageMode = Rw> {
     /// realized prices.
     #[traversable(lead = "Cycle Rarity Meter: how rare the price is against what the whole supply cost, over the cycle.")]
     cycle: RarityMeterInner<M>,
-    /// Compass (bitview.space/compass): the price against what young and old coins cost.
-    #[traversable(lead = "Compass: where the price sits against what young and old coins cost.")]
-    compass: Compass<M>,
+    /// Pendulum (bitview.space/pendulum): the price against what young and old coins cost.
+    #[traversable(lead = "Pendulum: where the price sits against what young and old coins cost.")]
+    pendulum: Pendulum<M>,
 }
