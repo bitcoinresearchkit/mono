@@ -62,6 +62,20 @@ impl Query {
                 .heights
                 .latest_heights(slug, through.min(tip), limit)
         });
+        let indices: Vec<usize> = heights.iter().rev().map(|height| usize::from(*height)).collect();
+        if let Some(&latest) = heights.first() {
+            self.indexer()
+                .vecs()
+                .blocks
+                .blockhash
+                .prefetch_all_at(&[usize::from(latest)]);
+            self.plugins()
+                .price
+                .spot
+                .cents
+                .height
+                .prefetch_all_at(&indices);
+        }
         let activity_anchor = heights
             .first()
             .map(|height| {
@@ -75,7 +89,6 @@ impl Query {
             .transpose()?;
         let mut prices = Vec::with_capacity(heights.len());
         if !heights.is_empty() {
-            let indices: Vec<_> = heights.iter().rev().map(|height| usize::from(*height)).collect();
             self.plugins()
                 .price
                 .spot

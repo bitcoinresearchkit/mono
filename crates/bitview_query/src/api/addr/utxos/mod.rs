@@ -40,6 +40,9 @@ impl Query {
         let pending = self.with_pending(mempool.as_deref(), &pin, |mempool, view| {
             mempool.addr_pending_utxos(addr, max_utxos, view)
         })?;
+        if pending.created.len() > max_utxos {
+            return Err(Error::TooManyUtxos { max: max_utxos });
+        }
         let (outpoints, anchor, token) = match found {
             Some((output_type, type_index)) => {
                 let last_tx = self
@@ -49,30 +52,33 @@ impl Query {
                     .ok_or(Error::UnknownAddress)?;
                 let height = self.confirmed_status_height_bounded(last_tx, lengths)?;
                 // The unspent set as of the pin (unavailable while a lowered publication sits
-                // below what the stores hold), without what pending transactions spend, read
-                // until one past the cap: each round reads as many as the cap still allows, their
-                // txids in one batch.
+                // below what the stores hold), without what pending transactions spend: fast-fail
+                // `TooManyUtxos` before touching `txid` when confirmed UTXOs alone exceed
+                // `max_confirmed + max_confirmed_spends`.
                 let txids = &self.indexer().vecs().transactions.txid;
-                let mut spends = pending.spends();
-                let mut outpoints = Vec::new();
-                let mut unspent = pin
+                let max_confirmed = max_utxos - pending.created.len();
+                let max_spends = pending.max_confirmed_spends();
+                let take = max_confirmed.saturating_add(max_spends).saturating_add(1);
+                let batch = pin
                     .addr_unspent_outpoints(output_type, type_index)
-                    .ok_or_else(|| Error::updating())?;
-                while outpoints.len() <= max_utxos {
-                    let count = (max_utxos - outpoints.len()).saturating_add(1);
-                    let batch = unspent
-                        .by_ref()
-                        .take(count)
-                        .collect::<brk_error::Result<Vec<_>>>()?;
-                    if batch.is_empty() {
-                        break;
-                    }
+                    .ok_or_else(|| Error::updating())?
+                    .take(take)
+                    .collect::<brk_error::Result<Vec<_>>>()?;
+                if batch.len() == take {
+                    return Err(Error::TooManyUtxos { max: max_utxos });
+                }
+                let mut spends = pending.spends();
+                let mut outpoints = Vec::with_capacity(batch.len());
+                if !batch.is_empty() {
                     let rows: Vec<usize> = batch.iter().map(|&(tx, _)| tx.to_usize()).collect();
                     let read = read_sorted(txids, &rows)?;
                     for ((tx_index, vout), txid) in batch.into_iter().zip(read) {
                         if !spends.spent(&txid, vout) {
                             outpoints.push((tx_index, txid, vout));
                         }
+                    }
+                    if outpoints.len() > max_confirmed {
+                        return Err(Error::TooManyUtxos { max: max_utxos });
                     }
                 }
                 let token = spends.token();
@@ -81,9 +87,6 @@ impl Query {
             // Never confirmed: its pending outputs only, as Esplora answers.
             None => (Vec::new(), tip, pending.token),
         };
-        if outpoints.len() + pending.created.len() > max_utxos {
-            return Err(Error::TooManyUtxos { max: max_utxos });
-        }
         Ok(ResolvedAddrUtxos {
             pin: pin.into_inner(),
             outpoints,
@@ -102,14 +105,16 @@ impl Query {
             ..
         } = resolved;
         let lengths = pin.lengths();
-        let values = self.unspent_values(&outpoints, lengths)?;
-        // Outpoints in transaction order: their heights are non-decreasing.
+        // Outpoints in transaction order: their heights are non-decreasing. Compute heights in RAM
+        // first so `blocks.{blockhash,timestamp}` overlap with `first_txout_index` and `outputs.value`.
         let tx_heights = self.plugins().mappings.tx_heights.load();
         let mut tx_heights = tx_heights.cursor();
         let heights = outpoints
             .iter()
             .map(|&(tx, ..)| tx_heights.get(tx).data())
             .collect::<Result<Vec<Height>>>()?;
+        self.prefetch_confirmed_statuses(&heights);
+        let values = self.unspent_values(&outpoints, lengths)?;
         let statuses = self.confirmed_statuses_bounded(&heights, lengths)?;
 
         let confirmed = outpoints.into_iter().zip(values).zip(statuses).map(
@@ -137,7 +142,7 @@ impl Query {
         lengths: Lengths,
     ) -> Result<Vec<Sats>> {
         let ranges = self.indexer().output_ranges(lengths);
-        ranges.prefetch(outpoints.iter().map(|&(tx, ..)| tx));
+        ranges.prefetch_all(outpoints.iter().map(|&(tx, ..)| tx));
         let rows = outpoints
             .iter()
             .map(|&(tx, _, vout)| {

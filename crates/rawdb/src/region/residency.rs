@@ -80,9 +80,9 @@ pub(crate) fn is_range_resident(mmap: &MmapRaw, offset: usize, len: usize) -> bo
     true
 }
 
-/// Whether every page of a page-aligned mapped range is in memory (one probe for the whole range),
-/// using `states` as scratch for the per-page status bytes. Unsupported page geometry and probe
-/// errors return false.
+/// Whether every page of a page-aligned mapped range is in memory (one `mincore` probe for the
+/// whole range), using a stack buffer for short runs and `states` only for runs exceeding 256
+/// pages. Unsupported page geometry and probe errors return false.
 #[cfg(unix)]
 pub(crate) fn is_fully_resident(
     mmap: &MmapRaw,
@@ -90,6 +90,7 @@ pub(crate) fn is_fully_resident(
     len: usize,
     states: &mut Vec<u8>,
 ) -> bool {
+    const STACK_PAGES: usize = 256;
     let Some(page_size) = vm_page_size() else {
         return false;
     };
@@ -98,18 +99,25 @@ pub(crate) fn is_fully_resident(
     {
         return false;
     }
-    states.clear();
-    states.resize(len.div_ceil(page_size), 0);
+    let pages = len.div_ceil(page_size);
+    let mut stack = [0u8; STACK_PAGES];
+    let buf: &mut [u8] = if pages <= STACK_PAGES {
+        &mut stack[..pages]
+    } else {
+        states.clear();
+        states.resize(pages, 0);
+        states.as_mut_slice()
+    };
     // SAFETY: the checked, page-aligned range lies within the mapping, and mincore writes one status
     // byte per page into a buffer sized for every page of it.
     let result = unsafe {
         mincore(
             mmap.as_ptr().add(offset).cast_mut().cast(),
             len,
-            states.as_mut_ptr().cast(),
+            buf.as_mut_ptr().cast(),
         )
     };
-    result == 0 && states.iter().all(|state| state & 1 != 0)
+    result == 0 && buf.iter().all(|state| state & 1 != 0)
 }
 
 #[cfg(not(unix))]

@@ -530,6 +530,13 @@ where
             .map(|compact| self.decode_current(compact))
     }
 
+    #[inline]
+    fn prefetch_all_at(&self, indices: &[usize]) {
+        let len = self.len();
+        let end = indices.partition_point(|&i| i < len);
+        self.compact.prefetch_all_at(&indices[..end]);
+    }
+
     fn read_sorted_into_at(&self, indices: &[usize], out: &mut Vec<T>) {
         decode::read_sorted_into(&self.compact, self.len(), indices, out, || self.sidecar());
     }

@@ -27,6 +27,8 @@ pub(crate) struct Pool {
     pub outpoint_spends: Arc<OutpointSpends>,
     pub graveyard: Arc<TxGraveyard>,
     pub graph: Arc<Snapshot>,
+    /// Total unresolved inputs across `state.txs.unresolved()` at publication time (usually 0).
+    pub unresolved_inputs: usize,
     /// `info` as JSON and its hash, built by the writer: readers only clone the `Arc`.
     pub info_json: JsonBody,
     /// The txid array as JSON, built by the first request (a publication with the same members
@@ -90,6 +92,20 @@ impl Pool {
         } else {
             Ancestry::of(tip)
         };
+        let unresolved_inputs = state
+            .txs
+            .unresolved()
+            .iter()
+            .filter_map(|txid| state.txs.record(txid))
+            .map(|record| {
+                record
+                    .tx
+                    .input
+                    .iter()
+                    .filter(|txin| txin.prevout.is_none())
+                    .count()
+            })
+            .sum();
         Self {
             tip,
             ancestry,
@@ -99,6 +115,7 @@ impl Pool {
             outpoint_spends,
             graveyard,
             graph,
+            unresolved_inputs,
             info_json,
             txids_json,
             recent_json,

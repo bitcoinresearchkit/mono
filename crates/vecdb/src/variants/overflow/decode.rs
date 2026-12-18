@@ -50,7 +50,7 @@ pub(super) fn read_into<I: VecIndex, T: OverflowVecValue, F: Fn(usize) -> T>(
 }
 
 /// Appends the values at sorted `indices` below `len`, decoding overflow pointers through the
-/// lookup `sidecar` opens once the compact values are read: a contiguous run reads as one range.
+/// lookup `sidecar` opens once the compact values are read.
 pub(super) fn read_sorted_into<I: VecIndex, T: OverflowVecValue, F: Fn(usize) -> T>(
     compact: &impl ReadableVec<I, T::Compact>,
     len: usize,
@@ -59,14 +59,7 @@ pub(super) fn read_sorted_into<I: VecIndex, T: OverflowVecValue, F: Fn(usize) ->
     sidecar: impl FnOnce() -> F,
 ) {
     let indices = &indices[..indices.partition_point(|&i| i < len)];
-    let (Some(&first), Some(&last)) = (indices.first(), indices.last()) else {
-        return;
-    };
-    let values = if indices.len() > 1 && indices.windows(2).all(|pair| pair[1] == pair[0] + 1) {
-        compact.collect_range_at(first, last + 1)
-    } else {
-        compact.read_sorted_at(indices)
-    };
+    let values = compact.read_sorted_at(indices);
     let overflow = sidecar();
     out.extend(values.into_iter().map(|value| decode(value, &overflow)));
 }

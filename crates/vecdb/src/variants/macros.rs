@@ -244,6 +244,11 @@ macro_rules! impl_stored_readable {
             }
 
             #[inline]
+            fn prefetch_all_at(&self, indices: &[usize]) {
+                $crate::variants::stored_reads::prefetch_all(self, indices);
+            }
+
+            #[inline]
             fn read_sorted_into_at(&self, indices: &[usize], out: &mut Vec<T>) {
                 $crate::variants::stored_reads::read_sorted(self, indices, out)
             }

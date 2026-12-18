@@ -224,17 +224,33 @@ impl Query {
         if heights.last().is_some_and(|&height| height >= bound.height) {
             return Err(Error::UnknownTxid);
         }
-        let runs = heights.chunk_by(Height::eq);
-        let rows: Vec<usize> = runs.clone().map(|run| run[0].to_usize()).collect();
+        let rows = status_rows(heights);
         let blocks = &self.indexer().vecs().blocks;
         let hashes = read_sorted(&blocks.blockhash, &rows)?;
         let times = read_sorted(&blocks.timestamp, &rows)?;
         let mut statuses = Vec::with_capacity(heights.len());
-        for ((run, hash), time) in runs.zip(hashes).zip(times) {
+        for ((run, hash), time) in heights.chunk_by(Height::eq).zip(hashes).zip(times) {
             statuses.extend(repeat_n(TxStatus::confirmed(run[0], hash, time), run.len()));
         }
         Ok(statuses)
     }
+
+    pub(crate) fn prefetch_confirmed_statuses(&self, heights: &[Height]) {
+        if heights.is_empty() {
+            return;
+        }
+        let rows = status_rows(heights);
+        let blocks = &self.indexer().vecs().blocks;
+        blocks.blockhash.prefetch_all_at(&rows);
+        blocks.timestamp.prefetch_all_at(&rows);
+    }
+}
+
+fn status_rows(heights: &[Height]) -> Vec<usize> {
+    heights
+        .chunk_by(Height::eq)
+        .map(|run| run[0].to_usize())
+        .collect()
 }
 
 fn merkle_path(txids: &[Txid], pos: usize) -> Vec<MerkleNode> {

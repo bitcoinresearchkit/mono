@@ -40,6 +40,32 @@ where
     fn prefers_mmap(&self, from: usize, to: usize) -> bool {
         ReadWriteCompressedVec::<usize, T, S>::prefers_mmap(self.region, self.pages, from, to)
     }
+
+    fn with_page_ranges(
+        &self,
+        stored: usize,
+        indices: impl Iterator<Item = usize>,
+        advise: impl FnOnce(&rawdb::Reader, &mut dyn Iterator<Item = std::ops::Range<usize>>),
+    ) {
+        let pages = self.pages.read_recursive();
+        let mut last_page = None;
+        let mut last_chunk = None;
+        let mut ranges = indices
+            .filter(|&index| index < stored)
+            .map(|index| index / Self::PER_PAGE)
+            .filter(|&number| last_page.replace(number) != Some(number))
+            .filter_map(|number| pages.get(number))
+            .flat_map(|page| {
+                let chunk = page.chunk_start_page;
+                let header = (last_chunk.replace(chunk) != Some(chunk))
+                    .then_some(page.header_start as usize..page.header_end as usize);
+                let body = page.start as usize..page.end() as usize;
+                header.into_iter().chain(std::iter::once(body))
+            });
+        // The page table before the region's reader: the lock order every read uses.
+        let reader = self.region.create_reader();
+        advise(&reader, &mut ranges);
+    }
 }
 
 impl<T, S> PersistedReads<T> for CompressedPersisted<'_, T, S>
@@ -126,23 +152,11 @@ where
     /// sorted: two ranges per index cost ~30 µs more per 4,096 dense indices (measured
     /// 2026-11-20).
     fn prefetch(&self, stored: usize, indices: impl Iterator<Item = usize>) {
-        let pages = self.pages.read_recursive();
-        let mut last_page = None;
-        let mut last_chunk = None;
-        let ranges = indices
-            .filter(|&index| index < stored)
-            .map(|index| index / Self::PER_PAGE)
-            .filter(|&number| last_page.replace(number) != Some(number))
-            .filter_map(|number| pages.get(number))
-            .flat_map(|page| {
-                let chunk = page.chunk_start_page;
-                let header = (last_chunk.replace(chunk) != Some(chunk))
-                    .then_some(page.header_start as usize..page.header_end as usize);
-                let body = page.start as usize..page.end() as usize;
-                header.into_iter().chain(std::iter::once(body))
-            });
-        // The page table before the region's reader: the lock order every read uses.
-        self.region.create_reader().prefetch(ranges);
+        self.with_page_ranges(stored, indices, |reader, ranges| reader.prefetch(ranges));
+    }
+
+    fn prefetch_all(&self, stored: usize, indices: impl Iterator<Item = usize>) {
+        self.with_page_ranges(stored, indices, |reader, ranges| reader.prefetch_all(ranges));
     }
 
     /// One decoded page at a time, through one decoder.

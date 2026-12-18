@@ -9,6 +9,7 @@ use brk_types::{
 };
 use vecdb::{ReadableVec, VecIndex};
 
+use super::AdjacentRows;
 use crate::{Error, OptionData, Query, Result, read_sorted};
 
 impl Query {
@@ -91,20 +92,14 @@ impl Query {
 
         let indexer = self.indexer();
 
-        // The transactions are scattered over years of blocks. Each round reads its columns with
-        // `read_sorted`, which asks for a column's pages together before reading any, so the
-        // device serves them as one batch rather than one fault at a time. Round 1: the
-        // transactions' columns, and their blocks' hashes and times.
+        // The transactions are scattered over years of blocks. Advise every independent column
+        // before blocking on any so the device serves all 7 columns together in Wave 1. Also read
+        // `first_txin_index[row + 1]` so Wave 2 can prefetch `inputs.{output_type,value}` before
+        // blocking on the raw `.blk` reads.
         let sorted: Vec<TxIndex> = order.iter().map(|&pos| indices[pos]).collect();
         let rows: Vec<usize> = sorted.iter().map(|tx| tx.to_usize()).collect();
-        let columns = &indexer.vecs().transactions;
-        let txids = read_sorted(&columns.txid, &rows)?;
-        let sizes = read_sorted(&*columns.total_size, &rows)?;
-        let sigops = read_sorted(&*columns.total_sigop_cost, &rows)?;
-        let first_inputs = read_sorted(&columns.first_txin_index, &rows)?;
-        let positions = read_sorted(&columns.position, &rows)?;
 
-        // One mapping for the request; the cursor answers a block's transactions in O(1).
+        // One mapping for the request; in-RAM cursor answers heights in O(1) before Wave 1 I/O.
         let tx_heights = self.plugins().mappings.tx_heights.load();
         let mut tx_heights = tx_heights.cursor();
         // Every index is below `safe.tx_index` (checked above).
@@ -112,7 +107,36 @@ impl Query {
             .iter()
             .map(|&tx| tx_heights.get(tx).data())
             .collect::<Result<Vec<Height>>>()?;
+
+        let first_input_rows = AdjacentRows::new(&rows, safe.tx_index.to_usize());
+
+        let columns = &indexer.vecs().transactions;
+        columns.txid.prefetch_all_at(&rows);
+        columns.total_size.prefetch_all_at(&rows);
+        columns.total_sigop_cost.prefetch_all_at(&rows);
+        columns
+            .first_txin_index
+            .prefetch_all_at(first_input_rows.as_slice());
+        columns.position.prefetch_all_at(&rows);
+        self.prefetch_confirmed_statuses(&heights);
+
+        let txids = read_sorted(&columns.txid, &rows)?;
+        let sizes = read_sorted(&*columns.total_size, &rows)?;
+        let sigops = read_sorted(&*columns.total_sigop_cost, &rows)?;
+        let first_input_vals = read_sorted(&columns.first_txin_index, first_input_rows.as_slice())?;
+        let positions = read_sorted(&columns.position, &rows)?;
         let statuses = self.confirmed_statuses_bounded(&heights, safe)?;
+
+        let mut first_inputs = Vec::with_capacity(len);
+        let mut prefetch_input_rows = Vec::new();
+        for (first, next) in first_input_rows.spans(&rows, &first_input_vals, safe.txin_index) {
+            first_inputs.push(first);
+            let remaining = vecdb::READ_CHUNK_SIZE.saturating_sub(prefetch_input_rows.len());
+            if remaining > 0 {
+                let start = first.to_usize();
+                prefetch_input_rows.extend(start..next.to_usize().min(start + remaining));
+            }
+        }
 
         struct DecodedTx {
             pos: usize,
@@ -127,7 +151,12 @@ impl Query {
             prevouts: Vec<Option<TxOut>>,
         }
 
-        // The raw transactions are as scattered, and are read as one batch too.
+        // Wave 2: advise `inputs.{output_type,value}` before reading the raw `.blk` transactions
+        // so the device fetches raw `.blk` spans and both input columns simultaneously.
+        let inputs = &indexer.vecs().inputs;
+        inputs.output_type.prefetch_all_at(&prefetch_input_rows);
+        inputs.value.prefetch_all_at(&prefetch_input_rows);
+
         let places: Vec<_> = positions
             .iter()
             .zip(&sizes)
@@ -153,7 +182,6 @@ impl Query {
 
         // Round 2: every input's output type and value, read from the input vecs rather than at
         // random in the output vecs. A coinbase has no prevout to read.
-        let inputs = &indexer.vecs().inputs;
         let input_rows: Vec<usize> = decoded_txs
             .iter()
             .filter(|dtx| !dtx.decoded.is_coinbase())
@@ -191,36 +219,45 @@ impl Query {
             at += dtx.decoded.input.len();
         }
 
-        // Round 3: the unrevealed prevouts' outpoints and type indexes.
-        let rows: Vec<usize> = unrevealed.iter().map(|&(_, _, k)| input_rows[k]).collect();
-        let outpoints = read_sorted(&*inputs.outpoint, &rows)?;
-        let type_indexes = read_sorted(&*inputs.type_index, &rows)?;
-        let mut reads: Vec<(usize, usize, OutPoint, OutputType, TypeIndex, Sats)> = unrevealed
-            .into_iter()
-            .zip(outpoints.into_iter().zip(type_indexes))
-            .map(|((t, j, k), (outpoint, type_index))| {
-                (t, j, outpoint, output_types[k], type_index, values[k])
-            })
-            .collect();
+        // Round 3: advise both `inputs.outpoint` and `inputs.type_index` together before reading.
+        if !unrevealed.is_empty() {
+            let rows: Vec<usize> = unrevealed.iter().map(|&(_, _, k)| input_rows[k]).collect();
+            inputs.outpoint.prefetch_all_at(&rows);
+            inputs.type_index.prefetch_all_at(&rows);
+            let outpoints = read_sorted(&*inputs.outpoint, &rows)?;
+            let type_indexes = read_sorted(&*inputs.type_index, &rows)?;
+            let mut reads: Vec<(usize, usize, OutPoint, OutputType, TypeIndex, Sats)> = unrevealed
+                .into_iter()
+                .zip(outpoints.into_iter().zip(type_indexes))
+                .map(|((t, j, k), (outpoint, type_index))| {
+                    (t, j, outpoint, output_types[k], type_index, values[k])
+                })
+                .collect();
 
-        // Sorted by (output_type, type_index) for sequential BytesVec access within each address
-        // type's file; non-address output indices are chronological within each script type, so
-        // a decoded parent serves its adjacent outputs.
-        reads.sort_unstable_by_key(|&(_, _, _, output_type, type_index, _)| {
-            (output_type, type_index)
-        });
-        let mut scripts = indexer.output_scripts();
-        for (t, j, outpoint, output_type, type_index, value) in reads {
-            let script_pubkey = scripts.get(
-                outpoint.tx_index(),
-                outpoint.vout(),
-                output_type,
-                type_index,
-                value,
-            )?;
-            decoded_txs[t].prevouts[j] = Some(TxOut::from((script_pubkey, value)));
+            // Sorted by (output_type, type_index) for sequential BytesVec access within each
+            // address type's file; non-address output indices are chronological within each script
+            // type, so a decoded parent serves its adjacent outputs.
+            reads.sort_unstable_by_key(|&(_, _, _, output_type, type_index, _)| {
+                (output_type, type_index)
+            });
+            let mut scripts = indexer.output_scripts();
+            let script_lookups: Vec<(OutputType, TypeIndex)> = reads
+                .iter()
+                .map(|&(_, _, _, output_type, type_index, _)| (output_type, type_index))
+                .collect();
+            scripts.prefetch(&script_lookups);
+            for (t, j, outpoint, output_type, type_index, value) in reads {
+                let script_pubkey = scripts.get(
+                    outpoint.tx_index(),
+                    outpoint.vout(),
+                    output_type,
+                    type_index,
+                    value,
+                )?;
+                decoded_txs[t].prevouts[j] = Some(TxOut::from((script_pubkey, value)));
+            }
+            drop(scripts);
         }
-        drop(scripts);
 
         let mut txs: Vec<Option<Transaction>> = (0..len).map(|_| None).collect();
 

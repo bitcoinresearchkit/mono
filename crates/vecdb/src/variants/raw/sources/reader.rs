@@ -81,18 +81,36 @@ where
     }
 
     /// Starts reading the pages of a batch of point reads (see [`Reader::prefetch`]).
-    pub fn prefetch(&self, indexes: impl IntoIterator<Item = I>)
+    pub(crate) fn prefetch(&self, indexes: impl IntoIterator<Item = I>)
     where
         I: VecIndex,
     {
-        self._reader.prefetch(
-            indexes
-                .into_iter()
-                .map(VecIndex::to_usize)
-                .filter(|&index| index < self.stored_len)
-                .map(|index| HEADER_OFFSET + index * Self::SIZE_OF_T)
-                .map(|offset| offset..offset + Self::SIZE_OF_T),
-        );
+        self._reader.prefetch(self.index_ranges(indexes));
+    }
+
+    /// Starts reading the pages of point reads, including a lone run (see
+    /// [`Reader::prefetch_all`]).
+    pub fn prefetch_all(&self, indexes: impl IntoIterator<Item = I>)
+    where
+        I: VecIndex,
+    {
+        self._reader.prefetch_all(self.index_ranges(indexes));
+    }
+
+    fn index_ranges(
+        &self,
+        indexes: impl IntoIterator<Item = I>,
+    ) -> impl Iterator<Item = std::ops::Range<usize>>
+    where
+        I: VecIndex,
+    {
+        let stored_len = self.stored_len;
+        indexes
+            .into_iter()
+            .map(VecIndex::to_usize)
+            .filter(move |&index| index < stored_len)
+            .map(|index| HEADER_OFFSET + index * Self::SIZE_OF_T)
+            .map(|offset| offset..offset + Self::SIZE_OF_T)
     }
 
     #[inline(always)]

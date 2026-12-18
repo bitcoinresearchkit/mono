@@ -75,6 +75,11 @@ where
         Some((self.compute)(I::from(index), v))
     }
 
+    #[inline]
+    fn prefetch_all_at(&self, indices: &[usize]) {
+        self.source.prefetch_all_at(indices);
+    }
+
     fn read_sorted_into_at(&self, indices: &[usize], out: &mut Vec<T>) {
         let compute = self.compute;
         // The source is dense, so its values pair with the leading indices.

@@ -28,6 +28,9 @@ pub(crate) trait PersistedReads<T: VecValue> {
     /// `stored` are pushed values and need none.
     fn prefetch(&self, stored: usize, indices: impl Iterator<Item = usize>);
 
+    /// Like [`Self::prefetch`], including a lone page run for cross-column prefetching.
+    fn prefetch_all(&self, stored: usize, indices: impl Iterator<Item = usize>);
+
     /// Lends `[from, to)` in chunks; false, visiting nothing, when only a buffered read can.
     fn for_each_chunk(
         &self,
@@ -169,6 +172,22 @@ pub(crate) fn prefetch<T: VecValue>(
             .persisted()
             .prefetch(stored, cache.missing(indices).into_iter()),
         None => v.persisted().prefetch(stored, indices),
+    }
+}
+
+/// Like [`prefetch`], including a lone page run, capped to the first read chunk for cross-column
+/// prefetching before [`read_sorted`].
+pub(crate) fn prefetch_all<T: VecValue>(v: &impl StoredReads<T>, indices: &[usize]) {
+    if indices.is_empty() {
+        return;
+    }
+    let batch = &indices[..indices.len().min(READ_CHUNK_SIZE)];
+    let stored = v.layers().0;
+    match v.cache() {
+        Some(cache) => v
+            .persisted()
+            .prefetch_all(stored, cache.missing(batch.iter().copied()).into_iter()),
+        None => v.persisted().prefetch_all(stored, batch.iter().copied()),
     }
 }
 
