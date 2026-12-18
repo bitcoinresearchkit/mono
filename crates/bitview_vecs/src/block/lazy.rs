@@ -3,10 +3,11 @@ use brk_types::{Height, Version};
 use derive_more::{Deref, DerefMut};
 use schemars::JsonSchema;
 use vecdb::{
-    LazyVec, ReadOnlyClone, ReadableBoxedVec, ReadableCloneableVec, UnaryTransform, VecValue,
+    CheckedSub, Formattable, LazyVec, ReadOnlyClone, ReadableBoxedVec, ReadableCloneableVec,
+    UnaryTransform, VecValue,
 };
 
-use crate::{DerivedResolutions, IndexSources, Resolutions};
+use crate::{DerivedResolutions, IndexSources, LazyFlow, Resolutions};
 use bitview_compute::ComputedVecValue;
 
 #[derive(Clone, Deref, DerefMut, Traversable)]
@@ -57,6 +58,25 @@ where
     ) -> Self {
         let resolutions = Resolutions::from_source(name, height_source, version, indexes);
         Self::from_resolutions::<F>(name, version, &resolutions)
+    }
+
+    /// A flow in other units: each block's value and each period's total, transformed.
+    pub(crate) fn from_flow<F: UnaryTransform<S1T, T>>(
+        name: &str,
+        version: Version,
+        flow: &LazyFlow<S1T>,
+    ) -> Self
+    where
+        S1T: CheckedSub + Default + Formattable + 'static,
+    {
+        Self {
+            height: LazyVec::transformed::<F>(name, version, flow.height.read_only_boxed_clone()),
+            resolutions: Box::new(DerivedResolutions::from_period_sums::<F>(
+                name,
+                version,
+                &flow.periods,
+            )),
+        }
     }
 
     pub fn from_lazy<F, S2T>(name: &str, version: Version, source: &LazyPerBlock<S1T, S2T>) -> Self

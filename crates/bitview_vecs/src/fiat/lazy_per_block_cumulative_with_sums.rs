@@ -4,13 +4,13 @@ use vecdb::{Ident, ReadableCloneableVec};
 
 use crate::{
     FiatType, IndexSources, LazyFiatBlock, LazyFiatPerBlock, LazyPerBlock,
-    LazyRollingSumsFiatFromHeight, shapes::Windows,
+    LazyRollingSumsFiatFromHeight, Resolutions, shapes::Windows,
 };
 
 #[derive(Clone, Traversable)]
 #[traversable(client = "Flow")]
 pub struct LazyFiatPerBlockCumulativeWithSums<C: FiatType> {
-    /// Value for the represented block.
+    /// Value for the represented block. At time-period indexes, the total over the period.
     #[traversable(accumulation = Flow)]
     block: LazyFiatBlock<C>,
     /// Cumulative value through the represented block. At time-period indexes,
@@ -28,15 +28,12 @@ impl<C: FiatType> LazyFiatPerBlockCumulativeWithSums<C> {
         indexes: &IndexSources,
         window_starts: &Windows<&impl ReadableCloneableVec<Height, Height>>,
     ) -> Self {
-        let source = LazyPerBlock::from_height_source::<Ident>(
-            &format!("{name}_cumulative_cents"),
-            version,
-            source,
-            indexes,
-        );
+        let source_name = format!("{name}_cumulative_cents");
+        let resolutions = Resolutions::from_source(&source_name, source, version, indexes);
+        let source = LazyPerBlock::from_resolutions::<Ident>(&source_name, version, &resolutions);
         let cumulative =
             LazyFiatPerBlock::from_lazy(&format!("{name}_cumulative"), version, &source);
-        let block = LazyFiatBlock::from_cumulative_source(name, version, &source);
+        let block = LazyFiatBlock::from_cumulative(name, version, &resolutions);
         let sum = LazyRollingSumsFiatFromHeight::new(
             &format!("{name}_sum"),
             version,

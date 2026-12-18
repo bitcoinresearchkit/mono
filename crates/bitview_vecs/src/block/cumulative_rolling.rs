@@ -10,18 +10,14 @@ use schemars::JsonSchema;
 use vecdb::{Database, DeltaOp, DeltaSub, ReadableCloneableVec, Rw, StorageMode};
 
 use crate::{
-    IndexSources, LazyPreviousDeltaVec, LazyRollingSumsFromHeight, PerBlockCumulative, PricedSum,
+    IndexSources, LazyFlow, LazyRollingSumsFromHeight, PerBlockCumulative, PeriodSums, PricedSum,
     shapes::Windows,
 };
 
 #[derive(Deref, DerefMut, Traversable)]
 #[traversable(client = "Flow")]
-pub struct PerBlockCumulativeRolling<
-    T,
-    M: StorageMode = Rw,
-    Op = DeltaSub,
-    B = LazyPreviousDeltaVec<Height, T>,
-> where
+pub struct PerBlockCumulativeRolling<T, M: StorageMode = Rw, Op = DeltaSub, B = LazyFlow<T>>
+where
     T: NumericValue + JsonSchema + Quantity<Sum = T>,
     Op: Clone + 'static,
     B: Clone + Traversable,
@@ -52,7 +48,7 @@ where
         window_starts: &Windows<&impl ReadableCloneableVec<Height, Height>>,
     ) -> Result<Self> {
         Self::import_with_block(db, name, version, indexes, window_starts, |running| {
-            LazyPreviousDeltaVec::new(name, version, running.cumulative_source())
+            LazyFlow::new(name, version, &running.cumulative.resolutions)
         })
     }
 }
@@ -91,13 +87,17 @@ where
 
 /// A stored running total and its trailing-window sums, without a per-block value: for a count
 /// whose block value says nothing, zero or one a block (as a pool's blocks, see
-/// [`crate::LazyCumulativeRolling`]).
+/// [`crate::LazyCumulativeRolling`]). Its period totals stand for it.
 #[derive(Deref, DerefMut, Traversable)]
 #[traversable(client = "CumulativeFlow")]
 pub struct CumulativeRolling<T, M: StorageMode = Rw>
 where
     T: NumericValue + JsonSchema + Quantity<Sum = T>,
 {
+    // The total over each time period (time-period indexes only); undocumented, so a per-item
+    // flow of the same name (`tx_vsize` at `tx_index`) shares its description.
+    #[traversable(accumulation = Flow)]
+    block: PeriodSums<T>,
     #[deref]
     #[deref_mut]
     #[traversable(flatten)]
@@ -118,6 +118,7 @@ where
         window_starts: &Windows<&impl ReadableCloneableVec<Height, Height>>,
     ) -> Result<Self> {
         let running = PerBlockCumulative::import(db, name, version, indexes)?;
+        let block = PeriodSums::from_cumulative(name, version, &running.cumulative.resolutions);
         let sum = LazyRollingSumsFromHeight::new(
             &format!("{name}_sum"),
             version,
@@ -125,6 +126,10 @@ where
             window_starts,
             indexes,
         );
-        Ok(Self { running, sum })
+        Ok(Self {
+            block,
+            running,
+            sum,
+        })
     }
 }

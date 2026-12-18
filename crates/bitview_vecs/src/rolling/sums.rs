@@ -16,7 +16,8 @@ pub struct RollingSums<A>(
     /// Total of the per-block values over the trailing window ending at the
     /// represented block. At time-period indexes, the value is taken at the last block at or
     /// before the period's end. These values don't add up over a span (windows overlap, or
-    /// leave gaps between the points read): to total one, take the difference of the running
+    /// leave gaps between the points read): a calendar period's total is the per-block series
+    /// itself, read at that period's index; any other span's is the difference of the running
     /// total (the `_cumulative` series) at its two ends.
     pub Windows<A>,
 );

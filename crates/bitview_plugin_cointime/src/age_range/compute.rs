@@ -23,6 +23,7 @@ impl Vecs {
                 .value
                 .block
                 .sats
+                .height
         });
         let coindays_destroyed = AgeRange::from_fn(|id| {
             &id.select(&age.ranges)
@@ -30,6 +31,7 @@ impl Vecs {
                 .coindays_destroyed
                 .value
                 .block
+                .height
         });
         let coindays_created =
             AgeRange::from_fn(|id| &id.select(&age.ranges).coindays_created.cumulative.height);

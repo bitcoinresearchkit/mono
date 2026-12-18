@@ -7,7 +7,7 @@ use schemars::JsonSchema;
 use vecdb::{Database, ReadableCloneableVec, Rw, StorageMode};
 
 use crate::{
-    IndexSources, LazyPreviousDeltaVec, LazyRollingAvgsFromHeight, LazyRollingSumsFromHeight,
+    IndexSources, LazyFlow, LazyRollingAvgsFromHeight, LazyRollingSumsFromHeight,
     PerBlockCumulative, shapes::Windows,
 };
 
@@ -18,9 +18,9 @@ pub struct PerBlockCumulativeAverage<T, M: StorageMode = Rw>
 where
     T: NumericValue + JsonSchema + Quantity<Sum = T>,
 {
-    /// Value for the represented block.
+    /// Value for the represented block. At time-period indexes, the total over the period.
     #[traversable(accumulation = Flow)]
-    block: LazyPreviousDeltaVec<Height, T>,
+    block: LazyFlow<T>,
     #[deref]
     #[deref_mut]
     #[traversable(flatten)]
@@ -46,7 +46,7 @@ where
         let cumulative_version = version + Version::TWO;
         let running = PerBlockCumulative::import(db, name, cumulative_version, indexes)?;
         let source = running.cumulative_source();
-        let block = LazyPreviousDeltaVec::new(name, version, source);
+        let block = LazyFlow::new(name, version, &running.cumulative.resolutions);
         let sum = LazyRollingSumsFromHeight::new(
             &format!("{name}_sum"),
             cumulative_version,

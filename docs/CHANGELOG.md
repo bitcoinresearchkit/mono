@@ -287,8 +287,15 @@ advisories. 1,877 series ids are new, 105 renamed ones answer as aliases and non
   it's unspent. It mirrors `spent_txout_height`, and is read from `spending_txin_index` and the block boundaries, so
   nothing is stored and nothing is computed again.
 - Every rolling sum (`_sum_24h`, `_sum_1w`, `_sum_1m`, `_sum_1y`) says in its description that its values don't add up
-  over a span and that the difference of the running total at the span's two ends does; the new-address counts, whose
-  running total is the address count, say so.
+  over a span: a calendar period's total is the per-block series itself at that period's index, any other span's the
+  difference of the running total at its two ends; the new-address counts, whose running total is the address count,
+  say so.
+- Every per-block flow with a running total answers at the time-period indexes (`day1` … `year10`, `halving_epoch`,
+  `difficulty_epoch`) with the period's total: `tx_count` at `month1` is the month's transactions, `fees` at `day1`
+  the day's fees, exact in satoshis and counts (the difference of the running total's closes, read lazily, nothing
+  stored). Counts whose per-block value says nothing get their name back at those indexes only: `block_count`,
+  `empty_block_count`, `pool_{slug}_block_count`, `pool_{slug}_empty_block_count` and the like. `tx_vsize` answers
+  the same way: each transaction's at `tx_index`, the period's total at a period index.
 
 #### API
 

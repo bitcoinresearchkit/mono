@@ -2,6 +2,7 @@ mod cumulative;
 mod cumulative_average;
 mod cumulative_rolling;
 mod density_vecs;
+mod flow;
 mod full_from_cumulative;
 mod lazy;
 mod lazy_cumulative_rolling;
@@ -17,6 +18,7 @@ pub use cumulative_rolling::{
     CumulativeRolling, PerBlockCumulativeRolling, PricedPerBlockCumulativeRolling,
 };
 pub use density_vecs::{Density, DensityVecs};
+pub use flow::LazyFlow;
 pub use full_from_cumulative::PerBlockFullFromCumulative;
 pub use lazy::LazyPerBlock;
 pub use lazy_cumulative_rolling::{LazyCumulativeRolling, LazyPerBlockCumulativeRolling};

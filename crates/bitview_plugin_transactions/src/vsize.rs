@@ -15,7 +15,8 @@ pub struct Vecs<M: StorageMode = Rw> {
     // Filled by the fee pass, from the vsizes it reads.
     #[traversable(flatten)]
     pub(crate) distribution: TxDistribution<VSize, M>,
-    /// Every transaction's virtual size added up, coinbase included.
+    // Every transaction's virtual size added up, coinbase included (undocumented, as its period
+    // totals are `tx_vsize` itself at time-period indexes).
     #[traversable(flatten)]
     pub(crate) total: CumulativeRolling<VSize, M>,
 }

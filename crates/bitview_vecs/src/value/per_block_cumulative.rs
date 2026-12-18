@@ -8,7 +8,7 @@ use crate::{CumulativeState, IndexSources, LazyValueBlock, ValuePerBlock};
 
 #[derive(Traversable)]
 pub struct ValuePerBlockCumulative<M: StorageMode = Rw> {
-    /// Value for the represented block.
+    /// Value for the represented block. At time-period indexes, the total over the period.
     #[traversable(accumulation = Flow)]
     pub block: LazyValueBlock,
     /// Cumulative value through the represented block. At time-period indexes,
@@ -30,11 +30,11 @@ impl ValuePerBlockCumulative {
     ) -> Result<Self> {
         let v = version + VERSION;
         let cumulative = ValuePerBlock::import(db, &format!("{name}_cumulative"), v, indexes)?;
-        let block = LazyValueBlock::from_cumulative_sources(
+        let block = LazyValueBlock::from_cumulative(
             name,
             v,
-            cumulative.sats.resolutions.height_source(),
-            cumulative.cents.resolutions.height_source(),
+            &cumulative.sats.resolutions,
+            &cumulative.cents.resolutions,
         );
 
         Ok(Self {
@@ -110,7 +110,7 @@ impl ValuePerBlockCumulative {
         let last = &mut self.last_cents;
         Ok(self.cumulative.cents.height.compute_transform2(
             max_from,
-            &self.block.sats,
+            &self.block.sats.height,
             price_cents,
             |(height, sats, price, this)| {
                 let value = sats.value_at(price);

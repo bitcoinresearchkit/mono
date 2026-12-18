@@ -1,4 +1,4 @@
-use std::{mem, sync::Arc};
+use std::{marker::PhantomData, mem, sync::Arc};
 
 use schemars::JsonSchema;
 use vecdb::{
@@ -6,9 +6,34 @@ use vecdb::{
     ReadableCloneableVec, ReadableVec, SparseRead, TypedVec, VecIndex, VecValue, Version,
 };
 
-/// Lazy `source[index] - source[index - 1]`, with zero before the first value.
-#[derive(Clone)]
-pub struct LazyPreviousDeltaVec<I, S>
+/// How a value is taken from the one before it.
+pub trait PreviousDelta<S>: Send + Sync + 'static {
+    fn delta(current: S, previous: S) -> S;
+}
+
+/// `current - previous`, zero where it would go below zero.
+pub struct Sub;
+
+impl<S: CheckedSub + Default> PreviousDelta<S> for Sub {
+    #[inline]
+    fn delta(current: S, previous: S) -> S {
+        current.checked_sub(previous).unwrap_or_default()
+    }
+}
+
+/// [`Sub`] over values that may be missing: a missing current stays missing, a missing previous
+/// counts as zero (a running total read before its first block).
+pub struct SubOption;
+
+impl<S: CheckedSub + Default> PreviousDelta<Option<S>> for SubOption {
+    #[inline]
+    fn delta(current: Option<S>, previous: Option<S>) -> Option<S> {
+        current.map(|current| Sub::delta(current, previous.unwrap_or_default()))
+    }
+}
+
+/// Lazy `source[index] - source[index - 1]` by `D`, with the default value before the first.
+pub struct LazyPreviousDeltaVec<I, S, D = Sub>
 where
     I: VecIndex,
     S: VecValue,
@@ -16,9 +41,21 @@ where
     name: Arc<str>,
     base_version: Version,
     source: ReadableBoxedVec<I, S>,
+    _delta: PhantomData<fn() -> D>,
 }
 
-impl<I, S> LazyPreviousDeltaVec<I, S>
+impl<I: VecIndex, S: VecValue, D> Clone for LazyPreviousDeltaVec<I, S, D> {
+    fn clone(&self) -> Self {
+        Self {
+            name: self.name.clone(),
+            base_version: self.base_version,
+            source: self.source.clone(),
+            _delta: PhantomData,
+        }
+    }
+}
+
+impl<I, S, D> LazyPreviousDeltaVec<I, S, D>
 where
     I: VecIndex,
     S: VecValue,
@@ -32,14 +69,16 @@ where
             name: Arc::from(name),
             base_version: version,
             source: source.read_only_boxed_clone(),
+            _delta: PhantomData,
         }
     }
 }
 
-impl<I, S> AnyVec for LazyPreviousDeltaVec<I, S>
+impl<I, S, D> AnyVec for LazyPreviousDeltaVec<I, S, D>
 where
     I: VecIndex,
     S: VecValue,
+    D: 'static,
 {
     fn version(&self) -> Version {
         self.base_version + self.source.version()
@@ -60,19 +99,21 @@ where
     vecdb::any_vec_type_methods!(I, S);
 }
 
-impl<I, S> TypedVec for LazyPreviousDeltaVec<I, S>
+impl<I, S, D> TypedVec for LazyPreviousDeltaVec<I, S, D>
 where
     I: VecIndex,
     S: VecValue,
+    D: 'static,
 {
     type I = I;
     type T = S;
 }
 
-impl<I, S> LazyPreviousDeltaVec<I, S>
+impl<I, S, D> LazyPreviousDeltaVec<I, S, D>
 where
     I: VecIndex,
-    S: VecValue + CheckedSub + Default,
+    S: VecValue + Default,
+    D: PreviousDelta<S>,
 {
     fn for_each_input(&self, from: usize, to: usize, mut each: impl FnMut(usize, &[S], &mut S)) {
         let to = to.min(self.len());
@@ -96,26 +137,22 @@ where
 
     fn append_delta(values: &[S], previous: &mut S, out: &mut Vec<S>) {
         let (first, rest) = values.split_first().expect("input chunks are nonempty");
-        out.push(
-            first
-                .clone()
-                .checked_sub(previous.clone())
-                .unwrap_or_default(),
-        );
+        out.push(D::delta(first.clone(), previous.clone()));
         out.extend(
             rest.iter()
                 .cloned()
                 .zip(values.iter().cloned())
-                .map(|(current, previous)| current.checked_sub(previous).unwrap_or_default()),
+                .map(|(current, previous)| D::delta(current, previous)),
         );
         *previous = values.last().unwrap().clone();
     }
 }
 
-impl<I, S> ReadableVec<I, S> for LazyPreviousDeltaVec<I, S>
+impl<I, S, D> ReadableVec<I, S> for LazyPreviousDeltaVec<I, S, D>
 where
     I: VecIndex,
-    S: VecValue + CheckedSub + Default,
+    S: VecValue + Default,
+    D: PreviousDelta<S>,
 {
     fn cursor_chunk_size(&self) -> usize {
         self.source.cursor_chunk_size()
@@ -161,10 +198,7 @@ where
                     .cloned()
                     .try_fold(accumulator, |accumulator, current| {
                         let previous = mem::replace(previous, current.clone());
-                        fold(
-                            accumulator,
-                            current.checked_sub(previous).unwrap_or_default(),
-                        )
+                        fold(accumulator, D::delta(current, previous))
                     })
             }));
         });
@@ -177,7 +211,7 @@ where
             .checked_sub(1)
             .and_then(|index| self.source.collect_one_at(index))
             .unwrap_or_default();
-        Some(current.checked_sub(previous).unwrap_or_default())
+        Some(D::delta(current, previous))
     }
 
     fn read_sorted_into_at(&self, indices: &[usize], out: &mut Vec<S>) {
@@ -196,10 +230,10 @@ where
             && let Some(values) = SparseRead::try_new(&*self.source, indices, |i| i.checked_sub(1))
         {
             out.extend((0..indices.len()).map(|slot| {
-                values
-                    .current(slot)
-                    .checked_sub(values.previous(slot).unwrap_or_default())
-                    .unwrap_or_default()
+                D::delta(
+                    values.current(slot),
+                    values.previous(slot).unwrap_or_default(),
+                )
             }));
             return;
         }
@@ -222,14 +256,15 @@ where
             let Some(current) = source.get(index) else {
                 continue;
             };
-            let value = current.checked_sub(previous).unwrap_or_default();
+            let value = D::delta(current, previous);
             cached = Some((index, value.clone()));
             out.push(value);
         }
     }
 }
 
-bitview_traversable::leaf!([I, S] LazyPreviousDeltaVec<I, S> where
+bitview_traversable::leaf!([I, S, D] LazyPreviousDeltaVec<I, S, D> where
     I: VecIndex,
-    S: VecValue + CheckedSub + Default + Formattable + JsonSchema,
+    S: VecValue + Default + Formattable + JsonSchema,
+    D: PreviousDelta<S>,
 );

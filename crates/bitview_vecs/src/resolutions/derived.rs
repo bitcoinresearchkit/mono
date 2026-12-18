@@ -3,11 +3,14 @@ use bitview_traversable::Traversable;
 use brk_types::Version;
 use derive_more::{Deref, DerefMut};
 use schemars::JsonSchema;
-use vecdb::{LazyVec, MapOption, ReadableBoxedVec, ReadableCloneableVec, UnaryTransform, VecValue};
+use vecdb::{
+    CheckedSub, Formattable, LazyVec, MapOption, ReadableBoxedVec, ReadableCloneableVec,
+    UnaryTransform, VecValue,
+};
 
 use bitview_primitives::with_resolution_fields;
 
-use crate::{Resolutions, shapes::PerResolution};
+use crate::{PeriodSums, Resolutions, shapes::PerResolution};
 
 macro_rules! define_derived_resolutions {
     (
@@ -37,6 +40,23 @@ macro_rules! define_derived_resolutions {
                 version: Version,
                 source: &Resolutions<S1T>,
             ) -> Self {
+                Self::from_sources::<F>(
+                    name, version,
+                    PerResolution {
+                        $($field: source.$field.read_only_boxed_clone(),)*
+                        $($epoch: source.$epoch.read_only_boxed_clone(),)*
+                    },
+                )
+            }
+
+            pub fn from_period_sums<F: UnaryTransform<S1T, T>>(
+                name: &str,
+                version: Version,
+                source: &PeriodSums<S1T>,
+            ) -> Self
+            where
+                S1T: CheckedSub + Default + Formattable + 'static,
+            {
                 Self::from_sources::<F>(
                     name, version,
                     PerResolution {

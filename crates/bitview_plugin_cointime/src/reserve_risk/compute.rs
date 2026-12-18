@@ -31,7 +31,7 @@ impl Vecs {
         self.vocdd.cumulative.height.compute_transform3(
             starting_height,
             &prices.spot.usd.height,
-            &coindays_destroyed.block,
+            &coindays_destroyed.block.height,
             circulating_supply,
             |(i, price, cdd, supply, this): (_, Dollars, CoinDays, Bitcoin, _)| {
                 let cumulative = cumulative.get_or_insert_with(|| {
