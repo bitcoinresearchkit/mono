@@ -50,11 +50,7 @@ pub struct Vecs<M: StorageMode = Rw> {
     #[traversable(lead = "Transactions: how many were confirmed.")]
     pub count: PerBlockFullFromCumulative<Count16, M>,
     features: FeaturesVecs<M>,
-    /// Transaction virtual size in vbytes: BIP-141 weight divided by four, rounded up. The
-    /// statistics count each of the block's transactions equally, coinbase included, at
-    /// mempool.space's ranks (min the first, max the last, percentile `p` at
-    /// `sorted[max(0, floor(n * p) - 1)]`); time-period indexes take the last
-    /// block at or before the period's end.
+    /// Transaction virtual size in vbytes: BIP-141 weight divided by four, rounded up.
     #[traversable(lead = "Transaction size, in virtual bytes: the space each takes in a block.")]
     vsize: VSizeVecs<M>,
     pub fees: FeesVecs<M>,

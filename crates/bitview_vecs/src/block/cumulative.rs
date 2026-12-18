@@ -20,8 +20,7 @@ pub struct PerBlockCumulative<T, M: StorageMode = Rw>
 where
     T: NumericValue + JsonSchema + Quantity<Sum = T>,
 {
-    /// Cumulative value through the represented block. At time-period indexes,
-    /// the value is taken at the last block at or before the period's end.
+    /// Cumulative value through the represented block.
     #[traversable(accumulation = Cumulative)]
     pub cumulative: PerBlock<T, M>,
     last: M::WriteOnly<CumulativeState<T>>,
