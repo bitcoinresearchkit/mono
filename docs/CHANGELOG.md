@@ -27,6 +27,9 @@ advisories. 1,877 series ids are new, 105 renamed ones answer as aliases and non
   `cargo install --locked --path crates/bitviewd_sync`.
 - Series ids: of the 31,844 in v0.14.0's clients, 105 renamed ones answer for good as aliases (93 Bedrock's and 12
   Pendulum's, listed below). The other 31,739 keep their ids, some of Bedrock's with another meaning (below).
+- Clients: the types `Compass` and `CompassSeries` are gone with the rename, in JavaScript, Python and Rust. The new
+  ones are `Pendulum` and `PendulumSeries`; the old `compass` paths (`rarityMeter.compass`, `rarity_meter.compass`)
+  still answer, deprecated. Code that names the old types changes to the new ones.
 - MCP: the AI Catalog moves from `/mcp/.well-known/ai-catalog.json` to the origin's `/.well-known/ai-catalog.json`,
   where clients look for it, served as `application/ai-catalog+json` and naming the server's own card (from
   `--siteurl`). The old address answers the same, with `Link: </.well-known/ai-catalog.json>; rel="canonical"`. The
