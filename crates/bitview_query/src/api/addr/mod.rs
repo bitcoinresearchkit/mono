@@ -19,11 +19,11 @@ pub use utxos::ResolvedAddrUtxos;
 /// network) is invalid input; a valid address of a kind Bitview does not index (a future
 /// witness version, say) is an unsupported type.
 pub(crate) fn parse_addr(addr: &str) -> Result<AddressBytes> {
-    let script = AddressBytes::addr_to_script(addr).map_err(|error| match error {
+    AddressBytes::parse_for_network(addr, brk_types::chain().network).map_err(|error| match error {
         brk_error::Error::InvalidNetwork => Error::InvalidNetwork,
+        brk_error::Error::WrongAddrType => {
+            Error::UnsupportedType(OutputType::UnknownScript.to_string())
+        }
         _ => Error::InvalidAddress,
-    })?;
-    let output_type = OutputType::from(&script);
-    AddressBytes::try_from((&script, output_type))
-        .map_err(|_| Error::UnsupportedType(output_type.to_string()))
+    })
 }

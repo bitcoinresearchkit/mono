@@ -67,11 +67,14 @@ impl Query {
         output_type: OutputType,
         type_index: TypeIndex,
     ) -> Result<Option<Sats>> {
+        if type_index != TypeIndex::new(0) {
+            return Ok(None);
+        }
+        // The chain's first output is index 0 of its type, so its type alone says whether it
+        // pays this address.
         let outputs = &self.indexer().vecs().outputs;
         let first = TxOutIndex::ZERO;
-        if outputs.output_type.collect_one(first).data()? != output_type
-            || outputs.type_index.collect_one(first).data()? != type_index
-        {
+        if outputs.output_type.collect_one(first).data()? != output_type {
             return Ok(None);
         }
         Ok(Some(outputs.value.collect_one(first).data()?))

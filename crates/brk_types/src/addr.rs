@@ -119,8 +119,10 @@ impl FromStr for Address {
     type Err = Error;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        AddressBytes::parse_script(s, None)?;
-        Ok(Self(s.to_string()))
+        match AddressBytes::parse(s, None) {
+            Ok(_) | Err(Error::WrongAddrType) => Ok(Self(s.to_string())),
+            Err(error) => Err(error),
+        }
     }
 }
 
