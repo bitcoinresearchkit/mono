@@ -151,8 +151,7 @@ impl EntrySupply {
             self.positions = age_boundary_positions(&self.timestamps[..counted]);
             if counted > 0 && holds_outputs() {
                 let state = history.state_at(range.start)?;
-                self.amounts
-                    .extend(state.amounts()[..counted].iter().map(|amount| amount.sats));
+                self.amounts.extend_from_slice(&state.sats()[..counted]);
                 let now = self.timestamps[counted - 1];
                 for origin in 0..counted {
                     let age = AgeRangeId::from(Age::new(now, self.timestamps[origin]));

@@ -22,16 +22,16 @@ impl AgeIndex {
         self.prices.clear();
         self.bucket(origins.prices)?;
         self.index.reset();
-        let amounts = origins.amounts;
+        let sats = origins.state.sats();
         let cuts = cuts(origins.age_positions);
-        for (h, amount) in amounts.iter().enumerate() {
-            if amount.sats != 0 {
+        for (h, &sats) in sats.iter().enumerate() {
+            if sats != 0 {
                 self.index
-                    .add_raw(self.prices[h], amount.sats as i64, filters(h, cuts));
+                    .add_raw(self.prices[h], sats as i64, filters(h, cuts));
             }
         }
         self.index.build();
-        self.held.restore(amounts, &self.prices);
+        self.held.restore(sats, &self.prices);
         Ok(())
     }
 
@@ -56,14 +56,14 @@ impl AgeIndex {
         }
         let height = block.height;
         index.add(prices[height], block.diff.created.sats as i64, [true; 4]);
-        if block.amounts[height].sats != 0 {
+        if block.sats[height] != 0 {
             held.insert(height, prices[height]);
         }
         let cuts = cuts(block.age_positions);
         for (origin, amount) in block.diff.removed() {
             let origin = origin as usize;
             index.add(prices[origin], -(amount.sats as i64), filters(origin, cuts));
-            if block.amounts[origin].sats == 0 {
+            if block.sats[origin] == 0 {
                 held.remove(origin);
             }
         }

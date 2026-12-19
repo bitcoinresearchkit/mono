@@ -1,6 +1,7 @@
 //! JSON bodies of numeric columns, written straight from integers. The UTXO set (~12 MB) and raw
-//! URPD points (~1 MB) are almost all short numbers: each is formatted into a 32-byte scratch
-//! that is appended whole and cut back, about 4× as fast as `serde_json` over `f64` columns.
+//! URPD points (~1 MB) are almost all short numbers: each is formatted into a 32-byte window of a
+//! stack buffer and extended into the body in chunks, about 4× as fast as `serde_json` over `f64`
+//! columns.
 
 use bitview_primitives::Date;
 use brk_types::{BlockHash, Height};
@@ -27,8 +28,9 @@ static QUADS: [[u8; 4]; 10_000] = {
 /// Eight ASCII zeros, read as a `u64`.
 const ZEROS: u64 = u64::from_le_bytes([b'0'; 8]);
 
-// A number's writer writes into `out` at `at` and returns where it ended. No number takes more
-// than 22 bytes, so a writer starting below 10 stays in bounds.
+/// A number's writer writes into `out` at `at` and returns where it ended. No number takes more
+/// than `MAX_NUMBER` bytes, so a writer starting below 10 stays inside a 32-byte scratch.
+const MAX_NUMBER: usize = 22;
 
 /// Writes `value` at `at`.
 #[inline(always)]
@@ -153,8 +155,8 @@ pub(super) fn append<T>(body: &mut Vec<u8>, value: T, put: fn(&mut [u8; 32], usi
     body.extend_from_slice(&scratch[..len]);
 }
 
-/// Appends one number of each row as a JSON array: the number and its comma go to a scratch
-/// that is appended whole, then cut back to their length. `put` is a closure calling a writer:
+/// Appends one number of each row as a JSON array, formatting 64-row chunks into a stack buffer
+/// so `body` extends once per chunk instead of per element. `put` is a closure calling a writer:
 /// the writer passed itself measured 20% slower (not inlined).
 #[inline(always)]
 pub(super) fn append_array<R>(
@@ -162,13 +164,20 @@ pub(super) fn append_array<R>(
     rows: &[R],
     put: impl Fn(&mut [u8; 32], &R) -> usize,
 ) {
+    const CHUNK: usize = 64;
+    // Each row takes at most `MAX_NUMBER` bytes plus its comma, with 32 bytes for the final window.
+    const BUF: usize = CHUNK * (MAX_NUMBER + 1) + 32;
     body.push(b'[');
-    let mut scratch = [0; 32];
-    for row in rows {
-        let len = put(&mut scratch, row);
-        scratch[len] = b',';
-        body.extend_from_slice(&scratch);
-        body.truncate(body.len() - 31 + len);
+    let mut buf = [0u8; BUF];
+    for chunk in rows.chunks(CHUNK) {
+        let mut pos = 0;
+        for row in chunk {
+            let window: &mut [u8; 32] = (&mut buf[pos..pos + 32]).try_into().unwrap();
+            let len = put(window, row);
+            window[len] = b',';
+            pos += len + 1;
+        }
+        body.extend_from_slice(&buf[..pos]);
     }
     if body.last() == Some(&b',') {
         body.pop();

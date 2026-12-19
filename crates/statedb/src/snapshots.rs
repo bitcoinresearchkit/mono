@@ -337,7 +337,6 @@ impl Snapshots {
         self.write(|this| {
             let count = changed.len() as u64;
             let appended = changed.iter().filter(|&&c| c).count() as u64;
-            let amounts = state.amounts();
             let base = this.tip.as_ref().filter(|tip| {
                 (tip.len, tip.hash(), tip.versions()) == (from.0, from.1, versions)
                     && this.slots + appended <= GARBAGE * count
@@ -351,9 +350,9 @@ impl Snapshots {
                 for (page, slot) in slots.iter_mut().enumerate().filter(|(p, _)| changed[*p]) {
                     *slot = next as u32;
                     next += 1;
-                    buffer.extend_from_slice(
-                        &amounts[page * PAGE..amounts.len().min((page + 1) * PAGE)],
-                    );
+                    let start = page * PAGE;
+                    let end = state.len().min(start + PAGE);
+                    buffer.extend(state.amounts_in(start..end));
                 }
                 snapshot::write_amounts(&tip.pages, this.slots * PAGE_BYTES, &buffer)?;
                 this.slots = next;
@@ -365,7 +364,15 @@ impl Snapshots {
                     .read(true)
                     .write(true)
                     .open(pages_path(&this.path, this.generation))?;
-                snapshot::write_amounts(&file, 0, amounts)?;
+                // Write in bounded chunks so compaction never allocates a full AoS copy of `state`.
+                const CHUNK: usize = PAGE * 64;
+                let mut buffer = Vec::with_capacity(state.len().min(CHUNK));
+                for start in (0..state.len()).step_by(CHUNK) {
+                    let end = state.len().min(start + CHUNK);
+                    buffer.clear();
+                    buffer.extend(state.amounts_in(start..end));
+                    snapshot::write_amounts(&file, (start / PAGE) as u64 * PAGE_BYTES, &buffer)?;
+                }
                 this.slots = count;
                 (this.generation, file, (0..count as u32).collect())
             };

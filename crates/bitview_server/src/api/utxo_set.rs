@@ -11,6 +11,7 @@ use crate::{
     answer::{Answer, Content, JSON},
     api::tags,
     extended::TransformResponseExtended,
+    gates::Gate,
     params::Empty,
     request_state::RequestState,
 };
@@ -30,7 +31,15 @@ impl AppState {
         point: Option<HeightOrDate>,
         build: fn(&UtxoSetPoint, &Query) -> QueryResult<Bytes>,
     ) -> Response {
-        self.respond(headers, self.utxo_set(), move |q| {
+        // The latest set is cached once per publication as a shared `Bytes` (refcount clone,
+        // serialized by `PublicationCache` on a miss), so it does not allocate per download and
+        // must not stall behind historic builds or slow historic downloads.
+        let gate = if point.is_none() {
+            Gate::OPEN
+        } else {
+            self.utxo_set()
+        };
+        self.respond(headers, gate, move |q| {
             let point = match point {
                 None => q.utxo_set_point_latest()?,
                 Some(HeightOrDate::Height(height)) => q.utxo_set_point_height(height)?,
@@ -69,7 +78,7 @@ pub(super) fn add_routes(router: ApiRouter<AppState>) -> ApiRouter<AppState> {
     )).api_route("/api/utxo-set/{point}/diff", get_with(
         async |headers: HeaderMap, Path(path): Path<HeightOrDateParam>, _: Empty, RequestState(state): RequestState| {
             let point = path.point;
-            state.respond_utxo_set(&headers, Some(point), |point, _| point.diff_json()).await
+            state.respond_utxo_set(&headers, Some(point), UtxoSetPoint::diff_json).await
         },
         |op| op.id("get_utxo_set_diff").tag(tags::UTXO_SET).summary("UTXO set changes of a block or date")
             .description("What a block (`840000`) or a UTC day's published blocks \

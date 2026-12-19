@@ -24,6 +24,16 @@ impl<T> Default for PublicationCache<T> {
 }
 
 impl<T: Clone> PublicationCache<T> {
+    /// Returns the cached value for `revision`, if already built.
+    pub(crate) fn get(&self, revision: u64) -> Option<T> {
+        self.entries
+            .load()
+            .iter()
+            .flatten()
+            .find(|entry| entry.0 == revision)
+            .map(|entry| entry.1.clone())
+    }
+
     /// `build` reads the publication `revision` names (the caller's pin). One read builds at a
     /// time: the others missing the entry meanwhile wait for it and share it (once a
     /// publication), never an error. A read on the publication before the latest still hits its
