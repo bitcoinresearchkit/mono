@@ -1561,7 +1561,7 @@
 
       // Read again until what's shown was read after its day or year settled; a failed view waits for "Try again".
       let loading = new AbortController(), loaded = "", readAt = Infinity;
-      /** @type {Map<string, { at: number, blocks: Block[] }>} */
+      /** A view's read by its key, a day's blocks or a year's counts. @type {Map<string, { at: number, read: Block[] | Year }>} */
       const kept = new Map();
       async function load(again = false) {
         loading.abort();
@@ -1576,11 +1576,11 @@
         const known = again || !fresh(key) ? undefined : kept.get(key);
         if (again ? loaded !== key : !known) placeholder();
         try {
-          const [{ blocks, at: asked }] = await Promise.all([known ?? fetchBlocks(key, signal), poolNames()]);
+          const [{ read, at: asked }] = await Promise.all([known ?? fetchView(key, signal), poolNames()]);
           if (signal.aborted) return;
           const focused = again ? /** @type {HTMLElement | null} */ (document.activeElement?.closest("[data-date], [data-leader], [data-note], [data-height]") ?? null) : null;
-          if (at.view === "year") drawYear(blocks);
-          else drawDay(blocks);
+          if (at.view === "year") drawYear(/** @type {Year} */ (read));
+          else drawDay(/** @type {Block[]} */ (read));
           loaded = key;
           readAt = asked;
           // (Drawn with the first view's blocks in; a read that fails leaves it undrawn, so a page shot fails.)
@@ -1607,12 +1607,43 @@
         }
       }
       const fresh = (/** @type {string} */ key) => Date.now() - (kept.get(key)?.at ?? -Infinity) < 60_000;
-      async function fetchBlocks(/** @type {string} */ key, /** @type {AbortSignal} */ signal) {
-        const asked = Date.now(), blocks = at.view === "year" ? await blocksOf(`${key}-01-01`, `${Number(key) + 1}-01-01`, signal) : await ordinals(await blocksOf(key, shift(key, 1), signal, true), signal);
-        const read = { at: asked, blocks };
-        kept.set(key, read);
+      async function fetchView(/** @type {string} */ key, /** @type {AbortSignal} */ signal) {
+        const asked = Date.now(), read = at.view === "year" ? await yearOf(Number(key), signal) : await ordinals(await blocksOf(key, shift(key, 1), signal, true), signal);
+        const view = { at: asked, read };
+        kept.set(key, view);
         if (kept.size > 6) kept.delete(/** @type {string} */ (kept.keys().next().value));
-        return read;
+        return view;
+      }
+      /** @typedef {{ total: number, pools: string[], count: number }} Day a day's blocks, its leading pools (by name on a tie) and each one's count
+       * @typedef {{ days: Map<string, Day>, blocks: number, halvings: { epoch: number, height: number, day: string }[], share: Map<string, number> }} Year */
+      /** A year's days as the server counts them; only a tied day's blocks are read, for its other leaders. @returns {Promise<Year>} */
+      async function yearOf(/** @type {number} */ y, /** @type {AbortSignal} */ signal) {
+        const from = `${y}-01-01` < GENESIS ? GENESIS : `${y}-01-01`, to = `${y + 1}-01-01`;
+        const query = new URLSearchParams({ series: "date,block_count,top_pool,top_1_pools_block_count,top_2_pools_block_count", index: "day1", start: from, end: to });
+        // Each halving epoch's first block, the halving that began it (epoch 0 began at genesis).
+        const epochs = new URLSearchParams({ series: "halving_epoch,first_height,timestamp", index: "halving_epoch", start: "1" });
+        const [[dates, totals, tops, firsts, seconds], [numbers, heights, times]] = /** @type {{ data: any[] }[][]} */ (await Promise.all([json(`/api/series/bulk?${query}`, signal), json(`/api/series/bulk?${epochs}`, signal)]));
+        const halvings = numbers.data.map((epoch, i) => ({ epoch, height: heights.data[i], day: iso(times.data[i] * 1000) })).filter(({ day }) => day >= from && day < to);
+        /** @type {Map<string, Day>} */
+        const days = new Map(), tied = [];
+        let blocks = 0;
+        dates.data.forEach((date, i) => {
+          const total = totals.data[i] ?? 0, count = firsts.data[i] ?? 0;
+          if (!total) return;
+          blocks += total;
+          days.set(date, { total, pools: count ? [tops.data[i]] : [], count });
+          // (A day is tied exactly when its two largest pools found twice the largest's count.)
+          if (count && seconds.data[i] === 2 * count) tied.push(date);
+        });
+        await Promise.all(tied.map(async (date) => {
+          /** @type {Day} */ (days.get(date)).pools = leadersOf(await blocksOf(date, shift(date, 1), signal)).pools;
+        }));
+        // Every leader's year, a tied day's other leaders included.
+        const pools = [...new Set([...days.values()].flatMap((day) => day.pools))], chunks = [];
+        for (let i = 0; i < pools.length; i += 30) chunks.push(pools.slice(i, i + 30));
+        const counts = await Promise.all(chunks.map((chunk) => json(`/api/series/bulk?${new URLSearchParams({ series: chunk.map((pool) => `pool_${pool}_block_count`).join(","), index: "year1", start: `${y}-01-01`, limit: "1" })}`, signal)));
+        const share = new Map(counts.flat().map((/** @type {{ data: number[] }} */ count, i) => [pools[i], (count.data[0] ?? 0) / blocks]));
+        return { days, blocks, halvings, share };
       }
       async function ordinals(/** @type {Block[]} */ blocks, /** @type {AbortSignal} */ signal) {
         if (!blocks.length) return blocks;
@@ -1681,7 +1712,7 @@
       }
 
       /** @typedef {{ day: string, months: HTMLElement, notes: { when: string, text: string, open?: string, key?: string }[], pairs: [string, string][], leaders: { pool: string, label: string, share: number }[] }} Drawn
-       * @type {WeakMap<Block[], Drawn>} */
+       * @type {WeakMap<Year, Drawn>} */
       const drawnYears = new WeakMap();
       function showYear(/** @type {Drawn} */ { months, notes, pairs, leaders }) {
         const stop = /** @type {HTMLElement | null} */ ($("view").querySelector('.day[tabindex="0"]'))?.dataset.date;
@@ -1692,18 +1723,17 @@
         totals(pairs);
         drawLeaders(leaders);
       }
-      function drawYear(/** @type {Block[] | null} */ blocks) {
-        const y = year(), now = today(), byDay = new Map();
-        const drawn = blocks && drawnYears.get(blocks);
+      function drawYear(/** @type {Year | null} */ counted) {
+        const y = year(), now = today();
+        const drawn = counted && drawnYears.get(counted);
         if (drawn?.day === now) return showYear(drawn);
-        for (const block of blocks ?? []) (byDay.get(block.day) ?? byDay.set(block.day, []).get(block.day)).push(block);
-        const months = Object.assign(document.createElement("div"), { className: `months${blocks ? "" : " loading"}` });
+        const months = Object.assign(document.createElement("div"), { className: `months${counted ? "" : " loading"}` });
         /** @type {Map<string, number>} */
         const led = new Map();
         /** @type {Map<string, string[]>} */
         const leaderOf = new Map();
-        /** @type {Map<string, ReturnType<typeof leadersOf>>} */
-        const leads = new Map(), yearCounts = /** @type {Map<string, number>} */ (new Map());
+        /** @type {Map<string, Day>} */
+        const leads = new Map();
         for (let month = 0; month < 12; month++) {
           const card = document.createElement("section"), days = Object.assign(document.createElement("div"), { className: "days" });
           card.className = "month";
@@ -1720,13 +1750,10 @@
           const length = new Date(Date.UTC(y, month + 1, 0)).getUTCDate(), offset = (new Date(Date.UTC(y, month, 1)).getUTCDay() + 6) % 7;
           for (let i = 0; i < offset; i++) days.append(Object.assign(document.createElement("span"), { className: "gap" }));
           for (let d = 1; d <= length; d++) {
-            const date = iso(Date.UTC(y, month, d)), dayBlocks = byDay.get(date) ?? [], outside = date > now || date < GENESIS;
-            const lead = leadersOf(dayBlocks);
-            if (dayBlocks.length) {
-              leads.set(date, lead);
-              for (const { pool, count } of lead.known) yearCounts.set(pool, (yearCounts.get(pool) ?? 0) + count);
-            }
-            const tile = Object.assign(document.createElement("button"), { type: "button", className: `day${date === now ? " today" : ""}`, disabled: outside || !blocks, tabIndex: -1 });
+            const date = iso(Date.UTC(y, month, d)), outside = date > now || date < GENESIS;
+            const lead = counted?.days.get(date) ?? { total: 0, pools: [], count: 0 };
+            if (lead.total) leads.set(date, lead);
+            const tile = Object.assign(document.createElement("button"), { type: "button", className: `day${date === now ? " today" : ""}`, disabled: outside || !counted, tabIndex: -1 });
             tile.dataset.date = date;
             tile.dataset.n = String(d);
             const when = `${WEEKDAYS[(utc(date).getUTCDay() + 6) % 7]} ${d} ${MONTHS[month]}`;
@@ -1734,13 +1761,13 @@
               for (const pool of lead.pools) led.set(pool, (led.get(pool) ?? 0) + 1);
               leaderOf.set(date, lead.pools);
               tile.dataset.pool = lead.pools.join(" ");
-              tile.dataset.tip = `${when}${date === now ? " (so far)" : ""}\n${lead.pools.map(name).join(" and ")}: ${lead.count} of ${dayBlocks.length} blocks${lead.pools.length > 1 ? " each, tied" : ""}`;
+              tile.dataset.tip = `${when}${date === now ? " (so far)" : ""}\n${lead.pools.map(name).join(" and ")}: ${lead.count} of ${lead.total} blocks${lead.pools.length > 1 ? " each, tied" : ""}`;
               tile.classList.toggle("tied", lead.pools.length > 1);
-              tile.style.setProperty("--won", (lead.count / dayBlocks.length).toFixed(3));
+              tile.style.setProperty("--won", (lead.count / lead.total).toFixed(3));
               tile.append(...lead.pools.slice(0, 2).map(logo));
             } else {
               tile.textContent = String(d);
-              if (blocks && !outside) tile.dataset.tip = `${when}\n${dayBlocks.length ? `No known pool: ${plural(dayBlocks.length, "block")}` : "No blocks"}`;
+              if (counted && !outside) tile.dataset.tip = `${when}\n${lead.total ? `No known pool: ${plural(lead.total, "block")}` : "No blocks"}`;
             }
             tile.setAttribute("aria-label", `${when}${tile.dataset.tip ? `: ${tile.dataset.tip.split("\n")[1]}` : ""}`);
             days.append(tile);
@@ -1748,41 +1775,38 @@
           card.append(Object.assign(document.createElement("h2"), { textContent: MONTHS[month] }), week, days);
           months.append(card);
         }
-        if (!blocks) return showYear({ day: now, months, notes: [], pairs: [], leaders: [] });
-        const notes = yearNotes(blocks, byDay, leaderOf, leads);
+        if (!counted) return showYear({ day: now, months, notes: [], pairs: [], leaders: [] });
+        const notes = yearNotes(counted, leaderOf, leads);
         const noted = new Set(notes.map((note) => note.date));
         for (const tile of months.querySelectorAll(".day")) {
           const date = /** @type {HTMLElement} */ (tile).dataset.date ?? "";
           tile.classList.toggle("noted", noted.has(date));
         }
-        const share = new Map([...yearCounts].map(([pool, count]) => [pool, count / blocks.length]));
+        const { share } = counted;
         const daysLed = [...led.values()].reduce((a, b) => a + b, 0) || 1;
         /** @type {Drawn} */
         const made = {
           day: now,
           months,
           notes: notes.map((note) => ({ ...note, when: shortDate(note.date), open: note.date })),
-          pairs: [["Blocks", grouped(blocks.length)], ["Day leaders", grouped(led.size)]],
+          pairs: [["Blocks", grouped(counted.blocks)], ["Day leaders", grouped(led.size)]],
           leaders: [...led].sort((a, b) => b[1] - a[1] || (share.get(b[0]) ?? 0) - (share.get(a[0]) ?? 0)).slice(0, 12).map(([pool, days]) => ({ pool, share: days / daysLed, label: `${days} ${days === 1 ? "day" : "days"} · ${((share.get(pool) ?? 0) * 100).toFixed(1)}% of blocks` })),
         };
-        drawnYears.set(blocks, made);
+        drawnYears.set(counted, made);
         showYear(made);
       }
 
       const plural = (/** @type {number} */ n, /** @type {string} */ word) => `${grouped(n)} ${word}${n === 1 ? "" : "s"}`;
       const shortDate = (/** @type {string} */ date) => `${Number(date.slice(8, 10))}\u00a0${MONTHS[Number(date.slice(5, 7)) - 1].slice(0, 3)}`;
-      /** @param {Block[]} blocks @param {Map<string, Block[]>} byDay @param {Map<string, string[]>} leaderOf
-       * @param {Map<string, ReturnType<typeof leadersOf>>} leads
+      /** @param {Year} counted @param {Map<string, string[]>} leaderOf @param {Map<string, Day>} leads
        * @returns {{ key: string, date: string, text: string }[]} */
-      function yearNotes(blocks, byDay, leaderOf, leads) {
+      function yearNotes(counted, leaderOf, leads) {
         const notes = [], y = year();
-        for (const block of blocks) {
-          if (!block.height || block.height % 210_000) continue;
-          const n = block.height / 210_000;
-          notes.push({ key: `halving-${n}`, date: block.day, text: `The ${ordinal(n)} halving, at block ${grouped(block.height)}: the reward falls to ₿${50 / 2 ** n}` });
+        for (const { epoch, height, day } of counted.halvings) {
+          notes.push({ key: `halving-${epoch}`, date: day, text: `The ${ordinal(epoch)} halving, at block ${grouped(height)}: the reward falls to ₿${50 / 2 ** epoch}` });
         }
         const whole = [];
-        for (let date = `${y}-01-01` < GENESIS ? GENESIS : `${y}-01-01`; date < today() && date < `${y + 1}-01-01`; date = shift(date, 1)) whole.push([date, byDay.get(date)?.length ?? 0]);
+        for (let date = `${y}-01-01` < GENESIS ? GENESIS : `${y}-01-01`; date < today() && date < `${y + 1}-01-01`; date = shift(date, 1)) whole.push([date, counted.days.get(date)?.total ?? 0]);
         if (whole.length > 1) {
           const busiest = whole.reduce((a, b) => (b[1] > a[1] ? b : a)), quietest = whole.reduce((a, b) => (b[1] < a[1] ? b : a));
           notes.push({ key: "busiest", date: busiest[0], text: `The busiest day: ${plural(busiest[1], "block")}` }, { key: "quietest", date: quietest[0], text: `The quietest day: ${quietest[1] ? plural(quietest[1], "block") : "no blocks"}` });
