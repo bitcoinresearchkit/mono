@@ -244,6 +244,11 @@ macro_rules! impl_stored_readable {
             }
 
             #[inline]
+            fn read_uncached_into_at(&self, from: usize, to: usize, buf: &mut Vec<T>) {
+                $crate::variants::stored_reads::read_into_uncached(self, from, to, buf)
+            }
+
+            #[inline]
             fn prefetch_all_at(&self, indices: &[usize]) {
                 $crate::variants::stored_reads::prefetch_all(self, indices);
             }

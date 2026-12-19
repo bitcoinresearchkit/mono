@@ -44,32 +44,32 @@ impl<T: VecValue> Cache<T> {
         });
     }
 
-    pub(crate) fn for_each_source<'a>(
+    pub(crate) fn for_each_in_scope(
         &self,
-        from: usize,
-        to: usize,
-        source: impl FnOnce() -> (usize, &'a [T]),
+        range: Range<usize>,
+        chunk_size: usize,
+        layers: (usize, &[T]),
         load: impl FnMut(usize, &[Range<usize>]) -> Vec<(usize, Vec<T>)>,
         mut each: impl FnMut(usize, &[T]),
     ) {
-        let Ok(()) = self.try_for_each_source(from, to, source, load, |at, values| {
+        let Ok(()) = self.try_for_each_in_scope(range, chunk_size, layers, load, |at, values| {
             each(at, values);
             Ok::<_, !>(())
         });
     }
 
     #[inline]
-    pub(crate) fn try_fold_source<'a, B, E>(
+    pub(crate) fn try_fold_in_scope<B, E>(
         &self,
-        from: usize,
-        to: usize,
+        range: Range<usize>,
+        chunk_size: usize,
         init: B,
-        source: impl FnOnce() -> (usize, &'a [T]),
+        layers: (usize, &[T]),
         load: impl FnMut(usize, &[Range<usize>]) -> Vec<(usize, Vec<T>)>,
         mut fold: impl FnMut(B, T) -> FoldResult<B, E>,
     ) -> FoldResult<B, E> {
         let mut acc = Some(init);
-        self.try_for_each_source(from, to, source, load, |_, values| {
+        self.try_for_each_in_scope(range, chunk_size, layers, load, |_, values| {
             acc = Some(
                 values
                     .iter()
@@ -81,28 +81,27 @@ impl<T: VecValue> Cache<T> {
         Ok(acc.unwrap())
     }
 
-    fn try_for_each_source<'a, E>(
+    fn try_for_each_in_scope<E>(
         &self,
-        from: usize,
-        to: usize,
-        source: impl FnOnce() -> (usize, &'a [T]),
+        range: Range<usize>,
+        chunk_size: usize,
+        (stored, pushed): (usize, &[T]),
         mut load: impl FnMut(usize, &[Range<usize>]) -> Vec<(usize, Vec<T>)>,
         mut each: impl FnMut(usize, &[T]) -> FoldResult<(), E>,
     ) -> FoldResult<(), E> {
-        self.read_scope(|| {
-            let (stored, pushed) = source();
-            let to = to.min(stored + pushed.len());
-            self.try_for_each_chunk(
-                from,
-                to.min(stored),
-                |ranges| load(stored, ranges),
-                &mut each,
-            )?;
-            if to > stored && from < to {
-                let from = from.max(stored);
-                each(from, &pushed[from - stored..to - stored])?;
-            }
-            Ok(())
-        })
+        let from = range.start;
+        let to = range.end;
+        self.try_for_each_chunk(
+            from,
+            to.min(stored),
+            chunk_size,
+            |ranges| load(stored, ranges),
+            &mut each,
+        )?;
+        if to > stored && from < to {
+            let from = from.max(stored);
+            each(from, &pushed[from - stored..to - stored])?;
+        }
+        Ok(())
     }
 }

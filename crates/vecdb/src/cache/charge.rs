@@ -14,12 +14,24 @@ impl Charge {
         Self { account, bytes }
     }
 
-    pub(super) fn grow(&mut self, bytes: usize) -> bool {
-        let Some(extra) = self.account.reserve(bytes) else {
+    pub(super) fn bytes(&self) -> usize {
+        self.bytes
+    }
+
+    pub(super) fn try_grow_fast(&mut self, bytes: usize) -> bool {
+        let Some(extra) = self.account.try_reserve_fast(bytes) else {
             return false;
         };
         self.merge(extra);
         true
+    }
+
+    pub(super) fn split_excess(&mut self, keep: usize) {
+        if self.bytes > keep {
+            let release = self.bytes - keep;
+            self.bytes = keep;
+            self.account.release(release);
+        }
     }
 
     pub(super) fn merge(&mut self, mut other: Self) {

@@ -1,6 +1,6 @@
 use std::marker::PhantomData;
 
-use crate::{ReadableVec, VecIndex, VecValue};
+use crate::{Budgeted, ReadableVec, VecIndex, VecValue};
 
 /// Buffered reader that reuses one buffer across chunked `read_into_at` calls.
 ///
@@ -28,6 +28,8 @@ pub struct Cursor<
     /// Readable range: `start..len`.
     start: usize,
     len: usize,
+    /// Large bounded scans bypass the shared cache so they never churn hot serving entries.
+    streaming: bool,
     _phantom: PhantomData<I>,
 }
 
@@ -35,7 +37,7 @@ impl<'a, I: VecIndex, T: VecValue, V: ReadableVec<I, T> + ?Sized> Cursor<'a, I, 
     /// Creates a new cursor with the source's preferred chunk size.
     #[inline]
     pub fn new(source: &'a V) -> Self {
-        Self::bounded(source, 0, usize::MAX)
+        Self::with_bounds(source, 0, source.len(), false)
     }
 
     /// Creates a cursor that reads only `[from, to)`, starting at `from`.
@@ -43,6 +45,12 @@ impl<'a, I: VecIndex, T: VecValue, V: ReadableVec<I, T> + ?Sized> Cursor<'a, I, 
     pub(crate) fn bounded(source: &'a V, from: usize, to: usize) -> Self {
         let len = to.min(source.len());
         let start = from.min(len);
+        let streaming = Budgeted::streams::<T>(len - start);
+        Self::with_bounds(source, start, len, streaming)
+    }
+
+    #[inline]
+    fn with_bounds(source: &'a V, start: usize, len: usize, streaming: bool) -> Self {
         let chunk_size = source.cursor_chunk_size().max(1);
         Self {
             source,
@@ -52,6 +60,7 @@ impl<'a, I: VecIndex, T: VecValue, V: ReadableVec<I, T> + ?Sized> Cursor<'a, I, 
             chunk_size,
             start,
             len,
+            streaming,
             _phantom: PhantomData,
         }
     }
@@ -191,7 +200,12 @@ impl<'a, I: VecIndex, T: VecValue, V: ReadableVec<I, T> + ?Sized> Cursor<'a, I, 
         let end = (aligned + self.chunk_size).min(self.len);
         let aligned = aligned.max(self.start);
         self.buf_start = aligned;
-        self.source.read_into_at(aligned, end, &mut self.buf);
+        if self.streaming {
+            self.source
+                .read_uncached_into_at(aligned, end, &mut self.buf);
+        } else {
+            self.source.read_into_at(aligned, end, &mut self.buf);
+        }
 
         let local = at - aligned;
         (local < self.buf.len()).then_some(local)

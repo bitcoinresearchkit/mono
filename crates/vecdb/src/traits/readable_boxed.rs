@@ -122,6 +122,11 @@ where
     }
 
     #[inline]
+    fn read_uncached_into_at(&self, from: usize, to: usize, buf: &mut Vec<T>) {
+        self.0.read_uncached_into_at(from, to, buf);
+    }
+
+    #[inline]
     fn for_each_chunk_at(&self, from: usize, to: usize, f: &mut dyn FnMut(usize, &[T])) {
         self.0.for_each_chunk_at(from, to, f);
     }

@@ -31,14 +31,18 @@ use std::{
     ops::Range,
     result::Result as FoldResult,
     sync::{
-        Arc,
-        atomic::{AtomicBool, Ordering::Relaxed},
+        Arc, Weak,
+        atomic::{
+            AtomicBool,
+            Ordering::{AcqRel, Relaxed, Release, SeqCst},
+            fence,
+        },
     },
 };
 
 use parking_lot::{Mutex, RwLock};
 
-use crate::{READ_CHUNK_SIZE, Result, VecValue};
+use crate::{READ_CHUNK_SIZE, Result, VecValue, traits::chunk_folds::chunk_end};
 use budget::Reclaim;
 
 /// One cache shared by a source and all of its read-only views.
@@ -50,21 +54,54 @@ pub struct Cache<T: VecValue> {
     account: Arc<Account>,
     healthy: AtomicBool,
     recently_used: AtomicBool,
+    registered: AtomicBool,
+    reclaim: Weak<dyn Reclaim>,
 }
 
 impl<T: VecValue> Cache<T> {
     fn new(budget: &'static CacheBudget) -> Arc<Self> {
-        let cache = Arc::new(Self {
-            gate: RwLock::new(()),
-            fill: Mutex::new(()),
-            table: RwLock::new(Table::new()),
-            account: Account::new(budget),
-            healthy: AtomicBool::new(true),
-            recently_used: AtomicBool::new(false),
-        });
-        let reclaim: Arc<dyn Reclaim> = cache.clone();
-        budget.register(Arc::downgrade(&reclaim));
-        cache
+        Arc::new_cyclic(|weak| {
+            let reclaim: Weak<dyn Reclaim> = weak.clone();
+            Self {
+                gate: RwLock::new(()),
+                fill: Mutex::new(()),
+                table: RwLock::new(Table::new()),
+                account: Account::new(budget),
+                healthy: AtomicBool::new(true),
+                recently_used: AtomicBool::new(false),
+                registered: AtomicBool::new(false),
+                reclaim,
+            }
+        })
+    }
+
+    fn ensure_registered(&self) {
+        if self.account.used() > 0 {
+            // Pair with the `SeqCst` fence in `stay_or_unlink` (Dekker pattern):
+            // guarantees that either this thread sees `registered == false` or a concurrent
+            // `try_clear` sees `used > 0`, so no live cache can be orphaned on ARM64.
+            fence(SeqCst);
+            if !self.registered.swap(true, AcqRel) {
+                self.account.budget.register(self.reclaim.clone());
+            }
+        }
+    }
+
+    /// Ranges at or above 1/32 of the shared budget stream directly from the source rather than
+    /// serializing parallel scans on `fill` or churning the cache.
+    pub(crate) fn streams_uncached(&self, from: usize, to: usize) -> bool {
+        self.account.budget.streams::<T>(to.saturating_sub(from))
+    }
+
+    /// Unlinks an empty cache from the reclaim ring, re-checking `used()` after clearing
+    /// `registered` so a concurrent insert cannot leave a live cache unregistered.
+    fn stay_or_unlink(&self) -> bool {
+        if self.account.used() > 0 {
+            return true;
+        }
+        self.registered.store(false, Release);
+        fence(SeqCst);
+        self.account.used() > 0 && !self.registered.swap(true, AcqRel)
     }
 
     pub(crate) fn try_read_range(
@@ -88,7 +125,7 @@ impl<T: VecValue> Cache<T> {
         indices.filter(|&index| table.at(index).is_none()).collect()
     }
 
-    fn read_scope<R>(&self, read: impl FnOnce() -> R) -> R {
+    pub(crate) fn read_scope<R>(&self, read: impl FnOnce() -> R) -> R {
         let _gate = self.gate.read_recursive();
         assert!(self.healthy.load(Relaxed), "unpublished source");
         self.recently_used.store(true, Relaxed);
@@ -209,12 +246,17 @@ impl<T: VecValue> Cache<T> {
         &self,
         from: usize,
         to: usize,
+        chunk_size: usize,
         mut load: impl FnMut(&[Range<usize>]) -> Vec<(usize, Vec<T>)>,
         mut each: impl FnMut(usize, &[T]) -> FoldResult<(), E>,
     ) -> FoldResult<(), E> {
         if from >= to {
             return Ok(());
         }
+        // Step by a whole multiple of the source page size at least `READ_CHUNK_SIZE`, aligned to
+        // page boundaries so unaligned starts never decode a compressed page twice.
+        let chunk_size = chunk_size.max(1);
+        let step = chunk_size * READ_CHUNK_SIZE.div_ceil(chunk_size);
         let cached = self.borrowed(Request::Range(from, to));
         let retain = self.admissible(Request::Range(from, to));
         let mut at = from;
@@ -222,7 +264,7 @@ impl<T: VecValue> Cache<T> {
         for (start, values) in &cached {
             let gap_end = (*start).min(to);
             while at < gap_end {
-                let end = at.saturating_add(READ_CHUNK_SIZE).min(gap_end);
+                let end = chunk_end(at, step, gap_end);
                 scratch.clear();
                 self.read_request(Request::Range(at, end), &mut scratch, &mut load, retain);
                 each(at, &scratch)?;
@@ -235,7 +277,7 @@ impl<T: VecValue> Cache<T> {
             }
         }
         while at < to {
-            let end = at.saturating_add(READ_CHUNK_SIZE).min(to);
+            let end = chunk_end(at, step, to);
             scratch.clear();
             self.read_request(Request::Range(at, end), &mut scratch, &mut load, retain);
             each(at, &scratch)?;
@@ -246,14 +288,18 @@ impl<T: VecValue> Cache<T> {
 }
 
 impl<T: VecValue> Reclaim for Cache<T> {
-    fn try_clear(&self) {
-        if self.account.used() == 0 || self.recently_used.swap(false, Relaxed) {
-            return;
+    fn try_clear(&self) -> bool {
+        if !self.stay_or_unlink() {
+            return false;
+        }
+        if self.recently_used.swap(false, Relaxed) {
+            return true;
         }
         let old = self
             .table
             .try_write()
             .map(|mut table| mem::replace(&mut *table, Table::new()));
         drop(old);
+        self.stay_or_unlink()
     }
 }

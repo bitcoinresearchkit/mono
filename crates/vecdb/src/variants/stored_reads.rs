@@ -5,9 +5,9 @@
 use std::{ops::Range, result::Result};
 
 use crate::{
-    READ_CHUNK_SIZE, ReadableVec, VecIndex, VecValue,
+    READ_CHUNK_SIZE, VecValue,
     cache::{Cache, Request},
-    traits::chunk_folds,
+    traits::chunk_folds::chunk_end,
 };
 
 /// A format's persisted values. Every read is bounded by `stored`, then again by what is on
@@ -94,6 +94,26 @@ pub(crate) fn collect_one<T: VecValue>(v: &impl StoredReads<T>, index: usize) ->
     v.persisted().collect_one(stored, index)
 }
 
+fn read_persisted_and_pushed<T: VecValue>(
+    v: &impl StoredReads<T>,
+    from: usize,
+    to: usize,
+    buf: &mut Vec<T>,
+) {
+    let (stored, pushed) = v.layers();
+    let len = stored + pushed.len();
+    let from = from.min(len);
+    let to = to.min(len);
+    if from >= to {
+        return;
+    }
+    buf.reserve(to - from);
+    v.persisted().read(stored, from, to, buf);
+    if to > stored {
+        buf.extend_from_slice(&pushed[from.max(stored) - stored..to - stored]);
+    }
+}
+
 #[inline(always)]
 pub(crate) fn read_into<T: VecValue>(
     v: &impl StoredReads<T>,
@@ -109,17 +129,20 @@ pub(crate) fn read_into<T: VecValue>(
             |stored, missing| v.persisted().load(stored, missing),
         );
     }
-    let (stored, pushed) = v.layers();
-    let len = stored + pushed.len();
-    let from = from.min(len);
-    let to = to.min(len);
-    if from >= to {
-        return;
-    }
-    buf.reserve(to - from);
-    v.persisted().read(stored, from, to, buf);
-    if to > stored {
-        buf.extend_from_slice(&pushed[from.max(stored) - stored..to - stored]);
+    read_persisted_and_pushed(v, from, to, buf);
+}
+
+/// Reads `[from, to)` directly from persisted + pushed storage without populating the cache,
+/// still taking `cache.read_scope` so concurrent writer updates stay synchronized.
+pub(crate) fn read_into_uncached<T: VecValue>(
+    v: &impl StoredReads<T>,
+    from: usize,
+    to: usize,
+    buf: &mut Vec<T>,
+) {
+    match v.cache() {
+        Some(cache) => cache.read_scope(|| read_persisted_and_pushed(v, from, to, buf)),
+        None => read_persisted_and_pushed(v, from, to, buf),
     }
 }
 
@@ -162,10 +185,7 @@ pub(crate) fn read_sorted<T: VecValue>(
 
 /// Starts reading the stored pages that point reads at sorted `indices` will touch: the retained
 /// cache needs none.
-pub(crate) fn prefetch<T: VecValue>(
-    v: &impl StoredReads<T>,
-    indices: impl Iterator<Item = usize>,
-) {
+pub(crate) fn prefetch<T: VecValue>(v: &impl StoredReads<T>, indices: impl Iterator<Item = usize>) {
     let stored = v.layers().0;
     match v.cache() {
         Some(cache) => v
@@ -191,30 +211,31 @@ pub(crate) fn prefetch_all<T: VecValue>(v: &impl StoredReads<T>, indices: &[usiz
     }
 }
 
-pub(crate) fn for_each_chunk<I: VecIndex, T: VecValue, V>(
+fn for_each_chunk_direct<T: VecValue, V: StoredReads<T>>(
     v: &V,
+    stored: usize,
+    pushed: &[T],
     from: usize,
     to: usize,
     f: &mut dyn FnMut(usize, &[T]),
-) where
-    V: StoredReads<T> + ReadableVec<I, T>,
-{
-    if let Some(cache) = v.cache() {
-        return cache.for_each_source(
-            from,
-            to,
-            || v.layers(),
-            |stored, missing| v.persisted().load(stored, missing),
-            f,
-        );
-    }
-    let (stored, pushed) = v.layers();
-    let to = to.min(stored + pushed.len());
+) {
     if from >= to {
         return;
     }
     if !v.persisted().for_each_chunk(stored, from, to, f) {
-        return chunk_folds::for_each_chunk(v, from, to, f);
+        let mut buf = Vec::with_capacity(V::CHUNK_SIZE.min(to - from));
+        let mut at = from;
+        while at < to {
+            let end = chunk_end(at, V::CHUNK_SIZE, to);
+            buf.clear();
+            read_persisted_and_pushed(v, at, end, &mut buf);
+            if buf.is_empty() {
+                break;
+            }
+            f(at, &buf);
+            at = end;
+        }
+        return;
     }
     if to > stored {
         let mut at = from.max(stored);
@@ -225,28 +246,44 @@ pub(crate) fn for_each_chunk<I: VecIndex, T: VecValue, V>(
     }
 }
 
-#[inline]
-pub(crate) fn try_fold<T: VecValue, B, E, F: FnMut(B, T) -> Result<B, E>>(
+pub(crate) fn for_each_chunk<T: VecValue, V: StoredReads<T>>(
+    v: &V,
+    from: usize,
+    to: usize,
+    f: &mut dyn FnMut(usize, &[T]),
+) {
+    if let Some(cache) = v.cache() {
+        cache.read_scope(|| {
+            let (stored, pushed) = v.layers();
+            let to = to.min(stored + pushed.len());
+            if cache.streams_uncached(from, to) {
+                for_each_chunk_direct(v, stored, pushed, from, to, f);
+            } else {
+                cache.for_each_in_scope(
+                    from..to,
+                    V::CHUNK_SIZE,
+                    (stored, pushed),
+                    |stored, missing| v.persisted().load(stored, missing),
+                    f,
+                );
+            }
+        });
+        return;
+    }
+    let (stored, pushed) = v.layers();
+    let to = to.min(stored + pushed.len());
+    for_each_chunk_direct(v, stored, pushed, from, to, f);
+}
+
+fn try_fold_direct<T: VecValue, B, E, F: FnMut(B, T) -> Result<B, E>>(
     v: &impl StoredReads<T>,
+    stored: usize,
+    pushed: &[T],
     from: usize,
     to: usize,
     init: B,
     mut f: F,
 ) -> Result<B, E> {
-    if let Some(cache) = v.cache() {
-        return cache.try_fold_source(
-            from,
-            to,
-            init,
-            || v.layers(),
-            |stored, missing| v.persisted().load(stored, missing),
-            f,
-        );
-    }
-    let (stored, pushed) = v.layers();
-    let len = stored + pushed.len();
-    let from = from.min(len);
-    let to = to.min(len);
     if from >= to {
         return Ok(init);
     }
@@ -261,4 +298,35 @@ pub(crate) fn try_fold<T: VecValue, B, E, F: FnMut(B, T) -> Result<B, E>>(
         .iter()
         .cloned()
         .try_fold(acc, f)
+}
+
+#[inline]
+pub(crate) fn try_fold<T: VecValue, V: StoredReads<T>, B, E, F: FnMut(B, T) -> Result<B, E>>(
+    v: &V,
+    from: usize,
+    to: usize,
+    init: B,
+    f: F,
+) -> Result<B, E> {
+    if let Some(cache) = v.cache() {
+        return cache.read_scope(|| {
+            let (stored, pushed) = v.layers();
+            let to = to.min(stored + pushed.len());
+            if cache.streams_uncached(from, to) {
+                try_fold_direct(v, stored, pushed, from, to, init, f)
+            } else {
+                cache.try_fold_in_scope(
+                    from..to,
+                    V::CHUNK_SIZE,
+                    init,
+                    (stored, pushed),
+                    |stored, missing| v.persisted().load(stored, missing),
+                    f,
+                )
+            }
+        });
+    }
+    let (stored, pushed) = v.layers();
+    let to = to.min(stored + pushed.len());
+    try_fold_direct(v, stored, pushed, from, to, init, f)
 }
