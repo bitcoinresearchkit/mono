@@ -16,6 +16,9 @@ const CONCENTRATION_VERSION: Version = Version::new(1);
 /// The blocks no pool claims aren't a pool's: they rank nowhere.
 #[derive(Traversable)]
 pub(crate) struct Concentration<M: StorageMode = Rw> {
+    /// Blocks found that day by its largest pool.
+    #[traversable(lead = "The day's blocks found by its largest pool.", accumulation = Flow)]
+    top1: M::Stored<DayVec<Count32>>,
     /// Blocks found that day by its 2 largest pools.
     #[traversable(lead = "The day's blocks found by its 2 largest pools.", accumulation = Flow)]
     top2: M::Stored<DayVec<Count32>>,
@@ -45,6 +48,7 @@ impl Concentration {
             DayVec::import(db, &name, version, open_days)
         };
         Ok(Self {
+            top1: top(1)?,
             top2: top(2)?,
             top3: top(3)?,
             top4: top(4)?,
@@ -53,8 +57,9 @@ impl Concentration {
         })
     }
 
-    fn all_mut(&mut self) -> [&mut DayVec<Count32>; 5] {
+    fn all_mut(&mut self) -> [&mut DayVec<Count32>; 6] {
         [
+            &mut self.top1,
             &mut self.top2,
             &mut self.top3,
             &mut self.top4,
@@ -66,17 +71,20 @@ impl Concentration {
     /// Appends one day from its blocks per pool, `open` for the tip's.
     fn push_day(&mut self, blocks: &mut [u32], open: bool) {
         blocks.sort_unstable_by(|a, b| b.cmp(a));
-        let mut total = blocks.first().copied().unwrap_or(0);
+        let mut total = 0;
         for (top, column) in self.all_mut().into_iter().enumerate() {
-            total += blocks.get(top + 1).copied().unwrap_or(0);
+            total += blocks.get(top).copied().unwrap_or(0);
             column.push_day(Count32::from(total), open);
         }
     }
 }
 
+/// Ranks each day's blocks by pool, plainly and with AntPool's group as one, and names the
+/// day's leader: the pool with the most blocks, on a tie the first to reach that count.
 pub(crate) fn compute(
     plain: &mut Concentration,
     grouped: &mut Concentration,
+    top_pool: &mut DayVec<PoolSlug>,
     block_pool: &BytesVec<Height, PoolSlug>,
     mappings: &MappingsVecs,
     from: Height,
@@ -99,7 +107,8 @@ pub(crate) fn compute(
         .to_usize();
     let columns = plain
         .iter_any_stored_mut()
-        .chain(grouped.iter_any_stored_mut());
+        .chain(grouped.iter_any_stored_mut())
+        .chain(top_pool.iter_any_stored_mut());
     let first_day = prepare_days(
         columns.collect::<Vec<_>>(),
         version,
@@ -128,11 +137,18 @@ pub(crate) fn compute(
             start_of(day + 1)
         };
         // A day without blocks ranks nothing and pushes zeros; its range is empty.
+        let (mut leader, mut most) = (PoolSlug::Unknown, 0);
         for (height, &slug) in (start..next).zip(&slugs[start - first_block..next - first_block]) {
-            counts[slug as usize] += 1;
+            let count = &mut counts[slug as usize];
+            *count += 1;
+            // Strictly more: a pool reaching the leader's count later doesn't take the day.
+            if *count > most && slug != PoolSlug::Unknown {
+                (leader, most) = (slug, *count);
+            }
             grouped_counts[builder(slug, height) as usize] += 1;
         }
         let open = day == last_day;
+        top_pool.push_day(leader, open);
         collect_counts(&mut counts, &mut blocks);
         plain.push_day(&mut blocks, open);
         collect_counts(&mut grouped_counts, &mut blocks);
@@ -142,7 +158,8 @@ pub(crate) fn compute(
     write_locked(
         plain
             .iter_any_stored_mut()
-            .chain(grouped.iter_any_stored_mut()),
+            .chain(grouped.iter_any_stored_mut())
+            .chain(top_pool.iter_any_stored_mut()),
         exit,
     )
 }

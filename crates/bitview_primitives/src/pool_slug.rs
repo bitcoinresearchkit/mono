@@ -388,3 +388,19 @@ impl From<PoolSlug> for u8 {
         val as u8
     }
 }
+
+// SAFETY: every u8 is a variant (the dummies fill the rest), so any decoded number is valid.
+#[cfg(feature = "storage")]
+unsafe impl vecdb::Pco for PoolSlug {
+    type NumberType = u8;
+
+    #[inline(always)]
+    fn to_number(self) -> Self::NumberType {
+        self as u8
+    }
+
+    #[inline(always)]
+    fn from_number(value: Self::NumberType) -> Result<Self> {
+        Ok(Self::from(value))
+    }
+}

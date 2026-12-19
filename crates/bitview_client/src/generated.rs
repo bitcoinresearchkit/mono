@@ -1267,6 +1267,7 @@ pub mod tree {
         _2028: SpotValue = "first_funded_2028_*",
     } }
     shape! { Concentration at "series().pools.concentration" {
+        top1: SeriesPattern10<Count32> = "top_1_*",
         top2: SeriesPattern10<Count32> = "top_2_*",
         top3: SeriesPattern10<Count32> = "top_3_*",
         top4: SeriesPattern10<Count32> = "top_4_*",
@@ -2570,6 +2571,7 @@ pub mod tree {
         _2miners: Pool = "*_2miners",
         concentration: Concentration = "pools_block_count",
         concentration_grouped: Concentration = "pools_antpool_group_as_one_block_count",
+        top_pool: SeriesPattern10<PoolSlug> = "top_*",
         groups: Groups = "*_antpool_group_block_count",
         stratum_v2: StratumV2 = "stratum_v2_tagged_block_count",
     } }

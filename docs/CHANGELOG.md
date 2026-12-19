@@ -297,6 +297,9 @@ advisories. 1,877 series ids are new, 105 renamed ones answer as aliases and non
   says it reads the period's last block. Counts whose per-block value says nothing get their name back at those
   indexes only: `block_count`, `empty_block_count`, `pool_{slug}_block_count`, `pool_{slug}_empty_block_count` and
   the like. `tx_vsize` answers the same way: each transaction's at `tx_index`, the period's total at a period index.
+- `top_pool` at `day1`: the pool that found the most blocks that day, on a tie the one that reached that count first
+  (`unknown` on a day no pool claims a block of), with `top_1_pools_block_count` and
+  `top_1_pools_antpool_group_as_one_block_count`, its blocks, beside the top 2 to 6.
 
 #### API
 

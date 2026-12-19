@@ -1,6 +1,6 @@
 # Bitview series by topic
 
-34478 series. Find one with `GET https://bitview.space/api/series/search?q=<plain words>`; this map is for browsing. Each branch lists its series count and first ids; a family's later members are left out of the branches, as they repeat the first one's series.
+34481 series. Find one with `GET https://bitview.space/api/series/search?q=<plain words>`; this map is for browsing. Each branch lists its series count and first ids; a family's later members are left out of the branches, as they repeat the first one's series.
 
 ## Branches
 
@@ -133,8 +133,9 @@
 
 - `pools.block_pool` (1): `block_pool`
 - `pools.unknown` (67): `pool_unknown_block_count`, `pool_unknown_block_count_cumulative`, `pool_unknown_block_count_sum_24h`, `pool_unknown_block_count_sum_1w`, `pool_unknown_block_count_sum_1m`
-- `pools.concentration` (5): `top_2_pools_block_count`, `top_3_pools_block_count`, `top_4_pools_block_count`, `top_5_pools_block_count`, `top_6_pools_block_count`
-- `pools.concentration_grouped` (5): `top_2_pools_antpool_group_as_one_block_count`, `top_3_pools_antpool_group_as_one_block_count`, `top_4_pools_antpool_group_as_one_block_count`, `top_5_pools_antpool_group_as_one_block_count`, `top_6_pools_antpool_group_as_one_block_count`
+- `pools.concentration` (6): `top_1_pools_block_count`, `top_2_pools_block_count`, `top_3_pools_block_count`, `top_4_pools_block_count`, `top_5_pools_block_count`
+- `pools.concentration_grouped` (6): `top_1_pools_antpool_group_as_one_block_count`, `top_2_pools_antpool_group_as_one_block_count`, `top_3_pools_antpool_group_as_one_block_count`, `top_4_pools_antpool_group_as_one_block_count`, `top_5_pools_antpool_group_as_one_block_count`
+- `pools.top_pool` (1): `top_pool`
 - `pools.groups` (6): `pool_antpool_group_block_count`, `pool_antpool_group_block_count_cumulative`, `pool_antpool_group_block_count_sum_24h`, `pool_antpool_group_block_count_sum_1w`, `pool_antpool_group_block_count_sum_1m`
 - `pools.stratum_v2` (6): `stratum_v2_tagged_block_count`, `stratum_v2_tagged_block_count_cumulative`, `stratum_v2_tagged_block_count_sum_24h`, `stratum_v2_tagged_block_count_sum_1w`, `stratum_v2_tagged_block_count_sum_1m`
 
