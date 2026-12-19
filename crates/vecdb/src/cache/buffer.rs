@@ -29,11 +29,18 @@ impl<T> Buffer<T> {
         self.charge.is_some()
     }
 
+    pub(super) fn try_admit_fast(&mut self, account: &Arc<Account>) -> bool {
+        if self.charge.is_none() {
+            self.charge = account.try_reserve_fast(self.bytes());
+        }
+        self.charge.is_some()
+    }
+
     pub(super) fn is_charged(&self) -> bool {
         self.charge.is_some()
     }
 
-    pub(super) fn reserve(&mut self, len: usize, limit: usize) -> bool {
+    pub(super) fn try_reserve_fast(&mut self, len: usize, limit: usize) -> bool {
         if len <= self.values.capacity() {
             return true;
         }
@@ -45,7 +52,7 @@ impl<T> Buffer<T> {
             return false;
         };
         if let Some(charge) = &mut self.charge
-            && !charge.grow(extra)
+            && !charge.try_grow_fast(extra)
         {
             return false;
         }

@@ -19,6 +19,10 @@ impl Budgeted {
         Self::global()
     }
 
+    pub(crate) fn streams<T>(len: usize) -> bool {
+        BUDGET.get().is_some_and(|budget| budget.streams::<T>(len))
+    }
+
     fn global() -> Result<&'static CacheBudget> {
         BUDGET.get().ok_or(Error::InvalidArgument(
             "initialize the global cache budget before importing budgeted vectors",

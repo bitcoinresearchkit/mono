@@ -50,6 +50,12 @@ pub trait ReadableVec<I: VecIndex, T: VecValue>: AnyVec {
     /// across chunks and ranges.
     fn read_into_at(&self, from: usize, to: usize, buf: &mut Vec<T>);
 
+    /// Like [`Self::read_into_at`], bypassing the shared cache for large streaming cursors.
+    #[doc(hidden)]
+    fn read_uncached_into_at(&self, from: usize, to: usize, buf: &mut Vec<T>) {
+        self.read_into_at(from, to, buf);
+    }
+
     /// Visits borrowed chunks of the values emitted by `[from, to)`, in order.
     /// Each offset is `from + previously_emitted_values`; for vectors with
     /// holes this is not the physical position of every value in the slice.
@@ -92,9 +98,8 @@ pub trait ReadableVec<I: VecIndex, T: VecValue>: AnyVec {
     where
         Self: Sized,
     {
-        let Ok(acc) = self.try_fold_range_at(from, to, init, |acc, value| {
-            Ok::<_, !>(f(acc, value))
-        });
+        let Ok(acc) =
+            self.try_fold_range_at(from, to, init, |acc, value| Ok::<_, !>(f(acc, value)));
         acc
     }
 

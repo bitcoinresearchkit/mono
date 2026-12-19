@@ -31,14 +31,43 @@ impl<T: Clone> Table<T> {
         plan::containing(&self.entries, index)
     }
 
-    fn reserve(&mut self, len: usize, account: &Arc<Account>) -> bool {
+    fn growth(&self, len: usize) -> Option<(usize, usize)> {
         if len <= self.entries.capacity() {
-            return true;
+            return None;
         }
         let capacity = len.checked_next_power_of_two().unwrap_or(len);
-        let bytes = Self::charge_for(capacity - self.entries.capacity());
-        let Some(charge) = account.reserve(bytes) else {
-            return false;
+        Some((
+            capacity,
+            Self::charge_for(capacity - self.entries.capacity()),
+        ))
+    }
+
+    pub(super) fn extra_charge_bytes(&self, additional: usize) -> usize {
+        self.growth(self.entries.len() + additional)
+            .map_or(0, |(_, bytes)| bytes)
+    }
+
+    fn reserve(&mut self, len: usize, pre_charge: Option<Charge>, account: &Arc<Account>) -> bool {
+        let Some((capacity, bytes)) = self.growth(len) else {
+            return true;
+        };
+        let charge = match pre_charge {
+            Some(mut pre) if pre.bytes() >= bytes => {
+                pre.split_excess(bytes);
+                pre
+            }
+            Some(mut pre) => {
+                if !pre.try_grow_fast(bytes - pre.bytes()) {
+                    return false;
+                }
+                pre
+            }
+            None => {
+                let Some(charge) = account.try_reserve_fast(bytes) else {
+                    return false;
+                };
+                charge
+            }
         };
         self.entries.reserve_exact(capacity - self.entries.len());
         debug_assert_eq!(self.entries.capacity(), capacity);
@@ -51,7 +80,12 @@ impl<T: Clone> Table<T> {
     }
 
     /// Merge backward into spare capacity, moving each entry at most once.
-    pub(super) fn insert(&mut self, mut offers: Vec<(usize, Value<T>)>, account: &Arc<Account>) {
+    pub(super) fn insert(
+        &mut self,
+        mut offers: Vec<(usize, Value<T>)>,
+        pre_charge: Option<Charge>,
+        account: &Arc<Account>,
+    ) {
         if offers.is_empty() {
             return;
         }
@@ -59,7 +93,7 @@ impl<T: Clone> Table<T> {
             .entries
             .partition_point(|(start, _)| *start < offers[0].0);
         let len = self.entries.len() + offers.len();
-        if !self.reserve(len, account) {
+        if !self.reserve(len, pre_charge, account) {
             return;
         }
         if at == self.entries.len() || offers.len() == 1 {

@@ -7,36 +7,58 @@ const MERGE_BYTES: usize = 64 * 1024;
 impl<T: VecValue> Cache<T> {
     // Fills contain only missing ranges, so existing entries never overlap.
     pub(super) fn insert(&self, offers: Vec<(usize, Value<T>)>) {
-        let mut table = self.table.write();
-        let mut admitted = Vec::with_capacity(offers.len());
-        let limit = MERGE_BYTES / size_of::<T>().max(1);
+        let budget_limit = self.account.budget.limit();
+        // Admit buffers and any directory growth BEFORE taking `self.table.write()`, so a budget
+        // eviction sweep can clear this cache's own stale entries instead of self-blocking on
+        // `table.try_write()`.
+        let mut ready = Vec::with_capacity(offers.len());
         for (start, mut value) in offers {
-            if value.allocation_bytes() + Table::<T>::charge_for(1) > self.account.budget.limit() {
-                continue;
-            }
-            let last = admitted.last_mut().or_else(|| table.entries.last_mut());
-            if let Some((at, previous)) = last {
-                debug_assert!(*at != start);
-                if *at + previous.len() == start
-                    && previous.try_append(value.slice(), limit, &self.account)
-                {
-                    continue;
-                }
-            }
-            let end = start + value.len();
-            let next = table.entries.partition_point(|(at, _)| *at < end);
-            if let Some((at, next)) = table.entries.get_mut(next)
-                && *at == end
-                && next.try_prepend(value.slice(), limit, &self.account)
-            {
-                *at = start;
+            if value.allocation_bytes() + Table::<T>::charge_for(1) > budget_limit {
                 continue;
             }
             if value.admit(&self.account) {
-                admitted.push((start, value));
+                ready.push((start, value));
             }
         }
-        table.insert(admitted, &self.account);
+        if ready.is_empty() {
+            return;
+        }
+
+        let dir_bytes = self.table.read().extra_charge_bytes(ready.len());
+        let pre_charge = if dir_bytes > 0 {
+            self.account.reserve(dir_bytes)
+        } else {
+            None
+        };
+
+        {
+            let mut table = self.table.write();
+            let mut admitted = Vec::with_capacity(ready.len());
+            let limit = MERGE_BYTES / size_of::<T>().max(1);
+            for (start, value) in ready {
+                let last = admitted.last_mut().or_else(|| table.entries.last_mut());
+                if let Some((at, previous)) = last {
+                    debug_assert!(*at != start);
+                    if *at + previous.len() == start
+                        && previous.try_append(value.slice(), limit, &self.account)
+                    {
+                        continue;
+                    }
+                }
+                let end = start + value.len();
+                let next = table.entries.partition_point(|(at, _)| *at < end);
+                if let Some((at, next)) = table.entries.get_mut(next)
+                    && *at == end
+                    && next.try_prepend(value.slice(), limit, &self.account)
+                {
+                    *at = start;
+                    continue;
+                }
+                admitted.push((start, value));
+            }
+            table.insert(admitted, pre_charge, &self.account);
+        }
+        self.ensure_registered();
     }
 
     pub(super) fn invalidate_from(&self, from: usize) {

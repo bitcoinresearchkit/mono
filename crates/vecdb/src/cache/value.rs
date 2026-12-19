@@ -56,6 +56,7 @@ impl<T: Clone> Value<T> {
     }
 
     /// Extend only a uniquely owned tail; never copy an existing range to join neighbors.
+    /// Uses non-evicting budget reservation so it is safe to call under `table.write()`.
     pub(super) fn try_append(
         &mut self,
         values: &[T],
@@ -72,7 +73,7 @@ impl<T: Clone> Value<T> {
         match self {
             Self::One(value) => {
                 let mut buffer = Buffer::new(Vec::new());
-                if !buffer.admit(account) || !buffer.reserve(len, limit) {
+                if !buffer.try_admit_fast(account) || !buffer.try_reserve_fast(len, limit) {
                     return false;
                 }
                 buffer.values.push(value.clone());
@@ -84,7 +85,7 @@ impl<T: Clone> Value<T> {
                     return false;
                 };
                 buffer.values.truncate(*valid);
-                if !buffer.reserve(len, limit) {
+                if !buffer.try_reserve_fast(len, limit) {
                     return false;
                 }
                 buffer.values.extend_from_slice(values);
@@ -120,11 +121,11 @@ impl<T: Clone> Value<T> {
             Self::One(value) => {
                 let mut prefix = values.to_vec();
                 prefix.push(value.clone());
-                let mut joined = Self::from_vec(prefix);
-                if !joined.admit(account) {
+                let mut buffer = Buffer::new(prefix);
+                if !buffer.try_admit_fast(account) {
                     return false;
                 }
-                *self = joined;
+                *self = Self::Many(Arc::new(buffer), len);
             }
             Self::Many(buffer, valid) => {
                 let Some(buffer) = Arc::get_mut(buffer) else {
@@ -132,7 +133,7 @@ impl<T: Clone> Value<T> {
                 };
                 // Clone before modifying the retained prefix, in case T::clone panics.
                 let prefix = values.to_vec();
-                if !buffer.reserve(len, limit) {
+                if !buffer.try_reserve_fast(len, limit) {
                     return false;
                 }
                 buffer.values.truncate(*valid);
