@@ -70,10 +70,15 @@ impl Query {
         if pending {
             return Ok(AddressExposed::by(ExposedBy::Pending));
         }
-        if sibling.is_some()
+        // The pay-to-key set holds each key's `p2pkh` form: the address itself or its sibling.
+        let p2pkh = match &bytes {
+            AddressBytes::P2PKH(_) => Some(&bytes),
+            _ => sibling.as_ref(),
+        };
+        if let Some(p2pkh) = p2pkh
             && (sibling_confirmed
                 || sibling_pending
-                || self.p2pk_keys(&pin)?.hashes.binary_search(&*AddrHash::from(&bytes)).is_ok())
+                || self.p2pk_keys(&pin)?.hashes.binary_search(&*AddrHash::from(p2pkh)).is_ok())
         {
             return Ok(AddressExposed::by(ExposedBy::Sibling));
         }
@@ -91,11 +96,11 @@ fn sibling_of(bytes: &AddressBytes) -> Option<AddressBytes> {
     }
 }
 
-/// The public keys the chain shows in pay-to-key outputs, as the `AddrHash` of each key's 20-byte
-/// hash, and the publication they cover.
+/// The public keys the chain shows in pay-to-key outputs, as the `AddrHash` of each key's `p2pkh`
+/// address, and the publication they cover.
 pub(crate) struct P2pkKeys {
     /// Sorted and unique, each key in both its forms ([`key_hashes`]). A `p2pkh` or `p2wpkh`
-    /// address with one of these hashes is of a key the chain shows.
+    /// address whose `p2pkh` form has one of these hashes is of a key the chain shows.
     hashes: Arc<[u64]>,
     covered: Lengths,
     /// The last block `covered` holds, to tell a reorg from growth.
@@ -192,7 +197,7 @@ impl Query {
     }
 }
 
-/// Every `AddrHash` an address of the key stored in a pay-to-key output can have: the key
+/// The `AddrHash` of each `p2pkh` address the key stored in a pay-to-key output can have: the key
 /// compressed and uncompressed. A key that is not a point on the curve (a 65-byte `0x04` push
 /// needs no valid `y`) is nobody's key and shows nothing.
 fn key_hashes(key: &[u8], mut push: impl FnMut(u64)) {
@@ -200,9 +205,10 @@ fn key_hashes(key: &[u8], mut push: impl FnMut(u64)) {
         return;
     };
     for form in [&key.serialize()[..], &key.serialize_uncompressed()[..]] {
-        push(*AddrHash::new(rapidhash::v3::rapidhash_v3(
-            hash160::Hash::hash(form).as_byte_array(),
-        )));
+        let p2pkh = AddressBytes::from(P2PKHBytes::from(
+            &hash160::Hash::hash(form).as_byte_array()[..],
+        ));
+        push(*AddrHash::from(&p2pkh));
     }
 }
 
