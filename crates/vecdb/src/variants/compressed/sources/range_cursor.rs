@@ -238,13 +238,14 @@ where
         while let Some(&first) = indices.first() {
             let page_index = first / CursorState::<T>::PER_PAGE;
             let count = indices.partition_point(|&i| i / CursorState::<T>::PER_PAGE == page_index);
+            let base = page_index * CursorState::<T>::PER_PAGE;
+            let needed = indices[count - 1] - base + 1;
             let Some(page) = (match &mut self.owner {
-                Owner::Mmap(source) => source.decoded_page(page_index),
-                Owner::Io(source) => source.decoded_page(page_index),
+                Owner::Mmap(source) => source.decoded_page_prefix(page_index, needed),
+                Owner::Io(source) => source.decoded_page_prefix(page_index, needed),
             }) else {
                 return;
             };
-            let base = page_index * CursorState::<T>::PER_PAGE;
             let available = indices[..count].partition_point(|&i| i - base < page.len());
             out.extend(indices[..available].iter().map(|&i| page[i - base].clone()));
             if available < count {
@@ -252,6 +253,33 @@ where
             }
             indices = &indices[count..];
         }
+    }
+
+    fn with_owner(owner: Owner<'a, T, S>, from: usize, to: usize) -> Self {
+        Self {
+            owner,
+            state: CursorState::new(from, to),
+        }
+    }
+
+    /// Single-pass mmap cursor for scattered sorted reads: acquires the page-table lock, region
+    /// reader, and decoder once without touching intervening unrequested pages.
+    pub(crate) fn new_mmap(
+        region: &'a Region,
+        pages: &'a Arc<RwLock<Pages>>,
+        stored_len: usize,
+        from: usize,
+        to: usize,
+    ) -> Self {
+        let from = from.min(stored_len);
+        let to = to.min(stored_len).max(from);
+        Self::with_owner(
+            Owner::Mmap(CompressedMmapSource::new_from_parts(
+                region, pages, stored_len, from, to,
+            )),
+            from,
+            to,
+        )
     }
 
     pub(crate) fn new(
@@ -273,9 +301,6 @@ where
                 region, pages, stored_len, from, to,
             ))
         };
-        Self {
-            owner,
-            state: CursorState::new(from, to),
-        }
+        Self::with_owner(owner, from, to)
     }
 }

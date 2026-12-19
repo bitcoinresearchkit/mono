@@ -33,16 +33,17 @@ where
         expected_len: usize,
         dst: &mut [MaybeUninit<T::NumberType>],
     ) -> Result<()> {
-        debug_assert_eq!(dst.len(), expected_len);
+        let decode_len = dst.len();
+        debug_assert!(decode_len <= expected_len);
 
         let mut page = decoder.page_decompressor(body, expected_len)?;
         let progress = page.read_uninit(dst)?;
 
-        if likely(progress.n_processed == expected_len) {
+        if likely(progress.n_processed == decode_len) {
             Ok(())
         } else {
             Err(Error::DecompressionMismatch {
-                expected_len,
+                expected_len: decode_len,
                 actual_len: progress.n_processed,
             })
         }
@@ -53,18 +54,19 @@ where
         decoder: &mut ChunkDecompressor<T::NumberType>,
         body: &[u8],
         expected_len: usize,
+        decode_len: usize,
         dst: &mut Vec<T::NumberType>,
     ) -> Result<()> {
         dst.clear();
-        dst.reserve(expected_len);
+        dst.reserve(decode_len);
         Self::decode_uninit(
             decoder,
             body,
             expected_len,
-            &mut dst.spare_capacity_mut()[..expected_len],
+            &mut dst.spare_capacity_mut()[..decode_len],
         )?;
         // SAFETY: decode_uninit initialized the complete spare-capacity slice.
-        unsafe { dst.set_len(expected_len) };
+        unsafe { dst.set_len(decode_len) };
         Ok(())
     }
 
@@ -73,6 +75,7 @@ where
         decoder: &mut ChunkDecompressor<T::NumberType>,
         body: &[u8],
         expected_len: usize,
+        decode_len: usize,
         dst: &mut Vec<T>,
     ) -> Result<()> {
         debug_assert!(T::IS_TRANSPARENT);
@@ -80,8 +83,8 @@ where
         debug_assert_eq!(align_of::<T>(), align_of::<T::NumberType>());
 
         let initial_len = dst.len();
-        dst.reserve(expected_len);
-        let spare = &mut dst.spare_capacity_mut()[..expected_len];
+        dst.reserve(decode_len);
+        let spare = &mut dst.spare_capacity_mut()[..decode_len];
         // SAFETY: The Pco contract guarantees identical layouts and valid bit
         // patterns when IS_TRANSPARENT is true. MaybeUninit preserves the
         // underlying value layout.
@@ -94,7 +97,7 @@ where
         Self::decode_uninit(decoder, body, expected_len, numbers)?;
         // SAFETY: decode_uninit initialized the complete spare-capacity slice
         // with NumberType values, which are valid T values by the Pco contract.
-        unsafe { dst.set_len(initial_len + expected_len) };
+        unsafe { dst.set_len(initial_len + decode_len) };
         Ok(())
     }
 }
@@ -162,17 +165,27 @@ where
         decoder: &mut Self::Decoder,
         body: &[u8],
         expected_len: usize,
+        needed_len: usize,
         dst: &mut Vec<T>,
     ) -> Result<()> {
         let (Some(decompressor), numbers) = decoder else {
             unreachable!("pages decode after their chunk's reset");
         };
+        let decode_len = needed_len
+            .next_multiple_of(pco::FULL_BATCH_N)
+            .min(expected_len);
         if T::IS_TRANSPARENT {
-            return Self::decode_transparent_append(decompressor, body, expected_len, dst);
+            return Self::decode_transparent_append(
+                decompressor,
+                body,
+                expected_len,
+                decode_len,
+                dst,
+            );
         }
 
-        Self::decode_numbers(decompressor, body, expected_len, numbers)?;
-        dst.reserve(expected_len);
+        Self::decode_numbers(decompressor, body, expected_len, decode_len, numbers)?;
+        dst.reserve(decode_len);
         for &number in numbers.iter() {
             dst.push(T::from_number(number)?);
         }
