@@ -168,9 +168,14 @@ async fn on_chain(state: &AppState, query: &str) -> Result<Option<Value>, String
     if query.contains(char::is_whitespace) {
         return Ok(None);
     }
-    let validity = state
-        .json(&format!("/api/v1/validate-address/{}", encode_component(query)))
-        .await?;
+    // A word that isn't an address's form (a series id like `tx_count`) is a 400 here: no address, so series search.
+    let Some(got) = state
+        .found(&format!("/api/v1/validate-address/{}", encode_component(query)))
+        .await?
+    else {
+        return Ok(None);
+    };
+    let validity = parse_json(&got.body)?;
     Ok((validity["isvalid"] == true).then(|| {
         json!({
             "id": format!("address:{query}"),
@@ -298,8 +303,7 @@ impl AppState {
     }
 
     async fn json(&self, path: &str) -> Result<Value, String> {
-        serde_json::from_slice(&self.get(path).await?.body)
-            .map_err(|error| format!("Bitview API returned invalid JSON: {error}"))
+        parse_json(&self.get(path).await?.body)
     }
 
     /// A series' description, indexes, type and unit.
@@ -315,8 +319,12 @@ impl AppState {
             .as_deref()
             .and_then(|link| link.strip_prefix("/api/series/"))
             .unwrap_or(id);
-        let info: Value =
-            serde_json::from_slice(&got.body).map_err(|error| format!("Bitview API returned invalid JSON: {error}"))?;
+        let info = parse_json(&got.body)?;
         Ok((current.to_owned(), info["type"].as_str().map(str::to_owned)))
     }
+}
+
+/// An API answer's body as JSON.
+fn parse_json(body: &[u8]) -> Result<Value, String> {
+    serde_json::from_slice(body).map_err(|error| format!("Bitview API returned invalid JSON: {error}"))
 }
