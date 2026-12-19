@@ -5,8 +5,16 @@
 <id>https://bitview.space/blog/</id>
 <link rel="alternate" type="text/html" href="https://bitview.space/blog/" />
 <link rel="self" type="application/atom+xml" href="https://bitview.space/blog/feed.xml" />
-<updated>2026-12-17T00:00:00Z</updated>
+<updated>2026-12-18T00:00:00Z</updated>
 <author><name>Bitview</name></author>
+<entry>
+<title>Bitcoin miners earn 43.4% less per unit of computing power than on Jan 1</title>
+<id>https://bitview.space/blog/hashprice-record-low/</id>
+<link rel="alternate" type="text/html" href="https://bitview.space/blog/hashprice-record-low/" />
+<published>2026-12-18T00:00:00Z</published>
+<updated>2026-12-18T00:00:00Z</updated>
+<summary>Mining difficulty is down 9.2% so far this year. In every earlier year it ended higher than it started.</summary>
+</entry>
 <entry>
 <title>Addresses holding 1 to 10 bitcoin are down 4.7% from their peak on Jan 1, 2024</title>
 <id>https://bitview.space/blog/one-to-ten-bitcoin-addresses/</id>
