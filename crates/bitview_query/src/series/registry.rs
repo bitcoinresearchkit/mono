@@ -41,6 +41,7 @@ pub struct SeriesRegistry<'a> {
     by_series: FxHashMap<&'a str, Series<'a>>,
     shared: Vec<SharedSeries>,
     value_type_conflicts: Vec<&'a str>,
+    /// Sorted by `(len, bytes)` at build time and immutable; `series_page`'s `partition_point` relies on it.
     series_names: Vec<&'a str>,
     indexes: Vec<Index>,
     counts: SeriesCount,
@@ -315,22 +316,24 @@ impl<'a> SeriesRegistry<'a> {
         &self.alias_places
     }
 
-    /// A page of the names, or of those that contain `query.q` (one scan of the names: they are
-    /// held in memory, and the route is far from hot).
+    /// A page of the names, or of those that contain `query.q` (one scan of names at least
+    /// as long as `query.q`, keeping only the requested page).
     pub(crate) fn series_page(&'static self, query: &SeriesListQuery) -> PaginatedSeries {
-        let matching: Vec<&'static str>;
-        let names: &[&'static str] = if query.q.is_empty() {
-            &self.series_names
-        } else {
-            matching = (self.series_names.iter().copied())
-                .filter(|name| name.contains(query.q.as_str()))
-                .collect();
-            &matching
-        };
-        let len = names.len();
         let per_page = query.per_page();
-        let start = query.start(len);
-        let end = query.end(len);
+        let (len, series) = if query.q.is_empty() {
+            let len = self.series_names.len();
+            let start = query.start(len);
+            let end = query.end(len);
+            (
+                len,
+                self.series_names[start..end]
+                    .iter()
+                    .map(|&s| Cow::Borrowed(s))
+                    .collect(),
+            )
+        } else {
+            self.filter_series_page(query)
+        };
         let max_page = len.div_ceil(per_page).saturating_sub(1);
 
         PaginatedSeries {
@@ -339,11 +342,32 @@ impl<'a> SeriesRegistry<'a> {
             total_count: len,
             per_page,
             has_more: query.page() < max_page,
-            series: names[start..end]
-                .iter()
-                .map(|&s| Cow::Borrowed(s))
-                .collect(),
+            series,
         }
+    }
+
+    fn filter_series_page(
+        &'static self,
+        query: &SeriesListQuery,
+    ) -> (usize, Vec<Cow<'static, str>>) {
+        let needle = query.q.as_bytes();
+        let first = self
+            .series_names
+            .partition_point(|name| name.len() < needle.len());
+        let per_page = query.per_page();
+        let skip = query.page().saturating_mul(per_page);
+        let finder = memchr::memmem::Finder::new(needle);
+        let mut total = 0;
+        let mut page = Vec::new();
+        for &name in &self.series_names[first..] {
+            if finder.find(name.as_bytes()).is_some() {
+                if total >= skip && page.len() < per_page {
+                    page.push(Cow::Borrowed(name));
+                }
+                total += 1;
+            }
+        }
+        (total, page)
     }
 
     pub(crate) fn series_count(&self) -> DetailedSeriesCount {

@@ -34,7 +34,7 @@ full-api = [
     "dep:statedb",
 ]
 # The generic series API: any composition with the mappings plugin can serve it.
-series = ["dep:arc-swap", "dep:bitview_catalog", "dep:bitview_plugin_mappings", "dep:bitview_vecs", "dep:itoa", "dep:quickmatch"]
+series = ["dep:arc-swap", "dep:bitview_catalog", "dep:bitview_plugin_mappings", "dep:bitview_vecs", "dep:itoa", "dep:memchr", "dep:quickmatch"]
 
 [dependencies]
 arc-swap = { workspace = true, optional = true }
@@ -71,6 +71,7 @@ brk_types = { workspace = true, features = ["storage"] }
 bytes = { version = "1", optional = true }
 itoa = { workspace = true, optional = true }
 jiff = { workspace = true }
+memchr = { workspace = true, optional = true }
 parking_lot = { workspace = true, optional = true }
 quickmatch = { workspace = true, optional = true }
 rapidhash = { workspace = true }
