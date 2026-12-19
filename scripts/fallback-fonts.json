@@ -119,6 +119,13 @@
     900.0
    ]
   },
+  "assets/fonts/GeistMono.dev.woff2": {
+   "sha256": "5f3d6ad60f29d6cb708414ec6887163d63bf197377ef5417d2483ff31ace6c3b",
+   "weights": [
+    100.0,
+    900.0
+   ]
+  },
   "assets/fonts/Unbounded-600.exposed.woff2": {
    "sha256": "3787ee52a39256a57d7c8fc347e3dcf27bce97c37e36a0d94646136b195d1fc9",
    "weights": [
@@ -1225,6 +1232,37 @@
     }
    ]
   },
+  "assets/fonts/GeistMono.dev.woff2 300 700 100 100 normal": {
+   "vertical": [
+    1.005,
+    0.295,
+    0.0
+   ],
+   "bands": [
+    {
+     "weight": [
+      300.0,
+      575
+     ],
+     "local": [
+      "Menlo-Regular",
+      "Menlo Regular"
+     ],
+     "size": 0.99659
+    },
+    {
+     "weight": [
+      576,
+      700.0
+     ],
+     "local": [
+      "Menlo-Bold",
+      "Menlo Bold"
+     ],
+     "size": 0.99659
+    }
+   ]
+  },
   "assets/fonts/Unbounded-600.exposed.woff2 600 600 100 100 normal": {
    "vertical": [
     0.995,
@@ -1548,6 +1586,7 @@
   "assets/fonts/Literata.blog.woff2 in assets/fonts/Literata-Italic.blog.woff2 assets/fonts/Literata.blog.woff2": "U+20-FF, U+2009, U+2012-2015, U+2018-201A, U+201C-201E, U+2022-2026, U+2212",
   "assets/fonts/Archivo.core.woff2 in assets/fonts/Archivo.core.woff2": "U+20-A0, U+B7, U+D7, U+2013-2014, U+2018-2019, U+201C-201D, U+2026, U+2192, U+2212",
   "assets/fonts/InstrumentSerif-Italic.woff2 in assets/fonts/InstrumentSerif-Italic.woff2": "U+20-7E, U+A0-A3, U+A5, U+A7-AB, U+AE-B0, U+B4, U+B6-B8, U+BA-BB, U+BF-107, U+10A-113, U+116-11B, U+11E-123, U+126-127, U+12A-12B, U+12E-133, U+136-137, U+139-13E, U+141-148, U+14A-14D, U+150-15B, U+15E-161, U+164-165, U+16A-17E, U+1CD-1CE, U+218-21B, U+237, U+2C6-2C7, U+2D8-2DD, U+300-308, U+30A-30C, U+326-328, U+1E80-1E85, U+1EF2-1EF3, U+2013-2014, U+2018-201A, U+201C-201E, U+2022-2030, U+2039-203A, U+20AC, U+2122, U+2212",
+  "assets/fonts/GeistMono.dev.woff2 in assets/fonts/GeistMono.dev.woff2": "U+20-AC, U+AE-FF, U+102, U+131, U+152-153, U+2BC, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308-309, U+323, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+20AC, U+2122, U+2191, U+2193, U+2212",
   "assets/fonts/Unbounded-600.exposed.woff2 in assets/fonts/Unbounded-600.exposed.woff2": "U+20-B4, U+B6-FF, U+102, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+300-323, U+2013-2014, U+2018-201A, U+201C-201E, U+2022-2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2212-2215",
   "assets/fonts/Fraunces.growth.woff2 in assets/fonts/Fraunces.growth.woff2": "U+20-7E, U+A0-FF, U+131, U+152-153, U+2BC-2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308, U+2013-2014, U+2018-201A, U+201C-201E, U+2022-2026, U+2032-203A, U+2044, U+20AC, U+2122, U+2212-2215",
   "miners/fonts/IBMPlexMono-Medium.miners.woff2 in miners/fonts/IBMPlexMono-Medium.miners.woff2 miners/fonts/IBMPlexMono-SemiBold.miners.woff2": "U+20-A0, U+B7, U+D7, U+2013-2014, U+2018-2019, U+201C-201D, U+2026, U+2212",

@@ -1080,17 +1080,24 @@
         addEventListener("pageshow", (event) => event.persisted && hold(kept()));
         // (Not while it holds: what it holds is the place. Nor hidden while it builds: WebKit hides it after failing its cancelled
         // reads; nor, storage refused, into the next entry's state, current in WebKit's hide above.)
-        // The address follows the section read, as a scroll ends: the last whose heading is in the window's top third or
-        // above (at the page's end, anywhere in the window: a short last section's never reaches the top third), else the
-        // page's own, above the first; a section not shown (hidden, so no box) is none. Written only when it changes
-        // (Safari limits how often), into the same entry: its key and state, so its kept place, stay.
+        // The address follows the section read, as a scroll ends: the first whose top sits at its scroll-margin-top (within
+        // 1 px), where a link or a scroll to it lands it (a short one leaves the next heading in the top third); else the
+        // last whose heading is in the window's top third or above (at the page's end, anywhere in the window: a short last
+        // section's never reaches the top third); else the page's own, above the first. Its limit: a section the page ends
+        // before it reaches its margin is named by the second rule, so a link to it can show one below. A section not shown
+        // (hidden, so no box) is none. Written only when it changes (Safari limits how often), into the same entry: its key
+        // and state, so its kept place, stay.
         const follow = () => {
           const line = scrollY + innerHeight < root.scrollHeight - 1 ? innerHeight / 3 : innerHeight;
           let at = base;
           for (const name of names) {
-            const top = document.getElementById(name)?.getClientRects()[0]?.top;
+            const element = document.getElementById(name), top = element?.getClientRects()[0]?.top;
             if (top > line) break;
-            if (top !== undefined) at = base + name + "/";
+            if (top === undefined) continue;
+            at = base + name + "/";
+            // (Its style read only from the window's top down: a section above it can't sit at a margin of 0 or more, and
+            // reading every one took follow() 1.3 to 1.7 times as long.)
+            if (top >= -1 && Math.abs(top - parseFloat(getComputedStyle(element).scrollMarginTop)) <= 1) break;
           }
           if (at !== location.pathname) history.replaceState(history.state, "", at + location.search);
         };
@@ -1140,7 +1147,7 @@
     <header class="site">
       <nav class="page" aria-label="Bitview">
         <a class="brand" href="/"><img src="/assets/logo/logo.svg" alt="" />Bitview</a>
-        <a href="/dev/">Run your own</a>
+        <a href="/dev/run-your-own/">Run your own</a>
         <a href="https://github.com/bitcoinresearchkit/mono/tree/next/benches">Recordings</a>
       </nav>
     </header>
@@ -1151,7 +1158,7 @@
         <p class="scale">Every machine's latest clean sync, on one scale.</p>
         <div class="tabs" id="tabs" role="group" aria-label="Machine"><button type="button" aria-pressed="false" disabled><svg class="glyph" viewBox="0 0 28 22" aria-hidden="true"></svg><span class="t">–</span><b>&nbsp;</b><small>&nbsp;</small><small>&nbsp;</small><span class="track"><i></i></span></button><button type="button" aria-pressed="false" disabled><svg class="glyph" viewBox="0 0 28 22" aria-hidden="true"></svg><span class="t">–</span><b>&nbsp;</b><small>&nbsp;</small><small>&nbsp;</small><span class="track"><i></i></span></button><button type="button" aria-pressed="false" disabled><svg class="glyph" viewBox="0 0 28 22" aria-hidden="true"></svg><span class="t">–</span><b>&nbsp;</b><small>&nbsp;</small><small>&nbsp;</small><span class="track"><i></i></span></button></div>
         <div id="hero" aria-busy="true"><div class="row"><span class="label">Memory at peak</span><b class="v">–</b><span class="track"><i></i></span></div><div class="row"><span class="label">Cores busy, on average</span><b class="v">–</b><span class="cells"></span></div><div class="row"><span class="label">Disk</span><b class="v">–</b><small>&nbsp;</small></div></div>
-        <p class="needs">It reads from <b>Bitcoin Core</b> with every block (not pruned) and server=1, on macOS or Linux. <a href="/dev/">How to run it</a></p>
+        <p class="needs">It reads from <b>Bitcoin Core</b> with every block (not pruned) and server=1, on macOS or Linux. <a href="/dev/run-your-own/">How to run it</a></p>
       </section>
 
       <div id="more" hidden>
