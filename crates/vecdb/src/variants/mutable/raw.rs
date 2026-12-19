@@ -20,7 +20,7 @@ pub trait MutableRawVec: StoredVec + ImportableVec {
     fn unwritten_baseline(&self) -> bool;
     fn pushed_mut(&mut self) -> &mut Vec<Self::T>;
     fn reserve_pushed(&mut self, additional: usize);
-    fn write_updates(&mut self, updated: BTreeMap<usize, Self::T>) -> Result<()>;
+    fn write_updates(&mut self, updated: BTreeMap<usize, Self::T>, unread: bool) -> Result<()>;
     fn append_previous_values(
         &self,
         indices: &[usize],
@@ -69,6 +69,7 @@ where
 
     #[inline]
     pub(crate) fn delete_at(&mut self, index: usize) {
+        self.debug_assert_not_published();
         self.header().assert_writable();
         if index >= self.vec.len() {
             return;
@@ -79,6 +80,7 @@ where
 
     #[inline]
     pub(crate) fn fill_first_hole_or_push(&mut self, value: V::T) -> Result<V::I> {
+        self.debug_assert_not_published();
         self.header().check_writable()?;
         if let Some(index) = self.mut_holes().pop_first() {
             self.update_at(index, value)?;
@@ -96,6 +98,7 @@ where
     /// Borrows the staged values for mutation without changing their length.
     #[inline]
     pub fn pushed_mut(&mut self) -> &mut [V::T] {
+        self.debug_assert_not_published();
         self.vec.pushed_mut()
     }
 }

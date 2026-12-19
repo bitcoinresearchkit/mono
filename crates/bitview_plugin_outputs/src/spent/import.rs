@@ -10,9 +10,9 @@ use vecdb::{
 
 use super::Vecs;
 
-/// Serves a spend only once its input is published: spends are written in place before the
-/// update that indexes their inputs publishes, so a read bounded below them sees the output
-/// unspent (null, as is an output no input spends yet).
+/// Serves a spend only once its input is published: spends are staged before the update that
+/// indexes their inputs publishes, so a read bounded below them sees the output unspent (null,
+/// as is an output no input spends yet).
 struct PublishedSpend;
 
 impl UnaryTransform<Index40<TxInIndex>, Option<TxInIndex>> for PublishedSpend {
@@ -38,6 +38,7 @@ impl Vecs {
         let spending_txin_index =
             Compact::named_with::<PublishedSpend>(txin_index, "spending_txin_index");
         Ok(Vecs {
+            unpublished: None,
             spending_txin_height: HeightOfVec::new(
                 "spending_txin_height",
                 spending_txin_index.view(),

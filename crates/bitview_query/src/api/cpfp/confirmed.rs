@@ -68,7 +68,7 @@ impl Query {
         let mut outpoint = indexer.vecs().inputs.outpoint.cursor();
         let first_txout = indexer.vecs().transactions.first_txout_index.reader();
         let mut output_count = plugins.mappings.tx_index.output_count.cursor();
-        let spent = plugins.outputs.spent.spending_txin_index.reader();
+        let spent = &plugins.outputs.spent.spending_txin_index;
         let mut spending_tx = indexer.vecs().inputs.tx_index.cursor();
 
         let mut parents_of = |tx: TxIndex| -> Result<SmallVec<[TxIndex; 2]>> {
@@ -96,7 +96,7 @@ impl Query {
             let count = u64::from(output_count.get(position).data()?) as usize;
             let mut children = SmallVec::new();
             for output in first..first + count {
-                let Some(input) = published_spend(spent.try_get_at(output).data()?, safe) else {
+                let Some(input) = published_spend(spent.collect_one_at(output).data()?, safe) else {
                     continue;
                 };
                 // The input already identifies its block, so only resolve a same-block spender.

@@ -2,7 +2,10 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     mem,
     ops::Deref,
-    sync::Arc,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
 };
 
 use parking_lot::RwLock;
@@ -25,6 +28,39 @@ pub mod writable;
 use raw::MutableRawVec;
 pub use read_only::ReadOnlyMutableVec;
 
+/// Pending mutations and pushed rows served by [`ReadOnlyMutableVec`] while a post-publish
+/// checkpoint writes them to disk via `write_indexed_unread`.
+#[derive(Debug)]
+pub(crate) struct PublishedPending<T> {
+    base_len: usize,
+    updates: Vec<(usize, T)>,
+    pushed: Vec<T>,
+}
+
+impl<T: Clone> PublishedPending<T> {
+    #[inline]
+    pub(crate) fn len(&self) -> usize {
+        self.base_len + self.pushed.len()
+    }
+
+    #[inline]
+    pub(crate) fn get(&self, index: usize) -> Option<T> {
+        if index >= self.base_len {
+            return self.pushed.get(index - self.base_len).cloned();
+        }
+        self.updates
+            .binary_search_by_key(&index, |(k, _)| *k)
+            .ok()
+            .map(|pos| self.updates[pos].1.clone())
+    }
+}
+
+#[derive(Debug)]
+pub(crate) struct PublishedState<T> {
+    holes: Arc<BTreeSet<usize>>,
+    pending: Option<PublishedPending<T>>,
+}
+
 /// Stored raw vector whose existing values may be replaced or deleted during an update.
 ///
 /// The mutation state (holes, pending updates) lives here: the wrapped raw vector stays
@@ -39,7 +75,9 @@ where
     holes: WithPrev<Arc<BTreeSet<usize>>>,
     updated: WithPrev<BTreeMap<usize, V::T>>,
     has_stored_holes: bool,
-    published_holes: Arc<RwLock<Arc<BTreeSet<usize>>>>,
+    published: Arc<RwLock<PublishedState<V::T>>>,
+    /// Lets `len()` avoid locking when no overlay is installed, and skips locking in `clear_pending`.
+    has_pending: Arc<AtomicBool>,
 }
 
 impl<V> MutableVec<V>
@@ -53,8 +91,21 @@ where
             holes: WithPrev::new(Arc::clone(&holes)),
             updated: WithPrev::default(),
             has_stored_holes,
-            published_holes: Arc::new(RwLock::new(holes)),
+            published: Arc::new(RwLock::new(PublishedState {
+                holes,
+                pending: None,
+            })),
+            has_pending: Arc::new(AtomicBool::new(false)),
         }
+    }
+
+    #[inline(always)]
+    pub(crate) fn debug_assert_not_published(&self) {
+        debug_assert!(
+            !self.has_pending.load(Ordering::Relaxed),
+            "{}: cannot mutate MutableVec while pending overlay is published",
+            self.vec.name(),
+        );
     }
 
     #[inline(always)]
@@ -69,12 +120,13 @@ where
 
     #[inline]
     fn holes_changed(&self) -> bool {
-        let published = self.published_holes.read();
-        !Arc::ptr_eq(&self.holes.current, &published) && self.holes() != published.as_ref()
+        let published = self.published.read();
+        !Arc::ptr_eq(&self.holes.current, &published.holes)
+            && self.holes() != published.holes.as_ref()
     }
 
     fn publish_holes(&self) {
-        *self.published_holes.write() = Arc::clone(&self.holes.current);
+        self.published.write().holes = Arc::clone(&self.holes.current);
     }
 
     fn truncate_mutations_at(&mut self, index: usize) {
@@ -166,6 +218,7 @@ where
         &self,
         updates: impl IntoIterator<Item = (V::I, V::T)>,
     ) -> Result<BTreeMap<usize, V::T>> {
+        self.debug_assert_not_published();
         self.header().check_writable()?;
         let updates: BTreeMap<_, _> = updates
             .into_iter()
@@ -200,6 +253,7 @@ where
         &mut self,
         mut values: impl ExactSizeIterator<Item = V::T>,
     ) -> Vec<V::I> {
+        self.debug_assert_not_published();
         self.header().assert_writable();
         let hole_count = self.holes().len().min(values.len());
         let mut indices = Vec::with_capacity(values.len());
@@ -227,8 +281,49 @@ where
         indices.into_iter().map(V::I::from).collect()
     }
 
+    /// Stages pending updates and pushed rows into an in-memory overlay so read-only clones see
+    /// them immediately (callers must bound reads by the publication until commit) and the next
+    /// checkpoint writes them via `write_indexed_unread` without excluding readers.
+    ///
+    /// Taking the exclusive lock drains any in-flight chunk read that started before the overlay
+    /// was installed, so the subsequent unread write never races with a reader touching an
+    /// updated slot. Refuses loudly when holes exist (which is why address `OverflowVec`s keep
+    /// their own `stable.changed` overlay). Callers must not mutate the vec until the subsequent
+    /// checkpoint write clears the overlay (enforced by debug assertions on every mutator).
+    pub fn publish_pending(&mut self) -> Result<()> {
+        if !self.holes().is_empty() {
+            return Err(Error::PendingWithHoles(self.vec.name().to_string()));
+        }
+        let pending = PublishedPending {
+            base_len: self.vec.stored_len(),
+            updates: self
+                .updated
+                .current
+                .iter()
+                .map(|(&index, value)| (index, value.clone()))
+                .collect(),
+            pushed: self.vec.pushed().to_vec(),
+        };
+        let mut published = self.published.write();
+        if !published.holes.is_empty() {
+            return Err(Error::PendingWithHoles(self.vec.name().to_string()));
+        }
+        published.pending = Some(pending);
+        self.has_pending.store(true, Ordering::Release);
+        Ok(())
+    }
+
+    fn clear_pending(&self) {
+        if self.has_pending.load(Ordering::Relaxed) {
+            let mut published = self.published.write();
+            published.pending = None;
+            self.has_pending.store(false, Ordering::Release);
+        }
+    }
+
     fn write_inner(&mut self, preserve_rollback_values: bool) -> Result<bool> {
         let guard = self.header().begin_write()?;
+        let unread = self.has_pending.load(Ordering::Relaxed);
         let mut changed = self.vec.write()?;
 
         if !self.updated.current.is_empty() {
@@ -242,9 +337,16 @@ where
                         .entry(index)
                         .or_insert_with(|| V::read_stored(&reader, index));
                 }
+                drop(reader);
             }
-            self.vec.write_updates(updated)?;
+            self.vec.write_updates(updated, unread)?;
             changed = true;
+        }
+
+        if unread {
+            // Appended rows and updated slots are now in the mapping; readers can leave the
+            // overlay before header write and flush.
+            self.clear_pending();
         }
 
         if self.holes_changed() {
@@ -275,6 +377,7 @@ where
     }
 
     pub(crate) fn update_at(&mut self, index: usize, value: V::T) -> Result<()> {
+        self.debug_assert_not_published();
         self.header().check_writable()?;
         let stored_len = self.vec.stored_len();
         if index >= stored_len {

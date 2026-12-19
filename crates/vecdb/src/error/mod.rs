@@ -74,6 +74,8 @@ pub enum Error {
     Overflow,
     #[error("Arithmetic underflow")]
     Underflow,
+    #[error("{0}: publish_pending is unsupported when holes exist")]
+    PendingWithHoles(String),
 }
 
 impl Error {

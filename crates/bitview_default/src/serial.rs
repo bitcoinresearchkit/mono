@@ -12,6 +12,22 @@ use bitview_plugin::{PluginId, UpdateContext};
 use brk_error::Result;
 use vecdb::Database;
 
+/// Runs `left` and `right` serially during the bench's serial CPU recompute, or in parallel via
+/// `rayon::join` otherwise.
+pub(crate) fn join<A, B, FA, FB>(left: FA, right: FB) -> (A, B)
+where
+    FA: FnOnce() -> A + Send,
+    FB: FnOnce() -> B + Send,
+    A: Send,
+    B: Send,
+{
+    if enabled() {
+        (left(), right())
+    } else {
+        rayon::join(left, right)
+    }
+}
+
 /// Runs now, in a step of `plugin`, the compaction its compute scheduled for a few seconds later
 /// (`UpdateContext::compact_database`): serially the next plugin starts at once and would count
 /// it. Under the shutdown lock, as the scheduled one. Nothing outside the serial runs.
