@@ -965,7 +965,7 @@
       // Every address shown and copied is this page's own origin's, so a self-hosted copy shows and copies itself.
       for (const el of document.querySelectorAll("[data-host]")) el.textContent = HOST;
       // "Run your own" points at the README's install section until /self-host/ exists: this one line moves both links.
-      const SELF_HOST = new URL("https://github.com/bitcoinresearchkit/mono#self-host-bitview", location.href);
+      const SELF_HOST = new URL("https://github.com/bitvieworg/bitview#self-host-bitview", location.href);
       for (const a of /** @type {NodeListOf<HTMLAnchorElement>} */ (document.querySelectorAll("a[data-self-host]"))) a.href = SELF_HOST.href;
       $("[data-self-host-shown]").textContent = SELF_HOST.origin === location.origin ? SELF_HOST.pathname : SELF_HOST.host;
 

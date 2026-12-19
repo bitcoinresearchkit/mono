@@ -4,7 +4,7 @@ description = "Transaction counts, sizes, fees, volumes and classifications for 
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-homepage = "https://bitview.dev"
+homepage.workspace = true
 repository.workspace = true
 
 [dependencies]

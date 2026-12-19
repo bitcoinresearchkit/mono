@@ -8,7 +8,7 @@
 
 > **Transactions** = `object`
 
-Defined in: [modules/bitview-client/index.js:7136](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L7136)
+Defined in: [modules/bitview-client/index.js:7136](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L7136)
 
 ## Type Parameters
 

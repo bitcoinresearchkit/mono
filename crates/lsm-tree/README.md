@@ -14,4 +14,4 @@ compaction.
 
 This is a specialized fork of
 [`lsm-tree`](https://github.com/fjall-rs/lsm-tree), maintained for the
-[Bitcoin Research Kit](https://bitcoinresearchkit.org).
+[Bitview](https://bitview.space).

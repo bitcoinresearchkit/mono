@@ -6,7 +6,7 @@
 
 # Interface: PoolHashrateEntry
 
-Defined in: [modules/bitview-client/index.js:1270](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1270)
+Defined in: [modules/bitview-client/index.js:1270](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1270)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:1270](https://github.com/bitcoinres
 
 > **avgHashrate**: `number`
 
-Defined in: [modules/bitview-client/index.js:1272](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1272)
+Defined in: [modules/bitview-client/index.js:1272](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1272)
 
 Average hashrate (H/s)
 
@@ -24,7 +24,7 @@ Average hashrate (H/s)
 
 > **poolName**: `string`
 
-Defined in: [modules/bitview-client/index.js:1274](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1274)
+Defined in: [modules/bitview-client/index.js:1274](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1274)
 
 ***
 
@@ -32,7 +32,7 @@ Defined in: [modules/bitview-client/index.js:1274](https://github.com/bitcoinres
 
 > **share**: `number`
 
-Defined in: [modules/bitview-client/index.js:1273](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1273)
+Defined in: [modules/bitview-client/index.js:1273](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1273)
 
 Pool's share of total network hashrate (0.0 - 1.0)
 
@@ -42,6 +42,6 @@ Pool's share of total network hashrate (0.0 - 1.0)
 
 > **timestamp**: `number`
 
-Defined in: [modules/bitview-client/index.js:1271](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1271)
+Defined in: [modules/bitview-client/index.js:1271](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1271)
 
 Unix timestamp

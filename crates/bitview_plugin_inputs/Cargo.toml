@@ -4,7 +4,7 @@ description = "Input counts by spent output type and per-block spend journals by
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-homepage = "https://bitview.dev"
+homepage.workspace = true
 repository.workspace = true
 
 [dependencies]

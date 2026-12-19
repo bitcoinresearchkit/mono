@@ -6,7 +6,7 @@
 
 # Interface: PoolDetail
 
-Defined in: [modules/bitview-client/index.js:1248](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1248)
+Defined in: [modules/bitview-client/index.js:1248](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1248)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:1248](https://github.com/bitcoinres
 
 > `optional` **avgBlockHealth?**: `number` \| `null`
 
-Defined in: [modules/bitview-client/index.js:1254](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1254)
+Defined in: [modules/bitview-client/index.js:1254](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1254)
 
 Mean health of the pool's blocks, from mempool.space's own audits (always null: it needs
   the mempool as it was)
@@ -25,7 +25,7 @@ Mean health of the pool's blocks, from mempool.space's own audits (always null: 
 
 > **blockCount**: [`PoolBlockCounts`](../type-aliases/PoolBlockCounts.md)
 
-Defined in: [modules/bitview-client/index.js:1250](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1250)
+Defined in: [modules/bitview-client/index.js:1250](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1250)
 
 ***
 
@@ -33,7 +33,7 @@ Defined in: [modules/bitview-client/index.js:1250](https://github.com/bitcoinres
 
 > **blockShare**: [`PoolBlockShares`](../type-aliases/PoolBlockShares.md)
 
-Defined in: [modules/bitview-client/index.js:1251](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1251)
+Defined in: [modules/bitview-client/index.js:1251](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1251)
 
 ***
 
@@ -41,7 +41,7 @@ Defined in: [modules/bitview-client/index.js:1251](https://github.com/bitcoinres
 
 > **estimatedHashrate**: `number`
 
-Defined in: [modules/bitview-client/index.js:1252](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1252)
+Defined in: [modules/bitview-client/index.js:1252](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1252)
 
 Estimated hashrate based on blocks mined (H/s)
 
@@ -51,7 +51,7 @@ Estimated hashrate based on blocks mined (H/s)
 
 > **pool**: [`PoolDetailInfo`](PoolDetailInfo.md)
 
-Defined in: [modules/bitview-client/index.js:1249](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1249)
+Defined in: [modules/bitview-client/index.js:1249](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1249)
 
 ***
 
@@ -59,7 +59,7 @@ Defined in: [modules/bitview-client/index.js:1249](https://github.com/bitcoinres
 
 > `optional` **reportedHashrate?**: `number` \| `null`
 
-Defined in: [modules/bitview-client/index.js:1253](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1253)
+Defined in: [modules/bitview-client/index.js:1253](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1253)
 
 Self-reported hashrate (if available, H/s)
 
@@ -69,7 +69,7 @@ Self-reported hashrate (if available, H/s)
 
 > **totalReward**: `string`
 
-Defined in: [modules/bitview-client/index.js:1256](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1256)
+Defined in: [modules/bitview-client/index.js:1256](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1256)
 
 Total reward earned by this pool: coinbase output value of every block it mined (sats),
   as a decimal string

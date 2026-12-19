@@ -5,7 +5,7 @@ Live and historical Bitcoin data for Claude Code from [Bitview](https://bitview.
 ## Install
 
 ```
-claude plugin marketplace add bitcoinresearchkit/mono#prod --sparse .claude-plugin plugins
+claude plugin marketplace add bitvieworg/bitview#prod --sparse .claude-plugin plugins
 claude plugin install bitview@bitview
 ```
 
@@ -25,6 +25,6 @@ When Claude uses Bitview, it sends HTTPS requests to `bitview.space`: GET reques
 
 ## Source
 
-The skill and the plugin manifest are generated from Bitview's OpenAPI document and series catalog by `crates/bitview_bindgen` in <https://github.com/bitcoinresearchkit/mono>. The project is MIT licensed.
+The skill and the plugin manifest are generated from Bitview's OpenAPI document and series catalog by `crates/bitview_bindgen` in <https://github.com/bitvieworg/bitview>. The project is MIT licensed.
 
 Support: support@bitview.space

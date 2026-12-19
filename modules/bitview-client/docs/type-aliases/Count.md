@@ -8,6 +8,6 @@
 
 > **Count** = `number`
 
-Defined in: [modules/bitview-client/index.js:482](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L482)
+Defined in: [modules/bitview-client/index.js:482](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L482)
 
 ## Type Parameters

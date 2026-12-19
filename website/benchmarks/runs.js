@@ -2,7 +2,7 @@
 // benches/index.json, each run's figures without its samples; the page opens on that index and reads a run's own files
 // only when the run is shown or compared.
 
-const RAW = "https://raw.githubusercontent.com/bitcoinresearchkit/mono/next/benches/";
+const RAW = "https://raw.githubusercontent.com/bitvieworg/bitview/next/benches/";
 /** A run's files, all but memory.csv optional: older runs lack them. */
 export const RUN_FILES = ["metadata.txt", "run.csv", "memory.csv", "io.csv", "cpu.csv", "disk.csv", "progress.csv", "timings.csv", "disk_breakdown.csv", "serial_compute.csv"];
 /** The files the samples, curves and breakdown come from: all `open` reads, the index holding the rest. */

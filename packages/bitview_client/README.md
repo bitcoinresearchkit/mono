@@ -6,7 +6,7 @@ Bitview is a free, open-source Bitcoin data server: on-chain metrics, blocks, me
 
 Requires Python 3.9+.
 
-[PyPI](https://pypi.org/project/bitview-client/) | [API Reference](https://github.com/bitcoinresearchkit/mono/blob/main/packages/bitview_client/DOCS.md) | [Source](https://github.com/bitcoinresearchkit/mono/tree/main/packages/bitview_client)
+[PyPI](https://pypi.org/project/bitview-client/) | [API Reference](https://github.com/bitvieworg/bitview/blob/main/packages/bitview_client/DOCS.md) | [Source](https://github.com/bitvieworg/bitview/tree/main/packages/bitview_client)
 
 AI clients can use the same API through the official stateless, read-only MCP
 endpoint at [bitview.space/mcp](https://bitview.space/mcp). No authentication

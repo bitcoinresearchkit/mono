@@ -247,7 +247,7 @@ A request past one of these caps is refused with a 400, and `x-limits` (in this 
 
 ### Links
 
-- [GitHub](https://github.com/bitcoinresearchkit/mono)
+- [GitHub](https://github.com/bitvieworg/bitview)
 - [Bitview Studio](https://bitview.space/studio/) - Charts of any series, built on this API"#
                 .to_string(),
         ),
@@ -270,7 +270,7 @@ A request past one of these caps is refused with a 400, and `x-limits` (in this 
         license: Some(License {
             name: "MIT".to_string(),
             url: Some(
-                "https://github.com/bitcoinresearchkit/mono/blob/main/LICENSE".to_string(),
+                "https://github.com/bitvieworg/bitview/blob/main/LICENSE".to_string(),
             ),
             ..License::default()
         }),

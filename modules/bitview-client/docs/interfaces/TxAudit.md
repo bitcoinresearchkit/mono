@@ -6,7 +6,7 @@
 
 # Interface: TxAudit
 
-Defined in: [modules/bitview-client/index.js:1550](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1550)
+Defined in: [modules/bitview-client/index.js:1550](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1550)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:1550](https://github.com/bitcoinres
 
 > **accelerated**: `boolean`
 
-Defined in: [modules/bitview-client/index.js:1556](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1556)
+Defined in: [modules/bitview-client/index.js:1556](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1556)
 
 ***
 
@@ -22,7 +22,7 @@ Defined in: [modules/bitview-client/index.js:1556](https://github.com/bitcoinres
 
 > **added**: `boolean`
 
-Defined in: [modules/bitview-client/index.js:1553](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1553)
+Defined in: [modules/bitview-client/index.js:1553](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1553)
 
 ***
 
@@ -30,7 +30,7 @@ Defined in: [modules/bitview-client/index.js:1553](https://github.com/bitcoinres
 
 > **conflict**: `boolean`
 
-Defined in: [modules/bitview-client/index.js:1555](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1555)
+Defined in: [modules/bitview-client/index.js:1555](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1555)
 
 ***
 
@@ -38,7 +38,7 @@ Defined in: [modules/bitview-client/index.js:1555](https://github.com/bitcoinres
 
 > **expected**: `boolean`
 
-Defined in: [modules/bitview-client/index.js:1552](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1552)
+Defined in: [modules/bitview-client/index.js:1552](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1552)
 
 ***
 
@@ -46,7 +46,7 @@ Defined in: [modules/bitview-client/index.js:1552](https://github.com/bitcoinres
 
 > **prioritized**: `boolean`
 
-Defined in: [modules/bitview-client/index.js:1554](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1554)
+Defined in: [modules/bitview-client/index.js:1554](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1554)
 
 ***
 
@@ -54,4 +54,4 @@ Defined in: [modules/bitview-client/index.js:1554](https://github.com/bitcoinres
 
 > **seen**: `boolean`
 
-Defined in: [modules/bitview-client/index.js:1551](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1551)
+Defined in: [modules/bitview-client/index.js:1551](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1551)

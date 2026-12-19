@@ -55,7 +55,7 @@ async function writeAtomic(path, bytes) {
 /** @param {string} url */
 async function request(url) {
   const response = await fetch(url, {
-    headers: { "User-Agent": "Bitview historical price tape (bitcoinresearchkit/mono)" },
+    headers: { "User-Agent": "Bitview historical price tape (bitvieworg/bitview)" },
     signal: AbortSignal.timeout(180_000),
   });
   if (!response.ok) throw new Error(`HTTP ${response.status} from ${url}`);

@@ -20,8 +20,8 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://bitcoinresearchkit.org"
-Repository = "https://github.com/bitcoinresearchkit/mono"
+Homepage = "https://bitview.space/dev/"
+Repository = "https://github.com/bitvieworg/bitview"
 
 [build-system]
 requires = ["hatchling"]

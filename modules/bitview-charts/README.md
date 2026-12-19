@@ -5,7 +5,7 @@ timeline (an index a time). Built for many series of thousands of points on a ph
 point, next to nothing made a frame, a pan moving the picture already drawn. Source modules, no build, typed by JSDoc,
 with one dependency, its own bitview-motion.
 
-[npm](https://www.npmjs.com/package/bitview-charts) | [Source](https://github.com/bitcoinresearchkit/mono/tree/main/modules/bitview-charts)
+[npm](https://www.npmjs.com/package/bitview-charts) | [Source](https://github.com/bitvieworg/bitview/tree/main/modules/bitview-charts)
 
 ```sh
 npm install bitview-charts

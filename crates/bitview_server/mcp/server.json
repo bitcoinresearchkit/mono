@@ -1,6 +1,6 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.bitcoinresearchkit/bitview",
+  "name": "space.bitview/bitview",
   "title": "Bitview",
   "description": "Read-only Bitcoin chain, mempool, mining, market and on-chain analytics, with a skill; no API key.",
   "version": "0.14.0",
@@ -15,7 +15,7 @@
     }
   ],
   "repository": {
-    "url": "https://github.com/bitcoinresearchkit/mono",
+    "url": "https://github.com/bitvieworg/bitview",
     "source": "github",
     "id": "824866280",
     "subfolder": "crates/bitview_server"

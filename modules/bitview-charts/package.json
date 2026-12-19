@@ -1,6 +1,6 @@
 {
   "bugs": {
-    "url": "https://github.com/bitcoinresearchkit/mono/issues"
+    "url": "https://github.com/bitvieworg/bitview/issues"
   },
   "dependencies": {
     "bitview-motion": "0.14.0"
@@ -20,7 +20,7 @@
     "*.js",
     "*.d.ts"
   ],
-  "homepage": "https://github.com/bitcoinresearchkit/mono/tree/main/modules/bitview-charts",
+  "homepage": "https://github.com/bitvieworg/bitview/tree/main/modules/bitview-charts",
   "keywords": [
     "bitview",
     "chart",
@@ -35,7 +35,7 @@
   "repository": {
     "directory": "modules/bitview-charts",
     "type": "git",
-    "url": "git+https://github.com/bitcoinresearchkit/mono.git"
+    "url": "git+https://github.com/bitvieworg/bitview.git"
   },
   "type": "module",
   "types": "index.d.ts",

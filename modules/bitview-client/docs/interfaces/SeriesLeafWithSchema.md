@@ -6,7 +6,7 @@
 
 # Interface: SeriesLeafWithSchema
 
-Defined in: [modules/bitview-client/index.js:1464](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1464)
+Defined in: [modules/bitview-client/index.js:1464](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1464)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:1464](https://github.com/bitcoinres
 
 > **accumulation**: [`Accumulation`](../type-aliases/Accumulation.md)
 
-Defined in: [modules/bitview-client/index.js:1471](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1471)
+Defined in: [modules/bitview-client/index.js:1471](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1471)
 
 How its values combine over time: summed over a window, read at a point, or differenced
   across one.
@@ -25,7 +25,7 @@ How its values combine over time: summed over a window, read at a point, or diff
 
 > `optional` **description?**: `string` \| `null`
 
-Defined in: [modules/bitview-client/index.js:1470](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1470)
+Defined in: [modules/bitview-client/index.js:1470](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1470)
 
 Human-readable metric definition, when documented.
 
@@ -35,7 +35,7 @@ Human-readable metric definition, when documented.
 
 > **indexes**: [`Index`](../type-aliases/Index.md)[]
 
-Defined in: [modules/bitview-client/index.js:1467](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1467)
+Defined in: [modules/bitview-client/index.js:1467](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1467)
 
 ***
 
@@ -43,7 +43,7 @@ Defined in: [modules/bitview-client/index.js:1467](https://github.com/bitcoinres
 
 > **kind**: `string`
 
-Defined in: [modules/bitview-client/index.js:1466](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1466)
+Defined in: [modules/bitview-client/index.js:1466](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1466)
 
 The value type, by its schema's name (e.g., "Sats", "Ratio").
 
@@ -53,7 +53,7 @@ The value type, by its schema's name (e.g., "Sats", "Ratio").
 
 > **name**: `string`
 
-Defined in: [modules/bitview-client/index.js:1465](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1465)
+Defined in: [modules/bitview-client/index.js:1465](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1465)
 
 ***
 
@@ -61,7 +61,7 @@ Defined in: [modules/bitview-client/index.js:1465](https://github.com/bitcoinres
 
 > **nullable**: [`Index`](../type-aliases/Index.md)[]
 
-Defined in: [modules/bitview-client/index.js:1468](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1468)
+Defined in: [modules/bitview-client/index.js:1468](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1468)
 
 Indexes whose values can be null: a missing value (e.g. a period without blocks) or an
   undefined one (e.g. NaN).
@@ -72,7 +72,7 @@ Indexes whose values can be null: a missing value (e.g. a period without blocks)
 
 > **type**: [`JsonType`](../type-aliases/JsonType.md)
 
-Defined in: [modules/bitview-client/index.js:1475](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1475)
+Defined in: [modules/bitview-client/index.js:1475](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1475)
 
 What the values are on the wire.
 
@@ -82,7 +82,7 @@ What the values are on the wire.
 
 > `optional` **unit?**: `string` \| `null`
 
-Defined in: [modules/bitview-client/index.js:1473](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1473)
+Defined in: [modules/bitview-client/index.js:1473](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1473)
 
 What its values measure, when that isn't its value type's unit (e.g. dollars that are a
   price per bitcoin, not an amount).

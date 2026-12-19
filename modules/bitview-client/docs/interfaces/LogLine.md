@@ -6,7 +6,7 @@
 
 # Interface: LogLine
 
-Defined in: [modules/bitview-client/index.js:839](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L839)
+Defined in: [modules/bitview-client/index.js:839](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L839)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:839](https://github.com/bitcoinrese
 
 > **level**: [`LogLevel`](../type-aliases/LogLevel.md)
 
-Defined in: [modules/bitview-client/index.js:842](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L842)
+Defined in: [modules/bitview-client/index.js:842](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L842)
 
 ***
 
@@ -22,7 +22,7 @@ Defined in: [modules/bitview-client/index.js:842](https://github.com/bitcoinrese
 
 > **seq**: `number`
 
-Defined in: [modules/bitview-client/index.js:840](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L840)
+Defined in: [modules/bitview-client/index.js:840](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L840)
 
 Its place in this process's log, from 0 with no gaps.
 
@@ -32,7 +32,7 @@ Its place in this process's log, from 0 with no gaps.
 
 > **text**: `string`
 
-Defined in: [modules/bitview-client/index.js:843](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L843)
+Defined in: [modules/bitview-client/index.js:843](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L843)
 
 What the log files show after the level: a request's status, method, path and duration, or a message and its fields.
 
@@ -42,6 +42,6 @@ What the log files show after the level: a request's status, method, path and du
 
 > **unixMs**: `number`
 
-Defined in: [modules/bitview-client/index.js:841](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L841)
+Defined in: [modules/bitview-client/index.js:841](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L841)
 
 When it was logged, in Unix milliseconds.

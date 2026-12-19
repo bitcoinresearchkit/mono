@@ -8,7 +8,7 @@
 
 > **LazyComponent** = `object`
 
-Defined in: [modules/bitview-client/index.js:2459](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L2459)
+Defined in: [modules/bitview-client/index.js:2459](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L2459)
 
 ## Type Parameters
 

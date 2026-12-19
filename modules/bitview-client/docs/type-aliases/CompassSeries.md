@@ -8,7 +8,7 @@
 
 > **CompassSeries** = `object`
 
-Defined in: [modules/bitview-client/index.js:2091](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L2091)
+Defined in: [modules/bitview-client/index.js:2091](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L2091)
 
 ## Type Parameters
 

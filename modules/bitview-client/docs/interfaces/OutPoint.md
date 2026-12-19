@@ -6,7 +6,7 @@
 
 # Interface: OutPoint
 
-Defined in: [modules/bitview-client/index.js:1106](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1106)
+Defined in: [modules/bitview-client/index.js:1106](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1106)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:1106](https://github.com/bitcoinres
 
 > **txIndex**: `number`
 
-Defined in: [modules/bitview-client/index.js:1107](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1107)
+Defined in: [modules/bitview-client/index.js:1107](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1107)
 
 ***
 
@@ -22,4 +22,4 @@ Defined in: [modules/bitview-client/index.js:1107](https://github.com/bitcoinres
 
 > **vout**: `number`
 
-Defined in: [modules/bitview-client/index.js:1108](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1108)
+Defined in: [modules/bitview-client/index.js:1108](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1108)

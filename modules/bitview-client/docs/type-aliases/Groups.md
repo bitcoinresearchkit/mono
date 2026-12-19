@@ -8,7 +8,7 @@
 
 > **Groups** = `object`
 
-Defined in: [modules/bitview-client/index.js:5968](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5968)
+Defined in: [modules/bitview-client/index.js:5968](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L5968)
 
 ## Type Parameters
 

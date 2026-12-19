@@ -1,5 +1,5 @@
 import { Failure, index, indexedAt, isFull, open, order, poolOf, sampleFiles, thin } from "./runs.js";
-const REPO = "https://github.com/bitcoinresearchkit/mono/commit/";
+const REPO = "https://github.com/bitvieworg/bitview/commit/";
 const bytes = (v) => {
   if (v == null) return "–";
   const units = ["B", "KiB", "MiB", "GiB", "TiB"];

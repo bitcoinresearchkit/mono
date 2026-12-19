@@ -6,7 +6,7 @@
 
 # Interface: BlindbitBlockHash
 
-Defined in: [modules/bitview-client/index.js:128](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L128)
+Defined in: [modules/bitview-client/index.js:128](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L128)
 
 ## Properties
 
@@ -14,4 +14,4 @@ Defined in: [modules/bitview-client/index.js:128](https://github.com/bitcoinrese
 
 > **blockHash**: `string`
 
-Defined in: [modules/bitview-client/index.js:129](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L129)
+Defined in: [modules/bitview-client/index.js:129](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L129)

@@ -6,7 +6,7 @@
 
 # Interface: SeriesInfo
 
-Defined in: [modules/bitview-client/index.js:1451](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1451)
+Defined in: [modules/bitview-client/index.js:1451](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1451)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:1451](https://github.com/bitcoinres
 
 > **accumulation**: [`Accumulation`](../type-aliases/Accumulation.md)
 
-Defined in: [modules/bitview-client/index.js:1459](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1459)
+Defined in: [modules/bitview-client/index.js:1459](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1459)
 
 How values combine over time: a `flow` sums over a window, a `level` is read at a point, and a `cumulative` series is already a running total, its flow the difference.
 
@@ -24,7 +24,7 @@ How values combine over time: a `flow` sums over a window, a `level` is read at 
 
 > `optional` **description?**: `string` \| `null`
 
-Defined in: [modules/bitview-client/index.js:1452](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1452)
+Defined in: [modules/bitview-client/index.js:1452](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1452)
 
 Human-readable metric definition, when documented
 
@@ -34,7 +34,7 @@ Human-readable metric definition, when documented
 
 > **indexes**: [`Index`](../type-aliases/Index.md)[]
 
-Defined in: [modules/bitview-client/index.js:1453](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1453)
+Defined in: [modules/bitview-client/index.js:1453](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1453)
 
 ***
 
@@ -42,7 +42,7 @@ Defined in: [modules/bitview-client/index.js:1453](https://github.com/bitcoinres
 
 > **nullable**: [`Index`](../type-aliases/Index.md)[]
 
-Defined in: [modules/bitview-client/index.js:1454](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1454)
+Defined in: [modules/bitview-client/index.js:1454](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1454)
 
 Indexes whose values can be null: a missing value (e.g. a period without blocks) or an
   undefined one (e.g. NaN)
@@ -53,7 +53,7 @@ Indexes whose values can be null: a missing value (e.g. a period without blocks)
 
 > **type**: `string`
 
-Defined in: [modules/bitview-client/index.js:1456](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1456)
+Defined in: [modules/bitview-client/index.js:1456](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1456)
 
 Value type (e.g. "Ratio", "Sats", "Cents")
 
@@ -63,7 +63,7 @@ Value type (e.g. "Ratio", "Sats", "Cents")
 
 > `optional` **unit?**: `string` \| `null`
 
-Defined in: [modules/bitview-client/index.js:1457](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1457)
+Defined in: [modules/bitview-client/index.js:1457](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1457)
 
 What the values measure, when documented: the series' own unit, else its value type's
   (e.g. "A duration in days.")

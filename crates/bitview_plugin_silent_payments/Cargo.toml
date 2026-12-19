@@ -4,7 +4,7 @@ description = "BIP352 silent payments: each eligible transaction's tweak, the da
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-homepage = "https://bitview.dev"
+homepage.workspace = true
 repository.workspace = true
 
 [dependencies]

@@ -6,7 +6,7 @@
 
 # Interface: BlockTemplate
 
-Defined in: [modules/bitview-client/index.js:374](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L374)
+Defined in: [modules/bitview-client/index.js:374](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L374)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:374](https://github.com/bitcoinrese
 
 > **bits**: `string`
 
-Defined in: [modules/bitview-client/index.js:391](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L391)
+Defined in: [modules/bitview-client/index.js:391](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L391)
 
 The compact target, as 8 hex digits.
 
@@ -24,7 +24,7 @@ The compact target, as 8 hex digits.
 
 > **coinbaseaux**: `object`
 
-Defined in: [modules/bitview-client/index.js:381](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L381)
+Defined in: [modules/bitview-client/index.js:381](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L381)
 
 Data to put in the coinbase's script: none.
 
@@ -38,7 +38,7 @@ Data to put in the coinbase's script: none.
 
 > **coinbasevalue**: `number`
 
-Defined in: [modules/bitview-client/index.js:382](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L382)
+Defined in: [modules/bitview-client/index.js:382](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L382)
 
 What the coinbase may pay: the subsidy at `height` plus every transaction's fee (sats).
 
@@ -48,7 +48,7 @@ What the coinbase may pay: the subsidy at `height` plus every transaction's fee 
 
 > **curtime**: `number`
 
-Defined in: [modules/bitview-client/index.js:390](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L390)
+Defined in: [modules/bitview-client/index.js:390](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L390)
 
 The block time to use: now, or `mintime` if later.
 
@@ -58,7 +58,7 @@ The block time to use: now, or `mintime` if later.
 
 > **defaultWitnessCommitment**: `string`
 
-Defined in: [modules/bitview-client/index.js:393](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L393)
+Defined in: [modules/bitview-client/index.js:393](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L393)
 
 The coinbase output committing to the transactions' witnesses (BIP 141), as script hex.
 
@@ -68,7 +68,7 @@ The coinbase output committing to the transactions' witnesses (BIP 141), as scri
 
 > **height**: `number`
 
-Defined in: [modules/bitview-client/index.js:392](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L392)
+Defined in: [modules/bitview-client/index.js:392](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L392)
 
 ***
 
@@ -76,7 +76,7 @@ Defined in: [modules/bitview-client/index.js:392](https://github.com/bitcoinrese
 
 > **mintime**: `number`
 
-Defined in: [modules/bitview-client/index.js:384](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L384)
+Defined in: [modules/bitview-client/index.js:384](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L384)
 
 The earliest valid `curtime`: the median time past plus one second.
 
@@ -86,7 +86,7 @@ The earliest valid `curtime`: the median time past plus one second.
 
 > **mutable**: `string`[]
 
-Defined in: [modules/bitview-client/index.js:385](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L385)
+Defined in: [modules/bitview-client/index.js:385](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L385)
 
 What the client may change: the time, the transactions, the previous block.
 
@@ -96,7 +96,7 @@ What the client may change: the time, the transactions, the previous block.
 
 > **noncerange**: `string`
 
-Defined in: [modules/bitview-client/index.js:386](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L386)
+Defined in: [modules/bitview-client/index.js:386](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L386)
 
 ***
 
@@ -104,7 +104,7 @@ Defined in: [modules/bitview-client/index.js:386](https://github.com/bitcoinrese
 
 > **previousblockhash**: `string`
 
-Defined in: [modules/bitview-client/index.js:379](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L379)
+Defined in: [modules/bitview-client/index.js:379](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L379)
 
 ***
 
@@ -112,7 +112,7 @@ Defined in: [modules/bitview-client/index.js:379](https://github.com/bitcoinrese
 
 > **rules**: `string`[]
 
-Defined in: [modules/bitview-client/index.js:376](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L376)
+Defined in: [modules/bitview-client/index.js:376](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L376)
 
 The rules the template follows: `!` marks one a client must understand.
 
@@ -122,7 +122,7 @@ The rules the template follows: `!` marks one a client must understand.
 
 > **sigoplimit**: `number`
 
-Defined in: [modules/bitview-client/index.js:387](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L387)
+Defined in: [modules/bitview-client/index.js:387](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L387)
 
 Consensus limits for the whole block, coinbase included.
 
@@ -132,7 +132,7 @@ Consensus limits for the whole block, coinbase included.
 
 > **sizelimit**: `number`
 
-Defined in: [modules/bitview-client/index.js:388](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L388)
+Defined in: [modules/bitview-client/index.js:388](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L388)
 
 ***
 
@@ -140,7 +140,7 @@ Defined in: [modules/bitview-client/index.js:388](https://github.com/bitcoinrese
 
 > **target**: `string`
 
-Defined in: [modules/bitview-client/index.js:383](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L383)
+Defined in: [modules/bitview-client/index.js:383](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L383)
 
 The proof-of-work target, as 64 hex digits.
 
@@ -150,7 +150,7 @@ The proof-of-work target, as 64 hex digits.
 
 > **transactions**: [`BlockTemplateTransaction`](BlockTemplateTransaction.md)[]
 
-Defined in: [modules/bitview-client/index.js:380](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L380)
+Defined in: [modules/bitview-client/index.js:380](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L380)
 
 The transactions, every parent before its children.
 
@@ -160,7 +160,7 @@ The transactions, every parent before its children.
 
 > **vbavailable**: `object`
 
-Defined in: [modules/bitview-client/index.js:377](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L377)
+Defined in: [modules/bitview-client/index.js:377](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L377)
 
 BIP 9 deployments the client may signal: none.
 
@@ -174,7 +174,7 @@ BIP 9 deployments the client may signal: none.
 
 > **vbrequired**: `number`
 
-Defined in: [modules/bitview-client/index.js:378](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L378)
+Defined in: [modules/bitview-client/index.js:378](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L378)
 
 Version bits the client must set: none.
 
@@ -184,7 +184,7 @@ Version bits the client must set: none.
 
 > **version**: `number`
 
-Defined in: [modules/bitview-client/index.js:375](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L375)
+Defined in: [modules/bitview-client/index.js:375](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L375)
 
 The block version: BIP 9 version bits, no deployment signaled.
 
@@ -194,4 +194,4 @@ The block version: BIP 9 version bits, no deployment signaled.
 
 > **weightlimit**: `number`
 
-Defined in: [modules/bitview-client/index.js:389](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L389)
+Defined in: [modules/bitview-client/index.js:389](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L389)

@@ -6,7 +6,7 @@
 
 # Interface: MempoolTxSummary
 
-Defined in: [modules/bitview-client/index.js:942](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L942)
+Defined in: [modules/bitview-client/index.js:942](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L942)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:942](https://github.com/bitcoinrese
 
 > **fee**: `number`
 
-Defined in: [modules/bitview-client/index.js:944](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L944)
+Defined in: [modules/bitview-client/index.js:944](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L944)
 
 Transaction fee (sats)
 
@@ -24,7 +24,7 @@ Transaction fee (sats)
 
 > **txid**: `string`
 
-Defined in: [modules/bitview-client/index.js:943](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L943)
+Defined in: [modules/bitview-client/index.js:943](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L943)
 
 ***
 
@@ -32,7 +32,7 @@ Defined in: [modules/bitview-client/index.js:943](https://github.com/bitcoinrese
 
 > **value**: `number`
 
-Defined in: [modules/bitview-client/index.js:946](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L946)
+Defined in: [modules/bitview-client/index.js:946](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L946)
 
 Total output value (sats)
 
@@ -42,6 +42,6 @@ Total output value (sats)
 
 > **vsize**: `number`
 
-Defined in: [modules/bitview-client/index.js:945](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L945)
+Defined in: [modules/bitview-client/index.js:945](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L945)
 
 Virtual size (vbytes)

@@ -6,7 +6,7 @@
 
 # Interface: OracleAmount
 
-Defined in: [modules/bitview-client/index.js:1016](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1016)
+Defined in: [modules/bitview-client/index.js:1016](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1016)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:1016](https://github.com/bitcoinres
 
 > **dollars**: `number`
 
-Defined in: [modules/bitview-client/index.js:1017](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1017)
+Defined in: [modules/bitview-client/index.js:1017](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1017)
 
 The amount, in dollars.
 
@@ -24,6 +24,6 @@ The amount, in dollars.
 
 > **offset**: `number`
 
-Defined in: [modules/bitview-client/index.js:1018](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1018)
+Defined in: [modules/bitview-client/index.js:1018](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1018)
 
 Its bin minus $100's: `round(log10(dollars / 100) * 200)`.

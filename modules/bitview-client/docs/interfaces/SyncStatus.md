@@ -6,7 +6,7 @@
 
 # Interface: SyncStatus
 
-Defined in: [modules/bitview-client/index.js:1507](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1507)
+Defined in: [modules/bitview-client/index.js:1507](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1507)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:1507](https://github.com/bitcoinres
 
 > **blocksBehind**: `number`
 
-Defined in: [modules/bitview-client/index.js:1512](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1512)
+Defined in: [modules/bitview-client/index.js:1512](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1512)
 
 Number of blocks behind the tip
 
@@ -24,7 +24,7 @@ Number of blocks behind the tip
 
 > **computedHeight**: `number`
 
-Defined in: [modules/bitview-client/index.js:1509](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1509)
+Defined in: [modules/bitview-client/index.js:1509](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1509)
 
 Height of the last computed block (series)
 
@@ -34,7 +34,7 @@ Height of the last computed block (series)
 
 > **indexedHeight**: `number`
 
-Defined in: [modules/bitview-client/index.js:1508](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1508)
+Defined in: [modules/bitview-client/index.js:1508](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1508)
 
 Height of the last indexed block
 
@@ -44,7 +44,7 @@ Height of the last indexed block
 
 > **lastIndexedAt**: `string`
 
-Defined in: [modules/bitview-client/index.js:1513](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1513)
+Defined in: [modules/bitview-client/index.js:1513](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1513)
 
 Human-readable timestamp of the last indexed block (ISO 8601)
 
@@ -54,7 +54,7 @@ Human-readable timestamp of the last indexed block (ISO 8601)
 
 > **lastIndexedAtUnix**: `number`
 
-Defined in: [modules/bitview-client/index.js:1514](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1514)
+Defined in: [modules/bitview-client/index.js:1514](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1514)
 
 Unix timestamp of the last indexed block
 
@@ -64,7 +64,7 @@ Unix timestamp of the last indexed block
 
 > **tipHeight**: `number`
 
-Defined in: [modules/bitview-client/index.js:1510](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1510)
+Defined in: [modules/bitview-client/index.js:1510](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1510)
 
 Height of the Bitcoin node's chain tip, as the server last saw it (it looks for a new tip
   every second)

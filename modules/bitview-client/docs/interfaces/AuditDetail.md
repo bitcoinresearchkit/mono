@@ -6,7 +6,7 @@
 
 # Interface: AuditDetail
 
-Defined in: [modules/bitview-client/index.js:79](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L79)
+Defined in: [modules/bitview-client/index.js:79](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L79)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:79](https://github.com/bitcoinresea
 
 > **acceleratedTxs**: `string`[]
 
-Defined in: [modules/bitview-client/index.js:94](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L94)
+Defined in: [modules/bitview-client/index.js:94](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L94)
 
 ***
 
@@ -22,7 +22,7 @@ Defined in: [modules/bitview-client/index.js:94](https://github.com/bitcoinresea
 
 > **addedTxs**: `string`[]
 
-Defined in: [modules/bitview-client/index.js:89](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L89)
+Defined in: [modules/bitview-client/index.js:89](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L89)
 
 ***
 
@@ -30,7 +30,7 @@ Defined in: [modules/bitview-client/index.js:89](https://github.com/bitcoinresea
 
 > **expectedFees**: `number`
 
-Defined in: [modules/bitview-client/index.js:85](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L85)
+Defined in: [modules/bitview-client/index.js:85](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L85)
 
 ***
 
@@ -38,7 +38,7 @@ Defined in: [modules/bitview-client/index.js:85](https://github.com/bitcoinresea
 
 > **expectedWeight**: `number`
 
-Defined in: [modules/bitview-client/index.js:86](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L86)
+Defined in: [modules/bitview-client/index.js:86](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L86)
 
 ***
 
@@ -46,7 +46,7 @@ Defined in: [modules/bitview-client/index.js:86](https://github.com/bitcoinresea
 
 > **freshTxs**: `string`[]
 
-Defined in: [modules/bitview-client/index.js:91](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L91)
+Defined in: [modules/bitview-client/index.js:91](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L91)
 
 ***
 
@@ -54,7 +54,7 @@ Defined in: [modules/bitview-client/index.js:91](https://github.com/bitcoinresea
 
 > **fullrbfTxs**: `string`[]
 
-Defined in: [modules/bitview-client/index.js:93](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L93)
+Defined in: [modules/bitview-client/index.js:93](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L93)
 
 ***
 
@@ -62,7 +62,7 @@ Defined in: [modules/bitview-client/index.js:93](https://github.com/bitcoinresea
 
 > **height**: `number`
 
-Defined in: [modules/bitview-client/index.js:81](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L81)
+Defined in: [modules/bitview-client/index.js:81](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L81)
 
 ***
 
@@ -70,7 +70,7 @@ Defined in: [modules/bitview-client/index.js:81](https://github.com/bitcoinresea
 
 > **id**: `string`
 
-Defined in: [modules/bitview-client/index.js:82](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L82)
+Defined in: [modules/bitview-client/index.js:82](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L82)
 
 ***
 
@@ -78,7 +78,7 @@ Defined in: [modules/bitview-client/index.js:82](https://github.com/bitcoinresea
 
 > **matchRate**: `number`
 
-Defined in: [modules/bitview-client/index.js:84](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L84)
+Defined in: [modules/bitview-client/index.js:84](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L84)
 
 ***
 
@@ -86,7 +86,7 @@ Defined in: [modules/bitview-client/index.js:84](https://github.com/bitcoinresea
 
 > **missingTxs**: `string`[]
 
-Defined in: [modules/bitview-client/index.js:88](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L88)
+Defined in: [modules/bitview-client/index.js:88](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L88)
 
 ***
 
@@ -94,7 +94,7 @@ Defined in: [modules/bitview-client/index.js:88](https://github.com/bitcoinresea
 
 > **prioritizedTxs**: `string`[]
 
-Defined in: [modules/bitview-client/index.js:90](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L90)
+Defined in: [modules/bitview-client/index.js:90](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L90)
 
 ***
 
@@ -102,7 +102,7 @@ Defined in: [modules/bitview-client/index.js:90](https://github.com/bitcoinresea
 
 > **sigopTxs**: `string`[]
 
-Defined in: [modules/bitview-client/index.js:92](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L92)
+Defined in: [modules/bitview-client/index.js:92](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L92)
 
 ***
 
@@ -110,7 +110,7 @@ Defined in: [modules/bitview-client/index.js:92](https://github.com/bitcoinresea
 
 > **timestamp**: `number`
 
-Defined in: [modules/bitview-client/index.js:83](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L83)
+Defined in: [modules/bitview-client/index.js:83](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L83)
 
 ***
 
@@ -118,7 +118,7 @@ Defined in: [modules/bitview-client/index.js:83](https://github.com/bitcoinresea
 
 > **unseenTxs**: `string`[]
 
-Defined in: [modules/bitview-client/index.js:87](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L87)
+Defined in: [modules/bitview-client/index.js:87](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L87)
 
 ***
 
@@ -126,4 +126,4 @@ Defined in: [modules/bitview-client/index.js:87](https://github.com/bitcoinresea
 
 > **version**: `number`
 
-Defined in: [modules/bitview-client/index.js:80](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L80)
+Defined in: [modules/bitview-client/index.js:80](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L80)

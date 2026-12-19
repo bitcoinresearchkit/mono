@@ -8,6 +8,6 @@
 
 > **P2PKHAddressIndex** = [`TypeIndex`](TypeIndex.md)
 
-Defined in: [modules/bitview-client/index.js:1158](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1158)
+Defined in: [modules/bitview-client/index.js:1158](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1158)
 
 ## Type Parameters

@@ -8,6 +8,6 @@
 
 > **P2PK65Bytes** = `string`
 
-Defined in: [modules/bitview-client/index.js:1153](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L1153)
+Defined in: [modules/bitview-client/index.js:1153](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L1153)
 
 ## Type Parameters

@@ -8,7 +8,7 @@
 
 > **CreationCohort**\<`A`, `B`, `C`, `D`, `E`, `F`\> = `object`
 
-Defined in: [modules/bitview-client/index.js:4874](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L4874)
+Defined in: [modules/bitview-client/index.js:4874](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L4874)
 
 ## Type Parameters
 

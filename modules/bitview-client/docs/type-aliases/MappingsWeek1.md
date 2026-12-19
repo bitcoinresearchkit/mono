@@ -8,7 +8,7 @@
 
 > **MappingsWeek1** = `object`
 
-Defined in: [modules/bitview-client/index.js:6560](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L6560)
+Defined in: [modules/bitview-client/index.js:6560](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L6560)
 
 ## Type Parameters
 

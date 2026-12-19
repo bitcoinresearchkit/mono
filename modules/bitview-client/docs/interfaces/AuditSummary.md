@@ -6,7 +6,7 @@
 
 # Interface: AuditSummary
 
-Defined in: [modules/bitview-client/index.js:111](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L111)
+Defined in: [modules/bitview-client/index.js:111](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L111)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [modules/bitview-client/index.js:111](https://github.com/bitcoinrese
 
 > **expectedFees**: `number`
 
-Defined in: [modules/bitview-client/index.js:117](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L117)
+Defined in: [modules/bitview-client/index.js:117](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L117)
 
 ***
 
@@ -22,7 +22,7 @@ Defined in: [modules/bitview-client/index.js:117](https://github.com/bitcoinrese
 
 > **expectedWeight**: `number`
 
-Defined in: [modules/bitview-client/index.js:118](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L118)
+Defined in: [modules/bitview-client/index.js:118](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L118)
 
 ***
 
@@ -30,7 +30,7 @@ Defined in: [modules/bitview-client/index.js:118](https://github.com/bitcoinrese
 
 > **height**: `number`
 
-Defined in: [modules/bitview-client/index.js:113](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L113)
+Defined in: [modules/bitview-client/index.js:113](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L113)
 
 ***
 
@@ -38,7 +38,7 @@ Defined in: [modules/bitview-client/index.js:113](https://github.com/bitcoinrese
 
 > **id**: `string`
 
-Defined in: [modules/bitview-client/index.js:114](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L114)
+Defined in: [modules/bitview-client/index.js:114](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L114)
 
 ***
 
@@ -46,7 +46,7 @@ Defined in: [modules/bitview-client/index.js:114](https://github.com/bitcoinrese
 
 > **matchRate**: `number`
 
-Defined in: [modules/bitview-client/index.js:116](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L116)
+Defined in: [modules/bitview-client/index.js:116](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L116)
 
 ***
 
@@ -54,7 +54,7 @@ Defined in: [modules/bitview-client/index.js:116](https://github.com/bitcoinrese
 
 > **timestamp**: `number`
 
-Defined in: [modules/bitview-client/index.js:115](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L115)
+Defined in: [modules/bitview-client/index.js:115](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L115)
 
 ***
 
@@ -62,4 +62,4 @@ Defined in: [modules/bitview-client/index.js:115](https://github.com/bitcoinrese
 
 > **version**: `number`
 
-Defined in: [modules/bitview-client/index.js:112](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L112)
+Defined in: [modules/bitview-client/index.js:112](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L112)

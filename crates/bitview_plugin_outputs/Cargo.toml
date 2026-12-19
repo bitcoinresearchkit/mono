@@ -4,7 +4,7 @@ description = "Output counts by script type, OP_RETURN value and each output's s
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-homepage = "https://bitview.dev"
+homepage.workspace = true
 repository.workspace = true
 
 [dependencies]

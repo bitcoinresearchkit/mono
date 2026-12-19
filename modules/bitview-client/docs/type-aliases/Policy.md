@@ -8,7 +8,7 @@
 
 > **Policy** = `object`
 
-Defined in: [modules/bitview-client/index.js:5149](https://github.com/bitcoinresearchkit/mono/blob/main/modules/bitview-client/index.js#L5149)
+Defined in: [modules/bitview-client/index.js:5149](https://github.com/bitvieworg/bitview/blob/main/modules/bitview-client/index.js#L5149)
 
 ## Type Parameters
 
