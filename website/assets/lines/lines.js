@@ -91,8 +91,9 @@ const RULES = [
   // Puell's transferred price, the terminal price (21 times it) and PlanB's stock-to-flow price.
   { parts: ["transferred_price", "terminal_price", "stock_to_flow_price"], pattern: /^(?:transferred|terminal|stock_to_flow)_price$/, take: ([id], _, into) => (into.bases.set(id, alone(id)), true) },
   // The published power laws' floors, which the server serves each from its author's own parameters (`burger_power_law_floor`,
-  // Sminston With's refit each day on the closes before it), and their centres (`burger_power_law`).
-  { parts: ["_power_law"], pattern: /^\w+_power_law(?:_floor)?$/, take: ([id], _, into) => (into.bases.set(id, alone(id)), true) },
+  // Sminston With's refit each day on the closes before it), and their centres (`burger_power_law`). Not a power law the
+  // server fits to one of its own series (`active_price_rarity_p5_power_law`): that's no published model.
+  { parts: ["_power_law"], pattern: /^(\w+)_power_law(?:_floor)?$/, take: ([id, of], served, into) => !served.has(of) && (into.bases.set(id, alone(id)), true) },
   // The Rainbow chart's lowest band (a rung of its ladder).
   { parts: ["rainbow_lowest_band"], pattern: /^rainbow_lowest_band$/, take: ([id], _, into) => (into.bases.set(id, alone(id, "band")), true) },
   // Every Bedrock floor (`bedrock_W_M_floor_…`, W its weighting, M its measure, supply or capital; the cost-basis lines
