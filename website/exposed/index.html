@@ -1882,7 +1882,7 @@
     </main>
     <script type="module">
       import { createChart, Marks, Levels, compact, press, rightBlank } from "/modules/bitview-charts/index.js";
-      import { bulk, weekOf, history, sizeWeeks, sizeShares, days, blocks, year, totals, normal, ofYear, running, locks, lastSigned, neverSpent, flows, blockFlows, lockBlocks, landings, exposedBalances, BALANCES, exposure, halfAddresses, hashCost, hiddenSpent, pattern, shortBy, kindDays, latest, inBlock, moved, locked, lastReached, weekAgo, KINDS, NAMES, label, ADDRESSED, YEAR, MONTH, btc, amount, outputs, millions, short, signed, ageGroups, dated, dayMonth, percent } from "/exposed/data.js";
+      import { bulk, totalsOf, weekOf, history, sizeWeeks, sizeShares, days, blocks, year, totals, normal, ofYear, running, locks, lastSigned, neverSpent, flows, blockFlows, lockBlocks, landings, exposedBalances, BALANCES, exposure, halfAddresses, hashCost, hiddenSpent, pattern, shortBy, kindDays, latest, inBlock, moved, locked, lastReached, weekAgo, KINDS, NAMES, label, ADDRESSED, YEAR, MONTH, btc, amount, outputs, millions, short, signed, ageGroups, dated, dayMonth, percent } from "/exposed/data.js";
       import { PAPERS } from "/exposed/papers.js";
       import { T0, T1, TSTEP, STEPS, E0, E1, BITS, RATES, machinesOf, tagged, paperName, perDay, yearOf, firstWords } from "/exposed/first.js";
       /** A paper's machines in plain words: several are quantum computers joined so they work as one. @param {import("./papers.js").Paper} p */
@@ -3167,7 +3167,7 @@
       /** @param {Awaited<ReturnType<typeof neverSpent>>} got */
 
       // Each of the past 13 weeks, what became exposed (over the line) and what became hidden (under it), over a usual
-      // week of the 52 before: the served running totals at each week's end, Monday to Sunday, the latest week running.
+      // week of the 52 before: the served week totals, Monday to Sunday, the latest week running.
       const WEEKS = 13, USUAL_WEEKS = 52, WEEK_S = 7 * 86400;
       /** A value `p` of the way up a column. @param {Float64Array} of @param {number} p */
       const quantile = (of, p) => {
@@ -3175,14 +3175,13 @@
         return sorted[lo] + (sorted[Math.min(lo + 1, sorted.length - 1)] - sorted[lo]) * (at - lo);
       };
       const weekCrossings = async () => {
-        const RUN = ["exposed_address_outflow_to_hidden_address_cumulative", "exposed_address_revealed_cumulative", "exposed_address_inflow_cumulative", "exposed_address_outflow_cumulative"];
-        const [date, ...runs] = await bulk(["date", ...RUN], "week1", -(WEEKS + USUAL_WEEKS + 1));
-        if (date.data.length !== WEEKS + USUAL_WEEKS + 1 || runs.some((r) => r.data.length !== date.data.length)) throw new Error(`exposed: ${date.data.length - 1} of the past ${WEEKS + USUAL_WEEKS} weeks came`);
-        const week = (/** @type {number} */ k) => Float64Array.from({ length: WEEKS + USUAL_WEEKS }, (_, i) => runs[k].data[i + 1] - runs[k].data[i]);
+        const FLOWS = ["exposed_address_outflow_to_hidden_address", "exposed_address_revealed", "exposed_address_inflow", "exposed_address_outflow"];
+        const [date, ...runs] = await bulk(["date", ...FLOWS], "week1", -(WEEKS + USUAL_WEEKS));
+        if (date.data.length !== WEEKS + USUAL_WEEKS || runs.some((r) => r.data.length !== date.data.length)) throw new Error(`exposed: ${date.data.length} of the past ${WEEKS + USUAL_WEEKS} weeks came`);
+        const week = (/** @type {number} */ k) => totalsOf(runs[k], FLOWS[k], "week1");
         // (Paid in: what exposed addresses were paid less what they paid one another, so from hidden addresses and miners;
         // with it a week's up less its down is the exposed supply's change.)
         const down = week(0), revealed = week(1), inflow = week(2), out = week(3), up = revealed.map((v, i) => v + inflow[i] - (out[i] - down[i]));
-        if ([...up, ...down].some((v) => v !== v)) throw new Error("exposed: a week's crossings came with a gap");
         const usual = (/** @type {Float64Array} */ of) => [0.25, 0.75].map((p) => quantile(of.subarray(0, USUAL_WEEKS), p));
         return { monday: /** @type {string[]} */ (date.data.slice(-WEEKS)), up: up.slice(USUAL_WEEKS), down: down.slice(USUAL_WEEKS), usualUp: usual(up), usualDown: usual(down) };
       };
