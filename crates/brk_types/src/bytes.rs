@@ -4,6 +4,17 @@ use bitcoin::{Opcode, Script, opcodes::all::OP_PUSHBYTES_0, script::Instruction}
 
 const HEX: &[u8; 16] = b"0123456789abcdef";
 
+/// 512-byte LUT mapping each byte to its two lowercase hex ASCII bytes.
+const HEX_PAIRS: [[u8; 2]; 256] = {
+    let mut table = [[0u8; 2]; 256];
+    let mut i = 0;
+    while i < 256 {
+        table[i] = [HEX[i >> 4], HEX[i & 0x0f]];
+        i += 1;
+    }
+    table
+};
+
 /// Appends `bytes` as lowercase hex.
 #[inline]
 pub fn push_hex(bytes: &[u8], buf: &mut Vec<u8>) {
@@ -18,7 +29,7 @@ pub fn push_hex(bytes: &[u8], buf: &mut Vec<u8>) {
 fn write_hex(bytes: &[u8], out: &mut [u8]) {
     debug_assert_eq!(out.len(), bytes.len() * 2, "hex output is twice its input");
     for (pair, &byte) in out.as_chunks_mut::<2>().0.iter_mut().zip(bytes) {
-        *pair = [HEX[usize::from(byte >> 4)], HEX[usize::from(byte & 0x0f)]];
+        *pair = HEX_PAIRS[usize::from(byte)];
     }
 }
 
@@ -26,10 +37,11 @@ fn write_hex(bytes: &[u8], out: &mut [u8]) {
 /// and block hashes).
 #[inline]
 pub fn reversed_hex(bytes: &[u8; 32]) -> [u8; 64] {
-    std::array::from_fn(|i| {
-        let byte = bytes[31 - i / 2];
-        HEX[usize::from(if i % 2 == 0 { byte >> 4 } else { byte & 0x0f })]
-    })
+    let mut out = [0u8; 64];
+    for (pair, &byte) in out.as_chunks_mut::<2>().0.iter_mut().zip(bytes.iter().rev()) {
+        *pair = HEX_PAIRS[usize::from(byte)];
+    }
+    out
 }
 
 /// Writes `bytes` as lowercase hex, a stack buffer at a time: each write costs a formatter call,

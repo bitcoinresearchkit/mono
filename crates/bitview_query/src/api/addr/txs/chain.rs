@@ -1,6 +1,6 @@
 use bitview_plugin_indexer::SafeLengths;
 use bitview_primitives::TypeIndex;
-use brk_types::{Address, BlockHash, Height, OutputType, Transaction, TxIndex, Txid};
+use brk_types::{Address, BlockHash, Height, OutputType, TxIndex, Txid};
 
 use crate::{Error, Query, ReadPin, Result, api::addr::parse_addr};
 
@@ -52,12 +52,15 @@ impl Query {
         }
     }
 
-    /// Load a previously resolved page after confirming its chain anchor survived.
-    pub fn addr_txs_chain_resolved(
+    /// Load and stream a previously resolved page directly to JSON bytes.
+    pub fn addr_txs_chain_json_resolved(
         &self,
         resolved: ResolvedAddrChainTxs,
-    ) -> Result<Vec<Transaction>> {
-        self.addr_txs_chain_pinned(resolved, &self.pin_safe_lengths()?)
+    ) -> Result<Vec<u8>> {
+        let mut out = vec![b'['];
+        self.write_addr_txs_chain_pinned(resolved, &self.pin_safe_lengths()?, &mut out, false)?;
+        out.push(b']');
+        Ok(out)
     }
 
     /// The confirmed transactions of an address `pin` holds, oldest first: those before
@@ -146,14 +149,16 @@ impl Query {
         })
     }
 
-    pub(crate) fn addr_txs_chain_pinned(
+    pub(crate) fn write_addr_txs_chain_pinned(
         &self,
         resolved: ResolvedAddrChainTxs,
         guard: &ReadPin,
-    ) -> Result<Vec<Transaction>> {
+        out: &mut Vec<u8>,
+        leading_comma: bool,
+    ) -> Result<()> {
         if let Some(height) = resolved.anchor_height {
             self.validate_block_at_height(&resolved.activity_anchor, height, guard)?;
         }
-        self.transactions_at_indices(&resolved.txindices, guard)
+        self.write_transactions_json_at_indices(&resolved.txindices, guard, out, leading_comma)
     }
 }

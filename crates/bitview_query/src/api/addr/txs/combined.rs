@@ -1,8 +1,6 @@
-use std::sync::Arc;
-
 use bitview_plugin_indexer::SafeLengths;
 use brk_mempool::PublishedTx;
-use brk_types::{Address, Transaction, Txid};
+use brk_types::{Address, Txid};
 
 use super::ResolvedAddrChainTxs;
 use crate::{
@@ -114,21 +112,30 @@ impl Query {
         })
     }
 
-    pub fn addr_txs_resolved(&self, resolved: ResolvedAddrTxs) -> Result<Vec<Arc<Transaction>>> {
+    /// Load and stream a previously resolved address page directly to JSON bytes, combining
+    /// in-memory mempool transactions with zero-copy `.blk`-wire confirmed transactions.
+    pub fn addr_txs_json_resolved(&self, resolved: ResolvedAddrTxs) -> Result<Vec<u8>> {
         let ResolvedAddrTxs {
             guard,
             mempool,
             chain,
         } = resolved;
-        let mut txs: Vec<Arc<Transaction>> =
-            mempool.into_iter().map(|published| published.tx).collect();
-        if let Some(chain) = chain {
-            txs.extend(
-                self.addr_txs_chain_pinned(chain, &self.read_pin(guard))?
-                    .into_iter()
-                    .map(Arc::new),
-            );
+        let mut out = vec![b'['];
+        for (n, published) in mempool.iter().enumerate() {
+            if n > 0 {
+                out.push(b',');
+            }
+            published.tx.write_json(&mut out);
         }
-        Ok(txs)
+        if let Some(chain) = chain {
+            self.write_addr_txs_chain_pinned(
+                chain,
+                &self.read_pin(guard),
+                &mut out,
+                !mempool.is_empty(),
+            )?;
+        }
+        out.push(b']');
+        Ok(out)
     }
 }

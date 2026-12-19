@@ -193,9 +193,9 @@ impl OutputType {
 /// Bitcoin Core's `Solver` (`src/script/solver.cpp`), with its `WITNESS_UNKNOWN` and
 /// `NONSTANDARD` both `UnknownScript`, and the empty script, nonstandard to Core, apart as
 /// `EmptyScript`.
-impl From<&ScriptBuf> for OutputType {
+impl From<&Script> for OutputType {
     #[inline]
-    fn from(script: &ScriptBuf) -> Self {
+    fn from(script: &Script) -> Self {
         let bytes = script.as_bytes();
 
         match bytes.len() {
@@ -236,6 +236,13 @@ impl From<&ScriptBuf> for OutputType {
             _ if is_multisig(script) => Self::P2MS,
             _ => Self::UnknownScript,
         }
+    }
+}
+
+impl From<&ScriptBuf> for OutputType {
+    #[inline]
+    fn from(script: &ScriptBuf) -> Self {
+        Self::from(script.as_script())
     }
 }
 

@@ -2,7 +2,7 @@ use std::{any::Any, ops::Range};
 
 use bitview_primitives::{BlockHashPrefix, Boolean, Count, Index, SeriesName};
 use bitview_vecs::CachedSeries;
-use brk_types::{Height, TxIndex, txs_json};
+use brk_types::{Height, TxIndex};
 use vecdb::{PcoVec, ReadableVec, Ro, StorageMode, VecIndex, i64_to_usize};
 
 use crate::{
@@ -161,8 +161,10 @@ impl Query {
             indexes.drain(..before);
             indexes.truncate(range.len());
         }
-        let txs = txs_json(&self.transactions_at_indices(&indexes, &pin.pin)?);
-        let head = format!("{{\"start\":{},\"end\":{},\"txs\":", range.start, range.end);
-        Ok([head.as_bytes(), &txs, b"}"].concat())
+        let mut out =
+            format!("{{\"start\":{},\"end\":{},\"txs\":[", range.start, range.end).into_bytes();
+        self.write_transactions_json_at_indices(&indexes, &pin.pin, &mut out, false)?;
+        out.extend_from_slice(b"]}");
+        Ok(out)
     }
 }

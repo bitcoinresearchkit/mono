@@ -9,7 +9,7 @@ use bitview_types::{
     AddressBreakdown, AddressExposed, AddressHashPrefixMatches, AddressStats, AddressValidation, ErrorCode,
     ExposedBalances, Utxo,
 };
-use brk_types::{Address, AddressOutputType, Transaction, Txid, txs_json};
+use brk_types::{Address, AddressOutputType, Transaction, Txid};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
@@ -135,7 +135,7 @@ impl AppState {
             let settled = source.is_settled();
             let tag = format!("a-{:x}", *anchor);
             Ok(Answer::new(tag, move |q| {
-                Ok(Content::txs(&q.addr_txs_chain_resolved(source)?))
+                Ok(Content::new(JSON, q.addr_txs_chain_json_resolved(source)?))
             })
             .settled(settled))
         })
@@ -297,11 +297,7 @@ async fn serve_txs(
                 let (identity, settled) = (resolved.identity(), resolved.is_settled());
                 Ok((resolved, identity, settled))
             },
-            |q, resolved| {
-                Ok(txs_json(
-                    q.addr_txs_resolved(resolved)?.iter().map(|tx| &**tx),
-                ))
-            },
+            |q, resolved| q.addr_txs_json_resolved(resolved),
         )
         .await
 }

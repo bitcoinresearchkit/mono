@@ -1,12 +1,9 @@
-use bitcoin::{
-    PubkeyHash, Script, ScriptBuf, ScriptHash, Transaction, TxIn, WPubkeyHash, WScriptHash, Weight,
-    consensus::deserialize, hashes::Hash,
-};
+use bitcoin::{Script, ScriptBuf, Transaction, Weight, consensus::deserialize};
 use bitview_primitives::{Index40, Lengths, TxOutIndex, TypeIndex};
 use brk_error::{Error, Result};
 use brk_types::{
-    BlkPosition, OutputType, ReadBlock, Sats, TxIndex, TxOut, Txid, TxidPrefix, Vout, hash160,
-    sha256,
+    AddressBytes, BlkPosition, OutputType, PrevoutScript, RawWitness, Sats, TxIndex, TxOut, Txid,
+    TxidPrefix, Vout, hash160, sha256,
 };
 use rapidhash::RapidHashMap;
 use vecdb::{BytesVecReader, ReadableVec, Ro, StorageMode};
@@ -35,27 +32,16 @@ impl<M: StorageMode> Indexer<M> {
         decode_tx(&self.read_tx_bytes_at(position, size)?)
     }
 
-    /// Indexed transactions, decoded with their txids, from the positions and sizes the caller
-    /// read: their bytes are read as one batch ([`brk_reader::Reader::read_raw_batch`]) and each
-    /// txid is hashed directly from the raw consensus bytes via hardware SHA-256 without
-    /// re-serializing the decoded transaction.
-    pub fn read_txs_at(&self, places: &[(BlkPosition, usize)]) -> Result<Vec<(Txid, Transaction)>> {
+    /// Indexed transactions' raw consensus bytes as the block files hold them, read as one batch
+    /// without decoding into `bitcoin::Transaction`.
+    pub fn read_tx_bytes_batch(&self, places: &[(BlkPosition, usize)]) -> Result<Vec<Vec<u8>>> {
         debug_assert!(
             places
                 .iter()
                 .all(|&(_, size)| size as u64 <= Weight::MAX_BLOCK.to_wu()),
             "a transaction larger than a block is a corrupt column"
         );
-        let raw = self.reader().read_raw_batch(places)?;
-        raw.iter()
-            .map(|bytes| {
-                let tx = decode_tx(bytes)?;
-                let (txid, _) = ReadBlock::hash_raw_tx(bytes, &tx);
-                let txid = Txid::from(txid);
-                debug_assert_eq!(txid, Txid::from(tx.compute_txid()));
-                Ok((txid, tx))
-            })
-            .collect()
+        self.reader().read_raw_batch(places)
     }
 
     /// Where the block files hold an indexed transaction, and how many bytes of it.
@@ -164,7 +150,7 @@ impl Indexer<Ro> {
             // A large value is a second lookup; spent in between, it misses like the entry.
             let value = self.stores().utxos().value(&key, &utxo).ok()?;
             let script_pubkey = scripts
-                .get(tx_index, vout, output_type, type_index, value)
+                .get_script_buf(tx_index, vout, output_type, type_index, value)
                 .ok()?;
             Some(TxOut::from((script_pubkey, value)))
         };
@@ -206,7 +192,7 @@ impl Indexer<Ro> {
                     return None;
                 }
                 let script_pubkey = scripts
-                    .get(prev_tx_index, vout, output_type, type_index, value)
+                    .get_script_buf(prev_tx_index, vout, output_type, type_index, value)
                     .ok()?;
                 Some(((prev_txid, vout), TxOut::from((script_pubkey, value))))
             }));
@@ -267,32 +253,34 @@ impl OutputRanges {
     }
 }
 
-/// The script of the output `input` spends, rebuilt from what the spend reveals, for the types
-/// whose script commits to a hash consensus checks against the spend: the scriptSig's last push
-/// for P2PKH (the key) and P2SH (the redeem script, whatever it holds: wrapped segwit,
+/// The script of the output an input spends, rebuilt directly from its raw `.blk` slices for the
+/// types whose script commits to a hash consensus checks against the spend: the scriptSig's last
+/// push for P2PKH (the key) and P2SH (the redeem script, whatever it holds: wrapped segwit,
 /// multisig), witness item 1 for P2WPKH, the last witness item for P2WSH. Exact for every input
 /// in the chain (3.57 billion, checked 2026-11-18), and a hash instead of a random read of the
 /// address store. `None` for every other type (P2TR, P2A, P2PK, bare multisig, unknown) and for
 /// a scriptSig that isn't push-only (`OP_1`-`OP_16` included) or a witness of another shape: the
 /// caller reads those with [`OutputScripts::get`].
-pub fn revealed_script(output_type: OutputType, input: &TxIn) -> Option<ScriptBuf> {
-    let last_push = || input.script_sig.redeem_script().map(Script::as_bytes);
-    let witness = &input.witness;
-    match output_type {
-        OutputType::P2PKH => Some(ScriptBuf::new_p2pkh(&PubkeyHash::from_byte_array(
-            hash160(last_push()?),
-        ))),
-        OutputType::P2SH => Some(ScriptBuf::new_p2sh(&ScriptHash::from_byte_array(hash160(
-            last_push()?,
-        )))),
-        OutputType::P2WPKH if witness.len() == 2 => Some(ScriptBuf::new_p2wpkh(
-            &WPubkeyHash::from_byte_array(hash160(&witness[1])),
-        )),
-        OutputType::P2WSH => Some(ScriptBuf::new_p2wsh(&WScriptHash::from_byte_array(
-            sha256(witness.last()?),
-        ))),
-        _ => None,
-    }
+pub fn revealed_script(
+    output_type: OutputType,
+    script_sig: &[u8],
+    witness: RawWitness<'_>,
+) -> Option<PrevoutScript> {
+    let last_push = || {
+        Script::from_bytes(script_sig)
+            .redeem_script()
+            .map(Script::as_bytes)
+    };
+    let addr = match output_type {
+        OutputType::P2PKH => AddressBytes::P2PKH(hash160(last_push()?).into()),
+        OutputType::P2SH => AddressBytes::P2SH(hash160(last_push()?).into()),
+        OutputType::P2WPKH if witness.len() == 2 => {
+            AddressBytes::P2WPKH(hash160(witness.nth(1)?).into())
+        }
+        OutputType::P2WSH => AddressBytes::P2WSH(sha256(witness.last()?).into()),
+        _ => return None,
+    };
+    Some(PrevoutScript::from_addr_bytes(&addr))
 }
 
 /// The output types whose scripts the indexer does not keep: read from their transaction.
@@ -322,7 +310,7 @@ impl OutputScripts<'_> {
         }
     }
 
-    pub fn get(
+    fn get_script_buf(
         &mut self,
         tx_index: TxIndex,
         vout: Vout,
@@ -330,11 +318,24 @@ impl OutputScripts<'_> {
         type_index: TypeIndex,
         value: Sats,
     ) -> Result<ScriptBuf> {
+        self.get(tx_index, vout, output_type, type_index, value)
+            .map(PrevoutScript::into_script_buf)
+    }
+
+    /// Zero-allocation script reconstruction for standard address and empty scripts.
+    pub fn get(
+        &mut self,
+        tx_index: TxIndex,
+        vout: Vout,
+        output_type: OutputType,
+        type_index: TypeIndex,
+        value: Sats,
+    ) -> Result<PrevoutScript> {
         if output_type == OutputType::EmptyScript {
-            return Ok(ScriptBuf::new());
+            return Ok(PrevoutScript::EMPTY);
         }
         if let Some(addr) = self.addrs.get(output_type, type_index) {
-            return Ok(addr.to_script_pubkey());
+            return Ok(PrevoutScript::from_addr_bytes(&addr));
         }
         if !script_in_parent(output_type) {
             return Err(Error::Internal("Indexed output address missing"));
@@ -347,7 +348,7 @@ impl OutputScripts<'_> {
             .output
             .get(usize::from(vout))
             .filter(|output| output.value.to_sat() == u64::from(value))
-            .map(|output| output.script_pubkey.clone())
+            .map(|output| PrevoutScript::from_slice(output.script_pubkey.as_bytes()))
             .ok_or(Error::Internal(
                 "Indexed output missing from its transaction",
             ))
