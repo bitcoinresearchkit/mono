@@ -20,12 +20,11 @@ pub struct CostBasisMeans<M: StorageMode = Rw> {
 
 #[derive(Traversable)]
 pub struct CostBasisByCoin<M: StorageMode = Rw> {
-    /// The weighted mean; undefined (null) while the cohort holds no supply.
-    #[traversable(lead = "Realized price: what the bitcoin held cost, on average, each coin at the price it last moved at.")]
+    /// The price is undefined (null) while the cohort holds no supply.
+    #[traversable(lead = "Realized price: the average price at which the coins now held last moved (realized cap divided by supply).")]
     pub avg: RealizedPriceWithMvrv<M>,
-    /// Realized price: realized cap divided by supply, the weighted mean; undefined (null) while
-    /// the cohort holds no supply.
-    #[traversable(lead = "Realized price: what the bitcoin held cost, on average, each coin at the price it last moved at.")]
+    /// The price is undefined (null) while the cohort holds no supply.
+    #[traversable(lead = "Realized price: the average price at which the coins now held last moved (realized cap divided by supply).")]
     realized_price: Price<LazyPerBlock<Cents>>,
     /// On the price grid: creation prices rounded to four significant digits of the price in cents
     /// (exact cents under $100, then steps of at most 0.1% up to $42,949,672.94, where higher

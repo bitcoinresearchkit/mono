@@ -18,12 +18,14 @@ pub struct CohortCostBasis<M: StorageMode = Rw> {
 
 #[derive(Clone, Traversable)]
 struct ByCoin {
-    /// The weighted mean; undefined (null) while the cohort holds no supply.
-    avg: Price<LazyPerBlock<Cents>>,
-    /// Realized price: realized cap divided by supply, the weighted mean; undefined (null) while
-    /// the cohort holds no supply.
+    /// The price is undefined (null) while the cohort holds no supply.
     #[traversable(
-        lead = "Realized price: what the bitcoin held cost, on average, each coin at the price it last moved at."
+        lead = "Realized price: the average price at which the coins now held last moved (realized cap divided by supply)."
+    )]
+    avg: Price<LazyPerBlock<Cents>>,
+    /// The price is undefined (null) while the cohort holds no supply.
+    #[traversable(
+        lead = "Realized price: the average price at which the coins now held last moved (realized cap divided by supply)."
     )]
     realized_price: Price<LazyPerBlock<Cents>>,
 }

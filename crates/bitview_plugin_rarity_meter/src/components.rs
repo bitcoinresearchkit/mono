@@ -78,8 +78,7 @@ pub struct BySupply<M: StorageMode = Rw> {
 /// A supply's means and medians.
 #[derive(Traversable)]
 pub struct CohortComponents<M: StorageMode = Rw> {
-    /// Realized price: the satoshi-weighted mean creation price.
-    #[traversable(lead = "Realized price: what the bitcoin held cost, on average.")]
+    #[traversable(lead = "Realized price: the average price at which the coins now held last moved (realized cap divided by supply).")]
     realized_price: Component<M>,
     /// Capitalized price: the mean creation price weighted by value at creation.
     #[traversable(lead = "Capitalized price: what the bitcoin held cost, on average, each coin weighted by the dollars it cost.")]
