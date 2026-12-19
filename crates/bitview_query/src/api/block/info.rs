@@ -124,14 +124,13 @@ impl Query {
         }
         Ok(blocks)
     }
-    /// Capture every column for strictly ascending `heights` under one pin, reusing selected
-    /// prices. All columns are advised together before any is read so the device serves them as
-    /// one batch; the returned builder uses only owned values and immutable block files.
+    /// Capture every column for strictly ascending `heights` under one pin. All columns are
+    /// advised together before any is read so the device serves them as one batch; the returned
+    /// builder uses only owned values and immutable block files.
     pub(super) fn capture_blocks_v1_heights(
         &self,
         heights: Vec<usize>,
         pin: &ReadPin,
-        prices: Vec<Dollars>,
         overlay: Option<(Arc<StaleBlocks>, Vec<Option<brk_mempool::audit::Summary>>)>,
     ) -> Result<impl FnOnce() -> Result<Vec<BlockInfoV1>> + '_> {
         let count = heights.len();
@@ -156,6 +155,7 @@ impl Query {
             plugins.inputs.count.block.prefetch_all_at(&heights);
             plugins.outputs.count.block.prefetch_all_at(&heights);
             plugins.utxo_set.count.height.prefetch_all_at(&heights);
+            plugins.price.spot.cents.height.prefetch_all_at(&heights);
             plugins.transactions.transfer_volume.block.sats.prefetch_all_at(&heights);
             plugins
                 .transactions
@@ -198,6 +198,7 @@ impl Query {
         let input_counts = read_heights(&plugins.inputs.count.block.height, heights, contiguous);
         let output_counts = read_heights(&plugins.outputs.count.block.height, heights, contiguous);
         let utxo_set_sizes = read_heights(&plugins.utxo_set.count.height, heights, contiguous);
+        let prices = read_heights(&plugins.price.spot.cents.height, heights, contiguous);
         let input_volumes = read_heights(
             &plugins.transactions.transfer_volume.block.sats.height,
             heights,
@@ -371,7 +372,7 @@ impl Query {
                     expected_fees: None,
                     expected_weight: None,
                     similarity: None,
-                    price: prices[i].is_finite().then_some(prices[i]),
+                    price: (!prices[i].is_nan()).then(|| Dollars::from(prices[i])),
                 };
 
                 let mut row = BlockInfoV1 {

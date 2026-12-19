@@ -2,7 +2,7 @@ use std::{hash::Hasher, sync::Arc};
 
 use bitview_primitives::PoolSlug;
 use bitview_types::BlockInfoV1;
-use brk_types::{BlockHash, Dollars, Height, TagHasher};
+use brk_types::{BlockHash, Height, TagHasher};
 use vecdb::ReadableVec;
 
 use crate::{
@@ -14,8 +14,6 @@ use crate::{
 pub struct ResolvedPoolBlocks {
     chain: ResolvedBlocks,
     heights: Vec<Height>,
-    /// In the same descending order as the heights.
-    prices: Vec<Dollars>,
     activity_anchor: Option<BlockHash>,
     stale: Arc<StaleBlocks>,
     settled: bool,
@@ -32,9 +30,16 @@ impl ResolvedPoolBlocks {
     /// Identifies the page: the extended rows' identity at the pool's last activity, and the
     /// selected heights, as a reclassification can change older rows at the same anchor.
     pub fn identity(&self) -> u64 {
-        let orphans = self.heights.iter().flat_map(|height| self.stale.at(*height));
+        let orphans = self
+            .heights
+            .iter()
+            .flat_map(|height| self.stale.at(*height));
         let mut hasher = TagHasher::default();
-        hasher.write_u64(blocks_v1_identity(self.activity_anchor, &self.prices, orphans, &self.audits));
+        hasher.write_u64(blocks_v1_identity(
+            self.activity_anchor,
+            orphans,
+            &self.audits,
+        ));
         for height in &self.heights {
             hasher.write_u32(u32::from(*height));
         }
@@ -62,20 +67,6 @@ impl Query {
                 .heights
                 .latest_heights(slug, through.min(tip), limit)
         });
-        let indices: Vec<usize> = heights.iter().rev().map(|height| usize::from(*height)).collect();
-        if let Some(&latest) = heights.first() {
-            self.indexer()
-                .vecs()
-                .blocks
-                .blockhash
-                .prefetch_all_at(&[usize::from(latest)]);
-            self.plugins()
-                .price
-                .spot
-                .cents
-                .height
-                .prefetch_all_at(&indices);
-        }
         let activity_anchor = heights
             .first()
             .map(|height| {
@@ -87,17 +78,6 @@ impl Query {
                     .data()
             })
             .transpose()?;
-        let mut prices = Vec::with_capacity(heights.len());
-        if !heights.is_empty() {
-            self.plugins()
-                .price
-                .spot
-                .cents
-                .height
-                .read_sorted_into_at(&indices, &mut prices);
-            (prices.len() == heights.len()).then_some(()).data()?;
-        }
-        let prices = prices.into_iter().rev().map(Dollars::from).collect();
         let pin = chain.read_pin(self);
         let audits = self.audits_at_heights(&heights, &pin)?;
         drop(pin);
@@ -106,7 +86,6 @@ impl Query {
         Ok(ResolvedPoolBlocks {
             chain,
             heights,
-            prices,
             activity_anchor,
             stale: self.stale_blocks(),
             settled,
@@ -119,11 +98,10 @@ impl Query {
         let ResolvedPoolBlocks {
             chain,
             heights,
-            prices,
             stale,
             audits,
             ..
         } = resolved;
-        chain.build_v1_heights(self, &heights, &prices, stale, &audits)
+        chain.build_v1_heights(self, &heights, stale, &audits)
     }
 }
