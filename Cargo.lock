@@ -1062,6 +1062,7 @@ dependencies = [
  "bytes",
  "itoa",
  "jiff",
+ "memchr",
  "parking_lot",
  "quickmatch",
  "rapidhash",
