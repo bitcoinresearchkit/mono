@@ -1,42 +1,63 @@
 <!doctype html>
-<html lang="en">
+<!-- (data-drawing until the first screen and the parts that grow the page are drawn: home.mjs waits on it before shooting the page, and the place a reload puts back holds till then.) -->
+<html lang="en" data-drawing>
   <head>
     <meta charset="utf-8" />
-    <script src="/assets/launch/launch.js" data-app="Self-hosting"></script>
+    <script src="/assets/launch/launch.js" data-app="Developers"></script>
     <!-- launch -->
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="apple-mobile-web-app-title" content="Bitview" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <!-- /launch -->
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="routes" content="listed" />
     <!-- (What the server writes for each address, the page's and each section's, from page-info.json.gz, which scripts/home.mjs writes from these and the page's headings.) -->
     <!-- page-info-head -->
-    <title>Bitview — self-hosted Bitcoin data server</title>
-    <meta name="description" content="Bitview is a free, open-source Bitcoin data server: on-chain metrics, blocks, mempool and mining data, with charts and an API, at bitview.space or beside your own Bitcoin Core node." />
+    <title>Developers · Bitview</title>
+    <meta name="description" content="An explorer API on mempool.space's paths, the chain's own price, the UTXO set, silent payments, every series and an MCP, computed from the blocks. Free, no key." />
     <link rel="canonical" href="https://bitview.space/dev/" />
     <meta property="og:url" content="https://bitview.space/dev/" />
-    <meta property="og:title" content="Bitview — self-hosted Bitcoin data server" />
-    <meta property="og:description" content="Bitview is a free, open-source Bitcoin data server: on-chain metrics, blocks, mempool and mining data, with charts and an API, at bitview.space or beside your own Bitcoin Core node." />
+    <meta property="og:title" content="Developers · Bitview" />
+    <meta property="og:description" content="An explorer API on mempool.space's paths, the chain's own price, the UTXO set, silent payments, every series and an MCP, computed from the blocks. Free, no key." />
     <!-- /page-info-head -->
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f3ef" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d0d0c" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Bitview" />
     <meta property="og:image" content="https://bitview.space/assets/cards/dev.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:type" content="image/jpeg" />
-    <meta property="og:image:alt" content="Running Bitview: Bitcoin's data on your own node, beside Bitcoin Core" />
+    <meta property="og:image:alt" content="Developers: nine live calls to Bitview's API, each with its answer and its time" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='12'%20fill='%23171512'/%3E%3Cpath%20transform='translate(32%2032)%20scale(31.5)'%20fill='%23f2efe8'%20fill-rule='evenodd'%20d='M-0.6299%20-0.3674L-0.6267%20-0.3841L-0.6172%20-0.4011L-0.6012%20-0.4188L-0.5788%20-0.4373L-0.5501%20-0.4571L-0.5149%20-0.4784L-0.1922%20-0.6647L-0.1553%20-0.6850L-0.1211%20-0.7016L-0.0890%20-0.7145L-0.0585%20-0.7237L-0.0290%20-0.7293L-0.0000%20-0.7311L0.0290%20-0.7293L0.0585%20-0.7237L0.0890%20-0.7145L0.1211%20-0.7016L0.1553%20-0.6850L0.1922%20-0.6647L0.5149%20-0.4784L0.5501%20-0.4571L0.5788%20-0.4373L0.6012%20-0.4188L0.6172%20-0.4011L0.6267%20-0.3841L0.6299%20-0.3674L0.6299%200.3674L0.6267%200.3841L0.6172%200.4011L0.6012%200.4188L0.5788%200.4373L0.5501%200.4571L0.5149%200.4784L0.1922%200.6647L0.1553%200.6850L0.1211%200.7016L0.0890%200.7145L0.0585%200.7237L0.0290%200.7293L0.0000%200.7311L-0.0290%200.7293L-0.0585%200.7237L-0.0890%200.7145L-0.1211%200.7016L-0.1553%200.6850L-0.1922%200.6647L-0.5149%200.4784L-0.5501%200.4571L-0.5788%200.4373L-0.6012%200.4188L-0.6172%200.4011L-0.6267%200.3841L-0.6299%200.3674ZM0.0209%20-0.6291L0.0423%20-0.6251L0.0644%20-0.6184L0.0876%20-0.6090L0.1123%20-0.5970L0.1390%20-0.5824L0.4420%20-0.4074L0.4545%20-0.3979L0.4640%20-0.3854L0.4700%20-0.3709L0.4721%20-0.3554L0.4700%20-0.3399L0.4640%20-0.3254L0.4545%20-0.3129L0.4420%20-0.3034L0.1390%20-0.1284L0.1123%20-0.1138L0.0876%20-0.1017L0.0644%20-0.0924L0.0423%20-0.0857L0.0209%20-0.0817L0.0000%20-0.0804L0.0000%20-0.0804L-0.0000%20-0.0804L-0.0209%20-0.0817L-0.0423%20-0.0857L-0.0644%20-0.0924L-0.0876%20-0.1017L-0.1123%20-0.1138L-0.1390%20-0.1284L-0.4420%20-0.3034L-0.4545%20-0.3129L-0.4640%20-0.3254L-0.4700%20-0.3399L-0.4721%20-0.3554L-0.4700%20-0.3709L-0.4640%20-0.3854L-0.4545%20-0.3979L-0.4420%20-0.4074L-0.1390%20-0.5824L-0.1123%20-0.5970L-0.0876%20-0.6090L-0.0644%20-0.6184L-0.0423%20-0.6251Z'/%3E%3C/svg%3E" />
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg" />
+    <link rel="preload" href="/assets/fonts/GeistMono.dev.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- modules -->
+    <link rel="modulepreload" fetchpriority="low" href="/dev/dev.js" />
+    <!-- /modules -->
     <style>
-      /* motion curves */
-      :root {
-        --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      /* fallback fonts */
+      /* Written by home.mjs from scripts/fallback-fonts.json: local faces given each web face's room while it loads, digits their own. */
+      @font-face {
+        font-family: "Geist Mono Fallback";
+        src: local("Menlo-Regular"), local("Menlo Regular");
+        font-weight: 300 575;
+        size-adjust: 99.66%;
+        ascent-override: 100.84%;
+        descent-override: 29.60%;
+        line-gap-override: 0.00%;
       }
-      /* /motion curves */
+      @font-face {
+        font-family: "Geist Mono Fallback";
+        src: local("Menlo-Bold"), local("Menlo Bold");
+        font-weight: 576 700;
+        size-adjust: 99.66%;
+        ascent-override: 100.84%;
+        descent-override: 29.60%;
+        line-gap-override: 0.00%;
+      }
+      /* /fallback fonts */
       /* craft rules */
       /* Written into every page by home.mjs: headings balance their lines and text pretties its last, so no one-word last
          lines (zero specificity, a page's own text-wrap wins); digits are equal width, so a number that changes never
@@ -61,832 +82,271 @@
         overflow-anchor: none;
       }
       /* /craft rules */
-      :root {
-        color-scheme: light dark;
-        --app: light-dark(#f4f3ef, #0d0d0c);
-        --surface: light-dark(#fbfaf7, #141413);
-        --raised: light-dark(#ebe9e3, #1c1c1a);
-        --ink: light-dark(#121211, #f1f0ec);
-        --text: light-dark(#383732, #c9c7c0);
-        --soft: light-dark(#5f5d56, #a19e96);
-        --faint: light-dark(#6c6a63, #8f8c85);
-        --rule: light-dark(rgb(18 18 17 / 0.14), rgb(241 240 236 / 0.13));
-        --hair: light-dark(rgb(18 18 17 / 0.08), rgb(241 240 236 / 0.07));
-        --accent: light-dark(#ad470b, #ff8a3d);
-        --on-accent: light-dark(#fff8f2, #170b02);
-        --focus: light-dark(rgb(18 18 17 / 0.6), rgb(241 240 236 / 0.6));
-        --sans: -apple-system, system-ui, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
-        --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      @font-face {
+        font-family: "Geist Mono";
+        src: url("/assets/fonts/GeistMono.dev.woff2") format("woff2-variations");
+        font-weight: 300 700;
+        font-display: block;
       }
-
-      /* Written out in OKLab, so canvases get plain colours. */
-      @media (prefers-contrast: more) {
+      :root {
+        --ground: #ffffff;
+        --ink: #0c0c0c;
+        --ink-rgb: 12 12 12;
+        --soft: rgb(var(--ink-rgb) / 0.6);
+        --faint: rgb(var(--ink-rgb) / 0.1);
+        --surface: rgb(var(--ink-rgb) / 0.045);
+        /* AA (4.5:1) on the code boxes' surface too, not just the ground. */
+        --accent: oklch(55% 0.19 43);
+        /* The weave's grey lines: light on dark reads brighter, so dark draws them fainter. */
+        --thread: 0.11;
+        --mono: "Geist Mono", "Geist Mono Fallback", ui-monospace, monospace;
+        --pad: 16px;
+        color-scheme: light dark;
+      }
+      @media (prefers-color-scheme: dark) {
         :root {
-          --text: light-dark(#242421, #dddbd6);
-          --soft: light-dark(#3e3d39, #b9b7b0);
-          --faint: light-dark(#4f4d48, #a4a29b);
-          --rule: light-dark(rgb(18 18 17 / 0.31), rgb(241 240 236 / 0.29));
-          --hair: light-dark(rgb(18 18 17 / 0.18), rgb(241 240 236 / 0.15));
+          --ground: #0a0a0a;
+          --ink: #ececec;
+          --ink-rgb: 236 236 236;
+          --accent: oklch(72% 0.18 50);
+          --thread: 0.08;
         }
       }
-
+      /* Running text and the header's link track 0.01em of their own size: inherited from the page's 16 px, the spacing
+         would be a fixed 0.16 px, wide at 13 and 14. */
+      .lede,
+      .part p,
+      .bar .ref,
+      .onward li a span:first-child {
+        letter-spacing: 0.01em;
+      }
       * {
         box-sizing: border-box;
-      }
-
-      html {
-        scroll-behavior: smooth;
-        scroll-padding-top: 72px;
-
-        @media (prefers-reduced-motion: reduce) {
-          scroll-behavior: auto;
-        }
-      }
-
-      body {
         margin: 0;
-        color: var(--text);
-        background: var(--app);
-        font: 16px/1.6 var(--sans);
-        -webkit-font-smoothing: antialiased;
-        text-wrap: pretty;
       }
-
+      html {
+        background: var(--ground);
+        color: var(--ink);
+        font: 400 16px/1.6 var(--mono);
+        letter-spacing: 0.01em;
+        -webkit-text-size-adjust: 100%;
+        font-variant-numeric: tabular-nums;
+      }
+      body {
+        background: var(--ground);
+        min-height: 100svh;
+        padding: 0 max(var(--pad), env(safe-area-inset-right)) 0 max(var(--pad), env(safe-area-inset-left));
+      }
       a {
         color: inherit;
-        text-underline-offset: 0.2em;
-        text-decoration-color: color-mix(in oklab, var(--soft) 70%, transparent);
-
-        &:hover {
-          color: var(--accent);
-          text-decoration-color: currentColor;
-        }
       }
-
-      :focus-visible {
-        outline: 2px solid var(--focus);
-        outline-offset: 3px;
+      p {
+        text-wrap: pretty;
       }
-
-      code,
-      .mono {
-        font-family: var(--mono);
-        font-size: 0.92em;
+      code {
+        font: inherit;
       }
-
-      .shell {
-        max-width: 1120px;
-        margin: 0 auto;
-        padding: 0 20px;
-
-        @media (min-width: 760px) {
-          padding: 0 40px;
-        }
-      }
-
-      .skip {
-        position: absolute;
-        left: -999px;
-
-        &:focus {
-          left: 12px;
-          top: 12px;
-          z-index: 10;
-          padding: 6px 12px;
-          background: var(--surface);
-        }
-      }
-
-      .label {
-        color: var(--soft);
-        font: 500 13px/1.4 var(--sans);
-      }
-
-      .stars {
+      /* A path inside a sentence reads as one: set apart on a tint, never broken. */
+      .part .text p code {
+        padding: 0.05em 0.25em;
+        border-radius: 3px;
+        background: var(--surface);
         white-space: nowrap;
       }
-
-      .stars-count {
-        font-weight: 600;
-        color: var(--ink);
+      /* A hyphenated word never breaks at its hyphen ("sign-/in"); the fonts have no non-breaking hyphen. */
+      .keep {
+        white-space: nowrap;
       }
-
-      @media (width < 360px) {
-        .bar .stars-words {
-          position: absolute;
-          width: 1px;
-          height: 1px;
-          overflow: hidden;
-          clip-path: inset(50%);
-        }
-      }
-
-      .star {
-        flex: none;
-        width: 1em;
-        height: 1em;
-        margin-right: 0.4em;
-        vertical-align: -0.125em;
-        fill: #e8a530;
-        stroke: #e8a530;
-        stroke-width: 1;
-        stroke-linejoin: round;
-      }
-
       .bar {
-        position: sticky;
-        top: 0;
-        z-index: 5;
-        border-bottom: 1px solid var(--hair);
-        background: color-mix(in oklab, var(--app), transparent 12%);
-        backdrop-filter: blur(12px);
-
-        nav {
-          display: flex;
-          align-items: center;
-          gap: 22px;
-          height: 56px;
-        }
-
-        .brand {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          margin-right: auto;
-          color: var(--ink);
-          font-weight: 650;
-          letter-spacing: -0.01em;
-          text-decoration: none;
-
-          img {
-            width: 18px;
-            height: 21px;
-          }
-        }
-
-        a:not(.brand) {
-          color: var(--soft);
-          font-size: 14px;
-          white-space: nowrap;
-          text-decoration: none;
-
-          &:hover {
-            color: var(--ink);
-          }
-
-          @media (max-width: 620px) {
-            &.optional {
-              display: none;
-            }
-          }
-        }
-      }
-
-      .hero {
-        padding-top: 40px;
-
-        @media (min-width: 760px) {
-          padding-top: 96px;
-        }
-
-        h1 {
-          max-width: 14ch;
-          margin: 0;
-          color: var(--ink);
-          font-size: clamp(40px, 7vw, 76px);
-          font-weight: 700;
-          line-height: 1;
-          letter-spacing: -0.025em;
-        }
-
-        .lede {
-          max-width: 56ch;
-          margin: 22px 0 0;
-          font-size: 18px;
-        }
-      }
-
-      .actions {
         display: flex;
-        flex-wrap: wrap;
-        gap: 10px;
-        margin-top: 28px;
+        align-items: center;
+        justify-content: space-between;
+        height: 56px;
+        max-width: 1080px;
+        margin: 0 auto;
+        font-size: 14px;
       }
-
-      .used-by {
-        margin-top: 40px;
-
-        .head {
-          display: flex;
-          align-items: center;
-          gap: 2px;
-          margin-bottom: 6px;
-        }
-
-        .label {
-          margin: 0;
-        }
-
-        .pause {
-          display: none;
-          width: 28px;
-          height: 28px;
-          margin-block: -6px;
-          padding: 0;
-          border: 0;
-          border-radius: 6px;
-          outline-offset: 0;
-          background: none;
-          color: var(--soft);
-          cursor: pointer;
-          transition: color 0.3s;
-
-          @media (pointer: coarse) {
-            position: relative;
-            z-index: 1;
-            width: 44px;
-            height: 44px;
-            margin: -14px -8px;
-          }
-
-          &:hover,
-          &:focus-visible {
-            color: var(--ink);
-          }
-
-          /* The icon on its own layer: a mask on the button would clip its focus ring. */
-          &::before {
-            content: "";
-            display: block;
-            height: 100%;
-            background: currentColor;
-            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='9.5' y='9' width='3' height='10' rx='1'/%3E%3Crect x='15.5' y='9' width='3' height='10' rx='1'/%3E%3C/svg%3E") center / 28px no-repeat;
-
-            @media (forced-colors: active) {
-              forced-color-adjust: none;
-              background: ButtonText;
-            }
-          }
-
-          &[aria-pressed="true"]::before {
-            mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M10.5 8.6v10.8a.8.8 0 0 0 1.2.7l8.6-5.4a.8.8 0 0 0 0-1.4l-8.6-5.4a.8.8 0 0 0-1.2.7Z'/%3E%3C/svg%3E");
-          }
-        }
-
-        .strip {
-          --height: 24px;
-          --gap: 64px;
-          --fade: 32px;
-          padding-block: 6px;
-        }
-
-        ul {
-          display: flex;
-          flex-wrap: wrap;
-          align-items: center;
-          gap: 8px 40px;
-          margin: 0 -4px;
-          padding: 0;
-          list-style: none;
-
-          &[aria-hidden] {
-            display: none;
-          }
-        }
-
-        a {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          height: 44px;
-          padding-inline: 4px;
-          border-radius: 6px;
-          color: var(--soft);
-          font: 600 17px/1 var(--sans);
-          letter-spacing: -0.01em;
-          text-decoration: none;
-          white-space: nowrap;
-          transition: color 0.3s;
-
-          &:hover,
-          &:focus-visible {
-            color: var(--ink);
-          }
-        }
-
-        .logo {
-          flex: none;
-          height: calc(var(--height) * var(--scale));
-          background: currentColor;
-          mask: var(--logo) center / contain no-repeat;
-
-          /* Forced colours paint the mask's ground as the page's, hiding it: set to the links' forced colour. */
-          @media (forced-colors: active) {
-            forced-color-adjust: none;
-            background: LinkText;
-          }
-        }
-
-        /* Keyboard mode shows one logo per view, centred: a browser leaves a link half in view, and a paused track can't bring back one carried off its left edge. */
-        @media (prefers-reduced-motion: no-preference) {
-          /* Clipped, not hidden: a clip isn't a scroll container, so keyboard mode's scroll offset drops on blur. */
-          .pause:not([hidden]) {
-            display: block;
-          }
-
-          &:has(.pause[aria-pressed="true"]) .track {
-            animation-play-state: paused;
-          }
-
-          .strip {
-            overflow: clip;
-            container-type: inline-size;
-            mask: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
-
-            &:hover .track {
-              animation-play-state: paused;
-            }
-
-            &:has(:focus-visible) {
-              overflow-x: auto;
-              scrollbar-width: none;
-
-              .track {
-                animation: none;
-              }
-
-              ul {
-                gap: 0;
-                padding: 0;
-              }
-
-              li {
-                display: flex;
-                justify-content: center;
-                width: 100cqi;
-              }
-            }
-          }
-
-          .track {
-            display: flex;
-            width: max-content;
-            animation: used-by calc(var(--users) * 9s) linear infinite;
-          }
-
-          ul {
-            flex-wrap: nowrap;
-            gap: var(--gap);
-            margin: 0;
-            padding: 0 calc(var(--gap) / 2);
-
-            &[aria-hidden] {
-              display: flex;
-            }
-          }
-        }
-      }
-
-      @keyframes used-by {
-        to {
-          transform: translateX(-50%);
-        }
-      }
-
-      .button {
+      .bar a {
+        text-decoration: none;
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        height: 42px;
-        border: 1px solid var(--rule);
-        border-radius: 8px;
-        padding: 0 16px;
-        color: var(--ink);
-        background: var(--surface);
-        font-size: 14.5px;
+        min-height: 44px;
+      }
+      .brand {
         font-weight: 600;
-        text-decoration: none;
-
-        &:hover {
-          color: var(--ink);
-          border-color: var(--soft);
-        }
-
-        &.primary {
-          border-color: var(--accent);
-          color: var(--on-accent);
-          background: var(--accent);
-
-          &:hover {
-            color: var(--on-accent);
-            filter: brightness(1.08);
-          }
-        }
       }
-
-      .specs {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        margin: 64px 0 0;
-        border-top: 1px solid var(--ink);
-        border-bottom: 1px solid var(--rule);
-
-        @media (min-width: 760px) {
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-        }
-
-        > div {
-          padding: 16px 16px 18px 0;
-
-          @media (min-width: 760px) {
-            & + div {
-              border-left: 1px solid var(--hair);
-              padding-left: 18px;
-            }
-          }
-
-          @media (max-width: 759px) {
-            border-bottom: 1px solid var(--hair);
-
-            &:nth-child(even) {
-              border-left: 1px solid var(--hair);
-              padding-left: 16px;
-            }
-
-            &:last-child:nth-child(odd) {
-              grid-column: 1 / -1;
-              border-bottom: 0;
-            }
-          }
-        }
-
-        dt {
-          color: var(--soft);
-          font: 500 13px var(--sans);
-        }
-
-        dd {
-          margin: 8px 0 0;
-          color: var(--ink);
-          font-size: clamp(28px, 4vw, 40px);
-          font-weight: 650;
-          line-height: 1;
-          letter-spacing: -0.025em;
-          font-variant-numeric: tabular-nums;
-          white-space: nowrap;
-
-          small {
-            display: block;
-            white-space: normal;
-            margin-top: 8px;
-            color: var(--soft);
-            font-size: 13px;
-            font-weight: 400;
-            letter-spacing: 0;
-            line-height: 1.4;
-          }
-        }
+      .brand img {
+        width: 18px;
+        height: 18px;
       }
-
-      .specs-foot {
-        margin: 10px 0 0;
-        color: var(--faint);
-        font-size: 13px;
-      }
-
-      .part {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        gap: 20px 48px;
-        margin-top: 96px;
-        border-top: 1px solid var(--rule);
-        padding-top: 28px;
-
-        @media (min-width: 900px) {
-          grid-template-columns: minmax(0, 0.38fr) minmax(0, 1fr);
-        }
-
-        h2 {
-          margin: 0;
-          color: var(--ink);
-          font-size: clamp(26px, 3.4vw, 34px);
-          font-weight: 700;
-          line-height: 1.1;
-          letter-spacing: -0.025em;
-        }
-
-        .intro {
-          margin: 12px 0 0;
-          color: var(--soft);
-          /* Plain wrap: pretty leaves an uneven rag in this narrow column. */
-          text-wrap: wrap;
-        }
-      }
-
-      .terminal {
-        position: relative;
-        overflow-x: auto;
-        margin: 0;
-        border-radius: 10px;
-        border: 1px solid var(--rule);
-        padding: 18px 20px;
+      .bar .ref {
         color: var(--ink);
-        background: var(--surface);
-        font: 13px/1.75 var(--mono);
-
-        .prompt {
-          color: var(--accent);
-          user-select: none;
-        }
-
-        .line {
-          display: block;
-          padding-left: 2ch;
-          text-indent: -2ch;
-          white-space: pre-wrap;
-        }
-
-        .w {
-          white-space: nowrap;
-        }
       }
-
-      .term-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-bottom: 8px;
-
-        button {
-          border: 1px solid var(--rule);
-          border-radius: 8px;
-          padding: 0 12px;
-          height: 32px;
-          color: var(--soft);
-          background: var(--surface);
-          font: 13px var(--sans);
-          cursor: pointer;
-
-          &:hover {
-            color: var(--ink);
-          }
-        }
+      main {
+        max-width: 1080px;
+        margin: 0 auto;
       }
-
-      .table {
-        margin: 22px 0 0;
-        border-top: 1px solid var(--rule);
-
-        > div {
-          display: grid;
-          grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
-          gap: 4px 20px;
-          border-bottom: 1px solid var(--hair);
-          padding: 13px 0;
-
-          @media (max-width: 560px) {
-            grid-template-columns: minmax(0, 1fr);
-          }
-        }
-
-        dt {
-          color: var(--ink);
-          font-weight: 600;
-          font-size: 14.5px;
-        }
-
-        dd {
-          margin: 0;
-          font-size: 14.5px;
-        }
+      h1 {
+        font-size: 28px;
+        line-height: 1.12;
+        font-weight: 600;
+        letter-spacing: -0.035em;
+        text-wrap: balance;
       }
-
+      /* Mono prose reads loose at the page's 1.6: its small x-height leaves more air between lines. */
+      .lede,
+      .part .text p {
+        line-height: 1.55;
+      }
+      /* One sentence, on one line where the screen allows. */
+      .lede {
+        margin-top: 12px;
+        max-width: 46em;
+      }
       .note {
-        margin: 18px 0 0;
-        color: var(--text);
-        font-size: 14.5px;
-
-        b {
-          color: var(--ink);
-        }
-      }
-
-      .serves {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        gap: 1px;
-        overflow: hidden;
-        border: 1px solid var(--rule);
-        border-radius: 12px;
-        background: var(--rule);
-
-        @media (min-width: 640px) {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-
-        a {
-          display: flex;
-          flex-direction: column;
-          background: var(--surface);
-          text-decoration: none;
-
-          &:hover {
-            color: inherit;
-
-            h3 span {
-              color: var(--accent);
-
-              @media (prefers-reduced-motion: no-preference) {
-                translate: 2px 0;
-              }
-            }
-          }
-        }
-
-        .body {
-          padding: 16px 18px 18px;
-        }
-
-        h3 {
-          display: flex;
-          justify-content: space-between;
-          margin: 0;
-          color: var(--ink);
-          font-size: 16px;
-          font-weight: 650;
-
-          span {
-            color: var(--faint);
-            transition: translate 0.15s var(--ease-out), color 0.15s;
-          }
-        }
-
-        p {
-          margin: 6px 0 0;
-          color: var(--soft);
-          font-size: 14.5px;
-        }
-      }
-
-      .steps {
-        display: none;
-        margin: 0;
-        padding: 0;
-        list-style: none;
-
-        li {
-          position: relative;
-          border-left: 1px solid var(--rule);
-          padding: 6px 0 10px 18px;
-
-          &::before {
-            content: "";
-            position: absolute;
-            left: -4px;
-            top: 13px;
-            width: 7px;
-            height: 7px;
-            border: 1px solid var(--soft);
-            border-radius: 50%;
-            background: var(--app);
-          }
-
-          &.accent::before {
-            border-color: var(--accent);
-            background: var(--accent);
-          }
-        }
-
-        b {
-          display: block;
-          color: var(--ink);
-        }
-
-        span {
-          color: var(--soft);
-          font-size: 14px;
-        }
-      }
-
-      @media (max-width: 559px) {
-        .schematic {
-          display: none !important;
-        }
-
-        .steps {
-          display: block;
-        }
-      }
-
-      .schematic {
-        display: block;
-        width: 100%;
-        height: auto;
-        margin-top: 4px;
-
-        .box {
-          fill: var(--surface);
-          stroke: var(--rule);
-        }
-
-        .box.accent {
-          stroke: var(--accent);
-        }
-
-        .name {
-          fill: var(--ink);
-          font: 600 15px var(--sans);
-        }
-
-        .what {
-          fill: var(--soft);
-          font: 14px var(--sans);
-        }
-
-        .wire {
-          fill: none;
-          stroke: var(--soft);
-          stroke-width: 1.25;
-          marker-end: url(#arrow);
-        }
-
-        .tag {
-          fill: var(--soft);
-          font: 500 14px var(--sans);
-        }
-
-        .group {
-          stroke: var(--rule);
-        }
-      }
-
-      .code {
-        margin: 22px 0 0;
-        border: 1px solid var(--rule);
-        border-radius: 10px;
-        background: var(--surface);
-
-        pre {
-          overflow-x: auto;
-          margin: 0;
-          border-radius: 9px;
-          padding: 16px 18px;
-          font: 13px/1.65 var(--mono);
-        }
-
-        /* Reached by keys to scroll it: the ring on the frame, the code's own clipped by it. */
-        &:has(pre:focus-visible) {
-          outline: 2px solid var(--focus);
-          outline-offset: 3px;
-        }
-
-        pre:focus-visible {
-          outline: none;
-        }
-
-        .c {
-          color: var(--faint);
-          white-space: pre-wrap;
-        }
-
-        .k {
-          color: var(--accent);
-        }
-      }
-
-      .caption {
-        margin: 8px 0 0;
-        color: var(--faint);
         font-size: 13px;
+        line-height: 1.5;
+        color: var(--soft);
+      }
+      /* A phrase stays whole when it fits the line, and wraps inside itself when it's longer than the line. */
+      .note span {
+        display: inline-block;
+        max-width: 100%;
       }
 
-      /* Its own class beside the shell's: the shell's margin would otherwise win over its own. */
-      .site-foot.shell {
-        margin-top: 96px;
-        padding-bottom: 48px;
+      /* The first screen: nine live calls, one for each part of the offer. */
+      .calls {
+        list-style: none;
+        padding: 0;
+        margin-top: 18px;
+        container-type: inline-size;
+        border-top: 1px solid var(--faint);
       }
-
-      .foot {
-        display: flex;
-        flex-wrap: wrap;
+      /* The rows' columns from 760 px, shared by the header so its axis sits over the lanes: the longest path (41 mono
+         characters at 13 px; 38 today), the longest answer (28 at 16 px: "$100,000 coins' average cost"), the lane, the
+         time. */
+      .ledger {
+        container-type: inline-size;
+        --columns: 320px 272px minmax(0, 1fr) 68px;
+      }
+      /* Above the rows: the host and the copy hint, then the lanes' axis, from the first call out to the last answer in. */
+      .calls-head {
+        display: grid;
+        grid-template-columns: minmax(0, auto) auto;
+        grid-template-areas: "host hint" "axis axis";
         justify-content: space-between;
-        gap: 10px 24px;
-        border-top: 1px solid var(--rule);
-        padding-top: 22px;
-        color: var(--faint);
-        font-size: 13.5px;
-
-        nav {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 8px 18px;
-
-          @media (pointer: coarse) {
-            row-gap: 24px;
-          }
-
-        }
+        gap: 2px 12px;
+        margin-top: 18px;
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--soft);
       }
+      /* One line whatever the host: a long one (a copy served elsewhere, filled in by the script) is cut short, so the
+         rows below never move as it's written. The copied URL is whole. */
+      .calls-head .host {
+        grid-area: host;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--accent);
+      }
+      .calls-head .hint {
+        grid-area: hint;
+        white-space: nowrap;
+      }
+      .calls-head .axis {
+        grid-area: axis;
+        display: flex;
+        justify-content: space-between;
+      }
+      /* (Held before the moment's time is in, so the rows never move.) */
+      .calls-head [data-total]:empty::before {
+        content: "\a0";
+      }
+      .calls-head + .calls {
+        margin-top: 6px;
+      }
+      .call {
+        all: unset;
+        box-sizing: border-box;
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 7ch;
+        grid-template-areas: "path path" "said took" "lane lane";
+        column-gap: 12px;
+        width: 100%;
+        padding: 6px 0 10px;
+        border-bottom: 1px solid var(--faint);
+        cursor: copy;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .call code {
+        grid-area: path;
+        font-size: 13px;
+        line-height: 1.4;
+        color: var(--soft);
+        overflow-wrap: anywhere;
+      }
+      .call .said {
+        grid-area: said;
+        font-size: 16px;
+        line-height: 1.45;
+        font-weight: 500;
+        min-height: 1.45em;
+        overflow-wrap: anywhere;
+      }
+      /* An answer not in yet still holds a line, so the row has its baseline and height before the text arrives. */
+      .call :is(.said, .took):empty::before {
+        content: "\a0";
+      }
+      .took,
+      [data-ack] {
+        position: relative;
+        font-size: 13px;
+        color: var(--soft);
+        white-space: nowrap;
+      }
+      .call .took {
+        grid-area: took;
+        text-align: right;
+        align-self: end;
+        line-height: 1.75;
+      }
+      /* The waterfall: each row's lane is the whole moment, from the first call going out to the last answer in, and
+         its accent is when this call ran. On a phone the lane is the row's last line; from 760 px, its own column. */
+      .lane {
+        grid-area: lane;
+        position: relative;
+        height: 4px;
+        margin-top: 7px;
+        border-radius: 2px;
+        background: var(--faint);
+      }
+      .lane::after {
+        content: "";
+        position: absolute;
+        inset-block: 0;
+        left: calc(var(--from, 0) * 100%);
+        width: calc((var(--to, 0) - var(--from, 0)) * 100%);
+        border-radius: inherit;
+        background: var(--accent);
+      }
+      /* Copy, then copied: the time steps aside for one word, in the same box, so nothing moves. */
+      .copied [data-ack] {
+        color: transparent;
+      }
+      .copied [data-ack]::after {
+        content: "copied";
+        position: absolute;
+        right: 0;
+        color: var(--accent);
+      }
+      .copied.failed [data-ack]::after {
+        content: "no copy";
+        color: var(--soft);
+      }
+      /* Said to a screen reader only: the copy's outcome, which the sighted get in the box above. */
       .sr {
         position: absolute;
         width: 1px;
@@ -895,52 +355,325 @@
         clip-path: inset(50%);
         white-space: nowrap;
       }
-
-      button[data-copy]:not([hidden]) {
-        display: inline-flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-
-        &::after {
-          content: "Copied";
-          height: 0;
-          overflow: hidden;
-          visibility: hidden;
+      @media (hover: hover) {
+        .call:is(:hover, :focus-visible):not(.copied) .took:not(:empty) {
+          color: transparent;
+        }
+        .call:is(:hover, :focus-visible):not(.copied) .took:not(:empty)::after {
+          content: "copy";
+          position: absolute;
+          right: 0;
+          color: var(--accent);
+        }
+        .call:hover code {
+          color: var(--ink);
         }
       }
-      :is(.bar a, button[data-copy], footer a, .button) {
+      .call:focus-visible code {
+        color: var(--ink);
+      }
+      .call:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      /* Wide: the path, then its answer beside it, then the lane, then the time. The first two columns fit the longest
+         path and answer, so the columns line up row to row before any answer is in. */
+      @container (min-width: 760px) {
+        .call {
+          grid-template-columns: var(--columns);
+          grid-template-areas: "path said lane took";
+          column-gap: 16px;
+          align-items: baseline;
+          min-height: 46px;
+          padding: 10px 0;
+        }
+        .lane {
+          align-self: center;
+          margin-top: 0;
+        }
+        .calls-head {
+          grid-template-columns: var(--columns);
+          grid-template-areas: "host hint axis .";
+          column-gap: 16px;
+        }
+      }
+      /* Held for its longest wording (four lines on a phone, two from 760 px), so the page below never moves when it
+         fills. */
+      .moment-note {
+        margin-top: 12px;
+        min-height: 6em;
+      }
+      @container (min-width: 760px) {
+        .moment-note {
+          min-height: 3em;
+        }
+      }
+      @media (min-width: 900px) {
+        main {
+          padding-top: 32px;
+        }
+        h1 {
+          font-size: 44px;
+        }
+      }
+
+      /* The parts, in the order developers come for them. */
+      .part {
+        margin-top: 64px;
+        scroll-margin-top: 24px;
+      }
+      .part h2,
+      .onward .heading {
+        font-size: 22px;
+        font-weight: 600;
+        letter-spacing: -0.025em;
+        line-height: 1.2;
+        text-wrap: balance;
+      }
+      .part .text p {
+        margin-top: 10px;
+        max-width: 34em;
+      }
+      .part .object {
+        margin-top: 20px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+        align-content: start;
+      }
+      @media (min-width: 900px) {
+        .part {
+          display: grid;
+          grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+          column-gap: 56px;
+          margin-top: 96px;
+        }
+        .part .object {
+          margin-top: 6px;
+        }
+      }
+      .cmd {
+        all: unset;
+        box-sizing: border-box;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        width: 100%;
+        min-height: 44px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        background: var(--surface);
+        font-size: 14px;
+        line-height: 1.5;
+        cursor: copy;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .cmd code {
+        overflow-wrap: anywhere;
+        min-width: 0;
+      }
+      .cmd:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .cmds {
+        display: grid;
+        gap: 8px;
+      }
+      .swap {
+        display: grid;
+        gap: 6px;
+      }
+      .swap > code {
+        padding: 0 12px;
+        font-size: 14px;
+        color: var(--soft);
+        overflow-wrap: anywhere;
+      }
+      .swap .host {
+        color: var(--accent);
+      }
+      .swap > code .host {
+        color: var(--soft);
+        text-decoration: line-through;
+        text-decoration-thickness: 1px;
+      }
+      .paths {
+        list-style: none;
+        padding: 0;
+        font-size: 13px;
+        line-height: 1.7;
+        color: var(--soft);
+      }
+      .paths li {
+        overflow-wrap: anywhere;
+      }
+      .chart {
         position: relative;
+        height: 200px;
+        container-type: inline-size;
+      }
+      .chart svg {
+        position: absolute;
+        inset: 0 0 22px;
+        width: 100%;
+        height: calc(100% - 22px);
+        overflow: visible;
+      }
+      /* A label is centred on its point (--x, a share of the chart's width), pushed in only where it would cross a side,
+         and an axis label has its tick at the point. Mono with no tracking, so its width is its length (--n) in ch. */
+      .chart .tick {
+        --left: clamp(0px, calc(var(--x) * 100cqw - var(--n) * 0.5ch), calc(100cqw - var(--n) * 1ch));
+        position: absolute;
+        left: var(--left);
+        bottom: 0;
+        font-family: var(--mono);
+        letter-spacing: 0;
+        font-size: 12px;
+        line-height: 1.5;
+        color: var(--soft);
+        white-space: nowrap;
+      }
+      .chart .tick:not(.mark)::before {
+        content: "";
+        position: absolute;
+        left: calc(var(--x) * 100cqw - var(--left));
+        top: -5px;
+        height: 5px;
+        border-left: 1px solid currentColor;
+      }
+      /* A chart with marks keeps a band above the plot for their labels: no rule runs through one. */
+      .chart:has(.mark) svg {
+        top: 22px;
+        height: calc(100% - 44px);
+      }
+      .chart .tick.mark {
+        top: 0;
+        bottom: auto;
+        color: var(--accent);
+      }
+      .chart path {
+        vector-effect: non-scaling-stroke;
+      }
+      .chart .ink {
+        fill: rgb(var(--ink-rgb) / 0.22);
+      }
+      .chart .hot {
+        fill: color-mix(in oklab, var(--accent) 70%, transparent);
+      }
+      .chart .edge {
+        fill: none;
+        stroke: var(--ink);
+        stroke-width: 1;
+        stroke-linejoin: round;
+      }
+      .chart .rule {
+        stroke: var(--accent);
+        stroke-width: 1.5;
+      }
 
-        @media (pointer: coarse) {
-          &::before {
-            content: "";
-            position: absolute;
-            inset: min(0px, calc((100% - 44px) / 2)) 0;
-          }
+      /* Series: the weave. */
+      .lead {
+        height: 3.2em;
+        display: flex;
+        flex-wrap: wrap;
+        align-content: flex-end;
+        column-gap: 1ch;
+      }
+      .lead b {
+        font-weight: 600;
+        color: var(--accent);
+        overflow-wrap: anywhere;
+        min-width: 0;
+      }
+      .lead span {
+        white-space: nowrap;
+      }
+      .lead span + span {
+        color: var(--soft);
+      }
+      .weave {
+        display: block;
+        width: 100%;
+        height: 248px;
+        touch-action: pan-y;
+        cursor: crosshair;
+      }
+      @media (min-width: 900px) {
+        .weave {
+          height: 360px;
         }
       }
-      .bar a:not(.brand)::before {
-        @media (pointer: coarse) {
-          inset-inline: min(0px, calc((100% - 44px) / 2));
-        }
+      .find {
+        display: block;
+        position: relative;
       }
-      button[data-copy]::before {
-        @media (pointer: coarse) {
-          inset-block: -16px -7px;
-        }
+      .find input {
+        width: 100%;
+        height: 48px;
+        border: 0;
+        border-bottom: 1px solid rgb(var(--ink-rgb) / 0.4);
+        background: transparent;
+        color: var(--ink);
+        font: inherit;
+        font-size: 16px;
+        letter-spacing: inherit;
+        padding: 0 0 0 26px;
+        border-radius: 0;
+        outline: none;
+        -webkit-appearance: none;
       }
-      pre[data-cut="end"] {
-        mask-image: linear-gradient(to left, transparent, #000 40px);
+      .find input::placeholder {
+        color: var(--soft);
+      }
+      .find::before {
+        content: "›";
+        position: absolute;
+        left: 2px;
+        top: 50%;
+        translate: 0 -54%;
+        font-size: 20px;
+        color: var(--accent);
+        font-weight: 600;
+      }
+      .picked {
+        min-height: 4.5em;
+      }
+      /* The picked series' own description, its first paragraph: a fixed height, so the picture below never moves with a
+         pick. Three lines on a phone hold three in four of them whole (two on a wide screen); a longer one ends in "…". */
+      .meaning {
+        height: 4.5em;
+        margin-top: 4px;
+        overflow: hidden;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 3;
       }
 
-      pre[data-cut="start"] {
-        mask-image: linear-gradient(to right, transparent, #000 40px);
+      .onward {
+        margin: 96px auto 0;
+        max-width: 1080px;
+        padding-bottom: 120px;
+      }
+      .onward ul {
+        list-style: none;
+        padding: 0;
+        margin-top: 12px;
+      }
+      .onward li a {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--faint);
+        text-decoration: none;
+        min-height: 44px;
+      }
+      .onward li a span:last-child {
+        color: var(--soft);
       }
 
-      pre[data-cut="both"] {
-        mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent);
-      }
     </style>
     <!-- place -->
     <script>
@@ -956,7 +689,7 @@
         const newKey = () => String(Math.random()), keyInState = !store || !nav;
         // The page's sections, in its order, each at base + its name + "/" (home.mjs reads them from the page), and the
         // names they had once, by the old one ("" for the page itself).
-        const base = "/dev/", names = ["run","serves","built","in-development"], were = new Map([]), ownHash = false;
+        const base = "/dev/", names = ["explorer","series","price","urpd","utxo-set","silent-payments","mcp","clients","run-your-own"], were = new Map([["run","run-your-own"],["serves",""],["built",""],["in-development",""]]), ownHash = false;
         // A hash the page doesn't own leaves the address while the page is still read, before the browser would scroll to
         // it on its own: one naming a section, or a name a section had (a link from before sections had addresses), for
         // the section's address; any other for the address alone, the page then going to the point it named itself.
@@ -1075,186 +808,546 @@
     <!-- /place -->
   </head>
   <body>
-    <a class="skip" href="#main">Skip to content</a>
-    <header class="bar">
-      <nav class="shell" aria-label="Bitview">
-        <a class="brand" href="/"><img src="/assets/logo/logo.svg" alt="" />Bitview</a>
-        <a href="/dev/run/">Run it</a>
-        <a class="optional" href="/dev/serves/">What it serves</a>
-        <a class="optional" href="/dev/built/">How it’s built</a>
-        <a class="stars" href="https://github.com/bitcoinresearchkit/mono"><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.1 9.79 6.03l5.25.18-4.14 3.23 1.45 5.05L8 11.55l-4.35 2.94 1.45-5.05L.96 6.21l5.25-.18Z" /></svg><b class="stars-count">180+</b><span class="stars-words"> GitHub stars</span></a>
-      </nav>
-    </header>
-
-    <main id="main">
-      <section class="hero shell" id="top" aria-labelledby="title">
-        <h1 id="title">Bitcoin’s data, on your own node.</h1>
-        <p class="lede">Bitview reads every block from your Bitcoin Core and measures it: prices, supply, holders, miners, fees and thousands more series. Then it serves them to Studio, an HTTP API, generated clients and assistants. <a href="https://bitview.space">bitview.space</a> is the public instance, the same server.</p>
-        <div class="actions">
-          <a class="button primary" href="/dev/run/">Run Bitview</a>
-          <a class="button" href="https://bitview.space">Open the public instance ↗</a>
+    <header class="bar"><a class="brand" href="/"><img src="/assets/logo/logo.svg" alt="" />Bitview</a><a class="ref" href="/api/">API reference →</a></header>
+    <main>
+      <section class="hero">
+        <div>
+          <h1>The whole chain, one call away.</h1>
+          <p class="lede">Computed from the blocks by open code you can run yourself. Free, no key.</p>
         </div>
-        <!-- used by -->
-        <div class="used-by" id="used-by"><div class="head"><p class="label" id="used-by-label">Used by many projects, including</p><button class="pause" type="button" aria-pressed="false" aria-label="Pause the logos" hidden></button></div><div class="strip"><div class="track" style="--users: 43"><ul aria-labelledby="used-by-label"><li><a href="https://sparrowwallet.com/"><span class="logo" style="--logo: url(/assets/used-by/sparrowwallet.png); --scale: 1.1; aspect-ratio: 1"></span>Sparrow Wallet</a></li><li><a href="https://www.lookintobitcoin.com/" aria-label="Look Into Bitcoin"><span class="logo" style="--logo: url(/assets/used-by/lookintobitcoin.png); --scale: 0.85; aspect-ratio: 8.238"></span></a></li><li><a href="https://www.checkonchain.com/" aria-label="Checkonchain"><span class="logo" style="--logo: url(/assets/used-by/checkonchain.svg); --scale: 1.15; aspect-ratio: 4.271"></span></a></li><li><a href="https://thebitcoinlayer.com/" aria-label="The Bitcoin Layer"><span class="logo" style="--logo: url(/assets/used-by/thebitcoinlayer.png); --scale: 1.3; aspect-ratio: 2.375"></span></a></li><li><a href="https://www.criptonoticias.com/" aria-label="CriptoNoticias"><span class="logo" style="--logo: url(/assets/used-by/criptonoticias.png); --scale: 1; aspect-ratio: 6.976"></span></a></li><li><a href="https://newhedge.io/" aria-label="Newhedge"><span class="logo" style="--logo: url(/assets/used-by/newhedge.svg); --scale: 0.85; aspect-ratio: 7.191"></span></a></li><li><a href="https://axeladlerjr.com/" aria-label="Axel Adler Jr"><span class="logo" style="--logo: url(/assets/used-by/axeladlerjr.svg); --scale: 0.9; aspect-ratio: 7.66"></span></a></li><li><a href="https://secretsatoshis.com/">Secret Satoshis</a></li><li><a href="https://www.bitcoinaddict.com/" aria-label="Bitcoin Addict Thailand"><span class="logo" style="--logo: url(/assets/used-by/bitcoinaddict.png); --scale: 1.35; aspect-ratio: 3.771"></span></a></li><li><a href="https://blockunity.io/" aria-label="Blockunity"><span class="logo" style="--logo: url(/assets/used-by/blockunity.png); --scale: 0.6; aspect-ratio: 11.538"></span></a></li><li><a href="https://qfilabs.substack.com/"><span class="logo" style="--logo: url(/assets/used-by/qfilabs.png); --scale: 1; aspect-ratio: 1"></span>QFI Labs</a></li><li><a href="https://www.glimpse.trading/" aria-label="Glimpse"><span class="logo" style="--logo: url(/assets/used-by/glimpse.svg); --scale: 1.15; aspect-ratio: 3.663"></span></a></li><li><a href="https://github.com/aeonBTC/IbisWallet"><span class="logo" style="--logo: url(/assets/used-by/ibiswallet.png); --scale: 1.2; aspect-ratio: 1.6"></span>Ibis Wallet</a></li><li><a href="https://loopxxi.com/" aria-label="Loop XXI"><span class="logo" style="--logo: url(/assets/used-by/loopxxi.png); --scale: 1.3; aspect-ratio: 2.51"></span></a></li><li><a href="https://papanglabs.com/"><span class="logo" style="--logo: url(/assets/used-by/papanglabs.svg); --scale: 0.85; aspect-ratio: 1.573"></span>Papang Labs</a></li><li><a href="https://paradigma.education/"><span class="logo" style="--logo: url(/assets/used-by/paradigma.svg); --scale: 1.2; aspect-ratio: 0.753"></span>Paradigma Education</a></li><li><a href="https://bitcoinpages.org/" aria-label="Bitcoin Pages"><span class="logo" style="--logo: url(/assets/used-by/bitcoinpages.png); --scale: 0.85; aspect-ratio: 6.932"></span></a></li><li><a href="https://thesanctisletter.valuex-invest.com/">The Sanctis Letter</a></li><li><a href="https://www.jameseastonuk.com/"><span class="logo" style="--logo: url(/assets/used-by/jameseaston.svg); --scale: 1; aspect-ratio: 1"></span>James Easton</a></li><li><a href="https://tradethecycle.com/" aria-label="Trade The Cycle"><span class="logo" style="--logo: url(/assets/used-by/tradethecycle.svg); --scale: 1.3; aspect-ratio: 2.809"></span></a></li><li><a href="https://www.onekrypto.de/"><span class="logo" style="--logo: url(/assets/used-by/onekrypto.svg); --scale: 1.1; aspect-ratio: 0.481"></span>OneKrypto</a></li><li><a href="https://criptodata.com/"><span class="logo" style="--logo: url(/assets/used-by/criptodata.svg); --scale: 0.85; aspect-ratio: 1.293"></span>Criptodata</a></li><li><a href="https://tradenorte.com/" aria-label="TradeNorte"><span class="logo" style="--logo: url(/assets/used-by/tradenorte.png); --scale: 1.1; aspect-ratio: 4.5"></span></a></li><li><a href="https://bitcoinurpd.com/"><span class="logo" style="--logo: url(/assets/used-by/bitcoinurpd.svg); --scale: 1; aspect-ratio: 1"></span>Bitcoin URPD</a></li><li><a href="https://bitcoinyears.com/"><span class="logo" style="--logo: url(/assets/used-by/bitcoinyears.png); --scale: 1; aspect-ratio: 1"></span>Bitcoin Years</a></li><li><a href="https://frameterminal.com/" aria-label="Frame Terminal"><span class="logo" style="--logo: url(/assets/used-by/frameterminal.png); --scale: 0.85; aspect-ratio: 7.729"></span></a></li><li><a href="https://daybreak.aronlab.dev/"><span class="logo" style="--logo: url(/assets/used-by/daybreak.svg); --scale: 0.7; aspect-ratio: 2.737"></span>Daybreak</a></li><li><a href="https://dcacafe.com/" aria-label="DCAcafé"><span class="logo" style="--logo: url(/assets/used-by/dcacafe.png); --scale: 1.15; aspect-ratio: 3.771"></span></a></li><li><a href="https://isbtccheap.com/"><span class="logo" style="--logo: url(/assets/used-by/isbtccheap.png); --scale: 1.3; aspect-ratio: 1"></span>Is BTC Cheap?</a></li><li><a href="https://atreidis.app/"><span class="logo" style="--logo: url(/assets/used-by/atreidis.svg); --scale: 1; aspect-ratio: 0.88"></span>Atreidis</a></li><li><a href="https://bitstatedaily.com/"><span class="logo" style="--logo: url(/assets/used-by/bitstatedaily.png); --scale: 1.1; aspect-ratio: 1"></span>BitStateDaily</a></li><li><a href="https://indigodevlab.com/"><span class="logo" style="--logo: url(/assets/used-by/indigodevlab.png); --scale: 1.1; aspect-ratio: 1"></span>Indigo Dev Lab</a></li><li><a href="https://jptsantossilva.github.io/BEC/" aria-label="BEC"><span class="logo" style="--logo: url(/assets/used-by/bec.svg); --scale: 0.6; aspect-ratio: 2.685"></span></a></li><li><a href="https://entekhab.net/"><span class="logo" style="--logo: url(/assets/used-by/entekhab.png); --scale: 1.4; aspect-ratio: 1.6"></span>Entekhab</a></li><li><a href="https://elektronics.dev/"><span class="logo" style="--logo: url(/assets/used-by/elektron.svg); --scale: 0.85; aspect-ratio: 1.55"></span>Elektron Energy</a></li><li><a href="https://bitcoinprahoje.com.br/" aria-label="Bitcoin Hoje"><span class="logo" style="--logo: url(/assets/used-by/bitcoinhoje.svg); --scale: 1.1; aspect-ratio: 4.258"></span></a></li><li><a href="https://btceveryday.ai/">BTCEveryDay</a></li><li><a href="https://bulldata.app/"><span class="logo" style="--logo: url(/assets/used-by/bulldata.svg); --scale: 1; aspect-ratio: 1"></span>BullData</a></li><li><a href="https://getmeridian.xyz/"><span class="logo" style="--logo: url(/assets/used-by/meridian.svg); --scale: 1; aspect-ratio: 1"></span>Meridian</a></li><li><a href="https://veltarq.com/" aria-label="VELTARQ"><span class="logo" style="--logo: url(/assets/used-by/veltarq.png); --scale: 0.65; aspect-ratio: 8.583"></span></a></li><li><a href="https://w-spot.app/">W-Spot</a></li><li><a href="https://4dan.app/"><span class="logo" style="--logo: url(/assets/used-by/4dan.png); --scale: 1.3; aspect-ratio: 0.852"></span>4dan</a></li><li><a href="https://charts.allofthesewords.com/">All Of These Words</a></li></ul><ul aria-hidden="true"><li><a href="https://sparrowwallet.com/" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/sparrowwallet.png); --scale: 1.1; aspect-ratio: 1"></span>Sparrow Wallet</a></li><li><a href="https://www.lookintobitcoin.com/" aria-label="Look Into Bitcoin" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/lookintobitcoin.png); --scale: 0.85; aspect-ratio: 8.238"></span></a></li><li><a href="https://www.checkonchain.com/" aria-label="Checkonchain" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/checkonchain.svg); --scale: 1.15; aspect-ratio: 4.271"></span></a></li><li><a href="https://thebitcoinlayer.com/" aria-label="The Bitcoin Layer" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/thebitcoinlayer.png); --scale: 1.3; aspect-ratio: 2.375"></span></a></li><li><a href="https://www.criptonoticias.com/" aria-label="CriptoNoticias" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/criptonoticias.png); --scale: 1; aspect-ratio: 6.976"></span></a></li><li><a href="https://newhedge.io/" aria-label="Newhedge" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/newhedge.svg); --scale: 0.85; aspect-ratio: 7.191"></span></a></li><li><a href="https://axeladlerjr.com/" aria-label="Axel Adler Jr" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/axeladlerjr.svg); --scale: 0.9; aspect-ratio: 7.66"></span></a></li><li><a href="https://secretsatoshis.com/" tabindex="-1">Secret Satoshis</a></li><li><a href="https://www.bitcoinaddict.com/" aria-label="Bitcoin Addict Thailand" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/bitcoinaddict.png); --scale: 1.35; aspect-ratio: 3.771"></span></a></li><li><a href="https://blockunity.io/" aria-label="Blockunity" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/blockunity.png); --scale: 0.6; aspect-ratio: 11.538"></span></a></li><li><a href="https://qfilabs.substack.com/" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/qfilabs.png); --scale: 1; aspect-ratio: 1"></span>QFI Labs</a></li><li><a href="https://www.glimpse.trading/" aria-label="Glimpse" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/glimpse.svg); --scale: 1.15; aspect-ratio: 3.663"></span></a></li><li><a href="https://github.com/aeonBTC/IbisWallet" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/ibiswallet.png); --scale: 1.2; aspect-ratio: 1.6"></span>Ibis Wallet</a></li><li><a href="https://loopxxi.com/" aria-label="Loop XXI" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/loopxxi.png); --scale: 1.3; aspect-ratio: 2.51"></span></a></li><li><a href="https://papanglabs.com/" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/papanglabs.svg); --scale: 0.85; aspect-ratio: 1.573"></span>Papang Labs</a></li><li><a href="https://paradigma.education/" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/paradigma.svg); --scale: 1.2; aspect-ratio: 0.753"></span>Paradigma Education</a></li><li><a href="https://bitcoinpages.org/" aria-label="Bitcoin Pages" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/bitcoinpages.png); --scale: 0.85; aspect-ratio: 6.932"></span></a></li><li><a href="https://thesanctisletter.valuex-invest.com/" tabindex="-1">The Sanctis Letter</a></li><li><a href="https://www.jameseastonuk.com/" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/jameseaston.svg); --scale: 1; aspect-ratio: 1"></span>James Easton</a></li><li><a href="https://tradethecycle.com/" aria-label="Trade The Cycle" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/tradethecycle.svg); --scale: 1.3; aspect-ratio: 2.809"></span></a></li><li><a href="https://www.onekrypto.de/" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/onekrypto.svg); --scale: 1.1; aspect-ratio: 0.481"></span>OneKrypto</a></li><li><a href="https://criptodata.com/" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/criptodata.svg); --scale: 0.85; aspect-ratio: 1.293"></span>Criptodata</a></li><li><a href="https://tradenorte.com/" aria-label="TradeNorte" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/tradenorte.png); --scale: 1.1; aspect-ratio: 4.5"></span></a></li><li><a href="https://bitcoinurpd.com/" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/bitcoinurpd.svg); --scale: 1; aspect-ratio: 1"></span>Bitcoin URPD</a></li><li><a href="https://bitcoinyears.com/" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/bitcoinyears.png); --scale: 1; aspect-ratio: 1"></span>Bitcoin Years</a></li><li><a href="https://frameterminal.com/" aria-label="Frame Terminal" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/frameterminal.png); --scale: 0.85; aspect-ratio: 7.729"></span></a></li><li><a href="https://daybreak.aronlab.dev/" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/daybreak.svg); --scale: 0.7; aspect-ratio: 2.737"></span>Daybreak</a></li><li><a href="https://dcacafe.com/" aria-label="DCAcafé" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/dcacafe.png); --scale: 1.15; aspect-ratio: 3.771"></span></a></li><li><a href="https://isbtccheap.com/" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/isbtccheap.png); --scale: 1.3; aspect-ratio: 1"></span>Is BTC Cheap?</a></li><li><a href="https://atreidis.app/" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/atreidis.svg); --scale: 1; aspect-ratio: 0.88"></span>Atreidis</a></li><li><a href="https://bitstatedaily.com/" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/bitstatedaily.png); --scale: 1.1; aspect-ratio: 1"></span>BitStateDaily</a></li><li><a href="https://indigodevlab.com/" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/indigodevlab.png); --scale: 1.1; aspect-ratio: 1"></span>Indigo Dev Lab</a></li><li><a href="https://jptsantossilva.github.io/BEC/" aria-label="BEC" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/bec.svg); --scale: 0.6; aspect-ratio: 2.685"></span></a></li><li><a href="https://entekhab.net/" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/entekhab.png); --scale: 1.4; aspect-ratio: 1.6"></span>Entekhab</a></li><li><a href="https://elektronics.dev/" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/elektron.svg); --scale: 0.85; aspect-ratio: 1.55"></span>Elektron Energy</a></li><li><a href="https://bitcoinprahoje.com.br/" aria-label="Bitcoin Hoje" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/bitcoinhoje.svg); --scale: 1.1; aspect-ratio: 4.258"></span></a></li><li><a href="https://btceveryday.ai/" tabindex="-1">BTCEveryDay</a></li><li><a href="https://bulldata.app/" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/bulldata.svg); --scale: 1; aspect-ratio: 1"></span>BullData</a></li><li><a href="https://getmeridian.xyz/" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/meridian.svg); --scale: 1; aspect-ratio: 1"></span>Meridian</a></li><li><a href="https://veltarq.com/" aria-label="VELTARQ" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/veltarq.png); --scale: 0.65; aspect-ratio: 8.583"></span></a></li><li><a href="https://w-spot.app/" tabindex="-1">W-Spot</a></li><li><a href="https://4dan.app/" tabindex="-1"><span class="logo" style="--logo: url(/assets/used-by/4dan.png); --scale: 1.3; aspect-ratio: 0.852"></span>4dan</a></li><li><a href="https://charts.allofthesewords.com/" tabindex="-1">All Of These Words</a></li></ul></div></div></div>
-        <!-- /used by -->
-
-        <dl class="specs" aria-label="Bitview, measured">
-          <div><dt>First index</dt><dd>~1¼ h<small>from block 0</small></dd></div>
-          <div><dt>Peak memory</dt><dd>7.7 GiB<small>16 GiB recommended</small></dd></div>
-          <div><dt>On disk</dt><dd>295 GiB<small>beside Bitcoin Core’s</small></dd></div>
-        </dl>
-        <p class="specs-foot">Measured on an Apple M6 Mac mini, 16 GB, external NVMe SSD; every run on <a href="/benchmarks/">Benchmarks</a>.</p>
+        <!-- One call for each part of the offer, in the parts' order. {tip} is the block the first call returns. -->
+        <div class="ledger">
+          <p class="calls-head"><span class="host" data-host>bitview.space</span><span class="hint">every row copies its URL</span><span class="axis"><span>0 ms</span><span data-total></span></span></p>
+          <ol class="calls" aria-label="Live calls, one for each part of the API">
+            <li><button type="button" class="call" data-say="tip" data-path="/api/blocks/tip/height"><code>/api/blocks/tip/height</code><span class="said"></span><span class="lane"></span><span class="took" data-ack></span></button></li>
+            <li><button type="button" class="call" data-say="fees" data-path="/api/v1/fees/recommended"><code>/api/v1/fees/recommended</code><span class="said"></span><span class="lane"></span><span class="took" data-ack></span></button></li>
+            <li><button type="button" class="call" data-say="mempool" data-path="/api/mempool"><code>/api/mempool</code><span class="said"></span><span class="lane"></span><span class="took" data-ack></span></button></li>
+            <li><button type="button" class="call" data-say="realized" data-path="/api/series/realized_price/day1/latest"><code>/api/series/realized_price/day1/latest</code><span class="said"></span><span class="lane"></span><span class="took" data-ack></span></button></li>
+            <li><button type="button" class="call" data-say="price" data-path="/api/oracle/price"><code>/api/oracle/price</code><span class="said"></span><span class="lane"></span><span class="took" data-ack></span></button></li>
+            <li><button type="button" class="call" data-say="urpd" data-path="/api/urpd/all?agg=log50"><code>/api/urpd/all?agg=log50</code><span class="said"></span><span class="lane"></span><span class="took" data-ack></span></button></li>
+            <li><button type="button" class="call" data-say="diff" data-path="/api/utxo-set/{tip}/diff"><code>/api/utxo-set/{tip}/diff</code><span class="said"></span><span class="lane"></span><span class="took" data-ack></span></button></li>
+            <li><button type="button" class="call" data-say="tweaks" data-path="/blindbit/mainnet/tweak-index/{tip}"><code>/blindbit/mainnet/tweak-index/{tip}</code><span class="said"></span><span class="lane"></span><span class="took" data-ack></span></button></li>
+            <li><button type="button" class="call" data-say="tools" data-path="/mcp" data-method="POST"><code>POST /mcp</code><span class="said"></span><span class="lane"></span><span class="took" data-ack></span></button></li>
+          </ol>
+          <p class="note moment-note" aria-live="polite"></p>
+        </div>
       </section>
 
-      <section class="shell" aria-labelledby="run"><div class="part">
-        <div>
-          <h2 id="run">Run it</h2>
-          <p class="intro">One executable: the official plugins, Studio and the API, beside your node.</p>
+      <section class="part" id="explorer">
+        <div class="text">
+          <h2>An explorer API on mempool.space's paths</h2>
+          <p>Blocks, transactions, addresses, the mempool, fees, mining pools and block audits, on mempool.space's REST paths. Change the host and call it: under <code>/api/block</code>, <code>/api/tx</code> and <code>/api/address</code> the answers carry the same fields and values as theirs, checked side by side on sampled calls. The other paths are theirs too, their values not yet compared.</p>
         </div>
-        <div>
-          <div class="term-head"><span class="label">Install, or update</span><button type="button" data-copy='rustup update &amp;&amp; RUSTFLAGS="-C target-cpu=native" cargo install --locked bitviewd'>Copy</button></div>
-          <pre class="terminal"><span class="line"><span class="prompt">$</span> rustup update &amp;&amp; <span class="w">RUSTFLAGS="-C target-cpu=native"</span> cargo install <span class="w">--locked</span> bitviewd</span><span class="line"><span class="prompt">$</span> bitviewd</span></pre>
-          <dl class="table">
-            <div><dt>Bitcoin Core</dt><dd>Mainnet, with <code>server=1</code> and RPC credentials, and its <code>blk*.dat</code> files complete from genesis (not pruned).</dd></div>
-            <div><dt>Machine</dt><dd>Linux or macOS, with Rust from <a href="https://rustup.rs">rustup.rs</a>.</dd></div>
-            <div><dt>First index</dt><dd>Slower disks and CPUs take longer. When more than 10,000 blocks behind, Bitview catches up before it starts serving.</dd></div>
-            <div><dt>Configuration</dt><dd><code>~/.bitview/config.toml</code>, edited by hand; the install command updates the executable only.</dd></div>
-          </dl>
-          <p class="note"><b>It listens on <code>127.0.0.1:3110</code>, this machine only, without authentication.</b> To serve your network, set <code>serverbind = "0.0.0.0"</code> in the configuration, behind access control.</p>
-          <div class="actions">
-            <a class="button" href="https://github.com/bitcoinresearchkit/mono/blob/main/crates/bitviewd/README.md">Installation and configuration</a>
+        <div class="object">
+          <div class="swap">
+            <code><span class="host">mempool.space</span>/<wbr />api/<wbr />block-height/<wbr />840000</code>
+            <button type="button" class="cmd" data-copy="/api/block-height/840000"><code><span class="host" data-host>bitview.space</span>/<wbr />api/<wbr />block-height/<wbr />840000</code><span data-ack>copy</span></button>
           </div>
+          <p class="note" data-families></p>
         </div>
-      </div></section>
+      </section>
 
-      <section class="shell" aria-labelledby="serves"><div class="part">
-        <div>
-          <h2 id="serves">What it serves</h2>
-          <p class="intro">The same data, however you work: charts, plain HTTP, a client in your language, or an assistant.</p>
+      <section class="part" id="series">
+        <div class="text">
+          <h2 data-say><span data-count>33,609</span> series, from 2009 to this block</h2>
+          <p>Prices, supply, holders, fees and mining, each by day, by block and coarser steps. The lines below are some of them, each stretched to its own range, so they share no axis; like shapes stack darker.</p>
         </div>
-        <div class="serves">
-          <a href="https://bitview.space/studio/">
-            <div class="body"><h3>Studio <span aria-hidden="true">→</span></h3><p>Chart any series: overlay, stack in panes, derive with formulas, then keep, share or export.</p></div>
-          </a>
-          <a href="https://bitview.space/api/">
-            <div class="body"><h3>HTTP API <span aria-hidden="true">→</span></h3><p>Series as JSON or CSV; blocks, transactions, addresses and the mempool as JSON; OpenAPI documentation.</p></div>
-          </a>
-          <a href="https://github.com/bitcoinresearchkit/mono/tree/main/crates/bitview_bindgen">
-            <div class="body"><h3>Generated clients <span aria-hidden="true">→</span></h3><p>Rust, JavaScript, Python and a command line, generated from the server’s own catalog.</p></div>
-          </a>
-          <a href="/mcp">
-            <div class="body"><h3>For assistants <span aria-hidden="true">→</span></h3><p>A stateless MCP server whose tools come from the read-only API, at <code>bitview.space/mcp</code>, no key needed; or hand one <code>llms.txt</code>.</p></div>
-          </a>
+        <div class="object">
+          <p class="lead" aria-live="polite"></p>
+          <p class="meaning note"></p>
+          <canvas class="weave" aria-label="Many series overlaid, each scaled to its own range, from 2009 to now"></canvas>
+          <label class="find"><input type="search" placeholder="Search every series" enterkeyhint="search" autocomplete="off" spellcheck="false" aria-label="Search every series" /></label>
+          <p class="picked note" aria-live="polite"></p>
+          <button type="button" class="cmd" data-series-call><code></code><span data-ack>copy</span></button>
         </div>
-      </div></section>
+      </section>
 
-      <section class="shell" aria-labelledby="built"><div class="part">
-        <div>
-          <h2 id="built">How it’s built</h2>
-          <p class="intro">Plugins are plain Rust crates, put together into a typed graph at compile time: no dynamic loading, no plugin ABI. Bitview’s own are the default; yours join them.</p>
+      <section class="part" id="price">
+        <div class="text">
+          <h2>The chain's own BTC/USD price</h2>
+          <p>People pay in round dollars, so payments bunch at $1, $5, $10, $100 in sats. The oracle slides those amounts along the latest blocks' payments, and where they fit is the price. No exchange feed.</p>
         </div>
-        <div>
-          <svg class="schematic" viewBox="0 0 720 106" role="img" aria-label="Bitcoin Core validates and picks the chain; the Bitcoin Research Kit reads it; plugins index and compute; Studio, the API and clients serve it">
-            <defs><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L8,4L0,8" fill="none" stroke="currentColor" style="stroke: var(--soft)" /></marker></defs>
-            <path class="group" d="M0,19.5H150M190,19.5H720" />
-            <text class="tag" x="0" y="14">Your node</text>
-            <rect class="box" x="0" y="26" width="150" height="76" rx="8" /><text class="name" x="14" y="52">Bitcoin Core</text><text class="what" x="14" y="73">validates, picks</text><text class="what" x="14" y="90">the chain</text>
-            <path class="wire" d="M150,64H186" />
-            <text class="tag" x="190" y="14">Bitview</text>
-            <rect class="box" x="190" y="26" width="150" height="76" rx="8" /><text class="name" x="204" y="52">Research Kit</text><text class="what" x="204" y="73">reads blocks,</text><text class="what" x="204" y="90">RPC, mempool</text>
-            <path class="wire" d="M340,64H376" />
-            <rect class="box accent" x="380" y="26" width="150" height="76" rx="8" /><text class="name" x="394" y="52">Plugins</text><text class="what" x="394" y="73">index, compute</text><text class="what" x="394" y="90">every series</text>
-            <path class="wire" d="M530,64H566" />
-            <rect class="box" x="570" y="26" width="150" height="76" rx="8" /><text class="name" x="584" y="52">Serve</text><text class="what" x="584" y="73">Studio, API,</text><text class="what" x="584" y="90">clients</text>
-          </svg>
-          <ol class="steps" aria-label="How it’s built">
-            <li><b>Bitcoin Core</b><span>on your node; validates, picks the chain</span></li>
-            <li><b>Research Kit</b><span>reads blocks, RPC, mempool</span></li>
-            <li class="accent"><b>Plugins</b><span>index, compute every series</span></li>
-            <li><b>Serve</b><span>Studio, API, clients</span></li>
-          </ol>
-          <div class="code"><pre><span class="c">// A plugin: its storage, and what it keeps.</span>
-<span class="k">#[derive(Traversable, Plugin)]</span>
-<span class="k">#[plugin(storage = STORAGE)]</span>
-pub struct Vecs&lt;M: StorageMode = Rw&gt; {
-    #[traversable(skip)]
-    db: Database,
+        <div class="object">
+          <div class="chart" data-oracle role="img" aria-label="Payments by amount, with the round-dollar amounts at the price"></div>
+          <p class="note" data-oracle-note></p>
+          <button type="button" class="cmd" data-copy="/api/oracle/price"><code><span data-host>bitview.space</span>/<wbr />api/<wbr />oracle/<wbr />price</code><span data-ack>copy</span></button>
+        </div>
+      </section>
 
-    <span class="c">/// Consecutive blocks at least 90% of the maximum weight.</span>
-    streak: M::Stored&lt;PcoVec&lt;Height, Count&gt;&gt;,
-}
+      <section class="part" id="urpd">
+        <div class="text">
+          <h2>Where every coin last moved</h2>
+          <p>URPD: the supply grouped by the price each coin last moved at, for all coins or by how long they've been held, at any block or day.</p>
+        </div>
+        <div class="object">
+          <div class="chart" data-urpd role="img" aria-label="Supply by the price it last moved at"></div>
+          <p class="note" data-urpd-note></p>
+          <button type="button" class="cmd" data-copy="/api/urpd/all?agg=log50"><code><span data-host>bitview.space</span>/<wbr />api/<wbr />urpd/<wbr />all?agg=log50</code><span data-ack>copy</span></button>
+        </div>
+      </section>
 
-<span class="c">// The binary: Bitview’s runner, your composition.</span>
-fn main() -&gt; Result&lt;()&gt; {
-    run(Plugins::import)
-}</pre></div>
-          <p class="caption">The whole example adds one series to Bitview’s defaults and serves it through the same API.</p>
-          <div class="actions">
-            <a class="button" href="https://github.com/bitcoinresearchkit/mono/tree/main/examples/custom_plugin">Custom plugin example</a>
-            <a class="button" href="https://github.com/bitcoinresearchkit/mono/blob/main/crates/bitview_plugin/README.md">Plugin contract</a>
-          </div>
+      <section class="part" id="utxo-set">
+        <div class="text">
+          <h2>The UTXO set, block by block</h2>
+          <p>What each block changes in the unspent outputs (UTXOs): the ones it spends, by the block that made them, and the ones it makes. And the whole set, as it stood after any block or day.</p>
         </div>
-      </div></section>
+        <div class="object">
+          <div class="chart" data-utxo role="img" aria-label="Outputs the latest block spent, by the block that made them"></div>
+          <p class="note" data-utxo-note></p>
+          <button type="button" class="cmd" data-utxo-call><code></code><span data-ack>copy</span></button>
+        </div>
+      </section>
 
-      <section class="shell" aria-labelledby="in-development"><div class="part">
-        <div>
-          <h2 id="in-development">In active development</h2>
+      <section class="part" id="silent-payments">
+        <div class="text">
+          <h2>Silent payments for light wallets</h2>
+          <p>A silent-payment wallet finds what was paid to it by checking each block's tweaks, one per transaction that could pay it. They're served on BlindBit oracle v1's paths under <code>/blindbit/mainnet/</code>, with each block's filters and Taproot outputs.</p>
         </div>
-        <div>
-          <p style="margin: 0">Public APIs, stored datasets and the plugin contract may change between releases. The public instance runs without a service-level commitment.</p>
-          <div class="actions">
-            <a class="button" href="https://github.com/bitcoinresearchkit/mono/releases">Releases</a>
-            <a class="button" href="https://github.com/bitcoinresearchkit/mono/issues">Issues</a>
-            <a class="button" href="https://opensats.org/projects/bitcoinresearchkit">Supported by OpenSats ↗</a>
-          </div>
+        <div class="object">
+          <ul class="paths" data-sp></ul>
+          <button type="button" class="cmd" data-copy="/blindbit/mainnet/info"><code><span data-host>bitview.space</span>/<wbr />blindbit/<wbr />mainnet/<wbr />info</code><span data-ack>copy</span></button>
         </div>
-      </div></section>
+      </section>
+
+      <section class="part" id="mcp">
+        <div class="text">
+          <h2>Ask your AI</h2>
+          <p>An MCP server: add it as a connector in Claude, ChatGPT or Cursor, and ask in plain words. Read-only, no <span class="keep">sign-in</span>.</p>
+        </div>
+        <div class="object">
+          <button type="button" class="cmd" data-copy="/mcp"><code><span data-host>bitview.space</span>/mcp</code><span data-ack>copy</span></button>
+          <p class="note" data-tools></p>
+        </div>
+      </section>
+
+      <section class="part" id="clients">
+        <div class="text">
+          <h2>Typed clients</h2>
+          <p>Generated from the API's own spec with each release, so a client always matches the API it calls, this one or your own.</p>
+        </div>
+        <div class="object cmds">
+          <button type="button" class="cmd" data-copy="cargo add bitview_client"><code>cargo add bitview_client</code><span data-ack>Rust</span></button>
+          <button type="button" class="cmd" data-copy="pip install bitview-client"><code>pip install bitview-client</code><span data-ack>Python</span></button>
+          <button type="button" class="cmd" data-copy="npm install bitview-client"><code>npm install bitview-client</code><span data-ack>JS</span></button>
+          <button type="button" class="cmd" data-copy="cargo install --locked bitview_cli"><code>cargo install --locked bitview_cli</code><span data-ack>CLI</span></button>
+        </div>
+      </section>
+
+      <section class="part" id="run-your-own">
+        <div class="text">
+          <h2>Run your own</h2>
+          <p>Beside your Bitcoin Core node: the same API, series and MCP at <code>localhost:3110</code>, answering only you. It needs Linux or macOS, about 290 GiB beside Core's own data, and 16 GB of RAM for a full sync.</p>
+        </div>
+        <div class="object">
+          <button type="button" class="cmd" data-copy="cargo install --locked bitviewd"><code>cargo install --locked bitviewd</code><span data-ack>copy</span></button>
+          <p class="note"><a data-self-host>How to set it up →</a></p>
+        </div>
+      </section>
     </main>
+    <nav class="onward" aria-labelledby="onward">
+      <p class="heading" id="onward">Go deeper</p>
+      <ul>
+        <li><a href="/api/"><span>API reference</span><span>/api/</span></a></li>
+        <li><a href="/catalog/"><span>Every series</span><span>/catalog/</span></a></li>
+        <li><a href="/mcp"><span>Connect an AI</span><span>/mcp</span></a></li>
+        <li><a data-self-host><span>Run your own</span><span data-self-host-shown></span></a></li>
+        <li><a href="/changes/"><span>What changed</span><span>/changes/</span></a></li>
+      </ul>
+    </nav>
+    <script type="module">
+      import { HOST, tree, has, timed, duration, bulk, search, grouped, worded, shape, runs, straightest, travel, leap, paths } from "/dev/dev.js";
 
-    <footer class="shell site-foot"><div class="foot">
-      <span>Bitview · open source · MIT</span>
-      <nav aria-label="Elsewhere">
-        <a href="https://bitview.space">bitview.space</a>
-        <a href="/benchmarks/">Benchmarks</a>
-        <a href="https://bitcoinresearchkit.org">Bitcoin Research Kit</a>
-        <a class="stars" href="https://github.com/bitcoinresearchkit/mono"><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.1 9.79 6.03l5.25.18-4.14 3.23 1.45 5.05L8 11.55l-4.35 2.94 1.45-5.05L.96 6.21l5.25-.18Z" /></svg><b class="stars-count">180+</b><span class="stars-words"> GitHub stars</span></a>
-      </nav>
-    </div></footer>
+      const $ = (/** @type {string} */ s, /** @type {ParentNode} */ root = document) => /** @type {HTMLElement} */ (root.querySelector(s));
+      const total = (/** @type {number[]} */ list) => list.reduce((a, b) => a + b, 0);
+      /** Typed text as markup-safe text (an Option's text, read back as HTML). */
+      const text = (/** @type {string} */ s) => new Option(s).innerHTML;
 
-    <p class="sr" id="copied" role="status"></p>
+      // Every address shown and copied is this page's own origin's, so a self-hosted copy shows and copies itself.
+      for (const el of document.querySelectorAll("[data-host]")) el.textContent = HOST;
+      // "Run your own" points at the README's install section until /self-host/ exists: this one line moves both links.
+      const SELF_HOST = new URL("https://github.com/bitcoinresearchkit/mono#self-host-bitview", location.href);
+      for (const a of /** @type {NodeListOf<HTMLAnchorElement>} */ (document.querySelectorAll("a[data-self-host]"))) a.href = SELF_HOST.href;
+      $("[data-self-host-shown]").textContent = SELF_HOST.origin === location.origin ? SELF_HOST.pathname : SELF_HOST.host;
 
-    <script>
-      for (const button of document.querySelectorAll("[data-copy]")) {
-        button.hidden = !navigator.clipboard;
-        button.addEventListener("click", async () => {
-          let said = "Copied";
-          try {
-            await navigator.clipboard.writeText(button.dataset.copy);
-          } catch {
-            said = "Failed";
+      // Anything with data-copy copies it, a path as a URL on this origin; its [data-ack] says "copied" in its own box
+      // for a moment.
+      document.addEventListener("click", async (e) => {
+        const el = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("[data-copy]"));
+        if (!el?.dataset.copy) return;
+        const text = el.dataset.copy.startsWith("/") ? location.origin + el.dataset.copy : el.dataset.copy;
+        // (Not there on a plain-http page that isn't localhost, a LAN self-host.)
+        const copied = await navigator.clipboard?.writeText(text).then(() => true, () => false);
+        el.classList.toggle("failed", !copied);
+        el.classList.add("copied");
+        $("[data-copied]").textContent = copied ? `Copied ${text}` : "This page can't copy: copying needs https or localhost.";
+        setTimeout(() => el.classList.remove("copied"), 1400);
+      });
+
+      // The moment: one live call for each part, the tip first, as the calls that need a block use it.
+      const TOOLS = { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) };
+      /** The share of the supply that last moved at $100k or more, the one framing of URPD on the page (row, chart, note):
+       * exact from the row's one call, as $100k is a bucket's lower edge in log50. The share in profit isn't (the bucket
+       * holding today's price straddles it, 7% of the supply on 12-19), so it would take a second call or an estimate. No
+       * line at today's price either: it read as a second framing, and as a second price beside the oracle's (readers,
+       * 12-19). */
+      const ABOVE = 100000;
+      const above = (/** @type {any} */ u) => Number(((total(u.buckets.supply.filter((/** @type {number} */ _, /** @type {number} */ i) => u.buckets.price[i] >= ABOVE)) / u.supply) * 100).toPrecision(3));
+      /** What each answer says in its row. */
+      const SAY = {
+        tip: (/** @type {number} */ b) => `block ${grouped.format(b)}`,
+        fees: (/** @type {any} */ b) => `${b.fastestFee} sat/vB, next block`,
+        mempool: (/** @type {any} */ b) => `${grouped.format(b.count)} txs waiting`,
+        // The id is picked by hand, and so is its unit: realized_price, as it's also the line the weave lights first.
+        realized: (/** @type {number} */ b) => `${worded(b, "Dollars")} coins' average cost`,
+        price: (/** @type {number} */ b) => `BTC ${worded(b, "Dollars")}, from the chain`,
+        urpd: (/** @type {any} */ b) => `${above(b)}% last moved at $100k+`,
+        diff: (/** @type {any} */ b) => `${grouped.format(total(b.created.count))} made, ${grouped.format(total(b.spent.count))} spent`,
+        tweaks: (/** @type {string[]} */ b) => `${grouped.format(b.length)} silent-payment tweaks`,
+        tools: (/** @type {any} */ b) => `${b.result.tools.length} tools for your AI`,
+      };
+      const rows = [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(".call"))];
+      /** @type {Map<string, any>} */
+      const answers = new Map();
+      let tip = 0;
+      async function call(/** @type {HTMLElement} */ row) {
+        const key = /** @type {keyof typeof SAY} */ (row.dataset.say);
+        const path = /** @type {string} */ (row.dataset.path).replace("{tip}", String(tip));
+        const post = row.dataset.method === "POST";
+        $("code", row).textContent = post ? `POST ${path}` : path;
+        row.dataset.copy = path;
+        try {
+          const got = await timed(path, post ? TOOLS : undefined);
+          answers.set(key, got.body);
+          $(".said", row).textContent = SAY[key](got.body);
+          $(".took", row).textContent = duration(got.ms);
+          return got;
+        } catch (error) {
+          return fail(row, /** @type {Error} */ (error).message);
+        }
+      }
+      /** A row's failure, said in the row: the other calls and parts go on. */
+      function fail(/** @type {HTMLElement} */ row, /** @type {string} */ message) {
+        $(".said", row).textContent = `failed: ${message}`;
+        return null;
+      }
+      async function moment() {
+        const [first, ...rest] = rows;
+        const waits = rest.filter((row) => row.dataset.path?.includes("{tip}"));
+        answers.clear();
+        const head = call(first);
+        const now = rest.filter((row) => !waits.includes(row)).map(call);
+        tip = (await head)?.body ?? 0;
+        // Without the tip the two calls naming its block can't go out; the poll below tries again.
+        const late = waits.map((row) => (tip ? call(row) : fail(row, "waits on the tip, which failed")));
+        const order = [first, ...rest.filter((row) => !waits.includes(row)), ...waits];
+        const got = await Promise.all([head, ...now, ...late]);
+        const done = got.flatMap((g, i) => (g ? [{ row: order[i], ...g }] : []));
+        if (!done.length) return;
+        // Each row's lane marks when its call went out and when its answer ended, from the first call out: the tip
+        // first, the calls that don't need it beside it, then the two that ask for the tip's block.
+        const zero = Math.min(...done.map((g) => g.start));
+        const span = Math.max(...done.map((g) => g.end)) - zero;
+        for (const { row, start, end } of done) {
+          row.style.setProperty("--from", String((start - zero) / span));
+          row.style.setProperty("--to", String((end - zero) / span));
+        }
+        $("[data-total]").textContent = duration(span);
+        const reported = done.filter((g) => g.server != null);
+        const server = total(reported.map((g) => /** @type {number} */ (g.server)));
+        const answered = done.length === rows.length ? `all ${rows.length}` : `${reported.length} of ${rows.length}`;
+        $(".moment-note").innerHTML = `<span>Bars: when each call ran, over ${duration(span)};</span> <span>the server's work, ${answered} summed, ${duration(server)}.</span>${tip ? ` <span>The ${waits.length} calls naming block ${grouped.format(tip)}</span> <span>wait for the first to return it.</span>` : ""}`;
+      }
+      const ready = moment();
+
+      // A new block re-runs the moment: checked every 20 s while the page is in view.
+      setInterval(async () => {
+        if (document.hidden) return;
+        // (A tip that never came is tried again here, as a new block would be.)
+        const now = await timed("/api/blocks/tip/height").catch(() => null);
+        if (now && now.body !== tip) moment().then(drawParts);
+      }, 20000);
+
+      // (The heading's number is written in the page; a failed count leaves it as written.)
+      timed("/api/series/count").then(({ body }) => {
+        for (const el of document.querySelectorAll("[data-count]")) el.textContent = grouped.format(body.distinct);
+      }).catch((error) => console.error(error));
+
+      /** SVG markup for a chart in a 1000×100 box stretched to its frame, with HTML labels placed at their points. */
+      const frame = (/** @type {string} */ marks, /** @type {[number, string, string?][]} */ ticks) =>
+        `<svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">${marks}</svg>` +
+        ticks.map(([x, label, kind = ""]) => `<span class="tick ${kind}" style="--x:${(x / 1000).toFixed(4)};--n:${[...label].length}">${label}</span>`).join("");
+      const dollars = (/** @type {number} */ v) => (v >= 1000 ? `$${v / 1000}k` : `$${v}`);
+
+      /** The parts that draw from the moment's answers, drawn again with each new block. */
+      function drawParts() {
+        // URPD: the supply by the price it last moved at, log price across, the buckets at $100k or more in accent.
+        const u = answers.get("urpd");
+        if (u) {
+          const { price, supply } = u.buckets;
+          const at = price.map((/** @type {number} */ p, /** @type {number} */ i) => [p, supply[i]]).filter(([p]) => p > 0);
+          const x0 = Math.log10(at[0][0]), x1 = Math.log10(at.at(-1)[0] * 1.05);
+          const X = (/** @type {number} */ p) => ((Math.log10(p) - x0) / (x1 - x0)) * 1000;
+          const top = Math.max(...at.map(([, s]) => s));
+          const bars = (/** @type {number[][]} */ list) => list.map(([p, s], i) => `M${X(p).toFixed(1)},100V${(100 - (s / top) * 100).toFixed(2)}H${X(list[i + 1]?.[0] ?? p * 1.047).toFixed(1)}V100Z`).join("");
+          const cut = at.findIndex(([p]) => p >= ABOVE);
+          const ticks = /** @type {[number, string, string?][]} */ ([0.1, 1, 10, 100, 1000, 10000, 100000].filter((p) => p >= at[0][0]).map((p) => [X(p), p < 1 ? "$0.10" : p >= 1000 ? `$${p / 1000}k` : `$${p}`]));
+          $("[data-urpd]").innerHTML = frame(`<path class="ink" d="${bars(at.slice(0, cut))}"/><path class="hot" d="${bars(at.slice(cut))}"/>`, ticks);
+          const unpriced = supply[price.indexOf(0)] ?? 0;
+          $("[data-urpd-note]").innerHTML = `<span>At block ${grouped.format(u.height)},</span> <span>${above(u)}% of the supply last moved at $100k or more (in orange).</span> <span>The ${grouped.format(Math.round(unpriced / 1e3) * 1e3)} BTC</span> <span>that last moved before there was a price</span> <span>aren't drawn.</span>`;
+        }
+        // UTXO set: the outputs the block spent, summed in 200 bins by the height of the block that made them, log of
+        // the count (one output in an old block still shows), then one bar in accent for the outputs it made.
+        const diff = answers.get("diff");
+        if (diff && tip) {
+          const { height, count, supply } = diff.spent;
+          const BINS = 200, width = 1000 / (BINS + 1);
+          const bins = new Array(BINS).fill(0);
+          height.forEach((/** @type {number} */ h, /** @type {number} */ i) => (bins[Math.min(BINS - 1, Math.floor((h / tip) * BINS))] += count[i]));
+          const made = total(diff.created.count);
+          const top = Math.log10(1 + Math.max(...bins, made));
+          const bar = (/** @type {number} */ i, /** @type {number} */ n) => (n ? `M${(i * width).toFixed(1)},100V${(100 - (Math.log10(1 + n) / top) * 100).toFixed(2)}H${((i + 1) * width - 0.8).toFixed(1)}V100Z` : "");
+          const X = (/** @type {number} */ h) => (h / tip) * BINS * width;
+          const ticks = /** @type {[number, string, string?][]} */ ([[0, "0"], [X(250000), "250k"], [X(500000), "500k"], [X(750000), "750k"]]);
+          ticks.push([1000, `block ${grouped.format(tip)}`, "mark"]);
+          $("[data-utxo]").innerHTML = frame(`<path class="ink" d="${bins.map((n, i) => bar(i, n)).join("")}"/><path class="hot" d="${bar(BINS, made)}"/>`, ticks);
+          const spent = height.length
+            ? `<span>block ${grouped.format(tip)} spent ${grouped.format(total(count))} outputs</span> <span>worth ${grouped.format(Math.round(total(supply)))} BTC,</span> <span>made by ${grouped.format(height.length)} earlier blocks</span> <span>back to block ${grouped.format(Math.min(...height))}.</span>`
+            : `<span>block ${grouped.format(tip)} spent no outputs.</span>`;
+          $("[data-utxo-note]").innerHTML = `<span>The latest block's change:</span> ${spent} <span>Each bar counts those from ${grouped.format(Math.round(tip / BINS / 100) * 100)} blocks,</span> <span>on a log scale.</span> <span>It made ${grouped.format(made)} new ones (in orange).</span>`;
+          const call = $("[data-utxo-call]");
+          call.dataset.copy = `/api/utxo-set/${tip}/diff`;
+          $("code", call).innerHTML = `${HOST}/<wbr>api/<wbr>utxo-set/<wbr>${tip}/<wbr>diff`;
+        }
+        const tools = answers.get("tools");
+        if (tools) $("[data-tools]").innerHTML = `<span>${tools.result.tools.length} tools, read from the server just now:</span> <span>blocks, transactions, addresses, the mempool, mining, the UTXO set, URPD and every series.</span>`;
+      }
+      /** A part that can't draw says so in its own note; the other parts go on. */
+      const says = (/** @type {string} */ note) => (/** @type {Error} */ error) => ($(note).textContent = `Not drawn, ${error.message}`);
+      ready.then(drawParts).then(later).finally(() => document.documentElement.removeAttribute("data-drawing"));
+
+      /** What the first screen doesn't need, fetched once it has drawn; settles when what changes the page's height is in. */
+      async function later() {
+        // The spec itself: the explorer's families and the silent-payment paths, as it lists them.
+        const spec = timed("/openapi.json").then(({ body }) => {
+          /** @type {Map<string, { count: number, paths: string[] }>} */
+          const byTag = new Map();
+          for (const [path, ops] of Object.entries(body.paths))
+            for (const [method, op] of Object.entries(/** @type {Record<string, any>} */ (ops))) {
+              const tag = op?.tags?.[0];
+              if (!tag) continue;
+              const one = byTag.get(tag) ?? { count: 0, paths: [] };
+              one.count++;
+              one.paths.push(method === "get" ? path : `${method.toUpperCase()} ${path}`);
+              byTag.set(tag, one);
+            }
+          const compatible = body.tags.filter((/** @type {any} */ t) => /mempool\.space/i.test(t.description ?? "")).map((/** @type {any} */ t) => t.name);
+          // (Each separator ends its phrase, so a wrapped line never starts with one.)
+          const listed = compatible.map((/** @type {string} */ t, /** @type {number} */ i) => `<span>${t} ${byTag.get(t)?.count ?? 0}${i < compatible.length - 1 ? " ·" : ""}</span>`).join(" ");
+          $("[data-families]").innerHTML = `${total(compatible.map((/** @type {string} */ t) => byTag.get(t)?.count ?? 0))} paths, as /openapi.json lists them: ${listed}.`;
+          $("[data-sp]").innerHTML = (byTag.get("Silent Payments")?.paths ?? []).map((p) => `<li>${p.replace(/\//g, "/<wbr>")}</li>`).join("");
+        }).catch(says("[data-families]"));
+        // The oracle's own reading now: the payments of the last 12 blocks by amount (log sats), and its ruler of
+        // round-dollar amounts placed where it fits; $100 lands on `bin`.
+        const oracle = timed("/api/oracle/live").then(({ body: o }) => {
+          const lo = Math.round(o.bin) - 440, hi = Math.round(o.bin) + 440;
+          const seen = o.histogram.slice(lo, hi);
+          const top = Math.max(...seen);
+          // The square root of each count: one round-bitcoin spike would otherwise flatten the round-dollar bunching.
+          const { area, line } = paths(seen.map((/** @type {number} */ v) => Math.sqrt(v / top)), 1000, 100);
+          const X = (/** @type {number} */ bin) => ((bin - lo) / (hi - lo)) * 1000;
+          const ruler = o.stencil.map((/** @type {any} */ s) => `M${X(o.bin + s.offset).toFixed(1)},0V100`).join("");
+          const ticks = /** @type {[number, string, string?][]} */ (o.stencil.filter((/** @type {any} */ s) => [1, 10, 100, 1000, 10000].includes(s.dollars)).map((/** @type {any} */ s) => [X(o.bin + s.offset), dollars(s.dollars), "mark"]));
+          // The tallest bin, when it's off every round-dollar mark (more than 3 bins, 3.5%, from each), is one amount paid
+          // many times that the method doesn't read: unexplained, it looks like part of it. Labelled in bitcoin (bins are
+          // 200 a decade of sats). On 12-19 it was 6,250,000 sats, 183 outputs in 4 transactions of block 980,736.
+          const peak = lo + seen.indexOf(top);
+          const spike = o.stencil.every((/** @type {any} */ s) => Math.abs(o.bin + s.offset - peak) > 3);
+          // The fit, shown as a count: marks whose bin is the highest within 2 on each side (13 of 19 on 12-19, against a
+          // median of 3 with the same ruler slid 7 to 150 bins either way).
+          const onPeak = o.stencil.filter((/** @type {any} */ s) => {
+            const b = Math.round(o.bin + s.offset);
+            return o.histogram[b] > 0 && [-2, -1, 1, 2].every((d) => o.histogram[b + d] <= o.histogram[b]);
+          }).length;
+          if (spike) ticks.push([X(peak), `${(10 ** (peak / 200) / 1e8).toPrecision(2)} BTC`]);
+          $("[data-oracle]").innerHTML = frame(`<path class="rule" style="stroke-width:1;opacity:.55" d="${ruler}"/><path class="ink" d="${area}"/><path class="edge" d="${line}"/>`, ticks);
+          $("[data-oracle-note]").innerHTML = `<span>Payments counted by amount,</span> <span>small to large,</span> <span>in ${o.mempool ? "the last 11 blocks and the mempool" : `the 12 blocks to ${grouped.format(o.height)}`},</span> <span>the newest counting most.</span> <span>The marks are the ${o.stencil.length} round-dollar amounts,</span> <span>${dollars(o.stencil[0].dollars)} to ${dollars(o.stencil.at(-1).dollars)}, at ${worded(o.price, "Dollars")};</span> <span>${onPeak} of them sit on a peak.</span>${spike ? " <span>The spike labelled in bitcoin is one amount paid many times,</span> <span>not a round-dollar one.</span>" : ""}`;
+        }).catch(says("[data-oracle-note]"));
+        // (The weave has a height of its own, so it draws after the page has.)
+        weave().catch(says(".lead"));
+        await Promise.all([spec, oracle]);
+      }
+
+      // Series: the weave, a picture of the series drawn from their own monthly values (kept from 12-19).
+      async function weave() {
+        const section = $("#series");
+        const map = await tree();
+        const canvas = /** @type {HTMLCanvasElement} */ ($(".weave", section)), picked = $(".picked", section), meaning = $(".meaning", section), seriesCall = $("[data-series-call]");
+        /** @type {{ name: string, type: string, from: number, ys: (number | null)[], last: number | null }[]} */
+        let lines = [];
+        /** @type {typeof lines} */
+        let lit = [];
+        /** @type {string | null} */
+        let chosen = null;
+        let months = 0;
+        const START = 2009;
+        /** Where the lines sit in a w×h canvas: flush with the text column (less the end dot's radius), room above the highest and below for the years. */
+        const DOT = 3.5;
+        const frameOf = (/** @type {number} */ w, /** @type {number} */ h) => ({
+          x: (/** @type {number} */ i) => (i / Math.max(1, months - 1)) * (w - DOT),
+          y: (/** @type {number} */ v) => h - 24 - v * (h - 40),
+        });
+        /** The grey weave and the years, drawn once per size, theme and dimming, then reused by every pick. */
+        let layer = { key: "", canvas: /** @type {OffscreenCanvas | null} */ (null) };
+        const colors = () => {
+          const css = getComputedStyle(document.documentElement);
+          return { thread: Number(css.getPropertyValue("--thread")), ink: css.getPropertyValue("--ink").trim(), soft: css.getPropertyValue("--soft").trim(), accent: css.getPropertyValue("--accent").trim(), mono: css.getPropertyValue("--mono") };
+        };
+        const stroke = (/** @type {OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D} */ ctx, /** @type {ReturnType<typeof frameOf>} */ f, /** @type {typeof lines[0]} */ l) => {
+          ctx.beginPath();
+          for (const [first, end] of runs(l.ys)) for (let i = first; i < end; i++) ctx[i === first ? "moveTo" : "lineTo"](f.x(l.from + i), f.y(/** @type {number} */ (l.ys[i])));
+          ctx.stroke();
+        };
+        function base(/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ dpr, /** @type {ReturnType<typeof colors>} */ c) {
+          const key = `${w}×${h}@${dpr} ${c.ink} ${lit.length > 0} ${lines.length} ${c.mono}`;
+          if (layer.key === key && layer.canvas) return layer.canvas;
+          const off = new OffscreenCanvas(Math.round(w * dpr), Math.round(h * dpr));
+          const ctx = /** @type {OffscreenCanvasRenderingContext2D} */ (off.getContext("2d"));
+          ctx.scale(dpr, dpr);
+          const f = frameOf(w, h);
+          ctx.lineJoin = "round";
+          ctx.strokeStyle = c.ink;
+          ctx.lineWidth = 0.9;
+          ctx.globalAlpha = lit.length ? c.thread / 2 : c.thread;
+          for (const l of lines) stroke(ctx, f, l);
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = c.soft || c.ink;
+          ctx.font = `12px ${c.mono}`;
+          const every = w < 500 ? 4 : 2;
+          for (let year = Math.ceil((START + 1) / every) * every; year <= START + Math.floor((months - 1) / 12); year += every) {
+            const px = f.x((year - START) * 12);
+            ctx.textAlign = px > w - 24 ? "right" : "center";
+            ctx.fillText(String(year), px, h - 5);
           }
-          button.textContent = said;
-          copied.textContent = `${said === "Copied" ? "Copied" : "Copy failed"}: ${button.dataset.copy}`;
-          setTimeout(() => (button.textContent = "Copy", copied.textContent = ""), 1500);
+          layer = { key, canvas: off };
+          return off;
+        }
+        function draw() {
+          const dpr = devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
+          if (!w || !h) return;
+          if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) (canvas.width = Math.round(w * dpr)), (canvas.height = Math.round(h * dpr));
+          const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d"));
+          const c = colors(), f = frameOf(w, h);
+          // A canvas keeps its state between draws: start each from the defaults, or the layer is pasted at the last alpha.
+          ctx.reset();
+          ctx.drawImage(base(w, h, dpr, c), 0, 0);
+          ctx.scale(dpr, dpr);
+          ctx.lineJoin = "round";
+          ctx.strokeStyle = c.accent;
+          ctx.globalAlpha = 0.4;
+          ctx.lineWidth = 1;
+          for (const l of lit) stroke(ctx, f, l);
+          const one = [...lines, ...lit].find((l) => l.name === chosen);
+          if (one) {
+            ctx.globalAlpha = 1;
+            ctx.lineWidth = 2.25;
+            stroke(ctx, f, one);
+            // Its latest value, the one the call returns.
+            const i = one.ys.findLastIndex((y) => y != null);
+            ctx.fillStyle = c.accent;
+            ctx.beginPath();
+            ctx.arc(f.x(one.from + i), f.y(/** @type {number} */ (one.ys[i])), DOT, 0, 2 * Math.PI);
+            ctx.fill();
+          }
+        }
+        /** What is drawn and what it took, said under whichever line is picked. */
+        let took = "";
+        const label = $(".lead", section);
+        let calling = 0;
+        const pick = async (/** @type {string} */ name) => {
+          chosen = name;
+          const l = [...lit, ...lines].find((one) => one.name === name);
+          picked.innerHTML = took;
+          label.innerHTML = `<b>${name}</b>`;
+          draw();
+          const path = `/api/series/${name}/day1/latest`;
+          seriesCall.dataset.copy = path;
+          $("code", seriesCall).innerHTML = `${HOST}/<wbr>api/<wbr>series/<wbr>${name}/<wbr>day1/<wbr>latest`;
+          const mine = ++calling;
+          meaning.textContent = "";
+          timed(`/api/series/${name}`).then(({ body }) => mine === calling && (meaning.textContent = body.description?.split("\n\n")[0] ?? "")).catch((error) => mine === calling && (meaning.textContent = `Not read, ${error.message}`));
+          const { body, ms, server } = await timed(path).catch((error) => (mine === calling ? (label.textContent = `${name}: ${error.message}`) : null, null));
+          if (mine !== calling || !body) return;
+          const value = typeof body === "number" ? worded(body, l?.type ?? "") : JSON.stringify(body);
+          label.innerHTML = `<b>${name}</b><span>${value}</span><span>in ${duration(ms)}${server != null ? `, ${duration(server)} at the server` : ""}</span>`;
+        };
+        // The weave's own lines are shapes: no monthly noise (travel); no cliff, a move of 0.3 of the height within three
+        // months (5 px wide at 382, a wall rather than a curve: genesis-era supplies, SOPR spikes); and no stretch ruled
+        // straight to within 0.4% of the height (under a pixel at 382) for 28 months or more, which is a step or a schedule
+        // drawn across years, not a shape. Measured 12-18/19 on the 224 fetched: a cliff of 0.25 also drops the 2011 price
+        // bubble, 0.35 keeps the 2009 walls; a run of 24 also drops smooth lines (difficulty, the long price averages), 30
+        // keeps a staircase (hash_price_atl). Search lights every match that has a shape.
+        const toLines = (/** @type {any[]} */ series, calm = false) =>
+          series.flatMap((s) => {
+            const sh = shape(s.data);
+            months = Math.max(months, s.start + s.data.length);
+            return sh && (!calm || (travel(sh.ys) < 7 && leap(sh.ys, 3) < 0.3 && straightest(sh.ys, 0.004) < 28)) ? [{ name: s.name, type: s.type, from: s.start + sh.from, ys: sh.ys, last: s.data.at(-1) }] : [];
+          });
+        /** How far a point is from the segment a–b, in px. */
+        const away = (/** @type {number} */ px, /** @type {number} */ py, /** @type {number} */ ax, /** @type {number} */ ay, /** @type {number} */ bx, /** @type {number} */ by) => {
+          const dx = bx - ax, dy = by - ay, t = Math.min(1, Math.max(0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1)));
+          return Math.hypot(px - ax - t * dx, py - ay - t * dy);
+        };
+        // A tap (not the touch that starts a scroll) picks the drawn line nearest to it, measured to each segment within
+        // reach, so a steep climb is as easy to hit as a flat stretch.
+        const REACH = 28;
+        canvas.addEventListener("click", (e) => {
+          const w = canvas.clientWidth, f = frameOf(w, canvas.clientHeight), span = Math.max(1, months - 1);
+          const from = Math.floor(((e.offsetX - REACH) / (w - DOT)) * span), to = Math.ceil(((e.offsetX + REACH) / (w - DOT)) * span);
+          let best = null, gap = REACH;
+          for (const l of lit.length ? lit : lines)
+            for (let m = Math.max(from, l.from) + 1; m <= Math.min(to, l.from + l.ys.length - 1); m++) {
+              const a = l.ys[m - 1 - l.from], b = l.ys[m - l.from];
+              if (a == null || b == null) continue;
+              const dist = away(e.offsetX, e.offsetY, f.x(m - 1), f.y(a), f.x(m), f.y(b));
+              if (dist < gap) (gap = dist), (best = l);
+            }
+          if (best) pick(best.name);
+        });
+        new ResizeObserver(() => draw()).observe(canvas);
+        matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+        const list = (await timed("/api/series/list?per_page=500")).body.series.filter((/** @type {string} */ n) => has(map, n, "month1")).slice(0, 224);
+        const got = await bulk(list, "month1");
+        lines = toLines(got.series, true);
+        // First lit: the series the moment's row calls, so the first screen and the picture agree.
+        const featured = /** @type {string} */ (/** @type {HTMLElement} */ ($('[data-say="realized"]')).dataset.path).split("/")[3];
+        const lead = lines.find((l) => l.name === featured) ?? lines[0];
+        const values = lines.reduce((sum, l) => sum + l.ys.filter((v) => v != null).length, 0);
+        const drawn = `<span>${lines.length} drawn; in orange, the one picked.</span> <span>Tap a line, or search, to call it.</span> <span>${grouped.format(values)} values in ${got.calls} calls, ${duration(got.ms)}.</span>`;
+        took = drawn;
+        pick(lead.name);
+        const input = /** @type {HTMLInputElement} */ ($(".find input", section));
+        let timer = 0, asked = 0;
+        input.addEventListener("input", () => {
+          clearTimeout(timer);
+          timer = setTimeout(async () => {
+            const q = input.value.trim(), mine = ++asked;
+            try {
+              const names = q ? await search(q, 60) : null;
+              const usable = names?.filter((n) => has(map, n, "month1")).slice(0, 32) ?? [];
+              const found = usable.length ? await bulk(usable, "month1") : null;
+              // A slower answer to an older query doesn't replace a newer one's.
+              if (mine !== asked) return;
+              lit = found ? toLines(found.series) : [];
+              took = !names ? drawn : lit.length && found ? `<span>${lit.length} matching “${text(q)}”,</span> <span>${duration(found.ms)}.</span> <span>Tap a line to call it.</span>` : `Nothing matching “${text(q)}” has two years of monthly values to draw.`;
+              pick(lit[0]?.name ?? (names ? /** @type {string} */ (chosen) : lead.name));
+            } catch (error) {
+              if (mine === asked) picked.textContent = `Search failed, ${/** @type {Error} */ (error).message}`;
+            }
+          }, 180);
         });
       }
-      // data-cut (start, end or both; none when whole) marks where a sideways-scrolling code block is cut; CSS fades those edges.
-      for (const block of document.querySelectorAll("pre")) {
-        const cuts = () => {
-          const start = block.scrollLeft > 1, end = block.scrollLeft + block.clientWidth < block.scrollWidth - 1;
-          const cut = start && end ? "both" : start ? "start" : end ? "end" : "";
-          if (cut) block.dataset.cut = cut;
-          else delete block.dataset.cut;
-        };
-        block.addEventListener("scroll", cuts, { passive: true });
-        new ResizeObserver(cuts).observe(block);
-      }
-      const pause = document.querySelector(".used-by .pause");
-      pause.hidden = false;
-      pause.addEventListener("click", () => {
-        pause.ariaPressed = String(pause.ariaPressed !== "true");
-      });
     </script>
+    <p class="sr" role="status" data-copied></p>
     <noscript><!-- page-info-body --><!-- /page-info-body --></noscript>
   </body>
 </html>

@@ -4,7 +4,7 @@
 // it, every Studio chart and section it or another page links to in Studio's sitemap, every series it draws on the server, the pool logos' list
 // every page draws from (assets/pools/logos.js) against that folder's files; who sponsors Bitview
 // (assets/sponsors/list.js) and who uses it (assets/used-by/list.js) against their logos, and written where they're
-// shown (docs/README.md, /api's lines, /support's for its sponsors, and /dev's strip and /sponsors' wall for its users). With --pictures, its pictures made
+// shown (docs/README.md, /api's lines, /support's for its sponsors, and /sponsors' wall for its users). With --pictures, its pictures made
 // again from the apps as they are now (each from its app's own screen, cut where PICTURES says): after an app's
 // redesign, as well as its words; its share card (assets/home/og.jpg, 1200×630, as links to it show it), the first
 // featured app's banner with Bitview's mark and name; Bitview's icon (the touch icons at /apple-touch-icon.png and its
@@ -268,7 +268,7 @@ const pages = new TextDecoder().decode(git.stdout).split("\n").filter((file) => 
 
 // ── Who sponsors Bitview (assets/sponsors/list.js) and who uses it (assets/used-by/list.js), written where each is
 // shown: the README, the API page's line, for sponsors the support page's (each with a link to the sponsors page) and,
-// for users, the project page's strip and the sponsors page's wall; each list checked against its folder's logos ──
+// for users, the sponsors page's wall; each list checked against its folder's logos ──
 
 {
   const ASSETS = join(SITE, "assets");
@@ -314,7 +314,7 @@ const pages = new TextDecoder().decode(git.stdout).split("\n").filter((file) => 
     return entries.map(({ scale = 1, ...entry }) => ({ ...entry, scale, ratio: Number(ratios.get(entry.logo ?? "")) }));
   };
   // The README: each logo as published, its dark one in GitHub's dark mode, 22 px high at scale 1, about GitHub's
-  // text (/dev's are 24 px beside its 17 px names), sized so nothing moves as they load, and centred on the line by
+  // text, sized so nothing moves as they load, and centred on the line by
   // `absmiddle` (GitHub keeps `align`; "middle" sits on the baseline); a mark with its name beside it (a line may
   // still break between them: browsers allow a break beside any image, a no-break space included, and GitHub strips
   // the styles that could stop it).
@@ -365,22 +365,10 @@ const pages = new TextDecoder().decode(git.stdout).split("\n").filter((file) => 
   const { USERS, USED_BY } = /** @type {typeof import("../website/assets/used-by/list.js")} */ (await import(join(ASSETS, "used-by", "list.js")));
   const users = sized("used-by", USERS, USERS.length < 3 && "fewer than three users, while the API page's line names two and others");
   if (users) {
-    // /dev: each logo's shape in the page's ink (a mask, so one file reads on light and dark), its width from its
-    // ratio, so nothing moves as it loads; the list twice for the strip's seamless loop, the copy hidden from readers
-    // and from Tab; beside the label, the drift's pause (a toggle the page's script shows).
-    const strip = (/** @type {boolean} */ copy) =>
-      users.map(({ name, url, logo, mark, scale, ratio }) => {
-        const to = `<li><a href="${escape(url)}"`, tab = copy ? ` tabindex="-1"` : "";
-        if (!logo) return `${to}${tab}>${escape(name)}</a></li>`;
-        const style = `--logo: url(/assets/used-by/${logo}); --scale: ${scale}; aspect-ratio: ${+ratio.toFixed(3)}`;
-        const label = mark ? "" : ` aria-label="${escape(name)}"`;
-        return `${to}${label}${tab}><span class="logo" style="${style}"></span>${mark ? escape(name) : ""}</a></li>`;
-      }).join("");
     const [a, b] = users.map((user) => escape(user.name));
     write("used by", "used-by", [
       [join(REPO, "docs", "README.md"), `**${USED_BY}**\n\n${readme("used-by", users)}\n`],
-      [join(SITE, "dev", "index.html"), `<div class="used-by" id="used-by"><div class="head"><p class="label" id="used-by-label">${USED_BY}</p><button class="pause" type="button" aria-pressed="false" aria-label="Pause the logos" hidden></button></div><div class="strip"><div class="track" style="--users: ${users.length}"><ul aria-labelledby="used-by-label">${strip(false)}</ul><ul aria-hidden="true">${strip(true)}</ul></div></div></div>`],
-      [join(SITE, "api", "index.html"), `<template id="used-by"><p class="used-by"><a href="/dev/">Used by ${a}, ${b} and others →</a></p></template>`],
+      [join(SITE, "api", "index.html"), `<template id="used-by"><p class="used-by"><a href="/sponsors/who-builds-on-it/">Used by ${a}, ${b} and others →</a></p></template>`],
       // The sponsors page's wall: every user in the page's ink, a mark beside its name at one height, a wordmark alone
       // at its scale, a name without a logo as text.
       [join(SITE, "sponsors", "index.html"), `<p class="users-h" id="users-h">${USED_BY}</p>\n<ul class="users" aria-labelledby="users-h">${users.map(({ name, url, logo, mark, scale, ratio }) => {
@@ -777,7 +765,9 @@ function serveSite(/** @type {Map<string, string>} */ own) {
       if (statSync(file).isDirectory()) file = join(file, "index.html");
       if (existsSync(file)) return new Response(Bun.file(file));
     }
-    const r = await fetch(DATA + pathname + search).catch((error) => new Response(error.message, { status: 502 }));
+    // (A POST goes through as one: /dev's MCP call is a POST.)
+    const post = req.method !== "GET" && req.method !== "HEAD";
+    const r = await fetch(DATA + pathname + search, { method: req.method, headers: Object.fromEntries(["content-type", "accept"].flatMap((name) => (req.headers.has(name) ? [[name, /** @type {string} */ (req.headers.get(name))]] : []))), body: post ? await req.arrayBuffer() : undefined }).catch((error) => new Response(error.message, { status: 502 }));
     const by = req.headers.get("referer")?.replace(/^https?:\/\/[^/]+/, "") ?? "?";
     if (!r.ok && pathname.startsWith("/api/") && !failing.has(by)) failing.add(by), problems.push(`${DATA} answers ${r.status} for ${pathname}${search}, asked by ${by}: its picture would show the page failing`);
     // (fetch hands the body decoded: its encoding and length go with it. A server's own address goes too: the pages'
