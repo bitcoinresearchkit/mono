@@ -21,7 +21,7 @@ pub struct OraclePayments {
 }
 
 /// One block's payments read as round dollars, over the oracle's search window for it.
-#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct OracleBlockPayments {
     pub height: Height,
     /// The first bucket's index: the window's first bin's lower edge (half a bin under it) over
