@@ -7,7 +7,7 @@ use bitview_types::{
 };
 use brk_oracle::{
     Config, Oracle, ROUND_DOLLARS, START_HEIGHT_FAST, Tally, bin_to_cents, dollars_bin_offset,
-    one_dollar_bin,
+    one_dollar_bin, one_dollar_bin_sats,
 };
 use brk_types::{BlockHash, Height, Timestamp};
 use vecdb::{AnyVec, ReadableVec, VecIndex};
@@ -20,6 +20,10 @@ pub const ORACLE_PAYMENTS_CHUNK: usize = 144;
 
 /// A payments bucket's width, in oracle bins: a tenth, 0.115% of price.
 pub const PAYMENT_STEP: f64 = 0.1;
+
+/// Recent payment chunks warmed at startup so initial page loads hit cache without serializing
+/// cold chunk rebuilds behind the replay semaphore.
+const WARM_PAYMENT_CHUNKS: usize = 8;
 
 /// The blocks an oracle answer reads, pinned: `start..end` on the chain where the last of them
 /// is `hash`. Their heights, that hash and the release name the answer before any block is read,
@@ -127,33 +131,47 @@ impl Query {
             start,
             end,
             hash: last,
-            settled,
+            settled: _,
         } = chunk;
-        // (Computed once: a settled chunk for good, the others once per publication; either only
-        // while its last block is still on the chain, which a rollback past settlement replaces.)
-        let hit = self.0.payment_chunks.lock().get(start, pin.revision());
-        if let Some(payments) = hit.filter(|payments| payments.hash == last) {
-            return Ok(payments);
+        // (Computed once: a settled chunk for good, the others extended incrementally while their
+        // previous tail block stays on the chain; a rollback past that block recomputes cleanly.)
+        let cached = self.0.payment_chunks.lock().get(start);
+        if let Some((cached_end, ref payments)) = cached
+            && cached_end == end
+            && payments.hash == last
+        {
+            return Ok(Arc::clone(payments));
         }
+        let (compute_start, mut blocks) = match cached {
+            Some((cached_end, payments))
+                if cached_end < end && self.block_hash_at(cached_end - 1)? == payments.hash =>
+            {
+                let mut blocks = Vec::with_capacity(end - start);
+                blocks.extend_from_slice(&payments.blocks);
+                (cached_end, blocks)
+            }
+            _ => (start, Vec::with_capacity(end - start)),
+        };
         let safe = pin.lengths();
         // (Each block's answer before, as stored: where its search window lies.)
         let prevs = self
             .plugins()
             .price
             .oracle_bin
-            .collect_range_at(start - 1, end - 1);
-        if prevs.len() != end - start {
+            .collect_range_at(compute_start - 1, end - 1);
+        if prevs.len() != end - compute_start {
             return Err(no_oracle_prices());
         }
         let per_bin = (1.0 / PAYMENT_STEP).round() as i64;
         let offsets = ROUND_DOLLARS.map(|dollars| dollars_bin_offset(dollars) / PAYMENT_STEP);
-        let mut blocks = Vec::with_capacity(prevs.len());
+        let min_offset = offsets.iter().copied().fold(f64::INFINITY, f64::min);
+        let max_offset = offsets.iter().copied().fold(f64::NEG_INFINITY, f64::max);
         block_payments(
             self.indexer(),
-            start..end,
+            compute_start..end,
             Some(&safe),
             |height, payments| {
-                let prev = f64::from(prevs[height - start]);
+                let prev = f64::from(prevs[height - compute_start]);
                 let Some(window) = Config::for_height(height).search_range(prev) else {
                     return;
                 };
@@ -162,7 +180,18 @@ impl Query {
                 let mut counts = vec![0u32; window.len() * per_bin as usize];
                 // (Most readings miss the window: past a bucket either side, none rounds into it.)
                 let near = (first - 1) as f64..(first + counts.len() as i64 + 1) as f64;
+                // Conservative integer bounds around `near` (±1 step margin): `one_dollar_bin` is
+                // strictly increasing, so amounts outside `[min_sats, max_sats]` cannot hit `near`
+                // for any offset in `offsets`.
+                let min_sats =
+                    one_dollar_bin_sats((near.start + min_offset - 1.0) * PAYMENT_STEP).floor()
+                        as u64;
+                let max_sats =
+                    one_dollar_bin_sats((near.end + max_offset + 1.0) * PAYMENT_STEP).ceil() as u64;
                 for sats in payments {
+                    if !(min_sats..=max_sats).contains(&*sats) {
+                        continue;
+                    }
                     let at = one_dollar_bin(sats) / PAYMENT_STEP;
                     for offset in offsets {
                         let at = at - offset;
@@ -200,21 +229,41 @@ impl Query {
         self.0
             .payment_chunks
             .lock()
-            .put(start, pin.revision(), settled, Arc::clone(&payments));
+            .put(start, end, Arc::clone(&payments));
         Ok(payments)
     }
 
-    /// Warms the live oracle cache for the published tip before the HTTP server binds, so
-    /// the first `/api/oracle/price` or `/api/oracle/live` request hits cache immediately.
+    /// Warms the live oracle cache and recent payment chunks for the published tip before the
+    /// HTTP server binds, so initial `/api/oracle/price`, `/api/oracle/live`, and
+    /// `/api/oracle/payments/{start}` requests hit cache immediately.
     pub fn warm_live_oracle(&self) -> Result<()> {
         if bitview_vecs::first_price_height().is_none() {
             return Ok(());
         }
         let pin = self.pin_safe_lengths()?;
-        if pin.lengths().height.to_usize() == 0 {
+        let height = pin.lengths().height.to_usize();
+        if height == 0 {
             return Ok(());
         }
-        self.tip_oracle(&pin).map(drop)
+        self.tip_oracle(&pin)?;
+        drop(pin);
+        let last_start = (height - 1) / ORACLE_PAYMENTS_CHUNK * ORACLE_PAYMENTS_CHUNK;
+        for step in 0..WARM_PAYMENT_CHUNKS {
+            let Some(start) = last_start.checked_sub(step * ORACLE_PAYMENTS_CHUNK) else {
+                break;
+            };
+            if start <= START_HEIGHT_FAST {
+                break;
+            }
+            match self.resolve_oracle_payments(start) {
+                Ok(chunk) => {
+                    self.oracle_payments_chunk(chunk)?;
+                }
+                Err(Error::NotFound(_) | Error::OutOfRange(_)) => break,
+                Err(err) => return Err(err),
+            }
+        }
+        Ok(())
     }
 
     fn tip_oracle(&self, pin: &ReadPin) -> Result<(usize, Oracle)> {
@@ -443,12 +492,11 @@ struct LiveOracle {
     pin: ReadPin,
 }
 
-/// Payment chunks already computed: a settled one kept for good (it never changes), the others for
-/// the publication they were read at; past [`Self::MAX`], the least recently used go first.
+/// Payment chunks already computed: keyed by chunk start height with its exclusive end height
+/// and LRU counter; past [`Self::MAX`], the least recently used go first.
 pub struct OracleChunks<T> {
-    /// Each chunk by its start: the revision it was read at (none once settled), when it was last
-    /// used, and the chunk.
-    chunks: HashMap<usize, (Option<u64>, u64, Arc<T>)>,
+    /// Each chunk by its start: its exclusive end height, when it was last used, and the chunk.
+    chunks: HashMap<usize, (usize, u64, Arc<T>)>,
     uses: u64,
 }
 
@@ -464,17 +512,14 @@ impl<T> Default for OracleChunks<T> {
 impl<T> OracleChunks<T> {
     const MAX: usize = 64;
 
-    fn get(&mut self, start: usize, revision: u64) -> Option<Arc<T>> {
+    fn get(&mut self, start: usize) -> Option<(usize, Arc<T>)> {
         self.uses += 1;
-        let (read_at, used, chunk) = self.chunks.get_mut(&start)?;
-        if read_at.is_some_and(|read_at| read_at != revision) {
-            return None;
-        }
+        let (end, used, chunk) = self.chunks.get_mut(&start)?;
         *used = self.uses;
-        Some(Arc::clone(chunk))
+        Some((*end, Arc::clone(chunk)))
     }
 
-    fn put(&mut self, start: usize, revision: u64, settled: bool, chunk: Arc<T>) {
+    fn put(&mut self, start: usize, end: usize, chunk: Arc<T>) {
         self.uses += 1;
         if self.chunks.len() >= Self::MAX
             && !self.chunks.contains_key(&start)
@@ -486,7 +531,6 @@ impl<T> OracleChunks<T> {
         {
             self.chunks.remove(&unused);
         }
-        self.chunks
-            .insert(start, ((!settled).then_some(revision), self.uses, chunk));
+        self.chunks.insert(start, (end, self.uses, chunk));
     }
 }

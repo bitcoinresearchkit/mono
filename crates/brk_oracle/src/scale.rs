@@ -23,6 +23,13 @@ pub fn one_dollar_bin(sats: Sats) -> f64 {
     ((*sats as f64).log10() + 2.0) * BINS_PER_DECADE as f64
 }
 
+/// The inverse of [`one_dollar_bin`]: the satoshi amount (fractional) that buys one dollar at
+/// `bin`.
+#[inline]
+pub fn one_dollar_bin_sats(bin: f64) -> f64 {
+    10.0_f64.powf(bin / BINS_PER_DECADE as f64 - 2.0)
+}
+
 /// How many bins lower a price reads when a payment is `dollars` instead of one dollar.
 #[inline]
 pub fn dollars_bin_offset(dollars: f64) -> f64 {
