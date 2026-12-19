@@ -7,7 +7,7 @@
 import { BitviewClientBase } from "/modules/bitview-client/core.js";
 import { createChart, Marks } from "/modules/bitview-charts/index.js";
 import { Annotations } from "/modules/bitview-charts/annotations.js";
-import { LINES, dated, format, parseValueOf, sinceNow, written } from "/blog/format.js";
+import { LINES, dated, format, minus, parseValueOf, sinceNow, written } from "/blog/format.js";
 
 // (Chart text in the body face, Literata at its text size.)
 const FONT = `500 12px Literata, Georgia, serif`;
@@ -61,8 +61,8 @@ function axisDay(t, kind, unit) {
   return words;
 }
 
-/** An axis label: 3B, 3M, 2.5M, 400k, 35%, 1.25. @param {number} v @param {string} fmt */
-const axis = (v, fmt) => fmt === "pct" ? `${+v.toFixed(1)}%` : fmt === "ratio" ? `${+v.toFixed(2)}` : Math.abs(v) >= 1e9 ? `${+(v / 1e9).toFixed(2)}B` : Math.abs(v) >= 1e6 ? `${+(v / 1e6).toFixed(2)}M` : Math.abs(v) >= 1e3 ? `${+(v / 1e3).toFixed(0)}k` : `${v}`;
+/** An axis label: 3B, 3M, 2.5M, 400k, 35%, −5%, 1.25. @param {number} v @param {string} fmt */
+const axis = (v, fmt) => minus(fmt === "pct" ? `${+v.toFixed(1)}%` : fmt === "ratio" ? `${+v.toFixed(2)}` : Math.abs(v) >= 1e9 ? `${+(v / 1e9).toFixed(2)}B` : Math.abs(v) >= 1e6 ? `${+(v / 1e6).toFixed(2)}M` : Math.abs(v) >= 1e3 ? `${+(v / 1e3).toFixed(0)}k` : `${v}`);
 /** The air over a chart's highest point, so its caption sits on its plot. */
 const HEAD = 12;
 const redraws = /** @type {(() => void)[]} */ ([]);

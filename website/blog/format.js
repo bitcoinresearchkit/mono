@@ -6,12 +6,13 @@
 import { share, usd } from "../modules/bitcoin-amount/index.js";
 
 const thousands = (/** @type {number} */ v) => Math.round(v).toLocaleString("en-US");
-const minus = (/** @type {string} */ text) => text.replace("-", "−");
+/** A number's sign as the blog writes it, U+2212: −7.2%. @param {string} text */
+export const minus = (text) => text.replace("-", "−");
 
 /** @type {Record<string, (v: number) => string>} */
 export const FORMATS = {
-  /** A share, served in percents: 32.0%, never rounded to all or none (>99.9%, <0.1%) */
-  pct: (v) => share(v / 100, v / 100, 1),
+  /** A percent, served in percents: 32.0%, never rounded to all or none (>99.9%, <0.1%); below zero signed, −7.2% */
+  pct: (v) => (v < 0 ? "−" : "") + share(Math.abs(v) / 100, Math.abs(v) / 100, 1),
   /** Dollars to three figures, a trailing zero kept so every value of a series reads alike: $306B, $1.87B, $61.0K */
   usd: (v) => `${v < 0 ? "−" : ""}${usd(Math.abs(v)).replace(/[\d.]+/, (n) => Number(n).toPrecision(3))}`,
   /** A change in dollars, signed: +$148, −$10.8K */
@@ -95,12 +96,12 @@ export function parseValueOf(spec) {
 
 const SCALE = { "": 1, K: 1e3, M: 1e6, B: 1e9, T: 1e12 };
 /**
- * A number as a post writes it, read back: 32.0% is 32, 6.44M BTC is 6,440,000, −834,000 BTC and down 834,000 BTC are
+ * A number as a post writes it, read back: 32.0% is 32, −7.2% is −7.2, 6.44M BTC is 6,440,000, −834,000 BTC and down 834,000 BTC are
  * −834,000, $61.2K is 61,200, −$148 is −148; a share never rounded to all or none at its bound, >99.9% is 99.9.
  * @param {string} text
  */
 export function written(text) {
-  const m = /^(?:(up|down) )?[<>]?([+−-]?)\$?([\d,.]+)([KMBT]?)/.exec(text.trim());
+  const m = /^(?:(up|down) )?([+−-]?)[<>]?\$?([\d,.]+)([KMBT]?)/.exec(text.trim());
   if (!m) throw new Error(`"${text}": not a number as a post writes one`);
   return (m[1] === "down" || m[2] === "−" || m[2] === "-" ? -1 : 1) * Number(m[3].replaceAll(",", "")) * SCALE[/** @type {keyof typeof SCALE} */ (m[4])];
 }
