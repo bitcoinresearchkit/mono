@@ -104,20 +104,20 @@ async function firsts(/** @type {Awaited<ReturnType<typeof data.history>>} */ hi
 
 /** Every block whose miner claimed less than it was owed: a dot by its day and its sum, and the list of them. */
 async function unclaimed(/** @type {Awaited<ReturnType<typeof data.history>>} */ history, /** @type {Map<string, string>} */ names, /** @type {() => Promise<string[]>} */ blockPools) {
-  const totals = await data.get("/api/series/unclaimed_rewards_cumulative/day1"), tip = /** @type {number} */ (history.heights.at(-1));
+  const [lostOn, lost] = await Promise.all([data.get("/api/series/unclaimed_rewards/day1"), data.get("/api/series/unclaimed_rewards_cumulative/height/latest")]), tip = /** @type {number} */ (history.heights.at(-1));
   const dayStart = (/** @type {number} */ d) => (d <= history.start ? 0 : (history.heights[d - 1 - history.start] ?? tip));
-  // (Only the days the total grew are read block by block; days less than a difficulty period apart are read together.)
+  // (Only the days with a reward left unclaimed are read block by block; days less than a difficulty period apart are read together.)
   /** @type {[number, number][]} */
   const ranges = [];
-  let lost = 0;
-  /** @type {(number | null)[]} */ (totals.data).forEach((total, i) => {
-    if (total === null) return;
-    if (total > lost) {
-      const from = dayStart(totals.start + i), to = dayStart(totals.start + i + 1), last = ranges.at(-1);
-      if (last && from - last[1] <= 2016) last[1] = to;
-      else ranges.push([from, to]);
-    }
-    lost = total;
+  // (Only the days before genesis have no total: a gap after the first total is an error, not a zero.)
+  let begun = false;
+  /** @type {(number | null)[]} */ (lostOn.data).forEach((dayLost, i) => {
+    if (dayLost == null && begun) throw new Error(`miners: unclaimed_rewards/day1 has no total at day ${lostOn.start + i}`);
+    begun ||= dayLost != null;
+    if (!dayLost) return;
+    const from = dayStart(lostOn.start + i), to = dayStart(lostOn.start + i + 1), last = ranges.at(-1);
+    if (last && from - last[1] <= 2016) last[1] = to;
+    else ranges.push([from, to]);
   });
   /** @type {{ height: number, btc: number, slug: string }[]} */
   const blocks = [];
