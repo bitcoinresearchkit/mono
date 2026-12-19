@@ -7,7 +7,7 @@ use bitview_plugin_price::Vecs as PriceVecs;
 use bitview_vecs::OpenDayBook;
 use brk_error::Result;
 
-use crate::{STORAGE, Vecs, components, extremes, inner, pendulum};
+use crate::{PowerLaw, STORAGE, Vecs, components, extremes, inner, pendulum};
 
 impl Vecs {
     pub fn import(
@@ -32,6 +32,7 @@ impl Vecs {
             pendulum: pendulum::Pendulum::import(
                 &db, version, mappings, cointime, coinflow, price, open_days,
             )?,
+            power_law: PowerLaw::import(&db, version, mappings, open_days)?,
             db,
         };
         STORAGE.finalize_database(&this.db)?;

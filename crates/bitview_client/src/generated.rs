@@ -730,10 +730,13 @@ pub mod tree {
     shape! { RarityMeter at "series().rarity_meter" {
         components: RarityMeterAgeAggregate = "age",
         extremes: Extremes = "24h",
-        full: Meter = "*",
-        local: Meter = "local_*",
-        cycle: Meter = "cycle_*",
+        full: Meter = "*_meter",
+        local: Meter = "local_*_meter",
+        cycle: Meter = "cycle_*_meter",
         pendulum: Pendulum<PendulumSeries> = "pendulum",
+        trend: SeriesPattern10<Option<Dollars>> = "active_price_*_p5_power_law",
+        low: SeriesPattern10<Option<Dollars>> = "active_price_*_p5_power_law_low",
+        high: SeriesPattern10<Option<Dollars>> = "active_price_*_p5_power_law_high",
         #[deprecated(note = "Use `pendulum`: the same series, by their current ids.")]
         compass: Pendulum<Awake> = "compass",
     } }
@@ -3000,7 +3003,7 @@ pub mod tree {
         cointime: Cointime = "age",
         coinflow: Coinflow = "age",
         bedrock: Bedrock = "bedrock",
-        rarity_meter: RarityMeter = "rarity_meter",
+        rarity_meter: RarityMeter = "rarity",
     } }
     #[deprecated(
         note = "Use `Reuse`: the same type under its current name, with every field it had."

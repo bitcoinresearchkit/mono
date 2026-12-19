@@ -3617,10 +3617,13 @@ class RarityMeterAgeAggregate(_Node):
 class RarityMeter(_Node):
     components: RarityMeterAgeAggregate = _at(RarityMeterAgeAggregate, 'age')
     extremes: Extremes = _at(Extremes, '24h')
-    full: Meter = _at(Meter, '*')
-    local: Meter = _at(Meter, 'local_*')
-    cycle: Meter = _at(Meter, 'cycle_*')
+    full: Meter = _at(Meter, '*_meter')
+    local: Meter = _at(Meter, 'local_*_meter')
+    cycle: Meter = _at(Meter, 'cycle_*_meter')
     pendulum: Pendulum[PendulumSeries] = _at((Pendulum, PendulumSeries), 'pendulum')
+    trend: SeriesPattern10[Optional[Dollars]] = _at(SeriesPattern10, 'active_price_*_p5_power_law')
+    low: SeriesPattern10[Optional[Dollars]] = _at(SeriesPattern10, 'active_price_*_p5_power_law_low')
+    high: SeriesPattern10[Optional[Dollars]] = _at(SeriesPattern10, 'active_price_*_p5_power_law_high')
     compass: Pendulum[Awake] = _at((Pendulum, Awake), 'compass', "Use `pendulum`: the same series, by their current ids.")
 
 
@@ -6148,7 +6151,7 @@ class SeriesTree(_Node):
     cointime: Cointime = _at(Cointime, 'age')
     coinflow: Coinflow = _at(Coinflow, 'age')
     bedrock: Bedrock = _at(Bedrock, 'bedrock')
-    rarity_meter: RarityMeter = _at(RarityMeter, 'rarity_meter')
+    rarity_meter: RarityMeter = _at(RarityMeter, 'rarity')
 
 
 if TYPE_CHECKING:

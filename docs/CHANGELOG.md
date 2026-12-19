@@ -300,6 +300,11 @@ advisories. 1,877 series ids are new, 105 renamed ones answer as aliases and non
 - `top_pool` at `day1`: the pool that found the most blocks that day, on a tie the one that reached that count first
   (`unknown` on a day no pool claims a block of), with `top_1_pools_block_count` and
   `top_1_pools_antpool_group_as_one_block_count`, its blocks, beside the top 2 to 6.
+- `active_price_rarity_p5_power_law`, with `_low` and `_high` around it, a value a day (`day1`): the active price's 5%
+  rarity band fitted as a straight power law of Bitcoin's age by least squares on its daily closes from 2013, refitted
+  each month on the days before that month and never redrawn, and a tunnel at the 5th and 95th percentiles of the
+  band's distance from it, recent days weighted more (half-life two years). From 2016 on: the lines Growth draws, now
+  served.
 
 #### API
 

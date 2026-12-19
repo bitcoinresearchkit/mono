@@ -2808,15 +2808,21 @@ class _RarityMeterReleased {
  *   local: Meter,
  *   cycle: Meter,
  *   pendulum: Pendulum<PendulumSeries>,
+ *   trend: SeriesPattern10<?Dollars>,
+ *   low: SeriesPattern10<?Dollars>,
+ *   high: SeriesPattern10<?Dollars>,
  * } & _RarityMeterReleased} RarityMeter
  */
 const _RarityMeter = _s({
   components: [_RarityMeterAgeAggregate, 'age'],
   extremes: [_Extremes, '24h'],
-  full: [_Meter, '*'],
-  local: [_Meter, 'local_*'],
-  cycle: [_Meter, 'cycle_*'],
+  full: [_Meter, '*_meter'],
+  local: [_Meter, 'local_*_meter'],
+  cycle: [_Meter, 'cycle_*_meter'],
   pendulum: [(c, b) => _Pendulum(c, b, _PendulumSeries), 'pendulum'],
+  trend: [_i10, 'active_price_*_p5_power_law'],
+  low: [_i10, 'active_price_*_p5_power_law_low'],
+  high: [_i10, 'active_price_*_p5_power_law_high'],
   compass: [(c, b) => _Pendulum(c, b, _Awake), 'compass'],
 });
 
@@ -8208,7 +8214,7 @@ const _SeriesTree = _s({
   cointime: [_Cointime, 'age'],
   coinflow: [_Coinflow, 'age'],
   bedrock: [_Bedrock, 'bedrock'],
-  rarityMeter: [_RarityMeter, 'rarity_meter'],
+  rarityMeter: [_RarityMeter, 'rarity'],
 });
 
 /**
@@ -8255,7 +8261,7 @@ class BitviewClient extends BitviewClientBase {
   VERSION = "v0.14.0";
 
   /** The client's content stamp: the SHA-256 of `core.js`, then this file with this value empty, so any other byte of either changes it. */
-  static HASH = "46cbfcb119daeb710f8d0d7e604865c6f67484704e74a176652345abf0c1878d";
+  static HASH = "85a60ca9a3f0c36f553c48ae1d5976ec20ec4cd4c12de49798ee39eb13957c04";
 
   INDEXES = /** @type {const} */ ([
     "minute10",
