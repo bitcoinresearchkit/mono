@@ -1,6 +1,7 @@
 use std::{io, ops::Range, path::Path, sync::Arc};
 
 use bitview_cohort::{AGE_RANGE_COUNT, AGE_RANGE_IDS, AgeRange, AgeRangeId};
+use bitview_primitives::CentsCompact;
 use bitview_types::UrpdAggregation;
 use brk_error::{Error, Result};
 use brk_types::{Cents, Height, Version};
@@ -8,7 +9,7 @@ use statedb::{CellHistory, Shared};
 
 use crate::{
     ProjectedBucket,
-    price_place::{GRID, PLACE_BITS, PLACE_MASK},
+    price_place::{GRID, PLACE_BITS, PLACE_MASK, TILE_SHIFT, TILE_SIZE},
     projection::{Projection, age_mask},
 };
 
@@ -137,20 +138,29 @@ impl UrpdHistory {
     }
 
     /// Moves `urpd`, the cells after `range.start` blocks, through each block of `range`,
-    /// handing `each` the block's height and the cells after it.
-    pub(crate) fn walk(
+    /// handing `each` the block's height and the cells after it. When `TILED`, maintains `tiles`
+    /// incrementally alongside `urpd`.
+    pub(crate) fn walk<const TILED: bool>(
         &self,
         range: Range<usize>,
         urpd: &mut UrpdCells,
-        mut each: impl FnMut(Height, &UrpdCells) -> Result<()>,
+        tiles: &mut UrpdTiles,
+        mut each: impl FnMut(Height, &UrpdCells, &UrpdTiles) -> Result<()>,
     ) -> Result<()> {
         let mut height = range.start;
         self.cells.blocks(range, |hash, changes| {
             for &(key, change) in changes {
                 urpd.add(key, change)?;
+                if TILED {
+                    tiles.add(
+                        (key >> PLACE_BITS) as usize,
+                        (!key & PLACE_MASK) as usize,
+                        change,
+                    );
+                }
             }
             urpd.hash = hash;
-            each(Height::from(height), urpd)?;
+            each(Height::from(height), urpd, tiles)?;
             height += 1;
             Ok(())
         })
@@ -342,6 +352,90 @@ impl UrpdCells {
         Ok(())
     }
 
+    fn row_count(&self, agg: UrpdAggregation) -> usize {
+        let rows = GRID.rows(agg);
+        rows.partition_point(|row| (row.start as usize) < self.occupied.len())
+    }
+
+    pub(crate) fn raw_row_count(&self) -> usize {
+        self.row_count(UrpdAggregation::Raw)
+    }
+
+    fn row_occupied(&self, start: usize, end: usize) -> u32 {
+        if start + 1 == end {
+            self.occupied[start]
+        } else {
+            self.occupied[start..end]
+                .iter()
+                .fold(0, |mask, &ages| mask | ages)
+        }
+    }
+
+    fn row_sats(&self, age: usize, start: usize, end: usize) -> u64 {
+        if start + 1 == end {
+            self.amounts[age][start]
+        } else {
+            let column = &self.amounts[age];
+            column[start..end.min(column.len())].iter().sum()
+        }
+    }
+
+    pub(crate) fn raw_row_partition_point(&self, mut pred: impl FnMut(CentsCompact) -> bool) -> usize {
+        let count = self.raw_row_count();
+        GRID.rows(UrpdAggregation::Raw)[..count].partition_point(|row| pred(row.raw))
+    }
+
+    /// Projects raw rows in `range`, emitting exact `BoundedRatio`-scaled weighted sats per cohort
+    /// for every row with at least one occupied active age.
+    pub(crate) fn project_rows_scaled<const C: usize>(
+        &self,
+        range: Range<usize>,
+        weights: &[u32; AGE_RANGE_COUNT],
+        cohorts: &[u32; C],
+        active_ages: u32,
+        mut emit: impl FnMut(usize, CentsCompact, [u128; C]),
+    ) {
+        let rows = GRID.rows(UrpdAggregation::Raw);
+        let count = self.raw_row_count();
+        let r_start = range.start.min(count);
+        let r_end = range.end.min(count);
+        for (offset, row) in rows[r_start..r_end].iter().enumerate() {
+            let start = row.start as usize;
+            let end = (row.end as usize).min(self.occupied.len());
+            let mut occupied = self.row_occupied(start, end) & active_ages;
+            if occupied == 0 {
+                continue;
+            }
+            let mut scaled = [0u128; C];
+            while occupied != 0 {
+                let age = occupied.trailing_zeros() as usize;
+                occupied &= occupied - 1;
+                let contrib = u128::from(self.row_sats(age, start, end)) * u128::from(weights[age]);
+                let age_bit = 1u32 << age;
+                for (total, &cohort) in scaled.iter_mut().zip(cohorts) {
+                    if cohort & age_bit != 0 {
+                        *total += contrib;
+                    }
+                }
+            }
+            emit(r_start + offset, row.raw, scaled);
+        }
+    }
+
+    /// Projects only the raw rows in `tile`, emitting exact `BoundedRatio`-scaled weighted sats
+    /// per cohort for every row with at least one occupied active age.
+    pub(crate) fn project_tile_scaled<const C: usize>(
+        &self,
+        tile: usize,
+        weights: &[u32; AGE_RANGE_COUNT],
+        cohorts: &[u32; C],
+        active_ages: u32,
+        emit: impl FnMut(usize, CentsCompact, [u128; C]),
+    ) {
+        let r_start = tile << TILE_SHIFT;
+        self.project_rows_scaled(r_start..r_start + TILE_SIZE, weights, cohorts, active_ages, emit);
+    }
+
     /// Every nonzero cell by ascending key.
     fn nonzero(&self) -> impl Iterator<Item = (u32, u64)> + '_ {
         self.amounts.iter().enumerate().flat_map(|(age, column)| {
@@ -376,20 +470,13 @@ impl UrpdCells {
     ) -> impl Iterator<Item = ProjectedBucket<N, C>> + 'a + use<'a, N, C> {
         let projection = Projection::new(weights, cohorts);
         let rows = GRID.rows(aggregation);
-        let count = rows.partition_point(|row| (row.start as usize) < self.occupied.len());
+        let count = self.row_count(aggregation);
         let mut previous = None;
         rows[..count].iter().filter_map(move |row| {
             let start = if N == 0 { row.start } else { row.raw_start } as usize;
             let end = (row.end as usize).min(self.occupied.len());
-            let mut bucket = if start + 1 == end {
-                projection.bucket(row, self.occupied[start], |age| self.amounts[age][start])
-            } else {
-                let occupied = self.occupied[start..end].iter().fold(0, |mask, ages| mask | ages);
-                projection.bucket(row, occupied, |age| {
-                    let column = &self.amounts[age];
-                    column[start..end.min(column.len())].iter().sum()
-                })
-            }?;
+            let occupied = self.row_occupied(start, end);
+            let mut bucket = projection.bucket(row, occupied, |age| self.row_sats(age, start, end))?;
             if N != 0
                 && aggregation != UrpdAggregation::Raw
                 && let Some(prior) = previous.replace(bucket)
@@ -406,5 +493,72 @@ impl UrpdCells {
             }
             Some(bucket)
         })
+    }
+}
+
+/// Incremental per-64-raw-row integer sums kept alongside [`UrpdCells`] only on tiled walks.
+#[derive(Default)]
+pub(crate) struct UrpdTiles {
+    pub sats: Vec<[u64; AGE_RANGE_COUNT]>,
+    pub value: Vec<[u128; AGE_RANGE_COUNT]>,
+    pub ages: Vec<u32>,
+}
+
+impl UrpdTiles {
+    pub fn from_cells(cells: &UrpdCells) -> Self {
+        let raw_count = cells.raw_row_count();
+        let num_tiles = raw_count.div_ceil(TILE_SIZE);
+        let mut tiles = Self {
+            sats: vec![[0; AGE_RANGE_COUNT]; num_tiles],
+            value: vec![[0; AGE_RANGE_COUNT]; num_tiles],
+            ages: vec![0; num_tiles],
+        };
+        let rows = GRID.rows(UrpdAggregation::Raw);
+        for (raw_row, row) in rows[..raw_count].iter().enumerate() {
+            let start = row.start as usize;
+            let end = (row.end as usize).min(cells.occupied.len());
+            let mut occ = cells.row_occupied(start, end);
+            if occ == 0 {
+                continue;
+            }
+            let tile = raw_row >> TILE_SHIFT;
+            let price = row.raw.as_u128();
+            tiles.ages[tile] |= occ;
+            while occ != 0 {
+                let age = occ.trailing_zeros() as usize;
+                occ &= occ - 1;
+                let sats = cells.row_sats(age, start, end);
+                tiles.sats[tile][age] += sats;
+                tiles.value[tile][age] += u128::from(sats) * price;
+            }
+        }
+        tiles
+    }
+
+    fn add(&mut self, age: usize, place: usize, change: i64) {
+        debug_assert_ne!(change, 0, "URPD tile change must be non-zero");
+        let raw_row = GRID.raw_row_of(place);
+        let tile = raw_row >> TILE_SHIFT;
+        if tile >= self.sats.len() {
+            grow(&mut self.sats, tile + 1);
+            grow(&mut self.value, tile + 1);
+            grow(&mut self.ages, tile + 1);
+        }
+        let abs = change.unsigned_abs();
+        let val_delta = u128::from(abs) * GRID.raw_price_of(raw_row);
+        let ts = &mut self.sats[tile][age];
+        let tv = &mut self.value[tile][age];
+        if change > 0 {
+            *ts += abs;
+            *tv += val_delta;
+        } else {
+            *ts -= abs;
+            *tv -= val_delta;
+        }
+        if *ts == 0 {
+            self.ages[tile] &= !(1 << age);
+        } else {
+            self.ages[tile] |= 1 << age;
+        }
     }
 }

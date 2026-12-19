@@ -4,11 +4,25 @@ use brk_error::{Error, Result};
 use brk_types::Height;
 use rayon::{current_num_threads, prelude::*};
 
-use crate::{UrpdCells, UrpdHistory};
+use crate::{UrpdCells, UrpdHistory, urpd_history::UrpdTiles};
 
 /// Blocks per parallel segment: long enough that each segment's restore (a checkpoint and its
 /// following changes) stays a small share of its work.
 const SEGMENT_BLOCKS: usize = 5000;
+
+struct WalkState {
+    end: usize,
+    cells: UrpdCells,
+    tiles: UrpdTiles,
+}
+
+fn init_tiles<const TILED: bool>(cells: &UrpdCells) -> UrpdTiles {
+    if TILED {
+        UrpdTiles::from_cells(cells)
+    } else {
+        UrpdTiles::default()
+    }
+}
 
 /// A consumer's walk over the URPD history: the cells after each block it computes, in block
 /// order. The cells after a complete walk are kept, and the next walk resumes from them when it
@@ -16,7 +30,7 @@ const SEGMENT_BLOCKS: usize = 5000;
 /// enough for one segment, so a new block's walk reuses its buffers instead of growing fresh ones.
 #[derive(Default)]
 pub struct UrpdWalk<S> {
-    last: Option<(usize, UrpdCells)>,
+    last: Option<WalkState>,
     scratch: S,
 }
 
@@ -32,6 +46,34 @@ impl<S: Default + Send> UrpdWalk<S> {
         history: &UrpdHistory,
         worker: impl Fn(Range<usize>) -> W + Sync,
         compute: impl Fn(&mut W, &mut S, Height, &UrpdCells) -> Result<R> + Sync,
+        consume: impl FnMut(Height, R) -> Result<()>,
+    ) -> Result<()> {
+        self.map_inner::<false, _, _>(
+            range,
+            history,
+            worker,
+            |worker, scratch, height, cells, _| compute(worker, scratch, height, cells),
+            consume,
+        )
+    }
+
+    pub(crate) fn map_tiled<W, R: Send>(
+        &mut self,
+        range: Range<usize>,
+        history: &UrpdHistory,
+        worker: impl Fn(Range<usize>) -> W + Sync,
+        compute: impl Fn(&mut W, &mut S, Height, &UrpdCells, &UrpdTiles) -> Result<R> + Sync,
+        consume: impl FnMut(Height, R) -> Result<()>,
+    ) -> Result<()> {
+        self.map_inner::<true, _, _>(range, history, worker, compute, consume)
+    }
+
+    fn map_inner<const TILED: bool, W, R: Send>(
+        &mut self,
+        range: Range<usize>,
+        history: &UrpdHistory,
+        worker: impl Fn(Range<usize>) -> W + Sync,
+        compute: impl Fn(&mut W, &mut S, Height, &UrpdCells, &UrpdTiles) -> Result<R> + Sync,
         mut consume: impl FnMut(Height, R) -> Result<()>,
     ) -> Result<()> {
         let last = self.last.take();
@@ -43,16 +85,26 @@ impl<S: Default + Send> UrpdWalk<S> {
             return Ok(());
         }
         if range.len() <= SEGMENT_BLOCKS {
-            let mut cells = match last {
-                Some((end, cells)) if end == range.start && history.follows(&cells, end)? => cells,
-                _ => history.at(range.start, range.end)?,
+            let (mut cells, mut tiles) = match last {
+                Some(state) if state.end == range.start && history.follows(&state.cells, state.end)? => {
+                    (state.cells, state.tiles)
+                }
+                _ => {
+                    let cells = history.at(range.start, range.end)?;
+                    let tiles = init_tiles::<TILED>(&cells);
+                    (cells, tiles)
+                }
             };
             let mut worker = worker(range.clone());
             let scratch = &mut self.scratch;
-            history.walk(range.clone(), &mut cells, |height, cells| {
-                consume(height, compute(&mut worker, scratch, height, cells)?)
+            history.walk::<TILED>(range.clone(), &mut cells, &mut tiles, |height, cells, tiles| {
+                consume(height, compute(&mut worker, scratch, height, cells, tiles)?)
             })?;
-            self.last = Some((range.end, cells));
+            self.last = Some(WalkState {
+                end: range.end,
+                cells,
+                tiles,
+            });
             return Ok(());
         }
         let mut segments = Vec::new();
@@ -68,25 +120,38 @@ impl<S: Default + Send> UrpdWalk<S> {
                 .par_iter()
                 .map(|segment| -> Result<_> {
                     let mut cells = history.at(segment.start, range.end)?;
+                    let mut tiles = init_tiles::<TILED>(&cells);
                     let mut worker = worker(segment.clone());
                     let mut scratch = S::default();
                     let mut results = Vec::with_capacity(segment.len());
-                    history.walk(segment.clone(), &mut cells, |height, cells| {
-                        results.push(compute(&mut worker, &mut scratch, height, cells)?);
-                        Ok(())
-                    })?;
-                    Ok((results, (segment.end == range.end).then_some(cells)))
+                    history.walk::<TILED>(
+                        segment.clone(),
+                        &mut cells,
+                        &mut tiles,
+                        |height, cells, tiles| {
+                            results.push(compute(&mut worker, &mut scratch, height, cells, tiles)?);
+                            Ok(())
+                        },
+                    )?;
+                    Ok((
+                        results,
+                        (segment.end == range.end).then_some(WalkState {
+                            end: range.end,
+                            cells,
+                            tiles,
+                        }),
+                    ))
                 })
                 .collect::<Vec<_>>();
             for (segment, walked) in window.iter().zip(walked) {
-                let (results, cells) = walked?;
+                let (results, state) = walked?;
                 for (height, result) in segment.clone().zip(results) {
                     consume(Height::from(height), result)?;
                 }
-                last = cells.or(last);
+                last = state.or(last);
             }
         }
-        self.last = last.map(|cells| (range.end, cells));
+        self.last = last;
         Ok(())
     }
 }

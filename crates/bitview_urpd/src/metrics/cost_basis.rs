@@ -50,7 +50,7 @@ impl CostBasisVecs {
         realized_cap: &impl ReadableCloneableVec<Height, Cents>,
     ) -> Result<Self> {
         let metric = |metric: &str| format!("{name}_{metric}");
-        let urpd_version = version + Version::new(3);
+        let urpd_version = version + Version::new(4);
         // Exact rational band edges.
         let density_version = urpd_version + Version::ONE;
         let percentiles = |metric: &str| {
