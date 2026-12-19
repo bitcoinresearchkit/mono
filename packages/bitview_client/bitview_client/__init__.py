@@ -4476,12 +4476,6 @@ class Windows(_Node, Generic[A]):
     _1y: SeriesPattern1[A] = _at(SeriesPattern1, '*_1y')
 
 
-class CointimeFlow(_Node):
-    block: SeriesPattern20[Optional[CoinBlocks]] = _at(SeriesPattern20, '*')
-    cumulative: SeriesPattern1[Optional[CoinBlocks]] = _at(SeriesPattern1, '*_cumulative')
-    sum: Windows[Optional[CoinBlocks]] = _at(Windows, '*_sum')
-
-
 class NewAddressCount(_Node):
     block: SeriesPattern1[Count] = _at(SeriesPattern1, '*')
     sum: Windows[Count] = _at(Windows, '*_sum')
@@ -4764,7 +4758,7 @@ class CointimeRange(_Node):
 
 
 class CointimeActivity(_Node):
-    coinblocks_created: CointimeFlow = _at(CointimeFlow, '*_created')
+    coinblocks_created: Flow[Optional[CoinBlocks]] = _at(Flow, '*_created')
     coinblocks_destroyed: Flow[Optional[CoinBlocks]] = _at(Flow, '*_destroyed')
     coinblocks_stored: Flow[Optional[CoinBlocks]] = _at(Flow, '*_stored')
     liveliness: SeriesPattern1[Optional[Ratio]] = _at(SeriesPattern1, 'liveliness')

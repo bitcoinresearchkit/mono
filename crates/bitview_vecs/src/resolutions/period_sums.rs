@@ -6,7 +6,7 @@ use vecdb::{CheckedSub, Formattable, VecValue};
 
 use bitview_primitives::with_resolution_fields;
 
-use crate::{LazyPreviousDeltaVec, Resolutions, SubOption, shapes::PerResolution};
+use crate::{LazyPreviousDeltaVec, Resolutions, shapes::PerResolution};
 
 macro_rules! define_period_sums {
     (
@@ -20,7 +20,7 @@ macro_rules! define_period_sums {
         #[derive(Clone, Deref, DerefMut, Traversable)]
         pub struct PeriodSums<T>(
             pub PerResolution<
-                $(LazyPreviousDeltaVec<$index, Option<T>, SubOption>,)*
+                $(LazyPreviousDeltaVec<$index, Option<T>>,)*
                 $(LazyPreviousDeltaVec<$epoch_index, T>,)*
             >,
         )

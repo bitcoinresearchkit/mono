@@ -10,21 +10,25 @@ use schemars::JsonSchema;
 use vecdb::{Database, DeltaOp, DeltaSub, ReadableCloneableVec, Rw, StorageMode};
 
 use crate::{
-    IndexSources, LazyFlow, LazyRollingSumsFromHeight, PerBlockCumulative, PeriodSums, PricedSum,
+    IndexSources, LazyFlow, LazyPreviousDeltaVec, LazyRollingSumsFromHeight, PerBlockCumulative, PeriodSums, PricedSum,
     shapes::Windows,
 };
 
 #[derive(Deref, DerefMut, Traversable)]
 #[traversable(client = "Flow")]
-pub struct PerBlockCumulativeRolling<T, M: StorageMode = Rw, Op = DeltaSub, B = LazyFlow<T>>
-where
+pub struct PerBlockCumulativeRolling<
+    T,
+    M: StorageMode = Rw,
+    Op = DeltaSub,
+    H = LazyPreviousDeltaVec<Height, T>,
+> where
     T: NumericValue + JsonSchema + Quantity<Sum = T>,
     Op: Clone + 'static,
-    B: Clone + Traversable,
+    H: Clone + Traversable,
 {
     /// Value for the represented block.
     #[traversable(accumulation = Flow)]
-    pub block: B,
+    pub block: LazyFlow<T, H>,
     #[deref]
     #[deref_mut]
     #[traversable(flatten)]
@@ -48,27 +52,28 @@ where
         window_starts: &Windows<&impl ReadableCloneableVec<Height, Height>>,
     ) -> Result<Self> {
         Self::import_with_block(db, name, version, indexes, window_starts, |running| {
-            LazyFlow::new(name, version, &running.cumulative.resolutions)
+            LazyPreviousDeltaVec::new(name, version, running.cumulative_source())
         })
     }
 }
 
-impl<T, Op, B> PerBlockCumulativeRolling<T, Rw, Op, B>
+impl<T, Op, H> PerBlockCumulativeRolling<T, Rw, Op, H>
 where
     T: NumericValue + JsonSchema + Quantity<Sum = T>,
     Op: DeltaOp<T, T> + Clone,
-    B: Clone + Traversable,
+    H: Clone + Traversable,
 {
+    /// With the block's value read by `height` (the running total's difference by default).
     pub fn import_with_block(
         db: &Database,
         name: &str,
         version: Version,
         indexes: &IndexSources,
         window_starts: &Windows<&impl ReadableCloneableVec<Height, Height>>,
-        block: impl FnOnce(&PerBlockCumulative<T>) -> B,
+        height: impl FnOnce(&PerBlockCumulative<T>) -> H,
     ) -> Result<Self> {
         let running = PerBlockCumulative::import(db, name, version, indexes)?;
-        let block = block(&running);
+        let block = LazyFlow::with_height(height(&running), name, version, &running.cumulative.resolutions);
         let sum = LazyRollingSumsFromHeight::new(
             &format!("{name}_sum"),
             version,

@@ -41,6 +41,6 @@ pub struct Vecs<M: StorageMode = Rw> {
 }
 
 /// The block value reads circulating supply directly. The cumulative value rounds an exact
-/// sat-block total to coinblocks, and window sums subtract the rounded endpoints.
+/// sat-block total to coinblocks, and window sums and period totals subtract the rounded ends.
 pub type CoinblocksCreated<M = Rw> =
     PerBlockCumulativeRolling<CoinBlocks, M, DeltaSub, LazyVec<Height, CoinBlocks, Sats>>;

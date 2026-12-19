@@ -290,12 +290,13 @@ advisories. 1,877 series ids are new, 105 renamed ones answer as aliases and non
   over a span: a calendar period's total is the per-block series itself at that period's index, any other span's the
   difference of the running total at its two ends; the new-address counts, whose running total is the address count,
   say so.
-- Every per-block flow with a running total answers at the time-period indexes (`day1` … `year10`, `halving_epoch`,
-  `difficulty_epoch`) with the period's total: `tx_count` at `month1` is the month's transactions, `fees` at `day1`
-  the day's fees, exact in satoshis and counts (the difference of the running total's closes, read lazily, nothing
-  stored). Counts whose per-block value says nothing get their name back at those indexes only: `block_count`,
-  `empty_block_count`, `pool_{slug}_block_count`, `pool_{slug}_empty_block_count` and the like. `tx_vsize` answers
-  the same way: each transaction's at `tx_index`, the period's total at a period index.
+- Every per-block flow with a running total answers at the time-period indexes (`minute10` … `year10`,
+  `halving_epoch`, `difficulty_epoch`) with the period's total, and its description says so: `tx_count` at `month1`
+  is the month's transactions, `fees` at `day1` the day's fees, exact in satoshis and counts (the difference of the
+  running total's closes, read lazily, nothing stored); `coinblocks_created` too. Every running total's description
+  says it reads the period's last block. Counts whose per-block value says nothing get their name back at those
+  indexes only: `block_count`, `empty_block_count`, `pool_{slug}_block_count`, `pool_{slug}_empty_block_count` and
+  the like. `tx_vsize` answers the same way: each transaction's at `tx_index`, the period's total at a period index.
 
 #### API
 
