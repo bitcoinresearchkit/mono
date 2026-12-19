@@ -6,7 +6,7 @@ use crate::dyn_slices::DynLatentSlice;
 use crate::errors::{PcoError, PcoResult};
 use crate::metadata::Mode;
 use crate::mode::float_mult::FloatMultConfig;
-use crate::mode::{classic, dict, float_mult, float_quant};
+use crate::mode::{classic, float_mult, float_quant};
 use crate::{sampling, ChunkConfig};
 use std::fmt::{Debug, Display};
 use std::mem::MaybeUninit;
@@ -148,7 +148,6 @@ fn choose_mode_bids<F: Float>(nums: &[F], chunk_config: &ChunkConfig) -> PcoResu
         "unable to use int mult mode on floats",
       ))
     }
-    ModeSpec::TryDict => vec![dict::compute_bid(nums)],
   };
 
   Ok(bids)
@@ -267,7 +266,7 @@ macro_rules! impl_float_number {
 
       fn mode_is_valid(mode: &Mode) -> bool {
         match mode {
-          Mode::Classic | Mode::Dict(_) => true,
+          Mode::Classic => true,
           Mode::FloatMult(dyn_latent) => {
             let base_latent = *dyn_latent.downcast_ref::<Self::L>().unwrap();
             let base = Self::from_latent_ordered(base_latent);
@@ -303,7 +302,6 @@ macro_rules! impl_float_number {
       ) -> PcoResult<()> {
         match mode {
           Mode::Classic => classic::join_latents(primary, dst),
-          Mode::Dict(dict) => dict::join_latents(dict, primary, dst),
           Mode::FloatMult(dyn_latent) => {
             let base = Self::from_latent_ordered(*dyn_latent.downcast_ref::<Self::L>().unwrap());
             float_mult::join_latents(base, primary, secondary, dst)

@@ -198,7 +198,8 @@ impl<'a> BitReader<'a> {
 
   #[inline]
   pub unsafe fn read_usize(&mut self, n: Bitlen) -> usize {
-    self.read_uint(n)
+    debug_assert!(n <= 32);
+    self.read_uint::<u32>(n) as usize
   }
 
   #[inline]

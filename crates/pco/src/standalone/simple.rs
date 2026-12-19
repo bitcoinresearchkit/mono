@@ -8,7 +8,7 @@ use crate::errors::PcoResult;
 use crate::progress::Progress;
 use crate::standalone::compressor::FileCompressor;
 use crate::standalone::decompressor::{DecompressorItem, FileDecompressor};
-use crate::{PagingSpec, FULL_BATCH_N};
+use crate::{wrapped, PagingSpec, FULL_BATCH_N};
 
 /// Takes in a slice of numbers and a configuration and writes compressed bytes
 /// to the destination.
@@ -33,13 +33,17 @@ pub fn simple_compress_into<T: Number, W: Write>(
   let n_per_page = config.paging_spec.n_per_page(src.len())?;
   let mut start = 0;
   let mut this_chunk_config = config.clone();
+  let mut scratch = wrapped::EncodeScratch::default();
   for &page_n in &n_per_page {
     let end = start + page_n;
     this_chunk_config.paging_spec = PagingSpec::Exact(vec![page_n]);
-    let mut chunk_compressor =
-      file_compressor.chunk_compressor(&src[start..end], &this_chunk_config)?;
+    let mut chunk_compressor = file_compressor.chunk_compressor_with_scratch(
+      &src[start..end],
+      &this_chunk_config,
+      &mut scratch,
+    )?;
 
-    dst = chunk_compressor.write(dst)?;
+    dst = chunk_compressor.write_with_scratch(dst, &mut scratch)?;
     start = end;
   }
 
@@ -69,12 +73,16 @@ fn simple_compress_dyn(src: DynNumberSlice, config: &ChunkConfig) -> PcoResult<V
   let n_per_page = config.paging_spec.n_per_page(n)?;
   let mut start = 0;
   let mut this_chunk_config = config.clone();
+  let mut scratch = wrapped::EncodeScratch::default();
   let mut hinted_size = false;
   for &page_n in &n_per_page {
     let end = start + page_n;
     this_chunk_config.paging_spec = PagingSpec::Exact(vec![page_n]);
-    let mut chunk_compressor =
-      file_compressor.chunk_compressor_dyn(src.slice(start..end), &this_chunk_config)?;
+    let mut chunk_compressor = file_compressor.chunk_compressor_dyn(
+      src.slice(start..end),
+      &this_chunk_config,
+      &mut scratch,
+    )?;
 
     if !hinted_size {
       let file_size_hint = chunk_compressor.size_hint() as f64 * n as f64 / page_n as f64;
@@ -82,7 +90,7 @@ fn simple_compress_dyn(src: DynNumberSlice, config: &ChunkConfig) -> PcoResult<V
       hinted_size = true;
     }
 
-    chunk_compressor.write(&mut dst)?;
+    chunk_compressor.write_with_scratch(&mut dst, &mut scratch)?;
     start = end;
   }
 

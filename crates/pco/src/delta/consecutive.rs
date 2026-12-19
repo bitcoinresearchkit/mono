@@ -17,19 +17,31 @@ fn first_order_encode_consecutive_in_place<L: Latent>(latents: &mut [L]) {
 // Using the front instead of the back is preferable because it makes the lookback
 // encode function simpler and faster.
 #[inline(never)]
-pub fn encode_in_place<L: Latent>(order: usize, mut latents: &mut [L]) -> Vec<L> {
+pub fn encode_in_place_into<L: Latent>(
+  order: usize,
+  mut latents: &mut [L],
+  mut page_moments: Option<&mut Vec<L>>,
+) {
   // TODO this function could be made faster by doing all steps on mini batches
   // of ~512 at a time
-  let mut page_moments = Vec::with_capacity(order);
+  if let Some(moments) = page_moments.as_mut() {
+    moments.reserve(order);
+  }
   for _ in 0..order {
-    page_moments.push(latents.first().copied().unwrap_or(L::ZERO));
+    if let Some(moments) = page_moments.as_mut() {
+      moments.push(latents.first().copied().unwrap_or(L::ZERO));
+    }
 
     first_order_encode_consecutive_in_place(latents);
     let truncated_start = latents.len().min(1);
     latents = &mut latents[truncated_start..];
   }
   toggle_center_in_place(latents);
+}
 
+pub fn encode_in_place<L: Latent>(order: usize, latents: &mut [L]) -> Vec<L> {
+  let mut page_moments = Vec::new();
+  encode_in_place_into(order, latents, Some(&mut page_moments));
   page_moments
 }
 

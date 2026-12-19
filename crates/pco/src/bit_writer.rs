@@ -2,7 +2,7 @@ use std::io::Write;
 
 use crate::bit_reader::u64_at;
 
-use crate::constants::Bitlen;
+use crate::constants::{Bitlen, OVERSHOOT_PADDING};
 use crate::errors::{PcoError, PcoResult};
 use crate::read_write_uint::ReadWriteUint;
 
@@ -52,6 +52,19 @@ impl<W: Write> BitWriter<W> {
   pub fn new(dst: W, size: usize) -> Self {
     Self {
       buf: vec![0; size],
+      stale_byte_idx: 0,
+      bits_past_byte: 0,
+      dst,
+    }
+  }
+
+  pub fn with_buf(dst: W, mut buf: Vec<u8>, size: usize) -> Self {
+    if buf.len() < size {
+      buf.resize(size, 0);
+    }
+    debug_assert!(buf[..size].iter().all(|&b| b == 0));
+    Self {
+      buf,
       stale_byte_idx: 0,
       bits_past_byte: 0,
       dst,
@@ -122,7 +135,8 @@ impl<W: Write> BitWriter<W> {
   }
 
   pub unsafe fn write_usize(&mut self, x: usize, n: Bitlen) {
-    self.write_uint(x, n)
+    debug_assert!(n <= 32 && x <= u32::MAX as usize);
+    self.write_uint(x as u32, n)
   }
 
   pub unsafe fn write_bitlen(&mut self, x: Bitlen, n: Bitlen) {
@@ -154,7 +168,21 @@ impl<W: Write> BitWriter<W> {
     Ok(())
   }
 
+  pub fn clear_pending(&mut self) {
+    let dirty = (self.stale_byte_idx
+      + (self.bits_past_byte as usize).div_ceil(8)
+      + OVERSHOOT_PADDING)
+      .min(self.buf.len());
+    self.buf[..dirty].fill(0);
+    self.stale_byte_idx = 0;
+    self.bits_past_byte = 0;
+  }
+
   pub fn into_inner(self) -> W {
     self.dst
+  }
+
+  pub fn into_parts(self) -> (W, Vec<u8>) {
+    (self.dst, self.buf)
   }
 }

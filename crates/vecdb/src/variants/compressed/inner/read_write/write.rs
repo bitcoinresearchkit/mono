@@ -38,7 +38,9 @@ where
 
         let chunks = ranges
             .par_iter()
-            .map(|range| S::compress_chunk(&values[range.clone()], Self::PER_PAGE))
+            .map_init(S::Encoder::default, |encoder, range| {
+                S::compress_chunk(encoder, &values[range.clone()], Self::PER_PAGE)
+            })
             .collect::<Result<Vec<_>>>()?;
         let mut bytes = Vec::new();
         let mut layouts = Vec::with_capacity(values.len().div_ceil(Self::PER_PAGE));

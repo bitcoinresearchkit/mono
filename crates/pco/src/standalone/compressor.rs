@@ -108,13 +108,24 @@ impl FileCompressor {
     src: &[T],
     config: &ChunkConfig,
   ) -> PcoResult<ChunkCompressor> {
-    self.chunk_compressor_dyn(DynNumberSlice::new(src), config)
+    let mut scratch = wrapped::EncodeScratch::default();
+    self.chunk_compressor_dyn(DynNumberSlice::new(src), config, &mut scratch)
+  }
+
+  pub(crate) fn chunk_compressor_with_scratch<T: Number>(
+    &self,
+    src: &[T],
+    config: &ChunkConfig,
+    scratch: &mut wrapped::EncodeScratch,
+  ) -> PcoResult<ChunkCompressor> {
+    self.chunk_compressor_dyn(DynNumberSlice::new(src), config, scratch)
   }
 
   pub(crate) fn chunk_compressor_dyn(
     &self,
     src: DynNumberSlice,
     config: &ChunkConfig,
+    scratch: &mut wrapped::EncodeScratch,
   ) -> PcoResult<ChunkCompressor> {
     let (number_type, n) = match_number_enum!(
       src,
@@ -134,7 +145,7 @@ impl FileCompressor {
     let mut config = config.clone();
     config.paging_spec = PagingSpec::Exact(vec![n]);
 
-    let cc = wrapped::ChunkCompressor::new(src, &config)?;
+    let cc = wrapped::ChunkCompressor::new(src, &config, scratch)?;
     Ok(ChunkCompressor {
       inner: cc,
       number_type,
@@ -144,11 +155,9 @@ impl FileCompressor {
   /// Writes a short footer to the destination.
   ///
   /// Will return an error if the provided `Write` errors.
-  pub fn write_footer<W: Write>(&self, dst: W) -> PcoResult<W> {
-    let mut writer = BitWriter::new(dst, 1);
-    writer.write_aligned_bytes(&[MAGIC_TERMINATION_BYTE])?;
-    writer.flush()?;
-    Ok(writer.into_inner())
+  pub fn write_footer<W: Write>(&self, mut dst: W) -> PcoResult<W> {
+    dst.write_all(&[MAGIC_TERMINATION_BYTE])?;
+    Ok(dst)
   }
 }
 
@@ -170,25 +179,27 @@ impl ChunkCompressor {
   /// This can be useful when building the file as a `Vec<u8>` in memory;
   /// you can `.reserve(chunk_compressor.size_hint())` ahead of time.
   pub(crate) fn size_hint(&self) -> usize {
-    1 + BITS_TO_ENCODE_N_ENTRIES.div_ceil(8) as usize
-      + self.inner.meta_size_hint()
-      + self.inner.page_size_hint(0)
+    1 + BITS_TO_ENCODE_N_ENTRIES.div_ceil(8) as usize + self.inner.size_hint()
   }
 
   /// Writes an entire chunk to the destination.
   ///
   /// Will return an error if the provided `Write` errors.
   pub fn write<W: Write>(&mut self, dst: W) -> PcoResult<W> {
-    let mut writer = BitWriter::new(dst, STANDALONE_CHUNK_PREAMBLE_PADDING);
-    writer.write_aligned_bytes(&[self.number_type as u8])?;
-    let n = self.inner.n_per_page()[0];
-    unsafe {
-      writer.write_usize(n - 1, BITS_TO_ENCODE_N_ENTRIES);
-    }
+    let mut scratch = wrapped::EncodeScratch::default();
+    self.write_with_scratch(dst, &mut scratch)
+  }
 
-    writer.flush()?;
-    let dst = writer.into_inner();
-    let dst = self.inner.write_meta(dst)?;
-    self.inner.write_page(0, dst)
+  pub(crate) fn write_with_scratch<W: Write>(
+    &mut self,
+    mut dst: W,
+    scratch: &mut wrapped::EncodeScratch,
+  ) -> PcoResult<W> {
+    let n = self.inner.page_n(0);
+    let n_m1 = (n - 1) as u32;
+    let [b0, b1, b2, _] = n_m1.to_le_bytes();
+    dst.write_all(&[self.number_type as u8, b0, b1, b2])?;
+    let dst = self.inner.write_meta_with_scratch(dst, scratch)?;
+    self.inner.write_page_with_scratch(0, dst, scratch)
   }
 }

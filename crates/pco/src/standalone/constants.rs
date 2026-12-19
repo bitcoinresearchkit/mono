@@ -1,4 +1,4 @@
-use crate::constants::{Bitlen, OVERSHOOT_PADDING};
+use crate::constants::Bitlen;
 
 // ascii for pco!
 pub const MAGIC_HEADER: [u8; 4] = [112, 99, 111, 33];
@@ -17,6 +17,4 @@ pub const DEFAULT_MAX_PREALLOC_BYTES: usize = if (1_u64 << 32) <= usize::MAX as 
 };
 
 // padding
-pub const STANDALONE_CHUNK_PREAMBLE_PADDING: usize =
-  1 + BITS_TO_ENCODE_N_ENTRIES as usize + OVERSHOOT_PADDING;
 pub const STANDALONE_HEADER_PADDING: usize = 31;

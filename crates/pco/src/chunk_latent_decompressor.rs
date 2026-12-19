@@ -54,10 +54,7 @@ fn populate_tables<L: Latent>(
     table_size
   );
 
-  let mut stride = (3 * table_size) / 5;
-  if stride.is_multiple_of(2) {
-    stride += 1;
-  }
+  let stride = ans::choose_stride(table_size);
   let mask = table_size - 1;
 
   const STACK_STATES: usize = 2048;

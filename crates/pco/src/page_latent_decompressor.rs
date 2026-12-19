@@ -123,14 +123,6 @@ impl<L: Latent> PageLatentDecompressor<L> {
         }
         (WorkingDeltaState::Heap(buf), window_n)
       }
-      LatentVarDeltaEncoding::Conv1(_) => {
-        let n = delta_encoding.n_latents_per_state();
-        let mut buf = Vec::with_capacity(n);
-        for _ in 0..n {
-          buf.push(reader.read_uint::<L>(L::BITS));
-        }
-        (WorkingDeltaState::Heap(buf), 0)
-      }
     };
 
     let mut ans_state_idxs = [0; ANS_INTERLEAVING];

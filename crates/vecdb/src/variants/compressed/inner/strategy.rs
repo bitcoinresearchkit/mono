@@ -7,6 +7,9 @@ pub trait CompressionStrategy<T>: ValueStrategy<T> + 'static {
     /// On-disk format of vectors stored with this strategy.
     const FORMAT: Format;
 
+    /// Encoding scratch reused across chunks on a worker.
+    type Encoder: Default;
+
     /// Decoding state reused across pages, its scratch across chunks too.
     type Decoder: Default;
 
@@ -14,7 +17,11 @@ pub trait CompressionStrategy<T>: ValueStrategy<T> + 'static {
     const MAX_UNCOMPRESSED_CHUNK_SIZE: usize;
 
     /// Compresses full pages into one shared compression context.
-    fn compress_chunk(values: &[T], values_per_page: usize) -> Result<EncodedChunk>;
+    fn compress_chunk(
+        encoder: &mut Self::Encoder,
+        values: &[T],
+        values_per_page: usize,
+    ) -> Result<EncodedChunk>;
 
     /// Points `decoder` at the chunk with this header, keeping its reusable scratch. Pages are
     /// decoded only after a successful reset for their chunk.

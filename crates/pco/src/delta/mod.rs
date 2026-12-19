@@ -1,5 +1,4 @@
 mod consecutive;
-mod conv1;
 mod lookback;
 
 use crate::bits;
@@ -47,26 +46,23 @@ pub fn new_lookback(n: usize) -> DeltaEncoding {
   }
 }
 
-pub fn new_conv1(order: usize, latents: &DynLatents) -> PcoResult<Option<DeltaEncoding>> {
-  match latents {
-    DynLatents::U8(_) | DynLatents::U16(_) | DynLatents::U32(_) => (),
-    DynLatents::U64(_) => {
-      // we don't support u64 int conv because of lack of a large enough
-      // efficient accumulator type on regular CPUs
-      return Err(PcoError::invalid_argument(
-        "Conv1 delta encoding cannot be used with 64-bit latents",
-      ));
-    }
-  }
+pub fn choose_lookbacks<L: Latent>(
+  config: DeltaLookbackConfig,
+  latents: &[L],
+) -> Vec<DeltaLookback> {
+  lookback::choose_lookbacks(config, latents)
+}
 
-  let delta_encoding = match_latent_enum!(
-    latents,
-    DynLatents<L>(latents) => {
-      conv1::choose_config(order, latents)
-    }
-  )
-  .map(DeltaEncoding::Conv1);
-  Ok(delta_encoding)
+pub fn encode_lookback_deltas_in_place<L: Latent>(
+  config: DeltaLookbackConfig,
+  lookbacks: &[DeltaLookback],
+  latents: &mut [L],
+) {
+  lookback::encode_deltas_in_place(config, lookbacks, latents);
+}
+
+pub fn encode_consecutive_deltas_in_place<L: Latent>(order: usize, latents: &mut [L]) {
+  consecutive::encode_in_place_into(order, latents, None);
 }
 
 pub fn compute_delta_latent_var(
@@ -75,7 +71,7 @@ pub fn compute_delta_latent_var(
   range: Range<usize>,
 ) -> Option<DynLatents> {
   match delta_encoding {
-    DeltaEncoding::NoOp | DeltaEncoding::Consecutive { .. } | DeltaEncoding::Conv1(_) => None,
+    DeltaEncoding::NoOp | DeltaEncoding::Consecutive { .. } => None,
     DeltaEncoding::Lookback { config, .. } => {
       let res = match_latent_enum!(
         primary_latents,
@@ -104,7 +100,6 @@ pub fn encode_in_place<L: Latent>(
         .unwrap();
       lookback::encode_in_place(*config, lookbacks, latents)
     }
-    LatentVarDeltaEncoding::Conv1(config) => conv1::encode_in_place(config, latents),
   }
 }
 
@@ -136,10 +131,6 @@ pub fn decode_in_place<L: Latent>(
       } else {
         Ok(())
       }
-    }
-    LatentVarDeltaEncoding::Conv1(config) => {
-      conv1::decode_in_place(config, state, latents);
-      Ok(())
     }
   }
 }
