@@ -23,7 +23,8 @@ fn read_bin_batch<L: Latent, R: BetterBufRead>(
   ans_size_log: Bitlen,
   dst: &mut [MaybeUninit<Bin<L>>],
 ) -> PcoResult<()> {
-  let max_size: usize = dst.len() * (5 + L::BITS as usize) + OVERSHOOT_PADDING;
+  let max_size =
+    (dst.len() * Bin::<L>::exact_bit_size(ans_size_log) as usize).div_ceil(8) + 1 + 15;
   reader_builder.with_reader(max_size, |reader| unsafe {
     let offset_bits_bits = bits_to_encode_offset_bits::<L>();
     for bin in dst {
@@ -92,13 +93,6 @@ pub struct ChunkLatentVarMeta {
 }
 
 impl ChunkLatentVarMeta {
-  pub(crate) fn latent_type(&self) -> LatentType {
-    match_latent_enum!(
-      &self.bins,
-      DynBins<L>(_inner) => { LatentType::new::<L>() }
-    )
-  }
-
   pub(crate) fn read_from<R: BetterBufRead>(
     reader_builder: &mut BitReaderBuilder<R>,
     latent_type: LatentType,
@@ -153,6 +147,25 @@ impl ChunkLatentVarMeta {
     );
 
     Ok(Self { bins, ans_size_log })
+  }
+
+  pub(crate) fn validate_weights(&self) -> PcoResult<()> {
+    debug_assert!(self.ans_size_log <= MAX_ANS_BITS);
+    let table_size = 1usize << self.ans_size_log;
+    let (is_empty, total_weight) = match_latent_enum!(
+      &self.bins,
+      DynBins<L>(bins) => {
+        (bins.is_empty(), bins.iter().map(|b| b.weight).sum::<Weight>())
+      }
+    );
+    let expected = if is_empty { 1 } else { total_weight as usize };
+    if expected != table_size {
+      return Err(PcoError::corruption(format!(
+        "table size log of {} does not agree with total weight of {}",
+        self.ans_size_log, expected,
+      )));
+    }
+    Ok(())
   }
 
   pub(crate) unsafe fn write_to<W: Write>(&self, writer: &mut BitWriter<W>) -> PcoResult<()> {

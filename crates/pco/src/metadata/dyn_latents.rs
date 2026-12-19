@@ -1,6 +1,6 @@
 use better_io::BetterBufRead;
 
-use crate::bit_reader::{BitReader, BitReaderBuilder};
+use crate::bit_reader::BitReaderBuilder;
 use crate::bit_writer::BitWriter;
 use crate::constants::{MAX_SUPPORTED_PRECISION_BYTES, OVERSHOOT_PADDING};
 use crate::data_types::Latent;
@@ -32,7 +32,7 @@ impl DynLatents {
     &mut self,
     reader_builder: &mut BitReaderBuilder<R>,
   ) -> PcoResult<()> {
-    const READ_BATCH_N: usize = 512;
+    const READ_BATCH_N: usize = 256;
     const READ_SIZE: usize = READ_BATCH_N * MAX_SUPPORTED_PRECISION_BYTES + OVERSHOOT_PADDING;
     match_latent_enum!(
       self,
@@ -50,17 +50,6 @@ impl DynLatents {
     );
 
     Ok(())
-  }
-
-  pub(crate) unsafe fn read_short_uncompressed_from<L: Latent>(
-    reader: &mut BitReader,
-    len: usize,
-  ) -> PcoResult<Self> {
-    let mut latents = vec![L::ZERO; len];
-    for x in &mut latents {
-      *x = reader.read_uint::<L>(L::BITS)
-    }
-    Ok(Self::new(latents))
   }
 
   pub(crate) unsafe fn write_uncompressed_to<W: Write>(&self, writer: &mut BitWriter<W>) {

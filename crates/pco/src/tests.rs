@@ -74,7 +74,12 @@ fn check<T: Number>(desc: &str, got: &[T], want: &[T]) {
   }
 }
 
-fn case<T: Sample>(i: usize, rng: &mut Rng, seen: &mut BTreeSet<&'static str>) {
+fn case<T: Sample>(
+  i: usize,
+  rng: &mut Rng,
+  seen: &mut BTreeSet<&'static str>,
+  decoder_slot: &mut Option<wrapped::ChunkDecompressor<T>>,
+) {
   // the rare long chunk has pages past lookback's largest window (2^15)
   let n = match rng.below(64) {
     0..=15 => rng.below(17),
@@ -210,7 +215,14 @@ fn case<T: Sample>(i: usize, rng: &mut Rng, seen: &mut BTreeSet<&'static str>) {
       assert_eq!(start, n, "{desc}");
 
       let (file, rest) = wrapped::FileDecompressor::new(&bytes[..meta_end])?;
-      let (mut decoder, rest) = file.chunk_decompressor::<T, _>(rest)?;
+      let (decoder, rest) = if !i.is_multiple_of(4) && decoder_slot.is_some() {
+        let decoder = decoder_slot.as_mut().unwrap();
+        let rest = file.reset_chunk_decompressor(rest, decoder)?;
+        (decoder, rest)
+      } else {
+        let (decoder, rest) = file.chunk_decompressor::<T, _>(rest)?;
+        (decoder_slot.insert(decoder), rest)
+      };
       assert!(rest.is_empty(), "{desc}");
       // one decoder serves every page, in any order and again
       for p in (1..pages.len()).rev() {
@@ -304,20 +316,21 @@ fn case<T: Sample>(i: usize, rng: &mut Rng, seen: &mut BTreeSet<&'static str>) {
 fn round_trips_match_the_input() {
   let mut rng = Rng(0x9e37_79b9_7f4a_7c15);
   let mut seen = BTreeSet::new();
+  let mut decoders = (None, None, None, None, None, None, None, None, None, None);
   for i in 0..10_000 {
     let rng = &mut rng;
     let seen = &mut seen;
     match rng.below(10) {
-      0 => case::<u8>(i, rng, seen),
-      1 => case::<u16>(i, rng, seen),
-      2 => case::<u32>(i, rng, seen),
-      3 => case::<u64>(i, rng, seen),
-      4 => case::<i8>(i, rng, seen),
-      5 => case::<i16>(i, rng, seen),
-      6 => case::<i32>(i, rng, seen),
-      7 => case::<i64>(i, rng, seen),
-      8 => case::<f32>(i, rng, seen),
-      _ => case::<f64>(i, rng, seen),
+      0 => case::<u8>(i, rng, seen, &mut decoders.0),
+      1 => case::<u16>(i, rng, seen, &mut decoders.1),
+      2 => case::<u32>(i, rng, seen, &mut decoders.2),
+      3 => case::<u64>(i, rng, seen, &mut decoders.3),
+      4 => case::<i8>(i, rng, seen, &mut decoders.4),
+      5 => case::<i16>(i, rng, seen, &mut decoders.5),
+      6 => case::<i32>(i, rng, seen, &mut decoders.6),
+      7 => case::<i64>(i, rng, seen, &mut decoders.7),
+      8 => case::<f32>(i, rng, seen, &mut decoders.8),
+      _ => case::<f64>(i, rng, seen, &mut decoders.9),
     }
   }
   // every mode and delta encoding was actually chosen at least once

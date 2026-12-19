@@ -69,20 +69,6 @@ pub fn new_conv1(order: usize, latents: &DynLatents) -> PcoResult<Option<DeltaEn
   Ok(delta_encoding)
 }
 
-pub fn new_buffer_and_pos<L: Latent>(
-  delta_encoding: &LatentVarDeltaEncoding,
-  stored_state: Vec<L>,
-) -> (Vec<L>, usize) {
-  match delta_encoding {
-    LatentVarDeltaEncoding::NoOp
-    | LatentVarDeltaEncoding::Consecutive(_)
-    | LatentVarDeltaEncoding::Conv1(_) => (stored_state, 0),
-    LatentVarDeltaEncoding::Lookback(config) => {
-      lookback::new_window_buffer_and_pos(*config, &stored_state)
-    }
-  }
-}
-
 pub fn compute_delta_latent_var(
   delta_encoding: &DeltaEncoding,
   primary_latents: &mut DynLatents,

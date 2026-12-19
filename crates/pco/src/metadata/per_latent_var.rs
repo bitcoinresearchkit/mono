@@ -153,6 +153,9 @@ impl<T> PerLatentVar<T> {
   where
     T: Sum,
   {
-    self.enumerated().into_iter().map(|(_, v)| v).sum()
+    [self.delta, Some(self.primary), self.secondary]
+      .into_iter()
+      .flatten()
+      .sum()
   }
 }

@@ -100,7 +100,6 @@ fn simple_compress_dyn(src: DynNumberSlice, config: &ChunkConfig) -> PcoResult<V
 pub fn simple_decompress_into<T: Number>(src: &[u8], mut dst: &mut [T]) -> PcoResult<Progress> {
   let (file_decompressor, mut src) = FileDecompressor::new(src)?;
 
-  let mut incomplete_batch_buffer = vec![T::default(); FULL_BATCH_N];
   let mut progress = Progress::default();
   loop {
     let maybe_cd = file_decompressor.chunk_decompressor(src)?;
@@ -125,7 +124,8 @@ pub fn simple_decompress_into<T: Number>(src: &[u8], mut dst: &mut [T]) -> PcoRe
 
     // If we're near the end of dst, we do one possibly incomplete batch
     // of numbers and copy them over.
-    if !dst.is_empty() {
+    if !dst.is_empty() && chunk_decompressor.n_remaining() > 0 {
+      let mut incomplete_batch_buffer = [T::default(); FULL_BATCH_N];
       let new_progress = chunk_decompressor.read(&mut incomplete_batch_buffer)?;
       let n_processed = min(dst.len(), new_progress.n_processed);
       dst[..n_processed].copy_from_slice(&incomplete_batch_buffer[..n_processed]);

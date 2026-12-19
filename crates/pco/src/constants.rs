@@ -43,7 +43,7 @@ pub const MAX_ENTRIES: usize = 1 << 24;
 // future encoders; a chunk can hold no more than MAX_ENTRIES numbers, so a
 // larger window could never be fully used anyway.
 pub const MAX_DELTA_LOOKBACK_WINDOW_N_LOG: Bitlen = MAX_ENTRIES.ilog2() as Bitlen;
-pub const MAX_SUPPORTED_PRECISION: Bitlen = 128;
+pub const MAX_SUPPORTED_PRECISION: Bitlen = 64;
 pub const MAX_SUPPORTED_PRECISION_BYTES: usize = (MAX_SUPPORTED_PRECISION / 8) as usize;
 pub const MULT_REQUIRED_BITS_SAVED_PER_NUM: f64 = 0.5;
 pub const QUANT_REQUIRED_BITS_SAVED_PER_NUM: f64 = 1.5;
