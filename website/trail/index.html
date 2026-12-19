@@ -1839,7 +1839,7 @@
         // (Settings kept before the latest day stopped being written hold it as `date`, which would now read as a pick: only a version that writes picks alone keeps its date.)
         const SETTINGS_VERSION = 2;
         const SETTINGS_PERSIST_DELAY_MS = 140;
-        const SUMMARY_CACHE_KEY = "satoshi-trail:summaries:v2";
+        const SUMMARY_CACHE_KEY = "satoshi-trail:summaries:v3";
         const COMPARISON_DAY_OFFSETS = {
           "1w": 7,
           "1m": 28,
@@ -2351,6 +2351,19 @@
           return summary;
         }
 
+        function summarizeServed(request, ids, columns) {
+          const fields = Object.keys(SUMMARY_SERIES);
+          return Object.fromEntries(
+            fields.map((field, i) => {
+              const value = columns[i]?.data?.[0];
+              if (value == null) {
+                throw new Error(`Trail: ${ids[i]} has no value on ${request.date}`);
+              }
+              return [field, Number(value)];
+            }),
+          );
+        }
+
         function profitLossStats(profit, loss, formatValue) {
           const total = profit + loss;
           return {
@@ -2561,7 +2574,59 @@
           };
         }
 
-        function summaryPath(request) {
+        // The figures the server keeps per cohort, read as served day closes.
+        const SUMMARY_SERIES = {
+          totalSupply: "supply",
+          totalRealizedCap: "realized_cap",
+          profitSupply: "supply_in_profit",
+          lossSupply: "supply_in_loss",
+          profitCapital: "capital_in_profit",
+          lossCapital: "capital_in_loss",
+          unrealizedProfit: "unrealized_profit",
+          unrealizedLoss: "unrealized_loss",
+        };
+        const WEIGHT_PREFIX = { none: "", wakefulness: "awake_", mobility: "mobile_" };
+        /** @type {Map<string, Promise<Set<string>>>} */
+        const servedByWeight = new Map();
+
+        /**
+         * The server keeps the figures for some views only (no age range under a weight yet): its
+         * list of a weight's `supply_in_profit` ids says which, and the others are summed here from
+         * their profile.
+         * @returns {Promise<string[] | null>} the served ids, in SUMMARY_SERIES order
+         */
+        async function summaryIds(request) {
+          const weight = WEIGHT_PREFIX[request.weight];
+          let served = servedByWeight.get(weight);
+          if (!served) {
+            served = clientReady
+              .then((client) => client.listSeries({ q: `${weight}supply_in_profit` }))
+              .then(({ series, hasMore }) => {
+                if (hasMore) throw new Error(`Trail: more ${weight}supply_in_profit ids than a page`);
+                return new Set(series);
+              });
+            served.catch(() => servedByWeight.delete(weight));
+            servedByWeight.set(weight, served);
+          }
+          const prefix = (request.cohort === "all" ? "" : `${request.cohort}_`) + weight;
+          if (!(await served).has(`${prefix}supply_in_profit`)) return null;
+          return Object.values(SUMMARY_SERIES).map((name) =>
+            // The whole chain's unweighted supply is served as circulating_supply.
+            prefix === "" && name === "supply" ? "circulating_supply" : prefix + name,
+          );
+        }
+
+        /** @param {string[] | null} ids the served ids, null to read the profile */
+        function summaryPath(request, ids) {
+          if (ids) {
+            const query = new URLSearchParams({
+              series: ids.join(","),
+              index: "day1",
+              start: request.date,
+              limit: "1",
+            });
+            return `/api/series/bulk?${query}`;
+          }
           const query = new URLSearchParams({
             agg: "raw",
             weight: request.weight,
@@ -2603,18 +2668,21 @@
 
           try {
             const client = await clientReady;
-            const response = await client.get(summaryPath(request), {
+            const ids = await summaryIds(request);
+            const response = await client.get(summaryPath(request, ids), {
               signal: controller.signal,
               cache: false,
             });
-            const profile = await response.json();
+            const body = await response.json();
             if (
               generation !== state.summaryGeneration ||
               request.key !== state.summaryKey
             ) {
               return;
             }
-            state.summaryData = summarizeRawProfile(profile);
+            state.summaryData = ids
+              ? summarizeServed(request, ids, body)
+              : summarizeRawProfile(body);
             putSummaryCache(
               request.key,
               state.summaryData,
@@ -7528,7 +7596,7 @@
           const client = await clientReady;
           let response;
           try {
-            response = await client.get(summaryPath(request), { signal });
+            response = await client.get(summaryPath(request, await summaryIds(request)), { signal });
           } catch (error) {
             if (error.name === "AbortError") throw error;
             return false;
