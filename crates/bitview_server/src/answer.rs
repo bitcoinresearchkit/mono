@@ -400,6 +400,20 @@ impl AppState {
         .await
     }
 
+    /// [`Self::respond_built`] from memory on the caller's thread: only for a small pre-built
+    /// answer that reads no disk.
+    #[cfg(feature = "full-api")]
+    pub fn respond_built_now<B: AsRef<[u8]> + Send + 'static>(
+        &self,
+        headers: &HeaderMap,
+        built: impl FnOnce(&Query) -> Result<(B, RepresentationId)>,
+    ) -> Response {
+        match self.query.sync(built) {
+            Ok((bytes, identity)) => self.respond_now(headers, Answer::identified(bytes, identity)),
+            Err(error) => Error::from(error).into_response(),
+        }
+    }
+
     /// Answers a read whose tag is known before it runs (made as the server starts, so only a
     /// release changes the bytes and the answer is settled): a request holding the tag gets its
     /// `304` here, on its own thread, where it would otherwise queue for `gate` behind the bodies

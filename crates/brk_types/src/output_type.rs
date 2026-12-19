@@ -265,7 +265,7 @@ pub fn p2pk_push(script: &Script) -> Option<&[u8]> {
 
 /// Core's `CPubKey::ValidSize` (`src/pubkey.h`): a compressed (0x02, 0x03) or uncompressed
 /// (0x04, 0x06, 0x07) key of the length its first byte says. Not a curve check.
-fn is_valid_pubkey_size(key: &[u8]) -> bool {
+pub(crate) fn is_valid_pubkey_size(key: &[u8]) -> bool {
     match key.first() {
         Some(0x02 | 0x03) => key.len() == 33,
         Some(0x04 | 0x06 | 0x07) => key.len() == 65,

@@ -37,7 +37,7 @@ struct MempoolBlockDiffParam {
 pub(super) fn add_routes(router: ApiRouter<AppState>) -> ApiRouter<AppState> {
     router.api_route("/api/mempool", get_with(
         async |headers: HeaderMap, _: Empty, RequestState(state): RequestState| {
-            state.respond_built(&headers, state.mempool(), |q| q.mempool_info_json()).await
+            state.respond_built_now(&headers, |q| q.mempool_info_json())
         },
         |op| op.id("get_mempool").tag(tags::MEMPOOL).summary("Mempool statistics")
             .description("Current mempool backlog: transaction count, total virtual size, total fees, and fee histogram.\n\n*[Mempool.space docs](https://mempool.space/docs/api/rest#get-mempool)*")
@@ -51,7 +51,7 @@ pub(super) fn add_routes(router: ApiRouter<AppState>) -> ApiRouter<AppState> {
             .json_response::<Vec<Txid>>().not_modified(),
     )).api_route("/api/mempool/recent", get_with(
         async |headers: HeaderMap, _: Empty, RequestState(state): RequestState| {
-            state.respond_built(&headers, state.mempool(), |q| q.mempool_recent_json()).await
+            state.respond_built_now(&headers, |q| q.mempool_recent_json())
         },
         |op| op.id("get_mempool_recent").tag(tags::MEMPOOL).summary("Recent mempool transactions")
             .description("Get the last 10 transactions to enter the mempool.\n\n*[Mempool.space docs](https://mempool.space/docs/api/rest#get-mempool-recent)*")

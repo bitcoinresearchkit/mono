@@ -105,9 +105,9 @@ impl AppState {
         Gate::reserving(Some(&self.chain_query), &self.historical_price_bodies)
     }
 
-    /// The mempool's small answers (fees, statistics, recent transactions, replacements, the
-    /// block template): each is built at most once a publication and read from memory, so a request
-    /// waits behind no chain read. One grown large shares the chain's body budget.
+    /// Mempool answers built on a worker (replacements, the block template, and
+    /// `/api/v1/transaction-times`): no chain admission gate, and one grown large shares the
+    /// chain's body budget.
     #[cfg(feature = "full-api")]
     pub fn mempool(&self) -> Gate<'_> {
         Gate {

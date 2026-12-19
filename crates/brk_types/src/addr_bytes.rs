@@ -1,10 +1,12 @@
 use std::str::FromStr;
 
-use bitcoin::{Address, Network, ScriptBuf, opcodes, script::Builder};
+use bitcoin::{
+    Address, Network, ScriptBuf, address::AddressData, hashes::Hash as _, opcodes, script::Builder,
+};
 use brk_error::Error;
 use derive_more::From;
 
-use crate::bytes::parse_hex;
+use crate::{bytes::parse_hex, output_type::is_valid_pubkey_size};
 
 use super::{
     OutputType, P2ABytes, P2PK33Bytes, P2PK65Bytes, P2PKHBytes, P2SHBytes, P2TRBytes, P2WPKHBytes,
@@ -96,22 +98,42 @@ impl AddressBytes {
         }
     }
 
-    /// Parse an address string to a ScriptBuf. A P2PK "address" is its 33- or 65-byte key in hex,
+    /// Parse an address string for `network`. A P2PK "address" is its 33- or 65-byte key in hex,
     /// as the index keeps it: of the size its first byte says, not necessarily a point on the curve.
-    pub fn addr_to_script(addr: &str) -> Result<ScriptBuf, Error> {
-        Self::parse_script(addr, Some(crate::chain().network))
+    pub fn parse_for_network(addr: &str, network: Network) -> Result<Self, Error> {
+        Self::parse(addr, Some(network))
     }
 
-    pub(crate) fn parse_script(addr: &str, network: Option<Network>) -> Result<ScriptBuf, Error> {
+    pub(crate) fn parse(addr: &str, network: Option<Network>) -> Result<Self, Error> {
         if let Ok(addr) = Address::from_str(addr) {
             if network.is_some_and(|network| !addr.is_valid_for_network(network)) {
                 return Err(Error::InvalidNetwork);
             }
-            let addr = addr.assume_checked();
-            Ok(addr.script_pubkey())
-        } else {
-            p2pk_script(addr).ok_or(Error::InvalidAddress)
+            return match addr.assume_checked().to_address_data() {
+                AddressData::P2pkh { pubkey_hash } => {
+                    Ok(Self::P2PKH(P2PKHBytes::from(pubkey_hash.to_byte_array())))
+                }
+                AddressData::P2sh { script_hash } => {
+                    Ok(Self::P2SH(P2SHBytes::from(script_hash.to_byte_array())))
+                }
+                AddressData::Segwit { witness_program } => {
+                    let bytes = witness_program.program().as_bytes();
+                    if witness_program.is_p2wpkh() {
+                        Ok(Self::P2WPKH(P2WPKHBytes::from(bytes)))
+                    } else if witness_program.is_p2wsh() {
+                        Ok(Self::P2WSH(P2WSHBytes::from(bytes)))
+                    } else if witness_program.is_p2tr() {
+                        Ok(Self::P2TR(P2TRBytes::from(bytes)))
+                    } else if witness_program.is_p2a() {
+                        Ok(Self::P2A(P2ABytes::from(bytes)))
+                    } else {
+                        Err(Error::WrongAddrType)
+                    }
+                }
+                _ => Err(Error::WrongAddrType),
+            };
         }
+        parse_p2pk(addr).ok_or(Error::InvalidAddress)
     }
 }
 
@@ -151,24 +173,19 @@ impl FromStr for AddressBytes {
     type Err = Error;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let script = Self::parse_script(s, None)?;
-        let output_type = OutputType::from(&script);
-        Self::try_from((&script, output_type))
+        Self::parse(s, None)
     }
 }
 
-/// `PUSH<len> <key> OP_CHECKSIG` for a P2PK key in hex, `None` unless it is 33 or 65 bytes, as its
-/// first byte says.
-fn p2pk_script(hex: &str) -> Option<ScriptBuf> {
-    let builder = match hex.len() {
-        66 => Builder::new().push_slice(parse_hex::<33>(hex)?),
-        130 => Builder::new().push_slice(parse_hex::<65>(hex)?),
-        _ => return None,
-    };
-    let script = builder.push_opcode(opcodes::all::OP_CHECKSIG).into_script();
-    matches!(
-        OutputType::from(&script),
-        OutputType::P2PK33 | OutputType::P2PK65
-    )
-    .then_some(script)
+/// A P2PK key in hex, `None` unless it is 33 or 65 bytes as its first byte says.
+fn parse_p2pk(hex: &str) -> Option<AddressBytes> {
+    match hex.len() {
+        66 => parse_hex::<33>(hex)
+            .filter(|key| is_valid_pubkey_size(key))
+            .map(|key| AddressBytes::P2PK33(P2PK33Bytes::from(key))),
+        130 => parse_hex::<65>(hex)
+            .filter(|key| is_valid_pubkey_size(key))
+            .map(|key| AddressBytes::P2PK65(P2PK65Bytes::from(key))),
+        _ => None,
+    }
 }
