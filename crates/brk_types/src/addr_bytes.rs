@@ -1,12 +1,10 @@
 use std::str::FromStr;
 
-use bitcoin::{
-    Address, Network, ScriptBuf, address::AddressData, hashes::Hash as _, opcodes, script::Builder,
-};
+use bitcoin::{Address, Network, ScriptBuf, address::AddressData, hashes::Hash as _};
 use brk_error::Error;
 use derive_more::From;
 
-use crate::{bytes::parse_hex, output_type::is_valid_pubkey_size};
+use crate::{PrevoutScript, bytes::parse_hex, output_type::is_valid_pubkey_size};
 
 use super::{
     OutputType, P2ABytes, P2PK33Bytes, P2PK65Bytes, P2PKHBytes, P2SHBytes, P2TRBytes, P2WPKHBytes,
@@ -70,32 +68,7 @@ impl AddressBytes {
     }
 
     pub fn to_script_pubkey(&self) -> ScriptBuf {
-        match self {
-            AddressBytes::P2PK65(b) => Builder::new()
-                .push_slice(**b)
-                .push_opcode(opcodes::all::OP_CHECKSIG)
-                .into_script(),
-            AddressBytes::P2PK33(b) => Builder::new()
-                .push_slice(**b)
-                .push_opcode(opcodes::all::OP_CHECKSIG)
-                .into_script(),
-            AddressBytes::P2PKH(b) => Builder::new()
-                .push_opcode(opcodes::all::OP_DUP)
-                .push_opcode(opcodes::all::OP_HASH160)
-                .push_slice(**b)
-                .push_opcode(opcodes::all::OP_EQUALVERIFY)
-                .push_opcode(opcodes::all::OP_CHECKSIG)
-                .into_script(),
-            AddressBytes::P2SH(b) => Builder::new()
-                .push_opcode(opcodes::all::OP_HASH160)
-                .push_slice(**b)
-                .push_opcode(opcodes::all::OP_EQUAL)
-                .into_script(),
-            AddressBytes::P2WPKH(b) => Builder::new().push_int(0).push_slice(**b).into_script(),
-            AddressBytes::P2WSH(b) => Builder::new().push_int(0).push_slice(**b).into_script(),
-            AddressBytes::P2TR(b) => Builder::new().push_int(1).push_slice(**b).into_script(),
-            AddressBytes::P2A(b) => Builder::new().push_int(1).push_slice(**b).into_script(),
-        }
+        PrevoutScript::from_addr_bytes(self).into_script_buf()
     }
 
     /// Parse an address string for `network`. A P2PK "address" is its 33- or 65-byte key in hex,

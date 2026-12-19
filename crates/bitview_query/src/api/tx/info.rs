@@ -40,9 +40,7 @@ impl Query {
             ResolvedTxBody::Chain(transaction) => {
                 let read = self.read_indexer()?;
                 let (_, index, _) = read.revalidate_confirmed_tx(transaction)?;
-                let value = self.transaction_by_index(index, read.pin())?;
-                drop(read);
-                Ok(value.to_json())
+                self.transaction_json_by_index(index, read.pin())
             }
         }
     }

@@ -13,7 +13,7 @@ use serde::Deserialize;
 
 use crate::{
     AppState,
-    answer::{Answer, Content, Settle},
+    answer::{Answer, Content, JSON, Settle},
     api::tags,
     extended::TransformResponseExtended,
     gates::Gate,
@@ -176,8 +176,10 @@ impl AppState {
             BlockForm::TXS,
             Some(BlockTxSelection::Page(start)),
             move |q, block| {
-                let txs = block.anchor_txs(q, start, BLOCK_TXS_PAGE_SIZE)?;
-                Ok(Content::txs(&txs))
+                Ok(Content::new(
+                    JSON,
+                    block.anchor_txs_json(q, start, BLOCK_TXS_PAGE_SIZE)?,
+                ))
             },
         )
         .await

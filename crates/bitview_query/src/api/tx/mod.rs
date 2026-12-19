@@ -8,7 +8,7 @@ use bitcoin::{
 use bitview_plugin_indexer::{OutputRange, SafeLengths};
 use bitview_primitives::Lengths;
 use bitview_types::{MerkleNode, MerkleProof};
-use brk_types::{Height, Transaction, TxIndex, TxStatus, Txid, TxidPrefix, merkle_level};
+use brk_types::{Height, TxIndex, TxStatus, Txid, TxidPrefix, merkle_level};
 use std::{iter::repeat_n, slice::from_ref};
 use vecdb::{ReadableVec, VecIndex};
 
@@ -82,18 +82,6 @@ impl Query {
             .ok_or(Error::Internal(
                 "Transaction outputs outside published data",
             ))
-    }
-
-    pub(crate) fn transaction_by_index(
-        &self,
-        tx_index: TxIndex,
-        guard: &ReadPin,
-    ) -> Result<Transaction> {
-        Ok(self
-            .transactions_at_indices(&[tx_index], guard)?
-            .into_iter()
-            .next()
-            .expect("transactions_at_indices returns one transaction per index"))
     }
 
     fn transaction_raw_by_index(&self, tx_index: TxIndex, pin: &ReadPin) -> Result<Vec<u8>> {

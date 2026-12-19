@@ -1,6 +1,6 @@
 use bitview_plugin_indexer::SafeLengths;
 use bitview_types::{BlockInfo, BlockTxIndex};
-use brk_types::{BlockHash, Height, Transaction, Txid};
+use brk_types::{BlockHash, Height, Txid};
 use vecdb::ReadableVec;
 
 use crate::{Error, OptionData, Query, ReadPin, Result, check_bound};
@@ -69,13 +69,14 @@ impl ResolvedBlocks {
         )
     }
 
-    pub fn anchor_txs(
+    /// Stream the anchor block's transaction page directly to JSON bytes.
+    pub fn anchor_txs_json(
         self,
         query: &Query,
         start: BlockTxIndex,
         count: u32,
-    ) -> Result<Vec<Transaction>> {
-        query.block_txs_at_height(self.anchor_height()?, start, count, &self.read_pin(query))
+    ) -> Result<Vec<u8>> {
+        query.block_txs_json_at_height(self.anchor_height()?, start, count, &self.read_pin(query))
     }
 
     /// Read the anchor's verified header while retaining the pin.

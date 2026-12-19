@@ -3,7 +3,7 @@ use std::sync::Arc;
 use bitview_plugin_indexer::SafeLengths;
 use bitview_types::{RbfResponse, RbfTx, ReplacementNode};
 use brk_mempool::{RbfForTx, RbfNode};
-use brk_types::{CheckedSub, FeeRate, Timestamp, Txid, VSize};
+use brk_types::{CheckedSub, FeeRate, Timestamp, Txid};
 use vecdb::ReadableVec;
 
 use crate::{Error, OptionData, Query, RepresentationId, Result, api::tx::confirmed::IndexerRead};
@@ -115,11 +115,11 @@ impl IndexerRead<'_> {
             }
             Err(error) => return Err(error),
         };
-        let tx = self.query().transaction_by_index(index, self.pin())?;
-        root.fee = tx.fee;
-        root.vsize = tx.total_sigop_cost.adjust_vsize(VSize::from(tx.weight));
-        root.value = tx.output.iter().map(|output| output.value).sum();
-        root.rbf = tx.input.iter().any(|input| input.sequence < 0xffff_fffe);
+        let facts = self.query().transaction_rbf_facts(index, self.pin())?;
+        root.fee = facts.fee;
+        root.vsize = facts.vsize;
+        root.value = facts.value;
+        root.rbf = facts.rbf;
         Ok(Some(root))
     }
 

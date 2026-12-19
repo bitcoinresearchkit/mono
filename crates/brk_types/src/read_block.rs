@@ -1,6 +1,5 @@
-use bitcoin::{Block, Txid, hashes::Hash};
+use bitcoin::{Block, Txid};
 use derive_more::Deref;
-use sha2::{Digest, Sha256};
 
 use crate::{BlkPosition, BlockHash, CoinbaseTag, Height};
 
@@ -96,20 +95,14 @@ impl ReadBlock {
     /// Double SHA-256 through `sha2`, which uses the CPU's SHA instructions when present (about
     /// 6x `bitcoin_hashes` on Apple silicon, where the latter has no hardware path).
     pub fn hash_raw_tx(raw: &[u8], tx: &bitcoin::Transaction) -> (Txid, u32) {
-        let mut engine = Sha256::new();
-        let base_size = if raw[4] == 0x00 {
+        let (base_size, segwit_io_end) = if raw[4] == 0x00 {
             let base_size = tx.base_size() as u32;
-            let io_len = base_size as usize - 8;
-            engine.update(&raw[..4]);
-            engine.update(&raw[6..6 + io_len]);
-            engine.update(&raw[raw.len() - 4..]);
-            base_size
+            (base_size, Some(6 + base_size as usize - 8))
         } else {
-            engine.update(raw);
-            raw.len() as u32
+            (raw.len() as u32, None)
         };
         (
-            Txid::from_byte_array(Sha256::digest(engine.finalize()).into()),
+            crate::hashes::txid_of_raw(raw, segwit_io_end).into(),
             base_size,
         )
     }
