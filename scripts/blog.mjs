@@ -1,5 +1,5 @@
 // The blog, from its posts: one file each, blog/posts/<slug>.html, whose <article> carries everything known about it.
-// From the posts alone this checks every number they quote against the server, then writes everything else:
+// From the posts alone this checks every number they quote against the server (--only: one post's), then writes everything else:
 //
 //   website/blog/<slug>/index.html   the post's page: its head (title, description from its summary, canonical, og and
 //                                    twitter tags, published and modified times), the post laid out, drawn by blog.js
@@ -12,6 +12,12 @@
 //   bun scripts/blog.mjs --check [server]  fails if a number or a page isn't what it'd be now
 //   bun scripts/blog.mjs --check --only SLUG [server]   that post alone: its numbers and its page (a post's release
 //                                          check on its first server, before that server serves it)
+//   bun scripts/blog.mjs --only SLUG [server]           that post alone, as a note is made on prod's tree: its numbers
+//                                          checked, its pages written, and the blog's index, feed and sitemap with it.
+//                                          Another post's numbers are not read, only the value its index entry carries
+//                                          (data-then): a post prod holds may be wrong now, as a recount (a version
+//                                          bump re-indexes the past, on purpose) moved a number it quotes, and its
+//                                          correction rides the next full release. A wrong number in SLUG still fails.
 //
 // Each page's inline blocks (its fallback faces, the craft rules, the place kept while it builds, its modules preloaded) are page-blocks.mjs's,
 // the builder home.mjs checks every page by: a page is written as home.mjs would leave it.
@@ -71,9 +77,11 @@ const isCopyHost = (name) => {
   );
 };
 const args = process.argv.slice(2), check = args.includes("--check"), onlyAt = args.indexOf("--only"), only = onlyAt < 0 ? null : args[onlyAt + 1];
-if (onlyAt >= 0 && (!check || !only)) throw new Error("--only SLUG goes with --check: bun scripts/blog.mjs --check --only SLUG [server]");
-/** Whether a post is checked on this run: every one, or the one --only names. @param {{ slug: string }} post */
+if (onlyAt >= 0 && !only) throw new Error("--only SLUG: bun scripts/blog.mjs [--check] --only SLUG [server]");
+/** Whether a post's numbers are checked on this run: every one, or the one --only names. @param {{ slug: string }} post */
 const mine = (post) => !only || post.slug === only;
+/** Whether this run makes the pages every post feeds (the index, feed and sitemap): all but a --check --only. */
+const wide = !only || !check;
 if (!process.versions.bun) (console.error("scripts/blog.mjs runs on bun (it reads posts with Bun's HTMLRewriter): bun scripts/blog.mjs"), process.exit(1));
 const SERVER = args.find((arg, i) => !arg.startsWith("--") && (onlyAt < 0 || i !== onlyAt + 1)) ?? ORIGIN;
 /** Whether a date is a day, YYYY-MM-DD. @param {string | undefined} date */
@@ -319,7 +327,8 @@ for (const entry of readdirSync(BLOG, { withFileTypes: true }).filter((e) => e.i
 
 /** A file as it should read now: written, or under --check a problem. An index.html (the pages home.mjs keeps blocks in; not a panel) has them written first. @param {string} path @param {string} text */
 function put(path, text) {
-  if (only && !path.startsWith(`website/blog/${only}/`)) return;
+  // (--only: the post's own pages and, unless checking, the blog's three made from every post; never another post's.)
+  if (only && !path.startsWith(`website/blog/${only}/`) && !(wide && /^website\/blog\/(?:index\.html|feed\.xml|sitemap\.xml)$/.test(path))) return;
   if (path.endsWith("/index.html")) {
     const { page, problems: stopped } = withBlocks(text, join(REPO, path));
     problems.push(...stopped.map((what) => `${path}: ${what}`));
@@ -388,7 +397,19 @@ async function windows(id, from, to, span, least) {
 }
 
 if (only && !posts.some(mine)) problems.push(`--only ${only}: no post blog/posts/${only}.html`);
-for (const post of posts.filter(mine)) {
+for (const post of posts) {
+  if (mine(post)) await checked(post);
+  // (Since written counts from the value at the published day's close, not as rounded in its text. Read also for a post
+  // --only doesn't check, whose index entry carries it: its numbers aren't judged.)
+  if (!mine(post) && !wide) continue;
+  try {
+    post.lead.then = await at(post.lead.id, post.published);
+  } catch (error) {
+    problems.push(`${post.path}: the lead chart's claim: ${/** @type {Error} */ (error).message}`);
+  }
+}
+/** A post's numbers and charts, against the server. @param {Post} post */
+async function checked(post) {
   for (const todo of post.todos) console.log(`${post.path}: TODO-FACT ${todo}`);
   for (const { whole, spec, fmt, text } of post.datas) {
     try {
@@ -406,12 +427,6 @@ for (const post of posts.filter(mine)) {
   for (const b of post.blocks.filter((b) => b.tag === "bitview-chart")) {
     if (b.attrs.from && !days.has(b.attrs.from)) problems.push(`${post.path}: the chart of ${b.attrs.series}: from="${b.attrs.from}" isn't a day on ${SERVER}`);
     await Promise.all(b.attrs.series.split(" ").map((id) => served(id).catch((/** @type {Error} */ error) => problems.push(`${post.path}: the chart of ${b.attrs.series}: ${error.message}`))));
-  }
-  // (Since written counts from the value at the published day's close, not as rounded in its text.)
-  try {
-    post.lead.then = await at(post.lead.id, post.published);
-  } catch (error) {
-    problems.push(`${post.path}: the lead chart's claim: ${/** @type {Error} */ (error).message}`);
   }
 }
 // (No page is written while a number is wrong: its pages would say what the server doesn't.)
@@ -501,7 +516,7 @@ const cardOf = (p) => `${ORIGIN}/assets/cards/blog/${p.slug}.jpg`;
 const cards = new Set(posts.map((p) => cardOf(p).slice(ORIGIN.length)));
 for (const f of readdirSync(join(REPO, "website/assets/cards/blog")).filter((f) => f.endsWith(".jpg") && !cards.has(`/assets/cards/blog/${f}`))) {
   if (check) problems.push(`website/assets/cards/blog/${f}: no post's card: run bun scripts/blog.mjs`);
-  else (rmSync(join(REPO, "website/assets/cards/blog", f)), console.log(`website/assets/cards/blog/${f} deleted`));
+  else if (!only) (rmSync(join(REPO, "website/assets/cards/blog", f)), console.log(`website/assets/cards/blog/${f} deleted`));
 }
 const updateLine = (/** @type {{ date: string, note: string }} */ u, /** @type {number} */ i) => `<p class="update"${i ? "" : ' id="update"'}><time datetime="${u.date}">Updated ${day1(u.date, false)}</time>: ${escape(u.note)}</p>`;
 /**
@@ -646,4 +661,4 @@ ${posts.map((p) => `<url><loc>${ORIGIN}/blog/${p.slug}/</loc><lastmod>${p.update
 for (const p of posts) if (!existsSync(join(REPO, "website", cardOf(p).slice(ORIGIN.length)))) console.log(`${p.slug}: no share card yet at ${cardOf(p).slice(ORIGIN.length)} (its og:image)`);
 
 stopOnProblems();
-console.log(only ? `${only}: its numbers and its page as ${SERVER} reads them` : `${posts.length} posts, every number as the server reads it`);
+console.log(only ? `${only}: its numbers and its page${wide ? ", the blog's index, feed and sitemap," : ""} as ${SERVER} reads them` : `${posts.length} posts, every number as the server reads it`);
