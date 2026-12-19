@@ -99,7 +99,7 @@ pub struct StoredCount<M: StorageMode = Rw> {
 
 #[derive(Clone, Traversable)]
 pub struct NewAddressCount {
-    /// Value for the represented block. At time-period indexes, the total over the period.
+    /// Value for the represented block.
     #[traversable(accumulation = Flow)]
     pub block: LazyFlow<Count>,
     /// The running total of new addresses is the address count of the same kind

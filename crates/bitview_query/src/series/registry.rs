@@ -132,11 +132,16 @@ impl<'a> SeriesRegistry<'a> {
                 continue;
             };
             let bitview_traversable::Metadata {
-                description: fragments,
+                description: mut fragments,
                 accumulation,
                 unit,
                 priced,
             } = bitview_traversable::split_metadata(&fragments);
+            if let Some(at_periods) = accumulation.at_periods()
+                && entry.indexes().any(|index| index.is_period())
+            {
+                fragments.push(bitview_traversable::Fragment::Detail(at_periods));
+            }
             entry.accumulation = accumulation;
             entry.unit = unit.map(|unit| interned_units.entry(unit).or_insert_with(|| Arc::from(unit)).clone());
             entry.priced = priced;

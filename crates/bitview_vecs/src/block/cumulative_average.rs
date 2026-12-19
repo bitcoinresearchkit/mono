@@ -18,7 +18,7 @@ pub struct PerBlockCumulativeAverage<T, M: StorageMode = Rw>
 where
     T: NumericValue + JsonSchema + Quantity<Sum = T>,
 {
-    /// Value for the represented block. At time-period indexes, the total over the period.
+    /// Value for the represented block.
     #[traversable(accumulation = Flow)]
     block: LazyFlow<T>,
     #[deref]

@@ -104,6 +104,11 @@ macro_rules! indexes {
                 matches!(self, $(Self::$period)|*)
             }
 
+            /// A time period or a block-count epoch: an index a block-based series is summarized at.
+            pub const fn is_period(&self) -> bool {
+                matches!(self, $(Self::$period)|* $(| Self::$epoch)*)
+            }
+
             /// How this index buckets time; `None` unless date-based.
             pub const fn calendar(self) -> Option<Calendar> {
                 match self {
