@@ -1,11 +1,11 @@
 // Order: how well a sponsor would know the name, best known first.
 //
 // Who uses Bitview, each linking to its own website, its logo (if it publishes one) in this folder: the one list the
-// README's logos, the project page's strip (/dev/), the sponsors page's wall and the API page's line are
+// README's logos, the sponsors page's wall and the API page's line are
 // written from, by scripts/home.mjs, which also checks this list against the folder's files.
 //
 // Each logo fetched once, 2026-11-18, from the org's own site, trimmed to its ink and kept as published unless noted.
-// `dark` is for dark backgrounds (the README's dark mode); /dev draws `logo`'s shape alone, in the page's ink.
+// `dark` is for dark backgrounds (the README's dark mode); the sponsors page's wall draws `logo`'s shape alone, in the page's ink.
 //   sparrowwallet    no wordmark anywhere (its site sets the name as text): its bird from the app's own repository,
 //                    github.com/sparrowwallet/sparrow, src/main/resources/image/sparrow-black-small@3x.png, and
 //                    sparrow-white-small@3x.png for dark, both untrimmed (one size)
@@ -21,14 +21,14 @@
 //                    substack-post-media/…/66937bef-…_1024x1024.png, its black ground made transparent; reads on both
 //   papanglabs       no wordmark anywhere (its header is the mark alone): https://papanglabs.com/images/logo-encre.svg,
 //                    and logo-creme.svg for dark, viewBox trimmed to the mark; light with its cream eye stripe cut out
-//                    of the head instead, so the ground shows there (alike on a light ground) and /dev's shape keeps
+//                    of the head instead, so the ground shows there (alike on a light ground) and the wall's shape keeps
 //                    the eye
 //   atreidis         its header's inline SVG at https://atreidis.app/, the four bars without its "atreidis.app" text (set
 //                    in Geist, which isn't ours); reads on both
 //   jameseaston      no wordmark anywhere (its header sets the name as text): its favicon, an inline SVG at
 //                    https://www.jameseastonuk.com/ (fetched 2026-12-05), its "JE" text made paths in Arial Bold as the
 //                    favicon names it; dark is it as published, light the tile alone with the letters cut out, so
-//                    /dev's shape keeps them
+//                    the wall's shape keeps them
 //   bitcoinurpd     no wordmark anywhere (its page sets no name beside it): its favicon, https://bitcoinurpd.com/favicon.svg
 //                    (fetched 2026-12-05), a white tile with a black triangle; dark is it as published, light the
 //                    triangle alone (the tile is the page's own ground there)
@@ -38,10 +38,10 @@
 //   bitstatedaily   no wordmark anywhere (its header sets the name as text): its header's badge, an inline 96 px PNG
 //                    at https://bitstatedaily.com/ (fetched 2026-12-05), cut to the circle its CSS shows it in; dark is
 //                    it as published, light its black disk with the badge's bright details cut out, so the ground shows
-//                    there and /dev's shape keeps them
+//                    there and the wall's shape keeps them
 //   indigodevlab    no logo anywhere: its header's avatar, https://indigodevlab.com/indigo.jpg (a photograph, also its
 //                    favicon; fetched 2026-12-05), cut to the circle its header shows it in and set to 128 px; dark is
-//                    it as published, light its darkness kept and its brightness cut out, so /dev's shape keeps the photo
+//                    it as published, light its darkness kept and its brightness cut out, so the wall's shape keeps the photo
 //   axeladlerjr     https://axeladlerjr.com/assets/images/logo.svg (its header's, fetched 2026-12-05); no dark one
 //                    published: dark is it filled white
 //   blockunity      https://cms.blockunity.io/uploads/Blockunity_Name_only_ffefad4e53.png (its header's wordmark; its
@@ -69,7 +69,7 @@
 //                    left out); dark is its grey made pale
 //   bitcoinaddict   https://www.bitcoinaddict.com/images/bad-logo-image.png and bad-logo-image-white.png for dark (the
 //                    Internet Archive's copies: the site answers a fetch with a challenge); light has the disc's white B
-//                    cut out, so /dev's shape keeps it
+//                    cut out, so the wall's shape keeps it
 //   tradenorte      https://tradenorte.com/wp-content/uploads/2026/11/tradenorte-logo.png; dark is its navy made pale
 //   bitcoinhoje     https://bitcoinprahoje.com.br/branding/bitcoin-hoje-desktop-v20.svg, its B and name (the tagline and
 //                    "AIE CORE" left out); its near-white is for dark: light is that made ink
@@ -81,10 +81,10 @@
 //   dcacafe         https://dcacafe.com/IMG_9110.png (its header's), its white ground made transparent; dark is its
 //                    black made pale
 //   isbtccheap      https://isbtccheap.com/logo-isbtccheap.png (a round badge): dark is it as published, light its dark
-//                    disc cut out and its white made ink, so /dev's shape keeps the dial
+//                    disc cut out and its white made ink, so the wall's shape keeps the dial
 //   4dan            https://4dan.app/logo-mark.png, its navy tile cut out; its gold and blue read on both
 //   bitcoinyears    https://bitcoinyears.com/icon-96.png, the hourglass cut out of its orange tile (alike on dark, and
-//                    /dev's shape keeps it)
+//                    the wall's shape keeps it)
 //   bulldata        https://bulldata.app/icon.svg, "BD" cut out of its tile in the same way
 //   tradethecycle   its header's inline SVG at https://tradethecycle.com/; its white is for dark: light is it made the
 //                    ink of its icon.svg
@@ -102,7 +102,7 @@
  * @typedef {object} User
  * @property {string} name
  * @property {string} url its website
- * @property {string} [logo] the file's name in this folder, for light backgrounds (and its shape for /dev); without
+ * @property {string} [logo] the file's name in this folder, for light backgrounds (and its shape for the sponsors page's wall); without
  *   one, the name alone is shown
  * @property {string} [dark] the file's name for dark backgrounds, when `logo` doesn't read on them
  * @property {true} [mark] the logo is a mark alone: the name is set beside it, in the page's own font
